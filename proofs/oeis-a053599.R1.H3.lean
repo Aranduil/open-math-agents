@@ -2,288 +2,157 @@ import OMAReductions.R_oeis_a053599_R1
 import Mathlib.Data.Finset.Prod
 
 /-!
-Use a common code for the two families. A code is a maximum v, a gap d < v,
-and a subset of the distances 1 through floor(d/2).
+Use a common code for the two families. A code is a maximum v, a lower
+endpoint u, and a subset of the distances 1 through a radius r.
 
-The code produces a palindromic set by retaining v and v - d and adding pairs
-of points at the selected distances from the endpoints. It produces a raised
-set by using maximum v + 1 and choosing the minimum from the parity of d.
-The admissible interior points of the raised set are exactly the same
-distances below its maximum. The endpoints and the selected distances
-recover the code in either family.
+A code builds a palindromic set with endpoints u and v (radius (v - u)/2), or
+a raised set with minimum u and maximum v + 1 (radius min (u-1) (v-u)). The
+endpoints and the selected distances recover the code in either family, and the
+two radius functions take each value equally often for every fixed v.
 -/
+
+namespace OMA.Kimberling
 
 open Finset
 open OMA.S_oeis_a053599
 
-namespace OMA.Kimberling
-
-private def palBuild (u v : ℕ) (C : Finset ℕ) : Finset ℕ :=
-  insert u (insert v ((C.image fun j => v - j) ∪ (C.image fun j => u + j)))
-
-private theorem mem_palBuild {u v x : ℕ} {C : Finset ℕ} :
-    x ∈ palBuild u v C ↔
-      x = u ∨ x = v ∨ (∃ j ∈ C, v - j = x) ∨ ∃ j ∈ C, u + j = x := by
-  simp [palBuild]
-
-private def raisedBuild (m L : ℕ) (C : Finset ℕ) : Finset ℕ :=
-  insert m (insert L (C.image fun j => L - j))
-
-private theorem mem_raisedBuild {m L x : ℕ} {C : Finset ℕ} :
-    x ∈ raisedBuild m L C ↔ x = m ∨ x = L ∨ ∃ j ∈ C, L - j = x := by
-  simp [raisedBuild]
-
 private def upper (S : Finset ℕ) (v r : ℕ) : Finset ℕ :=
   (Icc 1 r).filter (fun j => v - j ∈ S)
 
-private theorem palBuild_bounds {u v : ℕ} {C : Finset ℕ} (huv : u ≤ v)
-    (hC : C ⊆ Icc 1 ((v-u)/2)) :
-    ∀ x ∈ palBuild u v C, u ≤ x ∧ x ≤ v ∧ u + v - x ∈ palBuild u v C := by
-  intro x hx
-  rcases mem_palBuild.mp hx with rfl | rfl | ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-  · exact ⟨le_rfl, huv, mem_palBuild.mpr (Or.inr (Or.inl (by omega)))⟩
-  · exact ⟨huv, le_rfl, mem_palBuild.mpr (Or.inl (by omega))⟩
-  · have hb := mem_Icc.mp (hC hj)
-    exact ⟨by omega, by omega, mem_palBuild.mpr (Or.inr (Or.inr (Or.inr ⟨j, hj, by omega⟩)))⟩
-  · have hb := mem_Icc.mp (hC hj)
-    exact ⟨by omega, by omega, mem_palBuild.mpr (Or.inr (Or.inr (Or.inl ⟨j, hj, by omega⟩)))⟩
+private def palBuild (u v : ℕ) (C : Finset ℕ) : Finset ℕ :=
+  (Icc u v).filter fun x => min (x-u) (v-x) ∈ insert 0 C
 
-private theorem upper_palBuild {u v : ℕ} {C : Finset ℕ}
-    (hC : C ⊆ Icc 1 ((v-u)/2)) :
-    upper (palBuild u v C) v ((v-u)/2) = C := by
-  ext j
-  rw [upper, mem_filter, mem_Icc, mem_palBuild]
-  constructor
-  · rintro ⟨hj, h⟩
-    rcases h with hu | hv | ⟨k, hk, hEq⟩ | ⟨k, hk, hEq⟩
-    · omega
-    · omega
-    · have hkb := mem_Icc.mp (hC hk)
-      rwa [show j = k by omega]
-    · have hkb := mem_Icc.mp (hC hk)
-      rwa [show j = k by omega]
-  · intro hj
-    exact ⟨mem_Icc.mp (hC hj), Or.inr (Or.inr (Or.inl ⟨j, hj, rfl⟩))⟩
+private def raisedBuild (m v : ℕ) (C : Finset ℕ) : Finset ℕ :=
+  (Icc m (v+1)).filter fun x => x = m ∨ v+1-x ∈ insert 0 C
 
-private theorem palBuild_upper {S : Finset ℕ} {u v : ℕ} (hu : u ∈ S) (hv : v ∈ S)
-    (hs : ∀ x ∈ S, u ≤ x ∧ x ≤ v ∧ u + v - x ∈ S) :
-    palBuild u v (upper S v ((v-u)/2)) = S := by
-  ext x
-  rw [mem_palBuild]
-  constructor
-  · rintro (rfl | rfl | ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩)
-    · exact hu
-    · exact hv
-    · exact (mem_filter.mp hj).2
-    · have hj' := mem_Icc.mp (mem_filter.mp hj).1
-      have h := (hs (v-j) (mem_filter.mp hj).2).2.2
-      rwa [show u+v-(v-j) = u+j by omega] at h
-  · intro hx
-    by_cases hux : x = u
-    · exact Or.inl hux
-    by_cases hvx : x = v
-    · exact Or.inr (Or.inl hvx)
-    obtain ⟨hl, hh, hr⟩ := hs x hx
-    by_cases hhalf : v-x ≤ (v-u)/2
-    · refine Or.inr (Or.inr (Or.inl ⟨v-x, mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega, hhalf⟩, ?_⟩, by omega⟩))
-      rwa [show v-(v-x) = x by omega]
-    · refine Or.inr (Or.inr (Or.inr ⟨x-u, mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩, by omega⟩))
-      rwa [show v-(x-u) = u+v-x by omega]
+private def codes (N : ℕ) (r : ℕ → ℕ → ℕ) : Finset (Σ _ : ℕ, Σ _ : ℕ, Finset ℕ) :=
+  (Icc 1 N).sigma fun v => (Icc 1 v).sigma fun u => (Icc 1 (r v u)).powerset
 
-/-- Code the lower endpoint of the raised set from the gap of the palindromic set. -/
-private def bottom (v d : ℕ) : ℕ :=
-  if d % 2 = 0 then d/2 + 1 else v - d/2
-
-/-- Recover the gap from the lower endpoint of the raised set. -/
-private def gap (v m : ℕ) : ℕ :=
-  if m-1 ≤ v-m then 2*(m-1) else 2*(v-m)+1
-
-private theorem bottom_spec {v d : ℕ} (hd : d < v) :
-    1 ≤ bottom v d ∧ bottom v d ≤ v ∧
-      min (bottom v d-1) (v-bottom v d) = d/2 ∧ gap v (bottom v d) = d := by
-  unfold bottom
-  split_ifs with hp <;> simp only [gap, Nat.min_def] <;> split_ifs <;> omega
-
-private theorem gap_spec {v m : ℕ} (hm : 1 ≤ m) (hmv : m ≤ v) :
-    gap v m < v ∧ bottom v (gap v m) = m ∧
-      (gap v m)/2 = min (m-1) (v-m) := by
-  unfold gap
-  split_ifs with hp <;> simp only [bottom, Nat.min_def] <;> split_ifs <;> omega
-
-private theorem raisedBuild_bounds {m v : ℕ} {C : Finset ℕ} (hm : 1 ≤ m) (hmv : m ≤ v)
-    (hC : C ⊆ Icc 1 (min (m-1) (v-m))) :
-    ∀ x ∈ raisedBuild m (v+1) C, m ≤ x ∧ x ≤ v+1 ∧ (m ≠ x → v+1 < m+x) := by
-  intro x hx
-  rcases mem_raisedBuild.mp hx with rfl | rfl | ⟨j, hj, rfl⟩
-  · exact ⟨le_rfl, by omega, fun h => (h rfl).elim⟩
-  · exact ⟨by omega, le_rfl, fun _ => by omega⟩
-  · obtain ⟨hj1, hjr⟩ := mem_Icc.mp (hC hj)
-    obtain ⟨hmj, hvj⟩ := le_min_iff.mp hjr
-    exact ⟨by omega, by omega, fun _ => by omega⟩
-
-private theorem upper_raisedBuild {m v : ℕ} {C : Finset ℕ}
-    (hC : C ⊆ Icc 1 (min (m-1) (v-m))) :
-    upper (raisedBuild m (v+1) C) (v+1) (min (m-1) (v-m)) = C := by
-  ext j
-  rw [upper, mem_filter, mem_Icc, mem_raisedBuild]
-  constructor
-  · rintro ⟨⟨hpos, hj⟩, h⟩
-    obtain ⟨_, hjv⟩ := le_min_iff.mp hj
-    rcases h with h | h | ⟨k, hk, he⟩
-    · omega
-    · omega
-    · have hkv := (le_min_iff.mp (mem_Icc.mp (hC hk)).2).2
-      rwa [show j = k by omega]
-  · intro hj
-    exact ⟨mem_Icc.mp (hC hj), Or.inr (Or.inr ⟨j, hj, rfl⟩)⟩
-
-private theorem raisedBuild_upper {S : Finset ℕ} {m v : ℕ} (hm : m ∈ S) (hv : v+1 ∈ S)
-    (hs : ∀ x ∈ S, m ≤ x ∧ x ≤ v+1 ∧ (m ≠ x → v+1 < m+x)) :
-    raisedBuild m (v+1) (upper S (v+1) (min (m-1) (v-m))) = S := by
-  ext x
-  rw [mem_raisedBuild]
-  constructor
-  · rintro (rfl | rfl | ⟨j, hj, rfl⟩)
-    · exact hm
-    · exact hv
-    · exact (mem_filter.mp hj).2
-  · intro hx
-    by_cases hmx : x = m
-    · exact Or.inl hmx
-    by_cases hvx : x = v+1
-    · exact Or.inr (Or.inl hvx)
-    obtain ⟨hl, hh, hr⟩ := hs x hx
-    have hr' := hr (fun h => hmx h.symm)
-    have hj : v+1-x ≤ min (m-1) (v-m) := le_min (by omega) (by omega)
-    refine Or.inr (Or.inr ⟨v+1-x, mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega, hj⟩, ?_⟩, by omega⟩)
-    rwa [show v+1-(v+1-x) = x by omega]
-
-private def codes (N : ℕ) : Finset (ℕ × ℕ × Finset ℕ) :=
-  ((Icc 1 N) ×ˢ ((range N) ×ˢ (Icc 1 N).powerset)).filter
-    (fun q => q.2.1 < q.1 ∧ q.2.2 ⊆ Icc 1 (q.2.1/2))
-
-private theorem mem_codes {N v d : ℕ} {C : Finset ℕ} :
-    (v, d, C) ∈ codes N ↔ 1 ≤ v ∧ v ≤ N ∧ d < v ∧ C ⊆ Icc 1 (d/2) := by
-  simp only [codes, mem_filter, mem_product, mem_Icc, mem_range, mem_powerset]
-  constructor
-  · exact fun ⟨⟨⟨hv, hvN⟩, _⟩, hd, hc⟩ => ⟨hv, hvN, hd, hc⟩
-  · rintro ⟨hv, hvN, hd, hc⟩
-    refine ⟨⟨⟨hv, hvN⟩, by omega, ?_⟩, hd, hc⟩
-    intro x hx
-    have := mem_Icc.mp (hc hx)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-private theorem eq_of_endpoints {S : Finset ℕ} {u v u' v' : ℕ}
-    (hu : u ∈ S) (hv : v ∈ S) (hu' : u' ∈ S) (hv' : v' ∈ S)
-    (bounds : ∀ x ∈ S, u ≤ x ∧ x ≤ v)
-    (bounds' : ∀ x ∈ S, u' ≤ x ∧ x ≤ v') : u = u' ∧ v = v' :=
-  ⟨le_antisymm (bounds u' hu').1 (bounds' u hu).1,
-   le_antisymm (bounds' v hv).2 (bounds v' hv').2⟩
-
-private theorem codes_card_pal (N : ℕ) : (codes N).card = (aset N).card := by
-  classical
-  refine Finset.card_bij (fun q _ => palBuild (q.1-q.2.1) q.1 q.2.2) ?_ ?_ ?_
-  · rintro ⟨v,d,C⟩ hq
-    obtain ⟨hv, hvN, hd, hC⟩ := mem_codes.mp hq
-    have hC' : C ⊆ Icc 1 ((v-(v-d))/2) := by rwa [show v-(v-d) = d by omega]
-    have bounds := palBuild_bounds (Nat.sub_le v d) hC'
-    change palBuild (v-d) v C ∈ aset N
-    rw [aset, mem_filter, mem_powerset]
-    refine ⟨?_, v-d, mem_palBuild.mpr (Or.inl rfl), v, mem_palBuild.mpr (Or.inr (Or.inl rfl)), bounds⟩
-    intro x hx
-    obtain ⟨hl, hh, _⟩ := bounds x hx
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · rintro ⟨v,d,C⟩ hq ⟨v',d',C'⟩ hq' he
-    obtain ⟨_, _, hd, hC⟩ := mem_codes.mp hq
-    obtain ⟨_, _, hd', hC'⟩ := mem_codes.mp hq'
-    change palBuild (v-d) v C = palBuild (v'-d') v' C' at he
-    have hc : C ⊆ Icc 1 ((v-(v-d))/2) := by rwa [show v-(v-d) = d by omega]
-    have hc' : C' ⊆ Icc 1 ((v'-(v'-d'))/2) := by rwa [show v'-(v'-d') = d' by omega]
-    have hb := palBuild_bounds (Nat.sub_le v d) hc
-    have hb' := palBuild_bounds (Nat.sub_le v' d') hc'
-    rw [← he] at hb'
-    obtain ⟨hu, rfl⟩ := eq_of_endpoints
-      (mem_palBuild.mpr (Or.inl rfl)) (mem_palBuild.mpr (Or.inr (Or.inl rfl)))
-      (he ▸ mem_palBuild.mpr (Or.inl rfl)) (he ▸ mem_palBuild.mpr (Or.inr (Or.inl rfl)))
-      (fun x hx => ⟨(hb x hx).1, (hb x hx).2.1⟩) (fun x hx => ⟨(hb' x hx).1, (hb' x hx).2.1⟩)
-    have hdd : d = d' := by omega
-    subst d'
-    have hupper := upper_palBuild hc
-    rw [he, upper_palBuild hc'] at hupper
-    rw [hupper]
+private theorem codes_card (N e : ℕ) (r : ℕ → ℕ → ℕ) (B : ℕ → ℕ → Finset ℕ → Finset ℕ)
+    (T : Finset (Finset ℕ))
+    (hB : ∀ v u C, u ≤ v → 1 ≤ u → C ⊆ Icc 1 (r v u) → v ≤ N →
+      B u v C ∈ T ∧ upper (B u v C) (v+e) (r v u) = C ∧
+        IsLeast ↑(B u v C) u ∧ IsGreatest ↑(B u v C) (v+e))
+    (hT : ∀ S ∈ T, ∃ v ≤ N, ∃ u ≤ v, 1 ≤ u ∧ B u v (upper S (v+e) (r v u)) = S) :
+    (codes N r).card = T.card := by
+  refine card_bij (fun q _ => B q.2.1 q.1 q.2.2) ?_ ?_ ?_
+  · rintro ⟨v,u,C⟩ hq
+    simp [codes] at hq
+    exact (hB v u C hq.2.1.2 hq.2.1.1 hq.2.2 hq.1.2).1
+  · rintro ⟨v,u,C⟩ hq ⟨v',u',C'⟩ hq' (he : B u v C = B u' v' C')
+    simp [codes] at hq hq'
+    obtain ⟨-, hC, hl, hg⟩ := hB v u C hq.2.1.2 hq.2.1.1 hq.2.2 hq.1.2
+    obtain ⟨-, hC', hl', hg'⟩ := hB v' u' C' hq'.2.1.2 hq'.2.1.1 hq'.2.2 hq'.1.2
+    rw [← he] at hC' hl' hg'
+    obtain rfl := hl.unique hl'
+    obtain rfl : v = v' := Nat.add_right_cancel (hg.unique hg')
+    rw [← hC, hC']
   · intro S hS
-    rw [aset, mem_filter, mem_powerset] at hS
-    obtain ⟨hsub,u,hu,v,hv,hpal⟩ := hS
-    obtain ⟨hv1,hvN⟩ := mem_Icc.mp (hsub hv)
-    have hu1 := (mem_Icc.mp (hsub hu)).1
-    have huv := (hpal v hv).1
-    let C := upper S v ((v-u)/2)
-    have hc : C ⊆ Icc 1 ((v-u)/2) := fun _ h => (mem_filter.mp h).1
-    refine ⟨(v,v-u,C), mem_codes.mpr ⟨hv1,hvN,by omega,hc⟩, ?_⟩
-    change palBuild (v-(v-u)) v C = S
-    rw [show v-(v-u) = u by omega]
-    exact palBuild_upper hu hv hpal
+    obtain ⟨v, hv, u, hu, h1, h⟩ := hT S hS
+    refine ⟨⟨v, u, upper S (v+e) (r v u)⟩, ?_, h⟩
+    simp [codes, upper, hv, hu, h1]
+    omega
 
-private theorem codes_card_raised (N : ℕ) : (codes N).card = (bset (N+1)).card := by
+private theorem codes_card_pal (N : ℕ) : (codes N fun v u => (v-u)/2).card = (aset N).card := by
   classical
-  refine Finset.card_bij (fun q _ => raisedBuild (bottom q.1 q.2.1) (q.1+1) q.2.2) ?_ ?_ ?_
-  · rintro ⟨v,d,C⟩ hq
-    obtain ⟨_, hvN, hd, hC⟩ := mem_codes.mp hq
-    obtain ⟨hm,hmv,hr,_⟩ := bottom_spec hd
-    have bounds := raisedBuild_bounds hm hmv (hr ▸ hC)
-    change raisedBuild (bottom v d) (v+1) C ∈ bset (N+1)
-    rw [bset, mem_filter, mem_powerset]
-    refine ⟨?_, bottom v d, mem_raisedBuild.mpr (Or.inl rfl),
-      v+1, mem_raisedBuild.mpr (Or.inr (Or.inl rfl)), by omega, bounds⟩
-    intro x hx
-    obtain ⟨hl,hh,_⟩ := bounds x hx
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · rintro ⟨v,d,C⟩ hq ⟨v',d',C'⟩ hq' he
-    obtain ⟨_, _, hd, hC⟩ := mem_codes.mp hq
-    obtain ⟨_, _, hd', hC'⟩ := mem_codes.mp hq'
-    obtain ⟨hm,hmv,hr,hg⟩ := bottom_spec hd
-    obtain ⟨hm',hmv',hr',hg'⟩ := bottom_spec hd'
-    change raisedBuild (bottom v d) (v+1) C = raisedBuild (bottom v' d') (v'+1) C' at he
-    have hbc : C ⊆ Icc 1 (min (bottom v d-1) (v-bottom v d)) := hr ▸ hC
-    have hbc' : C' ⊆ Icc 1 (min (bottom v' d'-1) (v'-bottom v' d')) := hr' ▸ hC'
-    have hb := raisedBuild_bounds hm hmv hbc
-    have hb' := raisedBuild_bounds hm' hmv' hbc'
-    rw [← he] at hb'
-    obtain ⟨hbott, htop⟩ := eq_of_endpoints
-      (mem_raisedBuild.mpr (Or.inl rfl)) (mem_raisedBuild.mpr (Or.inr (Or.inl rfl)))
-      (he ▸ mem_raisedBuild.mpr (Or.inl rfl)) (he ▸ mem_raisedBuild.mpr (Or.inr (Or.inl rfl)))
-      (fun x hx => ⟨(hb x hx).1, (hb x hx).2.1⟩) (fun x hx => ⟨(hb' x hx).1, (hb' x hx).2.1⟩)
-    have hvv : v = v' := by omega
-    subst v'
-    have hdd : d = d' := by rw [← hg, ← hg', hbott]
-    subst d'
-    have hupper := upper_raisedBuild hbc
-    rw [he, upper_raisedBuild hbc'] at hupper
-    rw [hupper]
-  · intro S hS
-    rw [bset, mem_filter, mem_powerset] at hS
-    obtain ⟨hsub,m,hm,L,hL,hmL,hraised⟩ := hS
-    obtain ⟨hm1,_⟩ := mem_Icc.mp (hsub hm)
+  refine codes_card N 0 _ palBuild _ (fun v u C hu h1 hC hv => ?_) fun S hS => ?_
+  · have h : u ∈ palBuild u v C ∧ v ∈ palBuild u v C ∧
+        ∀ x ∈ palBuild u v C, u ≤ x ∧ x ≤ v ∧ u + v - x ∈ palBuild u v C := by
+      simp only [palBuild, mem_filter, mem_Icc]
+      refine ⟨by simp [hu], by simp [hu], fun x ⟨⟨h1, h2⟩, h⟩ => ⟨h1, h2, by omega, ?_⟩⟩
+      rwa [show min (u+v-x-u) (v-(u+v-x)) = min (x-u) (v-x) by omega]
+    refine ⟨?_, ?_, ⟨h.1, fun x hx => (h.2.2 x hx).1⟩, h.2.1, fun x hx => (h.2.2 x hx).2.1⟩
+    · rw [aset, mem_filter, mem_powerset]
+      exact ⟨fun x hx => mem_Icc.mpr (by have := h.2.2 x hx; omega), _, h.1, _, h.2.1, h.2.2⟩
+    · ext j
+      have hj : j ∈ C → 1 ≤ j ∧ j ≤ (v-u)/2 := fun h => mem_Icc.mp (hC h)
+      simp only [upper, palBuild, mem_filter, mem_Icc, Nat.add_zero]
+      refine ⟨fun ⟨_, _, h⟩ => ?_, fun h => ?_⟩
+      · rw [show min (v-j-u) (v-(v-j)) = j by omega] at h
+        exact mem_of_mem_insert_of_ne h (by omega)
+      · have := hj h
+        refine ⟨this, by omega, ?_⟩
+        rw [show min (v-j-u) (v-(v-j)) = j by omega]
+        exact mem_insert_of_mem h
+  · rw [aset, mem_filter, mem_powerset] at hS
+    obtain ⟨hsub,u,hu,v,hv,hs⟩ := hS
+    refine ⟨v, (mem_Icc.mp (hsub hv)).2, u, (hs v hv).1, (mem_Icc.mp (hsub hu)).1, ?_⟩
+    ext x
+    have e : u ≤ x → x ≤ v → v - min (x-u) (v-x) = x ∨ v - min (x-u) (v-x) = u+v-x := by omega
+    simp only [palBuild, upper, mem_filter, mem_Icc, mem_insert, Nat.add_zero]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, h | ⟨-, h⟩⟩
+      · rcases (show x = u ∨ x = v by omega) with rfl | rfl <;> assumption
+      · rcases e h1 h2 with e | e <;> rw [e] at h
+        · exact h
+        · simpa [show u+v-(u+v-x) = x by omega] using (hs _ h).2.2
+    · intro hx
+      obtain ⟨h1, h2, h3⟩ := hs x hx
+      refine ⟨⟨h1, h2⟩, (Nat.eq_zero_or_pos _).imp_right fun h => ⟨⟨h, by omega⟩, ?_⟩⟩
+      rcases e h1 h2 with e | e <;> rwa [e]
+
+private theorem codes_card_raised (N : ℕ) :
+    (codes N fun v m => min (m-1) (v-m)).card = (bset (N+1)).card := by
+  classical
+  refine codes_card N 1 _ raisedBuild _ (fun v m C hm h1 hC hv => ?_) fun S hS => ?_
+  · have h : m ∈ raisedBuild m v C ∧ v+1 ∈ raisedBuild m v C ∧
+        ∀ x ∈ raisedBuild m v C, m ≤ x ∧ x ≤ v+1 ∧ (m ≠ x → v+1 < m+x) := by
+      simp only [raisedBuild, mem_filter, mem_Icc, mem_insert]
+      refine ⟨by simp; omega, by simp; omega, fun x ⟨⟨h1, h2⟩, h⟩ => ⟨h1, h2, fun _ => ?_⟩⟩
+      rcases h with h | h | h
+      · omega
+      · omega
+      · have := le_min_iff.mp (mem_Icc.mp (hC h)).2
+        omega
+    refine ⟨?_, ?_, ⟨h.1, fun x hx => (h.2.2 x hx).1⟩, h.2.1, fun x hx => (h.2.2 x hx).2.1⟩
+    · rw [bset, mem_filter, mem_powerset]
+      exact ⟨fun x hx => mem_Icc.mpr (by have := h.2.2 x hx; omega), _, h.1, _, h.2.1, by omega, h.2.2⟩
+    · ext j
+      have hj : j ∈ C → 1 ≤ j ∧ j ≤ min (m-1) (v-m) := fun h => mem_Icc.mp (hC h)
+      simp only [upper, raisedBuild, mem_filter, mem_Icc, mem_insert]
+      refine ⟨fun ⟨_, _, h⟩ => ?_, fun h => ?_⟩
+      · rw [show v+1-(v+1-j) = j by omega] at h
+        exact (h.resolve_left (by omega)).resolve_left (by omega)
+      · have := hj h
+        refine ⟨this, by omega, Or.inr (Or.inr ?_)⟩
+        rwa [show v+1-(v+1-j) = j by omega]
+  · rw [bset, mem_filter, mem_powerset] at hS
+    obtain ⟨hsub,m,hm,L,hL,hmL,hs⟩ := hS
+    have hm1 := (mem_Icc.mp (hsub hm)).1
     have hLN := (mem_Icc.mp (hsub hL)).2
-    let v := L-1
-    have htop : v+1 = L := by dsimp [v]; omega
-    obtain ⟨hd,hb,hr⟩ := gap_spec (v := v) hm1 (by omega)
-    let C := upper S (v+1) (min (m-1) (v-m))
-    have hc : C ⊆ Icc 1 ((gap v m)/2) := by
-      rw [hr]
-      exact fun _ h => (mem_filter.mp h).1
-    refine ⟨(v,gap v m,C), mem_codes.mpr ⟨by omega,by omega,hd,hc⟩, ?_⟩
-    change raisedBuild (bottom v (gap v m)) (v+1) C = S
-    rw [hb]
-    apply raisedBuild_upper hm (htop ▸ hL)
-    rw [htop]
-    exact hraised
+    obtain ⟨v, rfl⟩ : ∃ v, L = v+1 := ⟨L-1, by omega⟩
+    refine ⟨v, by omega, m, by omega, hm1, ?_⟩
+    ext x
+    simp only [raisedBuild, upper, mem_filter, mem_Icc, mem_insert]
+    constructor
+    · rintro ⟨_, rfl | h | ⟨-, h⟩⟩
+      · exact hm
+      · rwa [show x = v+1 by omega]
+      · rwa [show v+1-(v+1-x) = x by omega] at h
+    · intro hx
+      obtain ⟨h1, h2, h3⟩ := hs x hx
+      refine ⟨⟨h1, h2⟩, or_iff_not_imp_left.mpr fun h =>
+        (Nat.eq_zero_or_pos _).imp_right fun h' => ⟨⟨h', ?_⟩, ?_⟩⟩
+      · have := h3 (Ne.symm h)
+        omega
+      · rwa [show v+1-(v+1-x) = x by omega]
 
-private theorem solve (N : ℕ) : (bset (N+1)).card = (aset N).card :=
-  (codes_card_raised N).symm.trans (codes_card_pal N)
+private theorem codes_eq (N : ℕ) :
+    (codes N fun v u => (v-u)/2).card = (codes N fun v m => min (m-1) (v-m)).card := by
+  refine card_nbij'
+    (fun q => ⟨q.1, if (q.1-q.2.1)%2 = 0 then (q.1-q.2.1)/2+1 else q.1-(q.1-q.2.1)/2, q.2.2⟩)
+    (fun q => ⟨q.1, if q.2.1-1 ≤ q.1-q.2.1 then q.1-2*(q.2.1-1) else q.1-2*(q.1-q.2.1)-1, q.2.2⟩)
+    ?_ ?_ ?_ ?_ <;>
+  rintro ⟨v,u,C⟩ h <;> simp [codes] at h ⊢
+  iterate 2
+    refine ⟨h.1, by split_ifs <;> omega, h.2.2.trans (Set.Icc_subset_Icc_right ?_)⟩
+    simp [Nat.min_def]
+    split_ifs <;> omega
+  all_goals split_ifs <;> omega
 
 end OMA.Kimberling
 
 theorem OMA.solution : OMA.R_oeis_a053599_R1.H3 := by
   intro n
-  exact OMA.Kimberling.solve (n + 1)
+  exact (OMA.Kimberling.codes_card_raised (n+1)).symm.trans
+    ((OMA.Kimberling.codes_eq _).symm.trans (OMA.Kimberling.codes_card_pal _))
