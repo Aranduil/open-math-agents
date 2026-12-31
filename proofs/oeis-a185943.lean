@@ -12,46 +12,29 @@ open PowerSeries
 -- Column 2 is (1-x)^(-2) x^2 C(x)^2, and the coefficient of x^k in C(x)^2 is catalan(k+1)
 -- (the Catalan recurrence), so R(n+2,2) is the double partial sum of catalan(k+1), which is A014143(n).
 
-open OMA.S_oeis_a185943 in
+open OMA.S_oeis_a185943 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a185943.main := by
-  have hinv : ((1 : PowerSeries ℚ) - PowerSeries.X)⁻¹ = mk 1 := by
-    exact ((eq_inv_iff_mul_eq_one (by simp)).mpr (mk_one_mul_one_sub_eq_one ℚ)).symm
-  have psum : ∀ (F : PowerSeries ℚ) (n : ℕ),
-      coeff n (((1 : PowerSeries ℚ) - PowerSeries.X)⁻¹ * F) =
-        ∑ k ∈ Finset.range (n + 1), coeff k F := by
-    intro F n
-    rw [hinv, mul_comm (mk (1 : ℕ → ℚ)) F, coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    simp [coeff_mk]
-  have psum2 : ∀ (F : PowerSeries ℚ) (n : ℕ),
-      coeff n (((1 : PowerSeries ℚ) - PowerSeries.X)⁻¹ ^ 2 * F) =
-        ∑ m ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (m + 1), coeff k F := by
-    intro F n
+  have hinv : ((1 : ℚ⟦X⟧) - X)⁻¹ = mk 1 :=
+    ((eq_inv_iff_mul_eq_one (by simp)).2 (mk_one_mul_one_sub_eq_one ℚ)).symm
+  have psum (F : ℚ⟦X⟧) n : coeff n ((1 - X)⁻¹ * F) = ∑ k ∈ Finset.range (n + 1), coeff k F := by
+    rw [hinv, mul_comm, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]; simp
+  have psum2 (F : ℚ⟦X⟧) n : coeff n ((1 - X)⁻¹ ^ 2 * F) =
+      ∑ m ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (m + 1), coeff k F := by
     simp_rw [sq, mul_assoc, psum]
-  have hC (k : ℕ) : coeff k catGF = (catalan k : ℚ) := coeff_mk _ _
-  have hCC : ∀ k : ℕ, coeff k (catGF * catGF) = (catalan (k + 1) : ℚ) := by
-    intro k
+  have hC k : coeff k catGF = catalan k := coeff_mk _ _
+  have hCC k : coeff k (catGF * catGF) = catalan (k + 1) := by
     rw [coeff_mul, catalan_succ', Nat.cast_sum]
-    refine Finset.sum_congr rfl (fun p _ => ?_)
-    rw [hC, hC, Nat.cast_mul]
-  have e1 : ∀ G : PowerSeries ℚ,
-      G ^ 2 * (PowerSeries.X * catGF) ^ 1 = PowerSeries.X * (G ^ 2 * catGF) := by
-    intro G
-    ring
-  have e2 : ∀ G : PowerSeries ℚ, G ^ 2 * (PowerSeries.X * catGF) ^ 2 =
-      PowerSeries.X * (PowerSeries.X * (G ^ 2 * (catGF * catGF))) := by
-    intro G
-    ring
+    exact Finset.sum_congr rfl fun p _ => by rw [hC, hC, Nat.cast_mul]
   refine ⟨fun n hn => ?_, fun n hn => ?_⟩
-  · obtain ⟨N, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ n)
-    rw [show N + 1 - 1 = N by omega]
-    show coeff (N + 1)
-      (((1 : PowerSeries ℚ) - PowerSeries.X)⁻¹ ^ 2 * (PowerSeries.X * catGF) ^ 1) = _
-    rw [e1, coeff_succ_X_mul, psum2]
-    simp only [A014140, hC, Nat.cast_sum]
+  · obtain ⟨N, rfl⟩ : ∃ N, n = N + 1 := ⟨n - 1, by omega⟩
+    rw [Nat.add_sub_cancel]
+    show coeff (N + 1) (((1 : ℚ⟦X⟧) - X)⁻¹ ^ 2 * (X * catGF) ^ 1) = _
+    rw [show ((1 : ℚ⟦X⟧) - X)⁻¹ ^ 2 * (X * catGF) ^ 1 = X * ((1 - X)⁻¹ ^ 2 * catGF) by ring,
+      coeff_succ_X_mul, psum2]
+    simp [A014140, hC]
   · obtain ⟨N, rfl⟩ : ∃ N, n = N + 1 + 1 := ⟨n - 2, by omega⟩
     rw [show N + 1 + 1 - 2 = N by omega]
-    show coeff (N + 1 + 1)
-      (((1 : PowerSeries ℚ) - PowerSeries.X)⁻¹ ^ 2 * (PowerSeries.X * catGF) ^ 2) = _
-    rw [e2, coeff_succ_X_mul, coeff_succ_X_mul, psum2]
-    simp only [A014143, A014138, hCC, Nat.cast_sum]
+    show coeff (N + 1 + 1) (((1 : ℚ⟦X⟧) - X)⁻¹ ^ 2 * (X * catGF) ^ 2) = _
+    rw [show ((1 : ℚ⟦X⟧) - X)⁻¹ ^ 2 * (X * catGF) ^ 2 = X * (X * ((1 - X)⁻¹ ^ 2 * (catGF * catGF))) by ring,
+      coeff_succ_X_mul, coeff_succ_X_mul, psum2]
+    simp [A014143, A014138, hCC]
