@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a145050
+set_option maxRecDepth 100000 in
+section
 
 -- Problem: OEIS A145050, Shevelev: for all primes p = 4k+1 not exceeding 10000 the least positive
 -- s with s*p - floor(sqrt(s*p))^2 a square takes only the values 1, 2, 5, 10, 13, 17, 26, which
@@ -69,9 +71,7 @@ lemma good_iff (p t : ℕ) (h : tcheck p t = true) : Good p t ↔ goodB p t = tr
   unfold Good goodB
   rw [h1, sq, show t * p - isq (t * p) * isq (t * p) = vOf p t from rfl, beq_iff_eq, ← h2,
     ← Nat.exists_mul_self]
-  constructor
-  · rintro ⟨r, hr⟩; exact ⟨r, hr.symm⟩
-  · rintro ⟨r, hr⟩; exact ⟨r, hr.symm⟩
+  constructor <;> (rintro ⟨r, hr⟩; exact ⟨r, hr.symm⟩)
 
 lemma allValid_spec (p : ℕ) : ∀ k, allValid p k = true → ∀ t, 0 < t → t ≤ k →
     tcheck p t = true := by
@@ -82,8 +82,8 @@ lemma allValid_spec (p : ℕ) : ∀ k, allValid p k = true → ∀ t, 0 < t → 
     intro h t ht htk
     simp only [allValid, Bool.and_eq_true] at h
     rcases Nat.lt_or_ge t (k + 1) with hlt | hge
-    · exact ih h.2 t ht (by omega)
-    · rw [show t = k + 1 by omega]; exact h.1
+    · grind
+    · grind
 
 lemma firstGood_spec (p : ℕ) : ∀ f t0, firstGood p f t0 ≠ 0 →
     t0 ≤ firstGood p f t0 ∧ goodB p (firstGood p f t0) = true ∧
@@ -102,7 +102,7 @@ lemma firstGood_spec (p : ℕ) : ∀ f t0, firstGood p f t0 ≠ 0 →
       obtain ⟨h1, h2, h3⟩ := ih (t0 + 1) h
       refine ⟨by omega, h2, fun t ht1 ht2 => ?_⟩
       rcases Nat.lt_or_ge t (t0 + 1) with hl | hl
-      · rw [show t = t0 by omega]; simpa using hg
+      · grind
       · exact h3 t hl ht2
 
 lemma smallFactor_spec (n : ℕ) : ∀ k, smallFactor n k = true → ¬ n.Prime := by
@@ -128,7 +128,7 @@ lemma okRange_spec (a : ℕ) : ∀ k, okRange a k = true → ∀ i, i < k →
     simp only [okRange, Bool.and_eq_true] at h
     rcases Nat.lt_or_ge i k with hl | hl
     · exact ih h.2 i hl
-    · rw [show i = k by omega]; exact h.1
+    · grind
 
 lemma inL_spec (s : ℕ) (h : inL s = true) : s ∈ vals ∧ 0 < s ∧ s ≤ 26 := by
   simp only [inL, Bool.or_eq_true, beq_iff_eq] at h
@@ -136,19 +136,14 @@ lemma inL_spec (s : ℕ) (h : inL s = true) : s ∈ vals ∧ 0 < s ∧ s ≤ 26 
   simp only [vals, Finset.mem_insert, Finset.mem_singleton]
   omega
 
-set_option maxRecDepth 100000 in
 lemma chunk0 : okRange (500 * 0) 500 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma chunk1 : okRange (500 * 1) 500 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma chunk2 : okRange (500 * 2) 500 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma chunk3 : okRange (500 * 3) 500 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma chunk4 : okRange (500 * 4) 500 = true := by decide +kernel
 
 lemma allOk (m : ℕ) (hm : m < 2500) : ok (4 * m + 1) = true := by
@@ -166,7 +161,7 @@ lemma allOk (m : ℕ) (hm : m < 2500) : ok (4 * m + 1) = true := by
 
 /-- The least good s from the computation. -/
 lemma leastGood_of (p : ℕ) (hv : allValid p 26 = true) (s : ℕ) (hs : firstGood p 26 1 = s)
-    (hs0 : 0 < s) (hs26 : s ≤ 26) : LeastGood p s := by
+    (hs0 : 0 < s) (hs26 : s ≤ 26 := by norm_num) : LeastGood p s := by
   obtain ⟨-, hg, hlt⟩ := firstGood_spec p 26 1 (by omega)
   rw [hs] at hg hlt
   refine ⟨hs0, (good_iff p s (allValid_spec p 26 hv s hs0 hs26)).mpr hg, ?_⟩
@@ -186,9 +181,9 @@ theorem part1 : ∀ p s : ℕ, p.Prime → p % 4 = 1 → p ≤ 10000 → LeastGo
   · obtain ⟨hmem, hpos, hle⟩ := inL_spec _ hl
     obtain ⟨-, hgood0, hmin0⟩ := leastGood_of _ hv _ rfl hpos hle
     rcases Nat.lt_trichotomy s (firstGood (4 * m + 1) 26 1) with h | h | h
-    · exact absurd hgs (hmin0 s hs0 h)
+    · grind
     · rw [h]; exact hmem
-    · exact absurd hgood0 (hmin _ hpos h)
+    · grind
   · exact absurd hp (smallFactor_spec _ 99 hsf)
 
 theorem part2 : ∀ s ∈ vals, ∃ p : ℕ, p.Prime ∧ p % 4 = 1 ∧ p ≤ 10000 ∧ LeastGood p s := by
@@ -196,19 +191,19 @@ theorem part2 : ∀ s ∈ vals, ∃ p : ℕ, p.Prime ∧ p % 4 = 1 ∧ p ≤ 100
   simp only [vals, Finset.mem_insert, Finset.mem_singleton] at hs
   rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact ⟨5, by norm_num, by norm_num, by norm_num,
-      leastGood_of 5 (by decide +kernel) 1 (by decide +kernel) (by norm_num) (by norm_num)⟩
+      leastGood_of 5 (by decide +kernel) 1 (by decide +kernel) (by norm_num)⟩
   · exact ⟨41, by norm_num, by norm_num, by norm_num,
-      leastGood_of 41 (by decide +kernel) 2 (by decide +kernel) (by norm_num) (by norm_num)⟩
+      leastGood_of 41 (by decide +kernel) 2 (by decide +kernel) (by norm_num)⟩
   · exact ⟨353, by norm_num, by norm_num, by norm_num,
-      leastGood_of 353 (by decide +kernel) 5 (by decide +kernel) (by norm_num) (by norm_num)⟩
+      leastGood_of 353 (by decide +kernel) 5 (by decide +kernel) (by norm_num)⟩
   · exact ⟨1237, by norm_num, by norm_num, by norm_num,
-      leastGood_of 1237 (by decide +kernel) 10 (by decide +kernel) (by norm_num) (by norm_num)⟩
+      leastGood_of 1237 (by decide +kernel) 10 (by decide +kernel) (by norm_num)⟩
   · exact ⟨2749, by norm_num, by norm_num, by norm_num,
-      leastGood_of 2749 (by decide +kernel) 13 (by decide +kernel) (by norm_num) (by norm_num)⟩
+      leastGood_of 2749 (by decide +kernel) 13 (by decide +kernel) (by norm_num)⟩
   · exact ⟨3037, by norm_num, by norm_num, by norm_num,
-      leastGood_of 3037 (by decide +kernel) 17 (by decide +kernel) (by norm_num) (by norm_num)⟩
+      leastGood_of 3037 (by decide +kernel) 17 (by decide +kernel) (by norm_num)⟩
   · exact ⟨6569, by norm_num, by norm_num, by norm_num,
-      leastGood_of 6569 (by decide +kernel) 26 (by decide +kernel) (by norm_num) (by norm_num)⟩
+      leastGood_of 6569 (by decide +kernel) 26 (by decide +kernel) (by norm_num)⟩
 
 lemma sqf_of (n : ℕ) (hn : 0 < n)
     (h : ∀ x, x < n + 1 → 2 ≤ x → x * x ≤ n → n % (x * x) ≠ 0) : Squarefree n := by
@@ -222,13 +217,13 @@ lemma sqf_of (n : ℕ) (hn : 0 < n)
     · exact hne rfl
   · have hc0 : 0 < c := by
       rcases Nat.eq_zero_or_pos c with h0 | h0
-      · subst h0; simp at hc; omega
+      · grind
       · exact h0
     have hle : x * x ≤ n := by rw [hc]; exact Nat.le_mul_of_pos_right _ hc0
     have hxn : x < n + 1 := by nlinarith
     exact h x hxn h2 hle (by rw [hc]; simp)
 
-lemma not_sqf (k x : ℕ) (hx : 2 ≤ x) (hd : k % (x * x) = 0) : ¬ Squarefree k := by
+lemma not_sqf (k x : ℕ) (hx : 2 ≤ x := by decide) (hd : k % (x * x) = 0 := by decide) : ¬ Squarefree k := by
   intro h
   have := Nat.isUnit_iff.mp (h x (Nat.dvd_of_mod_eq_zero hd))
   omega
@@ -251,9 +246,9 @@ theorem part3 : ∀ k : ℕ, k ≤ 26 → (InA145017 k ↔ k ∈ vals) := by
   interval_cases k <;> simp <;>
     first
     | exact sqf_of _ (by norm_num) (by decide)
-    | exact not_sqf _ 2 (by decide) (by decide)
-    | exact not_sqf _ 3 (by decide) (by decide)
-    | exact not_sqf _ 5 (by decide) (by decide)
+    | exact not_sqf _ 2
+    | exact not_sqf _ 3
+    | exact not_sqf _ 5
 
 theorem solution : type_of% @OMA.S_oeis_a145050.main := ⟨part1, part2, part3⟩
 

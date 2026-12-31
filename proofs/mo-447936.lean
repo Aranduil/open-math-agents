@@ -15,12 +15,6 @@ abbrev Pt : Type := (Set.univ : Set E1)
 /-- The continuous real functions on `U = ℝ¹`. -/
 abbrev C1 : Type := C(Pt, ℝ)
 
-theorem analytic_le_smooth {n : ℕ} (U : Set (EuclideanSpace ℝ (Fin n))) :
-    analyticFunctions U ≤ smoothFunctions U := by
-  intro f hf
-  obtain ⟨g, hg, e⟩ := hf
-  exact ⟨g, fun x hx => (hg x hx).contDiffAt.contDiffWithinAt, e⟩
-
 theorem coord_analytic : AnalyticOnNhd ℝ (fun y : E1 => y 0) Set.univ := by
   intro y _
   exact (EuclideanSpace.proj (0 : Fin 1) : E1 →L[ℝ] ℝ).analyticAt y
@@ -65,9 +59,7 @@ theorem Gc_apply (k : ℕ) (y : Pt) :
 /-- The key estimate: `|t - t / (t ^ 2 + d ^ 2) * t ^ 2| ≤ d / 2`. -/
 theorem est (t d : ℝ) (hd : 0 < d) : |t - t / (t ^ 2 + d ^ 2) * (t * t)| ≤ d / 2 := by
   have hpos : 0 < t ^ 2 + d ^ 2 := by positivity
-  have e : t - t / (t ^ 2 + d ^ 2) * (t * t) = t * d ^ 2 / (t ^ 2 + d ^ 2) := by
-    field_simp
-    ring
+  have e : t - t / (t ^ 2 + d ^ 2) * (t * t) = t * d ^ 2 / (t ^ 2 + d ^ 2) := by grind
   have h2 : d * |t| ^ 2 = d * t ^ 2 := by rw [sq_abs]
   rw [e, abs_div, abs_of_pos hpos, div_le_iff₀ hpos, abs_mul, abs_of_pos (pow_pos hd 2)]
   nlinarith [mul_nonneg hd.le (sq_nonneg (|t| - d)), h2]
@@ -107,10 +99,7 @@ theorem no_quotient (a : C1) : a * Pc ≠ Xc := by
     exact this
   set h : ℝ → ℝ := fun t => a (gam t) with hdef
   have hcont : Continuous h := a.continuous.comp gam_continuous
-  have heq : ∀ t : ℝ, 0 < t → h t = t⁻¹ := by
-    intro t ht
-    have h1 : h t * t = 1 := mul_right_cancel₀ ht.ne' (by linear_combination key t)
-    exact eq_inv_of_mul_eq_one_left h1
+  have heq : ∀ t : ℝ, 0 < t → h t = t⁻¹ := by grind
   have h_top : Tendsto h (𝓝[>] 0) atTop := by
     refine tendsto_inv_nhdsGT_zero.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t ht

@@ -9,9 +9,6 @@ theorem mo432178_zero_of_tendsto (F : ℝ → ℝ) (v : ℝ) (hF : Tendsto F atT
 theorem mo432178_inv_sq : Tendsto (fun r : ℝ => (r ^ 2)⁻¹) atTop (𝓝 0) :=
   tendsto_inv_atTop_zero.comp (tendsto_pow_atTop two_ne_zero)
 
-theorem mo432178_inv : Tendsto (fun r : ℝ => r⁻¹) atTop (𝓝 0) :=
-  tendsto_inv_atTop_zero
-
 theorem mo432178_f_one (f : ℝ → ℝ) (C : ℝ)
     (tC : Tendsto (fun r : ℝ => r ^ 2 * (f r - 1)) atTop (𝓝 (-C))) :
     Tendsto f atTop (𝓝 1) := by
@@ -68,23 +65,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_432178.main := by
       ring
   have hK2 : 0 < K ^ 2 := by positivity
   -- A : 4 lh K^2 = 1 + 2 lc C ;  B : 2 lf C = 1 + 2 lc K^2
-  have A' : 4 * lh * K ^ 2 = 1 + 2 * lc * C := by
-    have : K * (4 * lh * K ^ 2 - (1 + 2 * lc * C)) = 0 := by linarith
-    rcases mul_eq_zero.mp this with h0 | h0
-    · exact absurd h0 hK
-    · linarith
+  have A' : 4 * lh * K ^ 2 = 1 + 2 * lc * C := by grind
   have B' : 2 * lf * C = 1 + 2 * lc * K ^ 2 := by linarith
-  have eK : (2 * lh * lf - lc ^ 2) * (2 * K ^ 2) = lf + lc := by
-    linear_combination lf * A' + lc * B'
-  have eC : (2 * lh * lf - lc ^ 2) * (2 * C) = 2 * lh + lc := by
-    linear_combination lc * A' + 2 * lh * B'
+  have eK : (2 * lh * lf - lc ^ 2) * (2 * K ^ 2) = lf + lc := by grind
+  have eC : (2 * lh * lf - lc ^ 2) * (2 * C) = 2 * lh + lc := by grind
   have hC : 0 < C := by nlinarith
   have hD : 0 < 2 * lh * lf - lc ^ 2 := by
     by_contra hneg
     push Not at hneg
     nlinarith
-  refine ⟨by linarith, ?_, ?_⟩
-  · rw [eq_div_iff (by positivity)]
-    linarith
-  · rw [eq_div_iff (by positivity)]
-    linarith
+  refine ⟨by linarith, ?_, ?_⟩ <;> (
+    rw [eq_div_iff (by positivity)]
+    linarith)

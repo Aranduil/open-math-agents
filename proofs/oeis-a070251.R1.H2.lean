@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a070251_R1
 
 /-!
-Step H2 of `reductions/oeis-a070251.R1.lean` (reduction by @eltociear).
 
 Write `S n` for the numbers `k ≤ n` sharing a factor with `n` without dividing it, so `a n = ∏ S n`.
 * `n` even, `n ≥ 10`: `n - 2` and `n - 4` lie in `(n/2, n)`, are even, so both are in `S n` and
@@ -16,17 +15,15 @@ namespace OMA.R_oeis_a070251_R1.ProofH2
 
 open OMA.S_oeis_a070251
 
-lemma not_dvd_of_half {k n : ℕ} (h1 : n < 2 * k) (h2 : k < n) : ¬ k ∣ n := by
+lemma not_dvd_of_half {k n : ℕ} (h1 : n < 2 * k := by omega) (h2 : k < n := by omega) : ¬ k ∣ n := by
   rintro ⟨t, ht⟩
   rcases t with _ | _ | t
   · omega
   · omega
   · nlinarith
 
-lemma mem_S {k n : ℕ} (h1 : 1 ≤ k) (h2 : k ≤ n) (h3 : 1 < Nat.gcd k n) (h4 : ¬ k ∣ n) :
-    k ∈ (Finset.Icc 1 n).filter (fun k => 1 < Nat.gcd k n ∧ ¬ k ∣ n) := by
-  simp only [Finset.mem_filter, Finset.mem_Icc]
-  exact ⟨⟨h1, h2⟩, h3, h4⟩
+lemma mem_S {k n : ℕ} (h3 : 1 < Nat.gcd k n) (h4 : ¬ k ∣ n) (h1 : 1 ≤ k := by omega) (h2 : k ≤ n := by omega) :
+    k ∈ (Finset.Icc 1 n).filter (fun k => 1 < Nat.gcd k n ∧ ¬ k ∣ n) := by grind
 
 lemma gcd_gt {k n p : ℕ} (hn : 0 < n) (hp : 2 ≤ p) (hk : p ∣ k) (hpn : p ∣ n) :
     1 < Nat.gcd k n := by
@@ -36,7 +33,7 @@ lemma gcd_gt {k n p : ℕ} (hn : 0 < n) (hp : 2 ≤ p) (hk : p ∣ k) (hpn : p �
 lemma pair_dvd {n k₁ k₂ : ℕ}
     (h₁ : k₁ ∈ (Finset.Icc 1 n).filter (fun k => 1 < Nat.gcd k n ∧ ¬ k ∣ n))
     (h₂ : k₂ ∈ (Finset.Icc 1 n).filter (fun k => 1 < Nat.gcd k n ∧ ¬ k ∣ n))
-    (hne : k₂ ≠ k₁) : k₁ * k₂ ∣ a n := by
+    (hne : k₂ ≠ k₁ := by omega) : k₁ * k₂ ∣ a n := by
   unfold a
   rw [← Finset.mul_prod_erase _ _ h₁]
   exact mul_dvd_mul_left k₁ (Finset.dvd_prod_of_mem _ (Finset.mem_erase.2 ⟨hne, h₂⟩))
@@ -71,11 +68,11 @@ theorem solution : H2 := by
       have h2n : 2 ∣ n := even_iff_two_dvd.mp he
       have hk₁ : 2 ∣ n - 2 := Nat.dvd_sub h2n (dvd_refl 2)
       have hk₂ : 2 ∣ n - 4 := Nat.dvd_sub h2n (by norm_num)
-      have m₁ := mem_S (k := n - 2) (by omega) (by omega) (gcd_gt hn le_rfl hk₁ h2n)
-        (not_dvd_of_half (by omega) (by omega))
-      have m₂ := mem_S (k := n - 4) (by omega) (by omega) (gcd_gt hn le_rfl hk₂ h2n)
-        (not_dvd_of_half (by omega) (by omega))
-      exact not_sq hsq le_rfl hk₁ hk₂ (pair_dvd m₁ m₂ (by omega))
+      have m₁ := mem_S (k := n - 2) (gcd_gt hn le_rfl hk₁ h2n)
+        (not_dvd_of_half)
+      have m₂ := mem_S (k := n - 4) (gcd_gt hn le_rfl hk₂ h2n)
+        (not_dvd_of_half)
+      exact not_sq hsq le_rfl hk₁ hk₂ (pair_dvd m₁ m₂)
     · by_cases hpr : n.Prime
       · -- prime `n`: the product is empty
         have : a n = 1 := by
@@ -98,11 +95,7 @@ theorem solution : H2 := by
         have hpn : p ∣ n := Nat.minFac_dvd n
         have hsq' : p ^ 2 ≤ n := Nat.minFac_sq_le_self hn hpr
         obtain ⟨m, hm⟩ := hpn
-        have hp3 : p ≠ 2 := by
-          intro h
-          rw [h] at hm
-          obtain ⟨r, hr⟩ := ho
-          omega
+        have hp3 : p ≠ 2 := by grind
         have hmp : p ≤ m := by
           rw [hm] at hsq'
           nlinarith
@@ -123,11 +116,11 @@ theorem solution : H2 := by
         have hpn : p ∣ n := ⟨m, hm⟩
         have hk₁ : p ∣ n - p := Nat.dvd_sub hpn (dvd_refl p)
         have hk₂ : p ∣ n - 2 * p := Nat.dvd_sub hpn (dvd_mul_left p 2)
-        have m₁ := mem_S (k := n - p) (by omega) (by omega) (gcd_gt hn hp2 hk₁ hpn)
-          (not_dvd_of_half (by omega) (by omega))
-        have m₂ := mem_S (k := n - 2 * p) (by omega) (by omega) (gcd_gt hn hp2 hk₂ hpn)
-          (not_dvd_of_half (by omega) (by omega))
-        exact not_sq hsq hp2 hk₁ hk₂ (pair_dvd m₁ m₂ (by omega))
+        have m₁ := mem_S (k := n - p) (gcd_gt hn hp2 hk₁ hpn)
+          (not_dvd_of_half)
+        have m₂ := mem_S (k := n - 2 * p) (gcd_gt hn hp2 hk₂ hpn)
+          (not_dvd_of_half)
+        exact not_sq hsq hp2 hk₁ hk₂ (pair_dvd m₁ m₂)
 
 end OMA.R_oeis_a070251_R1.ProofH2
 

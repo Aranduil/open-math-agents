@@ -56,8 +56,8 @@ theorem a_eq_B (n : ℕ) : a n = B n := by
   rw [Finset.mem_range] at hd
   simp only [f]
   by_cases hc : (d = n ∨ (2 * n - d) % 4 ≠ 3)
-  · rw [if_pos ⟨by omega, hc⟩, if_pos hc]
-  · rw [if_neg (by omega), if_neg hc]
+  · grind
+  · grind
 
 def P : ℕ → ℤ
   | 0 => 11100
@@ -78,8 +78,8 @@ theorem B_step (m : ℕ) : B (m + 4) = B m + P (m % 4) * 10 ^ m := by
     intro n h1 h2 d hd
     rw [Finset.mem_range] at hd
     by_cases hc : (2 * m - d) % 4 ≠ 3
-    · rw [if_pos (by omega), if_pos hc]
-    · rw [if_neg (by omega), if_neg hc]
+    · grind
+    · grind
   unfold B
   rw [show m + 4 + 1 = m + 1 + 1 + 1 + 1 + 1 by ring]
   simp only [Finset.sum_range_succ]
@@ -131,15 +131,13 @@ theorem fl (x : ℚ) (z : ℤ) (R : ℚ) (h : x = z + R / 9999) (h0 : 0 ≤ R) (
     ⌊x⌋ = z := by
   rw [Int.floor_eq_iff, h]
   constructor
-  · have : 0 ≤ R / 9999 := div_nonneg h0 (by norm_num)
-    linarith
-  · have : R / 9999 < 1 := by rw [div_lt_one (by norm_num)]; exact h1
-    linarith
+  · grind
+  · grind
 
 theorem floor_part (k r : ℕ) (F1 R1 F2 R2 : ℤ)
-    (hA : 9999 * a (4 * k + r) = (9999 + R1) * 10 ^ (4 * k + r) - R2)
-    (hF1 : 11100 * 10 ^ r = 9999 * F1 + R1) (hR1 : 0 ≤ R1 ∧ R1 < 9999)
-    (hF2 : 11100 * 10 ^ (2 * r) = 9999 * F2 + R2) (hR2 : 0 ≤ R2 ∧ R2 < 9999) :
+    (hA : 9999 * a (4 * k + r) = (9999 + R1) * 10 ^ (4 * k + r) - R2 := by rw [hA]; simp only [P, Q]; ring)
+    (hF1 : 11100 * 10 ^ r = 9999 * F1 + R1 := by norm_num) (hR1 : 0 ≤ R1 ∧ R1 < 9999 := by norm_num)
+    (hF2 : 11100 * 10 ^ (2 * r) = 9999 * F2 + R2 := by norm_num) (hR2 : 0 ≤ R2 ∧ R2 < 9999 := by norm_num) :
     (a (4 * k + r) : ℚ) = (((⌊(11100 * (100 : ℚ) ^ ((4 * k + r : ℕ) : ℤ) / 9999 : ℚ)⌋ : ℤ) : ℚ)
       + (10 : ℚ) ^ ((4 * k + r : ℕ) : ℤ)
       - ((⌊(11100 * (10 : ℚ) ^ ((4 * k + r : ℕ) : ℤ) / 9999 : ℚ)⌋ : ℤ) : ℚ)
@@ -210,11 +208,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265427.main := by
     have hA := a_closed (4 * k + r)
     rw [show (4 * k + r) % 4 = r by omega] at hA
     interval_cases r
-    · exact floor_part k 0 1 1101 1 1101 (by rw [hA]; simp only [P, Q]; ring) (by norm_num)
-        (by norm_num) (by norm_num) (by norm_num)
-    · exact floor_part k 1 11 1011 111 111 (by rw [hA]; simp only [P, Q]; ring) (by norm_num)
-        (by norm_num) (by norm_num) (by norm_num)
-    · exact floor_part k 2 111 111 11101 1101 (by rw [hA]; simp only [P, Q]; ring) (by norm_num)
-        (by norm_num) (by norm_num) (by norm_num)
-    · exact floor_part k 3 1110 1110 1110111 111 (by rw [hA]; simp only [P, Q]; ring) (by norm_num)
-        (by norm_num) (by norm_num) (by norm_num)
+    · exact floor_part k 0 1 1101 1 1101
+    · exact floor_part k 1 11 1011 111 111
+    · exact floor_part k 2 111 111 11101 1101
+    · exact floor_part k 3 1110 1110 1110111 111
