@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a179479_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1
 
 -- Credit: @wholien
--- The triple in @josephabickel's parent works uniformly up to the upper endpoint.
-theorem OMA.solution : OMA.R_oeis_a179479_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro B _ hB
-  exact ⟨1481, hB.trans_lt (by decide), by norm_num, by norm_num, by norm_num⟩
+-- Shorter proof by @s618392: the reduction file already proves H1 as `H1_holds`.
+
+theorem OMA.solution : OMA.R_oeis_a179479_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1.H1 := R_oeis_a179479_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1.H1_holds

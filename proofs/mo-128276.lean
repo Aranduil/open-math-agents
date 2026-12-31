@@ -247,35 +247,14 @@ theorem integral_identity {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) (t : ℝ≥0
     (fun u _ => ((hg.differentiable (by simp)) u).hasDerivAt)
     ((hg.continuous_deriv (by simp)).intervalIntegrable _ _)
 
-theorem complete_result :
-    (∀ (g : ℝ → ℝ), ContDiff ℝ 1 g → ∀ t : ℝ≥0,
-      (∫ u in (0:ℝ)..(t:ℝ), deriv g u) = g t - g 0) ∧
-    (∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} (W : Ω → Path),
-      IsPreBrownianReal (fun t ω => W ω t) P →
-      (∀ F : Set Path,
-        (∀ E : Set Path, IsClosed E →
-          (∀ f ∈ E, rightDifferentiable f → reconstruct f ∈ F) →
-          P (W ⁻¹' E) ≤ P (W ⁻¹' F)) ↔ P (W ⁻¹' F) = 1) ∧
-      (∀ F : Set Path, IsClosed F → P (W ⁻¹' F) < 1 →
-        ∃ E : Set Path, IsClosed E ∧ F ∩ started ⊆ E ∧
-          (∀ f ∈ E, rightDifferentiable f → f ∈ F ∧ reconstruct f = f) ∧
-          P (W ⁻¹' F) < P (W ⁻¹' E)) ∧
-      P (W ⁻¹' {(0 : Path)}) = 0 ∧
-      (∀ a : ℝ≥0∞, a < 1 → ∃ E : Set Path, IsClosed E ∧ (0 : Path) ∈ E ∧
-        (∀ f ∈ E, rightDifferentiable f → f = 0) ∧ a < P (W ⁻¹' E))) ∧
-    (∀ {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (X W : Ω → Path)
-      (T : Path → Path) (S : Path → Prop) (E F : Set Path),
-      IsOpen E → IsClosed F → (∀ f ∈ E, S f → T f ∈ F) →
-      (∀ᵐ ω ∂P, ∃ x : ℕ → Path, (∀ n, S (x n)) ∧
-        Tendsto x atTop (𝓝 (X ω)) ∧ Tendsto (T ∘ x) atTop (𝓝 (W ω))) →
-      P (X ⁻¹' E) ≤ P (W ⁻¹' F)) := by
-  refine ⟨fun _ hg => integral_identity hg, ?_, fun P X W T S E F => approximation_rule P X W T S E F⟩
-  intro Ω _ P W hW
-  exact ⟨full_iff W hW,obstruction W hW,zero_path_null W hW,fun _ ha => zero_example W hW ha⟩
-
 end
 
 end OMA.S_mo_128276
 
-theorem OMA.solution : type_of% @OMA.S_mo_128276.main :=
-  OMA.S_mo_128276.complete_result
+open MeasureTheory ProbabilityTheory Real Set Filter
+open scoped ENNReal NNReal Topology
+open OMA.S_mo_128276 in
+theorem OMA.solution : type_of% @OMA.S_mo_128276.main := by
+  refine ⟨fun _ hg => integral_identity hg, ?_, fun P X W T S E F => approximation_rule P X W T S E F⟩
+  intro Ω _ P W hW
+  exact ⟨full_iff W hW,obstruction W hW,zero_path_null W hW,fun _ ha => zero_example W hW ha⟩

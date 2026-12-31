@@ -6,10 +6,7 @@ open scoped BigOperators
 private theorem sopfr_four_mul_prime {x : ℕ} (hx : x.Prime) :
     sopfr (4 * x) = x + 4 := by
   have factors := Nat.perm_primeFactorsList_mul (a := 4) (b := x) (by decide) hx.ne_zero
-  have fourFactors : (4 : ℕ).primeFactorsList = [2, 2] := by
-    change ((2 : ℕ) ^ 2).primeFactorsList = [2, 2]
-    rw [Nat.prime_two.primeFactorsList_pow]
-    rfl
+  have fourFactors : (4 : ℕ).primeFactorsList = [2, 2] := by simp
   have hsum := factors.sum_eq
   rw [fourFactors, Nat.primeFactorsList_prime hx] at hsum
   change sopfr (4 * x) = _ at hsum
@@ -51,7 +48,7 @@ private theorem family_admissible (p : ℕ) (hp : p.Prime) :
     intro h1
     have h := Nat.dvd_gcd h0 h1
     rw [product_gcd] at h
-    exact hp.ne_one (Nat.dvd_one.mp h)
+    aesop
   · exact ⟨0, witness 0 h0⟩
 
 private theorem no_extra_prime (t m : ℕ)
@@ -88,8 +85,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a352459.main := by
     have hpos : ∀ i : Fin 5, 0 < (familySlope i : ℤ) := by decide
     have hsol := dickson 5 (fun i => (familySlope i : ℤ)) (fun i => (familyIntercept i : ℤ))
       hpos family_admissible
-    have ht : Set.Infinite {t : ℕ | ∀ i : Fin 5, (familyValue t i).Prime} := by
-      simpa only [familyValue, ← Int.natCast_mul, ← Int.natCast_add, Int.toNat_natCast] using hsol
+    have ht : Set.Infinite {t : ℕ | ∀ i : Fin 5, (familyValue t i).Prime} := by tauto
     have hinj : Function.Injective (fun t : ℕ => 2730 * t + 2183) := fun u v h => by
       dsimp at h
       omega

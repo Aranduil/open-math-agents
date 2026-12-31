@@ -196,51 +196,31 @@ private theorem box (k : ℕ) (l u A B : ℚ) {t : ℝ}
   rw [castSum] at h1 h2
   constructor <;> linarith
 
-private theorem pbase : (19/50) ≤ primitive (Real.log 2) ∧ primitive (Real.log 2) ≤ (27/50) := by
-  have hh := box 0 (6931/10000) (1733/2500) (19/50) (27/50) (t := Real.log 2) (by norm_num)
-    (by norm_num; linarith [Real.log_two_gt_d9,Real.log_two_lt_d9]) (by norm_num; linarith [Real.log_two_gt_d9,Real.log_two_lt_d9])
-    (by norm_num) (by decide +kernel)
-  norm_num at hh ⊢
-  exact hh
-
-private theorem p1 : (557/100) ≤ primitive (1*Real.log 10) ∧ primitive (1*Real.log 10) ≤ (281/50) := by
-  have hh := box 1 (921/400) (23027/10000) (557/100) (281/50) (t := 1*Real.log 10) (by norm_num)
-    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
-    (by norm_num) (by decide +kernel)
-  norm_num at hh ⊢
-  exact hh
-
-private theorem p2 : (59/2) ≤ primitive (2*Real.log 10) ∧ primitive (2*Real.log 10) ≤ (148/5) := by
-  have hh := box 2 (921/200) (23027/5000) (59/2) (148/5) (t := 2*Real.log 10) (by norm_num)
-    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
-    (by norm_num) (by decide +kernel)
-  norm_num at hh ⊢
-  exact hh
-
-private theorem p3 : (1769/10) ≤ primitive (3*Real.log 10) ∧ primitive (3*Real.log 10) ≤ (886/5) := by
-  have hh := box 3 (2763/400) (69081/10000) (1769/10) (886/5) (t := 3*Real.log 10) (by norm_num)
-    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
-    (by norm_num) (by decide +kernel)
-  norm_num at hh ⊢
-  exact hh
-
-private theorem p4 : 1244 ≤ primitive (4*Real.log 10) ∧ primitive (4*Real.log 10) ≤ 1248 := by
-  have hh := box 3 (921/100) (23027/2500) 1244 1248 (t := 4*Real.log 10) (by norm_num)
-    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
-    (by norm_num) (by decide +kernel)
-  norm_num at hh ⊢
-  exact hh
-
 private theorem values (b : Bool) :
     (5 < li b (1*Real.log 10) ∧ li b (1*Real.log 10) < 7) ∧
     (28 < li b (2*Real.log 10) ∧ li b (2*Real.log 10) < 31) ∧
     (176 < li b (3*Real.log 10) ∧ li b (3*Real.log 10) < 179) ∧
     (1243 < li b (4*Real.log 10) ∧ li b (4*Real.log 10) < 1249) := by
-  have hb := pbase; have ha := p1; have hh := p2; have ht := p3; have hf := p4
+  have p0 := box 0 (6931/10000) (1733/2500) (19/50) (27/50) (t := Real.log 2) (by decide +kernel)
+    (by norm_num; linarith [Real.log_two_gt_d9,Real.log_two_lt_d9]) (by norm_num; linarith [Real.log_two_gt_d9,Real.log_two_lt_d9])
+    (by decide +kernel) (by decide +kernel)
+  have p1 := box 1 (921/400) (23027/10000) (557/100) (281/50) (t := 1*Real.log 10) (by decide +kernel)
+    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
+    (by decide +kernel) (by decide +kernel)
+  have p2 := box 2 (921/200) (23027/5000) (59/2) (148/5) (t := 2*Real.log 10) (by decide +kernel)
+    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
+    (by decide +kernel) (by decide +kernel)
+  have p3 := box 3 (2763/400) (69081/10000) (1769/10) (886/5) (t := 3*Real.log 10) (by decide +kernel)
+    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
+    (by decide +kernel) (by decide +kernel)
+  have p4 := box 3 (921/100) (23027/2500) 1244 1248 (t := 4*Real.log 10) (by decide +kernel)
+    (by norm_num; linarith [log_dec]) (by norm_num; linarith [log_dec])
+    (by decide +kernel) (by decide +kernel)
+  norm_num at p0 p1 p2 p3 p4
   have hg := Real.one_half_lt_eulerMascheroniConstant
   have hg' := Real.eulerMascheroniConstant_lt_two_thirds
-  cases b <;> simp only [li,Bool.false_eq_true,if_false,if_true] <;>
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;> linarith
+  cases b <;> simp only [li,Bool.false_eq_true,if_false,if_true,one_mul] <;>
+    repeat' first | constructor | linarith
 
 theorem strip (b : Bool) :
     Real.exp (4*Real.log 10)/(4*Real.log 10-1) ≤ li b (4*Real.log 10) ∧
@@ -250,23 +230,15 @@ theorem strip (b : Bool) :
   have he : Real.exp (4*Real.log 10) = 10000 := by
     rw [show (4:ℝ)=((4:ℕ):ℝ) by norm_num, Real.exp_nat_mul,Real.exp_log (by norm_num)]
     norm_num
-  rw [he]
+  rw [he,div_le_iff₀ (by linarith),le_div_iff₀ (by linarith)]
   constructor
-  · apply (div_le_iff₀ (by linarith : 0 < 4*Real.log 10-1)).mpr
-    calc
-      _ ≤ 1243*(4*Real.log 10-1) := by linarith
-      _ ≤ _ := mul_le_mul_of_nonneg_right hh.1.le (by linarith)
-  · apply (le_div_iff₀ (by linarith : 0 < 4*Real.log 10-5/4)).mpr
-    calc
-      _ ≤ 1249*(4*Real.log 10-5/4) := mul_le_mul_of_nonneg_right hh.2.le (by linarith)
-      _ ≤ _ := by linarith
+  · nlinarith [mul_nonneg (sub_nonneg.mpr hh.1.le) (show 0 ≤ 4*Real.log 10-1 by linarith)]
+  · nlinarith [mul_nonneg (sub_nonneg.mpr hh.2.le) (show 0 ≤ 4*Real.log 10-5/4 by linarith)]
 
 private theorem floor_from {x y : ℝ} {k : ℤ} (hy : 0<y)
     (h1 : ((k:ℝ)+1)*y ≤ x) (h2 : x < ((k:ℝ)+2)*y) : ⌊x/y-1⌋=k := by
   rw [Int.floor_eq_iff]
-  have b1 := (le_div_iff₀ hy).mpr h1
-  have b2 := (div_lt_iff₀ hy).mpr h2
-  constructor <;> linarith
+  constructor <;> linarith [(le_div_iff₀ hy).mpr h1,(div_lt_iff₀ hy).mpr h2]
 
 theorem seed (b : Bool) (n : ℕ) (hn : 1≤n) (hN : n≤4) :
     a b n = if n=1 then 0 else if n=2 then 2 else if n=3 then 4 else 7 := by
@@ -322,11 +294,8 @@ private theorem barriers {L : ℝ → ℝ} {T : ℝ} (hT : 9 < T)
     refine ⟨(derivJ (a:=5/4) (by linarith)).sub (hL (by linarith)),?_⟩
     have h1 : 0 < x := by linarith
     have h2 : 0 < x-5/4 := by linarith
-    have ident (a : ℝ) (ha : a<x) :
-        exp x*(x-a-1)/(x-a)^2-exp x/x = exp x*((a-1)*x-a^2)/(x*(x-a)^2) := by
-      field_simp [sub_ne_zero.mpr ha.ne',h1.ne']; ring
-    rw [ident _ (by linarith)]
-    exact div_nonneg (mul_nonneg (exp_pos _).le (by linarith)) (by positivity)
+    rw [sub_nonneg,div_le_div_iff₀ h1 (sq_pos_of_pos h2)]
+    nlinarith [mul_nonneg (show 0 ≤ 4*x-25 by linarith) (exp_pos x).le,exp_pos x]
 
 private theorem floorStep {a b : ℝ} (lo : 2 ≤ b-a) (hi : b-a ≤ 3) :
     ⌊b⌋-⌊a⌋=2 ∨ ⌊b⌋-⌊a⌋=3 := by
@@ -366,13 +335,11 @@ theorem finish (L : ℝ → ℝ) (hL : ∀ {t}, 0<t → HasDerivAt L (exp t/t) t
     have t2 : 0<t-5/4 := by linarith
     have hp : 0<L t := lt_of_lt_of_le (div_pos (exp_pos _) t1) h1
     have low : 1 ≤ t-F t := by
-      have h := (div_le_iff₀ t1).mp h1
-      have : F t ≤ t-1 := (div_le_iff₀ hp).mpr (by linarith)
-      linarith
+      rw [le_sub_comm, show F t = exp t/L t from rfl, div_le_iff₀ hp]
+      linarith [(div_le_iff₀ t1).mp h1]
     have high : t-F t ≤ 5/4 := by
-      have h := (le_div_iff₀ t2).mp h2
-      have : t-5/4 ≤ F t := (le_div_iff₀ hp).mpr (by linarith)
-      linarith
+      rw [sub_le_comm, show F t = exp t/L t from rfl, le_div_iff₀ hp]
+      linarith [(le_div_iff₀ t2).mp h2]
     constructor
     · have eqd : (exp t*L t-exp t*(exp t/t))/(L t)^2 = (t-F t)*(1-(t-F t)/t) := by
         dsimp [F]; field_simp; ring
@@ -402,12 +369,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a111495.main := by
   refine ⟨HilliardSeries.integral_def,?_⟩
   intro b
   have hr := HilliardSeeds.seed b
-  have hs n (hn : 1 ≤ n) (hN : n ≤ 4) := hr n hn hN
   constructor
-  · have h1 := hs 1 (by decide) (by decide)
-    have h2 := hs 2 (by decide) (by decide)
-    have h3 := hs 3 (by decide) (by decide)
-    have h4 := hs 4 (by decide) (by decide)
+  · have h1 := hr 1 (by decide) (by decide)
+    have h2 := hr 2 (by decide) (by decide)
+    have h3 := hr 3 (by decide) (by decide)
+    have h4 := hr 4 (by decide) (by decide)
     norm_num at h1 h2 h3 h4
     omega
   · exact HilliardBounds.finish _ (HilliardSeries.derivative b)

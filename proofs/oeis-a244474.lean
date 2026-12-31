@@ -506,44 +506,16 @@ private lemma a11 : a 11=208 :=
 private lemma a12 : a 12=337 := eventual 0
 private lemma a13 : a 13=546 := eventual 1
 
-private lemma stable (n : ℕ) (hn : 11≤n) :
-    a (n+3)=a (n-1+3)+a (n-2+3) := by
-  obtain ⟨j,rfl⟩ : ∃ j, n=j+11 := ⟨n-11,by omega⟩
-  rw [show j+11+3=(j+2)+12 by omega, show j+11-1+3=(j+1)+12 by omega,
-    show j+11-2+3=j+12 by omega,eventual,eventual,eventual]
-  change target j + target (j+1) = target (j+1)+target j
-  exact add_comm _ _
-
-open PowerSeries
-private abbrev PS := PowerSeries ℚ
-private noncomputable def seq : PS := PowerSeries.mk fun k => (a (k+3):ℚ)
-
-private lemma series_final :
-    seq * (-1+X+X^2) =
-      -2-2*X-4*X^2-3*X^3-2*X^4-X^5-3*X^6-2*X^7-X^8-X^9-X^10 := by
-  have hl : seq * (-1+X+X^2) = -seq+X^1*seq+X^2*seq := by ring
-  have hr : (-2-2*X-4*X^2-3*X^3-2*X^4-X^5-3*X^6-2*X^7-X^8-X^9-X^10 : PS) =
-      -PowerSeries.C 2-PowerSeries.C 2*X^1-PowerSeries.C 4*X^2-
-      PowerSeries.C 3*X^3-PowerSeries.C 2*X^4-X^5-PowerSeries.C 3*X^6-
-      PowerSeries.C 2*X^7-X^8-X^9-X^10 := by
-    simp only [map_ofNat,pow_one]
-  rw [hl,hr]
-  apply PowerSeries.ext
-  intro n
-  simp only [map_add,map_sub,map_neg,PowerSeries.coeff_X_pow_mul',PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_X_pow,PowerSeries.coeff_C,seq,PowerSeries.coeff_mk]
-  by_cases h : 11≤n
-  · have hne (j : ℕ) (hj : j≤10) : n≠j := by omega
-    simp only [if_pos (show 1≤n by omega),if_pos (show 2≤n by omega),
-      if_neg (hne 0 (by decide)),if_neg (hne 1 (by decide)),if_neg (hne 2 (by decide)),
-      if_neg (hne 3 (by decide)),if_neg (hne 4 (by decide)),if_neg (hne 5 (by decide)),
-      if_neg (hne 6 (by decide)),if_neg (hne 7 (by decide)),if_neg (hne 8 (by decide)),
-      if_neg (hne 9 (by decide)),if_neg (hne 10 (by decide)),mul_zero,sub_zero]
-    rw [stable n h,Nat.cast_add]
-    ring
-  · interval_cases n <;> norm_num [a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13]
-
 end OMA.SternFourth
 
-open OMA.SternFourth in
-theorem OMA.solution : type_of% @OMA.S_oeis_a244474.main := series_final
+open OMA.SternFourth PowerSeries in
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a244474.main := by
+  rw [mul_add,mul_add,mul_neg_one]
+  ext (_|_|_|_|_|_|_|_|_|_|_|n) <;>
+    simp [coeff_mul_X_pow',coeff_X_pow,coeff_X,← map_ofNat C,Nat.add_assoc] <;>
+    try norm_num [a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13]
+  rw [show n+14=n+2+12 by omega,show n+13=n+1+12 by omega,eventual,eventual,eventual]
+  change -((target n+target (n+1):ℕ):ℚ) + target (n+1) + target n = 0
+  push_cast
+  ring

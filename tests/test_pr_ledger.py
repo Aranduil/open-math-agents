@@ -80,6 +80,7 @@ class FakeGitHub:
         self.on_file_read = None
         self.invisible, self.unreadable = set(), set()
         self.ancestors = {}     # commit -> set of commits it contains (besides itself)
+        self.folders = {}       # commit -> its answer for ledger.REST_FOLDERS
         self.main = None        # r18c: GitHub's live main head (ledger.REST_MAIN); None: the read fails
 
     def contains(self, ancestor, descendant):
@@ -144,7 +145,12 @@ class FakeGitHub:
             p = next(p for p in self.prs.values() if p['head'] == variables['head'])
             if 'on_main' not in p:
                 raise RuntimeError('GitHub REST read failed')
-            return dict(files=p['on_main'])
+            return dict(files=p['on_main'], **(dict(base=p['fork']) if 'fork' in p else {}))
+        if query == getattr(ledger, 'REST_FOLDERS', None):   # self.folders[commit]: the answer for its top folders
+            answer = self.folders.get(variables['commit'])
+            if answer is None:
+                raise RuntimeError('GitHub REST read failed')
+            return answer
         if query == getattr(ledger, 'REST_COMPARE', None):
             return dict(status='ahead' if self.contains(variables['base'], variables['head']) else 'diverged')
         if query == getattr(ledger, 'REST_HEAD', None):   # r11: the head (r12: and base) the REST pages belong to
@@ -354,6 +360,8 @@ class FakeStore:
             return '[]'
         if query == ledger.VANISHED_LEFT_SQL:
             return '0'
+        if query == ledger.BIG_OPEN_SQL:
+            return '[]'
         if 'extract(epoch' in query:
             return '10'
         raise AssertionError(query[:80])
@@ -897,6 +905,32 @@ class ListingModeTest(unittest.TestCase):
         self.assertEqual(read([one('proofs/a.lean')], open=False)['reason'], 'too-many-files')
         self.assertFalse([c for c in self.gh.calls if set(c) == {'head'}])
 
+    def test_a_list_cut_short_is_read_from_the_folder_ids(self):
+        # 30 Dec, #334416: 13,592 files, none in the ledger's folders
+        fork, oid = 'b' * 40, lambda c: c * 40
+        many = [dict(filename=f'research/x{i}', status='added', previous_filename=None) for i in range(300)]
+
+        def tree(proofs='1', **changes):
+            return dict(dict(truncated=False, n=9, folders=[
+                dict(path='proofs', sha=oid(proofs)), dict(path='statements', sha=oid('2'))]), **changes)
+
+        def read(head, base=tree(), **extra):
+            self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=13592, on_main=many,
+                        **dict(dict(fork=fork), **extra))
+            self.gh.folders = {fork: base, self.gh.prs[1]['head']: head}
+            with redirect_stdout(io.StringIO()):
+                row = ledger.by_number('o/r', 1, self.gh.node(1), self.root, ledger.LedgerBudget(), self.gh, T0, no_sleep)
+            return row.get('reason'), row['files']
+        self.assertEqual(read(tree()), (None, []))
+        for head in (tree('3'),                                                 # a proof differs
+                     tree(folders=tree()['folders'][:1]),                       # a folder gone
+                     tree(folders=tree()['folders'] + [dict(path='reductions', sha=oid('4'))]),   # and one more
+                     tree(truncated=True), tree(n=0), tree(folders=None),       # not whole
+                     tree(folders=[dict(path='proofs', sha=None)]), None):
+            self.assertEqual(read(head), ('too-many-files', []), head)
+        self.assertEqual(read(tree(truncated=True), tree(truncated=True)), ('too-many-files', []))
+        self.assertEqual(read(tree(), fork=None), ('too-many-files', []))
+
     def test_the_sweep_reads_an_open_pr_over_the_cap_too(self):
         self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=7608,
                     on_main=[dict(filename='proofs/a.lean', status='modified', previous_filename=None)])
@@ -1366,6 +1400,46 @@ class VanishedReadsTest(unittest.TestCase):
         self.assertLessEqual(len(batched.calls), 12 + 24)
         self.assertIn("vanished PRs read: 120 ({'MERGED': 80, 'CLOSED': 40}), 37 left", self.out)
 
+    def big(self, gh, at=T0):
+        """reread_big(): PRs 1 and 2 are open and over GitHub's file cap."""
+        store = FakeStore()
+        store.state.update(complete_sweep=1, through_at=z(T0))
+        self.writes = store.catchups
+
+        def db(query, **kwargs):
+            return '[1, 2]' if query == ledger.BIG_OPEN_SQL else store(query, **kwargs)
+        with redirect_stdout(io.StringIO()) as out:
+            try:
+                return ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), gh, db, 'a' * 40,
+                                            clock=lambda: at, sleep=no_sleep)
+            finally:
+                self.out = out.getvalue()
+
+    def test_an_open_pr_over_the_cap_that_cannot_be_read_fails_no_step_and_waits_an_hour(self):
+        gh = FakeGitHub()
+        for n in (1, 2):
+            gh.add(n, T0 - timedelta(hours=5), [(f'proofs/v{n}.lean', 'ADDED')])
+        tried, answer = [], [RuntimeError('HTTP 502')]
+        real = ledger.record_of
+
+        def record_of(repo, number, *args, **kwargs):
+            tried.append(number)
+            if number == 1 and answer:
+                raise answer[0]
+            return real(repo, number, *args, **kwargs)
+        with patch.dict(ledger.BIG_TRIED, clear=True), patch.object(ledger, 'record_of', record_of):
+            self.assertEqual(self.big(gh), [2])   # 1 failed: no error, nothing written about it, 2 is read
+            self.assertEqual([p['pr'] for p in self.recorded()], [2])
+            self.assertIn('#1: over GitHub', self.out)
+            self.assertEqual((self.big(gh, T0 + timedelta(minutes=59)), tried), ([], [1, 2]))
+            answer.clear()
+            self.assertEqual(self.big(gh, T0 + timedelta(hours=1)), [1, 2])
+            for stop in (ledger.Deadline('x'), ingest.Throttled('x'), ingest.OverBudget('x')):
+                ledger.BIG_TRIED.clear()
+                answer[:] = [stop]
+                with self.assertRaises(type(stop)):
+                    self.big(gh)
+
     def test_written_in_chunks_that_claim_nothing(self):
         self.vanished(self.world(), True)
         self.assertEqual([len(w['prs']) for w in self.writes], [ledger.GONE_CHUNK, ledger.GONE_CHUNK, 20])
@@ -1698,6 +1772,28 @@ class SenderTest(unittest.TestCase):
             self.assertEqual(s.send(None), expect)
             self.assertEqual(bool(s.stopped), stops)
             self.assertFalse(s.full_sent)
+
+    def test_site_requests_stay_under_the_rate_rule(self):
+        # 30 Dec: a seed's 65 chunks without a pause: HTTP 429 from Cloudflare (20 requests in 10 s an address)
+        now, starts = [100.0], []
+
+        def sleep(seconds):
+            now[0] += seconds
+        with patch.object(ledger, 'SITE_NEXT', [0.0]):
+            for i in range(65):
+                ledger.site_turn(lambda: now[0], sleep)
+                starts.append(now[0])
+                now[0] += 0.01 if i % 7 else 2.0   # (the site's answer, fast or slow)
+            self.assertLessEqual(max(sum(s <= t < s + 10 for t in starts) for s in starts), 14)
+            now[0] += 60
+            before = now[0]
+            ledger.site_turn(lambda: now[0], sleep)
+            self.assertEqual(now[0], before)   # after a pause: at once
+        with patch.object(ledger, 'site_turn') as turn, patch.object(
+                ledger.urllib.request, 'urlopen', side_effect=OSError('down')):
+            with self.assertRaises(ledger.SiteBusy):
+                ledger.site_post(dict(probe=True), site='https://s', token=lambda: 'jwt')
+            turn.assert_called_once_with()
 
     def test_site_post_contract(self):
         sent = {}
@@ -4457,6 +4553,32 @@ class R17ReviewTest(SweepSpeedBase):
         with self.assertRaises(ingest.Throttled):
             read('o/r', 'q', {}, None, None)
         self.assertEqual((len(calls), time_.slept), (1, []))
+
+    def test_a_comparison_without_an_answer_slows_only_itself(self):
+        # 30 Dec: run 52675093296 ended as throttled: four answers "no diff" for one old merge had put 80 s between all
+        # requests, past the run's end
+        time_ = FakeTime(latency=0.0)
+        spacing = ledger.Spacing(time_.monotonic, time_.sleep, end=1000.0)
+        starts = []
+
+        def github(repo, query, variables, root, budget):
+            starts.append((variables['base'], time_.t))
+            if variables['base'] == 'old':
+                raise ledger.DiffUnavailable('no diff')
+            return dict(status='ahead')
+        read = ledger.spaced(github, spacing)
+        with self.assertRaises(ledger.DiffUnavailable):
+            ledger.contains(read, 'o/r', None, None, 'old', 'main')
+        olds = [t for base, t in starts]
+        self.assertEqual([b - a for a, b in zip(olds, olds[1:])], [10.0, 20.0, 40.0])
+        for n in range(6):
+            self.assertTrue(ledger.contains(read, 'o/r', None, None, f'new{n}', 'main'))
+        self.assertLessEqual(starts[-1][1] - olds[-1], 6 * ledger.GITHUB_EVERY)
+        time_.t = 999.0   # near the end: a run out of time, not a throttled one
+        with self.assertRaises(ledger.DiffUnavailable):
+            read('o/r', ledger.REST_COMPARE, dict(base='old', head='main'), None, None)
+        with self.assertRaises(ledger.Deadline):
+            read('o/r', ledger.REST_COMPARE, dict(base='old', head='main'), None, None)
 
     def test_p2_a_run_past_its_deadline_ends_without_exit_3(self):
         # slow GitHub answers (40 s each): r17 went on starting requests after the run's deadline (the cycle in

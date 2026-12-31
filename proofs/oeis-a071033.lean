@@ -42,12 +42,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a071033.main := by
   let k := (n - 2) / 2
   rcases (show n = 2 * k + 2 ∨ n = 2 * k + 3 by dsimp [k]; omega) with h | h
   · have := rz (2 * k) 110
-    have hv : 990 * readWord 0 (ew (2 * k)) = 1090 * 100 ^ (2 * k + 2) + 890 := by
-      change 990 * readWord 110 (z (2 * k) ++ [true, true]) = _; rw [ra]
-      change 990 * ((readWord 110 (z (2 * k)) * 10 + 1) * 10 + 1) = _; rw [pow_add]; norm_num at *; omega
-    rw [if_neg (by omega), h, (wd k).1]; omega
+    rw [if_neg (by omega), h, (wd k).1]
+    norm_num [ew, readWord, ra, pow_add] at *
+    omega
   · have := rz (2 * k) 1110
-    have hv : 990 * readWord 0 (ow (2 * k)) = 1099 * 100 ^ (2 * k + 3) + 9890 := by
-      change 990 * readWord 1110 (z (2 * k) ++ [true, true, true]) = _; rw [ra]
-      change 990 * (((readWord 1110 (z (2 * k)) * 10 + 1) * 10 + 1) * 10 + 1) = _; rw [pow_add]; norm_num at *; omega
-    rw [if_pos (by omega), h, (wd k).2]; omega
+    rw [if_pos (by omega), h, (wd k).2]
+    norm_num [ow, readWord, ra, pow_add] at *
+    omega

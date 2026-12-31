@@ -1,26 +1,10 @@
 import OMAReductions.R_Erdos396_erdos_396_R9_H2_R2
-import Mathlib
-
-/-!
-Erdos 396, R9.H2.R2, H3: odd large-prime local transfer.
-
-Kummer carry counting: the carries of `u + u` in base `p` inject into the carries of `n + n`
-when `n = p ^ v * u + i0` with `i0 < p ^ v`.
--/
-
-namespace E396
-
-open Finset
-
-/-- Kummer count for the central binomial coefficient. -/
 theorem centralBinom_fact {p m b : ℕ} (hp : p.Prime) (hb : Nat.log p (m + m) < b) :
     (Nat.centralBinom m).factorization p =
       ((Finset.Ico 1 b).filter (fun i => p ^ i ≤ m % p ^ i + m % p ^ i)).card := by
   have h := Nat.factorization_choose' (p := p) (n := m) (k := m) (b := b) hp hb
   rw [Nat.centralBinom_eq_two_mul_choose, two_mul]
   exact h
-
-/-- Residue of a shifted multiple. -/
 theorem shift_mod {p v t u i0 : ℕ} (hp : p.Prime) (hi0 : i0 < p ^ v) :
     (p ^ v * u + i0) % p ^ (v + t) = p ^ v * (u % p ^ t) + i0 := by
   have hpt : 0 < p ^ t := pow_pos hp.pos t
@@ -36,8 +20,6 @@ theorem shift_mod {p v t u i0 : ℕ} (hp : p.Prime) (hi0 : i0 < p ^ v) :
     rw [pow_add]
     ring
   rw [heq, Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
-
-/-- Transfer of the central binomial valuation along `u ↦ p ^ v * u + i0`. -/
 theorem centralBinom_transfer {p v u i0 : ℕ} (hp : p.Prime) (hi0 : i0 < p ^ v) :
     (Nat.centralBinom u).factorization p ≤
       (Nat.centralBinom (p ^ v * u + i0)).factorization p := by
@@ -57,14 +39,7 @@ theorem centralBinom_transfer {p v u i0 : ℕ} (hp : p.Prime) (hi0 : i0 < p ^ v)
     omega
   · intro a _ b _ hab
     simpa using hab
-
-theorem main_lemma :
-    ∀ k n p : ℕ, p.Prime → p ≠ 2 → k < n → 2 * k < p →
-      (2 * n < p ^ 2 → ∀ i ≤ k, ¬ p ∣ n - i) →
-      (p ^ 2 ≤ 2 * n → ∀ i ≤ k, p ∣ n - i →
-        (n - i).factorization p ≤
-          (Nat.centralBinom ((n - i) / p ^ (n - i).factorization p)).factorization p) →
-      (Nat.descFactorial n (k + 1)).factorization p ≤ (Nat.centralBinom n).factorization p := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R9_H2_R2.H3 := by
   intro k n p hp _ hkn hkp h1 h2
   have hprod : (Nat.descFactorial n (k + 1)).factorization p =
       ∑ i ∈ Finset.range (k + 1), (n - i).factorization p := by
@@ -123,7 +98,3 @@ theorem main_lemma :
       exact hex ⟨i, by omega, hd⟩
     rw [hzero]
     exact Nat.zero_le _
-
-end E396
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R9_H2_R2.H3 := E396.main_lemma

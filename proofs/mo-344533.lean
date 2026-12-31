@@ -1,1996 +1,1306 @@
 import OMAStatements.S_mo_344533
+import Mathlib
 
-namespace OMA.S_mo_344533
+-- Credit: @pankajarm
 
-/-!
-# Proof for MathOverflow 344533: A notion of fibration on bisimplicial sets
+namespace OMA.X108P344533
+open OMA.S_mo_344533
 
-Purely constructive proof (zero `Classical.choice`, axioms `[propext, Quot.sound]`).
--/
+theorem sshom_ext {K L : S_mo_344533.SSet} {a b : SSetHom K L}
+    (h : ∀ n x, a.app n x = b.app n x) : a = b := by
+  cases a; cases b
+  congr
+  funext n x
+  exact h n x
 
-section Basics
+theorem bishom_ext {K L : BiSSet} {a b : BiSSetHom K L}
+    (h : ∀ p q x, a.app p q x = b.app p q x) : a = b := by
+  cases a; cases b
+  congr
+  funext p q x
+  exact h p q x
 
-private lemma SimplexHom.ext {m n : Nat} {f g : SimplexHom m n}
-    (h : ∀ i : Fin (m + 1), f.toFun i = g.toFun i) : f = g := by
-  cases f with
-  | mk tf mf =>
-    cases g with
-    | mk tg mg =>
-      have hf : tf = tg := funext h
-      subst hf
-      rfl
-
-private lemma SSetHom.ext {K L : SSet} {f g : SSetHom K L}
-    (h : ∀ (n : Nat) (x : K.obj n), f.app n x = g.app n x) : f = g := by
-  cases f with
-  | mk af nf =>
-    cases g with
-    | mk ag ng =>
-      have ha : af = ag := funext fun n => funext fun x => h n x
-      subst ha
-      rfl
-
-/-- Constant monotone map `[m] → [n]` with value `v`. -/
-private def constHom (m n : Nat) (v : Fin (n + 1)) : SimplexHom m n where
-  toFun _ := v
-  mono _ _ _ := Nat.le_refl v.val
-
-/-- Coface map `d^k : [n] → [n + 1]` skipping `k : Fin (n + 2)`. -/
-private def faceHom (n : Nat) (k : Fin (n + 2)) : SimplexHom n (n + 1) where
-  toFun i :=
-    if h : i.val < k.val then ⟨i.val, Nat.lt_trans i.isLt (Nat.lt_succ_self _)⟩
-    else ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
-  mono i j hij := by
-    split
-    · split
-      · exact hij
-      · exact Nat.le_trans hij (Nat.le_succ _)
-    · next hi =>
-      split
-      · next hj =>
-        exfalso
-        exact hi (Nat.lt_of_le_of_lt hij hj)
-      · exact Nat.succ_le_succ hij
-
-private lemma faceHom_ne (n : Nat) (k : Fin (n + 2)) (i : Fin (n + 1)) :
-    (faceHom n k).toFun i ≠ k := by
-  dsimp only [faceHom]
-  split
-  · next h =>
-    intro heq
-    have := congrArg Fin.val heq
-    dsimp only at this
-    omega
-  · next h =>
-    intro heq
-    have := congrArg Fin.val heq
-    dsimp only at this
-    omega
-
-/-- Factor a monotone map `f : [p] → [n + 1]` missing `k` through `faceHom n k`. -/
-private def factorFace {p n : Nat} (f : SimplexHom p (n + 1)) (k : Fin (n + 2))
-    (hf : ∀ i : Fin (p + 1), f.toFun i ≠ k) : SimplexHom p n where
-  toFun i :=
-    if h : (f.toFun i).val < k.val then
-      ⟨(f.toFun i).val, Nat.lt_of_lt_of_le h (Nat.le_of_lt_succ k.isLt)⟩
-    else
-      ⟨(f.toFun i).val - 1, by
-        have hlt := (f.toFun i).isLt
-        have hne : (f.toFun i).val ≠ k.val := fun he => hf i (Fin.ext he)
-        omega⟩
-  mono i j hij := by
-    have hfm := f.mono i j hij
-    have hnei : (f.toFun i).val ≠ k.val := fun he => hf i (Fin.ext he)
-    have hnej : (f.toFun j).val ≠ k.val := fun he => hf j (Fin.ext he)
-    split <;> split <;> dsimp only <;> omega
-
-private lemma faceHom_comp_factorFace {p n : Nat} (f : SimplexHom p (n + 1)) (k : Fin (n + 2))
-    (hf : ∀ i : Fin (p + 1), f.toFun i ≠ k) :
-    SimplexHom.comp (faceHom n k) (factorFace f k hf) = f := by
-  apply SimplexHom.ext
-  intro i
-  apply Fin.ext
-  dsimp only [SimplexHom.comp, faceHom, factorFace]
-  have hne : (f.toFun i).val ≠ k.val := fun he => hf i (Fin.ext he)
-  rcases Decidable.em ((f.toFun i).val < k.val) with h | h
-  · rw [dif_pos h]; dsimp only; rw [dif_pos h]
-  · rw [dif_neg h]; dsimp only
-    have hge : ¬ ((f.toFun i).val - 1 < k.val) := by omega
-    rw [dif_neg hge]; dsimp only; omega
-
-private lemma factorFace_comp {p₁ p₂ n : Nat} (f : SimplexHom p₂ (n + 1)) (u : SimplexHom p₁ p₂)
-    (k : Fin (n + 2)) (hf : ∀ i : Fin (p₂ + 1), f.toFun i ≠ k) :
-    factorFace (SimplexHom.comp f u) k (fun i => hf (u.toFun i)) =
-      SimplexHom.comp (factorFace f k hf) u := by
-  apply SimplexHom.ext
-  intro i
-  rfl
-
-/-- Constructive universal quantifier over `Fin n`. -/
-private def finAll : (n : Nat) → (Fin n → Bool) → Bool
-  | 0, _ => true
-  | n + 1, p => p 0 && finAll n (fun i => p i.succ)
-
-private lemma finAll_eq_true_iff :
-    ∀ (n : Nat) (p : Fin n → Bool), finAll n p = true ↔ ∀ i : Fin n, p i = true
-  | 0, _ => ⟨fun _ i => Fin.elim0 i, fun _ => rfl⟩
-  | n + 1, p => by
-    constructor
-    · intro h i
-      dsimp only [finAll] at h
-      cases h0 : p 0
-      · rw [h0] at h; cases h
-      · rw [h0] at h
-        have hrest : finAll n (fun j => p j.succ) = true := by simpa using h
-        cases i using Fin.cases with
-        | zero => exact h0
-        | succ j => exact (finAll_eq_true_iff n (fun j => p j.succ)).mp hrest j
-    · intro hall
-      dsimp only [finAll]
-      rw [hall 0]
-      have hrest : finAll n (fun j => p j.succ) = true :=
-        (finAll_eq_true_iff n (fun j => p j.succ)).mpr (fun j => hall j.succ)
-      rw [hrest]
-      rfl
-
-/-- Constructive existential quantifier over `Fin n`. -/
-private def finAny : (n : Nat) → (Fin n → Bool) → Bool
-  | 0, _ => false
-  | n + 1, p => p 0 || finAny n (fun i => p i.succ)
-
-private lemma finAny_eq_true_iff :
-    ∀ (n : Nat) (p : Fin n → Bool), finAny n p = true ↔ ∃ i : Fin n, p i = true
-  | 0, _ => ⟨(fun h => by cases h), (fun ⟨i, _⟩ => Fin.elim0 i)⟩
-  | n + 1, p => by
-    constructor
-    · intro h
-      dsimp only [finAny] at h
-      cases h0 : p 0
-      · rw [h0] at h
-        have hrest : finAny n (fun j => p j.succ) = true := by simpa using h
-        rcases (finAny_eq_true_iff n (fun j => p j.succ)).mp hrest with ⟨j, hj⟩
-        exact ⟨j.succ, hj⟩
-      · exact ⟨0, h0⟩
-    · rintro ⟨i, hi⟩
-      dsimp only [finAny]
-      cases i using Fin.cases with
-      | zero =>
-        rw [hi]
-        rfl
-      | succ j =>
-        have hrest : finAny n (fun j => p j.succ) = true :=
-          (finAny_eq_true_iff n (fun j => p j.succ)).mpr ⟨j, hi⟩
-        rw [hrest]
-        cases p 0 <;> rfl
-
-/-- Boolean test for whether `f : SimplexHom p n` misses vertex `j`. -/
-private def missesBool {p n : Nat} (f : SimplexHom p n) (j : Fin (n + 1)) : Bool :=
-  finAll (p + 1) (fun i => decide (f.toFun i ≠ j))
-
-private lemma missesBool_eq_true_iff {p n : Nat} (f : SimplexHom p n) (j : Fin (n + 1)) :
-    missesBool f j = true ↔ ∀ i : Fin (p + 1), f.toFun i ≠ j := by
-  unfold missesBool
-  rw [finAll_eq_true_iff]
-  constructor
-  · intro h i
-    exact of_decide_eq_true (h i)
-  · intro h i
-    exact decide_eq_true (h i)
-
-/-- Boolean test for membership of `f : SimplexHom p n` in `horn n k`. -/
-private def inHornBool {p : Nat} (n : Nat) (k : Fin (n + 1)) (f : SimplexHom p n) : Bool :=
-  finAny (n + 1) (fun j => decide (j ≠ k) && missesBool f j)
-
-private lemma inHornBool_eq_true_iff {p : Nat} (n : Nat) (k : Fin (n + 1)) (f : SimplexHom p n) :
-    inHornBool n k f = true ↔
-      ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p + 1), f.toFun i ≠ j := by
-  unfold inHornBool
-  rw [finAny_eq_true_iff]
-  constructor
-  · rintro ⟨j, hj⟩
-    cases h1 : decide (j ≠ k)
-    · rw [h1] at hj; cases hj
-    · rw [h1] at hj
-      have h2 : missesBool f j = true := by simpa using hj
-      exact ⟨j, of_decide_eq_true h1, (missesBool_eq_true_iff f j).mp h2⟩
-  · rintro ⟨j, hjk, hmiss⟩
-    refine ⟨j, ?_⟩
-    rw [decide_eq_true hjk, (missesBool_eq_true_iff f j).mpr hmiss]
-    rfl
-
-end Basics
-
-section AdjunctionAndSymmetry
-
-/-- Part (1a): `IsBiFibrant X ↔ HasBiHornRLP X` via the pushout-product adjunction. -/
-private theorem isBiFibrant_iff_hasBiHornRLP (X : BiSSet) :
-    IsBiFibrant X ↔ HasBiHornRLP X := by
-  constructor
-  · intro hFib n m hn hm k l α
-    -- Restrict `α` to `top : Λ^m_l → Map_h(Δ^n, X)` and `bot : Δ^m → Map_h(Λ^n_k, X)`.
-    let top : SSetHom (horn m l) (mapH (stdSimplex n) X) :=
-      { app := fun q y =>
-          { app := fun p f => α.app p q ⟨(f, y.val), Or.inr y.property⟩
-            natural := fun {p₁ p₂} u f => by
-              dsimp only [horizSlice, stdSimplex]
-              have hnat := α.natural u (SimplexHom.id q) ⟨(f, y.val), Or.inr y.property⟩
-              exact hnat }
-        natural := fun {q₁ q₂} v y => by
-          apply SSetHom.ext
-          intro p f
-          dsimp only [mapH, horn]
-          have hnat := α.natural (SimplexHom.id p) v ⟨(f, y.val), Or.inr y.property⟩
-          exact hnat }
-    let bot : SSetHom (stdSimplex m) (mapH (horn n k) X) :=
-      { app := fun q g =>
-          { app := fun p x => α.app p q ⟨(x.val, g), Or.inl x.property⟩
-            natural := fun {p₁ p₂} u x => by
-              dsimp only [horizSlice, horn]
-              exact α.natural u (SimplexHom.id q) ⟨(x.val, g), Or.inl x.property⟩ }
-        natural := fun {q₁ q₂} v g => by
-          apply SSetHom.ext
-          intro p x
-          dsimp only [mapH, stdSimplex]
-          exact α.natural (SimplexHom.id p) v ⟨(x.val, g), Or.inl x.property⟩ }
-    have hcomm : ∀ (q : Nat) (y : (horn m l).obj q),
-        (mapHRes (hornIncl n k) X).app q (top.app q y) =
-          bot.app q ((hornIncl m l).app q y) := by
-      intro q y
-      apply SSetHom.ext
-      intro p x
-      rfl
-    rcases hFib n hn k m hm l top bot hcomm with ⟨lift, htop, hbot⟩
-    refine ⟨{
-      app := fun p q fg => (lift.app q fg.2).app p fg.1
-      natural := fun {p₁ p₂ q₁ q₂} u v fg => by
-        dsimp only [extProd, stdSimplex]
-        have h1' : (lift.app q₁ (SimplexHom.comp fg.2 v)).app p₁ (SimplexHom.comp fg.1 u) =
-            X.map (SimplexHom.id p₁) v ((lift.app q₂ fg.2).app p₁ (SimplexHom.comp fg.1 u)) :=
-          congrArg (fun (γ : SSetHom (stdSimplex n) (horizSlice X q₁)) =>
-            γ.app p₁ (SimplexHom.comp fg.1 u)) (lift.natural v fg.2)
-        have h2 : (lift.app q₂ fg.2).app p₁ (SimplexHom.comp fg.1 u) =
-            X.map u (SimplexHom.id q₂) ((lift.app q₂ fg.2).app p₂ fg.1) :=
-          (lift.app q₂ fg.2).natural u fg.1
-        have h3 := (X.map_comp u (SimplexHom.id p₁) (SimplexHom.id q₂) v
-          ((lift.app q₂ fg.2).app p₂ fg.1)).symm
-        exact h1'.trans ((congrArg (X.map (SimplexHom.id p₁) v) h2).trans h3)
-    }, ?_⟩
-    intro p q x
-    dsimp only [biHornIncl]
-    rcases x with ⟨⟨f, g⟩, hx⟩
-    rcases hx with hf | hg
-    · have hb := congrArg (fun (γ : SSetHom (horn n k) (horizSlice X q)) =>
-        γ.app p ⟨f, hf⟩) (hbot q g)
-      exact hb
-    · have ht := congrArg (fun (γ : SSetHom (stdSimplex n) (horizSlice X q)) =>
-        γ.app p f) (htop q ⟨g, hg⟩)
-      exact ht
-  · intro hRLP n hn k m hm l top bot hcomm
-    -- Assemble `α : Λ^{n, m}_{k, l} → X` from `top` and `bot` using decidable horn membership.
-    let αApp : (p q : Nat) → (biHorn n m k l).obj p q → X.obj p q := fun p q x =>
-      if h : inHornBool n k x.val.1 = true then
-        (bot.app q x.val.2).app p ⟨x.val.1, (inHornBool_eq_true_iff n k x.val.1).mp h⟩
-      else
-        have hg : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), x.val.2.toFun i ≠ j := by
-          rcases x.property with hf | hg
-          · exfalso
-            exact h ((inHornBool_eq_true_iff n k x.val.1).mpr hf)
-          · exact hg
-        (top.app q ⟨x.val.2, hg⟩).app p x.val.1
-    have hα_inl : ∀ (p q : Nat) (f : SimplexHom p n) (g : SimplexHom q m)
-        (hf : ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p + 1), f.toFun i ≠ j)
-        (hx : (∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p + 1), f.toFun i ≠ j) ∨
-              (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), g.toFun i ≠ j)),
-        αApp p q ⟨(f, g), hx⟩ = (bot.app q g).app p ⟨f, hf⟩ := by
-      intro p q f g hf hx
-      exact dif_pos ((inHornBool_eq_true_iff n k f).mpr hf)
-    have hα_inr : ∀ (p q : Nat) (f : SimplexHom p n) (g : SimplexHom q m)
-        (hg : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), g.toFun i ≠ j)
-        (hx : (∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p + 1), f.toFun i ≠ j) ∨
-              (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), g.toFun i ≠ j)),
-        αApp p q ⟨(f, g), hx⟩ = (top.app q ⟨g, hg⟩).app p f := by
-      intro p q f g hg hx
-      rcases Decidable.em (inHornBool n k f = true) with h | h
-      · refine (dif_pos h).trans ?_
-        have hf := (inHornBool_eq_true_iff n k f).mp h
-        have hc := congrArg (fun (γ : SSetHom (horn n k) (horizSlice X q)) =>
-          γ.app p ⟨f, hf⟩) (hcomm q ⟨g, hg⟩)
-        exact hc.symm
-      · exact dif_neg h
-    let α : BiSSetHom (biHorn n m k l) X :=
-      { app := αApp
-        natural := fun {p₁ p₂ q₁ q₂} u v x => by
-          rcases x with ⟨⟨f, g⟩, hx⟩
-          rcases hx with hf | hg
-          · have hf' : ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p₁ + 1), (SimplexHom.comp f u).toFun i ≠ j := by
-              rcases hf with ⟨j, hjk, hmiss⟩
-              exact ⟨j, hjk, fun i => hmiss (u.toFun i)⟩
-            have hL : αApp p₁ q₁ ((biHorn n m k l).map u v ⟨(f, g), Or.inl hf⟩) =
-                (bot.app q₁ (SimplexHom.comp g v)).app p₁ ⟨SimplexHom.comp f u, hf'⟩ :=
-              hα_inl p₁ q₁ (SimplexHom.comp f u) (SimplexHom.comp g v) hf' _
-            have hR : αApp p₂ q₂ ⟨(f, g), Or.inl hf⟩ = (bot.app q₂ g).app p₂ ⟨f, hf⟩ :=
-              hα_inl p₂ q₂ f g hf _
-            rw [hL, hR]
-            have h1 := congrArg (fun (γ : SSetHom (horn n k) (horizSlice X q₁)) =>
-              γ.app p₁ ⟨SimplexHom.comp f u, hf'⟩) (bot.natural v g)
-            dsimp only [mapH, stdSimplex] at h1
-            rw [h1]
-            have h2 := (bot.app q₂ g).natural u ⟨f, hf⟩
-            dsimp only [horizSlice, horn] at h2
-            rw [h2, ← X.map_comp]
-            rfl
-          · have hg' : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q₁ + 1), (SimplexHom.comp g v).toFun i ≠ j := by
-              rcases hg with ⟨j, hjl, hmiss⟩
-              exact ⟨j, hjl, fun i => hmiss (v.toFun i)⟩
-            have hL : αApp p₁ q₁ ((biHorn n m k l).map u v ⟨(f, g), Or.inr hg⟩) =
-                (top.app q₁ ⟨SimplexHom.comp g v, hg'⟩).app p₁ (SimplexHom.comp f u) :=
-              hα_inr p₁ q₁ (SimplexHom.comp f u) (SimplexHom.comp g v) hg' _
-            have hR : αApp p₂ q₂ ⟨(f, g), Or.inr hg⟩ = (top.app q₂ ⟨g, hg⟩).app p₂ f :=
-              hα_inr p₂ q₂ f g hg _
-            rw [hL, hR]
-            have h1 := congrArg (fun (γ : SSetHom (stdSimplex n) (horizSlice X q₁)) =>
-              γ.app p₁ (SimplexHom.comp f u)) (top.natural v ⟨g, hg⟩)
-            dsimp only [mapH, horn] at h1
-            rw [h1]
-            have h2 := (top.app q₂ ⟨g, hg⟩).natural u f
-            dsimp only [horizSlice, stdSimplex] at h2
-            rw [h2, ← X.map_comp]
-            rfl }
-    rcases hRLP n m hn hm k l α with ⟨β, hβ⟩
-    refine ⟨{
-      app := fun q g =>
-        { app := fun p f => β.app p q (f, g)
-          natural := fun {p₁ p₂} u f => by
-            dsimp only [horizSlice, stdSimplex]
-            exact β.natural u (SimplexHom.id q) (f, g) }
-      natural := fun {q₁ q₂} v g => by
-        apply SSetHom.ext
+/-- forward direction of (1a) -/
+theorem fib_to_rlp (X : BiSSet) (hX : IsBiFibrant X) : HasBiHornRLP X := by
+  intro n m hn hm k l α
+  let top : SSetHom (horn m l) (mapH (stdSimplex n) X) :=
+    { app := fun q g =>
+        { app := fun p f => α.app p q ⟨(f, g.val), Or.inr g.property⟩
+          natural := fun {p₁ p₂} a f => by
+            have := α.natural a (SimplexHom.id q) ⟨(f, g.val), Or.inr g.property⟩
+            exact this }
+      natural := fun {q₁ q₂} b g => by
+        apply sshom_ext
         intro p f
-        dsimp only [mapH, stdSimplex]
-        exact β.natural (SimplexHom.id p) v (f, g)
-    }, ?_, ?_⟩
-    · intro q y
-      apply SSetHom.ext
-      intro p f
-      have h1 := hβ p q ⟨(f, y.val), Or.inr y.property⟩
-      exact h1.trans (hα_inr p q f y.val y.property (Or.inr y.property))
-    · intro q g
-      apply SSetHom.ext
-      intro p x
-      have h1 := hβ p q ⟨(x.val, g), Or.inl x.property⟩
-      exact h1.trans (hα_inl p q x.val g x.property (Or.inl x.property))
+        have := α.natural (SimplexHom.id p) b ⟨(f, g.val), Or.inr g.property⟩
+        exact this }
+  let bot : SSetHom (stdSimplex m) (mapH (horn n k) X) :=
+    { app := fun q g =>
+        { app := fun p f => α.app p q ⟨(f.val, g), Or.inl f.property⟩
+          natural := fun {p₁ p₂} a f => by
+            have := α.natural a (SimplexHom.id q) ⟨(f.val, g), Or.inl f.property⟩
+            exact this }
+      natural := fun {q₁ q₂} b g => by
+        apply sshom_ext
+        intro p f
+        have := α.natural (SimplexHom.id p) b ⟨(f.val, g), Or.inl f.property⟩
+        exact this }
+  obtain ⟨lift, h1, h2⟩ := hX n hn k m hm l top bot (by
+    intro q x
+    apply sshom_ext
+    intro p f
+    rfl)
+  refine ⟨{ app := fun p q x => (lift.app q x.2).app p x.1
+            natural := fun {p₁ p₂ q₁ q₂} a b x => ?_ }, ?_⟩
+  · have e1 := lift.natural b x.2
+    have e2 := (lift.app q₂ x.2).natural a x.1
+    show (lift.app q₁ (SimplexHom.comp x.2 b)).app p₁ (SimplexHom.comp x.1 a) = _
+    have e1' : lift.app q₁ (SimplexHom.comp x.2 b) = (mapH (stdSimplex n) X).map b (lift.app q₂ x.2) := e1
+    rw [e1']
+    show X.map (SimplexHom.id p₁) b ((lift.app q₂ x.2).app p₁ (SimplexHom.comp x.1 a)) = _
+    have e2' : (lift.app q₂ x.2).app p₁ (SimplexHom.comp x.1 a) =
+        X.map a (SimplexHom.id q₂) ((lift.app q₂ x.2).app p₂ x.1) := e2
+    rw [e2']
+    exact (X.map_comp a (SimplexHom.id p₁) (SimplexHom.id q₂) b _).symm
+  · intro p q x
+    rcases x with ⟨⟨f, g⟩, hx | hx⟩
+    · have := congrArg (fun s : SSetHom (horn n k) (horizSlice X q) => s.app p ⟨f, hx⟩) (h2 q g)
+      exact this
+    · have := congrArg (fun s : SSetHom (stdSimplex n) (horizSlice X q) => s.app p f) (h1 q ⟨g, hx⟩)
+      exact this
 
-/-- Helper: `HasBiHornRLP` is preserved under `transposeBiSSet`. -/
-private lemma hasBiHornRLP_transpose {X : BiSSet} (h : HasBiHornRLP X) :
+open Classical in
+noncomputable def afun {X : BiSSet} {n m : Nat} {k : Fin (n + 1)} {l : Fin (m + 1)}
+    (top : SSetHom (horn m l) (mapH (stdSimplex n) X))
+    (bot : SSetHom (stdSimplex m) (mapH (horn n k) X)) (p q : Nat)
+    (f : SimplexHom p n) (g : SimplexHom q m)
+    (hx : (∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p + 1), f.toFun i ≠ j) ∨
+      (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), g.toFun i ≠ j)) : X.obj p q :=
+  if hg : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), g.toFun i ≠ j) then
+    (top.app q (⟨g, hg⟩ : (horn m l).obj q)).app p f
+  else (bot.app q g).app p (⟨f, hx.resolve_right hg⟩ : (horn n k).obj p)
+
+theorem afun_pos {X : BiSSet} {n m : Nat} {k : Fin (n + 1)} {l : Fin (m + 1)}
+    (top : SSetHom (horn m l) (mapH (stdSimplex n) X))
+    (bot : SSetHom (stdSimplex m) (mapH (horn n k) X)) (p q : Nat)
+    (f : SimplexHom p n) (g : SimplexHom q m) hx
+    (hg : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), g.toFun i ≠ j) :
+    afun top bot p q f g hx = (top.app q (⟨g, hg⟩ : (horn m l).obj q)).app p f :=
+  dif_pos hg
+
+theorem afun_hf {X : BiSSet} {n m : Nat} {k : Fin (n + 1)} {l : Fin (m + 1)}
+    (top : SSetHom (horn m l) (mapH (stdSimplex n) X))
+    (bot : SSetHom (stdSimplex m) (mapH (horn n k) X))
+    (hc' : ∀ q (g : (horn m l).obj q) p (f : (horn n k).obj p),
+      (top.app q g).app p f.val = (bot.app q g.val).app p f) (p q : Nat)
+    (f : SimplexHom p n) (g : SimplexHom q m) hx
+    (hf : ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p + 1), f.toFun i ≠ j) :
+    afun top bot p q f g hx = (bot.app q g).app p (⟨f, hf⟩ : (horn n k).obj p) := by
+  by_cases h : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), g.toFun i ≠ j)
+  · exact (dif_pos h).trans (hc' q ⟨g, h⟩ p ⟨f, hf⟩)
+  · exact dif_neg h
+
+/-- backward direction of (1a) -/
+theorem rlp_to_fib (X : BiSSet) (hX : HasBiHornRLP X) : IsBiFibrant X := by
+  intro n hn k m hm l top bot hc
+  have hc' : ∀ q (g : (horn m l).obj q) p (f : (horn n k).obj p),
+      (top.app q g).app p f.val = (bot.app q g.val).app p f := by
+    intro q g p f
+    exact congrArg (fun s : SSetHom (horn n k) (horizSlice X q) => s.app p f) (hc q g)
+  let α : BiSSetHom (biHorn n m k l) X :=
+    { app := fun p q x => afun top bot p q x.val.1 x.val.2 x.property
+      natural := fun {p₁ p₂ q₁ q₂} a b x => by
+        rcases x with ⟨⟨f, g⟩, hx⟩
+        show afun top bot p₁ q₁ (SimplexHom.comp f a) (SimplexHom.comp g b) _ =
+          X.map a b (afun top bot p₂ q₂ f g hx)
+        by_cases hg : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q₂ + 1), g.toFun i ≠ j)
+        · have hg' : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q₁ + 1),
+              (SimplexHom.comp g b).toFun i ≠ j) := by
+            obtain ⟨j, hj, hi⟩ := hg
+            exact ⟨j, hj, fun i => hi (b.toFun i)⟩
+          refine (afun_pos top bot p₁ q₁ _ _ _ hg').trans ?_
+          refine Eq.trans ?_ (congrArg (X.map a b) (afun_pos top bot p₂ q₂ f g hx hg).symm)
+          have e1 : top.app q₁ ⟨SimplexHom.comp g b, hg'⟩ =
+              (mapH (stdSimplex n) X).map b (top.app q₂ ⟨g, hg⟩) := top.natural b ⟨g, hg⟩
+          rw [e1]
+          show X.map (SimplexHom.id p₁) b ((top.app q₂ ⟨g, hg⟩).app p₁ (SimplexHom.comp f a)) = _
+          have e2 : (top.app q₂ ⟨g, hg⟩).app p₁ (SimplexHom.comp f a) =
+              X.map a (SimplexHom.id q₂) ((top.app q₂ ⟨g, hg⟩).app p₂ f) :=
+            (top.app q₂ ⟨g, hg⟩).natural a f
+          rw [e2]
+          exact (X.map_comp a (SimplexHom.id p₁) (SimplexHom.id q₂) b _).symm
+        · have hf := hx.resolve_right hg
+          have hf' : (∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (p₁ + 1),
+              (SimplexHom.comp f a).toFun i ≠ j) := by
+            obtain ⟨j, hj, hi⟩ := hf
+            exact ⟨j, hj, fun i => hi (a.toFun i)⟩
+          refine (afun_hf top bot hc' p₁ q₁ _ _ _ hf').trans ?_
+          refine Eq.trans ?_ (congrArg (X.map a b) (afun_hf top bot hc' p₂ q₂ f g hx hf).symm)
+          have e1 : bot.app q₁ (SimplexHom.comp g b) =
+              (mapH (horn n k) X).map b (bot.app q₂ g) := bot.natural b g
+          rw [e1]
+          show X.map (SimplexHom.id p₁) b ((bot.app q₂ g).app p₁ ⟨SimplexHom.comp f a, hf'⟩) = _
+          have e2 : (bot.app q₂ g).app p₁ ((horn n k).map a ⟨f, hf⟩) =
+              X.map a (SimplexHom.id q₂) ((bot.app q₂ g).app p₂ ⟨f, hf⟩) :=
+            (bot.app q₂ g).natural a ⟨f, hf⟩
+          have e3 : (horn n k).map a ⟨f, hf⟩ = ⟨SimplexHom.comp f a, hf'⟩ := rfl
+          rw [e3] at e2
+          rw [e2]
+          exact (X.map_comp a (SimplexHom.id p₁) (SimplexHom.id q₂) b _).symm }
+  obtain ⟨β, hβ⟩ := hX n m hn hm k l α
+  refine ⟨{ app := fun q g =>
+              { app := fun p f => β.app p q (f, g)
+                natural := fun {p₁ p₂} a f => by
+                  have := β.natural a (SimplexHom.id q) (f, g)
+                  exact this }
+            natural := fun {q₁ q₂} b g => by
+              apply sshom_ext
+              intro p f
+              have := β.natural (SimplexHom.id p) b (f, g)
+              exact this }, ?_, ?_⟩
+  · intro q g
+    apply sshom_ext
+    intro p f
+    have := hβ p q ⟨(f, g.val), Or.inr g.property⟩
+    show β.app p q (f, g.val) = _
+    refine this.trans ?_
+    exact afun_pos top bot p q f g.val (Or.inr g.property) g.property
+  · intro q g
+    apply sshom_ext
+    intro p f
+    have := hβ p q ⟨(f.val, g), Or.inl f.property⟩
+    show β.app p q (f.val, g) = _
+    refine this.trans ?_
+    exact afun_hf top bot hc' p q f.val g (Or.inl f.property) f.property
+
+theorem rlp_transpose (X : BiSSet) (hX : HasBiHornRLP X) :
     HasBiHornRLP (transposeBiSSet X) := by
   intro n m hn hm k l α
-  let αT : BiSSetHom (biHorn m n l k) X :=
+  let α' : BiSSetHom (biHorn m n l k) X :=
     { app := fun p q x => α.app q p ⟨(x.val.2, x.val.1), x.property.symm⟩
-      natural := fun {p₁ p₂ q₁ q₂} u v x => α.natural v u ⟨(x.val.2, x.val.1), x.property.symm⟩ }
-  rcases h m n hm hn l k αT with ⟨βT, hβT⟩
-  refine ⟨{
-    app := fun p q fg => βT.app q p (fg.2, fg.1)
-    natural := fun {p₁ p₂ q₁ q₂} u v fg => βT.natural v u (fg.2, fg.1)
-  }, ?_⟩
+      natural := fun {p₁ p₂ q₁ q₂} a b x => α.natural b a ⟨(x.val.2, x.val.1), x.property.symm⟩ }
+  obtain ⟨β', hβ'⟩ := hX m n hm hn l k α'
+  exact ⟨{ app := fun p q x => β'.app q p (x.2, x.1)
+           natural := fun {p₁ p₂ q₁ q₂} a b x => β'.natural b a (x.2, x.1) },
+    fun p q x => hβ' q p ⟨(x.val.2, x.val.1), x.property.symm⟩⟩
+
+theorem clause1a (X : BiSSet) : IsBiFibrant X ↔ HasBiHornRLP X :=
+  ⟨fib_to_rlp X, rlp_to_fib X⟩
+
+theorem clause1b (X : BiSSet) : IsBiFibrant X ↔ IsBiFibrant (transposeBiSSet X) := by
+  rw [clause1a, clause1a]
+  exact ⟨rlp_transpose X, fun h => rlp_transpose (transposeBiSSet X) h⟩
+
+end OMA.X108P344533
+
+namespace OMA.X108P344533
+open OMA.S_mo_344533
+
+def vtx {q : Nat} (i : Fin (q + 1)) : SimplexHom 0 q := ⟨fun _ => i, fun _ _ _ => le_refl _⟩
+
+def cst {q m : Nat} (v : Fin (m + 1)) : SimplexHom q m := ⟨fun _ => v, fun _ _ _ => le_refl _⟩
+
+theorem shom_ext {m n : Nat} {a b : SimplexHom m n} (h : ∀ i, a.toFun i = b.toFun i) :
+    a = b := by
+  cases a; cases b
+  congr
+  funext i
+  exact h i
+
+def edge {m : Nat} (a b : Fin (m + 1)) (hab : a.val ≤ b.val) : SimplexHom 1 m :=
+  ⟨fun i => if i.val = 0 then a else b, by
+    intro i j hij
+    by_cases hi : i.val = 0
+    · by_cases hj : j.val = 0
+      · simp [hi, hj]
+      · simp [hi, hj, hab]
+    · have hj : j.val ≠ 0 := by omega
+      simp [hi, hj]⟩
+
+theorem other_ne {m : Nat} (hm : 1 ≤ m) (l : Fin (m + 1)) :
+    ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (cst l : SimplexHom 0 m).toFun i ≠ j := by
+  obtain ⟨j, hj⟩ : ∃ j : Fin (m + 1), j.val ≠ l.val := by
+    by_cases hl : l.val = 0
+    · exact ⟨⟨1, by omega⟩, by simp only; omega⟩
+    · exact ⟨⟨0, by omega⟩, by simp only; omega⟩
+  exact ⟨j, fun h => hj (h ▸ rfl), fun _ h => hj (h ▸ rfl)⟩
+
+theorem glue_nat (K : S_mo_344533.SSet) (glue : ∀ q, (Fin (q + 1) → K.obj 0) → K.obj q)
+    (h1 : ∀ q v (i : Fin (q + 1)), K.map (vtx i) (glue q v) = v i)
+    (h2 : ∀ q (x : K.obj q), x = glue q (fun i => K.map (vtx i) x))
+    {q q' : Nat} (f : SimplexHom q' q) (v : Fin (q + 1) → K.obj 0) :
+    K.map f (glue q v) = glue q' (fun i => v (f.toFun i)) := by
+  rw [h2 q' (K.map f (glue q v))]
+  congr 1
+  funext i
+  rw [← K.map_comp]
+  exact h1 q v (f.toFun i)
+
+theorem kan_of_glue (K : S_mo_344533.SSet) (glue : ∀ q, (Fin (q + 1) → K.obj 0) → K.obj q)
+    (h1 : ∀ q v (i : Fin (q + 1)), K.map (vtx i) (glue q v) = v i)
+    (h2 : ∀ q (x : K.obj q), x = glue q (fun i => K.map (vtx i) x)) : IsKanComplex K := by
+  classical
+  intro m hm l top
+  let w : Fin (m + 1) → K.obj 0 := fun v =>
+    if h : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (cst v : SimplexHom 0 m).toFun i ≠ j) then
+      top.app 0 ⟨cst v, h⟩
+    else top.app 0 ⟨cst l, other_ne hm l⟩
+  refine ⟨{ app := fun q g => glue q (fun i => w (g.toFun i))
+            natural := fun {q₁ q₂} f g => ?_ }, ?_⟩
+  · exact (glue_nat K glue h1 h2 f (fun i => w (g.toFun i))).symm
+  · intro q y
+    show glue q (fun i => w (y.val.toFun i)) = _
+    rw [h2 q (top.app q y)]
+    congr 1
+    funext i
+    have hy : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i' : Fin 1,
+        (cst (y.val.toFun i) : SimplexHom 0 m).toFun i' ≠ j) := by
+      obtain ⟨j, hj, hi⟩ := y.property
+      exact ⟨j, hj, fun _ => hi i⟩
+    show (if h : _ then _ else _) = _
+    rw [dif_pos hy, ← top.natural]
+    rfl
+
+end OMA.X108P344533
+
+namespace OMA.X108P344533
+open OMA.S_mo_344533
+
+theorem fin1_eq (a : Fin (0 + 1)) : a = 0 := Fin.ext (by have := a.isLt; simp only [Fin.val_zero]; omega)
+
+theorem chaotic_horiz_kan (q : Nat) : IsKanComplex (horizSlice chaoticBiSimplex q) :=
+  kan_of_glue _ (fun _ v => fun i => v i 0)
+    (by
+      intro p v i
+      funext a j
+      obtain rfl := fin1_eq a
+      rfl)
+    (by intro p x; rfl)
+
+theorem chaotic_vert_kan (p : Nat) : IsKanComplex (vertSlice chaoticBiSimplex p) :=
+  kan_of_glue _ (fun _ v => fun i j => v j i 0)
+    (by
+      intro q v j
+      funext i a
+      obtain rfl := fin1_eq a
+      rfl)
+    (by intro q x; rfl)
+
+theorem chaotic_levelwise : IsBiLevelwiseKan chaoticBiSimplex :=
+  ⟨chaotic_horiz_kan, chaotic_vert_kan⟩
+
+theorem hE_vert_kan (p : Nat) : IsKanComplex (vertSlice (horizConst chaoticSimplex) p) :=
+  kan_of_glue _ (fun _ v => fun i => v i 0)
+    (by
+      intro q v i
+      funext a
+      obtain rfl := fin1_eq a
+      rfl)
+    (by intro q x; rfl)
+
+end OMA.X108P344533
+
+namespace OMA.X108P344533
+open OMA.S_mo_344533
+
+theorem edge_ne {n : Nat} (a b j : Fin (n + 1)) (hab : a.val ≤ b.val) (ha : a ≠ j) (hb : b ≠ j) :
+    ∀ i, (edge a b hab).toFun i ≠ j := by
+  intro i
+  show (if _ then _ else _) ≠ j
+  split
+  · exact ha
+  · exact hb
+
+theorem chaotic_rlp : HasBiHornRLP chaoticBiSimplex := by
+  classical
+  intro n m hn hm k l α
+  let V : Fin (n + 1) → Fin (m + 1) → Bool := fun a b =>
+    if h : ((∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin 1, (cst a : SimplexHom 0 n).toFun i ≠ j) ∨
+      (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (cst b : SimplexHom 0 m).toFun i ≠ j)) then
+      α.app 0 0 ⟨(cst a, cst b), h⟩ 0 0
+    else false
+  refine ⟨{ app := fun p q x => fun i j => V (x.1.toFun i) (x.2.toFun j)
+            natural := fun _ _ _ => rfl }, ?_⟩
   intro p q x
-  exact hβT q p ⟨(x.val.2, x.val.1), x.property.symm⟩
+  funext i j
+  have e := α.natural (vtx i) (vtx j) x
+  have e2 : α.app p q x i j = α.app 0 0 ((biHorn n m k l).map (vtx i) (vtx j) x) 0 0 := by
+    rw [e]; rfl
+  rw [e2]
+  have hx : ((∃ j' : Fin (n + 1), j' ≠ k ∧ ∀ i' : Fin 1,
+        (cst (x.val.1.toFun i) : SimplexHom 0 n).toFun i' ≠ j') ∨
+      (∃ j' : Fin (m + 1), j' ≠ l ∧ ∀ i' : Fin 1,
+        (cst (x.val.2.toFun j) : SimplexHom 0 m).toFun i' ≠ j')) := by
+    rcases x.property with ⟨j', h1, h2⟩ | ⟨j', h1, h2⟩
+    · exact Or.inl ⟨j', h1, fun _ => h2 i⟩
+    · exact Or.inr ⟨j', h1, fun _ => h2 j⟩
+  show (if h : _ then _ else _) = _
+  exact dif_pos hx
 
-/-- Part (1b): `IsBiFibrant` is symmetric under transposition of simplicial directions. -/
-private theorem isBiFibrant_iff_transpose (X : BiSSet) :
-    IsBiFibrant X ↔ IsBiFibrant (transposeBiSSet X) := by
-  rw [isBiFibrant_iff_hasBiHornRLP X, isBiFibrant_iff_hasBiHornRLP (transposeBiSSet X)]
-  constructor
-  · exact hasBiHornRLP_transpose
-  · intro h
-    exact hasBiHornRLP_transpose h
+theorem chaotic_bifib : IsBiFibrant chaoticBiSimplex :=
+  (clause1a _).2 chaotic_rlp
 
-end AdjunctionAndSymmetry
+theorem horizConst_rlp (K : S_mo_344533.SSet) : HasBiHornRLP (horizConst K) := by
+  intro n m hn hm k l α
+  have hk : ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin 1, (cst k : SimplexHom 0 n).toFun i ≠ j :=
+    other_ne hn k
+  refine ⟨{ app := fun p q x => α.app 0 q ⟨(cst k, x.2), Or.inl hk⟩
+            natural := fun {p₁ p₂ q₁ q₂} a b x => ?_ }, ?_⟩
+  · have := α.natural (SimplexHom.id 0) b ⟨(cst k, x.2), Or.inl hk⟩
+    exact this
+  · intro p q x
+    -- reduce x to a vertex in the horizontal direction
+    have hred : ∀ {p' : Nat} (a : SimplexHom 0 p') (y : (biHorn n m k l).obj p' q),
+        α.app 0 q ((biHorn n m k l).map a (SimplexHom.id q) y) = α.app p' q y := by
+      intro p' a y
+      rw [α.natural]
+      exact K.map_id q _
+    show α.app 0 q ⟨(cst k, x.val.2), Or.inl hk⟩ = α.app p q x
+    rw [← hred (vtx 0) x]
+    -- now compare vertex x.1 0 with k through an edge
+    have key : ∀ (c : Fin (n + 1)) (hc : ((∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin 1,
+          (cst c : SimplexHom 0 n).toFun i ≠ j) ∨
+        (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), x.val.2.toFun i ≠ j))),
+        α.app 0 q ⟨(cst k, x.val.2), Or.inl hk⟩ = α.app 0 q ⟨(cst c, x.val.2), hc⟩ := by
+      intro c hc
+      by_cases hck : c = k
+      · subst hck; rfl
+      · -- edge between c and k
+        have hedge : ∀ (a b : Fin (n + 1)) (hab : a.val ≤ b.val),
+            ((∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (1 + 1), (edge a b hab).toFun i ≠ j) ∨
+              (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), x.val.2.toFun i ≠ j)) →
+            ∀ ha hb, α.app 0 q ⟨(cst a, x.val.2), ha⟩ = α.app 0 q ⟨(cst b, x.val.2), hb⟩ := by
+          intro a b hab he ha hb
+          have e0 := hred (vtx 0) ⟨(edge a b hab, x.val.2), he⟩
+          have e1 := hred (vtx 1) ⟨(edge a b hab, x.val.2), he⟩
+          have q0 : ((biHorn n m k l).map (vtx 0) (SimplexHom.id q)
+              ⟨(edge a b hab, x.val.2), he⟩) = ⟨(cst a, x.val.2), ha⟩ := by
+            apply Subtype.ext
+            apply Prod.ext
+            · apply shom_ext; intro i; rfl
+            · rfl
+          have q1 : ((biHorn n m k l).map (vtx 1) (SimplexHom.id q)
+              ⟨(edge a b hab, x.val.2), he⟩) = ⟨(cst b, x.val.2), hb⟩ := by
+            apply Subtype.ext
+            apply Prod.ext
+            · apply shom_ext; intro i; rfl
+            · rfl
+          rw [q0] at e0
+          rw [q1] at e1
+          rw [e0, e1]
+        have hmem : ∀ (a b : Fin (n + 1)) (hab : a.val ≤ b.val), (a = c ∨ a = k) → (b = c ∨ b = k) →
+            ((∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin (1 + 1), (edge a b hab).toFun i ≠ j) ∨
+              (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (q + 1), x.val.2.toFun i ≠ j)) := by
+          intro a b hab ha hb
+          rcases hc with ⟨j, hj, hjc⟩ | h
+          · left
+            have hjc' : c ≠ j := hjc 0
+            refine ⟨j, hj, edge_ne _ _ _ _ ?_ ?_⟩
+            · rcases ha with rfl | rfl
+              · exact hjc'
+              · exact fun h => hj h.symm
+            · rcases hb with rfl | rfl
+              · exact hjc'
+              · exact fun h => hj h.symm
+          · exact Or.inr h
+        by_cases hlt : c.val ≤ k.val
+        · exact (hedge c k hlt (hmem c k hlt (Or.inl rfl) (Or.inr rfl)) hc (Or.inl hk)).symm
+        · have hle : k.val ≤ c.val := by omega
+          exact hedge k c hle (hmem k c hle (Or.inr rfl) (Or.inl rfl)) (Or.inl hk) hc
+    exact key (x.val.1.toFun 0) _
 
-section ReedyImpliesBiFibrant
+theorem horizConst_bifib (K : S_mo_344533.SSet) : IsBiFibrant (horizConst K) :=
+  (clause1a _).2 (horizConst_rlp K)
 
-/-- Part (2a): Every Reedy fibrant bisimplicial set is bi-fibrant via the 2-step cellular
-factorization `Λ^{r+1}_k ↪ ∂Δ^{r+1} ↪ Δ^{r+1}`. -/
-private theorem isReedyFibrant_implies_isBiFibrant {X : BiSSet} (hReedy : IsReedyFibrant X) :
-    IsBiFibrant X := by
-  intro n hn k m hm l top bot hcomm
-  cases n with
-  | zero => cases hn
-  | succ r =>
-    -- Step 1: lift along `bdryIncl r` pulled back via `faceHom r k`.
-    let faceMap : SSetHom (stdSimplex r) (stdSimplex (r + 1)) :=
-      { app := fun _ u => SimplexHom.comp (faceHom r k) u
-        natural := fun _ _ => rfl }
-    let faceBdryMap : SSetHom (bdrySimplex r) (horn (r + 1) k) :=
-      { app := fun _ u =>
-          ⟨SimplexHom.comp (faceHom r k) u.val, by
-            rcases u.property with ⟨j, hj⟩
-            refine ⟨(faceHom r k).toFun j, faceHom_ne r k j, fun i heq => ?_⟩
-            have hinj : u.val.toFun i = j := by
-              apply Fin.ext
-              have hv := congrArg Fin.val heq
-              dsimp only [SimplexHom.comp, faceHom] at hv
-              split at hv <;> split at hv <;> dsimp only at hv <;> omega
-            exact hj i hinj⟩
-        natural := fun _ _ => rfl }
-    let top₁ : SSetHom (horn m l) (mapH (stdSimplex r) X) :=
-      { app := fun q y => ((mapHRes faceMap X).app q) (top.app q y)
-        natural := fun v y => by
-          have := top.natural v y
-          rw [this]
-          rfl }
-    let bot₁ : SSetHom (stdSimplex m) (mapH (bdrySimplex r) X) :=
-      { app := fun q g => ((mapHRes faceBdryMap X).app q) (bot.app q g)
-        natural := fun v g => by
-          have := bot.natural v g
-          rw [this]
-          rfl }
-    have hcomm₁ : ∀ (q : Nat) (y : (horn m l).obj q),
-        (mapHRes (bdryIncl r) X).app q (top₁.app q y) =
-          bot₁.app q ((hornIncl m l).app q y) := by
-      intro q y
-      apply SSetHom.ext
-      intro p u
-      have hc := congrArg (fun (γ : SSetHom (horn (r + 1) k) (horizSlice X q)) =>
-        γ.app p (faceBdryMap.app p u)) (hcomm q y)
-      exact hc
-    rcases hReedy r m hm l top₁ bot₁ hcomm₁ with ⟨lift₁, htop₁, hbot₁⟩
-    -- Step 2: glue `bot` and `lift₁` into `bot₂ : Δ^m → Map_h(∂Δ^{r+1}, X)`.
-    let bot₂App : (q p : Nat) → SimplexHom q m → (bdrySimplex (r + 1)).obj p → X.obj p q :=
-      fun q p g x =>
-        if h : inHornBool (r + 1) k x.val = true then
-          (bot.app q g).app p ⟨x.val, (inHornBool_eq_true_iff (r + 1) k x.val).mp h⟩
-        else
-          have hmissk : ∀ i : Fin (p + 1), x.val.toFun i ≠ k := by
-            rcases x.property with ⟨j, hj⟩
-            rcases Decidable.em (j = k) with hjk | hjk
-            · subst hjk; exact hj
-            · exfalso
-              exact h ((inHornBool_eq_true_iff (r + 1) k x.val).mpr ⟨j, hjk, hj⟩)
-          (lift₁.app q g).app p (factorFace x.val k hmissk)
-    have hbot₂_horn : ∀ (q p : Nat) (g : SimplexHom q m) (f : SimplexHom p (r + 1))
-        (hf : ∃ j : Fin (r + 2), j ≠ k ∧ ∀ i : Fin (p + 1), f.toFun i ≠ j)
-        (hb : ∃ j : Fin (r + 2), ∀ i : Fin (p + 1), f.toFun i ≠ j),
-        bot₂App q p g ⟨f, hb⟩ = (bot.app q g).app p ⟨f, hf⟩ := by
-      intro q p g f hf hb
-      exact dif_pos ((inHornBool_eq_true_iff (r + 1) k f).mpr hf)
-    have hbot₂_face : ∀ (q p : Nat) (g : SimplexHom q m) (f : SimplexHom p (r + 1))
-        (hmissk : ∀ i : Fin (p + 1), f.toFun i ≠ k)
-        (hb : ∃ j : Fin (r + 2), ∀ i : Fin (p + 1), f.toFun i ≠ j),
-        bot₂App q p g ⟨f, hb⟩ = (lift₁.app q g).app p (factorFace f k hmissk) := by
-      intro q p g f hmissk hb
-      rcases Decidable.em (inHornBool (r + 1) k f = true) with h | h
-      · refine (dif_pos h).trans ?_
-        have hf := (inHornBool_eq_true_iff (r + 1) k f).mp h
-        rcases hf with ⟨j, hjk, hmissj⟩
-        -- Since `f` misses both `k` and `j ≠ k`, `factorFace f k hmissk` is in `bdrySimplex r`.
-        have hu_bdry : ∃ j' : Fin (r + 1), ∀ i : Fin (p + 1),
-            (factorFace f k hmissk).toFun i ≠ j' := by
-          let j' : Fin (r + 1) :=
-            if hj : j.val < k.val then
-              ⟨j.val, Nat.lt_of_lt_of_le hj (Nat.le_of_lt_succ k.isLt)⟩
-            else
-              ⟨j.val - 1, by
-                have hne : j.val ≠ k.val := fun he => hjk (Fin.ext he)
-                have hlt := j.isLt
-                omega⟩
-          refine ⟨j', fun i heq => ?_⟩
-          have hfj : (faceHom r k).toFun ((factorFace f k hmissk).toFun i) =
-              (faceHom r k).toFun j' := congrArg (faceHom r k).toFun heq
-          have hleft : (faceHom r k).toFun ((factorFace f k hmissk).toFun i) = f.toFun i :=
-            congrArg (fun h => h.toFun i) (faceHom_comp_factorFace f k hmissk)
-          have hright : (faceHom r k).toFun j' = j := by
-            apply Fin.ext
-            dsimp only [faceHom, j']
-            have hne : j.val ≠ k.val := fun he => hjk (Fin.ext he)
-            rcases Decidable.em (j.val < k.val) with hj | hj
-            · rw [dif_pos hj]; dsimp only; rw [dif_pos hj]
-            · rw [dif_neg hj]; dsimp only
-              have hge : ¬ (j.val - 1 < k.val) := by omega
-              rw [dif_neg hge]; dsimp only; omega
-          rw [hleft, hright] at hfj
-          exact hmissj i hfj
-        have hb1 := congrArg (fun (γ : SSetHom (bdrySimplex r) (horizSlice X q)) =>
-          γ.app p ⟨factorFace f k hmissk, hu_bdry⟩) (hbot₁ q g)
-        dsimp only [mapHRes, bdryIncl, bot₁, faceBdryMap] at hb1
-        rw [hb1]
-        have hcomp : SimplexHom.comp (faceHom r k) (factorFace f k hmissk) = f :=
-          faceHom_comp_factorFace f k hmissk
-        have hsub : (⟨SimplexHom.comp (faceHom r k) (factorFace f k hmissk),
-            (faceBdryMap.app p ⟨factorFace f k hmissk, hu_bdry⟩).property⟩ :
-            (horn (r + 1) k).obj p) = ⟨f, ⟨j, hjk, hmissj⟩⟩ := by
-          apply Subtype.ext
-          exact hcomp
-        exact congrArg (fun z => (bot.app q g).app p z) hsub.symm
-      · exact dif_neg h
-    let bot₂ : SSetHom (stdSimplex m) (mapH (bdrySimplex (r + 1)) X) :=
-      { app := fun q g =>
-          { app := fun p x => bot₂App q p g x
-            natural := fun {p₁ p₂} u x => by
-              dsimp only [horizSlice, bdrySimplex]
-              rcases x with ⟨f, ⟨j, hmissj⟩⟩
-              rcases Decidable.em (j = k) with hjk | hjk
-              · subst hjk
-                rw [hbot₂_face q p₁ g (SimplexHom.comp f u) (fun i => hmissj (u.toFun i)),
-                    hbot₂_face q p₂ g f hmissj]
-                rw [factorFace_comp f u j hmissj]
-                exact (lift₁.app q g).natural u (factorFace f j hmissj)
-              · rw [hbot₂_horn q p₁ g (SimplexHom.comp f u) ⟨j, hjk, fun i => hmissj (u.toFun i)⟩,
-                    hbot₂_horn q p₂ g f ⟨j, hjk, hmissj⟩]
-                exact (bot.app q g).natural u ⟨f, ⟨j, hjk, hmissj⟩⟩ }
-        natural := fun {q₁ q₂} v g => by
-          apply SSetHom.ext
-          intro p x
-          dsimp only [mapH, stdSimplex]
-          rcases x with ⟨f, ⟨j, hmissj⟩⟩
-          rcases Decidable.em (j = k) with hjk | hjk
-          · subst hjk
-            rw [hbot₂_face q₁ p (SimplexHom.comp g v) f hmissj,
-                hbot₂_face q₂ p g f hmissj]
-            exact congrArg (fun (γ : SSetHom (stdSimplex r) (horizSlice X q₁)) =>
-              γ.app p (factorFace f j hmissj)) (lift₁.natural v g)
-          · rw [hbot₂_horn q₁ p (SimplexHom.comp g v) f ⟨j, hjk, hmissj⟩,
-                hbot₂_horn q₂ p g f ⟨j, hjk, hmissj⟩]
-            exact congrArg (fun (γ : SSetHom (horn (r + 1) k) (horizSlice X q₁)) =>
-              γ.app p ⟨f, ⟨j, hjk, hmissj⟩⟩) (bot.natural v g) }
-    have hcomm₂ : ∀ (q : Nat) (y : (horn m l).obj q),
-        (mapHRes (bdryIncl (r + 1)) X).app q (top.app q y) =
-          bot₂.app q ((hornIncl m l).app q y) := by
-      intro q y
-      apply SSetHom.ext
-      intro p x
-      rcases x with ⟨f, ⟨j, hmissj⟩⟩
-      dsimp only [mapHRes, bdryIncl, bot₂, hornIncl]
-      rcases Decidable.em (j = k) with hjk | hjk
-      · subst hjk
-        rw [hbot₂_face q p y.val f hmissj]
-        have ht1 := congrArg (fun (γ : SSetHom (stdSimplex r) (horizSlice X q)) =>
-          γ.app p (factorFace f j hmissj)) (htop₁ q y)
-        dsimp only [hornIncl, top₁, mapHRes, faceMap] at ht1
-        rw [ht1, faceHom_comp_factorFace f j hmissj]
-      · rw [hbot₂_horn q p y.val f ⟨j, hjk, hmissj⟩]
-        exact congrArg (fun (γ : SSetHom (horn (r + 1) k) (horizSlice X q)) =>
-          γ.app p ⟨f, ⟨j, hjk, hmissj⟩⟩) (hcomm q y)
-    rcases hReedy (r + 1) m hm l top bot₂ hcomm₂ with ⟨lift, htop, hbot₂⟩
-    refine ⟨lift, htop, ?_⟩
-    intro q g
-    apply SSetHom.ext
-    intro p x
-    rcases x with ⟨f, ⟨j, hjk, hmissj⟩⟩
-    have hb2 := congrArg (fun (γ : SSetHom (bdrySimplex (r + 1)) (horizSlice X q)) =>
-      γ.app p ⟨f, ⟨j, hmissj⟩⟩) (hbot₂ q g)
-    dsimp only [mapHRes, bdryIncl, bot₂, hornIncl] at hb2 ⊢
-    rw [hb2]
-    exact hbot₂_horn q p g f ⟨j, hjk, hmissj⟩ ⟨j, hmissj⟩
+end OMA.X108P344533
 
-end ReedyImpliesBiFibrant
+namespace OMA.X108P344533
+open OMA.S_mo_344533
 
-section ReedyImpliesVertKan
+def bit (a : Fin 2) : Bool := decide (a.val = 1)
 
-/-!
-Finite skeletal filtration of `Δ^p` indexed by `rank S = popcount S * 2^(p+1) + mask S`
-for subsets `S : Fin (p + 1) → Bool`. Every step attaches at most one non-degenerate simplex
-along its boundary `∂Δ^d ↪ Δ^d`, proving `IsKanComplex (mapH (stdSimplex p) X)` constructively.
--/
+def axesAlpha : BiSSetHom (biHorn 1 1 0 0) axesUnion where
+  app p q x := ⟨(fun i => bit (x.val.1.toFun i), fun j => bit (x.val.2.toFun j)), by
+    rcases x.property with ⟨j, hj, h⟩ | ⟨j, hj, h⟩
+    · left
+      intro i
+      have hj1 : j.val = 1 := by
+        have := j.isLt
+        have : j.val ≠ 0 := fun h0 => hj (Fin.ext h0)
+        omega
+      have := h i
+      have hv : (x.val.1.toFun i).val ≠ 1 := fun h1 => this (Fin.ext (h1.trans hj1.symm))
+      simp only [bit, hv, decide_false]
+    · right
+      intro i
+      have hj1 : j.val = 1 := by
+        have := j.isLt
+        have : j.val ≠ 0 := fun h0 => hj (Fin.ext h0)
+        omega
+      have := h i
+      have hv : (x.val.2.toFun i).val ≠ 1 := fun h1 => this (Fin.ext (h1.trans hj1.symm))
+      simp only [bit, hv, decide_false]⟩
+  natural _ _ _ := rfl
 
-/-- Popcount of a subset `S : Fin n → Bool`. -/
-private def popcount : (n : Nat) → (Fin n → Bool) → Nat
-  | 0, _ => 0
-  | n + 1, S => (cond (S 0) 1 0) + popcount n (fun i => S i.succ)
+theorem axes_not_rlp : ¬ HasBiHornRLP axesUnion := by
+  intro h
+  obtain ⟨β, hβ⟩ := h 1 1 le_rfl le_rfl 0 0 axesAlpha
+  have m1 : ∃ j : Fin (1 + 1), j ≠ 0 ∧ ∀ i : Fin (1 + 1), (cst 0 : SimplexHom 1 1).toFun i ≠ j :=
+    ⟨1, by decide, fun _ h => absurd (congrArg Fin.val h) (show (0 : Nat) ≠ 1 by decide)⟩
+  have e1 := hβ 1 1 ⟨(SimplexHom.id 1, cst 0), Or.inr m1⟩
+  have n1 := β.natural (SimplexHom.id 1) (cst 0 : SimplexHom 1 1) (SimplexHom.id 1, SimplexHom.id 1)
+  have e2 := hβ 1 1 ⟨(cst 0, SimplexHom.id 1), Or.inl m1⟩
+  have n2 := β.natural (cst 0 : SimplexHom 1 1) (SimplexHom.id 1) (SimplexHom.id 1, SimplexHom.id 1)
+  have hF : (β.app 1 1 (SimplexHom.id 1, SimplexHom.id 1)).val.1 1 = true := by
+    have := congrArg (fun z => z.val.1 1) (n1.symm.trans e1)
+    exact this
+  have hG : (β.app 1 1 (SimplexHom.id 1, SimplexHom.id 1)).val.2 1 = true := by
+    have := congrArg (fun z => z.val.2 1) (n2.symm.trans e2)
+    exact this
+  rcases (β.app 1 1 (SimplexHom.id 1, SimplexHom.id 1)).property with h1 | h2
+  · rw [h1 1] at hF; exact Bool.false_ne_true hF
+  · rw [h2 1] at hG; exact Bool.false_ne_true hG
 
-/-- Binary bitmask encoding of a subset `S : Fin n → Bool`. -/
-private def bitmask : (n : Nat) → (Fin n → Bool) → Nat
-  | 0, _ => 0
-  | n + 1, S => (cond (S 0) 1 0) + 2 * bitmask n (fun i => S i.succ)
+theorem axes_not_bifib : ¬ IsBiFibrant axesUnion := fun h => axes_not_rlp ((clause1a _).1 h)
 
-private lemma bitmask_lt : ∀ (n : Nat) (S : Fin n → Bool), bitmask n S < 2 ^ n
-  | 0, _ => Nat.zero_lt_one
-  | n + 1, S => by
-    have ih := bitmask_lt n (fun i => S i.succ)
-    dsimp only [bitmask]
-    have hpow : 2 ^ (n + 1) = 2 * 2 ^ n := by rw [Nat.pow_succ, Nat.mul_comm]
-    cases S 0 <;> dsimp only [cond] <;> omega
+end OMA.X108P344533
 
-private lemma bitmask_inj :
-    ∀ (n : Nat) (S T : Fin n → Bool), bitmask n S = bitmask n T → ∀ i : Fin n, S i = T i
-  | 0, _, _, _, i => Fin.elim0 i
-  | n + 1, S, T, h, i => by
-    dsimp only [bitmask] at h
-    have h0 : S 0 = T 0 := by
-      cases hs : S 0 <;> cases ht : T 0
-      · rfl
-      · rw [hs, ht] at h; dsimp only [cond] at h; omega
-      · rw [hs, ht] at h; dsimp only [cond] at h; omega
-      · rfl
-    have hrest : bitmask n (fun j => S j.succ) = bitmask n (fun j => T j.succ) := by
-      rw [h0] at h
-      cases T 0 <;> dsimp only [cond] at h <;> omega
-    cases i using Fin.cases with
-    | zero => exact h0
-    | succ j => exact bitmask_inj n (fun j => S j.succ) (fun j => T j.succ) hrest j
+namespace OMA.X108P344533
+open OMA.S_mo_344533
 
-/-- Decode a natural number back into a subset `Fin n → Bool`. -/
-private def decodeMask : (n : Nat) → Nat → (Fin n → Bool)
-  | 0, _ => fun i => Fin.elim0 i
-  | n + 1, m => fun i =>
-      Fin.cases (decide (m % 2 = 1)) (fun j => decodeMask n (m / 2) j) i
-
-private lemma decodeMask_bitmask :
-    ∀ (n : Nat) (S : Fin n → Bool) (i : Fin n), decodeMask n (bitmask n S) i = S i
-  | 0, _, i => Fin.elim0 i
-  | n + 1, S, i => by
-    cases i using Fin.cases with
-    | zero =>
-      dsimp only [decodeMask, bitmask]
-      cases hs : S 0 <;> dsimp only [cond]
-      · rw [Fin.cases_zero]; exact decide_eq_false (by omega)
-      · rw [Fin.cases_zero]; exact decide_eq_true (by omega)
-    | succ j =>
-      dsimp only [decodeMask, bitmask]
-      rw [Fin.cases_succ]
-      have hdiv : (cond (S 0) 1 0 + 2 * bitmask n (fun k => S k.succ)) / 2 =
-          bitmask n (fun k => S k.succ) := by
-        cases S 0 <;> dsimp only [cond] <;> omega
-      rw [hdiv]
-      exact decodeMask_bitmask n (fun k => S k.succ) j
-
-private lemma popcount_le_of_subset :
-    ∀ (n : Nat) (S T : Fin n → Bool),
-      (∀ i : Fin n, S i = true → T i = true) → popcount n S ≤ popcount n T
-  | 0, _, _, _ => Nat.le_refl 0
-  | n + 1, S, T, hsub => by
-    have ih := popcount_le_of_subset n (fun j => S j.succ) (fun j => T j.succ)
-      (fun j hj => hsub j.succ hj)
-    dsimp only [popcount]
-    cases hs : S 0
-    · cases T 0 <;> dsimp only [cond] <;> omega
-    · have ht := hsub 0 hs
-      rw [ht]; dsimp only [cond]; omega
-
-private lemma popcount_lt_of_strict_subset :
-    ∀ (n : Nat) (S T : Fin n → Bool),
-      (∀ i : Fin n, S i = true → T i = true) →
-      (∃ i : Fin n, S i = false ∧ T i = true) →
-      popcount n S < popcount n T
-  | 0, _, _, _, ⟨i, _⟩ => Fin.elim0 i
-  | n + 1, S, T, hsub, ⟨i, hsi, hti⟩ => by
-    dsimp only [popcount]
-    cases i using Fin.cases with
-    | zero =>
-      rw [hsi, hti]
-      dsimp only [cond]
-      have ih := popcount_le_of_subset n (fun j => S j.succ) (fun j => T j.succ)
-        (fun j hj => hsub j.succ hj)
+def topD : SSetHom (horn 2 0) (vertSlice (horizConst (S_mo_344533.stdSimplex 1)) 0) where
+  app q f := ⟨fun i => if (f.val.toFun i).val = 1 then 1 else 0, by
+    intro i j hij
+    have hm := f.val.mono i j hij
+    obtain ⟨j', hj', hf⟩ := f.property
+    have hj'v : j'.val = 1 ∨ j'.val = 2 := by
+      have := j'.isLt
+      have : j'.val ≠ 0 := fun h0 => hj' (Fin.ext h0)
       omega
-    | succ j =>
-      have ih := popcount_lt_of_strict_subset n (fun k => S k.succ) (fun k => T k.succ)
-        (fun k hk => hsub k.succ hk) ⟨j, hsi, hti⟩
-      cases hs : S 0
-      · cases T 0 <;> dsimp only [cond] <;> omega
-      · have ht := hsub 0 hs
-        rw [ht]; dsimp only [cond]; omega
+    have hfi := hf i
+    have hfj := hf j
+    have hfi' : (f.val.toFun i).val ≠ j'.val := fun h => hfi (Fin.ext h)
+    have hfj' : (f.val.toFun j).val ≠ j'.val := fun h => hfj (Fin.ext h)
+    have := (f.val.toFun j).isLt
+    by_cases h1 : (f.val.toFun i).val = 1
+    · by_cases h2 : (f.val.toFun j).val = 1
+      · simp [h1, h2]
+      · exfalso; omega
+    · by_cases h2 : (f.val.toFun j).val = 1
+      · simp [h1, h2]
+      · simp [h1, h2]⟩
+  natural _ _ := rfl
 
-private lemma popcount_le_n : ∀ (n : Nat) (S : Fin n → Bool), popcount n S ≤ n
-  | 0, _ => Nat.le_refl 0
-  | n + 1, S => by
-    have ih := popcount_le_n n (fun j => S j.succ)
-    dsimp only [popcount]
-    cases S 0 <;> dsimp only [cond] <;> omega
-
-private lemma popcount_pos_of_mem :
-    ∀ (n : Nat) (S : Fin n → Bool) (i : Fin n), S i = true → 0 < popcount n S
-  | 0, _, i, _ => Fin.elim0 i
-  | n + 1, S, i, hi => by
-    dsimp only [popcount]
-    cases i using Fin.cases with
-    | zero =>
-      rw [hi]; dsimp only [cond]; omega
-    | succ j =>
-      have ih := popcount_pos_of_mem n (fun k => S k.succ) j hi
-      cases S 0 <;> dsimp only [cond] <;> omega
-
-/-- Total ordering rank of a subset `S : Fin n → Bool`. -/
-private def subsetRank (n : Nat) (S : Fin n → Bool) : Nat :=
-  popcount n S * 2 ^ n + bitmask n S
-
-private lemma subsetRank_lt_of_strict_subset {n : Nat} {S T : Fin n → Bool}
-    (hsub : ∀ i : Fin n, S i = true → T i = true)
-    (hstrict : ∃ i : Fin n, S i = false ∧ T i = true) :
-    subsetRank n S < subsetRank n T := by
-  unfold subsetRank
-  have hpc := popcount_lt_of_strict_subset n S T hsub hstrict
-  have hbm := bitmask_lt n S
-  have hmul : (popcount n S + 1) * 2 ^ n ≤ popcount n T * 2 ^ n :=
-    Nat.mul_le_mul_right (2 ^ n) hpc
-  rw [Nat.add_mul, Nat.one_mul] at hmul
+theorem d1_not_kan : ¬ IsKanComplex (vertSlice (horizConst (S_mo_344533.stdSimplex 1)) 0) := by
+  intro h
+  obtain ⟨L, hL⟩ := h 2 (by decide) 0 topD
+  have m1 : ∃ j : Fin (2 + 1), j ≠ 0 ∧ ∀ i : Fin (0 + 1), (cst 1 : SimplexHom 0 2).toFun i ≠ j :=
+    ⟨2, by decide, fun _ h => absurd (congrArg Fin.val h) (show (1 : Nat) ≠ 2 by decide)⟩
+  have m2 : ∃ j : Fin (2 + 1), j ≠ 0 ∧ ∀ i : Fin (0 + 1), (cst 2 : SimplexHom 0 2).toFun i ≠ j :=
+    ⟨1, by decide, fun _ h => absurd (congrArg Fin.val h) (show (2 : Nat) ≠ 1 by decide)⟩
+  have h1 := hL 0 ⟨cst 1, m1⟩
+  have h2 := hL 0 ⟨cst 2, m2⟩
+  have n1 := L.natural (vtx 1) (SimplexHom.id 2)
+  have n2 := L.natural (vtx 2) (SimplexHom.id 2)
+  have a1 : ((L.app 2 (SimplexHom.id 2)).toFun 1).val = 1 := by
+    have := congrArg (fun s : SimplexHom 0 1 => (s.toFun 0).val) (n1.symm.trans h1)
+    refine this.trans ?_
+    simp [topD, cst]
+  have a2 : ((L.app 2 (SimplexHom.id 2)).toFun 2).val = 0 := by
+    have := congrArg (fun s : SimplexHom 0 1 => (s.toFun 0).val) (n2.symm.trans h2)
+    refine this.trans ?_
+    simp [topD, cst]
+  have := (L.app 2 (SimplexHom.id 2)).mono 1 2 (by decide)
   omega
 
-private lemma subsetRank_le_of_subset {n : Nat} {S T : Fin n → Bool}
-    (hsub : ∀ i : Fin n, S i = true → T i = true) :
-    subsetRank n S ≤ subsetRank n T := by
-  cases hex : finAny n (fun i => decide (S i ≠ T i))
-  · have heq : S = T := by
-      funext i
-      exact Decidable.byContradiction fun hne => by
-        have ht : finAny n (fun j => decide (S j ≠ T j)) = true :=
-          (finAny_eq_true_iff n _).mpr ⟨i, decide_eq_true hne⟩
-        rw [hex] at ht; cases ht
-    subst heq
-    exact Nat.le_refl _
-  · rcases (finAny_eq_true_iff n _).mp hex with ⟨i, hi⟩
-    have hne : S i ≠ T i := of_decide_eq_true hi
-    have hst : S i = false ∧ T i = true := by
-      cases hs : S i <;> cases ht : T i
-      · exact absurd (hs.trans ht.symm) hne
-      · exact ⟨rfl, rfl⟩
-      · have := hsub i hs; rw [ht] at this; cases this
-      · exact absurd (hs.trans ht.symm) hne
-    exact Nat.le_of_lt (subsetRank_lt_of_strict_subset hsub ⟨i, hst⟩)
+end OMA.X108P344533
 
-private lemma subsetRank_inj {n : Nat} {S T : Fin n → Bool}
-    (h : subsetRank n S = subsetRank n T) : S = T := by
-  unfold subsetRank at h
-  have hS := bitmask_lt n S
-  have hT := bitmask_lt n T
-  have hmod : bitmask n S = bitmask n T := by
-    have h1 := congrArg (fun x => x % 2 ^ n) h
-    rw [Nat.mul_add_mod_self_right, Nat.mul_add_mod_self_right,
-        Nat.mod_eq_of_lt hS, Nat.mod_eq_of_lt hT] at h1
-    exact h1
-  exact funext (bitmask_inj n S T hmod)
+namespace OMA.X108P344533
+open OMA.S_mo_344533
 
-/-- Image subset of a monotone map `f : SimplexHom r p`. -/
-private def imgOf {r p : Nat} (f : SimplexHom r p) : Fin (p + 1) → Bool :=
-  fun j => finAny (r + 1) (fun i => decide (f.toFun i = j))
+theorem bdry0_empty {p : Nat} (f : (bdrySimplex 0).obj p) : False := by
+  obtain ⟨j, hj⟩ := f.property
+  apply hj 0
+  apply Fin.ext
+  have h1 := (f.val.toFun 0).isLt
+  have h2 := j.isLt
+  omega
 
-private lemma imgOf_eq_true_iff {r p : Nat} (f : SimplexHom r p) (j : Fin (p + 1)) :
-    imgOf f j = true ↔ ∃ i : Fin (r + 1), f.toFun i = j := by
-  unfold imgOf
-  rw [finAny_eq_true_iff]
-  constructor
-  · rintro ⟨i, hi⟩; exact ⟨i, of_decide_eq_true hi⟩
-  · rintro ⟨i, hi⟩; exact ⟨i, decide_eq_true hi⟩
+theorem reedy_vert0 (X : BiSSet) (hX : IsReedyFibrant X) : IsKanComplex (vertSlice X 0) := by
+  intro m hm l top
+  let top' : SSetHom (horn m l) (mapH (S_mo_344533.stdSimplex 0) X) :=
+    { app := fun q g =>
+        { app := fun p f => X.map f (SimplexHom.id q) (top.app q g)
+          natural := fun {p₁ p₂} a f => by
+            exact X.map_comp (f : SimplexHom p₂ 0) a (SimplexHom.id q) (SimplexHom.id q) _ }
+      natural := fun {q₁ q₂} b g => by
+        apply sshom_ext
+        intro p f
+        show X.map f (SimplexHom.id q₁) (top.app q₁ ((horn m l).map b g)) =
+          X.map (SimplexHom.id p) b (X.map f (SimplexHom.id q₂) (top.app q₂ g))
+        rw [top.natural]
+        show X.map f (SimplexHom.id q₁) (X.map (SimplexHom.id 0) b (top.app q₂ g)) = _
+        exact (X.map_comp (SimplexHom.id 0) (f : SimplexHom p 0) b (SimplexHom.id q₁) _).symm.trans
+          (X.map_comp (f : SimplexHom p 0) (SimplexHom.id p) (SimplexHom.id q₂) b _) }
+  let bot : SSetHom (S_mo_344533.stdSimplex m) (mapH (bdrySimplex 0) X) :=
+    { app := fun q g =>
+        { app := fun p f => (bdry0_empty f).elim
+          natural := fun _ f => (bdry0_empty f).elim }
+      natural := fun _ _ => sshom_ext (fun _ f => (bdry0_empty f).elim) }
+  obtain ⟨L, hL1, _⟩ := hX 0 m hm l top' bot (fun _ _ => sshom_ext (fun _ f => (bdry0_empty f).elim))
+  refine ⟨{ app := fun q g => (L.app q g).app 0 (SimplexHom.id 0)
+            natural := fun {q₁ q₂} b g => by
+              have := congrArg (fun s : SSetHom (S_mo_344533.stdSimplex 0) (horizSlice X q₁) =>
+                s.app 0 (SimplexHom.id 0)) (L.natural b g)
+              exact this }, ?_⟩
+  intro q y
+  have := congrArg (fun s : SSetHom (S_mo_344533.stdSimplex 0) (horizSlice X q) =>
+    s.app 0 (SimplexHom.id 0)) (hL1 q y)
+  refine this.trans ?_
+  exact X.map_id 0 q _
 
-private lemma imgOf_comp_subset {r₁ r₂ p : Nat} (f : SimplexHom r₂ p) (u : SimplexHom r₁ r₂)
-    (j : Fin (p + 1)) : imgOf (SimplexHom.comp f u) j = true → imgOf f j = true := by
-  rw [imgOf_eq_true_iff, imgOf_eq_true_iff]
-  rintro ⟨i, hi⟩
-  exact ⟨u.toFun i, hi⟩
+theorem hD1_not_levelwise : ¬ IsBiLevelwiseKan (horizConst (S_mo_344533.stdSimplex 1)) :=
+  fun h => d1_not_kan (h.2 0)
 
-/-- The `N`-th skeletal subcomplex of `Δ^p`: simplices `f` with `subsetRank (p+1) (imgOf f) < N`. -/
-private def filtSSet (p N : Nat) : SSet where
-  obj r := { f : SimplexHom r p // subsetRank (p + 1) (imgOf f) < N }
-  map u f := ⟨SimplexHom.comp f.val u,
-    Nat.lt_of_le_of_lt (subsetRank_le_of_subset (imgOf_comp_subset f.val u)) f.property⟩
-  map_id _ _ := rfl
-  map_comp _ _ _ := rfl
+theorem hD1_not_reedy : ¬ IsReedyFibrant (horizConst (S_mo_344533.stdSimplex 1)) :=
+  fun h => d1_not_kan (reedy_vert0 _ h)
 
-/-- Count elements strictly below `i` in `S : Fin n → Bool`. -/
-private def countBelow : (n : Nat) → (Fin n → Bool) → Fin n → Nat
-  | 0, _, i => Fin.elim0 i
-  | n + 1, S, i =>
-      Fin.cases 0 (fun j => cond (S 0) 1 0 + countBelow n (fun k => S k.succ) j) i
+end OMA.X108P344533
 
-private lemma countBelow_lt_popcount :
-    ∀ (n : Nat) (S : Fin n → Bool) (i : Fin n),
-      S i = true → countBelow n S i < popcount n S
-  | 0, _, i, _ => Fin.elim0 i
-  | n + 1, S, i, hi => by
-    cases i using Fin.cases with
-    | zero =>
-      dsimp only [countBelow, popcount]
-      rw [Fin.cases_zero, hi]; dsimp only [cond]; omega
-    | succ j =>
-      dsimp only [countBelow, popcount]
-      rw [Fin.cases_succ]
-      have ih := countBelow_lt_popcount n (fun k => S k.succ) j hi
+namespace OMA.X108P344533
+open OMA.S_mo_344533
+
+theorem const_horiz_kan (K : S_mo_344533.SSet) (q : Nat) : IsKanComplex (horizSlice (horizConst K) q) := by
+  intro m hm l top
+  have hl := other_ne hm l
+  have hred : ∀ {p' : Nat} (a : SimplexHom 0 p') (y : (horn m l).obj p'),
+      top.app 0 ((horn m l).map a y) = top.app p' y := by
+    intro p' a y
+    rw [top.natural]
+    exact K.map_id q _
+  have hedge : ∀ (a b : Fin (m + 1)) (hab : a.val ≤ b.val),
+      (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (1 + 1), (edge a b hab).toFun i ≠ j) →
+      ∀ ha hb, top.app 0 ⟨cst a, ha⟩ = top.app 0 ⟨cst b, hb⟩ := by
+    intro a b hab he ha hb
+    have e0 := hred (vtx 0) ⟨edge a b hab, he⟩
+    have e1 := hred (vtx 1) ⟨edge a b hab, he⟩
+    have q0 : (horn m l).map (vtx 0) ⟨edge a b hab, he⟩ = ⟨cst a, ha⟩ := by
+      apply Subtype.ext; apply shom_ext; intro i; rfl
+    have q1 : (horn m l).map (vtx 1) ⟨edge a b hab, he⟩ = ⟨cst b, hb⟩ := by
+      apply Subtype.ext; apply shom_ext; intro i; rfl
+    rw [q0] at e0
+    rw [q1] at e1
+    rw [e0, e1]
+  have key : ∀ (c : Fin (m + 1)) hc, top.app 0 ⟨cst c, hc⟩ = top.app 0 ⟨cst l, hl⟩ := by
+    intro c hc
+    by_cases hcl : c = l
+    · subst hcl; rfl
+    · obtain ⟨j, hj, hjc⟩ := hc
+      have hjc' : c ≠ j := hjc 0
+      by_cases hlt : c.val ≤ l.val
+      · exact hedge c l hlt ⟨j, hj, edge_ne _ _ _ _ hjc' (fun h => hj h.symm)⟩ _ _
+      · have hle : l.val ≤ c.val := by omega
+        exact (hedge l c hle ⟨j, hj, edge_ne _ _ _ _ (fun h => hj h.symm) hjc'⟩ _ _).symm
+  refine ⟨{ app := fun p _ => top.app 0 ⟨cst l, hl⟩
+            natural := fun _ _ => (K.map_id q _).symm }, ?_⟩
+  intro p y
+  show top.app 0 ⟨cst l, hl⟩ = top.app p y
+  rw [← hred (vtx 0) y]
+  have hy : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (cst (y.val.toFun 0) : SimplexHom 0 m).toFun i ≠ j := by
+    obtain ⟨j, hj, h⟩ := y.property
+    exact ⟨j, hj, fun _ => h 0⟩
+  exact (key (y.val.toFun 0) hy).symm
+
+theorem hE_levelwise : IsBiLevelwiseKan (horizConst chaoticSimplex) :=
+  ⟨const_horiz_kan chaoticSimplex, hE_vert_kan⟩
+
+end OMA.X108P344533
+
+namespace OMA.X108P344533
+open OMA.S_mo_344533
+
+theorem bdry1_const {p : Nat} (f : (bdrySimplex 1).obj p) (i : Fin (p + 1)) :
+    f.val.toFun i = f.val.toFun 0 := by
+  obtain ⟨j, hj⟩ := f.property
+  have a := hj i
+  have b := hj 0
+  have a' : (f.val.toFun i).val ≠ j.val := fun h => a (Fin.ext h)
+  have b' : (f.val.toFun 0).val ≠ j.val := fun h => b (Fin.ext h)
+  have := (f.val.toFun i).isLt
+  have := (f.val.toFun 0).isLt
+  have := j.isLt
+  apply Fin.ext
+  omega
+
+def botE : SSetHom (S_mo_344533.stdSimplex 1) (mapH (bdrySimplex 1) (horizConst chaoticSimplex)) where
+  app q g :=
+    { app := fun p f => fun j => decide ((f.val.toFun 0).val = 1 ∧ (g.toFun j).val = 1)
+      natural := fun {p₁ p₂} a f => by
+        funext j
+        exact congrArg (fun v : Fin 2 => decide (v.val = 1 ∧ (g.toFun j).val = 1))
+          (bdry1_const f (a.toFun 0)) }
+  natural _ _ := rfl
+
+def topE : SSetHom (horn 1 0) (mapH (S_mo_344533.stdSimplex 1) (horizConst chaoticSimplex)) where
+  app q g :=
+    { app := fun _ _ => fun _ => false
+      natural := fun _ _ => rfl }
+  natural _ _ := rfl
+
+theorem hE_not_reedy : ¬ IsReedyFibrant (horizConst chaoticSimplex) := by
+  intro h
+  obtain ⟨L, _, hL2⟩ := h 1 1 le_rfl 0 topE botE (by
+    intro q y
+    apply sshom_ext
+    intro p f
+    funext j
+    show false = decide ((f.val.toFun 0).val = 1 ∧ (y.val.toFun j).val = 1)
+    obtain ⟨j', hj', hy⟩ := y.property
+    have hj1 : j'.val = 1 := by
+      have := j'.isLt
+      have : j'.val ≠ 0 := fun h0 => hj' (Fin.ext h0)
       omega
+    have : (y.val.toFun j).val ≠ 1 := fun h1 => hy j (Fin.ext (h1.trans hj1.symm))
+    simp [this])
+  have m0 : ∃ j : Fin (1 + 1), ∀ i : Fin (0 + 1), (cst 0 : SimplexHom 0 1).toFun i ≠ j :=
+    ⟨1, fun _ h => absurd (congrArg Fin.val h) (show (0 : Nat) ≠ 1 by decide)⟩
+  have m1 : ∃ j : Fin (1 + 1), ∀ i : Fin (0 + 1), (cst 1 : SimplexHom 0 1).toFun i ≠ j :=
+    ⟨0, fun _ h => absurd (congrArg Fin.val h) (show (1 : Nat) ≠ 0 by decide)⟩
+  have e0 := congrArg (fun s : SSetHom (bdrySimplex 1) (horizSlice (horizConst chaoticSimplex) 1) =>
+    s.app 0 ⟨cst 0, m0⟩ 1) (hL2 1 (SimplexHom.id 1))
+  have e1 := congrArg (fun s : SSetHom (bdrySimplex 1) (horizSlice (horizConst chaoticSimplex) 1) =>
+    s.app 0 ⟨cst 1, m1⟩ 1) (hL2 1 (SimplexHom.id 1))
+  have c0 := (L.app 1 (SimplexHom.id 1)).natural (vtx 0) (SimplexHom.id 1)
+  have c1 := (L.app 1 (SimplexHom.id 1)).natural (vtx 1) (SimplexHom.id 1)
+  have z0 : (L.app 1 (SimplexHom.id 1)).app 0 (cst 0) 1 = false := by
+    refine e0.trans ?_
+    simp [botE, cst]
+  have z1 : (L.app 1 (SimplexHom.id 1)).app 0 (cst 1) 1 = true := by
+    refine e1.trans ?_
+    simp [botE, cst]
+    rfl
+  have w0 : (L.app 1 (SimplexHom.id 1)).app 0 (cst 0) = (L.app 1 (SimplexHom.id 1)).app 1 (SimplexHom.id 1) := c0
+  have w1 : (L.app 1 (SimplexHom.id 1)).app 0 (cst 1) = (L.app 1 (SimplexHom.id 1)).app 1 (SimplexHom.id 1) := c1
+  rw [w0] at z0
+  rw [w1] at z1
+  rw [z0] at z1
+  exact Bool.false_ne_true z1
 
-private lemma countBelow_mono :
-    ∀ (n : Nat) (S : Fin n → Bool) (i j : Fin n),
-      i.val ≤ j.val → countBelow n S i ≤ countBelow n S j
-  | 0, _, i, _, _ => Fin.elim0 i
-  | n + 1, S, i, j, hij => by
-    cases i using Fin.cases with
-    | zero =>
-      dsimp only [countBelow]
-      rw [Fin.cases_zero]
-      exact Nat.zero_le _
-    | succ i' =>
-      cases j using Fin.cases with
-      | zero =>
-        exfalso
-        exact Nat.not_succ_le_zero i'.val hij
-      | succ j' =>
-        dsimp only [countBelow]
-        rw [Fin.cases_succ, Fin.cases_succ]
-        have ih := countBelow_mono n (fun k => S k.succ) i' j' (Nat.le_of_succ_le_succ hij)
-        omega
+end OMA.X108P344533
 
-/-- Find the `a`-th true index in `S : Fin n → Bool` (given `a < popcount n S`). -/
-private def nthTrue : (n : Nat) → (S : Fin n → Bool) → (a : Nat) → a < popcount n S → Fin n
-  | 0, _, _, ha => absurd ha (Nat.not_lt_zero _)
-  | n + 1, S, a, ha =>
-      if h0 : S 0 = true then
-        match a, ha with
-        | 0, _ => 0
-        | a' + 1, ha' =>
-            (nthTrue n (fun k => S k.succ) a' (by
-              dsimp only [popcount] at ha'; rw [h0] at ha'; dsimp only [cond] at ha'; omega)).succ
-      else
-        (nthTrue n (fun k => S k.succ) a (by
-          dsimp only [popcount] at ha
-          have hf : S 0 = false := by
-            cases h : S 0
-            · rfl
-            · exact absurd h h0
-          rw [hf] at ha; dsimp only [cond] at ha; omega)).succ
+namespace OMA.X108P344533
+open OMA.S_mo_344533
 
-private lemma nthTrue_mem :
-    ∀ (n : Nat) (S : Fin n → Bool) (a : Nat) (ha : a < popcount n S),
-      S (nthTrue n S a ha) = true
-  | 0, _, _, ha => absurd ha (Nat.not_lt_zero _)
-  | n + 1, S, a, ha => by
-    unfold nthTrue
-    split
-    · next h0 =>
-      cases a with
-      | zero => exact h0
-      | succ a' => exact nthTrue_mem n (fun k => S k.succ) a' _
-    · exact nthTrue_mem n (fun k => S k.succ) a _
+theorem chaotic_eval {K L : S_mo_344533.SSet} (φ : SSetHom K (mapH L chaoticBiSimplex)) (q : Nat)
+    (y : K.obj q) (p : Nat) (f : L.obj p) (i : Fin (p + 1)) (j : Fin (q + 1)) :
+    (φ.app q y).app p f i j = (φ.app 0 (K.map (vtx j) y)).app 0 (L.map (vtx i) f) 0 0 := by
+  have h1 := congrArg (fun s : SSetHom L (horizSlice chaoticBiSimplex 0) =>
+    s.app 0 (L.map (vtx i) f) 0 0) (φ.natural (vtx j) y)
+  have h2 := congrArg (fun s : Fin (0 + 1) → Fin (q + 1) → Bool => s 0 j)
+    ((φ.app q y).natural (vtx i) f)
+  exact (h1.trans h2).symm
 
-private lemma nthTrue_mono :
-    ∀ (n : Nat) (S : Fin n → Bool) (a b : Nat) (ha : a < popcount n S) (hb : b < popcount n S),
-      a ≤ b → (nthTrue n S a ha).val ≤ (nthTrue n S b hb).val
-  | 0, _, _, _, ha, _, _ => absurd ha (Nat.not_lt_zero _)
-  | n + 1, S, a, b, ha, hb, hab => by
-    unfold nthTrue
-    split
-    · cases a with
-      | zero => exact Nat.zero_le _
-      | succ a' =>
-        cases b with
-        | zero => exact absurd hab (Nat.not_succ_le_zero _)
-        | succ b' =>
-          exact Nat.succ_le_succ (nthTrue_mono n (fun k => S k.succ) a' b' _ _ (Nat.le_of_succ_le_succ hab))
-    · exact Nat.succ_le_succ (nthTrue_mono n (fun k => S k.succ) a b _ _ hab)
+theorem chaotic_reedy : IsReedyFibrant chaoticBiSimplex := by
+  classical
+  intro n m hm l top bot hc
+  let V : Fin (n + 1) → Fin (m + 1) → Bool := fun a b =>
+    if hb : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (cst b : SimplexHom 0 m).toFun i ≠ j) then
+      (top.app 0 ⟨cst b, hb⟩).app 0 (cst a) 0 0
+    else if ha : (∃ j : Fin (n + 1), ∀ i : Fin 1, (cst a : SimplexHom 0 n).toFun i ≠ j) then
+      (bot.app 0 (cst b)).app 0 ⟨cst a, ha⟩ 0 0
+    else false
+  let lift : SSetHom (S_mo_344533.stdSimplex m) (mapH (S_mo_344533.stdSimplex n) chaoticBiSimplex) :=
+    { app := fun q g =>
+        { app := fun p f => fun i j => V (f.toFun i) (g.toFun j)
+          natural := fun _ _ => rfl }
+      natural := fun _ _ => rfl }
+  refine ⟨lift, ?_, ?_⟩
+  · intro q y
+    apply sshom_ext
+    intro p f
+    funext i j
+    show V (f.toFun i) (y.val.toFun j) = _
+    rw [chaotic_eval top]
+    have hb : ∃ j' : Fin (m + 1), j' ≠ l ∧ ∀ i' : Fin 1,
+        (cst (y.val.toFun j) : SimplexHom 0 m).toFun i' ≠ j' := by
+      obtain ⟨j', hj', hy⟩ := y.property
+      exact ⟨j', hj', fun _ => hy j⟩
+    show (if hb : _ then _ else _) = _
+    rw [dif_pos hb]
+    rfl
+  · intro q g
+    apply sshom_ext
+    intro p f
+    funext i j
+    show V (f.val.toFun i) (g.toFun j) = _
+    rw [chaotic_eval bot]
+    have ha : ∃ j' : Fin (n + 1), ∀ i' : Fin 1, (cst (f.val.toFun i) : SimplexHom 0 n).toFun i' ≠ j' := by
+      obtain ⟨j', hf⟩ := f.property
+      exact ⟨j', fun _ => hf i⟩
+    show (if hb : _ then _ else _) = _
+    by_cases hb : (∃ j' : Fin (m + 1), j' ≠ l ∧ ∀ i' : Fin 1,
+        (cst (g.toFun j) : SimplexHom 0 m).toFun i' ≠ j')
+    · rw [dif_pos hb]
+      have := congrArg (fun s : SSetHom (bdrySimplex n) (horizSlice chaoticBiSimplex 0) =>
+        s.app 0 ⟨cst (f.val.toFun i), ha⟩ 0 0) (hc 0 ⟨cst (g.toFun j), hb⟩)
+      exact this
+    · rw [dif_neg hb]
+      show (if ha : _ then _ else _) = _
+      rw [dif_pos ha]
+      rfl
 
-private lemma nthTrue_congr {n : Nat} {S : Fin n → Bool} {a b : Nat}
-    (ha : a < popcount n S) (hb : b < popcount n S) (h : a = b) :
-    nthTrue n S a ha = nthTrue n S b hb := by
-  subst h; rfl
+theorem horn_inv {K : S_mo_344533.SSet} {T : Type} (π : ∀ p, K.obj p → T)
+    (hπ : ∀ {p p' : Nat} (f : SimplexHom p' p) (x : K.obj p), π p' (K.map f x) = π p x)
+    {m : Nat} (hm : 1 ≤ m) {l : Fin (m + 1)} (top : SSetHom (horn m l) K) (p : Nat)
+    (y : (horn m l).obj p) : π p (top.app p y) = π 0 (top.app 0 ⟨cst l, other_ne hm l⟩) := by
+  have hl := other_ne hm l
+  have hred : ∀ {p' : Nat} (a : SimplexHom 0 p') (y : (horn m l).obj p'),
+      π 0 (top.app 0 ((horn m l).map a y)) = π p' (top.app p' y) := by
+    intro p' a y
+    rw [top.natural, hπ]
+  have hedge : ∀ (a b : Fin (m + 1)) (hab : a.val ≤ b.val),
+      (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin (1 + 1), (edge a b hab).toFun i ≠ j) →
+      ∀ ha hb, π 0 (top.app 0 ⟨cst a, ha⟩) = π 0 (top.app 0 ⟨cst b, hb⟩) := by
+    intro a b hab he ha hb
+    have e0 := hred (vtx 0) ⟨edge a b hab, he⟩
+    have e1 := hred (vtx 1) ⟨edge a b hab, he⟩
+    have q0 : (horn m l).map (vtx 0) ⟨edge a b hab, he⟩ = ⟨cst a, ha⟩ := by
+      apply Subtype.ext; apply shom_ext; intro i; rfl
+    have q1 : (horn m l).map (vtx 1) ⟨edge a b hab, he⟩ = ⟨cst b, hb⟩ := by
+      apply Subtype.ext; apply shom_ext; intro i; rfl
+    rw [q0] at e0
+    rw [q1] at e1
+    rw [e0, e1]
+  have key : ∀ (c : Fin (m + 1)) hc, π 0 (top.app 0 ⟨cst c, hc⟩) = π 0 (top.app 0 ⟨cst l, hl⟩) := by
+    intro c hc
+    by_cases hcl : c = l
+    · subst hcl; rfl
+    · obtain ⟨j, hj, hjc⟩ := hc
+      have hjc' : c ≠ j := hjc 0
+      by_cases hlt : c.val ≤ l.val
+      · exact hedge c l hlt ⟨j, hj, edge_ne _ _ _ _ hjc' (fun h => hj h.symm)⟩ _ _
+      · have hle : l.val ≤ c.val := by omega
+        exact (hedge l c hle ⟨j, hj, edge_ne _ _ _ _ (fun h => hj h.symm) hjc'⟩ _ _).symm
+  rw [← hred (vtx 0) y]
+  have hy : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1,
+      (cst (y.val.toFun 0) : SimplexHom 0 m).toFun i ≠ j := by
+    obtain ⟨j, hj, h⟩ := y.property
+    exact ⟨j, hj, fun _ => h 0⟩
+  have hq : (horn m l).map (vtx 0) y = ⟨cst (y.val.toFun 0), hy⟩ := by
+    apply Subtype.ext; apply shom_ext; intro i; rfl
+  rw [hq]
+  exact key _ hy
 
-private lemma nthTrue_countBelow :
-    ∀ (n : Nat) (S : Fin n → Bool) (i : Fin n) (hi : S i = true),
-      nthTrue n S (countBelow n S i) (countBelow_lt_popcount n S i hi) = i
-  | 0, _, i, _ => Fin.elim0 i
-  | n + 1, S, i, hi => by
-    cases i using Fin.cases with
-    | zero =>
-      have h0 : countBelow (n + 1) S 0 = 0 := by dsimp only [countBelow]; rw [Fin.cases_zero]
-      rw [nthTrue_congr _ (by dsimp only [popcount]; rw [hi]; dsimp only [cond]; omega) h0]
-      unfold nthTrue
-      rw [dif_pos hi]
-    | succ j =>
-      have ih := nthTrue_countBelow n (fun k => S k.succ) j hi
-      rcases Decidable.em (S 0 = true) with h0 | h0
-      · have hstep : countBelow (n + 1) S j.succ = countBelow n (fun k => S k.succ) j + 1 := by
-          dsimp only [countBelow]; rw [Fin.cases_succ, h0]; dsimp only [cond]; omega
-        have hlt : countBelow n (fun k => S k.succ) j + 1 < popcount (n + 1) S :=
-          hstep ▸ countBelow_lt_popcount (n + 1) S j.succ hi
-        rw [nthTrue_congr _ hlt hstep]
-        unfold nthTrue
-        rw [dif_pos h0]
-        exact congrArg Fin.succ ih
-      · have hf : S 0 = false := by
-          cases h : S 0
-          · rfl
-          · exact absurd h h0
-        have hstep : countBelow (n + 1) S j.succ = countBelow n (fun k => S k.succ) j := by
-          dsimp only [countBelow]; rw [Fin.cases_succ, hf]; dsimp only [cond]; omega
-        have hlt : countBelow n (fun k => S k.succ) j < popcount (n + 1) S :=
-          hstep ▸ countBelow_lt_popcount (n + 1) S j.succ hi
-        rw [nthTrue_congr _ hlt hstep]
-        unfold nthTrue
-        rw [dif_neg h0]
-        exact congrArg Fin.succ ih
+theorem axes_horiz_kan (q : Nat) : IsKanComplex (horizSlice axesUnion q) := by
+  classical
+  intro m hm l top
+  have hl := other_ne hm l
+  let v0 : Fin (q + 1) → Bool := (top.app 0 ⟨cst l, hl⟩).val.2
+  have hv : ∀ p (y : (horn m l).obj p), (top.app p y).val.2 = v0 :=
+    horn_inv (K := horizSlice axesUnion q) (fun _ x => x.val.2) (fun _ _ => rfl) hm top
+  let U : Fin (m + 1) → Bool := fun b =>
+    if hb : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (cst b : SimplexHom 0 m).toFun i ≠ j) then
+      (top.app 0 ⟨cst b, hb⟩).val.1 0
+    else false
+  have hU : (∀ j, v0 j = false) ∨ ∀ b, U b = false := by
+    by_cases h : ∀ j, v0 j = false
+    · exact Or.inl h
+    · right
+      intro b
+      show (if hb : _ then _ else _) = false
+      split
+      · rename_i hb
+        rcases (top.app 0 ⟨cst b, hb⟩).property with h1 | h2
+        · exact h1 0
+        · exact absurd (fun j => (congrFun (hv 0 ⟨cst b, hb⟩) j).symm.trans (h2 j)) h
+      · rfl
+  refine ⟨{ app := fun p f => ⟨(fun i => U (f.toFun i), v0), ?_⟩
+            natural := fun _ _ => rfl }, ?_⟩
+  · rcases hU with h | h
+    · exact Or.inr h
+    · exact Or.inl (fun i => h _)
+  · intro p y
+    apply Subtype.ext
+    apply Prod.ext
+    · funext i
+      show U (y.val.toFun i) = (top.app p y).val.1 i
+      have hb : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i' : Fin 1,
+          (cst (y.val.toFun i) : SimplexHom 0 m).toFun i' ≠ j := by
+        obtain ⟨j, hj, h⟩ := y.property
+        exact ⟨j, hj, fun _ => h i⟩
+      have hq : (horn m l).map (vtx i) y = ⟨cst (y.val.toFun i), hb⟩ := by
+        apply Subtype.ext; apply shom_ext; intro i'; rfl
+      have e := congrArg (fun z : (horizSlice axesUnion q).obj 0 => z.val.1 0) (top.natural (vtx i) y)
+      rw [hq] at e
+      show (if hb : _ then _ else _) = _
+      rw [dif_pos hb]
+      exact e
+    · exact (hv p y).symm
 
-private lemma countBelow_nthTrue :
-    ∀ (n : Nat) (S : Fin n → Bool) (a : Nat) (ha : a < popcount n S),
-      countBelow n S (nthTrue n S a ha) = a
-  | 0, _, _, ha => absurd ha (Nat.not_lt_zero _)
-  | n + 1, S, a, ha => by
-    unfold nthTrue
-    split
-    · next h0 =>
-      cases a with
-      | zero => rfl
-      | succ a' =>
-        dsimp only [countBelow]
-        rw [Fin.cases_succ, h0]; dsimp only [cond]
-        rw [countBelow_nthTrue n (fun k => S k.succ) a' _]
-        omega
-    · next h0 =>
-      have hf : S 0 = false := by
-        cases h : S 0
+theorem axes_vert_kan (p : Nat) : IsKanComplex (vertSlice axesUnion p) := by
+  classical
+  intro m hm l top
+  have hl := other_ne hm l
+  let v0 : Fin (p + 1) → Bool := (top.app 0 ⟨cst l, hl⟩).val.1
+  have hv : ∀ q (y : (horn m l).obj q), (top.app q y).val.1 = v0 :=
+    horn_inv (K := vertSlice axesUnion p) (fun _ x => x.val.1) (fun _ _ => rfl) hm top
+  let U : Fin (m + 1) → Bool := fun b =>
+    if hb : (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (cst b : SimplexHom 0 m).toFun i ≠ j) then
+      (top.app 0 ⟨cst b, hb⟩).val.2 0
+    else false
+  have hU : (∀ j, v0 j = false) ∨ ∀ b, U b = false := by
+    by_cases h : ∀ j, v0 j = false
+    · exact Or.inl h
+    · right
+      intro b
+      show (if hb : _ then _ else _) = false
+      split
+      · rename_i hb
+        rcases (top.app 0 ⟨cst b, hb⟩).property with h1 | h2
+        · exact absurd (fun j => (congrFun (hv 0 ⟨cst b, hb⟩) j).symm.trans (h1 j)) h
+        · exact h2 0
+      · rfl
+  refine ⟨{ app := fun q f => ⟨(v0, fun i => U (f.toFun i)), ?_⟩
+            natural := fun _ _ => rfl }, ?_⟩
+  · rcases hU with h | h
+    · exact Or.inl h
+    · exact Or.inr (fun i => h _)
+  · intro q y
+    apply Subtype.ext
+    apply Prod.ext
+    · exact (hv q y).symm
+    · funext i
+      show U (y.val.toFun i) = (top.app q y).val.2 i
+      have hb : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i' : Fin 1,
+          (cst (y.val.toFun i) : SimplexHom 0 m).toFun i' ≠ j := by
+        obtain ⟨j, hj, h⟩ := y.property
+        exact ⟨j, hj, fun _ => h i⟩
+      have hq : (horn m l).map (vtx i) y = ⟨cst (y.val.toFun i), hb⟩ := by
+        apply Subtype.ext; apply shom_ext; intro i'; rfl
+      have e := congrArg (fun z : (vertSlice axesUnion p).obj 0 => z.val.2 0) (top.natural (vtx i) y)
+      rw [hq] at e
+      show (if hb : _ then _ else _) = _
+      rw [dif_pos hb]
+      exact e
+
+theorem axes_levelwise : IsBiLevelwiseKan axesUnion := ⟨axes_horiz_kan, axes_vert_kan⟩
+
+theorem reedy_rlp (X : BiSSet) {n : Nat} (hX : IsKanFibration (mapHRes (bdryIncl n) X)) {m : Nat}
+    (hm : 1 ≤ m) (l : Fin (m + 1))
+    (A : ∀ p q (f : SimplexHom p n) (g : SimplexHom q m),
+      ((∃ j : Fin (n + 1), ∀ i, f.toFun i ≠ j) ∨ (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j)) →
+        X.obj p q)
+    (hA : ∀ {p₁ p₂ q₁ q₂ : Nat} (a : SimplexHom p₁ p₂) (b : SimplexHom q₁ q₂) f g h h',
+      A p₁ q₁ (SimplexHom.comp f a) (SimplexHom.comp g b) h' = X.map a b (A p₂ q₂ f g h)) :
+    ∃ B : ∀ p q, SimplexHom p n → SimplexHom q m → X.obj p q,
+      (∀ {p₁ p₂ q₁ q₂ : Nat} (a : SimplexHom p₁ p₂) (b : SimplexHom q₁ q₂) f g,
+        B p₁ q₁ (SimplexHom.comp f a) (SimplexHom.comp g b) = X.map a b (B p₂ q₂ f g)) ∧
+      ∀ p q f g h, B p q f g = A p q f g h := by
+  let top : SSetHom (horn m l) (mapH (S_mo_344533.stdSimplex n) X) :=
+    { app := fun q g =>
+        { app := fun p f => A p q f g.val (Or.inr g.property)
+          natural := fun {p₁ p₂} a f => hA a (SimplexHom.id q) f g.val _ _ }
+      natural := fun {q₁ q₂} b g => sshom_ext (fun p f => hA (SimplexHom.id p) b f g.val _ _) }
+  let bot : SSetHom (S_mo_344533.stdSimplex m) (mapH (bdrySimplex n) X) :=
+    { app := fun q g =>
+        { app := fun p f => A p q f.val g (Or.inl f.property)
+          natural := fun {p₁ p₂} a f => hA a (SimplexHom.id q) f.val g _ _ }
+      natural := fun {q₁ q₂} b g => sshom_ext (fun p f => hA (SimplexHom.id p) b f.val g _ _) }
+  obtain ⟨lift, h1, h2⟩ := hX m hm l top bot (fun q x => sshom_ext (fun p f => rfl))
+  refine ⟨fun p q f g => (lift.app q g).app p f, ?_, ?_⟩
+  · intro p₁ p₂ q₁ q₂ a b f g
+    have e1' : lift.app q₁ (SimplexHom.comp g b) =
+        (mapH (S_mo_344533.stdSimplex n) X).map b (lift.app q₂ g) := lift.natural b g
+    show (lift.app q₁ (SimplexHom.comp g b)).app p₁ (SimplexHom.comp f a) = _
+    rw [e1']
+    show X.map (SimplexHom.id p₁) b ((lift.app q₂ g).app p₁ (SimplexHom.comp f a)) = _
+    have e2' : (lift.app q₂ g).app p₁ (SimplexHom.comp f a) =
+        X.map a (SimplexHom.id q₂) ((lift.app q₂ g).app p₂ f) := (lift.app q₂ g).natural a f
+    rw [e2']
+    exact (X.map_comp a (SimplexHom.id p₁) (SimplexHom.id q₂) b _).symm
+  · intro p q f g h
+    rcases h with hf | hg
+    · exact congrArg (fun s : SSetHom (bdrySimplex n) (horizSlice X q) => s.app p ⟨f, hf⟩) (h2 q g)
+    · exact congrArg (fun s : SSetHom (S_mo_344533.stdSimplex n) (horizSlice X q) => s.app p f)
+        (h1 q ⟨g, hg⟩)
+
+def fδ {n : Nat} (k : Fin (n + 2)) : SimplexHom n (n + 1) :=
+  ⟨fun i => if i.val < k.val then ⟨i.val, by omega⟩ else ⟨i.val + 1, by omega⟩, by
+    intro i j hij
+    by_cases hi : i.val < k.val <;> by_cases hj : j.val < k.val <;> simp [hi, hj] <;> omega⟩
+
+def fσ {n p : Nat} (k : Fin (n + 2)) (f : SimplexHom p (n + 1)) : SimplexHom p n :=
+  ⟨fun i => if h : (f.toFun i).val < k.val then ⟨(f.toFun i).val, by have := k.isLt; omega⟩
+    else ⟨(f.toFun i).val - 1, by have := (f.toFun i).isLt; omega⟩, by
+    intro i j hij
+    have := f.mono i j hij
+    by_cases hi : (f.toFun i).val < k.val <;> by_cases hj : (f.toFun j).val < k.val <;>
+      simp [hi, hj] <;> omega⟩
+
+theorem fδ_ne {n : Nat} (k : Fin (n + 2)) (i : Fin (n + 1)) : (fδ k).toFun i ≠ k := by
+  intro h
+  have := congrArg Fin.val h
+  simp only [fδ] at this
+  split at this <;> simp_all <;> omega
+
+theorem fδ_inj {n : Nat} (k : Fin (n + 2)) (i j : Fin (n + 1)) (h : (fδ k).toFun i = (fδ k).toFun j) :
+    i = j := by
+  have := congrArg Fin.val h
+  simp only [fδ] at this
+  apply Fin.ext
+  split at this <;> split at this <;> simp_all <;> omega
+
+theorem fδσ {n p : Nat} (k : Fin (n + 2)) (f : SimplexHom p (n + 1)) (hk : ∀ i, f.toFun i ≠ k) :
+    SimplexHom.comp (fδ k) (fσ k f) = f := by
+  apply shom_ext
+  intro i
+  have hk' : (f.toFun i).val ≠ k.val := fun h => hk i (Fin.ext h)
+  apply Fin.ext
+  show ((fδ k).toFun ((fσ k f).toFun i)).val = _
+  simp only [fδ, fσ]
+  by_cases h1 : (f.toFun i).val < k.val
+  · simp [h1]
+  · simp only [h1, dite_false]
+    have : ¬ ((f.toFun i).val - 1 < k.val) := by omega
+    simp only [this, if_false]
+    omega
+
+theorem fσ_miss {n p : Nat} (k : Fin (n + 2)) (f : SimplexHom p (n + 1)) (hk : ∀ i, f.toFun i ≠ k)
+    (j : Fin (n + 2)) (hjk : j ≠ k) (hj : ∀ i, f.toFun i ≠ j) :
+    ∃ j' : Fin (n + 1), ∀ i, (fσ k f).toFun i ≠ j' := by
+  have hjk' : j.val ≠ k.val := fun h => hjk (Fin.ext h)
+  refine ⟨⟨if j.val < k.val then j.val else j.val - 1, by split <;> omega⟩, fun i h => ?_⟩
+  have e := congrArg Fin.val h
+  have hk' : (f.toFun i).val ≠ k.val := fun h => hk i (Fin.ext h)
+  have hj' : (f.toFun i).val ≠ j.val := fun h => hj i (Fin.ext h)
+  simp only [fσ] at e
+  split at e <;> split at e <;> simp_all <;> omega
+
+open Classical in
+theorem reedy_bifib (X : BiSSet) (hX : IsReedyFibrant X) : IsBiFibrant X := by
+  rw [clause1a]
+  intro n m hn hm k l α
+  obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+  have conv : ∀ {p q : Nat} (f' : SimplexHom p n') (g : SimplexHom q m),
+      ((∃ j : Fin (n' + 1), ∀ i, f'.toFun i ≠ j) ∨ (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j)) →
+      ((∃ j : Fin (n' + 1 + 1), j ≠ k ∧ ∀ i, (SimplexHom.comp (fδ k) f').toFun i ≠ j) ∨
+        (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j)) := by
+    intro p q f' g h
+    rcases h with ⟨j', hj'⟩ | hg
+    · exact Or.inl ⟨(fδ k).toFun j', fδ_ne k j', fun i e => hj' i (fδ_inj k _ _ e)⟩
+    · exact Or.inr hg
+  obtain ⟨Γ, hΓn, hΓe⟩ := reedy_rlp X (hX n') hm l
+    (fun p q f' g h => α.app p q ⟨(SimplexHom.comp (fδ k) f', g), conv f' g h⟩)
+    (fun a b f' g h h' => α.natural a b ⟨(SimplexHom.comp (fδ k) f', g), conv f' g h⟩)
+  let BH : ∀ {p q : Nat}, SimplexHom p (n' + 1) → SimplexHom q m → Prop := fun f g =>
+    (∃ j : Fin (n' + 1 + 1), j ≠ k ∧ ∀ i, f.toFun i ≠ j) ∨
+      (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j)
+  have hkk : ∀ {p q : Nat} (f : SimplexHom p (n' + 1)) (g : SimplexHom q m),
+      ((∃ j : Fin (n' + 1 + 1), ∀ i, f.toFun i ≠ j) ∨ (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j)) →
+      ¬ BH f g → ∀ i, f.toFun i ≠ k := by
+    intro p q f g h hb
+    rcases h with ⟨j, hj⟩ | hg
+    · by_cases hjk : j = k
+      · subst hjk; exact hj
+      · exact absurd (Or.inl ⟨j, hjk, hj⟩) hb
+    · exact absurd (Or.inr hg) hb
+  let A2 : ∀ p q (f : SimplexHom p (n' + 1)) (g : SimplexHom q m),
+      ((∃ j : Fin (n' + 1 + 1), ∀ i, f.toFun i ≠ j) ∨ (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j)) →
+        X.obj p q := fun p q f g _ =>
+    if hb : BH f g then α.app p q ⟨(f, g), hb⟩ else Γ p q (fσ k f) g
+  have hBHmap : ∀ {p₁ p₂ q₁ q₂ : Nat} (a : SimplexHom p₁ p₂) (b : SimplexHom q₁ q₂) f g,
+      BH f g → BH (SimplexHom.comp f a) (SimplexHom.comp g b) := by
+    intro p₁ p₂ q₁ q₂ a b f g hb
+    rcases hb with ⟨j, hj, h⟩ | ⟨j, hj, h⟩
+    · exact Or.inl ⟨j, hj, fun i => h (a.toFun i)⟩
+    · exact Or.inr ⟨j, hj, fun i => h (b.toFun i)⟩
+  have hA2 : ∀ {p₁ p₂ q₁ q₂ : Nat} (a : SimplexHom p₁ p₂) (b : SimplexHom q₁ q₂) f g h h',
+      A2 p₁ q₁ (SimplexHom.comp f a) (SimplexHom.comp g b) h' = X.map a b (A2 p₂ q₂ f g h) := by
+    intro p₁ p₂ q₁ q₂ a b f g h h'
+    by_cases hb : BH f g
+    · have hb' := hBHmap a b f g hb
+      show (if hb : _ then _ else _) = X.map a b (if hb : _ then _ else _)
+      rw [dif_pos hb, dif_pos hb']
+      exact α.natural a b ⟨(f, g), hb⟩
+    · have hk := hkk f g h hb
+      show (if hb : _ then _ else _) = X.map a b (if hb : _ then _ else _)
+      rw [dif_neg hb, ← hΓn]
+      by_cases hb' : BH (SimplexHom.comp f a) (SimplexHom.comp g b)
+      · rw [dif_pos hb']
+        have h'' : (∃ j : Fin (n' + 1), ∀ i, (SimplexHom.comp (fσ k f) a).toFun i ≠ j) ∨
+            (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, (SimplexHom.comp g b).toFun i ≠ j) := by
+          rcases hb' with ⟨j, hj, hj'⟩ | hg
+          · exact Or.inl (fσ_miss k (SimplexHom.comp f a) (fun i => hk (a.toFun i)) j hj hj')
+          · exact Or.inr hg
+        rw [hΓe _ _ _ _ h'']
+        congr 1
+        apply Subtype.ext
+        apply Prod.ext
+        · show SimplexHom.comp f a = SimplexHom.comp (fδ k) (SimplexHom.comp (fσ k f) a)
+          exact (congrArg (fun t => SimplexHom.comp t a) (fδσ k f hk)).symm
         · rfl
-        · exact absurd h h0
-      dsimp only [countBelow]
-      rw [Fin.cases_succ, hf]; dsimp only [cond]
-      rw [countBelow_nthTrue n (fun k => S k.succ) a _]
-      omega
-
-/-- Strictly increasing map `ι_S : [d] → [p]` enumerating `S : Fin (p+1) → Bool` with `popcount = d + 1`. -/
-private def subsetIncl {p d : Nat} (S : Fin (p + 1) → Bool) (hpc : popcount (p + 1) S = d + 1) :
-    SimplexHom d p where
-  toFun a := nthTrue (p + 1) S a.val (Nat.lt_of_lt_of_eq a.isLt hpc.symm)
-  mono a b hab := nthTrue_mono (p + 1) S a.val b.val _ _ hab
-
-/-- Factor `f : [r] → [p]` whose image lies in `S` through `subsetIncl S hpc`. -/
-private def factorSubset {r p d : Nat} (S : Fin (p + 1) → Bool) (hpc : popcount (p + 1) S = d + 1)
-    (f : SimplexHom r p) (hf : ∀ i : Fin (r + 1), S (f.toFun i) = true) : SimplexHom r d where
-  toFun i := ⟨countBelow (p + 1) S (f.toFun i),
-    Nat.lt_of_lt_of_eq (countBelow_lt_popcount (p + 1) S (f.toFun i) (hf i)) hpc⟩
-  mono i j hij := countBelow_mono (p + 1) S (f.toFun i) (f.toFun j) (f.mono i j hij)
-
-private lemma subsetIncl_comp_factorSubset {r p d : Nat} (S : Fin (p + 1) → Bool)
-    (hpc : popcount (p + 1) S = d + 1) (f : SimplexHom r p)
-    (hf : ∀ i : Fin (r + 1), S (f.toFun i) = true) :
-    SimplexHom.comp (subsetIncl S hpc) (factorSubset S hpc f hf) = f := by
-  apply SimplexHom.ext
-  intro i
-  exact nthTrue_countBelow (p + 1) S (f.toFun i) (hf i)
-
-private lemma factorSubset_comp {r₁ r₂ p d : Nat} (S : Fin (p + 1) → Bool)
-    (hpc : popcount (p + 1) S = d + 1) (f : SimplexHom r₂ p) (u : SimplexHom r₁ r₂)
-    (hf : ∀ i : Fin (r₂ + 1), S (f.toFun i) = true) :
-    factorSubset S hpc (SimplexHom.comp f u) (fun i => hf (u.toFun i)) =
-      SimplexHom.comp (factorSubset S hpc f hf) u := by
-  apply SimplexHom.ext
-  intro i
+      · rw [dif_neg hb']
+        rfl
+  obtain ⟨B, hBn, hBe⟩ := reedy_rlp X (hX (n' + 1)) hm l A2 hA2
+  refine ⟨{ app := fun p q x => B p q x.1 x.2
+            natural := fun a b x => hBn a b x.1 x.2 }, ?_⟩
+  intro p q x
+  have hx : (∃ j : Fin (n' + 1 + 1), ∀ i, x.val.1.toFun i ≠ j) ∨
+      (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, x.val.2.toFun i ≠ j) := by
+    rcases x.property with ⟨j, _, hj⟩ | hg
+    · exact Or.inl ⟨j, hj⟩
+    · exact Or.inr hg
+  show B p q x.val.1 x.val.2 = _
+  rw [hBe p q _ _ hx]
+  show (if hb : _ then _ else _) = _
+  rw [dif_pos x.property]
   rfl
 
-/-- Inductive step: `IsKanComplex (mapH (filtSSet p N) X) → IsKanComplex (mapH (filtSSet p (N+1)) X)`. -/
-private lemma filtSSet_kan_step {X : BiSSet} (hReedy : IsReedyFibrant X) (p N : Nat)
-    (ih : IsKanComplex (mapH (filtSSet p N) X)) :
-    IsKanComplex (mapH (filtSSet p (N + 1)) X) := by
-  intro m hm l top
-  -- Restrict `top` to `filtSSet p N` and lift via `ih`.
-  let incl : SSetHom (filtSSet p N) (filtSSet p (N + 1)) :=
-    { app := fun _ f => ⟨f.val, Nat.lt_succ_of_lt f.property⟩
-      natural := fun _ _ => rfl }
-  let topN : SSetHom (horn m l) (mapH (filtSSet p N) X) :=
-    { app := fun q y => (mapHRes incl X).app q (top.app q y)
-      natural := fun v y => by
-        have := top.natural v y
-        rw [this]; rfl }
-  rcases ih m hm l topN with ⟨liftN, hliftN⟩
-  -- Candidate subset `S` that could have `subsetRank (p + 1) S = N`.
-  let S : Fin (p + 1) → Bool := decodeMask (p + 1) (N % 2 ^ (p + 1))
-  rcases Decidable.em (subsetRank (p + 1) S = N ∧ 0 < popcount (p + 1) S) with hhit | hhit
-  · rcases hhit with ⟨hrank, hpos⟩
-    -- Write `popcount (p + 1) S = d + 1`.
-    cases hpc : popcount (p + 1) S with
-    | zero => omega
-    | succ d =>
-      -- Map `stdSimplex d → filtSSet p (N + 1)` and `bdrySimplex d → filtSSet p N` via `subsetIncl S hpc`.
-      let subMap : SSetHom (stdSimplex d) (filtSSet p (N + 1)) :=
-        { app := fun _ u =>
-            ⟨SimplexHom.comp (subsetIncl S hpc) u, by
-              have hsub : ∀ j : Fin (p + 1),
-                  imgOf (SimplexHom.comp (subsetIncl S hpc) u) j = true → S j = true := by
-                intro j hj
-                rcases (imgOf_eq_true_iff _ j).mp hj with ⟨i, hi⟩
-                rw [← hi]
-                exact nthTrue_mem (p + 1) S _ _
-              have hle := subsetRank_le_of_subset hsub
-              rw [hrank] at hle
-              exact Nat.lt_succ_of_le hle⟩
-          natural := fun _ _ => rfl }
-      let bdryMap : SSetHom (bdrySimplex d) (filtSSet p N) :=
-        { app := fun _ u =>
-            ⟨SimplexHom.comp (subsetIncl S hpc) u.val, by
-              have hsub : ∀ j : Fin (p + 1),
-                  imgOf (SimplexHom.comp (subsetIncl S hpc) u.val) j = true → S j = true := by
-                intro j hj
-                rcases (imgOf_eq_true_iff _ j).mp hj with ⟨i, hi⟩
-                rw [← hi]
-                exact nthTrue_mem (p + 1) S _ _
-              rcases u.property with ⟨a, ha⟩
-              let j₀ : Fin (p + 1) := (subsetIncl S hpc).toFun a
-              have hstrict : ∃ j : Fin (p + 1),
-                  imgOf (SimplexHom.comp (subsetIncl S hpc) u.val) j = false ∧ S j = true := by
-                refine ⟨j₀, ?_, nthTrue_mem (p + 1) S _ _⟩
-                cases himg : imgOf (SimplexHom.comp (subsetIncl S hpc) u.val) j₀
-                · rfl
-                · exfalso
-                  rcases (imgOf_eq_true_iff _ j₀).mp himg with ⟨i, hi⟩
-                  have hcb := congrArg (countBelow (p + 1) S) hi
-                  dsimp only [SimplexHom.comp, subsetIncl, j₀] at hcb
-                  rw [countBelow_nthTrue, countBelow_nthTrue] at hcb
-                  exact ha i (Fin.ext hcb)
-              have hlt := subsetRank_lt_of_strict_subset hsub hstrict
-              rw [hrank] at hlt
-              exact hlt⟩
-          natural := fun _ _ => rfl }
-      let topD : SSetHom (horn m l) (mapH (stdSimplex d) X) :=
-        { app := fun q y => (mapHRes subMap X).app q (top.app q y)
-          natural := fun v y => by rw [top.natural]; rfl }
-      let botD : SSetHom (stdSimplex m) (mapH (bdrySimplex d) X) :=
-        { app := fun q g => (mapHRes bdryMap X).app q (liftN.app q g)
-          natural := fun v g => by rw [liftN.natural]; rfl }
-      have hcommD : ∀ (q : Nat) (y : (horn m l).obj q),
-          (mapHRes (bdryIncl d) X).app q (topD.app q y) =
-            botD.app q ((hornIncl m l).app q y) := by
-        intro q y
-        apply SSetHom.ext
-        intro r u
-        have hl := congrArg (fun (γ : SSetHom (filtSSet p N) (horizSlice X q)) =>
-          γ.app r (bdryMap.app r u)) (hliftN q y)
-        exact hl.symm
-      rcases hReedy d m hm l topD botD hcommD with ⟨liftD, htopD, hbotD⟩
-      -- Glue `liftN` (on `rank < N`) and `liftD` (on `rank = N`, i.e., `imgOf f = S`).
-      let liftApp : (q r : Nat) → (stdSimplex m).obj q → (filtSSet p (N + 1)).obj r → X.obj r q :=
-        fun q r g x =>
-          if hlt : subsetRank (p + 1) (imgOf x.val) < N then
-            (liftN.app q g).app r ⟨x.val, hlt⟩
-          else
-            have heqN : subsetRank (p + 1) (imgOf x.val) = N := by
-              have hx := x.property; omega
-            have himgS : imgOf x.val = S := subsetRank_inj (heqN.trans hrank.symm)
-            have hfS : ∀ i : Fin (r + 1), S (x.val.toFun i) = true := fun i => by
-              rw [← himgS]
-              exact (imgOf_eq_true_iff x.val (x.val.toFun i)).mpr ⟨i, rfl⟩
-            (liftD.app q g).app r (factorSubset S hpc x.val hfS)
-      have hliftApp_lt : ∀ (q r : Nat) (g : (stdSimplex m).obj q) (f : SimplexHom r p)
-          (hlt : subsetRank (p + 1) (imgOf f) < N)
-          (hlt' : subsetRank (p + 1) (imgOf f) < N + 1),
-          liftApp q r g ⟨f, hlt'⟩ = (liftN.app q g).app r ⟨f, hlt⟩ := by
-        intro q r g f hlt hlt'
-        exact dif_pos hlt
-      have hliftApp_sub : ∀ (q r : Nat) (g : (stdSimplex m).obj q) (f : SimplexHom r p)
-          (hfS : ∀ i : Fin (r + 1), S (f.toFun i) = true)
-          (hlt' : subsetRank (p + 1) (imgOf f) < N + 1),
-          liftApp q r g ⟨f, hlt'⟩ = (liftD.app q g).app r (factorSubset S hpc f hfS) := by
-        intro q r g f hfS hlt'
-        rcases Decidable.em (subsetRank (p + 1) (imgOf f) < N) with hlt | hlt
-        · refine (dif_pos hlt).trans ?_
-          -- Here `imgOf f ⊆ S` AND `subsetRank (imgOf f) < N = subsetRank S`, so `imgOf f ⊊ S`,
-          -- hence `factorSubset S hpc f hfS` is in `bdrySimplex d`!
-          have hu_bdry : ∃ a : Fin (d + 1), ∀ i : Fin (r + 1),
-              (factorSubset S hpc f hfS).toFun i ≠ a := by
-            have hne : imgOf f ≠ S := fun heq => by rw [heq, hrank] at hlt; omega
-            have hex : finAny (p + 1) (fun j => decide (imgOf f j ≠ S j)) = true := by
-              cases hfa : finAny (p + 1) (fun j => decide (imgOf f j ≠ S j))
-              · exfalso
-                apply hne
-                funext j
-                exact Decidable.byContradiction fun hnj => by
-                  have ht : finAny (p + 1) (fun j => decide (imgOf f j ≠ S j)) = true :=
-                    (finAny_eq_true_iff (p + 1) _).mpr ⟨j, decide_eq_true hnj⟩
-                  rw [hfa] at ht; cases ht
-              · rfl
-            rcases (finAny_eq_true_iff (p + 1) _).mp hex with ⟨j, hj⟩
-            have hnj : imgOf f j ≠ S j := of_decide_eq_true hj
-            have hSj : S j = true := by
-              cases hsj : S j
-              · exfalso
-                cases himgj : imgOf f j
-                · exact hnj (himgj.trans hsj.symm)
-                · rcases (imgOf_eq_true_iff f j).mp himgj with ⟨i, hi⟩
-                  have := hfS i; rw [hi, hsj] at this; cases this
-              · rfl
-            have himgj : imgOf f j = false := by
-              cases h : imgOf f j
-              · rfl
-              · exact absurd (h.trans hSj.symm) hnj
-            refine ⟨⟨countBelow (p + 1) S j, Nat.lt_of_lt_of_eq (countBelow_lt_popcount (p + 1) S j hSj) hpc⟩,
-              fun i heq => ?_⟩
-            have h1 := congrArg (fun a : Fin (d + 1) => (subsetIncl S hpc).toFun a) heq
-            have h2 := congrArg (fun h => h.toFun i) (subsetIncl_comp_factorSubset S hpc f hfS)
-            dsimp only [SimplexHom.comp] at h2
-            rw [h2] at h1
-            dsimp only [subsetIncl] at h1
-            rw [nthTrue_countBelow (p + 1) S j hSj] at h1
-            have ht := (imgOf_eq_true_iff f j).mpr ⟨i, h1⟩
-            rw [himgj] at ht; cases ht
-          have hbD := congrArg (fun (γ : SSetHom (bdrySimplex d) (horizSlice X q)) =>
-            γ.app r ⟨factorSubset S hpc f hfS, hu_bdry⟩) (hbotD q g)
-          dsimp only [mapHRes, bdryIncl, botD, bdryMap] at hbD
-          rw [hbD]
-          have hsub : (⟨SimplexHom.comp (subsetIncl S hpc) (factorSubset S hpc f hfS),
-              (bdryMap.app r ⟨factorSubset S hpc f hfS, hu_bdry⟩).property⟩ :
-              (filtSSet p N).obj r) = ⟨f, hlt⟩ := by
-            apply Subtype.ext
-            exact subsetIncl_comp_factorSubset S hpc f hfS
-          exact congrArg (fun z => (liftN.app q g).app r z) hsub.symm
-        · exact dif_neg hlt
-      refine ⟨{
-        app := fun q g =>
-          { app := fun r x => liftApp q r g x
-            natural := fun {r₁ r₂} u x => by
-              dsimp only [horizSlice, filtSSet]
-              rcases Decidable.em (subsetRank (p + 1) (imgOf x.val) < N) with hlt | hlt
-              · have hlt' : subsetRank (p + 1) (imgOf (SimplexHom.comp x.val u)) < N :=
-                  Nat.lt_of_le_of_lt (subsetRank_le_of_subset (imgOf_comp_subset x.val u)) hlt
-                rw [hliftApp_lt q r₁ g (SimplexHom.comp x.val u) hlt' (Nat.lt_succ_of_lt hlt'),
-                    hliftApp_lt q r₂ g x.val hlt x.property]
-                exact (liftN.app q g).natural u ⟨x.val, hlt⟩
-              · have heqN : subsetRank (p + 1) (imgOf x.val) = N := by
-                  have hx := x.property; omega
-                have himgS : imgOf x.val = S := subsetRank_inj (heqN.trans hrank.symm)
-                have hfS : ∀ i : Fin (r₂ + 1), S (x.val.toFun i) = true := fun i => by
-                  rw [← himgS]; exact (imgOf_eq_true_iff x.val (x.val.toFun i)).mpr ⟨i, rfl⟩
-                rw [hliftApp_sub q r₁ g (SimplexHom.comp x.val u) (fun i => hfS (u.toFun i))
-                      ((filtSSet p (N + 1)).map u x).property,
-                    hliftApp_sub q r₂ g x.val hfS x.property]
-                rw [factorSubset_comp S hpc x.val u hfS]
-                exact (liftD.app q g).natural u (factorSubset S hpc x.val hfS) }
-        natural := fun {q₁ q₂} v g => by
-          apply SSetHom.ext
-          intro r x
-          dsimp only [mapH, stdSimplex]
-          rcases Decidable.em (subsetRank (p + 1) (imgOf x.val) < N) with hlt | hlt
-          · rw [hliftApp_lt q₁ r (SimplexHom.comp g v) x.val hlt x.property,
-                hliftApp_lt q₂ r g x.val hlt x.property]
-            exact congrArg (fun (γ : SSetHom (filtSSet p N) (horizSlice X q₁)) =>
-              γ.app r ⟨x.val, hlt⟩) (liftN.natural v g)
-          · have heqN : subsetRank (p + 1) (imgOf x.val) = N := by
-              have hx := x.property; omega
-            have himgS : imgOf x.val = S := subsetRank_inj (heqN.trans hrank.symm)
-            have hfS : ∀ i : Fin (r + 1), S (x.val.toFun i) = true := fun i => by
-              rw [← himgS]; exact (imgOf_eq_true_iff x.val (x.val.toFun i)).mpr ⟨i, rfl⟩
-            rw [hliftApp_sub q₁ r (SimplexHom.comp g v) x.val hfS x.property,
-                hliftApp_sub q₂ r g x.val hfS x.property]
-            exact congrArg (fun (γ : SSetHom (stdSimplex d) (horizSlice X q₁)) =>
-              γ.app r (factorSubset S hpc x.val hfS)) (liftD.natural v g)
-      }, ?_⟩
-      intro q y
-      apply SSetHom.ext
-      intro r x
-      dsimp only [hornIncl]
-      rcases Decidable.em (subsetRank (p + 1) (imgOf x.val) < N) with hlt | hlt
-      · rw [hliftApp_lt q r y.val x.val hlt x.property]
-        exact congrArg (fun (γ : SSetHom (filtSSet p N) (horizSlice X q)) =>
-          γ.app r ⟨x.val, hlt⟩) (hliftN q y)
-      · have heqN : subsetRank (p + 1) (imgOf x.val) = N := by
-          have hx := x.property; omega
-        have himgS : imgOf x.val = S := subsetRank_inj (heqN.trans hrank.symm)
-        have hfS : ∀ i : Fin (r + 1), S (x.val.toFun i) = true := fun i => by
-          rw [← himgS]; exact (imgOf_eq_true_iff x.val (x.val.toFun i)).mpr ⟨i, rfl⟩
-        rw [hliftApp_sub q r y.val x.val hfS x.property]
-        have htD := congrArg (fun (γ : SSetHom (stdSimplex d) (horizSlice X q)) =>
-          γ.app r (factorSubset S hpc x.val hfS)) (htopD q y)
-        dsimp only [hornIncl, topD, mapHRes, subMap] at htD
-        rw [htD]
-        have hsub : (⟨SimplexHom.comp (subsetIncl S hpc) (factorSubset S hpc x.val hfS),
-            (subMap.app r (factorSubset S hpc x.val hfS)).property⟩ :
-            (filtSSet p (N + 1)).obj r) = x := by
-          apply Subtype.ext
-          exact subsetIncl_comp_factorSubset S hpc x.val hfS
-        exact congrArg (fun z => (top.app q y).app r z) hsub
-  · -- No valid non-empty subset has rank `N`: `filtSSet p (N + 1)` has the exact same simplices as `filtSSet p N`.
-    have hlt_all : ∀ {r : Nat} (x : (filtSSet p (N + 1)).obj r),
-        subsetRank (p + 1) (imgOf x.val) < N := by
-      intro r x
-      refine Decidable.byContradiction fun hge => ?_
-      have heqN : subsetRank (p + 1) (imgOf x.val) = N := by
-        have hx := x.property; omega
-      have hbm : bitmask (p + 1) (imgOf x.val) = N % 2 ^ (p + 1) := by
-        have h1 := congrArg (fun z => z % 2 ^ (p + 1)) heqN
-        unfold subsetRank at h1
-        rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt (bitmask_lt (p + 1) (imgOf x.val))] at h1
-        exact h1
-      have himgS : imgOf x.val = S := by
-        funext j
-        dsimp only [S]
-        rw [← hbm]
-        exact (decodeMask_bitmask (p + 1) (imgOf x.val) j).symm
-      have hpos : 0 < popcount (p + 1) S := by
-        rw [← himgS]
-        exact popcount_pos_of_mem (p + 1) (imgOf x.val) (x.val.toFun ⟨0, Nat.zero_lt_succ r⟩)
-          ((imgOf_eq_true_iff x.val _).mpr ⟨⟨0, Nat.zero_lt_succ r⟩, rfl⟩)
-      exact hhit ⟨himgS ▸ heqN, hpos⟩
-    refine ⟨{
-      app := fun q g =>
-        { app := fun r x => (liftN.app q g).app r ⟨x.val, hlt_all x⟩
-          natural := fun u x => (liftN.app q g).natural u ⟨x.val, hlt_all x⟩ }
-      natural := fun v g => by
-        apply SSetHom.ext
-        intro r x
-        exact congrArg (fun (γ : SSetHom (filtSSet p N) (horizSlice X _)) =>
-          γ.app r ⟨x.val, hlt_all x⟩) (liftN.natural v g)
-    }, ?_⟩
-    intro q y
-    apply SSetHom.ext
-    intro r x
-    exact congrArg (fun (γ : SSetHom (filtSSet p N) (horizSlice X q)) =>
-      γ.app r ⟨x.val, hlt_all x⟩) (hliftN q y)
+theorem axes_not_reedy : ¬ IsReedyFibrant axesUnion := fun h => axes_not_bifib (reedy_bifib _ h)
 
-/-- Part (2b): Every Reedy fibrant bisimplicial set has Kan vertical slices `vertSlice X p`. -/
-private theorem isReedyFibrant_implies_vertKan {X : BiSSet} (hReedy : IsReedyFibrant X) :
-    ∀ p : Nat, IsKanComplex (vertSlice X p) := by
-  intro p
-  -- First prove `∀ N, IsKanComplex (mapH (filtSSet p N) X)` by induction on `N`.
-  have hfilt : ∀ N : Nat, IsKanComplex (mapH (filtSSet p N) X) := by
-    intro N
-    induction N with
-    | zero =>
-      intro m _ l _
-      refine ⟨{
-        app := fun _ _ =>
-          { app := fun _ x => absurd x.property (Nat.not_lt_zero _)
-            natural := fun _ x => absurd x.property (Nat.not_lt_zero _) }
-        natural := fun _ _ => by
-          apply SSetHom.ext
-          intro _ x
-          exact absurd x.property (Nat.not_lt_zero _)
-      }, ?_⟩
-      intro _ _
-      apply SSetHom.ext
-      intro _ x
-      exact absurd x.property (Nat.not_lt_zero _)
-    | succ N ih => exact filtSSet_kan_step hReedy p N ih
-  -- For `Nmax = (p + 2) * 2^(p + 1)`, every simplex of `Δ^p` belongs to `filtSSet p Nmax`.
-  let Nmax : Nat := (p + 2) * 2 ^ (p + 1)
-  have hall : ∀ {r : Nat} (f : SimplexHom r p), subsetRank (p + 1) (imgOf f) < Nmax := by
-    intro r f
-    unfold subsetRank Nmax
-    have hpc := popcount_le_n (p + 1) (imgOf f)
-    have hbm := bitmask_lt (p + 1) (imgOf f)
-    have hmul : popcount (p + 1) (imgOf f) * 2 ^ (p + 1) ≤ (p + 1) * 2 ^ (p + 1) :=
-      Nat.mul_le_mul_right (2 ^ (p + 1)) hpc
-    have hstep : (p + 1) * 2 ^ (p + 1) + 2 ^ (p + 1) = (p + 2) * 2 ^ (p + 1) := by
-      rw [Nat.succ_mul (p + 1)]
+/-- Reedy fibrant implies every vertical slice is Kan (cellular induction over Δ^p). -/
+abbrev BF (X : BiSSet) (n m : Nat) : Type :=
+  ∀ a b, SimplexHom a n → SimplexHom b m → X.obj a b
+
+def BNat {X : BiSSet} {n m : Nat} (B : BF X n m) : Prop :=
+  ∀ {a₁ a₂ b₁ b₂ : Nat} (α : SimplexHom a₁ a₂) (β : SimplexHom b₁ b₂) f g,
+    B a₁ b₁ (SimplexHom.comp f α) (SimplexHom.comp g β) = X.map α β (B a₂ b₂ f g)
+
+def Hd (X : BiSSet) {p m : Nat} {l : Fin (m + 1)} (top : SSetHom (horn m l) (vertSlice X p))
+    {a b : Nat} (φ : SimplexHom a p) (g : SimplexHom b m)
+    (hg : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j) : X.obj a b :=
+  X.map φ (SimplexHom.id b) (top.app b ⟨g, hg⟩)
+
+theorem Hd_nat (X : BiSSet) {p m : Nat} {l : Fin (m + 1)} (top : SSetHom (horn m l) (vertSlice X p))
+    {a₁ a₂ b₁ b₂ : Nat} (α : SimplexHom a₁ a₂) (β : SimplexHom b₁ b₂) (φ : SimplexHom a₂ p)
+    (g : SimplexHom b₂ m) h h' :
+    Hd X top (SimplexHom.comp φ α) (SimplexHom.comp g β) h' = X.map α β (Hd X top φ g h) := by
+  have e := top.natural β (⟨g, h⟩ : (horn m l).obj b₂)
+  show X.map (SimplexHom.comp φ α) (SimplexHom.id b₁)
+    (top.app b₁ ((horn m l).map β (⟨g, h⟩ : (horn m l).obj b₂))) = _
+  rw [e]
+  exact (X.map_comp (SimplexHom.id p) (SimplexHom.comp φ α) β (SimplexHom.id b₁) _).symm.trans
+    (X.map_comp φ α (SimplexHom.id b₂) β _)
+
+def HOK (X : BiSSet) {p m n : Nat} {l : Fin (m + 1)} (top : SSetHom (horn m l) (vertSlice X p))
+    (B : BF X n m) (σ : SimplexHom n p) : Prop :=
+  ∀ a b f g (hg : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j),
+    B a b f g = Hd X top (SimplexHom.comp σ f) g hg
+
+def WP (X : BiSSet) {p m n : Nat} (F : SimplexHom n p → BF X n m) : Prop :=
+  ∀ (σ : SimplexHom (n + 1) p) {a b : Nat} (φ : SimplexHom a (n + 1)) (g : SimplexHom b m)
+    (j0 j1 : Fin (n + 2)), (∀ i, φ.toFun i ≠ j0) → (∀ i, φ.toFun i ≠ j1) →
+    F (SimplexHom.comp σ (fδ j0)) a b (fσ j0 φ) g = F (SimplexHom.comp σ (fδ j1)) a b (fσ j1 φ) g
+
+theorem fσδ {n a : Nat} (k : Fin (n + 2)) (ρ : SimplexHom a n) :
+    fσ k (SimplexHom.comp (fδ k) ρ) = ρ := by
+  apply shom_ext
+  intro i
+  apply Fin.ext
+  show ((fσ k (SimplexHom.comp (fδ k) ρ)).toFun i).val = _
+  simp only [fσ, fδ, SimplexHom.comp]
+  by_cases h : (ρ.toFun i).val < k.val
+  · simp [h]
+  · simp only [h, if_false]
+    have : ¬ ((ρ.toFun i).val + 1 < k.val) := by omega
+    simp [this]
+
+theorem fσ_val {n p : Nat} (k : Fin (n + 2)) (f : SimplexHom p (n + 1)) (i : Fin (p + 1)) :
+    ((fσ k f).toFun i).val = if (f.toFun i).val < k.val then (f.toFun i).val else (f.toFun i).val - 1 := by
+  simp only [fσ]
+  split <;> rfl
+
+theorem fδ_val {n : Nat} (k : Fin (n + 2)) (i : Fin (n + 1)) :
+    ((fδ k).toFun i).val = if i.val < k.val then i.val else i.val + 1 := by
+  simp only [fδ]
+  split <;> rfl
+
+theorem level0 (X : BiSSet) (hX : IsReedyFibrant X) {p m : Nat} (hm : 1 ≤ m) {l : Fin (m + 1)}
+    (top : SSetHom (horn m l) (vertSlice X p)) (σ : SimplexHom 0 p) :
+    ∃ B : BF X 0 m, BNat B ∧ HOK X top B σ := by
+  have no0 : ∀ {a : Nat} (f : SimplexHom a 0), ¬ ∃ j : Fin (0 + 1), ∀ i, f.toFun i ≠ j := by
+    intro a f ⟨j, hj⟩
+    apply hj 0
+    apply Fin.ext
+    have h1 := (f.toFun 0).isLt
+    have h2 := j.isLt
     omega
-  -- Transport `IsKanComplex` from `mapH (filtSSet p Nmax) X` to `vertSlice X p` via Yoneda.
-  intro m hm l top
-  let topM : SSetHom (horn m l) (mapH (filtSSet p Nmax) X) :=
-    { app := fun q y =>
-        { app := fun r x => X.map x.val (SimplexHom.id q) (top.app q y)
-          natural := fun {r₁ r₂} u x =>
-            X.map_comp x.val u (SimplexHom.id q) (SimplexHom.id q) (top.app q y) }
-      natural := fun {q₁ q₂} v y => by
-        apply SSetHom.ext
-        intro r x
-        dsimp only [mapH]
-        have hnat := top.natural v y
-        dsimp only [vertSlice] at hnat
-        rw [hnat, ← X.map_comp (SimplexHom.id p) x.val v (SimplexHom.id q₁)]
-        exact X.map_comp x.val (SimplexHom.id r) (SimplexHom.id q₂) v (top.app q₂ y) }
-  rcases hfilt Nmax m hm l topM with ⟨liftM, hliftM⟩
-  refine ⟨{
-    app := fun q g => (liftM.app q g).app p ⟨SimplexHom.id p, hall (SimplexHom.id p)⟩
-    natural := fun {q₁ q₂} v g => by
-      dsimp only [vertSlice, stdSimplex]
-      exact congrArg (fun (γ : SSetHom (filtSSet p Nmax) (horizSlice X q₁)) =>
-        γ.app p ⟨SimplexHom.id p, hall (SimplexHom.id p)⟩) (liftM.natural v g)
-  }, ?_⟩
-  intro q y
-  have h1 := congrArg (fun (γ : SSetHom (filtSSet p Nmax) (horizSlice X q)) =>
-    γ.app p ⟨SimplexHom.id p, hall (SimplexHom.id p)⟩) (hliftM q y)
-  exact h1.trans (X.map_id p q (top.app q y))
+  obtain ⟨B, hBn, hBe⟩ := reedy_rlp X (hX 0) hm l
+    (fun a b f g h => Hd X top (SimplexHom.comp σ f) g (h.resolve_left (no0 f)))
+    (fun α β f g h h' => Hd_nat X top α β (SimplexHom.comp σ f) g _ _)
+  exact ⟨B, hBn, fun a b f g hg => hBe a b f g (Or.inr hg)⟩
 
-/-- Part (2c): Reedy fibrancy in both directions implies `IsBiLevelwiseKan`. -/
-private theorem biReedy_implies_biLevelwiseKan {X : BiSSet}
-    (h1 : IsReedyFibrant X) (h2 : IsReedyFibrant (transposeBiSSet X)) :
-    IsBiLevelwiseKan X :=
-  ⟨isReedyFibrant_implies_vertKan h2, isReedyFibrant_implies_vertKan h1⟩
+theorem stepL (X : BiSSet) {n p m : Nat} (hXn : IsKanFibration (mapHRes (bdryIncl (n + 1)) X))
+    (hm : 1 ≤ m) {l : Fin (m + 1)} (top : SSetHom (horn m l) (vertSlice X p))
+    (F : SimplexHom n p → BF X n m) (hN : ∀ σ, BNat (F σ)) (hH : ∀ σ, HOK X top (F σ) σ)
+    (hW : WP X F) (σ : SimplexHom (n + 1) p) :
+    ∃ B : BF X (n + 1) m, BNat B ∧ HOK X top B σ ∧
+      ∀ (k : Fin (n + 2)) a b (ρ : SimplexHom a n) g,
+        B a b (SimplexHom.comp (fδ k) ρ) g = F (SimplexHom.comp σ (fδ k)) a b ρ g := by
+  classical
+  let A : ∀ a b (f : SimplexHom a (n + 1)) (g : SimplexHom b m),
+      ((∃ j : Fin (n + 1 + 1), ∀ i, f.toFun i ≠ j) ∨ (∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j)) →
+        X.obj a b := fun a b f g h =>
+    if hb : ∃ j : Fin (n + 1 + 1), ∀ i, f.toFun i ≠ j then
+      F (SimplexHom.comp σ (fδ hb.choose)) a b (fσ hb.choose f) g
+    else Hd X top (SimplexHom.comp σ f) g (h.resolve_left hb)
+  have hAm : ∀ a b f g h (j : Fin (n + 2)) (hj : ∀ i, f.toFun i ≠ j),
+      A a b f g h = F (SimplexHom.comp σ (fδ j)) a b (fσ j f) g := by
+    intro a b f g h j hj
+    have hb : ∃ j : Fin (n + 1 + 1), ∀ i, f.toFun i ≠ j := ⟨j, hj⟩
+    show (if hb : _ then _ else _) = _
+    rw [dif_pos hb]
+    exact hW σ f g _ j hb.choose_spec hj
+  have hAh : ∀ a b f g h (hb : ¬ ∃ j : Fin (n + 1 + 1), ∀ i, f.toFun i ≠ j),
+      A a b f g h = Hd X top (SimplexHom.comp σ f) g (h.resolve_left hb) := by
+    intro a b f g h hb
+    show (if hb : _ then _ else _) = _
+    rw [dif_neg hb]
+  have hcomp : ∀ {a b : Nat} (f : SimplexHom a (n + 1)) (j : Fin (n + 2)) (g : SimplexHom b m) hg,
+      (∀ i, f.toFun i ≠ j) →
+      F (SimplexHom.comp σ (fδ j)) a b (fσ j f) g = Hd X top (SimplexHom.comp σ f) g hg := by
+    intro a b f j g hg hj
+    rw [hH (SimplexHom.comp σ (fδ j)) a b (fσ j f) g hg]
+    have e : SimplexHom.comp (SimplexHom.comp σ (fδ j)) (fσ j f) = SimplexHom.comp σ f := by
+      rw [show SimplexHom.comp (SimplexHom.comp σ (fδ j)) (fσ j f) =
+        SimplexHom.comp σ (SimplexHom.comp (fδ j) (fσ j f)) from rfl, fδσ j f hj]
+    rw [e]
+  have hA : ∀ {a₁ a₂ b₁ b₂ : Nat} (α : SimplexHom a₁ a₂) (β : SimplexHom b₁ b₂) f g h h',
+      A a₁ b₁ (SimplexHom.comp f α) (SimplexHom.comp g β) h' = X.map α β (A a₂ b₂ f g h) := by
+    intro a₁ a₂ b₁ b₂ α β f g h h'
+    by_cases hb : ∃ j : Fin (n + 1 + 1), ∀ i, f.toFun i ≠ j
+    · obtain ⟨j, hj⟩ := hb
+      rw [hAm _ _ f g h j hj, hAm _ _ (SimplexHom.comp f α) _ h' j (fun i => hj (α.toFun i)), ← hN]
+      rfl
+    · have hg : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, g.toFun i ≠ j := h.resolve_left hb
+      have hg' : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i, (SimplexHom.comp g β).toFun i ≠ j := by
+        obtain ⟨j, hj, hh⟩ := hg
+        exact ⟨j, hj, fun i => hh (β.toFun i)⟩
+      rw [hAh _ _ f g h hb]
+      by_cases hb' : ∃ j : Fin (n + 1 + 1), ∀ i, (SimplexHom.comp f α).toFun i ≠ j
+      · obtain ⟨j, hj⟩ := hb'
+        rw [hAm _ _ _ _ h' j hj, hcomp _ j _ hg' hj]
+        exact Hd_nat X top α β (SimplexHom.comp σ f) g _ _
+      · rw [hAh _ _ _ _ h' hb']
+        exact Hd_nat X top α β (SimplexHom.comp σ f) g _ _
+  obtain ⟨B, hBn, hBe⟩ := reedy_rlp X hXn hm l A hA
+  refine ⟨B, hBn, ?_, ?_⟩
+  · intro a b f g hg
+    rw [hBe a b f g (Or.inr hg)]
+    by_cases hb : ∃ j : Fin (n + 1 + 1), ∀ i, f.toFun i ≠ j
+    · obtain ⟨j, hj⟩ := hb
+      rw [hAm _ _ _ _ (Or.inr hg) j hj, hcomp _ j _ hg hj]
+    · rw [hAh _ _ _ _ (Or.inr hg) hb]
+  · intro k a b ρ g
+    have hk : ∀ i, (SimplexHom.comp (fδ k) ρ).toFun i ≠ k := fun i => fδ_ne k (ρ.toFun i)
+    rw [hBe _ _ _ _ (Or.inl ⟨k, hk⟩), hAm _ _ _ _ (Or.inl ⟨k, hk⟩) k hk, fσδ]
 
-end ReedyImpliesVertKan
-
-section Witnesses
-
-/-!
-### Connectedness of horns `Λ^n_k` (`n ≥ 1`)
-Every morphism `α : Λ^n_k → K` into a discrete simplicial set `K` (whose `map` is the identity)
-is constant across all simplices.
--/
-
-private lemma horn_vertex_k {n : Nat} (hn : 1 ≤ n) (k : Fin (n + 1)) :
-    ∃ j : Fin (n + 1), j ≠ k ∧ ∀ _ : Fin 1, (constHom 0 n k).toFun ⟨0, Nat.zero_lt_one⟩ ≠ j := by
-  rcases Decidable.em (k.val = 0) with hk0 | hk0
-  · refine ⟨⟨1, by omega⟩, ?_, fun _ heq => ?_⟩
-    · intro h; have := congrArg Fin.val h; dsimp only at this; omega
-    · have := congrArg Fin.val heq; dsimp only [constHom] at this; omega
-  · refine ⟨⟨0, Nat.zero_lt_succ n⟩, ?_, fun _ heq => ?_⟩
-    · intro h; have := congrArg Fin.val h; dsimp only at this; omega
-    · have := congrArg Fin.val heq; dsimp only [constHom] at this; omega
-
-/-- Any invariant map from `horn n k` (`n ≥ 1`) to a fixed type `A` is constant. -/
-private lemma horn_hom_const {n : Nat} (hn : 1 ≤ n) (k : Fin (n + 1)) {A : Type}
-    (α : (p : Nat) → (horn n k).obj p → A)
-    (hnat : ∀ {p₁ p₂ : Nat} (u : SimplexHom p₁ p₂) (x : (horn n k).obj p₂),
-      α p₁ ((horn n k).map u x) = α p₂ x) :
-    ∀ (p : Nat) (x : (horn n k).obj p),
-      α p x = α 0 ⟨constHom 0 n k, by
-        rcases horn_vertex_k hn k with ⟨j, hjk, hj⟩
-        exact ⟨j, hjk, fun i => by
-          have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
-          subst hi; exact hj ⟨0, Nat.zero_lt_one⟩⟩⟩ := by
-  have hk_mem : ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin 1, (constHom 0 n k).toFun i ≠ j := by
-    rcases horn_vertex_k hn k with ⟨j, hjk, hj⟩
-    exact ⟨j, hjk, fun i => by
-      have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
-      subst hi; exact hj ⟨0, Nat.zero_lt_one⟩⟩
-  intro p x
-  let v : Fin (n + 1) := x.val.toFun ⟨0, Nat.zero_lt_succ p⟩
-  have hv_mem : ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin 1, (constHom 0 n v).toFun i ≠ j := by
-    rcases x.property with ⟨j, hjk, hmiss⟩
-    exact ⟨j, hjk, fun _ => hmiss ⟨0, Nat.zero_lt_succ p⟩⟩
-  have h1 : α p x = α 0 ⟨constHom 0 n v, hv_mem⟩ := by
-    have hn0 := hnat (constHom 0 p ⟨0, Nat.zero_lt_succ p⟩) x
-    have heq : (horn n k).map (constHom 0 p ⟨0, Nat.zero_lt_succ p⟩) x = ⟨constHom 0 n v, hv_mem⟩ := by
-      apply Subtype.ext; apply SimplexHom.ext; intro _; rfl
-    rw [heq] at hn0
-    exact hn0.symm
-  rw [h1]
-  rcases Decidable.em (v = k) with hvk | hvk
-  · have heq : (⟨constHom 0 n v, hv_mem⟩ : (horn n k).obj 0) = ⟨constHom 0 n k, hk_mem⟩ := by
-      apply Subtype.ext; dsimp only; rw [hvk]
-    exact congrArg (α 0) heq
-  · rcases hv_mem with ⟨j, hjk, hmiss⟩
-    have hjv : j ≠ v := fun heq => hmiss ⟨0, Nat.zero_lt_one⟩ heq.symm
-    let e : SimplexHom 1 n :=
-      if hle : v.val ≤ k.val then
-        { toFun := fun i => if i.val = 0 then v else k
-          mono := fun a b hab => by
-            split
-            · split
-              · exact Nat.le_refl _
-              · exact hle
-            · split
-              · next ha hb => omega
-              · exact Nat.le_refl _ }
-      else
-        { toFun := fun i => if i.val = 0 then k else v
-          mono := fun a b hab => by
-            split
-            · split
-              · exact Nat.le_refl _
-              · omega
-            · split
-              · next ha hb => omega
-              · exact Nat.le_refl _ }
-    have he_mem : ∃ j' : Fin (n + 1), j' ≠ k ∧ ∀ i : Fin 2, e.toFun i ≠ j' := by
-      refine ⟨j, hjk, fun i => ?_⟩
-      dsimp only [e]
-      split
-      · dsimp only
-        split
-        · exact fun heq => hjv heq.symm
-        · exact fun heq => hjk heq.symm
-      · dsimp only
-        split
-        · exact fun heq => hjk heq.symm
-        · exact fun heq => hjv heq.symm
-    have h0 := hnat (constHom 0 1 ⟨0, by omega⟩) ⟨e, he_mem⟩
-    have h2 := hnat (constHom 0 1 ⟨1, by omega⟩) ⟨e, he_mem⟩
-    rcases Decidable.em (v.val ≤ k.val) with hle | hle
-    · have he0 : (horn n k).map (constHom 0 1 ⟨0, by omega⟩) ⟨e, he_mem⟩ =
-          ⟨constHom 0 n v, ⟨j, hjk, hmiss⟩⟩ := by
-        apply Subtype.ext; apply SimplexHom.ext; intro i
-        dsimp only [horn, SimplexHom.comp, constHom, e]
-        rw [dif_pos hle]; rfl
-      have he1 : (horn n k).map (constHom 0 1 ⟨1, by omega⟩) ⟨e, he_mem⟩ =
-          ⟨constHom 0 n k, hk_mem⟩ := by
-        apply Subtype.ext; apply SimplexHom.ext; intro i
-        dsimp only [horn, SimplexHom.comp, constHom, e]
-        rw [dif_pos hle]; rfl
-      rw [he0] at h0; rw [he1] at h2
-      exact h0.trans h2.symm
-    · have he0 : (horn n k).map (constHom 0 1 ⟨0, by omega⟩) ⟨e, he_mem⟩ =
-          ⟨constHom 0 n k, hk_mem⟩ := by
-        apply Subtype.ext; apply SimplexHom.ext; intro i
-        dsimp only [horn, SimplexHom.comp, constHom, e]
-        rw [dif_neg hle]; rfl
-      have he1 : (horn n k).map (constHom 0 1 ⟨1, by omega⟩) ⟨e, he_mem⟩ =
-          ⟨constHom 0 n v, ⟨j, hjk, hmiss⟩⟩ := by
-        apply Subtype.ext; apply SimplexHom.ext; intro i
-        dsimp only [horn, SimplexHom.comp, constHom, e]
-        rw [dif_neg hle]; rfl
-      rw [he0] at h0; rw [he1] at h2
-      exact h2.trans h0.symm
-
-/-- Every `horizConst K` is bi-fibrant. -/
-private theorem horizConst_isBiFibrant (K : SSet) : IsBiFibrant (horizConst K) := by
-  intro n hn k m _ l top bot hcomm
-  have hk_mem : ∃ j : Fin (n + 1), j ≠ k ∧ ∀ i : Fin 1, (constHom 0 n k).toFun i ≠ j := by
-    rcases horn_vertex_k hn k with ⟨j, hjk, hj⟩
-    exact ⟨j, hjk, fun i => by
-      have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
-      subst hi; exact hj ⟨0, Nat.zero_lt_one⟩⟩
-  refine ⟨{
-    app := fun q g =>
-      { app := fun _ _ => (bot.app q g).app 0 ⟨constHom 0 n k, hk_mem⟩
-        natural := fun _ _ => (K.map_id q _).symm }
-    natural := fun {q₁ q₂} v g => by
-      apply SSetHom.ext
-      intro _ _
-      exact congrArg (fun (γ : SSetHom (horn n k) (horizSlice (horizConst K) q₁)) =>
-        γ.app 0 ⟨constHom 0 n k, hk_mem⟩) (bot.natural v g)
-  }, ?_, ?_⟩
-  · intro q y
-    apply SSetHom.ext
-    intro p f
-    dsimp only [hornIncl]
-    have hc := congrArg (fun (γ : SSetHom (horn n k) (horizSlice (horizConst K) q)) =>
-      γ.app 0 ⟨constHom 0 n k, hk_mem⟩) (hcomm q y)
-    dsimp only [mapHRes, hornIncl] at hc
-    rw [← hc]
-    -- `top.app q y : stdSimplex n → horizSlice (horizConst K) q` is constant since `horizSlice` is discrete.
-    have h1 := (top.app q y).natural (constHom 0 n k) (SimplexHom.id n)
-    have h2 := (top.app q y).natural f (SimplexHom.id n)
-    dsimp only [horizSlice, horizConst, stdSimplex] at h1 h2
-    have hid : SimplexHom.comp (SimplexHom.id n) f = f := by apply SimplexHom.ext; intro _; rfl
-    have hidk : SimplexHom.comp (SimplexHom.id n) (constHom 0 n k) = constHom 0 n k := by
-      apply SimplexHom.ext; intro _; rfl
-    rw [hid] at h2; rw [hidk] at h1
-    rw [h1, h2]
-  · intro q g
-    apply SSetHom.ext
-    intro p x
-    dsimp only [mapHRes, hornIncl]
-    exact (horn_hom_const hn k (bot.app q g).app
-      (fun u z => ((bot.app q g).natural u z).trans (K.map_id q _)) p x).symm
-
-/-- `chaoticSimplex` is a Kan complex. -/
-private lemma chaoticSimplex_isKan : IsKanComplex chaoticSimplex := by
-  intro m hm l top
-  let Φ : Fin (m + 1) → Bool := fun j =>
-    if h : inHornBool m l (constHom 0 m j) = true then
-      (top.app 0 ⟨constHom 0 m j, (inHornBool_eq_true_iff m l (constHom 0 m j)).mp h⟩)
-        ⟨0, Nat.zero_lt_one⟩
-    else false
-  refine ⟨{
-    app := fun _ g => fun i => Φ (g.toFun i)
-    natural := fun _ _ => rfl
-  }, ?_⟩
-  intro q x
-  funext i
-  dsimp only [hornIncl, Φ]
-  have hv : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ a : Fin 1, (constHom 0 m (x.val.toFun i)).toFun a ≠ j := by
-    rcases x.property with ⟨j, hjl, hmiss⟩
-    exact ⟨j, hjl, fun _ => hmiss i⟩
-  rw [dif_pos ((inHornBool_eq_true_iff m l (constHom 0 m (x.val.toFun i))).mpr hv)]
-  have hnat := top.natural (constHom 0 q i) x
-  have hval := congrArg (fun (u : Fin 1 → Bool) => u ⟨0, Nat.zero_lt_one⟩) hnat
-  exact hval
-
-/-- Part (3a): `chaoticBiSimplex` is Reedy fibrant (in both directions), bi-fibrant, and bi-levelwise Kan. -/
-private lemma chaoticBiSimplex_isReedy : IsReedyFibrant chaoticBiSimplex := by
-  intro n m hm l top bot hcomm
-  cases n with
-  | zero =>
-    let Φ : Fin 1 → Fin (m + 1) → Bool := fun _ j =>
-      if h : inHornBool m l (constHom 0 m j) = true then
-        ((top.app 0 ⟨constHom 0 m j, (inHornBool_eq_true_iff m l (constHom 0 m j)).mp h⟩).app
-          0 (SimplexHom.id 0)) ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩
-      else false
-    refine ⟨{
-      app := fun q g =>
-        { app := fun p f => fun a b => Φ (f.toFun a) (g.toFun b)
-          natural := fun _ _ => rfl }
-      natural := fun _ _ => rfl
-    }, ?_, ?_⟩
-    · intro q y
-      apply SSetHom.ext
-      intro p f
-      funext a b
-      dsimp only [hornIncl, Φ]
-      have hv : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ c : Fin 1, (constHom 0 m (y.val.toFun b)).toFun c ≠ j := by
-        rcases y.property with ⟨j, hjl, hmiss⟩
-        exact ⟨j, hjl, fun _ => hmiss b⟩
-      rw [dif_pos ((inHornBool_eq_true_iff m l (constHom 0 m (y.val.toFun b))).mpr hv)]
-      have h1 := top.natural (constHom 0 q b) y
-      have hy0 : (horn m l).map (constHom 0 q b) y = ⟨constHom 0 m (y.val.toFun b), hv⟩ := by
-        apply Subtype.ext; apply SimplexHom.ext; intro _; rfl
-      rw [hy0] at h1
-      have h1' : (top.app 0 ⟨constHom 0 m (y.val.toFun b), hv⟩).app 0 (SimplexHom.id 0)
-          ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩ =
-          (top.app q y).app 0 (SimplexHom.id 0) ⟨0, Nat.zero_lt_one⟩ b :=
-        congrArg (fun (γ : SSetHom (stdSimplex 0) (horizSlice chaoticBiSimplex 0)) =>
-          γ.app 0 (SimplexHom.id 0) ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩) h1
-      have h2 := (top.app q y).natural (constHom 0 p a) f
-      have hf0 : (stdSimplex 0).map (constHom 0 p a) f = SimplexHom.id 0 := by
-        apply SimplexHom.ext; intro c; apply Fin.ext
-        have := (f.toFun a).isLt; have := c.isLt; omega
-      rw [hf0] at h2
-      have h2' : (top.app q y).app 0 (SimplexHom.id 0) ⟨0, Nat.zero_lt_one⟩ b =
-          (top.app q y).app p f a b :=
-        congrArg (fun (u : Fin 1 → Fin (q + 1) → Bool) => u ⟨0, Nat.zero_lt_one⟩ b) h2
-      exact h1'.trans h2'
-    · intro q g
-      apply SSetHom.ext
-      intro p x
-      rcases x.property with ⟨j, hmiss⟩
-      exfalso
-      have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.isLt)
-      have hf : x.val.toFun ⟨0, Nat.zero_lt_succ p⟩ = ⟨0, Nat.zero_lt_one⟩ :=
-        Fin.ext (Nat.lt_one_iff.mp (x.val.toFun ⟨0, Nat.zero_lt_succ p⟩).isLt)
-      exact hmiss ⟨0, Nat.zero_lt_succ p⟩ (hf.trans hj.symm)
-  | succ r =>
-    have vBdry : ∀ i : Fin (r + 2), ∃ j : Fin (r + 2), ∀ a : Fin 1, (constHom 0 (r + 1) i).toFun a ≠ j := by
+theorem W_next (X : BiSSet) {n p m : Nat} (F : SimplexHom n p → BF X n m)
+    (G : SimplexHom (n + 1) p → BF X (n + 1) m)
+    (hC : ∀ (σ : SimplexHom (n + 1) p) (k : Fin (n + 2)) a b (ρ : SimplexHom a n) g,
+        G σ a b (SimplexHom.comp (fδ k) ρ) g = F (SimplexHom.comp σ (fδ k)) a b ρ g) :
+    WP X G := by
+  have aux : ∀ (σ : SimplexHom (n + 2) p) {a b : Nat} (φ : SimplexHom a (n + 2)) (g : SimplexHom b m)
+      (j0 j1 : Fin (n + 3)), j0.val < j1.val → (∀ i, φ.toFun i ≠ j0) → (∀ i, φ.toFun i ≠ j1) →
+      G (SimplexHom.comp σ (fδ j0)) a b (fσ j0 φ) g = G (SimplexHom.comp σ (fδ j1)) a b (fσ j1 φ) g := by
+    intro σ a b φ g j0 j1 hlt h0 h1
+    let k1 : Fin (n + 2) := ⟨j1.val - 1, by have := j1.isLt; omega⟩
+    let k0 : Fin (n + 2) := ⟨j0.val, by have := j1.isLt; omega⟩
+    have m1 : ∀ i, (fσ j0 φ).toFun i ≠ k1 := by
+      intro i e
+      have e' := congrArg Fin.val e
+      have a0 : (φ.toFun i).val ≠ j0.val := fun h => h0 i (Fin.ext h)
+      have a1 : (φ.toFun i).val ≠ j1.val := fun h => h1 i (Fin.ext h)
+      rw [fσ_val] at e'
+      simp only [k1] at e'
+      split at e' <;> omega
+    have m0 : ∀ i, (fσ j1 φ).toFun i ≠ k0 := by
+      intro i e
+      have e' := congrArg Fin.val e
+      have a0 : (φ.toFun i).val ≠ j0.val := fun h => h0 i (Fin.ext h)
+      have a1 : (φ.toFun i).val ≠ j1.val := fun h => h1 i (Fin.ext h)
+      rw [fσ_val] at e'
+      simp only [k0] at e'
+      split at e' <;> omega
+    rw [← fδσ k1 _ m1, ← fδσ k0 _ m0, hC, hC]
+    have s1 : SimplexHom.comp (SimplexHom.comp σ (fδ j0)) (fδ k1) =
+        SimplexHom.comp (SimplexHom.comp σ (fδ j1)) (fδ k0) := by
+      apply shom_ext
       intro i
-      rcases Decidable.em (i.val = 0) with hi | hi
-      · refine ⟨⟨1, by omega⟩, fun _ heq => ?_⟩
-        have := congrArg Fin.val heq; dsimp only [constHom] at this; omega
-      · refine ⟨⟨0, Nat.zero_lt_succ (r + 1)⟩, fun _ heq => ?_⟩
-        have := congrArg Fin.val heq; dsimp only [constHom] at this; omega
-    let Φ : Fin (r + 2) → Fin (m + 1) → Bool := fun i j =>
-      ((bot.app 0 (constHom 0 m j)).app 0 ⟨constHom 0 (r + 1) i, vBdry i⟩)
-        ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩
-    refine ⟨{
-      app := fun q g =>
-        { app := fun p f => fun a b => Φ (f.toFun a) (g.toFun b)
-          natural := fun _ _ => rfl }
-      natural := fun _ _ => rfl
-    }, ?_, ?_⟩
-    · intro q y
-      apply SSetHom.ext
-      intro p f
-      funext a b
-      dsimp only [hornIncl, Φ]
-      have h1 := bot.natural (constHom 0 q b) y.val
-      have hy0 : (stdSimplex m).map (constHom 0 q b) y.val = constHom 0 m (y.val.toFun b) := by
-        apply SimplexHom.ext; intro _; rfl
-      rw [hy0] at h1
-      have h1' : (bot.app 0 (constHom 0 m (y.val.toFun b))).app 0
-          ⟨constHom 0 (r + 1) (f.toFun a), vBdry (f.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩ =
-          (bot.app q y.val).app 0 ⟨constHom 0 (r + 1) (f.toFun a), vBdry (f.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ b :=
-        congrArg (fun (γ : SSetHom (bdrySimplex (r + 1)) (horizSlice chaoticBiSimplex 0)) =>
-          γ.app 0 ⟨constHom 0 (r + 1) (f.toFun a), vBdry (f.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩) h1
-      have hc : (top.app q y).app 0 (constHom 0 (r + 1) (f.toFun a)) ⟨0, Nat.zero_lt_one⟩ b =
-          (bot.app q y.val).app 0 ⟨constHom 0 (r + 1) (f.toFun a), vBdry (f.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ b :=
-        congrArg (fun (γ : SSetHom (bdrySimplex (r + 1)) (horizSlice chaoticBiSimplex q)) =>
-          γ.app 0 ⟨constHom 0 (r + 1) (f.toFun a), vBdry (f.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ b) (hcomm q y)
-      have h2 := (top.app q y).natural (constHom 0 p a) f
-      have hf0 : (stdSimplex (r + 1)).map (constHom 0 p a) f = constHom 0 (r + 1) (f.toFun a) := by
-        apply SimplexHom.ext; intro _; rfl
-      rw [hf0] at h2
-      have h2' : (top.app q y).app 0 (constHom 0 (r + 1) (f.toFun a)) ⟨0, Nat.zero_lt_one⟩ b =
-          (top.app q y).app p f a b :=
-        congrArg (fun (u : Fin 1 → Fin (q + 1) → Bool) => u ⟨0, Nat.zero_lt_one⟩ b) h2
-      exact h1'.trans (hc.symm.trans h2')
-    · intro q g
-      apply SSetHom.ext
-      intro p x
-      funext a b
-      dsimp only [mapHRes, bdryIncl, Φ]
-      have h1 := bot.natural (constHom 0 q b) g
-      have hg0 : (stdSimplex m).map (constHom 0 q b) g = constHom 0 m (g.toFun b) := by
-        apply SimplexHom.ext; intro _; rfl
-      rw [hg0] at h1
-      have h1' : (bot.app 0 (constHom 0 m (g.toFun b))).app 0
-          ⟨constHom 0 (r + 1) (x.val.toFun a), vBdry (x.val.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩ =
-          (bot.app q g).app 0 ⟨constHom 0 (r + 1) (x.val.toFun a), vBdry (x.val.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ b :=
-        congrArg (fun (γ : SSetHom (bdrySimplex (r + 1)) (horizSlice chaoticBiSimplex 0)) =>
-          γ.app 0 ⟨constHom 0 (r + 1) (x.val.toFun a), vBdry (x.val.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ ⟨0, Nat.zero_lt_one⟩) h1
-      have h2 := (bot.app q g).natural (constHom 0 p a) x
-      have hx0 : (bdrySimplex (r + 1)).map (constHom 0 p a) x =
-          ⟨constHom 0 (r + 1) (x.val.toFun a), vBdry (x.val.toFun a)⟩ := by
-        apply Subtype.ext; apply SimplexHom.ext; intro _; rfl
-      rw [hx0] at h2
-      have h2' : (bot.app q g).app 0 ⟨constHom 0 (r + 1) (x.val.toFun a), vBdry (x.val.toFun a)⟩ ⟨0, Nat.zero_lt_one⟩ b =
-          (bot.app q g).app p x a b :=
-        congrArg (fun (u : Fin 1 → Fin (q + 1) → Bool) => u ⟨0, Nat.zero_lt_one⟩ b) h2
-      exact h1'.trans h2'
-
-private lemma chaoticBiSimplex_transpose_isReedy :
-    IsReedyFibrant (transposeBiSSet chaoticBiSimplex) := by
-  intro n m hm l top bot hcomm
-  -- Transfer via the isomorphism `transposeBiSSet chaoticBiSimplex ≅ chaoticBiSimplex` (`fun x a b => x b a`).
-  let flipH : (q : Nat) → SSetHom (horizSlice (transposeBiSSet chaoticBiSimplex) q)
-      (horizSlice chaoticBiSimplex q) := fun _ =>
-    { app := fun _ x => fun a b => x b a
-      natural := fun _ _ => rfl }
-  let unflipH : (q : Nat) → SSetHom (horizSlice chaoticBiSimplex q)
-      (horizSlice (transposeBiSSet chaoticBiSimplex) q) := fun _ =>
-    { app := fun _ x => fun a b => x b a
-      natural := fun _ _ => rfl }
-  let top' : SSetHom (horn m l) (mapH (stdSimplex n) chaoticBiSimplex) :=
-    { app := fun q y =>
-        { app := fun p f => (flipH q).app p ((top.app q y).app p f)
-          natural := fun u f => congrArg ((flipH q).app _) ((top.app q y).natural u f) }
-      natural := fun v y => by
-        apply SSetHom.ext; intro p f
-        exact congrArg (fun (γ : SSetHom (stdSimplex n) (horizSlice (transposeBiSSet chaoticBiSimplex) _)) =>
-          (flipH _).app p (γ.app p f)) (top.natural v y) }
-  let bot' : SSetHom (stdSimplex m) (mapH (bdrySimplex n) chaoticBiSimplex) :=
-    { app := fun q g =>
-        { app := fun p x => (flipH q).app p ((bot.app q g).app p x)
-          natural := fun u x => congrArg ((flipH q).app _) ((bot.app q g).natural u x) }
-      natural := fun v g => by
-        apply SSetHom.ext; intro p x
-        exact congrArg (fun (γ : SSetHom (bdrySimplex n) (horizSlice (transposeBiSSet chaoticBiSimplex) _)) =>
-          (flipH _).app p (γ.app p x)) (bot.natural v g) }
-  have hcomm' : ∀ (q : Nat) (y : (horn m l).obj q),
-      (mapHRes (bdryIncl n) chaoticBiSimplex).app q (top'.app q y) =
-        bot'.app q ((hornIncl m l).app q y) := by
-    intro q y
-    apply SSetHom.ext; intro p x
-    exact congrArg (fun (γ : SSetHom (bdrySimplex n) (horizSlice (transposeBiSSet chaoticBiSimplex) q)) =>
-      (flipH q).app p (γ.app p x)) (hcomm q y)
-  rcases chaoticBiSimplex_isReedy n m hm l top' bot' hcomm' with ⟨lift', htop', hbot'⟩
-  refine ⟨{
-    app := fun q g =>
-      { app := fun p f => (unflipH q).app p ((lift'.app q g).app p f)
-        natural := fun u f => congrArg ((unflipH q).app _) ((lift'.app q g).natural u f) }
-    natural := fun v g => by
-      apply SSetHom.ext; intro p f
-      exact congrArg (fun (γ : SSetHom (stdSimplex n) (horizSlice chaoticBiSimplex _)) =>
-        (unflipH _).app p (γ.app p f)) (lift'.natural v g)
-  }, ?_, ?_⟩
-  · intro q y
-    apply SSetHom.ext; intro p f
-    have ht := congrArg (fun (γ : SSetHom (stdSimplex n) (horizSlice chaoticBiSimplex q)) =>
-      (unflipH q).app p (γ.app p f)) (htop' q y)
-    exact ht
-  · intro q g
-    apply SSetHom.ext; intro p x
-    have hb := congrArg (fun (γ : SSetHom (bdrySimplex n) (horizSlice chaoticBiSimplex q)) =>
-      (unflipH q).app p (γ.app p x)) (hbot' q g)
-    exact hb
-
-/-- Part (3b): `stdSimplex 1` is NOT a Kan complex (outer horn `Λ^2_0` fails to fill). -/
-private lemma not_stdSimplex1_isKan : ¬ IsKanComplex (stdSimplex 1) := by
-  intro hKan
-  let top : SSetHom (horn 2 ⟨0, by omega⟩) (stdSimplex 1) :=
-    { app := fun q x =>
-        { toFun := fun i => if (x.val.toFun i).val = 1 then ⟨1, by omega⟩ else ⟨0, by omega⟩
-          mono := fun a b hab => by
-            split
-            · next ha =>
-              split
-              · exact Nat.le_refl 1
-              · next hb =>
-                -- `x.val a = 1`, `x.val b ≠ 1`, and `a ≤ b`, so `x.val b = 2`, contradicting `x ∈ Λ^2_0`.
-                have hle := x.val.mono a b hab
-                have hxb2 : (x.val.toFun b).val = 2 := by
-                  have hlt := (x.val.toFun b).isLt; omega
-                rcases x.property with ⟨j, hj0, hmiss⟩
-                have hj12 : j.val = 1 ∨ j.val = 2 := by
-                  have hlt := j.isLt
-                  have hne0 : j.val ≠ 0 := fun h => hj0 (Fin.ext h)
-                  omega
-                rcases hj12 with hj1 | hj2
-                · exact absurd (Fin.ext (ha.trans hj1.symm)) (hmiss a)
-                · exact absurd (Fin.ext (hxb2.trans hj2.symm)) (hmiss b)
-            · exact Nat.zero_le _ }
-      natural := fun _ _ => rfl }
-  rcases hKan 2 (by omega) ⟨0, by omega⟩ top with ⟨lift, hlift⟩
-  let h : SimplexHom 2 1 := lift.app 2 (SimplexHom.id 2)
-  -- Vertex `1` in `Λ^2_0` maps to `1`.
-  have hv1 : ∃ j : Fin 3, j ≠ ⟨0, by omega⟩ ∧ ∀ i : Fin 1, (constHom 0 2 ⟨1, by omega⟩).toFun i ≠ j :=
-    ⟨⟨2, by omega⟩, (fun heq => by cases heq), (fun _ heq => by cases heq)⟩
-  have h1 : h.toFun ⟨1, by omega⟩ = ⟨1, by omega⟩ := by
-    have hnat := lift.natural (constHom 0 2 ⟨1, by omega⟩) (SimplexHom.id 2)
-    have hl := hlift 0 ⟨constHom 0 2 ⟨1, by omega⟩, hv1⟩
-    dsimp only [stdSimplex, hornIncl] at hnat hl
-    have hc : SimplexHom.comp (SimplexHom.id 2) (constHom 0 2 ⟨1, by omega⟩) =
-        constHom 0 2 ⟨1, by omega⟩ := by apply SimplexHom.ext; intro _; rfl
-    rw [hc, hl] at hnat
-    exact (congrArg (fun (u : SimplexHom 0 1) => u.toFun ⟨0, Nat.zero_lt_one⟩) hnat).symm
-  -- Vertex `2` in `Λ^2_0` maps to `0`.
-  have hv2 : ∃ j : Fin 3, j ≠ ⟨0, by omega⟩ ∧ ∀ i : Fin 1, (constHom 0 2 ⟨2, by omega⟩).toFun i ≠ j :=
-    ⟨⟨1, by omega⟩, (fun heq => by cases heq), (fun _ heq => by cases heq)⟩
-  have h2 : h.toFun ⟨2, by omega⟩ = ⟨0, by omega⟩ := by
-    have hnat := lift.natural (constHom 0 2 ⟨2, by omega⟩) (SimplexHom.id 2)
-    have hl := hlift 0 ⟨constHom 0 2 ⟨2, by omega⟩, hv2⟩
-    dsimp only [stdSimplex, hornIncl] at hnat hl
-    have hc : SimplexHom.comp (SimplexHom.id 2) (constHom 0 2 ⟨2, by omega⟩) =
-        constHom 0 2 ⟨2, by omega⟩ := by apply SimplexHom.ext; intro _; rfl
-    rw [hc, hl] at hnat
-    exact (congrArg (fun (u : SimplexHom 0 1) => u.toFun ⟨0, Nat.zero_lt_one⟩) hnat).symm
-  have hmono : (h.toFun ⟨1, by omega⟩).val ≤ (h.toFun ⟨2, by omega⟩).val :=
-    h.mono ⟨1, by omega⟩ ⟨2, by omega⟩ (Nat.le_succ 1)
-  rw [h1, h2] at hmono
-  exact Nat.not_succ_le_zero 0 hmono
-
-/-- Part (3c): `axesUnion` is bi-levelwise Kan. -/
-private lemma axesUnion_horizKan (q : Nat) : IsKanComplex (horizSlice axesUnion q) := by
-  intro m hm l top
-  have hl_mem : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (constHom 0 m l).toFun i ≠ j := by
-    rcases horn_vertex_k hm l with ⟨j, hjl, hj⟩
-    exact ⟨j, hjl, fun i => by
-      have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
-      subst hi; exact hj ⟨0, Nat.zero_lt_one⟩⟩
-  -- The second coordinate of `top` is constant across `Λ^m_l`.
-  let discS : SSet :=
-    { obj := fun _ => Fin (q + 1) → Bool
-      map := fun _ x => x
-      map_id := fun _ _ => rfl
-      map_comp := fun _ _ _ => rfl }
-  let proj2 : SSetHom (horn m l) discS :=
-    { app := fun r x => (top.app r x).val.2
-      natural := fun u x => congrArg (fun z => z.val.2) (top.natural u x) }
-  let v₀ : Fin (q + 1) → Bool := (top.app 0 ⟨constHom 0 m l, hl_mem⟩).val.2
-  have hv_const : ∀ (r : Nat) (x : (horn m l).obj r), (top.app r x).val.2 = v₀ :=
-    fun r x => horn_hom_const hm l proj2.app (fun u z => proj2.natural u z) r x
-  rcases Decidable.em (finAll (q + 1) (fun j => decide (v₀ j = false)) = true) with hv0 | hv0
-  · have hv0_false : ∀ j : Fin (q + 1), v₀ j = false := fun j =>
-      of_decide_eq_true ((finAll_eq_true_iff (q + 1) _).mp hv0 j)
-    let top1 : SSetHom (horn m l) chaoticSimplex :=
-      { app := fun r x => (top.app r x).val.1
-        natural := fun u x => congrArg (fun z => z.val.1) (top.natural u x) }
-    rcases chaoticSimplex_isKan m hm l top1 with ⟨lift1, hlift1⟩
-    refine ⟨{
-      app := fun r g => ⟨(lift1.app r g, v₀), Or.inr hv0_false⟩
-      natural := fun u g => by
-        apply Subtype.ext
-        exact Prod.ext (lift1.natural u g) rfl
-    }, ?_⟩
-    intro r x
-    apply Subtype.ext
-    exact Prod.ext (hlift1 r x) (hv_const r x).symm
-  · -- Some coordinate of `v₀` is `true`, so every simplex of `top` must have first coordinate identically `false`.
-    have hu_false : ∀ (r : Nat) (x : (horn m l).obj r) (i : Fin (r + 1)),
-        (top.app r x).val.1 i = false := by
-      intro r x
-      rcases (top.app r x).property with h1 | h2
-      · exact h1
-      · exfalso
-        apply hv0
-        rw [finAll_eq_true_iff]
-        intro j
-        rw [← hv_const r x]
-        exact decide_eq_true (h2 j)
-    refine ⟨{
-      app := fun r _ => ⟨(fun _ => false, v₀), Or.inl (fun _ => rfl)⟩
-      natural := fun _ _ => rfl
-    }, ?_⟩
-    intro r x
-    apply Subtype.ext
-    exact Prod.ext (funext fun i => (hu_false r x i).symm) (hv_const r x).symm
-
-private lemma axesUnion_vertKan (p : Nat) : IsKanComplex (vertSlice axesUnion p) := by
-  intro m hm l top
-  have hl_mem : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (constHom 0 m l).toFun i ≠ j := by
-    rcases horn_vertex_k hm l with ⟨j, hjl, hj⟩
-    exact ⟨j, hjl, fun i => by
-      have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
-      subst hi; exact hj ⟨0, Nat.zero_lt_one⟩⟩
-  let discS : SSet :=
-    { obj := fun _ => Fin (p + 1) → Bool
-      map := fun _ x => x
-      map_id := fun _ _ => rfl
-      map_comp := fun _ _ _ => rfl }
-  let proj1 : SSetHom (horn m l) discS :=
-    { app := fun r x => (top.app r x).val.1
-      natural := fun u x => congrArg (fun z => z.val.1) (top.natural u x) }
-  let u₀ : Fin (p + 1) → Bool := (top.app 0 ⟨constHom 0 m l, hl_mem⟩).val.1
-  have hu_const : ∀ (r : Nat) (x : (horn m l).obj r), (top.app r x).val.1 = u₀ :=
-    fun r x => horn_hom_const hm l proj1.app (fun u z => proj1.natural u z) r x
-  rcases Decidable.em (finAll (p + 1) (fun i => decide (u₀ i = false)) = true) with hu0 | hu0
-  · have hu0_false : ∀ i : Fin (p + 1), u₀ i = false := fun i =>
-      of_decide_eq_true ((finAll_eq_true_iff (p + 1) _).mp hu0 i)
-    let top2 : SSetHom (horn m l) chaoticSimplex :=
-      { app := fun r x => (top.app r x).val.2
-        natural := fun u x => congrArg (fun z => z.val.2) (top.natural u x) }
-    rcases chaoticSimplex_isKan m hm l top2 with ⟨lift2, hlift2⟩
-    refine ⟨{
-      app := fun r g => ⟨(u₀, lift2.app r g), Or.inl hu0_false⟩
-      natural := fun u g => by
-        apply Subtype.ext
-        exact Prod.ext rfl (lift2.natural u g)
-    }, ?_⟩
-    intro r x
-    apply Subtype.ext
-    exact Prod.ext (hu_const r x).symm (hlift2 r x)
-  · have hv_false : ∀ (r : Nat) (x : (horn m l).obj r) (j : Fin (r + 1)),
-        (top.app r x).val.2 j = false := by
-      intro r x
-      rcases (top.app r x).property with h1 | h2
-      · exfalso
-        apply hu0
-        rw [finAll_eq_true_iff]
-        intro i
-        rw [← hu_const r x]
-        exact decide_eq_true (h1 i)
-      · exact h2
-    refine ⟨{
-      app := fun r _ => ⟨(u₀, fun _ => false), Or.inr (fun _ => rfl)⟩
-      natural := fun _ _ => rfl
-    }, ?_⟩
-    intro r x
-    apply Subtype.ext
-    exact Prod.ext (hu_const r x).symm (funext fun j => (hv_false r x j).symm)
-
-/-- Part (3c): `axesUnion` is NOT bi-fibrant (fails `HasBiHornRLP` at `Λ^{1,1}_{0,0}`). -/
-private lemma not_axesUnion_isBiFibrant : ¬ IsBiFibrant axesUnion := by
-  rw [isBiFibrant_iff_hasBiHornRLP]
-  intro hRLP
-  let α : BiSSetHom (biHorn 1 1 ⟨0, by omega⟩ ⟨0, by omega⟩) axesUnion :=
-    { app := fun p q x =>
-        ⟨(fun i => decide ((x.val.1.toFun i).val = 1),
-          fun j => decide ((x.val.2.toFun j).val = 1)), by
-          rcases x.property with ⟨j, hj0, hmiss⟩ | ⟨j, hj0, hmiss⟩
-          · refine Or.inl (fun i => ?_)
-            have hj1 : j = ⟨1, by omega⟩ := by
-              apply Fin.ext
-              dsimp only
-              have hlt : j.val < 2 := j.isLt
-              have hne : j.val ≠ 0 := fun h => hj0 (Fin.ext h)
-              omega
-            subst hj1
-            have hne1 : (x.val.1.toFun i).val ≠ 1 := fun h => hmiss i (Fin.ext h)
-            exact decide_eq_false hne1
-          · refine Or.inr (fun j' => ?_)
-            have hj1 : j = ⟨1, by omega⟩ := by
-              apply Fin.ext
-              dsimp only
-              have hlt : j.val < 2 := j.isLt
-              have hne : j.val ≠ 0 := fun h => hj0 (Fin.ext h)
-              omega
-            subst hj1
-            have hne1 : (x.val.2.toFun j').val ≠ 1 := fun h => hmiss j' (Fin.ext h)
-            exact decide_eq_false hne1⟩
-      natural := fun _ _ _ => rfl }
-  rcases hRLP 1 1 (by omega) (by omega) ⟨0, by omega⟩ ⟨0, by omega⟩ α with ⟨β, hβ⟩
-  let z := β.app 1 1 (SimplexHom.id 1, SimplexHom.id 1)
-  -- Restrict to `(id_1, const_0) ∈ biHorn`: shows `z.val.1 1 = true`.
-  have h1 : z.val.1 ⟨1, by omega⟩ = true := by
-    have hnat := β.natural (SimplexHom.id 1) (constHom 0 1 ⟨0, by omega⟩) (SimplexHom.id 1, SimplexHom.id 1)
-    have hmem : (∃ j : Fin 2, j ≠ ⟨0, by omega⟩ ∧ ∀ i : Fin 2, (SimplexHom.id 1).toFun i ≠ j) ∨
-        (∃ j : Fin 2, j ≠ ⟨0, by omega⟩ ∧ ∀ i : Fin 1, (constHom 0 1 ⟨0, by omega⟩).toFun i ≠ j) :=
-      Or.inr ⟨⟨1, by omega⟩, ⟨(fun h => by cases h), (fun _ h => by cases h)⟩⟩
-    have hb := hβ 1 0 ⟨(SimplexHom.id 1, constHom 0 1 ⟨0, by omega⟩), hmem⟩
-    dsimp only [biHornIncl] at hb
-    have hpair : (extProd (stdSimplex 1) (stdSimplex 1)).map (SimplexHom.id 1)
-        (constHom 0 1 ⟨0, by omega⟩) (SimplexHom.id 1, SimplexHom.id 1) =
-        (SimplexHom.id 1, constHom 0 1 ⟨0, by omega⟩) := by
-      apply Prod.ext <;> apply SimplexHom.ext <;> intro _ <;> rfl
-    rw [hpair, hb] at hnat
-    exact (congrArg (fun w => w.val.1 ⟨1, by omega⟩) hnat).symm
-  -- Restrict to `(const_0, id_1) ∈ biHorn`: shows `z.val.2 1 = true`.
-  have h2 : z.val.2 ⟨1, by omega⟩ = true := by
-    have hnat := β.natural (constHom 0 1 ⟨0, by omega⟩) (SimplexHom.id 1) (SimplexHom.id 1, SimplexHom.id 1)
-    have hmem : (∃ j : Fin 2, j ≠ ⟨0, by omega⟩ ∧ ∀ i : Fin 1, (constHom 0 1 ⟨0, by omega⟩).toFun i ≠ j) ∨
-        (∃ j : Fin 2, j ≠ ⟨0, by omega⟩ ∧ ∀ i : Fin 2, (SimplexHom.id 1).toFun i ≠ j) :=
-      Or.inl ⟨⟨1, by omega⟩, ⟨(fun h => by cases h), (fun _ h => by cases h)⟩⟩
-    have hb := hβ 0 1 ⟨(constHom 0 1 ⟨0, by omega⟩, SimplexHom.id 1), hmem⟩
-    dsimp only [biHornIncl] at hb
-    have hpair : (extProd (stdSimplex 1) (stdSimplex 1)).map (constHom 0 1 ⟨0, by omega⟩)
-        (SimplexHom.id 1) (SimplexHom.id 1, SimplexHom.id 1) =
-        (constHom 0 1 ⟨0, by omega⟩, SimplexHom.id 1) := by
-      apply Prod.ext <;> apply SimplexHom.ext <;> intro _ <;> rfl
-    rw [hpair, hb] at hnat
-    exact (congrArg (fun w => w.val.2 ⟨1, by omega⟩) hnat).symm
-  rcases z.property with hu | hv
-  · have := hu ⟨1, by omega⟩; rw [h1] at this; cases this
-  · have := hv ⟨1, by omega⟩; rw [h2] at this; cases this
-
-/-- Part (3d): `horizConst chaoticSimplex` is bi-levelwise Kan, yet NOT Reedy fibrant. -/
-private lemma horizConst_chaotic_isBiLevelwiseKan :
-    IsBiLevelwiseKan (horizConst chaoticSimplex) := by
-  constructor
-  · intro q m hm l top
-    have hl_mem : ∃ j : Fin (m + 1), j ≠ l ∧ ∀ i : Fin 1, (constHom 0 m l).toFun i ≠ j := by
-      rcases horn_vertex_k hm l with ⟨j, hjl, hj⟩
-      exact ⟨j, hjl, fun i => by
-        have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
-        subst hi; exact hj ⟨0, Nat.zero_lt_one⟩⟩
-    refine ⟨{
-      app := fun _ _ => top.app 0 ⟨constHom 0 m l, hl_mem⟩
-      natural := fun _ _ => rfl
-    }, ?_⟩
-    intro r x
-    exact (horn_hom_const hm l top.app (fun u z => top.natural u z) r x).symm
-  · intro _
-    exact chaoticSimplex_isKan
-
-private lemma not_horizConst_chaotic_isReedy :
-    ¬ IsReedyFibrant (horizConst chaoticSimplex) := by
-  intro hReedy
-  -- At `n = 1`, `m = 1, l = 0`: `top` is constantly `false`, `bot` sends `0 ↦ (false, false)`
-  -- and `1 ↦ (false, true)` on `∂Δ^1 = {0} ⊔ {1}`.
-  let top : SSetHom (horn 1 ⟨0, by omega⟩) (mapH (stdSimplex 1) (horizConst chaoticSimplex)) :=
-    { app := fun _ _ =>
-        { app := fun _ _ => fun _ => false
-          natural := fun _ _ => rfl }
-      natural := fun _ _ => rfl }
-  let bot : SSetHom (stdSimplex 1) (mapH (bdrySimplex 1) (horizConst chaoticSimplex)) :=
-    { app := fun q g =>
-        { app := fun p x =>
-            fun j => decide ((x.val.toFun ⟨0, Nat.zero_lt_succ p⟩).val = 1) &&
-              decide ((g.toFun j).val = 1)
-          natural := fun {p₁ p₂} u x => by
-            -- Since `x ∈ ∂Δ^1`, `x.val` is constant, so `x.val (u 0) = x.val 0`.
-            funext j
-            have hconst : x.val.toFun (u.toFun ⟨0, Nat.zero_lt_succ p₁⟩) =
-                x.val.toFun ⟨0, Nat.zero_lt_succ p₂⟩ := by
-              rcases x.property with ⟨v, hv⟩
-              apply Fin.ext
-              have h1 := (x.val.toFun (u.toFun ⟨0, Nat.zero_lt_succ p₁⟩)).isLt
-              have h2 := (x.val.toFun ⟨0, Nat.zero_lt_succ p₂⟩).isLt
-              have hvlt := v.isLt
-              have hne1 : (x.val.toFun (u.toFun ⟨0, Nat.zero_lt_succ p₁⟩)).val ≠ v.val :=
-                fun h => hv _ (Fin.ext h)
-              have hne2 : (x.val.toFun ⟨0, Nat.zero_lt_succ p₂⟩).val ≠ v.val :=
-                fun h => hv _ (Fin.ext h)
-              omega
-            change (decide ((x.val.toFun (u.toFun ⟨0, Nat.zero_lt_succ p₁⟩)).val = 1) &&
-                decide ((g.toFun j).val = 1)) =
-              (decide ((x.val.toFun ⟨0, Nat.zero_lt_succ p₂⟩).val = 1) &&
-                decide ((g.toFun j).val = 1))
-            rw [hconst] }
-      natural := fun _ _ => rfl }
-  have hcomm : ∀ (q : Nat) (y : (horn 1 ⟨0, by omega⟩).obj q),
-      (mapHRes (bdryIncl 1) (horizConst chaoticSimplex)).app q (top.app q y) =
-        bot.app q ((hornIncl 1 ⟨0, by omega⟩).app q y) := by
-    intro q y
-    apply SSetHom.ext
-    intro p x
-    funext j
-    rcases y.property with ⟨v, hv0, hmiss⟩
-    have hv1 : v = ⟨1, by omega⟩ := by
+      show σ.toFun ((fδ j0).toFun ((fδ k1).toFun i)) = σ.toFun ((fδ j1).toFun ((fδ k0).toFun i))
+      congr 1
       apply Fin.ext
-      dsimp only
-      have hlt : v.val < 2 := v.isLt
-      have hne : v.val ≠ 0 := fun h => hv0 (Fin.ext h)
+      rw [fδ_val, fδ_val, fδ_val, fδ_val]
+      simp only [k0, k1]
+      split_ifs <;> omega
+    have s2 : fσ k1 (fσ j0 φ) = fσ k0 (fσ j1 φ) := by
+      apply shom_ext
+      intro i
+      apply Fin.ext
+      have a0 : (φ.toFun i).val ≠ j0.val := fun h => h0 i (Fin.ext h)
+      have a1 : (φ.toFun i).val ≠ j1.val := fun h => h1 i (Fin.ext h)
+      rw [fσ_val, fσ_val, fσ_val, fσ_val]
+      simp only [k0, k1]
+      split_ifs <;> omega
+    rw [s1, s2]
+  intro σ a b φ g j0 j1 h0 h1
+  rcases Nat.lt_trichotomy j0.val j1.val with hlt | heq | hgt
+  · exact aux σ φ g j0 j1 hlt h0 h1
+  · have : j0 = j1 := Fin.ext heq
+    subst this
+    rfl
+  · exact (aux σ φ g j1 j0 hgt h1 h0).symm
+
+theorem allLevels (X : BiSSet) (hX : IsReedyFibrant X) {p m : Nat} (hm : 1 ≤ m) {l : Fin (m + 1)}
+    (top : SSetHom (horn m l) (vertSlice X p)) :
+    ∀ n, ∃ F : SimplexHom n p → BF X n m, (∀ σ, BNat (F σ)) ∧ (∀ σ, HOK X top (F σ) σ) ∧ WP X F := by
+  intro n
+  induction n with
+  | zero =>
+    refine ⟨fun σ => (level0 X hX hm top σ).choose, fun σ => (level0 X hX hm top σ).choose_spec.1,
+      fun σ => (level0 X hX hm top σ).choose_spec.2, ?_⟩
+    intro σ a b φ g j0 j1 h0 h1
+    by_cases e : j0 = j1
+    · subst e; rfl
+    · exfalso
+      have e' : j0.val ≠ j1.val := fun h => e (Fin.ext h)
+      have a0 : (φ.toFun 0).val ≠ j0.val := fun h => h0 0 (Fin.ext h)
+      have a1 : (φ.toFun 0).val ≠ j1.val := fun h => h1 0 (Fin.ext h)
+      have := (φ.toFun 0).isLt
+      have := j0.isLt
+      have := j1.isLt
       omega
-    subst hv1
-    have hne1 : (y.val.toFun j).val ≠ 1 := fun h => hmiss j (Fin.ext h)
-    change false = (decide ((x.val.toFun ⟨0, Nat.zero_lt_succ p⟩).val = 1) &&
-      decide ((y.val.toFun j).val = 1))
-    rw [decide_eq_false hne1]
-    cases decide ((x.val.toFun ⟨0, Nat.zero_lt_succ p⟩).val = 1) <;> rfl
-  rcases hReedy 1 1 (by omega) ⟨0, by omega⟩ top bot hcomm with ⟨lift, _, hbot⟩
-  -- Evaluate `lift` at `g = constHom 0 1 1` on vertices `0` and `1` of `∂Δ^1`.
-  have hv0 : ∃ j : Fin 2, ∀ i : Fin 1, (constHom 0 1 ⟨0, by omega⟩).toFun i ≠ j :=
-    ⟨⟨1, by omega⟩, fun _ h => by cases h⟩
-  have hv1 : ∃ j : Fin 2, ∀ i : Fin 1, (constHom 0 1 ⟨1, by omega⟩).toFun i ≠ j :=
-    ⟨⟨0, by omega⟩, fun _ h => by cases h⟩
-  let g1 : SimplexHom 0 1 := constHom 0 1 ⟨1, by omega⟩
-  have hb0 : (lift.app 0 g1).app 0 (constHom 0 1 ⟨0, by omega⟩) ⟨0, Nat.zero_lt_one⟩ = false := by
-    have h := congrArg (fun (γ : SSetHom (bdrySimplex 1) (horizSlice (horizConst chaoticSimplex) 0)) =>
-      γ.app 0 ⟨constHom 0 1 ⟨0, by omega⟩, hv0⟩ ⟨0, Nat.zero_lt_one⟩) (hbot 0 g1)
-    exact h
-  have hb1 : (lift.app 0 g1).app 0 (constHom 0 1 ⟨1, by omega⟩) ⟨0, Nat.zero_lt_one⟩ = true := by
-    have h := congrArg (fun (γ : SSetHom (bdrySimplex 1) (horizSlice (horizConst chaoticSimplex) 0)) =>
-      γ.app 0 ⟨constHom 0 1 ⟨1, by omega⟩, hv1⟩ ⟨0, Nat.zero_lt_one⟩) (hbot 0 g1)
-    exact h
-  -- Both `(lift.app 0 g1).app 0 (constHom 0 1 0)` and `(lift.app 0 g1).app 0 (constHom 0 1 1)`
-  -- equal `(lift.app 0 g1).app 1 (SimplexHom.id 1)` by naturality!
-  have hn0 := (lift.app 0 g1).natural (constHom 0 1 ⟨0, by omega⟩) (SimplexHom.id 1)
-  have hn1 := (lift.app 0 g1).natural (constHom 0 1 ⟨1, by omega⟩) (SimplexHom.id 1)
-  dsimp only [horizSlice, horizConst, stdSimplex] at hn0 hn1
-  have hc0 : SimplexHom.comp (SimplexHom.id 1) (constHom 0 1 ⟨0, by omega⟩) =
-      constHom 0 1 ⟨0, by omega⟩ := by apply SimplexHom.ext; intro _; rfl
-  have hc1 : SimplexHom.comp (SimplexHom.id 1) (constHom 0 1 ⟨1, by omega⟩) =
-      constHom 0 1 ⟨1, by omega⟩ := by apply SimplexHom.ext; intro _; rfl
-  rw [hc0] at hn0; rw [hc1] at hn1
-  have heq : (lift.app 0 g1).app 0 (constHom 0 1 ⟨0, by omega⟩) ⟨0, Nat.zero_lt_one⟩ =
-      (lift.app 0 g1).app 0 (constHom 0 1 ⟨1, by omega⟩) ⟨0, Nat.zero_lt_one⟩ :=
-    congrArg (fun u => u ⟨0, Nat.zero_lt_one⟩) (hn0.trans hn1.symm)
-  rw [hb0, hb1] at heq
-  cases heq
+  | succ n ih =>
+    obtain ⟨F, hN, hH, hW⟩ := ih
+    have hs := fun σ => stepL X (hX (n + 1)) hm top F hN hH hW σ
+    refine ⟨fun σ => (hs σ).choose, fun σ => (hs σ).choose_spec.1, fun σ => (hs σ).choose_spec.2.1,
+      W_next X F _ (fun σ => (hs σ).choose_spec.2.2)⟩
 
-end Witnesses
+theorem reedy_vert (X : BiSSet) (hX : IsReedyFibrant X) (p : Nat) : IsKanComplex (vertSlice X p) := by
+  intro m hm l top
+  obtain ⟨F, hN, hH, _⟩ := allLevels X hX hm top p
+  refine ⟨{ app := fun q g => F (SimplexHom.id p) p q (SimplexHom.id p) g
+            natural := fun {q₁ q₂} b g => hN (SimplexHom.id p) (SimplexHom.id p) b (SimplexHom.id p) g },
+    ?_⟩
+  intro q x
+  show F (SimplexHom.id p) p q (SimplexHom.id p) x.val = _
+  rw [hH (SimplexHom.id p) p q (SimplexHom.id p) x.val x.property]
+  exact X.map_id p q _
 
-end OMA.S_mo_344533
+theorem bireedy_levelwise (X : BiSSet) (hX : IsReedyFibrant X)
+    (hX' : IsReedyFibrant (transposeBiSSet X)) : IsBiLevelwiseKan X :=
+  ⟨fun q => reedy_vert (transposeBiSSet X) hX' q, fun p => reedy_vert X hX p⟩
 
-open OMA.S_mo_344533 in
-theorem OMA.solution : type_of% @OMA.S_mo_344533.main := by
-  refine ⟨isBiFibrant_iff_hasBiHornRLP, isBiFibrant_iff_transpose,
-    fun X hR => ⟨isReedyFibrant_implies_isBiFibrant hR, isReedyFibrant_implies_vertKan hR⟩,
-    fun _ h1 h2 => biReedy_implies_biLevelwiseKan h1 h2,
-    ?_, ?_, ?_, ?_⟩
-  · -- (3a) chaoticBiSimplex
-    exact ⟨chaoticBiSimplex_isReedy,
-      isReedyFibrant_implies_isBiFibrant chaoticBiSimplex_isReedy,
-      biReedy_implies_biLevelwiseKan chaoticBiSimplex_isReedy chaoticBiSimplex_transpose_isReedy⟩
-  · -- (3b) horizConst (stdSimplex 1)
-    refine ⟨horizConst_isBiFibrant (stdSimplex 1), ?_, ?_⟩
-    · intro hKan
-      exact not_stdSimplex1_isKan (hKan.2 0)
-    · intro hReedy
-      exact not_stdSimplex1_isKan (isReedyFibrant_implies_vertKan hReedy 0)
-  · -- (3c) axesUnion
-    refine ⟨⟨axesUnion_horizKan, axesUnion_vertKan⟩, not_axesUnion_isBiFibrant, ?_⟩
-    intro hReedy
-    exact not_axesUnion_isBiFibrant (isReedyFibrant_implies_isBiFibrant hReedy)
-  · -- (3d) horizConst chaoticSimplex
-    exact ⟨horizConst_isBiFibrant chaoticSimplex,
-      horizConst_chaotic_isBiLevelwiseKan,
-      not_horizConst_chaotic_isReedy⟩
+end OMA.X108P344533
 
+theorem OMA.solution : type_of% @OMA.S_mo_344533.main :=
+  ⟨OMA.X108P344533.clause1a, OMA.X108P344533.clause1b,
+    fun X hX => ⟨OMA.X108P344533.reedy_bifib X hX, OMA.X108P344533.reedy_vert X hX⟩,
+    OMA.X108P344533.bireedy_levelwise,
+    ⟨OMA.X108P344533.chaotic_reedy, OMA.X108P344533.chaotic_bifib, OMA.X108P344533.chaotic_levelwise⟩,
+    ⟨OMA.X108P344533.horizConst_bifib _, OMA.X108P344533.hD1_not_levelwise,
+      OMA.X108P344533.hD1_not_reedy⟩,
+    ⟨OMA.X108P344533.axes_levelwise, OMA.X108P344533.axes_not_bifib,
+      OMA.X108P344533.axes_not_reedy⟩,
+    ⟨OMA.X108P344533.horizConst_bifib _, OMA.X108P344533.hE_levelwise,
+      OMA.X108P344533.hE_not_reedy⟩⟩

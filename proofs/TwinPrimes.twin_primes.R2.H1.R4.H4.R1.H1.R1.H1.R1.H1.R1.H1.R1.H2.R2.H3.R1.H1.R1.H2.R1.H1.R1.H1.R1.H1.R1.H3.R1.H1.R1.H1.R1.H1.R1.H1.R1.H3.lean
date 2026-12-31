@@ -1,161 +1,186 @@
 import OMAReductions.R_TwinPrimes_twin_primes_R2_H1_R4_H4_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R2_H3_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1_H3_R1_H1_R1_H1_R1_H1_R1_H1_R1
-import Mathlib.Analysis.Complex.Norm
-import Mathlib.Data.Int.Interval
-import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Data.Nat.Log
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fintype.BigOperators
-
-/-!
-Proof of `TwinPrimes.twin_primes.R2.H1.R4.H4.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2.R2.H3.R1.H1.R1.H2.R1.H1.R1.H1.R1.H1.R1.H3.R1.H1.R1.H1.R1.H1.R1.H1.R1.H3`.
-
-Reassembles the three dyadic partitions over `Nat.log 2` via `Finset.sum_fiberwise_of_maps_to`,
-recombines the sign sums over `Bool` into `(Icc (-U) U).erase 0`, and collapses the ambient box
-sum over `((Icc (-N) N).erase 0) ×ˢ (Icc 1 R)` to `T` via `Finset.sum_subset`.
--/
-
+import Mathlib
+namespace H1.ShortC2
+end H1.ShortC2
+namespace H1Head.BFI
+end H1Head.BFI
+namespace H1Head.Pascadi
+end H1Head.Pascadi
+namespace H1Head.Spectrum
+end H1Head.Spectrum
+namespace H1Spectrum
+end H1Spectrum
+namespace H1Transfer
+end H1Transfer
+namespace MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+end MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+namespace TwinH2.BFISection8
+end TwinH2.BFISection8
+namespace TwinH2.MaynardW4
+end TwinH2.MaynardW4
+namespace TwinH2.ReciprocalWeil
+end TwinH2.ReciprocalWeil
+section
 open Finset
-open scoped Classical BigOperators
+namespace H1.ShortC2
+noncomputable section
+def bfiNatDyad (U k : ℕ) : Finset ℕ := (Icc 1 U).filter (fun n => Nat.log 2 n = k)
+end
+end H1.ShortC2
+end
 
-private lemma sum_dyadic (U : ℕ) (g : ℕ → ℂ) :
-    (∑ l ∈ range (Nat.log 2 U + 1), ∑ m ∈ (Icc 1 U).filter (fun m => Nat.log 2 m = l), g m) =
-    ∑ m ∈ Icc 1 U, g m := by
-  refine Finset.sum_fiberwise_of_maps_to (fun m hm => ?_) g
-  rw [mem_range]
-  have hle : m ≤ U := (mem_Icc.mp hm).2
-  have hlog : Nat.log 2 m ≤ Nat.log 2 U := Nat.log_mono_right hle
-  omega
+section
+open Finset
+namespace H1.ShortC2
+noncomputable section
+theorem sum_bfiNatDyad {A : Type*} [AddCommMonoid A] (U : ℕ) (F : ℕ → A) :
+    (∑ n ∈ Icc 1 U,F n) = ∑ k ∈ range (Nat.log 2 U+1),∑ n ∈ bfiNatDyad U k,F n := by
+  have h (n : ℕ) (hn : n ∈ Icc 1 U) : Nat.log 2 n ∈ range (Nat.log 2 U+1) :=
+    mem_range.2 (Nat.lt_succ_of_le (Nat.log_mono_right (mem_Icc.1 hn).2))
+  exact (sum_fiberwise_of_maps_to h F).symm
+end
+end H1.ShortC2
+end
 
-private lemma sum_signed (U : ℕ) (g : ℤ → ℂ) :
-    (∑ σ : Bool, ∑ u ∈ Icc 1 U, g (if σ then (u : ℤ) else -(u : ℤ))) =
-    ∑ s ∈ (Icc (-(U : ℤ)) (U : ℤ)).erase 0, g s := by
-  rw [Fintype.sum_bool]
-  simp only [Bool.false_eq_true, ite_true, ite_false]
-  let P : Finset ℤ := (Icc 1 U).image (fun u : ℕ => (u : ℤ))
-  let M : Finset ℤ := (Icc 1 U).image (fun u : ℕ => -(u : ℤ))
-  have hP : (∑ u ∈ Icc 1 U, g (u : ℤ)) = ∑ s ∈ P, g s :=
-    (Finset.sum_image (fun _ _ _ _ h => by omega)).symm
-  have hM : (∑ u ∈ Icc 1 U, g (-(u : ℤ))) = ∑ s ∈ M, g s :=
-    (Finset.sum_image (fun _ _ _ _ h => by omega)).symm
-  have hdisj : Disjoint P M := by
-    rw [Finset.disjoint_left]
-    intro s hsP hsM
-    rcases mem_image.mp hsP with ⟨u, hu, rfl⟩
-    rcases mem_image.mp hsM with ⟨v, hv, heq⟩
-    have hu1 : 1 ≤ u := (mem_Icc.mp hu).1
-    have hv1 : 1 ≤ v := (mem_Icc.mp hv).1
-    omega
-  have hunion : P ∪ M = (Icc (-(U : ℤ)) (U : ℤ)).erase 0 := by
-    ext s
-    simp only [P, M, mem_union, mem_image, mem_Icc, mem_erase]
+section
+open Finset
+namespace H1.ShortC2
+noncomputable section
+def bfiSignedFrequency (positive : Bool) : ℕ ↪ ℤ :=
+  ⟨if positive then fun n => (n:ℤ) else fun n => -(n:ℤ),by
+    cases positive
+    · exact fun a b h => Int.ofNat_inj.1 (neg_injective h)
+    · exact fun a b h => Int.ofNat_inj.1 h⟩
+end
+end H1.ShortC2
+end
+
+section
+open Finset
+namespace H1.ShortC2
+noncomputable section
+theorem sum_bfiSignedFrequencies {A : Type*} [AddCommMonoid A] (U : ℕ) (F : ℤ → A) :
+    (∑ n ∈ (Icc (-(U:ℤ)) (U:ℤ)).erase 0,F n) =
+      ∑ positive : Bool,∑ k ∈ range (Nat.log 2 U+1),∑ m ∈ bfiNatDyad U k,F (bfiSignedFrequency positive m) := by
+  let S := Icc 1 U
+  have hCoverage : ((Icc (-(U:ℤ)) (U:ℤ)).erase 0) =
+      S.map (bfiSignedFrequency false) ∪ S.map (bfiSignedFrequency true) := by
+    ext n
     constructor
-    · rintro (⟨u, ⟨hu1, huU⟩, rfl⟩ | ⟨v, ⟨hv1, hvU⟩, rfl⟩) <;> omega
-    · rintro ⟨hne, hlo, hhi⟩
-      by_cases hpos : 0 < s
-      · left
-        refine ⟨s.natAbs, ⟨?_, ?_⟩, ?_⟩ <;> omega
-      · right
-        refine ⟨s.natAbs, ⟨?_, ?_⟩, ?_⟩ <;> omega
-  rw [hP, hM, ← Finset.sum_union hdisj, hunion]
+    · intro h
+      obtain ⟨hn,hu⟩ := mem_erase.1 h
+      have hN : n.natAbs ∈ S := by
+        apply mem_Icc.2
+        refine ⟨Int.natAbs_pos.2 hn,?_⟩
+        exact_mod_cast (show (n.natAbs:ℤ) ≤ U by rw [Int.natCast_natAbs]; exact abs_le.mpr (mem_Icc.1 hu))
+      rcases lt_or_gt_of_ne hn with hneg | hpos
+      · have he : bfiSignedFrequency false n.natAbs = n := by
+          change -(n.natAbs:ℤ) = n
+          rw [Int.natCast_natAbs,abs_of_neg hneg,neg_neg]
+        exact mem_union.2 (Or.inl (mem_map.2 ⟨_,hN,he⟩))
+      · have he : bfiSignedFrequency true n.natAbs = n := (Int.natAbs_of_nonneg hpos.le)
+        exact mem_union.2 (Or.inr (mem_map.2 ⟨_,hN,he⟩))
+    · intro h
+      obtain h | h := mem_union.1 h
+      · obtain ⟨m,hm,he⟩ := mem_map.1 h
+        rw [← he]
+        change -(m:ℤ) ∈ (Icc (-(U:ℤ)) (U:ℤ)).erase 0
+        have h := mem_Icc.1 hm
+        have h' : (1:ℤ) ≤ m ∧ (m:ℤ) ≤ U := by exact_mod_cast h
+        exact mem_erase.2 ⟨by omega,mem_Icc.2 ⟨by omega,by omega⟩⟩
+      · obtain ⟨m,hm,he⟩ := mem_map.1 h
+        rw [← he]
+        change (m:ℤ) ∈ (Icc (-(U:ℤ)) (U:ℤ)).erase 0
+        have h := mem_Icc.1 hm
+        have h' : (1:ℤ) ≤ m ∧ (m:ℤ) ≤ U := by exact_mod_cast h
+        exact mem_erase.2 ⟨by omega,mem_Icc.2 ⟨by omega,by omega⟩⟩
+  have hDisj : Disjoint (S.map (bfiSignedFrequency false)) (S.map (bfiSignedFrequency true)) := by
+    apply disjoint_left.2
+    intro n hn hn'
+    obtain ⟨a,ha,he⟩ := mem_map.1 hn
+    obtain ⟨b,hb,hf⟩ := mem_map.1 hn'
+    have h := he.trans hf.symm
+    change -(a:ℤ) = (b:ℤ) at h
+    have ha₀ := (mem_Icc.1 ha).1
+    omega
+  rw [hCoverage,sum_union hDisj,sum_map,sum_map,Fintype.sum_bool]
+  rw [← sum_bfiNatDyad U (fun m => F (bfiSignedFrequency false m)),
+    ← sum_bfiNatDyad U (fun m => F (bfiSignedFrequency true m))]
+  ac_rfl
+end
+end H1.ShortC2
+end
 
-theorem OMA.solution :
-    OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H4_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R2_H3_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1_H3_R1_H1_R1_H1_R1_H1_R1_H1_R1.H3 := by
+noncomputable section
+open Finset H1.ShortC2
+open scoped Classical BigOperators
+namespace FinitePoisson195
+def block (Z V U:Finset ℕ)(σ τ:Bool)(f:(ℤ×ℕ)→ℤ→ℂ)(b:(ℤ×ℕ)→ℂ) :=
+  ∑ r∈Z,∑ n∈V,b (bfiSignedFrequency τ n,r)*∑ j∈U,f (bfiSignedFrequency τ n,r) (bfiSignedFrequency σ j)
+end FinitePoisson195
+open FinitePoisson195
+set_option maxHeartbeats 3000000 in
+theorem OMA.solution : OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H4_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R2_H3_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1_H3_R1_H1_R1_H1_R1_H1_R1_H1_R1.H3 := by
   intro T a R N J hT f
-  dsimp only
-  set d : ℕ → ℕ → Finset ℕ := fun U l => (Icc 1 U).filter (fun m => Nat.log 2 m = l)
-  set sg : Bool → ℕ → ℤ := fun t m => if t then (m : ℤ) else -(m : ℤ)
-  set inner : ℤ × ℕ → ℂ := fun p => ∑ s ∈ (Icc (-(J : ℤ)) (J : ℤ)).erase 0, f p s
-  set F : ℤ × ℕ → ℂ := fun p => (if p ∈ T then a p else 0) * inner p
-  -- Step 1: collapse the j-sum and σ-sum inside the RHS
-  have step1 :
-      ∀ r n : ℕ,
-        (∑ j ∈ range (Nat.log 2 J + 1),
-          ∑ σ : Bool, ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n,
-            (if (sg τ m, z) ∈ T then a (sg τ m, z) else 0) *
-              ∑ u ∈ d J j, f (sg τ m, z) (sg σ u)) =
-        ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n, F (sg τ m, z) := by
-    intro r n
-    calc
-      (∑ j ∈ range (Nat.log 2 J + 1),
-          ∑ σ : Bool, ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n,
-            (if (sg τ m, z) ∈ T then a (sg τ m, z) else 0) *
-              ∑ u ∈ d J j, f (sg τ m, z) (sg σ u))
-          = ∑ σ : Bool, ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n,
-              ∑ j ∈ range (Nat.log 2 J + 1),
-                (if (sg τ m, z) ∈ T then a (sg τ m, z) else 0) *
-                  ∑ u ∈ d J j, f (sg τ m, z) (sg σ u) := by
-        rw [Finset.sum_comm]
-        refine sum_congr rfl fun σ _ => ?_
-        rw [Finset.sum_comm]
-        refine sum_congr rfl fun τ _ => ?_
-        rw [Finset.sum_comm]
-        refine sum_congr rfl fun z _ => ?_
-        rw [Finset.sum_comm]
-      _ = ∑ σ : Bool, ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n,
-            (if (sg τ m, z) ∈ T then a (sg τ m, z) else 0) *
-              ∑ u ∈ Icc 1 J, f (sg τ m, z) (sg σ u) := by
-        refine sum_congr rfl fun σ _ => sum_congr rfl fun τ _ =>
-          sum_congr rfl fun z _ => sum_congr rfl fun m _ => ?_
-        rw [← Finset.mul_sum, sum_dyadic J (fun u => f (sg τ m, z) (sg σ u))]
-      _ = ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n,
-            ∑ σ : Bool,
-              (if (sg τ m, z) ∈ T then a (sg τ m, z) else 0) *
-                ∑ u ∈ Icc 1 J, f (sg τ m, z) (sg σ u) := by
-        rw [Finset.sum_comm]
-        refine sum_congr rfl fun τ _ => ?_
-        rw [Finset.sum_comm]
-        refine sum_congr rfl fun z _ => ?_
-        rw [Finset.sum_comm]
-      _ = ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n, F (sg τ m, z) := by
-        refine sum_congr rfl fun τ _ => sum_congr rfl fun z _ => sum_congr rfl fun m _ => ?_
-        rw [← Finset.mul_sum, sum_signed J (fun s => f (sg τ m, z) s)]
-  -- Step 2: collapse the n-sum and r-sum and τ-sum
-  have step2 :
-      (∑ r ∈ range (Nat.log 2 R + 1), ∑ n ∈ range (Nat.log 2 N + 1),
-        ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n, F (sg τ m, z)) =
-      ∑ p ∈ ((Icc (-(N : ℤ)) (N : ℤ)).erase 0) ×ˢ (Icc 1 R), F p := by
-    calc
-      (∑ r ∈ range (Nat.log 2 R + 1), ∑ n ∈ range (Nat.log 2 N + 1),
-          ∑ τ : Bool, ∑ z ∈ d R r, ∑ m ∈ d N n, F (sg τ m, z))
-          = ∑ r ∈ range (Nat.log 2 R + 1), ∑ τ : Bool, ∑ z ∈ d R r,
-              ∑ n ∈ range (Nat.log 2 N + 1), ∑ m ∈ d N n, F (sg τ m, z) := by
-        refine sum_congr rfl fun r _ => ?_
-        rw [Finset.sum_comm]
-        refine sum_congr rfl fun τ _ => ?_
-        rw [Finset.sum_comm]
-      _ = ∑ r ∈ range (Nat.log 2 R + 1), ∑ τ : Bool, ∑ z ∈ d R r,
-            ∑ m ∈ Icc 1 N, F (sg τ m, z) := by
-        refine sum_congr rfl fun r _ => sum_congr rfl fun τ _ => sum_congr rfl fun z _ => ?_
-        exact sum_dyadic N (fun m => F (sg τ m, z))
-      _ = ∑ τ : Bool, ∑ r ∈ range (Nat.log 2 R + 1), ∑ z ∈ d R r,
-            ∑ m ∈ Icc 1 N, F (sg τ m, z) := Finset.sum_comm
-      _ = ∑ τ : Bool, ∑ z ∈ Icc 1 R, ∑ m ∈ Icc 1 N, F (sg τ m, z) := by
-        refine sum_congr rfl fun τ _ => ?_
-        exact sum_dyadic R (fun z => ∑ m ∈ Icc 1 N, F (sg τ m, z))
-      _ = ∑ z ∈ Icc 1 R, ∑ τ : Bool, ∑ m ∈ Icc 1 N, F (sg τ m, z) := Finset.sum_comm
-      _ = ∑ z ∈ Icc 1 R, ∑ s ∈ (Icc (-(N : ℤ)) (N : ℤ)).erase 0, F (s, z) := by
-        refine sum_congr rfl fun z _ => sum_signed N (fun s => F (s, z))
-      _ = ∑ s ∈ (Icc (-(N : ℤ)) (N : ℤ)).erase 0, ∑ z ∈ Icc 1 R, F (s, z) := Finset.sum_comm
-      _ = ∑ p ∈ ((Icc (-(N : ℤ)) (N : ℤ)).erase 0) ×ˢ (Icc 1 R), F p :=
-        (Finset.sum_product' ((Icc (-(N : ℤ)) (N : ℤ)).erase 0) (Icc 1 R) (fun s z => F (s, z))).symm
-  -- Step 3: reduce box sum to T
-  have hT_sub : T ⊆ ((Icc (-(N : ℤ)) (N : ℤ)).erase 0) ×ˢ (Icc 1 R) := by
+  classical
+  let S := (Icc (-(N:ℤ)) (N:ℤ)).erase 0
+  let I := Icc 1 R
+  let U := (Icc (-(J:ℤ)) (J:ℤ)).erase 0
+  let b (p : ℤ × ℕ) := if p ∈ T then a p else 0
+  let F (p : ℤ × ℕ) := ∑ j ∈ U,f p j
+  have hSub : T ⊆ S ×ˢ I := by
     intro p hp
-    obtain ⟨h1ne, h1abs, h2pos, h2le⟩ := hT p hp
-    refine mem_product.mpr ⟨mem_erase.mpr ⟨h1ne, mem_Icc.mpr ⟨?_, ?_⟩⟩, mem_Icc.mpr ⟨h2pos, h2le⟩⟩
-    · have habs : p.1 = (p.1.natAbs : ℤ) ∨ p.1 = -(p.1.natAbs : ℤ) := Int.natAbs_eq p.1
-      omega
-    · have habs : p.1 = (p.1.natAbs : ℤ) ∨ p.1 = -(p.1.natAbs : ℤ) := Int.natAbs_eq p.1
-      omega
-  have step3 :
-      (∑ p ∈ T, a p * inner p) =
-      ∑ p ∈ ((Icc (-(N : ℤ)) (N : ℤ)).erase 0) ×ˢ (Icc 1 R), F p := by
+    obtain ⟨hn,hN,hr,hR⟩ := hT p hp
+    have h : |p.1| ≤ (N:ℤ) := by rw [← Int.natCast_natAbs]; exact_mod_cast hN
+    exact mem_product.2 ⟨mem_erase.2 ⟨hn,mem_Icc.2 (abs_le.1 h)⟩,mem_Icc.2 ⟨hr,hR⟩⟩
+  have he : (∑ p ∈ T,a p*F p) = ∑ p ∈ S ×ˢ I,b p*F p := by
+    symm
     calc
-      (∑ p ∈ T, a p * inner p) = ∑ p ∈ T, F p := by
-        refine sum_congr rfl fun p hp => ?_
-        simp only [F, if_pos hp]
-      _ = ∑ p ∈ ((Icc (-(N : ℤ)) (N : ℤ)).erase 0) ×ˢ (Icc 1 R), F p := by
-        refine Finset.sum_subset hT_sub fun p _ hpnot => ?_
-        simp only [F, if_neg hpnot, zero_mul]
-  rw [step3, ← step2]
-  refine sum_congr rfl fun r _ => sum_congr rfl fun n _ => (step1 r n).symm
+      _ = ∑ p ∈ T,b p*F p := (sum_subset hSub (fun p _ hp => by simp only [b,if_neg hp,zero_mul])).symm
+      _ = _ := sum_congr rfl (fun p hp => by simp only [b,if_pos hp])
+  change (∑ p ∈ T,a p*F p) = _
+  rw [he,sum_product,sum_comm]
+  simp_rw [I,sum_bfiNatDyad R]
+  apply sum_congr rfl
+  intro r _
+  let V := bfiNatDyad R r
+  let A := range (Nat.log 2 N+1)
+  let B := range (Nat.log 2 J+1)
+  let g (σ τ : Bool) (r' n' j' : ℕ) := b (bfiSignedFrequency τ n',r') *
+    f (bfiSignedFrequency τ n',r') (bfiSignedFrequency σ j')
+  have hSplit (r' : ℕ) : (∑ n ∈ S,b (n,r')*F (n,r')) =
+      ∑ τ : Bool,∑ n ∈ A,∑ n' ∈ bfiNatDyad N n,∑ σ : Bool,∑ j ∈ B,
+        ∑ j' ∈ bfiNatDyad J j,g σ τ r' n' j' := by
+    rw [show S = _ from rfl,sum_bfiSignedFrequencies N]
+    simp only [F,U,sum_bfiSignedFrequencies J,Finset.mul_sum,g,A,B]
+  simp_rw [hSplit]
+  change (∑ r' ∈ V,∑ τ : Bool,∑ n ∈ A,∑ n' ∈ bfiNatDyad N n,∑ σ : Bool,∑ j ∈ B,
+    ∑ j' ∈ bfiNatDyad J j,g σ τ r' n' j') =
+    ∑ n ∈ A,∑ j ∈ B,∑ σ : Bool,∑ τ : Bool,
+      block V (bfiNatDyad N n) (bfiNatDyad J j) σ τ f b
+  simp only [block,Finset.mul_sum]
+  change _ = ∑ n ∈ A,∑ j ∈ B,∑ σ : Bool,∑ τ : Bool,∑ r' ∈ V,∑ n' ∈ bfiNatDyad N n,
+    ∑ j' ∈ bfiNatDyad J j,g σ τ r' n' j'
+  simp_rw [sum_comm (s := (univ : Finset Bool)) (t := A)]
+  rw [sum_comm (s := V) (t := A)]
+  apply sum_congr rfl
+  intro n _
+  rw [sum_comm (s := V) (t := (univ : Finset Bool))]
+  have hSwap (τ : Bool) :
+      (∑ r' ∈ V,∑ n' ∈ bfiNatDyad N n,∑ σ : Bool,∑ j ∈ B,
+        ∑ j' ∈ bfiNatDyad J j,g σ τ r' n' j') =
+      ∑ j ∈ B,∑ σ : Bool,∑ r' ∈ V,∑ n' ∈ bfiNatDyad N n,∑ j' ∈ bfiNatDyad J j,
+        g σ τ r' n' j' := by
+    simp_rw [sum_comm (s := (univ : Finset Bool)) (t := B)]
+    simp_rw [sum_comm (s := bfiNatDyad N n) (t := B)]
+    rw [sum_comm (s := V) (t := B)]
+    apply sum_congr rfl
+    intro j _
+    simp_rw [sum_comm (s := bfiNatDyad N n) (t := (univ : Finset Bool))]
+    exact sum_comm
+  simp_rw [hSwap]
+  rw [sum_comm (s := (univ : Finset Bool)) (t := B)]
+  apply sum_congr rfl
+  intro j _
+  exact sum_comm
+end

@@ -1,6 +1,6 @@
 // No answer builds the whole credit ledger (256 MB for the 128 of a Worker: error 1102, 24 Dec 2026) while the site has a copy of it, however
 // late: the agent brief, /api/problems/<id>, the MCP tools, /contributors and its windows, the sitemap and the account pages take the last copy, up
-// to 6 hours old, and give its date past 5 minutes. A proved problem stays proved; nothing read is said, never "open". The desk keeps its own readers.
+// to 6 hours old, and give its date past 5 minutes. A proved problem stays proved; nothing read is said, never "open". The desk has its own reader (tests/desk-late-list.test.mjs).
 // The real lib/db.ts, lib/mcp-tools.ts and /api/problems/<id> over a stand-in for KV, the data centre's cache and the database.
 // Run: node --experimental-strip-types --no-warnings --test tests/late-ledger.test.mjs
 import assert from "node:assert/strict";
@@ -16,11 +16,12 @@ const STUBS = {
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
   "@/lib/catalog": `const make = (id) => ({ id, title: id, kind: "open", difficulty: 30, fame: 1, fields: [], source: "demo", prize: 0, moduleDoc: "", file: "f" });
-    export const SETTLED = [], META = {}, IDS = ["Demo1.demo_1", "Demo2.demo_2", "mo-1", "mo-2"], getProblem = (id) => (id.includes(".R") ? undefined : make(id)), refById = getProblem, settledEntry = () => null,
-      getFull = async (id) => (IDS.includes(id) ? make(id) : null), resolveId = () => null, prizeOf = () => null, skeleton = () => "", reductionSkeleton = () => "", proofPath = () => "";
+    export const SETTLED = [], PROBLEMS = [], SOURCES = ["demo"], FIELDS = [], META = {}, IDS = ["Demo1.demo_1", "Demo2.demo_2", "mo-1", "mo-2"], getProblem = (id) => (id.includes(".R") ? undefined : make(id)), refById = getProblem, settledEntry = () => null,
+      getFull = async (id) => (IDS.includes(id) ? make(id) : null), inOrder = () => IDS.map(make), resolveId = () => null, prizeOf = () => null, skeleton = () => "", reductionSkeleton = () => "", proofPath = () => "";
     export const search = async ({ solved, solvedFilter, kind = "open", offset = 0 }) => { const items = IDS.filter((id) => (solvedFilter === "only" ? solved.has(id) : solvedFilter === "hide" ? !solved.has(id) : true)).map(make); return { total: items.length, items: offset || kind !== "open" ? [] : items }; };`,
   "@/lib/outcome": "export const outcomeOf = () => 'open', reviewOf = () => null, communityCheckOf = () => null, statementUnderReview = () => false, shownSolved = (solved, _k, id) => solved.has(id);",
-  "@/lib/pendingprs": "export const getPending = async () => new Map();",
+  "@/lib/withdrawn": "export const withdrawnFrom = () => null;",
+  "@/lib/pendingprs": "export const getPending = async () => new Map(), pendingListed = () => true, pendingComplete = () => true, pendingCapped = () => new Set();",
 };
 const query = (u) => { try { return new URL(u).search; } catch { return ""; } };
 registerHooks({
@@ -107,8 +108,9 @@ for (const [name, [read, want]] of Object.entries(READS)) {
       const { value, built } = await cold(read);
       assert.deepEqual([built, value.shown, value.at, value.unread ?? false], [false, want, min < 5 ? null : made, false], `${min} minutes`);
     }
-    now = made + 7 * HOUR; // without any copy: built, as before
-    assert.equal((await cold(read)).built, true);
+    now = made + 7 * HOUR; // without any copy: built, as before; a board is not, and comes empty (tests/no-rebuild.test.mjs)
+    const late = await cold(read), board = /leaderboard|contributors/.test(name);
+    assert.deepEqual([late.built, board ? late.value.shown : null], board ? [false, []] : [true, null]);
   });
 }
 test("LIVE_COPY off: as before, built past its time and no date", async () => {
@@ -168,6 +170,7 @@ test("the MCP tools: no ledger, a proved problem said proved, never offered as o
       const { value, built } = await cold(tool(name, args), MCP);
       assert.deepEqual([built, value.asOf, value.unread], [false, asOf, undefined], `${name} ${min}`);
       assert.equal("asOfNote" in value, !!asOf);
+      if (asOf) assert.match(value.asOfNote, /The desk checks again before it hands a problem out\.$/);
       check(value);
     }
   }
@@ -236,7 +239,7 @@ test("each answer uses these readers and gives the date; the desk's choice and t
   assert.match(src("lib/follownews.ts"), /people\.has\(handle\.toLowerCase\(\)\), true\)/); assert.match(src("components/FollowingView.tsx"), /<AsOf at=\{page\.asOf\} \/>/);
   assert.match(src("components/WorkView.tsx"), /<AsOf at=\{countedAt\(w\)\} \/>/);
   const next = src("app/api/desk/next/route.ts");
-  assert.match(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(/);
+  assert.match(next, /getStats\("desk"\)/); assert.doesNotMatch(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(/);
   // (the notes sent beside a lease only: they never decide what is handed out, and must not build the whole ledger in this request)
   assert.deepEqual(next.match(/deadEnds\([^)]*, true\)/g), ["deadEnds(id, 8, true)"]);
   assert.doesNotMatch(src("lib/cert.ts"), /Kept\(|, true\)/);

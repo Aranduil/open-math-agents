@@ -111,74 +111,25 @@ theorem sum_row (row : ℕ → ℕ → ℕ)
 
 end FibnomUnroll
 
-namespace FibnomExpansion
-
-/-- Carry the preceding Fibonacci factors through one row expansion. -/
-private theorem weighted {row : ℕ → ℕ → ℕ} {k s : ℕ} (L R : ℕ)
-    (h : row k s = fib (k+1)^(s-1) +
-      ∑ t ∈ Finset.Icc 3 s, fib (t-2) * row (k-1) t * fib (k+1)^(s-t)) :
-    L * row k s * R = L * fib (k+1)^(s-1) * R +
-      ∑ t ∈ Finset.Icc 3 s,
-        (L * fib (t-2)) * row (k-1) t * (fib (k+1)^(s-t) * R) := by
-  rw [h]
-  simp only [mul_add, add_mul, mul_sum, sum_mul, mul_assoc]
-
-theorem expand (row : ℕ → ℕ → ℕ)
-    (step : ∀ k s, 2 ≤ k → 1 ≤ s →
-      row k s = fib (k+1)^(s-1) +
-        ∑ t ∈ Finset.Icc 3 s, fib (t-2) * row (k-1) t * fib (k+1)^(s-t))
-    (one : ∀ s, 1 ≤ s → row 1 s = fib s)
-    (six : ∀ n, 6 ≤ n → OMA.S_oeis_a001658.a n = row 6 (n-5)) :
-    type_of% @OMA.S_oeis_a001658.main := by
-  intro n hn
-  rw [six n hn, step 6 (n-5) (by decide) (by omega)]
-  apply congrArg₂ Nat.add
-  · rw [show n-5-1 = n-6 by omega]
-  apply sum_congr rfl
-  intro i hi
-  have hi₃ := (mem_Icc.mp hi).1
-  rw [show n-5-i = n-i-5 by omega, weighted _ _ (step 5 i (by decide) (by omega))]
-  apply congrArg₂ Nat.add
-  · rfl
-  apply sum_congr rfl
-  intro j hj
-  have hj₃ := (mem_Icc.mp hj).1
-  rw [weighted _ _ (step 4 j (by decide) (by omega))]
-  apply congrArg₂ Nat.add
-  · simp only [mul_assoc]
-  apply sum_congr rfl
-  intro k hk
-  have hk₃ := (mem_Icc.mp hk).1
-  rw [weighted _ _ (step 3 k (by decide) (by omega))]
-  apply congrArg₂ Nat.add
-  · simp only [mul_assoc]
-  apply sum_congr rfl
-  intro l hl
-  have hl₃ := (mem_Icc.mp hl).1
-  rw [weighted _ _ (step 2 l (by decide) (by omega))]
-  apply congrArg₂ Nat.add
-  · simp only [mul_assoc]
-  apply sum_congr rfl
-  intro m hm
-  have hm₃ := (mem_Icc.mp hm).1
-  rw [one m (by omega)]
-  simp only [mul_assoc]
-
-end FibnomExpansion
-
 open OMA.S_oeis_a001658 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a001658.main := by
   let row := fun k s : ℕ => Fibnom.col k (s-1)
-  apply FibnomExpansion.expand row
-  · apply FibnomUnroll.sum_row
-    · intro k
-      exact Fibnom.col_zero k
-    · intro k s hk hs
-      obtain ⟨j, rfl⟩ := exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-      obtain ⟨d, rfl⟩ := exists_eq_succ_of_ne_zero (by omega : s ≠ 0)
-      simpa [row] using Fibnom.col_step j d
-  · intro s hs
-    obtain ⟨d,rfl⟩ := exists_eq_succ_of_ne_zero (by omega : s ≠ 0)
+  have step (k s : ℕ) (hk : 2 ≤ k) :
+      row k s = fib (k+1)^(s-1) +
+        ∑ t ∈ Finset.Icc 3 s, fib (t-2) * row (k-1) t * fib (k+1)^(s-t) := by
+    by_cases hs : 1 ≤ s
+    · refine FibnomUnroll.sum_row row Fibnom.col_zero ?_ k s hk hs
+      intro j t hj ht
+      obtain ⟨l,rfl⟩ := exists_eq_succ_of_ne_zero (show j ≠ 0 by omega)
+      obtain ⟨d,rfl⟩ := exists_eq_succ_of_ne_zero (show t ≠ 0 by omega)
+      exact Fibnom.col_step l d
+    · simp [show s = 0 by omega, row, Fibnom.col_zero]
+  have first (s : ℕ) (hs : 1 ≤ s) : row 1 s = fib s := by
+    obtain ⟨d,rfl⟩ := exists_eq_succ_of_ne_zero (show s ≠ 0 by omega)
     exact Fibnom.col_one d
-  · intro n hn
-    simpa [row, Nat.sub_sub] using Fibnom.a_eq_col n hn
+  intro n hn
+  have ha : a n = row 6 (n-5) := by simpa [row, Nat.sub_sub] using Fibnom.a_eq_col n hn
+  rw [ha]
+  simp (disch := first | decide | (simp only [Finset.mem_Icc] at *; omega)) only
+    [step, first, Nat.reduceSub, Nat.reduceAdd, mul_add, add_mul, mul_sum, sum_mul,
+      mul_assoc, show n-5-1 = n-6 by omega, show ∀ i, n-5-i = n-i-5 by intros; omega]

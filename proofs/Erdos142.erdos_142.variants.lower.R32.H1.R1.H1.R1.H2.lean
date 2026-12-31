@@ -1,36 +1,34 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R32_H1_R1_H1_R1
 
--- Step Erdos142.erdos_142.variants.lower.R32.H1.R1.H1.R1.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R32.H1.R1.H1.R1
 -- Credit: @josusanmartin
--- Take j = 3 log2 m + 3: then m ^ 3 is below 2 ^ j, and a polynomial in log2 m is eventually below m.
+-- Shorter proof sent by @s618392, adapted from the merged proof of the same statement at Erdos142.erdos_142.variants.lower.R32.H1.R1.H1.R2.H2.
 
-lemma oma_poly_two_pow (C : ℕ) : ∃ K, ∀ k ≥ K, (4 * k) ^ C ≤ 2 ^ k := by
-  have h := tendsto_pow_const_div_const_pow_of_one_lt C (by norm_num : (1 : ℝ) < 2)
-  have hpos : (0 : ℝ) < 1 / 4 ^ C := by positivity
-  obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp (h.eventually (gt_mem_nhds hpos))
-  refine ⟨K, fun k hk => ?_⟩
-  have h1 := hK k hk
-  have h2 : ((4 * k : ℕ) : ℝ) ^ C ≤ (2 : ℝ) ^ k := by
-    rw [div_lt_div_iff₀ (by positivity) (by positivity)] at h1
-    push_cast
-    rw [mul_pow]
-    nlinarith
-  exact_mod_cast h2
+/-! A multiple of the binary logarithm absorbs the cubic loss. -/
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R32_H1_R1_H1_R1.H2 := by
   intro C J
-  obtain ⟨K, hK⟩ := oma_poly_two_pow C
-  refine Filter.eventually_atTop.mpr ⟨2 ^ (K + J + 3), fun m hm => ?_⟩
-  have hm0 : m ≠ 0 := by have : 0 < 2 ^ (K + J + 3) := by positivity
-                         omega
-  have hk : K + J + 3 ≤ Nat.log 2 m := Nat.le_log_of_pow_le (by norm_num) hm
-  have hlt : m < 2 ^ (Nat.log 2 m + 1) := Nat.lt_pow_succ_log_self (by norm_num) m
-  have hle : 2 ^ Nat.log 2 m ≤ m := Nat.pow_log_le_self 2 hm0
-  refine ⟨3 * Nat.log 2 m + 3, by omega, ?_, ?_⟩
-  · have e : 2 ^ (3 * Nat.log 2 m + 3) = (2 ^ (Nat.log 2 m + 1)) ^ 3 := by
-      rw [← pow_mul]; ring_nf
-    rw [e]
-    exact Nat.pow_le_pow_left hlt.le 3
-  · calc (3 * Nat.log 2 m + 3) ^ C ≤ (4 * Nat.log 2 m) ^ C := Nat.pow_le_pow_left (by omega) C
-      _ ≤ 2 ^ Nat.log 2 m := hK _ (by omega)
-      _ ≤ m := hle
+  have growth := tendsto_pow_const_div_const_pow_of_one_lt (2 * C)
+    (by norm_num : (1 : ℝ) < 2)
+  have eventual : ∀ᶠ n : ℕ in Filter.atTop, n ^ (2 * C) ≤ 2 ^ n := by
+    filter_upwards [growth.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with n hn
+    change (n : ℝ) ^ (2 * C) / 2 ^ n < 1 at hn
+    have h := (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 ^ n)).mp hn
+    rw [one_mul] at h
+    exact_mod_cast h.le
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 eventual
+  filter_upwards [Filter.eventually_ge_atTop (2 ^ (N + J + 4) : ℕ)] with m hm
+  let n := Nat.log 2 m
+  have hn : N + J + 4 ≤ n := Nat.le_log_of_pow_le (by decide) hm
+  refine ⟨(n + 1) * 3, by omega, ?_, ?_⟩
+  · rw [pow_mul]
+    exact Nat.pow_le_pow_left (Nat.lt_pow_succ_log_self (by decide : 1 < 2) m).le 3
+  · have hj : (n + 1) * 3 ≤ n ^ 2 := by
+      have hn4 : 4 ≤ n := by omega
+      nlinarith [Nat.mul_le_mul_right n hn4]
+    calc
+      _ ≤ (n ^ 2) ^ C := Nat.pow_le_pow_left hj C
+      _ = n ^ (2 * C) := (pow_mul n 2 C).symm
+      _ ≤ 2 ^ n := hN n (by omega)
+      _ ≤ m := Nat.pow_log_le_self 2 (by
+        have hp : 0 < (2 : ℕ) ^ (N + J + 4) := by positivity
+        omega)

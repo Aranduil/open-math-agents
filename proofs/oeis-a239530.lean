@@ -1,503 +1,143 @@
 import OMAStatements.S_oeis_a239530
 
-namespace OMA.S_oeis_a239530
+open OMA.S_oeis_a239530 PowerSeries Finset
+private abbrev R := Fin 2 → Fin 3
+private abbrev ok (p : R) := p 0≠p 1
+private abbrev near {n} (x : Fin n → R) (i : Fin n) (j : Fin 2) :=
+  ∃ k,(k.val+1=i.val ∨ i.val+1=k.val) ∧ x k j=x i j
+private abbrev path {n} (p : R) (x : Fin n → R) :=
+  (∀ i,ok (x i)) ∧ ∀ i j,(i.val=0 ∧ p j=x i j) ∨ near x i j
 
-open PowerSeries Finset
+private lemma condIff {n} (x : Fin n → R) :
+    Cond x ↔ (∀ i,ok (x i)) ∧ ∀ i j,near x i j := by
+  simp [Cond,Fin.forall_fin_succ,ok,near]
+  grind
 
+private lemma first {n} (x : Fin (n+1) → R) (h : ok (x 0)) :
+    RowMajorNew x ↔ x 0 0=0 ∧ x 0 1=1 := by
+  have z0 : (0 : Fin (n+1)).val=0 := rfl
+  have c : x 0 0 ≠ x 0 1 := h
+  constructor
+  · intro z
+    have a : x 0 0=0 := by
+      by_contra r
+      obtain ⟨i,j,t,_⟩ := z 0 0 0 (Fin.pos_of_ne_zero r)
+      simp at t
+    refine ⟨a,?_⟩
+    by_contra b
+    obtain ⟨i,j,t,g⟩ := z 0 1 1 (by omega)
+    rw [show i=0 by omega,show j=0 by omega,a] at g
+    contradiction
+  rintro ⟨a,b⟩ i j v t
+  rcases (show v=0 ∨ v=1 by omega) with rfl|rfl
+  · exact ⟨0,0,by by_contra e;rw [show i=0 by omega,show j=0 by omega,a] at t;omega,a⟩
+  refine ⟨0,1,?_,b⟩
+  by_contra e
+  rw [show i=0 by omega] at t
+  rcases (show j=0 ∨ j=1 by omega) with rfl|rfl <;> omega
 
-instance {R C K : ℕ} : DecidablePred (@RowMajorNew R C K) := fun x => by
-  unfold RowMajorNew; infer_instance
+-- The first row is 01, so a fictitious preceding row 10 supplies no match.
+private lemma init {n} (x : Fin (n+1) → R) :
+    Cond x ∧ RowMajorNew x ↔ x 0= ![0,1] ∧ path ![1,0] x := by
+  have e : x 0= ![0,1] ↔ x 0 0=0 ∧ x 0 1=1 := by
+    simp [funext_iff,Fin.forall_fin_succ]
+  rw [condIff]
+  constructor
+  · rintro ⟨⟨a,b⟩,c⟩
+    exact ⟨e.mpr ((first x (a 0)).mp c),a,fun i j => Or.inr (b i j)⟩
+  rintro ⟨u,a,b⟩
+  refine ⟨⟨a,?_⟩,(first x (a 0)).mpr (e.mp u)⟩
+  intro i j
+  rcases b i j with ⟨h,d⟩|g
+  · rw [show i=0 from Fin.ext h,u] at d
+    fin_cases j <;> contradiction
+  exact g
 
+private abbrev fits (p q r : R) := ok q ∧ ∀ j,p j=q j ∨ q j=r j
+private lemma step {n} (p q r : R) (x : Fin n → R) :
+    path p (Fin.cons q (Fin.cons r x)) ↔ fits p q r ∧ path q (Fin.cons r x) := by
+  simp only [path,near,fits,Fin.forall_fin_succ (n:=n+1),Fin.exists_fin_succ (n:=n+1),
+    Fin.val_zero,Fin.val_succ,Fin.cons_zero,Fin.cons_succ,Nat.add_right_cancel_iff]
+  have h (j : Fin 2) : (∃ k : Fin (n+1),0=k.val ∧ (Fin.cons r x : Fin (n+1) → R) k j=q j) ↔ q j=r j := by
+    simp [Fin.val_eq_zero_iff,eq_comm]
+  simp only [Nat.add_one_ne_zero,false_and,false_or,or_false,
+    true_and,h]
+  grind
 
-instance {R C K : ℕ} : DecidablePred (@Cond R C K) := fun x => by
-  unfold Cond; infer_instance
+private def Q : ℕ → R → R → ℕ
+  | 0,p,q => if ok q ∧ p=q then 1 else 0
+  | n+1,p,q => ∑ r ∈ univ.filter (fits p q),Q n q r
+private lemma ways (n : ℕ) (p q : R) : Q n p q =
+    ∑ x : Fin n → R,if path p (Fin.cons q x) then 1 else 0 := by
+  induction n generalizing p q with
+  | zero => simp [Q,path,near,funext_iff]
+  | succ n ih =>
+    rw [Q,sum_filter,← (Fin.consEquiv (fun _ => R)).sum_comp,Fintype.sum_prod_type]
+    refine sum_congr rfl fun r _ => ?_
+    rw [ih,ite_sum_zero]
+    refine sum_congr rfl fun x _ => ?_
+    rw [← ite_and]
+    exact if_congr (step p q r x).symm rfl rfl
 
-
-/-! ## Rows -/
-
-/-- 1 when the row q exists and its entry j equals r j. -/
-def vEq (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (j : Fin 2) : ℕ :=
-  match q with
-  | none => 0
-  | some p => if p j = r j then 1 else 0
-
-/-- The condition on the row r with the row q above it and the row s below it. -/
-def rowCond (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (s : Option (Fin 2 → Fin 3)) : Prop :=
-  ∀ j, ¬ (∀ j' : Fin 2, (j'.val + 1 = j.val ∨ j.val + 1 = j'.val) → r j' = r j) ∧
-    0 < vEq q r j + vEq s r j
-
-instance (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (s : Option (Fin 2 → Fin 3)) : Decidable (rowCond q r s) := by
-  unfold rowCond; infer_instance
-
-/-! ## Values introduced in row major order, after the values below c -/
-
-/-- The values below c count as introduced before the array; every other value below an entry
-occurs at an earlier position in row major order. -/
-def RGSfrom {R C K : ℕ} (c : ℕ) (x : Fin R → Fin C → Fin K) : Prop :=
-  ∀ i j, ∀ u : Fin K, u < x i j → u.val < c ∨ ∃ i' j', (i' < i ∨ (i' = i ∧ j' < j)) ∧ x i' j' = u
-
-instance {R C K : ℕ} (c : ℕ) : DecidablePred (@RGSfrom R C K c) := fun x => by
-  unfold RGSfrom; infer_instance
-
-/-- The same for one row. -/
-def rowRgs {C K : ℕ} (c : ℕ) (r : Fin C → Fin K) : Prop :=
-  ∀ j, ∀ u : Fin K, u < r j → u.val < c ∨ ∃ j', j' < j ∧ r j' = u
-
-instance {C K : ℕ} (c : ℕ) : DecidablePred (@rowRgs C K c) := fun r => by
-  unfold rowRgs; infer_instance
-
-/-- The number of values introduced after the row r, when c were introduced before it. -/
-def newc {C K : ℕ} (c : ℕ) (r : Fin C → Fin K) : ℕ := max c (univ.sup fun j => (r j).val + 1)
-
-lemma lt_newc {C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (u : ℕ) :
-    u < newc c r ↔ u < c ∨ ∃ j, u ≤ (r j).val := by
-  unfold newc
-  rw [lt_max_iff, Finset.lt_sup_iff]
+private lemma total (n : ℕ) : a n=Q n ![1,0] ![0,1] := by
+  rw [a,card_filter,← (Fin.consEquiv (fun _ => R)).sum_comp,
+    Fintype.sum_prod_type,sum_eq_single ![0,1],ways]
+  · refine sum_congr rfl fun x _ => ?_
+    exact if_congr ((init (Fin.cons ![0,1] x)).trans (and_iff_right rfl)) rfl rfl
+  · intro p _ h
+    exact sum_eq_zero fun x _ => if_neg (fun t => h ((init (Fin.cons p x)).mp t).1)
   simp
 
-lemma newc_le {C K : ℕ} (c : ℕ) (hc : c ≤ K) (r : Fin C → Fin K) : newc c r ≤ K :=
-  max_le hc (Finset.sup_le fun j _ => (r j).isLt)
+private instance (priority:=high) (s : Finset R) (F : R → Prop) [DecidablePred F] :
+    Decidable (∀ p ∈ s,F p) := Finset.decidableDforallFinset
 
-lemma rmn_iff {R C K : ℕ} (x : Fin R → Fin C → Fin K) : RowMajorNew x ↔ RGSfrom 0 x := by
-  unfold RowMajorNew RGSfrom
-  simp only [Nat.not_lt_zero, false_or]
-
-lemma RGSfrom_one {C K : ℕ} (c : ℕ) (f : Fin 1 → Fin C → Fin K) : RGSfrom c f ↔ rowRgs c (f 0) := by
-  constructor
-  · intro H j u hu
-    rcases H 0 j u hu with h | ⟨i', j', hb, he⟩
-    · exact Or.inl h
-    · right
-      have hi : i' = 0 := Fin.fin_one_eq_zero i'
-      subst hi
-      rcases hb with hb | ⟨_, hj⟩
-      · exact absurd hb (lt_irrefl _)
-      · exact ⟨j', hj, he⟩
-  · intro H i j u hu
-    have hi : i = 0 := Fin.fin_one_eq_zero i
-    subst hi
-    rcases H j u hu with h | ⟨j', hj, he⟩
-    · exact Or.inl h
-    · exact Or.inr ⟨0, j', Or.inr ⟨rfl, hj⟩, he⟩
-
-lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1) → Fin C → Fin K) :
-    RGSfrom c (Fin.cons r h : Fin (n + 2) → Fin C → Fin K) ↔
-      rowRgs c r ∧ RGSfrom (newc c r) h := by
-  rw [RGSfrom, Fin.forall_fin_succ]
-  simp [Fin.exists_fin_succ (n := n+1), rowRgs, RGSfrom]
-  intro H
-  have prior (u : Fin K) : u.val < newc c r ↔ u.val < c ∨ ∃ j, r j = u := by
-    rw [lt_newc]
-    refine ⟨?_, ?_⟩
-    · rintro (h|⟨j,h⟩)
-      · exact Or.inl h
-      rcases Nat.lt_or_eq_of_le h with lt|eq
-      · rcases H j u lt with h|⟨i,_,hi⟩
-        · exact Or.inl h
-        · exact Or.inr ⟨i,hi⟩
-      · exact Or.inr ⟨j,(Fin.ext eq).symm⟩
-    · rintro (h|⟨j,rfl⟩)
-      · exact Or.inl h
-      · exact Or.inr ⟨j,le_rfl⟩
-  simp only [prior,or_assoc]
-
-
-
-/-! ## Rows with the row above and the row below -/
-
-/-- The row above row i of g: q for the first row, g (i - 1) otherwise. -/
-def prevRow {n : ℕ} (q : Option (Fin 2 → Fin 3)) (g : Fin n → Fin 2 → Fin 3) (i : Fin n) : Option (Fin 2 → Fin 3) :=
-  match i with
-  | ⟨0, _⟩ => q
-  | ⟨k + 1, h⟩ => some (g ⟨k, Nat.lt_of_succ_lt h⟩)
-
-/-- The row below row i of g, none for the last row. -/
-def nextRow {n : ℕ} (g : Fin n → Fin 2 → Fin 3) (i : Fin n) : Option (Fin 2 → Fin 3) :=
-  if h : i.val + 1 < n then some (g ⟨i.val + 1, h⟩) else none
-
-/-- Every row of g satisfies the condition with the rows above and below it; q is the row above
-the first row. -/
-def ValidFrom {n : ℕ} (q : Option (Fin 2 → Fin 3)) (g : Fin n → Fin 2 → Fin 3) : Prop :=
-  ∀ i, rowCond (prevRow q g i) (g i) (nextRow g i)
-
-instance {n : ℕ} (q : Option (Fin 2 → Fin 3)) : DecidablePred (@ValidFrom n q) := fun g => by
-  unfold ValidFrom; infer_instance
-
-lemma validFrom_one (q : Option (Fin 2 → Fin 3)) (g : Fin 1 → Fin 2 → Fin 3) :
-    ValidFrom q g ↔ rowCond q (g 0) none := by
-  constructor
-  · intro h
-    exact h 0
-  · intro h i
-    have hi : i = 0 := Fin.fin_one_eq_zero i
-    subst hi
-    exact h
-
-lemma prevRow_cons_zero {n : ℕ} (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (h : Fin (n + 1) → Fin 2 → Fin 3) :
-    prevRow q (Fin.cons r h : Fin (n + 2) → Fin 2 → Fin 3) 0 = q := rfl
-
-lemma prevRow_cons_succ {n : ℕ} (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (h : Fin (n + 1) → Fin 2 → Fin 3)
-    (k : Fin (n + 1)) :
-    prevRow q (Fin.cons r h : Fin (n + 2) → Fin 2 → Fin 3) k.succ = prevRow (some r) h k := by
-  rcases k with ⟨_ | j, hk⟩ <;> rfl
-
-lemma nextRow_cons_zero {n : ℕ} (r : Fin 2 → Fin 3) (h : Fin (n + 1) → Fin 2 → Fin 3) :
-    nextRow (Fin.cons r h : Fin (n + 2) → Fin 2 → Fin 3) 0 = some (h 0) := by
-  unfold nextRow
-  rw [dif_pos (by simp)]
-  rfl
-
-lemma nextRow_cons_succ {n : ℕ} (r : Fin 2 → Fin 3) (h : Fin (n + 1) → Fin 2 → Fin 3) (k : Fin (n + 1)) :
-    nextRow (Fin.cons r h : Fin (n + 2) → Fin 2 → Fin 3) k.succ = nextRow h k := by
-  unfold nextRow
-  by_cases hk : k.val + 1 < n + 1
-  · rw [dif_pos (by simp; omega), dif_pos hk]
-    rfl
-  · rw [dif_neg (by simp; omega), dif_neg hk]
-
-lemma validFrom_cons {n : ℕ} (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (h : Fin (n + 1) → Fin 2 → Fin 3) :
-    ValidFrom q (Fin.cons r h : Fin (n + 2) → Fin 2 → Fin 3) ↔
-      rowCond q r (some (h 0)) ∧ ValidFrom (some r) h := by
-  unfold ValidFrom
-  rw [Fin.forall_fin_succ]
-  simp only [prevRow_cons_zero, prevRow_cons_succ, nextRow_cons_zero, nextRow_cons_succ,
-    Fin.cons_zero, Fin.cons_succ]
-
-/-! ## Counting by the first row -/
-
-/-- W(n, q, r, c): arrays with n + 1 rows, first row r with the row q above it, every row
-satisfying the condition, values introduced in row major order after the values below c. -/
-def W (n : ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ :=
-  ((univ : Finset (Fin (n + 1) → Fin 2 → Fin 3)).filter
-    (fun g => ValidFrom q g ∧ RGSfrom c g ∧ g 0 = r)).card
-
-lemma W_zero (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) :
-    W 0 q r c = if rowCond q r none ∧ rowRgs c r then 1 else 0 := by
-  unfold W
-  split_ifs with hr
-  · rw [Finset.card_eq_one]
-    refine ⟨fun _ => r, ?_⟩
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    constructor
-    · rintro ⟨_, _, hf⟩
-      funext i
-      rw [Fin.fin_one_eq_zero i, hf]
-    · rintro rfl
-      exact ⟨(validFrom_one q _).2 hr.1, (RGSfrom_one c _).2 hr.2, rfl⟩
-  · rw [Finset.card_eq_zero]
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨hv, hR, h0⟩
-    apply hr
-    rw [← h0]
-    exact ⟨(validFrom_one q f).1 hv, (RGSfrom_one c f).1 hR⟩
-
-/-- Prepending the row r to an array with n + 1 rows. -/
-def consEmb (n : ℕ) (r : Fin 2 → Fin 3) :
-    (Fin (n + 1) → Fin 2 → Fin 3) ↪ (Fin (n + 2) → Fin 2 → Fin 3) where
-  toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
-
-lemma consEmb_apply (n : ℕ) (r : Fin 2 → Fin 3) (g : Fin (n + 1) → Fin 2 → Fin 3) :
-    consEmb n r g = Fin.cons r g := rfl
-
-lemma W_succ (n : ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) :
-    W (n + 1) q r c = if rowRgs c r then
-      ∑ s : Fin 2 → Fin 3, (if rowCond q r (some s) then W n (some r) s (newc c r) else 0) else 0 := by
-  have e : ((univ : Finset (Fin (n + 2) → Fin 2 → Fin 3)).filter
-      (fun f => ValidFrom q f ∧ RGSfrom c f ∧ f 0 = r)) =
-      (((univ : Finset (Fin (n + 1) → Fin 2 → Fin 3)).filter
-        (fun g => (rowRgs c r ∧ rowCond q r (g 0)) ∧ ValidFrom (some r) g ∧
-          RGSfrom (newc c r) g)).map (consEmb n r)) := by
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
-    constructor
-    · rintro ⟨hv, hR, h0⟩
-      refine ⟨Fin.tail f, ?_, ?_⟩
-      · have hf : f = Fin.cons r (Fin.tail f) := by
-          rw [← h0]; exact (Fin.cons_self_tail f).symm
-        rw [hf, validFrom_cons] at hv
-        rw [hf, RGSfrom_cons] at hR
-        exact ⟨⟨hR.1, hv.1⟩, hv.2, hR.2⟩
-      · rw [← h0]; exact Fin.cons_self_tail f
-    · rintro ⟨g, ⟨⟨h1, h2⟩, hg, hR⟩, rfl⟩
-      exact ⟨(validFrom_cons q r g).2 ⟨h2, hg⟩, (RGSfrom_cons c r g).2 ⟨h1, hR⟩, by simp⟩
-  unfold W
-  rw [e, Finset.card_map]
-  split_ifs with hrc
-  · rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-    refine Finset.sum_congr rfl (fun s _ => ?_)
-    split_ifs with hrs
-    · congr 1
-      ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨⟨_, hg⟩, h0⟩
-        exact ⟨hg.1, hg.2, h0⟩
-      · rintro ⟨hg, hR, h0⟩
-        exact ⟨⟨⟨hrc, by rw [h0]; exact hrs⟩, hg, hR⟩, h0⟩
-    · rw [Finset.card_eq_zero]
-      ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-      rintro ⟨⟨⟨_, h2⟩, _⟩, h0⟩
-      exact hrs (by rw [← h0]; exact h2)
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨h1, _⟩, _⟩
-    exact hrc h1
-
-lemma vcard {R : ℕ} (x : Fin R → Fin 2 → Fin 3) (i : Fin R) (j : Fin 2) :
-    ((univ : Finset (Fin R)).filter
-      (fun i' => (i'.val + 1 = i.val ∨ i.val + 1 = i'.val) ∧ x i' j = x i j)).card =
-      vEq (prevRow none x i) (x i) j + vEq (nextRow x i) (x i) j := by
-  rw [Finset.card_filter]
-  have split : ∀ i' : Fin R,
-      (if (i'.val + 1 = i.val ∨ i.val + 1 = i'.val) ∧ x i' j = x i j then 1 else 0) =
-      (if i'.val + 1 = i.val ∧ x i' j = x i j then 1 else 0) +
-        (if i.val + 1 = i'.val ∧ x i' j = x i j then 1 else 0) := by
-    intro i'
-    by_cases h1 : i'.val + 1 = i.val <;> by_cases h2 : i.val + 1 = i'.val <;>
-      by_cases h3 : x i' j = x i j <;> simp [h1, h2, h3]; omega
-  rw [Finset.sum_congr rfl (fun i' _ => split i'), Finset.sum_add_distrib]
-  congr 1
-  · rcases i with ⟨_ | k, hi⟩
-    · refine Finset.sum_eq_zero (fun i' _ => ?_)
-      rw [if_neg]
-      rintro ⟨h1, _⟩
-      simp at h1
-    · rw [Finset.sum_eq_single (⟨k, by omega⟩ : Fin R)]
-      · simp [prevRow, vEq]
-      · intro b _ hb
-        rw [if_neg]
-        rintro ⟨h1, _⟩
-        exact hb (Fin.ext (by simp at h1 ⊢; omega))
-      · intro h
-        exact absurd (Finset.mem_univ _) h
-  · by_cases hlt : i.val + 1 < R
-    · rw [Finset.sum_eq_single (⟨i.val + 1, hlt⟩ : Fin R)]
-      · simp [nextRow, hlt, vEq]
-      · intro b _ hb
-        rw [if_neg]
-        rintro ⟨h1, _⟩
-        exact hb (Fin.ext (by simp; omega))
-      · intro h
-        exact absurd (Finset.mem_univ _) h
-    · rw [Finset.sum_eq_zero]
-      · simp [nextRow, hlt, vEq]
-      · intro b _
-        rw [if_neg]
-        rintro ⟨h1, _⟩
-        have := b.isLt
-        omega
-
-lemma vnot {R : ℕ} (x : Fin R → Fin 2 → Fin 3) (i : Fin R) (j : Fin 2) :
-    ¬ (∀ i' : Fin R, (i'.val + 1 = i.val ∨ i.val + 1 = i'.val) → x i' j ≠ x i j) ↔
-      0 < vEq (prevRow none x i) (x i) j + vEq (nextRow x i) (x i) j := by
-  rw [← vcard, Finset.card_pos, Finset.filter_nonempty_iff]
-  simp only [Finset.mem_univ, true_and, not_forall, not_not, exists_prop]
-
-lemma cond_iff {R : ℕ} (x : Fin R → Fin 2 → Fin 3) : Cond x ↔ ValidFrom none x := by
-  unfold Cond ValidFrom rowCond
-  simp only [vnot]
-
-/-! ## Kernel form of the transfer -/
-
-lemma sum_cons {m : ℕ} (f : (Fin (m + 1) → Fin 3) → ℕ) :
-    ∑ s : Fin (m + 1) → Fin 3, f s = ∑ x : Fin 3, ∑ t : Fin m → Fin 3, f (Fin.cons x t) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3).symm _ _
-    (fun s => by simp [Fin.consEquiv, Fin.cons_self_tail])
-
-lemma sum_row (f : (Fin 2 → Fin 3) → ℕ) :
-    ∑ s : Fin 2 → Fin 3, f s = ∑ x : Fin 3, ∑ y : Fin 3, f ![x, y] := by
-  rw [sum_cons]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  rw [sum_cons]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
-  rw [Fintype.sum_unique]
-  exact congrArg f (by funext j; fin_cases j <;> rfl)
-
-lemma row_eta (r : Fin 2 → Fin 3) : r = ![r 0, r 1] := by
-  funext j
-  fin_cases j <;> rfl
-
-/-- One step of the transfer, the rows below r enumerated entry by entry. -/
-def T (g : Option (Fin 2 → Fin 3) → (Fin 2 → Fin 3) → ℕ → ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ :=
-  if rowRgs c r then
-    ∑ x : Fin 3, ∑ y : Fin 3, (if rowCond q r (some ![x, y]) then g (some r) ![x, y] (newc c r) else 0)
-  else 0
-
-lemma W_succT (n : ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) :
-    W (n + 1) q r c = T (W n) q r c := by
-  rw [W_succ, T, sum_row]
-
-lemma T_congr (g g' : Option (Fin 2 → Fin 3) → (Fin 2 → Fin 3) → ℕ → ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ)
-    (h : ∀ s, g (some r) s (newc c r) = g' (some r) s (newc c r)) : T g q r c = T g' q r c := by
-  unfold T
-  simp only [h]
-
-/-- W(0) as a function. -/
-def W0f (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ := if rowCond q r none ∧ rowRgs c r then 1 else 0
-
-lemma W_zero_fun : W 0 = W0f := by
-  funext q r c
-  exact W_zero q r c
-
-/-- Each iteration counts one more row below the current window. -/
-abbrev tab1 := T W0f
-abbrev tab2 := T tab1
-
-lemma checkN_rel : ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T tab2 none ![y1, y2] c.val + 3 * W0f none ![y1, y2] c.val =
-      2 * tab2 none ![y1, y2] c.val + 4 * tab1 none ![y1, y2] c.val := by
-  decide +kernel
-
-lemma checkS_rel : ∀ p1 p2 : Fin 3, ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T tab2 (some ![p1, p2]) ![y1, y2] c.val + 3 * W0f (some ![p1, p2]) ![y1, y2] c.val =
-      2 * tab2 (some ![p1, p2]) ![y1, y2] c.val + 4 * tab1 (some ![p1, p2]) ![y1, y2] c.val := by
-  decide +kernel
-
-lemma W_1 (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (_hc : c ≤ 3) :
-    W 1 q r c = tab1 q r c := by
-  rw [W_succT, W_zero_fun]
-
-lemma W_2 (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (hc : c ≤ 3) :
-    W 2 q r c = tab2 q r c := by
-  rw [show W 2 q r c = W (1 + 1) q r c from rfl, W_succT,
-    T_congr _ tab1 q r c (fun s => W_1 _ s _ (newc_le c hc r))]
-
-lemma W_rec (n : ℕ) : ∀ (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ), c ≤ 3 →
-    W (n + 3) q r c + 3 * W n q r c = 2 * W (n + 2) q r c + 4 * W (n + 1) q r c := by
-  induction n with
-  | zero =>
-    intro q r c hc
-    rw [show W (0 + 3) q r c = W (2 + 1) q r c from rfl, W_succT 2 q r c,
-      T_congr _ tab2 q r c (fun s => W_2 _ s _ (newc_le c hc r)),
-      show W 0 q r c = W0f q r c from congrFun (congrFun (congrFun W_zero_fun q) r) c,
-      show W (0 + 1) q r c = W 1 q r c from rfl, W_1 q r c hc,
-      show W (0 + 2) q r c = W 2 q r c from rfl, W_2 q r c hc]
-    rcases q with _ | p
-    · rw [row_eta r]
-      exact checkN_rel (r 0) (r 1) ⟨c, by omega⟩
-    · rw [row_eta p, row_eta r]
-      exact checkS_rel (p 0) (p 1) (r 0) (r 1) ⟨c, by omega⟩
+private lemma recQ (n : ℕ) (p q : R) (hp : p ∈ univ) (hq : q ∈ univ) :
+    Q (n+3) p q + 3*Q n p q=2*Q (n+2) p q + 4*Q (n+1) p q := by
+  induction n generalizing p q with
+  | zero => revert p q;decide +kernel
   | succ n ih =>
-    intro q r c hc
-    rw [W_succT (n + 3), W_succT (n + 2), W_succT (n + 1), W_succT n]
-    unfold T
-    split_ifs with h
-    · rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun x _ => ?_)
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun y _ => ?_)
-      split_ifs
-      · exact ih _ _ _ (newc_le c hc r)
-      · simp
-    · simp
+    have e (i : ℕ) : Q i.succ p q=∑ r ∈ univ.filter (fits p q),Q i q r := by rw [Q]
+    simp only [Nat.succ_add,e,mul_sum,← sum_add_distrib]
+    exact sum_congr rfl fun r _ => ih _ _ hq (mem_univ _)
 
-lemma a_eq (n : ℕ) : a n = ∑ r : Fin 2 → Fin 3, W (n) none r 0 := by
-  unfold a W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
-  rw [Finset.filter_filter]
-  refine congrArg Finset.card (Finset.filter_congr (fun f _ => ?_))
-  rw [cond_iff, rmn_iff, and_assoc]
+private lemma vals : a 0=0 ∧ a 1=1 ∧ a 2=1 := by simp only [total]; decide +kernel
+private lemma recA (n : ℕ) : a (n+3)+3*a n = 2*a (n+2)+4*a (n+1) := by
+  simp only [total]
+  exact recQ n _ _ (mem_univ _) (mem_univ _)
 
-lemma a_rec (n : ℕ) : a (n + 3) + 3 * a n = 2 * a (n + 2) + 4 * a (n + 1) := by
-  rw [a_eq, a_eq, a_eq, a_eq, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
-  exact W_rec n none r 0 (by norm_num)
-
-lemma a_zero : a 0 = 0 := by
-  rw [a_eq, sum_row]
-  simp only [W_zero]
-  decide +kernel
-
-lemma a_one : a 1 = 1 := by
-  have h : ∀ r, W 1 none r 0 = tab1 none r 0 := fun r => W_1 none r 0 (by norm_num)
-  rw [a_eq, sum_row]
-  simp only [h]
-  decide +kernel
-
-lemma a_two : a 2 = 1 := by
-  have h : ∀ r, W 2 none r 0 = tab2 none r 0 := fun r => W_2 none r 0 (by norm_num)
-  rw [a_eq, sum_row]
-  simp only [h]
-  decide +kernel
-
-lemma a_three : a 3 = 6 := by
-  have h := a_rec 0
-  have h0 := a_zero; have h1 := a_one; have h2 := a_two
-  norm_num at h
-  omega
-
-theorem cf (b : ℕ → ℕ) (h0 : b 0 = 0) (h1 : b 1 = 1) (h2 : b 2 = 1)
-    (hr : ∀ n, b (n + 3) + 3 * b n = 2 * b (n + 2) + 4 * b (n + 1)) :
-    ∀ n : ℕ, 1 ≤ n → (b n : ℝ) =
-      (10 * 3 ^ n + 2 ^ (-(n : ℤ)) * ((-1 + Real.sqrt 5) ^ n * (-5 + 4 * Real.sqrt 5) -
-        (-1 - Real.sqrt 5) ^ n * (5 + 4 * Real.sqrt 5))) / 55 := by
-  have s2 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  set s := Real.sqrt 5 with hsdef
-  set G : ℕ → ℝ := fun n => (-1 + s) ^ n * (-5 + 4 * s) - (-1 - s) ^ n * (5 + 4 * s) with hG
-  have Grec : ∀ n, G (n + 2) = -2 * G (n + 1) + 4 * G n := by
-    intro n
-    simp only [hG]
-    have e1 : (-1 + s) ^ 2 = -2 * (-1 + s) + 4 := by linear_combination s2
-    have e2 : (-1 - s) ^ 2 = -2 * (-1 - s) + 4 := by linear_combination s2
-    rw [show (-1 + s) ^ (n + 2) = (-1 + s) ^ n * (-1 + s) ^ 2 by ring,
-      show (-1 - s) ^ (n + 2) = (-1 - s) ^ n * (-1 - s) ^ 2 by ring, e1, e2]
-    ring
-  have G0 : G 0 = -10 := by simp only [hG]; ring
-  have G1 : G 1 = 50 := by simp only [hG]; linear_combination 8 * s2
-  set P : ℕ → ℝ := fun n => 10 * 6 ^ n + G n with hP
-  have Prec : ∀ n, P (n + 3) + 24 * P n = 4 * P (n + 2) + 16 * P (n + 1) := by
-    intro n
-    simp only [hP]
-    have r0 := Grec n
-    have r1 := Grec (n + 1)
-    rw [show n + 1 + 2 = n + 3 from rfl, show n + 1 + 1 = n + 2 from rfl] at r1
-    linear_combination r1 - 6 * r0
-  have key : ∀ k, (b k : ℝ) * 55 * 2 ^ k = P k ∧ (b (k + 1) : ℝ) * 55 * 2 ^ (k + 1) = P (k + 1) ∧
-      (b (k + 2) : ℝ) * 55 * 2 ^ (k + 2) = P (k + 2) := by
-    intro k
-    induction k with
-    | zero =>
-      simp only [hP, Nat.zero_add]
-      rw [h0, h1, h2, show G 2 = G (0 + 2) from rfl, Grec, show G (0 + 1) = G 1 from rfl, G1, G0]
-      norm_num
-    | succ k ih =>
-      obtain ⟨i0, i1, i2⟩ := ih
-      refine ⟨i1, i2, ?_⟩
-      have h := hr k
-      have hq : ((b (k + 3) : ℕ) : ℝ) + 3 * b k = 2 * b (k + 2) + 4 * b (k + 1) := by
-        exact_mod_cast h
-      have hp := Prec k
-      rw [show k + 1 + 2 = k + 3 from rfl]
-      linear_combination (55 * 2 ^ (k + 3)) * hq - hp + 4 * i2 + 16 * i1 - 24 * i0
-  intro n hn
-  have hk := (key n).1
-  have hz : (2 : ℝ) ^ (-(n : ℤ)) = 1 / 2 ^ n := by rw [zpow_neg, zpow_natCast, one_div]
-  have h6 : (6 : ℝ) ^ n = 3 ^ n * 2 ^ n := by rw [← mul_pow]; norm_num
-  show (b n : ℝ) = (10 * 3 ^ n + 2 ^ (-(n : ℤ)) * G n) / 55
-  have hG' : G n = (b n : ℝ) * 55 * 2 ^ n - 10 * 3 ^ n * 2 ^ n := by
-    rw [hk]; simp only [hP]; rw [h6]; ring
-  rw [hz, hG']
-  field_simp
-  ring
-
-end OMA.S_oeis_a239530
-
-open PowerSeries OMA.S_oeis_a239530 in
+set_option maxHeartbeats 2500000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a239530.main := by
-  refine ⟨?_, cf a a_zero a_one a_two a_rec⟩
-  ring_nf
-  ext (_|_|_|_|m) <;>
-    simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_one,a_two,a_three] <;> try norm_num
-  have h := a_rec (m+1)
-  qify at h
-  linear_combination h
+  constructor
+  · ring_nf
+    ext n
+    by_cases s : n ≤ 2
+    · interval_cases n <;> simp [vals,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow']; norm_num
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+3 := ⟨n-3,by omega⟩
+    simp (disch:=omega) [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_sub_assoc]
+    have e := congrArg (Nat.cast (R:=ℚ)) (recA k)
+    push_cast at e
+    split
+    next t =>
+      have z : (a k:ℚ)=0 := by rw [t,vals.1];rfl
+      linarith only [e,z]
+    linear_combination e
+  intro n hn
+  rw [zpow_neg,zpow_natCast]
+  have s := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases h : n ≤ 3
+    · interval_cases n <;> norm_num [vals,show a 3=6 by rw [total]; decide +kernel] <;>
+        ring_nf <;> simp only [s,show Real.sqrt 5^4=25 by linear_combination (Real.sqrt 5^2+5)*s] <;> ring
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+4 := ⟨n-4,by omega⟩
+    have e := congrArg (Nat.cast (R:=ℝ)) (recA (k+1))
+    push_cast at e
+    rw [ih (k+1) (by omega) (by omega),ih (k+2) (by omega) (by omega),
+      ih (k+3) (by omega) (by omega)] at e
+    have r (x : ℝ) (u : x^2=4-2*x) :
+        x^(k+4)=4*x^(k+3)+16*x^(k+2)-24*x^(k+1) := by
+      simp only [pow_add]
+      linear_combination x^k*x*(x-6)*u
+    rw [r (-1+Real.sqrt 5) (by linear_combination s),r (-1-Real.sqrt 5) (by linear_combination s)]
+    simp only [pow_add] at e ⊢
+    linear_combination e

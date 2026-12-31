@@ -1,0 +1,20 @@
+import OMAReductions.R_RudinsConjecture_rudins_conjecture_R2_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
+
+/-!
+Adapted under Apache License 2.0 from OpenAI, openai/math
+(https://github.com/openai/math, commit 25d68c071b4859f800ddbe07a3d51f37830104d2,
+path lean/OAI/NumberTheory/ABC, license Apache-2.0).
+本文件沿用 lefttosolve2/open-math-agents 中 ABC.abc.variants.quality.R3
+的 Lean 4.33.1 移植（785dde291b8c958ee75e4fef8d299ea76f9f081a）。
+调整了模块路径与结论，仅取 Rudin 估计需要的指数 5/4。
+-/
+
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
+theorem two_pow_le_ten_pow {a b : ℕ} (h : a ≤ 3 * b) : 2 ^ a ≤ 10 ^ b := by
+  calc
+    2 ^ a ≤ 2 ^ (3 * b) := Nat.pow_le_pow_right (by decide) h
+    _ = 8 ^ b := by rw [pow_mul]; rfl
+    _ ≤ 10 ^ b := Nat.pow_le_pow_left (by decide) b
+
+end OAI.NumberTheory.Transcendence.Tensor.Diagonal
+theorem OMA.solution : OMA.R_RudinsConjecture_rudins_conjecture_R2_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := fun {a b} h => @OAI.NumberTheory.Transcendence.Tensor.Diagonal.two_pow_le_ten_pow a b h

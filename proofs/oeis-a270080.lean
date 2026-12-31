@@ -305,44 +305,19 @@ theorem closed (n : ℕ) (hn : 3 ≤ n) : (a n : ℚ) = (4 : ℚ) ^ n + 2 * (2 :
 theorem recur (n : ℕ) (hn : 6 ≤ n) :
     (a n : ℚ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-  rw [show k + 6 - 1 = k + 5 by omega, show k + 6 - 2 = k + 4 by omega,
-    show k + 6 - 3 = k + 3 by omega, closed (k + 6) (by omega), closed (k + 5) (by omega),
-    closed (k + 4) (by omega), closed (k + 3) (by omega)]
+  simp (disch := omega) [closed]
   ring
 
 open PowerSeries in
 theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 - 4 * X) : PowerSeries ℚ) =
     1 - 2 * X - X ^ 2 - 6 * X ^ 3 + 16 * X ^ 4 - 32 * X ^ 5 := by
-  have e : ((1 - X) * (1 - 2 * X) * (1 - 4 * X) : PowerSeries ℚ) =
-      1 - X ^ 1 * C 7 + X ^ 2 * C 14 - X ^ 3 * C 8 := by
-    simp only [map_ofNat]; ring
-  have e2 : (1 - 2 * X - X ^ 2 - 6 * X ^ 3 + 16 * X ^ 4 - 32 * X ^ 5 : PowerSeries ℚ) =
-      1 - X ^ 1 * C 2 - X ^ 2 - X ^ 3 * C 6 + X ^ 4 * C 16 - X ^ 5 * C 32 := by
-    simp only [map_ofNat]; ring
   have h0 : (a 0 : ℚ) = 1 := by unfold a; rw [show 2 ^ 0 - 1 = 0 by norm_num, small0]; norm_num
   have h1 : (a 1 : ℚ) = 5 := by unfold a; rw [show 2 ^ 1 - 1 = 1 by norm_num, small1]; norm_num
   have h2 : (a 2 : ℚ) = 20 := by unfold a; rw [show 2 ^ 2 - 1 = 3 by norm_num, small3]; norm_num
-  have h3 := closed 3 (by norm_num)
-  have h4 := closed 4 (by norm_num)
-  have h5 := closed 5 (by norm_num)
-  rw [e, e2]
-  ext n
-  simp only [mul_sub, mul_add, mul_one, ← mul_assoc, map_sub, map_add, coeff_mul_C,
-    coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X_pow]
-  rcases n with _ | _ | _ | _ | _ | _ | n
-  · simp [h0]
-  · simp [h0, h1]; norm_num
-  · simp [h0, h1, h2]; norm_num
-  · simp [h0, h1, h2, h3]; norm_num
-  · simp [h1, h2, h3, h4]; norm_num
-  · simp [h2, h3, h4, h5]; norm_num
-  · rw [show n + 1 + 1 + 1 + 1 + 1 + 1 = n + 6 by ring]
-    rw [if_pos (show 1 ≤ n + 6 by omega), if_pos (show 2 ≤ n + 6 by omega),
-      if_pos (show 3 ≤ n + 6 by omega), if_neg (show ¬(n + 6 = 0) by omega),
-      if_neg (show ¬(n + 6 = 1) by omega), if_neg (show ¬(n + 6 = 2) by omega),
-      if_neg (show ¬(n + 6 = 3) by omega), if_neg (show ¬(n + 6 = 4) by omega),
-      if_neg (show ¬(n + 6 = 5) by omega), recur (n + 6) (by omega)]
-    ring
+  ring_nf
+  ext (_|_|_|_|_|_|n) <;>
+    simp (disch := omega) [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,h0,h1,h2,closed] <;>
+    norm_num <;> ring
 
 end OMA.S_oeis_a270080
 

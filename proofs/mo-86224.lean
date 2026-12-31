@@ -18,10 +18,7 @@ theorem mo86224_Cnat : ∀ n < 41, mo86224_C n * 3141593 ≤ n ^ 2 * 1000000 ∧
 theorem mo86224_final : ∀ n < 41, 1 ≤ n →
     (mo86224_F n (mo86224_C n) = n ^ 2 ↔ n ∈ [1, 3, 9, 11, 35]) := by decide +kernel
 
-theorem mo86224_abs (a n : ℕ) : ((a : ℤ) - n) ^ 2 = (((a - n) + (n - a) : ℕ) : ℤ) ^ 2 := by
-  rcases le_total a n with h | h
-  · rw [Nat.sub_eq_zero_of_le h, zero_add, Nat.cast_sub h]; ring
-  · rw [Nat.sub_eq_zero_of_le h, add_zero, Nat.cast_sub h]
+theorem mo86224_abs (a n : ℕ) : ((a : ℤ) - n) ^ 2 = (((a - n) + (n - a) : ℕ) : ℤ) ^ 2 := by grind
 
 theorem mo86224_row (n e : ℕ) :
     ((Finset.range (2 * n + 1)).filter (fun b : ℕ => ((b : ℤ) - n) ^ 2 ≤ e)).card =
@@ -40,12 +37,8 @@ theorem mo86224_row (n e : ℕ) :
     rw [key]
     have hm1 : m ≤ n := min_le_right _ _
     constructor
-    · rintro ⟨h1, h2⟩
-      have : (b - n) + (n - b) ≤ m := le_min h2 (by omega)
-      omega
-    · rintro ⟨h1, h2⟩
-      have h3 : m ≤ Nat.sqrt e := min_le_left _ _
-      constructor <;> omega
+    · omega
+    · omega
   rw [h, Nat.card_Icc]
   have : m ≤ n := min_le_right _ _
   omega
@@ -67,11 +60,11 @@ theorem mo86224_cnt (n c : ℕ) :
     apply Finset.filter_congr
     intro b _
     push_cast [Nat.cast_sub hkc]
-    constructor <;> intro hh <;> nlinarith
+    grind
   · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro b _ hb
     apply hkc
-    have : ((k : ℤ)) ^ 2 ≤ c := by nlinarith [sq_nonneg ((b : ℤ) - n)]
+    have : ((k : ℤ)) ^ 2 ≤ c := by nlinarith
     have : ((k * k : ℕ) : ℤ) ≤ c := by push_cast; nlinarith
     exact_mod_cast this
 

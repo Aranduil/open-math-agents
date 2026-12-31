@@ -1,0 +1,45 @@
+import OMAReductions.R_oeis_a300666_R1_H2_R1_H2_R1
+
+/-!
+Split H3 at p = 300.
+-/
+
+namespace OMA.R_oeis_a300666_R1_H2_R1_H2_R1_H3_R1
+
+open scoped NumberTheorySymbols
+
+def H1 : Prop :=
+  ∀ p : ℕ, p ≤ 300 → p.Prime → 100000 < p → (p%40=13 ∨ p%40=31 ∨ p%40=37 ∨ p%40=39) →
+    (IsSquare ((-53:ℤ) : ZMod p) →
+      ∃ x y : ℤ, x^2+53*y^2=(p:ℤ) ∨ x^2+53*y^2=2*(p:ℤ)) →
+    (∀ t s u v : ℤ, -20 ≤ t → t ≤ 1 → -1000 ≤ s → s ≤ 3 → 0 < u →
+      ((p:ℤ)+t*u)^2≤3*u^2 →
+      v^2≠(12-4*s-16*t^2)*(p:ℤ)^2 + (24*t+4*s*t-8*t^3)*(p:ℤ)*u -
+         (20-12*t^2+2*t^4+s^2)*u^2) →
+    ∃ r : ℕ, (∀ q ∈ r.primeFactors, q % 4 = 3 → Even (padicValNat q r)) ∧
+      ((∃ a b : ℕ, b ^ 2 ≤ 3 * a ^ 2 ∧
+        a ^ 4 + (3 * a ^ 2 - b ^ 2) ^ 2 + r = 3 * p ^ 4) ∨
+       (∃ a b : ℕ, 3 ∣ b ^ 2 + 2 * a ^ 2 ∧
+        ((b ^ 2 + 2 * a ^ 2) / 3) ^ 2 + 4 * a ^ 4 + r = 3 * p ^ 4))
+
+def H2 : Prop :=
+  ∀ p : ℕ, 300 < p → p.Prime → 100000 < p → (p%40=13 ∨ p%40=31 ∨ p%40=37 ∨ p%40=39) →
+    (IsSquare ((-53:ℤ) : ZMod p) →
+      ∃ x y : ℤ, x^2+53*y^2=(p:ℤ) ∨ x^2+53*y^2=2*(p:ℤ)) →
+    (∀ t s u v : ℤ, -20 ≤ t → t ≤ 1 → -1000 ≤ s → s ≤ 3 → 0 < u →
+      ((p:ℤ)+t*u)^2≤3*u^2 →
+      v^2≠(12-4*s-16*t^2)*(p:ℤ)^2 + (24*t+4*s*t-8*t^3)*(p:ℤ)*u -
+         (20-12*t^2+2*t^4+s^2)*u^2) →
+    ∃ r : ℕ, (∀ q ∈ r.primeFactors, q % 4 = 3 → Even (padicValNat q r)) ∧
+      ((∃ a b : ℕ, b ^ 2 ≤ 3 * a ^ 2 ∧
+        a ^ 4 + (3 * a ^ 2 - b ^ 2) ^ 2 + r = 3 * p ^ 4) ∨
+       (∃ a b : ℕ, 3 ∣ b ^ 2 + 2 * a ^ 2 ∧
+        ((b ^ 2 + 2 * a ^ 2) / 3) ^ 2 + 4 * a ^ 4 + r = 3 * p ^ 4))
+
+theorem main : H1 → H2 → OMA.R_oeis_a300666_R1_H2_R1_H2_R1.H3 := by
+  intro h1 h2 p
+  by_cases h : p ≤ 300
+  · exact h1 p h
+  · exact h2 p (Nat.lt_of_not_ge h)
+
+end OMA.R_oeis_a300666_R1_H2_R1_H2_R1_H3_R1

@@ -1,37 +1,26 @@
 import OMAStatements.S_mo_448440
+import Mathlib
 
-open OMA.S_mo_448440
-
+open OMA.S_mo_448440 in
 theorem OMA.solution : type_of% @OMA.S_mo_448440.main := by
-  intro G _ _ hbounded H hproper r hfix
-  have hstep : IsProperRetract H (⊤ : Subgroup G) :=
-    ⟨hproper, r.comp (⊤ : Subgroup G).subtype, hfix⟩
-  have extend : ∀ k ∈ retractChainLengths H,
+  intro G _ _ hb H hH r hr
+  have hstep : ∀ k, k ∈ retractChainLengths H →
       k + 1 ∈ retractChainLengths (⊤ : Subgroup G) := by
-    intro k hk
-    obtain ⟨hpos, L, hstart, hnext⟩ := hk
-    let M : ℕ → Subgroup G
-      | 0 => ⊤
-      | i + 1 => L i
-    refine ⟨by omega, M, rfl, ?_⟩
+    rintro k ⟨hk, L, hL0, hL⟩
+    refine ⟨by omega, fun i => match i with | 0 => ⊤ | n + 1 => L n, rfl, ?_⟩
     intro i hi
     cases i with
     | zero =>
-        change IsProperRetract (L 0) ⊤
-        rw [hstart]
-        exact hstep
-    | succ i =>
-        exact hnext i (by omega)
-  have hupper : BddAbove (retractChainLengths H) := by
-    obtain ⟨b, hb⟩ := hbounded
-    refine ⟨b, ?_⟩
-    intro k hk
-    exact (Nat.le_succ k).trans (hb (extend k hk))
-  have hnonempty : (retractChainLengths H).Nonempty := by
-    refine ⟨1, le_rfl, fun _ => H, rfl, ?_⟩
-    intro i hi
-    omega
-  have hmax : retractChainLength H ∈ retractChainLengths H :=
-    Nat.sSup_mem hnonempty hupper
-  exact le_csSup hbounded (extend _ hmax)
-
+      show IsProperRetract (L 0) ⊤
+      rw [hL0]
+      exact ⟨hH, r.comp (Subgroup.subtype ⊤), fun x => hr x⟩
+    | succ j => exact hL j (by omega)
+  have hne : (retractChainLengths H).Nonempty :=
+    ⟨1, le_refl 1, fun _ => H, rfl, fun i hi => by omega⟩
+  have hbH : BddAbove (retractChainLengths H) := by
+    obtain ⟨B, hB⟩ := hb
+    exact ⟨B, fun k hk => by have := hB (hstep k hk); omega⟩
+  have hmem := Nat.sSup_mem hne hbH
+  have hle := le_csSup hb (hstep _ hmem)
+  unfold retractChainLength
+  omega

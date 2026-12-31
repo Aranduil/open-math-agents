@@ -2,8 +2,6 @@ import OMAStatements.S_oeis_a396807
 import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
 
 open OMA.S_oeis_a396807 PowerSeries Finset
 
@@ -30,15 +28,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a396807.main := by
   rintro A ⟨z,a⟩
   let B := red A
   let F (k) := red (psIter A k)
-  have bz : constantCoeff B = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply];simp [B,red,coeff_map,z]
   have f0 : F 0 = X := by simp [F,psIter,red]
-  have step (k) (hk : constantCoeff (F k) = 0) : F (k+1) = subst (F k) B :=
-    compose A (psIter A k) hk
   have zero (k) : constantCoeff (F k) = 0 := by
-    induction k with
-    | zero => rw [f0,constantCoeff_X]
-    | succ k ih => rw [step k ih];exact constantCoeff_subst_eq_zero ih _ bz
+    rw [← coeff_zero_eq_constantCoeff_apply]
+    cases k <;> simp [F,red,psIter,psComp,z,-coeff_zero_eq_constantCoeff]
+  have step (k) : F (k+1) = subst (F k) B := compose A _ (zero k)
   have alg : B = X + F 5 * F 6 := by simpa [B,F,red] using congrArg red a
   have carry (n : ℕ) (h : X^n ∣ err 1 B) (k) : X^n ∣ err k (F k) := by
     induction k with
@@ -49,7 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a396807.main := by
         have l := map_dvd (substAlgHom (R:=ZMod 10) t) h
         rw [err,Nat.cast_one,one_mul,map_pow,map_sub,map_mul,map_sub,map_one,
           substAlgHom_X,coe_substAlgHom] at l
-        rw [step k (zero k)]
+        rw [step k]
         exact l
       have w := (pow_dvd_pow_of_dvd (X_dvd_iff.mpr (zero k)) n).trans m
       rw [show err (k+1) (F (k+1)) =
@@ -60,13 +54,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a396807.main := by
     induction n with
     | zero => simp
     | succ n ih =>
-      have id : (1-5*X)*(1-6*X) = (1-X:R) := by
-        have ten : (10:R) = 0 := by
-          rw [← map_ofNat (C (R:=ZMod 10)),show (10:ZMod 10)=0 by decide,map_zero]
-        linear_combination (3*X^2-X)*ten
+      have ten : (10:R) = 0 :=
+        (congrArg C (by decide : (10:ZMod 10) = 0)).trans (map_zero C)
       have e : err 1 B = ((1-6*X)*F 6) * err 5 (F 5) + X * err 6 (F 6) := by
         norm_num [err,alg]
-        linear_combination -F 5 * F 6 * id
+        linear_combination -(3*X^2-X)*F 5*F 6*ten
       rw [e,pow_succ']
       exact dvd_add (mul_dvd_mul (dvd_mul_of_dvd_right (X_dvd_iff.mpr (zero 6)) _) (carry n ih 5))
         (mul_dvd_mul (dvd_refl _) (carry n ih 6))
@@ -83,17 +75,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a396807.main := by
       have t := s (j+1)
       rw [if_neg (by omega),sub_eq_zero,ih,← pow_succ'] at t
       exact t
-  have it (k n : ℕ) (hn : 1 ≤ n) :
-      coeff n (psIter A k) ≡ (k:ℤ)^(n-1) [ZMOD ((10:ℕ):ℤ)] := by
-    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-    rw [← ZMod.intCast_eq_intCast_iff]
-    simpa [F,red,coeff_map] using geom k j
-  refine ⟨?_,it⟩
-  intro n hn
-  have u : F 1 = B := by rw [show 1=0+1 by rfl,step 0 (zero 0),f0];simp
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-  change coeff j.succ A ≡ 1 [ZMOD ((10:ℕ):ℤ)]
-  rw [← ZMod.intCast_eq_intCast_iff]
-  have q := geom 1 j
-  rw [u] at q
-  simpa [B,red,coeff_map] using q
+  have u : F 1 = B := (step 0).trans (by rw [f0,X_subst])
+  constructor
+  · rintro (_|j) hn
+    · omega
+    apply (ZMod.intCast_eq_intCast_iff _ _ 10).mp
+    simpa [u,B,red] using geom 1 j
+  · rintro k (_|j) hn
+    · omega
+    apply (ZMod.intCast_eq_intCast_iff _ _ 10).mp
+    simpa [F,red] using geom k j

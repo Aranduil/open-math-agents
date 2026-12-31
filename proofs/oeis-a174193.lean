@@ -31,10 +31,9 @@ lemma prod : W * (1-4*X)^2 = S := by
 
 lemma ode : (1-4*X) * D W = 6*W := by
   have cat := congrArg (map (Nat.castRingHom ℚ)) catalanSeries_sq_mul_X_add_one
-  have c : map (Nat.castRingHom ℚ) catalanSeries = OMA.S_oeis_a174193.C := by
-    ext n
-    simp [catalanSeries, OMA.S_oeis_a174193.C]
-  rw [map_add, map_mul, map_pow, map_X, map_one, c] at cat
+  rw [map_add, map_mul, map_pow, map_X, map_one] at cat
+  rw [show map (Nat.castRingHom ℚ) catalanSeries = OMA.S_oeis_a174193.C by
+    ext; simp [catalanSeries, OMA.S_oeis_a174193.C]] at cat
   have e : S^2 = 1-4*X := by
     unfold S
     linear_combination 4*X*cat
@@ -44,22 +43,19 @@ lemma ode : (1-4*X) * D W = 6*W := by
     linear_combination e
   have h := congrArg D q
   simp [dn] at h
-  have nw : W ≠ 0 := by intro he; simp [he] at q
-  apply mul_left_cancel₀ (show 2*W*(1-4*X)^2 ≠ 0 from
-    mul_ne_zero (mul_ne_zero (by
-      intro t
-      rw [← map_ofNat (PowerSeries.C : ℚ →+* ℚ⟦X⟧) 2] at t
-      have := congrArg constantCoeff t
-      norm_num at this) nw) (pow_ne_zero _ nz))
+  apply mul_left_cancel₀ (a := 2*W*(1-4*X)^2)
+  · rw [mul_assoc,prod]
+    intro t
+    have ht := congrArg constantCoeff t
+    norm_num [S,map_ofNat] at ht
   linear_combination h
 
 lemma diff : R = G - X*G := by
-  have e : G * ((1-X)*(1-4*X)^2) = num := by
-    rw [G, mul_assoc, PowerSeries.inv_mul_cancel _ (by simp), mul_one]
   apply mul_right_cancel₀ (pow_ne_zero 2 nz)
-  rw [num, ← prod] at e
+  rw [← one_sub_mul,mul_comm _ G,mul_assoc,G,
+      mul_assoc,PowerSeries.inv_mul_cancel _ (by simp),mul_one,num,←prod]
   unfold R
-  linear_combination -e
+  ring
 
 /- Rewrite the second-order operator on R as the sum of two multiples
 of the first-order identity for W and its derivative. -/
@@ -89,6 +85,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a174193.main := by
   simp (disch := omega) [← map_ofNat (PowerSeries.C : ℚ →+* ℚ⟦X⟧), coeff_X,
     add_mul, sub_mul, pow_succ, mul_assoc, coeff_succ_X_mul, coeff_derivative] at h
   simp only [Differences.diff, map_sub, coeff_succ_X_mul] at h
-  have ha (i : ℕ) : a i = coeff (i+2) G / 2 := rfl
-  simp [ha]
+  simp [a,G] at h ⊢
   linear_combination h/2

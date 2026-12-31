@@ -6,8 +6,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a007384.main := by
   have h (n : ℕ) : a (n+10) = 3 * a (n+8) - 3 * a (n+6) + a (n+5) + a (n+4) - 2 * a (n+3) +
       a (n+1) := by
     obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' n <;>
-    simp [a, b, c, add_assoc, show ∀ c, (2*i+c)/2 = i+c/2 by omega,
-      show ∀ c, (2*i+c)%2 = c%2 by omega] <;> ring
+    simp [a, b, c, add_assoc, Nat.mul_add_div] <;> ring
   constructor
   · intro n hn
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn

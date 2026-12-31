@@ -1,66 +1,50 @@
 import OMAStatements.S_arxiv_2003_13632
-import Mathlib
 
-open Filter
-open scoped Topology
-open OMA.S_arxiv_2003_13632
-
-lemma OMA.ratio_tendsto : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c - 1) / Real.sqrt c) (𝓝[>] 0) (𝓝 1) := by
-  have h0 : Tendsto (fun c : ℝ => (Real.exp c - 1) / c) (𝓝[≠] 0) (𝓝 1) := by
-    have := (Real.hasDerivAt_exp 0).tendsto_slope
-    simp only [Real.exp_zero] at this
-    refine this.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with c _
-    simp [slope, div_eq_inv_mul]
-  have h1 : Tendsto (fun c : ℝ => (Real.exp c - 1) / c) (𝓝[>] 0) (𝓝 1) :=
-    h0.mono_left (nhdsWithin_mono _ (fun x hx => ne_of_gt hx))
-  have h2 := (Real.continuous_sqrt.tendsto 1).comp h1
-  rw [Real.sqrt_one] at h2
-  refine h2.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with c hc
-  exact Real.sqrt_div' _ (le_of_lt hc)
-
-lemma OMA.s_tendsto : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c - 1)) (𝓝[>] 0) (𝓝[≠] 0) := by
-  rw [tendsto_nhdsWithin_iff]
-  constructor
-  · have hc : Continuous (fun c : ℝ => Real.sqrt (Real.exp c - 1)) := by fun_prop
-    have := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-    simpa using this
-  · filter_upwards [self_mem_nhdsWithin] with c hc
-    have : 0 < Real.exp c - 1 := by
-      have := Real.add_one_lt_exp (ne_of_gt hc); simp at hc; linarith
-    exact (Real.sqrt_pos.mpr this).ne'
+open Filter Topology OMA.S_arxiv_2003_13632
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2003_13632.main := by
+  have hE : Tendsto (fun t : ℝ => t⁻¹ * (Real.exp t - 1)) (𝓝[>] 0) (𝓝 1) := by
+    have := (Real.hasDerivAt_exp 0).tendsto_slope_zero_right
+    simpa [Real.exp_zero, smul_eq_mul] using this
+  have hA : Tendsto (fun t : ℝ => t⁻¹ * Real.arctan t) (𝓝[>] 0) (𝓝 1) := by
+    have := (Real.hasDerivAt_arctan 0).tendsto_slope_zero_right
+    simpa [Real.arctan_zero, smul_eq_mul] using this
+  have hpos : ∀ᶠ c in 𝓝[>] (0:ℝ), 0 < c := self_mem_nhdsWithin
+  have hu0 : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c - 1)) (𝓝[>] 0) (𝓝 0) := by
+    have : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c - 1)) (𝓝 0) (𝓝 (Real.sqrt (Real.exp 0 - 1))) :=
+      ((Real.continuous_exp.sub continuous_const).sqrt).tendsto 0
+    simp only [Real.exp_zero, sub_self, Real.sqrt_zero] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  have hu : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c - 1)) (𝓝[>] 0) (𝓝[>] 0) := by
+    rw [tendsto_nhdsWithin_iff]
+    refine ⟨hu0, ?_⟩
+    filter_upwards [hpos] with c hc
+    exact Real.sqrt_pos.mpr (by linarith [Real.add_one_lt_exp hc.ne'])
+  have hr : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c - 1) / Real.sqrt c) (𝓝[>] 0) (𝓝 1) := by
+    have h1 : Tendsto (fun c : ℝ => Real.sqrt (c⁻¹ * (Real.exp c - 1))) (𝓝[>] 0) (𝓝 1) := by
+      simpa using hE.sqrt
+    refine h1.congr' ?_
+    filter_upwards [hpos] with c hc
+    rw [← Real.sqrt_div' _ hc.le, div_eq_inv_mul]
+  have hexp : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c)) (𝓝[>] 0) (𝓝 1) := by
+    have : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c)) (𝓝 0) (𝓝 (Real.sqrt (Real.exp 0))) :=
+      (Real.continuous_exp.sqrt).tendsto 0
+    simp only [Real.exp_zero, Real.sqrt_one] at this
+    exact this.mono_left nhdsWithin_le_nhds
   constructor
-  · have ha : Tendsto (fun s : ℝ => Real.arctan s / s) (𝓝[≠] 0) (𝓝 1) := by
-      have := (Real.hasDerivAt_arctan 0).tendsto_slope
-      have h1 : (1 : ℝ) / (1 + 0 ^ 2) = 1 := by norm_num
-      rw [h1] at this
-      refine this.congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with c _
-      simp [slope, div_eq_inv_mul, Real.arctan_zero]
-    have := (ha.comp OMA.s_tendsto).mul OMA.ratio_tendsto
-    rw [one_mul] at this
-    refine this.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with c hc
-    have hc' : (0 : ℝ) < c := hc
-    have hs : Real.sqrt (Real.exp c - 1) ≠ 0 := by
-      have : 0 < Real.exp c - 1 := by
-        have := Real.add_one_lt_exp (ne_of_gt hc'); linarith
-      exact (Real.sqrt_pos.mpr this).ne'
-    have hq : Real.sqrt c ≠ 0 := (Real.sqrt_pos.mpr hc').ne'
+  · have h := (hA.comp hu).mul hr
+    rw [one_mul] at h
+    refine h.congr' ?_
+    filter_upwards [hpos] with c hc
+    have hu' : 0 < Real.sqrt (Real.exp c - 1) :=
+      Real.sqrt_pos.mpr (by linarith [Real.add_one_lt_exp hc.ne'])
+    have hs : 0 < Real.sqrt c := Real.sqrt_pos.mpr hc
     simp only [Function.comp, baseAngle]
     field_simp
-  · have hcont : Tendsto (fun c : ℝ => Real.sqrt (Real.exp c - 1) + Real.sqrt (Real.exp c)) (𝓝[>] 0) (𝓝 1) := by
-      have hc : Continuous (fun c : ℝ => Real.sqrt (Real.exp c - 1) + Real.sqrt (Real.exp c)) := by fun_prop
-      have := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-      simpa using this
-    have := OMA.ratio_tendsto.mul hcont
-    rw [one_mul] at this
-    refine this.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with c hc
-    have hc' : (0 : ℝ) < c := hc
-    have hq : Real.sqrt c ≠ 0 := (Real.sqrt_pos.mpr hc').ne'
+  · have h := hr.mul (hu0.add hexp)
+    rw [zero_add, one_mul] at h
+    refine h.congr' ?_
+    filter_upwards [hpos] with c hc
+    have hs : 0 < Real.sqrt c := Real.sqrt_pos.mpr hc
     simp only [slitLength]
     field_simp

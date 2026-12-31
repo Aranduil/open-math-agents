@@ -1,12 +1,9 @@
 import OMAStatements.S_arxiv_2310_07564
-import Mathlib
 
 -- Theorems 2.6 and 2.7 of arXiv:2310.07564. For a unit vector g = s * e_j the signed coordinate
 -- permutation R (swap the first coordinate with j, multiply by s) is an involution preserving the
 -- origin, step lengths and injectivity, and exchanges e_1 with g. So it maps K_(0,e_1) onto
 -- K_(0,g), and ((j, s), u) -> R u is a bijection from (Fin d x Bool) x K_(0,e_1) onto all walks.
-
-namespace OMA.Proof_arxiv_2310_07564
 
 open OMA.S_arxiv_2310_07564
 
@@ -117,11 +114,8 @@ lemma single_inj {d : ℕ} (j j' : Fin d) (b b' : Bool)
   simp at h2
   cases b <;> cases b' <;> simp [sg] at h2 ⊢
 
-theorem main_proof (d N : ℕ) (hd : 1 ≤ d) (hN : 1 ≤ N) :
-    (∀ g : Fin d → ℤ, ∑ j, g j ^ 2 = 1 →
-      (firstStepWalks d N g).ncard = (firstStepWalks d N (Pi.single ⟨0, hd⟩ 1)).ncard) ∧
-    {w : Fin (N + 1) → Fin d → ℤ | IsSAW d N w}.ncard =
-      2 * d * (firstStepWalks d N (Pi.single ⟨0, hd⟩ 1)).ncard := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2310_07564.main := by
+  intro d N hd hN
   obtain ⟨M, rfl⟩ : ∃ M, N = M + 1 := ⟨N - 1, by omega⟩
   set j0 : Fin d := ⟨0, hd⟩ with hj0
   have hT1 : ∀ (j : Fin d) (b : Bool) (w : Fin (M + 1 + 1) → Fin d → ℤ) (g : Fin d → ℤ),
@@ -172,8 +166,3 @@ theorem main_proof (d N : ℕ) (hd : 1 ≤ d) (hN : 1 ≤ N) :
       Fintype.card_prod, Fintype.card_fin, Fintype.card_bool] at hc
     rw [← hc]
     ring
-
-end OMA.Proof_arxiv_2310_07564
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2310_07564.main :=
-  OMA.Proof_arxiv_2310_07564.main_proof

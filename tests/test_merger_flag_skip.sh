@@ -103,6 +103,34 @@ ls "$ROOT/flaghold"/.flagged.* > /dev/null || fail "no cache of flagged ids"
 # an unrelated merge on main changes nothing
 mkdir -p "$ROOT/base/proofs"; echo p > "$ROOT/base/proofs/other.lean"; commit unrelated
 expect_skip 4 "unrelated merge"
+# the owner's release list (.github/merger-flag-release on main, flaghold_released_set): the released pull request and
+# head is dispatched again (verdict() and verdict_one.sh then decide it), only when the dispatcher names the repository
+# of the list and the committed list is valid as a whole; every other saved hold stays skipped
+mkdir -p "$ROOT/base/.github" "$ROOT/base/statements"; echo 'theorem one' > "$ROOT/base/statements/mo-1.lean"; commit statement
+stm=$(git -C "$ROOT/base" rev-parse HEAD:statements/mo-1.lean)
+expect_skip 4 "its statement on main"
+rel="$ROOT/base/.github/merger-flag-release"
+printf 'o/r 7 %s proofs/mo-1.lean %s\n' "$SHA" "$stm" > "$rel"
+REPO=o/r expect_skip 4 "a release list that is not committed"
+commit release
+expect_skip 4 "released, but the dispatcher names no repository"
+REPO=o/x expect_skip 4 "released in another repository"
+REPO=o/r expect_skip 0 "released"
+[[ -e "$ROOT/flaghold/7.$SHA.ctx" ]] || fail "the saved hold of a released head was removed by the dispatcher"
+printf 'o/r 7 %s proofs/mo-1.lean %s\n' "$SHB" "$stm" > "$rel"; commit "another head"
+REPO=o/r expect_skip 4 "released at another head"
+printf 'o/r 8 %s proofs/mo-1.lean %s\n' "$SHA" "$stm" > "$rel"; commit "another pull request"
+REPO=o/r expect_skip 4 "another pull request released at the same head"
+printf 'o/r 7 %s proofs/oeis-a1.lean %s\n' "$SHA" "$stm" > "$rel"; commit "another statement"
+REPO=o/r expect_skip 4 "released for another statement"
+printf 'o/r 7 %s proofs/mo-1.lean %s\no/r 8 %s proofs/mo-1.lean %s\n' "$SHA" "$stm" "$SHB" "$stm" > "$rel"; commit "twice"
+REPO=o/r expect_skip 4 "a statement listed twice: the whole list is void"
+printf 'o/r 7 %s proofs/mo-1.lean %s\n' "$SHA" "$stm" > "$rel"; echo 'theorem one, restated' > "$ROOT/base/statements/mo-1.lean"; commit restated
+REPO=o/r expect_skip 4 "the statement changed since the release"
+echo 'theorem one' > "$ROOT/base/statements/mo-1.lean"; commit back
+REPO=o/r expect_skip 0 "released again"
+git -C "$ROOT/base" rm -q .github/merger-flag-release; commit "release removed"
+REPO=o/r expect_skip 4 "release removed"
 # a proof of the id reaches main (verdict_one.sh would now say "already on main")
 echo p > "$ROOT/base/proofs/mo-1.lean"; commit proof
 expect_skip 0 "proof of the id on main"

@@ -13,8 +13,9 @@ export async function takeUnheld<T extends { held?: boolean; lease?: string }>(
   let r = await take(id);
   const skip = new Set<string>();
   // a problem this handle holds from another address (held_elsewhere: lib/deskd1.ts claim, and oma_claim on the
-  // mathematics desk, supabase/migrations/031_lease_same_address.sql) is skipped the same way
-  while (((r.held && r.lease) || (r as { error?: string }).error === "held_elsewhere") && skip.size < max) {
+  // mathematics desk, supabase/migrations/031_lease_same_address.sql) is skipped the same way, and so is one solved since
+  // the desk's list was made (already_solved), or split while that list is late (has_reduction, lib/deskclosed.ts)
+  while (((r.held && r.lease) || ["held_elsewhere", "already_solved", "has_reduction"].includes((r as { error?: string }).error ?? "")) && skip.size < max) {
     skip.add(id);
     const n = await next(skip);
     if (!n) return { id, r, allHeld: true };

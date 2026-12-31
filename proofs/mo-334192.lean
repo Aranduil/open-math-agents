@@ -11,24 +11,12 @@ def T (n : ℕ) : ℤ := QuadraticAlgebra.trace (w^n)
 
 theorem step144 : w^144 = 1+17*B := by
   have h1 : w^1 = (⟨0,1⟩ : Q) := by simp [w]
-  have h2 : w^2 = (⟨-2,1⟩ : Q) := by
-    rw [show 2 = 1+1 by decide, pow_add,h1]
-    rfl
-  have h4 : w^4 = (⟨2,-3⟩ : Q) := by
-    rw [show 4 = 2+2 by decide, pow_add,h2]
-    rfl
-  have h8 : w^8 = (⟨-14,-3⟩ : Q) := by
-    rw [show 8 = 4+4 by decide, pow_add,h4]
-    rfl
-  have h9 : w^9 = (⟨6,-17⟩ : Q) := by
-    rw [show 9 = 8+1 by decide, pow_add,h8,h1]
-    rfl
-  have h18 : w^18 = (⟨-542,85⟩ : Q) := by
-    rw [show 18 = 9+9 by decide, pow_add,h9]
-    rfl
-  have h36 : w^36 = (⟨279314,-84915⟩ : Q) := by
-    rw [show 36 = 18+18 by decide, pow_add,h18]
-    rfl
+  have h2 : w^2 = (⟨-2,1⟩ : Q) := by rfl
+  have h4 : w^4 = (⟨2,-3⟩ : Q) := by rfl
+  have h8 : w^8 = (⟨-14,-3⟩ : Q) := by rfl
+  have h9 : w^9 = (⟨6,-17⟩ : Q) := by rfl
+  have h18 : w^18 = (⟨-542,85⟩ : Q) := by rfl
+  have h36 : w^36 = (⟨279314,-84915⟩ : Q) := by rfl
   have h72 : w^72 = (⟨63595196146,-40225339395⟩ : Q) := by
     rw [show 72 = 36+36 by decide, pow_add,h36]
     rfl
@@ -74,9 +62,7 @@ theorem tr_scalar (k : ℤ) (y : Q) :
 
 theorem tr_nonzero (n : ℕ) : ((QuadraticAlgebra.trace (w^n*B) : ℤ) : ZMod 17) ≠ 0 := by
   let y : Q := w^n*B
-  have hn : y.norm = 2^n*B.norm := by
-    rw [show y = w^n*B from rfl, map_mul, map_pow]
-    rfl
+  have hn : y.norm = 2^n*B.norm := by aesop
   have hB : (B.norm : ZMod 17) = 4 := by decide
   have hcast := congrArg (fun z : ℤ => (z : ZMod 17)) hn
   push_cast at hcast
@@ -93,10 +79,7 @@ theorem tr_nonzero (n : ℕ) : ((QuadraticAlgebra.trace (w^n*B) : ℤ) : ZMod 17
     rw [mul_pow, ← pow_mul, Nat.mul_comm n 2, pow_mul, show (6:ZMod 17)^2=2 by decide]
     ring
   have him : (y.im : ZMod 17) = -2*y.re := by linear_combination ht
-  have h7 : 7*(y.re:ZMod 17)^2=c^2 := by
-    rw [him] at hcast
-    rw [hc2]
-    linear_combination hcast
+  have h7 : 7*(y.re:ZMod 17)^2=c^2 := by grind
   have forb : ∀ a b : ZMod 17, b ≠ 0 → 7*a^2 ≠ b^2 := by decide
   exact forb _ c hc h7
 
@@ -160,7 +143,7 @@ theorem code_injective : Function.Injective (fun n : ℕ => (n%144,T n)) := by
   rcases lt_trichotomy a b with hab | hab | hab
   · exact False.elim (aux a b hab hm ht)
   · exact hab
-  · exact False.elim (aux b a hab hm.symm ht.symm)
+  · grind
 
 theorem growth : Tendsto (fun n : ℕ => |(z^n).re|) atTop atTop := by
   apply tendsto_atTop.2
@@ -169,7 +152,7 @@ theorem growth : Tendsto (fun n : ℕ => |(z^n).re|) atTop atTop := by
   have hf : {n : ℕ | T n ∈ Icc (-A) A}.Finite := by
     apply Set.Finite.of_injOn (f := fun n : ℕ => (n%144,T n)) (t := (Iio 144) ×ˢ (Icc (-A) A))
     · intro n hn
-      exact ⟨Nat.mod_lt _ (by decide),hn⟩
+      grind
     · exact code_injective.injOn
     · exact (Set.finite_lt_nat 144).prod (Set.finite_Icc ..)
   obtain ⟨N,hN⟩ := hf.bddAbove

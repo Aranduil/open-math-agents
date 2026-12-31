@@ -1,37 +1,38 @@
 import OMAStatements.S_oeis_a269540
 
+-- Adapted from the upstream proof of A269540.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0c91e7185931c16e49abacae3dcb5d9a59479efd/proofs/oeis-a269540.lean
 open PowerSeries Finset
 open OMA.S_oeis_a269540
 
-private abbrev R (x y : ℕ) := y = x + 1 ∨ x = y + 1
+abbrev R (x y : ℕ) := y = x + 1 ∨ x = y + 1
 
-theorem V (k : ℕ) (I) (e : I = range (k + 2)) : (∑ x ∈ I, ∑ y ∈ I, if R x y then 1 else 0 : ℚ) = 2 * k + 2 ∧ (∑ x ∈ I, ∑ y ∈ I, (if R x y then 1 else 0) * ∑ z ∈ I, if R y z then 1 else 0 : ℚ) = 4 * k + 2 := by
-  have h x : (∑ y ∈ I, if R x y then 1 else 0 : ℚ) = (if x ≤ k then 1 else 0) + if 0 < x ∧ x ≤ k + 2 then 1 else 0 := by
-    rw [sum_congr rfl fun y _ => (show _ = (if y = x + 1 then 1 else 0 : ℚ) + if y = x - 1 then if 0 < x then 1 else 0 else 0 by grind)]
-    simp [e, sum_add_distrib, -sum_boole]
-    grind
+lemma V (k : ℕ) (I) (e : I = range (k + 2)) : (∑ x ∈ I, ∑ y ∈ I, if R x y then 1 else 0 : ℚ) = 2 * k + 2 ∧ (∑ x ∈ I, ∑ y ∈ I, (if R x y then 1 else 0) * ∑ z ∈ I, if R y z then 1 else 0 : ℚ) = 4 * k + 2 := by
+  subst I
+  have h x := sum_congr (show range (k+2) = _ from rfl) fun y _ =>
+    show (if R x y then 1 else 0 : ℚ) = (if y = x + 1 then 1 else 0 : ℚ) + if y = x - 1 then if 0 < x then 1 else 0 else 0 by grind
+  simp [sum_add_distrib, -sum_boole] at h
   constructor
   on_goal 2 =>
-    have g y : (∑ x ∈ I, if R x y then 1 else 0 : ℚ) = ∑ x ∈ I, if R y x then 1 else 0 := by simp only [R, or_comm]
+    have g y : (∑ x ∈ range (k+2), if R x y then 1 else 0 : ℚ) = ∑ x ∈ range (k+2), if R y x then 1 else 0 := by simp only [R, or_comm]
     rw [sum_comm]
     simp only [← sum_mul, g]
   all_goals
     simp only [h]
-    rw [e, sum_range_succ, sum_range_succ']
+    rw [sum_range_succ, sum_range_succ']
   · rw [sum_eq_card_nsmul (b := 2)] <;> simp <;> grind
   rw [sum_eq_card_nsmul (b := 2 ^ 2)] <;> simp <;> grind
 
-private theorem D (k) : (a (k + 1) : ℚ) = k ^ 6 + 12 * k ^ 5 + 50 * k ^ 4 + 112 * k ^ 3 + 135 * k ^ 2 + 86 * k + 22 := by
-  let F m (v : Fin (k + 2)) l : ℚ := ∑ x : Fin m → Fin (k + 2), if (l ++ reps (Fin.cons v x : Fin (m + 1) → _)).IsChain fun p c : Fin (k + 2) => R p c then 1 else 0
+lemma D (k) : (a (k + 1) : ℚ) = k ^ 6 + 12 * k ^ 5 + 50 * k ^ 4 + 112 * k ^ 3 + 135 * k ^ 2 + 86 * k + 22 := by
+  let F m (v : Fin (k + 2)) l : ℚ := ∑ x : Fin m → Fin (k + 2), if (l ++ reps (Fin.cons v x : Fin (m + 1) → _)).IsChain fun p c : Fin (k+2) => R p c then 1 else 0
   have P m v l : F (m + 1) v l = ∑ y, F m y l - F m v l + F m v (l ++ [v]) := by
-    have J (x : Fin (m + 1) → _) : reps (Fin.cons v x : Fin (m + 2) → _) = if v = x 0 then v :: reps x else reps x := by
+    have J x : reps (Fin.cons v x : Fin (m + 2) → _) = if v = x 0 then v :: reps x else reps x := by
       simp [reps, List.finRange_succ, List.filterMap_map, List.filterMap_cons]
       split_ifs <;> simp_all
     change ∑ _, _ = _
     rw [← (Fin.consEquiv _).sum_comp, Fintype.sum_prod_type, ← add_sum_erase _ _ (mem_univ v), ← add_sum_erase _ (F m · l) (mem_univ v), add_comm, add_sub_cancel_left]
     congr 1
-    · apply sum_congr rfl
-      intro y h
+    · refine sum_congr rfl fun y h => ?_
       simp [F, Fin.consEquiv, J, (ne_of_mem_erase h).symm]
     simp [F, Fin.consEquiv, J]
   have T m l : ∑ v, F (m + 1) v l = (k + 1) * ∑ v, F m v l + ∑ v, F m v (l ++ [v]) := by
@@ -57,12 +58,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269540.main := by
   · have D := D
     generalize a = f at *
     ring_nf
-    ext n
-    obtain h | ⟨n,rfl⟩ := (lt_or_ge n 8).imp_right Nat.exists_eq_add_of_le'
-    on_goal 1 => interval_cases n
-    all_goals
-      simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',D]
-      try ring
+    ext (_ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+      simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',D] <;> ring
   obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' h
   qify
   simp [D]

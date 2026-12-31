@@ -133,75 +133,37 @@ private lemma continuous_extension {a b p : ℝ}
   simpa only [η, if_pos rfl] using hl.congr' heq
 
 -- Five terms of the odd power series bound the logarithm by rationals.
-private lemma log_bounds {x z lower upper : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1)
-    (hz : (1 + x) / (1 - x) = z)
-    (hl : lower ≤ 2 * (∑ i ∈ Finset.range 5, x ^ (2 * i + 1) / (2 * i + 1)))
-    (hu : 2 * ((∑ i ∈ Finset.range 5, x ^ (2 * i + 1) / (2 * i + 1)) +
-      x ^ 11 / (1 - x ^ 2)) ≤ upper) :
-    lower ≤ Real.log z ∧ Real.log z ≤ upper := by
-  have h₁ := Real.sum_range_le_log_div hx0 hx1 5
-  have h₂ := Real.log_div_le_sum_range_add hx0 hx1 5
-  rw [hz] at h₁ h₂
-  constructor <;> linarith
-
--- These parameters send the reference probability 15/16 to 1/2.
+set_option maxHeartbeats 3000000 in
 private lemma ratio_bounds :
     (244 : ℝ) / 1000 ≤ ratio (1/512) (273/512) (15/16) 0 ∧
     ratio (1/512) (273/512) (15/16) (1/4) ≤ (195 : ℝ) / 1000 ∧
     (154 : ℝ) / 1000 ≤ ratio (1/512) (273/512) (15/16) (1/2) := by
-  have hTwo : (6931 : ℝ) / 10000 ≤ Real.log 2 ∧ Real.log 2 ≤ (6932 : ℝ) / 10000 := by
-    apply log_bounds (x := 1/3) <;> norm_num [Finset.sum_range_succ]
-  have hLog511 : (6911 : ℝ) / 10000 ≤ Real.log (511/256) ∧ Real.log (511/256) ≤ (6913 : ℝ) / 10000 := by
-    apply log_bounds (x := 255/767) <;> norm_num [Finset.sum_range_succ]
-  have hLog69 : (752 : ℝ) / 10000 ≤ Real.log (69/64) ∧ Real.log (69/64) ≤ (753 : ℝ) / 10000 := by
-    apply log_bounds (x := 5/133) <;> norm_num [Finset.sum_range_succ]
-  have hLog443 : (5483 : ℝ) / 10000 ≤ Real.log (443/256) ∧ Real.log (443/256) ≤ (5485 : ℝ) / 10000 := by
-    apply log_bounds (x := 187/699) <;> norm_num [Finset.sum_range_succ]
-  have hLog137 : (679 : ℝ) / 10000 ≤ Real.log (137/128) ∧ Real.log (137/128) ≤ (680 : ℝ) / 10000 := by
-    apply log_bounds (x := 9/265) <;> norm_num [Finset.sum_range_succ]
-  have hLog375 : (3817 : ℝ) / 10000 ≤ Real.log (375/256) ∧ Real.log (375/256) ≤ (3818 : ℝ) / 10000 := by
-    apply log_bounds (x := 119/631) <;> norm_num [Finset.sum_range_succ]
-  have hLogSixteenFifteenths : (645 : ℝ) / 10000 ≤ Real.log (16/15) ∧ Real.log (16/15) ≤ (646 : ℝ) / 10000 := by
-    apply log_bounds (x := 1/31) <;> norm_num [Finset.sum_range_succ]
-  have hLogThreeHalves : (4054 : ℝ) / 10000 ≤ Real.log (3/2) ∧ Real.log (3/2) ≤ (4055 : ℝ) / 10000 := by
-    apply log_bounds (x := 1/5) <;> norm_num [Finset.sum_range_succ]
+  have b (x : ℝ) (h0 : 0 ≤ x) (h1 : x < 1) :=
+    And.intro (Real.sum_range_le_log_div h0 h1 5) (Real.log_div_le_sum_range_add h0 h1 5)
+  have h0 := b (1/3) (by norm_num) (by norm_num)
+  have h1 := b (255/767) (by norm_num) (by norm_num)
+  have h2 := b (5/133) (by norm_num) (by norm_num)
+  have h3 := b (187/699) (by norm_num) (by norm_num)
+  have h4 := b (9/265) (by norm_num) (by norm_num)
+  have h5 := b (119/631) (by norm_num) (by norm_num)
+  have h6 := b (1/31) (by norm_num) (by norm_num)
+  have h7 := b (1/5) (by norm_num) (by norm_num)
   have log_scaled (r : ℝ) (n : ℕ) (hr : r ≠ 0) :
       Real.log (r / 2 ^ n) = Real.log r - n * Real.log 2 := by
     rw [Real.log_div hr (by positivity), Real.log_pow]
-  have h256 : Real.log (1/256 : ℝ) = -8 * Real.log 2 := by
-    have h := log_scaled 1 8 one_ne_zero
-    norm_num at h ⊢
-    exact h
-  have h69 : Real.log (69/256 : ℝ) = Real.log (69/64) - 2 * Real.log 2 := by
-    have h := log_scaled (69/64) 2 (by norm_num)
-    norm_num at h ⊢
-    exact h
-  have h137 : Real.log (137/256 : ℝ) = Real.log (137/128) - Real.log 2 := by
-    have h := log_scaled (137/128) 1 (by norm_num)
-    norm_num at h ⊢
-    exact h
-  have h4 : Real.log (4/15 : ℝ) = Real.log (16/15) - 2 * Real.log 2 := by
-    have h := log_scaled (16/15) 2 (by norm_num)
-    norm_num at h ⊢
-    exact h
-  have h8 : Real.log (8/15 : ℝ) = Real.log (16/15) - Real.log 2 := by
-    have h := log_scaled (16/15) 1 (by norm_num)
-    norm_num at h ⊢
-    exact h
-  have h16 : Real.log 16 = 4 * Real.log 2 := by
-    rw [show (16 : ℝ) = 2 ^ 4 by norm_num]
-    exact Real.log_pow 2 4
-  have h8' : Real.log 8 = 3 * Real.log 2 := by
-    rw [show (8 : ℝ) = 2 ^ 3 by norm_num]
-    exact Real.log_pow 2 3
-  have h12 : Real.log 12 = Real.log (3/2) + 3 * Real.log 2 := by
-    rw [show (12 : ℝ) = (3/2) * 8 by norm_num, Real.log_mul (by norm_num) (by norm_num), h8']
-  norm_num [ratio, D]
-  rw [h256, h69, h137, h4, h8, h16, h8', h12]
+  have a := log_scaled 1 8 one_ne_zero
+  have c := log_scaled (69/64) 2 (by norm_num)
+  have d := log_scaled (137/128) 1 (by norm_num)
+  have e := log_scaled (16/15) 2 (by norm_num)
+  have f := log_scaled (16/15) 1 (by norm_num)
+  have g := Real.log_pow 2 4
+  have i := Real.log_pow 2 3
+  have j := Real.log_mul (by norm_num : (3/2 : ℝ) ≠ 0) (by norm_num : (8 : ℝ) ≠ 0)
+  clear b log_scaled
+  norm_num [ratio, D, Finset.sum_range_succ] at *
+  rw [a,c,d,e,f,g,j,i]
   refine ⟨(le_div_iff₀ ?_).2 ?_, (div_le_iff₀ ?_).2 ?_, (le_div_iff₀ ?_).2 ?_⟩
-  all_goals linarith only [hTwo.1, hTwo.2, hLog511.1, hLog511.2, hLog69.1, hLog69.2,
-    hLog443.1, hLog443.2, hLog137.1, hLog137.2, hLog375.1, hLog375.2,
-    hLogSixteenFifteenths.1, hLogSixteenFifteenths.2, hLogThreeHalves.1, hLogThreeHalves.2]
+  all_goals linarith
 
 end OMA.Mo125867
 

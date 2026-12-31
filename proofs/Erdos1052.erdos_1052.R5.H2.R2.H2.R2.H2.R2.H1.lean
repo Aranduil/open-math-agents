@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R5_H2_R2_H2_R2_H2_R2
+open ZMod
 
 /-
 # Wieferich-type condition from q² ∣ 1 + p^e
@@ -16,22 +17,16 @@ theorem OMA.W1212.sqKey (q p e : ℕ) (hq : q.Prime) (hq2 : q ≠ 2) (h : q ^ 2 
   have e0 : e ≠ 0 := by rintro rfl; exact hne (dvd_zero q)
   have hcop : Nat.Coprime p q := by
     rw [Nat.coprime_comm, hq.coprime_iff_not_dvd]
-    intro hp
-    have h1 : q ∣ 1 + p ^ e := dvd_trans (dvd_pow_self q two_ne_zero) h
-    have h2 : q ∣ p ^ e := dvd_pow hp e0
-    have : q ∣ 1 := (Nat.dvd_add_left h2).mp h1
-    exact hq.one_lt.ne' (Nat.dvd_one.mp this)
+    exact fun hp => hq.one_lt.ne' (Nat.dvd_one.1 ((Nat.dvd_add_left (dvd_pow hp e0)).1
+      ((dvd_pow_self q two_ne_zero).trans h)))
   have hneg : (p : ZMod (q ^ 2)) ^ e = -1 := by
-    obtain ⟨c, hc⟩ := h
-    have h0 : ((q ^ 2 * c : ℕ) : ZMod (q ^ 2)) = 0 := by
-      rw [Nat.cast_mul, ZMod.natCast_self, zero_mul]
-    rw [← hc] at h0
+    have h0 := (natCast_eq_zero_iff _ (q ^ 2)).2 h
     push_cast at h0
     linear_combination h0
   have h2e : (p : ZMod (q ^ 2)) ^ (2 * e) = 1 := by
     rw [pow_mul', hneg]; norm_num
   have ht : (p : ZMod (q ^ 2)) ^ (q * (q - 1)) = 1 := by
-    have hu := ZMod.pow_totient (ZMod.unitOfCoprime p (Nat.Coprime.pow_right 2 hcop))
+    have hu := pow_totient (unitOfCoprime p (Nat.Coprime.pow_right 2 hcop))
     rw [Nat.totient_prime_pow hq two_pos] at hu
     have hv := congrArg Units.val hu
     simpa using hv
@@ -48,7 +43,7 @@ theorem OMA.W1212.sqKey (q p e : ℕ) (hq : q.Prime) (hq2 : q ≠ 2) (h : q ^ 2 
       (Nat.gcd_dvd_right _ _)
   obtain ⟨t, htt⟩ := hdvd
   have key : (p : ZMod (q ^ 2)) ^ (q - 1) = 1 := by rw [htt, pow_mul, hg, one_pow]
-  exact (ZMod.natCast_eq_natCast_iff _ _ _).mp (by push_cast; exact key)
+  exact (natCast_eq_natCast_iff _ _ _).mp (by push_cast; exact key)
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R5_H2_R2_H2_R2_H2_R2.H1 := by
   intro p e q hq hq2 h

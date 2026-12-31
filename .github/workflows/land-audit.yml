@@ -78,6 +78,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write   # the one commit of the stop on main
+      actions: read     # main's list of files (READ_LIST: the artifact check-source)
     steps:
       - name: Main's files, read as many times as GitHub refuses
         env:
@@ -94,7 +95,7 @@ jobs:
           [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
           api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
-          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          READ_LIST=1 bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
           git config --local gc.auto 0
           # the job's own token, for the later fetches and pushes of this job: in this repository's configuration, as
           # actions/checkout leaves it, never on a command line
@@ -161,7 +162,7 @@ jobs:
           [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
           api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
-          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          READ_LIST=1 bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
           git config --local gc.auto 0
       - name: Switch (.github/land-audit)
         id: mode
@@ -261,6 +262,7 @@ jobs:
     timeout-minutes: 340
     permissions:
       contents: read
+      actions: read   # main's list of files (READ_LIST: the artifact check-source)
     strategy:
       # (a job that finds a MISMATCH ends at once with exit 3: the others are cancelled, so the record job writes the
       # stop now; their files cost no try and are planned again)
@@ -293,7 +295,7 @@ jobs:
           [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
           api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
-          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          READ_LIST=1 bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
           git config --local gc.auto 0
       - name: Auditor out of the checkout (the checkout moves to each landing commit); the sandbox (bubblewrap)
         run: |
@@ -391,7 +393,7 @@ jobs:
           [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
           api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
-          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          READ_LIST=1 bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
           git config --local gc.auto 0
           # the job's own token, for the later fetches and pushes of this job: in this repository's configuration, as
           # actions/checkout leaves it, never on a command line

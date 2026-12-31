@@ -29,8 +29,7 @@ private lemma above0 (h : ℕ) : count 1 (h+1)=count 0 h+count 0 (h+2) := by
 
 private lemma above (n h : ℕ) : count (n+2) (h+1)=count (n+1) h+count (n+1) (h+2)+count n (h+1) := by
   change ((paths true ((n+1)+1) (h+1)).card:ℚ)=_
-  rw [paths]
-  rw [card_union_of_disjoint (disjoint_union_left.mpr ⟨distinct_tags _ _ (by decide) _ _,distinct_tags _ _ (by decide) _ _⟩),
+  rw [paths, card_union_of_disjoint (disjoint_union_left.mpr ⟨distinct_tags _ _ (by decide) _ _,distinct_tags _ _ (by decide) _ _⟩),
     card_union_of_disjoint (distinct_tags _ _ (by decide) _ _)]
   simp [count]
 
@@ -68,16 +67,11 @@ private lemma K_eq : K*(1-X^2-X*Z)=1-X^2 := by
 private lemma F_eq : F*(1-Z)=K := by
   rw [F,mul_assoc,PowerSeries.inv_mul_cancel _ (by simp [Z]),mul_one]
 private lemma wzero : W 0=1+W 1*X+W 0*X^2-X^2 := by
-  dsimp [W]; simp only [pow_zero,pow_one,mul_one]
+  simp [W]
   linear_combination K_eq
 
 private lemma wpos (h : ℕ) : W (h+1)=(W h+W (h+2))*X+W (h+1)*X^2 := by
   dsimp only [W]; linear_combination K*Z^h*Z_eq
-
-private lemma shift1 (f : S) (n : ℕ) :
-    coeff (n+1) (f*X)=coeff n f := by simp
-private lemma shift2 (f : S) (n : ℕ) :
-    coeff (n+2) (f*X^2)=coeff n f := by simp
 
 private theorem row (n : ℕ) (h : ℕ) : coeff n (W h)=count n h := by
   induction n using Nat.strong_induction_on generalizing h with
@@ -87,16 +81,16 @@ private theorem row (n : ℕ) (h : ℕ) : coeff n (W h)=count n h := by
     | 0,h+1 => rw [wpos,count0]; simp
     | 1,0 => rw [wzero,ground1]; simp [coeff_mul_X_pow',ih 0 (by decide) 1]
     | 2,0 =>
-      rw [wzero,ground2,map_sub,map_add,map_add,shift1,shift2,
+      rw [wzero,ground2,map_sub,map_add,map_add,coeff_succ_mul_X,coeff_mul_X_pow _ 2 0,
         ih 1 (by decide) 1,ih 0 (by decide) 0,count0]; simp
     | n+3,0 =>
-      rw [wzero,map_sub,map_add,map_add,shift1,shift2,ground,ih (n+2) (by omega) 1,ih (n+1) (by omega) 0]
+      rw [wzero,map_sub,map_add,map_add,coeff_succ_mul_X,coeff_mul_X_pow _ 2 (n+1),ground,ih (n+2) (by omega) 1,ih (n+1) (by omega) 0]
       simp [coeff_one,coeff_X_pow]
     | 1,h+1 =>
-      rw [wpos,map_add,shift1,map_add,coeff_mul_X_pow',if_neg (by decide),above0,
+      rw [wpos,map_add,coeff_succ_mul_X,map_add,coeff_mul_X_pow',if_neg (by decide),above0,
         ih 0 (by decide) h,ih 0 (by decide) (h+2),add_zero]
     | n+2,h+1 =>
-      rw [wpos,map_add,shift1,shift2,map_add,above,ih (n+1) (by omega) h,
+      rw [wpos,map_add,coeff_succ_mul_X,coeff_mul_X_pow,map_add,above,ih (n+1) (by omega) h,
         ih (n+1) (by omega) (h+2),ih n (by omega) (h+1)]
 
 private lemma geometric (k : ℕ) : F=(∑ h ∈ range k, W h)+F*Z^k := by
@@ -109,7 +103,7 @@ private lemma geometric (k : ℕ) : F=(∑ h ∈ range k, W h)+F*Z^k := by
 private theorem F_coeff (n : ℕ) : coeff n F=(rowSum true n:ℚ) := by
   have H := congrArg (coeff n) (geometric (n+1))
   have T : coeff n (F*Z^(n+1))=0 := by
-    rw [Z,mul_pow,show F*(X^(n+1)*E^(n+1))=(F*E^(n+1))*X^(n+1) by ring,coeff_mul_X_pow',if_neg (by omega)]
+    rw [Z,mul_pow,mul_left_comm,coeff_X_pow_mul',if_neg (by omega)]
   simpa only [map_add,map_sum,T,add_zero,row,count,rowSum,Nat.cast_sum] using H
 
 
@@ -297,144 +291,8 @@ private theorem fails (k : ℕ) : recurrenceValue (rowSum false) (4*k+5) % 4 = 2
   omega
 
 
-private theorem tab5 : rowSum true 0 = 1 ∧ rowSum true 1 = 1 ∧ rowSum true 2 = 2 ∧ rowSum true 3 = 4 ∧ rowSum true 4 = 10 ∧ rowSum true 5 = 20 := by
-  have r0 (h : ℕ) : count 0 h = if h=0 then 1 else 0 := by
-    exact count0 h
-  have r1 (h : ℕ) : count 1 h = if h=1 then 1 else 0 := by
-    cases h with
-    | zero => rw [ground1]; norm_num [r0]
-    | succ h =>
-      rw [above0 h]
-      by_cases hb : h ≤ 1
-      · interval_cases h <;> norm_num [r0]
-      · simp (disch:=omega) [r0] <;> simp [show h≠0 by omega,show h≠1 by omega]
-  have r2 (h : ℕ) : count 2 h = if h=0 then 1 else if h=2 then 1 else 0 := by
-    cases h with
-    | zero => rw [ground2]; norm_num [r0,r1]
-    | succ h =>
-      rw [above 0 h]
-      by_cases hb : h ≤ 2
-      · interval_cases h <;> norm_num [r0,r1]
-      · simp (disch:=omega) [r0,r1] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega]
-  have r3 (h : ℕ) : count 3 h = if h=1 then 3 else if h=3 then 1 else 0 := by
-    cases h with
-    | zero => rw [ground 0]; norm_num [r1,r2]
-    | succ h =>
-      rw [above 1 h]
-      by_cases hb : h ≤ 3
-      · interval_cases h <;> norm_num [r1,r2]
-      · simp (disch:=omega) [r1,r2] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega,show h≠3 by omega]
-  have r4 (h : ℕ) : count 4 h = if h=0 then 4 else if h=2 then 5 else if h=4 then 1 else 0 := by
-    cases h with
-    | zero => rw [ground 1]; norm_num [r2,r3]
-    | succ h =>
-      rw [above 2 h]
-      by_cases hb : h ≤ 4
-      · interval_cases h <;> norm_num [r2,r3]
-      · simp (disch:=omega) [r2,r3] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega,show h≠3 by omega,show h≠4 by omega]
-  have r5 (h : ℕ) : count 5 h = if h=1 then 12 else if h=3 then 7 else if h=5 then 1 else 0 := by
-    cases h with
-    | zero => rw [ground 2]; norm_num [r3,r4]
-    | succ h =>
-      rw [above 3 h]
-      by_cases hb : h ≤ 5
-      · interval_cases h <;> norm_num [r3,r4]
-      · simp (disch:=omega) [r3,r4] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega,show h≠3 by omega,show h≠4 by omega,show h≠5 by omega]
-  repeat' apply And.intro
-  · have E : (rowSum true 0:ℚ) = 1 := by
-      unfold rowSum; rw [Nat.cast_sum]; change (∑ h ∈ range (0+1), count 0 h) = _
-      norm_num [Finset.sum_range_succ,r0]
-    exact_mod_cast E
-  · have E : (rowSum true 1:ℚ) = 1 := by
-      unfold rowSum; rw [Nat.cast_sum]; change (∑ h ∈ range (1+1), count 1 h) = _
-      norm_num [Finset.sum_range_succ,r1]
-    exact_mod_cast E
-  · have E : (rowSum true 2:ℚ) = 2 := by
-      unfold rowSum; rw [Nat.cast_sum]; change (∑ h ∈ range (2+1), count 2 h) = _
-      norm_num [Finset.sum_range_succ,r2]
-    exact_mod_cast E
-  · have E : (rowSum true 3:ℚ) = 4 := by
-      unfold rowSum; rw [Nat.cast_sum]; change (∑ h ∈ range (3+1), count 3 h) = _
-      norm_num [Finset.sum_range_succ,r3]
-    exact_mod_cast E
-  · have E : (rowSum true 4:ℚ) = 10 := by
-      unfold rowSum; rw [Nat.cast_sum]; change (∑ h ∈ range (4+1), count 4 h) = _
-      norm_num [Finset.sum_range_succ,r4]
-    exact_mod_cast E
-  · have E : (rowSum true 5:ℚ) = 20 := by
-      unfold rowSum; rw [Nat.cast_sum]; change (∑ h ∈ range (5+1), count 5 h) = _
-      norm_num [Finset.sum_range_succ,r5]
-    exact_mod_cast E
-private theorem lit6 : rowSum false 0 = 1 ∧ rowSum false 1 = 1 ∧ rowSum false 2 = 2 ∧ rowSum false 3 = 4 ∧ rowSum false 4 = 9 ∧ rowSum false 5 = 19 ∧ rowSum false 6 = 44 := by
-  have r0 (h : ℕ) : lit 0 h = if h=0 then 1 else 0 := by
-    simp only [lit,paths]; split <;> simp
-  have r1 (h : ℕ) : lit 1 h = if h=1 then 1 else 0 := by
-    cases h with
-    | zero => rw [lit_ground 0]; norm_num [r0]
-    | succ h =>
-      rw [lit_above_1 h]
-      by_cases hb : h ≤ 1
-      · interval_cases h <;> norm_num [r0]
-      · simp (disch:=omega) [r0] <;> simp [show h≠0 by omega,show h≠1 by omega]
-  have r2 (h : ℕ) : lit 2 h = if h=0 then 1 else if h=2 then 1 else 0 := by
-    cases h with
-    | zero => rw [lit_ground 1]; norm_num [r0,r1]
-    | succ h =>
-      rw [lit_above 0 h]
-      by_cases hb : h ≤ 2
-      · interval_cases h <;> norm_num [r0,r1]
-      · simp (disch:=omega) [r0,r1] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega]
-  have r3 (h : ℕ) : lit 3 h = if h=1 then 3 else if h=3 then 1 else 0 := by
-    cases h with
-    | zero => rw [lit_ground 2]; norm_num [r1,r2]
-    | succ h =>
-      rw [lit_above 1 h]
-      by_cases hb : h ≤ 3
-      · interval_cases h <;> norm_num [r1,r2]
-      · simp (disch:=omega) [r1,r2] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega,show h≠3 by omega]
-  have r4 (h : ℕ) : lit 4 h = if h=0 then 3 else if h=2 then 5 else if h=4 then 1 else 0 := by
-    cases h with
-    | zero => rw [lit_ground 3]; norm_num [r2,r3]
-    | succ h =>
-      rw [lit_above 2 h]
-      by_cases hb : h ≤ 4
-      · interval_cases h <;> norm_num [r2,r3]
-      · simp (disch:=omega) [r2,r3] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega,show h≠3 by omega,show h≠4 by omega]
-  have r5 (h : ℕ) : lit 5 h = if h=1 then 11 else if h=3 then 7 else if h=5 then 1 else 0 := by
-    cases h with
-    | zero => rw [lit_ground 4]; norm_num [r3,r4]
-    | succ h =>
-      rw [lit_above 3 h]
-      by_cases hb : h ≤ 5
-      · interval_cases h <;> norm_num [r3,r4]
-      · simp (disch:=omega) [r3,r4] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega,show h≠3 by omega,show h≠4 by omega,show h≠5 by omega]
-  have r6 (h : ℕ) : lit 6 h = if h=0 then 11 else if h=2 then 23 else if h=4 then 9 else if h=6 then 1 else 0 := by
-    cases h with
-    | zero => rw [lit_ground 5]; norm_num [r4,r5]
-    | succ h =>
-      rw [lit_above 4 h]
-      by_cases hb : h ≤ 6
-      · interval_cases h <;> norm_num [r4,r5]
-      · simp (disch:=omega) [r4,r5] <;> simp [show h≠0 by omega,show h≠1 by omega,show h≠2 by omega,show h≠3 by omega,show h≠4 by omega,show h≠5 by omega,show h≠6 by omega]
-  repeat' apply And.intro
-  · change (∑ h ∈ range (0+1), lit 0 h) = _
-    norm_num [Finset.sum_range_succ,r0]
-  · change (∑ h ∈ range (1+1), lit 1 h) = _
-    norm_num [Finset.sum_range_succ,r1]
-  · change (∑ h ∈ range (2+1), lit 2 h) = _
-    norm_num [Finset.sum_range_succ,r2]
-  · change (∑ h ∈ range (3+1), lit 3 h) = _
-    norm_num [Finset.sum_range_succ,r3]
-  · change (∑ h ∈ range (4+1), lit 4 h) = _
-    norm_num [Finset.sum_range_succ,r4]
-  · change (∑ h ∈ range (5+1), lit 5 h) = _
-    norm_num [Finset.sum_range_succ,r5]
-  · change (∑ h ∈ range (6+1), lit 6 h) = _
-    norm_num [Finset.sum_range_succ,r6]
 theorem result : Statement := by
-  obtain ⟨t0,t1,t2,t3,t4,t5⟩ := tab5
-  obtain ⟨l0,l1,l2,l3,l4,l5,l6⟩ := lit6
-  refine ⟨rec_tab,?_,?_,?_,fails⟩ <;> norm_num [recurrenceValue,t0,t1,t2,t3,t4,t5,l0,l1,l2,l3,l4,l5,l6]
+  refine ⟨rec_tab,?_,?_,?_,fails⟩ <;> decide +kernel
 
 end Schroeder
 

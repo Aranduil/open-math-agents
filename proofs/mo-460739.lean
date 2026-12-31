@@ -29,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_460739.main := by
       intro hz
       have hz' := congrArg f hz
       rw [he, map_zero] at hz'
-      exact (by norm_num : (2 : RingOfIntegers K) ≠ 0) hz'
+      grind
     have hn := h.map (Algebra.norm ℤ : RingOfIntegers K →* ℤ)
     change IsUnit ((Algebra.norm ℤ) ((↑(2 : ℕ)) : RingOfIntegers K)) at hn
     rw [Algebra.norm_natCast] at hn
@@ -37,4 +37,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_460739.main := by
     have hge : (2 : ℤ) ≤ (2 : ℤ) ^ Module.finrank ℤ (RingOfIntegers K) := by
       simpa using (pow_le_pow_right₀ (show (1 : ℤ) ≤ 2 by norm_num) hp)
     rw [Int.isUnit_iff] at hn
-    rcases hn with hn | hn <;> norm_num at hn <;> omega
+    grind

@@ -1,0 +1,31 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R2_H2_R1_H4_R1_H3_R1
+
+/-!
+Bisect H1 at K = 150.
+-/
+
+namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R2_H2_R1_H4_R1_H3_R1_H1_R1
+
+def H1 : Prop :=
+  ∀ K p : ℕ, K ≤ 150 → p.Prime → ∃ B : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
+    ∀ S : Finset ℕ, (∀ q, q ∈ S ↔ q.Prime ∧ q ≠ 2 ∧ q ^ 2 ∣ n) → 2 ≤ S.card →
+    ¬ ((∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) ∧
+      ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097) →
+    S.card ≤ K → p ∈ S → (∀ q ∈ S, p ≤ q) →
+    (n.primeFactors.filter (fun q => q ≠ 2 ∧ q ∉ S ∧ p ∣ 1 + q)).card ≤ B
+
+def H2 : Prop :=
+  ∀ K p : ℕ, 150 < K → K ≤ 300 → p.Prime → ∃ B : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
+    ∀ S : Finset ℕ, (∀ q, q ∈ S ↔ q.Prime ∧ q ≠ 2 ∧ q ^ 2 ∣ n) → 2 ≤ S.card →
+    ¬ ((∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) ∧
+      ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097) →
+    S.card ≤ K → p ∈ S → (∀ q ∈ S, p ≤ q) →
+    (n.primeFactors.filter (fun q => q ≠ 2 ∧ q ∉ S ∧ p ∣ 1 + q)).card ≤ B
+
+theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R2_H2_R1_H4_R1_H3_R1.H1 := by
+  intro h1 h2 K p hhi
+  by_cases h : K ≤ 150
+  · exact h1 K p h
+  · exact h2 K p (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R2_H2_R1_H4_R1_H3_R1_H1_R1

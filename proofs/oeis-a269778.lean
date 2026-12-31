@@ -1,21 +1,22 @@
 import OMAStatements.S_oeis_a269778
 
+-- Adapted from the upstream proof of A269778.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0c91e7185931c16e49abacae3dcb5d9a59479efd/proofs/oeis-a269778.lean
 open PowerSeries Finset
 open OMA.S_oeis_a269778
 
-private abbrev R {n} (x y : Fin (n + 1)) := y ≠ x + 1
+abbrev R {n} (x y : Fin (n + 1)) := y ≠ x + 1
 
-private theorem D (k) : (a (k + 1) : ℚ) = (k + 1) ^ 2 * (k + 2) * (k ^ 3 + 8 * k ^ 2 + 23 * k + 20) := by
+lemma D (k) : (a (k + 1) : ℚ) = (k + 1) ^ 2 * (k + 2) * (k ^ 3 + 8 * k ^ 2 + 23 * k + 20) := by
   let F m (v : Fin (k + 2)) l : ℚ := ∑ x : Fin m → Fin (k + 2), if (l ++ reps (Fin.cons v x : Fin (m + 1) → _)).IsChain R then 1 else 0
   have P m v l : F (m + 1) v l = ∑ y, F m y l - F m v l + F m v (l ++ [v]) := by
-    have J (x : Fin (m + 1) → _) : reps (Fin.cons v x : Fin (m + 2) → _) = if v = x 0 then v :: reps x else reps x := by
+    have J x : reps (Fin.cons v x : Fin (m + 2) → _) = if v = x 0 then v :: reps x else reps x := by
       simp [reps, List.finRange_succ, List.filterMap_map, List.filterMap_cons]
       split_ifs <;> simp_all
     change ∑ _, _ = _
     rw [← (Fin.consEquiv _).sum_comp, Fintype.sum_prod_type, ← add_sum_erase _ _ (mem_univ v), ← add_sum_erase _ (F m · l) (mem_univ v), add_comm, add_sub_cancel_left]
     congr 1
-    · apply sum_congr rfl
-      intro y h
+    · refine sum_congr rfl fun y h => ?_
       simp [F, Fin.consEquiv, J, (ne_of_mem_erase h).symm]
     simp [F, Fin.consEquiv, J]
   have T m l : ∑ v, F (m + 1) v l = (k + 1) * ∑ v, F m v l + ∑ v, F m v (l ++ [v]) := by
@@ -43,12 +44,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269778.main := by
   · have D := D
     generalize a = f at *
     ring_nf
-    ext n
-    obtain h | ⟨n,rfl⟩ := (lt_or_ge n 8).imp_right Nat.exists_eq_add_of_le'
-    on_goal 1 => interval_cases n
-    all_goals
-      simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',D]
-      try ring
+    ext (_ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+      simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',D] <;> ring
   obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' h
   qify
   simp [D]

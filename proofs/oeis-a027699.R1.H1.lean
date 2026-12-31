@@ -1,207 +1,151 @@
 import OMAReductions.R_oeis_a027699_R1
 
-namespace OMA.A027699Proof
+namespace OMA.OdiousAmbient
 
-open Finset
+open OMA.S_oeis_a027699
 
-def tm (n : ℕ) : ℤ := if (Nat.digits 2 n).sum % 2 = 0 then 1 else -1
+def sign (n : ℕ) : ℤ := if s2 n % 2 = 0 then 1 else -1
 
-def term (n : ℕ) : ℤ := if n % 3 = 1 then tm n else 0
+def weight (n : ℕ) : ℤ := if n % 3 = 1 then 0 else sign n
 
-def total (n : ℕ) : ℤ := ∑ k ∈ Finset.range n, tm k
+def ambient (n : ℕ) : ℤ :=
+  if n % 6 = 1 ∨ n % 6 = 5 then (if s2 n % 2 = 1 then 1 else -1) else 0
 
-def residue (n : ℕ) : ℤ := ∑ k ∈ Finset.range n, term k
+def runningSum (f : ℕ → ℤ) : ℕ → ℤ
+  | 0 => 0
+  | n + 1 => runningSum f n + f n
 
-lemma tm_bounds (n : ℕ) : -1 ≤ tm n ∧ tm n ≤ 1 := by
-  unfold tm
-  split_ifs <;> norm_num
-
-lemma tm_even (n : ℕ) : tm (2 * n) = tm n := by
-  by_cases hn : n = 0
-  · simp [hn]
-  · have hd := Nat.digits_add 2 (by decide) 0 n (by decide) (Or.inr hn)
-    simpa [tm] using congrArg (fun l : List ℕ => if l.sum % 2 = 0 then (1 : ℤ) else -1) hd
-
-lemma tm_odd (n : ℕ) : tm (2 * n + 1) = -tm n := by
-  have hd := Nat.digits_add 2 (by decide) 1 n (by decide) (Or.inl (by decide))
-  have hs : (Nat.digits 2 (2 * n + 1)).sum = 1 + (Nat.digits 2 n).sum := by
-    simpa [Nat.add_comm] using congrArg List.sum hd
-  have hr := Nat.mod_lt (Nat.digits 2 n).sum (by decide : 0 < 2)
-  unfold tm
-  rw [hs]
-  omega
-
-lemma tm_four (n : ℕ) :
-    tm (4 * n) = tm n ∧ tm (4 * n + 1) = -tm n ∧
-    tm (4 * n + 2) = -tm n ∧ tm (4 * n + 3) = tm n := by
-  have h0 : 4 * n = 2 * (2 * n) := by omega
-  have h1 : 4 * n + 1 = 2 * (2 * n) + 1 := by omega
-  have h2 : 4 * n + 2 = 2 * (2 * n + 1) := by omega
-  have h3 : 4 * n + 3 = 2 * (2 * n + 1) + 1 := by omega
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [h0, tm_even, tm_even]
-  · rw [h1, tm_odd, tm_even]
-  · rw [h2, tm_even, tm_odd]
-  · rw [h3, tm_odd, tm_odd, neg_neg]
-
-lemma total_succ (n : ℕ) : total (n + 1) = total n + tm n := by
-  simp [total, Finset.sum_range_succ]
-
-lemma residue_succ (n : ℕ) : residue (n + 1) = residue n + term n := by
-  simp [residue, Finset.sum_range_succ]
-
-lemma total_even (n : ℕ) : total (2 * n) = 0 := by
+lemma prefix_eq_sum (f : ℕ → ℤ) (n : ℕ) : runningSum f n = ∑ k ∈ Finset.range n, f k := by
   induction n with
-  | zero => simp [total]
-  | succ n ih =>
-    have he : 2 * (n + 1) = (2 * n + 1) + 1 := by omega
-    rw [he, total_succ, total_succ, ih, tm_even, tm_odd]
-    omega
+  | zero => simp [runningSum]
+  | succ n ih => rw [runningSum, Finset.sum_range_succ, ih]
 
-lemma total_bounds (n : ℕ) : -1 ≤ total n ∧ total n ≤ 1 := by
-  have hmod := Nat.mod_lt n (by decide : 0 < 2)
-  have hdiv := Nat.mod_add_div n 2
-  have hb := tm_bounds (n / 2)
-  have he := total_even (n / 2)
-  rcases Nat.mod_two_eq_zero_or_one n with h | h
-  · have hn : n = 2 * (n / 2) := by omega
-    rw [hn, he]
-    omega
-  · have hn : n = 2 * (n / 2) + 1 := by omega
-    rw [hn, total_succ, he, tm_even]
-    omega
+lemma digitSum_even (n : ℕ) : s2 (2 * n) = s2 n := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    unfold s2
+    rw [show 2 * (n + 1) = 0 + 2 * (n + 1) by omega,
+      Nat.digits_add 2 (by decide) 0 (n + 1) (by decide) (by omega)]
+    simp
 
-lemma term_block (n : ℕ) :
-    term (4 * n) + term (4 * n + 1) + term (4 * n + 2) + term (4 * n + 3) =
-      3 * term n - tm n := by
-  rcases tm_four n with ⟨h0,h1,h2,h3⟩
-  have hm : n % 3 < 3 := Nat.mod_lt _ (by decide)
-  unfold term
-  rw [h0,h1,h2,h3]
-  omega
+lemma digitSum_odd (n : ℕ) : s2 (2 * n + 1) = s2 n + 1 := by
+  unfold s2
+  rw [show 2 * n + 1 = 1 + 2 * n by omega,
+    Nat.digits_add 2 (by decide) 1 n (by decide) (by omega)]
+  simp [Nat.add_comm]
 
-lemma term_prefix (n : ℕ) :
-    term (4 * n) ≤ 1 ∧
-    term (4 * n) + term (4 * n + 1) ≤ 1 ∧
-    term (4 * n) + term (4 * n + 1) + term (4 * n + 2) ≤ 1 := by
-  rcases tm_four n with ⟨h0,h1,h2,h3⟩
-  have hb := tm_bounds n
-  have hm : n % 3 < 3 := Nat.mod_lt _ (by decide)
-  unfold term
-  rw [h0,h1,h2]
-  omega
+lemma sign_even (n : ℕ) : sign (2 * n) = sign n := by simp [sign, digitSum_even]
 
-lemma residue_four (n : ℕ) : residue (4 * n) = 3 * residue n - total n := by
+lemma sign_odd (n : ℕ) : sign (2 * n + 1) = -sign n := by
+  unfold sign
+  rw [digitSum_odd]
+  by_cases h : s2 n % 2 = 0
+  · have hh : (s2 n + 1) % 2 ≠ 0 := by omega
+    simp [h, hh]
+  · have hh : (s2 n + 1) % 2 = 0 := by omega
+    simp [h, hh]
+
+lemma sign_upper (n : ℕ) : sign n ≤ 1 := by unfold sign; split <;> omega
+
+lemma weight_lower (n : ℕ) : -1 ≤ weight n := by
+  unfold weight sign
+  split
+  · omega
+  · split <;> omega
+
+lemma total_even (n : ℕ) : runningSum sign (2 * n) = 0 := by
   induction n with
-  | zero => simp [residue,total]
+  | zero => rfl
   | succ n ih =>
-    have he : 4 * (n + 1) = (((4 * n + 1) + 1) + 1) + 1 := by omega
-    rw [he, residue_succ, residue_succ, residue_succ, residue_succ,
-      residue_succ, total_succ, ih]
-    have hb := term_block n
+    rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, runningSum, runningSum, ih, sign_even, sign_odd]
     omega
 
-lemma residue_negative (n : ℕ) (hn : 2 ≤ n) : residue n ≤ -1 := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases hsmall : n < 8
-    · interval_cases n <;> norm_num [residue,term,tm,Finset.sum_range_succ] at *
-    · have hk : 2 ≤ n / 4 := by omega
-      have hklt : n / 4 < n := by omega
-      have hi := ih (n / 4) hklt hk
-      have ht := (total_bounds (n / 4)).1
-      have hf := residue_four (n / 4)
-      rcases term_prefix (n / 4) with ⟨h0,h1,h2⟩
-      have hm : n % 4 < 4 := Nat.mod_lt _ (by decide)
-      have he : n = 4 * (n / 4) + n % 4 := by omega
-      interval_cases hr : n % 4
-      · have he' : n = 4 * (n / 4) := by omega
-        rw [he']
-        omega
-      · have he' : n = 4 * (n / 4) + 1 := by omega
-        rw [he', residue_succ]
-        omega
-      · have he' : n = (4 * (n / 4) + 1) + 1 := by omega
-        rw [he', residue_succ, residue_succ]
-        omega
-      · have he' : n = ((4 * (n / 4) + 1) + 1) + 1 := by omega
-        rw [he', residue_succ, residue_succ, residue_succ]
-        omega
+lemma total_upper (n : ℕ) : runningSum sign n ≤ 1 := by
+  obtain ⟨k, hk | hk⟩ : ∃ k : ℕ, n = 2 * k ∨ n = 2 * k + 1 := ⟨n / 2, by omega⟩
+  · rw [hk, total_even]; omega
+  · rw [hk, runningSum, total_even, zero_add]; exact sign_upper _
 
-end OMA.A027699Proof
+lemma block (k : ℕ) :
+    weight (4 * k) + weight (4 * k + 1) + weight (4 * k + 2) + weight (4 * k + 3) =
+      3 * weight k - 2 * sign k := by
+  have h0 : sign (4 * k) = sign k := by
+    rw [show 4 * k = 2 * (2 * k) by omega, sign_even, sign_even]
+  have h1 : sign (4 * k + 1) = -sign k := by
+    rw [show 4 * k + 1 = 2 * (2 * k) + 1 by omega, sign_odd, sign_even]
+  have h2 : sign (4 * k + 2) = -sign k := by
+    rw [show 4 * k + 2 = 2 * (2 * k + 1) by omega, sign_even, sign_odd]
+  have h3 : sign (4 * k + 3) = sign k := by
+    rw [show 4 * k + 3 = 2 * (2 * k + 1) + 1 by omega, sign_odd, sign_odd, neg_neg]
+  have r0 : ((4 * k) % 3 = 1) ↔ k % 3 = 1 := by omega
+  have r1 : ((4 * k + 1) % 3 = 1) ↔ k % 3 = 0 := by omega
+  have r2 : ((4 * k + 2) % 3 = 1) ↔ k % 3 = 2 := by omega
+  rcases (show k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 by omega) with hk | hk | hk <;>
+    simp [weight, r0, r1, r2, hk, h0, h1, h2, h3] <;> omega
 
-namespace OMA.A027699Proof
-
-open Finset
-
-def aterm (n : ℕ) : ℤ :=
-  if n % 6 = 1 ∨ n % 6 = 5 then -tm n else 0
-
-def ambient (n : ℕ) : ℤ := ∑ k ∈ Finset.range n, aterm k
-
-lemma aterm_even (n : ℕ) : aterm (2 * n) = 0 := by
-  unfold aterm
-  split_ifs <;> omega
-
-lemma aterm_odd (n : ℕ) : aterm (2 * n + 1) = tm n - term n := by
-  unfold aterm term
-  rw [tm_odd]
-  split_ifs <;> omega
-
-lemma ambient_succ (n : ℕ) : ambient (n + 1) = ambient n + aterm n := by
-  simp [ambient, Finset.sum_range_succ]
-
-lemma ambient_even (n : ℕ) : ambient (2 * n) = total n - residue n := by
-  induction n with
-  | zero => simp [ambient, total, residue]
-  | succ n ih =>
-    have he : 2 * (n + 1) = (2 * n + 1) + 1 := by omega
-    rw [he, ambient_succ, ambient_succ, ih, aterm_even, aterm_odd,
-      total_succ, residue_succ]
+lemma prefix_block (k : ℕ) : runningSum weight (4 * k) = 3 * runningSum weight k - 2 * runningSum sign k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [show 4 * (k + 1) = (((4 * k + 1) + 1) + 1) + 1 by omega]
+    rw [runningSum, runningSum, runningSum, runningSum, ih, runningSum, runningSum]
+    have h := block k
     omega
 
-lemma ambient_eq (n : ℕ) : ambient n = total (n / 2) - residue (n / 2) := by
-  rcases Nat.mod_two_eq_zero_or_one n with h | h
-  · have hn : n = 2 * (n / 2) := by omega
-    calc
-      ambient n = ambient (2 * (n / 2)) := congrArg ambient hn
-      _ = total (n / 2) - residue (n / 2) := ambient_even _
-  · have hn : n = 2 * (n / 2) + 1 := by omega
-    calc
-      ambient n = ambient (2 * (n / 2) + 1) := congrArg ambient hn
-      _ = total (n / 2) - residue (n / 2) := by
-        rw [ambient_succ, ambient_even, aterm_even, add_zero]
+lemma prefix_tail (k d : ℕ) : runningSum weight k - d ≤ runningSum weight (k + d) := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    change runningSum weight k - ((d + 1 : ℕ) : ℤ) ≤ runningSum weight (k + d) + weight (k + d)
+    have h := weight_lower (k + d)
+    omega
 
-lemma sign_eq (n : ℕ) :
-    (if (Nat.digits 2 n).sum % 2 = 1 then (1 : ℤ) else -1) = -tm n := by
-  have hm : (Nat.digits 2 n).sum % 2 < 2 := Nat.mod_lt _ (by decide)
-  unfold tm
-  split_ifs <;> omega
+lemma prefix_positive (k : ℕ) (hk : 16 ≤ k) : 3 ≤ runningSum weight k := by
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    by_cases hsmall : k < 64
+    · have hbase : ∀ i : Fin 48, 3 ≤ runningSum weight (16 + i.val) := by decide +kernel
+      have h := hbase ⟨k - 16, by omega⟩
+      simpa [show 16 + (k - 16) = k by omega] using h
+    · have hq : 3 ≤ runningSum weight (k / 4) := ih (k / 4) (by omega) (by omega)
+      have ht := total_upper (k / 4)
+      have hl := prefix_tail (4 * (k / 4)) (k % 4)
+      rw [prefix_block, show 4 * (k / 4) + k % 4 = k by omega] at hl
+      omega
 
-lemma original_eq (m : ℕ) :
-    (∑ n ∈ (Finset.range (m + 1)).filter (fun n => n % 6 = 1 ∨ n % 6 = 5),
-      if (Nat.digits 2 n).sum % 2 = 1 then (1 : ℤ) else -1) = ambient (m + 1) := by
-  rw [Finset.sum_filter]
-  unfold ambient
-  apply Finset.sum_congr rfl
-  intro n hn
-  simp only [aterm, sign_eq]
+lemma ambient_even (k : ℕ) : ambient (2 * k) = 0 := by
+  have h : ¬ ((2 * k) % 6 = 1 ∨ (2 * k) % 6 = 5) := by omega
+  simp [ambient, h]
 
-theorem h1_core (m : ℕ) (hm : 32 ≤ m) :
-    0 ≤ ∑ n ∈ (Finset.range (m + 1)).filter (fun n => n % 6 = 1 ∨ n % 6 = 5),
-      if (Nat.digits 2 n).sum % 2 = 1 then (1 : ℤ) else -1 := by
-  rw [original_eq, ambient_eq]
-  have ht := (total_bounds ((m + 1) / 2)).1
-  have hg := residue_negative ((m + 1) / 2) (by omega)
-  omega
+lemma ambient_odd (k : ℕ) : ambient (2 * k + 1) = weight k := by
+  have h : ((2 * k + 1) % 6 = 1 ∨ (2 * k + 1) % 6 = 5) ↔ k % 3 ≠ 1 := by omega
+  unfold ambient weight sign
+  simp only [h, digitSum_odd]
+  by_cases hk : k % 3 = 1
+  · simp [hk]
+  · have hs : (s2 k + 1) % 2 = 1 ↔ s2 k % 2 = 0 := by omega
+    simp [hk, hs]
 
-end OMA.A027699Proof
+lemma ambient_pair (k : ℕ) : runningSum ambient (2 * k) = runningSum weight k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, runningSum, runningSum, ih,
+      ambient_even, ambient_odd, add_zero, runningSum]
 
+lemma ambient_nonnegative (m : ℕ) (hm : 32 ≤ m) : 0 ≤ runningSum ambient (m + 1) := by
+  have hp := prefix_positive ((m + 1) / 2) (by omega)
+  have h : m + 1 = 2 * ((m + 1) / 2) ∨ m + 1 = 2 * ((m + 1) / 2) + 1 := by omega
+  rcases h with he | ho
+  · conv_rhs => rw [he, ambient_pair]
+    omega
+  · conv_rhs => rw [ho, runningSum, ambient_pair, ambient_even, add_zero]
+    omega
+
+end OMA.OdiousAmbient
 
 theorem OMA.solution : OMA.R_oeis_a027699_R1.H1 := by
   intro m hm
-  convert OMA.A027699Proof.h1_core m hm using 1
-  simp only [OMA.S_oeis_a027699.s2, Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro n hn
-  split_ifs <;> simp_all
+  have h := OMA.OdiousAmbient.ambient_nonnegative m hm
+  rw [OMA.OdiousAmbient.prefix_eq_sum] at h
+  simpa only [OMA.OdiousAmbient.ambient, Finset.sum_filter] using h

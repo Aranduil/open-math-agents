@@ -15,9 +15,8 @@ theorem OMA.solution : OMA.R_Bugeaud01_problem_10_3_R1_H1_R1.H1 := by
   have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hr := abs_sub_round (Real.exp n)
   have hround : (1 : ℤ) ≤ round (Real.exp n) := by
-    have h1 : Real.exp n - round (Real.exp n) ≤ 1 / 2 := (abs_le.mp hr).2
-    have h2 : (1 : ℝ) ≤ (round (Real.exp n) : ℝ) := by linarith
-    exact_mod_cast h2
+    exact_mod_cast (show (1 : ℝ) ≤ round (Real.exp n) by
+      linarith [hx, hn2, (abs_le.mp hr).2])
   obtain ⟨m, hm⟩ : ∃ m : ℕ, round (Real.exp n) = (m : ℤ) :=
     ⟨(round (Real.exp n)).toNat, (Int.toNat_of_nonneg (by omega)).symm⟩
   have h := hA n hn m (by omega)

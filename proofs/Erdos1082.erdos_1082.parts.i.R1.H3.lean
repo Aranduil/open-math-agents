@@ -1,6 +1,10 @@
 import OMAReductions.R_Erdos1082_erdos_1082_parts_i_R1
 
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+set_option maxHeartbeats 10000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-! A repeated chord length forces the point onto a symmetry axis. After this normalization, the radius is a quotient of cyclotomic integers. Its reductions modulo small primes give the incidence bounds for each of the thirteen polygon orders. -/
 
@@ -18,19 +22,14 @@ lemma folded_chord (g z : ℂ) (n : ℕ) (hn : 0<n) (hg : IsPrimitiveRoot g n)
     obtain rfl : j = 0 := by omega
     exact hne (pow_zero g)
   by_cases h : j ≤ n/2
-  · exact ⟨j,Finset.mem_Icc.mpr ⟨hjpos,h⟩,rfl⟩
+  · grind
   · have hmul : g^j * g^(n-j) = 1 := by rw [←pow_add]; convert hg.pow_eq_one using 2 <;> omega
-    have hi : g^(n-j) = (g^j)⁻¹ := by
-      apply (mul_left_cancel₀ (pow_ne_zero j (hg.ne_zero (by omega))))
-      rwa [mul_inv_cancel₀ (pow_ne_zero _ (hg.ne_zero (by omega)))]
+    have hi : g^(n-j) = (g^j)⁻¹ := by grind
     exact ⟨n-j,Finset.mem_Icc.mpr ⟨by omega,by omega⟩,by rw [hi,inv_inv,add_comm]⟩
 
 lemma trace_axis (q z y : ℂ) (hz : z≠0) (hy : y≠0) (hne : z ≠ y)
     (h : starRingEnd ℂ q * z+q/z=starRingEnd ℂ q * y+q/y) :
-    q = starRingEnd ℂ q * (z*y) := by
-  field_simp [hz,hy] at h
-  apply (mul_left_inj' (sub_ne_zero.mpr hne)).mp
-  linear_combination -h
+    q = starRingEnd ℂ q * (z*y) := by grind
 
 lemma axis_coordinates (q z e : ℂ) (hq : q = starRingEnd ℂ q * e^2) (he : e≠0) (hz : z≠0) :
     starRingEnd ℂ q*z+q/z+(1-(Complex.normSq q : ℂ)) =
@@ -74,8 +73,7 @@ lemma matched_axis (T : Finset Circle) (H : Subgroup Circle) (hT : (H : Set Circ
     exact ⟨i,hi,hle.symm.trans he⟩
   let idx (z : Circle) := if h : z∈S then (hfold z h).choose else 0
   have hidx (z : Circle) (hz : z ∈ S) : idx z ∈ Finset.Icc 1 (n/2) ∧
-      g^(idx z)+(g^(idx z))⁻¹ = starRingEnd ℂ q*(z : ℂ)+q/(z : ℂ)+(1-(Complex.normSq q : ℂ)) := by
-    simpa [idx,hz] using (hfold z hz).choose_spec
+      g^(idx z)+(g^(idx z))⁻¹ = starRingEnd ℂ q*(z : ℂ)+q/(z : ℂ)+(1-(Complex.normSq q : ℂ)) := by grind
   obtain ⟨u,hu,v,hv,huv,heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
     (show (Finset.Icc 1 (n/2)).card<S.card by simpa [n] using hsize)
     (fun z hz => (hidx z hz).1)
@@ -136,105 +134,78 @@ lemma root_of_checks (p n : ℕ) (e : ZMod p) (hn : 0<n) (hpow : e^n=1)
   intro i hpos hlt
   exact hcheck ⟨i,hlt⟩ hpos
 
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_7 : IsPrimitiveRoot (4 : ZMod 29) (2*7) ∧ modCertificate 7 29 4 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_8 : IsPrimitiveRoot (3 : ZMod 17) (2*8) ∧ modCertificate 8 17 3 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_10 : IsPrimitiveRoot (36 : ZMod 41) (2*10) ∧ modCertificate 10 41 36 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_12 : IsPrimitiveRoot (52 : ZMod 73) (2*12) ∧ modCertificate 12 73 52 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_14 : IsPrimitiveRoot (81 : ZMod 113) (2*14) ∧ modCertificate 14 113 81 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_16 : IsPrimitiveRoot (28 : ZMod 97) (2*16) ∧ modCertificate 16 97 28 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_18 : IsPrimitiveRoot (2 : ZMod 37) (2*18) ∧ modCertificate 18 37 2 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_20 : IsPrimitiveRoot (6 : ZMod 41) (2*20) ∧ modCertificate 20 41 6 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_22 : IsPrimitiveRoot (9 : ZMod 89) (2*22) ∧ modCertificate 22 89 9 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_24 : IsPrimitiveRoot (25 : ZMod 97) (2*24) ∧ modCertificate 24 97 25 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_26 : IsPrimitiveRoot (2 : ZMod 53) (2*26) ∧ modCertificate 26 53 2 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_28 : IsPrimitiveRoot (9 : ZMod 113) (2*28) ∧ modCertificate 28 113 9 := by
   constructor
   · apply root_of_checks <;> decide +kernel
   · unfold modCertificate
     decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 lemma cert_30 : IsPrimitiveRoot (2 : ZMod 61) (2*30) ∧ modCertificate 30 61 2 := by
   constructor
   · apply root_of_checks <;> decide +kernel
@@ -242,7 +213,6 @@ lemma cert_30 : IsPrimitiveRoot (2 : ZMod 61) (2*30) ∧ modCertificate 30 61 2 
     decide +kernel
 
 end Erdos1082Finite
-
 
 open Polynomial
 open scoped Polynomial
@@ -264,7 +234,7 @@ lemma recognize_zero {n : ℕ} (hn : 0 < n) {x : ℂ} (hx : IsPrimitiveRoot x n)
 noncomputable def tracePoly (n j : ℕ) : ℤ[X] := X^j+X^(n-j)
 
 lemma eval_tracePoly {k : Type} [Field k] (n j : ℕ) (x : k) (h : x^n=1) (hx : x ≠ 0)
-    (hj : j ≤ n) : aeval x (tracePoly n j) = x^j+(x^j)⁻¹ := by
+    (hj : j ≤ n := by omega) : aeval x (tracePoly n j) = x^j+(x^j)⁻¹ := by
   simp only [tracePoly,map_add,map_pow,aeval_X]
   congr 1
   apply mul_left_cancel₀ (pow_ne_zero j hx)
@@ -292,18 +262,15 @@ lemma sign_exponents (n : ℕ) (hn : 0<n) (eta e : ℂ) (heta : IsPrimitiveRoot 
     rw [pow_succ,pow_mul]
     exact (div_eq_iff (heta.ne_zero (by omega))).mp hr.symm
 
-
 def tr {k : Type} [Field k] (x : k) (i : ℕ) := x^i + (x^i)⁻¹
 
 lemma trace_pair {k : Type} [Field k] (a b : k) (ha : a≠0) (hb : b≠0) :
     a+a⁻¹=b+b⁻¹ ↔ a=b ∨ a*b=1 := by
   constructor
-  · intro he
-    have hzero : (a-b)*(a*b-1)=0 := by field_simp [ha,hb] at he; linear_combination he
-    simpa only [mul_eq_zero,sub_eq_zero] using hzero
+  · grind
   · rintro (rfl|h)
     · rfl
-    · field_simp [ha,hb]; linear_combination (a-b)*h
+    · grind
 
 lemma recognize_trace {n i j : ℕ} (hn : 0<n) {k L : Type} [Field k] [Field L]
     {x : k} {y : L} (hx : IsPrimitiveRoot x n) (hy : IsPrimitiveRoot y n) :
@@ -330,7 +297,6 @@ lemma trace_half {n : ℕ} (hn : 0<n) {k : Type} [Field k] {e : k}
     exact he.pow_ne_one_of_pos_of_lt (by omega) (by omega)
   simp [tr,pow_add,hneg,add_comm]
 
-
 lemma distinct_projections (n s : ℕ) (hn : 0<n) (hs : s≤1) (eta : ℂ)
     (he : IsPrimitiveRoot eta (2*n)) (I : Finset ℕ) (hI : ∀ i ∈ I, i < n) (hbig : 2 < I.card) :
     ∃ a ∈ I, ∃ b ∈ I, tr eta (2*a+s) ≠ tr eta (2*b+s) := by
@@ -347,7 +313,7 @@ lemma distinct_projections (n s : ℕ) (hn : 0<n) (hs : s≤1) (eta : ℂ)
     have hu := ((trace_pair _ _ (h0 _) (h0 _)).mp hx).resolve_left (fun h => hab (inj _ _ ha hb h))
     have hv := ((trace_pair _ _ (h0 _) (h0 _)).mp hy).resolve_left (fun h => hac (inj _ _ ha hc h))
     exact hbc (inj _ _ hb hc (mul_left_cancel₀ (h0 _) (hu.trans hv.symm)))
-  · exact ⟨a,ha,b,hb,hx⟩
+  · grind
 
 lemma special_radius {k : Type} [Field k] (n s : ℕ) (hn : 0<n) {eta : ℂ} {e : k}
     (hη : IsPrimitiveRoot eta (2*n)) (he : IsPrimitiveRoot e (2*n))
@@ -361,10 +327,7 @@ lemma special_radius {k : Type} [Field k] (n s : ℕ) (hn : 0<n) {eta : ℂ} {e 
     have lift (j : ℕ) (hj : j∈I) : tr eta (2*j+s)=r+1 := by
       have htr : tr e (2*idx j) = tr e (2*j+s) := by linear_combination hmod j hj
       have hh := recognize_trace (by omega) he hη htr
-      have hp : (r-1)*(r+1-tr eta (2*j+s))=0 := by
-        have h := horig j hj
-        rw [hh] at h
-        linear_combination h
+      have hp : (r-1)*(r+1-tr eta (2*j+s))=0 := by grind
       have hr1 : r-1 ≠ 0 := by intro h; apply hr; rw [sub_eq_zero.mp h]; norm_num
       exact (sub_eq_zero.mp ((mul_eq_zero.mp hp).resolve_left hr1)).symm
     exact hne ((lift _ ha).trans (lift _ hb).symm)
@@ -375,14 +338,10 @@ lemma special_radius {k : Type} [Field k] (n s : ℕ) (hn : 0<n) {eta : ℂ} {e 
         linear_combination hmod j hj
       have hh := recognize_trace (by omega) he hη htr
       rw [trace_half hn hη] at hh
-      have hp : (r+1)*(r-1-tr eta (2*j+s))=0 := by
-        have h := horig j hj
-        rw [hh] at h
-        linear_combination h
+      have hp : (r+1)*(r-1-tr eta (2*j+s))=0 := by grind
       have hr1 : r+1 ≠ 0 := by intro h; apply hr; rw [show r= -1 by linear_combination h]; norm_num
       exact (sub_eq_zero.mp ((mul_eq_zero.mp hp).resolve_left hr1)).symm
     exact hne ((lift _ ha).trans (lift _ hb).symm)
-
 
 lemma reduce_radius {k : Type} [Field k] (n s : ℕ) (hn : 0<n) (hs : s≤1) [NeZero ((2*n : ℕ) : k)]
     {eta : ℂ} {e : k} (hη : IsPrimitiveRoot eta (2*n)) (he : IsPrimitiveRoot e (2*n))
@@ -398,16 +357,13 @@ lemma reduce_radius {k : Type} [Field k] (n s : ℕ) (hn : 0<n) (hs : s≤1) [Ne
   have valJ {L : Type} [Field L] (v : L) (hv : IsPrimitiveRoot v (2*n)) (j : ℕ) (hj : j∈I) :
       aeval v (J j) = tr v (2*j+s) := by
     have h := hI j hj
-    apply eval_tracePoly _ _ _ hv.pow_eq_one (hv.ne_zero (by omega)) (by omega)
+    apply eval_tracePoly _ _ _ hv.pow_eq_one (hv.ne_zero (by omega))
   have valC {L : Type} [Field L] (v : L) (hv : IsPrimitiveRoot v (2*n)) (j : ℕ) (hj : j∈I) :
       aeval v (Cc j) = tr v (2*idx j) := by
     have h := hidx j hj
-    apply eval_tracePoly _ _ _ hv.pow_eq_one (hv.ne_zero (by omega)) (by omega)
-  have hND : aeval eta N = r * aeval eta D := by
-    simp only [N,D,map_sub,valC eta hη a ha,valC eta hη b hb,valJ eta hη a ha,valJ eta hη b hb]
-    linear_combination horig a ha - horig b hb
-  have hDeta : aeval eta D ≠ 0 := by
-    simpa only [D,map_sub,valJ eta hη a ha,valJ eta hη b hb,sub_ne_zero] using hab
+    apply eval_tracePoly _ _ _ hv.pow_eq_one (hv.ne_zero (by omega))
+  have hND : aeval eta N = r * aeval eta D := by grind
+  have hDeta : aeval eta D ≠ 0 := by grind
   have hDe : aeval e D ≠ 0 := by
     simp only [D,map_sub,valJ e he a ha,valJ e he b hb,sub_ne_zero]
     exact fun hh => hab (recognize_trace (by omega) he hη hh)
@@ -415,8 +371,7 @@ lemma reduce_radius {k : Type} [Field k] (n s : ℕ) (hn : 0<n) (hs : s≤1) [Ne
     intro hh
     simp only [N,map_sub,valC e he a ha,valC e he b hb,sub_eq_zero] at hh
     have hη' := recognize_trace (by omega) he hη hh
-    have hNeta : aeval eta N=0 := by
-      simpa only [N,map_sub,valC eta hη a ha,valC eta hη b hb,sub_eq_zero] using hη'
+    have hNeta : aeval eta N=0 := by grind
     exact (mul_ne_zero hr0 hDeta) (hND ▸ hNeta)
   let R := aeval e N / aeval e D
   have hres (j : ℕ) (hj : j∈I) : R^2-R*tr e (2*j+s)+tr e (2*idx j)-1=0 := by
@@ -432,10 +387,10 @@ lemma reduce_radius {k : Type} [Field k] (n s : ℕ) (hn : 0<n) (hs : s≤1) [Ne
   obtain ⟨hR1,hRn⟩ := special_radius n s hn hη he r hr2 I idx horig a b ha hb hab R hres
   exact ⟨R,div_ne_zero hNe hDe,hR1,hRn,hres⟩
 
-lemma bound_of_certificate (n p : ℕ) (hn : 7 ≤ n) [Fact p.Prime] [NeZero p] [NeZero ((2*n : ℕ) : ZMod p)]
+lemma bound_of_certificate (n p : ℕ) [Fact p.Prime] [NeZero p] [NeZero ((2*n : ℕ) : ZMod p)]
     (e : ZMod p) (he : IsPrimitiveRoot e (2*n)) (hcert : Erdos1082Finite.modCertificate n p e)
     (T : Finset Circle) (H : Subgroup Circle) (hT : (H : Set Circle)=T) (hcard : T.card=n)
-    (q : ℂ) (hq : q≠0) (hnorm : ‖q‖≠1) :
+    (q : ℂ) (hq : q≠0) (hnorm : ‖q‖≠1) (hn : 7 ≤ n := by omega) :
     2 * (T.filter (fun z : Circle => dist q (z : ℂ) ∈ distanceSet T)).card ≤ T.card := by
   classical
   let S := T.filter (fun z : Circle => dist q (z : ℂ) ∈ distanceSet T)
@@ -489,45 +444,44 @@ open Erdos1082Finite Erdos1082Modular
 
 theorem OMA.solution : OMA.R_Erdos1082_erdos_1082_parts_i_R1.H3 := by
   intro T H hT hlo hhi hpar q hq hnorm
-  have hcases : T.card=7 ∨ T.card=8 ∨ T.card=10 ∨ T.card=12 ∨ T.card=14 ∨ T.card=16 ∨ T.card=18 ∨ T.card=20 ∨ T.card=22 ∨ T.card=24 ∨ T.card=26 ∨ T.card=28 ∨ T.card=30 := by
-    rcases hpar with ⟨j,hj⟩|hh <;> omega
+  have hcases : T.card=7 ∨ T.card=8 ∨ T.card=10 ∨ T.card=12 ∨ T.card=14 ∨ T.card=16 ∨ T.card=18 ∨ T.card=20 ∨ T.card=22 ∨ T.card=24 ∨ T.card=26 ∨ T.card=28 ∨ T.card=30 := by grind
   rcases hcases with h|h|h|h|h|h|h|h|h|h|h|h|h
   · letI : Fact (Nat.Prime 29) := ⟨by decide⟩
     letI : NeZero ((2*7 : ℕ) : ZMod 29) := ⟨by decide⟩
-    exact bound_of_certificate 7 29 (by omega) 4 cert_7.1 cert_7.2 T H hT h q hq hnorm
+    exact bound_of_certificate 7 29 4 cert_7.1 cert_7.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 17) := ⟨by decide⟩
     letI : NeZero ((2*8 : ℕ) : ZMod 17) := ⟨by decide⟩
-    exact bound_of_certificate 8 17 (by omega) 3 cert_8.1 cert_8.2 T H hT h q hq hnorm
+    exact bound_of_certificate 8 17 3 cert_8.1 cert_8.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 41) := ⟨by decide⟩
     letI : NeZero ((2*10 : ℕ) : ZMod 41) := ⟨by decide⟩
-    exact bound_of_certificate 10 41 (by omega) 36 cert_10.1 cert_10.2 T H hT h q hq hnorm
+    exact bound_of_certificate 10 41 36 cert_10.1 cert_10.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 73) := ⟨by decide⟩
     letI : NeZero ((2*12 : ℕ) : ZMod 73) := ⟨by decide⟩
-    exact bound_of_certificate 12 73 (by omega) 52 cert_12.1 cert_12.2 T H hT h q hq hnorm
+    exact bound_of_certificate 12 73 52 cert_12.1 cert_12.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 113) := ⟨by decide⟩
     letI : NeZero ((2*14 : ℕ) : ZMod 113) := ⟨by decide⟩
-    exact bound_of_certificate 14 113 (by omega) 81 cert_14.1 cert_14.2 T H hT h q hq hnorm
+    exact bound_of_certificate 14 113 81 cert_14.1 cert_14.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 97) := ⟨by decide⟩
     letI : NeZero ((2*16 : ℕ) : ZMod 97) := ⟨by decide⟩
-    exact bound_of_certificate 16 97 (by omega) 28 cert_16.1 cert_16.2 T H hT h q hq hnorm
+    exact bound_of_certificate 16 97 28 cert_16.1 cert_16.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 37) := ⟨by decide⟩
     letI : NeZero ((2*18 : ℕ) : ZMod 37) := ⟨by decide⟩
-    exact bound_of_certificate 18 37 (by omega) 2 cert_18.1 cert_18.2 T H hT h q hq hnorm
+    exact bound_of_certificate 18 37 2 cert_18.1 cert_18.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 41) := ⟨by decide⟩
     letI : NeZero ((2*20 : ℕ) : ZMod 41) := ⟨by decide⟩
-    exact bound_of_certificate 20 41 (by omega) 6 cert_20.1 cert_20.2 T H hT h q hq hnorm
+    exact bound_of_certificate 20 41 6 cert_20.1 cert_20.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 89) := ⟨by decide⟩
     letI : NeZero ((2*22 : ℕ) : ZMod 89) := ⟨by decide⟩
-    exact bound_of_certificate 22 89 (by omega) 9 cert_22.1 cert_22.2 T H hT h q hq hnorm
+    exact bound_of_certificate 22 89 9 cert_22.1 cert_22.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 97) := ⟨by decide⟩
     letI : NeZero ((2*24 : ℕ) : ZMod 97) := ⟨by decide⟩
-    exact bound_of_certificate 24 97 (by omega) 25 cert_24.1 cert_24.2 T H hT h q hq hnorm
+    exact bound_of_certificate 24 97 25 cert_24.1 cert_24.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 53) := ⟨by decide⟩
     letI : NeZero ((2*26 : ℕ) : ZMod 53) := ⟨by decide⟩
-    exact bound_of_certificate 26 53 (by omega) 2 cert_26.1 cert_26.2 T H hT h q hq hnorm
+    exact bound_of_certificate 26 53 2 cert_26.1 cert_26.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 113) := ⟨by decide⟩
     letI : NeZero ((2*28 : ℕ) : ZMod 113) := ⟨by decide⟩
-    exact bound_of_certificate 28 113 (by omega) 9 cert_28.1 cert_28.2 T H hT h q hq hnorm
+    exact bound_of_certificate 28 113 9 cert_28.1 cert_28.2 T H hT h q hq hnorm
   · letI : Fact (Nat.Prime 61) := ⟨by decide⟩
     letI : NeZero ((2*30 : ℕ) : ZMod 61) := ⟨by decide⟩
-    exact bound_of_certificate 30 61 (by omega) 2 cert_30.1 cert_30.2 T H hT h q hq hnorm
+    exact bound_of_certificate 30 61 2 cert_30.1 cert_30.2 T H hT h q hq hnorm

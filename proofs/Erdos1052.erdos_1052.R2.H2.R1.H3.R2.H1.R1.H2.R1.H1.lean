@@ -2,12 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H1_R1_H2_R1
 
 -- Step Erdos1052.erdos_1052.R2.H2.R1.H3.R2.H1.R1.H2.R1.H1: two suppliers would force r ^ 2 to divide the squarefree product of S
 
-namespace OMA.P_Erdos1052_onesupplier
-
-theorem step : ∀ (b u : ℕ) (S : Finset ℕ), b ≠ 0 →
-    (∀ p ∈ S, p.Prime ∧ ¬p ∣ b) →
-    u * (∏ p ∈ S, (1+p)) = (2*b) * ∏ p ∈ S, p →
-    ∀ r ∈ S, r ≠ 2 → (S.filter (fun p => r ∣ 1+p)).card ≤ 1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H1_R1_H2_R1.H1 := by
   intro b u S hb hS heq r hr hr2
   by_contra hcon
   have hk : 2 ≤ (S.filter (fun p => r ∣ 1 + p)).card := by omega
@@ -29,8 +24,3 @@ theorem step : ∀ (b u : ℕ) (S : Finset ℕ), b ≠ 0 →
   obtain ⟨t, ht, hrt⟩ := (Prime.dvd_finset_prod_iff hrp.prime _).mp h5
   have h6 := (Nat.prime_dvd_prime_iff_eq hrp (hS t (Finset.mem_of_mem_erase ht)).1).mp hrt
   exact (Finset.ne_of_mem_erase ht) h6.symm
-
-end OMA.P_Erdos1052_onesupplier
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H1_R1_H2_R1.H1 :=
-  OMA.P_Erdos1052_onesupplier.step

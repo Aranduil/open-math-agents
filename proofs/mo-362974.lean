@@ -39,7 +39,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_362974.main := by
     apply Module.End.hasEigenvalue_iff_mem_spectrum.mpr
     rw [Matrix.spectrum_toLin']
     exact hC.eigenvalues_mem_spectrum_real j
-  have hshift : C.toLin' = A.toLin' + (1 / 2 : ℝ) • LinearMap.id := by
-    simp only [C, map_add, map_smul, Matrix.toLin'_one]
+  have hshift : C.toLin' = A.toLin' + (1 / 2 : ℝ) • LinearMap.id := by aesop
   rw [hshift, Module.End.hasEigenvalue_add_iff, Matrix.toLin'_apply'] at heigen
-  exact ⟨hC.eigenvalues j - 1 / 2, by linarith, heigen⟩
+  grind

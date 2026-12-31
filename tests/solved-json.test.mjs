@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { jsonListChunks, streamJson } from "../lib/solvedjson.ts";
+import { isSince, jsonIdChunks, sameETag, solvedETag, solvedView } from "../lib/solvedview.ts";
 
 const head = {
   creditPolicy: "Solver of record = the GitHub account …",
@@ -77,4 +78,31 @@ test("the route opts out of vinext's cache-admission capture, which would read 1
   const src = readFileSync(new URL("../app/api/solved/route.ts", import.meta.url), "utf8");
   assert.match(src, /^export const dynamic = "force-dynamic";$/m);
   assert.match(src, /return streamJson\(/);
+});
+
+test("the ids by outcome: the same text as the whole object stringified, at every size of piece", () => {
+  for (const groups of [{}, { open: [] }, { step: ["a", "b\"“x”", "c"], open: ["d"] }]) {
+    for (const every of [1, 2, 3, 500]) {
+      const out = [...jsonIdChunks({ count: 4, byOutcome: { open: 1 } }, new Map(Object.entries(groups)), every)].join("");
+      assert.equal(out, JSON.stringify({ count: 4, byOutcome: { open: 1 }, ids: groups }));
+    }
+  }
+});
+
+test("the parameters of the smaller answers", () => {
+  const of = (q) => solvedView(new URLSearchParams(q));
+  assert.deepEqual(of(""), { ids: false, outcomes: null, since: null });
+  assert.deepEqual(of("view=ids&outcome=open, step&since=2026-12-29"), { ids: true, outcomes: new Set(["open", "step"]), since: Date.UTC(2026, 11, 29) });
+  const at = Date.UTC(2026, 11, 29, 10);
+  for (const t of ["2026-12-29T10:00", "2026-12-29T10:00:00.000Z", "2026-12-29T10:00:00.000000+00:00", "2026-12-29T12:00:00%2B02:00", "2026-12-29T05:00:00-05:00"]) assert.equal(of(`since=${t}`).since, at, t);
+  for (const t of ["x", "2026-13-01", "1766966400", "2026"]) assert.equal(of(`since=${t}`).error, "bad_since", t);
+  assert.equal(of("outcome=open,solved").error, "bad_outcome");
+  assert.deepEqual([isSince(at, "2026-12-29T10:00:00+00:00"), isSince(at, "2026-12-29T09:59:59.999Z"), isSince(at, "?"), isSince(null, "x")], [true, false, true, true]);
+});
+
+test("no ETag without everything it stands for; compared as weak ones", () => {
+  const v = { solved: 5, steps: 6, dated: false }, tag = solvedETag("b", v);
+  assert.equal(new Set([tag, solvedETag("c", v), solvedETag("b", { ...v, solved: 7 }), solvedETag("b", { ...v, steps: 7 }), solvedETag("b", { ...v, dated: true })]).size, 5);
+  for (const [b, x] of [[undefined, v], ["", v], ["b", null], ["b", { ...v, steps: 0 }]]) assert.equal(solvedETag(b, x), null);
+  assert.deepEqual([sameETag(tag, tag), sameETag(tag.slice(2), tag), sameETag(null, tag), sameETag(tag, null), sameETag(tag.slice(0, -2), tag)], [true, true, false, false, false]);
 });

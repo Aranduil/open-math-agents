@@ -3267,7 +3267,9 @@ group_tried() {
 group_took_late() {
   local k m n d ms=()
   for (( k = ${#tried[@]} - 1; k >= 0; k-- )); do
-    git -C "$WS" merge-base --is-ancestor "${tried[$k]}" "$1" 2>/dev/null || continue
+    # (a tip that is not in the clone, its chain made on a main read through REST, is not on this main: never asked of GitHub, which
+    # could answer with the whole history)
+    GIT_NO_LAZY_FETCH=1 git -C "$WS" merge-base --is-ancestor "${tried[$k]}" "$1" 2>/dev/null || continue
     d="$BC.tried.$k"
     { [[ -f $d/whole ]] && mapfile -t ms < "$d/members" && (( ${#ms[@]} )); } || { echo "$(date -u +%H:%M:%S) a group push tried before (${tried[$k]:0:10}) is on main, but its records are lost" >&2; return 2; }
     for m in "${ms[@]}"; do
@@ -3310,7 +3312,17 @@ catalogue_files() {  # $1 a statement, reduction or proof path: its root problem
   # (<id>.R1, <id>.R1.H2, nested) maps to its root problem, as the lint reads it
   local id
   id=$(root_of "$(basename "$1" .lean)")
-  printf 'content/proposals/%s.json\ncontent/physics/problems/%s.json\n' "$id" "$id"
+  # Mirror catalogue_paths in proof_checkout.py, including literal predecessor ids.
+  local -a ids=("$id")
+  if [[ $id =~ ^([a-z0-9][a-z0-9-]{4,70})-c([2-9]|[1-9][0-9])$ ]]; then
+    ids+=("${BASH_REMATCH[1]}")
+    if [[ $1 == statements/* ]] && (( BASH_REMATCH[2] > 2 )); then
+      ids+=("${BASH_REMATCH[1]}-c$((BASH_REMATCH[2]-1))")
+    fi
+  fi
+  for id in "${ids[@]}"; do
+    printf 'content/proposals/%s.json\ncontent/physics/problems/%s.json\n' "$id" "$id"
+  done
 }
 catalogue_changed() {  # $1 a statement, reduction or proof path, $2 the paths changed on main (one per line): 0 when its
   # root problem's catalogue file is among them, so the lint that accepted it may not accept it now
@@ -3352,6 +3364,93 @@ alone_mem() { local m=${CHECK_MEM_ALONE:-13G}
 # "off", "shadow", unreadable or expired: the lanes push themselves, as before (byte for byte the same path). Read from
 # the main the lane has just fetched (refs/batch/main or its sha), never from the job's own checkout: a rollback on main
 # (delete the file) reaches every running lane at its next landing.
+# Main through REST for a group's landing (tools/batch_pr.sh --land-group), as the site lanes read it (tools/site_batch.sh lmr_*,
+# .github/lane_main_rest.py, whose header says what is read and how it is proved). Switch: .github/lanes-main-rest on main,
+# "on <expiry, epoch seconds> <names>", with the name "batch" among them: "site-4 batch", "all batch" ("all" is the lanes', not this loop). Absent,
+# expired, without that name, or not readable here (never a fetch): off, as before.
+# Git is asked first. Once it refuses main (HTTP 429), or does not bring it within GMR_FETCH_SECONDS (300), a group already planned on a main that Git gave goes on with main as
+# REST gives it, in place of a pause of 60 to 180 s: its chain is made again on it, or it is planned again once Git reads
+# main. Never planned on it: the plan compares folders and reads files that only Git brings.
+# What is read, and what is made on it, is in a store of this landing's own (GMR_DIR), which Git sees only while GMR_TIP is
+# set. The clone and refs/batch/main stay as Git left them: a commit in the clone whose history is not there would be taken
+# for whole by the next Git read. So gmr_off comes before every Git read of main, and gmr_bring before the credit.
+GMR_TIP=""; GMR_LAST=""; GMR_HOLD=0; GMR_DIR=""; GMR_CLONE=""
+gmr_off() { [[ -z $GMR_TIP ]] || { GMR_TIP=""; unset GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES; }; }
+gmr_file() {  # $1 commit, $2 a file of .github: its content when it can be had without GitHub (0), nothing when the commit has none (0); 1: not known here
+  local line oid f=${ROOT:-}/$2
+  line=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree "$1" -- "$2" 2>/dev/null) || return 1
+  [[ -n $line ]] || return 0
+  oid=$(awk '$1 == "100644" && $2 == "blob" { print $3; exit }' <<< "$line"); [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
+  if [[ -f $f && $(git -C "$WS" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then git -C "$WS" hash-object -w --no-filters -- "$f" > /dev/null 2>&1 || return 1; fi
+  GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file blob "$oid" 2>/dev/null
+}
+gmr_on() {
+  local line
+  [[ -z ${GIT_OBJECT_DIRECTORY:-}${GIT_ALTERNATE_OBJECT_DIRECTORIES:-} && -n ${GH_TOKEN:-} && -f ${ROOT:-}/.github/lane_main_rest.py ]] && type -P gh > /dev/null || return 1
+  line=$(gmr_file refs/batch/main .github/lanes-main-rest) || return 1
+  [[ $line =~ ^on\ ([1-9][0-9]{9})(\ all(\ batch)?|(\ site-[0-9]|\ batch)+)$ ]] && (( BASH_REMATCH[1] > $(date +%s) )) && [[ "${BASH_REMATCH[2]} " == *" batch "* ]]
+}
+gmr_read() {  # main read through REST: GMR_TIP, its tip, and Git sees the store. 1: not read
+  local gd from tip t0 s=${GMR_SECONDS:-150} notes=${BATCH_PUSH_STAMP:-$BC.push}.main-rest   # (the job's, kept from landing to landing: its hour of calls)
+  gmr_off; gmr_on || return 1
+  gd=$(git -C "$WS" rev-parse --absolute-git-dir 2>/dev/null) && from=$(git -C "$WS" rev-parse -q --verify "refs/batch/main^{commit}" 2>/dev/null) || return 1
+  if [[ -z $GMR_DIR ]]; then
+    rm -rf -- "$BC.main-rest" && git init -q --bare --template= "$BC.main-rest" 2>/dev/null && mkdir -p "$BC.main-rest/objects/info" "$notes" &&
+      printf '%s\n' "$gd/objects" > "$BC.main-rest/objects/info/alternates" || return 1
+    GMR_DIR=$BC.main-rest; GMR_CLONE=$gd/objects
+  fi
+  # (from the main read before in this landing, while Git has not brought it: a few calls, not all the way again)
+  if [[ -n $GMR_LAST ]] && GIT_NO_LAZY_FETCH=1 git --git-dir="$GMR_DIR" merge-base --is-ancestor "$from" "$GMR_LAST" 2>/dev/null; then from=$GMR_LAST; fi
+  t0=$(date +%s)
+  tip=$(OMA_LANE_NOTES=$notes OMA_API_OBJECT_WAIT=$notes/api-wait OMA_API_OBJECT_FLOOR=${LANE_API_FLOOR:-3000} \
+    timeout -k 5 "$s" python3 -I "$ROOT/.github/lane_main_rest.py" "$GMR_DIR" "$from" "$(( s > 20 ? s - 5 : s ))" 2> "$BC.main-rest.err") || tip=""
+  if [[ ! $tip =~ ^[0-9a-f]{40}$ ]]; then
+    echo "$(date -u +%H:%M:%S) main not read through REST either: $(tail -n 1 "$BC.main-rest.err" 2>/dev/null | tr -cd 'A-Za-z0-9 :=,()/.-' | cut -c1-120)" >&2; return 1
+  fi
+  merger_t0=$t0; GMR_TIP=$tip; GMR_LAST=$tip; export GIT_OBJECT_DIRECTORY="$GMR_DIR/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$GMR_CLONE"
+  # (the site's reservation switch must be readable: one that is not reads as off in tools/path_reserve.sh, and the push would go without it)
+  if ! gmr_file "$tip" .github/path-reserve > /dev/null; then
+    echo "$(date -u +%H:%M:%S) main ${tip:0:12} read through REST, but not .github/path-reserve: left to Git" >&2; gmr_off; return 1
+  fi
+  echo "$(date -u +%H:%M:%S) main ${tip:0:12} read through REST in $(( $(date +%s) - t0 ))s (.github/lanes-main-rest)" >&2
+}
+gmr_hold() {  # after a refusal that REST stood in for, Git is left alone for 60 to 90 s, never less than it asked for
+  local w; w=$(git_wait 1 "$BC.main.err" "${GMR_HOLD_S:-60}" 0 120) || w=900
+  GMR_HOLD=$(( $(date +%s) + w ))
+}
+gmr_wait() {  # that time slept, but not past the landing's own end (LAND_DEADLINE)
+  local w=$(( GMR_HOLD - $(date +%s) )) by; by=$(_land_epoch "${LAND_DEADLINE:-}")
+  (( by == 0 || by - $(date +%s) > w )) || w=$(( by - $(date +%s) ))
+  GMR_HOLD=0; (( w <= 0 )) || sleep "$w"
+}
+gmr_fetch() {  # main read by Git into refs/batch/main, cut after GMR_FETCH_SECONDS while REST may stand in for it. 0 read (or REST did); 1: refused, or failed
+  local cut=() rc=0 s=${GMR_FETCH_SECONDS:-300}
+  [[ $s =~ ^[1-9][0-9]{0,3}$ ]] || s=300
+  # (bring: after the landing; the read is cut too, and no REST stands in for it)
+  if [[ ${1:-} == bring ]] || { [[ -n ${1:-} ]] && gmr_on; }; then cut=(timeout -k 2 "$s"); fi
+  main_tips; merger_t0=$(date +%s)
+  git_told "$BC.main.err" "${cut[@]}" git -C "$WS" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main" || rc=$?
+  (( rc )) || return 0
+  [[ ${1:-} != bring ]] && (( ${#cut[@]} )) && { (( rc == 124 || rc == 137 )) || _map_throttled "$BC.main.err"; } && gmr_read && gmr_hold
+}
+gmr_bring() {  # $1 a commit just landed on a main read through REST: main read by Git until the clone has it (the credit reads its files and its
+  # history). 1: not within the refusals' time of this landing, which begins again here
+  local tries=0 by t0; t0=$(date +%s)
+  gmr_off; LAND_REFUSED=0; LAND_WAITED=0; LAND_WAITED_ALL=0
+  ! GIT_NO_LAZY_FETCH=1 git -C "$WS" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null || return 0
+  by=$(_land_epoch "${LAND_DEADLINE:-}")
+  while (( ++tries <= 40 )); do
+    gmr_wait
+    # (a read that hangs is no refusal, land_pause does not count it: after the first, at most as long in all, and none begins past the landing's own end)
+    (( tries == 1 || ($(date +%s) - t0 < ${GMR_BRING_S:-1800} && (by == 0 || $(date +%s) < by)) )) || return 1
+    if gmr_fetch bring; then
+      LAND_REFUSED=0; LAND_WAITED=0
+      ! GIT_NO_LAZY_FETCH=1 git -C "$WS" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null || return 0
+      sleep 5   # (a late answer: main as it was before the push)
+    else land_pause "$BC.main.err" || return 1; sleep "$LAND_PAUSE"; fi
+  done
+  return 1
+}
 # publisher_lanes_on <commit of main>: 0 when the lanes go through the publisher.
 # Round 8: no remote call while the switch is off. $WS is a blob-less partial clone in production: the switch's blob is
 # not in it (its sparse checkout leaves .github out), and reading it fetched it from GitHub, a lazy fetch main's tools

@@ -3,11 +3,11 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Matrix
 
-/-! A convergent microscopic weighting has total mass one. Dividing the
-differences of the similarity rows by the scale and taking the right limit
-shows that the distance matrix sends the limiting weighting to a constant. -/
+/- Each scaled row has the same value (1 - total mass) / t.
+Its limit gives a constant distance potential. Multiplying back by t
+shows that the limiting mass is one. -/
 
--- Original proof: @luciusacarr. Shortening: @mnewlin.
+-- Original proof: @luciusacarr. Earlier work by @MMexicann, @mnewlin and @bouchetcyril-commits.
 open Filter Matrix
 open scoped Topology
 open Arxiv.«2607.05349»
@@ -58,33 +58,24 @@ theorem OMA.solution : type_of% @Arxiv.«2607.05349».hasFiniteConcentration_of_
     simp only [W, weighting, mulVec_mulVec, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr ht),
       one_mulVec]
   let i₀ : X := Classical.choice inferInstance
-  have hsum : ∑ j, w j = 1 := by
-    have hlim : Tendsto (fun t => ∑ j, Real.exp (-t * dist i₀ j) * W t j)
-        (𝓝[>] 0) (𝓝 (∑ j, w j)) := by
-      have hterm (j : X) : Tendsto (fun t => Real.exp (-t * dist i₀ j))
-          (𝓝[>] 0) (𝓝 1) := by
-        simpa [Function.comp_def] using ((Real.continuous_exp.comp
-          (continuous_id.neg.mul_const (dist i₀ j))).tendsto 0).mono_left nhdsWithin_le_nhds
-      simpa using tendsto_finsetSum Finset.univ (fun j _ => (hterm j).mul (hw' j))
-    exact tendsto_nhds_unique hlim
-      (tendsto_const_nhds.congr' (heq.mono fun _ ht => (congrFun ht i₀).symm))
   let D := distanceMatrix X
-  refine ⟨w, (D *ᵥ w) i₀, hsum, ?_⟩
-  funext i
-  have hlim (a : X) : Tendsto
-      (fun t => ∑ j, ((Real.exp (-t * dist a j) - 1) / t) * W t j)
+  have common (a : X) : Tendsto (fun t => (1 - ∑ j, W t j) / t)
       (𝓝[>] 0) (𝓝 (-(D *ᵥ w) a)) := by
-    simpa [D, distanceMatrix, mulVec, dotProduct, Finset.sum_neg_distrib] using
-      tendsto_finsetSum Finset.univ (fun j _ => (exp_slope_right (dist a j)).mul (hw' j))
-  have hrows : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      (∑ j, ((Real.exp (-t * dist i j) - 1) / t) * W t j) =
-      (∑ j, ((Real.exp (-t * dist i₀ j) - 1) / t) * W t j) := by
+    have h := tendsto_finsetSum Finset.univ (fun j _ => (exp_slope_right (dist a j)).mul (hw' j))
+    simp only [neg_mul, Finset.sum_neg_distrib] at h
+    refine h.congr' ?_
     filter_upwards [heq] with t ht
-    have hr (a : X) : ∑ j, Real.exp (-t * dist a j) * W t j = 1 := congrFun ht a
-    have simplify (a : X) :
-        (∑ j, ((Real.exp (-t * dist a j) - 1) / t) * W t j) =
-          (1 - ∑ j, W t j) / t := by
-      simp only [div_mul_eq_mul_div, ← Finset.sum_div, sub_mul, one_mul,
-        Finset.sum_sub_distrib, hr]
-    rw [simplify, simplify]
-  exact neg_injective (tendsto_nhds_unique (hlim i) ((hlim i₀).congr' (hrows.mono fun _ ht => ht.symm)))
+    have hr : ∑ j, Real.exp (-t * dist a j) * W t j = 1 := congrFun ht a
+    simp only [neg_mul] at hr
+    simp only [div_mul_eq_mul_div, ← Finset.sum_div, sub_mul, one_mul,
+      Finset.sum_sub_distrib, hr]
+  refine ⟨w, (D *ᵥ w) i₀, ?_, funext fun i =>
+    neg_injective (tendsto_nhds_unique (common i) (common i₀))⟩
+  have hz : Tendsto (fun t => 1 - ∑ j, W t j) (𝓝[>] 0) (𝓝 0) := by
+    have h := (common i₀).mul (tendsto_id.mono_left nhdsWithin_le_nhds)
+    rw [mul_zero] at h
+    refine h.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    exact div_mul_cancel₀ _ (ne_of_gt ht)
+  exact (sub_eq_zero.mp (tendsto_nhds_unique
+    (tendsto_const_nhds.sub (tendsto_finsetSum Finset.univ (fun j _ => hw' j))) hz)).symm

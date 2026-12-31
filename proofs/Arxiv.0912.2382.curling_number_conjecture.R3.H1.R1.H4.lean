@@ -2,8 +2,8 @@ import OMAReductions.R_Arxiv_0912_2382_curling_number_conjecture_R3_H1_R1
 import Mathlib
 -- Credit: @Qwert-ly
 
-/-
-Return rows for the curling number conjecture
+/-!
+# Return rows for the curling number conjecture
 
 Excluding the case where the first rise is interior and the chosen successor is below the preferred length.
 -/
@@ -14,12 +14,12 @@ section
 
 /- Periods, repeated suffixes and minimal witnesses -/
 
+variable {x y z w : Line} {p q a b c d t i j e k l h r B M n v m : ℤ}
 private abbrev Line := ℤ → ℤ
 private def Pat (x : Line) (a b p : ℤ) : Prop :=
   ∀ i, a ≤ i → i+p < b → x i = x (i+p)
 private def SqAt (x : Line) (t p : ℤ) : Prop := 0 < p ∧ Pat x (t-2*p) t p
 private def CuAt (x : Line) (t p : ℤ) : Prop := 0 < p ∧ Pat x (t-3*p) t p
-variable {x y z : Line} {p q a b c d t : ℤ}
 lemma Pat.sub (h : Pat x a b p) (ac : a ≤ c) (db : d ≤ b) : Pat x c d p :=
   fun i hi hj => h i (by omega) (by omega)
 private def LeastCu (x : Line) (t p : ℤ) : Prop :=
@@ -33,27 +33,7 @@ lemma CuAt.step (h : CuAt x t p) (e : x (t-p) = x t) : CuAt x (t+1) p := by
     exact e
 lemma CuAt.square (h : CuAt x t p) (lo : t-p ≤ a) (hi : a ≤ t) :
     SqAt x a p := ⟨h.1,h.2.sub (by omega) hi⟩
-private def offset (x : Line) (a : ℤ) : Line := fun i => x (a+i)
-lemma offset_pat : Pat (offset x t) a b p ↔ Pat x (t+a) (t+b) p := by
-  constructor
-  · intro h i lo hi
-    have e := h (i-t) (by omega) (by omega)
-    change x (t+(i-t)) = x (t+(i-t+p)) at e
-    rwa [show t+(i-t) = i by omega,show t+(i-t+p) = i+p by omega] at e
-  · intro h i lo hi
-    change x (t+i) = x (t+(i+p))
-    rw [← add_assoc]
-    exact h (t+i) (by omega) (by omega)
-lemma offset_cube : CuAt (offset x t) a p ↔ CuAt x (t+a) p := by
-  unfold CuAt
-  rw [offset_pat,show t+(a-3*p) = t+a-3*p by omega]
-lemma offset_least : LeastCu (offset x t) a p ↔ LeastCu x (t+a) p := by
-  simp only [LeastCu,offset_cube]
-end
 
-section
-section Rules
-variable {x y z : Line} {t i j a b c d e k l s h r p q B M Q : ℤ}
 private def Tail (x y : Line) (i j h : ℤ) : Prop :=
   ∀ u, -h ≤ u → u < 0 → x (i+u) = y (j+u)
 lemma Tail.flip (u : Tail x y i j h) : Tail y x j i h :=
@@ -73,10 +53,8 @@ lemma Tail.pat (u : Tail x y i j h) (pos : 0 < p)
   intro v lo hi
   have left := u (v-j) (by omega) (by omega)
   have right := u (v-j+p) (by omega) (by omega)
-  rw [show j+(v-j) = v by omega] at left
-  rw [show j+(v-j+p) = v+p by omega, ← add_assoc] at right
-  rw [← left,← right]
-  exact w _ (by omega) (by omega)
+  have := w (i+(v-j)) (by omega) (by omega)
+  grind
 lemma Tail.cube (u : Tail x y i j h) (w : CuAt x i p) (le : 3*p ≤ h) :
     CuAt y j p := ⟨w.1,u.pat w.1 w.2 le⟩
 lemma SqAt.tail (w : SqAt x t p) : Tail x x (t-p) t p := by
@@ -103,21 +81,10 @@ lemma LocalRule.mismatch (u : LocalRule x i B M) (v : LocalRule y j B M)
 private def Window (x : Line) (i B M : ℤ) : Prop :=
   ∀ z : ℤ, 2 ≤ z → z ≤ M → ∃ j, i-B ≤ j ∧ j < i ∧ x j = z
 lemma leastCube (w : CuAt x i p) : ∃ r, r ≤ p ∧ LeastCu x i r := by
-  classical
-  have e : ∃ n : ℕ, CuAt x i n := by
-    have pos := w.1
-    exact ⟨p.toNat,by rwa [Int.toNat_of_nonneg pos.le]⟩
-  have sm (r : ℤ) (v : CuAt x i r) : (Nat.find e : ℤ) ≤ r := by
-    have pos := v.1
-    have := Nat.find_min' e (m:=r.toNat) (by rwa [Int.toNat_of_nonneg pos.le])
-    omega
-  exact ⟨_,sm p w,Nat.find_spec e,fun r lt v => (not_le_of_gt lt) (sm r v)⟩
-end Rules
-end
+  obtain ⟨r,h,least⟩ := Int.exists_least_of_bdd (P := CuAt x i)
+    ⟨0,fun _ u => u.1.le⟩ ⟨p,w⟩
+  exact ⟨r,least p w,h,fun e lt cu => lt.not_ge (least e cu)⟩
 
-section
-section Runs
-variable {x y : Line} {Q B M a b i j t K p q r d h u : ℤ}
 lemma CuAt.earlier (w : CuAt x i p) (v : CuAt x i q) (lt : q < p) :
     ∃ d, d < p ∧ CuAt x (i-p) d := by
   have qp := v.1
@@ -128,12 +95,6 @@ lemma CuAt.earlier (w : CuAt x i p) (v : CuAt x i q) (lt : q < p) :
   intro j lo hi
   rw [w.2 j (by omega) (by omega),show j+p = j+(p-q)+q by omega]
   exact (v.2 _ (by omega) (by omega)).symm
-end Runs
-end
-
-section
-section ObservedWords
-variable {w x y z : Line} {Q P B M i j t p r h a b l m n d : ℤ}
 
 /- Completing a circle observed for two turns -/
 
@@ -150,39 +111,21 @@ lemma Block.tail (bl : Block w x a b n) : Tail w x (a+n) (b+n) n := by
   intro i lo hi
   rw [add_assoc,add_assoc]
   exact bl _ (by omega) (by omega)
-end ObservedWords
-end
 
-section
-section Closure
-variable {w x y : Line} {Q P B M R h t p : ℤ}
 private def cutoff (B M : ℤ) : ℤ :=
   max (100*B) (((M-1).toNat ^ (300*B).toNat : ℕ) : ℤ)
-end Closure
-end
 
-section
-section LastGapBase
-variable {x y : Line} {d Q B M p v a b t l k K r m u : ℤ}
 private def NoTwo (x : Line) (a b : ℤ) : Prop := ∀ i, a ≤ i → i < b → x i ≠ 2
 lemma NoTwo.extend (v : NoTwo x (t-p) b) (pos : 0 < p)
     (pat : Pat x a t p) (endLe : t ≤ b) : NoTwo x a b := by
-  suffices aux : ∀ n : ℕ, ∀ i, a ≤ i → i < b → t-p-i ≤ n → x i ≠ 2 from
-    fun i lo hi => aux (t-p-i).toNat i lo hi (by omega)
-  intro n
-  induction n with
-  | zero => intro i lo hi le; exact v i (by omega) hi
-  | succ n ih =>
-    intro i lo hi le
-    by_cases late : t-p ≤ i
-    · exact v i late hi
-    rw [pat i lo (by omega)]
-    exact ih _ (by omega) (by omega) (by omega)
-end LastGapBase
-end
-
-section
-section ChronologicalLift
+  intro i lo hi bad
+  obtain ⟨j,⟨l,h,e⟩,last⟩ := Int.exists_greatest_of_bdd
+    (P := fun j => a ≤ j ∧ j < b ∧ x j = 2)
+    ⟨b,fun _ q => q.2.1.le⟩ ⟨i,lo,hi,bad⟩
+  by_cases late : t-p ≤ j
+  · exact v j late h e
+  have := last (j+p) ⟨by omega,by omega,(pat _ l (by omega)).symm.trans e⟩
+  omega
 
 /- The recurrence after a finite initial segment -/
 
@@ -190,18 +133,12 @@ private structure Actual (w : Line) (B M : ℤ) : Prop extends History w B M whe
   top : 3 ≤ M
   strong : ∀ i r p, B ≤ i → 3 ≤ r → r*p ≤ i → Power w i r p → r ≤ w i
   windows : ∀ i, 2*B ≤ i → Window w i B M
-variable {w x : Line} {a t B M p q d i j c l k h : ℤ}
 lemma Actual.least (A : Actual w B M) (late : B ≤ i) (hit : w i = 3) :
     ∃ r, 3*r ≤ i ∧ LeastCu w i r := by
   obtain ⟨p,fit,cu⟩ := A.mark i late hit
   obtain ⟨r,le,least⟩ := leastCube cu
   exact ⟨r,by omega,least⟩
-end ChronologicalLift
-end
 
-section
-section Markers
-variable {w x y : Line} {Q B M t m u v c i p : ℤ}
 private def Hard (x : Line) (t m : ℤ) : Prop :=
   ∀ j, Tail x x t j m → ∀ d, SqAt x j d → m ≤ d
 lemma Tail.square (copy : Tail x x c (c+p) m) (pos : 0 < p) (len : p ≤ m) :
@@ -210,12 +147,7 @@ lemma Tail.square (copy : Tail x x c (c+p) m) (pos : 0 < p) (len : p ≤ m) :
   intro j lo hi
   have e := copy (j-c) (by omega) (by omega)
   rwa [show c+(j-c) = j by omega,show c+p+(j-c) = j+p by omega] at e
-end Markers
-end
 
-section
-section HistoryPowers
-variable {w : Line} {t j d B M P r p : ℤ}
 lemma History.square_fits (f : History w B M) (late : 2*B ≤ t)
     (sq : SqAt w t d) : 2*d ≤ t := by
   have pos := sq.1
@@ -230,156 +162,87 @@ lemma History.square_fits (f : History w B M) (late : 2*B ≤ t)
   rw [f.pad (-1) (by omega)] at eq
   have := (f.law (-1+d) (by omega)).bounds
   omega
-end HistoryPowers
-end
 
-section
-section Canonical
-variable {x y z : Line} {Q P B M a b c m p d i j h R : ℤ}
 lemma Block.flip (e : Block x y a b m) : Block y x b a m :=
   fun _ lo hi => (e _ lo hi).symm
-end Canonical
-end
-
-section
-section FirstDeparture
-variable {w x y : Line} {B M m a b p t i j Q R : ℤ}
 
 private structure Jump (w : Line) (a p : ℤ) : Prop where
   start : 0 ≤ a
   low : w a = 2
   high : w (a+3*p) = 3
   least : LeastCu w (a+3*p) p
-end FirstDeparture
-end
 
-section
-section DepartureBounds
-variable {w : Line} {B M a p q : ℤ}
 lemma Jump.double (u : Jump w a p) (v : Jump w a q) (lt : p < q) : 2*p < q := by
   by_contra! bad
   have pp := u.least.1.1
   have big := v.least.1.2
   have small := u.least.1.2
-  have e := big (a+3*p-q) (by omega) (by omega)
-  rw [sub_add_cancel,u.high] at e
-  have f := small (a+2*p-q) (by omega) (by omega)
-  rw [show a+2*p-q+p = a+3*p-q by omega,e] at f
-  have h := big (a+2*p-q) (by omega) (by omega)
-  rw [sub_add_cancel,f] at h
-  have g := small (a+p) (by omega) (by omega)
-  rw [show a+p+p = a+2*p by omega,← h] at g
-  have z := small a (by omega) (by omega)
-  rw [u.low,g] at z
-  omega
+  have := u.high
+  have := u.low
+  have := big (a+3*p-q) (by omega) (by omega)
+  have := small (a+2*p-q) (by omega) (by omega)
+  have := big (a+2*p-q) (by omega) (by omega)
+  have := small (a+p) (by omega) (by omega)
+  have := small a (by omega) (by omega)
+  grind
 
-theorem Actual.separate (A : Actual w B M) (u : Jump w a p) (v : Jump w a q)
-    (large : 2*B ≤ p) (lt : p < q) : ¬ Tail w w (a+p) (a+q) B := by
-  intro copy
-  have bp := A.bp
+-- Both the early-period bound and the gap labels use the same obstruction.
+lemma Actual.noMirror (A : Actual w B M) (u : Jump w a p) (v : Jump w a q)
+    (lt : p < q) {i m : ℤ} (lo : a+p-m ≤ i) (hi : i < a+p) (start : a ≤ i)
+    (late : B ≤ a+p) (low : w i = 2) (copy : Tail w w (a+p) (a+q) m) : False := by
   have nn := u.start
-  have top := A.top
   have gap := u.double v lt
-  obtain ⟨i,lo,hi,low⟩ := A.windows (a+p) (by omega) 2 le_rfl (by omega)
   have big := v.least.1.2
   have small := u.least.1.2
   have mirror : Pat w (i+q-p) (a+q+3*p) p := by
     intro j jl ju
     have right := big (j-q+p) (by omega) (by omega)
-    rw [show j-q+p+q = j+p by omega] at right
-    rw [← right]
     by_cases left : j < a+q
-    · have eq := copy (j-(a+q)) (by omega) (by omega)
-      rw [show a+p+(j-(a+q)) = j-q+p by omega,show a+q+(j-(a+q)) = j by omega] at eq
-      exact eq.symm
-    have eq := big (j-q) (by omega) (by omega)
-    rw [sub_add_cancel] at eq
-    exact eq.symm.trans (small _ (by omega) (by omega))
+    · have := copy (j-(a+q)) (by omega) (by omega)
+      grind
+    have := big (j-q) (by omega) (by omega)
+    have := small (j-q) (by omega) (by omega)
+    grind
   have cu : CuAt w (i+q+2*p) p := ⟨by omega,mirror.sub (by omega) (by omega)⟩
   have force := A.force _ _ (by omega : B ≤ i+q+2*p) (by omega) cu
   have three := big (i+2*p) (by omega) (by omega)
-  rw [show i+2*p+q = i+q+2*p by omega] at three
-  have eq := (small i (by omega) (by omega)).trans (small (i+p) (by omega) (by omega))
-  rw [show i+p+p = i+2*p by omega,three,low] at eq
-  omega
-lemma unique_bound {α : Type} (r : α → ℤ → Prop) (s : Finset α)
-    (un : ∀ x p q, r x p → r x q → p = q) :
-    ∃ N : ℤ, ∀ x ∈ s, ∀ p, r x p → p ≤ N := by
+  have := small i (by omega) (by omega)
+  have := small (i+p) (by omega) (by omega)
+  grind
+
+theorem Actual.separate (A : Actual w B M) (u : Jump w a p) (v : Jump w a q)
+    (large : 2*B ≤ p) (lt : p < q) : ¬ Tail w w (a+p) (a+q) B := by
+  have := A.bp
+  have := u.start
+  obtain ⟨i,l,r,low⟩ := A.windows (a+p) (by omega) 2 le_rfl (by have := A.top; omega)
+  exact A.noMirror u v lt l r (by omega) (by omega) low
+lemma finite_bound {α : Type} [Finite α] (r : α → ℤ → Prop) :
+    ∃ N, ∀ x p, r x p → BddAbove {i | r x i} → p ≤ N := by
+  obtain ⟨N,h⟩ := (Set.finite_range fun x => sSup {i | r x i}).bddAbove
+  exact ⟨N,fun x p hp b => (le_csSup b hp).trans (h ⟨x,rfl⟩)⟩
+
+theorem Actual.bounded_starts (A : Actual w B M) (L : ℤ) :
+    ∃ N : ℤ, ∀ a p, a ≤ L → Jump w a p → p ≤ N := by
   classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0,by simp⟩
-  | @insert a s _ ih =>
-    obtain ⟨N,bound⟩ := ih
-    by_cases yes : ∃ p, r a p
-    · obtain ⟨p,hit⟩ := yes
-      refine ⟨max N p,?_⟩
-      intro x hx q v
-      rcases Finset.mem_insert.mp hx with eq|mem
-      · subst x
-        rw [un _ _ _ v hit]
-        exact le_max_right _ _
-      exact (bound _ mem q v).trans (le_max_left _ _)
-    refine ⟨N,?_⟩
-    intro x hx q v
-    rcases Finset.mem_insert.mp hx with eq|mem
-    · subst x
-      exact False.elim (yes ⟨q,v⟩)
-    exact bound _ mem q v
-lemma Actual.fixed (A : Actual w B M) (a : ℤ) :
-    ∃ N : ℤ, ∀ p, Jump w a p → p ≤ N := by
-  let digit := Fin B.toNat → Fin (M+1).toNat
-  let R (x : digit) (p : ℤ) := Jump w a p ∧ 2*B ≤ p ∧
-    ∀ i : Fin B.toNat, w (a+p-B+i.val) = (x i).val
-  have same (x : digit) (p q : ℤ) (u : R x p) (v : R x q) : Tail w w (a+p) (a+q) B := by
-    intro i lo hi
-    let k : Fin B.toNat := ⟨(B+i).toNat,by omega⟩
-    have eq := (u.2.2 k).trans (v.2.2 k).symm
-    have val : (k.val:ℤ) = B+i := by dsimp [k]; omega
-    rwa [show a+p-B+k.val = a+p+i by omega,show a+q-B+k.val = a+q+i by omega] at eq
-  have unique (x : digit) (p q : ℤ) (u : R x p) (v : R x q) : p = q := by
-    rcases lt_trichotomy p q with lt|eq|gt
-    · exact False.elim (A.separate u.1 v.1 u.2.1 lt (same x p q u v))
-    · exact eq
-    exact False.elim (A.separate v.1 u.1 v.2.1 gt (same x q p v u))
-  obtain ⟨N,all⟩ := unique_bound R Finset.univ unique
-  refine ⟨max N (2*B),?_⟩
-  intro p jump
-  by_cases small : p < 2*B
-  · exact small.le.trans (le_max_right _ _)
-  have nn := jump.start
-  have law (i : Fin B.toNat) := (A.law (a+p-B+i.val) (by omega)).bounds
-  let x : digit := fun i => ⟨(w (a+p-B+i.val)).toNat,by have := law i; omega⟩
-  refine (all x (Finset.mem_univ x) p ⟨jump,by omega,?_⟩).trans (le_max_left _ _)
-  intro i
-  dsimp [x]
-  have := law i
-  omega
+  let J := Set.Icc (0:ℤ) L
+  let I := Set.Ico (-B) 0
+  let X := J × (I → Set.Icc (2:ℤ) M)
+  let R (z : X) (p : ℤ) := Jump w z.1 p ∧ 2*B ≤ p ∧
+    ∀ i : I, w (z.1.val+p+i.val) = (z.2 i).val
+  have unique (z : X) (p q) (u : R z p) (v : R z q) : p = q := by
+    have same : Tail w w (z.1.val+p) (z.1.val+q) B := fun i l h =>
+      (u.2.2 ⟨i,l,h⟩).trans (v.2.2 ⟨i,l,h⟩).symm
+    exact le_antisymm (le_of_not_gt fun lt => A.separate v.1 u.1 v.2.1 lt same.flip)
+      (le_of_not_gt fun lt => A.separate u.1 v.1 u.2.1 lt same)
+  obtain ⟨N,bound⟩ := finite_bound R
+  refine ⟨max N (2*B),fun a p ha jump => ?_⟩
+  rcases le_total p (2*B) with small|large
+  · exact small.trans (le_max_right _ _)
+  let z : X := (⟨a,jump.start,ha⟩,fun i => ⟨w (a+p+i.val),
+    (A.law _ (by have := i.property.1; have := jump.start; omega)).bounds⟩)
+  have hz : R z p := ⟨jump,large,fun _ => rfl⟩
+  exact (bound z p hz ⟨p,fun i hi => (unique z i p hi hz).le⟩).trans (le_max_left _ _)
 
-theorem Actual.bounded_starts (A : Actual w B M) (n : ℕ) :
-    ∃ N : ℤ, ∀ a p : ℤ, a ≤ n → Jump w a p → p ≤ N := by
-  induction n with
-  | zero =>
-    obtain ⟨N,all⟩ := A.fixed 0
-    refine ⟨N,?_⟩
-    intro a p le h
-    have := h.start
-    rw [show a = 0 by omega] at h
-    exact all p h
-  | succ n ih =>
-    obtain ⟨L,first⟩ := ih
-    obtain ⟨N,all⟩ := A.fixed (n+1:ℕ)
-    refine ⟨max L N,?_⟩
-    intro a p le h
-    by_cases earlier : a ≤ n
-    · exact (first _ p earlier h).trans (le_max_left _ _)
-    rw [show a = ((n+1:ℕ):ℤ) by omega] at h
-    exact (all p h).trans (le_max_right _ _)
-end DepartureBounds
-end
-
-section
-section InternalSupport
-variable {w : Line} {B M a p t d : ℤ}
 lemma History.cube_fits (f : History w B M) (late : 2*B ≤ t)
     (cu : CuAt w t d) : 3*d ≤ t := by
   have sq := f.square_fits late (cu.square (a:=t) (by have := cu.1; omega) le_rfl)
@@ -390,100 +253,25 @@ lemma History.cube_fits (f : History w B M) (late : 2*B ≤ t)
   have u := cu.2 (-1+d) (by omega) (by omega)
   have := (f.law (-1+d+d) (by omega)).bounds
   omega
-lemma Actual.slide (A : Actual w B M) (nn : 0 ≤ a) (big : 2*B ≤ p)
-    (cu : CuAt w (a+3*p) p) : ∃ s, a ≤ s ∧ s < a+B ∧ Jump w s p := by
-  classical
-  have bp := A.bp
-  have top := A.top
-  obtain ⟨i,lo,hi,two⟩ := A.windows (a+3*p+B) (by omega) 2 le_rfl (by omega)
-  have extend (k : ℤ) (kp : 0 ≤ k)
-      (eq : ∀ j, 0 ≤ j → j < k → w (a+2*p+j) = w (a+3*p+j)) :
-      CuAt w (a+3*p+k) p := by
-    refine ⟨cu.1,?_⟩
-    intro j l r
-    by_cases early : j+p < a+3*p
-    · exact cu.2 j (by omega) early
-    have e := eq (j-(a+2*p)) (by omega) (by omega)
-    rwa [show a+2*p+(j-(a+2*p)) = j by omega,show a+3*p+(j-(a+2*p)) = j+p by omega] at e
-  have ex : ∃ n : ℕ, (n:ℤ) < B ∧ w (a+2*p+n) ≠ w (a+3*p+n) := by
-    by_contra! all
-    have v : CuAt w i p := by
-      have h := extend (i-(a+3*p)) (by omega) (by
-        intro j l r
-        have e := all j.toNat (by omega)
-        rwa [Int.toNat_of_nonneg l] at e)
-      rwa [show a+3*p+(i-(a+3*p)) = i by omega] at h
-    have := A.force i p (by omega) (by omega) v
-    omega
-  let k : ℤ := Nat.find ex
-  have kn : k = (Nat.find ex:ℤ) := rfl
-  obtain ⟨kb,ne⟩ := Nat.find_spec ex
-  have v := extend k (by omega) (by
-    intro j l r
-    have eq : ¬ (w (a+2*p+j.toNat) ≠ w (a+3*p+j.toNat)) :=
-      fun bad => Nat.find_min ex (show j.toNat < Nat.find ex by omega) ⟨by omega,bad⟩
-    rw [Int.toNat_of_nonneg l] at eq
-    exact not_not.mp eq)
-  let u := a+3*p+k
-  have un : u = a+3*p+k := rfl
-  change CuAt w u p at v
-  change w (a+2*p+k) ≠ w (a+3*p+k) at ne
-  rw [show a+2*p+k = u-p by omega,← un] at ne
-  have back := v.2.tail (i:=u-p) (h:=B) (by omega) (by omega)
-  rw [sub_add_cancel] at back
-  have diff := (A.law (u-p) (by omega)).mismatch (A.law u (by omega)) back ne
-  have force := A.force u p (by omega) (by omega) v
-  have low : w (u-p) = 2 := by omega
-  have least : LeastCu w u p := by
-    refine ⟨v,?_⟩
-    intro r lt other
-    obtain ⟨d,_,small⟩ := v.earlier other lt
-    have room := A.cube_fits (by omega : 2*B ≤ u-p) small
-    have := A.force _ _ (by omega) room small
-    omega
-  have start : w (u-3*p) = 2 := by
-    rw [v.2 _ (by omega) (by omega),v.2 (u-3*p+p) (by omega) (by omega),
-      show u-3*p+p+p = u-p by omega,low]
-  exact ⟨u-3*p,by omega,by omega,by omega,start,by rw [sub_add_cancel]; omega,
-    by rwa [sub_add_cancel]⟩
 
-theorem Actual.initial_cubes (A : Actual w B M) (n : ℕ) :
-    ∃ K : ℤ, 2*B ≤ K ∧ ∀ a p : ℤ, 0 ≤ a → a ≤ n → CuAt w (a+3*p) p → p ≤ K := by
-  obtain ⟨L,bound⟩ := A.bounded_starts (n+B.toNat)
-  refine ⟨max L (2*B),le_max_right _ _,?_⟩
-  intro a p nn le cu
-  by_cases small : p < 2*B
-  · exact small.le.trans (le_max_right _ _)
-  obtain ⟨s,_,hi,jump⟩ := A.slide nn (by omega) cu
-  exact (bound s p (by omega) jump).trans (le_max_left _ _)
-end InternalSupport
-end
-
-section
-section Nuclei
 private def TwoBefore (x : Line) (i d : ℤ) : Prop :=
   ∃ j, i-d ≤ j ∧ j < i ∧ x j = 2
-end Nuclei
 
-section InternalPromotion
-variable {x y z : Line} {Q R P B M p q d a b t h i K D : ℤ}
 lemma CuAt.meets (cu : CuAt x t p) (lo : t-3*p ≤ a) (hi : a < t) (low : x a = 2) :
     TwoBefore x t p := by
   by_contra bad
   have gap : NoTwo x (t-p) t := fun i l h v => bad ⟨i,l,h,v⟩
   exact gap.extend cu.1 cu.2 le_rfl a lo hi low
-end InternalPromotion
 end
 
-section
 section Prediction
 
+variable {x : Line} {L Q a b t B M p i : ℤ} {N m j n : ℕ}
 private structure Predictor (x : Line) (L : ℤ) (N : ℕ) : Prop where
   low : ∀ i, L ≤ i → 2 ≤ x i
   force : ∀ i p, L ≤ i-3*p → 3*p ≤ (N:ℤ) → CuAt x i p → 3 ≤ x i
   high : ∀ a b i, L ≤ a → L ≤ b → x a = 2 → 0 < i → Block x x a b i →
     4 ≤ x (a+i) → x (a+i) ≤ x (b+i)
-variable {x : Line} {L Q a b t B M p i : ℤ} {N m j n : ℕ}
 lemma Actual.predict (A : Actual x B M) (large : 2*B ≤ L) (N : ℕ) : Predictor x L N := by
   have bp := A.bp
   refine ⟨fun i _ => (A.law i (by omega)).bounds.1,?_,?_⟩
@@ -508,34 +296,29 @@ lemma Actual.predict (A : Actual x B M) (large : 2*B ≤ L) (N : ℕ) : Predicto
 lemma Predictor.inGap (g : Predictor x L N) (la : L ≤ a) (lb : L ≤ b)
     (low : x a = 2) (start : x b = 2) (gap : NoTwo x (a+1) (a+i))
     (other : NoTwo x (b+1) (b+i)) : Block x x a b i := by
-  suffices h : ∀ j : ℕ, (j:ℤ) ≤ i → Block x x a b j from
-    fun k lo hi => h (k+1).toNat (by omega) k lo (by omega)
-  intro j
-  induction j with
-  | zero => intro _ _ _ _; omega
-  | succ j ih =>
-    intro size k lo hi
-    have prev := ih (by omega)
-    by_cases early : k < j
-    · exact prev _ lo early
-    by_cases first : k = 0
-    · rw [first,add_zero,add_zero,low,start]
-    have eq : k = (j:ℤ) := by omega
-    subst k
-    have := gap (a+j) (by omega) (by omega)
-    have := other (b+j) (by omega) (by omega)
-    have := g.low (a+j) (by omega)
-    have := g.low (b+j) (by omega)
-    have := g.high a b j la lb low (by omega) prev
-    have := g.high b a j lb la start (by omega) prev.flip
-    omega
+  by_contra bad
+  unfold Block at bad
+  push Not at bad
+  obtain ⟨j,⟨l,r,ne⟩,least⟩ := Int.exists_least_of_bdd ⟨0,fun _ u => u.1⟩ bad
+  have prev : Block x x a b j := by
+    intro k lo hi
+    by_contra miss
+    exact hi.not_ge (least k ⟨lo,hi.trans r,miss⟩)
+  by_cases z : j = 0
+  · simp [z,low,start] at ne
+  have := gap (a+j) (by omega) (by omega)
+  have := other (b+j) (by omega) (by omega)
+  have := g.low (a+j) (by omega)
+  have := g.low (b+j) (by omega)
+  have := g.high a b j la lb low (by omega) prev
+  have := g.high b a j lb la start (by omega) prev.flip
+  omega
 end Prediction
-end
 
 section
 section OrdinaryCuts
 open Finset
-variable {x : Line} {L a A : ℤ} {B N m k : ℕ}
+variable {x : Line} {a : ℤ} {B m : ℕ}
 private def PriorTwo (x : Line) (a : ℤ) (m : ℕ) : Prop :=
   x a = 2 ∧ NoTwo x (a+1) (a+m)
 lemma prior_exists (h : ∃ j, a-(B:ℤ) ≤ j ∧ j < a ∧ x j = 2) :
@@ -555,6 +338,7 @@ end OrdinaryCuts
 
 section AlignExits
 
+variable {x : Line} {a b B K M Q t p i : ℤ}
 private structure ExitAt (x : Line) (t p : ℤ) : Prop where
   three : x t = 3
   two : x (t-p) = 2
@@ -571,13 +355,10 @@ lemma ExitAt.iff_spec (x : Line) (t p : ℤ) :
   exact ⟨fun ⟨h1,h2,h3⟩ => ⟨h1,h2,h3⟩,
     fun ⟨h1,h2,h3⟩ => ⟨h1,h2,h3⟩⟩
 
-variable {x : Line} {a b B K M Q t p i : ℤ}
 lemma ExitAt.start (h : ExitAt x t p) : x (t-3*p) = 2 := by
   have := h.least.1.1
   rw [h.least.1.2 _ (by omega) (by omega),h.least.1.2 (t-3*p+p) (by omega) (by omega),
     show t-3*p+p+p = t-p by omega,h.two]
-private def Aligns (x : Line) (t B p : ℤ) : Prop :=
-  ∃ K, t ≤ K ∧ K < t+p ∧ K < t+B ∧ NoTwo x t (K+1) ∧ ExitAt x K p
 lemma Actual.matched (g : Actual x B M) (late : 4*B ≤ t)
     (fit : 3*p ≤ t) (cu : CuAt x t p) (two : TwoBefore x t p)
     (ne : x (t-p) ≠ x t) : x (t-p) = 2 ∧ x t = 3 := by
@@ -604,62 +385,48 @@ lemma Actual.matched (g : Actual x B M) (late : 4*B ≤ t)
   have := (g.law (t-p) (by omega)).bounds.1
   omega
 lemma Actual.align (g : Actual x B M) (late : 4*B ≤ t)
-    (fit : 3*p ≤ t) (cu : CuAt x t p) (two : TwoBefore x t p) : Aligns x t B p := by
-  classical
+    (fit : 3*p ≤ t) (cu : CuAt x t p) (j : ℤ) (l : t-p ≤ j) (r : j < t) (e : x j = 2) :
+    ∃ K, t ≤ K ∧ K ≤ j+p ∧ K < t+B ∧ NoTwo x t (K+1) ∧ ExitAt x K p := by
   have bp := g.bp
   have pos := cu.1
-  have any : ∃ n : ℕ, x (t-p+n) = 2 := by
-    obtain ⟨j,l,r,e⟩ := two
-    exact ⟨(j-(t-p)).toNat,by rwa [show t-p+↑(j-(t-p)).toNat = j by omega]⟩
-  let k : ℤ := Nat.find any
-  have ke : k = (Nat.find any:ℤ) := rfl
-  have kp : k < p := by
-    obtain ⟨j,l,r,e⟩ := two
-    have := Nat.find_min' any (m:=(j-(t-p)).toNat)
-      (by rwa [show t-p+↑(j-(t-p)).toNat = j by omega])
-    omega
-  have low : x (t+k-p) = 2 := by
-    rw [show t+k-p = t-p+Nat.find any by omega]
-    exact Nat.find_spec any
-  have extend (n : ℕ) (le : (n:ℤ) ≤ k) : CuAt x (t+n) p := by
+  have cand : t ≤ j+p ∧ x (j+p-p) = 2 := ⟨by omega,by rwa [show j+p-p=j by omega]⟩
+  obtain ⟨K,⟨kt,low⟩,least⟩ := Int.exists_least_of_bdd
+    (P := fun k => t ≤ k ∧ x (k-p) = 2) ⟨t,fun _ u => u.1⟩ ⟨j+p,cand⟩
+  have before : K < t+p := (least _ cand).trans_lt (by omega)
+  have extend (n : ℕ) (le : t+n ≤ K) : CuAt x (t+n) p := by
     induction n with
     | zero => simpa using cu
     | succ n ih =>
       have v := ih (by omega)
       have same : x (t+n-p) = x (t+n) := by
         by_contra ne
-        have meet : TwoBefore x (t+n) p := by
-          refine v.meets (a:=t+k-p) (by omega) (by omega) low
-        have l := (g.matched (by omega) (by omega) v meet ne).1
-        exact Nat.find_min any (show n < Nat.find any by omega)
-          (by rwa [show t-p+n = t+n-p by omega])
+        have meet := v.meets (a:=K-p) (by omega) (by omega) low
+        have hit := g.matched (by omega) (by omega) v meet ne
+        have := least _ ⟨by omega,hit.1⟩
+        omega
       simpa only [Nat.cast_succ,← add_assoc] using v.step same
-  have last : CuAt x (t+k) p := extend _ le_rfl
-  have force := g.force _ _ (by omega) (by omega) last
-  have gap : NoTwo x t (t+k+1) := by
-    intro i l h eq
-    have v := extend (i-t).toNat (by omega)
-    rw [show t+↑(i-t).toNat = i by omega] at v
-    have := g.force i p (by omega) (by omega) v
+  have atK (i : ℤ) (ti : t ≤ i) (ik : i ≤ K) : CuAt x i p := by
+    simpa only [show t + ((i-t).toNat : ℤ) = i by omega] using extend (i-t).toNat (by omega)
+  have gap : NoTwo x t (K+1) := by
+    intro i l h
+    have := g.force _ _ (by omega) (by omega) (atK i l (by omega))
     omega
-  obtain ⟨j,l,r,e⟩ := g.windows (t+B) (by omega) 2 le_rfl (by have := g.top; omega)
-  have kb : k < B := by
-    by_contra! bad
-    exact gap j (by omega) (by omega) e
-  have hit := (g.matched (by omega) (by omega) last
-    ⟨t+k-p,le_rfl,by omega,low⟩ (by omega)).2
-  refine ⟨t+k,by omega,by omega,by omega,gap,hit,low,last,?_⟩
+  obtain ⟨u,lo,hi,two⟩ := g.windows (t+B) (by omega) 2 le_rfl (by have := g.top; omega)
+  have last := atK K kt le_rfl
+  have hit := g.matched (by omega) (by omega) last ⟨K-p,le_rfl,by omega,low⟩
+    (by rw [low]; exact Ne.symm (gap K kt (by omega)))
+  refine ⟨K,kt,least _ cand,lt_of_not_ge (fun h => gap u (by omega) (by omega) two),
+    gap,hit.2,low,last,?_⟩
   intro q lt other
   obtain ⟨d,_,small⟩ := last.earlier other lt
-  have room := g.cube_fits (by omega : 2*B ≤ t+k-p) small
+  have room := g.cube_fits (by omega : 2*B ≤ K-p) small
   have := g.force _ _ (by omega) room small
   omega
 end AlignExits
 end
 
 section
-section GapLabels
-variable {x : Line} {a b p q Q B M t : ℤ} {m n : ℕ}
+variable {x z : Line} {a p q B M t b c d : ℤ} {m : ℕ} {A C D E : Marker}
 private def GapAtEnd (x : Line) (t : ℤ) (m : ℕ) : Prop :=
   0 < m ∧ x (t-m) = 2 ∧ NoTwo x (t-m+1) t
 lemma gap_label (w : ∃ j, t-B ≤ j ∧ j < t ∧ x j = 2) :
@@ -684,69 +451,23 @@ lemma GapAtEnd.tail (pred : Predictor x a 0)
     (by rw [sub_add_cancel]; exact u.2.2) (by rw [sub_add_cancel]; exact v.2.2)
   have h := e.tail
   rwa [sub_add_cancel,sub_add_cancel] at h
-lemma ExitAt.baseJump (u : ExitAt x (a+3*p) p) : Jump (offset x a) 0 p := by
-  have lo := u.start
-  rw [show a+3*p-3*p = a by omega] at lo
-  refine ⟨le_rfl,?_,?_,?_⟩
-  · simpa only [offset,add_zero] using lo
-  · rw [zero_add]
-    exact u.three
-  rw [zero_add,offset_least]
-  exact u.least
-lemma ExitAt.distinguish (u : ExitAt x (a+3*p) p) (v : ExitAt x (a+3*q) q)
-    (lt : p < q) (pred : Predictor x a 0)
-    (ban : ∀ i, a+3*p ≤ i → x i = 2 → ¬ CuAt x i p)
-    (small : GapAtEnd x (a+p) m) (large : GapAtEnd x (a+q) m) : False := by
-  have pp := u.least.1.1
-  have low := u.start
-  rw [show a+3*p-3*p = a by omega] at low
-  have gap := u.baseJump.double v.baseJump lt
-  have same := GapAtEnd.tail pred small large low pp (by omega)
-  let i := a+p-m
-  have ie : i = a+p-m := rfl
-  have lo : a ≤ i := small.short low (by omega)
-  have hi : i < a+p := by have := small.1; omega
-  have two : x i = 2 := small.2.1
-  have big := v.least.1.2
-  have little := u.least.1.2
-  have mirror : Pat x (i+q-p) (a+q+3*p) p := by
-    intro j jl ju
-    have right := big (j-q+p) (by omega) (by omega)
-    rw [show j-q+p+q = j+p by omega] at right
-    rw [← right]
-    by_cases left : j < a+q
-    · have h := same (j-(a+q)) (by omega) (by omega)
-      rw [show a+p+(j-(a+q)) = j-q+p by omega,show a+q+(j-(a+q)) = j by omega] at h
-      exact h.symm
-    have h := big (j-q) (by omega) (by omega)
-    rw [sub_add_cancel] at h
-    exact h.symm.trans (little _ (by omega) (by omega))
-  have cu : CuAt x (i+q+2*p) p := ⟨pp,mirror.sub (by omega) (by omega)⟩
-  apply ban _ (by omega) _ cu
-  have three := big (i+2*p) (by omega) (by omega)
-  rw [show i+2*p+q = i+q+2*p by omega] at three
-  have eq := (little i (by omega) (by omega)).trans (little (i+p) (by omega) (by omega))
-  rw [show i+p+p = i+2*p by omega,three,two] at eq
-  exact eq.symm
 lemma Actual.labels (g : Actual x B M) (late : 2*B ≤ a)
     (u : ExitAt x (a+3*p) p) (v : ExitAt x (a+3*q) q)
     (sl : GapAtEnd x (a+p) m) (sr : GapAtEnd x (a+q) m) : p = q := by
-  have bp := g.bp
+  have := g.bp
+  have jump {r} (e : ExitAt x (a+3*r) r) : Jump x a r :=
+    ⟨by omega,by simpa only [add_sub_cancel_right] using e.start,e.three,e.least⟩
   have pp := u.least.1.1
   have qp := v.least.1.1
-  have ban (r : ℤ) (pos : 0 < r) (i : ℤ) (h : a+3*r ≤ i) (low : x i = 2) (cu : CuAt x i r) :
-      False := by
-    have := g.force _ _ (by omega) (by omega) cu
-    omega
-  rcases lt_trichotomy p q with less|equal|gt
-  · exact False.elim (u.distinguish v less (g.predict late 0) (ban p pp) sl sr)
-  · exact equal
-  exact False.elim (v.distinguish u gt (g.predict late 0) (ban q qp) sr sl)
-end GapLabels
-end
-
-section
-section DisjointMarkers
+  have pos := sl.1
+  have low := (jump u).low
+  have cp := GapAtEnd.tail (g.predict late 0) sl sr low pp qp
+  rcases lt_trichotomy p q with l|e|r
+  · exact False.elim (g.noMirror (jump u) (jump v) l le_rfl (by omega)
+      (sl.short low (by omega)) (by omega) sl.2.1 cp)
+  · exact e
+  exact False.elim (g.noMirror (jump v) (jump u) r le_rfl (by omega)
+    (sr.short low (by omega)) (by omega) sr.2.1 cp.flip)
 
 private structure Marker where
   stop : ℤ
@@ -776,7 +497,6 @@ private structure EndPair (z : Line) (A C : Marker) : Prop where
   left : HardEnd z A
   right : HardEnd z C
   apart : Apart z A C
-variable {z : Line} {B M a b c d t : ℤ} {A C D E : Marker}
 lemma Marker.here (A : Marker) (z : Line) : A.ends z A.stop := Tail.refl _ _ _
 lemma Marker.ends.low (v : A.ends z a) (h : HardEnd z A) : z (a-1) = 2 := by
   have eq := v (-1) (by have := h.pos; omega) (by omega)
@@ -802,12 +522,10 @@ lemma HardEnd.distance (h : HardEnd z A) (u : A.ends z a) (v : A.ends z b) (lt :
   omega
 lemma Apart.flip (u : Apart z A C) : Apart z C A := fun _ _ x y => (u _ _ y x).symm
 lemma EndPair.flip (u : EndPair z A C) : EndPair z C A := ⟨u.right,u.left,u.apart.flip⟩
-end DisjointMarkers
 end
 
 section
-section PrecedingWords
-variable {z : Line} {A C D E : Marker} {a c d B M : ℤ}
+variable {z : Line} {A D C : Marker} {a d b c t u r m h : ℤ}
 private def Clean (z : Line) (A D : Marker) : Prop :=
   A.len ≤ D.len ∧ A.ends z D.stop ∧
     ∀ u t, D.ends z t → A.ends z u → u < t → u ≤ t-D.len
@@ -820,12 +538,6 @@ lemma Clean.hardEnd (k : Clean z A D) (h : HardEnd z A) : HardEnd z D := by
   have := sq.1
   have := k.2.2 _ _ copy prior (by omega)
   omega
-end PrecedingWords
-end
-
-section
-section MarkerCountdown
-variable {z : Line} {A C D E : Marker} {a b c d t u r s m n B M : ℤ}
 
 private structure NextEnd (z : Line) (C : Marker) (a c : ℤ) : Prop where
   later : a < c
@@ -899,12 +611,6 @@ theorem UntilEnd.clean (u : UntilEnd z A C a c) (g : EndPair z A C) :
   have := g.right.pos
   have := v.first _ (by omega) h
   omega
-end MarkerCountdown
-end
-
-section
-section MarkerReturns
-variable {z : Line} {A C : Marker} {B M a b t k h n : ℤ}
 
 private structure ReturnTo (z : Line) (A : Marker) (a b : ℤ) : Prop extends NextEnd z A a b where
   start : A.ends z a
@@ -923,10 +629,6 @@ lemma ReturnTo.iff_spec (z : Line) (A : Marker) (a b : ℤ) :
 lemma ReturnTo.span (u : ReturnTo z A a b) (h : HardEnd z A) : A.len ≤ b-a := by
   have := h.distance u.start u.hit u.later
   omega
-end MarkerReturns
-
-section CommonReturns
-variable {z : Line} {A C : Marker} {B M a b c t r p : ℤ}
 
 theorem ReturnTo.prefix_free {d : ℤ} (u : ReturnTo z A a b) (v : ReturnTo z A c d)
     (h : HardEnd z A) (le : b-a ≤ d-c) (e : Block z z a c (b-a)) : b-a = d-c := by
@@ -936,11 +638,6 @@ theorem ReturnTo.prefix_free {d : ℤ} (u : ReturnTo z A a b) (v : ReturnTo z A 
   have := u.later
   have := v.first _ (by omega) atC
   omega
-end CommonReturns
-end
-
-section
-section TwoRows
 
 private structure Row where
   text : Line
@@ -951,28 +648,20 @@ private def Row.span (R : Row) := R.c-R.a
 private def Row.hit (R : Row) (x : Line) (t : ℤ) := Tail R.text x R.a t R.len
 private def Row.repeats (R : Row) : Prop :=
   ∃ i, R.a < i ∧ i < R.c ∧ R.hit R.text i
-end TwoRows
 end
 
 section
-section SeedMarkers
-variable {w z : Line} {A C : Marker} {B M i j t k a c : ℤ}
 
 /- Two maximal nonoverlapping hard words -/
 
+variable {w : Line} {A C : Marker} {B M i t a c D u b d : ℤ} {R : Row}
 private def Marker.recurs (A : Marker) (w : Line) : Prop :=
   ∀ N : ℤ, ∃ t, N ≤ t ∧ A.ends w t
 lemma Marker.recurs.next (v : A.recurs w) (a : ℤ) : ∃ c, NextEnd w A a c := by
-  classical
   obtain ⟨b,l,e⟩ := v (a+1)
-  have ex : ∃ n : ℕ, 0 < n ∧ A.ends w (a+n) :=
-    ⟨(b-a).toNat,by omega,by rwa [show a+↑(b-a).toNat = b by omega]⟩
-  obtain ⟨lo,h⟩ := Nat.find_spec ex
-  refine ⟨_,⟨by omega,h,?_⟩⟩
-  intro t hi atT
-  have := Nat.find_min' ex (m:=(t-a).toNat)
-    ⟨by omega,by rwa [show a+↑(t-a).toNat = t by omega]⟩
-  omega
+  obtain ⟨c,⟨ac,h⟩,least⟩ := Int.exists_least_of_bdd
+    (P := fun t => a < t ∧ A.ends w t) ⟨a,fun _ u => u.1.le⟩ ⟨b,by omega,e⟩
+  exact ⟨c,ac,h,fun t l r => least t ⟨l,r⟩⟩
 lemma Marker.recurs.bounds (u : A.recurs w) (v : History w B M)
     (l : A.stop-A.len ≤ i) (r : i < A.stop) : 2 ≤ w i ∧ w i ≤ M := by
   obtain ⟨c,hi,e⟩ := u (B+A.len)
@@ -987,18 +676,12 @@ theorem History.first_end (v : History w B M) (h : HardEnd w A) :
     have e := f.low h
     rw [v.pad _ (by omega)] at e
     omega
-  have hi := nn _ (A.here w)
-  have ex : ∃ n : ℕ, A.ends w n :=
-    ⟨A.stop.toNat,by rw [Int.toNat_of_nonneg (by omega)]; exact A.here w⟩
-  have e := Nat.find_spec ex
-  refine ⟨_,nn _ e,?_,e⟩
+  obtain ⟨t,e,least⟩ := Int.exists_least_of_bdd ⟨1,nn⟩ ⟨A.stop,A.here w⟩
+  refine ⟨t,nn _ e,?_,e⟩
   by_contra! late
   obtain ⟨d,sq⟩ := v.support _ late
-  obtain ⟨_,prior⟩ := e.square h sq
-  have := nn _ prior
+  have := least _ (e.square h sq).2
   have := sq.1
-  have := Nat.find_min' ex (m:=((Nat.find ex:ℤ)-d).toNat)
-    (by rwa [Int.toNat_of_nonneg (by omega : 0 ≤ (Nat.find ex:ℤ)-d)])
   omega
 lemma History.seed_end (v : History w B M) (h : HardEnd w A)
     (real : w (A.stop-A.len) ≠ 0) :
@@ -1032,10 +715,6 @@ theorem UntilEnd.short (e : UntilEnd w A C a c) (v : History w B M)
     (g : EndPair w A C) (r : A.recurs w) : c-a+A.len < B := by
   obtain ⟨_,lo,hi,_⟩ := e.seed v g r
   omega
-end SeedMarkers
-
-section PairsOnHistory
-variable {w z : Line} {B M D a t u : ℤ} {A C : Marker}
 
 private structure LivePair (w : Line) (A C : Marker) : Prop extends EndPair w A C where
   oftenA : A.recurs w
@@ -1050,12 +729,7 @@ lemma BestPair.flip (u : BestPair w A C) : BestPair w C A := by
   intro D E h
   have := u.largest D E h
   omega
-end PairsOnHistory
-end
 
-section
-section RowsOnHistory
-variable {w : Line} {A C : Marker} {B M a b t c d L : ℤ} {R S : Row}
 private def LiveSpan (w : Line) (A C : Marker) (a c : ℤ) : Prop :=
   UntilEnd w A C a c ∧ (Marker.mk c (c-a+A.len)).recurs w
 
@@ -1105,22 +779,19 @@ lemma LiveRow.hit (p : LiveRow w A C R) : R.hit w t ↔ A.ends w t := by
 lemma LiveRow.max (p : LiveRow w A C R) (v : LiveSpan w A C a c) : c-a ≤ R.span := by
   obtain ⟨_,_,_,m,rfl⟩ := p
   exact m _ _ v
-end RowsOnHistory
-end
 
-section
-section StableOrigin
 private def EventuallyHard (w : Line) (A : Marker) : Prop :=
   ∃ N : ℤ, ∀ t, N ≤ t → A.ends w t → ∀ d, SqAt w t d → A.len ≤ d
 private def EventuallyApart (w : Line) (A C : Marker) : Prop :=
   ∃ N : ℤ, ∀ a c, N ≤ a → N ≤ c → A.ends w a → C.ends w c →
     a ≤ c-C.len ∨ c ≤ a-A.len
-end StableOrigin
 end
 
 section
-section EventualMaximality
-variable {w : Line} {A C : Marker} {B M K t i a c : ℤ}
+
+variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ} {e : ℕ → ℤ}
+section
+variable {t i a c b d j p s f K : ℤ}
 lemma Marker.recurs.real (u : A.recurs w) (v : History w B M) (e : A.ends w t)
     (l : t-A.len ≤ i) (r : i < t) : 2 ≤ w i := by
   rw [show i = t+(i-t) by omega,← e _ (by omega) (by omega)]
@@ -1195,8 +866,8 @@ predicates of the record. The equivalences allow the same conditions
 to be read in any of the subproblems. -/
 
 section Coordinates
-variable {w : Line} {A C : Marker} {B M x y : ℤ} {R : Row}
 
+variable {x y : ℤ}
 lemma actual_spec : Actual w B M ↔ Admissible w B M := by
   constructor
   · intro g
@@ -1255,13 +926,6 @@ lemma liveRow_spec : LiveRow w A C R ↔ LiveRowSpec w A C R := by
 
 end Coordinates
 
-end EventualMaximality
-end
-
-section
-section CompareReturns
-variable {w : Line} {A : Marker} {a b c d i j p B M : ℤ}
-
 private structure ForkAt (w : Line) (A : Marker) (a b c d j : ℤ) : Prop where
   left : ReturnTo w A a b
   right : ReturnTo w A c d
@@ -1295,26 +959,23 @@ lemma SameReturn.flip (e : SameReturn w a b c d) : SameReturn w c d a b :=
 lemma ReturnTo.mismatch (v : ReturnTo w A a b) (u : ReturnTo w A c d) (h : HardEnd w A)
     (ne : ¬ SameReturn w a b c d) :
     ∃ j, 0 ≤ j ∧ a+j < b ∧ c+j < d ∧ Block w w a c j ∧ w (a+j) ≠ w (c+j) := by
-  classical
-  have ex : ∃ n : ℕ, a+n < b ∧ c+n < d ∧ w (a+n) ≠ w (c+n) := by
-    by_contra! bad
-    have matchBoth : Block w w a c (min (b-a) (d-c)) := by
-      intro i lo hi
-      have := bad i.toNat (by omega) (by omega)
-      rwa [Int.toNat_of_nonneg lo] at this
+  let m := min (b-a) (d-c)
+  have diff : ¬Block w w a c m := by
+    intro cp
     apply ne
+    unfold m at cp
     rcases le_total (b-a) (d-c) with le|le
-    · rw [min_eq_left le] at matchBoth
-      exact ⟨v.prefix_free u h le matchBoth,matchBoth⟩
-    rw [min_eq_right le] at matchBoth
-    exact SameReturn.flip ⟨u.prefix_free v h le matchBoth.flip,matchBoth.flip⟩
-  obtain ⟨s,t,e⟩ := Nat.find_spec ex
-  refine ⟨_,by omega,s,t,?_,e⟩
-  intro i l r
-  by_contra bad
-  have := Nat.find_min' ex (m:=i.toNat)
-    ⟨by omega,by omega,by rwa [Int.toNat_of_nonneg l]⟩
-  omega
+    · rw [min_eq_left le] at cp
+      exact ⟨v.prefix_free u h le cp,cp⟩
+    rw [min_eq_right le] at cp
+    exact SameReturn.flip ⟨u.prefix_free v h le cp.flip,cp.flip⟩
+  unfold Block at diff
+  push Not at diff
+  obtain ⟨j,⟨l,r,e⟩,least⟩ := Int.exists_least_of_bdd ⟨0,fun _ q => q.1⟩ diff
+  unfold m at r
+  exact ⟨j,l,by omega,by omega,fun i lo hi => by
+    by_contra bad
+    exact hi.not_ge (least i ⟨lo,hi.trans r,bad⟩),e⟩
 lemma HardEnd.prepend (h : HardEnd w A) (u : A.ends w a) (v : A.ends w c)
     (copy : Block w w a c j) : Block w w (a-1) (c-1) (j+1) := by
   intro i l r
@@ -1346,15 +1007,11 @@ lemma ForkAt.join (u : ForkAt w A a b c d j) :
   · exact u.common _ pos (by omega)
   exact u.left.start.same u.right.start _ (by omega) (by omega)
 lemma ForkAt.reaches (u : ForkAt w A a b c d j) (v : Actual w B M) (r : A.recurs w)
-    (late : 4*B ≤ c) (cube : CuAt w (a+j) p) : A.len+j < 3*p := by
+    (g : HardEnd w A) (late : 4*B ≤ c) (cube : CuAt w (a+j) p) : A.len+j < 3*p := by
   have := v.bp
   have := u.nn
-  have pos : 0 < A.len ∨ A.len ≤ 0 := lt_or_ge _ _
+  have := r.short v.toHistory g
   by_contra! bad
-  have room : A.len ≤ c := by
-    rcases pos with hp|nonpos
-    · exact r.in_history v.toHistory u.right.start hp
-    omega
   have := v.force _ _ (by omega) (by omega) (u.join.cube cube bad)
   have := u.low
   omega
@@ -1369,12 +1026,6 @@ lemma ForkAt.long (u : ForkAt w A a b c d j)
   have := u.left.first _ (by omega) atLater
   have := u.bound
   omega
-end CompareReturns
-end
-
-section
-section PaymentAtAChoice
-variable {w : Line} {A : Marker} {a b c d j p s f B M K : ℤ}
 
 private structure ReturnPayment (w : Line) (A : Marker) (a b j p s f B : ℤ) : Prop where
   target : ReturnTo w A a b
@@ -1426,36 +1077,25 @@ theorem ForkAt.pay (u : ForkAt w A a b c d j) (v : Actual w B M)
   have finish := u.bound
   obtain ⟨p,fit,cu⟩ := v.least (by omega) u.high
   have pp := cu.1.1
-  have reaches := u.reaches v r also cu.1
+  have reaches := u.reaches v r g also cu.1
   have lt := u.long cu.1 reaches
   have low := u.left.start.low g
   have sq := cu.1.square (a:=a) (by omega) (by omega)
   obtain ⟨le,back⟩ := u.left.start.square g sq
   obtain ⟨f,next⟩ := r.next (a-p)
   have ret : ReturnTo w A (a-p) f := ⟨next,back⟩
-  obtain ⟨K,l,h,small,gap,run⟩ := v.align (by omega) fit cu.1
-    ⟨a-1,by omega,by omega,low⟩
+  obtain ⟨K,l,h,small,gap,run⟩ := v.align (by omega) fit cu.1 (a-1) (by omega) (by omega) low
   have stop : K < b-1 := by
     by_contra! bad
     exact gap (b-1) (by omega) (by omega) (u.left.hit.low g)
-  have short : K < a+p := by
-    by_contra! bad
-    have copy := run.least.1.2 (a-1) (by omega) (by omega)
-    exact gap (a-1+p) (by omega) (by omega) (copy.symm.trans low)
-  have inside : K-p < f := by
-    by_contra! bad
-    have room := ret.span g
-    have pos := g.pos
-    have hit : A.ends w (f+p) := by
-      intro i lo hi
-      rw [next.hit _ lo hi,show f+p+i = f+i+p by omega]
-      exact run.least.1.2 _ (by omega) (by omega)
-    have := u.left.first _ (by omega) hit
-    omega
   have common : Block w w a (a-p) (K-a) := by
     intro i lo hi
     have e := run.least.1.2 (a-p+i) (by omega) (by omega)
     rwa [show a-p+i+p = a+i by omega,eq_comm] at e
+  have inside : K-p < f := by
+    by_contra! bad
+    have := ret.prefix_free u.left g (by omega) (fun i lo hi => (common i lo (by omega)).symm)
+    omega
   have e : a+(K-a) = K := by omega
   have f' : a-p+(K-a) = K-p := by omega
   refine ⟨p,K-a,f,u.left,cu,ret,⟨u.left,ret,by omega,by omega,by omega,
@@ -1468,16 +1108,16 @@ theorem Actual.late_payments (v : Actual w B M) (L : ℤ) :
     ∃ N, 4*B ≤ N ∧ ∀ (A : Marker) (a b c d j : ℤ), N ≤ a → 4*B ≤ c →
       HardEnd w A → A.recurs w → ForkAt w A a b c d j →
         ∃ p s f, ReturnPayment w A a b j p s f B ∧ L < a+s-3*p := by
-  obtain ⟨T,_,bound⟩ := v.initial_cubes L.toNat
+  obtain ⟨T,bound⟩ := v.bounded_starts L
   refine ⟨max (4*B) (L+3*T+1),by omega,?_⟩
   intro H a b c d j late other h r u
   obtain ⟨p,s,f,e⟩ := u.pay v h r (by omega) other
   refine ⟨p,s,f,e,?_⟩
   by_contra! bad
-  have := bound _ p e.start (by omega) (by rw [sub_add_cancel]; exact e.endpoint.least.1)
+  have := bound _ p bad ⟨e.start,e.endpoint.start,
+    by rw [sub_add_cancel]; exact e.endpoint.three,by rw [sub_add_cancel]; exact e.endpoint.least⟩
   have := e.fork.nn
   omega
-end PaymentAtAChoice
 end
 
 namespace F1
@@ -1490,43 +1130,26 @@ lemma cut_bound {f : ℕ → ℕ} {N a : ℕ} (hf : Flow f N) (ha : N ≤ a)
     (g : ℕ → ℕ) (ge : ∀ i ≤ N, a ≤ g i) (lt : ∀ i ≤ N, f (g i) < a)
     (distinct : ∀ i ≤ N, ∀ j ≤ N, g i = g j → i = j) : False := by
   let h (i : ℕ) := if i ≤ N then g i else i-1
-  have large (i : ℕ) (hi : i ≤ a) : N ≤ h i := by
+  have bounds (i : ℕ) (hi : i ≤ a) : N ≤ h i ∧ f (h i) < a := by
     unfold h
     split
-    · exact ha.trans (ge _ (by omega))
-    · omega
-  have small (i : ℕ) (hi : i ≤ a) : f (h i) < a := by
-    unfold h
-    split
-    · exact lt _ (by omega)
-    · have := hf.backstep (i-1) (by omega)
-      omega
-  let F : Fin (a+1) → Fin a := fun i => ⟨f (h i.val),small i.val (by omega)⟩
-  have inj : Function.Injective F := by
-    intro i j eq
-    have val : f (h i.val) = f (h j.val) := congrArg Fin.val eq
-    have same := hf.unique _ (large _ (by omega : i.val ≤ a))
-      _ (large _ (by omega : j.val ≤ a)) val
-    apply Fin.ext
-    by_cases bi : i.val ≤ N
-    · by_cases bj : j.val ≤ N
-      · rw [show h i.val = g i.val from if_pos bi,
-          show h j.val = g j.val from if_pos bj] at same
-        exact distinct _ bi _ bj same
-      · rw [show h i.val = g i.val from if_pos bi,
-          show h j.val = j.val-1 from if_neg bj] at same
-        have := ge _ bi
-        omega
-    · by_cases bj : j.val ≤ N
-      · rw [show h i.val = i.val-1 from if_neg bi,
-          show h j.val = g j.val from if_pos bj] at same
-        have := ge _ bj
-        omega
-      · rw [show h i.val = i.val-1 from if_neg bi,
-          show h j.val = j.val-1 from if_neg bj] at same
-        omega
-  have bad := Fintype.card_le_of_injective F inj
-  simp at bad
+    · exact ⟨ha.trans (ge _ (by omega)),lt _ (by omega)⟩
+    have := hf.backstep (i-1) (by omega)
+    omega
+  let F : Fin (a+1) → Fin a := fun i => ⟨f (h i), (bounds i (by omega)).2⟩
+  suffices Function.Injective F by simpa using Fintype.card_le_of_injective F this
+  intro i j eq
+  have same := hf.unique _ (bounds i (by omega)).1 _ (bounds j (by omega)).1
+    (congrArg Fin.val eq)
+  apply Fin.ext
+  unfold h at same
+  split_ifs at same with u v v
+  · exact distinct _ u _ v same
+  · have := ge _ u
+    omega
+  · have := ge _ v
+    omega
+  omega
 private def LongLinks (f : ℕ → ℕ) (N : ℕ) : Prop :=
   ∀ d : ℕ, ∃ M : ℕ, 0 < M ∧ ∀ a ≥ N, ∃ t, a ≤ t ∧ t < a+M ∧ f t+d < t
 lemma internal_link {f : ℕ → ℕ} {N : ℕ} (hf : Flow f N)
@@ -1706,10 +1329,9 @@ theorem paid [Fintype α] (ban : NoCube x N) (pay : ℕ → Prop)
 end EventWidth
 end F1
 
-section
 section FiniteMemoryCuts
 open F1
-variable {w : Line} {B M t a b k p q L lag : ℤ} {m : ℕ}
+variable {t p : ℤ} {m : ℕ}
 lemma ExitAt.gapBack (e : ExitAt w t p) (h : GapAtEnd w t m) :
     GapAtEnd w (t-2*p) m := by
   have pp := e.least.1.1
@@ -1725,11 +1347,9 @@ lemma ExitAt.gapBack (e : ExitAt w t p) (h : GapAtEnd w t m) :
   rw [cp _ (by omega) hi] at low
   exact h.2.2 _ (by omega) (by omega) low
 end FiniteMemoryCuts
-end
 
-section
 section ChargeTheCuts
-variable {w : Line} {B M t a b k p q L lag c : ℤ} {m : ℕ} {S : ℤ → Prop}
+variable {a b p q : ℤ} {m : ℕ}
 lemma ExitAt.same_charge (v : Actual w B M) (u : ExitAt w a p) (z : ExitAt w b q)
     (late : 2*B ≤ a-3*p) (eq : a-3*p = b-3*q)
     (h : GapAtEnd w a m) (g : GapAtEnd w b m) : a = b := by
@@ -1743,13 +1363,12 @@ lemma ExitAt.same_charge (v : Actual w B M) (u : ExitAt w a p) (z : ExitAt w b q
     exact z.gapBack g
   omega
 end ChargeTheCuts
-end
 
 namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d t B M L j : ℤ}
 
 /- An isolated marker and the sequence of return lengths -/
 
+variable {a b c d t j : ℤ}
 private structure Layout (w : Line) (A C : Marker) (R S : Row) (B M L : ℤ) : Prop where
   actual : Actual w B M
   best : StrongPair w A C
@@ -1892,8 +1511,7 @@ end Layout
 end Isolated
 
 namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d B M L : ℤ}
-variable {e : ℕ → ℤ} {i j n p : ℕ}
+variable {i j : ℕ}
 private def weight (e : ℕ → ℤ) (i : ℕ) := (e (i + 1) - e i).toNat
 
 private structure Stream (w : Line) (A C : Marker) (R S : Row) (B M L : ℤ)
@@ -1936,28 +1554,19 @@ end Stream
 end Isolated
 
 namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d j t B M L : ℤ}
-variable {e : ℕ → ℤ} {i k : ℕ}
+variable {a b c d j t : ℤ} {i k : ℕ}
 namespace Layout
 variable (h : Layout w A C R S B M L)
 include h
 lemma lastA (x : ReturnTo w C a b) (l : L ≤ a) :
     ∃ t, a + S.span ≤ t ∧ t < b ∧ A.ends w t ∧
       ∀ u, t < u → A.ends w u → b ≤ u := by
-  classical
   have v := h.rest x l
-  have ex : ∃ n : ℕ, a + S.span ≤ b - n ∧ b - n < b ∧ A.ends w (b - n) := by
-    have := v.later
-    refine ⟨(b - (a + S.span)).toNat,by omega,by omega,?_⟩
-    rw [show b - ↑(b - (a + S.span)).toNat = a + S.span by omega]
-    exact v.fromA
-  obtain ⟨lo,hi,hit⟩ := Nat.find_spec ex
-  refine ⟨_,lo,hi,hit,?_⟩
-  intro u lu atU
-  by_contra! bad
-  have := Nat.find_min' ex (m := (b - u).toNat)
-    ⟨by omega,by omega,by rwa [show b - ↑(b - u).toNat = u by omega]⟩
-  omega
+  obtain ⟨t,⟨hi,e⟩,last⟩ := Int.exists_greatest_of_bdd
+    (P := fun u => u < b ∧ A.ends w u)
+    ⟨b,fun _ u => u.1.le⟩ ⟨_,v.later,v.fromA⟩
+  exact ⟨t,last _ ⟨v.later,v.fromA⟩,hi,e,fun u tu f =>
+    le_of_not_gt fun ub => tu.not_ge (last u ⟨ub,f⟩)⟩
 
 theorem split (x : ReturnTo w C a b) (y : ReturnTo w C c d)
     (l : L ≤ a) (r : L ≤ c) (lt : b - a < d - c)
@@ -2008,10 +1617,10 @@ lemma clippedHigher (v : ForkAt w C (e i) (e (i + 1)) (e k) (e (k + 1)) j)
 end Stream
 end Isolated
 
-section
+end
+
 namespace F1Rows
-variable {w : Line} {A C D E : Marker} {R S : Row}
-variable {B M t x y u a b c d e p q i j N : ℤ}
+variable {w : Line} {A C D E : Marker} {t x y u a b c d e N : ℤ}
 lemma flipStrong (g : StrongPair w A C) : StrongPair w C A := by
   refine ⟨g.toBestPair.flip,?_⟩
   intro D E s
@@ -2066,10 +1675,13 @@ private structure Slice (w : Line) (A C : Marker) (a b c : ℤ) : Prop where
   internal : b < c
 private def fragment (a c : ℤ) : Marker := ⟨c,c-a⟩
 end F1Rows
-end
 
+section
+
+variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ} {e : ℕ → ℤ}
 namespace F3Trace
 
+variable {n q r t : ℕ} {j p s f : ℤ}
 private structure Trace (w : Line) (A : Marker) (e : ℕ → ℤ) : Prop where
   step : ∀ i, ReturnTo w A (e i) (e (i+1))
 
@@ -2082,8 +1694,6 @@ lemma Trace.iff_spec (w : Line) (A : Marker) (e : ℕ → ℤ) :
   simp only [← ReturnTo.iff_spec]
   exact ⟨fun h => h.step,fun h => ⟨h⟩⟩
 
-variable {w : Line} {A : Marker} {e : ℕ → ℤ} {n q r t : ℕ}
-  {j p s f B : ℤ}
 lemma Trace.strict (h : Trace w A e) : StrictMono e :=
   strictMono_nat_of_lt_succ (fun i => (h.step i).later)
 lemma Trace.cover (h : Trace w A e) {x : ℤ} (atX : A.ends w x)
@@ -2135,19 +1745,14 @@ lemma Trace.window (h : Trace w A e) (g : HardEnd w A)
   have := v.inside
   have := v.fork.nn
   obtain ⟨i, il, hi⟩ := h.cover (n := n) v.copied.start (by omega) (by omega)
-  have ine : i ≠ n := by
-    intro eq
-    rw [eq] at hi
-    omega
+  have ine : i ≠ n := by rintro rfl; omega
   have after := (h.step i).toNextEnd
   rw [hi] at after
   have en : f = e (i+1) := v.copied.toNextEnd.unique after
   have ix : n-(n-i) = i := by omega
-  rcases le_or_gt (e n-p+s+A.len) f with lo | lt
-  · exact ⟨n-i, 0, h, g, v, late, by omega, by omega, by rwa [ix],
-      by rwa [ix], Or.inl ⟨rfl, lo⟩⟩
-  exact ⟨n-i, 1, h, g, v, late, by omega, by omega, by rwa [ix],
-    by rwa [ix], Or.inr ⟨rfl, lt⟩⟩
+  refine ⟨n-i,if e n-p+s+A.len ≤ f then 0 else 1,h,g,v,late,by omega,by omega,
+    by rwa [ix],by rwa [ix],?_⟩
+  split <;> omega
 namespace Window
 variable (v : Window w A e n j p s f B q r)
 include v
@@ -2171,28 +1776,20 @@ lemma rewindStep {i : ℕ} (lt : i < n) (room : e n+s-2*p+A.len ≤ e i) :
   omega
 lemma rewind {i : ℕ} (hi : i ≤ n) (room : e n+s-2*p+A.len ≤ e i) :
     q ≤ i ∧ e (i-q) = e i-p := by
-  have aux (d : ℕ) : ∀ b, n-b = d → b ≤ n → e n+s-2*p+A.len ≤ e b →
-      q ≤ b ∧ e (b-q) = e b-p := by
-    induction d with
-    | zero =>
-      intro b diff le _
-      rw [show b = n by omega]
-      exact ⟨v.le, v.back⟩
-    | succ d ih =>
-      intro b diff le rb
-      have up := v.trace.strict (show b < b+1 by omega)
-      obtain ⟨ql, eq⟩ := ih (b+1) (by omega) (by omega) (by omega)
-      have ret := v.rewindStep (i := b) (by omega) rb
-      have := v.late
-      have := v.hard.pos
-      have := v.pay.period v.hard
-      obtain ⟨k, _, ek⟩ := v.trace.cover (n := b) ret.start (by omega) (by omega)
-      have nx := (v.trace.step k).toNextEnd
-      rw [ek] at nx
-      have ind := v.trace.strict.injective (nx.unique ret.toNextEnd |>.trans eq.symm)
-      have sub : b-q = k := by omega
-      exact ⟨by omega, by rwa [sub]⟩
-  exact aux _ i rfl hi room
+  induction hi using Nat.decreasingInduction with
+  | self => exact ⟨v.le,v.back⟩
+  | of_succ b le ih =>
+    have up := v.trace.strict (show b < b+1 by omega)
+    obtain ⟨ql,eq⟩ := ih (by omega)
+    have ret := v.rewindStep (i:=b) le room
+    have := v.late
+    have := v.hard.pos
+    have := v.pay.period v.hard
+    obtain ⟨k,_,ek⟩ := v.trace.cover (n:=b) ret.start (by omega) (by omega)
+    have nx := (v.trace.step k).toNextEnd
+    rw [ek] at nx
+    have := v.trace.strict.injective ((nx.unique ret.toNextEnd).trans eq.symm)
+    exact ⟨by omega, by rwa [show b-q = k by omega]⟩
 lemma firstRoom : e n-p+s+A.len ≤ e (n-q+1+r) := by
   have en := v.next
   rcases v.clip with ⟨rfl, lo⟩ | ⟨rfl, _⟩
@@ -2246,13 +1843,12 @@ end F3Trace
 
 namespace F3Trace
 
+variable {n q r : ℕ} {j p s f a b d t x y k : ℤ}
 private structure Restored (w : Line) (a b d : ℤ) : Prop where
   pos : 0 < d
   copy : Tail w w a b d
   low : w (b-d) = 2
   maximal : ∀ k, d < k → Tail w w a b k → w (b-k) ≠ 2
-variable {w : Line} {A : Marker} {e : ℕ → ℤ} {n q r : ℕ}
-  {j p s f B M a b d t x y k : ℤ}
 lemma Restored.left (h : Restored w a b d) : w (a-d) = 2 := by
   rw [sub_eq_add_neg, h.copy _ le_rfl (by have := h.pos; omega), ← sub_eq_add_neg]
   exact h.low
@@ -2266,39 +1862,30 @@ lemma restoreBefore (act : Actual w B M) (good : B ≤ t)
   have inside (i : ℤ) (l : t ≤ i) (h : i < t+2*p) : w i = w (i+p) :=
     cp.2 _ (by omega) (by omega)
   have turn (i : ℤ) (l : t ≤ i) (h : i < t+p) : w i = w (i+2*p) := by
-    rw [inside i l (by omega), inside (i+p) (by omega) (by omega)]
-    congr 1
-    omega
-  have first : w (t+p) = 2 := by
-    rw [inside (t+p) (by omega) (by omega), show t+p+p = t+2*p by omega, low]
-  have root : w t = 2 := (inside t le_rfl (by omega)).trans first
-  refine ⟨by omega, ?_, ?_, ?_⟩
+    have := inside i l (by omega)
+    have := inside (i+p) (by omega) (by omega)
+    grind
+  have first := inside (t+p) (by omega) (by omega)
+  have root := turn t le_rfl (by omega)
+  refine ⟨by omega, ?_, by grind, ?_⟩
   · intro i il ih
     rcases step with eq | eq
-    · rw [show b+i = a+i+p by omega]
-      exact inside _ (by omega) (by omega)
-    rw [show b+i = a+i+2*p by omega]
-    exact turn _ (by omega) (by omega)
-  · rcases step with eq | eq
-    · rwa [show b-(a-t) = t+p by omega]
-    rwa [show b-(a-t) = t+2*p by omega]
+    · have := inside (a+i) (by omega) (by omega)
+      grind
+    have := turn (a+i) (by omega) (by omega)
+    grind
   intro m longer more earlier
   let u := max (a-m) (t-p)
-  have ue : u = max (a-m) (t-p) := rfl
-  have ul : t-p ≤ u := by omega
+  have ul : t-p ≤ u := le_max_right _ _
   have uh : u < t := by omega
   have added (i : ℤ) (l : u ≤ i) (h : i < t) : w i = w (i+p) := by
-    have e := more (i-a) (by omega) (by omega)
-    rw [show a+(i-a) = i by omega] at e
-    rcases step with eq | eq
-    · rwa [show b+(i-a) = i+p by omega] at e
-    have mid := inside (i+p) (by omega) (by omega)
-    rw [show b+(i-a) = i+p+p by omega] at e
-    exact e.trans mid.symm
+    have := more (i-a) (by omega) (by omega)
+    have := inside (i+p) (by omega) (by omega)
+    grind
   have atU : w u = 2 := by
-    by_cases le : t-p ≤ a-m
-    · rw [show u = a + -m by omega, more _ le_rfl (by omega), ← sub_eq_add_neg, earlier]
-    rw [added u le_rfl uh, show u+p = t by omega, root]
+    have := more (-m) le_rfl (by omega)
+    have := added u le_rfl uh
+    rcases max_choice (a-m) (t-p) with e|e <;> unfold u at * <;> grind
   have nn : 0 ≤ u := by
     by_contra! neg
     rw [act.pad _ neg] at atU
@@ -2309,11 +1896,10 @@ lemma restoreBefore (act : Actual w B M) (good : B ≤ t)
     rcases lt_or_ge i t with lt | le
     · exact added _ (by omega) lt
     exact inside _ le (by omega)
-  have bottom : w (u+3*p) = 2 := by
-    have agree := turn (u+p) (by omega) (by omega)
-    rw [show u+3*p = u+p+2*p by omega, ← agree, ← added u le_rfl uh, atU]
+  have := turn (u+p) (by omega) (by omega)
+  have := added u le_rfl uh
   have := act.force _ _ (by omega) (by omega) move
-  omega
+  grind
 namespace Window
 variable (v : Window w A e n j p s f B q r)
 include v
@@ -2345,27 +1931,21 @@ lemma restore (act : Actual w B M) (good : B ≤ e 0) :
   have late := v.late
   have nn := v.pay.fork.nn
   have before := v.pay.inside
-  have hs := v.hard.pos
+  have := v.hard.pos
   have copy := v.pay.endpoint.least.1
   have low := v.pay.fork.low
-  apply restoreBefore (t := e n+s-3*p) act (by omega)
-    (p := p) (by rwa [sub_add_cancel]) (by
-      rw [show e n+s-3*p+2*p = e n-p+s by omega]
-      exact low)
-  · rcases le_or_gt (1+r) q with le | gt
+  have := v.trace.strict.monotone (min_le_left n (n-q+1+r))
+  refine restoreBefore (t:=e n+s-3*p) act (by omega) (p:=p)
+    (by rwa [sub_add_cancel]) (by grind) ?_ (by omega) ?_
+  all_goals
+    rcases le_or_gt (1+r) q with le | gt
     · have := v.source le
       have := v.firstRoom
+      try rw [min_eq_right (show n-q+1+r ≤ n by omega)]
       omega
-    rw [show n+1+r-3*q = n-q by omega, v.back]
+    rw [show n+1+r-3*q = n-q by omega,v.back]
+    try rw [min_eq_left (show n ≤ n-q+1+r by omega)]
     omega
-  · have := v.trace.strict.monotone (show min n (n-q+1+r) ≤ n from min_le_left _ _)
-    omega
-  rcases le_or_gt (1+r) q with le | gt
-  · have := v.source le
-    rw [min_eq_right (show n-q+1+r ≤ n by omega)]
-    exact Or.inr (by omega)
-  rw [min_eq_left (show n ≤ n-q+1+r by omega), show n+1+r-3*q = n-q by omega, v.back]
-  exact Or.inl (by omega)
 lemma restoreC (act : Actual w B M) (good : B ≤ e 0) (c : r = 0) :
     Restored w (e (n+1-3*q)) f (f-(e n-p+s)) := by
   have := v.le
@@ -2394,9 +1974,9 @@ end Window
 end F3Trace
 
 namespace Isolated
-open F1Rows F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d f g t u k m B M L : ℤ}
 
+open F1Rows F3Trace
+variable {a b c d f t u k m : ℤ}
 theorem preceded (v : Actual w B M) (h : StrongPair w A C)
     (live : ∀ t, L ≤ t → ∀ d, d ≤ B → (Marker.mk t d).recurs w)
     (atA : A.ends w a) (late : L ≤ a) : w (a - A.len - 1) = 2 := by
@@ -2406,9 +1986,8 @@ theorem preceded (v : Actual w B M) (h : StrongPair w A C)
   have freq : D.recurs w := live a late (A.len+1) (by omega)
   have ext (x : ℤ) (cp : D.ends w x) : w (a - A.len - 1) = w (x - A.len - 1) := by
     change Tail w w a x (A.len + 1) at cp
-    have eq := cp (-(A.len + 1)) le_rfl (by omega)
-    rwa [show a + -(A.len + 1) = a - A.len - 1 by omega,
-      show x + -(A.len + 1) = x - A.len - 1 by omega] at eq
+    have := cp (-(A.len+1)) le_rfl (by omega)
+    grind
   by_contra bad
   have clean : LateWord w D := by
     apply late_clean h.left freq (show A.len ≤ A.len + 1 by omega) atA L
@@ -2483,9 +2062,8 @@ end Layout
 end Isolated
 
 namespace F3Trace
-variable {α : Type*} {x : ℕ → α} {w : Line} {A : Marker} {e : ℕ → ℤ}
-  {i j q r u n : ℕ} {B M a b c d p s f l : ℤ}
 
+variable {α : Type*} {x : ℕ → α} {i j q r u n : ℕ} {a b c d p s f l : ℤ}
 private structure Coding (w : Line) (A : Marker) (e : ℕ → ℤ) (x : ℕ → α) : Prop
     extends Trace w A e where
   hard : HardEnd w A
@@ -2504,24 +2082,18 @@ lemma Coding.travel (h : Coding w A e x) (le : i ≤ j)
     (hist : ∀ k, i ≤ k → k < j → x k = x (k+q))
     (start : e (i+q) = e i+p) :
     e (j+q) = e j+p ∧ ∀ y, e i ≤ y → y < e j → w y = w (y+p) := by
-  induction j with
-  | zero =>
-    have eq : i = 0 := by omega
-    subst i
-    exact ⟨start, fun y yl yr => by omega⟩
-  | succ j ih =>
-    rcases eq_or_lt_of_le le with eq | lt
-    · subst i
-      exact ⟨start, fun y yl yr => by omega⟩
-    obtain ⟨eq, cp⟩ := ih (by omega) (fun k kl kr => hist k kl (by omega))
-    obtain ⟨len, blk⟩ := (h.code _ _).mp (hist j (by omega) (by omega))
+  induction j, le using Nat.le_induction with
+  | base => exact ⟨start,fun y l r => by omega⟩
+  | succ j ij ih =>
+    obtain ⟨eq,cp⟩ := ih (fun k kl kr => hist k kl (by omega))
+    obtain ⟨len,blk⟩ := (h.code _ _).mp (hist j ij (by omega))
     rw [show j.succ+q = j+q+1 by omega]
     refine ⟨by omega, ?_⟩
     intro y yl yr
     rcases lt_or_ge y (e j) with left | right
     · exact cp y yl left
     have m := blk (y-e j) (by omega) (by omega)
-    rwa [show e j+(y-e j) = y by omega, show e (j+q)+(y-e j) = y+p by omega] at m
+    grind
 lemma buildCube (pos : 0 < p) (ab : b = a+p) (cd : d = c+p)
     (body : ∀ y, a ≤ y → y < c → w y = w (y+p))
     (left : Tail w w a b (b-(c-p)-s))
@@ -2530,11 +2102,11 @@ lemma buildCube (pos : 0 < p) (ab : b = a+p) (cd : d = c+p)
   intro i lo hi
   rcases lt_or_ge i a with lt | ge
   · have cp := left (i-a) (by omega) (by omega)
-    rwa [show a+(i-a) = i by omega, show b+(i-a) = i+p by omega] at cp
+    grind
   rcases lt_or_ge i c with lt | ge'
   · exact body _ ge lt
   have cp := right (i-c) (by omega) (by omega)
-  rwa [show c+(i-c) = i by omega, show d+(i-c) = i+p by omega] at cp
+  grind
 lemma Coding.force (h : Coding w A e x) (act : Actual w B M)
     (good : B ≤ e 0) (lag : -1 ≤ s) (pos : 0 < q) (path : Trail x u q)
     (left : Tail w w (e (u+1)) (e (u+q+1)) (e (u+q+1)-e (u+q)-s))
@@ -2542,16 +2114,13 @@ lemma Coding.force (h : Coding w A e x) (act : Actual w B M)
     (enough : e (u+q+1)-e (u+q)-s ≤ e (u+1)) :
     3 ≤ w (e (u+3*q)+s) := by
   let p := e (u+q+1)-e (u+1)
-  have top : e (u+q+1) = e (u+1)+p := by dsimp [p]; omega
-  have pp : 0 < p := by
-    have := h.strict (show u+1 < u+q+1 by omega)
-    omega
-  have start : e (u+1+q) = e (u+1)+p := by rwa [show u+1+q = u+q+1 by omega]
-  have mid := (h.travel (j := u+q) (by omega)
-    (fun k kl kr => path k (by omega) (by omega)) start).1
+  have top : e (u+q+1) = e (u+1)+p := by unfold p; omega
+  have pp : 0 < p := sub_pos.mpr (h.strict (by omega))
+  have travel (j : ℕ) (l : u < j) (r : j ≤ u+2*q) := h.travel (i:=u+1) (j:=j) (q:=q) (p:=p)
+    l (fun k kl kr => path k kl (by omega)) (by rwa [show u+1+q = u+q+1 by omega])
+  have mid := (travel (u+q) (by omega) (by omega)).1
   rw [show u+q+q = u+2*q by omega] at mid
-  obtain ⟨last, body⟩ := h.travel (j := u+2*q) (by omega)
-    (fun k kl kr => path k (by omega) (by omega)) start
+  obtain ⟨last,body⟩ := travel (u+2*q) (by omega) le_rfl
   rw [show u+2*q+q = u+3*q by omega] at last
   have cube := buildCube pp top last body (s := s)
     (by rwa [show e (u+2*q)-p = e (u+q) by omega]) right
@@ -2561,17 +2130,17 @@ lemma Coding.force (h : Coding w A e x) (act : Actual w B M)
 end F3Trace
 
 namespace CurlingComb
-variable {α : Type*} {f : ℕ → α} {N p q x z v g n l : ℕ}
 
 /- How much of a repeated block is visible at a least continuation -/
 
+variable {α : Type*} {f : ℕ → α} {N p : ℕ}
 private def HasStep (f : ℕ → α) (N p : ℕ) : Prop :=
   ∀ i, i + p < N → f i = f (i + p)
 end CurlingComb
 
 namespace CurlingCycle
-variable {α : Type*} {d : ℕ → α} {m : α} {n h p r : ℕ}
 
+variable {α : Type*} {d : ℕ → α} {n p r : ℕ}
 private structure Test (d : ℕ → α) (n p r : ℕ) : Prop where
   tag : r ≤ 1
   long : 2 ≤ p
@@ -2581,14 +2150,14 @@ end CurlingCycle
 
 namespace CurlingRotation
 open CurlingComb
-variable {α : Type*} {f : ℕ → α} {b : ℕ → ℕ} {a n d p N : ℕ}
+variable {α : Type*} {f : ℕ → α} {n p : ℕ}
 private def Agree (f : ℕ → α) (p n : ℕ) : Prop :=
   ∀ i, i < n → f i = f (i + p)
 end CurlingRotation
 
 namespace CurlingCycle
-variable {d : ℕ → ℕ} {z m n h p r : ℕ}
 
+variable {d : ℕ → ℕ} {n p r : ℕ}
 private structure Paid (d : ℕ → ℕ) (n p r : ℕ) : Prop extends Test d n p r where
   complete : r = 0 → 3 * p ≤ n → d (n - 3 * p) < d (n - p)
   partialSource : r = 1 → 3 * p ≤ n + 1 → d (n - p + 1) < d (n + 1 - 3 * p)
@@ -2596,8 +2165,7 @@ end CurlingCycle
 
 namespace Isolated
 open F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d k B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {i n q r t u : ℕ}
+variable {a b c d k j p s f : ℤ} {i n q r : ℕ}
 lemma Layout.longer (h : Layout w A C R S B M L)
     (x : ReturnTo w C a b) (y : ReturnTo w C c d)
     (l : L ≤ a) (m : L ≤ c) (z : Restored w b d k)
@@ -2781,9 +2349,8 @@ theorem Often.walk (u : Often D x n) (finite : FiniteLetters D) (price : Seq)
     exact (choices i l (by omega)).change (fun j h => (old j (by omega)).symm)
 end CurlingWords
 
-section
 section OneSource
-variable {w : Line} {B M a b p q k : ℤ}
+variable {a b p q k : ℤ}
 lemma Tail.last_gap (h : Tail w w a b k) (pos : 0 < k) (low : w (a-k) = 2) :
     ∃ m, GapAtEnd w a m ∧ GapAtEnd w b m := by
   obtain ⟨m,len,gap⟩ := gap_label (x:=w) (t:=a) (B:=k) ⟨_,le_rfl,by omega,low⟩
@@ -2801,13 +2368,10 @@ lemma ExitAt.same_tail (u : ExitAt w a p) (z : ExitAt w b q) (v : Actual w B M)
   obtain ⟨m,h,g⟩ := same.last_gap pos low
   exact ExitAt.same_charge v u z late eq h g
 end OneSource
-end
 
-section
 namespace F1Rows
 open F1.EventWidth
-variable {α : Type} {x : ℕ → α} {w : Line} {e t src : ℕ → ℤ}
-  {pay : ℕ → Prop} {i j a b n k : ℕ} {B M p : ℤ}
+variable {α : Type} {x : ℕ → α} {i j a b k : ℕ}
 private def Spells (w : Line) (e : ℕ → ℤ) (x : ℕ → α) : Prop :=
   ∀ i j, x i = x j → SameReturn w (e i) (e (i+1)) (e j) (e (j+1))
 lemma Spells.past (h : Spells w e x) (ha : k ≤ a) (hb : k ≤ b)
@@ -2832,11 +2396,9 @@ lemma Spells.past (h : Spells w e x) (ha : k ≤ a) (hb : k ≤ b)
         show e (b-(k+1))+(e a+i-e (a-(k+1))) = e b+i by omega] at eq
     exact match_ i (by omega) hi
 end F1Rows
-end
 
 namespace F3Trace
-variable {α : Type*} {x : ℕ → α} {w : Line} {A : Marker} {e : ℕ → ℤ}
-  {i j u q n r : ℕ} {B M a b c d s t p l f : ℤ}
+variable {α : Type*} {x : ℕ → α} {i j u q n r : ℕ} {a b c d s t p l f : ℤ}
 lemma Trace.beyond (h : Trace w A e) (L : ℤ) : ∃ n, L ≤ e n := by
   have lower (k : ℕ) : e 0 + k ≤ e k := by
     induction k with
@@ -2900,8 +2462,7 @@ end F3Trace
 
 namespace Isolated
 open CurlingWords F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L x : ℤ}
-variable {e : ℕ → ℤ} {a i j n r : ℕ}
+variable {x : ℤ} {a i j n r : ℕ}
 private def printed (C : Marker) (e : ℕ → ℤ) (i n : ℕ) :=
   piece C (e i) (e (i + n))
 private def Seen (D : ℕ → ℕ) (i n : ℕ) := Often D (fun r => D (i + r)) n
@@ -3003,10 +2564,9 @@ private structure Complete (D : Word) (i q : ℕ) : Prop extends SquareTail D i 
 end CurlingAudit.Delay
 
 namespace Isolated
-open CurlingWords F1Rows CurlingAudit.Delay
-variable {w : Line} {A C : Marker} {R S : Row} {B M L t x : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b i j m n r u : ℕ}
 
+open CurlingWords F1Rows CurlingAudit.Delay
+variable {t x : ℤ} {D : ℕ → ℕ} {a b i j n r u : ℕ}
 private structure Skipped (D : ℕ → ℕ) (v i n : ℕ) : Prop where
   first : ∀ r, r < n → D (i + r) < v
   last : v ≤ D (i + n)
@@ -3090,10 +2650,9 @@ end Stream
 end Isolated
 
 namespace Isolated
-open F1Rows
-variable {w : Line} {A C D E H : Marker} {R S : Row} {B M L N K t x : ℤ}
-variable {e : ℕ → ℤ} {a b i j m n r u : ℕ}
 
+open F1Rows
+variable {D E H : Marker} {N K t x : ℤ} {a b i j m n r u : ℕ}
 private structure OnlyAtEnd (w : Line) (H D : Marker) (N : ℤ) : Prop extends LateWord w D where
   last : ∀ t, D.ends w t → H.ends w t
   first : ∀ t x, N ≤ t → D.ends w t → H.ends w x → x < t → x ≤ t - D.len
@@ -3159,7 +2718,7 @@ end Isolated
 
 namespace Isolated
 open F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d t u B M L : ℤ}
+variable {a b c d t u : ℤ}
 namespace Layout
 variable (h : Layout w A C R S B M L)
 include h
@@ -3228,10 +2787,9 @@ end Layout
 end Isolated
 
 namespace Isolated
-open F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L t x : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b i j n r u : ℕ}
 
+open F1Rows
+variable {t x d : ℤ} {D : ℕ → ℕ} {a b i n r u j m : ℕ}
 private structure Ascent (D : ℕ → ℕ) (i n : ℕ) : Prop where
   pos : 0 < n
   high : D (i + 1 + n) < D i
@@ -3258,8 +2816,8 @@ lemma crestSpan (i n : ℕ) :
   change e (i + 1 + (n + 1)) - e (i + 1) + C.len ≤ e (i + 1 + n + 1) - (e i + S.span) + A.len
   rw [← Nat.add_assoc]
   omega
-lemma crestLive (p : Ascent (weight e) i n) : (crest A S e i n).recurs w := by
-  have seen := h.printedLive p.seen
+lemma spanLive (p : Seen (weight e) i (n + 2)) : (crest A S e i n).recurs w := by
+  have seen := h.printedLive p
   have room := h.headSpan i
   have := h.layout.best.right.pos
   change e (i + 1) - (e i + S.span) + A.len ≤ e (i + 1) - e i at room
@@ -3268,7 +2826,7 @@ lemma crestLive (p : Ascent (weight e) i n) : (crest A S e i n).recurs w := by
     rw [show i + (n + 2) = i + 1 + n + 1 by omega]
     exact (crest A S e i n).here w
   change e (i + 1 + n + 1) - (e i + S.span) + A.len ≤ e (i + (n + 2)) - e i + C.len
-  rw [show i + 1 + n + 1 = i + (n + 2) by omega]
+  rw [show i + (n + 2) = i + 1 + n + 1 by omega]
   omega
 
 theorem place (cp : (crest A S e i n).ends w t)
@@ -3309,78 +2867,10 @@ lemma inCrest (v : Placed w A S e i n a)
     rw [← h.highIff,show b - 1 + 1 = b by omega,be]
     exact hit
   exact l.not_ge big
-end Stream
-end Isolated
 
-namespace Isolated
-open F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L t x d : ℤ}
-variable {e : ℕ → ℤ} {a b i j n r u : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma crestRoom (i n : ℕ) : A.len + C.len < (crest A S e i n).len :=
   (h.printedRoom (i + 1) n).trans_le (h.crestSpan i n)
-lemma crestLast (p : Ascent (weight e) i n) :
-    e (i + 1 + n + 1) - e (i + 1 + n) < (threshold A S e i).len := by
-  have live : (fragment (e (i + 1 + n)) (e (i + 1 + n + 1))).recurs w := by
-    refine tail_recur (h.crestLive p) ((fragment _ _).here w) ?_
-    have := h.inc.monotone (show i + 1 ≤ i + 1 + n by omega)
-    have := (h.layout.firstA (h.step i).start (h.late i)).room h.layout.best.toEndPair.flip
-    have := (h.layout.rest (h.step i) (h.late i)).later
-    have := h.layout.best.left.pos
-    change e (i + 1 + n + 1) - e (i + 1 + n) ≤ e (i + 1 + n + 1) - (e i + S.span) + A.len
-    omega
-  have := p.high
-  have := h.val (i + 1 + n)
-  have := h.val i
-  exact (h.layout.strict (h.step (i + 1 + n)) (h.step i) (h.late _) (h.late _) live
-    (by omega)).1
-lemma crestMiddle (p : Ascent (weight e) i n) (v : Placed w A S e i n a)
-    (sq : SqAt w (e (a + n + 1)) d) (mid : e (a + n + 1) - d = e a) : False := by
-  have pos := p.pos
-  have room := h.inc.monotone (show a + 1 ≤ a + n by omega)
-  have span := (h.step a).span h.layout.best.right
-  have last := (h.step (a + n)).later
-  have hit := (h.step (a + n)).start.copy sq.tail.flip (by omega) last.le
-  have len := h.crestLast p
-  have := v.steps n le_rfl
-  have := h.val (a + n)
-  have := h.val (i + 1 + n)
-  have := (h.cleanThreshold i).2.2 _ _ v.start hit (by omega)
-  omega
-
-theorem crestHard (p : Ascent (weight e) i n) (v : Placed w A S e i n a)
-    (sq : SqAt w (e (a + n + 1)) d) :
-    (threshold A S e i).len + e (a + n + 1) - e a ≤ d := by
-  have atEnd := (h.highIff (i + 1 + n) (a + n)).mpr (v.steps n le_rfl).ge
-  have hard := (h.cleanThreshold (i + 1 + n)).hardEnd h.layout.best.right
-  have mid := (atEnd.square hard sq).2
-  have pos := sq.1
-  have before := h.inCrest v mid p.low (by omega)
-  rcases before.eq_or_lt with eq|lt
-  · exact False.elim (h.crestMiddle p v sq eq)
-  have hit := (h.cleanThreshold (i + 1 + n)).occurs mid
-  have := (h.cleanThreshold i).2.2 _ _ v.start hit lt
-  omega
-
-theorem crestLate (p : Ascent (weight e) i n) : LateWord w (crest A S e i n) := by
-  have room := h.crestRoom i n
-  have := h.layout.best.left.pos
-  have := h.layout.best.right.pos
-  refine ⟨h.crestLive p,by omega,(h.step (i + 1 + n)).hit.low h.layout.best.right,
-    e 1 + (crest A S e i n).len,?_⟩
-  intro t l cp d sq
-  obtain ⟨a,_,rfl,len,v⟩ := h.place cp l
-  have := h.crestHard p v sq
-  omega
 end Stream
-end Isolated
-
-namespace Isolated
-open F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L d : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b i j n r u : ℕ}
 
 private structure NewEnd (D : ℕ → ℕ) (i n : ℕ) : Prop where
   pos : 0 < n
@@ -3396,25 +2886,13 @@ lemma Ascent.newEnd (p : Ascent D i n) : NewEnd D i n := by
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
-lemma freshLive (p : NewEnd (weight e) i n) : (crest A S e i n).recurs w := by
-  have seen := h.printedLive p.seen
-  have room := h.headSpan i
-  have := h.layout.best.right.pos
-  change e (i + 1) - (e i + S.span) + A.len ≤ e (i + 1) - e i at room
-  refine tail_recur seen ?_ ?_
-  · change (crest A S e i n).ends w (e (i + (n + 2)))
-    rw [show i + (n + 2) = i + 1 + n + 1 by omega]
-    exact (crest A S e i n).here w
-  change e (i + 1 + n + 1) - (e i + S.span) + A.len ≤ e (i + (n + 2)) - e i + C.len
-  rw [show i + (n + 2) = i + 1 + n + 1 by omega]
-  omega
 lemma freshMiddle (p : NewEnd (weight e) i n) (v : Placed w A S e i n a)
     (sq : SqAt w (e (a + n + 1)) d)
     (mark : (threshold A S e u).ends w (e b))
     (high : weight e (i + 1 + n) < weight e u)
     (lt : b < a + n) (mid : e (a + n + 1) - d = e b) : False := by
   have live : (fragment (e (i + 1 + n)) (e (i + 1 + n + 1))).recurs w := by
-    refine tail_recur (h.freshLive p) ((fragment _ _).here w) ?_
+    refine tail_recur (h.spanLive p.seen) ((fragment _ _).here w) ?_
     have := h.inc.monotone (show i + 1 ≤ i + 1 + n by omega)
     have := (h.layout.rest (h.step i) (h.late i)).later
     have := h.layout.best.left.pos
@@ -3469,22 +2947,12 @@ theorem freshHard (p : NewEnd (weight e) i n) (v : Placed w A S e i n a)
     change (threshold A S e (b - 1)).ends w (e (b - 1 + 1)) at start
     rwa [show b - 1 + 1 = b by omega] at start
   exact False.elim (h.freshMiddle p v sq mk high before be.symm)
-end Stream
-end Isolated
-
-namespace Isolated
-open F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L t : ℤ}
-variable {e : ℕ → ℤ} {a b i j m n r u : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 
 theorem freshLate (p : NewEnd (weight e) i n) : LateWord w (crest A S e i n) := by
   have room := h.crestRoom i n
   have := h.layout.best.left.pos
   have := h.layout.best.right.pos
-  refine ⟨h.freshLive p,by omega,(h.step (i + 1 + n)).hit.low h.layout.best.right,
+  refine ⟨h.spanLive p.seen,by omega,(h.step (i + 1 + n)).hit.low h.layout.best.right,
     e 1 + (crest A S e i n).len,?_⟩
   intro t l cp d sq
   obtain ⟨a,_,rfl,len,v⟩ := h.place cp l
@@ -3550,8 +3018,7 @@ end Isolated
 
 namespace Isolated
 open F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d f g t u k m B M L : ℤ}
-variable {e : ℕ → ℤ} {i j x y : ℕ}
+variable {a b c d f g t k m : ℤ} {i j x y n p : ℕ}
 lemma reverse (z : Restored w b d k) : Restored w d b k := by
   refine ⟨z.pos,z.copy.flip,z.left,?_⟩
   intro h gt cp low
@@ -3631,11 +3098,7 @@ theorem unique (lt : weight e i < weight e j) (other : weight e x < weight e y)
   obtain ⟨t,r⟩ := h.transport other lt eq.symm v
   exact le_antisymm (v.le s l) (z.le t r)
 end Stream
-end Isolated
 
-namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d B M L : ℤ}
-variable {e : ℕ → ℤ} {i j n p : ℕ}
 lemma trim_cube (v : Actual w B M) (late : 4 * B ≤ a) (fit : c - b ≤ b - a)
     (pos : b < c) (eq : d - c = c - b) (low : w d = 2)
     (x : Tail w w b c (c - b)) (y : Tail w w c d (d - c)) : False := by
@@ -3739,8 +3202,7 @@ end Isolated
 
 namespace Isolated
 open F3Trace CurlingAudit.Delay
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j s p f : ℤ}
-variable {e : ℕ → ℤ} {i n q r u t x y : ℕ}
+variable {j s p f : ℤ} {i n q r u t x y : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -3848,9 +3310,7 @@ end Isolated
 
 namespace Isolated
 open F3Trace F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d k m B M L j p s f : ℤ}
-variable {j' p' s' f' : ℤ}
-variable {e : ℕ → ℤ} {i n q r u t x y n' q' : ℕ}
+variable {a b c d k m j p s f j' p' s' f' g : ℤ} {n n' u v x y t i : ℕ}
 lemma untrim (cp : Tail w w b d m) (low : w (b - m) = 2) (nn : 0 ≤ k) (lt : k < m)
     (left : Tail w w (b - k) a (m - k)) (right : Tail w w (d - k) c (m - k)) :
     w (a - (m - k)) = 2 ∧ Tail w w a c (m - k) := by
@@ -3893,12 +3353,7 @@ lemma atMostOne (v : ReturnPayment w C (e n) (e (n + 1)) j p s f B)
   have := h.inc.monotone (show n' + 1 ≤ n by omega)
   omega
 end Stream
-end Isolated
 
-namespace Isolated
-open F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {a b c d f g j k B M L : ℤ}
-variable {e : ℕ → ℤ} {u v x y t i n : ℕ}
 private def Earlier (w : Line) (C : Marker) (e : ℕ → ℤ) (x y : ℕ) : Prop :=
   ∃ u v j, weight e u = x ∧ weight e v = y ∧
     ForkAt w C (e v) (e (v + 1)) (e u) (e (u + 1)) j
@@ -4024,10 +3479,9 @@ end Stream
 end Isolated
 
 namespace Isolated
-open F3Trace CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i n q r t : ℕ}
 
+open F3Trace CurlingWords
+variable {j p s f : ℤ} {x : ℕ → ℕ} {a b i n q r t v z : ℕ}
 private structure Chosen (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ)
     (x : ℕ → ℕ) (a n : ℕ) : Prop where
   text : ∀ i, i ≤ n → weight e (a + i) = x i
@@ -4120,12 +3574,6 @@ lemma localPart (u : Chosen w C e B x a n)
     show a + n - 2 = a + (n - 2) by omega,u.text _ (by omega),u.text _ (by omega)] at cmp
   exact cmp
 end Stream
-end Isolated
-
-namespace Isolated
-open F3Trace CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i n q r t u v y z : ℕ}
 
 private structure Preferred (w : Line) (C : Marker) (e : ℕ → ℤ) (z : ℕ) : Prop where
   sample : ∃ i, weight e i = z
@@ -4166,8 +3614,7 @@ end Isolated
 
 namespace Isolated
 open F1.EventWidth F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {a b i n q r d k N : ℕ}
+variable {j p s f : ℤ} {a b i q r d k : ℕ}
 private def Witness (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ) (a b i : ℕ) : Prop :=
   ∃ j p s f q r, F3Trace.Window w C e a j p s f B q r ∧
     a + r = i + 3 * q ∧ ForkAt w C (e a) (e (a + 1)) (e b) (e (b + 1)) j
@@ -4221,7 +3668,6 @@ end Stream
 end Isolated
 
 section
-variable {w : Line} {A : Marker} {B M : ℤ}
 
 theorem Actual.hard_length (v : Actual w B M) (u : A.recurs w)
     (h : EventuallyHard w A) : A.len ≤ cutoff B M :=
@@ -4231,15 +3677,14 @@ end
 
 namespace Isolated
 open F1Rows CurlingAudit.Delay CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {i j n r u c z m k : ℕ}
+variable {D : ℕ → ℕ} {i j n r u k : ℕ}
 private def Settled (D : ℕ → ℕ) (k : ℕ) := ∀ i, Seen D i k
 lemma Settled.short (h : Settled D k) (i : ℕ) (l : n ≤ k) : Seen D i n :=
   Often.shortenWord (h i) l
 namespace Stream
+
 variable (h : Stream w A C R S B M L e)
 include h
-
 theorem skippedBound (d : Skipped (weight e) (weight e u) i n)
     (seen : Seen (weight e) i (n + 1)) : n + 1 ≤ (cutoff B M).toNat := by
   have v := h.skippedLate d seen
@@ -4263,10 +3708,9 @@ end Stream
 end Isolated
 
 namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i n q r t y z : ℕ}
 
+open CurlingWords
+variable {j p s f : ℤ} {x : ℕ → ℕ} {a b i n q r t y z m : ℕ}
 private structure FirstPay (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ) (z t y : ℕ) : Prop where
   sample : ∃ i, weight e i = z
   pay : ∃ n j p s f, F3Trace.Window w C e n j p s f B 1 1 ∧
@@ -4359,12 +3803,6 @@ lemma afterPair (v : Preferred w C e z) (g : Chosen w C e B x a 2)
   obtain ⟨rfl,rfl⟩ := only _ _ _ _ _ _ d
   exact ⟨h.fromOne v g ne only,(h.localPart g d).2.2 le_rfl⟩
 end Stream
-end Isolated
-
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b i n k m z : ℕ}
 
 private structure BaseRow (w : Line) (C : Marker) (e : ℕ → ℤ) (B M : ℤ) (z m : ℕ) : Prop
     extends Preferred w C e z where
@@ -4401,8 +3839,7 @@ end Isolated
 
 namespace Isolated
 open F3Trace F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f j' p' s' f' : ℤ}
-variable {e : ℕ → ℤ} {i n q u n' q' : ℕ}
+variable {j p s f j' p' s' f' : ℤ} {i n q u n' q' : ℕ}
 private def second (n q : ℕ) := if q = 1 then n - 1 else n - q + 1
 namespace Stream
 variable (h : Stream w A C R S B M L e)
@@ -4483,8 +3920,7 @@ end Isolated
 
 namespace Isolated
 open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f j' p' s' f' : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i n q r t y z k : ℕ}
+variable {j p s f j' p' s' f' : ℤ} {i n q r k a b : ℕ} {x : ℕ → ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -4502,16 +3938,7 @@ lemma clipSame (d : F3Trace.Window w C e n j p s f B q 1)
   have gap := ((h.literal _ _).mpr same).1
   rw [d.back,← d.next,d'.back,← d'.next] at gap
   omega
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i k m n q r z N : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma stopSix (word : Often (weight e) x 7) (a : x 1 = x 3) (b : x 2 = x 4)
     (c : x 3 = x 5) (d : x 4 = x 6) : False := by
   obtain ⟨i,_,cp⟩ := word 0
@@ -4526,21 +3953,12 @@ lemma stopSix (word : Often (weight e) x 7) (a : x 1 = x 3) (b : x 2 = x 4)
 end Stream
 end Isolated
 
-section
 namespace F1Rows
-variable {w : Line} {A C D E : Marker} {R S : Row}
-variable {B M t x y u a b c d e p q i j k N : ℤ}
 
+variable {a c i b : ℤ}
 private structure Change (w : Line) (A C : Marker) (a c : ℤ) : Prop
     extends UntilEnd w A C a c where
   empty : ∀ i, a < i → i < c → ¬ A.ends w i
-end F1Rows
-end
-
-section
-namespace F1Rows
-variable {w : Line} {A C D E H : Marker} {R S : Row}
-variable {B M t x y u a b c d e p q i j k l N : ℤ}
 
 private structure Direct (w : Line) (A C : Marker) (a c : ℤ) : Prop
     extends Change w A C a c where
@@ -4550,14 +3968,13 @@ lemma Direct.span (f : Direct w A C a c) : LiveSpan w A C a c :=
 lemma Slice.piece (h : Slice w A C a b c) : LiveSpan w A C b c :=
   span_inside h.span h.next.later.le h.internal h.next.hit
 end F1Rows
-end
 
 namespace Alternating
-open F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L a b c d x y z t : ℤ}
 
 /- The alternative in which both markers can repeat -/
 
+open F1Rows
+variable {a b c x y z : ℤ}
 private noncomputable def spots (w : Line) (C : Marker) (a b : ℤ) : Finset ℕ := by
   classical
   exact (Finset.range (b-a).toNat).filter (fun k => C.ends w (b-k))
@@ -4655,6 +4072,7 @@ end Alternating
 
 namespace Isolated
 open Alternating F1Rows
+variable {a b c d r t : ℤ} {n k i j u v : ℕ}
 private def Level (w : Line) (A C : Marker) (n : ℕ) (d : ℤ) : Prop :=
   ∃ a b, LiveSpan w A C a b ∧ depth w A a b = n ∧ b-a = d
 private noncomputable def countOf (w : Line) (A C : Marker) (S : Row) (u : ℕ) : ℕ := by
@@ -4667,8 +4085,6 @@ private def IsStep (w : Line) (A C : Marker) (k : ℕ) (s : ℤ × Line) : Prop 
 private noncomputable def selfList (w : Line) (A C : Marker) (n i : ℕ) : ℤ × Line := by
   classical
   exact if e : ∃ s, IsStep w A C (n-i) s then e.choose else (0,fun _ => 0)
-variable {w : Line} {A C : Marker} {R S : Row} {B M L a b c d r t : ℤ}
-  {e : ℕ → ℤ} {n k i j u v : ℕ}
 lemma Level.le (h : Level w A C n r) (s : Level w A C k t)
     (g : BestPair w A C) : n ≤ k ↔ r ≤ t := by
   obtain ⟨a,b,p,rfl,rfl⟩ := h
@@ -4708,7 +4124,7 @@ end Isolated
 
 namespace Isolated
 open Alternating F1Rows
-variable {w : Line} {A C : Marker} {a b c d r s i j t : ℤ} {n k : ℕ}
+variable {a b c d r s i j t : ℤ} {n k : ℕ}
 lemma matchA (u : A.ends w a) (v : A.ends w c) (e : Block w w a c j)
     (l : a ≤ t) (h : t ≤ a+j) (m : A.ends w t) : A.ends w (c+(t-a)) := by
   intro z lo hi
@@ -4777,29 +4193,18 @@ theorem read_self (g : BestPair w A C) (u : LiveSpan w A C a b) (v : LiveSpan w 
       depth w A a b - depth w A t b < depth w A c d ∧
       ∀ i, i < depth w A a b - depth w A t b →
         selfList w A C (depth w A a b) i = selfList w A C (depth w A c d) i := by
-  suffices aux : ∀ n : ℕ, t-a ≤ (n:ℤ) →
-      depth w A a b + depth w A (c+(t-a)) d = depth w A c d + depth w A t b ∧
-      depth w A a b - depth w A t b < depth w A c d ∧
-        ∀ i, i < depth w A a b - depth w A t b →
-          selfList w A C (depth w A a b) i = selfList w A C (depth w A c d) i from
-    aux (t-a).toNat (by omega)
-  intro n
-  induction n generalizing a c j with
-  | zero =>
-    intro hi
-    have := depth_pos v
-    rw [show a = t by omega]
-    rw [sub_self,add_zero]
-    exact ⟨by omega,by omega,fun i l => by omega⟩
-  | succ n ih =>
-    intro hi
+  -- A matched return strictly shortens the unread prefix.
+  generalize hn : (t-a).toNat = n
+  induction n using Nat.strong_induction_on generalizing a c j with
+  | h n ih =>
     rcases lt.eq_or_lt with rfl|l
     · have := depth_pos v
       rw [sub_self,add_zero]
       exact ⟨by omega,by omega,fun i k => by omega⟩
     obtain ⟨r,s,p,q,eq,bound,copy⟩ := same_step g.toLivePair u v e past l rt le hit
     have := p.next.later
-    obtain ⟨balance,short,same⟩ := ih p.piece q.piece copy (by omega) bound (by omega) (by omega)
+    obtain ⟨balance,short,same⟩ := ih (t-r).toNat (by omega)
+      p.piece q.piece copy (by omega) bound (by omega) rfl
     have := depth_step p
     have := depth_step q
     rw [show c+(t-a) = s+(t-r) by omega]
@@ -4821,9 +4226,11 @@ theorem read_self (g : BestPair w A C) (u : LiveSpan w A C a b) (v : LiveSpan w 
       exact same i (by omega)
 end Isolated
 
-namespace CurlingRotation
-open CurlingComb
+end
 
+namespace CurlingRotation
+
+open CurlingComb
 private structure ForkList {α : Type*} (f : ℕ → α) (z t w : ℕ) : Prop where
   pos : 0 < t
   middle : t < w
@@ -4841,10 +4248,12 @@ lemma ForkList.unique (r : ForkList f z t w) (h : ForkList f z u w) : t = u := b
   exact (h.diff (r.same _ (by omega))).elim
 end CurlingRotation
 
+section
+
+variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ} {e : ℕ → ℤ}
 namespace Isolated
 open Alternating F1Rows CurlingRotation F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j x : ℤ}
-  {e : ℕ → ℤ} {n u v a z b i : ℕ}
+variable {j x p s f : ℤ} {n v z b i q t y : ℕ}
 lemma self_shift (le : b ≤ z) (i : ℕ) :
     selfList w A C b i = selfList w A C z (i + (z-b)) := by
   unfold selfList
@@ -4870,12 +4279,6 @@ lemma read_return (prefixEq : Block w w (e v) (e n) j)
   rw [add_assoc,add_assoc]
   exact prefixEq _ (by omega) (by omega)
 end Stream
-end Isolated
-
-namespace Isolated
-open Alternating F1Rows CurlingRotation F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j k x y : ℤ}
-  {e : ℕ → ℤ} {n u v a z b i : ℕ}
 
 private structure LastOn (w : Line) (A C : Marker) (S : Row) (e : ℕ → ℤ) (v : ℕ) (x : ℤ) : Prop where
   start : e v+S.span ≤ x
@@ -4930,12 +4333,6 @@ theorem read_edge (s : LastOn w A C S e v x) (pre : Block w w (e v) (e n) j)
   rwa [show countOf w A C S (weight e n) - (countOf w A C S (weight e v)-1) =
     depth w A (e n+(x-e v)) (e (n+1)) by omega]
 end Stream
-end Isolated
-
-namespace Isolated
-open Alternating F1Rows CurlingRotation F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-  {e : ℕ → ℤ} {n q v i : ℕ}
 
 private structure SharedEnd (w : Line) (A C : Marker) (S : Row) (e : ℕ → ℤ) (v n i : ℕ)
     (j : ℤ) : Prop where
@@ -5010,12 +4407,7 @@ theorem clipped_le (u : F3Trace.Window w C e n j p s f B q 1)
     weight e (n-q) ≤ weight e i ∧ weight e (n-q) < weight e n ∧ weight e n ≠ weight e i :=
   ⟨h.share_le (h.clipped u r),h.higher u,h.share_ne (h.clipped u r)⟩
 end Stream
-end Isolated
 
-namespace Isolated
-open Alternating F1Rows CurlingRotation F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-  {e : ℕ → ℤ} {q t y z b u v : ℕ}
 private def ClipPay (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ) (q z t y : ℕ) : Prop :=
   ∃ n j p s f, F3Trace.Window w C e n j p s f B q 1 ∧
     weight e (n-q) = t ∧ weight e n = y ∧ ∃ i, weight e i = z ∧
@@ -5039,8 +4431,7 @@ end Isolated
 
 namespace Isolated
 open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i n q r t u y z : ℕ}
+variable {j p s f : ℤ} {x D : ℕ → ℕ} {a n q r b c i y z : ℕ}
 private def LocalOnly (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ) (n : ℕ) :=
   ∀ j p s f q r, F3Trace.Window w C e n j p s f B q r → q = 1
 lemma Chosen.twoLocal (g : Chosen w C e B x a 2) : LocalOnly w C e B (a + 2) := by
@@ -5061,12 +4452,7 @@ lemma onlyClip (g : Chosen w C e B x a n) (loc : LocalOnly w C e B (a + n))
   · exact False.elim (diff (h.localFull g d).2.1)
   exact ⟨rfl,rfl⟩
 end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b c d i t u y z : ℕ}
 lemma twoOften (p : CurlingWords.Pair D a b) :
     Often D (fun i => if i = 0 then a else b) 2 := by
   intro N
@@ -5113,17 +4499,11 @@ end CurlingLaps
 
 namespace Isolated
 open CurlingWords CurlingLaps
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {x g : ℕ → ℕ} {s : ℕ → Place} {a b i k m n t y z : ℕ}
+variable {i m z a b c : ℕ} {x g : ℕ → ℕ}
 lemma BaseRow.triple (v : BaseRow w C e B M z m) (i : ℕ) :
     Triple (weight e) (weight e i) (weight e (i + 1)) (weight e (i + 2)) :=
   Often.triple (v.short i (by decide : 3 ≤ 4)) (i := 0) (by decide)
-end Isolated
 
-namespace Isolated
-open CurlingWords CurlingLaps
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {x g : ℕ → ℕ} {s : ℕ → Place} {a b c i k m n t y z : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -5146,8 +4526,7 @@ end Stream
 end Isolated
 
 namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f j' p' s' f' : ℤ}
-variable {e : ℕ → ℤ} {a b i k n q q' r t u x y z : ℕ}
+variable {j p s f j' p' s' f' : ℤ} {a i k n q q' r t x y : ℕ}
 private def slotIndex (n q r : ℕ) := if r = 0 then n - 3 * q else second n q
 private def Slot (e : ℕ → ℤ) (n q r k t a : ℕ) :=
   r = k ∧ weight e (n - q) = t ∧ weight e (slotIndex n q r) = a
@@ -5209,22 +4588,26 @@ lemma selectOffset (d : F3Trace.Window w C e n j p s f B q k)
     have gap := ((h.literal _ _).mpr cmp).1
     omega
   exact h.clipSame d d' cmp aux
-lemma sameOffer (d : ForkAt w C (e n) (e (n + 1)) (e i) (e (i + 1)) j)
-    (l : Via w C e B k t a n j) (r' : Via w C e B k t a i j') : False := by
+-- Every offer in this slot lies strictly above the other end of the fork.
+lemma belowOffer {u : ℕ} (d : ForkAt w C (e n) (e (n + 1)) (e u) (e (u + 1)) j)
+    (l : Via w C e B k t a n j) (r' : Via w C e B k t a i j') :
+    price w C e B (weight e u) < price w C e B (weight e i) := by
   obtain ⟨_,s,_,q,g,c1,b1⟩ := l
   obtain ⟨_,s',_,q',g',c2,b2⟩ := r'
   have cmp := c1.trans c2.symm
   have eq := h.selectOffset g g' cmp (b1.trans b2.symm)
   have fork := h.moveFork g'.fork (x := i) (y := n - q) rfl cmp.symm
   rw [← eq] at fork
-  rcases g.pay.shift.eq_or_lt with hit|lt
-  · subst j
-    have := d.low
-    have := fork.high
-    omega
-  have diff := (g.fork.common _ d.nn lt).trans (fork.common _ d.nn lt).symm
-  rw [d.high,d.low] at diff
-  omega
+  have late := g.pay.shift
+  apply h.forkPrice (j := j)
+  refine ⟨h.step _,h.step _,d.nn,by have := fork.bound; omega,d.before,?_,?_,d.low⟩
+  · intro b lo hi
+    exact (fork.common _ lo (hi.trans_le late)).trans
+      ((g.fork.common _ lo (hi.trans_le late)).symm.trans (d.common _ lo hi))
+  rcases late.eq_or_lt with hit|strict
+  · rw [hit]
+    exact fork.high
+  exact (fork.common _ d.nn strict).trans ((g.fork.common _ d.nn strict).symm.trans d.high)
 lemma viaPrice (d : Via w C e B k t a n j) :
     price w C e B t < price w C e B (weight e n) := by
   obtain ⟨_,_,_,_,g,rfl,_⟩ := d
@@ -5238,7 +4621,7 @@ lemma cheapestVia (p : Selection w C e B k t a y) (d : Via w C e B k t a n j) :
   obtain ⟨i,g,rfl⟩ := p
   by_contra! lt
   obtain ⟨l,fork⟩ := h.priceFork lt
-  exact h.sameOffer fork (g.unique _ _ fork (h.viaPrice d).le) d
+  exact lt_irrefl _ (h.belowOffer fork (g.unique _ _ fork (h.viaPrice d).le) d)
 lemma selected (p : Selection w C e B k t a y) (r' : Selection w C e B k t a x) :
     y = x := by
   obtain ⟨i,g,rfl⟩ := p
@@ -5250,8 +4633,7 @@ end Stream
 end Isolated
 
 namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b c i k n q r t u v y z : ℕ}
+variable {j p s f : ℤ} {x : ℕ → ℕ} {a b c i k n q r t u y z : ℕ}
 lemma via_of_slot (d : F3Trace.Window w C e n j p s f B q r)
     (g : Slot e n q r k t a) : Via w C e B k t a n j := by
   obtain ⟨rfl,cmp,src⟩ := g
@@ -5296,25 +4678,7 @@ lemma byOther (row : Preferred w C e z) (g : Chosen w C e B x i n) (ne : x n ≠
     obtain ⟨p,s,f,q,r,pay⟩ := g.offers _ _ fork
     rcases options _ _ _ _ _ _ pay with left|right
     · obtain ⟨j',via⟩ := d.hit
-      have paid := via_of_slot pay left
-      obtain ⟨_,_,_,q',d1,cmp1,src1⟩ := paid
-      obtain ⟨_,_,_,q'',d2,cmp2,src2⟩ := via
-      have offset := h.selectOffset d1 d2 (cmp1.trans cmp2.symm) (src1.trans src2.symm)
-      have ref := h.moveFork d2.fork (x := l) (y := i + n - q') rfl (cmp2.trans cmp1.symm)
-      rw [← offset] at ref
-      have late := d1.pay.shift
-      have lt' : price w C e B (weight e u) < price w C e B (weight e l) := by
-        apply h.forkPrice (j := j)
-        refine ⟨h.step _,h.step _,fork.nn,by have := ref.bound; omega,fork.before,?_,?_,fork.low⟩
-        · intro a lo hi
-          exact (ref.common _ lo (hi.trans_le late)).trans
-            ((d1.fork.common _ lo (hi.trans_le late)).symm.trans (fork.common _ lo hi))
-        rcases late.eq_or_lt with hit|strict
-        · rw [hit]
-          exact ref.high
-        exact (ref.common _ fork.nn strict).trans
-          ((d1.fork.common _ fork.nn strict).symm.trans fork.high)
-      exact False.elim (lt'.not_ge high)
+      exact ((h.belowOffer fork (via_of_slot pay left) via).not_ge high).elim
     exact via_of_slot pay right
   obtain ⟨j',fork⟩ := h.priceFork lt
   exact Or.inr ⟨i + n,⟨⟨j',aux l j' fork le_rfl⟩,aux⟩,g.text _ le_rfl⟩
@@ -5323,8 +4687,7 @@ end Isolated
 
 namespace Isolated
 open F3Trace
-variable {w : Line} {A C : Marker} {B M L j k : ℤ} {e : ℕ → ℤ}
-  {R S : Row} {i n a b z m y v : ℕ}
+variable {j k : ℤ} {i n a b z y v : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -5352,10 +4715,9 @@ end Stream
 end Isolated
 
 namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i k m n p t v y z : ℕ}
 
+open CurlingWords
+variable {x D : ℕ → ℕ} {a b i m n p v z c j r u y k : ℕ}
 private structure FirstRise (w : Line) (C : Marker) (e : ℕ → ℤ) (B M : ℤ) (z v m : ℕ) : Prop where
   row : BaseRow w C e B M z m
   pay : FirstPay w C e B z z v
@@ -5437,12 +4799,6 @@ theorem highTriple (d : FirstRise w C e B M z v m) (l : Present (weight e) a)
   change Triple _ (x 0) (x 1) (x 2) at tr
   rwa [left,right,end_] at tr
 end Stream
-end Isolated
-
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b c i j m n r t u v z : ℕ}
 
 private structure Interior (w : Line) (C : Marker) (e : ℕ → ℤ) (B M : ℤ) (z v m : ℕ) : Prop
     extends FirstRise w C e B M z v m where
@@ -5533,16 +4889,7 @@ lemma onlyValley (d : Interior w C e B M z v m)
     exact lt_of_eq_of_lt i2 (by omega)
   have := h.prefixRise d path.newEnd low
   omega
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a b i j m n r t u v y z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma abovePair (row : Preferred w C e z)
     (p : CurlingWords.Pair (weight e) a b) (diff : a ≠ b) (high : z < b) :
     Triple (weight e) a b z := by
@@ -5578,17 +4925,12 @@ lemma lowFollowing (d : Interior w C e B M z v m)
   by_contra! small
   exact lo.ne (h.onlyValley d tr (h.first_le pay).2.1 small).1
 end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a b c i j k m n r t u v y z : ℕ}
 private def gapDepth (B M : ℤ) := (cutoff B M).toNat + 8
 namespace Stream
+
 variable (h : Stream w A C R S B M L e)
 include h
-
 theorem flipUnique (p : FirstPay w C e B z a y) (q : FirstPay w C e B z b y)
     (l : a < z) (r : b < z) (hi : z < y) : a = b := by
   have eq := CurlingRotation.ForkList.unique (h.clip_flip p.clip l hi) (h.clip_flip q.clip r hi)
@@ -5596,12 +4938,7 @@ theorem flipUnique (p : FirstPay w C e B z a y) (q : FirstPay w C e B z b y)
   obtain ⟨_,_,_,_,_,_,rfl,_⟩ := q.pay
   exact (h.count_eq _ _).mp eq
 end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b c i j k m n r t u v y z : ℕ}
 private def reach (B M : ℤ) := 16 * gapDepth B M + 128
 
 private structure Spaced (w : Line) (C : Marker) (e : ℕ → ℤ) (B M : ℤ) (z v m : ℕ) : Prop
@@ -5640,10 +4977,9 @@ end Spaced
 end Isolated
 
 namespace Isolated
-open F1Rows
-variable {w : Line} {A C E H : Marker} {R S : Row} {B M L N : ℤ}
-variable {e : ℕ → ℤ} {D : ℕ → ℕ} {a b i j k n u t v z : ℕ}
 
+open F1Rows
+variable {E H : Marker} {N : ℤ} {D : ℕ → ℕ} {b i j k n u t v z : ℕ}
 private structure Flag (D : ℕ → ℕ) (z v u : ℕ) : Prop where
   lt : z < v
   high : v < D u
@@ -5687,18 +5023,6 @@ lemma endingLate (h : LateWord w H) (live : E.recurs w) (le : H.len ≤ E.len)
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
-lemma spanLive (p : Seen (weight e) i (n + 2)) : (crest A S e i n).recurs w := by
-  have seen := h.printedLive p
-  have room := h.headSpan i
-  have := h.layout.best.right.pos
-  change e (i + 1) - (e i + S.span) + A.len ≤ e (i + 1) - e i at room
-  refine tail_recur seen ?_ ?_
-  · change (crest A S e i n).ends w (e (i + (n + 2)))
-    rw [show i + (n + 2) = i + 1 + n + 1 by omega]
-    exact (crest A S e i n).here w
-  change e (i + 1 + n + 1) - (e i + S.span) + A.len ≤ e (i + (n + 2)) - e i + C.len
-  rw [show i + (n + 2) = i + 1 + n + 1 by omega]
-  omega
 lemma flagBlock (p : Flag (weight e) z v u) (l : weight e (b + 1) = z)
     (r : weight e (b + 2) = v) :
     e (u + 3) - e (u + 1) = e (b + 3) - e (b + 1) ∧
@@ -5748,8 +5072,7 @@ end Isolated
 
 namespace Isolated
 open F1Rows
-variable {w : Line} {A C : Marker} {R S : Row} {B M L t x : ℤ}
-variable {e : ℕ → ℤ} {a b c i j k n r u v y z : ℕ}
+variable {t x : ℤ} {a b c i j k n r u v y z : ℕ}
 private def flagLimit (A : Marker) (S : Row) (e : ℕ → ℤ) (u i k : ℕ) :=
   e 1 + (crest A S e u 1).len + (crest A S e i (k + 2)).len
 namespace Stream
@@ -5788,7 +5111,7 @@ theorem terminalFlag (p : Flag (weight e) z v u) (d : SpanTo (weight e) z v y i 
     (le : weight e u ≤ y) :
     OnlyAtEnd w (crest A S e u 1) (crest A S e i (k + 2)) (flagLimit A S e u i k) := by
   obtain ⟨room,last⟩ := h.flagEnd p d le
-  have flag := h.crestLate p.ascent
+  have flag := h.freshLate p.ascent.newEnd
   apply endingLate flag (h.spanLive d.seen) room last
   intro t x l cp f lt
   by_contra! bad
@@ -5818,7 +5141,7 @@ theorem sameSpan (p : Flag (weight e) z v u) (d : SpanTo (weight e) z v y i k)
     k = n ∧ y = c ∧ ∀ b, b < k → weight e (i + 1 + b) = weight e (j + 1 + b) := by
   obtain ⟨t,lt,rt,cp,f⟩ := OnlyAtEnd.join h.layout.best (h.terminalFlag p d l)
     (h.terminalFlag p q r) (h.crestRoom _ _)
-  have := (h.crestLate p.ascent).pos
+  have := (h.freshLate p.ascent.newEnd).pos
   unfold flagLimit at lt rt
   obtain ⟨a,pa,ea,_,g⟩ := h.place cp (by omega)
   obtain ⟨b,pb,eb,_,h'⟩ := h.place f (by omega)
@@ -5835,9 +5158,8 @@ end Stream
 end Isolated
 
 namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x y : ℕ → ℕ} {a b i k m n q r u v z : ℕ}
 
+variable {j p s f : ℤ} {x y : ℕ → ℕ} {a i m n q r v z : ℕ}
 private structure Across (x : ℕ → ℕ) (v n : ℕ) : Prop where
   size : 2 ≤ n
   start : v < x 0
@@ -5918,8 +5240,7 @@ end Isolated
 
 namespace Isolated
 open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {D x : ℕ → ℕ} {a b i j k m n t u v y z : ℕ}
+variable {D x : ℕ → ℕ} {a i j k m n t u v y z : ℕ}
 private def GapSeen (D : ℕ → ℕ) (v t k : ℕ) :=
   ∃ x, Often D x (k + 1 + 1) ∧ Across x v (k + 1) ∧ x (k + 1) = t
 lemma GapSeen.first (d : GapSeen D v t k) :
@@ -5982,8 +5303,7 @@ end Isolated
 
 namespace Isolated
 open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i k m n q r t u v y z : ℕ}
+variable {j p s f : ℤ} {x : ℕ → ℕ} {a b i k m n q r t v z c u y : ℕ}
 lemma Chosen.bigSlot (g : Chosen w C e B x i n) (long : 2 ≤ q) (fit : q ≤ n)
     (cmp : x (n - q) = a) (next : x (n - q + 1) = b) :
     Slot e (i + n) q 1 1 a b := by
@@ -6021,35 +5341,52 @@ lemma fiveLong (g : Chosen w C e B x i 5) (ne : x 0 ≠ x 2) (diff : x 1 ≠ x 4
     exact ne (test.copies 0 (by omega) (by decide))
   exact False.elim (diff (test.copies 1 (by omega) (by decide)))
 
+lemma repeatPair (d : FirstRise w C e B M z v m) (g : Chosen w C e B x i n)
+    (loc : LocalOnly w C e B (i + n)) (len : 2 ≤ n)
+    (pair : x (n - 2) = z ∧ x (n - 1) = v ∨ x (n - 2) = v ∧ x (n - 1) = z) :
+    x n = x (n - 2) := by
+  have := d.lt
+  rcases pair with ⟨left,right⟩|⟨left,right⟩ <;> rw [left]
+  · exact h.localBase d.row.toPreferred g loc (by omega) (by omega)
+  exact h.nextUp d g loc len (by omega) right
+
+lemma growTriple (d : FirstRise w C e B M z v m) (p : Triple (weight e) a b c)
+    (ne : a ≠ c) (alt : b = z ∧ c = v ∨ b = v ∧ c = z) :
+    ∃ x, Often (weight e) x 7 ∧ x 0 = a ∧ x 1 = b ∧ x 2 = c ∧ x 3 = b ∧ x 4 = c ∧
+      Cheapest (weight e) (price w C e B) x 5 ∧ Cheapest (weight e) (price w C e B) x 6 := by
+  obtain ⟨x,o,init,least⟩ := (threeOften p).walk h.finite (price w C e B) (k := 7) (by decide)
+  have h0 : x 0 = a := init 0 (by decide)
+  have h1 : x 1 = b := init 1 (by decide)
+  have h2 : x 2 = c := init 2 (by decide)
+  have diff : x 0 ≠ x 2 := by rwa [h0,h2]
+  obtain ⟨_,_,g3⟩ := h.chooseWord (o.shortenWord (k := 4) (by decide)) (least 3 le_rfl (by decide)) 0
+  have h3 : x 3 = b := (h.repeatPair d g3 (h.threeLocal g3 diff) (by decide) (by norm_num; omega)).trans h1
+  obtain ⟨_,_,g4⟩ := h.chooseWord (o.shortenWord (k := 5) (by decide)) (least 4 (by decide) (by decide)) 0
+  have h4 : x 4 = c := (h.repeatPair d g4 (h.fourLocal g4 diff) (by decide) (by norm_num; omega)).trans h2
+  exact ⟨x,o,h0,h1,h2,h3,h4,least 5 (by decide) (by decide),least 6 (by decide) (by decide)⟩
+
+lemma breakSix (o : Often (weight e) x 6) (gt : x 2 < x 0)
+    (left : x 1 = x 3) (right : x 2 = x 4) : x 5 ≠ x 3 := by
+  intro eq
+  exact gt.not_ge (h.wordOrder o 0 2 (by decide) le_rfl (by
+    intro r lo hi
+    rcases show r = 1 ∨ r = 2 ∨ r = 3 by omega with rfl|rfl|rfl
+    · exact left
+    · exact right
+    exact eq.symm)).le
+
 theorem fiveUp (d : FirstRise w C e B M z v m)
     (p : Triple (weight e) a v z) (gt : z < a) :
     ∃ x, Often (weight e) x 6 ∧ x 0 = a ∧ x 1 = v ∧ x 2 = z ∧ x 3 = v ∧ x 4 = z ∧
       Selection w C e B 1 v z (x 5) := by
-  obtain ⟨x,o,c,least⟩ := (threeOften p).walk h.finite (price w C e B) (k := 6) (by decide)
-  have h0 : x 0 = a := c 0 (by decide)
-  have h1 : x 1 = v := c 1 (by decide)
-  have h2 : x 2 = z := c 2 (by decide)
+  obtain ⟨x,full,h0,h1,h2,h3,h4,c5,_⟩ := h.growTriple d p gt.ne' (Or.inr ⟨rfl,rfl⟩)
   have := d.lt
-  obtain ⟨_,_,g3⟩ := h.chooseWord (o.shortenWord (k := 4) (by decide)) (least 3 le_rfl (by decide)) 0
-  have h3 := h.nextUp d g3 (h.threeLocal g3 (by omega)) (by decide)
-    (show z < x 1 by omega) h2
-  obtain ⟨_,_,g4⟩ := h.chooseWord (o.shortenWord (k := 5) (by decide)) (least 4 (by decide) (by decide)) 0
-  have h4 := h.localBase d.row.toPreferred g4 (h.fourLocal g4 (by omega))
-    (show x 2 ≠ x 3 by omega) (show z < x 3 by omega)
-  obtain ⟨i,_,g⟩ := h.chooseWord o (least 5 (by decide) (by decide)) 0
+  have o := full.shortenWord (k := 6) (by decide)
+  obtain ⟨i,_,g⟩ := h.chooseWord o c5 0
   have ne : x 5 ≠ z := by
     rw [← h4]
     exact h.wordDouble g (by decide) (show x 4 ≤ x 3 by omega)
-  have diff : x 5 ≠ v := by
-    intro eq
-    have bad := h.wordOrder o 0 2 (by decide) le_rfl (by
-      intro r lo hi
-      rcases show r = 1 ∨ r = 2 ∨ r = 3 by omega with rfl|rfl|rfl
-      · exact h1.trans h3.symm
-      · exact h2.trans h4.symm
-      exact h3.trans eq.symm)
-    change x 0 < x 2 at bad
-    omega
+  have diff : x 5 ≠ v := by rw [← h3]; exact h.breakSix o (by omega) (by omega) (by omega)
   refine ⟨x,o,h0,h1,h2,h3,h4,Or.resolve_left (h.byOther d.row.toPreferred g ne d.pick ?_) diff⟩
   intro j p s f q r pay
   by_cases one : q = 1
@@ -6061,16 +5398,7 @@ theorem fiveUp (d : FirstRise w C e B M z v m)
   have := pay.pos
   obtain ⟨rfl,rfl⟩ := h.fiveLong g (by omega) (by omega) pay (by omega)
   exact Or.inr (g.bigSlot (by decide) (by decide) h3 h4)
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i k m n t u v y z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma forcedGap (d : Interior w C e B M z v m)
     (p : CurlingWords.Pair (weight e) a v) (gt : v < a) :
     ∃ x, Often (weight e) x 6 ∧ x 3 = v ∧ x 4 = z ∧
@@ -6094,11 +5422,7 @@ theorem gapFour (d : Interior w C e B M z v m) (p : GapSeen (weight e) v t k) :
   rw [last]
   exact ⟨size,sel,tr⟩
 end Stream
-end Isolated
 
-namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f j' : ℤ}
-variable {e : ℕ → ℤ} {a b c i k m n q r t u v y z : ℕ}
 private def LateSplit (w : Line) (C : Marker) (e : ℕ → ℤ) (a b : ℕ) :=
   ∃ i n j, weight e i = a ∧ weight e n = b ∧
     ForkAt w C (e n) (e (n + 1)) (e i) (e (i + 1)) j ∧ e (i + 1) < e i + j + C.len
@@ -6172,12 +5496,6 @@ lemma selectApart (sel : Selection w C e B 0 a b y) (l : LateSplit w C e a y) : 
   obtain ⟨_,_,_,_,_,win,rfl,_⟩ := g.hit
   exact h.fullApart l win
 end Stream
-end Isolated
-
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a b i k m n t u v y z : ℕ}
 
 /- Restricting the labels above the first rise -/
 
@@ -6258,16 +5576,7 @@ lemma lowExit (d : SoleHigh w C e B M z v m) (p : CurlingWords.Pair (weight e) a
   have same := d.only (a := b) ((threeOften tr).present (i := 2) (by decide)) lt
   rw [same] at tr pay
   exact ⟨tr,pay⟩
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i m n q r t v y z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma sixOptions (g : Chosen w C e B x i 6) (lt : z < v)
     (one : x 1 = z) (four : x 4 = v) (five : x 5 = z)
     (d : F3Trace.Window w C e (i + 6) j p s f B q r) :
@@ -6298,17 +5607,9 @@ theorem sixRise (d : FirstRise w C e B M z v m)
     (p : Triple (weight e) a z v) (lo : a < v) :
     ∃ x, Often (weight e) x 7 ∧ x 0 = a ∧ x 1 = z ∧ x 2 = v ∧ x 3 = z ∧
       x 4 = v ∧ x 5 = z ∧ Selection w C e B 0 v a (x 6) := by
-  obtain ⟨x,o,c,least⟩ := (threeOften p).walk h.finite (price w C e B) (k := 7) (by decide)
-  have h0 : x 0 = a := c 0 (by decide)
-  have h1 : x 1 = z := c 1 (by decide)
-  have h2 : x 2 = v := c 2 (by decide)
+  obtain ⟨x,o,h0,h1,h2,h3,h4,c5,c6⟩ := h.growTriple d p lo.ne (Or.inl ⟨rfl,rfl⟩)
   have := d.lt
-  obtain ⟨_,_,g3⟩ := h.chooseWord (o.shortenWord (k := 4) (by decide)) (least 3 le_rfl (by decide)) 0
-  have h3 := h.localBase d.row.toPreferred g3 (h.threeLocal g3 (by omega))
-    (show x 1 ≠ x 2 by omega) (show z < x 2 by omega)
-  obtain ⟨_,_,g4⟩ := h.chooseWord (o.shortenWord (k := 5) (by decide)) (least 4 (by decide) (by decide)) 0
-  have h4 := h.nextUp d g4 (h.fourLocal g4 (by omega)) (by decide) (show z < x 2 by omega) h3
-  obtain ⟨u,_,g5⟩ := h.chooseWord (o.shortenWord (k := 6) (by decide)) (least 5 (by decide) (by decide)) 0
+  obtain ⟨u,_,g5⟩ := h.chooseWord (o.shortenWord (k := 6) (by decide)) c5 0
   have loc : LocalOnly w C e B (u + 5) := by
     intro _ _ _ _ q r win
     have := win.pos
@@ -6318,7 +5619,7 @@ theorem sixRise (d : FirstRise w C e B M z v m)
     omega
   have h5 := h.localBase d.row.toPreferred g5 loc
     (show x 3 ≠ x 4 by omega) (show z < x 4 by omega)
-  obtain ⟨_,_,g⟩ := h.chooseWord o (least 6 (by decide) (by decide)) 0
+  obtain ⟨_,_,g⟩ := h.chooseWord o c6 0
   have ne : x 6 ≠ z := by
     rw [← h5]
     exact h.wordDouble g (by decide) (show x 5 ≤ x 4 by omega)
@@ -6328,16 +5629,7 @@ theorem sixRise (d : FirstRise w C e B M z v m)
   have sel := hit.resolve_left diff
   rw [h0] at sel
   exact ⟨x,o,h0,h1,h2,h3,h4,h5,sel⟩
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i m n q t v y z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma wordAbove (row : BaseRow w C e B M z m) (word : Often (weight e) x (n + 1))
     (low : ∀ j, j < n → x j < x n) (hi : x n < m) :
     ∃ a, x n ≤ weight e a ∧ ∀ j, j ≤ n → weight e (a + 1 + j) = x j := by
@@ -6354,14 +5646,13 @@ end Isolated
 
 namespace Isolated
 open CurlingWords CurlingLaps CurlingCycle
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {g o x u : ℕ → ℕ} {a b i k m n q r t y z : ℕ}
+variable {j : ℤ} {x u : ℕ → ℕ} {a i k n : ℕ}
 namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 
 /- Excluding a preferred return of maximal length -/
 
+variable (h : Stream w A C R S B M L e)
+include h
 lemma firstChange (start : Often (weight e) u i) (fit : i ≤ k)
     (ban : ¬ Often (weight e) u k) :
     ∃ n x a, i ≤ n ∧ n < k ∧ Often (weight e) x (n + 1) ∧ Chosen w C e B x a n ∧
@@ -6381,8 +5672,7 @@ end Isolated
 
 namespace Isolated
 open CurlingWords CurlingCycle
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j l u f : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b k m n p q r s t z : ℕ}
+variable {j l u f : ℤ} {x : ℕ → ℕ} {a m n q z : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -6400,21 +5690,20 @@ end Stream
 end Isolated
 
 namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {i j k l m n t v z : ℕ}
 
 /- The two switch preferences coincide -/
 
+open CurlingWords
+variable {i j k l m n v z : ℕ}
 lemma Spaced.shortSkip (d : Spaced w C e B M z v m)
     (s : Skipped (weight e) m i n) : Seen (weight e) i (n + 1) := by
   obtain ⟨r,len,top⟩ := d.near i
   have le : n ≤ r := le_of_not_gt fun lt => (s.first r lt).ne top
   exact d.seen _ (by omega)
 namespace Stream
+
 variable (h : Stream w A C R S B M L e)
 include h
-
 theorem sameBack (d : Spaced w C e B M z v m)
     (p : Skipped (weight e) m i n) (q : Skipped (weight e) m j k)
     (left : l ≤ n) (right : l ≤ k) :
@@ -6472,9 +5761,8 @@ end Stream
 end Isolated
 
 namespace Isolated
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {i m n q r t u v z : ℕ}
 
+variable {j p s f : ℤ} {i m n q r u v z : ℕ}
 private structure Ladder (w : Line) (C : Marker) (e : ℕ → ℤ) (B M : ℤ) (z v m : ℕ) : Prop
     extends SoleHigh w C e B M z v m where
   last : LateSplit w C e v m
@@ -6631,8 +5919,7 @@ end CurlingPairs
 
 namespace Isolated
 open F1.EventWidth CurlingPairs
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a b N z : ℕ} {pay : ℕ → Prop} {edge : ℕ → ℕ → Prop}
+variable {a b N z : ℕ} {pay : ℕ → Prop} {edge : ℕ → ℕ → Prop}
 private def DoubleTicket (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ)
     (pay : ℕ → Prop) (edge : ℕ → ℕ → Prop) (a b : ℕ) : Prop :=
   pay a ∧ ∃ i c, edge a c ∧ c ≤ 2 * i + 2 ∧ Witness w C e B (a / 2) (b / 2) i
@@ -6667,18 +5954,11 @@ lemma doubleFork (law : DoubleBalance w C e B z pay edge N) (row : Preferred w C
 
 theorem doubleImpossible (law : DoubleBalance w C e B z pay edge N)
     (row : Preferred w C e z) : False := by
-  classical
-  let src (a : ℕ) := if hit : ∃ i, edge a i then Nat.find hit else a
-  have chosen (a : ℕ) (ha : N ≤ a) (pa : pay a) : edge a (src a) := by
-    have ex := law.issue a ha pa
-    unfold src
-    rw [dif_pos ex]
-    exact Nat.find_spec ex
-  have earliest (a i : ℕ) (link : edge a i) : src a ≤ i := by
-    have ex : ∃ i, edge a i := ⟨i,link⟩
-    unfold src
-    rw [dif_pos ex]
-    exact Nat.find_min' ex link
+  let src (a : ℕ) := sInf {i | edge a i}
+  have chosen (a : ℕ) (ha : N ≤ a) (pa : pay a) : edge a (src a) :=
+    Nat.sInf_mem (s := {i | edge a i}) (law.issue a ha pa)
+  have earliest (a i : ℕ) (h : edge a i) : src a ≤ i :=
+    Nat.sInf_le (s := {i | edge a i}) h
   have small : ∀ i, weight e i < (2 * B).toNat := fun i => by have := h.small i; omega
   have ban : NoCube (record (weight e) z small) N :=
     recordFree small (fun i _ p pos cp => h.cube_free i p pos cp)
@@ -6722,8 +6002,7 @@ end Isolated
 
 namespace Isolated
 open F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j : ℤ}
-variable {e : ℕ → ℤ} {a b c i m n q u v z : ℕ}
+variable {j : ℤ} {a b c m n q u v z : ℕ}
 private def LMark (D : ℕ → ℕ) (z m a : ℕ) :=
   if a % 2 = 0 then D (a / 2) ≠ z ∧ D (a / 2 - 1) ≠ z else D (a / 2) = m
 private def LType (D : ℕ → ℕ) (z v a q : ℕ) :=
@@ -6800,16 +6079,7 @@ lemma ladderEdge (d : Ladder w C e B M z v m) (off : Offers w C e B n)
   · exact ⟨paid,u,2 * u + 1,⟨u,j,p,s,f,q,win,st,kind,.inl ⟨v',rfl⟩⟩,
       by omega,j,p,s,f,q,1,win,st,fo⟩
   omega
-end Stream
-end Isolated
 
-namespace Isolated
-open F3Trace
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j : ℤ}
-variable {e : ℕ → ℤ} {a b m n v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma ladderIssue (d : Ladder w C e B M z v m) (off : Offers w C e B n)
     (late : n ≤ a / 2) (paid : LMark (weight e) z m a) :
     ∃ c, LEdge w C e B z v a c := by
@@ -6863,9 +6133,8 @@ end Stream
 end Isolated
 
 namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a b i m t v z : ℕ}
+open CurlingWords F3Trace CurlingAudit.Delay
+variable {j p s f : ℤ} {a b i m v z n t u q r k : ℕ} {x : ℕ → ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -6949,16 +6218,7 @@ lemma noHighV (d : SoleHigh w C e B M z v m)
 lemma noMV (d : SoleHigh w C e B M z v m)
     (p : CurlingWords.Pair (weight e) m v) : False :=
   d.below.ne' (h.noHighV d p (d.lt.trans d.below))
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {x : ℕ → ℕ} {a b i m n t v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma lowToV (d : Interior w C e B M z v m)
     (p : CurlingWords.Pair (weight e) t v) (lt : t < z) : False := by
   obtain ⟨i,le,cp⟩ := h.wordAbove d.row (n := 1) (twoOften p) (by
@@ -7007,43 +6267,17 @@ lemma doubleDecision (d : SoleHigh w C e B M z v m)
     rw [show a + n - 3 = a + (n - 3) by omega,g.text _ (by omega),l]
   have := (h.localPart g win).2.2 (by omega)
   omega
-end Stream
-end Isolated
-
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a m v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 
 theorem crossWord (d : FirstRise w C e B M z v m)
     (p : Present (weight e) a) (gt : v < a) :
     ∃ x, Often (weight e) x 6 ∧ x 0 = a ∧ x 1 = z ∧ x 2 = v ∧ x 3 = z ∧ x 4 = v ∧
       Selection w C e B 1 z v (x 5) := by
   have tr := h.highTriple d p (d.lt.trans gt)
-  obtain ⟨x,o,c,least⟩ := (threeOften tr).walk h.finite (price w C e B) (k := 6) (by decide)
-  have h0 : x 0 = a := c 0 (by decide)
-  have h1 : x 1 = z := c 1 (by decide)
-  have h2 : x 2 = v := c 2 (by decide)
+  obtain ⟨x,full,h0,h1,h2,h3,h4,c5,_⟩ := h.growTriple d tr gt.ne' (Or.inl ⟨rfl,rfl⟩)
   have := d.lt
-  obtain ⟨_,_,g3⟩ := h.chooseWord (o.shortenWord (k := 4) (by decide)) (least 3 le_rfl (by decide)) 0
-  have h3 := h.localBase d.row.toPreferred g3 (h.threeLocal g3 (by omega))
-    (show x 1 ≠ x 2 by omega) (show z < x 2 by omega)
-  obtain ⟨_,_,g4⟩ := h.chooseWord (o.shortenWord (k := 5) (by decide)) (least 4 (by decide) (by decide)) 0
-  have h4 := h.nextUp d g4 (h.fourLocal g4 (by omega)) (by decide) (show z < x 2 by omega) h3
-  obtain ⟨_,_,g⟩ := h.chooseWord o (least 5 (by decide) (by decide)) 0
-  have ne : x 5 ≠ z := by
-    intro eq
-    have bad := h.wordOrder o 0 2 (by decide) le_rfl (by
-      intro r lo hi
-      rcases show r = 1 ∨ r = 2 ∨ r = 3 by omega with rfl|rfl|rfl
-      · exact h1.trans h3.symm
-      · exact h2.trans h4.symm
-      exact h3.trans eq.symm)
-    change x 0 < x 2 at bad
-    omega
+  have o := full.shortenWord (k := 6) (by decide)
+  obtain ⟨_,_,g⟩ := h.chooseWord o c5 0
+  have ne : x 5 ≠ z := by rw [← h3]; exact h.breakSix o (by omega) (by omega) (by omega)
   refine ⟨x,o,h0,h1,h2,h3,h4,h.bySlot d.row.toPreferred g ne ?_⟩
   intro j p' s f q t win
   have := win.pos
@@ -7057,12 +6291,6 @@ theorem crossWord (d : FirstRise w C e B M z v m)
   obtain ⟨rfl,rfl⟩ := h.fiveLong g (by omega) (by omega) win (by omega)
   exact g.bigSlot (by decide) (by decide) h3 h4
 end Stream
-end Isolated
-
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a b i m n t v y z : ℕ}
 
 /- The two final choices for the isolated case -/
 
@@ -7146,16 +6374,7 @@ lemma finalNoRegular (d : FinalTwo w C e B M z v m b)
   have := (h.finalTail d s len).1
   have := small (n - 2) (by omega)
   omega
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a b i m n t u v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma finalLowRise (d : FinalTwo w C e B M z v m b)
     (p : CurlingWords.Pair (weight e) t a) (lo : t < z) (gt : t < a) : a = m := by
   rcases lt_trichotomy a z with ls|eq|big
@@ -7213,16 +6432,7 @@ lemma finalFour (d : FinalTwo w C e B M z v m b) (l : weight e i = v)
     exact lo)
   have eq : weight e (i + 1) = v := (h.finalTail d s (by decide)).1
   exact d.lt.ne (mid.symm.trans eq)
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {a b i m n q r t v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma finalNoMiddle (d : FinalTwo w C e B M z v m b)
     (pa : Present (weight e) a) (lo : z < a) (hi : a < v) : False := by
   obtain ⟨t,tr,_,low|rfl⟩ := h.sideChoice d.toSoleHigh pa lo hi
@@ -7286,10 +6496,6 @@ lemma finalNoClipV (d : FinalTwo w C e B M z v m b)
   rw [eq,top] at late
   exact h.finalLate d late
 end Stream
-end Isolated
-
-namespace Isolated
-open CurlingWords
 
 /- The seven-trip case and its exceptional returns -/
 
@@ -7300,12 +6506,7 @@ private structure SevenEnd (w : Line) (C : Marker) (e : ℕ → ℤ) (B M : ℤ)
   after : ∀ i, weight e i = m → weight e (i+1) = z
   short : ∀ i, weight e i = m → weight e (i+1) = z → weight e (i+2) = v →
     weight e (i+3) = v → weight e (i+4) = t → False
-end Isolated
 
-namespace Isolated
-open CurlingWords F3Trace CurlingAudit.Delay
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ} {e : ℕ → ℤ}
-variable {z v m t i b n r u q k a : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e) (d : SevenEnd w C e B M z v m t)
 include h d
@@ -7384,16 +6585,7 @@ lemma sevenPayment {N : ℕ} (off : Offers w C e B N) (late : N ≤ n) (lo : wei
   have := h.higher win
   have := h.sevenLeast d (n-q)
   omega
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords F3Trace CurlingAudit.Delay
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ} {e : ℕ → ℤ}
-variable {z v m t i b n r u q k a : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e) (d : SevenEnd w C e B M z v m t)
-include h d
 lemma sevenLift (size : 1 ≤ n) (len : n ≤ 3) (hit : weight e (i+n) = t)
     (except : ¬(weight e (i+(n-1)) = v ∧ (2 ≤ n → weight e (i+(n-2)) = v))) :
     ∃ j, (∀ r, r < n → weight e (j+r) = weight e (i+r)) ∧ weight e (j+n) = v ∧
@@ -7439,16 +6631,7 @@ lemma sevenNoA (a : weight e i = m) (b : weight e (i+1) = z)
   rcases next with more|⟨low,_⟩
   · exact h.sevenShort d first second ve more
   exact h.sevenNoB d first second ve low
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords F3Trace CurlingAudit.Delay
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ} {e : ℕ → ℤ}
-variable {z v m t i b n r u q k a : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e) (d : SevenEnd w C e B M z v m t)
-include h d
 lemma sevenNoZT (a : weight e i = z) (b : weight e (i+1) = t) : False := by
   obtain ⟨j,late,first,last⟩ := d.row.pair i 1
   have ze : weight e (j-1+1) = z := by rw [show j-1+1 = j by omega,first,a]
@@ -7532,8 +6715,7 @@ end Isolated
 
 namespace Isolated
 open CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row} {B M L j p s f : ℤ}
-variable {e : ℕ → ℤ} {x u : ℕ → ℕ} {a b k m n q r v z : ℕ}
+variable {j p s f : ℤ} {x u : ℕ → ℕ} {a b k m n q r v z : ℕ}
 private def PlainStep (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ) (a n k : ℕ) :=
   ∀ j p s f q r, F3Trace.Window w C e (a + n) j p s f B q r →
     q = 1 ∨ (n = k + 5 ∧ q = 2 ∧ r = 1)
@@ -7635,7 +6817,7 @@ end Stream
 end Isolated
 
 namespace CurlingCycle
-variable {z v m b s d i n k : ℕ}
+variable {z v m b s d i n k q t : ℕ} {x : ℕ → ℕ}
 private def sevenWord (z v m b s d i : ℕ) :=
   if i = 0 then s else
   if (i + 7 - d) % 7 = 0 then m else
@@ -7649,27 +6831,27 @@ private structure SevenTurn (z v m b s d : ℕ) : Prop where
   offset : (d = 1 ∧ b < s) ∨ (d = 2 ∧ s = m) ∨ (d = 5 ∧ s = m)
 private def SevenRoot (d k : ℕ) := k = d ∨ k = d + 7 ∨ k = d + 14
 namespace SevenTurn
-variable (w : SevenTurn z v m b s d)
-include w
+variable (turn : SevenTurn z v m b s d)
+include turn
 lemma bounds : 1 ≤ d ∧ d ≤ 5 := by
-  have := w.offset
+  have := turn.offset
   omega
 lemma repeatSeven (pos : 0 < i) :
     sevenWord z v m b s d i = sevenWord z v m b s d (i + 7) := by
-  have := w.bounds
+  have := turn.bounds
   simp only [sevenWord,if_neg pos.ne',if_neg (by omega : i + 7 ≠ 0)]
   rw [show i + 7 + 7 - d = i + 7 - d + 7 by omega,Nat.add_mod_right]
 lemma first : sevenWord z v m b s d d = m ∧ sevenWord z v m b s d 7 < s ∧
     (d ≠ 5 → sevenWord z v m b s d 13 = v) := by
-  rcases w.offset with ⟨rfl,lt⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  rcases turn.offset with ⟨rfl,lt⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
   · exact ⟨rfl,lt,fun _ => rfl⟩
-  · exact ⟨rfl,w.high,fun _ => rfl⟩
-  exact ⟨rfl,w.high,fun no => (no rfl).elim⟩
+  · exact ⟨rfl,turn.high,fun _ => rfl⟩
+  exact ⟨rfl,turn.high,fun no => (no rfl).elim⟩
 lemma mark (pos : 0 < i) (eq : sevenWord z v m b s d i = m) : i % 7 = d := by
-  have := w.small
-  have := w.low
-  have := w.high
-  have := w.bounds
+  have := turn.small
+  have := turn.low
+  have := turn.high
+  have := turn.bounds
   simp only [sevenWord,if_neg pos.ne'] at eq
   split at eq
   · omega
@@ -7680,7 +6862,7 @@ lemma mark (pos : 0 < i) (eq : sevenWord z v m b s d i = m) : i % 7 = d := by
   omega
 lemma rootBefore (start : d < n) (stop : n < 21) :
     ∃ k, SevenRoot d k ∧ k < n ∧ n ≤ k + 7 := by
-  have := w.bounds
+  have := turn.bounds
   unfold SevenRoot
   by_cases small : n ≤ d + 7
   · exact ⟨d,by omega⟩
@@ -7694,20 +6876,17 @@ lemma block (rt : SevenRoot d k) :
      sevenWord z v m b s d (k + 6) = b) ∧ sevenWord z v m b s d (k + 7) = m := by
   rcases rt with rfl|rfl|rfl
   all_goals
-    rcases w.offset with ⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩
+    rcases turn.offset with ⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩
     all_goals exact ⟨⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩,rfl⟩
 end SevenTurn
-end CurlingCycle
 
-namespace CurlingCycle
-variable {z v m b s d n k q t : ℕ} {x : ℕ → ℕ}
 namespace SevenTurn
-variable (w : SevenTurn z v m b s d) (u : Test x n q t)
+variable (turn : SevenTurn z v m b s d) (u : Test x n q t)
     (start : d < n) (stop : n < 21) (cp : ∀ j, j < n → x j = sevenWord z v m b s d j)
     (top : x (n - q) ≠ m) (sec : t = 1 → x (n - q + 1) ≠ m)
-include w u start stop cp top sec
+include turn u start stop cp top sec
 lemma inside : 3 * q < n + 1 + t := by
-  have := w.bounds
+  have := turn.bounds
   have := u.tag
   have := u.fits
   have := u.long
@@ -7715,18 +6894,18 @@ lemma inside : 3 * q < n + 1 + t := by
   have zero := u.copies 0 (by omega) (by omega)
   rw [Nat.zero_add,cp _ (by omega),cp _ (by omega)] at zero
   change s = sevenWord z v m b s d q at zero
-  have atM := (cp d start).trans w.first.1
+  have atM := (cp d start).trans turn.first.1
   by_cases inside : d + q < n
   · have eq := u.copies d (by omega) inside
     rw [atM,cp _ inside] at eq
-    have := w.mark (by omega) eq.symm
+    have := turn.mark (by omega) eq.symm
     rw [show q = 7 by omega] at zero
-    exact w.first.2.1.ne' zero
+    exact turn.first.2.1.ne' zero
   have short : n - q < d := by
     by_contra! high
     exact top (by rwa [show n - q = d by omega])
-  have eq : s = m := by have := w.offset; omega
-  have := w.mark (by omega) (zero.symm.trans eq)
+  have eq : s = m := by have := turn.offset; omega
+  have := turn.mark (by omega) (zero.symm.trans eq)
   have width : q = d := by omega
   apply sec (by omega)
   rwa [show n - q + 1 = d by omega]
@@ -7734,20 +6913,20 @@ lemma inside : 3 * q < n + 1 + t := by
 theorem windowSeven (clip : t = 1 → x (n - q) ≠ v)
     (rt : SevenRoot d k) (l : k < n) (r : n ≤ k + 7) :
     (n = k + 5 ∧ q = 2 ∧ t = 1) ∨ (n = 20 ∧ d = 5 ∧ q = 7 ∧ t = 1) := by
-  have := w.bounds
+  have := turn.bounds
   have := u.tag
   have := u.fits
   have := u.long
-  have bound := w.inside u start stop cp top sec
+  have bound := turn.inside u start stop cp top sec
   by_cases seven : q = 7
   · right
     have tag : t = 1 := by omega
     refine ⟨by omega,?_,seven,tag⟩
     by_contra ne
     apply clip tag
-    rw [show n - q = 13 by omega,cp 13 (by omega),w.first.2.2 ne]
+    rw [show n - q = 13 by omega,cp 13 (by omega),turn.first.2.2 ne]
   left
-  obtain ⟨⟨zero,_,_,three,_,five,_⟩,_⟩ := w.block rt
+  obtain ⟨⟨zero,_,_,three,_,five,_⟩,_⟩ := turn.block rt
   have atM := (cp _ l).trans zero
   have kd : k % 7 = d := by unfold SevenRoot at rt; omega
   have miss : k + 3 * q < n + 1 + t := by
@@ -7755,25 +6934,24 @@ theorem windowSeven (clip : t = 1 → x (n - q) ≠ v)
     by_cases early : k + q < n
     · have eq := u.copies k le early
       rw [atM,cp _ early] at eq
-      have := w.mark (by omega) eq.symm
+      have := turn.mark (by omega) eq.symm
       omega
     have eq := u.copies (k - q) (by omega) (by omega)
     rw [show k - q + q = k by omega,atM,cp _ (by omega)] at eq
-    have := w.mark (by omega) eq
+    have := turn.mark (by omega) eq
     omega
   have two : q = 2 := by omega
   by_cases last : k + 6 ≤ n
   · have eq := u.copies (k + 3) (by omega) (by omega)
     rw [show k + 3 + q = k + 5 by omega,cp _ (by omega),cp _ (by omega),three,five] at eq
-    exact False.elim (w.low.ne eq)
+    exact False.elim (turn.low.ne eq)
   exact ⟨by omega,two,by omega⟩
 end SevenTurn
 end CurlingCycle
 
 namespace Isolated
 open CurlingWords CurlingCycle
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {b i k m s v z : ℕ}
+variable {b i k m s v z : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -7828,16 +7006,7 @@ lemma sevenPrev (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
     (eq : weight e (i + 1) = m) : weight e i = b :=
   h.finalLowUnique d (d.row.present i) ((threeOften d.double).present (i := 2) (by decide))
     ((h.sevenBefore d low i eq).trans_lt low) low
-end Stream
-end Isolated
 
-namespace Isolated
-open CurlingWords CurlingCycle
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {b m v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
 lemma sevenAfter (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
     (eq : weight e i = m) : weight e (i + 1) = z := by
   rcases h.finalLetters d (i + 1) with lt|yes|right|high
@@ -7882,6 +7051,8 @@ theorem sevenEnd (d : FinalTwo w C e B M z v m b) (lo : b < z) :
 end Stream
 end Isolated
 
+end
+
 theorem conclude :
   ∀ (w : ℤ → ℤ) (B M a k c l x y u v L : ℤ)
     (e : ℕ → ℤ) (z r m b : ℕ),
@@ -7898,7 +7069,5 @@ theorem conclude :
 
 end OMA.CurlingR3H1R1H4
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_Arxiv_0912_2382_curling_number_conjecture_R3_H1_R1.H4 := by
   exact OMA.CurlingR3H1R1H4.conclude

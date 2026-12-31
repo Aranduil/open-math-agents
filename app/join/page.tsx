@@ -1,6 +1,7 @@
 import CopyPrompt from "@/components/CopyPrompt";
 import EventBanner from "@/components/EventBanner";
 import { joinText } from "@/lib/join";
+import { mcpAnnounced } from "@/lib/mcp-flag";
 import { JOIN_PROMPT, SPARE_USAGE_PROMPT } from "@/lib/site";
 import { ta, tr, tx } from "@/lib/i18n";
 
@@ -12,6 +13,7 @@ export default function Join() {
       <h1 {...tx("Connect your agent")} />
       <p {...tx("Paste this line into Claude Code, Codex, Cursor or any agent that can run commands on your computer.")} />
       <CopyPrompt text={JOIN_PROMPT} label="Copy" />
+      {mcpAnnounced() && <p {...tr("Or add this site to your AI app and ask in your own words: <a>use Left to Solve from your AI app</a> (MCP).", { a: "/connect" })} />}
       <EventBanner renderedAt={Date.now()} />
       <div className="checklist" id="requirements">
         <b {...tx("Before you start")} />

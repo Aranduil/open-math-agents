@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_278185
+open List (length mem_cons)
+open Nat
 
 /-!
 Disproof. For `n = 10` at most `2273` of the `4862` Kupisch series of length `10` are
@@ -49,7 +51,7 @@ theorem mem_gen : ∀ n c, c ∈ gen n ↔ c.length = n ∧ IsKupisch c
     constructor
     · rintro rfl; simp [IsKupisch]
     · rintro ⟨h, hk⟩
-      obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp h
+      obtain ⟨a, rfl⟩ := List.length_eq_one_iff.1 h
       simp only [IsKupisch] at hk; subst hk; rfl
   | n + 2, c => by
     simp only [gen, List.mem_flatMap, mem_ext]
@@ -100,11 +102,11 @@ theorem filt_sound {c : List ℕ} (hc : SyzygyClosed c) :
   | d :: ds, w, r, hf, hm => by
     unfold filt at hf
     split_ifs at hf with h0 h1
-    · obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.mp hf
-      rcases List.mem_cons.mp hm with rfl | hm
+    · obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.1 hf
+      rcases mem_cons.1 hm with rfl | hm
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (filt_sound hc ds _ r' hr' hm)
-    · rcases List.mem_cons.mp hm with rfl | hm
+    · rcases mem_cons.1 hm with rfl | hm
       · exact absurd hc (failsAt_sound h1)
       · exact filt_sound hc ds _ r hf hm
 
@@ -119,7 +121,7 @@ theorem mem_blocks {α : Type} {x : α} (m : ℕ) :
     rcases hx with hx | hx
     · exact ⟨0, by omega, by simpa using hx⟩
     · obtain ⟨j, hj, hx⟩ := mem_blocks m r (l.drop m)
-        (by rw [List.length_drop, Nat.mul_succ] at *; omega) hx
+        (by rw [List.length_drop, mul_succ] at *; omega) hx
       refine ⟨j + 1, by omega, ?_⟩
       rwa [List.drop_drop, show m + m * j = m * (j + 1) by ring] at hx
 
@@ -186,57 +188,60 @@ def N : ℕ → ℕ
   | 24 => 29
   | _ => 0
 
-theorem blk0 : (filt (blk 0) (W 0)).map List.length = some (N 0) := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (ν2 : _) (h : (filt (blk ν0) (W ν1)).map length = some (N ν2) := by decide +kernel) :
+    (filt (blk ν0) (W ν1)).map length = some (N ν2) := h
 
-theorem blk1 : (filt (blk 1) (W 1)).map List.length = some (N 1) := by decide +kernel
+def blk0 := ckd1 0 0 0
 
-theorem blk2 : (filt (blk 2) (W 2)).map List.length = some (N 2) := by decide +kernel
+def blk1 := ckd1 1 1 1
 
-theorem blk3 : (filt (blk 3) (W 3)).map List.length = some (N 3) := by decide +kernel
+def blk2 := ckd1 2 2 2
 
-theorem blk4 : (filt (blk 4) (W 4)).map List.length = some (N 4) := by decide +kernel
+def blk3 := ckd1 3 3 3
 
-theorem blk5 : (filt (blk 5) (W 5)).map List.length = some (N 5) := by decide +kernel
+def blk4 := ckd1 4 4 4
 
-theorem blk6 : (filt (blk 6) (W 6)).map List.length = some (N 6) := by decide +kernel
+def blk5 := ckd1 5 5 5
 
-theorem blk7 : (filt (blk 7) (W 7)).map List.length = some (N 7) := by decide +kernel
+def blk6 := ckd1 6 6 6
 
-theorem blk8 : (filt (blk 8) (W 8)).map List.length = some (N 8) := by decide +kernel
+def blk7 := ckd1 7 7 7
 
-theorem blk9 : (filt (blk 9) (W 9)).map List.length = some (N 9) := by decide +kernel
+def blk8 := ckd1 8 8 8
 
-theorem blk10 : (filt (blk 10) (W 10)).map List.length = some (N 10) := by decide +kernel
+def blk9 := ckd1 9 9 9
 
-theorem blk11 : (filt (blk 11) (W 11)).map List.length = some (N 11) := by decide +kernel
+def blk10 := ckd1 10 10 10
 
-theorem blk12 : (filt (blk 12) (W 12)).map List.length = some (N 12) := by decide +kernel
+def blk11 := ckd1 11 11 11
 
-theorem blk13 : (filt (blk 13) (W 13)).map List.length = some (N 13) := by decide +kernel
+def blk12 := ckd1 12 12 12
 
-theorem blk14 : (filt (blk 14) (W 14)).map List.length = some (N 14) := by decide +kernel
+def blk13 := ckd1 13 13 13
 
-theorem blk15 : (filt (blk 15) (W 15)).map List.length = some (N 15) := by decide +kernel
+def blk14 := ckd1 14 14 14
 
-theorem blk16 : (filt (blk 16) (W 16)).map List.length = some (N 16) := by decide +kernel
+def blk15 := ckd1 15 15 15
 
-theorem blk17 : (filt (blk 17) (W 17)).map List.length = some (N 17) := by decide +kernel
+def blk16 := ckd1 16 16 16
 
-theorem blk18 : (filt (blk 18) (W 18)).map List.length = some (N 18) := by decide +kernel
+def blk17 := ckd1 17 17 17
 
-theorem blk19 : (filt (blk 19) (W 19)).map List.length = some (N 19) := by decide +kernel
+def blk18 := ckd1 18 18 18
 
-theorem blk20 : (filt (blk 20) (W 20)).map List.length = some (N 20) := by decide +kernel
+def blk19 := ckd1 19 19 19
 
-theorem blk21 : (filt (blk 21) (W 21)).map List.length = some (N 21) := by decide +kernel
+def blk20 := ckd1 20 20 20
 
-theorem blk22 : (filt (blk 22) (W 22)).map List.length = some (N 22) := by decide +kernel
+def blk21 := ckd1 21 21 21
 
-theorem blk23 : (filt (blk 23) (W 23)).map List.length = some (N 23) := by decide +kernel
+def blk22 := ckd1 22 22 22
 
-theorem blk24 : (filt (blk 24) (W 24)).map List.length = some (N 24) := by decide +kernel
+def blk23 := ckd1 23 23 23
 
-theorem blk_all : ∀ j, j < 25 → (filt (blk j) (W j)).map List.length = some (N j)
+def blk24 := ckd1 24 24 24
+
+theorem blk_all : ∀ j, j < 25 → (filt (blk j) (W j)).map length = some (N j)
   | 0, _ => blk0
   | 1, _ => blk1
   | 2, _ => blk2
@@ -270,8 +275,8 @@ def kept : List (List ℕ) := (List.range 25).flatMap fun j => (filt (blk j) (W 
 theorem length_kept : kept.length = 2273 := by
   rw [kept, List.length_flatMap]
   rw [List.map_congr_left (g := N) fun j hj => by
-    have := blk_all j (List.mem_range.mp hj)
-    obtain ⟨r, hr, hl⟩ := Option.map_eq_some_iff.mp this
+    have := blk_all j (List.mem_range.1 hj)
+    obtain ⟨r, hr, hl⟩ := Option.map_eq_some_iff.1 this
     rw [hr, Option.getD_some, hl]]
   decide
 
@@ -279,10 +284,10 @@ theorem count10_le : syzygyClosedCount 10 ≤ 2273 := by
   have hsub : {c : List ℕ | c.length = 10 ∧ IsKupisch c ∧ SyzygyClosed c} ⊆ ↑kept.toFinset := by
     rintro c ⟨h1, h2, h3⟩
     obtain ⟨j, hj, hm⟩ := mem_blocks 200 25 (gen 10) (by rw [length_gen10]; omega)
-      ((mem_gen 10 c).mpr ⟨h1, h2⟩)
-    obtain ⟨r, hr, -⟩ := Option.map_eq_some_iff.mp (blk_all j hj)
+      ((mem_gen 10 c).2 ⟨h1, h2⟩)
+    obtain ⟨r, hr, -⟩ := Option.map_eq_some_iff.1 (blk_all j hj)
     rw [Finset.mem_coe, List.mem_toFinset, kept, List.mem_flatMap]
-    exact ⟨j, List.mem_range.mpr hj, by rw [hr, Option.getD_some]; exact filt_sound h3 _ _ r hr hm⟩
+    exact ⟨j, List.mem_range.2 hj, by rw [hr, Option.getD_some]; exact filt_sound h3 _ _ r hr hm⟩
   calc syzygyClosedCount 10 ≤ (↑kept.toFinset : Set (List ℕ)).ncard :=
         Set.ncard_le_ncard hsub (Finset.finite_toSet _)
     _ = kept.toFinset.card := Set.ncard_coe_finset _

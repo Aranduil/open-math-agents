@@ -1,9 +1,9 @@
 import OMAReductions.R_erdos_167_R1
+open Finset
 
 /-!
 The packing-number-at-most-one case of Tuza's conjecture (Tuza, 1981).
 Source: https://www.erdosproblems.com/167
-Credit: @grp06. The problem's formal statement is credited to @Ciphore.
 -/
 
 open OMA.S_erdos_167 (IsEdgeDisjointTrianglePacking)
@@ -13,21 +13,21 @@ namespace OMA
 private theorem thirdVertex {V : Type} [DecidableEq V] {A : Finset V} {a b : V}
     (hA : A.card = 3) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b) :
     ∃ c, c ∈ A ∧ A = {a, b, c} := by
-  have hpair : ({a, b} : Finset V).card ≤ 2 := Finset.card_le_two
+  have hpair : ({a, b} : Finset V).card ≤ 2 := card_le_two
   have hlt : ({a, b} : Finset V).card < A.card := by omega
-  obtain ⟨c, hc, hcnot⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  obtain ⟨c, hc, hcnot⟩ := exists_mem_notMem_of_card_lt_card hlt
   have hac : a ≠ c := by
     intro h
-    exact hcnot (Finset.mem_insert.mpr (Or.inl h.symm))
+    exact hcnot (mem_insert.mpr (Or.inl h.symm))
   have hbc : b ≠ c := by
     intro h
-    exact hcnot (Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr h.symm)))
+    exact hcnot (mem_insert.mpr (Or.inr (mem_singleton.mpr h.symm)))
   have hcard : ({a, b, c} : Finset V).card = 3 :=
-    Finset.card_eq_three.mpr ⟨a, b, c, hab, hac, hbc, rfl⟩
-  refine ⟨c, hc, (Finset.eq_of_subset_of_card_le (s := ({a, b, c} : Finset V))
+    card_eq_three.mpr ⟨a, b, c, hab, hac, hbc, rfl⟩
+  refine ⟨c, hc, (eq_of_subset_of_card_le (s := ({a, b, c} : Finset V))
     (t := A) ?_ (hA.trans hcard.symm).le).symm⟩
   · intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [mem_insert, mem_singleton] at hx
     rcases hx with rfl | rfl | rfl
     · exact ha
     · exact hb
@@ -39,8 +39,8 @@ private theorem containsThird {V : Type} [DecidableEq V] {A : Finset V} {a b c :
   by_contra hc
   have hsmall : ∀ x ∈ A ∩ {a, b, c}, x = a ∨ x = b := by
     intro x hx
-    obtain ⟨hxA, hxabc⟩ := Finset.mem_inter.mp hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hxabc
+    obtain ⟨hxA, hxabc⟩ := mem_inter.mp hx
+    simp only [mem_insert, mem_singleton] at hxabc
     rcases hxabc with hxa | hxb | hxc
     · exact Or.inl hxa
     · exact Or.inr hxb
@@ -50,18 +50,18 @@ private theorem containsThird {V : Type} [DecidableEq V] {A : Finset V} {a b c :
     have hsub : A ∩ {a, b, c} ⊆ ({a} : Finset V) := by
       intro x hx
       rcases hsmall x hx with hxa | rfl
-      · exact Finset.mem_singleton.mpr hxa
-      · exact False.elim (hb (Finset.mem_inter.mp hx).1)
-    have h := Finset.card_le_card hsub
-    rw [Finset.card_singleton] at h
+      · exact mem_singleton.mpr hxa
+      · exact False.elim (hb (mem_inter.mp hx).1)
+    have h := card_le_card hsub
+    rw [card_singleton] at h
     omega
   · have hsub : A ∩ {a, b, c} ⊆ ({b} : Finset V) := by
       intro x hx
       rcases hsmall x hx with rfl | hxb
-      · exact False.elim (ha (Finset.mem_inter.mp hx).1)
-      · exact Finset.mem_singleton.mpr hxb
-    have h := Finset.card_le_card hsub
-    rw [Finset.card_singleton] at h
+      · exact False.elim (ha (mem_inter.mp hx).1)
+      · exact mem_singleton.mpr hxb
+    have h := card_le_card hsub
+    rw [card_singleton] at h
     omega
 
 end OMA
@@ -78,8 +78,8 @@ theorem OMA.solution : OMA.R_erdos_167_R1.H1 := by
       ⟨hA.isClique.mono (SimpleGraph.deleteEdges_le (G := G) (F : Set (Sym2 V))),
         hA.card_eq⟩
     obtain ⟨a, ha, b, hb, hab, he⟩ := hF A hAG
-    have hadj := hA.isClique (Finset.mem_coe.mpr ha) (Finset.mem_coe.mpr hb) hab
-    exact (SimpleGraph.deleteEdges_adj.mp hadj).2 (Finset.mem_coe.mpr he)
+    have hadj := hA.isClique (mem_coe.mpr ha) (mem_coe.mpr hb) hab
+    exact (SimpleGraph.deleteEdges_adj.mp hadj).2 (mem_coe.mpr he)
   have empty_cover (hnone : ¬ ∃ A, G.IsNClique 3 A) :
       ∃ F : Finset (Sym2 V), F.card ≤ 2 * k ∧
         (∀ e ∈ F, e ∈ G.edgeSet) ∧ (G.deleteEdges (F : Set (Sym2 V))).CliqueFree 3 := by
@@ -92,11 +92,11 @@ theorem OMA.solution : OMA.R_erdos_167_R1.H1 := by
     have hp : IsEdgeDisjointTrianglePacking G {A} := by
       constructor
       · intro t ht
-        rcases Finset.mem_singleton.mp ht with rfl
+        rcases mem_singleton.mp ht with rfl
         exact hA
       · intro t ht u hu htu
-        exact (htu ((Finset.mem_singleton.mp ht).trans
-          (Finset.mem_singleton.mp hu).symm)).elim
+        exact (htu ((mem_singleton.mp ht).trans
+          (mem_singleton.mp hu).symm)).elim
     have h := hpacking {A} hp
     simp [hk0] at h
   have hk1 : k = 1 := by omega
@@ -107,7 +107,7 @@ theorem OMA.solution : OMA.R_erdos_167_R1.H1 := by
     have hp : IsEdgeDisjointTrianglePacking G {A, B} := by
       have split_mem : ∀ t ∈ ({A, B} : Finset (Finset V)), t = A ∨ t = B := by
         intro t ht
-        simpa only [Finset.mem_insert, Finset.mem_singleton] using ht
+        simpa only [mem_insert, mem_singleton] using ht
       constructor
       · intro t ht
         rcases split_mem t ht with rfl | rfl
@@ -117,11 +117,11 @@ theorem OMA.solution : OMA.R_erdos_167_R1.H1 := by
         rcases split_mem t ht with rfl | rfl <;> rcases split_mem u hu with rfl | rfl
         · exact (htu rfl).elim
         · exact hle
-        · rw [Finset.inter_comm]
+        · rw [inter_comm]
           exact hle
         · exact (htu rfl).elim
     have hbound := hpacking {A, B} hp
-    rw [Finset.card_pair_eq_two_iff.mpr hAB, hk1] at hbound
+    rw [card_pair_eq_two_iff.mpr hAB, hk1] at hbound
     omega
   by_cases hex : ∃ A, G.IsNClique 3 A
   · obtain ⟨A, hA⟩ := hex
@@ -131,18 +131,18 @@ theorem OMA.solution : OMA.R_erdos_167_R1.H1 := by
           (∀ e ∈ F, e ∈ G.edgeSet) ∧ (G.deleteEdges (F : Set (Sym2 V))).CliqueFree 3 := by
       refine ⟨{s(a, b)}, by simp [hk1], ?_, remove_hits {s(a, b)} ?_⟩
       · intro e he
-        rcases Finset.mem_singleton.mp he with rfl
+        rcases mem_singleton.mp he with rfl
         change G.Adj a b
-        exact hA.isClique (Finset.mem_coe.mpr haA) (Finset.mem_coe.mpr hbA) hab
+        exact hA.isClique (mem_coe.mpr haA) (mem_coe.mpr hbA) hab
       · intro T hT
         exact ⟨a, (hall T hT).1, b, (hall T hT).2, hab, by simp⟩
     by_cases hother : ∃ B, G.IsNClique 3 B ∧ A ≠ B
     · obtain ⟨B, hB, hAB⟩ := hother
       obtain ⟨P, hP, hPcard⟩ :=
-        Finset.le_card_iff_exists_subset_card.mp (intersect_two hA hB hAB)
-      obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hPcard
-      have ha := Finset.mem_inter.mp (hP (show a ∈ ({a, b} : Finset V) by simp))
-      have hb := Finset.mem_inter.mp (hP (show b ∈ ({a, b} : Finset V) by simp))
+        le_card_iff_exists_subset_card.mp (intersect_two hA hB hAB)
+      obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp hPcard
+      have ha := mem_inter.mp (hP (show a ∈ ({a, b} : Finset V) by simp))
+      have hb := mem_inter.mp (hP (show b ∈ ({a, b} : Finset V) by simp))
       obtain ⟨c, hcA, hAform⟩ := OMA.thirdVertex hA.card_eq ha.1 hb.1 hab
       obtain ⟨d, hdB, hBform⟩ := OMA.thirdVertex hB.card_eq ha.2 hb.2 hab
       have hcd : c ≠ d := by
@@ -165,15 +165,15 @@ theorem OMA.solution : OMA.R_erdos_167_R1.H1 := by
       by_cases hthird : ∃ C, G.IsNClique 3 C ∧ ¬ (a ∈ C ∧ b ∈ C)
       · obtain ⟨C, hC, hmiss⟩ := hthird
         obtain ⟨hcC, hdC⟩ := opposite hC hmiss
-        refine ⟨{s(a, b), s(c, d)}, by rw [hk1]; exact Finset.card_le_two, ?_,
+        refine ⟨{s(a, b), s(c, d)}, by rw [hk1]; exact card_le_two, ?_,
           remove_hits {s(a, b), s(c, d)} ?_⟩
         · intro e he
-          simp only [Finset.mem_insert, Finset.mem_singleton] at he
+          simp only [mem_insert, mem_singleton] at he
           rcases he with rfl | rfl
           · change G.Adj a b
-            exact hA.isClique (Finset.mem_coe.mpr ha.1) (Finset.mem_coe.mpr hb.1) hab
+            exact hA.isClique (mem_coe.mpr ha.1) (mem_coe.mpr hb.1) hab
           · change G.Adj c d
-            exact hC.isClique (Finset.mem_coe.mpr hcC) (Finset.mem_coe.mpr hdC) hcd
+            exact hC.isClique (mem_coe.mpr hcC) (mem_coe.mpr hdC) hcd
         · intro T hT
           by_cases hboth : a ∈ T ∧ b ∈ T
           · exact ⟨a, hboth.1, b, hboth.2, hab, by simp⟩
@@ -183,7 +183,7 @@ theorem OMA.solution : OMA.R_erdos_167_R1.H1 := by
         intro T hT
         by_contra hmiss
         exact hthird ⟨T, hT, hmiss⟩
-    · obtain ⟨a, b, c, hab, _, _, hform⟩ := Finset.card_eq_three.mp hA.card_eq
+    · obtain ⟨a, b, c, hab, _, _, hform⟩ := card_eq_three.mp hA.card_eq
       have haA : a ∈ A := by simp [hform]
       have hbA : b ∈ A := by simp [hform]
       apply one_edge a b hab haA hbA

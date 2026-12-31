@@ -26,14 +26,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a368282.main := fun d hd w h => by
       · exact ⟨i + 1, 0, by rw [nx]; omega, by omega⟩
   refine ⟨rfl, fun k => ?_⟩
   obtain ⟨i, j, rfl, hj⟩ := bi k
-  by_cases ht : j < d
-  · have hb := rn i j (by omega); have hb' := rn i (j + 1) (by omega)
-    rw [of] at hb hb'
-    rw [hb, mul_add_div hd, div_eq_of_lt ht, show offset w d i + j + 1 = offset w d i + (j + 1) by omega, hb']
-    simp [offset]; omega
-  · have hw : w i = true := by cases he : w i <;> simp_all <;> omega
-    have : j = d := by simp [hw] at hj; omega
-    subst j
-    have hb := rn i d le_rfl; rw [of] at hb
-    rw [ones, h.2 i hw, hb, mul_add_div hd, Nat.div_self hd, show ones w (i + 1) = ones w i + 1 by rw [ones, hw]; rfl]
-    simp [offset]; omega
+  have le : j ≤ d := by cases e : w i <;> simp [e] at hj <;> omega
+  rw [ones, rn i j le, of, mul_add_div hd]
+  rcases (show j = d ∨ j < d by omega) with rfl | lt
+  · have hw : w i = true := by cases e : w i <;> simp [e] at hj ⊢
+    rw [h.2 i hw, Nat.div_self hd, ones, hw]
+    simp [offset]
+    omega
+  · rw [h.1 i j lt, div_eq_of_lt lt]
+    simp [offset]
+    omega

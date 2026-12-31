@@ -14,7 +14,7 @@ distinct symbols have appeared; exactly t have then appeared, the stopped prefix
 injective labelling of t symbols (n (n-1) ... (n-t+1) ways) times a word in first-appearance
 form (c(t) of them, independent of n), and the rest of the word is free (n^(4 (n-t)) ways).
 The proof does not use words: the numbers of first-appearance words are given by recursions
-(`F` for one block, `W` for the words not yet stopped, `cc` for the stopped ones), and the
+(`D` for one block, `W` for the words not yet stopped, `cc` for the stopped ones), and the
 identity is proved by induction over the blocks from
   n (n-1) ... (n-d+1) * n = d * n (n-1) ... (n-d+1) + n (n-1) ... (n-d).
 So 1 - sum c(i) x^i solves the condition, the solution is unique (the condition at n fixes
@@ -26,20 +26,12 @@ namespace OMA.P304324
 
 open OMA.S_oeis_a304324
 
-/-- Words of k letters that take a word with d distinct letters (read in order of first
-appearance) to one with e distinct letters: each letter is an old one or the next new one. -/
-def F : ℕ → ℕ → ℕ → ℕ
-  | 0, d, e => if e = d then 1 else 0
-  | _ + 1, _, 0 => 0
-  | k + 1, d, e + 1 => (e + 1) * F k d (e + 1) + F k d e
 
-lemma F_lt (k d e : ℕ) (h : e < d) : F k d e = 0 := by
-  induction k generalizing e with
-  | zero => simp [F, show e ≠ d by omega]
-  | succ k ih =>
-    cases e with
-    | zero => rfl
-    | succ e => simp only [F, ih (e + 1) h, ih e (by omega), mul_zero, add_zero]
+-- Append k letters, carrying the number of words at every distinct-letter count.
+def D : ℕ → (ℕ → ℕ) → ℕ → ℕ
+  | 0, f, e => f e
+  | _ + 1, _, 0 => 0
+  | k + 1, f, e + 1 => (e + 1) * D k f (e + 1) + D k f e
 
 lemma desc_mul (n e : ℕ) :
     n.descFactorial e * n = e * n.descFactorial e + n.descFactorial (e + 1) := by
@@ -49,80 +41,47 @@ lemma desc_mul (n e : ℕ) :
       Nat.descFactorial_eq_zero_iff_lt.2 (by omega : n < e + 1)]
     simp
 
-lemma F_desc (n d k : ℕ) :
-    n.descFactorial d * n ^ k =
-      ∑ e ∈ range (n + 1), F k d e * n.descFactorial e := by
-  induction k with
-  | zero =>
-    simp only [pow_zero, mul_one, F, ite_mul, one_mul, zero_mul]
-    rw [sum_ite_eq']
-    split_ifs with h
-    · rfl
-    · simp only [mem_range, not_lt] at h
-      exact Nat.descFactorial_eq_zero_iff_lt.2 (by omega)
-  | succ k ih =>
-    rw [pow_succ, ← mul_assoc, ih, sum_mul]
-    simp_rw [mul_assoc, desc_mul, mul_add, sum_add_distrib]
-    rw [sum_range_succ' _ n, sum_range_succ _ n,
-      sum_range_succ' (fun e => F (k + 1) d e * n.descFactorial e) n]
-    rw [Nat.descFactorial_eq_zero_iff_lt.2 (Nat.lt_succ_self n)]
-    simp only [F, mul_zero, zero_mul, add_zero]
-    rw [← sum_add_distrib]
-    apply sum_congr rfl
-    intro e _
-    ring
 
 section
 variable (K : ℕ)
 
-/-- W t d: canonical words of K t letters with d distinct letters, all of whose blocks of
-K letters end with more distinct letters than blocks read so far. -/
 def W : ℕ → ℕ → ℕ
   | 0, d => if d = 0 then 1 else 0
-  | t + 1, e => if t + 2 ≤ e then ∑ d ∈ range (e + 1), W t d * F K d e else 0
+  | t + 1, e => if t + 2 ≤ e then D K (W t) e else 0
 
-/-- One more block, before the stopping test. -/
-def Vf (t e : ℕ) : ℕ := ∑ d ∈ range (e + 1), W K t d * F K d e
-
-/-- cc t: the words that stop exactly after block t + 1. -/
+abbrev Vf (t : ℕ) := D K (W K t)
 def cc (t : ℕ) : ℕ := Vf K t (t + 1)
 
 lemma W_succ (t e : ℕ) : W K (t + 1) e = if t + 2 ≤ e then Vf K t e else 0 := rfl
 
-lemma Vf_ext (t e n : ℕ) (he : e ≤ n) :
-    Vf K t e = ∑ d ∈ range (n + 1), W K t d * F K d e := by
-  refine sum_subset (fun d hd => by simp only [mem_range] at hd ⊢; omega) fun d _ hd => ?_
-  simp only [mem_range, not_lt] at hd
-  rw [F_lt K d e (by omega), mul_zero]
+lemma zeros (t k e : ℕ) (he : e ≤ t + 1) : D k (W K (t+1)) e = 0 := by
+  induction k generalizing e with
+  | zero => simp [D,W_succ,show ¬t+2 ≤ e by omega]
+  | succ k ih =>
+    cases e
+    · rfl
+    · simp (disch := omega) [D,ih]
 
 lemma Vf_zero (hK : 1 ≤ K) (t e : ℕ) (he : e ≤ t) : Vf K t e = 0 := by
-  unfold Vf
-  apply sum_eq_zero
-  intro d hd
-  simp only [mem_range] at hd
-  cases t with
-  | zero =>
-    obtain ⟨K', rfl⟩ : ∃ K', K = K' + 1 := ⟨K - 1, by omega⟩
-    obtain rfl : e = 0 := by omega
-    obtain rfl : d = 0 := by omega
-    rfl
-  | succ s =>
-    rw [W_succ, if_neg (by omega), zero_mul]
+  cases t
+  · obtain rfl : e = 0 := by omega
+    cases K <;> first | rfl | omega
+  · exact zeros K _ _ _ he
 
-lemma swap (t n : ℕ) :
-    ∑ d ∈ range (n + 1), n.descFactorial d * W K t d * n ^ K =
-      ∑ e ∈ range (n + 1), n.descFactorial e * Vf K t e := by
-  have : ∀ d, n.descFactorial d * W K t d * n ^ K =
-      ∑ e ∈ range (n + 1), W K t d * F K d e * n.descFactorial e := by
-    intro d
-    rw [mul_comm (n.descFactorial d), mul_assoc, F_desc, mul_sum]
-    simp_rw [mul_assoc]
-  simp_rw [this]
-  rw [sum_comm]
-  apply sum_congr rfl
-  intro e he
-  rw [Vf_ext K t e n (by simpa [Nat.lt_succ_iff] using he), mul_sum]
-  exact sum_congr rfl fun d _ => by ring
+lemma ev (f : ℕ → ℕ) (n : ℕ) :
+    (∑ d ∈ range (n+1), n.descFactorial d * f d) * n^K =
+    ∑ e ∈ range (n+1), n.descFactorial e * D K f e := by
+  induction K with
+  | zero => simp [D]
+  | succ k ih =>
+    rw [pow_succ, ← mul_assoc, ih, sum_mul]
+    simp_rw [mul_right_comm _ _ n, desc_mul, add_mul, sum_add_distrib]
+    rw [sum_range_succ' _ n, sum_range_succ _ n,
+        sum_range_succ' (fun e => n.descFactorial e * D (k+1) f e) n,
+        Nat.descFactorial_eq_zero_iff_lt.2 (Nat.lt_succ_self n)]
+    simp only [D, mul_zero, zero_mul, add_zero]
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun e _ => by ring
 
 lemma split (hK : 1 ≤ K) (t n : ℕ) :
     ∑ e ∈ range (n + 1), n.descFactorial e * Vf K t e =
@@ -164,7 +123,7 @@ lemma inv (hK : 1 ≤ K) (n t : ℕ) :
       rw [mul_assoc, ← pow_add, ← mul_add_one]
       congr 3
       omega
-    rw [mul_add, mul_one, pow_add, ih, add_mul, sum_mul, sum_mul, swap,
+    rw [mul_add, mul_one, pow_add, ih, add_mul, sum_mul, ev,
       split K hK, hsum, sum_range_succ
         (fun i => n.descFactorial (i + 1) * cc K i * n ^ (K * (t + 1 - 1 - i))) t]
     simp only [Nat.add_sub_cancel, Nat.sub_self, mul_zero, pow_zero, mul_one]

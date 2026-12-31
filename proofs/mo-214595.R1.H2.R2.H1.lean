@@ -1,7 +1,7 @@
+-- Credit: @vadimloginov
 import OMAReductions.R_mo_214595_R1_H2_R2
 
 -- Step mo-214595.R1.H2.R2.H1: hypothesis H1 of reduction mo-214595.R1.H2.R2
--- Credit: @vadimloginov
 -- The squaring iteration lemma is adapted from the reduction file.
 
 namespace OMA.Sol_mo_214595_R1_H2_R2_H1
@@ -14,10 +14,10 @@ theorem squaring (p x j : ℕ) :
     rw [Function.iterate_succ_apply',ih,pow_succ 2 j,pow_mul]
     exact (Nat.mod_modEq _ _).pow 2
 
-theorem obstruction (p k s m r : ℕ) (hp : 1<p) (size : p<10^(2^r)+k)
-    (hs : s≤r) (res : r%m=s%m)
-    (cycle : ((fun y : ℕ => y^2%p)^[s+m]) (10%p)=((fun y : ℕ => y^2%p)^[s]) (10%p))
-    (hit : (((fun y : ℕ => y^2%p)^[s]) (10%p)+k)%p=0) : ¬(10^(2^r)+k).Prime := by
+theorem obstruction (p k s m r : ℕ) (hp : 1<p := by decide) (size : p<10^(2^r)+k := by omega)
+    (hs : s≤r := by omega) (res : r%m=s%m := by omega)
+    (cycle : ((fun y : ℕ => y^2%p)^[s+m]) (10%p)=((fun y : ℕ => y^2%p)^[s]) (10%p) := by decide +kernel)
+    (hit : (((fun y : ℕ => y^2%p)^[s]) (10%p)+k)%p=0 := by decide +kernel) : ¬(10^(2^r)+k).Prime := by
   let f := fun y : ℕ => y^2%p
   obtain ⟨j,h⟩ := (Nat.modEq_iff_dvd' hs).mp (show s ≡ r [MOD m] from res.symm)
   have rr : r=s+m*j := by omega
@@ -40,11 +40,11 @@ theorem OMA.solution : OMA.R_mo_214595_R1_H2_R2.H1 := by
   have large : 1000000≤10^2^r :=
     (by decide : 1000000 ≤ 10^6).trans (Nat.pow_le_pow_right (by decide) (by omega))
   rcases cls with h|h|h|h|h|h|h|h
-  · exact ⟨7, by decide, obstruction 1229 7 63 102 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
-  · exact ⟨3, by decide, obstruction 283 3 111 138 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
-  · exact ⟨3, by decide, obstruction 56197 3 165 222 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
-  · exact ⟨9, by decide, obstruction 29881 9 63 246 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
-  · exact ⟨3, by decide, obstruction 643 3 3 318 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
-  · exact ⟨7, by decide, obstruction 1499 7 135 318 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
-  · exact ⟨9, by decide, obstruction 7013 9 285 438 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
-  · exact ⟨7, by decide, obstruction 86923 7 243 438 r (by decide) (by omega) (by omega) (by omega) (by decide +kernel) (by decide +kernel)⟩
+  · exact ⟨7, by decide, obstruction 1229 7 63 102 r⟩
+  · exact ⟨3, by decide, obstruction 283 3 111 138 r⟩
+  · exact ⟨3, by decide, obstruction 56197 3 165 222 r⟩
+  · exact ⟨9, by decide, obstruction 29881 9 63 246 r⟩
+  · exact ⟨3, by decide, obstruction 643 3 3 318 r⟩
+  · exact ⟨7, by decide, obstruction 1499 7 135 318 r⟩
+  · exact ⟨9, by decide, obstruction 7013 9 285 438 r⟩
+  · exact ⟨7, by decide, obstruction 86923 7 243 438 r⟩

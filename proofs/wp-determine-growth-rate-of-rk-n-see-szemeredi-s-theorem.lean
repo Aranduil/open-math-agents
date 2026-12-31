@@ -1,4 +1,5 @@
 import OMAStatements.S_wp_determine_growth_rate_of_rk_n_see_szemeredi_s_theorem
+open Finset
 
 /-!
 # The base-3 numbers with digits `0, 1` form a 3-AP-free set of size `2ⁿ` in `[0, 3ⁿ)`
@@ -23,25 +24,25 @@ theorem OMA.solution :
     obtain ⟨ih1, ih2, ih3⟩ := ih
     have hdisj : Disjoint ((ternary n).image (fun x => 3 * x))
         ((ternary n).image (fun x => 3 * x + 1)) := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro z hz1 hz2
-      simp only [Finset.mem_image] at hz1 hz2
+      simp only [mem_image] at hz1 hz2
       obtain ⟨x, _, rfl⟩ := hz1
       obtain ⟨y, _, hy⟩ := hz2
       omega
     refine ⟨?_, ?_, ?_⟩
     · simp only [ternary]
-      rw [Finset.card_union_of_disjoint hdisj,
-        Finset.card_image_of_injective _ (fun x y h => by omega),
-        Finset.card_image_of_injective _ (fun x y h => by omega), ih1]
+      rw [card_union_of_disjoint hdisj,
+        card_image_of_injective _ (fun x y h => by omega),
+        card_image_of_injective _ (fun x y h => by omega), ih1]
       ring
     · intro z hz
-      simp only [ternary, Finset.mem_union, Finset.mem_image] at hz
-      simp only [Finset.mem_range]
+      simp only [ternary, mem_union, mem_image] at hz
+      simp only [mem_range]
       rcases hz with ⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩ <;>
-        have := Finset.mem_range.mp (ih2 hx) <;> rw [pow_succ] <;> omega
+        have := mem_range.mp (ih2 hx) <;> rw [pow_succ] <;> omega
     · intro a ha b hb c hc habc
-      simp only [ternary, Finset.mem_union, Finset.mem_image] at ha hb hc
+      simp only [ternary, mem_union, mem_image] at ha hb hc
       rcases ha with ⟨a', ha', rfl⟩ | ⟨a', ha', rfl⟩ <;>
         rcases hb with ⟨b', hb', rfl⟩ | ⟨b', hb', rfl⟩ <;>
         rcases hc with ⟨c', hc', rfl⟩ | ⟨c', hc', rfl⟩ <;>

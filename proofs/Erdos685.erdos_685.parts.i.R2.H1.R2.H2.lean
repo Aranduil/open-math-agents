@@ -1,5 +1,8 @@
 import OMAReductions.R_Erdos685_erdos_685_parts_i_R2_H1_R2
 
+-- Credit: @ordinarybob
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2b9bcc91ccfb2652e45b1249e2055f03508aba91/proofs/Erdos685.erdos_685.parts.i.R2.H1.R2.H2.lean
+
 /-!
 # Proof of `Erdos685.erdos_685.parts.i.R2.H1.R2.H2`
 
@@ -262,120 +265,78 @@ end Erdos685H2Proof
 open Filter Real in
 theorem OMA.solution : OMA.R_Erdos685_erdos_685_parts_i_R2_H1_R2.H2 := by
   intro ε hε δ hδ
-  by_cases hε_half : (1 / 2 : ℝ) ≤ ε
-  · filter_upwards [eventually_ge_atTop 1] with n hn k hk1 hk2
-    exfalso
-    have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    have hle : (n : ℝ) ^ (1 - ε) ≤ (n : ℝ) ^ ε :=
-      Real.rpow_le_rpow_of_exponent_le hn1 (by linarith)
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hlog3_pos : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  have hlog4_pos : 0 < Real.log 4 := Real.log_pos (by norm_num)
+  let c : ℝ := ε * Real.log 2 / (24 * Real.log 3)
+  have hc_pos : 0 < c := by positivity
+  have hlog : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hpow : Tendsto (fun n : ℕ => (n : ℝ) ^ ε) atTop atTop :=
+    (tendsto_rpow_atTop hε).comp tendsto_natCast_atTop_atTop
+  filter_upwards [eventually_ge_atTop (2 : ℕ),
+    hpow.eventually (eventually_ge_atTop ((160 ^ 4 : ℕ) : ℝ)),
+    hlog.eventually (eventually_ge_atTop (4 * Real.log 3 / ε)),
+    hlog.eventually (eventually_ge_atTop ((2 * Real.log 4 + 2) / (ε * δ * c)))]
+    with n hn hm hlogn_ge_L2 hlogn_ge_L3 k hk1 hk2
+  have hn_gt1 : (1 : ℝ) < (n : ℝ) := by exact_mod_cast (show 1 < n by omega)
+  have hn_pos : (0 : ℝ) < (n : ℝ) := lt_trans zero_lt_one hn_gt1
+  have hlogn_pos := Real.log_pos hn_gt1
+  have hk_ge_M0 : 160 ^ 4 ≤ k := by exact_mod_cast hm.trans hk1.le
+  have hk_ge2 : 2 ≤ k := by omega
+  have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
+  let J : ℕ := ⌊(ε / 2) * Real.log (n : ℝ) / Real.log 3⌋₊
+  have hJ_real_ge : (ε / 4) * Real.log (n : ℝ) / Real.log 3 ≤ (J : ℝ) := by
+    have hx_ge2 : (2 : ℝ) ≤ (ε / 2) * Real.log (n : ℝ) / Real.log 3 := by
+      have hmul : 4 * Real.log 3 ≤ ε * Real.log (n : ℝ) := by
+        linarith [(div_le_iff₀ hε).mp hlogn_ge_L2]
+      rw [le_div_iff₀ hlog3_pos]
+      linarith
+    have hlt := Nat.sub_one_lt_floor ((ε / 2) * Real.log (n : ℝ) / Real.log 3)
+    have hhalf : (ε / 4) * Real.log (n : ℝ) / Real.log 3 =
+        ((ε / 2) * Real.log (n : ℝ) / Real.log 3) / 2 := by ring
+    dsimp only [J]
     linarith
-  · push Not at hε_half
-    have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    have hlog3_pos : 0 < Real.log 3 := Real.log_pos (by norm_num)
-    have hlog4_pos : 0 < Real.log 4 := Real.log_pos (by norm_num)
-    let c : ℝ := ε * Real.log 2 / (24 * Real.log 3)
-    have hc_pos : 0 < c := by positivity
-    let L1 : ℝ := Real.log ((160 ^ 4 : ℕ) : ℝ) / ε
-    let L2 : ℝ := 4 * Real.log 3 / ε
-    let L3 : ℝ := (2 * Real.log 4 + 2) / (ε * δ * c)
-    let L : ℝ := max (max L1 L2) (max L3 1)
-    let N : ℕ := ⌈Real.exp L⌉₊ + 2
-    filter_upwards [eventually_ge_atTop N] with n hn k hk1 hk2
-    have hn_ge2 : 2 ≤ n := by omega
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-    have hn_gt1 : (1 : ℝ) < (n : ℝ) := by exact_mod_cast (show 1 < n by omega)
-    have hexp_le : Real.exp L ≤ (n : ℝ) := by
-      have hceil : Real.exp L ≤ (⌈Real.exp L⌉₊ : ℝ) := Nat.le_ceil _
-      have hNle : (⌈Real.exp L⌉₊ : ℝ) ≤ (n : ℝ) := by
-        exact_mod_cast (show ⌈Real.exp L⌉₊ ≤ n by omega)
+  have hJk : 3 ^ J * k < n := by
+    have hJ_le : (J : ℝ) ≤ (ε / 2) * Real.log (n : ℝ) / Real.log 3 :=
+      Nat.floor_le (by positivity)
+    have hu := Real.log_le_log hk_pos hk2
+    rw [Real.log_rpow hn_pos] at hu
+    have hlt : (3 : ℝ) ^ J * (k : ℝ) < (n : ℝ) := by
+      apply (Real.log_lt_log_iff (by positivity) hn_pos).mp
+      rw [Real.log_mul (by positivity) hk_pos.ne', Real.log_pow]
+      linarith [(le_div_iff₀ hlog3_pos).mp hJ_le, mul_pos hε hlogn_pos]
+    exact_mod_cast hlt
+  have hrecip_ge : c ≤ Erdos685.primeRecipSum k n := by
+    have htri := Erdos685H2Proof.primeRecipSum_ge_of_triadic hk_ge_M0 hJk
+    have hJc : c ≤ (J : ℝ) * (Real.log 2 / (6 * Real.log (n : ℝ))) := by
+      have hcoef_pos : 0 ≤ Real.log 2 / (6 * Real.log (n : ℝ)) := by positivity
+      have hmul := mul_le_mul_of_nonneg_right hJ_real_ge hcoef_pos
+      have heq : ((ε / 4) * Real.log (n : ℝ) / Real.log 3) *
+          (Real.log 2 / (6 * Real.log (n : ℝ))) = c := by
+        dsimp only [c]
+        field_simp
+        ring
       linarith
-    have hlogn_ge : L ≤ Real.log (n : ℝ) := by
-      have := Real.log_le_log (Real.exp_pos L) hexp_le
-      simpa [Real.log_exp] using this
-    have hlogn_pos : 0 < Real.log (n : ℝ) := Real.log_pos hn_gt1
-    have hlogn_ge_L1 : L1 ≤ Real.log (n : ℝ) :=
-      le_trans (le_trans (le_max_left L1 L2) (le_max_left _ _)) hlogn_ge
-    have hlogn_ge_L2 : L2 ≤ Real.log (n : ℝ) :=
-      le_trans (le_trans (le_max_right L1 L2) (le_max_left _ _)) hlogn_ge
-    have hlogn_ge_L3 : L3 ≤ Real.log (n : ℝ) :=
-      le_trans (le_trans (le_max_left L3 1) (le_max_right _ _)) hlogn_ge
-    have hk_ge_M0_real : ((160 ^ 4 : ℕ) : ℝ) ≤ (k : ℝ) := by
-      have h1 : Real.log ((160 ^ 4 : ℕ) : ℝ) ≤ ε * Real.log (n : ℝ) := by
-        linarith [(div_le_iff₀ hε).mp hlogn_ge_L1]
-      have h2 : ((160 ^ 4 : ℕ) : ℝ) ≤ (n : ℝ) ^ ε := by
-        rw [Real.rpow_def_of_pos hn_pos, mul_comm]
-        have hpos : (0 : ℝ) < ((160 ^ 4 : ℕ) : ℝ) := by positivity
-        rw [← Real.exp_log hpos]
-        exact Real.exp_le_exp.mpr h1
+    exact hJc.trans htri
+  have hlogk_gt : ε * Real.log (n : ℝ) < Real.log (k : ℝ) := by
+    have h := Real.log_lt_log (by positivity) hk1
+    rw [Real.log_rpow hn_pos] at h
+    exact h
+  have hpi := Erdos685H2Proof.card_Iic_prime_le_div_log hk_ge2
+  have hcoef_le : (2 * Real.log 4 + 2) / Real.log (k : ℝ) ≤ δ * c := by
+    have hnum_pos : 0 ≤ 2 * Real.log 4 + 2 := by positivity
+    have hstep1 : (2 * Real.log 4 + 2) / Real.log (k : ℝ) ≤
+        (2 * Real.log 4 + 2) / (ε * Real.log (n : ℝ)) :=
+      div_le_div_of_nonneg_left hnum_pos (by positivity) hlogk_gt.le
+    have hstep2 : (2 * Real.log 4 + 2) / (ε * Real.log (n : ℝ)) ≤ δ * c := by
+      rw [div_le_iff₀ (by positivity)]
+      have hmul := (div_le_iff₀ (by positivity : 0 < ε * δ * c)).mp hlogn_ge_L3
       linarith
-    have hk_ge_M0 : 160 ^ 4 ≤ k := by exact_mod_cast hk_ge_M0_real
-    have hk_ge2 : 2 ≤ k := by omega
-    have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
-    let J : ℕ := ⌊(ε / 2) * Real.log (n : ℝ) / Real.log 3⌋₊
-    have hJ_real_ge : (ε / 4) * Real.log (n : ℝ) / Real.log 3 ≤ (J : ℝ) := by
-      have hx_ge2 : (2 : ℝ) ≤ (ε / 2) * Real.log (n : ℝ) / Real.log 3 := by
-        have hmul : 4 * Real.log 3 ≤ ε * Real.log (n : ℝ) := by
-          linarith [(div_le_iff₀ hε).mp hlogn_ge_L2]
-        rw [le_div_iff₀ hlog3_pos]
-        linarith
-      have hlt := Nat.sub_one_lt_floor ((ε / 2) * Real.log (n : ℝ) / Real.log 3)
-      have hhalf : (ε / 4) * Real.log (n : ℝ) / Real.log 3 =
-          ((ε / 2) * Real.log (n : ℝ) / Real.log 3) / 2 := by ring
-      dsimp only [J]
-      linarith
-    have hJk_real : ((3 ^ J * k : ℕ) : ℝ) < (n : ℝ) := by
-      have hJ_le : (J : ℝ) ≤ (ε / 2) * Real.log (n : ℝ) / Real.log 3 :=
-        Nat.floor_le (by positivity)
-      have h3J_le : ((3 ^ J : ℕ) : ℝ) ≤ (n : ℝ) ^ (ε / 2) := by
-        have hpos3 : (0 : ℝ) < ((3 ^ J : ℕ) : ℝ) := by positivity
-        rw [Real.rpow_def_of_pos hn_pos, ← Real.exp_log hpos3]
-        apply Real.exp_le_exp.mpr
-        rw [Nat.cast_pow, Real.log_pow]
-        have hmul := (le_div_iff₀ hlog3_pos).mp hJ_le
-        push_cast
-        linarith
-      have hprod : ((3 ^ J * k : ℕ) : ℝ) ≤ (n : ℝ) ^ (1 - ε / 2) := by
-        rw [Nat.cast_mul]
-        calc ((3 ^ J : ℕ) : ℝ) * (k : ℝ)
-            ≤ (n : ℝ) ^ (ε / 2) * (n : ℝ) ^ (1 - ε) :=
-              mul_le_mul h3J_le hk2 hk_pos.le (by positivity)
-          _ = (n : ℝ) ^ (ε / 2 + (1 - ε)) := (Real.rpow_add hn_pos _ _).symm
-          _ = (n : ℝ) ^ (1 - ε / 2) := by congr 1; ring
-      have hlt_n : (n : ℝ) ^ (1 - ε / 2) < (n : ℝ) := by
-        have := Real.rpow_lt_rpow_of_exponent_lt hn_gt1 (show 1 - ε / 2 < 1 by linarith)
-        simpa [Real.rpow_one] using this
-      linarith
-    have hJk : 3 ^ J * k < n := by exact_mod_cast hJk_real
-    have hrecip_ge : c ≤ Erdos685.primeRecipSum k n := by
-      have htri := Erdos685H2Proof.primeRecipSum_ge_of_triadic hk_ge_M0 hJk
-      have hJc : c ≤ (J : ℝ) * (Real.log 2 / (6 * Real.log (n : ℝ))) := by
-        have hcoef_pos : 0 ≤ Real.log 2 / (6 * Real.log (n : ℝ)) := by positivity
-        have hmul := mul_le_mul_of_nonneg_right hJ_real_ge hcoef_pos
-        have heq : ((ε / 4) * Real.log (n : ℝ) / Real.log 3) *
-            (Real.log 2 / (6 * Real.log (n : ℝ))) = c := by
-          dsimp only [c]
-          field_simp
-          ring
-        linarith
-      exact hJc.trans htri
-    have hlogk_gt : ε * Real.log (n : ℝ) < Real.log (k : ℝ) := by
-      have h := Real.log_lt_log (by positivity) hk1
-      rw [Real.log_rpow hn_pos] at h
-      exact h
-    have hpi := Erdos685H2Proof.card_Iic_prime_le_div_log hk_ge2
-    have hcoef_le : (2 * Real.log 4 + 2) / Real.log (k : ℝ) ≤ δ * c := by
-      have hnum_pos : 0 ≤ 2 * Real.log 4 + 2 := by positivity
-      have hstep1 : (2 * Real.log 4 + 2) / Real.log (k : ℝ) ≤
-          (2 * Real.log 4 + 2) / (ε * Real.log (n : ℝ)) :=
-        div_le_div_of_nonneg_left hnum_pos (by positivity) hlogk_gt.le
-      have hstep2 : (2 * Real.log 4 + 2) / (ε * Real.log (n : ℝ)) ≤ δ * c := by
-        rw [div_le_iff₀ (by positivity)]
-        have hmul := (div_le_iff₀ (by positivity : 0 < ε * δ * c)).mp hlogn_ge_L3
-        linarith
-      exact hstep1.trans hstep2
-    calc (((Finset.Iic k).filter Nat.Prime).card : ℝ)
-        ≤ ((2 * Real.log 4 + 2) / Real.log (k : ℝ)) * (k : ℝ) := hpi
-      _ ≤ (δ * c) * (k : ℝ) := mul_le_mul_of_nonneg_right hcoef_le hk_pos.le
-      _ = δ * ((k : ℝ) * c) := by ring
-      _ ≤ δ * ((k : ℝ) * Erdos685.primeRecipSum k n) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hrecip_ge hk_pos.le) hδ.le
+    exact hstep1.trans hstep2
+  calc (((Finset.Iic k).filter Nat.Prime).card : ℝ)
+      ≤ ((2 * Real.log 4 + 2) / Real.log (k : ℝ)) * (k : ℝ) := hpi
+    _ ≤ (δ * c) * (k : ℝ) := mul_le_mul_of_nonneg_right hcoef_le hk_pos.le
+    _ = δ * ((k : ℝ) * c) := by ring
+    _ ≤ δ * ((k : ℝ) * Erdos685.primeRecipSum k n) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hrecip_ge hk_pos.le) hδ.le

@@ -71,19 +71,12 @@ private theorem mem_binary (w : List Bool) (n : ℕ) :
     | cons c w =>
       cases c <;> simp [binaryWords, Finset.mem_union, Finset.mem_image, ih]
 
-private theorem bool_counts (w : List Bool) :
-    w.count true + w.count false = w.length := by
-  induction w with
-  | nil => rfl
-  | cons c w ih => cases c <;> simp <;> omega
-
 private theorem mem_draws (w : List Bool) (r b : ℕ) :
     w ∈ draws r b ↔ w.count true = r ∧ w.count false = b := by
   simp only [draws, Finset.mem_filter, mem_binary]
   constructor
   · exact And.right
-  · rintro ⟨hr, hb⟩
-    exact ⟨by rw [← hr, ← hb, bool_counts], hr, hb⟩
+  · grind
 
 private theorem mem_profiles (m r b : ℕ) (c : Bool) (p : Profile) :
     p ∈ profiles m r b c ↔ valid p ∧ p.length = m ∧
@@ -102,17 +95,8 @@ private theorem mem_profiles (m r b : ℕ) (c : Bool) (p : Profile) :
         valid, word, List.count_append, List.count_replicate, List.head?_cons, Option.mem_def, Option.some.injEq,
         forall_eq']
       constructor
-      · rintro ⟨k, ⟨hpos, hbound⟩, q, hq, ⟨rfl, rfl⟩, rfl⟩
-        obtain ⟨hv, hm, hr, hb, hc⟩ := (ih _ _ _ q).mp hq
-        refine ⟨⟨hpos, hc, hv⟩, hm, ?_, ?_, rfl⟩
-        all_goals cases c <;> simp_all
-      · rintro ⟨⟨hpos, hc, hv⟩, hm, hr, hb, rfl⟩
-        refine ⟨n, ⟨hpos, ?_⟩, p, ?_, ⟨rfl, rfl⟩, rfl⟩
-        · cases d <;> simp_all <;> omega
-        · apply (ih _ _ _ p).mpr
-          refine ⟨hv, hm, ?_, ?_, hc⟩
-          all_goals cases d <;> simp_all
-          all_goals omega
+      · aesop
+      · aesop
 
 private theorem images_conditioned (m r b : ℕ) :
     (conditioned m r b).image runs = allProfiles m r b := by
@@ -147,7 +131,7 @@ private theorem starts_card (m r b : ℕ) (c : Bool) :
     · intro k _ l _ hkl
       simp only [Function.onFun, Finset.disjoint_left, Finset.mem_image]
       rintro p ⟨q, _, rfl⟩ ⟨q', _, he⟩
-      exact hkl (Prod.mk.inj (List.cons.inj he).1).2.symm
+      grind
 
 private theorem count_all (m r b : ℕ) :
     (allProfiles m r b).card = countRuns m r b := by
@@ -187,7 +171,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_188431.main := by
   have hm (w : List Bool) (hw : w ∈ draws r b) :
       (runs w).length ∈ Finset.range (r + b + 1) := by
     obtain ⟨hr, hb⟩ := (mem_draws w r b).mp hw
-    have hlen : w.length = r + b := by rw [← bool_counts, hr, hb]
+    have hlen : w.length = r + b := by grind
     apply Finset.mem_range.mpr
     exact Nat.lt_succ_of_le ((run_length_le w).trans_eq hlen)
   rw [← Finset.sum_fiberwise_of_maps_to hm (fun w => (runs w).length)]
@@ -199,4 +183,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_188431.main := by
       apply Finset.sum_congr rfl
       intro w hw
       exact (Finset.mem_filter.mp hw).2
-    _ = _ := by simp [Finset.sum_const, card]
+    _ = _ := by simp_all

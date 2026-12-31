@@ -12,10 +12,7 @@ private theorem cut_iso {M : Type*} [MetricSpace M] (e : M ≃ᵢ M) {p q : M}
   · rintro ⟨R,d,hR,ha,hb⟩
     apply he
     refine ⟨R,e.symm ∘ d,hR,?_,?_⟩
-    · intro u hu
-      change e.symm (d u) = c u
-      rw [ha u hu]
-      exact e.symm_apply_apply _
+    · simp_all
     · intro u hu v hv
       exact (e.symm.dist_eq _ _).trans (hb u hu v hv)
 

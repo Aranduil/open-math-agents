@@ -32,13 +32,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267538.main := by
     exact R m
   · have e : ∀ B : ℚ⟦X⟧, B * ((1 - X) * (1 - 10 * X)) =
         B - C 11 * (B * X ^ 1) + C 10 * (B * X ^ 2) := fun B => by simp only [map_ofNat]; ring
-    have key : mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 10 * X)) = 1 - X ^ 2 + X ^ 4 := by
-      rw [e]
-      ext n
-      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
-      rcases n with _ | _ | _ | _ | _ | n <;> try decide +kernel
-      simp [show (a (n + 5) : ℚ) = 11 * a (n + 4) - 10 * a (n + 3) by exact_mod_cast R n]
-    rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
+    rw [eq_mul_inv_iff_mul_eq (by simp), e]
+    ext n
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
+    rcases n with _ | _ | _ | _ | _ | n <;> try decide +kernel
+    simp [show (a (n + 5) : ℚ) = 11 * a (n + 4) - 10 * a (n + 3) by exact_mod_cast R n]
   · rcases n with _ | _ | _ | n <;> try decide
     have H : 9 * a (n + 3) + 1 = 9901 * 10 ^ n := by
       induction n with

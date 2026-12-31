@@ -1,15 +1,6 @@
 import OMAStatements.S_mo_371920
-import Mathlib
-
-/-! Disproof: f_k(x,y) = (k+1) c exp(-((k+1)(y-x))⁴) with c = 1/∫exp(-t⁴). These are smooth,
-positive probability densities and an approximate identity, but log f_k = const - ((k+1)(y-x))⁴,
-so ∂_y∂_x log f_k = 12(k+1)⁴(y-x)², which is 0 on the diagonal. The set of k is empty. -/
 open MeasureTheory Filter Topology
-
-namespace MO371920
-
 noncomputable def G (t : ℝ) : ℝ := Real.exp (-t ^ 4)
-
 lemma G_int : Integrable G := by
   have h := (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1)).const_mul (Real.exp (1 / 4))
   have hc : Continuous G := by unfold G; fun_prop
@@ -18,18 +9,13 @@ lemma G_int : Integrable G := by
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
   apply Real.exp_le_exp.2
   nlinarith [sq_nonneg (t ^ 2 - 1 / 2)]
-
 noncomputable def I0 : ℝ := ∫ t, G t
-
 lemma I0_pos : 0 < I0 := by
   unfold I0 G
   exact integral_exp_pos G_int
-
 noncomputable def ff (k : ℕ) (x y : ℝ) : ℝ := ((k : ℝ) + 1) / I0 * G (((k : ℝ) + 1) * (y - x))
-
 lemma ff_pos (k : ℕ) (x y : ℝ) : 0 < ff k x y := by
   unfold ff G; have := I0_pos; positivity
-
 lemma int_scaled (k : ℕ) (x : ℝ) (h : ℝ → ℝ) :
     ∫ y, ((k : ℝ) + 1) * (G (((k : ℝ) + 1) * (y - x)) * h y) =
       ∫ t, G t * h (t / ((k : ℝ) + 1) + x) := by
@@ -44,13 +30,11 @@ lemma int_scaled (k : ℕ) (x : ℝ) (h : ℝ → ℝ) :
     rw [← Measure.integral_comp_mul_left (fun t => G t * h (t / ((k : ℝ) + 1) + x))]
     congr 1; funext y; congr 3; field_simp
   rw [e2, abs_of_pos (inv_pos.2 ha), smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ ha.ne', one_mul]
-
 lemma log_ff (k : ℕ) (s y : ℝ) :
     Real.log (ff k s y) = Real.log (((k : ℝ) + 1) / I0) - (((k : ℝ) + 1) * (y - s)) ^ 4 := by
   have := I0_pos
   unfold ff G
   rw [Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp]; ring
-
 lemma mixed_zero (k : ℕ) (x : ℝ) : OMA.S_mo_371920.mixedLogDeriv ff k x = 0 := by
   unfold OMA.S_mo_371920.mixedLogDeriv
   set a : ℝ := (k : ℝ) + 1
@@ -72,16 +56,7 @@ lemma mixed_zero (k : ℕ) (x : ℝ) : OMA.S_mo_371920.mixedLogDeriv ff k x = 0 
   have h4 : HasDerivAt (fun y => 4 * a ^ 4 * (y - x) ^ 3) 0 x := by
     exact h3.congr_deriv (by simp)
   exact h4.deriv
-
-theorem final : ¬ (∀ f : ℕ → ℝ → ℝ → ℝ,
-      (∀ k, ContDiff ℝ 2 (fun p : ℝ × ℝ => f k p.1 p.2)) →
-      (∀ k x y, 0 < f k x y) →
-      (∀ k x, MeasureTheory.Integrable (f k x) ∧ ∫ y, f k x y = 1) →
-      (∀ (x : ℝ) (φ : ℝ → ℝ), (∀ n : ℕ, ContDiff ℝ n φ) → HasCompactSupport φ →
-        Filter.Tendsto (fun k => ∫ y, f k x y * φ y) Filter.atTop (nhds (φ x))) →
-      Set.Infinite {k : ℕ | ∃ K : Set ℝ, IsCompact K ∧ 0 < MeasureTheory.volume K ∧
-        ∀ᵐ x ∂MeasureTheory.volume, x ∈ K →
-          OMA.S_mo_371920.mixedLogDeriv f k x ≠ 0}) := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_371920.main) := by
   intro H
   have ha : ∀ k : ℕ, (0 : ℝ) < (k : ℝ) + 1 := fun k => by positivity
   have hI := I0_pos
@@ -140,6 +115,3 @@ theorem final : ¬ (∀ f : ℕ → ℝ → ℝ → ℝ,
   simp only [mixed_zero, ne_eq, not_true_eq_false, imp_false] at hae
   rw [← measure_eq_zero_iff_ae_notMem] at hae
   exact hK.ne' hae
-
-end MO371920
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_371920.main) := MO371920.final

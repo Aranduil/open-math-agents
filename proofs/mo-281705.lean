@@ -6,10 +6,11 @@ import Mathlib
 -- of the monomial m, satisfies phi(P|γ) = phi(P) for every γ in SL_2(F_5) and every P of degree 30, so
 -- it vanishes on the span of the P|γ - P, while phi(X^21 Y^9) = 1. Invariance is checked on the
 -- unipotent matrices U(x) = (1 x; 0 1) and L(y) = (1 0; y 1) by the binomial theorem (binomial
--- coefficients reduced mod 5 by Lucas), and every element of SL_2(F_5) is U(x) L(c) U(z), or L(1) times
--- such a product when c = 0.
+-- coefficients reduced mod 5 by Lucas). Mathlib's transvection induction extends this to SL₂.
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
+-- Source: https://mathoverflow.net/questions/281705
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/b5287a1b8e5b858f570dca7118cfe4de6b5cb1ad/proofs/mo-281705.lean
 
 namespace OMA.P_mo_281705
 open OMA.S_mo_281705 MvPolynomial
@@ -73,19 +74,19 @@ lemma numL : ∀ y : ZMod 5, ∀ a < 31,
 
 /-- `U(x) = (1 x; 0 1)`. -/
 def U (x : ZMod 5) : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) :=
-  ⟨!![1, x; 0, 1], by simp [Matrix.det_fin_two_of]⟩
+  Matrix.SpecialLinearGroup.transvection zero_ne_one x
 
 /-- `L(y) = (1 0; y 1)`. -/
 def L (y : ZMod 5) : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) :=
-  ⟨!![1, 0; y, 1], by simp [Matrix.det_fin_two_of]⟩
+  Matrix.SpecialLinearGroup.transvection one_ne_zero y
 
 lemma act_U (x : ZMod 5) (a b : ℕ) :
     act (U x) (X 0 ^ a * X 1 ^ b) = X 0 ^ a * (X 1 + -(C x * X 0)) ^ b := by
-  simp [act, U, sub_eq_add_neg]
+  simp [act, U, Matrix.SpecialLinearGroup.transvection_coe, sub_eq_add_neg]
 
 lemma act_L (y : ZMod 5) (a b : ℕ) :
     act (L y) (X 0 ^ a * X 1 ^ b) = (X 0 + -(C y * X 1)) ^ a * X 1 ^ b := by
-  simp [act, L, sub_eq_add_neg]
+  simp [act, L, Matrix.SpecialLinearGroup.transvection_coe, sub_eq_add_neg]
 
 lemma φ_U (x : ZMod 5) (a b : ℕ) :
     φ (act (U x) (X 0 ^ a * X 1 ^ b)) =
@@ -129,19 +130,7 @@ lemma act_homog (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) {R : MvPolynom
   unfold act
   rw [← aeval_eq_bind₁]
   exact hR.aeval (n := 1) _ (fun i => by
-    fin_cases i
-    · exact (isHomogeneous_C_mul_X _ _).sub (isHomogeneous_C_mul_X _ _)
-    · exact (isHomogeneous_C_mul_X _ _).sub (isHomogeneous_C_mul_X _ _))
-
-lemma act_sum {ι : Type*} (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) (s : Finset ι)
-    (f : ι → MvPolynomial (Fin 2) (ZMod 5)) : act γ (∑ i ∈ s, f i) = ∑ i ∈ s, act γ (f i) := by
-  unfold act
-  exact map_sum _ _ _
-
-lemma act_smul (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) (r : ZMod 5)
-    (P : MvPolynomial (Fin 2) (ZMod 5)) : act γ (r • P) = r • act γ P := by
-  unfold act
-  exact map_smul _ r P
+    fin_cases i <;> exact (isHomogeneous_C_mul_X _ _).sub (isHomogeneous_C_mul_X _ _))
 
 /-- `γ` fixes the functional on homogeneous polynomials of degree 30. -/
 def Sinv (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) : Prop :=
@@ -156,14 +145,16 @@ lemma Sinv_of_mono (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))
     Sinv γ := by
   intro R hR
   rw [mem_homogeneousSubmodule] at hR
-  rw [R.as_sum, act_sum, map_sum, map_sum]
+  rw [R.as_sum]
+  simp only [act, map_sum]
   refine Finset.sum_congr rfl (fun m hm => ?_)
   have hdeg : m 0 + m 1 = 30 := by
     have h30 := hR (mem_support_iff.mp hm)
     simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] using h30
   have hmono : monomial m (coeff m R) = coeff m R • (X 0 ^ (m 0) * X 1 ^ (m 1)) := by
     rw [XX, smul_monomial, smul_eq_mul, mul_one, ← fs_eq m]
-  rw [hmono, act_smul, map_smul, map_smul, h _ _ hdeg]
+  simp only [hmono, map_smul]
+  exact congrArg (fun z : ZMod 5 => coeff m R • z) (h _ _ hdeg)
 
 lemma Sinv_U (x : ZMod 5) : Sinv (U x) := by
   apply Sinv_of_mono
@@ -184,55 +175,19 @@ lemma Sinv_mul {γ δ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)} (hδ : Sinv 
   intro R hR
   rw [← act_act, hγ _ (act_homog δ hR), hδ R hR]
 
-lemma ULU (x c z : ZMod 5) :
-    ((U x * L c * U z : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) : Matrix (Fin 2) (Fin 2) (ZMod 5)) =
-      !![1 + x * c, (1 + x * c) * z + x; c, c * z + 1] := by
-  show !![1, x; 0, 1] * !![1, 0; c, 1] * !![1, z; 0, 1] = _
-  rw [Matrix.mul_fin_two, Matrix.mul_fin_two]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-lemma decomp (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) (hc : γ 1 0 ≠ 0) :
-    γ = U ((γ 0 0 - 1) / γ 1 0) * L (γ 1 0) * U ((γ 1 1 - 1) / γ 1 0) := by
-  have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
-    have h := γ.2
-    rwa [Matrix.det_fin_two] at h
-  apply Subtype.ext
-  rw [ULU, Matrix.eta_fin_two (γ : Matrix (Fin 2) (Fin 2) (ZMod 5))]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp <;> field_simp <;>
-    first | ring1 | linear_combination hdet | linear_combination -hdet
-
-lemma Sinv_of_c (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) (hc : γ 1 0 ≠ 0) : Sinv γ := by
-  rw [decomp γ hc]
-  exact Sinv_mul (Sinv_mul (Sinv_U _) (Sinv_L _)) (Sinv_U _)
-
-lemma L_mul : L 1 * L (-1) = 1 := by
-  apply Subtype.ext
-  show !![1, 0; 1, 1] * !![1, 0; -1, 1] = (1 : Matrix (Fin 2) (Fin 2) (ZMod 5))
-  rw [Matrix.mul_fin_two, Matrix.one_fin_two]
-  norm_num
-
 lemma Sinv_all (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)) : Sinv γ := by
-  by_cases hc : γ 1 0 = 0
-  · have ha : γ 0 0 ≠ 0 := by
-      intro ha
-      have h := γ.2
-      rw [Matrix.det_fin_two] at h
-      simp [ha, hc] at h
-    have h2 : (L (-1) * γ) 1 0 ≠ 0 := by
-      show ((!![1, 0; -1, 1] * (γ : Matrix (Fin 2) (Fin 2) (ZMod 5)) :
-        Matrix (Fin 2) (Fin 2) (ZMod 5)) 1 0) ≠ 0
-      simpa [Matrix.mul_apply, Fin.sum_univ_two, hc] using ha
-    have key := Sinv_mul (Sinv_L 1) (Sinv_of_c _ h2)
-    rwa [← mul_assoc, L_mul, one_mul] at key
-  · exact Sinv_of_c γ hc
+  refine Matrix.SL2.transvection_induction Sinv ?_ (fun _ _ => Sinv_mul) γ
+  intro i j hij c
+  fin_cases i
+  · obtain rfl : j = 1 := by fin_cases j <;> tauto
+    exact Sinv_U c
+  · obtain rfl : j = 0 := by fin_cases j <;> tauto
+    exact Sinv_L c
 
-theorem solution : ¬ (∀ p : ℕ, p.Prime → ∀ g : ℕ, ¬ (p - 1 ∣ g) →
-    ∀ P ∈ homogeneousSubmodule (Fin 2) (ZMod p) g,
-      P ∈ Submodule.span (ZMod p)
-        {Q | ∃ (γ : Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) (R : MvPolynomial (Fin 2) (ZMod p)),
-          R ∈ homogeneousSubmodule (Fin 2) (ZMod p) g ∧ Q = act γ R - R}) := by
+end OMA.P_mo_281705
+
+open OMA.P_mo_281705 OMA.S_mo_281705 MvPolynomial in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_281705.main) := by
   intro h
   have hP : (X 0 ^ 21 * X 1 ^ 9 : MvPolynomial (Fin 2) (ZMod 5)) ∈
       homogeneousSubmodule (Fin 2) (ZMod 5) 30 :=
@@ -247,7 +202,3 @@ theorem solution : ¬ (∀ p : ℕ, p.Prime → ∀ g : ℕ, ¬ (p - 1 ∣ g) �
   have h0 := hle hmem
   rw [LinearMap.mem_ker, φ_XX] at h0
   exact absurd h0 (by decide)
-
-end OMA.P_mo_281705
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_281705.main) := OMA.P_mo_281705.solution

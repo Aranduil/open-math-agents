@@ -85,25 +85,22 @@ lemma a_formula (n : ℕ) : a (n+2) = 495*10^(n+(n+1)/2) := by
   have e : (Ico (10^(n+1)) (10^(n+2))).filter IsPal = (W (Icc 1 9) (words n)).image (Nat.ofDigits 10) := by
     ext m
     simp only [mem_filter, mem_Ico, mem_image, W, mem_product, Prod.exists]
+    unfold IsPal
+    rw [← Nat.lt_digits_length_iff (by decide), ← Nat.digits_length_le_iff (by decide)]
     constructor
     · rintro ⟨⟨hlo,hhi⟩,hpal⟩
-      have hlen : (Nat.digits 10 m).length = n+2 := by
-        have := (Nat.digits_length_le_iff (by decide) m).mpr hhi
-        have := (Nat.lt_digits_length_iff (by decide) m).mpr hlo
-        omega
-      obtain ⟨d,w,hwlen,heq⟩ := split_palindrome hlen hpal
-      have := Nat.getLast_digit_ne_zero 10 (hlo.trans_lt' (by positivity)).ne'
+      obtain ⟨d,w,hwlen,heq⟩ := split_palindrome
+        (show (Nat.digits 10 m).length = n+2 by omega) hpal
+      rw [heq] at hpal
+      have := Nat.getLast_digit_ne_zero 10 (show m ≠ 0 by rintro rfl; simp at hlo)
       have : ∀ x ∈ wrap d w, x < 10 := heq ▸ fun x => Nat.digits_lt_base (by decide)
       refine ⟨_,⟨d,w,⟨?_,(mem_words n w).2 ⟨hwlen,?_,?_⟩⟩,rfl⟩,by rw [← heq, Nat.ofDigits_digits]⟩
       all_goals simp_all [IsPal, wrap, or_imp, forall_and]
       omega
     · rintro ⟨_,⟨d,w,⟨hd,hw⟩,rfl⟩,rfl⟩
       have := (mem_words n w).1 hw
-      have hlen : (Nat.digits 10 (Nat.ofDigits 10 (wrap d w))).length = n+2 := by rw [digits_wrap hd hw]; simp [wrap, this.1]
-      refine ⟨⟨(Nat.lt_digits_length_iff (by decide) _).1 (by omega), (Nat.digits_length_le_iff (by decide) _).1 (by omega)⟩, ?_⟩
-      unfold IsPal
       rw [digits_wrap hd hw]
-      simp [wrap, this.2.2]
+      simp [wrap, this.1, this.2.2]
   have hi := words_sum n
   rw [a, show n+2-1 = n+1 by omega, e, sum_image, sum_W, show ∑ d ∈ Icc 1 9, d = 45 by rfl, show (Icc 1 9).card = 9 by rfl, pow_add 10 n ((n+1)/2), ← words_card, pow_succ]
   · nlinarith

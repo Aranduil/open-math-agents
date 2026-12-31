@@ -26,7 +26,7 @@ private theorem scalar_lower {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
     (x - y) ^ 2 ≤ 4 * slack x y := by
   rcases hx.eq_or_lt with rfl | hx
   · simp only [slack, zero_sub, neg_sq, zero_mul, sub_zero, zero_add]
-    nlinarith only [hy, mul_nonneg hy (sub_nonneg.mpr hy1)]
+    nlinarith
   have hypos : 0 < y := lt_of_le_of_ne hy (fun h => hx.ne' (hac h.symm))
   let a := Real.sqrt x
   let b := Real.sqrt y
@@ -34,8 +34,8 @@ private theorem scalar_lower {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
   have hb0 : 0 < b := Real.sqrt_pos.mpr hypos
   have ha2 : a ^ 2 = x := Real.sq_sqrt hx.le
   have hb2 : b ^ 2 = y := Real.sq_sqrt hy
-  have ha1 : a ≤ 1 := by simpa [a] using Real.sqrt_le_sqrt hx1
-  have hb1 : b ≤ 1 := by simpa [b] using Real.sqrt_le_sqrt hy1
+  have ha1 : a ≤ 1 := by aesop
+  have hb1 : b ≤ 1 := by aesop
   have hab : b / a = Real.sqrt (y / x) := by rw [Real.sqrt_div hy]
   have hinv : Real.log (y / x) = -Real.log (x / y) := by
     rw [Real.log_div hypos.ne' hx.ne', Real.log_div hx.ne' hypos.ne']
@@ -47,13 +47,10 @@ private theorem scalar_lower {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
     rw [← ha2]
     field_simp [ha0.ne']
   have hleft : 2 * x * (-Real.log (x / y) / 2) = -(x * Real.log (x / y)) := by ring
-  have hright : 2 * x * (b / a - 1) = 2 * (a * b) - 2 * x := by
-    rw [show 2 * x * (b / a - 1) = 2 * (x * (b / a)) - 2 * x by ring, hxb]
+  have hright : 2 * x * (b / a - 1) = 2 * (a * b) - 2 * x := by grind
   rw [hleft, hright] at hmul
   have hroot : (a - b) ^ 2 ≤ slack x y := by unfold slack; nlinarith only [ha2, hb2, hmul]
-  have hsquare : (a + b) ^ 2 ≤ 4 := by
-    nlinarith only [mul_nonneg (show 0 ≤ 2 - (a + b) by linarith only [ha1, hb1])
-      (show 0 ≤ 2 + (a + b) by linarith only [ha0, hb0])]
+  have hsquare : (a + b) ^ 2 ≤ 4 := by nlinarith
   calc
     (x - y) ^ 2 = (a - b) ^ 2 * (a + b) ^ 2 := by rw [← ha2, ← hb2]; ring
     _ ≤ (a - b) ^ 2 * 4 := mul_le_mul_of_nonneg_left hsquare (sq_nonneg _)
@@ -93,7 +90,7 @@ private theorem kl_zero {X : Type*} [Fintype X] {p q : X → ℝ}
     funext x
     have hsq : (q x - p x) ^ 2 ≤ 0 :=
       (Finset.single_le_sum (fun i _ => sq_nonneg (q i - p i)) (Finset.mem_univ x)).trans hnorm
-    nlinarith only [hsq, sq_nonneg (q x - p x)]
+    nlinarith
   · rintro rfl
     simp [kl]
 
@@ -107,8 +104,7 @@ private theorem kl_upper {X : Type*} [Fintype X] {p q : X → ℝ}
   have hbound := scalar_upper (hq.1 x) hpos
   have hdiv := (div_le_div_of_nonneg_left (sq_nonneg (q x - p x)) hη (hηle x))
   have h := mul_le_mul_of_nonneg_left (hbound.trans hdiv) hη.le
-  have hcancel : η * ((q x - p x) ^ 2 / η) = (q x - p x) ^ 2 := by
-    rw [mul_comm, div_mul_cancel₀ _ hη.ne']
+  have hcancel : η * ((q x - p x) ^ 2 / η) = (q x - p x) ^ 2 := by grind
   simpa only [hcancel] using h
 
 
@@ -130,8 +126,7 @@ private theorem push_support {X V : Type*} [Fintype X] [Fintype V] {C : V → X 
   have hz (x : X) : C v x * p x = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => mul_nonneg (hC.1 v x) (hp x).le)).mp
       hv x (Finset.mem_univ x)
-  exact Finset.sum_eq_zero fun x _ => by
-    rw [(mul_eq_zero.mp (hz x)).resolve_right (hp x).ne', zero_mul]
+  exact Finset.sum_eq_zero fun x _ => by grind
 
 private theorem push_sub {X V : Type*} [Fintype X] (C : V → X → ℝ) (q p : X → ℝ) :
     push C (fun x => q x - p x) = fun v => push C q v - push C p v := by
@@ -151,7 +146,7 @@ private theorem joint_information {X Z : Type*} [Fintype X] [Fintype Z]
   intro x _
   by_cases hz : w z = 0
   · simp [hz]
-  · rw [mul_comm (p x) (w z), mul_div_mul_left _ _ hz, mul_assoc]
+  · grind
 
 private theorem posterior_equiv {X Z : Type*} [Fintype X] [Fintype Z] {p : X → ℝ}
     (hp : Distribution p) (hpos : ∀ x, 0 < p x) (K : X → Z → ℝ) :
@@ -183,8 +178,7 @@ private theorem posterior_equiv {X Z : Type*} [Fintype X] [Fintype Z] {p : X →
       · simp only [q, if_pos hz, hz, zero_mul]
         exact (Finset.sum_eq_zero_iff_of_nonneg
           (fun i _ => mul_nonneg (hp.1 i) ((hK i).1 z))).mp hz x (Finset.mem_univ x)
-      · simp only [q, if_neg hz]
-        rw [mul_comm (w z) (p x * K x z / w z), div_mul_cancel₀ _ hz]
+      · grind
     refine ⟨w, q, ⟨hw, hq, ?_⟩, hjoint⟩
     intro x
     simp only [← hjoint, ← Finset.mul_sum, (hK x).2, mul_one]
@@ -214,7 +208,7 @@ private theorem needed_kernel {X V Z : Type*} [Fintype X] [Fintype V] [Fintype Z
   have hpair : 0 < w z ∧ 0 < kl (q z) p := by
     rcases mul_pos_iff.mp hboth with ha | ha
     · exact ha
-    · exact (not_lt_of_ge (hr.1.1 z) ha.1).elim
+    · grind
   have hpostzero : w z * kl (push C (q z)) (push C p) = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_nonneg (hr.1.1 i) (hpost i))).mp
       hzero z (Finset.mem_univ z)
@@ -229,7 +223,7 @@ private theorem needed_kernel {X V Z : Type*} [Fintype X] [Fintype V] [Fintype Z
     funext x
     exact sub_eq_zero.mp (congrFun heq x)
   · rw [push_sub, hsame]
-    exact funext fun v => sub_self _
+    aesop
 
 private theorem binary_release {X V : Type*} [Fintype X] [Fintype V]
     {p : X → ℝ} {C : V → X → ℝ} (hp : Distribution p) (hpos : ∀ x, 0 < p x)
@@ -251,7 +245,7 @@ private theorem binary_release {X V : Type*} [Fintype X] [Fintype V]
   have hscale (x : X) : |t * h x| ≤ p x := by
     have hsingle : |h x| / p x ≤ ∑ y, |h y| / p y :=
       Finset.single_le_sum (fun y _ => div_nonneg (abs_nonneg _) (hpos y).le) (Finset.mem_univ x)
-    have hle : |h x| / p x ≤ M := by dsimp [M]; linarith only [hsingle]
+    have hle : |h x| / p x ≤ M := by grind
     have hb := (div_le_iff₀ (hpos x)).mp hle
     rw [abs_mul, abs_of_nonneg ht.le]
     change (1 / M) * |h x| ≤ p x
@@ -278,7 +272,7 @@ private theorem binary_release {X V : Type*} [Fintype X] [Fintype V]
     simp only [q, push, mul_add, Finset.sum_add_distrib]
     have hsum' : (∑ x, C v x * (s b * h x)) = s b * (∑ x, C v x * h x) := by
       rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun x _ => by ring
+      grind
     rw [hsum', hv, mul_zero, add_zero]
   have hpdiff : q true ≠ p := by
     intro heq

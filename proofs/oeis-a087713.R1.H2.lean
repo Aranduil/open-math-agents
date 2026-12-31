@@ -4,8 +4,8 @@ namespace A8A087713
 
 open OMA.S_oeis_a087713
 
-lemma small_factor (f x q : ℕ) (hf : f.Prime) (hfx : f ∣ x) (hx0 : 0 < x) (hxe : 2 ∣ x)
-    (hxq : x < 2 * q) (hq : 3 ≤ q) : f < q := by
+lemma small_factor (f x q : ℕ) (hf : f.Prime) (hfx : f ∣ x) (hxe : 2 ∣ x := by omega) (hx0 : 0 < x := by omega)
+    (hxq : x < 2 * q := by omega) (hq : 3 ≤ q := by omega) : f < q := by
   by_cases h2 : f = 2
   · omega
   · have hcop : Nat.Coprime 2 f := (Nat.coprime_primes Nat.prime_two hf).mpr (Ne.symm h2)
@@ -29,14 +29,13 @@ lemma term_lt (r q : ℕ) (hr : r.Prime) (hq : 5 ≤ q) (hrq : r + 1 < 2 * q) :
   · have h3 := hr.two_le
     simp only [id]
     rcases (Nat.Prime.dvd_mul hfp).mp hfd with h | h
-    · exact small_factor f (r - 1) q hfp h (by omega) (by omega) (by omega) (by omega)
-    · exact small_factor f (r + 1) q hfp h (by omega) (by omega) (by omega) (by omega)
+    · exact small_factor f (r - 1) q hfp h
+    · exact small_factor f (r + 1) q hfp h
 
 lemma term_eq (p q : ℕ) (hq : q.Prime) (hq5 : 5 ≤ q)
     (hp : p = 2 * q - 1 ∨ p = 2 * q + 1) : termAtPrime p = q := by
   unfold termAtPrime
-  have hne : (p - 1) * (p + 1) ≠ 0 := by
-    apply Nat.mul_ne_zero <;> omega
+  have hne : (p - 1) * (p + 1) ≠ 0 := by grind
   apply le_antisymm
   · apply Finset.sup_le
     intro f hf
@@ -51,21 +50,19 @@ lemma term_eq (p q : ℕ) (hq : q.Prime) (hq5 : 5 ≤ q)
       · exact Nat.le_of_dvd hq.pos h'
     rcases hp with rfl | rfl
     · rcases (Nat.Prime.dvd_mul hfp).mp hfd with h | h
-      · exact (small_factor f (2 * q - 1 - 1) q hfp h (by omega)
-          ⟨q - 1, by omega⟩ (by omega) (by omega)).le
+      · exact (small_factor f (2 * q - 1 - 1) q hfp h
+           ⟨q - 1, by omega⟩).le
       · apply hqf
         rwa [show 2 * q - 1 + 1 = 2 * q by omega] at h
     · rcases (Nat.Prime.dvd_mul hfp).mp hfd with h | h
-      · apply hqf
-        rwa [show 2 * q + 1 - 1 = 2 * q by omega] at h
+      · grind
       · have hodd := hq.eq_two_or_odd.resolve_left (by omega)
         have h2 : f ∣ 2 * (q + 1) := by
           rwa [show 2 * q + 1 + 1 = 2 * (q + 1) by ring] at h
         rcases (Nat.Prime.dvd_mul hfp).mp h2 with h' | h'
-        · have := Nat.le_of_dvd (by norm_num) h'
-          omega
-        · exact (small_factor f (q + 1) q hfp h' (by omega) ⟨(q + 1) / 2, by omega⟩
-            (by omega) (by omega)).le
+        · grind
+        · exact (small_factor f (q + 1) q hfp h' ⟨(q + 1) / 2, by omega⟩
+            ).le
   · have hmem : q ∈ ((p - 1) * (p + 1)).primeFactors := by
       rw [Nat.mem_primeFactors]
       refine ⟨hq, ?_, hne⟩
@@ -104,8 +101,6 @@ theorem OMA.solution : OMA.R_oeis_a087713_R1.H2 := by
     refine ⟨2 * q + 1, hp, term_eq _ q hq hq5 (Or.inr rfl), ?_⟩
     intro r hr hrp
     have hro : r = 2 ∨ r % 2 = 1 := hrp.eq_two_or_odd
-    have hr1 : r ≠ 2 * q - 1 := by
-      rintro rfl
-      exact hm hrp
+    have hr1 : r ≠ 2 * q - 1 := by grind
     apply term_lt r q hrp hq5
     omega

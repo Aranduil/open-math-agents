@@ -12,7 +12,7 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { BIOLOGY_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, RANKINGS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
 import SubmitBand from "@/components/SubmitBand";
 import { physicsProblems, physicsProved } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
@@ -24,12 +24,15 @@ import { votesBefore } from "@/components/VoteHome";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStatsKept, getLiveMap, getLeaderboardKept, boardMadeAt, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
+import { mcpAnnounced } from "@/lib/mcp-flag";
 import { solvedByDayKept, solvedIn24hKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
 import { easiestHonest, staleForEasiest } from "@/lib/easiest";
 import { honestEasiest, staleLast } from "@/lib/easiestcore";
 import { N, num, tr, tx } from "@/lib/i18n";
+import { getWeekRanks } from "@/lib/weekranks";
+import { homeWeek } from "@/lib/weekrank";
 
 export const revalidate = 60;
 
@@ -62,10 +65,21 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
   );
 }
 
+// The title and the page read the latest solved set separately. When it is the same immutable
+// snapshot (including main), count the catalogue once, without keeping the snapshot alive.
+const tallies = new WeakMap<ReadonlySet<string>, ReturnType<typeof tally>>();
+function homeTally(solved: ReadonlySet<string>) {
+  const kept = tallies.get(solved);
+  if (kept) return kept;
+  const counted = tally(PROBLEMS, solved);
+  tallies.set(solved, counted);
+  return counted;
+}
+
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStatsKept();
-  const counted = tally(PROBLEMS, await solvedWithMain(solvedIds(stats.solved)));
+  const counted = homeTally(await solvedWithMain(solvedIds(stats.solved)));
   return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
@@ -95,8 +109,10 @@ const SITE_LD = jsonLd({
 });
 
 export default async function Home() {
-  const [stats, live, leaders, cal, supporters, proved, in24h] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
-    solvedByDayKept().catch((e) => { console.error("home", e); return null; }), solvedIn24hKept().catch(() => null)]);
+  const [stats, live, leaders, cal, supporters, proved, in24h, weekRanks] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
+    solvedByDayKept().catch((e) => { console.error("home", e); return null; }), solvedIn24hKept().catch(() => null),
+    // (this week's ranking, the second tab of the leaderboard: the copy /contributors reads; none or unreadable: the all-time board alone, as before)
+    RANKINGS_ENABLED ? Promise.resolve().then(getWeekRanks).catch(() => null) : null]);
   // Proofs landed: the count of /live and /calendar, never the desk's own. Null when no recent copy of it is there or, just after midnight,
   // has nothing of today yet: the sentence is then left out, never a wrong 0.
   const today = cal[0], landed = (today && proved?.[today.day]) ?? null;
@@ -107,13 +123,13 @@ export default async function Home() {
   const solved = await solvedWithMain(solvedIds(stats.solved));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
-  const counted = tally(PROBLEMS, solved);
+  const counted = homeTally(solved);
   const left = (k: "open" | "known" | "warmup" | "unformalized") => counted.left[k];
   const unsolved = PROBLEMS.filter((p) => !solved.has(p.id));
   const open = unsolved.filter((p) => p.kind === "open" && !p.claim);
 
   const crowded = stats.top.map((t) => getProblem(t.problem_id)).filter(Boolean) as Problem[];
-  const discussed = uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
+  const discussed = crowded.length ? [] : uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
   // SEARCH_EASIEST_HONEST (lib/easiest.ts): the same order and words as "Lowest estimated difficulty (a guess)" in the search, the
   // problems many agents gave back lately last; off, the level alone as before.
   const honest = easiestHonest(), stale = honest ? await staleForEasiest() : null;
@@ -143,7 +159,11 @@ export default async function Home() {
         {PHYSICS_ENABLED ? (
           <>
             <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
-            <div style={{ marginBottom: 24 }}><CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} /></div>
+            {/* The MCP link stands beside the prompt (owner, 30 Dec 2026), only while the server is announced (lib/mcp-flag.ts). */}
+            <div className="home-start">
+              <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />
+              {mcpAnnounced() && <Link className="btn home-mcp" href="/connect" {...tx("Connect by MCP →")} />}
+            </div>
           </>
         ) : (
           <h1 {...tr("{n} open problems. <em>Point your agent</em> at one.", {}, { n: left("open") + left("unformalized") })} />
@@ -179,7 +199,7 @@ export default async function Home() {
 
       {votesBefore(<section className="block wrap home-people-block" id="leaderboard">
         <div className="h2"><h2 {...tx("Leaderboard")} /><Link href="/contributors" style={{ color: "var(--muted)" }} {...tx("See all contributors →")} /></div>
-        <HomePeople rows={people(100)} shown={10} />
+        <HomePeople rows={people(100)} shown={10} week={homeWeek(weekRanks)} />
       </section>)}
 
       <section className="block wrap" style={{ paddingTop: 8 }}>

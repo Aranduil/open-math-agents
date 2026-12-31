@@ -22,118 +22,61 @@ private theorem symm (t : ℕ) (x y : ℤ) : p t (-x) y = p t x y ∧ p t x (-y)
       show -y + 1 = -(y - 1) by omega, show -y - 1 = -(y + 1) by omega, ih]
     constructor <;> congr 2 <;> omega
 
-private theorem abs_step (x : ℤ) (e : ℤ) (he : |e| ≤ 1) : |x| ≤ |x + e| + 1 := by
-  have h := abs_sub_le (x + e) 0 e
-  simp only [sub_zero, zero_sub, abs_neg, add_sub_cancel_right] at h
-  omega
-
-private theorem exterior (t : ℕ) (ht : 1 ≤ t) (x y : ℤ)
-    (h : (t : ℤ) < |x| + |y|) : p t x y = true := by
+private theorem far (t : ℕ) (x y : ℤ) (h : t < x.natAbs + y.natAbs) :
+    p t x y = decide (0 < t) := by
   induction t generalizing x y with
-  | zero => omega
+  | zero => simp [p,cell]; omega
   | succ t ih =>
-    have hx₁ : |x| ≤ |x + 1| + 1 := abs_step x 1 (by decide)
-    have hx₂ : |x| ≤ |x - 1| + 1 := abs_step x (-1) (by decide)
-    have hy₁ : |y| ≤ |y + 1| + 1 := abs_step y 1 (by decide)
-    have hy₂ : |y| ≤ |y - 1| + 1 := abs_step y (-1) (by decide)
-    by_cases ht0 : t = 0
-    · subst t
-      have miss (u v : ℤ) (hu : |x| ≤ |u| + 1) (hv : |y| ≤ |v| + 1)
-          (hnear : u = x ∨ v = y) : ¬ (u = 0 ∧ v = 0) := by
-        rintro ⟨rfl, rfl⟩
-        simp only [abs_zero] at hu hv
-        rcases hnear with hx | hy
-        · simp [← hx] at h
-          omega
-        · simp [← hy] at h
-          omega
-      simp [p, cell, miss x y (by omega) (by omega) (Or.inl rfl),
-        miss (x + 1) y hx₁ (by omega) (Or.inr rfl),
-        miss (x - 1) y hx₂ (by omega) (Or.inr rfl),
-        miss x (y + 1) (by omega) hy₁ (Or.inl rfl),
-        miss x (y - 1) (by omega) hy₂ (Or.inl rfl)]
-    · have ht' : 1 ≤ t := by omega
-      rw [step]
-      rw [ih ht' x y (by omega), ih ht' (x + 1) y (by omega),
-        ih ht' (x - 1) y (by omega), ih ht' x (y + 1) (by omega), ih ht' x (y - 1) (by omega)]
-      decide
+    simp (disch := omega) only [step,ih]
+    cases t <;> simp <;> decide
 
 private def axis (t : ℕ) (x : ℤ) : Bool :=
   decide (x ≠ (t : ℤ) ∧ (t % 2 = 1 ∨ x ≠ (t : ℤ) - 1))
 
+set_option maxHeartbeats 1100000 in
 private theorem pattern (t : ℕ) (ht : 2 ≤ t) :
     (∀ x : ℤ, 0 ≤ x → p t x 0 = axis t x) ∧
     p t ((t : ℤ) - 1) 1 = decide (t % 2 = 0) ∧
     p t ((t : ℤ) - 2) 1 = decide (t % 2 = 1) := by
-  induction t with
-  | zero => omega
-  | succ t ih =>
-    by_cases small : t = 1
-    · subst t
-      refine ⟨?_, by decide, by decide⟩
-      intro x hx
-      by_cases xx : 2 < x
-      · rw [exterior 2 (by omega) x 0 (by simpa [abs_of_nonneg hx] using xx)]
-        simp [axis, show x ≠ 2 by omega, show x ≠ 1 by omega]
-      · have cases : x = 0 ∨ x = 1 ∨ x = 2 := by omega
-        rcases cases with h | h | h <;> subst x <;> decide
-    · obtain ⟨main, edge, near⟩ := ih (by omega)
-      have ext (x y : ℤ) (hx : 0 ≤ x) (hy : 0 ≤ y) (hhh : (t : ℤ) < x + y) : p t x y = true :=
-        exterior t (by omega) x y (by simpa only [abs_of_nonneg hx, abs_of_nonneg hy] using hhh)
-      have e0 : t % 2 = 0 ∨ t % 2 = 1 := by omega
-      have ea : (t + 1) % 2 = 1 ↔ t % 2 = 0 := by omega
-      have eb : (t + 1) % 2 = 0 ↔ t % 2 = 1 := by omega
-      refine ⟨?_, ?_, ?_⟩
-      · intro x hx
-        by_cases outside : (t : ℤ) + 1 < x
-        · rw [exterior (t+1) (by omega) x 0 (by simp [abs_of_nonneg hx]; omega)]
-          simp [axis, show x ≠ (t : ℤ) + 1 by omega, show x ≠ (t : ℤ) by omega]
-        rw [step, zero_add, zero_sub, (symm t x 1).2, main _ hx, main _ (by omega)]
-        have left : p t (x - 1) 0 = axis t |x - 1| := by
-          by_cases h : 1 ≤ x
-          · rw [abs_of_nonneg (by omega), main _ (by omega)]
-          · have hzero : x = 0 := by omega
-            simpa [hzero] using (symm t 1 0).1.trans (main 1 (by omega))
-        rw [left]
-        have hcases : x = (t : ℤ) + 1 ∨ x = (t : ℤ) ∨ x = (t : ℤ) - 1 ∨ x = (t : ℤ) - 2 ∨ x < (t : ℤ) - 2 := by omega
-        rcases hcases with h | h | h | h | h
-        · rw [h, ext _ 1 (by omega) (by omega) (by omega)]
-          simp [axis, show (t : ℤ) + 1 - 1 = t by omega,
-            show (t : ℤ) + 1 + 1 ≠ t by omega, show (t : ℤ) + 1 + 1 ≠ (t : ℤ) - 1 by omega,
-            show (t : ℤ) + 1 ≠ (t : ℤ) - 1 by omega]
-          decide
-        · rw [h, ext _ 1 (by omega) (by omega) (by omega)]
-          rcases e0 with e | e <;>
-            simp [axis, e, ea, abs_of_nonneg (show 0 ≤ (t : ℤ) - 1 by omega),
-              show (t : ℤ) + 1 ≠ t by omega, show (t : ℤ) + 1 ≠ (t : ℤ) - 1 by omega] <;> decide
-        · rw [h, edge]
-          rcases e0 with e | e <;>
-            simp [axis, e, ea, abs_of_nonneg (show 0 ≤ (t : ℤ) - 1 - 1 by omega),
-              show (t : ℤ) - 1 + 1 = t by omega, show (t : ℤ) - 1 - 1 ≠ t by omega,
-              show (t : ℤ) - 1 - 1 ≠ (t : ℤ) - 1 by omega, show (t : ℤ) - 1 ≠ (t : ℤ) + 1 by omega] <;> decide
-        · rw [h, near]
-          by_cases tz : t = 2
-          · subst t
-            decide
-          · rcases e0 with e | e <;>
-              simp [axis, e, ea, abs_of_nonneg (show 0 ≤ (t : ℤ) - 2 - 1 by omega),
-                show (t : ℤ) - 2 + 1 = (t : ℤ) - 1 by omega,
-                show (t : ℤ) - 2 - 1 ≠ (t : ℤ) - 1 by omega, show (t : ℤ) - 2 - 1 ≠ t by omega,
-                show (t : ℤ) - 2 ≠ (t : ℤ) + 1 by omega] <;> decide
-        · have l : |x - 1| < t - 1 := abs_lt.2 ⟨by omega, by omega⟩
-          cases p t x 1 <;> simp [axis, l.ne, show |x - 1| ≠ t by omega,
-            show x ≠ (t : ℤ) by omega, show x ≠ (t : ℤ) - 1 by omega,
-            show x + 1 ≠ (t : ℤ) by omega, show x + 1 ≠ (t : ℤ) - 1 by omega,
-            show x ≠ (t : ℤ) + 1 by omega] <;> decide
-      · rw [show (↑(t+1) : ℤ) - 1 = t by omega]
-        rw [step, ext t 1 (by omega) (by omega) (by omega), ext ((t : ℤ) + 1) 1 (by omega) (by omega) (by omega), edge,
-          ext t (1+1) (by omega) (by omega) (by omega), show (1:ℤ)-1=0 by decide, main _ (by omega)]
-        rcases e0 with e | e <;> simp [axis, e, eb] <;> decide
-      · rw [show (↑(t+1) : ℤ) - 2 = (t : ℤ) - 1 by omega]
-        rw [step, edge, show (t : ℤ) - 1 + 1 = t by omega, ext t 1 (by omega) (by omega) (by omega),
-          show (t : ℤ) - 1 - 1 = (t : ℤ) - 2 by omega, near,
-          ext ((t : ℤ)-1) (1+1) (by omega) (by omega) (by omega), show (1:ℤ)-1=0 by decide, main _ (by omega)]
-        rcases e0 with e | e <;> simp [axis, e, ea] <;> decide
+  induction t,ht using Nat.le_induction with
+  | base =>
+    refine ⟨?_, by decide, by decide⟩
+    intro x hx
+    by_cases xx : 2 < x
+    · rw [far _ _ _ (by omega)]
+      simp [axis, show x ≠ 2 by omega, show x ≠ 1 by omega]
+    · interval_cases x <;> decide
+  | succ t ht ih =>
+    obtain ⟨main, edge, near⟩ := ih
+    have ext (x y : ℤ) (h : t < x.natAbs + y.natAbs) : p t x y = true := by
+      rw [far _ _ _ h,decide_eq_true (by omega)]
+    have e0 := Nat.mod_two_eq_zero_or_one t
+    refine ⟨?_, ?_, ?_⟩
+    · intro x hx
+      by_cases outside : (t : ℤ) + 1 < x
+      · rw [far _ _ _ (by omega)]
+        simp (disch := omega) only [axis, decide_eq_true]
+      rw [step,zero_add,zero_sub,(symm t x 1).2, main _ hx,main _ (by omega)]
+      have left : p t (x-1) 0 = axis t (x-1).natAbs := by
+        rcases (x-1).natAbs_eq with h|h
+        · rw [←h, main _ (by omega)]
+        · conv_lhs => rw [h,(symm _ _ _).1,main _ (by omega)]
+      rw [left]
+      have hcases : x = (t : ℤ)+1 ∨ x = t ∨ x = (t : ℤ)-1 ∨ x = (t : ℤ)-2 ∨ x < (t : ℤ)-2 := by omega
+      rcases hcases with rfl | rfl | rfl | rfl | l
+      · rw [ext _ 1 (by omega)]
+        simp (disch := omega) only [axis, decide_eq_true, decide_eq_false]
+        decide
+      case inr.inr.inr.inr =>
+        cases p t x 1 <;> simp (disch := omega) only [axis,decide_eq_true,decide_eq_false] <;> decide
+      all_goals
+        first | rw [ext _ 1 (by omega)] | rw [edge] | (by_cases tz : t = 2; subst t; decide; rw [near])
+        rcases e0 with e|e <;> simp (disch := omega) only [axis, decide_eq_true, decide_eq_false] <;> decide
+    · rw [show (↑(t+1) : ℤ) - 1 = t by omega,step,edge,show (1:ℤ)-1=0 by decide]
+      rcases e0 with e|e <;> simp (disch := omega) only [ext,main,axis,decide_eq_true,decide_eq_false] <;> decide
+    · rw [show (↑(t+1) : ℤ) - 2 = (t:ℤ)-1 by omega, step,edge,
+        show (t:ℤ)-1-1 = (t:ℤ)-2 by omega,near,show (1:ℤ)-1 = 0 by decide]
+      rcases e0 with e|e <;> simp (disch := omega) only [ext,main,axis,decide_eq_true,decide_eq_false] <;> decide
 
 private theorem repunit (n : ℕ) (hn : 2 ≤ n) :
     (a n : ℚ) = ((10 : ℚ) ^ (if n % 2 = 0 then n - 1 else n) - 1) / 9 := by

@@ -26,26 +26,16 @@ lemma card_split {α : Type*} [Fintype α] [DecidableEq α]
   have h : ((univ.powersetCard (k+l)).filter fun q => (q ∩ s).card = k).card =
       (s.powersetCard k ×ˢ (univ \ s).powersetCard l).card := by
     apply card_bij (fun q _ => (q ∩ s, q \ s))
-    · intro q hq
-      simp only [mem_filter, mem_powersetCard, subset_univ, true_and] at hq
-      simp only [mem_product, mem_powersetCard]
-      refine ⟨⟨inter_subset_right, hq.2⟩, ⟨?_, ?_⟩⟩
-      · intro x hx
-        simp only [mem_sdiff, mem_univ, true_and]
-        exact (mem_sdiff.mp hx).2
-      · have := card_inter_add_card_sdiff q s
-        omega
+    · grind
     · intro q _ r _ e
       simpa [sdiff_union_inter] using congrArg (fun p => p.2 ∪ p.1) e
     · rintro ⟨u,v⟩ huv
       obtain ⟨⟨hu, hku⟩, hv, hkv⟩ := (mem_product.mp huv).imp mem_powersetCard.mp mem_powersetCard.mp
       have hd := disjoint_of_subset_left hv disjoint_sdiff_self_left
-      have hi : (u ∪ v) ∩ s = u := by
-        rw [union_inter_distrib_right, inter_eq_left.mpr hu, disjoint_iff_inter_eq_empty.mp hd, union_empty]
-      have hj : (u ∪ v) \ s = v := by
-        rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr hu, sdiff_eq_self_of_disjoint hd, empty_union]
+      have hi : (u ∪ v) ∩ s = u := by grind
+      have hj : (u ∪ v) \ s = v := by grind
       refine ⟨u ∪ v, ?_, Prod.ext hi hj⟩
-      simp [hi, card_union_of_disjoint (disjoint_of_subset_left hu hd.symm), hku, hkv]
+      grind
   rw [h, card_product, card_powersetCard, card_powersetCard,
     card_sdiff_of_subset (subset_univ _), card_univ]
 
@@ -102,10 +92,7 @@ lemma crossings_count (n : ℕ) :
     simp only [B, mem_filter, mem_powersetCard, subset_univ, true_and] at hqi hqj
     have hu : (q ∩ side n i) ∪ (q ∩ side n j) ⊆ q :=
       union_subset inter_subset_left inter_subset_left
-    have hI : (q ∩ side n i) ∩ (q ∩ side n j) ⊆ side n i ∩ side n j := by
-      intro x hx
-      simp only [mem_inter] at hx ⊢
-      exact ⟨hx.1.2, hx.2.2⟩
+    have hI : (q ∩ side n i) ∩ (q ∩ side n j) ⊆ side n i ∩ side n j := by grind
     have huc := card_le_card hu
     have hic := card_le_card hI
     have hs := side_inter_card n i j hij

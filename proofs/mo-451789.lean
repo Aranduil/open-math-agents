@@ -1,84 +1,65 @@
 import OMAStatements.S_mo_451789
 import Mathlib
 
--- mo-451789: the binomial expansion of iterated ad by induction with the Pascal rule; in
--- characteristic p the middle binomial coefficients vanish, and iterating gives p ^ k.
-
-namespace OMA.P_mo_451789
+namespace OMA.P451789
 
 open OMA.S_mo_451789
 
-theorem expand (R : Type) [Ring R] (x y : R) (m : ℕ) :
+theorem partA (R : Type) [Ring R] (x y : R) (m : ℕ) :
     (ad x)^[m] y = ∑ i ∈ Finset.range (m + 1),
       (-1) ^ i * (m.choose i : R) * x ^ (m - i) * y * x ^ i := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Function.iterate_succ_apply', ih]
-    have key := Finset.sum_choose_succ_mul (R := R)
-      (fun i j => (-1 : R) ^ i * x ^ j * y * x ^ i) m
-    have c1 : ∀ i : ℕ, ∀ n : ℕ, ((-1 : R) ^ i * (n : R)) = (n : R) * (-1 : R) ^ i := by
-      intro i n
-      exact ((Nat.cast_commute n _).eq).symm
-    have lhs : ∀ i ∈ Finset.range (m + 1 + 1),
-        (-1 : R) ^ i * ((m + 1).choose i : R) * x ^ (m + 1 - i) * y * x ^ i =
-          ((m + 1).choose i : R) * ((-1 : R) ^ i * x ^ (m + 1 - i) * y * x ^ i) := by
-      intro i _
-      rw [c1]; noncomm_ring
-    rw [Finset.sum_congr rfl lhs, key]
-    unfold ad
-    rw [Finset.mul_sum, Finset.sum_mul, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-    congr 1
-    · apply Finset.sum_congr rfl
-      intro i hi
-      have hi' : m + 1 - i = m - i + 1 := by simp at hi; omega
-      rw [hi', pow_succ']
-      have hx : Commute x ((-1 : R) ^ i * (m.choose i : R)) :=
-        ((Commute.neg_one_right x).pow_right i).mul_right (Nat.cast_commute _ x).symm
-      rw [c1]
-      calc x * ((m.choose i : R) * (-1 : R) ^ i * x ^ (m - i) * y * x ^ i)
-          = (x * ((m.choose i : R) * (-1 : R) ^ i)) * x ^ (m - i) * y * x ^ i := by
-            noncomm_ring
-        _ = ((m.choose i : R) * (-1 : R) ^ i * x) * x ^ (m - i) * y * x ^ i := by
-            rw [← c1, hx.eq, c1]
-        _ = (m.choose i : R) * ((-1 : R) ^ i * (x * x ^ (m - i)) * y * x ^ i) := by
-            noncomm_ring
-    · apply Finset.sum_congr rfl
-      intro i _
-      rw [c1, pow_succ, pow_succ]
-      noncomm_ring
+  set L : Module.End ℤ R := LinearMap.mulLeft ℤ x
+  set Rt : Module.End ℤ R := LinearMap.mulRight ℤ x
+  have hc : Commute (-Rt) L := ((LinearMap.commute_mulLeft_right (R := ℤ) x x).symm).neg_left
+  have had : (ad x) = ⇑(-Rt + L) := by
+    funext z; simp [ad, L, Rt]; abel
+  have hL : ∀ k (z : R), (L ^ k) z = x ^ k * z := by
+    intro k z; rw [Module.End.coe_pow]
+    induction k generalizing z with
+    | zero => simp
+    | succ k ih => rw [Function.iterate_succ_apply', ih]; simp [L, pow_succ', mul_assoc]
+  have hR : ∀ k (z : R), ((-Rt) ^ k) z = (-1) ^ k * z * x ^ k := by
+    intro k z; rw [Module.End.coe_pow]
+    induction k generalizing z with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih]
+      simp [Rt, pow_succ, mul_assoc]
+  rw [had, ← Module.End.coe_pow, hc.add_pow, LinearMap.sum_apply]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Module.End.mul_apply, Module.End.mul_apply, hR, hL]
+  rw [show ((m.choose i : ℕ) : Module.End ℤ R) y = (m.choose i : R) * y by
+    rw [Module.End.natCast_apply, nsmul_eq_mul]]
+  rw [← mul_assoc (x ^ (m - i)), ← (Nat.cast_commute (m.choose i) (x ^ (m - i))).eq]
+  simp only [mul_assoc]
 
-theorem char_p (R : Type) [Ring R] (p : ℕ) [hp : Fact p.Prime] [CharP R p] (x y : R) :
+theorem partB (R : Type) [Ring R] (p : ℕ) [hp : Fact p.Prime] [CharP R p] (x y : R) :
     (ad x)^[p] y = ad (x ^ p) y := by
-  rw [expand]
-  have hp1 : 1 ≤ p := hp.out.one_lt.le
-  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
-  rw [Finset.sum_range_succ, Finset.sum_range_succ']
-  have mid : ∑ i ∈ Finset.range q,
-      (-1 : R) ^ (i + 1) * ((q + 1).choose (i + 1) : R) * x ^ (q + 1 - (i + 1)) * y *
-        x ^ (i + 1) = 0 := by
-    apply Finset.sum_eq_zero
-    intro i hi
-    simp at hi
-    have : (((q + 1).choose (i + 1) : ℕ) : R) = 0 := by
-      rw [CharP.cast_eq_zero_iff R (q + 1)]
-      exact hp.out.dvd_choose_self (by omega) (by omega)
-    rw [this]; simp
-  rw [mid, zero_add]
-  have hneg : (-1 : R) ^ (q + 1) = -1 := neg_one_pow_char R (q + 1)
-  simp only [hneg, Nat.choose_self, Nat.choose_zero_right, Nat.cast_one, Nat.sub_self,
-    Nat.sub_zero, pow_zero, mul_one, one_mul]
-  unfold ad
-  noncomm_ring
+  rw [partA, Finset.sum_eq_add 0 p (Nat.Prime.ne_zero hp.out).symm]
+  · simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul, Nat.sub_zero,
+      Nat.choose_self, Nat.sub_self, neg_one_pow_char R p, ad]
+    noncomm_ring
+  · intro c hc h
+    have h1 : p ∣ p.choose c := hp.out.dvd_choose_self (by omega)
+      (by have := Finset.mem_range.1 hc; omega)
+    rw [(CharP.cast_eq_zero_iff R p _).2 h1]
+    simp
+  · intro h; exact absurd (Finset.mem_range.2 (by omega)) h
+  · intro h; exact absurd (Finset.mem_range.2 (by omega)) h
 
-end OMA.P_mo_451789
-
-theorem OMA.solution : type_of% @OMA.S_mo_451789.main := by
-  refine ⟨OMA.P_mo_451789.expand, OMA.P_mo_451789.char_p, ?_⟩
-  intro R _ p _ _ x y k
-  induction k generalizing y with
-  | zero => simp
+theorem partC (R : Type) [Ring R] (p : ℕ) [hp : Fact p.Prime] [CharP R p] (x : R) :
+    ∀ k : ℕ, ∀ y : R, (ad x)^[p ^ k] y = ad (x ^ (p ^ k)) y := by
+  intro k
+  induction k with
+  | zero => intro y; simp
   | succ k ih =>
-    have hf : (OMA.S_mo_451789.ad x)^[p ^ k] = OMA.S_mo_451789.ad (x ^ (p ^ k)) :=
-      funext ih
-    rw [pow_succ, Function.iterate_mul, hf, OMA.P_mo_451789.char_p, ← pow_mul]
+    intro y
+    have e : (ad x)^[p ^ k] = ad (x ^ (p ^ k)) := funext ih
+    rw [pow_succ, Function.iterate_mul, e, partB, ← pow_mul]
+
+end OMA.P451789
+
+open OMA.S_mo_451789 in
+theorem OMA.solution : type_of% @OMA.S_mo_451789.main := by
+  exact ⟨OMA.P451789.partA, OMA.P451789.partB, fun R _ p _ _ x y k => OMA.P451789.partC R p x k y⟩

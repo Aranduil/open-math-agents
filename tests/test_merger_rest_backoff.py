@@ -30,6 +30,8 @@ class GitOnly(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root, self.now = Path(self.tmp.name), 1_800_000_000
         (self.root / "review-rows").mkdir()
+        (self.root / "writer-turns").mkdir()
+        (self.root / "writer-turns/b7-1.3").write_text("7\tproofs/x.lean\n")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -42,13 +44,13 @@ class GitOnly(unittest.TestCase):
 
     def ready(self, title=b"batch #7", head=b"a" * 40, mode=b"batch"):
         row = b"\t".join((b"b7-1", head, b"3", b"url", b"2026-12-29T00:00:00Z", b"success", title, mode))
-        return mt.backoff_ready(self.root, self.root / "review-rows", "b7-1.3", row, self.now)
+        with mock.patch.dict(os.environ, OMA_RETRY_ROUTE="single"):
+            return mt.backoff_ready(self.root, self.root / "review-rows", "b7-1.3", row, self.now)
 
     def test_waits_while_pushes_are_refused(self):
         for folder in ("rest-merge-git-only", "rest-merge-refused"):
             with self.subTest(folder=folder):
                 note = f"{folder}/7.{'a' * 40}"
-                self.put("git-push-refused-at", 899)
                 self.assertTrue(self.ready())            # no note
                 self.put(note, 1799)
                 self.assertFalse(self.ready())
@@ -58,16 +60,17 @@ class GitOnly(unittest.TestCase):
                 self.put(note, 1800)
                 self.assertTrue(self.ready())
                 self.put(note, 10)
-                self.put("git-push-refused-at", 900)     # pushes are tried again
-                self.assertTrue(self.ready())
-                (self.root / "git-push-refused-at").unlink()
-                self.assertTrue(self.ready())
+                self.assertTrue(self.ready(mode=b"remerge"))
+                self.assertTrue(self.ready(b"check-proof #7"))
+                self.assertTrue(self.ready(b"batch #7", mode=b""))
+                self.assertTrue(self.ready(b"unknown #7"))
+                self.assertTrue(self.ready(head=b"invalid"))
                 (self.root / note).unlink()
 
     def test_a_noted_filing_keeps_its_file(self):
         """Out of the slots past the 45 minutes of its turn: a younger filing of the same file still waits for it."""
         head, key, turns = "a" * 40, "7-1", self.root / "writer-turns"
-        turns.mkdir()
+        (turns / "b7-1.3").unlink()
         (turns / key).write_text("7\tproofs/x.lean\n")
         (self.root / "review-rows" / key).write_text(f"7-1\t{head}\t3\n")
         (self.root / "review-rows/.since").mkdir()
@@ -84,9 +87,12 @@ class GitOnly(unittest.TestCase):
                 self.assertEqual(list(mt.holding_turns(turns, self.now)), [])
 
     def test_an_odd_row_is_as_before(self):
-        self.put("git-push-refused-at", 1)
-        for row in (b"", b"111\tabc\t1\turl\tt\tsuccess\ttitle\t", b"x\t" + b"a" * 40 + b"\t3"):
-            self.assertTrue(mt.backoff_ready(self.root, self.root / "review-rows", "x.1", row, self.now))
+        self.put(f"rest-merge-refused/7.{'a' * 40}", 1)
+        (self.root / "writer-turns/b7-1.3").unlink()
+        self.assertTrue(self.ready())
+        with mock.patch.dict(os.environ, OMA_RETRY_ROUTE="single"):
+            for row in (b"", b"111\tabc\t1\turl\tt\tsuccess\ttitle\t", b"x\t" + b"a" * 40 + b"\t3"):
+                self.assertTrue(mt.backoff_ready(self.root, self.root / "review-rows", "x.1", row, self.now))
 
 
 class RestBackoff(unittest.TestCase):

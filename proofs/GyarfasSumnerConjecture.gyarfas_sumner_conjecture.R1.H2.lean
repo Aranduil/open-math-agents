@@ -13,18 +13,6 @@ def gyarfas (t k : ℕ) : ℕ :=
   | 0 => 0
   | k + 1 => 1 + (t - 2) * gyarfas t k
 
-theorem gyarfas_mono (t : ℕ) {k k' : ℕ} (h : k ≤ k') : gyarfas t k ≤ gyarfas t k' := by
-  induction k' generalizing k with
-  | zero =>
-      cases Nat.eq_zero_of_le_zero h
-      exact le_rfl
-  | succ k' ih =>
-      cases k with
-      | zero => simp [gyarfas]
-      | succ k =>
-          have hk := ih (Nat.le_of_succ_le_succ h)
-          simpa [gyarfas] using Nat.add_le_add_left (Nat.mul_le_mul_left (t - 2) hk) 1
-
 theorem gyarfas_succ (t k : ℕ) : gyarfas t (k + 1) = 1 + (t - 2) * gyarfas t k := rfl
 
 def IsInducedPathFrom (G : SimpleGraph V) (v : V) (ℓ : ℕ) : Prop :=
@@ -39,10 +27,6 @@ theorem isInducedPathFrom_isIndContained {G : SimpleGraph V} {v : V} {ℓ : ℕ}
 theorem not_isInducedPathFrom_of_not_contained {G : SimpleGraph V} {t : ℕ}
     (h : ¬ IsIndContained (pathGraph t) G) (v : V) : ¬ IsInducedPathFrom G v t :=
   fun hv ↦ h (isInducedPathFrom_isIndContained hv)
-
-theorem chromaticNumber_induce_le {G : SimpleGraph V} (s : Set V) :
-    (G.induce s).chromaticNumber ≤ G.chromaticNumber :=
-  chromaticNumber_mono_of_hom (Embedding.induce s).toHom
 
 theorem colorable_of_components {G : SimpleGraph V} {n : ℕ}
     (h : ∀ v, (G.induce {w | G.Reachable v w}).Colorable n) : G.Colorable n := by
@@ -108,24 +92,18 @@ theorem extend_induced_path {G : SimpleGraph V} {v u : V} {C : Set V} {m : ℕ}
             rcases Set.mem_insert_iff.mp (f j).2 with hfu | hfc
             · have hfj : f j = ⟨u, by simp⟩ := Subtype.ext hfu
               have hj0 : j = ⟨0, hm⟩ := hinj (hfj.trans hf0.symm)
-              have hv_eq : v = u := by
-                rw [hg0] at hij
-                rw [hgs, hj0, hf0] at hij
-                exact hij
+              have hv_eq : v = u := by grind
               exact (hvne hv_eq).elim
-            · exact (hvC (by rw [hg0, hgs] at hij; exact hij.symm ▸ hfc)).elim
+            · grind
     | succ i =>
         cases j using Fin.cases with
         | zero =>
             rcases Set.mem_insert_iff.mp (f i).2 with hfu | hfc
             · have hfi : f i = ⟨u, by simp⟩ := Subtype.ext hfu
               have hi0 : i = ⟨0, hm⟩ := hinj (hfi.trans hf0.symm)
-              have hv_eq : u = v := by
-                rw [hg0] at hij
-                rw [hgs, hi0, hf0] at hij
-                exact hij
+              have hv_eq : u = v := by grind
               exact (hvne hv_eq.symm).elim
-            · exact (hvC (by rw [hg0, hgs] at hij; exact hij ▸ hfc)).elim
+            · grind
         | succ j =>
             exact congrArg Fin.succ (hinj (Subtype.ext (by simpa [hgs] using hij)))
   · intro i j
@@ -137,19 +115,15 @@ theorem extend_induced_path {G : SimpleGraph V} {v u : V} {C : Set V} {m : ℕ}
             constructor
             · intro h
               rcases Set.mem_insert_iff.mp (f j).2 with hfu | hfc
-              · have hfj : f j = ⟨u, by simp⟩ := Subtype.ext hfu
-                have hj0 : j = ⟨0, hm⟩ := hinj (hfj.trans hf0.symm)
-                simp [hj0]
-              · exact (hfar _ hfc (by simpa [hg0, hgs] using h)).elim
+              · grind
+              · grind
             · intro h
               have hj0 : j = ⟨0, hm⟩ := by
                 apply Fin.ext
                 rcases h with h | h
-                · have hnat : (0 : ℕ) + 1 = j.val + 1 := by
-                    simpa [Fin.val_zero, Fin.val_succ] using h
+                · have hnat : (0 : ℕ) + 1 = j.val + 1 := by grind
                   exact (Nat.add_right_cancel hnat).symm
-                · have hnat : j.val + 2 = 0 := by
-                    simpa [Fin.val_zero, Fin.val_succ] using h
+                · have hnat : j.val + 2 = 0 := by grind
                   omega
               simpa [hg0, hgs, show f j = ⟨u, by simp⟩ from hj0.symm ▸ hf0] using hvu
     | succ i =>
@@ -158,19 +132,15 @@ theorem extend_induced_path {G : SimpleGraph V} {v u : V} {C : Set V} {m : ℕ}
             constructor
             · intro h
               rcases Set.mem_insert_iff.mp (f i).2 with hfu | hfc
-              · have hfi : f i = ⟨u, by simp⟩ := Subtype.ext hfu
-                have hi0 : i = ⟨0, hm⟩ := hinj (hfi.trans hf0.symm)
-                simp [hi0]
+              · grind
               · exact (hfar _ hfc (by simpa [hg0, hgs] using h.symm)).elim
             · intro h
               have hi0 : i = ⟨0, hm⟩ := by
                 apply Fin.ext
                 rcases h with h | h
-                · have hnat : i.val + 2 = 0 := by
-                    simpa [Fin.val_zero, Fin.val_succ] using h
+                · have hnat : i.val + 2 = 0 := by grind
                   omega
-                · have hnat : (0 : ℕ) + 1 = i.val + 1 := by
-                    simpa [Fin.val_zero, Fin.val_succ] using h
+                · have hnat : (0 : ℕ) + 1 = i.val + 1 := by grind
                   exact (Nat.add_right_cancel hnat).symm
               simpa [hg0, hgs, show f i = ⟨u, by simp⟩ from hi0.symm ▸ hf0] using hvu.symm
         | succ j =>
@@ -198,7 +168,7 @@ theorem support_subset_of_cut {G : SimpleGraph V} {s : Set V} {a b : V}
       simp only [Walk.support_cons, List.mem_cons] at hx
       rcases hx with rfl | hx
       · exact ha
-      · exact ih ((hcut h).mp ha) x hx
+      · grind
 
 theorem singleton_preconnected {G : SimpleGraph V} (u : V) :
     (G.induce ({u} : Set V)).Preconnected := by
@@ -224,14 +194,8 @@ theorem connected_chi_le_all (c : ℕ) :
     · let N : Set V := G.neighborSet v
       let Far : Set V := {w | w ≠ v ∧ w ∉ N}
       let m : ℕ := 1 + (ℓ - 3) * c
-      have hsub : ℓ - 2 = ℓ - 3 + 1 := by
-        calc ℓ - 2 = (ℓ - 3 + 3) - 2 := by rw [Nat.sub_add_cancel h3]
-          _ = ℓ - 3 + (3 - 2) := Nat.add_sub_assoc (by decide : 2 ≤ 3) _
-          _ = ℓ - 3 + 1 := by simp
-      have hmbound : c + m = 1 + (ℓ - 2) * c := by
-        simp only [m, hsub]
-        rw [Nat.add_mul, Nat.one_mul]
-        omega
+      have hsub : ℓ - 2 = ℓ - 3 + 1 := by grind
+      have hmbound : c + m = 1 + (ℓ - 2) * c := by grind
       have hFar : (G.induce Far).chromaticNumber ≤ (m : ℕ) := by
         rw [chromaticNumber_le_iff_colorable]
         refine colorable_of_components ?_
@@ -239,10 +203,7 @@ theorem connected_chi_le_all (c : ℕ) :
         let GF := G.induce Far
         let C : Set V := {y | ∃ hy : y ∈ Far, GF.Reachable x ⟨y, hy⟩}
         have hxC : (x : V) ∈ C := ⟨x.2, Reachable.rfl⟩
-        have hvC : v ∉ C := by
-          intro h
-          obtain ⟨hy, _⟩ := h
-          exact hy.1 rfl
+        have hvC : v ∉ C := by grind
         have htouch : ∃ u ∈ N, ∃ y ∈ C, G.Adj u y := by
           by_contra hnone
           push_neg at hnone
@@ -270,10 +231,7 @@ theorem connected_chi_le_all (c : ℕ) :
           obtain ⟨w⟩ := hconn.preconnected (x : V) v
           exact hvC (support_subset_of_cut w hxC hcut v w.end_mem_support)
         obtain ⟨u, huN, y, hyC, huy⟩ := htouch
-        have huC : u ∉ C := by
-          intro hu
-          obtain ⟨hy, _⟩ := hu
-          exact hy.2 huN
+        have huC : u ∉ C := by grind
         have hvu : G.Adj v u := by simpa [N] using huN
         have hCpre : (G.induce C).Preconnected := by
           intro p q
@@ -312,9 +270,7 @@ theorem connected_chi_le_all (c : ℕ) :
             extend_induced_path hvu hfar huC hvC hpath
         have hchiS := ih (ℓ - 1) (by omega) (by omega) (G.induce (insert u C)) hSconn hNS
           ⟨⟨u, by simp⟩, hno⟩
-        have hnum : 1 + ((ℓ - 1) - 2) * c ≤ m := by
-          have : (ℓ - 1) - 2 = ℓ - 3 := by rw [Nat.sub_sub]
-          simp [m, this]
+        have hnum : 1 + ((ℓ - 1) - 2) * c ≤ m := by grind
         have hcomp : (GF.induce {w | GF.Reachable x w}).chromaticNumber ≤
             (G.induce (insert u C)).chromaticNumber := by
           let φ : (GF.induce {w | GF.Reachable x w}) →g G.induce (insert u C) := {
@@ -393,11 +349,7 @@ theorem connected_chi_le_all (c : ℕ) :
           cases w with
           | nil => rfl
           | @cons _ u _ h _ => exact (hiso u h).elim
-        have hb : b = v := by
-          obtain ⟨w⟩ := hconn.preconnected v b
-          cases w with
-          | nil => rfl
-          | @cons _ u _ h _ => exact (hiso u h).elim
+        have hb : b = v := by grind
         exact G.ne_of_adj hab (ha.trans hb.symm)
       rw [show (1 + (2 - 2) * c : ℕ) = 1 by simp, chromaticNumber_le_iff_colorable,
         colorable_one_iff]
@@ -443,7 +395,7 @@ theorem chi_le_all (t : ℕ) (ht : 2 ≤ t) :
               intro a ha b hb hne
               simp only [Finset.mem_coe, Finset.mem_insert] at ha hb
               rcases ha with ha | ha <;> rcases hb with hb | hb
-              · exact (hne (ha.trans hb.symm)).elim
+              · grind
               · rw [ha]
                 obtain ⟨x, _, hxb⟩ := Finset.mem_map.mp hb
                 exact hxb ▸ x.2
@@ -508,10 +460,9 @@ theorem OMA.path_chi (n : ℕ) :
         · right
           exact not_nonempty_iff.mp hV
     rcases hembed with hembed | hempty
-    · exact (hfree hembed).elim
+    · grind
     · rw [chromaticNumber_le_iff_colorable]
       exact ⟨⟨isEmptyElim, fun {a} ↦ isEmptyElim a⟩⟩
-
 
 namespace TreePath
 
@@ -570,7 +521,7 @@ theorem tree_path (hT : T.IsTree) (hd : ∀ w, T.degree w ≤ 2) : ∃ m, T.IsIn
     have h2 := gv_adj i (by omega)
     rw [hix] at h1 h2
     refine three_nbrs hd h1 h2 hxy ?_ ?_ ?_
-    · intro e; have := ginj _ _ (by omega) (by omega) e; omega
+    · grind
     · intro e; exact hyN (e ▸ p.getVert_mem_support _)
     · intro e; exact hyN (e ▸ p.getVert_mem_support _)
   have key : ∀ a b : ℕ, a ≤ L → b ≤ L → a + 2 ≤ b →
@@ -582,20 +533,14 @@ theorem tree_path (hT : T.IsTree) (hd : ∀ w, T.degree w ≤ 2) : ∃ m, T.IsIn
         rw [Nat.sub_add_cancel ha0] at this
         exact this.symm
       have h2 := gv_adj a (by omega)
-      refine three_nbrs hd h1 h2 h ?_ ?_ ?_
-      · intro e; have := ginj _ _ (by omega) (by omega) e; omega
-      · intro e; have := ginj _ _ (by omega) (by omega) e; omega
-      · intro e; have := ginj _ _ (by omega) (by omega) e; omega
+      refine three_nbrs hd h1 h2 h ?_ ?_ ?_ <;> (intro e; have := ginj _ _ (by omega) (by omega) e; omega)
     by_cases hbL : b < L
     · have h1 : T.Adj (p.getVert b) (p.getVert (b - 1)) := by
         have := gv_adj (b - 1) (by omega)
         rw [Nat.sub_add_cancel (by omega)] at this
         exact this.symm
       have h2 := gv_adj b hbL
-      refine three_nbrs hd h1 h2 h.symm ?_ ?_ ?_
-      · intro e; have := ginj _ _ (by omega) (by omega) e; omega
-      · intro e; have := ginj _ _ (by omega) (by omega) e; omega
-      · intro e; have := ginj _ _ (by omega) (by omega) e; omega
+      refine three_nbrs hd h1 h2 h.symm ?_ ?_ ?_ <;> (intro e; have := ginj _ _ (by omega) (by omega) e; omega)
     have ha' : a = 0 := by omega
     have hb' : b = p.length := by omega
     rw [ha', hb', Walk.getVert_zero, Walk.getVert_length] at h
@@ -617,13 +562,10 @@ theorem tree_path (hT : T.IsTree) (hd : ∀ w, T.degree w ≤ 2) : ∃ m, T.IsIn
       by_contra hne
       have hij : (i : ℕ) ≠ j := fun e => h.ne (by simp only [f]; rw [e])
       rcases lt_or_gt_of_ne hij with hlt | hgt
-      · exact key i j (by omega) (by omega) (by omega) h
+      · grind
       · exact key j i (by omega) (by omega) (by omega) h.symm
     · rintro (h | h)
-      · have := gv_adj i (by omega)
-        simp only [f]
-        rw [← h]
-        exact this
+      · grind
       · have := gv_adj j (by omega)
         simp only [f]
         rw [← h]

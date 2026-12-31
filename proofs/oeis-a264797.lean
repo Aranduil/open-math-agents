@@ -251,93 +251,22 @@ lemma A_main (t : ℕ) : ∑ k ∈ Finset.range (t + 1),
     constructor <;> intro h <;> omega
   rw [hv]
 
-lemma A_even (t : ℕ) (h : t % 2 = 0) : A (t + 4) = A t + 4 * (t + 4) := by
+-- The old shells contribute A t. Only the next four shells depend on parity.
+lemma A_step (t : ℕ) :
+    A (t+4) = A t + (if t % 2 = 0 then 4*(t+4) else 12*t+36) := by
   have hm := A_main t
   unfold A at hm ⊢
-  rw [show t + 4 + 1 = (t + 1) + 1 + 1 + 1 + 1 by ring, Finset.sum_range_succ,
-    Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, hm]
-  have v1 : v (t + 4) (t + 1) = false := by
-    unfold v; rw [decide_eq_false_iff_not]; omega
-  have v2 : v (t + 4) (t + 1 + 1) = false := by
-    unfold v; rw [decide_eq_false_iff_not]; omega
-  have v3 : v (t + 4) (t + 1 + 1 + 1) = false := by
-    unfold v; rw [decide_eq_false_iff_not]; omega
-  have v4 : v (t + 4) (t + 1 + 1 + 1 + 1) = true := by
-    unfold v; rw [decide_eq_true_eq]; omega
-  rw [v1, v2, v3, v4]
-  simp <;> omega
-
-lemma A_odd (t : ℕ) (h : t % 2 = 1) : A (t + 4) = A t + 12 * t + 36 := by
-  have hm := A_main t
-  unfold A at hm ⊢
-  rw [show t + 4 + 1 = (t + 1) + 1 + 1 + 1 + 1 by ring, Finset.sum_range_succ,
-    Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, hm]
-  have v1 : v (t + 4) (t + 1) = false := by
-    unfold v; rw [decide_eq_false_iff_not]; omega
-  have v2 : v (t + 4) (t + 1 + 1) = true := by
-    unfold v; rw [decide_eq_true_eq]; omega
-  have v3 : v (t + 4) (t + 1 + 1 + 1) = true := by
-    unfold v; rw [decide_eq_true_eq]; omega
-  have v4 : v (t + 4) (t + 1 + 1 + 1 + 1) = true := by
-    unfold v; rw [decide_eq_true_eq]; omega
-  rw [v1, v2, v3, v4]
-  simp <;> omega
+  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_succ, hm]
+  simp [v]
+  split_ifs <;> (try simp) <;> omega
 
 lemma A_rec (m : ℕ) : A (m + 8) + 2 * A (m + 2) = 2 * A (m + 6) + A m := by
-  rcases Nat.mod_two_eq_zero_or_one m with h | h
-  · have h1 := A_even m h
-    have h2 := A_even (m + 2) (by omega)
-    have h3 := A_even (m + 4) (by omega)
-    rw [show m + 2 + 4 = m + 6 by ring] at h2
-    rw [show m + 4 + 4 = m + 8 by ring] at h3
-    omega
-  · have h1 := A_odd m h
-    have h2 := A_odd (m + 2) (by omega)
-    have h3 := A_odd (m + 4) (by omega)
-    rw [show m + 2 + 4 = m + 6 by ring] at h2
-    rw [show m + 4 + 4 = m + 8 by ring] at h3
-    omega
-
-lemma A0 : A 0 = 1 := by decide
-lemma A1 : A 1 = 5 := by decide
-lemma A2 : A 2 = 8 := by decide
-lemma A3 : A 3 = 24 := by decide
-lemma A4 : A 4 = 17 := by rw [A_even 0 (by norm_num), A0]
-lemma A5 : A 5 = 53 := by rw [A_odd 1 (by norm_num), A1]
-lemma A6 : A 6 = 32 := by rw [A_even 2 (by norm_num), A2]
-lemma A7 : A 7 = 96 := by rw [A_odd 3 (by norm_num), A3]
-
-open OMA.S_oeis_a264797 in
-lemma e0 : (a 0 : ℚ) = 1 := by
-  unfold a; push_cast; rw [on_eq, A0]; norm_num
-
-open OMA.S_oeis_a264797 in
-lemma e1 : (a 1 : ℚ) = 5 := by
-  unfold a; push_cast; rw [on_eq, A1]; norm_num
-
-open OMA.S_oeis_a264797 in
-lemma e2 : (a 2 : ℚ) = 8 := by
-  unfold a; push_cast; rw [on_eq, A2]; norm_num
-
-open OMA.S_oeis_a264797 in
-lemma e3 : (a 3 : ℚ) = 24 := by
-  unfold a; push_cast; rw [on_eq, A3]; norm_num
-
-open OMA.S_oeis_a264797 in
-lemma e4 : (a 4 : ℚ) = 17 := by
-  unfold a; push_cast; rw [on_eq, A4]; norm_num
-
-open OMA.S_oeis_a264797 in
-lemma e5 : (a 5 : ℚ) = 53 := by
-  unfold a; push_cast; rw [on_eq, A5]; norm_num
-
-open OMA.S_oeis_a264797 in
-lemma e6 : (a 6 : ℚ) = 32 := by
-  unfold a; push_cast; rw [on_eq, A6]; norm_num
-
-open OMA.S_oeis_a264797 in
-lemma e7 : (a 7 : ℚ) = 96 := by
-  unfold a; push_cast; rw [on_eq, A7]; norm_num
+  have h1 := A_step m
+  have h2 := A_step (m+2)
+  have h3 := A_step (m+4)
+  simp only [Nat.add_assoc, Nat.reduceAdd] at h2 h3
+  split_ifs at * <;> omega
 
 open OMA.S_oeis_a264797 in
 lemma recQ (m : ℕ) : (a (m + 8) : ℚ) = 2 * a (m + 6) - 2 * a (m + 2) + a m := by
@@ -345,15 +274,8 @@ lemma recQ (m : ℕ) : (a (m + 8) : ℚ) = 2 * a (m + 6) - 2 * a (m + 2) + a m :
   push_cast
   rw [on_eq, on_eq, on_eq, on_eq]
   have h := A_rec m
-  have h2 : ((A (m + 8) : ℕ) : ℚ) + 2 * (A (m + 2) : ℚ) = 2 * (A (m + 6) : ℚ) + (A m : ℚ) := by
-    exact_mod_cast h
+  qify at h
   linarith
-
-open PowerSeries in
-lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
-    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
-  rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
-  split_ifs <;> simp [coeff_mk]
 
 end A264797Aux
 
@@ -365,24 +287,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a264797.main := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
     simp only [show m + 8 - 2 = m + 6 by omega, show m + 8 - 6 = m + 2 by omega, show m + 8 - 8 = m by omega]
     linarith [recQ m]
-  · have hD : ((1 - X) ^ 3 * (1 + X) ^ 3 * (1 + X ^ 2) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-2) * PowerSeries.X ^ 2 + PowerSeries.C 2 * PowerSeries.X ^ 6 + PowerSeries.C (-1) * PowerSeries.X ^ 8 := by
-      simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + 5 * X + 6 * X ^ 2 + 14 * X ^ 3 + X ^ 4 + 5 * X ^ 5 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 5 * PowerSeries.X ^ 1 + PowerSeries.C 6 * PowerSeries.X ^ 2 + PowerSeries.C 14 * PowerSeries.X ^ 3 + PowerSeries.C 1 * PowerSeries.X ^ 4 + PowerSeries.C 5 * PowerSeries.X ^ 5 := by
-      simp only [map_one, map_ofNat, map_neg]; ring
-    rw [hD, hN]
-    ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
-    rcases n with _ | _ | _ | _ | _ | _ | _ | _ | n
-    · norm_num [e0]
-    · norm_num [e1]
-    · norm_num [e0, e2]
-    · norm_num [e1, e3]
-    · norm_num [e2, e4]
-    · norm_num [e3, e5]
-    · norm_num [e0, e4, e6]
-    · norm_num [e1, e5, e7]
-    · have hr := recQ (n)
-      simp [show n + 8 - 2 = n + 6 by omega, show n + 8 - 6 = n + 2 by omega, show n + 8 - 8 = n by omega]
-      linarith
+  · ext (_ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+      simp [pow_succ, mul_sub, mul_add, add_mul, sub_mul, ← mul_assoc, coeff_succ_mul_X,
+        coeff_X, coeff_mul_C, ← map_ofNat (C : ℚ →+* _), -eq_intCast] <;>
+      first | linarith [recQ n] | norm_num [a, on_eq, A, v, Finset.sum_range_succ]

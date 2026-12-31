@@ -22,8 +22,7 @@ theorem card_cyc (n k : ℕ) [NeZero n] (hc : IsCyclic (ZMod n)ˣ) :
 
 theorem card_cop (n k : ℕ) [NeZero n] (h : (Nat.totient n).Coprime k) :
     Nat.card (Set.range fun x : (ZMod n)ˣ => x ^ k) = Nat.totient n := by
-  have h' : (Nat.card (ZMod n)ˣ).Coprime k := by
-    simpa [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient] using h
+  have h' : (Nat.card (ZMod n)ˣ).Coprime k := by aesop
   rw [Set.range_eq_univ.mpr h'.pow_left_bijective.surjective, Nat.card_univ,
     Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
 
@@ -74,7 +73,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a293484.main := by
     rw [two_pow 7 e k7 (by norm_num), Nat.totient_prime_pow Nat.prime_two he]
     norm_num
   · unfold a
-    rw [odd_pp 7 7 1 k7 k7 (by norm_num) le_rfl]; norm_num
+    aesop
   · intro e he
     unfold a
     rw [odd_pp 7 7 e k7 k7 (by norm_num) (by omega)]
@@ -82,9 +81,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a293484.main := by
     rw [show f + 2 - 1 = f + 1 by omega, show f + 2 - 2 = f by omega]
     have hg : (7 ^ (f + 1) * (7 - 1)).gcd 7 = 7 := by
       apply Nat.gcd_eq_right
-      exact Dvd.dvd.mul_right (dvd_pow_self 7 (by omega)) _
+      omega
     rw [hg, pow_succ]
-    rw [show 7 ^ f * 7 * (7 - 1) = (6 * 7 ^ f) * 7 by ring, Nat.mul_div_cancel _ (by norm_num)]
+    omega
   · intro p e hp hmod he
     unfold a
     by_cases hp2 : p = 2
@@ -94,5 +93,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a293484.main := by
     · rw [odd_pp 7 p e k7 hp hp2 he, gcd_one 7 p e k7 hp (by omega) (by omega), Nat.div_one, mul_comm]
   · intro p e hp hmod he
     unfold a
-    have hp2 : p ≠ 2 := by rintro rfl; norm_num at hmod
+    have hp2 : p ≠ 2 := by omega
     rw [odd_pp 7 p e k7 hp hp2 he, gcd_k 7 p e hp hmod, mul_comm]

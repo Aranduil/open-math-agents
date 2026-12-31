@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_421941
+open Finset (card_erase_of_mem card_insert_of_notMem erase_insert erase_subset insert_erase mem_attach mem_coe mem_erase mem_filter mem_insert_self mem_offDiag mem_range mem_sdiff mem_singleton mem_singleton_self notMem_erase sum_attach sum_eq_zero sum_filter sum_insert)
+open Finsupp (finsetSum_apply mapRange_apply single single_eq_of_ne single_eq_same single_zero tsub_apply)
 
 namespace OMA.P_mo_421941
 
@@ -31,7 +33,7 @@ private lemma add_pow_prime (p : ℕ) [hp : Fact p.Prime] {R : Type*} [CommRing 
   · simp [Nat.choose_zero_right]
     rw [add_comm]
   · intro k hk hk0
-    have hkp : k < p := Finset.mem_range.mp hk
+    have hkp : k < p := mem_range.mp hk
     have hdvd : p ∣ p.choose k := by
       have hfac := Nat.choose_mul_factorial_mul_factorial hkp.le
       have hpf : p ∣ p.factorial := Nat.dvd_factorial hp.out.pos le_rfl
@@ -61,7 +63,7 @@ private lemma add_pow_prime (p : ℕ) [hp : Fact p.Prime] {R : Type*} [CommRing 
     obtain ⟨c, hc⟩ := hdvd
     rw [hc, Nat.cast_mul, natCast_p_eq_zero p, zero_mul, mul_zero]
   · intro hnot
-    exact absurd (Finset.mem_range.mpr hp0) hnot
+    exact absurd (mem_range.mpr hp0) hnot
 
 private lemma sum_pow_prime (p : ℕ) [hp : Fact p.Prime] {R : Type*} [CommRing R]
     [Algebra (ZMod p) R] {ι : Type*} (s : Finset ι) (f : ι → R) :
@@ -70,7 +72,7 @@ private lemma sum_pow_prime (p : ℕ) [hp : Fact p.Prime] {R : Type*} [CommRing 
   induction s using Finset.induction_on with
   | empty => simp [zero_pow hp.out.ne_zero]
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, add_pow_prime p, ih, Finset.sum_insert ha]
+    rw [sum_insert ha, add_pow_prime p, ih, sum_insert ha]
 
 private lemma zmod_pow_prime (p : ℕ) [hp : Fact p.Prime] (c : ZMod p) : c ^ p = c := by
   have hnat : ∀ n : ℕ, ((n : ZMod p) ^ p) = (n : ZMod p) := by
@@ -112,7 +114,7 @@ private lemma filter_lt_insert {I : Type u} [LinearOrder I] (a b : I) (v : Finse
       (v.filter (· < b)).card + if a < b then 1 else 0 := by
   rw [Finset.filter_insert]
   split_ifs with h
-  · rw [Finset.card_insert_of_notMem]
+  · rw [card_insert_of_notMem]
     simp [ha]
   · simp
 
@@ -136,11 +138,11 @@ private lemma wedgeSign_swap (p : ℕ) {I : Type u} [LinearOrder I]
 
 private lemma deRhamDiff_single (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
     (s : { s : Finset I // s.card = q }) (f : MvPolynomial I (ZMod p)) :
-    deRhamDiff p q (Finsupp.single s f) =
+    deRhamDiff p q (single s f) =
       (f.vars \ s.1).attach.sum fun j =>
-        have hj : j.1 ∉ s.1 := (Finset.mem_sdiff.mp j.2).2
-        Finsupp.single ⟨insert j.1 s.1, by rw [Finset.card_insert_of_notMem hj, s.2]⟩
-          (MvPolynomial.C (wedgeSign p j.1 s.1) * MvPolynomial.pderiv j.1 f) := by
+        have hj : j.1 ∉ s.1 := (mem_sdiff.mp j.2).2
+        single ⟨insert j.1 s.1, by rw [card_insert_of_notMem hj, s.2]⟩
+          (MvPolynomial.C (wedgeSign p j.1 s.1) * pderiv j.1 f) := by
   unfold deRhamDiff
   rw [Finsupp.sum_single_index]
   simp
@@ -148,49 +150,49 @@ private lemma deRhamDiff_single (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
 private lemma deRhamDiff_single_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
     (s : { s : Finset I // s.card = q }) (f : MvPolynomial I (ZMod p))
     (t : { t : Finset I // t.card = q + 1 }) (m : I →₀ ℕ) :
-    (deRhamDiff p q (Finsupp.single s f) t).coeff m =
+    (deRhamDiff p q (single s f) t).coeff m =
       ∑ j ∈ t.1.attach,
-        if ⟨t.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, t.2]; rfl⟩ = s then
+        if ⟨t.1.erase j.1, by rw [card_erase_of_mem j.2, t.2]; rfl⟩ = s then
           wedgeSign p j.1 (t.1.erase j.1) * ((m j.1 + 1 : ℕ) : ZMod p) *
-            f.coeff (m + Finsupp.single j.1 1)
+            f.coeff (m + single j.1 1)
         else 0 := by
   rw [deRhamDiff_single]
-  rw [Finsupp.finsetSum_apply, MvPolynomial.coeff_sum]
+  rw [finsetSum_apply, coeff_sum]
   have hterm : ∀ j : { x // x ∈ f.vars \ s.1 },
-      (Finsupp.single
-        (⟨insert j.1 s.1, by rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.mp j.2).2, s.2]⟩ :
+      (single
+        (⟨insert j.1 s.1, by rw [card_insert_of_notMem (mem_sdiff.mp j.2).2, s.2]⟩ :
           { u : Finset I // u.card = q + 1 })
-        (MvPolynomial.C (wedgeSign p j.1 s.1) * MvPolynomial.pderiv j.1 f) t).coeff m =
+        (MvPolynomial.C (wedgeSign p j.1 s.1) * pderiv j.1 f) t).coeff m =
       if insert j.1 s.1 = t.1 then
         wedgeSign p j.1 s.1 * ((m j.1 + 1 : ℕ) : ZMod p) *
-          f.coeff (m + Finsupp.single j.1 1)
+          f.coeff (m + single j.1 1)
       else 0 := by
     intro j
     rw [Finsupp.single_apply]
     by_cases h2 : insert j.1 s.1 = t.1
     · have h1 : (⟨insert j.1 s.1,
-          by rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.mp j.2).2, s.2]⟩ :
+          by rw [card_insert_of_notMem (mem_sdiff.mp j.2).2, s.2]⟩ :
           { u : Finset I // u.card = q + 1 }) = t := Subtype.ext h2
-      rw [if_pos h1, if_pos h2, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_pderiv]
+      rw [if_pos h1, if_pos h2, coeff_C_mul, coeff_pderiv]
       push_cast
       ring
     · have h1 : (⟨insert j.1 s.1,
-          by rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.mp j.2).2, s.2]⟩ :
+          by rw [card_insert_of_notMem (mem_sdiff.mp j.2).2, s.2]⟩ :
           { u : Finset I // u.card = q + 1 }) ≠ t := fun h => h2 (congrArg Subtype.val h)
       rw [if_neg h1, if_neg h2, MvPolynomial.coeff_zero]
   simp_rw [hterm]
-  rw [Finset.sum_attach (f.vars \ s.1) (fun j =>
+  rw [sum_attach (f.vars \ s.1) (fun j =>
     if insert j s.1 = t.1 then
-      wedgeSign p j s.1 * ((m j + 1 : ℕ) : ZMod p) * f.coeff (m + Finsupp.single j 1)
+      wedgeSign p j s.1 * ((m j + 1 : ℕ) : ZMod p) * f.coeff (m + single j 1)
     else 0)]
   by_cases hsub : s.1 ⊆ t.1
   · have hdiff_card : (t.1 \ s.1).card = 1 := by
       rw [Finset.card_sdiff_of_subset hsub, t.2, s.2]
       omega
     obtain ⟨j₀, hj₀eq⟩ := Finset.card_eq_one.mp hdiff_card
-    have hj₀mem : j₀ ∈ t.1 \ s.1 := by rw [hj₀eq]; exact Finset.mem_singleton_self j₀
-    have hj₀t : j₀ ∈ t.1 := (Finset.mem_sdiff.mp hj₀mem).1
-    have hj₀s : j₀ ∉ s.1 := (Finset.mem_sdiff.mp hj₀mem).2
+    have hj₀mem : j₀ ∈ t.1 \ s.1 := by rw [hj₀eq]; exact mem_singleton_self j₀
+    have hj₀t : j₀ ∈ t.1 := (mem_sdiff.mp hj₀mem).1
+    have hj₀s : j₀ ∉ s.1 := (mem_sdiff.mp hj₀mem).2
     have hinsert : insert j₀ s.1 = t.1 := by
       ext x
       simp only [Finset.mem_insert]
@@ -201,30 +203,30 @@ private lemma deRhamDiff_single_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q 
       · intro hxt
         by_cases hxs : x ∈ s.1
         · exact Or.inr hxs
-        · have hxmem : x ∈ t.1 \ s.1 := Finset.mem_sdiff.mpr ⟨hxt, hxs⟩
-          rw [hj₀eq, Finset.mem_singleton] at hxmem
+        · have hxmem : x ∈ t.1 \ s.1 := mem_sdiff.mpr ⟨hxt, hxs⟩
+          rw [hj₀eq, mem_singleton] at hxmem
           exact Or.inl hxmem
     have herase : t.1.erase j₀ = s.1 := by
-      rw [← hinsert, Finset.erase_insert hj₀s]
+      rw [← hinsert, erase_insert hj₀s]
     have hRHS : (∑ j ∈ t.1.attach,
-        if (⟨t.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, t.2]; rfl⟩ :
+        if (⟨t.1.erase j.1, by rw [card_erase_of_mem j.2, t.2]; rfl⟩ :
             { u : Finset I // u.card = q }) = s then
           wedgeSign p j.1 (t.1.erase j.1) * ((m j.1 + 1 : ℕ) : ZMod p) *
-            f.coeff (m + Finsupp.single j.1 1)
+            f.coeff (m + single j.1 1)
         else 0) =
-        wedgeSign p j₀ s.1 * ((m j₀ + 1 : ℕ) : ZMod p) * f.coeff (m + Finsupp.single j₀ 1) := by
+        wedgeSign p j₀ s.1 * ((m j₀ + 1 : ℕ) : ZMod p) * f.coeff (m + single j₀ 1) := by
       rw [Finset.sum_eq_single ⟨j₀, hj₀t⟩]
       · simp [herase]
       · intro j _ hjne
         rw [if_neg]
         intro hEq
         have hval : t.1.erase j.1 = s.1 := congrArg Subtype.val hEq
-        have hjnot : j.1 ∉ s.1 := by rw [← hval]; exact Finset.notMem_erase j.1 t.1
-        have hjmem : j.1 ∈ t.1 \ s.1 := Finset.mem_sdiff.mpr ⟨j.2, hjnot⟩
-        rw [hj₀eq, Finset.mem_singleton] at hjmem
+        have hjnot : j.1 ∉ s.1 := by rw [← hval]; exact notMem_erase j.1 t.1
+        have hjmem : j.1 ∈ t.1 \ s.1 := mem_sdiff.mpr ⟨j.2, hjnot⟩
+        rw [hj₀eq, mem_singleton] at hjmem
         exact hjne (Subtype.ext hjmem)
       · intro hnot
-        exact absurd (Finset.mem_attach t.1 ⟨j₀, hj₀t⟩) hnot
+        exact absurd (mem_attach t.1 ⟨j₀, hj₀t⟩) hnot
     rw [hRHS]
     by_cases hj₀v : j₀ ∈ f.vars
     · rw [Finset.sum_eq_single j₀]
@@ -232,58 +234,58 @@ private lemma deRhamDiff_single_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q 
       · intro j hj hjne
         rw [if_neg]
         intro hEq
-        have hjs : j ∉ s.1 := (Finset.mem_sdiff.mp hj).2
-        have hjt : j ∈ t.1 := by rw [← hEq]; exact Finset.mem_insert_self j s.1
-        have hjmem : j ∈ t.1 \ s.1 := Finset.mem_sdiff.mpr ⟨hjt, hjs⟩
-        rw [hj₀eq, Finset.mem_singleton] at hjmem
+        have hjs : j ∉ s.1 := (mem_sdiff.mp hj).2
+        have hjt : j ∈ t.1 := by rw [← hEq]; exact mem_insert_self j s.1
+        have hjmem : j ∈ t.1 \ s.1 := mem_sdiff.mpr ⟨hjt, hjs⟩
+        rw [hj₀eq, mem_singleton] at hjmem
         exact hjne hjmem
       · intro hnot
-        exact absurd (Finset.mem_sdiff.mpr ⟨hj₀v, hj₀s⟩) hnot
-    · have hpderiv0 : MvPolynomial.pderiv j₀ f = 0 :=
-        MvPolynomial.pderiv_eq_zero_of_notMem_vars hj₀v
-      have hcoeff0 : f.coeff (m + Finsupp.single j₀ 1) * ((m j₀ + 1 : ℕ) : ZMod p) = 0 := by
-        have h := congrArg (fun g => MvPolynomial.coeff m g) hpderiv0
-        simpa [MvPolynomial.coeff_pderiv] using h
+        exact absurd (mem_sdiff.mpr ⟨hj₀v, hj₀s⟩) hnot
+    · have hpderiv0 : pderiv j₀ f = 0 :=
+        pderiv_eq_zero_of_notMem_vars hj₀v
+      have hcoeff0 : f.coeff (m + single j₀ 1) * ((m j₀ + 1 : ℕ) : ZMod p) = 0 := by
+        have h := congrArg (fun g => coeff m g) hpderiv0
+        simpa [coeff_pderiv] using h
       have hzero : wedgeSign p j₀ s.1 * ((m j₀ + 1 : ℕ) : ZMod p) *
-          f.coeff (m + Finsupp.single j₀ 1) = 0 := by
+          f.coeff (m + single j₀ 1) = 0 := by
         calc
-          wedgeSign p j₀ s.1 * ((m j₀ + 1 : ℕ) : ZMod p) * f.coeff (m + Finsupp.single j₀ 1)
+          wedgeSign p j₀ s.1 * ((m j₀ + 1 : ℕ) : ZMod p) * f.coeff (m + single j₀ 1)
               = wedgeSign p j₀ s.1 *
-                  (f.coeff (m + Finsupp.single j₀ 1) * ((m j₀ + 1 : ℕ) : ZMod p)) := by ring
+                  (f.coeff (m + single j₀ 1) * ((m j₀ + 1 : ℕ) : ZMod p)) := by ring
           _ = wedgeSign p j₀ s.1 * 0 := by rw [hcoeff0]
           _ = 0 := mul_zero _
       rw [hzero]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro j hj
       rw [if_neg]
       intro hEq
-      have hjs : j ∉ s.1 := (Finset.mem_sdiff.mp hj).2
-      have hjt : j ∈ t.1 := by rw [← hEq]; exact Finset.mem_insert_self j s.1
-      have hjmem : j ∈ t.1 \ s.1 := Finset.mem_sdiff.mpr ⟨hjt, hjs⟩
-      rw [hj₀eq, Finset.mem_singleton] at hjmem
+      have hjs : j ∉ s.1 := (mem_sdiff.mp hj).2
+      have hjt : j ∈ t.1 := by rw [← hEq]; exact mem_insert_self j s.1
+      have hjmem : j ∈ t.1 \ s.1 := mem_sdiff.mpr ⟨hjt, hjs⟩
+      rw [hj₀eq, mem_singleton] at hjmem
       subst hjmem
-      exact hj₀v (Finset.mem_sdiff.mp hj).1
+      exact hj₀v (mem_sdiff.mp hj).1
   · have hLHS : (∑ j ∈ f.vars \ s.1,
         if insert j s.1 = t.1 then
-          wedgeSign p j s.1 * ((m j + 1 : ℕ) : ZMod p) * f.coeff (m + Finsupp.single j 1)
+          wedgeSign p j s.1 * ((m j + 1 : ℕ) : ZMod p) * f.coeff (m + single j 1)
         else 0) = 0 := by
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro j _
       rw [if_neg]
       intro hEq
       exact hsub (by rw [← hEq]; exact Finset.subset_insert j s.1)
     have hRHS : (∑ j ∈ t.1.attach,
-        if (⟨t.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, t.2]; rfl⟩ :
+        if (⟨t.1.erase j.1, by rw [card_erase_of_mem j.2, t.2]; rfl⟩ :
             { u : Finset I // u.card = q }) = s then
           wedgeSign p j.1 (t.1.erase j.1) * ((m j.1 + 1 : ℕ) : ZMod p) *
-            f.coeff (m + Finsupp.single j.1 1)
+            f.coeff (m + single j.1 1)
         else 0) = 0 := by
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro j _
       rw [if_neg]
       intro hEq
       have hval : t.1.erase j.1 = s.1 := congrArg Subtype.val hEq
-      exact hsub (by rw [← hval]; exact Finset.erase_subset j.1 t.1)
+      exact hsub (by rw [← hval]; exact erase_subset j.1 t.1)
     rw [hLHS, hRHS]
 
 private lemma deRhamDiff_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
@@ -291,21 +293,21 @@ private lemma deRhamDiff_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
     (deRhamDiff p q ω t).coeff m =
       ∑ j ∈ t.1.attach,
         wedgeSign p j.1 (t.1.erase j.1) * ((m j.1 + 1 : ℕ) : ZMod p) *
-          (ω ⟨t.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, t.2]; rfl⟩).coeff
-            (m + Finsupp.single j.1 1) := by
+          (ω ⟨t.1.erase j.1, by rw [card_erase_of_mem j.2, t.2]; rfl⟩).coeff
+            (m + single j.1 1) := by
   have hlin : deRhamDiff p q ω =
-      ∑ s ∈ ω.support, deRhamDiff p q (Finsupp.single s (ω s)) := by
+      ∑ s ∈ ω.support, deRhamDiff p q (single s (ω s)) := by
     unfold deRhamDiff
     rw [Finsupp.sum]
     refine Finset.sum_congr rfl fun s _ => ?_
     rw [Finsupp.sum_single_index]
     simp
-  rw [hlin, Finsupp.finsetSum_apply, MvPolynomial.coeff_sum]
+  rw [hlin, finsetSum_apply, coeff_sum]
   simp_rw [deRhamDiff_single_coeff]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
   let s₀ : { u : Finset I // u.card = q } :=
-    ⟨t.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, t.2]; rfl⟩
+    ⟨t.1.erase j.1, by rw [card_erase_of_mem j.2, t.2]; rfl⟩
   by_cases hs₀ : s₀ ∈ ω.support
   · rw [Finset.sum_eq_single s₀]
     · simp [s₀]
@@ -315,7 +317,7 @@ private lemma deRhamDiff_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
   · have hzero : ω s₀ = 0 := Finsupp.notMem_support_iff.mp hs₀
     simp only [s₀] at hzero ⊢
     rw [hzero, MvPolynomial.coeff_zero, mul_zero]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro s hs
     rw [if_neg]
     intro hEq
@@ -335,13 +337,13 @@ private lemma sum_offDiag_eq_sum_erase' {I : Type u} [DecidableEq I] {M : Type*}
     ∑ x ∈ s.offDiag, F x.1 x.2 = ∑ j₁ ∈ s, ∑ j₂ ∈ s.erase j₁, F j₁ j₂ := by
   have hoff : s.offDiag = (s ×ˢ s).filter (fun x => x.1 ≠ x.2) := by
     ext x
-    simp [Finset.mem_offDiag, and_assoc]
-  rw [hoff, Finset.sum_filter, Finset.sum_product]
+    simp [mem_offDiag, and_assoc]
+  rw [hoff, sum_filter, Finset.sum_product]
   refine Finset.sum_congr rfl fun j₁ _ => ?_
-  rw [← Finset.sum_filter]
+  rw [← sum_filter]
   refine Finset.sum_congr ?_ fun _ _ => rfl
   ext j₂
-  simp only [Finset.mem_filter, Finset.mem_erase]
+  simp only [mem_filter, mem_erase]
   tauto
 
 private lemma deRhamDiff_comp_deRhamDiff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
@@ -356,60 +358,60 @@ private lemma deRhamDiff_comp_deRhamDiff (p : ℕ) {I : Type u} [LinearOrder I] 
         wedgeSign p j₁ (u.1.erase j₁) * wedgeSign p j₂ ((u.1.erase j₁).erase j₂) *
           ((m j₁ + 1 : ℕ) : ZMod p) * ((m j₂ + 1 : ℕ) : ZMod p) *
           (ω ⟨(u.1.erase j₁).erase j₂, by
-            rw [Finset.card_erase_of_mem h2, Finset.card_erase_of_mem h1, u.2]; rfl⟩).coeff
-            (m + Finsupp.single j₁ 1 + Finsupp.single j₂ 1)
+            rw [card_erase_of_mem h2, card_erase_of_mem h1, u.2]; rfl⟩).coeff
+            (m + single j₁ 1 + single j₂ 1)
       else 0
     else 0
   have hLHS :
       (∑ j₁ ∈ u.1.attach, ∑ j₂ ∈ (u.1.erase j₁.1).attach,
         wedgeSign p j₁.1 (u.1.erase j₁.1) * ((m j₁.1 + 1 : ℕ) : ZMod p) *
           (wedgeSign p j₂.1 ((u.1.erase j₁.1).erase j₂.1) *
-            (((m + Finsupp.single j₁.1 1 : I →₀ ℕ) j₂.1 + 1 : ℕ) : ZMod p) *
+            (((m + single j₁.1 1 : I →₀ ℕ) j₂.1 + 1 : ℕ) : ZMod p) *
             (ω ⟨(u.1.erase j₁.1).erase j₂.1, by
-              rw [Finset.card_erase_of_mem j₂.2, Finset.card_erase_of_mem j₁.2, u.2]; rfl⟩).coeff
-              (m + Finsupp.single j₁.1 1 + Finsupp.single j₂.1 1))) =
+              rw [card_erase_of_mem j₂.2, card_erase_of_mem j₁.2, u.2]; rfl⟩).coeff
+              (m + single j₁.1 1 + single j₂.1 1))) =
       ∑ x ∈ u.1.offDiag, F x.1 x.2 := by
     have h1 : ∀ j₁ : { x // x ∈ u.1 },
         (∑ j₂ ∈ (u.1.erase j₁.1).attach,
           wedgeSign p j₁.1 (u.1.erase j₁.1) * ((m j₁.1 + 1 : ℕ) : ZMod p) *
             (wedgeSign p j₂.1 ((u.1.erase j₁.1).erase j₂.1) *
-              (((m + Finsupp.single j₁.1 1 : I →₀ ℕ) j₂.1 + 1 : ℕ) : ZMod p) *
+              (((m + single j₁.1 1 : I →₀ ℕ) j₂.1 + 1 : ℕ) : ZMod p) *
               (ω ⟨(u.1.erase j₁.1).erase j₂.1, by
-                rw [Finset.card_erase_of_mem j₂.2, Finset.card_erase_of_mem j₁.2, u.2]; rfl⟩).coeff
-                (m + Finsupp.single j₁.1 1 + Finsupp.single j₂.1 1))) =
+                rw [card_erase_of_mem j₂.2, card_erase_of_mem j₁.2, u.2]; rfl⟩).coeff
+                (m + single j₁.1 1 + single j₂.1 1))) =
         ∑ j₂ ∈ u.1.erase j₁.1, F j₁.1 j₂ := by
       intro j₁
-      rw [← Finset.sum_attach (u.1.erase j₁.1) (fun j₂ => F j₁.1 j₂)]
+      rw [← sum_attach (u.1.erase j₁.1) (fun j₂ => F j₁.1 j₂)]
       refine Finset.sum_congr rfl fun j₂ _ => ?_
-      have hne : j₂.1 ≠ j₁.1 := (Finset.mem_erase.mp j₂.2).1
-      have hm2 : (m + Finsupp.single j₁.1 1 : I →₀ ℕ) j₂.1 = m j₂.1 := by
-        rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne, add_zero]
+      have hne : j₂.1 ≠ j₁.1 := (mem_erase.mp j₂.2).1
+      have hm2 : (m + single j₁.1 1 : I →₀ ℕ) j₂.1 = m j₂.1 := by
+        rw [Finsupp.add_apply, single_eq_of_ne hne, add_zero]
       simp only [F, dif_pos j₁.2, dif_pos j₂.2, hm2]
       ring
     simp_rw [h1]
-    rw [Finset.sum_attach u.1 (fun j₁ => ∑ j₂ ∈ u.1.erase j₁, F j₁ j₂)]
+    rw [sum_attach u.1 (fun j₁ => ∑ j₂ ∈ u.1.erase j₁, F j₁ j₂)]
     exact (sum_offDiag_eq_sum_erase' u.1 F).symm
   rw [hLHS]
   have hanti : ∀ x ∈ u.1.offDiag, F x.1 x.2 + F x.2 x.1 = 0 := by
     intro x hx
-    rcases Finset.mem_offDiag.mp hx with ⟨h1, h2, hne⟩
-    have h2' : x.2 ∈ u.1.erase x.1 := Finset.mem_erase.mpr ⟨hne.symm, h2⟩
-    have h1' : x.1 ∈ u.1.erase x.2 := Finset.mem_erase.mpr ⟨hne, h1⟩
+    rcases mem_offDiag.mp hx with ⟨h1, h2, hne⟩
+    have h2' : x.2 ∈ u.1.erase x.1 := mem_erase.mpr ⟨hne.symm, h2⟩
+    have h1' : x.1 ∈ u.1.erase x.2 := mem_erase.mpr ⟨hne, h1⟩
     let v := (u.1.erase x.1).erase x.2
     have hv_eq : (u.1.erase x.2).erase x.1 = v := Finset.erase_right_comm
     have h1v : x.1 ∉ v := by
-      rw [← hv_eq]; exact Finset.notMem_erase x.1 _
-    have h2v : x.2 ∉ v := Finset.notMem_erase x.2 _
-    have hins1 : insert x.2 v = u.1.erase x.1 := Finset.insert_erase h2'
+      rw [← hv_eq]; exact notMem_erase x.1 _
+    have h2v : x.2 ∉ v := notMem_erase x.2 _
+    have hins1 : insert x.2 v = u.1.erase x.1 := insert_erase h2'
     have hins2 : insert x.1 v = u.1.erase x.2 := by
-      rw [← hv_eq]; exact Finset.insert_erase h1'
-    have hm_comm : m + Finsupp.single x.1 1 + Finsupp.single x.2 1 =
-        m + Finsupp.single x.2 1 + Finsupp.single x.1 1 := by
-      rw [add_assoc, add_comm (Finsupp.single x.1 1), ← add_assoc]
+      rw [← hv_eq]; exact insert_erase h1'
+    have hm_comm : m + single x.1 1 + single x.2 1 =
+        m + single x.2 1 + single x.1 1 := by
+      rw [add_assoc, add_comm (single x.1 1), ← add_assoc]
     have hsub_eq : (⟨(u.1.erase x.2).erase x.1, by
-        rw [Finset.card_erase_of_mem h1', Finset.card_erase_of_mem h2, u.2]; rfl⟩ :
+        rw [card_erase_of_mem h1', card_erase_of_mem h2, u.2]; rfl⟩ :
         { s : Finset I // s.card = q }) =
-        ⟨v, by rw [Finset.card_erase_of_mem h2', Finset.card_erase_of_mem h1, u.2]; rfl⟩ :=
+        ⟨v, by rw [card_erase_of_mem h2', card_erase_of_mem h1, u.2]; rfl⟩ :=
       Subtype.ext hv_eq
     simp only [F, dif_pos h1, dif_pos h2, dif_pos h1', dif_pos h2', hsub_eq, hm_comm]
     have hsign := wedgeSign_swap p hne v h1v h2v
@@ -419,21 +421,21 @@ private lemma deRhamDiff_comp_deRhamDiff (p : ℕ) {I : Type u} [LinearOrder I] 
     calc
       wedgeSign p x.1 (u.1.erase x.1) * wedgeSign p x.2 v *
           ((m x.1 + 1 : ℕ) : ZMod p) * ((m x.2 + 1 : ℕ) : ZMod p) *
-          (ω ⟨v, _⟩).coeff (m + Finsupp.single x.2 1 + Finsupp.single x.1 1) +
+          (ω ⟨v, _⟩).coeff (m + single x.2 1 + single x.1 1) +
         wedgeSign p x.2 (u.1.erase x.2) * wedgeSign p x.1 v *
           ((m x.2 + 1 : ℕ) : ZMod p) * ((m x.1 + 1 : ℕ) : ZMod p) *
-          (ω ⟨v, _⟩).coeff (m + Finsupp.single x.2 1 + Finsupp.single x.1 1)
+          (ω ⟨v, _⟩).coeff (m + single x.2 1 + single x.1 1)
           = (wedgeSign p x.1 (u.1.erase x.1) * wedgeSign p x.2 v +
               wedgeSign p x.2 (u.1.erase x.2) * wedgeSign p x.1 v) *
             (((m x.1 + 1 : ℕ) : ZMod p) * ((m x.2 + 1 : ℕ) : ZMod p) *
-              (ω ⟨v, _⟩).coeff (m + Finsupp.single x.2 1 + Finsupp.single x.1 1)) := by ring
+              (ω ⟨v, _⟩).coeff (m + single x.2 1 + single x.1 1)) := by ring
       _ = 0 * _ := by rw [hsign]
       _ = 0 := zero_mul _
   let Slt := u.1.offDiag.filter (fun x => x.1 < x.2)
   let Sgt := u.1.offDiag.filter (fun x => x.2 < x.1)
   have hpart : u.1.offDiag = Slt ∪ Sgt := by
     ext x
-    simp only [Slt, Sgt, Finset.mem_union, Finset.mem_filter, Finset.mem_offDiag]
+    simp only [Slt, Sgt, Finset.mem_union, mem_filter, mem_offDiag]
     constructor
     · rintro ⟨h1, h2, hne⟩
       rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -448,57 +450,57 @@ private lemma deRhamDiff_comp_deRhamDiff (p : ℕ) {I : Type u} [LinearOrder I] 
   have hswap : (∑ x ∈ Sgt, F x.1 x.2) = ∑ x ∈ Slt, F x.2 x.1 := by
     refine Finset.sum_nbij Prod.swap ?_ ?_ ?_ ?_
     · intro x hx
-      rw [Finset.mem_filter, Finset.mem_offDiag] at hx
-      rw [Finset.mem_filter, Finset.mem_offDiag]
+      rw [mem_filter, mem_offDiag] at hx
+      rw [mem_filter, mem_offDiag]
       exact ⟨⟨hx.1.2.1, hx.1.1, hx.1.2.2.symm⟩, hx.2⟩
     · intro x _ y _ hEq
       exact Prod.swap_injective hEq
     · intro y hy
-      rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_offDiag] at hy
-      refine ⟨y.swap, Finset.mem_coe.mpr ?_, Prod.swap_swap y⟩
-      rw [Finset.mem_filter, Finset.mem_offDiag]
+      rw [mem_coe, mem_filter, mem_offDiag] at hy
+      refine ⟨y.swap, mem_coe.mpr ?_, Prod.swap_swap y⟩
+      rw [mem_filter, mem_offDiag]
       exact ⟨⟨hy.1.2.1, hy.1.1, hy.1.2.2.symm⟩, hy.2⟩
     · intro x _; rfl
   rw [hswap, ← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun x hx => hanti x (Finset.mem_filter.mp hx).1
+  refine sum_eq_zero fun x hx => hanti x (mem_filter.mp hx).1
 
 /-! ### Section 2: Total multi-degree and coefficient formula for `invCartier` -/
 
 private noncomputable def totDeg {I : Type u} (m : I →₀ ℕ) (s : Finset I) : I →₀ ℕ :=
-  m + ∑ i ∈ s, Finsupp.single i 1
+  m + ∑ i ∈ s, single i 1
 
 private noncomputable def indicatorP (p : ℕ) {I : Type u} (s : Finset I) : I →₀ ℕ :=
-  ∑ i ∈ s, Finsupp.single i (p - 1)
+  ∑ i ∈ s, single i (p - 1)
 
 private noncomputable def divP (p : ℕ) {I : Type u} (m : I →₀ ℕ) : I →₀ ℕ :=
   m.mapRange (· / p) (Nat.zero_div p)
 
 private lemma totDeg_apply {I : Type u} [DecidableEq I] (m : I →₀ ℕ) (s : Finset I) (i : I) :
     totDeg m s i = m i + if i ∈ s then 1 else 0 := by
-  simp only [totDeg, Finsupp.add_apply, Finsupp.finsetSum_apply]
+  simp only [totDeg, Finsupp.add_apply, finsetSum_apply]
   congr 1
   by_cases hi : i ∈ s
   · rw [if_pos hi, Finset.sum_eq_single i]
     · simp
     · intro j _ hne
-      exact Finsupp.single_eq_of_ne hne.symm
+      exact single_eq_of_ne hne.symm
     · intro hnot; exact absurd hi hnot
   · rw [if_neg hi]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    exact Finsupp.single_eq_of_ne (fun h => hi (h ▸ hj))
+    refine sum_eq_zero fun j hj => ?_
+    exact single_eq_of_ne (fun h => hi (h ▸ hj))
 
 private lemma indicatorP_apply (p : ℕ) {I : Type u} [DecidableEq I] (s : Finset I) (i : I) :
     indicatorP p s i = if i ∈ s then p - 1 else 0 := by
-  simp only [indicatorP, Finsupp.finsetSum_apply]
+  simp only [indicatorP, finsetSum_apply]
   by_cases hi : i ∈ s
   · rw [if_pos hi, Finset.sum_eq_single i]
     · simp
     · intro j _ hne
-      exact Finsupp.single_eq_of_ne hne.symm
+      exact single_eq_of_ne hne.symm
     · intro hnot; exact absurd hi hnot
   · rw [if_neg hi]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    exact Finsupp.single_eq_of_ne (fun h => hi (h ▸ hj))
+    refine sum_eq_zero fun j hj => ?_
+    exact single_eq_of_ne (fun h => hi (h ▸ hj))
 
 private lemma prod_X_pow_eq_monomial (p : ℕ) {I : Type u} (s : Finset I) :
     (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial I (ZMod p)) ^ (p - 1)) =
@@ -508,8 +510,8 @@ private lemma prod_X_pow_eq_monomial (p : ℕ) {I : Type u} (s : Finset I) :
   | empty => simp [indicatorP]
   | @insert a s ha ih =>
     rw [Finset.prod_insert ha, ih]
-    simp only [indicatorP, Finset.sum_insert ha, MvPolynomial.X_pow_eq_monomial,
-      MvPolynomial.monomial_mul, one_mul]
+    simp only [indicatorP, sum_insert ha, MvPolynomial.X_pow_eq_monomial,
+      monomial_mul, one_mul]
 
 private lemma pow_prime_eq_sum_monomial (p : ℕ) [hp : Fact p.Prime] {I : Type u}
     (f : MvPolynomial I (ZMod p)) :
@@ -517,20 +519,20 @@ private lemma pow_prime_eq_sum_monomial (p : ℕ) [hp : Fact p.Prime] {I : Type 
   conv_lhs => rw [f.as_sum]
   rw [sum_pow_prime p]
   refine Finset.sum_congr rfl fun d _ => ?_
-  rw [MvPolynomial.monomial_pow, zmod_pow_prime p]
+  rw [monomial_pow, zmod_pow_prime p]
 
 open Classical in
 private lemma coeff_pow_prime (p : ℕ) [hp : Fact p.Prime] {I : Type u}
     (f : MvPolynomial I (ZMod p)) (m : I →₀ ℕ) :
     (f ^ p).coeff m =
       if ∀ i, p ∣ m i then f.coeff (divP p m) else 0 := by
-  rw [pow_prime_eq_sum_monomial, MvPolynomial.coeff_sum]
-  simp_rw [MvPolynomial.coeff_monomial]
+  rw [pow_prime_eq_sum_monomial, coeff_sum]
+  simp_rw [coeff_monomial]
   have hp0 : 0 < p := hp.out.pos
   split_ifs with hdiv
   · have hpm : p • divP p m = m := by
       ext i
-      simp only [Finsupp.smul_apply, smul_eq_mul, divP, Finsupp.mapRange_apply]
+      simp only [Finsupp.smul_apply, smul_eq_mul, divP, mapRange_apply]
       exact Nat.mul_div_cancel' (hdiv i)
     by_cases hmem : divP p m ∈ f.support
     · rw [Finset.sum_eq_single (divP p m)]
@@ -544,9 +546,9 @@ private lemma coeff_pow_prime (p : ℕ) [hp : Fact p.Prime] {I : Type u}
         simp only [Finsupp.smul_apply, smul_eq_mul] at hi
         exact Nat.eq_of_mul_eq_mul_left hp0 hi
       · intro hnot; exact absurd hmem hnot
-    · have hzero : f.coeff (divP p m) = 0 := MvPolynomial.notMem_support_iff.mp hmem
+    · have hzero : f.coeff (divP p m) = 0 := notMem_support_iff.mp hmem
       rw [hzero]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro d hd
       rw [if_neg]
       intro hEq
@@ -556,7 +558,7 @@ private lemma coeff_pow_prime (p : ℕ) [hp : Fact p.Prime] {I : Type u}
         simp only [Finsupp.smul_apply, smul_eq_mul] at hi
         exact Nat.eq_of_mul_eq_mul_left hp0 hi
       exact hmem (hdeq ▸ hd)
-  · apply Finset.sum_eq_zero
+  · apply sum_eq_zero
     intro d _
     rw [if_neg]
     intro hEq
@@ -571,7 +573,7 @@ private lemma invCartier_add (p : ℕ) [hp : Fact p.Prime] {I : Type u} (q : ℕ
   unfold invCartier
   rw [Finsupp.sum_add_index']
   · intro s
-    rw [zero_pow hp.out.ne_zero, zero_mul, Finsupp.single_zero]
+    rw [zero_pow hp.out.ne_zero, zero_mul, single_zero]
   · intro s f g
     rw [add_pow_prime p, add_mul, Finsupp.single_add]
 
@@ -583,7 +585,7 @@ private lemma invCartier_smul (p : ℕ) [hp : Fact p.Prime] {I : Type u} (q : �
   · refine Finsupp.sum_congr fun s f => ?_
     rw [Finsupp.smul_single, smul_eq_mul, smul_eq_mul, mul_pow, mul_assoc]
   · intro s
-    rw [zero_pow hp.out.ne_zero, zero_mul, Finsupp.single_zero]
+    rw [zero_pow hp.out.ne_zero, zero_mul, single_zero]
 
 private lemma invCartier_apply (p : ℕ) [hp : Fact p.Prime] {I : Type u} (q : ℕ)
     (ω : DeRhamForm p I q) (s : { s : Finset I // s.card = q }) :
@@ -594,13 +596,13 @@ private lemma invCartier_apply (p : ℕ) [hp : Fact p.Prime] {I : Type u} (q : �
   · rw [Finset.sum_eq_single s]
     · simp
     · intro t _ hne
-      exact Finsupp.single_eq_of_ne hne.symm
+      exact single_eq_of_ne hne.symm
     · intro hnot; exact absurd hs hnot
   · have h0 : ω s = 0 := Finsupp.notMem_support_iff.mp hs
     rw [h0, zero_pow hp.out.ne_zero, zero_mul]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro t ht
-    rw [Finsupp.single_eq_of_ne]
+    rw [single_eq_of_ne]
     intro hEq
     exact hs (hEq ▸ ht)
 
@@ -618,13 +620,13 @@ private lemma invCartier_coeff (p : ℕ) [hp : Fact p.Prime] {I : Type u} [Decid
     have hcoeff : ((ω s) ^ p * MvPolynomial.monomial (indicatorP p s.1) 1).coeff m =
         ((ω s) ^ p).coeff (m - indicatorP p s.1) := by
       conv_lhs => rw [hm]
-      rw [MvPolynomial.coeff_mul_monomial, mul_one]
+      rw [coeff_mul_monomial, mul_one]
     rw [hcoeff, coeff_pow_prime]
     have hdiv_iff : (∀ i, p ∣ (m - indicatorP p s.1) i) ↔ (∀ i, p ∣ totDeg m s.1 i) := by
       refine forall_congr' fun i => ?_
       have hi_le : indicatorP p s.1 i ≤ m i := hle i
       rw [indicatorP_apply] at hi_le
-      rw [Finsupp.tsub_apply, totDeg_apply, indicatorP_apply]
+      rw [tsub_apply, totDeg_apply, indicatorP_apply]
       split_ifs with his
       · simp only [his, ↓reduceIte] at hi_le
         have hEq : m i + 1 = (m i - (p - 1)) + p := by omega
@@ -633,7 +635,7 @@ private lemma invCartier_coeff (p : ℕ) [hp : Fact p.Prime] {I : Type u} [Decid
     simp only [hdiv_iff]
   · have hzero : ((ω s) ^ p * MvPolynomial.monomial (indicatorP p s.1) 1).coeff m = 0 := by
       rw [MvPolynomial.coeff_mul]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro x hx
       rcases Finset.mem_antidiagonal.mp hx with hsum
       by_cases h2 : x.2 = indicatorP p s.1
@@ -642,7 +644,7 @@ private lemma invCartier_coeff (p : ℕ) [hp : Fact p.Prime] {I : Type u} [Decid
         intro i
         rw [← hsum, Finsupp.add_apply, h2]
         exact Nat.le_add_left _ _
-      · rw [MvPolynomial.coeff_monomial, if_neg (Ne.symm h2), mul_zero]
+      · rw [coeff_monomial, if_neg (Ne.symm h2), mul_zero]
     rw [hzero]
     rw [if_neg]
     intro hdiv
@@ -667,13 +669,13 @@ private lemma deRhamDiff_invCartier (p : ℕ) [hp : Fact p.Prime] {I : Type u} [
   classical
   ext t m
   rw [Finsupp.coe_zero, Pi.zero_apply, MvPolynomial.coeff_zero, deRhamDiff_coeff]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro j _
   rw [invCartier_coeff]
   split_ifs with hdiv
   · have hdj := hdiv j.1
-    rw [totDeg_apply, Finsupp.add_apply, Finsupp.single_eq_same,
-      if_neg (Finset.notMem_erase j.1 t.1), add_zero] at hdj
+    rw [totDeg_apply, Finsupp.add_apply, single_eq_same,
+      if_neg (notMem_erase j.1 t.1), add_zero] at hdj
     have hz : ((m j.1 + 1 : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hdj
     rw [hz, mul_zero, zero_mul]
   · rw [mul_zero]
@@ -683,7 +685,7 @@ private lemma deRhamDiff_coeff_eq_zero_of_p_dvd (p : ℕ) {I : Type u} [LinearOr
     (hdiv : ∀ i, p ∣ totDeg m t.1 i) :
     (deRhamDiff p q η t).coeff m = 0 := by
   rw [deRhamDiff_coeff]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro j _
   have hdj := hdiv j.1
   rw [totDeg_apply, if_pos j.2] at hdj
@@ -713,7 +715,7 @@ private lemma invCartier_eq_zero_of_coeff (p : ℕ) [hp : Fact p.Prime] {I : Typ
   rw [invCartier_coeff, if_pos hdiv] at h0
   have hsub : divP p (m - indicatorP p s.1) = d := by
     ext i
-    simp only [m, divP, Finsupp.mapRange_apply, Finsupp.tsub_apply, Finsupp.add_apply,
+    simp only [m, divP, mapRange_apply, tsub_apply, Finsupp.add_apply,
       Finsupp.smul_apply, smul_eq_mul, Nat.add_sub_cancel]
     exact Nat.mul_div_right (d i) hp.out.pos
   rwa [hsub] at h0
@@ -724,7 +726,7 @@ open Classical in
 private noncomputable def extractCartierPreimage (p : ℕ) {I : Type u} [DecidableEq I] (q : ℕ)
     (ω : DeRhamForm p I q) : DeRhamForm p I q :=
   ω.sum fun s f =>
-    Finsupp.single s (∑ m ∈ f.support,
+    single s (∑ m ∈ f.support,
       if ∀ i, p ∣ totDeg m s.1 i then
         MvPolynomial.monomial (divP p (m - indicatorP p s.1)) (f.coeff m)
       else 0)
@@ -747,22 +749,22 @@ private lemma invCartier_extract_coeff (p : ℕ) [hp : Fact p.Prime] {I : Type u
       · rw [Finset.sum_eq_single s]
         · simp
         · intro t _ hne
-          exact Finsupp.single_eq_of_ne hne.symm
+          exact single_eq_of_ne hne.symm
         · intro hnot; exact absurd hs hnot
       · have h0 : ω s = 0 := Finsupp.notMem_support_iff.mp hs
-        rw [h0, MvPolynomial.support_zero, Finset.sum_empty]
-        apply Finset.sum_eq_zero
+        rw [h0, support_zero, Finset.sum_empty]
+        apply sum_eq_zero
         intro t ht
-        rw [Finsupp.single_eq_of_ne]
+        rw [single_eq_of_ne]
         intro hEq
         exact hs (hEq ▸ ht)
-    rw [hextract_s, MvPolynomial.coeff_sum]
+    rw [hextract_s, coeff_sum]
     have hrecon : ∀ m' : I →₀ ℕ, (∀ i, p ∣ totDeg m' s.1 i) →
         p • divP p (m' - indicatorP p s.1) + indicatorP p s.1 = m' := by
       intro m' hm'
       ext i
       simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, divP,
-        Finsupp.mapRange_apply, Finsupp.tsub_apply, indicatorP_apply]
+        mapRange_apply, tsub_apply, indicatorP_apply]
       have hdi := hm' i
       rw [totDeg_apply] at hdi
       by_cases his : i ∈ s.1
@@ -785,18 +787,18 @@ private lemma invCartier_extract_coeff (p : ℕ) [hp : Fact p.Prime] {I : Type u
       · simp [hdiv]
       · intro m' _ hne
         split_ifs with hdiv'
-        · rw [MvPolynomial.coeff_monomial, if_neg]
+        · rw [coeff_monomial, if_neg]
           intro hEq
           apply hne
           rw [← hrecon m' hdiv', ← hrecon m hdiv, hEq]
         · simp
       · intro hnot; exact absurd hm hnot
-    · have h0 : (ω s).coeff m = 0 := MvPolynomial.notMem_support_iff.mp hm
+    · have h0 : (ω s).coeff m = 0 := notMem_support_iff.mp hm
       rw [h0]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro m' hm'
       split_ifs with hdiv'
-      · rw [MvPolynomial.coeff_monomial, if_neg]
+      · rw [coeff_monomial, if_neg]
         intro hEq
         have hmEq : m' = m := by
           rw [← hrecon m' hdiv', ← hrecon m hdiv, hEq]
@@ -808,7 +810,7 @@ private noncomputable def witnessIdx (p : ℕ) {I : Type u} [LinearOrder I]
     (α : I →₀ ℕ) (hα : ∃ j, ¬ p ∣ α j) : I :=
   (α.support.filter (fun j => ¬ p ∣ α j)).min' (by
     obtain ⟨j, hj⟩ := hα
-    refine ⟨j, Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr ?_, hj⟩⟩
+    refine ⟨j, mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr ?_, hj⟩⟩
     intro h0
     exact hj (h0 ▸ dvd_zero p))
 
@@ -816,7 +818,7 @@ private lemma witnessIdx_not_dvd (p : ℕ) {I : Type u} [LinearOrder I]
     (α : I →₀ ℕ) (hα : ∃ j, ¬ p ∣ α j) :
     ¬ p ∣ α (witnessIdx p α hα) := by
   unfold witnessIdx
-  exact (Finset.mem_filter.mp (Finset.min'_mem (α.support.filter (fun j => ¬ p ∣ α j)) _)).2
+  exact (mem_filter.mp (Finset.min'_mem (α.support.filter (fun j => ¬ p ∣ α j)) _)).2
 
 private lemma witnessIdx_pos (p : ℕ) {I : Type u} [LinearOrder I]
     (α : I →₀ ℕ) (hα : ∃ j, ¬ p ∣ α j) :
@@ -831,8 +833,8 @@ private noncomputable def homotopy (p : ℕ) {I : Type u} [LinearOrder I] (q : �
       if hα : ∃ j, ¬ p ∣ totDeg β s.1 j then
         let j := witnessIdx p (totDeg β s.1) hα
         if hj : j ∈ s.1 then
-          Finsupp.single ⟨s.1.erase j, by rw [Finset.card_erase_of_mem hj, s.2]; rfl⟩
-            (MvPolynomial.monomial (β + Finsupp.single j 1)
+          single ⟨s.1.erase j, by rw [card_erase_of_mem hj, s.2]; rfl⟩
+            (MvPolynomial.monomial (β + single j 1)
               (wedgeSign p j (s.1.erase j) * ((totDeg β s.1 j : ℕ) : ZMod p)⁻¹ * f.coeff β))
         else 0
       else 0
@@ -845,19 +847,19 @@ private lemma homotopy_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
         let j := witnessIdx p (totDeg m u.1) hα
         if hj : j ∉ u.1 then
           wedgeSign p j u.1 * ((totDeg m u.1 j : ℕ) : ZMod p)⁻¹ *
-            (ω ⟨insert j u.1, by rw [Finset.card_insert_of_notMem hj, u.2]⟩).coeff
-              (m - Finsupp.single j 1)
+            (ω ⟨insert j u.1, by rw [card_insert_of_notMem hj, u.2]⟩).coeff
+              (m - single j 1)
         else 0
       else 0 := by
   unfold homotopy
-  rw [Finsupp.sum_apply, Finsupp.sum, MvPolynomial.coeff_sum]
-  simp_rw [Finsupp.finsetSum_apply, MvPolynomial.coeff_sum]
+  rw [Finsupp.sum_apply, Finsupp.sum, coeff_sum]
+  simp_rw [finsetSum_apply, coeff_sum]
   have hterm : ∀ (s : { s : Finset I // s.card = q + 1 }) (β : I →₀ ℕ),
       ((if hα : ∃ j, ¬ p ∣ totDeg β s.1 j then
           let j := witnessIdx p (totDeg β s.1) hα
           if hj : j ∈ s.1 then
-            Finsupp.single ⟨s.1.erase j, by rw [Finset.card_erase_of_mem hj, s.2]; rfl⟩
-              (MvPolynomial.monomial (β + Finsupp.single j 1)
+            single ⟨s.1.erase j, by rw [card_erase_of_mem hj, s.2]; rfl⟩
+              (MvPolynomial.monomial (β + single j 1)
                 (wedgeSign p j (s.1.erase j) * ((totDeg β s.1 j : ℕ) : ZMod p)⁻¹ *
                   (ω s).coeff β))
           else 0
@@ -865,7 +867,7 @@ private lemma homotopy_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
       if hα : ∃ j, ¬ p ∣ totDeg β s.1 j then
         let j := witnessIdx p (totDeg β s.1) hα
         if hj : j ∈ s.1 then
-          if s.1.erase j = u.1 ∧ β + Finsupp.single j 1 = m then
+          if s.1.erase j = u.1 ∧ β + single j 1 = m then
             wedgeSign p j (s.1.erase j) * ((totDeg β s.1 j : ℕ) : ZMod p)⁻¹ * (ω s).coeff β
           else 0
         else 0
@@ -876,25 +878,25 @@ private lemma homotopy_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
       let j := witnessIdx p (totDeg β s.1) hα
       by_cases hj : j ∈ s.1
       · rw [dif_pos hj, dif_pos hj]
-        by_cases hEq : s.1.erase j = u.1 ∧ β + Finsupp.single j 1 = m
+        by_cases hEq : s.1.erase j = u.1 ∧ β + single j 1 = m
         · rw [if_pos hEq]
-          have hsub : (⟨s.1.erase j, by rw [Finset.card_erase_of_mem hj, s.2]; rfl⟩ :
+          have hsub : (⟨s.1.erase j, by rw [card_erase_of_mem hj, s.2]; rfl⟩ :
               { u : Finset I // u.card = q }) = u := Subtype.ext hEq.1
-          rw [hsub, Finsupp.single_eq_same, MvPolynomial.coeff_monomial, if_pos hEq.2]
+          rw [hsub, single_eq_same, coeff_monomial, if_pos hEq.2]
         · rw [if_neg hEq]
           by_cases hsu : s.1.erase j = u.1
-          · have hbm : β + Finsupp.single j 1 ≠ m := fun h => hEq ⟨hsu, h⟩
-            have hsub : (⟨s.1.erase j, by rw [Finset.card_erase_of_mem hj, s.2]; rfl⟩ :
+          · have hbm : β + single j 1 ≠ m := fun h => hEq ⟨hsu, h⟩
+            have hsub : (⟨s.1.erase j, by rw [card_erase_of_mem hj, s.2]; rfl⟩ :
                 { u : Finset I // u.card = q }) = u := Subtype.ext hsu
-            rw [hsub, Finsupp.single_eq_same, MvPolynomial.coeff_monomial, if_neg hbm]
-          · have hsub : (⟨s.1.erase j, by rw [Finset.card_erase_of_mem hj, s.2]; rfl⟩ :
+            rw [hsub, single_eq_same, coeff_monomial, if_neg hbm]
+          · have hsub : (⟨s.1.erase j, by rw [card_erase_of_mem hj, s.2]; rfl⟩ :
                 { u : Finset I // u.card = q }) ≠ u := fun h => hsu (congrArg Subtype.val h)
-            rw [Finsupp.single_eq_of_ne hsub.symm, MvPolynomial.coeff_zero]
+            rw [single_eq_of_ne hsub.symm, MvPolynomial.coeff_zero]
       · rw [dif_neg hj, dif_neg hj]; simp
     · rw [dif_neg hα, dif_neg hα]; simp
   simp_rw [hterm]
   have htot_eq : ∀ (s : { s : Finset I // s.card = q + 1 }) (β : I →₀ ℕ) (j : I),
-      j ∈ s.1 → s.1.erase j = u.1 → β + Finsupp.single j 1 = m →
+      j ∈ s.1 → s.1.erase j = u.1 → β + single j 1 = m →
       totDeg β s.1 = totDeg m u.1 := by
     intro s β j hj hsu hbm
     ext i
@@ -902,37 +904,37 @@ private lemma homotopy_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
     by_cases hij : i = j
     · subst hij
       simp [hj]
-    · rw [Finsupp.single_eq_of_ne hij]
-      simp [Finset.mem_erase, hij]
+    · rw [single_eq_of_ne hij]
+      simp [mem_erase, hij]
   by_cases hα : ∃ j, ¬ p ∣ totDeg m u.1 j
   · rw [dif_pos hα]
     let j := witnessIdx p (totDeg m u.1) hα
     by_cases hj : j ∉ u.1
     · rw [dif_pos hj]
       let s₀ : { s : Finset I // s.card = q + 1 } :=
-        ⟨insert j u.1, by rw [Finset.card_insert_of_notMem hj, u.2]⟩
-      let β₀ : I →₀ ℕ := m - Finsupp.single j 1
+        ⟨insert j u.1, by rw [card_insert_of_notMem hj, u.2]⟩
+      let β₀ : I →₀ ℕ := m - single j 1
       have hmj_pos : 0 < m j := by
         have hpos := witnessIdx_pos p (totDeg m u.1) hα
         rw [totDeg_apply, if_neg hj, add_zero] at hpos
         exact hpos
-      have hβ₀_add : β₀ + Finsupp.single j 1 = m := by
+      have hβ₀_add : β₀ + single j 1 = m := by
         ext i
-        simp only [β₀, Finsupp.add_apply, Finsupp.tsub_apply]
+        simp only [β₀, Finsupp.add_apply, tsub_apply]
         by_cases hij : i = j
         · subst hij
-          simp only [Finsupp.single_eq_same]
+          simp only [single_eq_same]
           omega
-        · rw [Finsupp.single_eq_of_ne hij]
+        · rw [single_eq_of_ne hij]
           simp
       have htot₀ : totDeg β₀ s₀.1 = totDeg m u.1 :=
-        htot_eq s₀ β₀ j (Finset.mem_insert_self j u.1) (Finset.erase_insert hj) hβ₀_add
+        htot_eq s₀ β₀ j (mem_insert_self j u.1) (erase_insert hj) hβ₀_add
       have hzero_other : ∀ s ∈ ω.support, ∀ β ∈ (ω s).support,
           (s ≠ s₀ ∨ β ≠ β₀) →
           (if hα' : ∃ j', ¬ p ∣ totDeg β s.1 j' then
             let j' := witnessIdx p (totDeg β s.1) hα'
             if hj' : j' ∈ s.1 then
-              if s.1.erase j' = u.1 ∧ β + Finsupp.single j' 1 = m then
+              if s.1.erase j' = u.1 ∧ β + single j' 1 = m then
                 wedgeSign p j' (s.1.erase j') * ((totDeg β s.1 j' : ℕ) : ZMod p)⁻¹ * (ω s).coeff β
               else 0
             else 0
@@ -951,12 +953,12 @@ private lemma homotopy_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
             have hsEq : s = s₀ := by
               apply Subtype.ext
               change s.1 = insert j u.1
-              rw [← hsu, Finset.insert_erase hj']
+              rw [← hsu, insert_erase hj']
             have hβEq : β = β₀ := by
-              change β = m - Finsupp.single j 1
+              change β = m - single j 1
               rw [← hbm]
               ext i
-              simp only [Finsupp.tsub_apply, Finsupp.add_apply]
+              simp only [tsub_apply, Finsupp.add_apply]
               exact (Nat.add_sub_cancel _ _).symm
             rcases hne with hsne | hβne
             · exact hsne hsEq
@@ -971,31 +973,31 @@ private lemma homotopy_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
               rw [dif_pos hα₀]
               simp only [htot₀]
               change (if hj' : j ∈ insert j u.1 then
-                if (insert j u.1).erase j = u.1 ∧ β₀ + Finsupp.single j 1 = m then
+                if (insert j u.1).erase j = u.1 ∧ β₀ + single j 1 = m then
                   wedgeSign p j ((insert j u.1).erase j) * ((totDeg m u.1 j : ℕ) : ZMod p)⁻¹ *
                     (ω s₀).coeff β₀
                 else 0 else 0) = _
-              rw [dif_pos (Finset.mem_insert_self j u.1), Finset.erase_insert hj,
+              rw [dif_pos (mem_insert_self j u.1), erase_insert hj,
                 if_pos ⟨rfl, hβ₀_add⟩]
             · intro β hβ hne
               exact hzero_other s₀ hs₀ β hβ (Or.inr hne)
             · intro hnot; exact absurd hβ₀ hnot
-          · have hc0 : (ω s₀).coeff β₀ = 0 := MvPolynomial.notMem_support_iff.mp hβ₀
+          · have hc0 : (ω s₀).coeff β₀ = 0 := notMem_support_iff.mp hβ₀
             change _ = wedgeSign p j u.1 * ((totDeg m u.1 j : ℕ) : ZMod p)⁻¹ * (ω s₀).coeff β₀
             rw [hc0, mul_zero]
-            refine Finset.sum_eq_zero fun β hβ => ?_
+            refine sum_eq_zero fun β hβ => ?_
             exact hzero_other s₀ hs₀ β hβ (Or.inr fun h => hβ₀ (h ▸ hβ))
         · intro s hs hne
-          refine Finset.sum_eq_zero fun β hβ => ?_
+          refine sum_eq_zero fun β hβ => ?_
           exact hzero_other s hs β hβ (Or.inl hne)
         · intro hnot; exact absurd hs₀ hnot
       · have h0 : ω s₀ = 0 := Finsupp.notMem_support_iff.mp hs₀
         change _ = wedgeSign p j u.1 * ((totDeg m u.1 j : ℕ) : ZMod p)⁻¹ * (ω s₀).coeff β₀
         rw [h0, MvPolynomial.coeff_zero, mul_zero]
-        refine Finset.sum_eq_zero fun s hs => Finset.sum_eq_zero fun β hβ => ?_
+        refine sum_eq_zero fun s hs => sum_eq_zero fun β hβ => ?_
         exact hzero_other s hs β hβ (Or.inl fun h => hs₀ (h ▸ hs))
     · rw [dif_neg hj]
-      refine Finset.sum_eq_zero fun s _ => Finset.sum_eq_zero fun β _ => ?_
+      refine sum_eq_zero fun s _ => sum_eq_zero fun β _ => ?_
       by_cases hα' : ∃ j', ¬ p ∣ totDeg β s.1 j'
       · rw [dif_pos hα']
         by_cases hj' : witnessIdx p (totDeg β s.1) hα' ∈ s.1
@@ -1004,11 +1006,11 @@ private lemma homotopy_coeff (p : ℕ) {I : Type u} [LinearOrder I] (q : ℕ)
           have htot := htot_eq s β _ hj' hsu hbm
           have hjEq : witnessIdx p (totDeg β s.1) hα' = j := by simp only [j, htot]
           rw [hjEq] at hsu
-          exact hj (by rw [← hsu]; exact Finset.notMem_erase _ _)
+          exact hj (by rw [← hsu]; exact notMem_erase _ _)
         · rw [dif_neg hj']
       · rw [dif_neg hα']
   · rw [dif_neg hα]
-    refine Finset.sum_eq_zero fun s _ => Finset.sum_eq_zero fun β _ => ?_
+    refine sum_eq_zero fun s _ => sum_eq_zero fun β _ => ?_
     by_cases hα' : ∃ j', ¬ p ∣ totDeg β s.1 j'
     · rw [dif_pos hα']
       by_cases hj' : witnessIdx p (totDeg β s.1) hα' ∈ s.1
@@ -1030,18 +1032,18 @@ private lemma deRhamDiff_homotopy_of_closed (p : ℕ) [hp : Fact p.Prime] {I : T
   · let j := witnessIdx p (totDeg m t.1) hα
     have hj_ndvd : ¬ p ∣ totDeg m t.1 j := witnessIdx_not_dvd p (totDeg m t.1) hα
     have htot_k : ∀ k : { x // x ∈ t.1 },
-        totDeg (m + Finsupp.single k.1 1) (t.1.erase k.1) = totDeg m t.1 := by
+        totDeg (m + single k.1 1) (t.1.erase k.1) = totDeg m t.1 := by
       intro k
       ext i
       rw [totDeg_apply, totDeg_apply, Finsupp.add_apply]
       by_cases hik : i = k.1
       · subst hik; simp [k.2]
-      · rw [Finsupp.single_eq_of_ne hik]
-        simp [Finset.mem_erase, hik]
+      · rw [single_eq_of_ne hik]
+        simp [mem_erase, hik]
     by_cases hjt : j ∈ t.1
     · rw [Finset.sum_eq_single ⟨j, hjt⟩]
       · rw [homotopy_coeff]
-        have hα' : ∃ j', ¬ p ∣ totDeg (m + Finsupp.single j 1) (t.1.erase j) j' :=
+        have hα' : ∃ j', ¬ p ∣ totDeg (m + single j 1) (t.1.erase j) j' :=
           (htot_k ⟨j, hjt⟩).symm ▸ hα
         rw [dif_pos hα']
         simp only [htot_k ⟨j, hjt⟩]
@@ -1049,17 +1051,17 @@ private lemma deRhamDiff_homotopy_of_closed (p : ℕ) [hp : Fact p.Prime] {I : T
           (if hj' : j ∉ t.1.erase j then
             wedgeSign p j (t.1.erase j) * ((totDeg m t.1 j : ℕ) : ZMod p)⁻¹ *
               (ω ⟨insert j (t.1.erase j), by
-                rw [Finset.card_insert_of_notMem hj', Finset.card_erase_of_mem hjt, t.2]; rfl⟩).coeff
-                (m + Finsupp.single j 1 - Finsupp.single j 1)
+                rw [card_insert_of_notMem hj', card_erase_of_mem hjt, t.2]; rfl⟩).coeff
+                (m + single j 1 - single j 1)
           else 0) = (ω t).coeff m
-        rw [dif_pos (Finset.notMem_erase j t.1)]
+        rw [dif_pos (notMem_erase j t.1)]
         have hins : (⟨insert j (t.1.erase j), by
-            rw [Finset.card_insert_of_notMem (Finset.notMem_erase j t.1),
-              Finset.card_erase_of_mem hjt, t.2]; rfl⟩ :
+            rw [card_insert_of_notMem (notMem_erase j t.1),
+              card_erase_of_mem hjt, t.2]; rfl⟩ :
             { s : Finset I // s.card = q + 1 }) = t :=
-          Subtype.ext (Finset.insert_erase hjt)
-        have hsub : m + Finsupp.single j 1 - Finsupp.single j 1 = m := by
-          ext i; simp only [Finsupp.tsub_apply, Finsupp.add_apply]; exact Nat.add_sub_cancel _ _
+          Subtype.ext (insert_erase hjt)
+        have hsub : m + single j 1 - single j 1 = m := by
+          ext i; simp only [tsub_apply, Finsupp.add_apply]; exact Nat.add_sub_cancel _ _
         have hmj : totDeg m t.1 j = m j + 1 := by rw [totDeg_apply, if_pos hjt]
         have hmj_ndvd : ¬ p ∣ (m j + 1) := by rwa [← hmj]
         rw [hins, hsub, hmj]
@@ -1073,115 +1075,115 @@ private lemma deRhamDiff_homotopy_of_closed (p : ℕ) [hp : Fact p.Prime] {I : T
           _ = (ω t).coeff m := by ring
       · intro k _ hkne
         rw [homotopy_coeff]
-        have hα' : ∃ j', ¬ p ∣ totDeg (m + Finsupp.single k.1 1) (t.1.erase k.1) j' :=
+        have hα' : ∃ j', ¬ p ∣ totDeg (m + single k.1 1) (t.1.erase k.1) j' :=
           (htot_k k).symm ▸ hα
         rw [dif_pos hα']
         simp only [htot_k k]
         have hjk : j ≠ k.1 := fun h => hkne (Subtype.ext h.symm)
-        have hjmem : j ∈ t.1.erase k.1 := Finset.mem_erase.mpr ⟨hjk, hjt⟩
+        have hjmem : j ∈ t.1.erase k.1 := mem_erase.mpr ⟨hjk, hjt⟩
         change wedgeSign p k.1 (t.1.erase k.1) * ((m k.1 + 1 : ℕ) : ZMod p) *
           (if hj' : j ∉ t.1.erase k.1 then _ else 0) = 0
         rw [dif_neg (not_not.mpr hjmem), mul_zero]
-      · intro hnot; exact absurd (Finset.mem_attach t.1 ⟨j, hjt⟩) hnot
+      · intro hnot; exact absurd (mem_attach t.1 ⟨j, hjt⟩) hnot
     · have hmj_pos : 0 < m j := by
         have hpos := witnessIdx_pos p (totDeg m t.1) hα
         rw [totDeg_apply, if_neg hjt, add_zero] at hpos
         exact hpos
       have hmj_eq : totDeg m t.1 j = m j := by rw [totDeg_apply, if_neg hjt, add_zero]
       let u' : { u : Finset I // u.card = q + 2 } :=
-        ⟨insert j t.1, by rw [Finset.card_insert_of_notMem hjt, t.2]⟩
-      let m₀ : I →₀ ℕ := m - Finsupp.single j 1
-      have hm₀_add : m₀ + Finsupp.single j 1 = m := by
+        ⟨insert j t.1, by rw [card_insert_of_notMem hjt, t.2]⟩
+      let m₀ : I →₀ ℕ := m - single j 1
+      have hm₀_add : m₀ + single j 1 = m := by
         ext i
-        simp only [m₀, Finsupp.add_apply, Finsupp.tsub_apply]
+        simp only [m₀, Finsupp.add_apply, tsub_apply]
         by_cases hij : i = j
-        · subst hij; simp only [Finsupp.single_eq_same]; omega
-        · rw [Finsupp.single_eq_of_ne hij]; simp
+        · subst hij; simp only [single_eq_same]; omega
+        · rw [single_eq_of_ne hij]; simp
       have h0 : (deRhamDiff p (q + 1) ω u').coeff m₀ = 0 := by
         rw [hclosed, Finsupp.coe_zero, Pi.zero_apply, MvPolynomial.coeff_zero]
       rw [deRhamDiff_coeff] at h0
       have hsplit : (∑ k ∈ u'.1.attach,
           wedgeSign p k.1 (u'.1.erase k.1) * ((m₀ k.1 + 1 : ℕ) : ZMod p) *
-            (ω ⟨u'.1.erase k.1, by rw [Finset.card_erase_of_mem k.2, u'.2]; rfl⟩).coeff
-              (m₀ + Finsupp.single k.1 1)) =
+            (ω ⟨u'.1.erase k.1, by rw [card_erase_of_mem k.2, u'.2]; rfl⟩).coeff
+              (m₀ + single k.1 1)) =
           wedgeSign p j t.1 * ((totDeg m t.1 j : ℕ) : ZMod p) * (ω t).coeff m +
           ∑ k ∈ t.1.attach,
             wedgeSign p k.1 (insert j (t.1.erase k.1)) * ((m k.1 + 1 : ℕ) : ZMod p) *
               (ω ⟨insert j (t.1.erase k.1), by
-                rw [Finset.card_insert_of_notMem (fun h => hjt (Finset.erase_subset _ _ h)),
-                  Finset.card_erase_of_mem k.2, t.2]; rfl⟩).coeff
-                (m + Finsupp.single k.1 1 - Finsupp.single j 1) := by
+                rw [card_insert_of_notMem (fun h => hjt (erase_subset _ _ h)),
+                  card_erase_of_mem k.2, t.2]; rfl⟩).coeff
+                (m + single k.1 1 - single j 1) := by
         let G : I → ZMod p := fun k =>
           if hk : k ∈ u'.1 then
             wedgeSign p k (u'.1.erase k) * ((m₀ k + 1 : ℕ) : ZMod p) *
-              (ω ⟨u'.1.erase k, by rw [Finset.card_erase_of_mem hk, u'.2]; rfl⟩).coeff
-                (m₀ + Finsupp.single k 1)
+              (ω ⟨u'.1.erase k, by rw [card_erase_of_mem hk, u'.2]; rfl⟩).coeff
+                (m₀ + single k 1)
           else 0
         have hLHS : (∑ k ∈ u'.1.attach,
             wedgeSign p k.1 (u'.1.erase k.1) * ((m₀ k.1 + 1 : ℕ) : ZMod p) *
-              (ω ⟨u'.1.erase k.1, by rw [Finset.card_erase_of_mem k.2, u'.2]; rfl⟩).coeff
-                (m₀ + Finsupp.single k.1 1)) = ∑ k ∈ u'.1, G k := by
-          rw [← Finset.sum_attach u'.1 G]
+              (ω ⟨u'.1.erase k.1, by rw [card_erase_of_mem k.2, u'.2]; rfl⟩).coeff
+                (m₀ + single k.1 1)) = ∑ k ∈ u'.1, G k := by
+          rw [← sum_attach u'.1 G]
           refine Finset.sum_congr rfl fun k _ => ?_
           simp [G, dif_pos k.2]
         rw [hLHS]
         change (∑ k ∈ insert j t.1, G k) = _
-        rw [Finset.sum_insert hjt]
+        rw [sum_insert hjt]
         congr 1
-        · have hj_u : j ∈ u'.1 := Finset.mem_insert_self j t.1
-          have herase : u'.1.erase j = t.1 := Finset.erase_insert hjt
+        · have hj_u : j ∈ u'.1 := mem_insert_self j t.1
+          have herase : u'.1.erase j = t.1 := erase_insert hjt
           have hm₀j : m₀ j + 1 = totDeg m t.1 j := by
             rw [hmj_eq]
-            simp only [m₀, Finsupp.tsub_apply, Finsupp.single_eq_same]
+            simp only [m₀, tsub_apply, single_eq_same]
             omega
           simp only [G, dif_pos hj_u, herase, hm₀_add, hm₀j]
-        · rw [← Finset.sum_attach t.1 G]
+        · rw [← sum_attach t.1 G]
           refine Finset.sum_congr rfl fun k _ => ?_
           have hku : k.1 ∈ u'.1 := Finset.mem_insert_of_mem k.2
           have hkj : k.1 ≠ j := fun h => hjt (h ▸ k.2)
           have herase : u'.1.erase k.1 = insert j (t.1.erase k.1) :=
             Finset.erase_insert_of_ne hkj.symm
           have hm₀k : m₀ k.1 = m k.1 := by
-            simp only [m₀, Finsupp.tsub_apply]
-            rw [Finsupp.single_eq_of_ne hkj, Nat.sub_zero]
-          have hm_comm : m₀ + Finsupp.single k.1 1 =
-              m + Finsupp.single k.1 1 - Finsupp.single j 1 := by
+            simp only [m₀, tsub_apply]
+            rw [single_eq_of_ne hkj, Nat.sub_zero]
+          have hm_comm : m₀ + single k.1 1 =
+              m + single k.1 1 - single j 1 := by
             ext i
-            simp only [m₀, Finsupp.add_apply, Finsupp.tsub_apply]
+            simp only [m₀, Finsupp.add_apply, tsub_apply]
             by_cases hij : i = j
             · subst hij
-              rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hkj.symm, add_zero, add_zero]
-            · rw [Finsupp.single_eq_of_ne hij, Nat.sub_zero, Nat.sub_zero]
+              rw [single_eq_same, single_eq_of_ne hkj.symm, add_zero, add_zero]
+            · rw [single_eq_of_ne hij, Nat.sub_zero, Nat.sub_zero]
           simp only [G, dif_pos hku, herase, hm₀k, hm_comm]
       rw [hsplit] at h0
       have hterm_eq : ∀ k : { x // x ∈ t.1 },
           wedgeSign p k.1 (t.1.erase k.1) * ((m k.1 + 1 : ℕ) : ZMod p) *
-            (homotopy p q ω ⟨t.1.erase k.1, by rw [Finset.card_erase_of_mem k.2, t.2]; rfl⟩).coeff
-              (m + Finsupp.single k.1 1) =
+            (homotopy p q ω ⟨t.1.erase k.1, by rw [card_erase_of_mem k.2, t.2]; rfl⟩).coeff
+              (m + single k.1 1) =
           - (wedgeSign p j t.1 * ((totDeg m t.1 j : ℕ) : ZMod p)⁻¹ *
             (wedgeSign p k.1 (insert j (t.1.erase k.1)) * ((m k.1 + 1 : ℕ) : ZMod p) *
               (ω ⟨insert j (t.1.erase k.1), by
-                rw [Finset.card_insert_of_notMem (fun h => hjt (Finset.erase_subset _ _ h)),
-                  Finset.card_erase_of_mem k.2, t.2]; rfl⟩).coeff
-                (m + Finsupp.single k.1 1 - Finsupp.single j 1))) := by
+                rw [card_insert_of_notMem (fun h => hjt (erase_subset _ _ h)),
+                  card_erase_of_mem k.2, t.2]; rfl⟩).coeff
+                (m + single k.1 1 - single j 1))) := by
         intro k
         rw [homotopy_coeff]
-        have hα' : ∃ j', ¬ p ∣ totDeg (m + Finsupp.single k.1 1) (t.1.erase k.1) j' :=
+        have hα' : ∃ j', ¬ p ∣ totDeg (m + single k.1 1) (t.1.erase k.1) j' :=
           (htot_k k).symm ▸ hα
-        have hj_not : j ∉ t.1.erase k.1 := fun h => hjt (Finset.erase_subset _ _ h)
+        have hj_not : j ∉ t.1.erase k.1 := fun h => hjt (erase_subset _ _ h)
         rw [dif_pos hα']
         simp only [htot_k k]
         change wedgeSign p k.1 (t.1.erase k.1) * ((m k.1 + 1 : ℕ) : ZMod p) *
           (if hj' : j ∉ t.1.erase k.1 then
             wedgeSign p j (t.1.erase k.1) * ((totDeg m t.1 j : ℕ) : ZMod p)⁻¹ *
               (ω ⟨insert j (t.1.erase k.1), by
-                rw [Finset.card_insert_of_notMem hj', Finset.card_erase_of_mem k.2, t.2]; rfl⟩).coeff
-                (m + Finsupp.single k.1 1 - Finsupp.single j 1)
+                rw [card_insert_of_notMem hj', card_erase_of_mem k.2, t.2]; rfl⟩).coeff
+                (m + single k.1 1 - single j 1)
           else 0) = _
         rw [dif_pos hj_not]
         have hkj : k.1 ≠ j := fun h => hjt (h ▸ k.2)
-        have hswap := wedgeSign_swap p hkj (t.1.erase k.1) (Finset.notMem_erase k.1 t.1) hj_not
-        rw [Finset.insert_erase k.2] at hswap
+        have hswap := wedgeSign_swap p hkj (t.1.erase k.1) (notMem_erase k.1 t.1) hj_not
+        rw [insert_erase k.2] at hswap
         have hsign : wedgeSign p k.1 (t.1.erase k.1) * wedgeSign p j (t.1.erase k.1) =
             - (wedgeSign p j t.1 * wedgeSign p k.1 (insert j (t.1.erase k.1))) := by
           have h1 : wedgeSign p j t.1 * wedgeSign p k.1 (t.1.erase k.1) =
@@ -1207,23 +1209,23 @@ private lemma deRhamDiff_homotopy_of_closed (p : ℕ) [hp : Fact p.Prime] {I : T
           wedgeSign p k.1 (t.1.erase k.1) * ((m k.1 + 1 : ℕ) : ZMod p) *
               (wedgeSign p j (t.1.erase k.1) * ((totDeg m t.1 j : ℕ) : ZMod p)⁻¹ *
                 (ω ⟨insert j (t.1.erase k.1), _⟩).coeff
-                  (m + Finsupp.single k.1 1 - Finsupp.single j 1))
+                  (m + single k.1 1 - single j 1))
               = (wedgeSign p k.1 (t.1.erase k.1) * wedgeSign p j (t.1.erase k.1)) *
                 (((totDeg m t.1 j : ℕ) : ZMod p)⁻¹ * ((m k.1 + 1 : ℕ) : ZMod p) *
                   (ω ⟨insert j (t.1.erase k.1), _⟩).coeff
-                    (m + Finsupp.single k.1 1 - Finsupp.single j 1)) := by ring
+                    (m + single k.1 1 - single j 1)) := by ring
           _ = - (wedgeSign p j t.1 * wedgeSign p k.1 (insert j (t.1.erase k.1))) *
                 (((totDeg m t.1 j : ℕ) : ZMod p)⁻¹ * ((m k.1 + 1 : ℕ) : ZMod p) *
                   (ω ⟨insert j (t.1.erase k.1), _⟩).coeff
-                    (m + Finsupp.single k.1 1 - Finsupp.single j 1)) := by rw [hsign]
+                    (m + single k.1 1 - single j 1)) := by rw [hsign]
           _ = _ := by ring
       simp_rw [hterm_eq, Finset.sum_neg_distrib, ← Finset.mul_sum]
       have hsum_eq : (∑ k ∈ t.1.attach,
           wedgeSign p k.1 (insert j (t.1.erase k.1)) * ((m k.1 + 1 : ℕ) : ZMod p) *
             (ω ⟨insert j (t.1.erase k.1), by
-              rw [Finset.card_insert_of_notMem (fun h => hjt (Finset.erase_subset _ _ h)),
-                Finset.card_erase_of_mem k.2, t.2]; rfl⟩).coeff
-              (m + Finsupp.single k.1 1 - Finsupp.single j 1)) =
+              rw [card_insert_of_notMem (fun h => hjt (erase_subset _ _ h)),
+                card_erase_of_mem k.2, t.2]; rfl⟩).coeff
+              (m + single k.1 1 - single j 1)) =
           - (wedgeSign p j t.1 * ((totDeg m t.1 j : ℕ) : ZMod p) * (ω t).coeff m) :=
         eq_neg_of_add_eq_zero_right h0
       rw [hsum_eq]
@@ -1261,34 +1263,34 @@ private lemma cartier_surj_zero (p : ℕ) [hp : Fact p.Prime] {I : Type u} [Line
       rw [totDeg_apply, hs0, if_neg (Finset.notMem_empty j), add_zero] at hj
       have hmj_pos : 0 < m j := Nat.pos_of_ne_zero fun h0 => hj (h0 ▸ dvd_zero p)
       let t : { t : Finset I // t.card = 1 } := ⟨{j}, Finset.card_singleton j⟩
-      let m' : I →₀ ℕ := m - Finsupp.single j 1
-      have hm'_add : m' + Finsupp.single j 1 = m := by
+      let m' : I →₀ ℕ := m - single j 1
+      have hm'_add : m' + single j 1 = m := by
         ext i
-        simp only [m', Finsupp.add_apply, Finsupp.tsub_apply]
+        simp only [m', Finsupp.add_apply, tsub_apply]
         by_cases hij : i = j
-        · subst hij; simp only [Finsupp.single_eq_same]; omega
-        · rw [Finsupp.single_eq_of_ne hij]; simp
+        · subst hij; simp only [single_eq_same]; omega
+        · rw [single_eq_of_ne hij]; simp
       have h0 : (deRhamDiff p 0 ω' t).coeff m' = 0 := by
         rw [hclosed', Finsupp.coe_zero, Pi.zero_apply, MvPolynomial.coeff_zero]
       rw [deRhamDiff_coeff] at h0
       have hsingle : (∑ k ∈ t.1.attach,
           wedgeSign p k.1 (t.1.erase k.1) * ((m' k.1 + 1 : ℕ) : ZMod p) *
-            (ω' ⟨t.1.erase k.1, by rw [Finset.card_erase_of_mem k.2, t.2]⟩).coeff
-              (m' + Finsupp.single k.1 1)) =
+            (ω' ⟨t.1.erase k.1, by rw [card_erase_of_mem k.2, t.2]⟩).coeff
+              (m' + single k.1 1)) =
           ((m j : ℕ) : ZMod p) * (ω' s).coeff m := by
-        rw [Finset.sum_eq_single ⟨j, Finset.mem_singleton_self j⟩]
+        rw [Finset.sum_eq_single ⟨j, mem_singleton_self j⟩]
         · have herase : t.1.erase j = ∅ := by simp [t]
           have hsub : (⟨t.1.erase j, by
-              rw [Finset.card_erase_of_mem (Finset.mem_singleton_self j), t.2]⟩ :
+              rw [card_erase_of_mem (mem_singleton_self j), t.2]⟩ :
               { u : Finset I // u.card = 0 }) = s := Subtype.ext (herase.trans hs0.symm)
           have hsign : wedgeSign p j (t.1.erase j) = 1 := by simp [wedgeSign, herase]
           have hm'j : m' j + 1 = m j := by
-            simp only [m', Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+            simp only [m', tsub_apply, single_eq_same]; omega
           rw [hsign, one_mul, hm'j, hsub, hm'_add]
         · intro k _ hkne
           exfalso
-          exact hkne (Subtype.ext (Finset.mem_singleton.mp k.2))
-        · intro hnot; exact absurd (Finset.mem_attach t.1 ⟨j, Finset.mem_singleton_self j⟩) hnot
+          exact hkne (Subtype.ext (mem_singleton.mp k.2))
+        · intro hnot; exact absurd (mem_attach t.1 ⟨j, mem_singleton_self j⟩) hnot
       rw [hsingle] at h0
       have hmul := congrArg (fun x => ((m j : ℕ) : ZMod p)⁻¹ * x) h0
       rw [← mul_assoc, zmod_inv_mul_of_not_dvd p hj, one_mul, mul_zero] at hmul

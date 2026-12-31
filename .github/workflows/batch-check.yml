@@ -55,21 +55,28 @@ jobs:
           git sparse-checkout set --no-cone /tools/ /data/ .github /content/open_review.json /content/community_review.json
           # (a minute at least after a refusal, and up to half more at random, as tools/batch_lib.sh git_wait, which is
           # not here yet; main once read is not read again when only its files were refused)
-          # From the second refusal on: the same from GitHub's REST archive of main, no Git read (.github/read_tree.sh part: used
-          # only when its files give the commit's own ids; the repository is then as after the fetch). Not at once: it takes
-          # five to six minutes (320 s on 23 Dec), the first wait one and a half at most.
+          # Git three times more after growing waits (60, 120 and 240 s, and up to half more), and only then, once, the same from
+          # GitHub's REST archive of main, no Git read (.github/read_tree.sh part: used only when its files give the commit's own ids;
+          # the repository is then as after the fetch). The archive takes ten to eleven minutes now (29 Dec), so its limit is 1200 s:
+          # with the usual 600 s, three of four were cut at the very end, each ten minutes lost. Longest: the waits, 11 minutes, the
+          # archive, 20, and a last Git try, which leaves over 20 of this job's 60 minutes (the census and the round take 3 to 10).
           archive() {
             local main
             main=$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) && [[ $main =~ ^[0-9a-f]{40}$ ]] &&
               timeout 60 gh api -H "Accept: application/vnd.github.raw+json"                 "repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main" > "$RUNNER_TEMP/read_tree.sh" &&
-              GITHUB_SHA=$main PATTERNS=$(git sparse-checkout list) bash "$RUNNER_TEMP/read_tree.sh" part .
+              GITHUB_SHA=$main READ_MAX=1200 PATTERNS=$(git sparse-checkout list) bash "$RUNNER_TEMP/read_tree.sh" part .
           }
           got=0
-          for pause in 60 120 240 240 0; do
+          for pause in 60 120 240 archive 0; do
             (( got )) || { git fetch -q --no-tags --depth 1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main && got=1; } || :
             if (( got )) && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
-            if (( pause != 60 )) && echo "GitHub refused the Git read of main twice: its REST archive instead" && archive &&
-               got=1 && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
+            if [[ $pause == archive ]]; then
+              echo "GitHub refused the Git read of main four times: its REST archive instead"; began=$SECONDS
+              if archive && got=1 && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
+              # (an archive that ended at once: a wait before the last try; a long one was a wait already)
+              pause=$(( SECONDS - began < 240 ? 240 : 0 ))
+              (( pause )) || continue
+            fi
             (( pause )) || exit 1
             pause=$((pause + RANDOM % (pause / 2 + 1)))
             echo "GitHub refused the read of main: asked again in $pause s"

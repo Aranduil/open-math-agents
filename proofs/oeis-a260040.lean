@@ -2,8 +2,6 @@ import OMAStatements.S_oeis_a260040
 
 -- Proof of OEIS A260040 conjectures: closed forms for T(n, n - 2) and T(n, n - 3).
 
-namespace OMA.P_oeis_a260040
-
 open OMA.S_oeis_a260040
 
 private lemma b_zero (k : ℕ) : b k 0 = 1 := by
@@ -73,12 +71,5 @@ private lemma T_sub_three (n : ℕ) (hn : 3 ≤ n) :
   field_simp
   ring
 
-private lemma solution_main :
-    (∀ n : ℕ, 2 ≤ n → T n (n - 2) = (n : ℚ) * ((n : ℚ) + 2)) ∧
-    (∀ n : ℕ, 3 ≤ n →
-      T n (n - 3) = ((n : ℚ) + 1) * (n : ℚ) * (5 * (n : ℚ) ^ 2 + 7 * (n : ℚ) + 6) / 12) :=
+theorem OMA.solution : type_of% @OMA.S_oeis_a260040.main :=
   ⟨T_sub_two, T_sub_three⟩
-
-end OMA.P_oeis_a260040
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a260040.main := OMA.P_oeis_a260040.solution_main

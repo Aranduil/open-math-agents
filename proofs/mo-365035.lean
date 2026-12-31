@@ -6,6 +6,8 @@ import Mathlib
 -- (intermediate value theorem), so there are at least 9 classes, not 8.
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
+-- Source: Ellis D Cooper, https://mathoverflow.net/questions/365035
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4b0a171c18f9c310500e1669e35d34f570610851/proofs/mo-365035.lean
 
 namespace OMA.P_mo_365035
 open OMA.S_mo_365035
@@ -305,79 +307,31 @@ def pat : Fin 9 → Fin 6 → Bool :=
     ![false, true, true, false, true, false], ![false, true, false, true, true, false],
     ![false, true, false, true, false, true]]
 
-lemma v0 : IsLinkage w0 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w0, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w0] <;> norm_num)
-
-lemma v1 : IsLinkage w1 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w1, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w1] <;> norm_num)
-
-lemma v2 : IsLinkage w2 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w2, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w2] <;> norm_num)
-
-lemma v3 : IsLinkage w3 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w3, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w3] <;> norm_num)
-
-lemma v4 : IsLinkage w4 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w4, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w4] <;> norm_num)
-
-lemma v5 : IsLinkage w5 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w5, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w5] <;> norm_num)
-
-lemma v6 : IsLinkage w6 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w6, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w6] <;> norm_num)
-
-lemma v7 : IsLinkage w7 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w7, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w7] <;> norm_num)
-
-lemma v8 : IsLinkage w8 := by
-  apply valid_of
-  · intro i; fin_cases i <;> simp [w8, cr, o] <;> norm_num
-  · intro i k h1 h2 h3
-    fin_cases i <;> fin_cases k <;>
-      first | (exfalso; revert h1 h2 h3; decide) | (simp [Sep, o, w8] <;> norm_num)
-
-lemma W_valid : ∀ j, IsLinkage (W j) := by
-  intro j
-  fin_cases j
-  exacts [v0, v1, v2, v3, v4, v5, v6, v7, v8]
-
-lemma sg_W : ∀ j, sg (W j) = pat j := by
-  intro j
-  funext i
+-- Check each turn once for both validity and the sign obstruction.
+set_option maxHeartbeats 800000 in
+lemma W_turn (j : Fin 9) (i : Fin 6) : cr (W j) i ≠ 0 ∧ sg (W j) i = pat j i := by
   fin_cases j <;> fin_cases i <;>
     simp [sg, cr, o, W, w0, w1, w2, w3, w4, w5, w6, w7, w8, pat] <;> norm_num
+
+-- Separation is symmetric. Only the nine unordered nonadjacent pairs
+-- per witness need coordinate arithmetic.
+set_option maxHeartbeats 1600000 in
+lemma W_sep_lt (i k : Fin 6) (hlt : i < k) (hn : k ≠ i + 1) (hp : i ≠ k + 1) :
+    ∀ j, Sep (W j i) (W j (i + 1)) (W j k) (W j (k + 1)) := by
+  fin_cases i <;> fin_cases k <;>
+    first
+    | (exfalso; revert hlt hn hp; decide)
+    | (intro j; fin_cases j <;>
+        simp [Sep, o, W, w0, w1, w2, w3, w4, w5, w6, w7, w8] <;> norm_num)
+
+lemma W_valid (j : Fin 9) : IsLinkage (W j) := by
+  refine valid_of (fun i => (W_turn j i).1) ?_
+  intro i k hne hn hp
+  rcases lt_or_gt_of_ne hne with h | h
+  · exact Or.symm (W_sep_lt k i h hp hn j)
+  · exact W_sep_lt i k h hn hp j
+
+lemma sg_W (j : Fin 9) : sg (W j) = pat j := funext fun i => (W_turn j i).2
 
 lemma pats : ∀ j j' : Fin 9, j ≠ j' → ∀ k r, pat j' ≠ act k r (pat j) := by
   decide

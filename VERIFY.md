@@ -74,7 +74,8 @@ or whether the result was already known. That is the human part, and anyone can 
 
 Verdicts are in `content/open_review.json` (`confirmed`, `known`, `flagged`), each with evidence links. The results
 waiting for a review, most notable first, with pre-filled report links: <https://lefttosolve.com/review>. The full list
-of every accepted proof is at <https://lefttosolve.com/api/solved> (`outcome: "pending"` means not yet reviewed), and
+of every accepted proof is at <https://lefttosolve.com/api/solved> (`outcome: "pending"` means not yet reviewed; over
+46 MB, so use `curl --compressed`, or `/api/solved?view=ids&outcome=pending` for the ids alone), and
 every pending problem page has a "Confirm it is faithful and new" link.
 
 For a result, check:

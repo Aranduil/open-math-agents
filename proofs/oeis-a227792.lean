@@ -39,14 +39,12 @@ lemma candidate {p q : ℤ} (hq : 6≤q) (hp : 5*q≤2*p)
   have he : mid q=p := by
     unfold mid
     by_contra hc
-    have hh : 2*f+1 < p ∨ p < 2*f+1 := by dsimp [f]; omega
-    rcases hh with h|h
-    · have e : 2*(f+1) ≤ p-1 := by omega
-      have := mul_self_le_mul_self (by dsimp [f]; omega : 0 ≤ 2*(f+1)) e
+    have hh : 2*(f+1) ≤ p-1 ∨ p+1 ≤ 2*f := by dsimp [f]; omega
+    rcases hh with e|e
+    · have := mul_self_le_mul_self (by dsimp [f]; omega : 0 ≤ 2*(f+1)) e
       dsimp [f] at *
       rcases hn with H|H <;> nlinarith
-    · have e : p+1 ≤ 2*f := by omega
-      have := mul_self_le_mul_self (by omega : 0 ≤ p+1) e
+    · have := mul_self_le_mul_self (by omega : 0 ≤ p+1) e
       dsimp [f] at *
       rcases hn with H|H <;> nlinarith
   have idn := identity q
@@ -57,12 +55,14 @@ def orbit : ℕ → ℤ × ℤ
   | 0 => (6,17)
   | i+1 => let (q,P):=orbit i; (3*q+P,8*q+3*P)
 
+private lemma parts (i : ℕ) : ∃ q p, orbit i = (q,p) := ⟨_,_,rfl⟩
+
 lemma inv (i : ℕ) : let (q,P):=orbit i
     6≤q ∧ 5*q≤2*P ∧ P≤3*q ∧ P%2=1 ∧ P^2-8*q^2=1 ∧ (i:ℤ)<q := by
   induction i with
   | zero => decide
   | succ i ih =>
-    obtain ⟨q,P,h⟩ : ∃ q P, orbit i=(q,P) := ⟨_,_,rfl⟩
+    obtain ⟨q,P,h⟩ := parts i
     rw [h] at ih
     simp only [orbit,h,Nat.cast_succ]
     obtain ⟨a,b,c,d,e,f⟩:=ih
@@ -103,15 +103,11 @@ lemma cutoff {n q p P : ℤ} (hq : 6≤q) (hn : q≤n) (hu : n<3*q+P)
 lemma local_line {q P n a b : ℤ} (hq:6≤q) (hp:5*q≤2*P) (hu:P≤3*q)
     (hn:q≤n) (hn':n<3*q+P) (hb: -1≤b ∧ b≤1) (odd:a%2=1)
     (rep:n=a*q+b*P) (win:q*|a^2-8*b^2+1|<2*(n-b)) : n=q+P := by
-  have pp : 0≤P := by omega
-  have L:=mul_nonneg (show 0≤b+1 by omega) pp
-  have U:=mul_nonneg (show 0≤1-b by omega) pp
-  have lb : -P≤b*P := by linarith only [L]
-  have ub : b*P≤P := by linarith only [U]
-  have am : q*(-2)≤q*a ∧ q*a≤q*9 := by constructor <;> linarith
   have qp : 0<q := by omega
-  have al: -2≤a := (mul_le_mul_iff_right₀ qp).mp am.1
-  have au:a≤9 := (mul_le_mul_iff_right₀ qp).mp am.2
+  have L := mul_le_mul_of_nonneg_right hb.1 (by omega : 0 ≤ P)
+  have U := mul_le_mul_of_nonneg_right hb.2 (by omega : 0 ≤ P)
+  have al : -2≤a := (mul_le_mul_iff_right₀ qp).mp (by linarith)
+  have au : a≤9 := (mul_le_mul_iff_right₀ qp).mp (by linarith)
   obtain ⟨bl,bu⟩:=hb
   interval_cases b <;> interval_cases a <;> norm_num at rep win odd <;> omega
 
@@ -145,7 +141,7 @@ namespace OMA.S_oeis_a227792
 lemma block (i : ℕ) : let (q,P):=orbit i; let r:=q+P; let u:=3*q+P
     (∀n:ℤ, q≤n → n<u → n≠r → gap n*q≤gap q*n) ∧
     gap q*r<gap r*q ∧ gap r*u<gap u*r ∧ 2*gap q=P-1 := by
-  obtain ⟨q,P,h⟩ : ∃ q P, orbit i=(q,P) := ⟨_,_,rfl⟩
+  obtain ⟨q,P,h⟩ := parts i
   have H:=inv i
   rw [h] at H ⊢
   dsimp only
@@ -193,10 +189,9 @@ lemma lift_record {q r : ℤ} (recq : record gap q) (qr : q<r)
     by_cases hh : j<q
     · exact (recq j hj hh).le
     · exact front j (by omega) h
-  have F := mul_le_mul_of_nonneg_right f (by omega : 0≤r)
-  have G := mul_lt_mul_of_pos_right raise hj
   apply (mul_lt_mul_iff_left₀ qp).mp
-  linarith only [F,G]
+  have : 0<r := by omega
+  linear_combination r*f+j*raise
 
 lemma base : record gap 1 ∧ record gap 6 ∧
     (∀ n:ℤ, 0<n → n<6 → record gap n → n=1) := by
@@ -210,7 +205,7 @@ lemma base : record gap 1 ∧ record gap 6 ∧
 lemma endpoints (i : ℕ) : let (q,P):=orbit i; record gap q ∧ record gap (q+P) := by
   have step : ∀ i : ℕ, let (q,P):=orbit i; record gap q → record gap (q+P) ∧ record gap (3*q+P) := by
     intro i
-    obtain ⟨q,P,h⟩ : ∃ q P, orbit i=(q,P) := ⟨_,_,rfl⟩
+    obtain ⟨q,P,h⟩ := parts i
     have H:=inv i
     have B:=block i
     rw [h] at H B ⊢
@@ -231,7 +226,7 @@ lemma endpoints (i : ℕ) : let (q,P):=orbit i; record gap q ∧ record gap (q+P
   induction i with
   | zero => exact ⟨base.2.1,(step 0 base.2.1).1⟩
   | succ i ih =>
-    obtain ⟨q,P,h⟩ : ∃ q P, orbit i=(q,P) := ⟨_,_,rfl⟩
+    obtain ⟨q,P,h⟩ := parts i
     have v:=step i
     rw [h] at v ih
     have z:=(v ih.1).2
@@ -247,7 +242,7 @@ lemma classify (n:ℤ) : record gap n ↔ n=1 ∨ ∃ i : ℕ, n=(orbit i).1 ∨
       induction i with
       | zero => exact fun hn=>Or.inl (base.2.2 n h.1 hn h)
       | succ i ih =>
-        obtain ⟨q,P,e⟩ : ∃ q P, orbit i=(q,P) := ⟨_,_,rfl⟩
+        obtain ⟨q,P,e⟩ := parts i
         simp only [orbit,e] at ih ⊢
         intro hn
         by_cases l:n<q
@@ -261,7 +256,7 @@ lemma classify (n:ℤ) : record gap n ↔ n=1 ∨ ∃ i : ℕ, n=(orbit i).1 ∨
         have H:=h.2 q (by have := I.1;omega) (by omega)
         have := B.1 n (by omega) hn bad.2
         omega
-    obtain ⟨q,P,e⟩ : ∃ q P, orbit n.toNat=(q,P) := ⟨_,_,rfl⟩
+    obtain ⟨q,P,e⟩ := parts n.toNat
     have I:=inv n.toNat
     rw [e] at I
     apply step n.toNat
@@ -286,7 +281,7 @@ lemma terms (i : ℕ) : let (q,P):=orbit i
   induction i with
   | zero => decide
   | succ i ih =>
-    obtain ⟨q,P,e⟩ : ∃ q P, orbit i=(q,P) := ⟨_,_,rfl⟩
+    obtain ⟨q,P,e⟩ := parts i
     rw [e] at ih
     simp only [orbit,e]
     obtain ⟨h1,h2,h3,h4⟩:=ih
@@ -305,45 +300,33 @@ lemma splitIndex (i:ℕ) : i=0 ∨ ∃k, i=2*k+1 ∨ i=2*k+2 := by
 
 lemma indexing (n:ℤ) : record gap n ↔ ∃ i:ℕ, n=coeff i := by
   rw [classify]
+  have t (i : ℕ) : coeff (2*i+1)=(orbit i).1 ∧ coeff (2*i+2)=(orbit i).1+(orbit i).2 := by
+    have v:=terms i
+    generalize orbit i=z at v ⊢
+    exact ⟨v.1,v.2.1⟩
   constructor
   · rintro (rfl|⟨i,h|h⟩)
     · exact ⟨0,rfl⟩
-    · have t:=terms i
-      generalize orbit i=z at t h
-      exact ⟨2*i+1,h.trans t.1.symm⟩
-    · have t:=terms i
-      generalize orbit i=z at t h
-      exact ⟨2*i+2,h.trans t.2.1.symm⟩
+    · exact ⟨_,h.trans (t i).1.symm⟩
+    · exact ⟨_,h.trans (t i).2.symm⟩
   · rintro ⟨i,rfl⟩
     rcases splitIndex i with rfl|⟨k,rfl|rfl⟩
     · exact Or.inl rfl
-    · have t:=terms k
-      right;use k
-      generalize orbit k=z at t ⊢
-      exact Or.inl t.1
-    · have t:=terms k
-      right;use k
-      generalize orbit k=z at t ⊢
-      exact Or.inr t.2.1
+    · exact Or.inr ⟨k,Or.inl (t k).1⟩
+    · exact Or.inr ⟨k,Or.inr (t k).2⟩
 
 lemma increasing : StrictMono coeff := by
   apply strictMono_nat_of_lt_succ
   intro i
   rcases splitIndex i with rfl|⟨k,rfl|rfl⟩
   · decide
-  · have t:=terms k
+  all_goals
+    have t:=terms k
     have I:=inv k
-    generalize orbit k=z at t I
-    obtain ⟨q,P⟩:=z
+    obtain ⟨q,P,e⟩ := parts k
+    rw [e] at t I
     dsimp only at t I
-    change coeff (2*k+1)<coeff (2*k+2)
-    omega
-  · have t:=terms k
-    have I:=inv k
-    generalize orbit k=z at t I
-    obtain ⟨q,P⟩:=z
-    dsimp only at t I
-    change coeff (2*k+2)<coeff (2*k+3)
+    simp only [Nat.add_assoc,Nat.reduceAdd]
     omega
 
 lemma literal (n:ℤ) : record perm n ↔ n=1 := by
@@ -366,14 +349,11 @@ private lemma upperBound (n : ℤ) (hn : 0<n) : (gap n:ℝ)/n ≤ Real.sqrt 2 :=
   have g : gap n≤f := by
     change min (2*n^2-f^2) ((f+1)^2-2*n^2)≤f
     omega
-  have gf : (gap n:ℝ)≤f := by exact_mod_cast g
-  have hsq : (f:ℝ)^2≤2*(n:ℝ)^2 := by exact_mod_cast sq.2.1
-  have npos : (0:ℝ)<n := by exact_mod_cast hn
-  apply (div_le_iff₀ npos).2
-  apply gf.trans
+  rw [div_le_iff₀ (by exact_mod_cast hn : (0:ℝ)<n)]
+  refine le_trans (show (gap n:ℝ) ≤ f by exact_mod_cast g) ?_
   apply (sq_le_sq₀ (by exact_mod_cast sq.1) (by positivity)).mp
   rw [mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ)≤2)]
-  exact hsq
+  exact_mod_cast sq.2.1
 
 lemma supremum : IsLUB {x : ℝ | ∃ n : ℤ, 0<n ∧ x=(gap n:ℝ)/n} (Real.sqrt 2) := by
   constructor
@@ -383,7 +363,7 @@ lemma supremum : IsLUB {x : ℝ | ∃ n : ℤ, 0<n ∧ x=(gap n:ℝ)/n} (Real.sq
     by_contra! h
     have pos : 0<Real.sqrt 2-b := by linarith
     obtain ⟨i,hi⟩ := exists_nat_gt (1/(Real.sqrt 2-b))
-    obtain ⟨q,P,e⟩ : ∃ q P, orbit i=(q,P) := ⟨_,_,rfl⟩
+    obtain ⟨q,P,e⟩ := parts i
     have v:=inv i
     have w:=block i
     rw [e] at v w
@@ -412,41 +392,25 @@ lemma expansion : Expansion := by
   by_cases hn:n<5
   · interval_cases n <;> decide
   · obtain ⟨k,rfl⟩ : ∃ k,n=k+5 := ⟨n-5,by omega⟩
-    simp only [if_pos (show 2≤k+5 by omega),if_pos (show 4≤k+5 by omega),
-      if_neg (show k+5≠0 by omega),if_neg (show k+5≠1 by omega),
-      if_neg (show k+5≠2 by omega),if_neg (show k+5≠3 by omega),
-      if_neg (show k+5≠4 by omega),show k+5-2=k+3 by omega,show k+5-4=k+1 by omega]
-    rw [coeff.eq_6 k]
-    simp only [nsmul_eq_mul,Nat.cast_ofNat]
-    ring
+    simp [coeff.eq_6 k]
 
 lemma runlimit : Filter.Tendsto running Filter.atTop (nhds (Real.sqrt 2)) := by
-  have mon : Monotone running := monotone_nat_of_le_succ fun n=>le_max_left _ _
-  have ub (n:ℕ) : running n≤Real.sqrt 2 := by
+  apply tendsto_atTop_isLUB (monotone_nat_of_le_succ fun n => le_max_left _ _)
+  constructor
+  · rintro _ ⟨n,rfl⟩
     induction n with
     | zero => exact Real.sqrt_nonneg _
     | succ n ih =>
       apply max_le ih
       exact_mod_cast upperBound ((n:ℤ)+1) (by omega)
-  apply tendsto_order.mpr
-  constructor
   · intro b hb
-    have nb : b ∉ upperBounds {x : ℝ | ∃ n : ℤ, 0<n ∧ x=(gap n:ℝ)/n} :=
-      fun H=>hb.not_ge (supremum.2 H)
-    have ex : ∃n:ℤ, 0<n ∧ b<(gap n:ℝ)/n := by
-      by_contra! h
-      apply nb
-      rintro x ⟨n,hn,rfl⟩
-      exact h n hn
-    obtain ⟨n,hn,hh⟩:=ex
-    let j:ℕ:=n.toNat-1
-    have ej:(j:ℤ)+1=n := by dsimp [j];omega
-    have rb : b<running (j+1) := by
-      apply lt_of_lt_of_le _ (le_max_right _ _)
-      rw [←ej] at hh
-      exact_mod_cast hh
-    exact Filter.eventually_atTop.2 ⟨j+1,fun k hk=>rb.trans_le (mon hk)⟩
-  · intro b hb;exact Filter.Eventually.of_forall fun n=>(ub n).trans_lt hb
+    apply supremum.2
+    rintro _ ⟨n,hn,rfl⟩
+    have h := hb (Set.mem_range_self (f:=running) (n.toNat-1+1))
+    rw [running] at h
+    have u := (le_max_right _ _).trans h
+    rw [← show ((n.toNat-1:ℕ):ℤ)+1=n by omega]
+    exact_mod_cast u
 
 theorem result : Statement :=
   ⟨expansion,runlimit,literal,fun h=>by have e:=(literal _).1 h;change (6:ℤ)=1 at e;omega,

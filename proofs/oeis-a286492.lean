@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a286492
-import Mathlib
+
+-- Adapted from the discrepancy proof. A local four-letter analysis
+-- gives both the gaps and infinitude directly.
 
 open OMA.S_oeis_a286492 Filter Real
 
@@ -34,30 +36,25 @@ theorem K : ∀ k, 9 * C k - 4 * k = d (pos k) + g (pos k) ∧ pos k ≤ 4 * k �
     generalize pos k = p at *
     obtain ⟨m, rfl | rfl | rfl | rfl⟩ := X p <;> split_ifs <;> grind [d, g, Q m, Q (m + 1)]
 
-theorem R (p) : tm p < 2 ∧ ¬(tm p = tm (p + 1) ∧ tm p = tm (p + 2)) ∧ ¬(tm p = tm (p + 2) ∧ tm p = tm (p + 4) ∧ tm (p + 1) = tm (p + 3)) := by
-  obtain ⟨m, rfl | rfl | rfl | rfl⟩ := X p <;> grind [Q m, Q (m + 1)]
+theorem R (p) : tm p < 2 ∧ (tm p=1 ∨ tm (p+2)=1 ∨ tm (p+1)=1 ∧ tm (p+4)=1) := by
+  obtain ⟨m,rfl|rfl|rfl|rfl⟩ := X p <;> grind [Q m,Q (m+1)]
 
-theorem H (k) : w (k + 1) = 1 ∨ w (k + 2) = 1 ∨ w (k + 3) = 1 := by
-  grind [w, pos, R]
+theorem H (k) : w (k+1) = 1 ∨ w (k+2) = 1 ∨ w (k+3) = 1 := by grind [w,pos,R]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a286492.main := by
   have h k : (9 * C k - 4 * k : ℤ) ^ 2 ≤ 16 * k + 162 := by
-    have : -9 ≤ g (pos k) ∧ g (pos k) ≤ 9 := by grind [g, R]
+    have : -9 ≤ g (pos k) ∧ g (pos k) ≤ 9 := by grind [g,R]
     nlinarith [K k, B (pos k), sq_nonneg (d (pos k) - g (pos k))]
-  have I : (setOf (w · = 1)).Infinite := fun f => by
-    obtain ⟨b, l⟩ : ∃ b, ∀ m, C m ≤ b := ⟨_, Nat.count_le_card f⟩
-    have := h (9 * b + 99)
-    have := l (9 * b + 99)
-    zify at *
-    nlinarith
+  have I : ({k | w k = 1}).Infinite :=
+    Set.infinite_of_not_bddAbove fun ⟨k,l⟩ => by
+      rcases H k with h|h|h <;> have := l h <;> omega
   have c n : C (a (n + 1)) = n + 1 := Nat.count_nth_succ_of_infinite I n
   constructor
-  · intro n hn
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  · rintro (_|_|n) hn <;> try omega
     have := Nat.nth_strictMono I n.lt_succ_self
     have := @Nat.le_nth_of_lt_nth_succ (w · = 1) n
     have := H (Nat.nth (w · = 1) n)
-    simp only [a, Nat.add_sub_cancel]
+    simp only [a]
     grind
   refine tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm' (Filter.eventually_atTop.2 ⟨1, fun | n + 1, _ => abs_le_sqrt ?_⟩) (sqrt_zero ▸ (tendsto_const_div_atTop_nhds_zero_nat 999).sqrt))
   have := h (a (n + 1))

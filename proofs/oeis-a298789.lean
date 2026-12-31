@@ -5,6 +5,7 @@ import OMAStatements.S_oeis_a298789
 -- The proof computes the geodesic distance in Sigrist’s horizontal-line model
 -- of the bey net, counts line intersections with each sphere, then sums.
 
+open Finset
 namespace BeyMetric
 open OMA.S_oeis_a298789
 
@@ -44,7 +45,7 @@ theorem ball_depth (n : ℕ) (v : Vertex) : v ∈ ball n ↔ depth v ≤ n := by
   induction n generalizing v with
   | zero => simpa [ball,eq_comm] using (depth_zero v).symm
   | succ n ih =>
-    rw [ball,Finset.mem_union,Finset.mem_biUnion]
+    rw [ball,mem_union,mem_biUnion]
     constructor
     · rintro (h | ⟨w,hw,e⟩)
       · have := (ih v).mp h; omega
@@ -63,14 +64,14 @@ namespace BeyColumns
 
 noncomputable def cols (g h : ℤ) : Finset ℤ :=
   if h < g then ∅ else if h ≤ g+1 then
-    (Finset.Icc 0 h).image (fun i => 2*i-h) else {-h,h}
+    (Icc 0 h).image (fun i => 2*i-h) else {-h,h}
 
 theorem mem_cols {g h u : ℤ} (hg : 0 ≤ g) :
     u ∈ cols g h ↔ max (max u (-u)) (g+(u-g)%2) = h := by
   unfold cols
   split_ifs with h₁ h₂
   · simp; omega
-  · simp only [Finset.mem_image, Finset.mem_Icc]
+  · simp only [mem_image, mem_Icc]
     constructor
     · rintro ⟨w,⟨lo,hi⟩,rfl⟩
       omega
@@ -83,7 +84,7 @@ theorem card_cols {g h : ℤ} (hg : 0 ≤ g) :
   unfold cols
   split_ifs with h₁ h₂
   · simp
-  · rw [Finset.card_image_of_injective _ (by intro a b eq; change 2*a-h=2*b-h at eq; omega), Int.card_Icc]
+  · rw [card_image_of_injective _ (by intro a b eq; change 2*a-h=2*b-h at eq; omega), Int.card_Icc]
     omega
   · have : -h ≠ h := by omega
     simp [this]
@@ -96,7 +97,7 @@ def part (b c n k : ℕ) : ℤ :=
   if 3*k+b=n then (k:ℤ)+c+1 else if 3*k+b+1=n then (k:ℤ)+c+2
   else if 3*k+b+1<n then 2 else 0
 
-def total (b c n : ℕ) : ℤ := ∑ k ∈ Finset.range (n+1), part b c n k
+def total (b c n : ℕ) : ℤ := ∑ k ∈ range (n+1), part b c n k
 
 theorem total_value (b c n : ℕ) (hb : b+1 ≤ n) :
     total b c n = 2*((((n-b+1)/3 : ℕ)):ℤ) +
@@ -110,14 +111,14 @@ theorem total_value (b c n : ℕ) (hb : b+1 ≤ n) :
       (if (n-b)%3=0 ∧ k=p then (p:ℤ)+c+1 else 0) +
       (if (n-b-1)%3=0 ∧ k=q then (q:ℤ)+c+2 else 0) := by
     dsimp [part,cut,p,q]; split_ifs <;> omega
-  have cutoff : (Finset.range (n+1)).filter (fun k => k<cut) = Finset.range cut := by
+  have cutoff : (range (n+1)).filter (fun k => k<cut) = range cut := by
     ext k; simp [cut]; omega
-  simp only [total,term,Finset.sum_add_distrib]
-  rw [← Finset.sum_filter,cutoff]
+  simp only [total,term,sum_add_distrib]
+  rw [← sum_filter,cutoff]
   have hp : p<n+1 := by dsimp [p]; omega
   have hq : q<n+1 := by dsimp [q]; omega
   by_cases h : (n-b)%3=0 <;> by_cases j : (n-b-1)%3=0 <;>
-    simp [h,j,Finset.mem_range,hp,hq,cut,p,q] <;> ring
+    simp [h,j,mem_range,hp,hq,cut,p,q] <;> ring
 
 set_option maxHeartbeats 1500000 in
 theorem closed (n : ℕ) (hn : 4 ≤ n) :
@@ -168,22 +169,16 @@ theorem fiber_eq (n k : ℕ) (t : Fin 4) :
     fiber n k t = let r := ordinate k t
       (cols (gap r) (n - max r (-r))).image (fun u => (r,u)) := by
   dsimp only
-  let r := ordinate k t
-  have hg : 0 ≤ gap r := by simp [gap]; split_ifs <;> omega
-  ext v
-  obtain ⟨s,z⟩ := v
-  simp only [fiber,Finset.mem_filter,mem_sphere,Finset.mem_image]
+  have hg : 0 ≤ gap (ordinate k t) := by simp [gap]; split_ifs <;> omega
+  ext ⟨s,z⟩
+  simp only [fiber,mem_filter,mem_sphere,mem_image,mem_cols hg,depth]
   constructor
-  · rintro ⟨hd,hk⟩
-    obtain rfl : s=r := by rw [← ordinate_key s, show key s = (k,t) from hk]
-    refine ⟨z,(mem_cols hg).mpr ?_,rfl⟩
-    unfold depth at hd; dsimp only at hd; omega
-  · rintro ⟨i,hi,he⟩
-    cases he
-    refine ⟨?_,key_ordinate k t⟩
-    have d := (mem_cols hg).mp hi
-    change max r (-r) + max (max z (-z)) (gap r+(z-gap r)%2)=_
-    omega
+  · rintro ⟨d,e⟩
+    obtain rfl : s=ordinate k t := by rw [← ordinate_key s,show key s = (k,t) from e]
+    exact ⟨z,by omega,rfl⟩
+  · rintro ⟨j,d,h⟩
+    cases h
+    exact ⟨by omega,key_ordinate k t⟩
 
 theorem fiber_card (n k : ℕ) (t : Fin 4) :
     ((fiber n k t).card : ℤ) =
@@ -192,7 +187,7 @@ theorem fiber_card (n k : ℕ) (t : Fin 4) :
       if h < gap r then 0 else if h ≤ gap r+1 then h+1 else 2 := by
   rw [fiber_eq]
   dsimp only
-  rw [Finset.card_image_of_injective _ (by intro i j eq; exact (Prod.mk.inj eq).2)]
+  rw [card_image_of_injective _ (by intro i j eq; exact (Prod.mk.inj eq).2)]
   apply card_cols
   simp [gap]; split_ifs <;> omega
 
@@ -216,23 +211,23 @@ theorem sphere_closed (n : ℕ) (hn : 4 ≤ n) :
     11*((n/3:ℕ):ℤ) + (if n%3=1 then 4 else 7) := by
   rw [← BeyBands.closed n hn]
   have maps : ((sphere n):Set Vertex).MapsTo (fun v => key v.1)
-      ((Finset.range (n+1) ×ˢ (Finset.univ : Finset (Fin 4))) : Finset _) := by
+      ((range (n+1) ×ˢ (univ : Finset (Fin 4))) : Finset _) := by
     intro f hf
     simpa using row_bound n f hf
-  have sum := Finset.card_eq_sum_card_fiberwise maps
-  rw [Finset.sum_product] at sum
+  have sum := card_eq_sum_card_fiberwise maps
+  rw [sum_product] at sum
   rw [sum]
   push_cast
-  change ∑ k ∈ Finset.range (n+1), ∑ t : Fin 4, ((fiber n k t).card : ℤ) = _
-  simp only [group_count n _ hn, Finset.sum_add_distrib]
-  have shift : ∑ k ∈ Finset.range (n+1), (if k=0 then (2:ℤ) else part 2 0 n (k-1)) =
+  change ∑ k ∈ range (n+1), ∑ t : Fin 4, ((fiber n k t).card : ℤ) = _
+  simp only [group_count n _ hn, sum_add_distrib]
+  have shift : ∑ k ∈ range (n+1), (if k=0 then (2:ℤ) else part 2 0 n (k-1)) =
       total 2 0 n + 2 := by
-    rw [Finset.sum_range_succ']
+    rw [sum_range_succ']
     simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true]
     unfold total
-    rw [Finset.sum_range_succ]
+    rw [sum_range_succ]
     simp [part]; split_ifs <;> omega
-  rw [shift,← Finset.mul_sum]
+  rw [shift,← mul_sum]
   unfold total
   ring
 
@@ -246,19 +241,22 @@ theorem source (n : ℕ) : a n = (sphere n).card := by
       omega
     have eq : sphere (n+1) = ball (n+1) \ ball n := by
       ext f
-      simp only [mem_sphere,Finset.mem_sdiff,ball_depth]
+      simp only [mem_sphere,mem_sdiff,ball_depth]
       omega
-    have := Finset.card_sdiff_add_card_eq_card sub
+    have := card_sdiff_add_card_eq_card sub
     rw [eq]
     simp only [a]
     omega
 
-theorem recurrence (n : ℕ) (hn : 6 < n) : a n = 2*a (n-3)-a (n-6) := by
-  by_cases h : n<10
+theorem form (n : ℕ) : a n = if n=0 then 1 else if n%3=0 then 10*((n/3:ℕ):ℤ) else
+    11*((n/3:ℕ):ℤ) + (if n%3=1 then 4 else 7) := by
+  by_cases h : 4 ≤ n
+  · rw [if_neg (show n ≠ 0 by omega),source,sphere_closed n h]
   · interval_cases n <;> decide +kernel
-  · rw [source,source,source,sphere_closed n (by omega),sphere_closed (n-3) (by omega),
-      sphere_closed (n-6) (by omega)]
-    split_ifs <;> omega
+
+theorem recurrence (n : ℕ) (hn : 6 < n) : a n = 2*a (n-3)-a (n-6) := by
+  simp only [form]
+  split_ifs <;> omega
 
 end BeyCount
 
@@ -266,20 +264,12 @@ open OMA.S_oeis_a298789 BeyCount PowerSeries
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a298789.main := by
   refine ⟨?_,recurrence⟩
-  let A : PowerSeries ℤ := mk a
-  let X : PowerSeries ℤ := PowerSeries.X
-  change A*((1-X)^2*(1+X+X^2)^2) = (1+X)^4*(1+X^2)
-  have den : A*((1-X)^2*(1+X+X^2)^2) = A-C (2:ℤ)*(A*X^3)+A*X^6 := by
-    simp only [map_ofNat]; ring
-  have num : (1+X)^4*(1+X^2) =
-      1+C (4:ℤ)*X+C (7:ℤ)*X^2+C (8:ℤ)*X^3+C (7:ℤ)*X^4+C (4:ℤ)*X^5+X^6 := by
-    simp only [map_ofNat]; ring
-  rw [den,num]
+  ring_nf
   ext n
-  simp only [map_sub,map_add,coeff_C_mul]
-  simp only [X,A,coeff_mul_X_pow',coeff_mk,coeff_one,coeff_X,coeff_X_pow]
+  simp only [map_sub,map_add,map_neg,←map_ofNat C,coeff_C_mul,coeff_mul_C,
+    coeff_mul_X_pow',coeff_X_pow_mul',coeff_mk,coeff_one,coeff_X,coeff_X_pow]
   by_cases h : n≤6
-  · interval_cases n <;> norm_num <;> decide +kernel
+  · interval_cases n <;> norm_num [form]
   · have hn := recurrence n (by omega)
     simp (disch := omega) only [if_pos,if_neg, mul_zero, add_zero]
     linarith

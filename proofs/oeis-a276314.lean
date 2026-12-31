@@ -17,12 +17,11 @@ open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a276314.main := by
   intro G h0 hG n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  have d : ∀ (k : ℕ) [k.AtLeastTwo], d⁄dX ℚ (OfNat.ofNat k : ℚ⟦X⟧) = 0 := fun k _ => by
-    rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]; exact Derivation.map_natCast _ k
   have h1 := congrArg (d⁄dX ℚ) hG
   have h2 := congrArg (d⁄dX ℚ) h1
   have h3 := congrArg (d⁄dX ℚ) h2
-  simp [Derivation.leibniz, Derivation.leibniz_pow, d] at h1 h2 h3
+  simp [←map_ofNat C] at h1 h2 h3
+  simp only [map_ofNat] at h1 h2 h3
   have h1' : d⁄dX ℚ G * (1 - 2 * G - 9 * G ^ 2) = 1 := by linear_combination -h1
   have h2' : d⁄dX ℚ (d⁄dX ℚ G) * (1 - 2 * G - 9 * G ^ 2) = (2 + 18 * G) * d⁄dX ℚ G ^ 2 := by
     linear_combination -h2
@@ -33,6 +32,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a276314.main := by
     linear_combination elim_oeis_a276314 (169 * X ^ 3 + 169 * X ^ 4 - 7277 * X ^ 5 - 17253 * X ^ 6) (676 * X ^ 2 + 1183 * X ^ 3 - 52070 * X ^ 4 - 151389 * X ^ 5) (-1508 * X ^ 2 - 27334 * X ^ 3 - 114966 * X ^ 4) ((1404 * X ^ 2 + 11070 * X ^ 3) * G - (-156 * X ^ 2 - 1230 * X ^ 3)) _ _ _ _ _ _ _ h1' h2' h3'
       (by rw [hG]; ring)
   have := congrArg (coeff (m + 4)) key
-  simp [← map_ofNat (C (R := ℚ)), coeff_derivative, -Derivation.leibniz] at this
+  simp [←map_ofNat C, coeff_derivative, -Derivation.leibniz] at this
   push_cast at this ⊢
   linear_combination this

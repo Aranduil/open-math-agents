@@ -1,91 +1,83 @@
 import OMAStatements.S_mo_327841
 
 open scoped MonoidAlgebra
-
-namespace OMA.Aux
-
-lemma nontriv {G V : Type} [Group G] [AddCommGroup V] [Module ℂ V]
-    (ρ : Representation ℂ G V) [ρ.IsIrreducible] : Nontrivial V := by
-  have := (Representation.irreducible_iff_isSimpleModule_asModule ρ).1 inferInstance
-  exact IsSimpleModule.nontrivial (MonoidAlgebra ℂ G) ρ.asModule
-
-lemma avg_eq {G V : Type} [Group G] [Fintype G] [AddCommGroup V] [Module ℂ V]
-     (ρ : Representation ℂ G V) : ρ.averageMap = ρ.asAlgebraHom (GroupAlgebra.average ℂ G) := rfl
-
-lemma conj_eq {G V : Type} [Group G] [AddCommGroup V] [Module ℂ V]
-    (ρ : Representation ℂ G V) (H : Subgroup G) [Fintype H] (x y : G) (hxy : (x : G ⧸ H) = y) :
-    ρ x * Representation.averageMap (ρ.comp H.subtype) * ρ x⁻¹ =
-      ρ y * Representation.averageMap (ρ.comp H.subtype) * ρ y⁻¹ := by
-  rw [QuotientGroup.eq] at hxy
-  obtain ⟨k, hy⟩ : ∃ k : H, y = x * (k : G) := ⟨⟨x⁻¹ * y, hxy⟩, by simp⟩
-  have h1 : (ρ.comp H.subtype) k * Representation.averageMap (ρ.comp H.subtype) =
-      Representation.averageMap (ρ.comp H.subtype) := by
-    rw [avg_eq, ← Representation.asAlgebraHom_single_one, ← map_mul, GroupAlgebra.mul_average_left]
-  have h2 : Representation.averageMap (ρ.comp H.subtype) * (ρ.comp H.subtype) k⁻¹ =
-      Representation.averageMap (ρ.comp H.subtype) := by
-    rw [avg_eq, ← Representation.asAlgebraHom_single_one, ← map_mul, GroupAlgebra.mul_average_right]
-  simp only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype, InvMemClass.coe_inv] at h1 h2
-  subst hy
-  rw [mul_inv_rev, map_mul, map_mul, mul_assoc (ρ x), mul_assoc (ρ x), h1,
-    mul_assoc (ρ x), ← mul_assoc _ (ρ (k:G)⁻¹), h2]
-
-end OMA.Aux
+open Representation
 
 theorem OMA.solution : type_of% @OMA.S_mo_327841.main := by
   intro G V _ _ _ _ _ ρ _ H r hr
   classical
-  letI := Fintype.ofFinite H
-  letI := Fintype.ofFinite (G ⧸ H)
-  set P := Representation.averageMap (ρ.comp H.subtype) with hPdef
-  have hP : P = (Fintype.card H : ℂ)⁻¹ • ∑ h : H, ρ h := by
-    ext v
-    simp [P, Representation.averageMap, GroupAlgebra.average]
-  set F : G ⧸ H → Module.End ℂ V := fun q => ρ (r q) * P * ρ (r q)⁻¹ with hF
-  have hT : ρ.asAlgebraHom (OMA.S_mo_327841.cosetAverage H r) = ∑ q, F q := by
-    simp only [OMA.S_mo_327841.cosetAverage, hF, hP, map_smul, map_sum,
-      Representation.asAlgebraHom_single_one, map_mul, Finset.mul_sum, Finset.sum_mul,
-      Finset.smul_sum, mul_smul_comm, smul_mul_assoc, Nat.card_eq_fintype_card]
-  rw [hT]
-  have hconj : ∀ g : G, ρ g * (∑ q, F q) * ρ g⁻¹ = ∑ q, F q := by
-    intro g
-    rw [Finset.mul_sum, Finset.sum_mul]
-    rw [← Equiv.sum_comp (MulAction.toPerm g) F]
-    refine Finset.sum_congr rfl fun q _ => ?_
-    simp only [MulAction.toPerm_apply, hF]
-    have := @OMA.Aux.conj_eq _ _ _ _ _ ρ H (Fintype.ofFinite H) (g * r q) (r (g • q)) (by
-      rw [hr]; conv_rhs => rw [← hr q]
-      rw [MulAction.Quotient.smul_coe, smul_eq_mul])
-    rw [← this, map_mul, mul_inv_rev, map_mul]
-    simp only [mul_assoc]
+  let := Fintype.ofFinite H
+  let := Fintype.ofFinite (G ⧸ H)
+  let := Fintype.ofFinite G
+  have hcard : (Fintype.card H : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  let : Invertible (Fintype.card H : ℂ) := invertibleOfNonzero hcard
+  let σ : Representation ℂ H V := ρ.comp H.subtype
+  let P : Module.End ℂ V := σ.averageMap
+  let C (g : G) : Module.End ℂ V := ρ g * P * ρ g⁻¹
+  have hP : P = (Nat.card H : ℂ)⁻¹ • ∑ h : H, ρ (h : G) := by
+    simp [P, σ, Representation.averageMap, GroupAlgebra.average, map_sum, invOf_eq_inv]
+  have hsum : ρ.asAlgebraHom (OMA.S_mo_327841.cosetAverage H r) = ∑ q : G ⧸ H, C (r q) := by
+    simp only [OMA.S_mo_327841.cosetAverage, map_smul, map_sum, asAlgebraHom_single_one,
+      Finset.smul_sum, C, hP, map_mul, Algebra.mul_smul_comm, Algebra.smul_mul_assoc,
+      Finset.mul_sum, Finset.sum_mul]
+  have hinv (g : G) : ρ g⁻¹ * ρ g = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
+  have htrace (g : G) : LinearMap.trace ℂ V (C g) = LinearMap.trace ℂ V P := by
+    change LinearMap.trace ℂ V (ρ g * P * ρ g⁻¹) = _
+    rw [LinearMap.trace_mul_cycle, hinv, one_mul]
+  have htotal_trace :
+      LinearMap.trace ℂ V (∑ q : G ⧸ H, C (r q)) =
+        (H.index : ℂ) * Module.finrank ℂ (invariants (ρ.comp H.subtype)) := by
+    rw [map_sum]
+    simp only [htrace, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, H.index_eq_card,
+      Fintype.card_eq_nat_card, P, (isProj_averageMap σ).trace]
     rfl
-  have hcomm : ∀ g : G, (∑ q, F q) * ρ g = ρ g * (∑ q, F q) := by
-    intro g
-    conv_lhs => rw [← hconj g]
-    rw [mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
-  let Tint : Representation.IntertwiningMap ρ ρ := ⟨∑ q, F q, fun g => hcomm g⟩
+  have hleft (h : H) : ρ (h : G) * P = P := by
+    change σ h * σ.asAlgebraHom (GroupAlgebra.average ℂ H) = _
+    rw [← asAlgebraHom_single_one σ h, ← map_mul, GroupAlgebra.mul_average_left]
+    rfl
+  have hright (h : H) : P * ρ (h : G) = P := by
+    change σ.asAlgebraHom (GroupAlgebra.average ℂ H) * σ h = _
+    rw [← asAlgebraHom_single_one σ h, ← map_mul, GroupAlgebra.mul_average_right]
+    rfl
+  have hcoset (g : G) (h : H) : C (g * h) = C g := by
+    calc
+      C (g * h) = ρ g * ((ρ (h : G) * P) * ρ (↑(h⁻¹) : G)) * ρ g⁻¹ := by
+        simp only [C, mul_inv_rev, map_mul, Subgroup.coe_inv, mul_assoc]
+      _ = C g := by rw [hleft, hright]
+  -- Each coset contributes once for each element of the subgroup in the sum over the group.
+  let e : (G ⧸ H) × H ≃ G :=
+    { toFun := fun p => r p.1 * p.2
+      invFun := fun x => (↑x, ⟨(r (x : G ⧸ H))⁻¹ * x, QuotientGroup.eq.mp (hr x)⟩)
+      left_inv := by
+        rintro ⟨q, h⟩
+        have hq : ((r q * h : G) : G ⧸ H) = q :=
+          (QuotientGroup.mk_mul_of_mem (r q) h.property).trans (hr q)
+        refine Prod.ext hq (Subtype.ext ?_)
+        change (r ((r q * h : G) : G ⧸ H))⁻¹ * (r q * h) = (h : G)
+        rw [hq, inv_mul_cancel_left]
+      right_inv := fun x => mul_inv_cancel_left _ _ }
+  have hwhole : (∑ x : G, C x) = (Fintype.card H : ℂ) • ∑ q : G ⧸ H, C (r q) := by
+    rw [← Equiv.sum_comp e C, Fintype.sum_prod_type]
+    simp only [e, Equiv.coe_fn_mk, hcoset, Finset.sum_const, Finset.card_univ,
+      ← Nat.cast_smul_eq_nsmul ℂ, Finset.smul_sum]
+  have hcomm (g : G) : (∑ q : G ⧸ H, C (r q)) * ρ g = ρ g * ∑ q : G ⧸ H, C (r q) := by
+    apply smul_right_injective (M := Module.End ℂ V) hcard
+    dsimp only
+    rw [← Algebra.smul_mul_assoc, ← Algebra.mul_smul_comm, ← hwhole, Finset.sum_mul,
+      Finset.mul_sum, ← (Group.mulLeft_bijective g).sum_comp (fun x => C x * ρ g)]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    simp only [C, mul_inv_rev, map_mul, mul_assoc, hinv, mul_one]
+  -- adapted from `isTrivial_of_coprime_conjClass` in Erdos1160.erdos_1160.variants.sum.R3.H1.R2.H2.R1.H2.R1.H3.R1.H3.lean
+  let T : IntertwiningMap ρ ρ :=
+    (∑ q : G ⧸ H, C (r q)).intertwiningMap_of_isIntertwiningMap ρ ρ
+      (fun g v => congrArg (fun f : Module.End ℂ V => f v) (hcomm g))
   obtain ⟨c, hc⟩ :=
-    (Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed (ρ := ρ)).2 Tint
-  have hTc : ∑ q, F q = c • (1 : Module.End ℂ V) := by
-    have := congrArg Representation.IntertwiningMap.toLinearMap hc
-    rw [Representation.IntertwiningMap.algebraMap_apply] at this
-    rw [show Tint.toLinearMap = ∑ q, F q from rfl] at this
-    rw [← this]
+    (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed (ρ := ρ)).2 T
+  have hscalar : (∑ q : G ⧸ H, C (r q)) = c • (1 : Module.End ℂ V) := by
     ext v
-    simp
-  have htr := congrArg (LinearMap.trace ℂ V) hTc
-  have htrF : ∀ q, LinearMap.trace ℂ V (F q) =
-      (Module.finrank ℂ (Representation.invariants (ρ.comp H.subtype)) : ℂ) := by
-    intro q
-    simp only [hF]
-    rw [LinearMap.trace_mul_comm, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
-    exact LinearMap.IsProj.trace (Representation.isProj_averageMap _)
-  simp only [map_sum, htrF, map_smul, LinearMap.trace_one, Finset.sum_const, Finset.card_univ,
-    smul_eq_mul, nsmul_eq_mul] at htr
-  have := OMA.Aux.nontriv ρ
-  have hn : (Module.finrank ℂ V : ℂ) ≠ 0 := by
-    exact_mod_cast (Module.finrank_pos (R := ℂ) (M := V)).ne'
-  rw [hTc]
-  congr 1
-  rw [Subgroup.index, Nat.card_eq_fintype_card]
-  rw [eq_div_iff hn]
-  linear_combination -htr
+    have hv := congrArg (fun f : IntertwiningMap ρ ρ => f v) hc.symm
+    simpa [T, Algebra.algebraMap_eq_smul_one] using hv
+  rw [hsum, hscalar]
+  rw [hscalar, map_smul, LinearMap.trace_one, smul_eq_mul] at htotal_trace
+  let : Nontrivial V := IsSimpleModule.nontrivial (R := ℂ[G]) (M := ρ.asModule)
+  rw [← htotal_trace, mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr Module.finrank_pos.ne')]

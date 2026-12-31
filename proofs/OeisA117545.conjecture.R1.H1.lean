@@ -1,5 +1,7 @@
 import OMAReductions.R_OeisA117545_conjecture_R1
 import Mathlib
+open Bool (and_eq_true)
+open Finsupp (single_apply)
 set_option maxRecDepth 16000 in
 section
 
@@ -68,19 +70,19 @@ theorem Nat.pow_multiplicity_dvd_of_dvd_of_not_dvd_div
     by_cases hn₀ : n = 0
     · subst hn₀; exact (hxnq <| dvd_zero _).elim
     have hqn₀ : q * n ≠ 0 := mul_ne_zero hq.ne_zero hn₀
-    have hx₀ : x ≠ 0 := by rintro rfl; exact hqn₀ <| zero_dvd_iff.mp hxn
+    have hx₀ : x ≠ 0 := by rintro rfl; exact hqn₀ <| zero_dvd_iff.1 hxn
     rw [← Nat.factorization_le_iff_dvd hx₀ hn₀] at hxnq
     rw [← Nat.factorization_le_iff_dvd hx₀ hqn₀] at hxn
     rw [Nat.factorization_mul hq.ne_zero hn₀, hq.factorization, add_comm] at hxn
     refine pow_dvd_of_le_multiplicity ?_
     rw [multiplicity_eq_factorization hq hqn₀, multiplicity_eq_factorization hq hx₀,
       Nat.factorization_mul hq.ne_zero hn₀, Finsupp.add_apply, hq.factorization,
-      Finsupp.single_apply, if_pos rfl, add_comm]
+      single_apply, if_pos rfl, add_comm]
     refine le_of_not_gt fun h ↦ hxnq fun p ↦ ?_
     by_cases hpq : p = q
-    · subst hpq; exact Nat.lt_succ_iff.mp h
+    · subst hpq; exact Nat.lt_succ_iff.1 h
     convert hxn p using 1
-    rw [Finsupp.add_apply, Finsupp.single_apply, if_neg (Ne.symm hpq), add_zero]
+    rw [Finsupp.add_apply, single_apply, if_neg (Ne.symm hpq), add_zero]
   · rw [multiplicity_eq_factorization hq (fun h => hqn (by rw [h]; exact dvd_zero _)), factorization_eq_zero_of_not_dvd hqn, pow_zero]
     exact one_dvd _
 
@@ -102,7 +104,7 @@ theorem Nat.add_sq_eq_dist_sq_add_four_mul (c d : ℕ) :
     (c + d) ^ 2 = (max c d - min c d) ^ 2 + 4 * (c * d) := by
   wlog h : c ≤ d
   · rw [add_comm, max_comm, min_comm, mul_comm c d]; exact this d c (by order)
-  obtain ⟨d, rfl⟩ := le_iff_exists_add.mp h
+  obtain ⟨d, rfl⟩ := le_iff_exists_add.1 h
   rw [max_eq_right h, min_eq_left h, Nat.add_sub_cancel_left]
   ring
 
@@ -156,18 +158,18 @@ lemma powModK_aux_eq (n a b c fuel) (hfuel : b < fuel) :
       rw [ih _ _ _ (by omega)]
       rw [powModAux, powModAux, Nat.mul_mod _ c, Nat.mul_mod _ c]
       conv_rhs =>
-        rw [← Nat.mod_add_div b 2]
-      rw [hbe, zero_add, pow_mul, ← pow_two, ← Nat.pow_mod]
+        rw [← mod_add_div b 2]
+      rw [hbe, zero_add, pow_mul, ← pow_two, ← pow_mod]
     case isFalse hb0 hbo =>
       rw [ih _ _ _ (by omega)]
-      rw [powModAux, powModAux, Nat.mul_mod, Nat.mod_mod, ← pow_two,
-        ← Nat.pow_mod, ← Nat.pow_mul, ← Nat.mul_mod, ← mul_assoc, ← Nat.pow_add_one]
+      rw [powModAux, powModAux, Nat.mul_mod, mod_mod, ← pow_two,
+        ← pow_mod, ← Nat.pow_mul, ← Nat.mul_mod, ← mul_assoc, ← Nat.pow_add_one]
       congr! 3
       lia
 
 lemma powModK_eq (a b n : ℕ) : powModK a b n = a ^ b % n := by
   rw [powModK, powModK_aux_eq _ _ _ _ _ (by omega)]
-  rw [powModAux, mul_one, mod_eq_mod, ← Nat.pow_mod]
+  rw [powModAux, mul_one, mod_eq_mod, ← pow_mod]
 
 lemma powMod_eq_of_powModK (a b n m : ℕ) (h : (powModK a b n).beq m) :
     a ^ b % n = m := by
@@ -175,7 +177,7 @@ lemma powMod_eq_of_powModK (a b n m : ℕ) (h : (powModK a b n).beq m) :
 
 lemma powMod_ne_of_powModK (a b n m : ℕ) (h : (powModK a b n).beq m = false) :
     a ^ b % n ≠ m := by
-  have := Nat.ne_of_beq_eq_false h
+  have := ne_of_beq_eq_false h
   rwa [powModK_eq] at this
 
 theorem List.rec_and {α : Type*} (f : α → Bool) (b : Bool) (l : List α) :
@@ -207,7 +209,7 @@ theorem forallB_iff (f : ℕ → Bool) (start len step : ℕ) :
   induction len with
   | zero => simp
   | succ n ih =>
-    rw [forallB_succ, Bool.and_eq_true, ih]
+    rw [forallB_succ, and_eq_true, ih]
     constructor
     · rintro ⟨h, hlt⟩ i hi
       rcases le_or_gt n i with hni | hin
@@ -229,7 +231,7 @@ theorem forallB_iff' (f : ℕ → Bool) (start r len step : ℕ) :
 whose remainder mod `step` is `start`. -/
 theorem forallB_of_mod (f : ℕ → Bool) {start len step : ℕ}
     (h : forallB f start len step) : ∀ n < len * step, n % step = start → f n := by
-  grind [forallB_iff, Nat.div_lt_of_lt_mul, Nat.div_add_mod']
+  grind [forallB_iff, Nat.div_lt_of_lt_mul, div_add_mod']
 
 end PrimeCert
 
@@ -238,7 +240,7 @@ theorem pocklington_test (N F₁ : ℕ) (hn₀ : 0 < N) (hf₁ : F₁ ∣ N - 1)
       Nat.gcd (a ^ ((N - 1) / p) - 1) N = 1)
     (p : ℕ) (hp : p.Prime) (hpn : p ∣ N) : p ≡ 1 [MOD F₁] := by
   by_cases hn₁ : N = 1
-  · rw [hn₁, Nat.dvd_one] at hpn
+  · rw [hn₁, dvd_one] at hpn
     exact absurd (hpn ▸ hp) Nat.not_prime_one
   -- `omega` is >2x faster than `lia` here (56ms vs 144ms median over 5 runs)
   replace hn₁ : 1 < N := by omega
@@ -249,27 +251,27 @@ theorem pocklington_test (N F₁ : ℕ) (hn₀ : 0 < N) (hf₁ : F₁ ∣ N - 1)
   rw [Nat.modEq_iff_forall_prime_dvd hf₀]
   intro q hqf hq
   have := Fact.mk hp
-  have := (Nat.prime_iff_card_units _).mp hp
-  rw [Nat.ModEq.comm, Nat.modEq_iff_dvd' hp.one_le, ← this]
-  obtain ⟨a, han, hanq⟩ := primitive q (Nat.mem_primeFactors.mpr ⟨hq, hqf, hf₀⟩)
+  have := (prime_iff_card_units _).1 hp
+  rw [Nat.ModEq.comm, modEq_iff_dvd' hp.one_le, ← this]
+  obtain ⟨a, han, hanq⟩ := primitive q (mem_primeFactors.2 ⟨hq, hqf, hf₀⟩)
   have hanp := han.of_dvd hpn
-  rw [← ZMod.natCast_eq_natCast_iff, Nat.cast_pow, Nat.cast_one] at hanp
+  rw [← ZMod.natCast_eq_natCast_iff, cast_pow, cast_one] at hanp
   let a' : (ZMod p)ˣ := Units.ofPowEqOne _ _ hanp (by grind)
   refine dvd_trans ?_ (orderOf_dvd_card (x := a'))
   have : multiplicity q F₁ ≤ multiplicity q (N - 1) := by
-    rw [Nat.multiplicity_eq_factorization hq hf₀, Nat.multiplicity_eq_factorization hq (by omega)]
-    exact (Nat.factorization_le_iff_dvd hf₀ (by grind)).mpr hf₁ _
+    rw [multiplicity_eq_factorization hq hf₀, multiplicity_eq_factorization hq (by omega)]
+    exact (factorization_le_iff_dvd hf₀ (by grind)).2 hf₁ _
   refine dvd_trans (pow_dvd_pow _ this) ?_
   refine Nat.pow_multiplicity_dvd_of_dvd_of_not_dvd_div hq ?_ ?_
   · rwa [orderOf_dvd_iff_pow_eq_one, Units.ext_iff, Units.val_pow_eq_pow_val]
   · rw [orderOf_dvd_iff_pow_eq_one, Units.ext_iff, Units.val_pow_eq_pow_val]
     unfold a'
-    have : 1 ≤ a ^ ((N - 1) / q) := Nat.one_le_pow _ _ <| pos_of_ne_zero fun ha₀ ↦ by
-      subst ha₀; rw [Nat.cast_zero, zero_pow (by grind)] at hanp; simp at hanp
-    rw [Units.val_ofPowEqOne, ← Nat.cast_pow, Units.val_one, ← Nat.cast_one (R := ZMod p),
-      ZMod.natCast_eq_natCast_iff, Nat.ModEq.comm, Nat.modEq_iff_dvd' this,
+    have : 1 ≤ a ^ ((N - 1) / q) := one_le_pow _ _ <| pos_of_ne_zero fun ha₀ ↦ by
+      subst ha₀; rw [cast_zero, zero_pow (by grind)] at hanp; simp at hanp
+    rw [Units.val_ofPowEqOne, ← cast_pow, Units.val_one, ← cast_one (R := ZMod p),
+      ZMod.natCast_eq_natCast_iff, Nat.ModEq.comm, modEq_iff_dvd' this,
       ← hp.coprime_iff_not_dvd]
-    rw [← Nat.coprime_iff_gcd_eq_one] at hanq
+    rw [← coprime_iff_gcd_eq_one] at hanq
     exact hanq.symm.coprime_dvd_left hpn
 
 theorem Nat.modEq_iff_exists_mul_add' {p q b : ℕ} (hqp : q ≤ p) :
@@ -314,27 +316,27 @@ theorem pocklington3_test (N F R m r s : ℕ)
     · exact divisors d hd hdm (hpq ▸ dvd_mul_left _ _)
     · interval_cases d; rw [zero_mul] at h2q; lia
   have hf₀ : F ≠ 0 := by rintro rfl; rw [zero_mul] at R_def; lia
-  have hR₂ := Nat.div_add_mod R (2 * F)
+  have hR₂ := div_add_mod R (2 * F)
   rw [r_def, s_def] at hR₂
   rw [show (c * F + 1) * (d * F + 1) = F * ((c * d) * F + (c + d)) + 1 by ring,
     ← R_def, add_left_inj, Nat.mul_right_inj hf₀] at hpq
   have even_F : Even F := by
-    rw [← R_def, Nat.odd_add_one, Nat.not_odd_iff_even, Nat.even_mul] at odd_n
-    exact odd_n.resolve_right (Nat.not_even_iff_odd.mpr odd_R)
+    rw [← R_def, Nat.odd_add_one, not_odd_iff_even, even_mul] at odd_n
+    exact odd_n.resolve_right (not_even_iff_odd.2 odd_R)
   have odd_cd : Odd (c + d) := by
     rw [← hpq] at odd_R
-    refine (Nat.odd_add'.mp odd_R).mpr <| Even.mul_left even_F _
+    refine (odd_add'.1 odd_R).2 <| Even.mul_left even_F _
   have even_cd : Even (c * d) := by
-    rw [Nat.odd_add, ← Nat.not_even_iff_odd] at odd_cd
-    rw [Nat.even_mul]; exact (em (Even c)).imp id odd_cd.mp
+    rw [odd_add, ← not_even_iff_odd] at odd_cd
+    rw [even_mul]; exact (em (Even c)).imp id odd_cd.1
   have hcdr : (c + d) % (2 * F) = r := by
-    obtain ⟨q, hq⟩ := even_iff_exists_two_mul.mp even_cd
+    obtain ⟨q, hq⟩ := even_iff_exists_two_mul.1 even_cd
     replace hpq := congr($hpq % (2 * F))
-    rwa [hq, mul_right_comm, Nat.mul_add_mod, r_def] at hpq
+    rwa [hq, mul_right_comm, mul_add_mod, r_def] at hpq
   have hcdm : (c + d) * m ≤ c * d + m ^ 2 := by
     rw [add_mul]
-    obtain ⟨c, hc⟩ := le_iff_exists_add.mp hmc
-    obtain ⟨d, hd⟩ := le_iff_exists_add.mp hmd
+    obtain ⟨c, hc⟩ := le_iff_exists_add.1 hmc
+    obtain ⟨d, hd⟩ := le_iff_exists_add.1 hmd
     rw [hc, hd]
     lia
   have hcdr₁ : c + d < 2 * F + r := by
@@ -346,9 +348,9 @@ theorem pocklington3_test (N F R m r s : ℕ)
     rw [mul_lt_mul_iff_right₀ (by lia), add_lt_add_iff_right] at bound
     conv_rhs at bound => exact show _ = (2 * F + r) * F by ring
     rwa [mul_lt_mul_iff_left₀ (by lia)] at bound
-  have hcdr₂ := Nat.div_add_mod (c + d) (2 * F)
+  have hcdr₂ := div_add_mod (c + d) (2 * F)
   rw [hcdr] at hcdr₂
-  rw [← hcdr₂, add_lt_add_iff_right, mul_lt_iff_lt_one_right (by lia), Nat.lt_one_iff] at hcdr₁
+  rw [← hcdr₂, add_lt_add_iff_right, mul_lt_iff_lt_one_right (by lia), lt_one_iff] at hcdr₁
   rw [hcdr₁, mul_zero, zero_add] at hcdr₂
   have hscd := hR₂.trans hpq.symm
   rw [← hcdr₂, add_left_inj, mul_right_comm, mul_left_inj' (by lia)] at hscd
@@ -369,18 +371,18 @@ theorem Pocklington3Cert.of_prime (r s p : Nat) (hp : Nat.Prime p) (h2p : 2 < p)
     (cond : (r ^ 2 - 8 * s) ^ (p / 2) % p = p - 1) :
     Pocklington3Cert r s := by
   refine .inr <| .inl fun h ↦ ?_
-  have p_odd : p % 2 = 1 := by rw [← Nat.not_even_iff, Nat.Prime.even_iff hp]; lia
+  have p_odd : p % 2 = 1 := by rw [← not_even_iff, Nat.Prime.even_iff hp]; lia
   obtain ⟨a, ha⟩ := h
-  rw [ha, ← sq, ← pow_mul, Nat.two_mul_odd_div_two p_odd] at cond
+  rw [ha, ← sq, ← pow_mul, two_mul_odd_div_two p_odd] at cond
   replace cond := congr(($cond : ZMod p))
   have := Fact.mk hp
-  rw [ZMod.natCast_mod, Nat.cast_pow, Nat.cast_sub hp.one_le, ZMod.natCast_self, zero_sub,
-    Nat.cast_one] at cond
+  rw [ZMod.natCast_mod, cast_pow, cast_sub hp.one_le, ZMod.natCast_self, zero_sub,
+    cast_one] at cond
   have ha : (a : ZMod p) ≠ 0 := by
     rintro ha; rw [ha, zero_pow (by lia), eq_comm, neg_eq_zero] at cond; grind
-  rw [ZMod.pow_card_sub_one_eq_one ha, eq_neg_iff_add_eq_zero, one_add_one_eq_two, ← Nat.cast_two,
+  rw [ZMod.pow_card_sub_one_eq_one ha, eq_neg_iff_add_eq_zero, one_add_one_eq_two, ← cast_two,
     ZMod.natCast_eq_zero_iff] at cond
-  exact not_lt_of_ge (Nat.le_of_dvd (by lia) cond) h2p
+  exact not_lt_of_ge (le_of_dvd (by lia) cond) h2p
 
 /-- How to discharge the `Pocklington3Cert` obligation:
 - `zero`: `s = 0`
@@ -397,12 +399,12 @@ noncomputable def Pocklington3CertMode.calculate (m : Pocklington3CertMode)
 theorem Pocklington3CertMode.to_cert (m : Pocklington3CertMode) (r s : ℕ) (h : m.calculate r s) :
     Pocklington3Cert r s := by
   cases m with
-  | zero => exact .inl <| Nat.beq_eq.to_iff.mp h
+  | zero => exact .inl <| beq_eq.to_iff.1 h
   | prime p hp =>
-    simp only [calculate, Nat.pow_eq, Nat.mul_eq, Nat.sub_eq, Nat.div_eq_div, Nat.pred_eq_sub_one,
-      Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, mul_comm s, powModK_eq] at h
+    simp only [calculate, pow_eq, mul_eq, sub_eq, Nat.div_eq_div, pred_eq_sub_one,
+      and_eq_true, blt_eq, beq_eq, mul_comm s, powModK_eq] at h
     exact .of_prime _ _ p hp h.1 h.2
-  | lt => exact .inr <| .inr <| Nat.blt_eq.to_iff.mp <| mul_comm 8 s ▸ h
+  | lt => exact .inr <| .inr <| blt_eq.to_iff.1 <| mul_comm 8 s ▸ h
 
 structure PrimePow : Type where
   (prime : ℕ) (pow : ℕ) (pf : prime.Prime) (pow_ne_zero : (0).blt pow)
@@ -413,7 +415,7 @@ noncomputable def PrimePow.toNat (pp : PrimePow) : ℕ :=
 @[simp] theorem PrimePow.toNat_def (pp : PrimePow) : pp.toNat = pp.prime ^ pp.pow := rfl
 
 theorem PrimePow.prime_dvd_toNat (pp : PrimePow) : pp.prime ∣ pp.toNat :=
-  dvd_pow_self _ <| ne_of_gt <| Nat.blt_eq.to_iff.mp pp.pow_ne_zero
+  dvd_pow_self _ <| ne_of_gt <| blt_eq.to_iff.1 pp.pow_ne_zero
 
 noncomputable def pocklington3_calculate (N e root m : ℕ) (F' : List PrimePow)
     (mode : Pocklington3CertMode) : Bool :=
@@ -430,7 +432,7 @@ noncomputable def pocklington3_calculate (N e root m : ℕ) (F' : List PrimePow)
   (N.mod F |>.beq 1) &&
   (R.mod 2 |>.beq 1) &&
   (powModK root N.pred N |>.beq 1) &&
-  (forallB (fun l ↦ Nat.blt 0 (N.mod l)) F.succ m.pred F) &&
+  (forallB (fun l ↦ blt 0 (N.mod l)) F.succ m.pred F) &&
   (s.mul 2 |>.add (m.pow 2) |>.blt (two_F.add r |>.mul m |>.add 2))
 
 theorem mem_primeFactors_prod_toNat (L : List PrimePow) (p : ℕ) :
@@ -438,12 +440,12 @@ theorem mem_primeFactors_prod_toNat (L : List PrimePow) (p : ℕ) :
   induction L with
   | nil => simp
   | cons pp _ ih =>
-    rw [List.map_cons, List.prod_cons, Nat.primeFactors_mul, List.exists_mem_cons_iff,
+    rw [List.map_cons, List.prod_cons, primeFactors_mul, List.exists_mem_cons_iff,
       Finset.mem_union, pp.toNat_def]
     · refine Or.imp ?_ ih
       · by_cases h0 : pp.pow = 0
-        · rw [h0, pow_zero, Nat.primeFactors_one]; grind
-        · rw [Nat.primeFactors_prime_pow h0 pp.pf]; grind
+        · rw [h0, pow_zero, primeFactors_one]; grind
+        · rw [primeFactors_prime_pow h0 pp.pf]; grind
     · exact pow_ne_zero _ pp.pf.ne_zero
     · refine List.prod_ne_zero ?_
       rw [List.mem_map, not_exists]
@@ -456,7 +458,7 @@ theorem of_gcd_pred_mod_eq_one (a b : ℕ) (h : (a % b - 1).gcd b = 1)
     by_cases h₀ : a % b = 0
     · rw [h₀, Nat.zero_sub, Nat.gcd_zero_left] at h; omega
     · omega
-  rwa [Nat.gcd_comm, Nat.gcd_rec, ← Nat.mod_sub_of_le hpos]
+  rwa [Nat.gcd_comm, gcd_rec, ← mod_sub_of_le hpos]
 
 /--
 Inputs (not all needed):
@@ -474,18 +476,18 @@ theorem pocklington3_certK (N root m e : ℕ) (F' : List PrimePow)
     Nat.Prime N := by
   unfold pocklington3_calculate at cert
   extract_lets F two_F R r s at cert
-  simp only [Nat.div_eq_div, powModK_eq, Nat.pred_eq_sub_one, Nat.mod_eq_mod, Nat.succ_eq_add_one,
-    Nat.mul_eq, Nat.pow_eq, Nat.add_eq, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at cert
+  simp only [Nat.div_eq_div, powModK_eq, pred_eq_sub_one, Nat.mod_eq_mod, succ_eq_add_one,
+    mul_eq, pow_eq, add_eq, and_eq_true, blt_eq, beq_eq] at cert
   obtain ⟨⟨⟨⟨⟨⟨⟨primitive, e_pos⟩, cert⟩, hnf⟩, odd_R⟩, psp⟩, divisors⟩, bound⟩ := cert
   have R_def : F * R + 1 = N := by
-    rw [← Nat.div_add_mod N F, hnf]; rfl
+    rw [← div_add_mod N F, hnf]; rfl
   have even_F : Even F :=
-    (Nat.even_pow.mpr ⟨even_two, e_pos.ne'⟩).mul_left _
+    (even_pow.2 ⟨even_two, e_pos.ne'⟩).mul_left _
   have odd_N : Odd N := by
-    rw [← R_def, Nat.odd_add_one, Nat.not_odd_iff_even]
+    rw [← R_def, Nat.odd_add_one, not_odd_iff_even]
     exact even_F.mul_right _
   have F_def : F = (F'.map PrimePow.toNat).prod * 2 ^ e := by
-    simp only [F, Nat.mul_eq, Nat.pow_eq]
+    simp only [F, mul_eq, pow_eq]
     congr 1
     clear * - F'
     induction F' with
@@ -509,28 +511,28 @@ theorem pocklington3_certK (N root m e : ℕ) (F' : List PrimePow)
       List.mem_map_of_mem h) _
   have h_two_F : two_F = 2 * F := mul_comm F 2
   have hrs : 2 * F * s + r = R := by
-    rw [← Nat.div_add_mod R (2 * F), ← h_two_F]; rfl
+    rw [← div_add_mod R (2 * F), ← h_two_F]; rfl
   refine pocklington3_test N F R m r s R_def (mul_comm 2 F ▸ rfl) (mul_comm 2 F ▸ rfl)
-    (by lia) odd_N (Nat.odd_iff.mpr odd_R) ?_ ?_ ?_ ?_
-  · simp only [List.rec_and, Nat.beq_eq] at primitive
-    rw [F_def, ← PrimePow.toNat_def ⟨2, e, Nat.prime_two, by simpa⟩, mul_comm, ← List.prod_cons,
+    (by lia) odd_N (odd_iff.2 odd_R) ?_ ?_ ?_ ?_
+  · simp only [List.rec_and, beq_eq] at primitive
+    rw [F_def, ← PrimePow.toNat_def ⟨2, e, prime_two, by simpa⟩, mul_comm, ← List.prod_cons,
       ← List.map_cons]
     refine fun p hp ↦ ⟨root, ?_, ?_⟩
-    · rw [Nat.ModEq, Nat.one_mod_eq_one.mpr hn₁, psp]
+    · rw [Nat.ModEq, one_mod_eq_one.mpr hn₁, psp]
     · obtain ⟨pp, hpp, rfl⟩ := mem_primeFactors_prod_toNat _ _ hp
       rw [List.mem_cons] at hpp
       refine of_gcd_pred_mod_eq_one _ _ ?_ (by lia)
       obtain rfl | hpp := hpp
       · convert primitive.1 using 5
-        convert Nat.div_eq_sub_mod_div.symm
-        exact (Nat.odd_iff.mp odd_N).symm
+        convert div_eq_sub_mod_div.symm
+        exact (odd_iff.1 odd_N).symm
       · convert primitive.2 pp hpp using 5
-        convert Nat.div_eq_sub_mod_div.symm
-        rw [eq_comm, ← Nat.one_mod_eq_one.mpr pp.pf.ne_one, ← Nat.ModEq]
+        convert div_eq_sub_mod_div.symm
+        rw [eq_comm, ← one_mod_eq_one.mpr pp.pf.ne_one, ← Nat.ModEq]
         refine Nat.ModEq.of_dvd (dvd_F_of_mem_F' _ hpp) ?_
-        rw [Nat.ModEq, Nat.one_mod_eq_one.mpr (by lia), hnf]
+        rw [Nat.ModEq, one_mod_eq_one.mpr (by lia), hnf]
   · rw [show F + 1 = 1 * F + 1 by simp, forallB_iff'] at divisors
-    simp only [Nat.blt_eq, Nat.pos_iff_ne_zero, ne_eq, ← Nat.dvd_iff_mod_eq_zero] at divisors
+    simp only [blt_eq, Nat.pos_iff_ne_zero, ne_eq, ← dvd_iff_mod_eq_zero] at divisors
     exact fun l hl₁ hl₂ ↦ divisors l hl₁ (by lia)
   · rw [← R_def, ← hrs]
     conv_lhs => exact show _ = ((s * 2 + m ^ 2) * F + r + m) * F + 1 by ring
@@ -559,21 +561,21 @@ private theorem value_eq {a : ℕ} (ha : 1 < a) (t k : ℕ) (hk : k ≤ t) :
   | succ t ih =>
     rcases k with _ | k
     · simp [value]
-    rw [value, if_neg (Nat.succ_ne_zero k)]
+    rw [value, if_neg (succ_ne_zero k)]
     have hp := congrArg (Polynomial.eval (a : ℤ))
-      (Polynomial.prod_cyclotomic_eq_X_pow_sub_one (Nat.succ_pos k) ℤ)
-    rw [← Nat.cons_self_properDivisors (Nat.succ_ne_zero k), Finset.prod_cons] at hp
+      (Polynomial.prod_cyclotomic_eq_X_pow_sub_one (succ_pos k) ℤ)
+    rw [← cons_self_properDivisors (succ_ne_zero k), prod_cons] at hp
     simp only [Polynomial.eval_mul, Polynomial.eval_prod, Polynomial.eval_sub,
       Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one] at hp
     have he : (∏ d ∈ (k+1).properDivisors, value (a:ℤ) t d) =
         ∏ d ∈ (k+1).properDivisors, (cyclotomic d ℤ).eval (a:ℤ) := by
-      apply Finset.prod_congr rfl
+      apply prod_congr rfl
       intro d hd
-      have hlt := (Nat.mem_properDivisors.mp hd).2
+      have hlt := (mem_properDivisors.1 hd).2
       exact ih d (by omega)
     rw [he, ← hp]
     have hnonzero : (a:ℤ)^(k+1)-1 ≠ 0 := by
-      exact sub_ne_zero.mpr (one_lt_pow₀ (show (1:ℤ) < a by exact_mod_cast ha) (Nat.succ_ne_zero k)).ne'
+      exact sub_ne_zero.2 (one_lt_pow₀ (show (1:ℤ) < a by exact_mod_cast ha) (succ_ne_zero k)).ne'
     have hprod : (∏ d ∈ (k+1).properDivisors, (cyclotomic d ℤ).eval (a:ℤ)) ≠ 0 := by
       intro h
       rw [h, mul_zero] at hp
@@ -586,287 +588,287 @@ private theorem witness {a k p : ℕ} (ha : 1 < a) (hk : 0 < k ∧ k ≤ 400)
   refine ⟨k, hk.1, hk.2, ?_⟩
   rwa [← value_eq ha k k le_rfl, hc]
 
-end CyclotomicCertificate
 
-namespace CyclotomicCertificate
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
 
-private theorem p2 : Nat.Prime 2 := by norm_num
+private def p2 := ckd1 2
 
-private theorem p3 : Nat.Prime 3 := by norm_num
+private def p3 := ckd1 3
 
-private theorem p5 : Nat.Prime 5 := by norm_num
+private def p5 := ckd1 5
 
-private theorem p7 : Nat.Prime 7 := by norm_num
+private def p7 := ckd1 7
 
-private theorem p11 : Nat.Prime 11 := by norm_num
+private def p11 := ckd1 11
 
-private theorem p13 : Nat.Prime 13 := by norm_num
+private def p13 := ckd1 13
 
-private theorem p17 : Nat.Prime 17 := by norm_num
+private def p17 := ckd1 17
 
-private theorem p19 : Nat.Prime 19 := by norm_num
+private def p19 := ckd1 19
 
-private theorem p23 : Nat.Prime 23 := by norm_num
+private def p23 := ckd1 23
 
-private theorem p29 : Nat.Prime 29 := by norm_num
+private def p29 := ckd1 29
 
-private theorem p31 : Nat.Prime 31 := by norm_num
+private def p31 := ckd1 31
 
-private theorem p37 : Nat.Prime 37 := by norm_num
+private def p37 := ckd1 37
 
-private theorem p41 : Nat.Prime 41 := by norm_num
+private def p41 := ckd1 41
 
-private theorem p43 : Nat.Prime 43 := by norm_num
+private def p43 := ckd1 43
 
-private theorem p47 : Nat.Prime 47 := by norm_num
+private def p47 := ckd1 47
 
-private theorem p53 : Nat.Prime 53 := by norm_num
+private def p53 := ckd1 53
 
-private theorem p59 : Nat.Prime 59 := by norm_num
+private def p59 := ckd1 59
 
-private theorem p61 : Nat.Prime 61 := by norm_num
+private def p61 := ckd1 61
 
-private theorem p67 : Nat.Prime 67 := by norm_num
+private def p67 := ckd1 67
 
-private theorem p71 : Nat.Prime 71 := by norm_num
+private def p71 := ckd1 71
 
-private theorem p73 : Nat.Prime 73 := by norm_num
+private def p73 := ckd1 73
 
-private theorem p79 : Nat.Prime 79 := by norm_num
+private def p79 := ckd1 79
 
-private theorem p83 : Nat.Prime 83 := by norm_num
+private def p83 := ckd1 83
 
-private theorem p89 : Nat.Prime 89 := by norm_num
+private def p89 := ckd1 89
 
-private theorem p97 : Nat.Prime 97 := by norm_num
+private def p97 := ckd1 97
 
-private theorem p101 : Nat.Prime 101 := by norm_num
+private def p101 := ckd1 101
 
-private theorem p103 : Nat.Prime 103 := by norm_num
+private def p103 := ckd1 103
 
-private theorem p107 : Nat.Prime 107 := by norm_num
+private def p107 := ckd1 107
 
-private theorem p109 : Nat.Prime 109 := by norm_num
+private def p109 := ckd1 109
 
-private theorem p113 : Nat.Prime 113 := by norm_num
+private def p113 := ckd1 113
 
-private theorem p127 : Nat.Prime 127 := by norm_num
+private def p127 := ckd1 127
 
-private theorem p131 : Nat.Prime 131 := by norm_num
+private def p131 := ckd1 131
 
-private theorem p137 : Nat.Prime 137 := by norm_num
+private def p137 := ckd1 137
 
-private theorem p139 : Nat.Prime 139 := by norm_num
+private def p139 := ckd1 139
 
-private theorem p149 : Nat.Prime 149 := by norm_num
+private def p149 := ckd1 149
 
-private theorem p151 : Nat.Prime 151 := by norm_num
+private def p151 := ckd1 151
 
-private theorem p157 : Nat.Prime 157 := by norm_num
+private def p157 := ckd1 157
 
-private theorem p163 : Nat.Prime 163 := by norm_num
+private def p163 := ckd1 163
 
-private theorem p167 : Nat.Prime 167 := by norm_num
+private def p167 := ckd1 167
 
-private theorem p173 : Nat.Prime 173 := by norm_num
+private def p173 := ckd1 173
 
-private theorem p179 : Nat.Prime 179 := by norm_num
+private def p179 := ckd1 179
 
-private theorem p181 : Nat.Prime 181 := by norm_num
+private def p181 := ckd1 181
 
-private theorem p191 : Nat.Prime 191 := by norm_num
+private def p191 := ckd1 191
 
-private theorem p193 : Nat.Prime 193 := by norm_num
+private def p193 := ckd1 193
 
-private theorem p197 : Nat.Prime 197 := by norm_num
+private def p197 := ckd1 197
 
-private theorem p199 : Nat.Prime 199 := by norm_num
+private def p199 := ckd1 199
 
-private theorem p211 : Nat.Prime 211 := by norm_num
+private def p211 := ckd1 211
 
-private theorem p223 : Nat.Prime 223 := by norm_num
+private def p223 := ckd1 223
 
-private theorem p227 : Nat.Prime 227 := by norm_num
+private def p227 := ckd1 227
 
-private theorem p229 : Nat.Prime 229 := by norm_num
+private def p229 := ckd1 229
 
-private theorem p233 : Nat.Prime 233 := by norm_num
+private def p233 := ckd1 233
 
-private theorem p239 : Nat.Prime 239 := by norm_num
+private def p239 := ckd1 239
 
-private theorem p241 : Nat.Prime 241 := by norm_num
+private def p241 := ckd1 241
 
-private theorem p251 : Nat.Prime 251 := by norm_num
+private def p251 := ckd1 251
 
-private theorem p257 : Nat.Prime 257 := by norm_num
+private def p257 := ckd1 257
 
-private theorem p263 : Nat.Prime 263 := by norm_num
+private def p263 := ckd1 263
 
-private theorem p269 : Nat.Prime 269 := by norm_num
+private def p269 := ckd1 269
 
-private theorem p271 : Nat.Prime 271 := by norm_num
+private def p271 := ckd1 271
 
-private theorem p277 : Nat.Prime 277 := by norm_num
+private def p277 := ckd1 277
 
-private theorem p281 : Nat.Prime 281 := by norm_num
+private def p281 := ckd1 281
 
-private theorem p283 : Nat.Prime 283 := by norm_num
+private def p283 := ckd1 283
 
-private theorem p293 : Nat.Prime 293 := by norm_num
+private def p293 := ckd1 293
 
-private theorem p307 : Nat.Prime 307 := by norm_num
+private def p307 := ckd1 307
 
-private theorem p463 : Nat.Prime 463 := by norm_num
+private def p463 := ckd1 463
 
-private theorem p601 : Nat.Prime 601 := by norm_num
+private def p601 := ckd1 601
 
-private theorem p677 : Nat.Prime 677 := by norm_num
+private def p677 := ckd1 677
 
-private theorem p757 : Nat.Prime 757 := by norm_num
+private def p757 := ckd1 757
 
-private theorem p1123 : Nat.Prime 1123 := by norm_num
+private def p1123 := ckd1 1123
 
-private theorem p1483 : Nat.Prime 1483 := by norm_num
+private def p1483 := ckd1 1483
 
-private theorem p1723 : Nat.Prime 1723 := by norm_num
+private def p1723 := ckd1 1723
 
-private theorem p2551 : Nat.Prime 2551 := by norm_num
+private def p2551 := ckd1 2551
 
-private theorem p2971 : Nat.Prime 2971 := by norm_num
+private def p2971 := ckd1 2971
 
-private theorem p3137 : Nat.Prime 3137 := by norm_num
+private def p3137 := ckd1 3137
 
-private theorem p3307 : Nat.Prime 3307 := by norm_num
+private def p3307 := ckd1 3307
 
-private theorem p3541 : Nat.Prime 3541 := by norm_num
+private def p3541 := ckd1 3541
 
-private theorem p3907 : Nat.Prime 3907 := by norm_num
+private def p3907 := ckd1 3907
 
-private theorem p4423 : Nat.Prime 4423 := by norm_num
+private def p4423 := ckd1 4423
 
-private theorem p4831 : Nat.Prime 4831 := by norm_num
+private def p4831 := ckd1 4831
 
-private theorem p5113 : Nat.Prime 5113 := by norm_num
+private def p5113 := ckd1 5113
 
-private theorem p5701 : Nat.Prime 5701 := by norm_num
+private def p5701 := ckd1 5701
 
-private theorem p6007 : Nat.Prime 6007 := by norm_num
+private def p6007 := ckd1 6007
 
-private theorem p6163 : Nat.Prime 6163 := by norm_num
+private def p6163 := ckd1 6163
 
-private theorem p6481 : Nat.Prime 6481 := by norm_num
+private def p6481 := ckd1 6481
 
-private theorem p8011 : Nat.Prime 8011 := by norm_num
+private def p8011 := ckd1 8011
 
-private theorem p8191 : Nat.Prime 8191 := by norm_num
+private def p8191 := ckd1 8191
 
-private theorem p8837 : Nat.Prime 8837 := by norm_num
+private def p8837 := ckd1 8837
 
-private theorem p9901 : Nat.Prime 9901 := by norm_num
+private def p9901 := ckd1 9901
 
-private theorem p10303 : Nat.Prime 10303 := by norm_num
+private def p10303 := ckd1 10303
 
-private theorem p11131 : Nat.Prime 11131 := by norm_num
+private def p11131 := ckd1 11131
 
-private theorem p12433 : Nat.Prime 12433 := by norm_num
+private def p12433 := ckd1 12433
 
-private theorem p13421 : Nat.Prime 13421 := by norm_num
+private def p13421 := ckd1 13421
 
-private theorem p13457 : Nat.Prime 13457 := by norm_num
+private def p13457 := ckd1 13457
 
-private theorem p13807 : Nat.Prime 13807 := by norm_num
+private def p13807 := ckd1 13807
 
-private theorem p14281 : Nat.Prime 14281 := by norm_num
+private def p14281 := ckd1 14281
 
-private theorem p14401 : Nat.Prime 14401 := by norm_num
+private def p14401 := ckd1 14401
 
-private theorem p15377 : Nat.Prime 15377 := by norm_num
+private def p15377 := ckd1 15377
 
-private theorem p17293 : Nat.Prime 17293 := by norm_num
+private def p17293 := ckd1 17293
 
-private theorem p17957 : Nat.Prime 17957 := by norm_num
+private def p17957 := ckd1 17957
 
-private theorem p19183 : Nat.Prime 19183 := by norm_num
+private def p19183 := ckd1 19183
 
-private theorem p20023 : Nat.Prime 20023 := by norm_num
+private def p20023 := ckd1 20023
 
-private theorem p20593 : Nat.Prime 20593 := by norm_num
+private def p20593 := ckd1 20593
 
-private theorem p21317 : Nat.Prime 21317 := by norm_num
+private def p21317 := ckd1 21317
 
-private theorem p21757 : Nat.Prime 21757 := by norm_num
+private def p21757 := ckd1 21757
 
-private theorem p22651 : Nat.Prime 22651 := by norm_num
+private def p22651 := ckd1 22651
 
-private theorem p23563 : Nat.Prime 23563 := by norm_num
+private def p23563 := ckd1 23563
 
-private theorem p24181 : Nat.Prime 24181 := by norm_num
+private def p24181 := ckd1 24181
 
-private theorem p25601 : Nat.Prime 25601 := by norm_num
+private def p25601 := ckd1 25601
 
-private theorem p26083 : Nat.Prime 26083 := by norm_num
+private def p26083 := ckd1 26083
 
-private theorem p26407 : Nat.Prime 26407 := by norm_num
+private def p26407 := ckd1 26407
 
-private theorem p27061 : Nat.Prime 27061 := by norm_num
+private def p27061 := ckd1 27061
 
-private theorem p28057 : Nat.Prime 28057 := by norm_num
+private def p28057 := ckd1 28057
 
-private theorem p28393 : Nat.Prime 28393 := by norm_num
+private def p28393 := ckd1 28393
 
-private theorem p28901 : Nat.Prime 28901 := by norm_num
+private def p28901 := ckd1 28901
 
-private theorem p30103 : Nat.Prime 30103 := by norm_num
+private def p30103 := ckd1 30103
 
-private theorem p31153 : Nat.Prime 31153 := by norm_num
+private def p31153 := ckd1 31153
 
-private theorem p33857 : Nat.Prime 33857 := by norm_num
+private def p33857 := ckd1 33857
 
-private theorem p35533 : Nat.Prime 35533 := by norm_num
+private def p35533 := ckd1 35533
 
-private theorem p35911 : Nat.Prime 35911 := by norm_num
+private def p35911 := ckd1 35911
 
-private theorem p37057 : Nat.Prime 37057 := by norm_num
+private def p37057 := ckd1 37057
 
-private theorem p37831 : Nat.Prime 37831 := by norm_num
+private def p37831 := ckd1 37831
 
-private theorem p41413 : Nat.Prime 41413 := by norm_num
+private def p41413 := ckd1 41413
 
-private theorem p41617 : Nat.Prime 41617 := by norm_num
+private def p41617 := ckd1 41617
 
-private theorem p42643 : Nat.Prime 42643 := by norm_num
+private def p42643 := ckd1 42643
 
-private theorem p43891 : Nat.Prime 43891 := by norm_num
+private def p43891 := ckd1 43891
 
-private theorem p46441 : Nat.Prime 46441 := by norm_num
+private def p46441 := ckd1 46441
 
-private theorem p47743 : Nat.Prime 47743 := by norm_num
+private def p47743 := ckd1 47743
 
-private theorem p53593 : Nat.Prime 53593 := by norm_num
+private def p53593 := ckd1 53593
 
-private theorem p55933 : Nat.Prime 55933 := by norm_num
+private def p55933 := ckd1 55933
 
-private theorem p60271 : Nat.Prime 60271 := by norm_num
+private def p60271 := ckd1 60271
 
-private theorem p60763 : Nat.Prime 60763 := by norm_num
+private def p60763 := ckd1 60763
 
-private theorem p67601 : Nat.Prime 67601 := by norm_num
+private def p67601 := ckd1 67601
 
-private theorem p71023 : Nat.Prime 71023 := by norm_num
+private def p71023 := ckd1 71023
 
-private theorem p74257 : Nat.Prime 74257 := by norm_num
+private def p74257 := ckd1 74257
 
-private theorem p78121 : Nat.Prime 78121 := by norm_num
+private def p78121 := ckd1 78121
 
-private theorem p82657 : Nat.Prime 82657 := by norm_num
+private def p82657 := ckd1 82657
 
-private theorem p83233 : Nat.Prime 83233 := by norm_num
+private def p83233 := ckd1 83233
 
-private theorem p84391 : Nat.Prime 84391 := by norm_num
+private def p84391 := ckd1 84391
 
-private theorem p86143 : Nat.Prime 86143 := by norm_num
+private def p86143 := ckd1 86143
 
-private theorem p90001 : Nat.Prime 90001 := by norm_num
+private def p90001 := ckd1 90001
 
 private theorem p119101 : Nat.Prime 119101 :=
   PrimeCert.pocklington3_certK 119101 2 1 2 [⟨397, 1, (by norm_num), by decide⟩] .zero (by decide +kernel)
@@ -1300,9 +1302,6 @@ private theorem p394116258262400061951449171583971188086227174396632099228669947
 private theorem p18739277038825823128863025759546687793783083153768551666991681990309500679362357626267262998347958714834919777547467677932547065232824915206533458047445913721787844617626160365555267462593237999235573413074988391334690952823620362488915251975909859182543104712900847683845212717068550001 : Nat.Prime 18739277038825823128863025759546687793783083153768551666991681990309500679362357626267262998347958714834919777547467677932547065232824915206533458047445913721787844617626160365555267462593237999235573413074988391334690952823620362488915251975909859182543104712900847683845212717068550001 :=
   PrimeCert.pocklington3_certK 18739277038825823128863025759546687793783083153768551666991681990309500679362357626267262998347958714834919777547467677932547065232824915206533458047445913721787844617626160365555267462593237999235573413074988391334690952823620362488915251975909859182543104712900847683845212717068550001 17 1 4 [⟨589824581036191, 1, p589824581036191, by decide⟩, ⟨2098303812601, 1, p2098303812601, by decide⟩, ⟨3, 25, (by norm_num), by decide⟩, ⟨61070817601, 1, p61070817601, by decide⟩, ⟨22996651, 1, p22996651, by decide⟩, ⟨1530601, 1, p1530601, by decide⟩, ⟨394201, 1, p394201, by decide⟩, ⟨391151, 1, p391151, by decide⟩, ⟨119101, 1, p119101, by decide⟩, ⟨26251, 1, (by norm_num), by decide⟩, ⟨9601, 1, (by norm_num), by decide⟩, ⟨8951, 1, (by norm_num), by decide⟩, ⟨4561, 1, (by norm_num), by decide⟩] (.prime 11 (by norm_num)) (by decide +kernel)
 
-end CyclotomicCertificate
-
-namespace CyclotomicCertificate
 
 /-- The cyclotomic index and a certified prime value for one input. -/
 private structure Row where

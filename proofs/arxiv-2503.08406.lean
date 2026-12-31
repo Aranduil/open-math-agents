@@ -1,5 +1,7 @@
 import OMAStatements.S_arxiv_2503_08406
 
+-- Credit: @Qwert-ly
+
 /-!
 # Resilient triple systems
 
@@ -28,19 +30,11 @@ lemma sub_supp {M : Family n} {A : Block n} (h : A ∈ M) : A ⊆ supp M :=
   fun _ hx => mem_supp.mpr ⟨A, h, hx⟩
 
 lemma supp_mono {M N : Family n} (h : M ⊆ N) : supp M ⊆ supp N := by
-  intro x hx
-  obtain ⟨A, ha, hx⟩ := mem_supp.mp hx
-  exact sub_supp (h ha) hx
+  exact biUnion_subset_biUnion_of_subset_left id h
 
 lemma supp_sep {M : Family n} {D : Block n} :
     Disjoint (supp M) D ↔ ∀ A ∈ M, Disjoint A D := by
-  constructor
-  · exact fun h _ ha => disjoint_of_subset_left (sub_supp ha) h
-  · intro h
-    refine disjoint_left.mpr ?_
-    intro x hx
-    obtain ⟨A, ha, hxa⟩ := mem_supp.mp hx
-    exact disjoint_left.mp (h A ha) hxa
+  exact disjoint_biUnion_left M id D
 
 lemma pairwise_match {E M : Family n} (hm : IsMatching E M) :
     (↑M : Set (Block n)).PairwiseDisjoint id := by
@@ -65,17 +59,10 @@ lemma matching_sub {E M N : Family n} (hm : IsMatching E M) (h : N ⊆ M) :
 
 lemma match_add {E M : Family n} {A : Block n} (hm : IsMatching E M)
     (ha : A ∈ E) (hd : Disjoint A (supp M)) : IsMatching E (insert A M) := by
-  have h := supp_sep.mp hd.symm
-  refine ⟨insert_subset ha hm.1, ?_⟩
-  intro B hb C hc hne
-  rw [mem_insert] at hb hc
-  rcases hb with rfl | hBM
-  · rcases hc with rfl | hCM
-    · exact (hne rfl).elim
-    · exact (h C hCM).symm
-  · rcases hc with rfl | hCM
-    · exact h B hBM
-    · exact hm.2 B hBM C hCM hne
+  have p := (pairwise_match hm).insert (i := A)
+    (fun _ b _ => disjoint_of_subset_right (sub_supp b) hd)
+  rw [← coe_insert] at p
+  exact ⟨insert_subset ha hm.1,fun _ b _ c => p b c⟩
 
 lemma outside_match {M : Family n} {A : Block n} (ha : A.card = 3)
     (hd : Disjoint A (supp M)) : A ∉ M := by
@@ -86,20 +73,12 @@ lemma outside_match {M : Family n} {A : Block n} (ha : A.card = 3)
 lemma match_join {E M N : Family n} (he : ∀ A ∈ E, A.card = 3)
     (hm : IsMatching E M) (hn : IsMatching E N) (hd : Disjoint (supp M) (supp N)) :
     IsMatching E (M ∪ N) ∧ (M ∪ N).card = M.card + N.card := by
-  have sep : ∀ A ∈ M, ∀ B ∈ N, Disjoint A B :=
-    fun _ ha _ hb => disjoint_of_subset_right (sub_supp hb)
-      (disjoint_of_subset_left (sub_supp ha) hd)
-  have d : Disjoint M N := by
-    refine disjoint_left.mpr ?_
-    intro A ha
-    exact outside_match (he _ (hm.1 ha)) (disjoint_of_subset_left (sub_supp ha) hd)
-  refine ⟨⟨union_subset hm.1 hn.1, ?_⟩, card_union_of_disjoint d⟩
-  intro A ha B hb ne
-  rcases mem_union.mp ha with ha | ha <;> rcases mem_union.mp hb with hb | hb
-  · exact hm.2 _ ha _ hb ne
-  · exact sep _ ha _ hb
-  · exact (sep _ hb _ ha).symm
-  · exact hn.2 _ ha _ hb ne
+  have p := (pairwise_match hm).union (pairwise_match hn) fun _ a _ b _ =>
+    disjoint_of_subset_right (sub_supp b) (disjoint_of_subset_left (sub_supp a) hd)
+  rw [← coe_union] at p
+  exact ⟨⟨union_subset hm.1 hn.1,fun _ a _ b => p a b⟩,card_union_of_disjoint
+    (disjoint_left.mpr fun _ a => outside_match (he _ (hm.1 a))
+      (disjoint_of_subset_left (sub_supp a) hd))⟩
 
 def nbr (E : Family n) (P : Block n) : Block n :=
   univ.filter fun z => insert z P ∈ E
@@ -208,16 +187,11 @@ def Best (G : Game n) (Q : Block n) (N : Family n) : Prop :=
   G.Avoids Q N ∧ ∀ R, G.Avoids Q R → (R ∩ G.M).card ≤ (N ∩ G.M).card
 
 lemma get_best (G : Game n) (h : Q.card ≤ 2) : ∃ N, G.Best Q N := by
+  obtain ⟨R,hr,hs,hd⟩ := G.resil Q h
   classical
-  let L : Finset (Family n) := G.E.powerset.filter (G.Avoids Q)
-  have mem (R : Family n) : R ∈ L ↔ G.Avoids Q R := by
-    dsimp only [L]
-    rw [mem_filter, mem_powerset]
-    exact ⟨And.right, fun hr => ⟨hr.1.1, hr⟩⟩
-  obtain ⟨R, hr, hs, hd⟩ := G.resil Q h
-  have ne : L.Nonempty := ⟨R, (mem R).mpr ⟨hr, hs, supp_sep.mpr hd⟩⟩
-  obtain ⟨N, hn, mx⟩ := exists_max_image L (fun R => (R ∩ G.M).card) ne
-  exact ⟨N, (mem N).mp hn, fun R hr => mx R ((mem R).mpr hr)⟩
+  obtain ⟨N,hN,hmax⟩ := Finset.exists_max_image (Finset.univ.filter (G.Avoids Q))
+    (fun N => (N ∩ G.M).card) ⟨R,mem_filter.mpr ⟨mem_univ _,hr,hs,supp_sep.mpr hd⟩⟩
+  exact ⟨N,(mem_filter.mp hN).2,fun T hT => hmax T (mem_filter.mpr ⟨mem_univ _,hT⟩)⟩
 
 lemma Best.two (h : G.Best Q N) (ha : A ∈ G.M) (hd : Disjoint A Q) :
     2 ≤ (A ∩ supp N).card := by
@@ -253,12 +227,8 @@ lemma Best.two (h : G.Best Q N) (ha : A ∈ G.M) (hd : Disjoint A Q) :
       · exact hd
       · exact supp_sep.mp hq _ (mem_of_mem_erase hc)
   have inc : insert A (N ∩ G.M) ⊆ insert A (N.erase B) ∩ G.M := by
-    intro C hc
-    rcases mem_insert.mp hc with rfl | hc
-    · exact mem_inter.mpr ⟨mem_insert_self _ _, ha⟩
-    obtain ⟨cn, cm⟩ := mem_inter.mp hc
-    have cb : C ≠ B := fun e => bm (e ▸ cm)
-    exact mem_inter.mpr ⟨mem_insert_of_mem (mem_erase.mpr ⟨cb, cn⟩), cm⟩
+    simp only [subset_iff,mem_insert,mem_inter,mem_erase]
+    grind
   have hi := (card_le_card inc).trans (hmax _ hnew)
   rw [card_insert_of_notMem (show A ∉ N ∩ G.M from fun a => an (mem_inter.mp a).1)] at hi
   omega
@@ -274,10 +244,8 @@ lemma exchange (G : Game n) (h : Q.card ≤ 2) (K : Family n)
   have sn : (supp N).card = G.W.card := by
     rw [supp_size G.uniform hn.1.1, hn.1.2.1, G.sizeW]
   have sub : G.W \ supp N ⊆ G.M.biUnion (fun A => A \ supp N) := by
-    intro x hx
-    obtain ⟨h1, h2⟩ := mem_sdiff.mp hx
-    obtain ⟨A, ha, hxa⟩ := mem_supp.mp h1
-    exact mem_biUnion.mpr ⟨A, ha, mem_sdiff.mpr ⟨hxa, h2⟩⟩
+    simp only [subset_iff,mem_sdiff,mem_biUnion,W,mem_supp]
+    grind
   have bound (A : Block n) (ha : A ∈ G.M) :
       (A \ supp N).card ≤ 1 + if A ∈ K then 1 else 0 := by
     rw [card_sdiff, inter_comm (supp N) A, size ha]
@@ -409,86 +377,78 @@ lemma link_square (hx : x ∈ G.W) : G.l x ≤ (G.s + 1)^2 := by
 
 /- A play occupies some old vertices and at most w exterior vertices, using k edges. -/
 
+-- Keep the actual exterior set until all the chosen edges have been joined.
+def Pack (G : Game n) (X Y : Block n) (k : ℕ) : Prop :=
+  X ⊆ G.W ∧ Y ⊆ G.U ∧ ∃ R, IsMatching G.E R ∧ R.card = k ∧ supp R ⊆ X ∪ Y
+
 def Play (G : Game n) (X : Block n) (w k : ℕ) : Prop :=
-  X ⊆ G.W ∧ ∃ (Y : Block n) (R : Family n), Y ⊆ G.U ∧ Y.card ≤ w ∧
-    IsMatching G.E R ∧ R.card = k ∧ supp R ⊆ X ∪ Y
+  ∃ Y, G.Pack X Y k ∧ Y.card ≤ w
 
 variable {X Y Z : Block n} {w k : ℕ}
 
-lemma start (G : Game n) : G.Play ∅ 0 0 := by
-  refine ⟨empty_subset _, ∅, ∅, empty_subset _, by simp, ⟨empty_subset _, ?_⟩, rfl, ?_⟩
-  · simp
-  · simp [supp]
+lemma single (hx : X ⊆ G.W) (hy : Y ⊆ G.U) (he : X ∪ Y ∈ G.E) : G.Pack X Y 1 :=
+  ⟨hx,hy,{X ∪ Y},⟨singleton_subset_iff.mpr he,by simp⟩,rfl,by simp [supp]⟩
 
-lemma Play.add (p : G.Play X w k) (hz : Z ⊆ G.W) (hd : Disjoint Z X)
-    {t : ℕ} (pick : ∀ Y : Block n, Y ⊆ G.U → Y.card ≤ w →
-      ∃ S, S ⊆ G.U ∧ S.card ≤ t ∧ Disjoint S Y ∧ Z ∪ S ∈ G.E) :
-    G.Play (Z ∪ X) (t + w) (k + 1) := by
-  obtain ⟨hx, Y, R, hy, cy, hr, cr, sr⟩ := p
-  obtain ⟨S, hs, cs, ds, he⟩ := pick Y hy cy
-  have d : Disjoint (Z ∪ S) (supp R) := by
-    have zy := disjoint_of_subset_left hz (disjoint_of_subset_right hy G.sepWU)
-    have sx := disjoint_of_subset_left hs (disjoint_of_subset_right hx G.sepWU.symm)
-    apply disjoint_of_subset_right sr
-    exact disjoint_union_left.mpr ⟨disjoint_union_right.mpr ⟨hd,zy⟩,
-      disjoint_union_right.mpr ⟨sx,ds⟩⟩
-  refine ⟨union_subset hz hx, S ∪ Y, insert (Z ∪ S) R, union_subset hs hy,
-    (card_union_le _ _).trans (Nat.add_le_add cs cy), match_add hr he d, ?_, ?_⟩
-  · rw [card_insert_of_notMem (outside_match (G.uniform _ he) d), cr]
-  · intro u hu
-    obtain ⟨F,hf,huf⟩ := mem_supp.mp hu
-    rcases mem_insert.mp hf with rfl | hf
-    · simp only [mem_union] at huf ⊢
-      tauto
-    · have t := sr (sub_supp hf huf)
-      simp only [mem_union] at t ⊢
-      tauto
+lemma Pack.play (p : G.Pack X Y k) (le : Y.card ≤ w) : G.Play X w k := ⟨Y,p,le⟩
+
+lemma Pack.add (p : G.Pack X Y k) (hz : Z ⊆ G.W) (hd : Disjoint Z X)
+    (ht : T ⊆ G.U) (dt : Disjoint T Y) (he : Z ∪ T ∈ G.E) :
+    G.Pack (Z ∪ X) (T ∪ Y) (k+1) := by
+  obtain ⟨hx,hy,R,hr,cr,sr⟩ := p
+  have d : Disjoint (Z ∪ T) (supp R) := disjoint_of_subset_right sr
+    (disjoint_union_left.mpr ⟨disjoint_union_right.mpr ⟨hd,
+      disjoint_of_subset_left hz (disjoint_of_subset_right hy G.sepWU)⟩,
+      disjoint_union_right.mpr ⟨disjoint_of_subset_left ht
+        (disjoint_of_subset_right hx G.sepWU.symm),dt⟩⟩)
+  refine ⟨union_subset hz hx,union_subset ht hy,insert (Z ∪ T) R,match_add hr he d,?_,?_⟩
+  · rw [card_insert_of_notMem (outside_match (G.uniform _ he) d),cr]
+  · rw [supp,biUnion_insert,union_union_union_comm Z X T Y]
+    exact union_subset_union (Subset.refl _) sr
+
+lemma Pack.link (p : G.Pack X Y k) (hx : x ∈ G.W) (hn : x ∉ X)
+    (ht : T ∈ G.links x) (dt : Disjoint T Y) : G.Pack (insert x X) (T ∪ Y) (k+1) := by
+  obtain ⟨⟨su,_⟩,e⟩ := mem_links.mp ht
+  simpa using p.add (singleton_subset_iff.mpr hx) (disjoint_singleton_left.mpr hn)
+    su dt (by simpa using e)
 
 lemma Play.addEdge (p : G.Play X w k) (hz : Z ⊆ G.W) (hd : Disjoint Z X)
     (he : Z ∈ G.E) : G.Play (Z ∪ X) w (k+1) := by
-  have h := p.add hz hd (t := 0) (by
-    intro Y _ _
-    exact ⟨∅, empty_subset _, by simp, by simp, by simpa using he⟩)
-  simpa using h
+  obtain ⟨Y,b,c⟩ := p
+  exact (b.add hz hd (empty_subset _) (by simp) (by simpa using he)).play (by simpa using c)
 
 lemma Play.addPair (p : G.Play X w k) (hz : Z ⊆ G.W) (hd : Disjoint Z X)
     (hq : w < G.q Z) : G.Play (Z ∪ X) (1+w) (k+1) := by
-  refine p.add hz hd ?_
-  intro Y _ cy
-  obtain ⟨u,hu,uy⟩ := exists_mem_notMem_of_card_lt_card (lt_of_le_of_lt cy hq)
+  obtain ⟨Y,b,c⟩ := p
+  obtain ⟨u,hu,uy⟩ := exists_mem_notMem_of_card_lt_card (c.trans_lt hq)
   obtain ⟨uu,e⟩ := mem_ext.mp hu
-  exact ⟨{u}, singleton_subset_iff.mpr uu, by simp, disjoint_singleton_left.mpr uy,
-    by simpa [union_comm] using e⟩
+  exact (b.add hz hd (singleton_subset_iff.mpr uu) (disjoint_singleton_left.mpr uy)
+    (by simpa [union_comm] using e)).play ((card_union_le _ _).trans (by simpa using c))
+
+lemma link_pack (hx : x ∈ G.W) (ht : T ∈ G.links x) : G.Pack {x} T 1 :=
+  single (singleton_subset_iff.mpr hx) (mem_links.mp ht).1.1 (by simpa using (mem_links.mp ht).2)
 
 lemma link_play (hx : x ∈ G.W) (ha : 0 < G.l x) : G.Play {x} 2 1 := by
-  have p := G.start.add (singleton_subset_iff.mpr hx) (by simp) (t := 2) (by
-    intro Y _ cy
-    have y0 : Y = ∅ := card_eq_zero.mp (by omega)
-    obtain ⟨T,ht⟩ := card_pos.mp ha
-    obtain ⟨⟨su, c⟩,he⟩ := mem_links.mp ht
-    exact ⟨T,su,c.le,by simp [y0],by simpa using he⟩)
-  simpa using p
+  obtain ⟨T,ht⟩ := card_pos.mp ha
+  exact (link_pack hx ht).play (mem_links.mp ht).1.2.le
 
 lemma pair_play (hz : Z ⊆ G.W) (hq : 0 < G.q Z) : G.Play Z 1 1 := by
-  simpa using G.start.addPair hz (by simp) hq
+  obtain ⟨u,hu⟩ := card_pos.mp hq
+  obtain ⟨hu,e⟩ := mem_ext.mp hu
+  exact (single hz (singleton_subset_iff.mpr hu) (by simpa [union_comm] using e)).play (by simp)
 
 lemma Play.addBig (p : G.Play X w k) (hz : z ∈ G.W) (hd : z ∉ X)
     (hl : w * (G.s+1) < G.l z) : G.Play (insert z X) (2+w) (k+1) := by
-  have h := p.add (singleton_subset_iff.mpr hz) (disjoint_singleton_left.mpr hd)
-    (t := 2) (by
-      intro Y _ cy
-      have ex : ∃ T ∈ G.links z, Disjoint T Y := by
-        by_contra no
-        have hc : ∀ T ∈ G.links z, ¬ Disjoint T Y := fun T ht d => no ⟨T,ht,d⟩
-        exact hl.not_ge ((cover_bound hc (star_le hz)).trans (Nat.mul_le_mul_right _ cy))
-      obtain ⟨T,ht,d⟩ := ex
-      obtain ⟨⟨su,c⟩,he⟩ := mem_links.mp ht
-      exact ⟨T,su,c.le,d,by simpa using he⟩)
-  simpa using h
+  obtain ⟨Y,b,c⟩ := p
+  by_cases h : ∀ T ∈ G.links z, ¬ Disjoint T Y
+  · exact (hl.not_ge ((cover_bound h (star_le hz)).trans (Nat.mul_le_mul_right _ c))).elim
+  push Not at h
+  obtain ⟨T,ht,d⟩ := h
+  exact (b.link hz hd ht d).play ((card_union_le _ _).trans (Nat.add_le_add (mem_links.mp ht).1.2.le c))
+
 
 lemma Play.impossible (p : G.Play X w k) (hk : K ⊆ G.M) (hs : X ⊆ supp K)
     (ck : K.card < k) : False := by
-  obtain ⟨_, Y, R, hy, _, hr, cr, sr⟩ := p
+  obtain ⟨Y,⟨_,hy,R,hr,cr,sr⟩,_⟩ := p
   have sub : G.M \ K ⊆ G.M := sdiff_subset
   have dk : Disjoint (supp K) (supp (G.M \ K)) := by
     apply supp_sep.mpr
@@ -523,35 +483,11 @@ lemma Play.three (p : G.Play X w 4) (ha : A ∈ G.M) (hb : B ∈ G.M) (hc : C �
     insert_subset ha (insert_subset hb (singleton_subset_iff.mpr hc))
   exact p.impossible sub (by simpa [supp] using hs) (lt_of_le_of_lt card_le_three (by decide))
 
-lemma two_units (hx : x ∈ G.W) (ht : T ∈ G.links x)
-    (hz : Z ⊆ G.W) (hd : x ∉ Z) (hu : Y ⊆ G.U) (he : Z ∪ Y ∈ G.E)
-    (dt : Disjoint T Y) : ∃ R, IsMatching G.E R ∧ R.card = 2 ∧
-      supp R ⊆ insert x Z ∪ (T ∪ Y) := by
-  obtain ⟨⟨su,c⟩,e⟩ := mem_links.mp ht
-  have hk : Disjoint (insert x T) (Z ∪ Y) := by
-    have nx : x ∉ Y := fun a => mem_U.mp (hu a) hx
-    have tz := disjoint_of_subset_left su (disjoint_of_subset_right hz G.sepWU.symm)
-    exact disjoint_insert_left.mpr ⟨by simp [hd, nx],disjoint_union_right.mpr ⟨tz,dt⟩⟩
-  have sr : supp ({Z ∪ Y} : Family n) = Z ∪ Y := by simp [supp]
-  have m : IsMatching G.E {Z ∪ Y} := by
-    refine ⟨singleton_subset_iff.mpr he, ?_⟩
-    simp
-  have d : Disjoint (insert x T) (supp {Z ∪ Y}) := by rw [sr]; exact hk
-  refine ⟨insert (insert x T) {Z ∪ Y}, match_add m e d, ?_, ?_⟩
-  · rw [card_insert_of_notMem (outside_match (G.uniform _ e) d), card_singleton]
-  · intro a h
-    obtain ⟨F,hf,ha⟩ := mem_supp.mp h
-    simp only [mem_insert,mem_singleton] at hf
-    rcases hf with rfl | rfl <;> simp only [mem_union,mem_insert] at ha ⊢ <;> tauto
-
 lemma two_parts (hx : x ∈ G.W) (ht : T ∈ G.links x)
     (hz : Z ⊆ G.W) (hd : x ∉ Z) (hu : Y ⊆ G.U) (he : Z ∪ Y ∈ G.E)
     (dt : Disjoint T Y) (cy : Y.card ≤ w) : G.Play (insert x Z) (2+w) 2 := by
-  obtain ⟨R,hr,cr,sr⟩ := two_units hx ht hz hd hu he dt
-  obtain ⟨⟨su,c⟩,_⟩ := mem_links.mp ht
-  exact ⟨insert_subset hx hz, T ∪ Y, R, union_subset su hu,
-    (card_union_le _ _).trans (Nat.add_le_add c.le cy), hr, cr, sr⟩
-
+  exact ((single hz hu he).link hx hd ht dt).play
+    ((card_union_le _ _).trans (Nat.add_le_add (mem_links.mp ht).1.2.le cy))
 lemma opposites (ha : A ∈ G.M) (hx : x ∈ A) (ht : T ∈ G.links x) :
     G.ext (A.erase x) ⊆ T := by
   intro u hu
@@ -637,44 +573,44 @@ lemma via_common {u v w : Fin n} (vw : v ≠ w)
   exact .inr (eq_of_subset_of_card_le (insert_subset a (singleton_subset_iff.mpr b))
     (ct.le.trans (card_pair_eq_two_iff.mpr vw).ge)).symm
 
-lemma two_covers_meet (ha : A ∈ G.M) (hx : x ∈ A) (hy : y ∈ A)
-    (xy : x ≠ y) (ht : T ∈ G.links y) (hz : Z ∈ G.links y)
-    (ne : T ≠ Z) (d : ¬ Disjoint T Z) : G.l x ≤ G.s+2 := by
-  obtain ⟨u,hu,hu'⟩ := not_disjoint_iff.mp d
-  obtain ⟨v,_,rfl⟩ := pair_split (mem_links.mp ht).1.2 hu
-  obtain ⟨w,_,rfl⟩ := pair_split (mem_links.mp hz).1.2 hu'
-  have vw : v ≠ w := fun e => ne (by rw [e])
-  have sub : G.links x ⊆ insert {v,w} (G.star x u) := by
+-- A family meeting two different covers either lies on a four-cell grid
+-- or is contained in one star together with a single exceptional pair.
+lemma two_covers (hx : x ∈ G.W) {H : Family n} (sub : H ⊆ G.links x)
+    (ct : T.card = 2) (cz : Z.card = 2) (ne : T ≠ Z)
+    (hit : ∀ R ∈ H, ¬ Disjoint R T ∧ ¬ Disjoint R Z)
+    (room : Disjoint T Z → 2 ≤ G.s) : H.card ≤ G.s+2 := by
+  by_cases d : Disjoint T Z
+  · have grid : H ⊆ (T ×ˢ Z).image (fun p => ({p.1,p.2} : Block n)) := by
+      intro R hr
+      obtain ⟨u,hu,ut⟩ := not_disjoint_iff.mp (hit R hr).1
+      obtain ⟨v,hv,vz⟩ := not_disjoint_iff.mp (hit R hr).2
+      have uv : u ≠ v := fun e => disjoint_left.mp d ut (e.symm ▸ vz)
+      exact mem_image.mpr ⟨(u,v),mem_product.mpr ⟨ut,vz⟩,
+        eq_of_subset_of_card_le (insert_subset hu (singleton_subset_iff.mpr hv))
+          ((mem_links.mp (sub hr)).1.2.le.trans (card_pair_eq_two_iff.mpr uv).ge)⟩
+    have := room d
+    exact (card_le_card grid).trans (card_image_le.trans (by rw [card_product,ct,cz];omega))
+  obtain ⟨u,hu,hz⟩ := not_disjoint_iff.mp d
+  obtain ⟨v,_,rfl⟩ := pair_split ct hu
+  obtain ⟨w,_,rfl⟩ := pair_split cz hz
+  have inc : H ⊆ insert {v,w} (G.star x u) := by
     intro R hr
-    rcases via_common vw (crossing ha hx hy xy hr ht) (crossing ha hx hy xy hr hz)
-        (mem_links.mp hr).1.2 with a | a
-    · exact mem_insert_of_mem (mem_star.mpr ⟨hr,a⟩)
-    · exact mem_insert.mpr (.inl a)
-  exact (card_le_card sub).trans ((card_insert_le _ _).trans
-    (Nat.add_le_add_right (star_le (sub_supp ha hx) u) 1))
+    rcases via_common (show v ≠ w by rintro rfl;exact ne rfl)
+        (hit R hr).1 (hit R hr).2 (mem_links.mp (sub hr)).1.2 with h|h
+    · exact mem_insert_of_mem (mem_star.mpr ⟨sub hr,h⟩)
+    exact mem_insert.mpr (.inl h)
+  exact (card_le_card inc).trans ((card_insert_le _ _).trans (Nat.succ_le_succ (star_le hx u)))
 
-lemma two_covers_sep (ha : A ∈ G.M) (hx : x ∈ A) (hy : y ∈ A)
+lemma crossing_bound (ha : A ∈ G.M) (hx : x ∈ A) (hy : y ∈ A)
     (xy : x ≠ y) (ht : T ∈ G.links y) (hz : Z ∈ G.links y)
-    (d : Disjoint T Z) : G.l x ≤ 4 := by
-  have sub : G.links x ⊆ (T ×ˢ Z).image (fun p => ({p.1,p.2} : Block n)) := by
-    intro R hr
-    obtain ⟨u,hu,ut⟩ := not_disjoint_iff.mp (crossing ha hx hy xy hr ht)
-    obtain ⟨v,hv,vz⟩ := not_disjoint_iff.mp (crossing ha hx hy xy hr hz)
-    have uv : u ≠ v := fun e => disjoint_left.mp d ut (e.symm ▸ vz)
-    exact mem_image.mpr ⟨(u,v), mem_product.mpr ⟨ut,vz⟩,
-      eq_of_subset_of_card_le (insert_subset hu (singleton_subset_iff.mpr hv))
-        ((mem_links.mp hr).1.2.le.trans (card_pair_eq_two_iff.mpr uv).ge)⟩
-  exact (card_le_card sub).trans (card_image_le.trans
-    (by rw [card_product, (mem_links.mp ht).1.2,(mem_links.mp hz).1.2] <;> decide))
-
+    (ne : T ≠ Z) (room : Disjoint T Z → 2 ≤ G.s) : G.l x ≤ G.s+2 :=
+  two_covers (sub_supp ha hx) (Subset.refl _) (mem_links.mp ht).1.2 (mem_links.mp hz).1.2
+    ne (fun _ hr => ⟨crossing ha hx hy xy hr ht,crossing ha hx hy xy hr hz⟩) room
 lemma other_small (ha : A ∈ G.M) (hx : x ∈ A) (hy : y ∈ A)
     (xy : x ≠ y) (s2 : 2 ≤ G.s) (big : G.s+2 < G.l x) : G.l y ≤ 1 := by
   by_contra! h
   obtain ⟨T,ht,Z,hz,ne⟩ := one_lt_card.mp h
-  by_cases d : Disjoint T Z
-  · have := two_covers_sep ha hx hy xy ht hz d
-    omega
-  · exact big.not_ge (two_covers_meet ha hx hy xy ht hz ne d)
+  exact big.not_ge (crossing_bound ha hx hy xy ht hz ne (fun _ => s2))
 
 def bit (p : Prop) [Decidable p] : ℤ := if p then 1 else 0
 
@@ -706,17 +642,9 @@ lemma level_act (G : Game n) (A : Block n) (x : Fin n) :
 
 lemma level_flag (ha : A ∈ G.M) (hx : x ∈ A) :
     G.level A x = 0 ↔ 3 ≤ G.r A x := by
-  by_cases l0 : G.l x = 0
-  · have e : G.level A x = if 3 ≤ G.r A x then 0 else 1 := by
-      simp [level, l0]
-    rw [e]
-    by_cases h : 3 ≤ G.r A x <;> simp [h]
-  · have r2 := r_le ha hx (Nat.pos_of_ne_zero l0)
-    have hnot : ¬ 3 ≤ G.r A x := by omega
-    have hne : G.level A x ≠ 0 := by
-      unfold level
-      split_ifs <;> omega
-    exact ⟨fun h => (hne h).elim, fun h => (hnot h).elim⟩
+  have b := r_le ha hx
+  unfold level
+  split_ifs <;> grind
 
 lemma level_three (h : 3 ≤ G.level A x) :
     0 < G.l x ∧ 3 < G.l x + G.r A x := by
@@ -889,7 +817,7 @@ lemma small_other (ha : A ∈ G.M) (hx : x ∈ A) (hy : y ∈ A) (ne : x ≠ y)
     by_contra h
     obtain ⟨ht,ut⟩ := mem_star.mp ht
     obtain ⟨hz,uz⟩ := mem_star.mp hz
-    have := two_covers_meet ha hx hy ne ht hz h (not_disjoint_iff.mpr ⟨u,ut,uz⟩)
+    have := crossing_bound ha hx hy ne ht hz h (fun d => (disjoint_left.mp d ut uz).elim)
     omega
   obtain ⟨T,ht⟩ := active_ex (show 0 < G.l x by omega)
   have b := cover_bound (fun S h => crossing ha hy hx ne.symm h ht) star1
@@ -975,49 +903,33 @@ def levy (G : Game n) (A : Block n) : ℤ :=
 lemma levy_nonneg (G : Game n) (A : Block n) : 0 ≤ G.levy A :=
   sum_nonneg fun _ _ => sum_nonneg fun _ _ => extra_nonneg _ _ _ _
 
-set_option maxHeartbeats 800000 in
 lemma levy_lower (ha : A ∈ G.M) (large : G.rich A) :
     let t := ∑ B ∈ G.M.erase A, (G.g B : ℤ)
     let u := ∑ B ∈ G.M.erase A, (G.g B : ℤ)^2
     24*((G.s : ℤ)-2)*t - 4*t^2 + 4*u ≤ 3 * G.levy A := by
   let L := G.M.erase A
   let f := fun B => (G.g B : ℤ)
-  let t := ∑ B ∈ L, f B
   have s3 := rich_ge ha large
   have cl : (L.card : ℤ) = (G.s : ℤ)-1 := by
     dsimp [L]
     rw [card_erase_of_mem ha, G.sizeM]
     omega
-  have row (B : Block n) (hb : B ∈ L) :
-      12*((G.s : ℤ)-2)*f B + 12*(t - f B) - 4 * f B * (t - f B) ≤
-        ∑ C ∈ L.erase B, 3 * G.extra A B C := by
-    have c : ((L.erase B).card : ℤ) = (G.s : ℤ)-2 := by
-      have q := card_erase_add_one hb
-      omega
-    have e : ∑ C ∈ L.erase B, f C = t - f B :=
-      eq_sub_of_add_eq (sum_erase_add _ _ hb)
-    calc
-      _ = ∑ C ∈ L.erase B, (12 * f B + 12 * f C - 4 * f B * f C) := by
-        rw [sum_sub_distrib,sum_add_distrib,sum_const,nsmul_eq_mul,← mul_sum,← mul_sum,e,c]
-        ring
-      _ ≤ _ := by
-        refine sum_le_sum fun C hc => ?_
-        rw [extra,if_pos large]
-        exact tax_lower (g_le (mem_of_mem_erase hb)) (g_le (mem_of_mem_erase (mem_of_mem_erase hc)))
-  have b := sum_le_sum row
-  simp only [← mul_sum] at b
-  change _ ≤ 3 * G.levy A at b
-  refine le_trans ?_ b
-  change 24*((G.s : ℤ)-2)*t - 4*t^2 + 4*(∑ B ∈ L, (f B)^2) ≤ _
-  have r (B : Block n) :
-      12*((G.s : ℤ)-2)*f B + 12*(t - f B) - 4 * f B * (t - f B) =
-        12*((G.s : ℤ)-2)*f B + 12*t - 12*f B - 4*t*f B + 4*(f B)^2 := by ring
-  simp only [r, sum_add_distrib, sum_sub_distrib, sum_const, nsmul_eq_mul, ← mul_sum, cl]
-  change 24*((G.s : ℤ)-2)*t - 4*t^2 + 4*(∑ B ∈ L, (f B)^2) ≤
-    12*((G.s : ℤ)-2)*t + ((G.s : ℤ)-1)*(12*t) - 12*t - 4*t*t + 4*(∑ B ∈ L, (f B)^2)
-  exact le_of_eq (by ring)
-
-set_option maxHeartbeats 800000 in
+  let cost (B C : Block n) := 12*f B+12*f C-4*f B*f C
+  calc
+    _ = ∑ B ∈ L, ((∑ C ∈ L, cost B C) - cost B B) := by
+      change 24*((G.s : ℤ)-2)*(∑ i ∈ L, f i) - 4*(∑ i ∈ L, f i)^2 +
+        4*(∑ i ∈ L, (f i)^2) = _
+      simp only [cost,pow_two,mul_assoc,sum_sub_distrib,sum_add_distrib,
+        sum_const,nsmul_eq_mul,← mul_sum,← sum_mul,cl]
+      ring
+    _ ≤ _ := by
+      unfold levy
+      rw [mul_sum]
+      refine sum_le_sum fun B hb => ?_
+      rw [← sum_erase_eq_sub (f:=cost B) hb,mul_sum]
+      refine sum_le_sum fun C hc => ?_
+      rw [extra,if_pos large]
+      exact tax_lower (g_le (mem_of_mem_erase hb)) (g_le (mem_of_mem_erase (mem_of_mem_erase hc)))
 lemma levy_covers (ha : A ∈ G.M) (hx : x ∈ A) (big : G.Huge x) :
     6*((G.l x : ℤ)-4*G.s-1) ≤ G.levy A := by
   have large : G.rich A := ⟨x,hx,big⟩
@@ -1068,7 +980,6 @@ lemma demand_nonneg (G : Game n) (A : Block n) (x : Fin n) : 0 ≤ G.demand A x 
   unfold demand rate
   split_ifs <;> omega
 
-set_option maxHeartbeats 800000 in
 lemma block_pay (ha : A ∈ G.M) :
     2 * (∑ x ∈ A, G.base A x) ≤
       6 * ((G.s : ℤ)-1) * (∑ x ∈ A, G.demand A x) + G.levy A := by
@@ -1193,26 +1104,16 @@ lemma two_avoid {u v : Fin n} (ne : u ≠ v)
   intro r hx ha
   by_cases p : ({u,v} : Block n) ∈ G.links x
   · obtain ⟨z,hz⟩ := card_pos.mp r
-    have all (T : Block n) (ht : T ∈ G.links x) := opposites ha hx ht hz
-    have zp := all _ p
-    simp only [mem_insert,mem_singleton] at zp
-    rcases zp with zu | zv
-    · subst u
-      have e : G.avoidU x z = ∅ := eq_empty_of_forall_notMem fun T ht =>
-        (mem_filter.mp ht).2 (all _ (mem_filter.mp ht).1)
-      have b' : H.card ≤ 1 := by simpa [H,e] using hv
-      exact (card_le_card inc).trans ((card_insert_le _ _).trans (Nat.succ_le_succ b'))
-    · subst v
-      have e : G.avoidU x z = ∅ := eq_empty_of_forall_notMem fun T ht =>
-        (mem_filter.mp ht).2 (all _ (mem_filter.mp ht).1)
-      have b' : H.card ≤ 1 := by simpa [H,e] using hu
-      exact (card_le_card inc).trans ((card_insert_le _ _).trans (Nat.succ_le_succ b'))
-  · have sub : G.links x ⊆ H := by
-      intro T ht
-      rcases mem_insert.mp (inc ht) with rfl | h
-      · exact (p ht).elim
-      · exact h
-    exact (card_le_card sub).trans b
+    have e : G.avoidU x z = ∅ := eq_empty_of_forall_notMem fun _ ht =>
+      (mem_filter.mp ht).2 (opposites ha hx (mem_filter.mp ht).1 hz)
+    have b' : H.card ≤ 1 := by
+      rcases mem_insert.mp (opposites ha hx p hz) with rfl|h
+      · simpa [H,e] using hv
+      obtain rfl := mem_singleton.mp h
+      simpa [H,e] using hu
+    exact (card_le_card inc).trans ((card_insert_le _ _).trans (Nat.succ_le_succ b'))
+  exact (card_le_card (show G.links x ⊆ H from fun T ht =>
+    (mem_insert.mp (inc ht)).resolve_left fun e => p (e ▸ ht))).trans b
 
 lemma force_reps {R : Block n} (ha : A ∈ G.M) (hx : x ∈ A)
     (h : strong (G.level A x) (min (G.q Q) 4) = true)
@@ -1260,37 +1161,14 @@ lemma Forces.play {R : Block n} (h : G.Forces x Q R) (hx : x ∈ G.W) (hq : Q �
   obtain ⟨T,ht,u,hu,nu,v,hv,nv⟩ := h
   obtain ⟨hu,he⟩ := mem_ext.mp hu
   obtain ⟨hv,ev⟩ := mem_ext.mp hv
-  obtain ⟨M,hm,cm,sm⟩ := two_units hx ht hq nq (singleton_subset_iff.mpr hu)
-    (by simpa [union_comm] using he) (disjoint_singleton_right.mpr nu)
-  obtain ⟨⟨tu,ct⟩,_⟩ := mem_links.mp ht
-  have s1 : insert x Q ⊆ G.W := insert_subset hx hq
-  have s2 : T ∪ {u} ⊆ G.U := union_subset tu (singleton_subset_iff.mpr hu)
-  have d : Disjoint (insert v R) (supp M) := by
-    apply disjoint_of_subset_right sm
-    apply disjoint_insert_left.mpr
-    constructor
-    · have v1 : v ∉ insert x Q := fun a => mem_U.mp hv (s1 a)
-      have v2 : v ∉ T ∪ {u} := by simpa [union_comm] using nv
-      intro h
-      rcases mem_union.mp h with h | h
-      · exact v1 h
-      · exact v2 h
-    · exact disjoint_union_right.mpr ⟨dr,disjoint_of_subset_left hr
-        (disjoint_of_subset_right s2 G.sepWU)⟩
-  refine ⟨union_subset hr s1, insert v (T ∪ {u}), insert (insert v R) M, insert_subset hv s2,
-    ?_, match_add hm ev d, ?_, ?_⟩
-  · have b := card_union_le T ({u} : Block n)
-    rw [ct,card_singleton] at b
-    exact (card_insert_le _ _).trans (Nat.succ_le_succ b)
-  · rw [card_insert_of_notMem (outside_match (G.uniform _ ev) d),cm]
-  · intro a h
-    obtain ⟨F,hf,ha⟩ := mem_supp.mp h
-    rcases mem_insert.mp hf with rfl | hf
-    · simp only [mem_union, mem_insert] at ha ⊢
-      tauto
-    · have b := sm (sub_supp hf ha)
-      simp only [mem_union, mem_insert] at b ⊢
-      tauto
+  have a := single hq (singleton_subset_iff.mpr hu) (by simpa [union_comm] using he)
+  have b := a.link hx nq ht (disjoint_singleton_right.mpr nu)
+  refine (b.add hr dr (singleton_subset_iff.mpr hv)
+    (disjoint_singleton_left.mpr (by simpa [union_comm] using nv))
+    (by simpa [union_comm] using ev)).play ?_
+  have t := card_union_le T ({u} : Block n)
+  rw [(mem_links.mp ht).1.2,card_singleton] at t
+  exact (card_union_le _ _).trans (by rw [card_singleton]; omega)
 
 /- A small Boolean fold. Its only use is checking bounded arithmetic tables. -/
 
@@ -1347,7 +1225,6 @@ def lineTable (i j k : ℕ) : Bool :=
   !neighbours i j k ||
     scan (fun d => scan (fun e => scan (fun f => scan (lineTest i j k d e f) 2) 5) 5) 5
 
-set_option maxHeartbeats 12000000 in
 lemma lineCertificate :
     scan (fun i => scan (fun j => scan (lineTable i j) 6) 6) 6 = true := by
   decide +kernel
@@ -1356,22 +1233,15 @@ lemma line_arith {i j k d e f y : ℕ} (hi : i < 6) (hj : j < 6) (hk : k < 6)
     (hd : d < 5) (he : e < 5) (hf : f < 5) (hy : y < 2) (hn : neighbours i j k = true)
     (ha : lineAllowed i j k d e f y = true) :
     side i j k d e f y + (side j k i e f d y + side k i j f d e y) ≤ 0 := by
-  have h1 : scan (fun j => scan (lineTable i j) 6) 6 = true :=
-    scan_get (n := 6) (i := i) lineCertificate hi
-  have h2 : scan (lineTable i j) 6 = true :=
-    scan_get (n := 6) (i := j) h1 hj
-  have h3 : lineTable i j k = true :=
-    scan_get (n := 6) (i := k) h2 hk
-  simp [lineTable,hn] at h3
-  have h4 : scan (fun e => scan (fun f => scan (lineTest i j k d e f) 2) 5) 5 = true :=
-    scan_get (n := 5) (i := d) h3 hd
-  have h5 : scan (fun f => scan (lineTest i j k d e f) 2) 5 = true :=
-    scan_get (n := 5) (i := e) h4 he
-  have h6 : scan (lineTest i j k d e f) 2 = true :=
-    scan_get (n := 5) (i := f) h5 hf
-  have h7 : lineTest i j k d e f y = true :=
-    scan_get (n := 2) (i := y) h6 hy
-  simpa [lineTest,ha] using h7
+  have h := scan_get (n:=6) (i:=i) lineCertificate hi
+  have h := scan_get (n:=6) (i:=j) h hj
+  have h := scan_get (n:=6) (i:=k) h hk
+  simp [lineTable,hn] at h
+  have h := scan_get (n:=5) (i:=d) h hd
+  have h := scan_get (n:=5) (i:=e) h he
+  have h := scan_get (n:=5) (i:=f) h hf
+  have h := scan_get (n:=2) (i:=y) h hy
+  simpa [lineTest,ha] using h
 
 def miss (G : Game n) (F : Block n) : ℤ := bit (F ∉ G.E)
 def low (G : Game n) (F : Block n) : ℤ := bit (G.q F ≤ 2)
@@ -1531,7 +1401,6 @@ lemma room_bound (G : Game n) (B : Block n) (a y : Fin n) :
     G.low (B.erase y) ≤ G.room B a y :=
   le_add_of_nonneg_right (sum_nonneg fun _ _ => low_nn _ _)
 
-set_option maxHeartbeats 800000 in
 lemma cell_bound (ha : A ∈ G.M) (hb : B ∈ G.M) (ab : A ≠ B)
     (h1 : a ∈ A) (h2 : b ∈ A) (h3 : c ∈ A) (hy : y ∈ B)
     (n1 : a ≠ b) (n2 : a ≠ c) (n3 : b ≠ c) (eq : A = {a,b,c}) :
@@ -1872,7 +1741,6 @@ def rowTest (i j k d e f : ℕ) : Bool :=
   !(safeRow i j k d e f && decide (0 < score i j k d e f)) ||
     scan (fun l => scan (fun m => scan (partnerTest i j k d e f l m) 5) 5) 5
 
-set_option maxHeartbeats 8000000 in
 lemma rowCertificate :
     scan (fun i => scan (fun j => scan (fun k =>
       scan (fun d => scan (fun e => scan (rowTest i j k d e) 2) 2) 2) 5) 5) 5 = true := by
@@ -1882,26 +1750,17 @@ lemma row_arith {i j k d e f l m o : ℕ} (hi : i < 5) (hj : j < 5) (hk : k < 5)
     (hd : d < 2) (he : e < 2) (hf : f < 2) (hl : l < 5) (hm : m < 5) (ho : o < 5)
     (safe : safeRow i j k d e f = true) (cross : across i j k l m o d e f = true)
     (pos : 0 < score i j k d e f) : score i j k d e f + 2 * score l m o d e f ≤ 0 := by
-  have h1 : scan (fun j => scan (fun k => scan (fun d => scan (fun e => scan (rowTest i j k d e) 2) 2) 2) 5) 5 = true :=
-    scan_get (n := 5) (i := i) rowCertificate hi
-  have h2 : scan (fun k => scan (fun d => scan (fun e => scan (rowTest i j k d e) 2) 2) 2) 5 = true :=
-    scan_get (n := 5) (i := j) h1 hj
-  have h3 : scan (fun d => scan (fun e => scan (rowTest i j k d e) 2) 2) 2 = true :=
-    scan_get (n := 5) (i := k) h2 hk
-  have h4 : scan (fun e => scan (rowTest i j k d e) 2) 2 = true :=
-    scan_get (n := 2) (i := d) h3 hd
-  have h5 : scan (rowTest i j k d e) 2 = true :=
-    scan_get (n := 2) (i := e) h4 he
-  have h6 : rowTest i j k d e f = true :=
-    scan_get (n := 2) (i := f) h5 hf
-  simp [rowTest,safe,pos] at h6
-  have r1 : scan (fun m => scan (partnerTest i j k d e f l m) 5) 5 = true :=
-    scan_get (n := 5) (i := l) h6 hl
-  have r2 : scan (partnerTest i j k d e f l m) 5 = true :=
-    scan_get (n := 5) (i := m) r1 hm
-  have r3 : partnerTest i j k d e f l m o = true :=
-    scan_get (n := 5) (i := o) r2 ho
-  simpa [partnerTest,cross] using r3
+  have h := scan_get (n:=5) (i:=i) rowCertificate hi
+  have h := scan_get (n:=5) (i:=j) h hj
+  have h := scan_get (n:=5) (i:=k) h hk
+  have h := scan_get (n:=2) (i:=d) h hd
+  have h := scan_get (n:=2) (i:=e) h he
+  have h := scan_get (n:=2) (i:=f) h hf
+  simp [rowTest,safe,pos] at h
+  have h := scan_get (n:=5) (i:=l) h hl
+  have h := scan_get (n:=5) (i:=m) h hm
+  have h := scan_get (n:=5) (i:=o) h ho
+  simpa [partnerTest,cross] using h
 
 def colour (G : Game n) (p : Pt n) : ℕ :=
   if 4 ≤ G.q p.pair then (if 0 < G.l p.c then 4 else 3)
@@ -2309,35 +2168,9 @@ lemma big_disjoint (ha : A ∈ G.M) (hb : B ∈ G.M) (hx : x ∈ A) (hy : y ∈ 
     exact fun d => no ⟨X,tx,Y,ty,dx,dy,d⟩
   obtain ⟨S,hs,T,ht,ne⟩ := one_lt_card.mp
     (show 1 < (G.leftOver y Z).card by omega)
-  have cs := (mem_links.mp (mem_filter.mp hs).1).1.2
-  have ct := (mem_links.mp (mem_filter.mp ht).1).1.2
-  by_cases e : Disjoint S T
-  · have sub : G.leftOver x Z ⊆ (S ×ˢ T).image (fun p => ({p.1,p.2} : Block n)) := by
-      intro F hf
-      obtain ⟨a,af,as'⟩ := not_disjoint_iff.mp (d F hf S hs)
-      obtain ⟨b,bf,bt⟩ := not_disjoint_iff.mp (d F hf T ht)
-      have ab : a ≠ b := fun h => disjoint_left.mp e as' (h.symm ▸ bt)
-      have cf := (mem_links.mp (mem_filter.mp hf).1).1.2
-      exact mem_image.mpr ⟨(a,b),mem_product.mpr ⟨as',bt⟩,
-        eq_of_subset_of_card_le (insert_subset af (singleton_subset_iff.mpr bf))
-          (cf.le.trans (card_pair_eq_two_iff.mpr ab).ge)⟩
-    have m := (card_le_card sub).trans card_image_le
-    rw [card_product,cs,ct] at m
-    have s := rich_ge ha ⟨x,hx,lx⟩
-    omega
-  · obtain ⟨a,as',at'⟩ := not_disjoint_iff.mp e
-    obtain ⟨b,_,rfl⟩ := pair_split cs as'
-    obtain ⟨c,_,rfl⟩ := pair_split ct at'
-    have bc : b ≠ c := fun h => ne (by rw [h])
-    have sub : G.leftOver x Z ⊆ insert {b,c} (G.star x a) := by
-      intro F hf
-      have h := (mem_filter.mp hf).1
-      rcases via_common bc (d F hf _ hs) (d F hf _ ht) (mem_links.mp h).1.2 with a | a
-      · exact mem_insert_of_mem (mem_star.mpr ⟨h,a⟩)
-      · exact mem_insert.mpr (.inl a)
-    have m := (card_le_card sub).trans (card_insert_le _ _)
-    have st := star_le (sub_supp ha hx) a
-    omega
+  exact hX.not_ge (two_covers (sub_supp ha hx) (filter_subset _ _)
+    (mem_links.mp (mem_filter.mp hs).1).1.2 (mem_links.mp (mem_filter.mp ht).1).1.2 ne
+    (fun X h => ⟨d X h _ hs,d X h _ ht⟩) (fun _ => by have := rich_ge ha ⟨x,hx,lx⟩;omega))
 
 lemma huge_three_links (h : G.Tri A B C) (hx : x ∈ A) (hy : y ∈ B) (hz : z ∈ C)
     (lx : G.Huge x) (ly : G.Huge y) (lz : 0 < G.l z)
@@ -2347,36 +2180,12 @@ lemma huge_three_links (h : G.Tri A B C) (hx : x ∈ A) (hy : y ∈ B) (hz : z �
   obtain ⟨Z,hz'⟩ := active_ex lz
   have cz := (mem_links.mp hz').1.2
   obtain ⟨X,hX,Y,hY,xz,yz,xy⟩ := big_disjoint h.ha h.hb hx hy lx ly cz
-  obtain ⟨⟨ys,_⟩,ey⟩ := mem_links.mp hY
-  obtain ⟨⟨xs,_⟩,ex⟩ := mem_links.mp hX
-  obtain ⟨⟨zs,_⟩,ez⟩ := mem_links.mp hz'
-  have wx := sub_supp h.ha hx
-  have wy := sub_supp h.hb hy
-  have wz := sub_supp h.hc hz
-  obtain ⟨R,hr,cr,sr⟩ := two_units wy hY (singleton_subset_iff.mpr wz)
-    (by simp [diff h.hb h.hc h.bc hy hz]) zs (by simpa using ez) yz
-  have dxr : Disjoint (insert x X) (supp R) := by
-    apply disjoint_of_subset_right sr
-    have xout : x ∉ Y ∪ Z := fun a => mem_U.mp (union_subset ys zs a) wx
-    have xn : x ∉ ({y,z} : Block n) := by
-      simp [diff h.ha h.hb h.ab hx hy,diff h.ha h.hc h.ac hx hz]
-    have d := disjoint_of_subset_left xs (disjoint_of_subset_right
-      (insert_subset wy (singleton_subset_iff.mpr wz)) G.sepWU.symm)
-    exact disjoint_insert_left.mpr ⟨fun a => (mem_union.mp a).elim xn xout,
-      disjoint_union_right.mpr ⟨d,disjoint_union_right.mpr ⟨xy,xz⟩⟩⟩
-  have w : G.Play {x,y,z} (X ∪ (Y ∪ Z)).card 3 := by
-    refine ⟨insert_subset wx (insert_subset wy (singleton_subset_iff.mpr wz)),
-      X ∪ (Y ∪ Z), insert (insert x X) R, union_subset xs (union_subset ys zs),
-      le_rfl,match_add hr ex dxr,?_,?_⟩
-    · rw [card_insert_of_notMem (outside_match (G.uniform _ ex) dxr),cr]
-    · intro v hv
-      obtain ⟨F,hf,hv⟩ := mem_supp.mp hv
-      rcases mem_insert.mp hf with rfl | hf
-      · simp only [mem_insert,mem_union,mem_singleton] at hv ⊢
-        tauto
-      · have a := sr (sub_supp hf hv)
-        simp only [mem_insert,mem_union,mem_singleton] at a ⊢
-        tauto
+  have a := link_pack (sub_supp h.hc hz) hz'
+  have b := a.link (sub_supp h.hb hy)
+    (by simp [diff h.hb h.hc h.bc hy hz]) hY yz
+  have w := (b.link (sub_supp h.ha hx)
+    (by simp [diff h.ha h.hb h.ab hx hy,diff h.ha h.hc h.ac hx hz]) hX
+    (disjoint_union_right.mpr ⟨xy,xz⟩)).play le_rfl
   have xyz : InBox A B C ⟨x,y,z⟩ := ⟨hx,hy,hz⟩
   have d := h.sep_all hp xyz ⟨dx,dy,dz⟩
   exact (w.addEdge (hp.all h) d e).three h.ha h.hb h.hc (union_subset hp.sub xyz.sub)
@@ -2759,7 +2568,6 @@ lemma group_form (G : Game n) (A B C : Block n) :
   rw [G.lost_symm A C B]
   ring
 
-set_option maxHeartbeats 800000 in
 lemma one_large (h : G.Tri A B C) (ra : G.rich A) (rb : ¬ G.rich B) (rc : ¬ G.rich C)
     (order : G.g C ≤ G.g B) : G.groupCost A B C ≤ 0 := by
   have ga := rich_g h.ha ra
@@ -2801,7 +2609,6 @@ lemma one_large (h : G.Tri A B C) (ra : G.rich A) (rb : ¬ G.rich B) (rc : ¬ G.
       add_nonneg (add_nonneg (G.lost_nn _ _ _) (G.lost_nn _ _ _)) (G.lost_nn _ _ _)
     omega
 
-set_option maxHeartbeats 800000 in
 lemma two_large (h : G.Tri A B C) (ra : G.rich A) (rb : G.rich B) :
     G.groupCost A B C ≤ 0 := by
   have ga := rich_g h.ha ra
@@ -2899,50 +2706,31 @@ lemma triples_rot {α : Type} [DecidableEq α] (S : Finset α) (f : α → α �
 lemma extensions (W : Block n) (k : ℕ) (f : Block n → ℤ) :
     ∑ Q ∈ W.powersetCard k, ∑ z ∈ W \ Q, f (insert z Q) =
       ((k : ℤ)+1) * ∑ T ∈ W.powersetCard (k+1), f T := by
-  have eq (z : Fin n) (hz : z ∈ W) :
-      (∑ Q ∈ W.powersetCard k with z ∉ Q, f (insert z Q)) =
-      ∑ T ∈ W.powersetCard (k+1) with z ∈ T, f T := by
-    refine sum_bij' (fun Q _ => insert z Q) (fun T _ => T.erase z) ?_ ?_ ?_ ?_ ?_
-    · intro Q hq
-      obtain ⟨h,ne⟩ := mem_filter.mp hq
-      obtain ⟨sw,c⟩ := mem_powersetCard.mp h
-      exact mem_filter.mpr ⟨mem_powersetCard.mpr ⟨insert_subset hz sw,
-        by rw [card_insert_of_notMem ne,c]⟩,mem_insert_self _ _⟩
-    · intro T ht
-      obtain ⟨h,a⟩ := mem_filter.mp ht
-      obtain ⟨sw,c⟩ := mem_powersetCard.mp h
-      exact mem_filter.mpr ⟨mem_powersetCard.mpr ⟨(erase_subset _ _).trans sw,
-        by rw [card_erase_of_mem a,c] <;> omega⟩,notMem_erase _ _⟩
-    · exact fun _ h => erase_insert (mem_filter.mp h).2
-    · exact fun _ h => insert_erase (mem_filter.mp h).2
-    · exact fun _ _ => rfl
   calc
-    _ = ∑ z ∈ W, ∑ Q ∈ W.powersetCard k with z ∉ Q, f (insert z Q) := by
-      simp only [sdiff_eq_filter,sum_filter]
-      rw [sum_comm]
-    _ = ∑ z ∈ W, ∑ T ∈ W.powersetCard (k+1) with z ∈ T, f T := sum_congr rfl eq
-    _ = ∑ T ∈ W.powersetCard (k+1), ∑ z ∈ T, f T := by
-      simp only [sum_filter]
-      rw [sum_comm]
-      refine sum_congr rfl fun T ht => ?_
-      rw [← sum_filter,filter_mem_eq_of_subset (mem_powersetCard.mp ht).1]
+    _ = ∑ T ∈ W.powersetCard (k+1), ∑ _z ∈ T, f T := by
+      rw [sum_sigma',sum_sigma']
+      refine sum_bij' (fun p _ => ⟨insert p.2 p.1,p.2⟩) (fun p _ => ⟨p.1.erase p.2,p.2⟩)
+        ?_ ?_ ?_ ?_ ?_
+      · rintro ⟨Q,z⟩ h
+        simp only [mem_sigma,mem_powersetCard,mem_sdiff] at h ⊢
+        exact ⟨⟨insert_subset h.2.1 h.1.1,by rw [card_insert_of_notMem h.2.2,h.1.2]⟩,
+          mem_insert_self _ _⟩
+      · rintro ⟨Q,z⟩ h
+        simp only [mem_sigma,mem_powersetCard,mem_sdiff] at h ⊢
+        exact ⟨⟨(erase_subset _ _).trans h.1.1,by rw [card_erase_of_mem h.2,h.1.2];omega⟩,
+          h.1.1 h.2,notMem_erase _ _⟩
+      · rintro ⟨Q,z⟩ h
+        simp [erase_insert (mem_sdiff.mp (mem_sigma.mp h).2).2]
+      · rintro ⟨Q,z⟩ h
+        simp [insert_erase (mem_sigma.mp h).2]
+      · exact fun _ _ => rfl
     _ = _ := by
       rw [mul_sum]
-      refine sum_congr rfl fun T ht => ?_
-      rw [sum_const,nsmul_eq_mul,(mem_powersetCard.mp ht).2,Nat.cast_add,Nat.cast_one]
+      exact sum_congr rfl fun T ht => by simp [(mem_powersetCard.mp ht).2]
 
 lemma sum_singletons (W : Block n) (f : Block n → ℤ) :
     ∑ Q ∈ W.powersetCard 1, f Q = ∑ x ∈ W, f {x} := by
-  symm
-  refine sum_bij (fun x _ => ({x} : Block n)) ?_ ?_ ?_ ?_
-  · exact fun x hx => mem_powersetCard.mpr ⟨singleton_subset_iff.mpr hx,card_singleton _⟩
-  · intro x _ y _ h
-    simpa using h
-  · intro Q h
-    obtain ⟨s,c⟩ := mem_powersetCard.mp h
-    obtain ⟨x,rfl⟩ := card_eq_one.mp c
-    exact ⟨x,singleton_subset_iff.mp s,rfl⟩
-  · exact fun _ _ => rfl
+  rw [powersetCard_one,sum_map] <;> rfl
 
 lemma two_pairs (W : Block n) (f : Block n → ℤ) :
     2 * ∑ Q ∈ W.powersetCard 2, f Q = pairs W (fun x y => f {x,y}) := by
@@ -3174,25 +2962,11 @@ lemma split_missing (hb : B ∈ G.M) (hy : y ∈ B) (x : Fin n) :
     (∑ z ∈ B.erase y, G.miss (insert z {x,y})) =
     ∑ z ∈ B.erase y, G.miss (insert x (B.erase z)) := by
   obtain ⟨b,c,hb',hc',yb,yc,bc,eq⟩ := other_two hb hy
-  have eb : B.erase b = {y,c} := by
-    rw [eq]
-    ext z
-    simp only [mem_erase,mem_insert,mem_singleton]
-    grind
-  have ec : B.erase c = {y,b} := by
-    rw [eq]
-    ext z
-    simp only [mem_erase,mem_insert,mem_singleton]
-    grind
-  have ey : B.erase y = {b,c} := by
-    rw [eq]
-    ext z
-    simp only [mem_erase,mem_insert,mem_singleton]
-    grind
-  have e1 : ({b,x,y} : Block n) = {x,y,b} := by ext; simp <;> tauto
-  have e2 : ({c,x,y} : Block n) = {x,y,c} := by ext; simp <;> tauto
-  rw [ey, sum_insert (by simp [bc]),sum_singleton, sum_insert (by simp [bc]),
-    sum_singleton,eb,ec,e1,e2,add_comm]
+  have eb : B.erase b = {y,c} := by rw [eq]; ext; simp; grind
+  have ec : B.erase c = {y,b} := by rw [eq]; ext; simp; grind
+  have ey : B.erase y = {b,c} := by rw [eq]; simp [yb,yc]
+  rw [ey]
+  simp [bc,eb,ec,Ne.symm bc,insert_comm,add_comm,Finset.pair_comm]
 
 lemma share_sum (hb : B ∈ G.M) (x : Fin n) :
     (∑ y ∈ B, G.share B x y) =
@@ -3224,7 +2998,6 @@ lemma part_sum (G : Game n) (A B C : Block n) :
     rw [ez,mul_comm] <;> rfl
   simp only [part,e,sum_sub_distrib] <;> rfl
 
-set_option maxHeartbeats 800000 in
 lemma price_quota (ha : A ∈ G.M) (hb : B ∈ G.M) (ab : A ≠ B)
     (hx : x ∈ A) (hy : y ∈ B) :
     2 * G.cost {x,y} ≤
@@ -3381,31 +3154,25 @@ lemma count_edges (G : Game n) : G.E.card ≤ G.inside.card +
     intro F hF
     have c := G.uniform F hF
     have total := card_inter_add_card_sdiff F G.W
-    obtain ⟨w,hw,wW⟩ := not_disjoint_iff.mp (G.meets hF)
-    have pos : 0 < (F ∩ G.W).card := card_pos.mpr ⟨w,mem_inter.mpr ⟨hw,wW⟩⟩
+    have pos := card_pos.mpr (not_disjoint_iff_nonempty_inter.mp (G.meets hF))
     have su : F \ G.W ⊆ G.U := fun _ h => mem_U.mpr (mem_sdiff.mp h).2
     have eq := sdiff_union_inter F G.W
+    simp only [inside,L,H,mem_union,mem_filter,mem_powersetCard,mem_biUnion,
+      mem_image,mem_links,mem_ext]
     by_cases h0 : F ⊆ G.W
-    · exact mem_union_left _ (mem_union_left _
-        (mem_filter.mpr ⟨mem_powersetCard.mpr ⟨h0,c⟩,hF⟩))
-    have cp : 0 < (F \ G.W).card :=
-      card_pos.mpr (nonempty_iff_ne_empty.mpr (mt sdiff_eq_empty_iff_subset.mp h0))
+    · exact Or.inl (Or.inl ⟨⟨h0,c⟩,hF⟩)
+    have cp := card_pos.mpr (nonempty_iff_ne_empty.mpr (mt sdiff_eq_empty_iff_subset.mp h0))
     by_cases h1 : (F ∩ G.W).card = 1
     · obtain ⟨x,hx⟩ := card_eq_one.mp h1
-      have xw : x ∈ G.W := (mem_inter.mp (show x ∈ F ∩ G.W by rw [hx]; simp)).2
       rw [hx] at eq
       have e : insert x (F \ G.W) = F := by simpa using eq
-      have hl : F \ G.W ∈ G.links x := mem_links.mpr ⟨⟨su,by omega⟩,by rw [e]; exact hF⟩
-      exact mem_union_left _ (mem_union_right _ (mem_biUnion.mpr
-        ⟨x,xw,mem_image.mpr ⟨_,hl,e⟩⟩))
-    · obtain ⟨z,hz⟩ := card_eq_one.mp (show (F \ G.W).card = 1 by omega)
-      have zu : z ∈ G.U := su (by rw [hz]; simp)
-      rw [hz] at eq
-      have e : insert z (F ∩ G.W) = F := by simpa using eq
-      have hp : F ∩ G.W ∈ G.W.powersetCard 2 :=
-        mem_powersetCard.mpr ⟨inter_subset_right,by omega⟩
-      have he : z ∈ G.ext (F ∩ G.W) := mem_ext.mpr ⟨zu,by rw [e]; exact hF⟩
-      exact mem_union_right _ (mem_biUnion.mpr ⟨_,hp,mem_image.mpr ⟨_,he,e⟩⟩)
+      exact Or.inl (Or.inr ⟨x,(mem_inter.mp (show x ∈ F ∩ G.W by rw [hx];simp)).2,_,
+        ⟨⟨su,by omega⟩,by rw [e];exact hF⟩,e⟩)
+    obtain ⟨z,hz⟩ := card_eq_one.mp (show (F \ G.W).card = 1 by omega)
+    rw [hz] at eq
+    have e : insert z (F ∩ G.W) = F := by simpa using eq
+    exact Or.inr ⟨_,⟨inter_subset_right,by omega⟩,z,
+      ⟨su (by rw [hz];simp),by rw [e];exact hF⟩,e⟩
   have lc : (G.W.biUnion L).card ≤ ∑ x ∈ G.W, G.l x :=
     card_biUnion_le.trans (sum_le_sum fun _ _ => card_image_le)
   have hc : ((G.W.powersetCard 2).biUnion H).card ≤ ∑ Q ∈ G.W.powersetCard 2, G.q Q :=

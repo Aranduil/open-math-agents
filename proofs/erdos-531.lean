@@ -39,8 +39,8 @@ private lemma folk_exists_forces (k : ℕ) :
   have hcov : Hindman.FS ones ⊆ ⋃₀ ({C0, C1} : Set (Set ℕ)) := fun m hm => by
     have hm1 : 1 ≤ m := fs_pos hm fun _ => le_rfl
     rcases U.em (fun N => m ∈ red N) with hU | hU
-    · exact Set.mem_sUnion.mpr ⟨C0, Set.mem_insert _ _, hm1, hU⟩
-    · exact Set.mem_sUnion.mpr ⟨C1, Set.mem_insert_of_mem _ (Set.mem_singleton _), hm1, hU⟩
+    · aesop
+    · aesop
   obtain ⟨C, hCS, b, hb⟩ := Hindman.FS_partition_regular ones {C0, C1} (by simp) hcov
   have hb1 : ∀ j, 1 ≤ b.get j := fun j => by
     rcases Set.mem_insert_iff.mp hCS with rfl | hC1
@@ -114,7 +114,7 @@ private lemma folk_exists_forces (k : ℕ) :
       have hi0 : i0 ∈ J := by
         have h_in : y i0 ∈ J.image y := hTJ ▸ ht_eq ▸ ht
         rcases Finset.mem_image.mp h_in with ⟨i1, hi1, heq⟩
-        exact hy_mono.injective heq ▸ hi1
+        grind
       rcases Finset.nonempty_Ico.mpr (hs_lt i0) with ⟨j0, hj0⟩
       exact ⟨j0, Finset.mem_biUnion.mpr ⟨i0, hi0, hj0⟩⟩
     have hsum_eq : T.sum id = ∑ j ∈ J.biUnion I, b.get j := by
@@ -143,10 +143,8 @@ private lemma folk_forces_mono {k M N : ℕ} (hMN : M ≤ N)
   have hsub : Finset.Icc 1 M ⊆ Finset.Icc 1 N := Finset.Icc_subset_Icc_right hMN
   rcases hM (red ∩ Finset.Icc 1 M) (Finset.mem_powerset.mpr Finset.inter_subset_right) with
     ⟨A, hA, h1 | h2⟩
-  · exact ⟨A, Finset.powersetCard_mono hsub hA, Or.inl (h1.trans Finset.inter_subset_left)⟩
-  · refine ⟨A, Finset.powersetCard_mono hsub hA, Or.inr (h2.trans fun x hx => ?_)⟩
-    rw [Finset.mem_sdiff, Finset.mem_inter] at hx
-    exact Finset.mem_sdiff.mpr ⟨hsub hx.1, fun hr => hx.2 ⟨hr, hx.1⟩⟩
+  · grind
+  · grind
 
 private lemma folk_isLeast (k : ℕ) :
     IsLeast {N : ℕ | OMA.S_erdos_531.ForcesMonoSums k N} (OMA.S_erdos_531.folkmanNumber k) :=

@@ -11,7 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_301079.main := by
   constructor <;> intro h j hj
   · have H := (div_le_div_iff₀ hT (hd s)).mp (h j hj)
     apply le_of_not_gt; intro hn
-    nlinarith [mul_pos hr (sub_pos.mpr hn)]
+    nlinarith
   · apply (div_le_div_iff₀ hT (hd s)).mpr
     nlinarith [mul_nonneg hr.le (sub_nonneg.mpr (h j hj))]
  have cmp (s t) (ho : offer i s) (hw : willing k r s) : share k r t i ≤ share k r s i ↔ mass k t ≤ mass k s := by
@@ -26,9 +26,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_301079.main := by
    constructor
    · intro h
      by_contra! hn
-     nlinarith only [h, mul_pos hpos (sub_pos.mpr hn)]
+     nlinarith
    · intro h
-     nlinarith only [mul_nonneg hpos.le (sub_nonneg.mpr h)]
+     nlinarith
  refine ⟨screen, fun s t hs hw _ _ => cmp s t hs hw, ?_⟩
  let P := fun s => offer i s ∧ willing k r s
  by_cases H : ∃ s, P s
@@ -41,6 +41,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_301079.main := by
    refine ⟨s, ho, hw, ?_⟩
    intro t ht wt
    have hle := hmax t ((hf t).mpr ⟨ht,wt⟩)
-   exact ⟨hle,(cmp s t ho hw).mpr hle⟩
+   grind
  · exact .inl H
-

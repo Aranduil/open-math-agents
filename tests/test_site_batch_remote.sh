@@ -2334,7 +2334,7 @@ for f in retip plan_watch plan_holds land_stop_at message; do
   eval "$(sed -n "/^$f() {/,/^}/p" "$here/tools/site_batch.sh")"; declare -F "$f" > /dev/null || fail "95: $f not found"
 done
 G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; land_until=0; SPLIT="" BC="$fx/bc95"; proof_rules=(); WATCH_KEY=""; mkdir -p "$BC"
-gap_wait_for() { echo 0; }; prerequisite_of() { return 1; }; with_files() { "${G[@]}" rev-parse "$1^{tree}"; }
+gap_wait_for() { echo 0; }; prerequisite_of() { return 1; }; with_files() { "${G[@]}" rev-parse "$1^{tree}"; }; git_told() { shift; "$@"; }
 log() { echo "$*" >> "$fx/retip.log"; }; : > "$fx/retip.log"
 BOT_NAME=b BOT_EMAIL=b@b CLAIM=c95; LANDED=(0); PATHS=(statements/w9.lean); SEQ=(951); HANDLE=(alice); ENTRY=(""); AGENT=(a); MODEL=(m)
 declare -A ENVC=([0]=$main0)
@@ -2354,7 +2354,7 @@ grep -q "land audit stop" "$fx/retip.log" || fail "95: not said: $(cat "$fx/reti
 # again, where plan() lets it land)
 unset 'ENVC[0]'; LIVE=$m1; retip; rc=$?
 (( rc == 2 )) || fail "95: the stop path not watched: rc $rc"
-unset -f gap_wait_for prerequisite_of with_files push_main
+unset -f gap_wait_for prerequisite_of with_files push_main git_told
 
 fi
 # 96. The auditor's switch (.github/land-audit) off or absent: land mode as on main: no fetch of main of its own, and an

@@ -1,6 +1,7 @@
 import OMAStatements.S_neural_code_four_maximal_codewords_convex
 import Mathlib
 
+-- Credit: @Qwert-ly
 -- Credit: @signal-y-observatory. Counterexample due to Henry Chan Jung (DOI 10.5281/zenodo.24733706, CC BY 4.0).
 -- Source: https://arxiv.org/abs/2510.20323 (23 October 2025), Conjecture 1.1 (A. Jeffs)
 open OMA.S_neural_code_four_maximal_codewords_convex
@@ -34,28 +35,10 @@ theorem opened : ∀ j, IsOpen (U j) := by
   intro j
   fin_cases j <;> simp [U] <;> repeat' first | apply IsOpen.inter | apply IsOpen.union | exact d | exact h _
 theorem cv : ∀ j, j ≠ 0 → Convex ℝ (U j) := by
-  have d : Convex ℝ D := by
-    intro x hx y hy a b ha hb hab
-    change 0 < S x at hx
-    change 0 < S y at hy
-    change 0 < S (a • x + b • y)
-    simp [S] at *
-    rcases ha.eq_or_lt with e|e
-    · have eb : b = 1 := by linarith
-      rw [← e, eb]
-      simpa using hy
-    linarith [mul_pos e hx, mul_nonneg hb hy.le]
-  have h (j) : Convex ℝ (H j) := by
-    intro x hx y hy a b ha hb hab
-    change x j < 0 at hx
-    change y j < 0 at hy
-    change (a • x + b • y) j < 0
-    simp
-    rcases ha.eq_or_lt with e|e
-    · have eb : b = 1 := by linarith
-      rw [← e, eb]
-      simpa using hy
-    nlinarith [mul_neg_of_pos_of_neg e hx, mul_nonpos_of_nonneg_of_nonpos hb hy.le]
+  have d : Convex ℝ D := convex_halfSpace_gt (f := S)
+    ⟨by intros; simp [S]; ring, by intros; simp [S]; ring⟩ 0
+  have h (j) : Convex ℝ (H j) :=
+    convex_halfSpace_lt (EuclideanSpace.proj j).isLinear 0
   intro j hj
   fin_cases j <;> simp [U] at * <;> repeat' first | apply Convex.inter | exact d | exact h _
 
@@ -75,49 +58,32 @@ theorem word (x : E) : ∃ w ∈ code, ∀ j, x ∈ U j ↔ j ∈ w := by
     fin_cases j <;> simp [U,D,H,hd,pat]
   exact ⟨∅, empty_mem, by intro j; fin_cases j <;> simp [U,D,H,hd]⟩
 
-theorem v2 (a b c d : ℝ) : ![a,b,c,d] 2 = c := rfl
-theorem v3 (a b c d : ℝ) : ![a,b,c,d] 3 = d := rfl
+-- Every permitted sign pattern has a uniform witness. A positive
+-- coordinate contributes four, dominating all three negative ones.
+def val (b : Bool) : ℝ := if b then -1 else 4
+
+lemma signs (p q r s : Bool) (h : (p && q && r && s) = false) :
+    ∃ x : E, ∀ j, x ∈ U j ↔ j ∈ pat p q r s := by
+  let x : E := WithLp.toLp 2 ![val p, val q, val r, val s]
+  have hd : x ∈ D := by
+    change 0 < val p + val q + val r + val s
+    cases p <;> cases q <;> cases r <;> cases s <;> norm_num [val] at *
+  have neg (b : Bool) : val b < 0 ↔ b = true := by cases b <;> norm_num [val]
+  have h0 : x ∈ H 0 ↔ p = true := neg p
+  have h1 : x ∈ H 1 ↔ q = true := neg q
+  have h2 : x ∈ H 2 ↔ r = true := neg r
+  have h3 : x ∈ H 3 ↔ s = true := neg s
+  refine ⟨x, ?_⟩
+  intro j
+  fin_cases j <;> simp [U, hd, h0, h1, h2, h3, pat]
+
 theorem realizes : Realizes code U := by
   refine ⟨opened, fun w => ⟨?_, ?_⟩⟩
-  · change w ∈ codeFinset → _
-    simp only [codeFinset, Finset.mem_insert, Finset.mem_singleton]
-    rintro (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl)
-    · refine ⟨WithLp.toLp 2 ![4,4,4,4], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![4,-1,4,4], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![-1,4,4,4], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![4,-1,4,-1], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![4,-1,-1,4], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![-1,4,4,-1], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![-1,4,-1,4], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![-1,-1,4,4], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![4,-1,-1,-1], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![-1,4,-1,-1], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![-1,-1,4,-1], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
-    · refine ⟨WithLp.toLp 2 ![-1,-1,-1,4], ?_⟩
-      intro j
-      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+  · have allPatterns : ∀ v ∈ codeFinset, ∃ p q r s : Bool,
+        (p && q && r && s) = false ∧ pat p q r s = v := by decide +kernel
+    intro hw
+    obtain ⟨p,q,r,s,h,rfl⟩ := allPatterns w hw
+    exact signs p q r s h
   · rintro ⟨x,hx⟩
     obtain ⟨v,hv,h⟩ := word x
     rwa [show w = v from Finset.ext fun j => (hx j).symm.trans (h j)]
@@ -126,7 +92,6 @@ abbrev T := Finset W
 def tr (a : W) := codeFinset.filter fun w => a ⊆ w
 
 def masks : Finset ℕ := {4095,3482,3812,1288,2320,1568,2624,3200,256,512,1024,2048,4094}
-theorem count : masks.card = 13 := by decide
 def neuron : Fin 7 → ℕ := ![4094,3482,3812,1288,2320,1568,2624]
 def atWord : Fin 12 → W := ![∅,{0,1},{0,2},{0,1,3},{0,1,4},{0,2,5},{0,2,6},
   {0,1,2},{0,1,3,4},{0,2,5,6},{0,1,2,3,5},{0,1,2,4,6}]
@@ -149,8 +114,9 @@ theorem Rep.unique {A : T} {a b : ℕ} (ha : Rep A a) (hb : Rep A b) : a = b := 
   intro i
   exact Bool.eq_iff_iff.mpr ((ha i).trans (hb i).symm)
 theorem zeroRep : Rep ∅ 0 := by intro i; simp
+theorem coverWords : ∀ w ∈ codeFinset, ∃ i : Fin 12, atWord i = w := by decide +kernel
+
 theorem listed (a : W) (ha : tr a ≠ ∅) : ∃ n ∈ masks, Rep (tr a) n := by
-  have cover : ∀ w ∈ codeFinset, ∃ i : Fin 12, atWord i = w := by decide +kernel
   induction a using Finset.induction_on with
   | empty =>
     exact ⟨4095,by decide,repSmall (by decide) (by decide)⟩
@@ -168,7 +134,7 @@ theorem listed (a : W) (ha : tr a ≠ ∅) : ∃ n ∈ masks, Rep (tr a) n := by
     have cl : ∀ m ∈ masks, ∀ k, m &&& neuron k ≠ 0 → m &&& neuron k ∈ masks := by decide +kernel
     apply cl n hn j
     obtain ⟨w,hw⟩ := Finset.nonempty_iff_ne_empty.mpr ha
-    obtain ⟨i,rfl⟩ := cover w (Finset.mem_filter.mp hw).1
+    obtain ⟨i,rfl⟩ := coverWords w (Finset.mem_filter.mp hw).1
     have bit := (rr i.val).mpr ⟨i.isLt,hw⟩
     intro eq
     simp [eq] at bit
@@ -182,9 +148,8 @@ theorem maskCheck : ∀ a ∈ masks, ∀ b ∈ masks, a &&& b ≠ 0 → thirdOK 
 
 theorem pairNZ {s t : W} {a b : ℕ} (ha : Rep (tr s) a) (hb : Rep (tr t) b)
     (hne : tr s ∩ tr t ≠ ∅) : a &&& b ≠ 0 := by
-  have cover : ∀ w ∈ codeFinset, ∃ i : Fin 12, atWord i = w := by decide +kernel
   obtain ⟨w,hw⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-  obtain ⟨i,rfl⟩ := cover w (Finset.mem_filter.mp (Finset.mem_inter.mp hw).1).1
+  obtain ⟨i,rfl⟩ := coverWords w (Finset.mem_filter.mp (Finset.mem_inter.mp hw).1).1
   have bit := (ha.inter hb i.val).mpr ⟨i.isLt,hw⟩
   intro eq
   simp [eq] at bit
@@ -296,18 +261,6 @@ theorem noWheel : ∀ a b c t, ¬ IsWheel code a b c t := by
   rw [← ab]
   exact ⟨(reg a hc h).mp ha,(reg b hc h).mp hb⟩
 
-def dropApex (w : W) : Finset (Fin 6) := Finset.univ.filter fun j => j.succ ∈ w
-def B := dropApex '' code
-def V (j : Fin 6) := U j.succ
-theorem convexV (j : Fin 6) : Convex ℝ (V j) := cv _ (Fin.succ_ne_zero j)
-theorem realizesV : Realizes B V := by
-  refine ⟨fun j => opened j.succ, fun s => ⟨?_,?_⟩⟩
-  · rintro ⟨w,hw,rfl⟩
-    obtain ⟨x,h⟩ := (realizes.2 w).mp hw
-    exact ⟨x,fun j => by simp [V,dropApex,h]⟩
-  · rintro ⟨x,hx⟩
-    obtain ⟨w,hw,h⟩ := word x
-    exact ⟨w,hw,Finset.ext fun j => by simp only [dropApex,Finset.mem_filter,Finset.mem_univ,true_and]; exact (h j.succ).symm.trans (hx j)⟩
 abbrev P := Fin 7 → ℝ
 def cell (s c : W) : Set P := {x | (∀ j, 0 ≤ x j) ∧ ∑ j, x j = 1 ∧
     ∀ j, x j ≠ 0 → j ∈ c ∧ j ∉ s}
@@ -515,11 +468,6 @@ theorem absorption_segment
 section Transfer
 variable {d : ℕ} {V : Fin 7 → Set (EuclideanSpace ℝ (Fin d))}
 
-theorem region_union (V : Fin 7 → Set (EuclideanSpace ℝ (Fin d))) (s t : W) :
-    region V (s ∪ t) = region V s ∩ region V t := by
-  ext x
-  simp [region, or_imp, forall_and]
-
 theorem atom (hR : Realizes code V) (x : EuclideanSpace ℝ (Fin d)) :
     ∃ w ∈ codeFinset, ∀ j, x ∈ V j ↔ j ∈ w := by
   classical
@@ -530,12 +478,6 @@ theorem atom (hR : Realizes code V) (x : EuclideanSpace ℝ (Fin d)) :
 theorem region_iff {x : EuclideanSpace ℝ (Fin d)} {w : W}
     (h : ∀ j, x ∈ V j ↔ j ∈ w) (s : W) : x ∈ region V s ↔ s ⊆ w :=
   ⟨fun g j hj => (h j).mp (g j hj),fun g j hj => (h j).mpr (g hj)⟩
-
-theorem region_subset_of_forall (hR : Realizes code V) {s t : W}
-    (h : ∀ w ∈ codeFinset, s ⊆ w → t ⊆ w) : region V s ⊆ region V t := by
-  intro x hx
-  obtain ⟨w,hw,e⟩ := atom hR x
-  exact (region_iff e t).mpr (h w hw ((region_iff e s).mp hx))
 
 theorem region_subset_union_of_forall (hR : Realizes code V) {s t u : W}
     (h : ∀ w ∈ codeFinset, s ⊆ w → t ⊆ w ∨ u ⊆ w) :

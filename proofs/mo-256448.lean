@@ -1,93 +1,72 @@
 import OMAStatements.S_mo_256448
-open OMA.S_mo_256448
-namespace OMAAux_S_mo_256448
 
-theorem main_aux :
-    ∀ (A B : Type) [BooleanAlgebra A] [BooleanAlgebra B] [Nontrivial B]
-      (h : BoundedLatticeHom A B) (x y : A) (b : B),
-      (∃ g : BoundedLatticeHom A B, g x ≤ g y ∧ ∀ z, symmDiff (h z) (g z) ≤ b) ↔
-        x \ y ≠ ⊤ ∧ h (x \ y) ≤ b  := by
+open Order
+
+/-- A proper principal ideal is contained in a prime ideal (adapted from `forward` in
+proofs/mo-56416.lean). -/
+private theorem exists_prime_containing {A : Type} [BooleanAlgebra A] {a : A}
+    (ha : a ≠ ⊤) : ∃ J : Ideal A, J.IsPrime ∧ a ∈ J := by
+  have hdisjoint : Disjoint (PFilter.principal (⊤ : A) : Set A) (Ideal.principal a : Set A) :=
+    Set.disjoint_left.mpr fun _ ht hx => ha (top_le_iff.mp (le_trans ht hx))
+  obtain ⟨J, hprime, hle, _⟩ := DistribLattice.prime_ideal_of_disjoint_filter_ideal hdisjoint
+  exact ⟨J, hprime, hle Ideal.mem_principal_self⟩
+
+theorem OMA.solution : type_of% @OMA.S_mo_256448.main := by
   intro A B _ _ _ h x y b
   constructor
-  · rintro ⟨g, hg, hs⟩
-    have hg0 : g (x \ y) = ⊥ := by
-      rw [map_sdiff', sdiff_eq_bot_iff]
-      exact hg
-    constructor
-    · intro ht
-      rw [ht, map_top] at hg0
-      exact top_ne_bot hg0
-    · have := hs (x \ y)
-      rw [hg0, symmDiff_bot] at this
-      exact this
-  · rintro ⟨hne, hle⟩
-    have hdis : Disjoint ((Order.PFilter.principal (⊤ : A)) : Set A)
-        ((Order.Ideal.principal (x \ y)) : Set A) := by
-      rw [Set.disjoint_left]
-      intro a ha ha'
-      have h1 : ⊤ ≤ a := by simpa using ha
-      have h2 : a ≤ x \ y := by simpa using ha'
-      exact hne (top_le_iff.mp (le_trans h1 h2))
-    obtain ⟨J, hJ, hIJ, hFJ⟩ := DistribLattice.prime_ideal_of_disjoint_filter_ideal hdis
-    have hxy : x \ y ∈ J := hIJ (show x \ y ≤ x \ y from le_refl _)
-    have htop : (⊤ : A) ∉ J := by
-      intro ht
-      exact Set.disjoint_left.mp hFJ (show (⊤ : A) ∈ Order.PFilter.principal (⊤ : A) by simp) ht
-    have hsup : ∀ a c : A, a ⊔ c ∈ J ↔ a ∈ J ∧ c ∈ J := fun a c => Order.Ideal.sup_mem_iff
-    have hinf : ∀ a c : A, a ⊓ c ∈ J ↔ a ∈ J ∨ c ∈ J := by
-      intro a c
-      constructor
-      · exact fun h => hJ.mem_or_mem h
-      · rintro (h | h)
-        · exact J.lower inf_le_left h
-        · exact J.lower inf_le_right h
-    have hbot : (⊥ : A) ∈ J := J.lower bot_le hxy
+  · rintro ⟨g, hxy, hb⟩
+    have hzero : g (x \ y) = ⊥ := by
+      rw [map_sdiff, sdiff_eq_bot_iff.mpr hxy]
+    refine ⟨?_, ?_⟩
+    · intro heq
+      rw [heq, map_top] at hzero
+      exact top_ne_bot hzero
+    · simpa only [hzero, symmDiff_bot] using hb (x \ y)
+  · rintro ⟨hproper, hb⟩
+    obtain ⟨J, hprime, ha⟩ := exists_prime_containing hproper
     classical
-    let φ : A → B := fun a => if a ∈ J then ⊥ else b
-    have φsup : ∀ a c, φ (a ⊔ c) = φ a ⊔ φ c := by
-      intro a c
-      by_cases ha : a ∈ J <;> by_cases hc : c ∈ J <;> simp [φ, hsup, ha, hc]
-    have φinf : ∀ a c, φ (a ⊓ c) = φ a ⊓ φ c := by
-      intro a c
-      by_cases ha : a ∈ J <;> by_cases hc : c ∈ J <;> simp [φ, hinf, ha, hc]
-    have φle : ∀ a, φ a ≤ b := by
-      intro a
-      by_cases ha : a ∈ J <;> simp [φ, ha]
-    let gf : A → B := fun a => (h a \ b) ⊔ φ a
-    have gsup : ∀ a c, gf (a ⊔ c) = gf a ⊔ gf c := by
-      intro a c
-      simp only [gf, map_sup, φsup, sup_sdiff]
-      ac_rfl
-    have ginf : ∀ a c, gf (a ⊓ c) = gf a ⊓ gf c := by
-      intro a c
-      have d : ∀ u v : B, v ≤ b → (u \ b) ⊓ v = ⊥ := fun u v hv =>
-        (disjoint_sdiff_self_left.mono_right hv).eq_bot
-      simp only [gf, map_inf, φinf]
-      rw [inf_sup_left, inf_sup_right, inf_sup_right, d _ _ (φle c),
-        inf_comm (φ a) (h c \ b), d _ _ (φle a), sup_bot_eq, bot_sup_eq]
-      congr 1
-      rw [sdiff_eq, sdiff_eq, sdiff_eq]
-      rw [inf_inf_inf_comm, inf_idem]
-    have gtop : gf ⊤ = ⊤ := by
-      simp [gf, φ, htop]
-    have gbot : gf ⊥ = ⊥ := by
-      simp [gf, φ, hbot]
-    let g : BoundedLatticeHom A B :=
-      { toFun := gf, map_sup' := gsup, map_inf' := ginf, map_top' := gtop, map_bot' := gbot }
-    refine ⟨g, ?_, ?_⟩
-    · rw [← sdiff_eq_bot_iff, ← map_sdiff']
-      show (h (x \ y) \ b) ⊔ φ (x \ y) = ⊥
-      rw [sdiff_eq_bot_iff.mpr hle]
-      simp [φ, hxy]
-    · intro z
-      show symmDiff (h z) ((h z \ b) ⊔ φ z) ≤ b
-      rw [symmDiff_def]
-      apply sup_le
-      · rw [sdiff_le_iff]
-        calc h z ≤ (h z \ b) ⊔ b := le_sdiff_sup
-          _ ≤ ((h z \ b) ⊔ φ z) ⊔ b := sup_le_sup_right le_sup_left _
-      · rw [sdiff_le_iff]
-        exact sup_le (le_trans sdiff_le le_sup_left) (le_trans (φle z) le_sup_right)
-end OMAAux_S_mo_256448
-
-theorem OMA.solution : type_of% @OMA.S_mo_256448.main := by exact @OMAAux_S_mo_256448.main_aux
+    let d := h (x \ y)
+    let k (z : A) : B := if z ∈ J then ⊥ else d
+    have hk_le (z : A) : k z ≤ d := by
+      by_cases hz : z ∈ J <;> simp [k, hz]
+    have hk_sup (u v : A) : k (u ⊔ v) = k u ⊔ k v := by
+      by_cases hu : u ∈ J <;> by_cases hv : v ∈ J <;>
+        simp [k, Ideal.sup_mem_iff, hu, hv]
+    have hmem_inf (u v : A) : u ⊓ v ∈ J ↔ u ∈ J ∨ v ∈ J :=
+      ⟨hprime.mem_or_mem, fun huv =>
+        huv.elim (J.lower inf_le_left) (J.lower inf_le_right)⟩
+    have hk_inf (u v : A) : k (u ⊓ v) = k u ⊓ k v := by
+      by_cases hu : u ∈ J <;> by_cases hv : v ∈ J <;>
+        simp [k, hmem_inf, hu, hv]
+    have hdisjoint (z : A) : Disjoint (k z) dᶜ :=
+      disjoint_compl_right_iff.mpr (hk_le z)
+    -- Keep the original values on the complement of d and use the prime ideal on d.
+    let g : BoundedLatticeHom A B := {
+      toFun := fun z => h z ⊓ dᶜ ⊔ k z
+      map_sup' := fun u v => by
+        rw [map_sup, inf_sup_right, hk_sup, sup_sup_sup_comm]
+      map_inf' := fun u v => by
+        have hleft : (h u ⊓ dᶜ) ⊓ k v = ⊥ :=
+          ((hdisjoint v).symm.mono_left inf_le_right).eq_bot
+        have hright : k u ⊓ (h v ⊓ dᶜ) = ⊥ :=
+          ((hdisjoint u).mono_right inf_le_right).eq_bot
+        simp only [map_inf, hk_inf, inf_sup_left, inf_sup_right, hleft, hright,
+          sup_bot_eq, bot_sup_eq, inf_inf_inf_comm, inf_idem]
+      map_top' := by
+        change h ⊤ ⊓ dᶜ ⊔ k ⊤ = ⊤
+        simp [k, hprime.toIsProper.top_notMem]
+      map_bot' := by
+        change h ⊥ ⊓ dᶜ ⊔ k ⊥ = ⊥
+        simp [k, J.bot_mem] }
+    have hzero : g (x \ y) = ⊥ := by
+      change d ⊓ dᶜ ⊔ k (x \ y) = ⊥
+      simp [k, ha]
+    refine ⟨g, sdiff_eq_bot_iff.mp ((map_sdiff g x y).symm.trans hzero), ?_⟩
+    intro z
+    have hcut : g z ⊓ dᶜ = h z ⊓ dᶜ := by
+      change (h z ⊓ dᶜ ⊔ k z) ⊓ dᶜ = h z ⊓ dᶜ
+      rw [inf_sup_right, inf_assoc, inf_idem, (hdisjoint z).eq_bot, sup_bot_eq]
+    have hbound : symmDiff (h z) (g z) ≤ d := by
+      apply disjoint_compl_right_iff.mp
+      rw [disjoint_iff, inf_symmDiff_distrib_right, hcut, symmDiff_self]
+    exact hbound.trans hb

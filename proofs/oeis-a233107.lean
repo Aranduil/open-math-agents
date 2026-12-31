@@ -15,9 +15,7 @@ def N (pu pv : Fin 6) (s1 s2 : Bool) (m : ℕ) : ℕ :=
 theorem sum_cons (m : ℕ) (f : List (Fin 6 × Fin 6) → ℕ) :
     ∑ x : Fin (m + 1) → Fin 6 × Fin 6, f (List.ofFn x) =
       ∑ c : Fin 6 × Fin 6, ∑ y : Fin m → Fin 6 × Fin 6, f (c :: List.ofFn y) := by
-  rw [← (Fin.consEquiv fun _ => Fin 6 × Fin 6).sum_comp]
-  rw [Fintype.sum_prod_type (f := fun p : (Fin 6 × Fin 6) × (Fin m → Fin 6 × Fin 6) =>
-    f (List.ofFn ((Fin.consEquiv fun _ => Fin 6 × Fin 6) p)))]
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type]
   simp [List.ofFn_succ]
 
 theorem N_zero (pu pv : Fin 6) (s1 s2 : Bool) : N pu pv s1 s2 0 = 1 := by
@@ -54,25 +52,11 @@ theorem N_succ (pu pv : Fin 6) (s1 s2 : Bool) (m : ℕ) :
       simp only [ok, hc', Bool.false_and]
     simp [hk]
 
-/-- The index of a state in the tables. -/
-def idx (pu pv : Fin 6) (s1 s2 : Bool) : ℕ :=
-  ((pu.val * 6 + pv.val) * 2 + (if s1 then 1 else 0)) * 2 + (if s2 then 1 else 0)
-
-/-- The table of N_1. -/
-def t1 (pu pv : Fin 6) (s1 s2 : Bool) : ℕ :=
-  ([5, 6, 14, 21, 6, 7, 14, 21, 6, 6, 17, 21, 5, 6, 13, 21, 4, 5, 14, 21, 4, 5, 13, 20, 6, 7, 14, 21, 8, 9, 14, 21, 8, 8, 17, 21, 7, 8, 13, 21, 5, 6, 13, 20, 6, 7, 14, 21, 6, 7, 17, 21, 8, 9, 17, 21, 8, 8, 21, 21, 7, 8, 16, 20, 5, 6, 17, 21, 6, 7, 17, 21, 6, 7, 13, 21, 8, 9, 13, 21, 8, 8, 16, 20, 7, 8, 12, 21, 5, 6, 13, 21, 6, 7, 13, 21, 3, 3, 14, 21, 4, 4, 13, 20, 4, 4, 17, 21, 4, 4, 13, 21, 2, 2, 14, 21, 3, 3, 14, 21, 4, 5, 13, 20, 6, 7, 14, 21, 6, 6, 17, 21, 5, 6, 13, 21, 4, 5, 14, 21, 5, 6, 14, 21] : List ℕ).getD (idx pu pv s1 s2) 0
-
-/-- The table of N_2. -/
-def t2 (pu pv : Fin 6) (s1 s2 : Bool) : ℕ :=
-  ([68, 111, 245, 441, 82, 132, 245, 441, 82, 111, 294, 441, 61, 111, 210, 441, 54, 90, 245, 441, 63, 105, 231, 420, 82, 132, 245, 441, 101, 159, 245, 441, 101, 138, 294, 441, 80, 138, 210, 441, 59, 96, 231, 420, 82, 132, 245, 441, 82, 132, 294, 441, 101, 159, 294, 441, 101, 138, 357, 441, 80, 138, 252, 420, 59, 96, 294, 441, 82, 132, 294, 441, 82, 132, 210, 441, 101, 159, 210, 441, 101, 138, 252, 420, 80, 138, 168, 441, 59, 96, 210, 441, 82, 132, 210, 441, 33, 48, 245, 441, 38, 54, 231, 420, 38, 54, 294, 441, 38, 54, 210, 441, 10, 12, 245, 441, 33, 48, 245, 441, 63, 105, 231, 420, 82, 132, 245, 441, 82, 111, 294, 441, 61, 111, 210, 441, 54, 90, 245, 441, 68, 111, 245, 441] : List ℕ).getD (idx pu pv s1 s2) 0
-
-/-- The table of N_3. -/
-def t3 (pu pv : Fin 6) (s1 s2 : Bool) : ℕ :=
-  ([1244, 2316, 4802, 9261, 1489, 2757, 4802, 9261, 1489, 2316, 5733, 9261, 1048, 2316, 3969, 9261, 999, 1875, 4802, 9261, 1176, 2205, 4557, 8820, 1489, 2757, 4802, 9261, 1802, 3309, 4802, 9261, 1802, 2868, 5733, 9261, 1361, 2868, 3969, 9261, 1067, 1986, 4557, 8820, 1489, 2757, 4802, 9261, 1489, 2757, 5733, 9261, 1802, 3309, 5733, 9261, 1802, 2868, 6909, 9261, 1361, 2868, 4704, 8820, 1067, 1986, 5733, 9261, 1489, 2757, 5733, 9261, 1489, 2757, 3969, 9261, 1802, 3309, 3969, 9261, 1802, 2868, 4704, 8820, 1361, 2868, 2940, 9261, 1067, 1986, 3969, 9261, 1489, 2757, 3969, 9261, 558, 993, 4802, 9261, 626, 1104, 4557, 8820, 626, 1104, 5733, 9261, 626, 1104, 3969, 9261, 136, 222, 4802, 9261, 558, 993, 4802, 9261, 1176, 2205, 4557, 8820, 1489, 2757, 4802, 9261, 1489, 2316, 5733, 9261, 1048, 2316, 3969, 9261, 999, 1875, 4802, 9261, 1244, 2316, 4802, 9261] : List ℕ).getD (idx pu pv s1 s2) 0
-
-/-- The 43 states that a scan can reach after an admissible first row. -/
-def reach (pu pv : Fin 6) (s1 s2 : Bool) : Bool :=
-  ([true, false, true, true, false, false, true, true, false, false, false, true, false, false, false, true, false, false, true, true, false, false, false, false, false, false, true, true, false, false, true, true, false, false, false, true, false, false, false, true, false, false, false, false, false, false, true, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, true, false, false, false, true, false, false, true, true, false, false, false, false, false, false, false, true, false, false, false, true, false, false, true, true, false, false, true, true, false, false, false, false, false, false, true, true, false, false, false, true, false, false, false, true, false, false, true, true, false, false, true, true] : List Bool).getD (idx pu pv s1 s2) false
+-- Reachability only needs the letters allowed by the two flags and
+-- the restriction on a single horizontal pair.
+def reach (x y : Fin 6) (s t : Bool) := decide (x.val + y.val ≠ 5) &&
+  if s then t || decide (x ≠ 2 ∧ x ≠ 3 ∧ y ≠ 2 ∧ y ≠ 3)
+  else !t && decide (x = 0 ∧ y = 0)
 
 /-- An admissible row leads from a reachable state to a reachable state. -/
 lemma reach_step : ∀ (pu pv : Fin 6) (s1 s2 : Bool) (c : Fin 6 × Fin 6), reach pu pv s1 s2 = true →
@@ -81,33 +65,24 @@ lemma reach_step : ∀ (pu pv : Fin 6) (s1 s2 : Bool) (c : Fin 6 × Fin 6), reac
       (s2 || decide (c.1.val = 2) || decide (c.2.val = 2)) = true := by
   decide +kernel
 
-lemma N1 (pu pv : Fin 6) (s1 s2 : Bool) : N pu pv s1 s2 1 = t1 pu pv s1 s2 := by
-  rw [N_succ]
-  simp only [N_zero]
-  revert pu pv s1 s2
-  decide +kernel
+def W : ℕ → Fin 6 → Fin 6 → Bool → Bool → ℕ
+  | 0 => fun _ _ _ _ => 1
+  | m+1 => fun x y s t => ∑ c : Fin 6 × Fin 6, if row x y s t c then
+      W m c.1 c.2 (s || decide (c.1.val = 1) || decide (c.2.val = 1))
+        (t || decide (c.1.val = 2) || decide (c.2.val = 2)) else 0
 
-lemma N2 (pu pv : Fin 6) (s1 s2 : Bool) : N pu pv s1 s2 2 = t2 pu pv s1 s2 := by
-  rw [N_succ]
-  simp only [N1]
-  revert pu pv s1 s2
-  decide +kernel
+lemma NW (x y : Fin 6) (s t : Bool) (m : ℕ) : N x y s t m = W m x y s t := by
+  induction m generalizing x y s t with
+  | zero => rw [N_zero];rfl
+  | succ m ih => rw [N_succ,W];simp only [ih]
 
-lemma N3 (pu pv : Fin 6) (s1 s2 : Bool) : N pu pv s1 s2 3 = t3 pu pv s1 s2 := by
-  rw [N_succ]
-  simp only [N2]
-  revert pu pv s1 s2
-  decide +kernel
-
-/-- The recurrence of the continuation counts, on every reachable state. -/
+set_option maxHeartbeats 1500000 in
 theorem N_rec (m : ℕ) : ∀ (pu pv : Fin 6) (s1 s2 : Bool), reach pu pv s1 s2 = true →
     (N pu pv s1 s2 (m + 3) : ℤ) =
       29 * N pu pv s1 s2 (m + 2) - 175 * N pu pv s1 s2 (m + 1) + 147 * N pu pv s1 s2 m := by
   induction m with
   | zero =>
-    intro pu pv s1 s2 hr
-    rw [N3, N2, N1, N_zero]
-    revert pu pv s1 s2
+    simp only [NW]
     decide +kernel
   | succ m ih =>
     intro pu pv s1 s2 hr
@@ -169,16 +144,7 @@ theorem a_rec (m : ℕ) : (a (m + 4) : ℤ) = 29 * a (m + 3) - 175 * a (m + 2) +
   · simp
 
 lemma values : a 1 = 2 ∧ a 2 = 19 ∧ a 3 = 313 := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [a_succ]
-    simp only [N_zero]
-    decide +kernel
-  · rw [a_succ]
-    simp only [N1]
-    decide +kernel
-  · rw [a_succ]
-    simp only [N2]
-    decide +kernel
+  refine ⟨?_,?_,?_⟩ <;> rw [a_succ] <;> simp only [NW] <;> decide +kernel
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (105 + 18 * 7 ^ n + 5 * 21 ^ n) / 168 := by
@@ -209,33 +175,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - 
   have h := a_rec m
   omega
 
-/-- Controls: the entry's data a(1..13). -/
-theorem controls :
-    a 1 = 2 ∧
-    a 2 = 19 ∧
-    a 3 = 313 ∧
-    a 4 = 6046 ∧
-    a 5 = 123352 ∧
-    a 6 = 2565169 ∧
-    a 7 = 53692063 ∧
-    a 8 = 1126297996 ∧
-    a 9 = 23643610702 ∧
-    a 10 = 496455294319 ∧
-    a 11 = 10425137467813 ∧
-    a 12 = 218924920833946 ∧
-    a 13 = 4597402575582052 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), closed _ (by norm_num)]
-    norm_num
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 1 ≤ n → (a n : ℚ) = (105 + 18 * 7 ^ n + 5 * 21 ^ n) / 168) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - X) * (1 - 7 * X) * (1 - 21 * X)) =
-      X * (2 - 7 * X) * (1 - 16 * X) :=
-  ⟨closed, gf⟩
-
 end OMA.S_oeis_a233107
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a233107.main :=
-  OMA.S_oeis_a233107.conjecture
+open OMA.S_oeis_a233107 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a233107.main := ⟨closed,gf⟩

@@ -211,13 +211,13 @@ rest_first() {  # (live_api: this leader's live ids came from the API alone, Git
 # thin_ask with REST after the first refusal. $1 seconds in all, $2 what reads the same through REST, then thin_ask's
 # own arguments.
 rest_ask() {
-  local seconds=$1 end=$(( SECONDS + $1 )) rest=$2 tries=6 rc=0; shift 2
+  local seconds=$1 end=$(( SECONDS + $1 )) rest=$2 tries=${rest_tries:-6} rc=0; shift 2   # (rest_tries: build_ahead_pass)
   rest_on || { thin_ask "$seconds" "$@"; return; }
   if ! rest_first; then
     THIN_TRIES=1 thin_ask "$(( seconds / 2 ))" "$@" || rc=$?
     (( rc )) || return 0
     (( rc == 2 )) || : > "$GITHUB_WORKSPACE/git-refused-at" || :
-    tries=5
+    tries=${rest_tries:-5}
   fi
   "$rest" "$(( end - SECONDS ))" && return 0
   THIN_TRIES=$tries thin_ask "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" "$@"
@@ -424,6 +424,136 @@ git_ahead() {
     [[ $thin_rc == 124 || $thin_rc == 137 || $(( due - SECONDS )) -le 4 ]] || ! rest_ahead_on || rest_ahead_refused
   fi
   return 0
+}
+
+# 29 Dec 16:11-17:06Z: 12 groups of 12 began their turn with nothing built ("prebuilt=0"): the leader read and built under the
+# lock, 25 to 58 s in 11 of them, and each cycle was that much longer. The one read before the turn (git_merge.sh
+# prefetch_paced_batch) was left out in 5 of them and refused in 5; in the other 2 it had 4 and 5 requests, too late to be
+# built or on a main that then moved. While on, the leader that waits for its turn goes over the spool
+# every 10 s instead: it reads main's live id and what is not here of main, of the heads and of their files (as under the
+# lock: from the slots, by Git once, by REST), and builds the requests that came since on top of the ones it has built,
+# with the builder of the turn and all its checks (tools/group_commits.py). When main has moved, all are built again on it.
+# Nothing is decided or sent here, and no result is written. At the turn every head and main are confirmed live as before;
+# of the chain only the start that is still the group's own is taken (early_keep: the same main, the same requests in the
+# same order, each with the same row), and the others are built after it. A chain is for one landing (early_drop).
+# Switch: .github/merger-build-ahead, one line "use <expiry>" (a 10-digit Unix time). Absent, past or anything else: off.
+# .github/merger-git-ahead and .github/merger-rest-ahead are not needed for it, nor read while it is on.
+build_ahead_on() {
+  local mode="" expiry="" extra=""
+  (( ${THIN:-0} )) && [[ -n ${GITHUB_WORKSPACE:-} && ${OMA_WRITER_SPACING:-} == 1 ]] || return 1
+  { read -r mode expiry extra < "$GITHUB_WORKSPACE/base/.github/merger-build-ahead"; } 2>/dev/null || [[ -n $mode ]] || return 1
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( $(date +%s) < expiry ))
+}
+ahead_chain=0 ahead_next=0 ahead_failed=0   # (ahead_chain: early_names, early_main and early_tip of git_merge.sh are this chain's)
+early_drop() { early_names=() early_main="" early_tip="" ahead_chain=0; }
+# Of the chain built ahead, only what is still the start of REQS on the main $1 stays.
+early_keep() {
+  local n=0
+  if [[ $1 == "$early_main" ]]; then
+    while (( n < ${#early_names[@]} && n < ${#REQS[@]} )) && [[ ${REQS[n]} == "${early_names[n]}" ]] &&
+      cmp -s -- "gm_early.rows/${REQS[n]}" "$Q/req/${REQS[n]}"; do n=$(( n + 1 )); done
+  fi
+  (( n < ${#early_names[@]} )) || [[ $1 != "$early_main" ]] || return 0
+  if (( n )) && head -n "$n" gm_early.results > gm_early.cut && mv -f gm_early.cut gm_early.results; then
+    early_names=("${early_names[@]:0:n}")
+    early_tip=$(awk -F '\t' '$2 == "OK" { tip = $3 } END { print tip }' gm_early.results)
+  else early_names=() early_tip=""; fi
+  early_main=$1; early_tip=${early_tip:-$1}
+}
+build_ahead() {
+  local now due limit=45 handoff_request=0
+  local -a REQS=() group_refs=() alt_prs=()
+  now=$(date +%s) && (( now >= ahead_next )) && due=$(writer_gap_remaining "$now" 2>/dev/null) || return 0
+  if (( due <= 0 )); then   # (the early turn has passed, and opens at once when the group fills up)
+    limit=25; due=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$now" 2>/dev/null) || return 0
+  fi
+  (( due >= 8 )) || return 0
+  read_group snapshot
+  (( ${#REQS[@]} && ! handoff_request )) && group_builder_enabled 4 || return 0
+  gm_tick gmbuildahead
+  # GitHub refuses a read, or a head cannot be read: the second time in a row and after that, 30 s, then 60 s until the next.
+  if build_ahead_pass "$(( due - 3 < limit ? due - 3 : limit ))"; then ahead_failed=0; else ahead_failed=$(( ahead_failed + 1 )); fi
+  gm_count gmbuildaheadn "${#early_names[@]}"
+  ahead_next=$(( $(date +%s) + (ahead_failed < 2 ? 10 : ahead_failed < 3 ? 30 : 60) ))
+}
+# rest_ask, but with little time before the turn Git alone is asked, once: a read cut that short is no refusal to be noted.
+ahead_ask() {
+  if (( $1 >= 20 )) || rest_first; then rest_ask "$@"; else local seconds=$1; shift 2; THIN_TRIES=1 thin_ask "$seconds" "$@"; fi
+}
+build_ahead_pass() {  # $1 seconds; REQS: the requests that wait
+  local end=$(( SECONDS + $1 )) left n=0 blob R P H F M PID B64 SRC MAIN TIP
+  local verified_main="" transfer_note="" rest_left=60 rest_unread=0 live_api=0 rest_tries=1   # (one Git try a read: the turn has its own)
+  local -a rows=()
+  local -A pull=()
+  if api_refs_on; then
+    verified_main=$(timeout -k 1 8 python3 -I base/tools/verify_writer_head.py --api-refs refs/heads/main 2>/dev/null | cut -f1)
+  else verified_main=$(shared_group_main); fi
+  [[ $verified_main =~ ^[0-9a-f]{40}$ ]] || return 1
+  if ! $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null; then
+    left=$(( end - SECONDS )); (( left >= 5 )) || return 1
+    if ! OMA_LOCAL_MAIN_TIMEOUT=$(( left < 20 ? left : 20 )) copy_local_main "$verified_main"; then
+      left=$(( end - SECONDS )); (( left >= 5 )) || return 1
+      ahead_ask "$left" rest_main thin_main --no-write-fetch-head --refmap= origin "+refs/heads/main:refs/oma/git-ahead/0" > /dev/null || return 1
+      $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null ||   # (Git brought a newer one)
+        verified_main=$($G --no-lazy-fetch rev-parse -q --verify 'refs/oma/git-ahead/0^{commit}') || return 1
+    fi
+  fi
+  early_keep "$verified_main"
+  REQS=("${REQS[@]:${#early_names[@]}}")
+  # An alternate or pooled request is the turn's own: the chain ends before it.
+  for R in "${REQS[@]}"; do
+    [[ $R != *.alt && $R != *.pool-* ]] && IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" 2>/dev/null &&
+      [[ $P =~ ^[1-9][0-9]*$ && $H =~ ^[0-9a-f]{40}$ ]] || break
+    rows+=("$R")
+    $G --no-lazy-fetch cat-file -e "$H^{commit}" 2>/dev/null || thin_link "$P" "$H" "${SRC:--}" || pull[$R]="refs/pull/$P/head"
+  done
+  (( ${#rows[@]} )) || return 0
+  REQS=("${rows[@]}"); left=$(( end - SECONDS ))
+  if (( ${#pull[@]} && left >= 5 )); then
+    ahead_ask "$left" rest_heads thin_fetch "${pull[@]}" > /dev/null || :
+    [[ $transfer_note != *" heads=rest:"* ]] || rest_ahead_got=$(( rest_ahead_got + ${#pull[@]} - rest_unread ))
+  fi
+  left=$(( end - SECONDS )); (( left >= 5 )) || return 1
+  thin_blobs "$left" || :
+  # What could not be read ends the chain: it is asked for again in the next pass, and at the turn.
+  for R in "${REQS[@]}"; do
+    IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" 2>/dev/null &&
+      blob=$($G --no-lazy-fetch rev-parse -q --verify "$H:$F" 2>/dev/null || rest_blob "$H" "$F") &&
+      $G --no-lazy-fetch cat-file -e "$blob^{blob}" 2>/dev/null || break
+    n=$(( n + 1 ))
+  done
+  left=$(( end - SECONDS )); (( n && left >= 5 )) || return 1
+  REQS=("${REQS[@]:0:n}")
+  # The same private copy is built and compared at the turn, even if a worker replaces its row.
+  rm -f gm_early.manifest
+  mkdir -p gm_early.rows && cp -- "${REQS[@]/#/$Q/req/}" gm_early.rows/ || return 1
+  MAIN=$early_tip TIP=$early_tip
+  try_group_build 1 "$(( left < 30 ? left : 30 ))" "$PWD/gm_early.rows" || return 1
+  if (( ${#early_names[@]} )); then cat gm_results >> gm_early.results; else mv -f gm_results gm_early.results; fi || { early_drop; return 1; }
+  early_names+=("${REQS[@]}") early_tip=$TIP ahead_chain=1
+  # Their heads and files are here now: those reviews may give their copy back (tools/merger_park.sh).
+  if [[ -f $GITHUB_WORKSPACE/park-open ]]; then
+    for R in "${REQS[@]}"; do printf '%s\n' "$$" > "$Q/req/.ah.$R" || :; done
+  fi
+}
+# Under the lock, MAIN and REQS confirmed live: the group's chain (gm_results, TIP) with what was built ahead as its start.
+use_built_ahead() {
+  local n tip
+  group_builder_enabled 4 || return 1
+  early_keep "$MAIN"
+  n=${#early_names[@]} tip=$early_tip
+  (( n )) || return 1
+  if (( n < ${#REQS[@]} )); then
+    # (as in use_paced_prefix: each is checked against the commit before it)
+    ( REQS=("${REQS[@]:n}"); MAIN=$early_tip; TIP=$MAIN
+      if ! try_group_build 1; then TIP=$MAIN; build_group; fi
+      printf '%s\n' "$TIP" > gm_suffix.tip
+    ) && read -r tip < gm_suffix.tip && [[ $tip =~ ^[0-9a-f]{40}$ ]] &&
+      cat gm_early.results gm_results > gm_combined && mv gm_combined gm_results || return 1
+  else
+    cp gm_early.results gm_results || return 1
+  fi
+  TIP=$tip reused=$n
 }
 
 # Main, whole: $1 seconds, then git fetch's own arguments.

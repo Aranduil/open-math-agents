@@ -2,6 +2,13 @@ import OMAStatements.S_matroid_blocking_approximation_ratio
 import Mathlib
 -- Credit: @Qwert-ly
 
+/-!
+# Deterministic matroid blocking
+
+The resampling argument compares both dates with the same schedule obtained
+by erasing a single item. A four-stack program implements the resulting rule.
+-/
+
 open OMA.S_matroid_blocking_approximation_ratio
 open scoped Classical
 noncomputable section
@@ -69,19 +76,19 @@ def cell (x t : W) : St := ⟨duo x t, [], [], []⟩
 def two (x y t : W) : St := cell x (duo y t)
 
 @[simp] lemma wrap_len (x : W) : (wrap x).length = 2*x.length+1 := by
-  induction x <;> simp_all [wrap] <;> omega
+  induction x <;> simp_all [wrap]
+  omega
 
 @[simp] lemma duo_len (x y : W) : (duo x y).length = 2*x.length+1+y.length := by
   simp [duo]
 
-def loadC (both : Bool) := P.seq
+def load (left right : Bool) := P.seq
   (.loop (fun e => e.a.getD false) (.seq pop
-    (.one fun e => (.pop,.keep,.push (e.a.getD false),
-        if both then .push (e.a.getD false) else .keep)))) pop
-
-def loadD := P.seq
-  (.loop (fun e => e.a.getD false) (.seq pop
-    (.one fun e => (.pop,.keep,.keep,.push (e.a.getD false))))) pop
+    (.one fun e =>
+      let op := fun b : Bool => if b then Op.push (e.a.getD false) else Op.keep
+      (.pop,.keep,op left,op right)))) pop
+abbrev loadC := load true
+abbrev loadD := load false true
 
 def fromC := P.loop (fun e => e.c.isSome)
   (.seq (.one fun e => (.push (e.c.getD false),.keep,.pop,.keep)) (put true))
@@ -104,35 +111,22 @@ lemma gPop (z : Bool) (a b c d : W) :
 lemma gPut (z : Bool) (a b c d : W) :
     Go o (put z) ⟨a,b,c,d⟩ ⟨z::a,b,c,d⟩ 1 := Go.one _ _
 
-lemma gLoadC (z : Bool) (x a b c d : W) :
-    Go o (loadC z) ⟨duo x a,b,c,d⟩
-      ⟨a,b,x.reverse ++ c, if z then x.reverse ++ d else d⟩ (3*x.length+2) := by
-  let f := fun e : Eye => e.a.getD false
-  let m := fun e : Eye => (Op.pop,Op.keep,Op.push (e.a.getD false),
-    if z then Op.push (e.a.getD false) else Op.keep)
-  have h : Go o (.loop f (.seq pop (.one m))) ⟨duo x a,b,c,d⟩
-      ⟨false::a,b,x.reverse ++ c, if z then x.reverse ++ d else d⟩ (3*x.length+1) := by
-    induction x generalizing c d with
-    | nil => cases z <;> exact Go.stop rfl
-    | cons i x ih =>
-      rw [show 3*(i::x).length+1 = 1+(1+1)+(3*x.length+1) by simp; omega]
-      apply Go.more rfl ((gPop o true (i::duo x a) b c d).seq (Go.one m _))
-      cases z
-      · simpa [m, see, act, update] using ih (i::c) d
-      · simpa [m, see, act, update] using ih (i::c) (i::d)
-  exact h.seq (gPop o _ _ _ _ _)
-
-lemma gLoadD (x a b c d : W) :
-    Go o loadD ⟨duo x a,b,c,d⟩ ⟨a,b,c,x.reverse ++ d⟩ (3*x.length+2) := by
-  let m := fun e : Eye => (Op.pop,Op.keep,Op.keep,Op.push (e.a.getD false))
+lemma transfer (l r : Bool) (x a b c d : W) :
+    Go o (load l r) ⟨duo x a,b,c,d⟩
+      ⟨a,b,if l then x.reverse ++ c else c, if r then x.reverse ++ d else d⟩
+      (3*x.length+2) := by
+  let op := fun (e : Eye) (z : Bool) => if z then Op.push (e.a.getD false) else Op.keep
+  let m := fun e => (Op.pop,Op.keep,op e l,op e r)
   have h : Go o (.loop (fun e => e.a.getD false) (.seq pop (.one m))) ⟨duo x a,b,c,d⟩
-      ⟨false::a,b,c,x.reverse ++ d⟩ (3*x.length+1) := by
-    induction x generalizing d with
-    | nil => exact Go.stop rfl
+      ⟨false::a,b,if l then x.reverse ++ c else c, if r then x.reverse ++ d else d⟩
+      (3*x.length+1) := by
+    induction x generalizing c d with
+    | nil => cases l <;> cases r <;> exact Go.stop rfl
     | cons i x ih =>
       rw [show 3*(i::x).length+1 = 1+(1+1)+(3*x.length+1) by simp; omega]
       apply Go.more rfl ((gPop o true (i::duo x a) b c d).seq (Go.one m _))
-      simpa [m, see, act, update] using (ih (i::d))
+      have u := ih (if l then i::c else c) (if r then i::d else d)
+      cases l <;> cases r <;> simpa [m,op,see,act,update] using u
   exact h.seq (gPop o _ _ _ _ _)
 
 lemma gFromC (c y a b d : W) :
@@ -207,7 +201,7 @@ def consult := P.seq present (.seq (put false) (.seq
 
 lemma gTake (x a : W) :
     Go o (loadC false) ⟨duo x a,[],[],[]⟩ ⟨a,[],x.reverse,[]⟩ (3*x.length+2) := by
-  simpa using gLoadC o false x a [] [] []
+  simpa using transfer o true false x a [] [] []
 
 lemma gSink (x t : W) :
     Go o sink (cell x t) ⟨t,[],[],[]⟩ (5*x.length+3) := by
@@ -217,14 +211,14 @@ lemma gSink (x t : W) :
 lemma gDup (x t : W) :
     Go o dup (cell x t) (two x x t) (9*x.length+6) := by
   have h : Go o (loadC true) (cell x t) ⟨t,[],x.reverse,x.reverse⟩ (3*x.length+2) := by
-    simpa [cell] using gLoadC o true x t [] [] []
+    simpa [cell] using transfer o true true x t [] [] []
   rw [show 9*x.length+6 = 3*x.length+2 + ((1+(3*x.length+1))+(1+(3*x.length+1))) by omega]
   exact h.seq ((gStoreC o x t [] x.reverse).seq (gStoreD o x _ [] []))
 
 lemma gFlip (x y t : W) :
     Go o flip2 (two x y t) (two y x t) (6*x.length+6*y.length+8) := by
   have h : Go o loadD ⟨duo y t,[],x.reverse,[]⟩ ⟨t,[],x.reverse,y.reverse⟩
-      (3*y.length+2) := by simpa using gLoadD o y t [] x.reverse []
+      (3*y.length+2) := by simpa using transfer o false true y t [] x.reverse []
   rw [show 6*x.length+6*y.length+8 = 3*x.length+2 +
     (3*y.length+2 + ((1+(3*x.length+1))+(1+(3*y.length+1)))) by omega]
   exact (gTake o x (duo y t)).seq (h.seq ((gStoreC o x t [] y.reverse).seq
@@ -388,7 +382,7 @@ lemma build {p : P} (hs : Small c.b x)
 lemma Go.grow {o : Oracle} {p : P} {a d : St} {n : ℕ} (h : Go o p a d n) :
     d.a.length ≤ a.a.length+n := by
   induction h with
-  | one f s => simp only [act]; cases (f (see o s)).1 <;> simp [update] <;> omega
+  | one f s => simp only [act]; cases (f (see o s)).1 <;> simp [update]; omega
   | _ => omega
 
 lemma Can.bound (h : Can c u) : Small c.b fun i => (u i).length := by
@@ -456,29 +450,22 @@ lemma Ctx.const (c : Ctx ι) (a : W) : Can c (fun _ => a) := by
   | cons a _ ih => exact ih.cons a
 
 lemma Can.ask (h : Can c u) : Can c fun i => [c.o i (u i)] :=
-  h.post ((h.bound.times 7).plus 7) fun i t => gConsult _ _ _
+  h.post ((h.bound.times 7).plus 7) fun _ _ => gConsult _ _ _
+
+def answer (b : Bool) := P.seq sink (.seq (put false) (emitBit b))
+
+lemma gAnswer (o : Oracle) (x t : W) (b : Bool) :
+    Go o (answer b) (cell x t) (cell [b] t) (5*x.length+3+3) :=
+  (gSink _ _ _).seq ((gPut _ false t [] [] []).seq
+    ((gPut _ b _ _ _ _).seq (gPut _ true _ _ _ _)))
 
 lemma Can.nonempty (h : Can c u) : Can c fun i => [!(u i).isEmpty] := by
-  obtain ⟨p,k,hp⟩ := h
-  let f := fun (j : Bool) => P.seq sink (.seq (put false) (emitBit j))
-  have hf (j : Bool) (i : ι) (t : W) : Go (c.o i) (f j)
-      (cell (u i) t) (cell [j] t) (5*(u i).length+3+(1+(1+1))) :=
-    (gSink _ _ _).seq ((gPut _ false t [] [] []).seq
-      ((gPut _ j _ _ _ _).seq (gPut _ true _ _ _ _)))
-  have hu := (show Can c u from ⟨p,k,hp⟩).bound
-  apply build (p := .seq p (.cond emptyBit (f true) (f false)))
-    ((c.b.power k).add ((c.b.konst 1).add (((hu.times 5).plus 3).plus 3)))
+  apply h.post (q := .cond emptyBit (answer true) (answer false))
+    ((c.b.konst 1).add (((h.bound.times 5).plus 3).plus 3))
   intro i t
-  apply (hp i t).seq
-  cases he : u i with
-  | nil =>
-    have hh := hf false i t
-    rw [he] at hh
-    exact (Go.right rfl hh).within
-  | cons j l =>
-    have hh := hf true i t
-    rw [he] at hh
-    exact (Go.left rfl hh).within
+  cases u i with
+  | nil => exact Go.right rfl (gAnswer _ _ _ false)
+  | cons a l => exact Go.left rfl (gAnswer _ _ _ true)
 
 lemma Can.tail {a : ι → Bool} (h : Can c fun i => a i :: u i) : Can c u :=
   h.post (q := .seq pop pop) (c.b.konst 2) fun i t =>
@@ -486,30 +473,15 @@ lemma Can.tail {a : ι → Bool} (h : Can c fun i => a i :: u i) : Can c u :=
 
 lemma Can.head {a : ι → Bool} (h : Can c fun i => a i :: u i) :
     Can c fun i => [a i] := by
-  let q := P.one (fun e => (.pop,.keep,.push (e.a.getD false),.keep))
-  let q' := P.one (fun e => (.push (e.c.getD false),.keep,.pop,.keep))
-  let body := P.seq pop (.seq q (.seq loadD
-    (.seq (.loop (fun e => e.d.isSome) (lit (.keep,.keep,.keep,.pop)))
-      (.seq (put false) (.seq q' (put true))))))
-  have hg (o : Oracle) (d a c : W) : Go o
-      (.loop (fun e => e.d.isSome) (lit (.keep,.keep,.keep,.pop)))
-      ⟨a,[],c,d⟩ ⟨a,[],c,[]⟩ (2*d.length+1) := by
-    induction d with
-    | nil => exact Go.stop rfl
-    | cons j d ih =>
-      rw [show 2*(j::d).length+1 = 1+1+(2*d.length+1) by simp;omega]
-      exact Go.more rfl (Go.one _ _) ih
-  have hb : Small c.b fun i => (u i).length :=
-    h.bound.mono fun _ => by simp
-  apply h.post (q := body) ((hb.times 5).plus 8)
+  have hb : Small c.b fun i => (u i).length := h.bound.mono fun _ => by simp
+  apply h.post (q := .seq pop (.cond emptyBit (.seq pop (answer true))
+    (.seq pop (answer false)))) ((c.b.konst 3).add (((hb.times 5).plus 3).plus 3))
   intro i t
-  have ht := gLoadD (c.o i) (u i) t [] [a i] []
-  rw [List.append_nil] at ht
-  rw [show 5*(u i).length+8 = 1+(1+(3*(u i).length+2+
-      (2*(u i).reverse.length+1+(1+(1+1))))) by simp;omega]
-  exact (gPop _ true (a i :: duo (u i) t) [] [] []).seq ((Go.one _ _).seq
-    (ht.seq ((hg _ _ _ _).seq ((gPut _ false _ _ _ _).seq
-      ((Go.one _ _).seq (gPut _ true _ _ _ _))))))
+  rw [show 3+(5*(u i).length+3+3) = 1+(1+(1+(5*(u i).length+3+3))) by omega]
+  apply Go.seq (gPop _ true (a i::duo (u i) t) [] [] [])
+  cases a i
+  · exact Go.right rfl ((gPop _ false _ _ _ _).seq (gAnswer _ _ _ false))
+  · exact Go.left rfl ((gPop _ true _ _ _ _).seq (gAnswer _ _ _ true))
 
 def Ctx.sub (c : Ctx ι) (h : ι → Prop) : Ctx (Subtype h) := c.pull Subtype.val
 
@@ -698,7 +670,8 @@ variable {α β : Type} [Wire α] [Wire β]
 @[simp] lemma sz_append (l r : List α) : sz (l++r) = sz l + sz r := by
   induction l <;> simp_all [add_assoc]
 @[simp] lemma sz_rev (l : List α) : sz l.reverse = sz l := by
-  induction l <;> simp_all <;> omega
+  induction l <;> simp_all
+  omega
 
 lemma sz_drop (l : List α) (i : ℕ) : sz (l.drop i) ≤ sz l := by
   have h := congrArg sz (List.take_append_drop i l)
@@ -711,7 +684,8 @@ lemma sz_take (l : List α) (i : ℕ) : sz (l.take i) ≤ sz l := by
   omega
 
 lemma len_le_sz (l : List α) : l.length ≤ sz l := by
-  induction l <;> simp_all <;> omega
+  induction l <;> simp_all
+  omega
 
 lemma sz_of_mem {a : α} {l : List α} (ha : a ∈ l) : sz a ≤ sz l := by
   obtain ⟨u,v,rfl⟩ := List.append_of_mem ha
@@ -729,7 +703,8 @@ lemma sz_le {l : List α} {k : ℕ} (h : ∀ a ∈ l, sz a ≤ k) :
     omega
 
 @[simp] lemma sz_bools (l : List Bool) : sz l = 3*l.length := by
-  induction l <;> simp_all <;> omega
+  induction l <;> simp_all
+  omega
 
 lemma bits_ne (a : α) (l : List α) : bits (a::l) ≠ [] := by
   intro h
@@ -752,7 +727,7 @@ lemma Comp.raw (h : Comp c x) : Can c fun i => bits (x i) := h
 lemma Comp.size (h : Comp c x) : Small c.b fun i => sz (x i) := h.raw.bound
 
 lemma Comp.small (h : Comp c n) : Small c.b n :=
-  h.size.mono fun i => le_of_eq (sz_nat _).symm
+  h.size.mono fun _ => le_of_eq (sz_nat _).symm
 
 lemma Comp.lift (h : Comp c x) (e : Ext c d g) : Comp d fun r => x (g r) :=
   h.raw.lift e
@@ -812,20 +787,13 @@ lemma Comp.positive (h : Comp c n) : Comp c fun i => decide (0 < n i) := by
     cases n i <;> simp [List.replicate_succ]
 
 lemma Comp.pred (h : Comp c n) : Comp c fun i => n i - 1 := by
-  apply compIf h.positive
-  · intro ν a f e hpos
-    have hx : Can a fun j => true :: bits (n (f j)-1) := by
-      apply (h.lift e).raw.eq
-      intro j
-      have hp := of_decide_eq_true (hpos j)
-      change List.replicate (n (f j)) true = true :: List.replicate (n (f j)-1) true
-      rw [← List.replicate_succ, Nat.sub_add_cancel hp]
-    exact hx.tail
-  · intro ν a f e hz
-    apply (compConst a (0 : ℕ)).eq
-    intro j
-    have hh := of_decide_eq_false (hz j)
-    omega
+  apply h.raw.post (q := .cond emptyBit (.seq pop pop) (.seq (lit nop) (lit nop)))
+    (c.b.konst 3)
+  intro i t
+  change Go _ _ (cell (bits (n i)) t) (cell (bits (n i - 1)) t) 3
+  cases n i with
+  | zero => exact Go.right (i := 2) rfl ((Go.one _ _).seq (Go.one _ _))
+  | succ n => exact Go.left (i := 2) rfl ((Go.one _ _).seq (Go.one _ _))
 
 lemma Comp.existsHead (h : Comp c l) : Comp c fun i => !(l i).isEmpty := by
   apply h.raw.nonempty.eq
@@ -833,45 +801,29 @@ lemma Comp.existsHead (h : Comp c l) : Comp c fun i => !(l i).isEmpty := by
   change [!(bits (l i)).isEmpty] = [!(l i).isEmpty]
   cases l i with
   | nil => rfl
-  | cons x xs =>
-    have he := bits_ne x xs
-    cases hv : bits (x::xs)
-    · contradiction
-    · rfl
+  | cons x xs => simp [bits_ne x xs]
 
 lemma Comp.tail (h : Comp c l) : Comp c fun i => (l i).tail := by
   apply compIf h.existsHead
   · intro ν a f e hn
-    have hn' (j : ν) : l (f j) ≠ [] := by
-      intro he
-      have hh := hn j
-      simp [he] at hh
-    have hh : Comp a fun j => (l (f j)).head (hn' j) :: (l (f j)).tail :=
+    have hs (j) : l (f j) ≠ [] := by simpa using hn j
+    have hh : Comp a fun j => (l (f j)).head (hs j) :: (l (f j)).tail :=
       (h.lift e).eq fun _ => by simp
     exact hh.uncons.2
   · intro ν a f e hn
-    apply (compNil a (fun j => α (f j))).eq
-    intro j
-    have hj := hn j
-    cases he : l (f j) <;> simp_all
-
+    exact (h.lift e).eq fun j => by simp [show l (f j) = [] by simpa using hn j]
 lemma Comp.head (h : Comp c l) (hn : ∀ i, l i ≠ []) :
     Comp c fun i => (l i).head (hn i) := by
   have hh : Comp c fun i => (l i).head (hn i) :: (l i).tail :=
     h.eq fun _ => by simp
   exact hh.uncons.1
 
-end
-
-section
-variable {ι : Type} {c : Ctx ι}
-variable {α β : ι → Type} [∀ i, Wire (α i)] [∀ i, Wire (β i)]
-variable {l : ∀ i, List (α i)} {n b : ι → ℕ}
+variable {b : ι → ℕ}
 
 lemma Comp.natLoop (hn : Comp c n) (s : ∀ i, ℕ → α i)
     (h0 : Comp c fun i => s i 0)
     (hb : Small c.b b) (bound : ∀ i j, j < n i → sz (s i j) ≤ b i)
-    (step : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (e : Ext c d f)
+    (step : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (_ : Ext c d f)
       (j : κ → ℕ), (∀ r, j r < n (f r)) → Comp d (fun r => s (f r) (j r)) →
       Comp d (fun r => s (f r) (j r+1))) : Comp c fun i => s i (n i) := by
   apply Can.scan (n := n) (x := fun i j => bits (n i-j)) (y := fun i j => bits (s i j))
@@ -890,7 +842,7 @@ lemma Comp.natLoop (hn : Comp c n) (s : ∀ i, ℕ → α i)
 lemma Comp.listLoop (hl : Comp c l) (s : ∀ i, List (α i) → β i)
     (h0 : Comp c fun i => s i [])
     (hb : Small c.b b) (bound : ∀ i u v, u ++ v = l i → sz (s i u) ≤ b i)
-    (step : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (e : Ext c d f)
+    (step : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (_ : Ext c d f)
       (u : ∀ j, List (α (f j))) (x : ∀ j, α (f j)) (v : ∀ j, List (α (f j))),
       (∀ j, u j ++ x j :: v j = l (f j)) → Comp d x → Comp d (fun j => s (f j) (u j)) →
       Comp d (fun j => s (f j) (u j ++ [x j]))) : Comp c fun i => s i (l i) := by
@@ -943,15 +895,14 @@ lemma Comp.reverse (hl : Comp c l) : Comp c fun i => (l i).reverse := by
 
 lemma Comp.append {r : ∀ i, List (α i)} (hl : Comp c l) (hr : Comp c r) :
     Comp c fun i => l i ++ r i := by
-  have h := hl.reverse
   suffices Comp c (fun i => (l i).reverse.reverse ++ r i) from this.eq fun _ => by simp
-  apply h.listLoop (fun i u => u.reverse ++ r i) hr (h.size.add hr.size)
+  apply hl.reverse.listLoop (fun i u => u.reverse ++ r i) hr (hl.size.add hr.size)
   · intro i u v he
-    rw [sz_append,sz_rev,← he,sz_append]
+    have := congrArg sz he
+    simp only [sz_append,sz_rev] at *
     omega
   · intro κ d f e u x v he hx hs
     exact (hx.cons hs).eq fun _ => by simp
-
 lemma Comp.drop (hl : Comp c l) (hn : Comp c n) : Comp c fun i => (l i).drop (n i) := by
   apply hn.natLoop (fun i j => (l i).drop j) (hl.eq fun i => by simp)
     hl.size (fun i j _ => sz_drop _ _)
@@ -963,10 +914,6 @@ lemma Comp.get (hl : Comp c l) (hn : Comp c n) (h : ∀ i, n i < (l i).length) :
   have hh : Comp c fun i => (l i)[n i]'(h i) :: (l i).drop (n i+1) :=
     (hl.drop hn).eq fun i => List.drop_eq_getElem_cons (h i)
   exact hh.uncons.1
-end
-
-section
-variable {ι : Type} {c : Ctx ι} {m n : ι → ℕ}
 
 lemma Comp.add (hm : Comp c m) (hn : Comp c n) : Comp c fun i => m i + n i := by
   apply hn.natLoop (fun i j => m i + j) hm (hm.small.add hn.small)
@@ -1051,16 +998,12 @@ lemma Comp.finRange (hn : Comp c n) : Comp c fun i => List.finRange (n i) := by
   rw [List.flatMap_map]
   rfl
 
-variable {α β : ι → Type} [∀ i, Wire (α i)] [∀ i, Wire (β i)]
-variable {l : ∀ i, List (α i)} {x : ∀ i, α i}
 
 lemma Comp.take (hl : Comp c l) (hn : Comp c n) : Comp c fun i => (l i).take (n i) :=
   (hl.reverse.drop (hl.length.sub hn)).reverse.eq fun i => by
     simp only [List.drop_reverse,List.reverse_reverse]
-    by_cases h : n i ≤ (l i).length
-    · rw [Nat.sub_sub_self h]
-    · rw [Nat.sub_eq_zero_of_le (show (l i).length ≤ n i by omega), Nat.sub_zero,
-        List.take_length,List.take_of_length_le (by omega)]
+    rw [Nat.sub_sub_eq_min]
+    simp [min_comm]
 
 lemma Comp.replicate (hn : Comp c n) (hx : Comp c x) :
     Comp c fun i => List.replicate (n i) (x i) := by
@@ -1076,7 +1019,7 @@ lemma Comp.replicate (hn : Comp c n) (hx : Comp c x) :
     exact (hx.lift e).cons hs
 
 lemma Comp.map (hl : Comp c l) (g : ∀ i, α i → β i)
-    (hg : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (e : Ext c d f)
+    (hg : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (_ : Ext c d f)
       (a : ∀ j, α (f j)), (∀ j, a j ∈ l (f j)) →
       Comp d a → Comp d fun j => g (f j) (a j)) :
     Comp c fun i => (l i).map (g i) := by
@@ -1141,19 +1084,17 @@ lemma Can.toList (h : Can c a) : Comp c a := by
         (h.bound.limit fun i j _ => by simp [X])
         ((h.bound.times 3).limit ?_)
       · intro i j hj
-        unfold X
-        rw [List.drop_eq_getElem_cons hj]
-        exact List.cons_ne_nil _ _
-      · intro i
-        simp [X]
+        simp [X,List.drop_eq_nil_iff,hj.not_ge]
+      · simp [X]
       · intro κ d f j e hj hx hy
         have he : Can d fun r => (a (f r))[j r]'(hj r) :: X (f r) (j r+1) :=
           hx.eq fun r => List.drop_eq_getElem_cons (hj r)
         have hc : Comp d fun r => (a (f r))[j r]'(hj r) := he.head
         have hs : Comp d fun r => ((a (f r)).take (j r)).reverse := hy
         exact ⟨he.tail,(hc.cons hs).raw.eq fun r => by
-          simp only [Y,List.take_succ_eq_append_getElem (hj r),List.reverse_append,
-            List.reverse_singleton,List.singleton_append]⟩
+          unfold Y
+          rw [List.take_succ_eq_append_getElem (hj r),List.reverse_append]
+          rfl⟩
       · intro i j hj
         change sz ((a i).take j).reverse ≤ _
         simp
@@ -1193,7 +1134,7 @@ lemma Comp.getBit (h : Comp c a) (k : Comp c n) :
 lemma Comp.forNat {α : ι → Type} [∀ i, Wire (α i)] (hn : Comp c n)
     (s : ∀ i, ℕ → α i) (h0 : Comp c fun i => s i 0)
     (hb : Small c.b m) (bound : ∀ i j, j < n i → sz (s i j) ≤ m i)
-    (step : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (e : Ext c d f)
+    (step : ∀ {κ : Type} {d : Ctx κ} {f : κ → ι} (_ : Ext c d f)
       (j : κ → ℕ), (∀ r, j r < n (f r)) → Comp d j → Comp d (fun r => s (f r) (j r)) →
       Comp d (fun r => s (f r) (j r+1))) : Comp c fun i => s i (n i) := by
   suffices Comp c (fun i => (n i,s i (n i))) from this.snd
@@ -1435,12 +1376,15 @@ end
    The remaining fields form a list of delimited words. -/
 variable {n : ℕ}
 
-def fields (I : Instance n) (i : Fin n) : List Raw :=
+section
+variable (I : Instance n)
+
+def fields (i : Fin n) : List Raw :=
   [⟨digits (I.w i).num.natAbs⟩, ⟨digits (I.w i).den⟩, ⟨digits (I.d i)⟩]
 
-def data (I : Instance n) := (List.finRange n).flatMap (fields I)
+def data := (List.finRange n).flatMap (fields I)
 
-lemma input_eq (I : Instance n) :
+lemma input_eq :
     input I = duo (digits n) (bits (data I)) := by
   unfold input data duo
   rw [code_eq]
@@ -1451,7 +1395,7 @@ lemma input_eq (I : Instance n) :
   funext i
   simp [fields,code_eq]
 
-lemma fields_len (I : Instance n) (l : List (Fin n)) :
+lemma fields_len (l : List (Fin n)) :
     (l.flatMap (fields I)).length = 3*l.length := by
   induction l with
   | nil => simp
@@ -1460,40 +1404,42 @@ lemma fields_len (I : Instance n) (l : List (Fin n)) :
     simp [fields]
     omega
 
-lemma n_le_input (I : Instance n) : n ≤ (input I).length := by
+lemma n_le_input : n ≤ (input I).length := by
   rw [input_eq,duo_len]
   have h := len_le_sz (data I)
   change _ ≤ (bits (data I)).length at h
   rw [show (data I).length = 3*n by unfold data; rw [fields_len,List.length_finRange]] at h
   omega
 
-lemma row_drop (I : Instance n) (i : Fin n) :
+lemma flatRow {α : Type} (f : Fin n → List α) (i : Fin n) (k : ℕ)
+    (len : ∀ u : List (Fin n), (u.flatMap f).length = u.length * k) :
+    ((List.finRange n).flatMap f).drop (i.val*k) =
+      f i ++ ((List.finRange n).drop (i.val+1)).flatMap f := by
+  let l := List.finRange n
+  have h := List.take_append_drop i.val l
+  rw [List.drop_eq_getElem_cons (show i.val < l.length by simp [l])] at h
+  have he := congrArg (List.flatMap f) h
+  rw [List.flatMap_append,List.flatMap_cons] at he
+  rw [show (List.finRange n).flatMap f = _ from he.symm,
+    List.drop_left' (by simp [len,l])]
+  simp [l]
+
+lemma row_drop (i : Fin n) :
     (data I).drop (3*i.val) =
       fields I i ++ ((List.finRange n).drop (i.val+1)).flatMap (fields I) := by
-  have hi : i.val < (List.finRange n).length := by simpa using i.isLt
-  have eqr : (List.finRange n)[i.val] = i := by simp
-  have h : data I = ((List.finRange n).take i.val).flatMap (fields I) ++
-      (fields I i ++ ((List.finRange n).drop (i.val+1)).flatMap (fields I)) := by
-    have hh := List.drop_eq_getElem_cons hi
-    rw [eqr] at hh
-    rw [← List.flatMap_cons,← List.flatMap_append,← hh,List.take_append_drop]
-    rfl
-  rw [h]
-  have hlen : (((List.finRange n).take i.val).flatMap (fields I)).length = 3*i.val := by
-    rw [fields_len,List.length_take,min_eq_left hi.le]
-  rw [← hlen,List.drop_left]
-
-def height (I : Instance n) : ℕ :=
+  rw [Nat.mul_comm]
+  exact flatRow (fields I) i 3 fun u => by rw [fields_len,Nat.mul_comm]
+def height : ℕ :=
   ((List.finRange n).map fun i => (digits (I.d i)).length).foldl max 0
 
-def width (I : Instance n) := height I + 48
-def coins (I : Instance n) := 32 + n * width I
-def D (I : Instance n) := Finset.univ.sup I.d
+def width := height I + 48
+def coins := 32 + n * width I
+def D := Finset.univ.sup I.d
 
-lemma d_le (I : Instance n) (i : Fin n) : I.d i ≤ D I :=
+lemma d_le (i : Fin n) : I.d i ≤ D I :=
   Finset.le_sup (f := I.d) (Finset.mem_univ i)
 
-lemma Dpos (I : Instance n) (hn : 0 < n) : 0 < D I :=
+lemma Dpos (hn : 0 < n) : 0 < D I :=
   (I.hd ⟨0,hn⟩).trans_le (d_le I _)
 
 lemma foldMax_le (l : List ℕ) (a b : ℕ) :
@@ -1502,12 +1448,12 @@ lemma foldMax_le (l : List ℕ) (a b : ℕ) :
   | nil => simp
   | cons x l ih => simp [ih, and_assoc]
 
-lemma digit_bound (I : Instance n) (i : Fin n) :
+lemma digit_bound (i : Fin n) :
     (digits (I.d i)).length ≤ height I := by
   exact ((foldMax_le _ 0 (height I)).mp (show height I ≤ height I from le_rfl)).2 _
     (List.mem_map.mpr ⟨i,by simp,rfl⟩)
 
-lemma width_lo (I : Instance n) (i : Fin n) :
+lemma width_lo (i : Fin n) :
     (I.d i + 1) * 2^48 ≤ 2 ^ width I := by
   rw [width,pow_add]
   apply Nat.mul_le_mul_right
@@ -1520,15 +1466,11 @@ lemma foldMax_mem (l : List ℕ) (a : ℕ) :
   induction l generalizing a with
   | nil => simp
   | cons x l ih =>
-    rw [List.foldl_cons]
-    rcases ih (max a x) with h|h
-    · rw [h]
-      rcases le_total a x with he|he
-      · simp [max_eq_right he]
-      · simp [max_eq_left he]
-    · exact Or.inr (List.mem_cons_of_mem x h)
+    simp only [List.foldl_cons,List.mem_cons]
+    have := ih (max a x)
+    grind
 
-lemma width_hi (I : Instance n) (hn : 0 < n) : 2 ^ width I ≤ 2^49 * D I := by
+lemma width_hi (hn : 0 < n) : 2 ^ width I ≤ 2^49 * D I := by
   have hb : 2 ^ height I ≤ 2 * D I := by
     unfold height
     rcases foldMax_mem ((List.finRange n).map fun i => (digits (I.d i)).length) 0 with h|h
@@ -1541,6 +1483,8 @@ lemma width_hi (I : Instance n) (hn : 0 < n) : 2 ^ width I ≤ 2^49 * D I := by
         (Nat.mul_le_mul_left 2 (d_le I i))
   rw [width,pow_add]
   exact (Nat.mul_le_mul_right (2^48) hb).trans (by ring_nf; exact le_rfl)
+
+end
 
 def Knows {ι : Type} (c : Ctx ι) {N : ι → ℕ} (I : ∀ i, Instance (N i)) :=
   Can c fun i => input (I i)
@@ -1615,17 +1559,7 @@ lemma Knows.ready (h : Knows c I) (ht : Comp c t) :
   apply (hl.maxList.le ht).eq
   intro i
   apply Bool.eq_iff_iff.mpr
-  simp only [decide_eq_true_eq,foldMax_le,D,Finset.sup_le_iff,Finset.mem_univ,
-    true_implies,Nat.zero_le,true_and]
-  constructor
-  · intro hs a
-    have ha := hs _ (List.mem_map.mpr ⟨a,by simp,rfl⟩)
-    rw [dec_digits] at ha
-    omega
-  · intro hs x hx
-    obtain ⟨a,_,rfl⟩ := List.mem_map.mp hx
-    rw [dec_digits]
-    exact (min_le_right _ _).trans (hs a)
+  simp [foldMax_le,D,Finset.sup_le_iff,dec_digits]
 end
 
 /- The actual oracle algorithm. The same priority list is used in every round.
@@ -1644,42 +1578,44 @@ instance {n : ℕ} : Wire (Sub n) := ⟨fun s => bits (reprSet s)⟩
 
 lemma repr_get (s : Sub n) (i : Fin n) :
     (reprSet s).getD i.val false = decide (i ∈ s) := by
-  have h : i.val < (reprSet s).length := by simpa using i.isLt
-  simp [List.getD,List.getElem?_eq_getElem h,reprSet,i.isLt]
+  simp [List.getD,reprSet,i.isLt]
 
 @[simp] lemma mask_repr (s : Sub n) : mask n (reprSet s) = s := by
   ext i
   simp only [mask,Finset.mem_filter,Finset.mem_univ,true_and,repr_get,decide_eq_true_eq]
 
-def oracle (I : Instance n) : Oracle :=
+section
+variable (I : Instance n)
+
+def oracle : Oracle :=
   fun w => decide (I.M.Indep (mask n w : Set (Fin n)))
 
-def higher (I : Instance n) (i j : Fin n) := I.w j ≤ I.w i
+def higher (i j : Fin n) := I.w j ≤ I.w i
 instance (I : Instance n) : DecidableRel (higher I) := fun i j => inferInstanceAs (Decidable (I.w j ≤ I.w i))
 instance (I : Instance n) : Std.Total (higher I) :=
   ⟨fun i j => le_total (I.w j) (I.w i)⟩
 instance (I : Instance n) : IsTrans (Fin n) (higher I) :=
   ⟨fun _ _ _ h g => le_trans g h⟩
 
-def priority (I : Instance n) := (List.finRange n).insertionSort (higher I)
+def priority := (List.finRange n).insertionSort (higher I)
 
-lemma prio_pair (I : Instance n) : (priority I).Pairwise (higher I) :=
+lemma prio_pair : (priority I).Pairwise (higher I) :=
   List.pairwise_insertionSort _ _
-lemma prio_perm (I : Instance n) : (priority I).Perm (List.finRange n) :=
+lemma prio_perm : (priority I).Perm (List.finRange n) :=
   List.perm_insertionSort _ _
-lemma prio_nodup (I : Instance n) : (priority I).Nodup :=
+lemma prio_nodup : (priority I).Nodup :=
   (prio_perm I).nodup_iff.mpr (List.nodup_finRange n)
-lemma prio_mem (I : Instance n) (i : Fin n) : i ∈ priority I :=
+lemma prio_mem (i : Fin n) : i ∈ priority I :=
   (prio_perm I).mem_iff.mpr (by simp)
 
-def tryAdd (I : Instance n) (R A : Sub n) (i : Fin n) : Sub n :=
+def tryAdd (R A : Sub n) (i : Fin n) : Sub n :=
   if i ∈ R ∧ I.M.Indep (↑(insert i A : Sub n) : Set (Fin n)) then insert i A else A
 
-def greedy (I : Instance n) (l : List (Fin n)) (R : Sub n) : Sub n :=
+def greedy (l : List (Fin n)) (R : Sub n) : Sub n :=
   l.foldl (tryAdd I R) ∅
 
-@[simp] lemma gr_nil (I : Instance n) (R : Sub n) : greedy I [] R = ∅ := rfl
-lemma gr_last (I : Instance n) (l : List (Fin n)) (R : Sub n) (i : Fin n) :
+@[simp] lemma gr_nil (R : Sub n) : greedy I [] R = ∅ := rfl
+lemma gr_last (l : List (Fin n)) (R : Sub n) (i : Fin n) :
     greedy I (l ++ [i]) R = tryAdd I R (greedy I l R) i := by simp [greedy]
 
 lemma sz_perm {α : Type} [Wire α] {x y : List α} (h : x.Perm y) : sz x = sz y := by
@@ -1688,6 +1624,9 @@ lemma sz_perm {α : Type} [Wire α] {x y : List α} (h : x.Perm y) : sz x = sz y
   | cons _ _ ih => simp [ih]
   | swap => simp only [sz_cons];omega
   | trans _ _ ih jh => exact ih.trans jh
+
+end
+
 
 section
 variable {ι : Type} {c : Ctx ι} {N : ι → ℕ} {I : ∀ i, Instance (N i)}
@@ -1713,13 +1652,8 @@ lemma Knows.ordered (h : Knows c I) (ha : Comp c a) (hl : Comp c l) :
       have hnew := hx.cons hs.fst
       apply (hnew.pair (hc.ite ((ha.lift e).cons hnew) (hx.cons hs.snd))).eq
       intro j
-      simp only [g,List.reverse_append,List.reverse_singleton,List.singleton_append,
-        decide_eq_true_eq]
-      split
-      · rename_i hle
-        rw [List.orderedInsert_cons_of_le (higher (I (f j))) _ hle]
-      · rename_i hle
-        rw [List.orderedInsert_of_not_le (higher (I (f j))) _ hle]
+      simp [g,higher]
+      rfl
   exact hc.snd.eq fun _ => by simp [g]
 
 lemma Knows.sort (h : Knows c I) (hl : Comp c l) :
@@ -1730,8 +1664,8 @@ lemma Knows.sort (h : Knows c I) (hl : Comp c l) :
     (compNil c fun i => Fin (N i)) hl.size
   · intro i u v he
     rw [sz_perm (List.perm_insertionSort _ _),sz_rev]
-    have hh := congrArg sz he
-    rw [sz_append,sz_rev] at hh
+    have := congrArg sz he
+    simp only [sz_append,sz_rev] at this
     omega
   · intro κ d f e u x v he hx hs
     apply ((h.lift e).ordered hx hs).eq
@@ -1826,59 +1760,47 @@ lemma dec_bin (k x : ℕ) (hx : x < 2^k) : dec (bin k x) = x := by
     rw [bin,dec,ih _ ((Nat.div_lt_iff_lt_mul (by decide : 0 < 2)).mpr hx)]
     by_cases h : x % 2 = 1 <;> simp [h] <;> omega
 
-def Q (I : Instance n) := 2 ^ width I
+section
+variable (I : Instance n)
+
+def Q := 2 ^ width I
 def modes : ℕ := 2^32
 instance : NeZero modes := ⟨by unfold modes; positivity⟩
 instance (I : Instance n) : NeZero (Q I) := ⟨by unfold Q; positivity⟩
 
-abbrev Off (I : Instance n) := Fin n → Fin (Q I)
-abbrev Seed (I : Instance n) := Fin modes × Off I
+abbrev Off := Fin n → Fin (Q I)
+abbrev Seed := Fin modes × Off I
 
-def blocks (I : Instance n) (u : Off I) (l : List (Fin n)) : W :=
+def blocks (u : Off I) (l : List (Fin n)) : W :=
   l.flatMap fun i => bin (width I) (u i).val
 
-lemma blocks_len (I : Instance n) (u : Off I) (l : List (Fin n)) :
+lemma blocks_len (u : Off I) (l : List (Fin n)) :
     (blocks I u l).length = l.length * width I := by
   induction l with
   | nil => simp [blocks]
   | cons i l ih =>
-    rw [show blocks I u (i::l) = bin (width I) (u i).val ++ blocks I u l by rfl]
-    rw [List.length_append,bin_len,ih,List.length_cons,Nat.succ_mul]
-    omega
+    unfold blocks at *
+    simp [ih,Nat.succ_mul,add_comm]
 
-def seedWord (I : Instance n) (r : Seed I) : W :=
+def seedWord (r : Seed I) : W :=
   bin 32 r.1.val ++ blocks I r.2 (List.finRange n)
 
-@[simp] lemma seed_len (I : Instance n) (r : Seed I) : (seedWord I r).length = coins I := by
+@[simp] lemma seed_len (r : Seed I) : (seedWord I r).length = coins I := by
   simp [seedWord,coins,blocks_len]
 
-lemma seed_mode (I : Instance n) (r : Seed I) :
+lemma seed_mode (r : Seed I) :
     dec ((seedWord I r).take 32) = r.1.val := by
   unfold seedWord
   rw [List.take_left' (bin_len 32 _),dec_bin _ _ r.1.isLt]
 
-lemma seed_get (I : Instance n) (r : Seed I) (i : Fin n) :
+lemma seed_get (r : Seed I) (i : Fin n) :
     dec ((((seedWord I r).drop 32).drop (i.val * width I)).take (width I)) = (r.2 i).val := by
   unfold seedWord
   rw [List.drop_left' (bin_len 32 _)]
-  let t := (List.finRange n).take i.val
-  let v := (List.finRange n).drop (i.val+1)
-  have ht : t.length = i.val := by simp [t, min_eq_left i.isLt.le]
-  have he : List.finRange n = t ++ i :: v := by
-    have ha := List.drop_eq_getElem_cons (l := List.finRange n) (i := i.val) (by simp)
-    simp only [List.getElem_finRange,Fin.cast_mk,Fin.eta] at ha
-    unfold t v
-    rw [← ha,List.take_append_drop]
-  have h : blocks I r.2 (List.finRange n) =
-      blocks I r.2 t ++ (bin (width I) (r.2 i).val ++ blocks I r.2 v) := by
-    rw [he]
-    unfold blocks
-    rw [List.flatMap_append,List.flatMap_cons]
-  have hl := blocks_len I r.2 t
-  rw [ht] at hl
-  rw [h,List.drop_left' hl,List.take_left' (bin_len _ _),dec_bin _ _ (r.2 i).isLt]
+  unfold blocks
+  rw [flatRow (fun j => bin (width I) (r.2 j).val) i (width I) (blocks_len I r.2),List.take_left' (bin_len _ _), dec_bin _ _ (r.2 i).isLt]
 
-lemma seed_inj (I : Instance n) : Function.Injective (seedWord I) := by
+lemma seed_inj : Function.Injective (seedWord I) := by
   intro r s h
   apply Prod.ext
   · exact Fin.ext (by rw [← seed_mode I r,h,seed_mode])
@@ -1890,47 +1812,47 @@ def vector {k : ℕ} (w : W) (h : w.length = k) : Fin k → Bool :=
 
 @[simp] lemma vec_list {k : ℕ} (w : W) (h : w.length = k) :
     List.ofFn (vector w h) = w := by
-  apply List.ext_getElem
-  · simp [h]
-  · intro i hi hj
-    simp [vector]
+  apply List.ext_getElem <;> simp [vector,h]
 
-lemma seed_card (I : Instance n) : Fintype.card (Seed I) = 2 ^ coins I := by
+lemma seed_card : Fintype.card (Seed I) = 2 ^ coins I := by
   unfold Seed Off
   rw [Fintype.card_prod,Fintype.card_fun,Fintype.card_fin,Fintype.card_fin,Fintype.card_fin]
   unfold coins Q modes
   rw [pow_add,Nat.mul_comm n,pow_mul]
 
-def seedEquiv (I : Instance n) : Seed I ≃ (Fin (coins I) → Bool) :=
+def seedEquiv : Seed I ≃ (Fin (coins I) → Bool) :=
   Equiv.ofBijective (fun r => vector _ (seed_len I r))
     ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨fun r s h => seed_inj I (by simpa using congrArg List.ofFn h),
         by rw [seed_card,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin]⟩)
 
-@[simp] lemma seed_vec (I : Instance n) (r : Seed I) :
+@[simp] lemma seed_vec (r : Seed I) :
     List.ofFn (seedEquiv I r) = seedWord I r := vec_list _ (seed_len I r)
 
-def period (I : Instance n) (b : Bool) (i : Fin n) := I.d i + b.toNat
-lemma per_pos (I : Instance n) (b : Bool) (i : Fin n) : 0 < period I b i :=
+def period (b : Bool) (i : Fin n) := I.d i + b.toNat
+lemma per_pos (b : Bool) (i : Fin n) : 0 < period I b i :=
   (I.hd i).trans_le (Nat.le_add_right _ _)
 
-def due (I : Instance n) (b : Bool) (u : Off I) (t : ℕ) : Sub n :=
+def due (b : Bool) (u : Off I) (t : ℕ) : Sub n :=
   Finset.univ.filter fun i => (u i).val % period I b i = t % period I b i
 
-lemma mem_due (I : Instance n) (b : Bool) (u : Off I) (t : ℕ) (i : Fin n) :
+lemma mem_due (b : Bool) (u : Off I) (t : ℕ) (i : Fin n) :
     i ∈ due I b u t ↔ (u i).val % period I b i = t % period I b i := by
   simp [due]
 
-def pool (I : Instance n) (b : Bool) (u : Off I) (t : ℕ) : Sub n :=
+def pool (b : Bool) (u : Off I) (t : ℕ) : Sub n :=
   let R := due I b u (t-1)
   if b && decide (t%2=1) then due I b u t ∪ (R \ greedy I (priority I) R)
   else due I b u t
 
-def play (I : Instance n) (b : Bool) (u : Off I) (t : ℕ) :=
+def play (b : Bool) (u : Off I) (t : ℕ) :=
   greedy I (priority I) (pool I b u t)
 
-def plan (I : Instance n) (r : Seed I) (t : ℕ) : Sub n :=
+def plan (r : Seed I) (t : ℕ) : Sub n :=
   if D I ≤ t then play I (decide (r.1.val = 0)) r.2 (t-D I) else ∅
+
+end
+
 
 section
 variable {ι : Type} {c : Ctx ι} {N : ι → ℕ} {I : ∀ i, Instance (N i)}
@@ -1942,16 +1864,9 @@ lemma Knows.D (h : Knows c I) (ht : Comp c t) (hd : ∀ i, MB.D (I i) ≤ t i) :
     (fun e x _ hx => (h.lift e).delay hx (ht.lift e) (fun _ => hd _))
   apply hm.maxList.eq
   intro i
-  apply le_antisymm
-  · rw [foldMax_le]
-    refine ⟨Nat.zero_le _,?_⟩
-    intro v hv
-    obtain ⟨x,_,rfl⟩ := List.mem_map.mp hv
-    exact d_le _ _
-  · apply Finset.sup_le
-    intro x _
-    have hu := (foldMax_le ((List.finRange (N i)).map (I i).d) 0 _).mp le_rfl
-    exact hu.2 _ (List.mem_map.mpr ⟨x,by simp,rfl⟩)
+  apply eq_of_forall_ge_iff
+  intro b
+  simp [foldMax_le,MB.D,Finset.sup_le_iff]
 
 lemma compMode (hr : Comp c fun i => seedWord (I i) (r i)) :
     Comp c fun i => decide ((r i).1.val = 0) := by
@@ -2040,7 +1955,7 @@ def instr : (p : P) → Pos p → Eye → Option (Pos p) × Move
   | .seq p q, .inl x, e =>
     let u := instr p x e
     (some (jump Sum.inl (Sum.inr (entry q)) u.1),u.2)
-  | .seq p q, .inr x, e =>
+  | .seq _ q, .inr x, e =>
     let u := instr q x e
     (u.1.map Sum.inr,u.2)
   | .cond f p q, none, e =>
@@ -2067,12 +1982,6 @@ inductive Silent {Z : Type} (δ : Ctrl Z) (o : Oracle) : Z → St → Z → St �
   | seq {x y z : Z} {r s t : St} {i j : ℕ} :
       Silent δ o x r y s i → Silent δ o y s z t j → Silent δ o x r z t (i+j)
 
-lemma jump_map {X Y Z : Type} (f : X → Y) (g : Y → Z) (z : Z) (u : Option X) :
-    jump g z (u.map f) = jump (fun x => g (f x)) z u := by cases u <;> rfl
-
-lemma jump_jump {X Y Z : Type} (f : X → Y) (g : Y → Z) (z : Y) (u : Option X) :
-    g (jump f z u) = jump (fun x => g (f x)) (g z) u := by cases u <;> rfl
-
 section
 variable {Z : Type} {δ : Ctrl Z} {o : Oracle} {p : P} {s t : St} {k : ℕ} {x y : Z}
 
@@ -2085,57 +1994,25 @@ lemma Go.compile (h : Go o p s t k) {f : Pos p → Z} {z : Z} (e : Link δ p f z
   | one m u =>
     exact Silent.tick (m := m (see o u)) fun b => e () _ b
   | @seq p q r s t i j hp hq ip iq =>
-    have ep : Link δ p (fun u => f (.inl u)) (f (.inr (entry q))) := by
-      intro u a b
-      refine (e (.inl u) a b).trans ?_
-      simp only [instr,jump]
-      exact congrArg (fun v => (v,(instr p u a).2,false))
-        (jump_jump Sum.inl f (Sum.inr (entry q)) (instr p u a).1)
-    have eq : Link δ q (fun u => f (.inr u)) z := by
-      intro u a b
-      refine (e (.inr u) a b).trans ?_
-      simp only [instr]
-      cases (instr q u a).1 <;> rfl
-    exact (ip ep).seq (iq eq)
+    refine (ip (f := fun x => f (.inl x)) (z:=f (.inr (entry q))) ?_).seq
+      (iq (f := fun x => f (.inr x)) ?_)
+    · intro u a b; refine (e (.inl u) a b).trans ?_; simp only [instr]; cases (instr p u a).1 <;> rfl
+    · intro u a b; refine (e (.inr u) a b).trans ?_; simp only [instr]; cases (instr q u a).1 <;> rfl
   | @left r p q s t i hr hp ip =>
-    have ep : Link δ p (fun u => f (some (.inl u))) z := by
-      intro u a b
-      refine (e (some (.inl u)) a b).trans ?_
-      simp only [instr]
-      cases (instr p u a).1 <;> rfl
-    apply Silent.seq (y := f (some (.inl (entry p)))) (s := s) _ (ip ep)
-    apply Silent.skip
-    intro b
-    rw [e]
-    simp only [entry,instr,hr,if_true,jump]
+    refine Silent.seq (s:=s) (Silent.skip ?_) (ip (f:=fun x => f (some (.inl x))) ?_)
+    · intro b; rw [e]; simp [entry,instr,hr,jump]
+    · intro u a b; refine (e (some (.inl u)) a b).trans ?_; simp only [instr]; cases (instr p u a).1 <;> rfl
   | @right r p q s t i hr hq iq =>
-    have eq : Link δ q (fun u => f (some (.inr u))) z := by
-      intro u a b
-      refine (e (some (.inr u)) a b).trans ?_
-      simp only [instr]
-      cases (instr q u a).1 <;> rfl
-    apply Silent.seq (y := f (some (.inr (entry q)))) (s := s) _ (iq eq)
-    apply Silent.skip
-    intro b
-    rw [e]
-    simp only [entry,instr,hr,Bool.false_eq_true,if_false,jump]
+    refine Silent.seq (s:=s) (Silent.skip ?_) (iq (f:=fun x => f (some (.inr x))) ?_)
+    · intro b; rw [e]; simp [entry,instr,hr,jump]
+    · intro u a b; refine (e (some (.inr u)) a b).trans ?_; simp only [instr]; cases (instr q u a).1 <;> rfl
   | @stop r p s hr =>
-    apply Silent.skip
-    intro b
-    rw [e]
-    simp only [entry,instr,hr,Bool.false_eq_true,if_false,jump]
+    exact Silent.skip fun b => by rw [e]; simp [entry,instr,hr,jump]
   | @more r p s u v i j hr hp hq ip iq =>
-    have ep : Link δ p (fun a => f (some a)) (f none) := by
-      intro w a b
-      refine (e (some w) a b).trans ?_
-      simp only [instr,jump]
-      cases (instr p w a).1 <;> rfl
-    have hh : Silent δ o (f (entry (.loop r p))) s (f (some (entry p))) s 1 := by
-      apply Silent.skip
-      intro b
-      rw [e]
-      simp only [entry,instr,hr,if_true,jump]
-    exact (hh.seq (ip ep)).seq (iq e)
+    refine (Silent.seq (s:=s) (Silent.skip ?_)
+      (ip (f:=fun a => f (some a)) (z:=f none) ?_)).seq (iq e)
+    · intro b; rw [e]; simp [entry,instr,hr,jump]
+    · intro w a b; refine (e (some w) a b).trans ?_; simp only [instr,jump]; cases (instr p w a).1 <;> rfl
 
 end
 
@@ -2216,21 +2093,24 @@ lemma rounds_append {n : ℕ} (A : Machine) (I : Instance n) (x : Config A n) (w
    by a power of the current round number plus the input size plus two. -/
 variable {n : ℕ}
 
-def scale (I : Instance n) (t : ℕ) := t + (input I).length + 2
-def block (I : Instance n) (r : Seed I) (t : ℕ) :=
+section
+variable (I : Instance n)
+
+def scale (t : ℕ) := t + (input I).length + 2
+def block (r : Seed I) (t : ℕ) :=
   duo (bits t) (duo (seedWord I r) (input I))
 
 def initP (p : P) := P.seq initC (.seq storeC (.seq dup (.seq p (loadC false))))
 def setupP := P.seq storeD (.seq nest (.seq (put false) nest))
 def roundP (p : P) := P.seq clearB (.seq p (.seq splitWord present))
 
-def blank (I : Instance n) : St := ⟨input I,[],[],[]⟩
-def loading (I : Instance n) (k : ℕ) (v : W) : St :=
+def blank : St := ⟨input I,[],[],[]⟩
+def loading (k : ℕ) (v : W) : St :=
   ⟨duo (input I) [],[],List.replicate k true,v⟩
-def frame (I : Instance n) (r : Seed I) (t : ℕ) (v : W) : St :=
+def frame (r : Seed I) (t : ℕ) (v : W) : St :=
   ⟨duo (block I r t) [],v,[],[]⟩
 
-lemma goInit (I : Instance n) (p : P) (k : ℕ)
+lemma goInit (p : P) (k : ℕ)
     (hp : Go (oracle I) p (two (input I) (input I) [])
       (two (bits (coins I)) (input I) []) k) :
     Go (oracle I) (initP p) (blank I) (loading I (coins I) [])
@@ -2246,7 +2126,7 @@ lemma goInit (I : Instance n) (p : P) (k : ℕ)
     2*x.length+1+((1+(3*x.length+1))+(9*x.length+6+(k+(3*coins I+2)))) by unfold x;omega]
   exact h.seq ((gStoreC _ x [] [] []).seq ((gDup _ x []).seq (hp.seq ht)))
 
-lemma goSetup (I : Instance n) (r : Seed I) :
+lemma goSetup (r : Seed I) :
     Go (oracle I) setupP (loading I 0 (seedWord I r).reverse)
       (frame I r 0 []) (11*coins I+13) := by
   rw [show 11*coins I+13 = 1+(3*(seedWord I r).length+1)+
@@ -2254,7 +2134,7 @@ lemma goSetup (I : Instance n) (r : Seed I) :
   exact (gStoreD _ (seedWord I r) (duo (input I) []) [] []).seq
     ((gNest _ _ _ _).seq ((gPut _ false _ _ _ _).seq (gNest _ [] _ _)))
 
-lemma goRound (I : Instance n) (r : Seed I) (t : ℕ) (v : W) (p : P) (k : ℕ)
+lemma goRound (r : Seed I) (t : ℕ) (v : W) (p : P) (k : ℕ)
     (hp : Go (oracle I) p (cell (block I r t) [])
       (cell (duo (reprSet (plan I r t)) (block I r (t+1))) []) k) :
     Go (oracle I) (roundP p) (frame I r t v)
@@ -2265,6 +2145,8 @@ lemma goRound (I : Instance n) (r : Seed I) (t : ℕ) (v : W) (p : P) (k : ℕ)
     2*v.length+1+(k+(8*u.length+5+(5*u.length+3))) by omega]
   exact (gClearB _ v (duo (block I r t) []) [] []).seq
     (hp.seq ((gSplit _ u _ []).seq (gPresent _ u _)))
+
+end
 
 def PreOK (p : P) (k : ℕ) :=
   ∀ {n} (I : Instance n), ∃ m, Go (oracle I) p (blank I) (loading I (coins I) []) m ∧
@@ -2577,13 +2459,16 @@ abbrev Tape (m : ℕ) := Fin m → Bool
 
 variable {n : ℕ}
 
-def packTape (I : Instance n) (m d : ℕ) (x : Tape m × Seed I × Tape d) :=
+section
+variable (I : Instance n)
+
+def packTape (m d : ℕ) (x : Tape m × Seed I × Tape d) :=
   List.ofFn x.1 ++ (seedWord I x.2.1 ++ List.ofFn x.2.2)
 
-lemma pack_len (I : Instance n) (m d : ℕ) (x : Tape m × Seed I × Tape d) :
+lemma pack_len (m d : ℕ) (x : Tape m × Seed I × Tape d) :
     (packTape I m d x).length = m + (coins I + d) := by simp [packTape]
 
-lemma pack_inj (I : Instance n) (m d : ℕ) : Function.Injective (packTape I m d) := by
+lemma pack_inj (m d : ℕ) : Function.Injective (packTape I m d) := by
   rintro ⟨x,r,y⟩ ⟨a,s,b⟩ h
   unfold packTape at h
   dsimp only at h
@@ -2591,7 +2476,7 @@ lemma pack_inj (I : Instance n) (m d : ℕ) : Function.Injective (packTape I m d
   obtain ⟨hr,hy⟩ := List.append_inj hr (by simp)
   rw [List.ofFn_injective hx,seed_inj I hr,List.ofFn_injective hy]
 
-def tapeEquiv (I : Instance n) (m d B : ℕ) (h : m + (coins I + d) = B) :
+def tapeEquiv (m d B : ℕ) (h : m + (coins I + d) = B) :
     (Tape m × Seed I × Tape d) ≃ Tape B :=
   Equiv.ofBijective (fun x => vector (packTape I m d x) ((pack_len I m d x).trans h))
     ((Fintype.bijective_iff_injective_and_card _).mpr
@@ -2600,17 +2485,19 @@ def tapeEquiv (I : Instance n) (m d B : ℕ) (h : m + (coins I + d) = B) :
           rw [Fintype.card_prod,Fintype.card_prod,seed_card]
           simp only [Tape,Fintype.card_fun,Fintype.card_fin,Fintype.card_bool,← h,pow_add]⟩)
 
-lemma part_len (I : Instance n) (r : Seed I) (T : ℕ) : (part I r 0 T).length = T :=
+lemma part_len (r : Seed I) (T : ℕ) : (part I r 0 T).length = T :=
   by simp [part]
 
-def sched (I : Instance n) (T : ℕ) (r : Seed I) (t : Fin T) := plan I r t.val
+def sched (T : ℕ) (r : Seed I) (t : Fin T) := plan I r t.val
 
-lemma part_prefix (I : Instance n) (r : Seed I) (T : ℕ) (u : List (Sub n)) :
+lemma part_prefix (r : Seed I) (T : ℕ) (u : List (Sub n)) :
     firstRounds T (part I r 0 T ++ u) = sched I T r := by
   funext t
   have ht : t.val < (part I r 0 T).length := by rw [part_len];exact t.isLt
   rw [firstRounds,List.getD_append _ _ _ _ ht]
-  simp [sched,List.getD,List.getElem?_eq_getElem ht,part,t.isLt]
+  simp [sched,List.getD,part,t.isLt]
+
+end
 
 lemma machine_law {A : Machine} {k : ℕ} (ha : Implements A k) (I : Instance n)
     (hn : 0 < n) (T : ℕ) :
@@ -2645,15 +2532,21 @@ lemma machine_law {A : Machine} {k : ℕ} (ha : Implements A k) (I : Instance n)
    element is either already selected or cannot be added independently. -/
 variable {n : ℕ}
 
-def ok (I : Instance n) (s : Sub n) := I.M.Indep (s : Set (Fin n))
-def blocked (I : Instance n) (s : Sub n) (i : Fin n) :=
+section
+variable (I : Instance n)
+
+def ok (s : Sub n) := I.M.Indep (s : Set (Fin n))
+def blocked (s : Sub n) (i : Fin n) :=
   i ∈ s ∨ ¬ok I (insert i s)
-def cap (I : Instance n) (l : List (Fin n)) (s : Sub n) : ℝ :=
+def cap (l : List (Fin n)) (s : Sub n) : ℝ :=
   (greedy I l s).card
-def gain (I : Instance n) (l : List (Fin n)) (i : Fin n) (s : Sub n) :=
+def gain (l : List (Fin n)) (i : Fin n) (s : Sub n) :=
   cap I l (insert i s) - cap I l s
-def spare (I : Instance n) (l : List (Fin n)) (s : Sub n) :=
+def spare (l : List (Fin n)) (s : Sub n) :=
   s \ greedy I l s
+
+end
+
 
 section
 variable {I : Instance n} {l v : List (Fin n)} {s r a d : Sub n} {i : Fin n}
@@ -2694,12 +2587,8 @@ lemma gr_mem (hi : i ∈ greedy I l s) : i ∈ s ∧ i ∈ l := by
   | nil => simp at hi
   | append_singleton l j ih =>
     rw [gr_last,tryAdd] at hi
-    split at hi
-    · rename_i h
-      rcases Finset.mem_insert.mp hi with rfl|hm
-      · exact ⟨h.1,by simp⟩
-      · exact ⟨(ih hm).1, List.mem_append_left _ (ih hm).2⟩
-    · exact ⟨(ih hi).1,List.mem_append_left _ (ih hi).2⟩
+    simp only [List.mem_append,List.mem_singleton]
+    grind
 
 lemma gr_block (I : Instance n) (hi : i ∈ l) (hs : i ∈ s) :
     blocked I (greedy I l s) i := by
@@ -2728,30 +2617,16 @@ lemma gr_agree (I : Instance n) (h : ∀ i ∈ l, i ∈ r ↔ i ∈ s) :
     rw [gr_last,gr_last, ih (fun i hi => h i (List.mem_append_left _ hi))]
     simp only [tryAdd,h j (by simp)]
 
-lemma gr_restrict (hr : r ⊆ s) (h : greedy I l s ⊆ r) :
-    greedy I l r = greedy I l s := by
-  induction l using List.reverseRecOn with
-  | nil => rfl
-  | append_singleton l i ih =>
-    rw [gr_last,gr_last,ih ((gr_extend _ _ _ _).trans h)]
-    rw [gr_last,tryAdd] at h
-    unfold tryAdd
-    split
-    · rename_i hp
-      rw [if_pos ⟨hr hp.1,hp.2⟩]
-    · rename_i hp
-      split
-      · rename_i hq
-        rw [if_pos hq] at h
-        exact (hp ⟨h (Finset.mem_insert_self _ _),hq.2⟩).elim
-      · rfl
-
 lemma gr_miss (h : i ∉ greedy I l (insert i s)) :
     greedy I l (insert i s) = greedy I l s := by
-  apply Eq.symm
-  apply gr_restrict (Finset.subset_insert _ _)
-  intro j hj
-  exact (Finset.mem_insert.mp (gr_mem hj).1).resolve_left (by rintro rfl; exact h hj)
+  induction l using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton l j ih =>
+    have prev := ih (fun e => h (gr_extend _ _ _ _ e))
+    rw [gr_last,tryAdd] at h
+    rw [gr_last,gr_last]
+    unfold tryAdd
+    grind
 
 lemma gr_prefix (I : Instance n) (s : Sub n) (hl : (l++v).Nodup) (hi : i ∈ l) :
     i ∈ greedy I (l++v) s ↔ i ∈ greedy I l s := by
@@ -2837,15 +2712,12 @@ lemma double_full (hi : i ∈ l) (hu : ¬blocked I (greedy I l (spare I l s)) i)
   have hs : spare I l (insert i s) = insert i (spare I l s) := by
     unfold spare
     rw [he]
-    ext j
-    by_cases hp : j = i
-    · subst j; simp [hj]
-    · simp [hp]
+    ext; simp; grind
   have hk : i ∈ greedy I l (insert i (spare I l s)) := by
     by_contra hg
-    have hb := gr_block I hi (Finset.mem_insert_self i (spare I l s))
-    rw [gr_miss hg] at hb
-    exact hu hb
+    apply hu
+    rw [← gr_miss hg]
+    exact gr_block I hi (Finset.mem_insert_self _ _)
   rw [doubleHit,hs,hit_mem hk]
   exact le_add_of_nonneg_left (hit_nonneg _ _)
 end
@@ -2860,7 +2732,10 @@ lemma due_gap {I : Instance n} {b : Bool} {u : Off I} {t v : ℕ} {i : Fin n}
   have he : t ≡ v [MOD period I b i] := ht.symm.trans hv
   exact he.add_le_of_lt h
 
-lemma due_disjoint (I : Instance n) (u : Off I) (t : ℕ) :
+section
+variable (I : Instance n)
+
+lemma due_disjoint (u : Off I) (t : ℕ) :
     Disjoint (due I true u t) (due I true u (t+1)) := by
   apply Finset.disjoint_left.mpr
   intro i ha hb
@@ -2869,15 +2744,15 @@ lemma due_disjoint (I : Instance n) (u : Off I) (t : ℕ) :
   simp only [period,Bool.toNat_true] at h
   omega
 
-lemma play_simple (I : Instance n) (u : Off I) (t : ℕ) :
+lemma play_simple (u : Off I) (t : ℕ) :
     play I false u t = greedy I (priority I) (due I false u t) := by
   simp [play,pool]
 
-lemma play_even (I : Instance n) (u : Off I) (t : ℕ) (ht : t%2 = 0) :
+lemma play_even (u : Off I) (t : ℕ) (ht : t%2 = 0) :
     play I true u t = greedy I (priority I) (due I true u t) := by
   simp [play,pool,ht]
 
-lemma play_odd (I : Instance n) (u : Off I) (t : ℕ) (ht : t%2 = 0) :
+lemma play_odd (u : Off I) (t : ℕ) (ht : t%2 = 0) :
     play I true u (t+1) =
       greedy I (priority I) (due I true u (t+1) ∪ spare I (priority I) (due I true u t)) := by
   have hh : (t+1)%2 = 1 := by omega
@@ -2913,7 +2788,7 @@ lemma play_gap {I : Instance n} {b : Bool} {u : Off I} {i : Fin n} {t v : ℕ}
       rcases original ht with h4|⟨_,h4,_⟩ <;>
         have := use h4 h2 (by omega) <;> omega
 
-lemma plan_feasible (I : Instance n) (T : ℕ) (r : Seed I) :
+lemma plan_feasible (T : ℕ) (r : Seed I) :
     feasible I (sched I T r) := by
   constructor
   · intro t
@@ -2931,13 +2806,18 @@ lemma plan_feasible (I : Instance n) (T : ℕ) (r : Seed I) :
       · simp at hv
     · simp at ht
 
+end
+
 /- Benchmark frequencies, normalized by T+D. Each selected occurrence
    owns d distinct clock positions. This also treats a delay crossing the horizon. -/
 variable {n T : ℕ}
 
-def wt (I : Instance n) (s : Sub n) : ℝ := ∑ i ∈ s, (I.w i : ℝ)
+section
+variable (I : Instance n)
 
-lemma wt_nonneg (I : Instance n) (s : Sub n) : 0 ≤ wt I s :=
+def wt (s : Sub n) : ℝ := ∑ i ∈ s, (I.w i : ℝ)
+
+lemma wt_nonneg (s : Sub n) : 0 ≤ wt I s :=
   Finset.sum_nonneg fun i _ => by exact_mod_cast (I.hw i).1
 
 lemma wt_le {I : Instance n} {s : Sub n} (hs : ok I s) :
@@ -2950,20 +2830,18 @@ lemma wt_le {I : Instance n} {s : Sub n} (hs : ok I s) :
     _ ≤ _ := by exact_mod_cast h
 
 lemma sum_hit (s a : Sub n) : ∑ i ∈ s, hit a i = ((s ∩ a).card : ℝ) := by
-  have he : (s.filter fun i => i ∈ a) = s ∩ a := by ext; simp
-  simp only [hit,← Finset.sum_filter,he]
-  simp
+  simp [hit]
 
 @[simp] lemma total_hit (a : Sub n) : ∑ i, hit a i = (a.card : ℝ) := by
   rw [sum_hit,Finset.univ_inter]
 
-lemma wt_sum (I : Instance n) (s : Sub n) :
+lemma wt_sum (s : Sub n) :
     ∑ i, (I.w i : ℝ) * hit s i = wt I s := by
-  simp [wt,hit,← Finset.sum_filter]
+  simp [wt,hit]
 
-def norm (I : Instance n) (T : ℕ) : ℝ := (T : ℝ) + D I
+def norm (T : ℕ) : ℝ := (T : ℝ) + D I
 
-lemma norm_pos (I : Instance n) (hT : 0 < T) : 0 < norm I T := by
+lemma norm_pos (hT : 0 < T) : 0 < norm I T := by
   unfold norm
   positivity
 
@@ -2976,38 +2854,26 @@ structure Load (I : Instance n) where
 
 def vol {I : Instance n} (X : Load I) (s : Sub n) := ∑ i ∈ s, X.x i
 
-lemma uses (I : Instance n) (S : Fin T → Sub n) (hs : feasible I S) (i : Fin n) :
+lemma uses (S : Fin T → Sub n) (hs : feasible I S) (i : Fin n) :
     (∑ t, hit (S t) i) * I.d i ≤ norm I T := by
   let U := Finset.univ.filter fun t => i ∈ S t
   let f : U × Fin (I.d i) → Fin (T + D I) :=
     fun y => ⟨y.1.val.val+y.2.val,Nat.add_lt_add y.1.val.isLt (y.2.isLt.trans_le (d_le I i))⟩
-  have hlt (a b : U × Fin (I.d i)) (hab : a.1.val < b.1.val) :
-      (f a).val < (f b).val := by
-    have h := hs.2 a.1.val b.1.val hab i (Finset.mem_filter.mp a.1.property).2
-      (Finset.mem_filter.mp b.1.property).2
-    dsimp [f]
-    omega
   have hinj : Function.Injective f := by
     intro a b he
-    have h := congrArg Fin.val he
-    rcases lt_trichotomy a.1.val b.1.val with hab|hab|hab
-    · exact ((hlt _ _ hab).ne h).elim
-    · apply Prod.ext (Subtype.ext hab)
-      apply Fin.ext
-      dsimp [f] at h
-      rw [hab] at h
-      omega
-    · exact ((hlt _ _ hab).ne h.symm).elim
+    have h : a.1.val.val + a.2.val = b.1.val.val + b.2.val := congrArg Fin.val he
+    have space (a b : U × Fin (I.d i)) (ab : a.1.val < b.1.val) :=
+      hs.2 _ _ ab i (Finset.mem_filter.mp a.1.property).2 (Finset.mem_filter.mp b.1.property).2
+    rcases lt_trichotomy a.1.val b.1.val with lt|eq|gt
+    · have := space _ _ lt; omega
+    · exact Prod.ext (Subtype.ext eq) (Fin.ext (by rw [eq] at h; omega))
+    · have := space _ _ gt; omega
   have hc := Fintype.card_le_of_injective f hinj
   rw [Fintype.card_prod,Fintype.card_coe,Fintype.card_fin,Fintype.card_fin] at hc
-  have hh : ∑ t, hit (S t) i = (U.card : ℝ) := by
-    unfold U
-    simp only [hit,← Finset.sum_filter]
-    simp
-  rw [hh,norm]
+  simp only [hit,← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul,mul_one,norm]
   exact_mod_cast hc
 
-def bench (I : Instance n) (S : Fin T → Sub n) (hs : feasible I S) (hT : 0 < T) : Load I where
+def bench (S : Fin T → Sub n) (hs : feasible I S) (hT : 0 < T) : Load I where
   x := fun i => (∑ t, hit (S t) i) / norm I T
   nn := fun i => div_nonneg (Finset.sum_nonneg fun t _ => hit_nonneg _ _) (norm_pos I hT).le
   limit := by
@@ -3029,13 +2895,13 @@ def bench (I : Instance n) (S : Fin T → Sub n) (hs : feasible I S) (hT : 0 < T
       _ = (a.card : ℝ) * T := by simp [mul_comm]
       _ ≤ _ := mul_le_mul_of_nonneg_left (by unfold norm; simp) (by positivity)
 
-lemma bench_value (I : Instance n) (S : Fin T → Sub n) (hs : feasible I S) (hT : 0 < T) :
+lemma bench_value (S : Fin T → Sub n) (hs : feasible I S) (hT : 0 < T) :
     ∑ i, (I.w i : ℝ) * (bench I S hs hT).x i = reward I S / norm I T := by
   simp only [bench,← mul_div_assoc,Finset.mul_sum,← Finset.sum_div]
   rw [Finset.sum_comm]
   simp only [wt_sum,wt,reward]
 
-lemma ratio_le_rank (I : Instance n) (S : Fin T → Sub n) (hs : feasible I S) (hT : 0 < T) :
+lemma ratio_le_rank (S : Fin T → Sub n) (hs : feasible I S) (hT : 0 < T) :
     reward I S / norm I T ≤ rank I := by
   apply (div_le_iff₀ (norm_pos I hT)).mpr
   calc
@@ -3044,8 +2910,10 @@ lemma ratio_le_rank (I : Instance n) (S : Fin T → Sub n) (hs : feasible I S) (
     _ = (rank I : ℝ)*T := by simp [mul_comm]
     _ ≤ _ := mul_le_mul_of_nonneg_left (by unfold norm; simp) (by positivity)
 
-def short (I : Instance n) (l : List (Fin n)) := l.toFinset.filter fun i => I.d i ≤ 100
-def long (I : Instance n) (l : List (Fin n)) := l.toFinset.filter fun i => ¬I.d i ≤ 100
+def short (l : List (Fin n)) := l.toFinset.filter fun i => I.d i ≤ 100
+def long (l : List (Fin n)) := l.toFinset.filter fun i => ¬I.d i ≤ 100
+
+end
 
 section
 variable {I : Instance n} (X : Load I) (l : List (Fin n))
@@ -3098,7 +2966,7 @@ lemma double_charge (s : Sub n) :
     vol X (long I l) ≤ cap I l (spare I l s) +
       ∑ i ∈ long I l, X.x i * doubleHit I l (insert i s) i :=
   charge X _ _ (gr_ok I l (spare I l s)) _ (fun _ => double_nonneg _ _ _ _)
-    fun i hi => double_full (List.mem_toFinset.mp (Finset.mem_filter.mp hi).1)
+    fun _ hi => double_full (List.mem_toFinset.mp (Finset.mem_filter.mp hi).1)
 end
 
 /- Exact finite offset laws. We need only lower bounds on residue frequencies.
@@ -3116,47 +2984,40 @@ def residue (q p t : ℕ) := av (fun z : Fin q => if z.val % p = t % p then 1 el
 
 lemma residue_lower (q p t : ℕ) (hp : 0 < p) (hq : p * 2^48 ≤ q) :
     c₀ ≤ residue q p t * p := by
-  let S := Finset.univ.filter fun z : Fin q => z.val % p = t % p
-  let f : Fin (q/p) → Fin q := fun j => ⟨p*j.val + t%p,by
-    calc
-      _ < p*(j.val+1) := by rw [Nat.mul_succ];exact Nat.add_lt_add_left (Nat.mod_lt _ hp) _
-      _ ≤ p*(q/p) := Nat.mul_le_mul_left _ j.isLt
-      _ ≤ _ := Nat.mul_div_le _ _⟩
-  have hf : ∀ j, f j ∈ S := fun j => Finset.mem_filter.mpr
-    ⟨Finset.mem_univ _,by simp [f]⟩
-  have hin : Function.Injective f := by
-    intro i j h
-    have he : p*i.val + t%p = p*j.val + t%p := congrArg Fin.val h
-    exact Fin.ext (Nat.eq_of_mul_eq_mul_left hp (Nat.add_right_cancel he))
-  have hcard : q/p ≤ S.card := by
-    have h := Fintype.card_le_of_injective (fun j => (⟨f j,hf j⟩ : S))
-      (fun _ _ he => hin (congrArg Subtype.val he))
-    simpa using h
-  have hl : q ≤ S.card * p + p := by
-    have h := Nat.mod_add_div q p
-    have hh := Nat.mul_le_mul_right p hcard
-    rw [Nat.mul_comm p] at h
+  let k := q.count (· ≡ t [MOD p])
+  have hcard : q/p ≤ k := by
+    unfold k
+    rw [Nat.count_modEq_card q hp t]
+    omega
+  have hl : q ≤ k * p + p := by
+    have := Nat.div_add_mod' q p
+    have := Nat.mul_le_mul_right p hcard
     have := Nat.mod_lt q hp
     omega
   have hq' : 0 < q := (Nat.mul_pos hp (by positivity : 0 < 2^48)).trans_le hq
-  have h1 : (q : ℝ) ≤ (S.card : ℝ)*p+p := by exact_mod_cast hl
+  have h1 : (q : ℝ) ≤ (k : ℝ)*p+p := by exact_mod_cast hl
   have h2 : (p : ℝ)*2^48 ≤ q := by exact_mod_cast hq
-  have he : residue q p t = (S.card : ℝ)/q := by
-    unfold residue av S
-    rw [← Finset.sum_filter]
-    simp
+  have he : residue q p t = (k : ℝ)/q := by
+    unfold residue av k
+    rw [Fin.sum_univ_eq_sum_range (fun z => if z%p=t%p then (1:ℝ) else 0),
+      ← Finset.sum_filter,Nat.count_eq_card_filter_range]
+    simp [Nat.ModEq]
+    rfl
   rw [he,div_mul_eq_mul_div,le_div_iff₀ (by positivity : (0:ℝ) < q)]
   unfold c₀
   linarith
 
-def prob (I : Instance n) (b : Bool) (t : ℕ) (i : Fin n) := residue (Q I) (period I b i) t
+section
+variable (I : Instance n)
 
-lemma prob_nn (I : Instance n) (b : Bool) (t : ℕ) (i : Fin n) : 0 ≤ prob I b t i := by
+def prob (b : Bool) (t : ℕ) (i : Fin n) := residue (Q I) (period I b i) t
+
+lemma prob_nn (b : Bool) (t : ℕ) (i : Fin n) : 0 ≤ prob I b t i := by
   apply av_nonneg
   intro z
   split <;> norm_num
 
-lemma prob_lower (I : Instance n) (b : Bool) (t : ℕ) (i : Fin n) :
+lemma prob_lower (b : Bool) (t : ℕ) (i : Fin n) :
     c₀ ≤ prob I b t i * period I b i := by
   apply residue_lower _ _ _ (per_pos I b i)
   apply le_trans _ (width_lo I i)
@@ -3187,19 +3048,14 @@ lemma pair_lower {I : Instance n} (X : Load I) (t : ℕ) (i : Fin n) (h : ¬I.d 
   simp only [period,Bool.toNat_true,Nat.cast_add,Nat.cast_one,c₀,c₁]
   linarith [X.limit i]
 
-def refresh (I : Instance n) (b : Bool) (t : ℕ) (i : Fin n) (z : Fin (Q I)) (s : Sub n) :=
+def refresh (b : Bool) (t : ℕ) (i : Fin n) (z : Fin (Q I)) (s : Sub n) :=
   if z.val % period I b i = t % period I b i then insert i s else s
 
-lemma due_update (I : Instance n) (b : Bool) (t : ℕ) (i : Fin n) (u : Off I) (z : Fin (Q I)) :
+lemma due_update (b : Bool) (t : ℕ) (i : Fin n) (u : Off I) (z : Fin (Q I)) :
     due I b (Function.update u i z) t = refresh I b t i z ((due I b u t).erase i) := by
   ext j
   rw [mem_due,refresh]
-  by_cases he : j = i
-  · subst j
-    rw [Function.update_self]
-    split <;> simp [*]
-  · rw [Function.update_of_ne he]
-    split <;> simp [he,mem_due]
+  by_cases he : j=i <;> split <;> simp_all [mem_due]
 
 lemma av_if (q p t : ℕ) (a : ℝ) :
     av (fun z : Fin q => if z.val % p = t % p then a else 0) = residue q p t * a := by
@@ -3207,7 +3063,7 @@ lemma av_if (q p t : ℕ) (a : ℝ) :
   rw [← av_mul']
   exact av_eq fun z => by split <;> simp
 
-lemma av_force (I : Instance n) (b : Bool) (t : ℕ) (i : Fin n) (g : Sub n → ℝ)
+lemma av_force (b : Bool) (t : ℕ) (i : Fin n) (g : Sub n → ℝ)
     (h : ∀ s, i ∉ s → g s = 0) :
     av (fun u : Off I => g (due I b u t)) =
       prob I b t i * av (fun u : Off I => g (insert i (due I b u t))) := by
@@ -3219,21 +3075,21 @@ lemma av_force (I : Instance n) (b : Bool) (t : ℕ) (i : Fin n) (g : Sub n → 
   intro z
   rw [due_update,refresh]
   split
-  · by_cases hmem : i ∈ due I b u t
-    · rw [Finset.insert_erase hmem,Finset.insert_eq_of_mem hmem]
-    · rw [Finset.erase_eq_of_notMem hmem]
+  · congr 1; ext; simp; tauto
   · exact h _ (Finset.notMem_erase _ _)
 
-lemma double_zero (I : Instance n) (l : List (Fin n)) (s : Sub n) (i : Fin n) (hi : i ∉ s) :
+lemma double_zero (l : List (Fin n)) (s : Sub n) (i : Fin n) (hi : i ∉ s) :
     doubleHit I l s i = 0 := by
   have hf : i ∉ greedy I l s := fun h => hi (gr_mem h).1
   have hg : i ∉ greedy I l (spare I l s) :=
     fun h => hi (Finset.mem_sdiff.mp (gr_mem h).1).1
   rw [doubleHit,hit_not hf,hit_not hg,add_zero]
 
-lemma double_sum (I : Instance n) (l : List (Fin n)) (s : Sub n) :
+lemma double_sum (l : List (Fin n)) (s : Sub n) :
     ∑ i, doubleHit I l s i = cap I l s + cap I l (spare I l s) := by
   simp only [doubleHit,Finset.sum_add_distrib,total_hit,cap]
+
+end
 
 lemma residual_estimate {I : Instance n} (X : Load I) (l : List (Fin n)) (t : ℕ) :
     c₁ * vol X (long I l) ≤
@@ -3283,20 +3139,9 @@ variable {s : Sub n} {i : Fin n} {t : ℝ} {f g : Sub n → ℝ}
 lemma thin_insert (hi : i ∉ s) (t : ℝ) (f : Sub n → ℝ) :
     thin (insert i s) t f =
     (1-t)*thin s t f + t*thin s t (fun a => f (insert i a)) := by
-  have hd : Disjoint s.powerset (s.powerset.image (insert i)) := by
-    apply Finset.disjoint_left.mpr
-    intro a ha hb
-    obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hb
-    exact hi (Finset.mem_powerset.mp ha (Finset.mem_insert_self _ _))
-  have hin : Set.InjOn (insert i : Sub n → Sub n) (↑s.powerset : Set (Sub n)) := by
-    intro a ha b hb h
-    have ha' := Finset.notMem_of_mem_powerset_of_notMem ha hi
-    have hb' := Finset.notMem_of_mem_powerset_of_notMem hb hi
-    have hh := congrArg (fun u : Sub n => u.erase i) h
-    simpa only [Finset.erase_insert ha',Finset.erase_insert hb'] using hh
   unfold thin
-  rw [Finset.powerset_insert,Finset.sum_union hd,Finset.sum_image hin,Finset.card_insert_of_notMem hi,
-    Finset.mul_sum,Finset.mul_sum]
+  rw [Finset.sum_powerset_insert hi, Finset.card_insert_of_notMem hi,
+    Finset.mul_sum, Finset.mul_sum]
   congr 1
   · apply Finset.sum_congr rfl
     intro a ha
@@ -3411,7 +3256,7 @@ def flow (s : Sub n) (t : ℝ) (f : Sub n → ℝ) (i : Fin n) :=
 
 lemma slope_sum (s : Sub n) (t : ℝ) (f : Sub n → ℝ) :
     slope s t f = ∑ i, flow s t f i := by
-  simp [slope,flow,← Finset.sum_filter]
+  simp [slope,flow]
 
 lemma flow_nn (s : Sub n) {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) (f : Sub n → ℝ)
     (h : ∀ i a, 0 ≤ delta f i a) (i : Fin n) :
@@ -3425,25 +3270,32 @@ lemma flow_nn (s : Sub n) {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) (f : Sub n �
    At t=0 the value is the rank of the initial set. At t=1 all offers are used. -/
 variable {n : ℕ}
 
-def pay (I : Instance n) (l : List (Fin n)) (b s : Sub n) := cap I l (s ∪ b)
+section
+variable (I : Instance n) (l : List (Fin n))
 
-lemma pay_delta (I : Instance n) (l : List (Fin n)) (b : Sub n) (i : Fin n) (s : Sub n) :
+def pay (b s : Sub n) := cap I l (s ∪ b)
+
+lemma pay_delta (b : Sub n) (i : Fin n) (s : Sub n) :
     delta (pay I l b) i s = gain I l i (s ∪ b) := by
   simp only [delta,pay,gain,Finset.insert_union]
 
-def value (I : Instance n) (l : List (Fin n)) (R B : Off I → Sub n) (t : ℝ) :=
+variable (R B : Off I → Sub n)
+
+def value (t : ℝ) :=
   av fun u => thin (R u) t (pay I l (B u))
 
-def rate (I : Instance n) (l : List (Fin n)) (R B : Off I → Sub n) (t : ℝ) :=
+def rate (t : ℝ) :=
   av fun u => slope (R u) t (pay I l (B u))
 
-def impulse (I : Instance n) (l : List (Fin n)) (R B : Off I → Sub n) (t : ℝ) (i : Fin n) :=
+def impulse (t : ℝ) (i : Fin n) :=
   av fun u => flow (R u) t (pay I l (B u)) i
 
-def marg (I : Instance n) (l : List (Fin n)) (R B : Off I → Sub n) (t : ℝ) (i : Fin n) :=
+def marg (t : ℝ) (i : Fin n) :=
   av fun u => thin (R u) t (delta (pay I l (B u)) i)
 
-def offers (I : Instance n) (b : Bool) (k : ℕ) (u : Off I) := due I b u k
+def offers (b : Bool) (k : ℕ) (u : Off I) := due I b u k
+
+end
 
 section
 variable (I : Instance n) (l : List (Fin n)) (R B : Off I → Sub n) {t : ℝ}
@@ -3454,7 +3306,7 @@ lemma value_deriv (t : ℝ) :
     (fun u => thin_deriv (R u) t _)
 
 lemma value_nn (ht : t ∈ Set.Icc (0:ℝ) 1) : 0 ≤ value I l R B t :=
-  av_nonneg fun u => thin_nn _ ht fun _ => cap_nonneg _ _ _
+  av_nonneg fun _ => thin_nn _ ht fun _ => cap_nonneg _ _ _
 
 lemma value_zero : value I l R B 0 = av (fun u => cap I l (B u)) := by
   simp only [value,thin_zero,pay,Finset.empty_union]
@@ -3467,20 +3319,10 @@ lemma rate_sum (t : ℝ) : rate I l R B t = ∑ i, impulse I l R B t i := by
 
 lemma impulse_nn (ht : t ∈ Set.Icc (0:ℝ) 1) (i : Fin n) :
     0 ≤ impulse I l R B t i := by
-  apply av_nonneg
-  intro u
-  apply flow_nn _ ht
-  intro j a
-  rw [pay_delta]
-  exact gain_nonneg _ _ _ _
+  exact av_nonneg fun u => flow_nn _ ht _ (fun j a => by rw [pay_delta]; exact gain_nonneg _ _ _ _) i
 
 lemma marg_nn (ht : t ∈ Set.Icc (0:ℝ) 1) (i : Fin n) : 0 ≤ marg I l R B t i := by
-  apply av_nonneg
-  intro u
-  apply thin_nn _ ht
-  intro a
-  rw [pay_delta]
-  exact gain_nonneg _ _ _ _
+  exact av_nonneg fun u => thin_nn _ ht fun a => by rw [pay_delta]; exact gain_nonneg _ _ _ _
 
 lemma rate_ge (ht : t ∈ Set.Icc (0:ℝ) 1) (s : Sub n) :
     ∑ i ∈ s, impulse I l R B t i ≤ rate I l R B t := by
@@ -3512,9 +3354,8 @@ lemma value_charge_scaled (X : Load I) (ht : t ∈ Set.Icc (0:ℝ) 1) (s : Sub n
     (hs : ∀ i ∈ s, i ∈ l) (d : ℝ) (hd : 0 ≤ d) (hd' : d ≤ 1) :
     d * vol X s - value I l R B t ≤ ∑ i ∈ s, d * X.x i * marg I l R B t i := by
   simp only [mul_assoc, ← Finset.mul_sum]
-  have hh := mul_le_mul_of_nonneg_left (value_charge I l R B X ht s hs) hd
-  have hu := mul_le_of_le_one_left (value_nn I l R B ht) hd'
-  linarith
+  linarith [mul_le_mul_of_nonneg_left (value_charge I l R B X ht s hs) hd,
+    mul_le_of_le_one_left (value_nn I l R B ht) hd']
 
 end
 
@@ -3616,91 +3457,58 @@ lemma spare_delta {I : Instance n} {l : List (Fin n)} {i : Fin n} {s : Sub n}
   · have hh : i ∈ a ∪ spare I l s := Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hi,h⟩)
     rw [hit_not h,gain_mem _ _ hh]
 
-lemma flow_second {I : Instance n} (l : List (Fin n)) (k : ℕ) (i : Fin n)
-    (u : Off I) (z : Fin (Q I)) (t : ℝ) :
-    let v := Function.update u i z
-    let D₂ := (due I true u (k+1)).erase i
-    let D₁ := (due I true u k).erase i
-    flow (due I true v (k+1)) t (pay I l (carry I l k v)) i =
-      if z.val % period I true i = (k+1) % period I true i then
-        thin D₂ t (delta (pay I l (spare I l D₁)) i) else 0 := by
-  intro v D₂ D₁
-  unfold flow
-  have hi : i ∈ due I true v (k+1) ↔
-      z.val % period I true i = (k+1) % period I true i := by
-    rw [mem_due]
-    unfold v
-    rw [Function.update_self]
-  by_cases h : i ∈ due I true v (k+1)
-  · have hh : i ∉ due I true v k := fun hg => Finset.disjoint_left.mp (due_disjoint I v k) hg h
-    have h₁ : due I true v k = D₁ := by
-      have hn := mt (mem_due I true v k i).mpr hh
-      unfold v at hn ⊢
-      rw [Function.update_self] at hn
-      rw [due_update,refresh,if_neg hn]
-    have h₂ : (due I true v (k+1)).erase i = D₂ := by
-      unfold v
-      rw [due_update,refresh,if_pos (hi.mp h),Finset.erase_insert (Finset.notMem_erase _ _)]
-    rw [if_pos h,if_pos (hi.mp h),h₂,carry,h₁]
-  · rw [if_neg h,if_neg (mt hi.mpr h)]
-
-lemma marginal_second {I : Instance n} (l : List (Fin n)) (k : ℕ) (i : Fin n)
-    (u : Off I) (z : Fin (Q I)) {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) :
-    let v := Function.update u i z
-    let D₂ := (due I true u (k+1)).erase i
-    let D₁ := (due I true u k).erase i
-    thin (due I true v (k+1)) t (delta (pay I l (carry I l k v)) i) -
-      hit (greedy I l (due I true v k)) i ≤ thin D₂ t (delta (pay I l (spare I l D₁)) i) := by
-  intro v D₂ D₁
-  have hg (b : Sub n) (j : Fin n) (a : Sub n) : 0 ≤ delta (pay I l b) j a := by
-    rw [pay_delta]
-    exact gain_nonneg _ _ _ _
-  by_cases h : i ∈ due I true v k
-  · apply le_trans _ (thin_nn D₂ ht (hg _ _))
-    apply sub_nonpos.mpr
-    have he := thin_le (s := due I true v (k+1)) (f := delta (pay I l (carry I l k v)) i)
-      (g := fun _ => hit (greedy I l (due I true v k)) i) ht (fun a => spare_delta h a)
-    rwa [thin_const] at he
-  · have h₁ : due I true v k = D₁ := by
-      have hn := mt (mem_due I true v k i).mpr h
-      unfold v at hn ⊢
-      rw [Function.update_self] at hn
-      rw [due_update,refresh,if_neg hn]
-    have h₂ : (due I true v (k+1)).erase i = D₂ := by
-      unfold v
-      rw [due_update,refresh]
-      split
-      · exact Finset.erase_insert (Finset.notMem_erase _ _)
-      · exact Finset.erase_eq_of_notMem (Finset.notMem_erase _ _)
-    rw [← h₂,← h₁,flow_pairing]
-    unfold carry
-    exact (sub_le_self _ (hit_nonneg _ _)).trans
-      (le_add_of_nonneg_right (mul_nonneg ht.1 (flow_nn _ ht _ (hg _) _)))
-
+-- Erasing one coordinate on both dates gives a reference marginal
+-- independent of the fresh offset. On the first date we need to
+-- subtract only the indicator that greedy actually accepted the item.
 lemma second_resample {I : Instance n} (l : List (Fin n)) (k : ℕ) (i : Fin n)
     {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) {a : ℝ} (ha : 0 ≤ a) (hp : a ≤ prob I true (k+1) i) :
     a * (marg I l (offers I true (k+1)) (carry I l k) t i -
       av (fun u : Off I => hit (greedy I l (due I true u k)) i)) ≤
     impulse I l (offers I true (k+1)) (carry I l k) t i := by
-  unfold marg impulse offers
-  rw [← av_sub,← av_mul]
-  refine (av_update i _).symm.le.trans (le_trans ?_ (av_update i _).le)
-  apply av_le
-  intro u
-  let D₂ := (due I true u (k+1)).erase i
-  let D₁ := (due I true u k).erase i
-  let G := thin D₂ t (delta (pay I l (spare I l D₁)) i)
-  have hn : 0 ≤ G := by
-    apply thin_nn _ ht
-    intro s
+  let D := fun (u : Off I) j => due I true u j
+  let F := fun s => pay I l (spare I l s)
+  let G (u : Off I) := thin ((D u (k+1)).erase i) t (delta (F ((D u k).erase i)) i)
+  have nn (s : Sub n) (j : Fin n) (b : Sub n) : 0 ≤ delta (F s) j b := by
+    unfold F
     rw [pay_delta]
     exact gain_nonneg _ _ _ _
-  have he := av_eq (fun z => flow_second l k i u z t)
-  rw [av_if] at he
-  apply le_trans _ he.ge
-  apply le_trans _ (mul_le_mul_of_nonneg_right hp hn)
-  rw [← av_const (α := Fin (Q I)) (a*G)]
-  exact av_le fun z => mul_le_mul_of_nonneg_left (marginal_second l k i u z ht) ha
+  have nonneg (u) : 0 ≤ G u := thin_nn _ ht (nn _ _)
+  apply le_trans (b := a * av G)
+  · apply mul_le_mul_of_nonneg_left _ ha
+    rw [marg,← av_sub]
+    apply av_le
+    intro u
+    by_cases h : i ∈ D u k
+    · apply le_trans _ (nonneg u)
+      apply sub_nonpos.mpr
+      exact (thin_le (s:=D u (k+1)) (f:=delta (F (D u k)) i)
+        (g:=fun _ => hit (greedy I l (D u k)) i) ht (fun b => spare_delta h b)).trans_eq
+          (thin_const _ _ _)
+    unfold G
+    rw [Finset.erase_eq_of_notMem h,flow_pairing]
+    exact (sub_le_self _ (hit_nonneg _ _)).trans
+      (le_add_of_nonneg_right (mul_nonneg ht.1 (flow_nn _ ht _ (nn _) _)))
+  apply le_trans (mul_le_mul_of_nonneg_right hp (av_nonneg nonneg))
+  rw [impulse,← av_update i (fun u => flow (offers I true (k+1) u) t (pay I l (carry I l k u)) i),← av_mul]
+  refine av_le fun u => ?_
+  rw [prob,← av_if]
+  apply av_le
+  intro z
+  let v := Function.update u i z
+  have hi : i ∈ D v (k+1) ↔ z.val % period I true i = (k+1) % period I true i := by
+    simp [D,v,mem_due]
+  change _ ≤ flow (D v (k+1)) t (F (D v k)) i
+  simp only [flow,hi]
+  split
+  · rename_i hz
+    have no : i ∉ due I true v k := fun h => Finset.disjoint_left.mp (due_disjoint I v k) h (hi.mpr hz)
+    rw [mem_due] at no
+    simp only [v,Function.update_self] at no
+    unfold D v
+    rw [due_update,due_update,refresh,if_pos hz,Finset.erase_insert (Finset.notMem_erase _ _),
+      refresh,if_neg no]
+  exact le_rfl
+
 
 lemma second_drift {I : Instance n} (X : Load I) (l : List (Fin n)) (k : ℕ)
     {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) :
@@ -3712,17 +3520,13 @@ lemma second_drift {I : Instance n} (X : Load I) (l : List (Fin n)) (k : ℕ)
   let L := long I l
   let h := fun (u : Off I) (i : Fin n) => hit (greedy I l (due I true u k)) i
   have hs : (∑ i ∈ L, c₁ * X.x i * av (fun u => h u i)) ≤ A / 100 := by
-    have he := av_le (fun u : Off I => spent X l (greedy I l (due I true u k)))
-    rw [av_sum] at he
-    simp only [av_mul] at he
-    have hm : (∑ i ∈ L, X.x i * av (fun u => h u i)) ≤ A/100 := by
-      have hd (f : Off I → ℝ) : av (fun u => f u/100) = av f/100 := by
-        simp only [div_eq_mul_inv,av_mul']
-      rw [hd] at he
-      exact he
     simp only [mul_assoc, ← Finset.mul_sum]
-    exact (mul_le_mul_of_nonneg_left hm c₁_pos.le).trans
-      (mul_le_of_le_one_left (div_nonneg (av_nonneg fun _ => cap_nonneg _ _ _) (by norm_num)) c₁_le)
+    have he := av_le (fun u : Off I => spent X l (greedy I l (due I true u k)))
+    simp only [av_sum,av_mul] at he
+    rw [show av (fun u : Off I => ((greedy I l (due I true u k)).card : ℝ) / 100) = A / 100 by
+      simp only [div_eq_mul_inv,av_mul']; rfl] at he
+    exact (mul_le_of_le_one_left (Finset.sum_nonneg fun i _ =>
+      mul_nonneg (X.nn i) (av_nonneg fun _ => hit_nonneg _ _)) c₁_le).trans he
   have hh : (∑ i ∈ L, c₁ * X.x i * (marg I l R B t i - av (fun u => h u i))) ≤
       rate I l R B t := by
     apply le_trans _ (rate_ge _ _ _ _ ht L)
@@ -3775,17 +3579,15 @@ lemma advance_bound (hd : ∀ t, HasDerivAt F (G t) t)
       (((hasDerivAt_id' t).pow 2).const_mul (k/2))
     convert hh using 1 <;> first | rfl | (simp; ring)
   have hmon : MonotoneOn f (Set.Icc s v) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc _ _)
-    · exact fun t _ => (h t).continuousAt.continuousWithinAt
-    · exact fun t _ => (h t).differentiableAt.differentiableWithinAt
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
+      (fun t _ => (h t).continuousAt.continuousWithinAt)
+      (fun t _ => (h t).hasDerivWithinAt) ?_
     intro t ht
-    have ht' : t ∈ Set.Icc s v := interior_subset ht
-    have ht0 := hs.trans ht'.1
-    have he : 1 ≤ Real.exp t := by linarith [Real.add_one_le_exp t]
-    rw [(h t).deriv]
-    apply sub_nonneg.mpr
-    apply le_trans (le_mul_of_one_le_left (mul_nonneg hk ht0) he)
-    exact mul_le_mul_of_nonneg_left (by linarith [hg t ht']) (Real.exp_pos _).le
+    have mem : t ∈ Set.Icc s v := interior_subset ht
+    have hn := hs.trans mem.1
+    exact sub_nonneg.mpr ((le_mul_of_one_le_left (mul_nonneg hk hn)
+      (Real.one_le_exp_iff.mpr hn)).trans
+        (mul_le_mul_of_nonneg_left (by linarith [hg t mem]) (Real.exp_pos _).le))
   have hm := hmon (Set.left_mem_Icc.mpr hv) (Set.right_mem_Icc.mpr hv) hv
   unfold f at hm
   linarith
@@ -3812,17 +3614,13 @@ lemma basic_bound (hd : ∀ t, HasDerivAt F (G t) t)
 lemma head_start {V : ℝ} (hV : 0 ≤ V) (hs : s ∈ Set.Icc (0:ℝ) (1/100))
     (hx : (12/1000)*V ≤ F s) :
     V/1000000000 - c₀*V ≤ Real.exp s * (F s - c₀*V) := by
-  have hd := mul_nonneg c₀_pos.le hV
-  have he : 1 ≤ Real.exp s := by linarith [Real.add_one_le_exp s,hs.1]
-  have h1 : c₀*V ≤ V := mul_le_of_le_one_left hV c₀_le
-  have h2 : (1-Real.exp (-s))*(c₀*V) ≤ (1/100)*V :=
-    mul_le_mul (by linarith [Real.add_one_le_exp (-s),hs.2]) h1 hd (by norm_num)
-  have h3 : V/1000000000 ≤ F s - (1-Real.exp (-s))*(c₀*V) := by linarith
-  have h4 := h3.trans (le_mul_of_one_le_left
-    ((div_nonneg hV (by norm_num : (0:ℝ) ≤ 1000000000)).trans h3) he)
-  have h5 : Real.exp s * Real.exp (-s) = 1 := by
-    rw [← Real.exp_add,add_neg_cancel,Real.exp_zero]
-  linarith [congrArg (fun a => a*(c₀*V)) h5]
+  rw [mul_comm (Real.exp s),← div_le_iff₀ (Real.exp_pos _),div_eq_mul_inv,← Real.exp_neg,sub_mul]
+  have lo := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (-s)) (mul_nonneg c₀_pos.le hV)
+  have hi := mul_le_mul_of_nonneg_left (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hs.1))
+    (div_nonneg hV (by norm_num : (0:ℝ) ≤ 1000000000))
+  have h := mul_le_mul_of_nonneg_right hs.2 (mul_nonneg c₀_pos.le hV)
+  unfold c₀ at *
+  linarith
 
 lemma strong_bound {V H : ℝ} (hV : 0 ≤ V) (hH : V/50 ≤ H)
     (hd : ∀ t, HasDerivAt F (G t) t)
@@ -3858,12 +3656,17 @@ end
 /- Numerical guarantees on an arbitrary weight prefix. -/
 variable {n : ℕ}
 
-def primary (I : Instance n) (l : List (Fin n)) (b : Bool) (k : ℕ) :=
+section
+variable (I : Instance n)
+
+def primary (l : List (Fin n)) (b : Bool) (k : ℕ) :=
   av fun u : Off I => cap I l (due I b u k)
-def secondary (I : Instance n) (l : List (Fin n)) (k : ℕ) :=
+def secondary (l : List (Fin n)) (k : ℕ) :=
   av fun u : Off I => cap I l (due I true u (k+1) ∪ carry I l k u)
-def rejected (I : Instance n) (l : List (Fin n)) (k : ℕ) :=
+def rejected (l : List (Fin n)) (k : ℕ) :=
   av fun u : Off I => cap I l (carry I l k u)
+
+end
 
 lemma primary_bound {I : Instance n} (X : Load I) (l : List (Fin n)) (k : ℕ)
     (b : Bool) (s : Sub n) (hs : ∀ i ∈ s, i ∈ l)
@@ -3888,16 +3691,12 @@ lemma ordinary_bound {I : Instance n} (X : Load I) (l : List (Fin n)) (k : ℕ) 
 lemma ordinary_strong {I : Instance n} (X : Load I) (l : List (Fin n)) (k : ℕ)
     (hH : vol X l.toFinset / 50 ≤ vol X (short I l)) :
     (a₀ + bonus) * vol X l.toFinset ≤ primary I l false k := by
-  let R := offers I false k
-  let B := fun _ : Off I => (∅ : Sub n)
-  have h0 : value I l R B 0 = 0 := by simp only [value_zero,B,cap_empty,av_const]
-  have h := strong_bound (vol_nn X l.toFinset) hH (value_deriv I l R B)
-    (fun _ ht => first_basic X l k false l.toFinset (fun _ hi => List.mem_toFinset.mp hi)
+  have h := strong_bound (vol_nn X l.toFinset) hH
+    (value_deriv I l (offers I false k) (fun _ => ∅))
+    (fun _ ht => first_basic X l k false _ (fun _ => List.mem_toFinset.mp)
       c₀ c₀_pos.le c₀_le (fun i _ => single_lower X k i) ht)
-    (fun _ ht => first_short X l k ht) h0
-  rw [value_one] at h
-  simp only [B,Finset.union_empty] at h
-  exact h
+    (fun _ ht => first_short X l k ht) (by simp [value_zero,cap_empty])
+  simpa only [value_one,Finset.union_empty,primary,offers] using h
 
 lemma first_pair_bound {I : Instance n} (X : Load I) (l : List (Fin n)) (k : ℕ) :
     62/100 * vol X (long I l) ≤ primary I l true k := by
@@ -3937,16 +3736,12 @@ lemma mix_ineq {V H L U P : ℝ} (hn : 0 ≤ V) (hl : 0 ≤ L)
     2*(a₀ + eps)*V ≤ (1-mix)*U + mix*P := by
   have ha := mul_le_mul_of_nonneg_right a_bounds.2 hn
   have hm := mul_le_mul_of_nonneg_left hp mix_pos.le
+  have hb := mul_le_mul_of_nonneg_left hu (sub_nonneg.mpr mix_le)
   by_cases hs : V/50 ≤ H
-  · have hb := mul_le_mul_of_nonneg_left (hh hs) (sub_nonneg.mpr mix_le)
-    unfold mix bonus at hb
-    unfold mix at hm
-    unfold mix eps
+  · replace hb := mul_le_mul_of_nonneg_left (hh hs) (sub_nonneg.mpr mix_le)
+    unfold mix bonus eps at *
     linarith
-  · have hb := mul_le_mul_of_nonneg_left hu (sub_nonneg.mpr mix_le)
-    unfold mix tol at hb
-    unfold mix at hm
-    unfold mix eps
+  · unfold mix tol eps at *
     linarith
 
 lemma combined_bound {I : Instance n} (X : Load I) (l : List (Fin n)) (k : ℕ) :
@@ -4022,7 +3817,7 @@ lemma average_prefix {I : Instance n} {l v : List (Fin n)}
   unfold freq
   rw [← av_sum]
   rw [mix_identity I (fun b u => ∑ i ∈ l.toFinset, hit (play I b u k) i)]
-  simp only [play_simple,play,count_first he]
+  simp only [play,count_first he]
   simp only [pool,Bool.false_and,Bool.false_eq_true,if_false,primary]
 
 lemma pool_odd {I : Instance n} {l v : List (Fin n)} (he : l ++ v = priority I)
@@ -4056,28 +3851,26 @@ lemma abel {I : Instance n} {x : Fin n → ℝ} {l : List (Fin n)}
   | append_singleton l j ih =>
     have hd := List.nodup_append.mp hn
     have ht := List.pairwise_append.mp hs
-    have hj : j ∉ l.toFinset := by
-      intro h
-      exact hd.2.2 _ (List.mem_toFinset.mp h) _ (List.mem_singleton_self _) rfl
-    have hpre (u v) (he : u ++ v = l) : 0 ≤ ∑ i ∈ u.toFinset, x i :=
-      hp u (v++[j]) (by rw [← List.append_assoc,he])
-    have hineq := ih hd.1 ht.1 hpre (I.w j : ℝ) (fun i hi => by
-      have he : I.w j ≤ I.w i := ht.2.2 i hi j (by simp)
-      exact_mod_cast he)
+    have hj : j ∉ l.toFinset := fun h => hd.2.2 _ (List.mem_toFinset.mp h) _ (List.mem_singleton_self _) rfl
+    have hineq := ih hd.1 ht.1
+      (fun u v e => hp u (v++[j]) (by simp [← List.append_assoc,e])) (I.w j : ℝ)
+      fun i hi => by exact_mod_cast (show I.w j ≤ I.w i from ht.2.2 i hi j (by simp))
     apply le_trans (mul_le_mul_of_nonneg_right (hr j (by simp)) (hp _ [] (List.append_nil _)))
-    have hl : (l ++ [j]).toFinset = insert j l.toFinset := by
-      ext i; simp [or_comm]
-    rw [hl, Finset.sum_insert hj, Finset.sum_insert hj, mul_add]
+    have hl : (l ++ [j]).toFinset = insert j l.toFinset := by ext; simp
+    rw [hl,Finset.sum_insert hj,Finset.sum_insert hj,mul_add]
     exact add_le_add_right hineq _
 
-lemma prio_all (I : Instance n) : (priority I).toFinset = Finset.univ := by
+section
+variable (I : Instance n)
+
+lemma prio_all : (priority I).toFinset = Finset.univ := by
   ext i
   simp [prio_mem]
 
-def income (I : Instance n) (k : ℕ) := av fun r : Seed I =>
+def income (k : ℕ) := av fun r : Seed I =>
   wt I (play I (decide (r.1.val = 0)) r.2 k)
 
-lemma weighted_mean (I : Instance n) (k : ℕ) :
+lemma weighted_mean (k : ℕ) :
     (∑ i, (I.w i : ℝ) * freq I k i) = income I k := by
   unfold freq income
   simp only [← av_mul,← av_sum,wt_sum]
@@ -4091,28 +3884,32 @@ lemma weighted_pair {I : Instance n} (X : Load I) (k : ℕ) (hk : k%2 = 0) :
   have h := abel (prio_nodup I) (prio_pair I) hpre 0
     (fun i _ => by exact_mod_cast (I.hw i).1)
   rw [zero_mul,prio_all] at h
-  have he (i) : (I.w i : ℝ)*x i =
-      (I.w i : ℝ)*freq I k i + (I.w i : ℝ)*freq I (k+1) i -
-      2*(a₀+eps)*((I.w i : ℝ)*X.x i) := by unfold x; ring
-  simp only [he,Finset.sum_sub_distrib,Finset.sum_add_distrib] at h
-  rw [weighted_mean,weighted_mean,← Finset.mul_sum] at h
-  exact sub_nonneg.mp h
+  simp only [x,mul_sub,mul_add,Finset.sum_sub_distrib,Finset.sum_add_distrib] at h
+  rw [weighted_mean,weighted_mean] at h
+  apply le_trans _ (sub_nonneg.mp h)
+  rw [Finset.mul_sum]
+  exact le_of_eq (Finset.sum_congr rfl fun i _ => by ring)
+
+end
 
 /- Account for the warmup and the incomplete final pair. -/
 variable {n T : ℕ}
 
-def revenue (I : Instance n) (t : ℕ) := av fun r : Seed I => wt I (plan I r t)
+section
+variable (I : Instance n)
 
-lemma revenue_nn (I : Instance n) (t : ℕ) : 0 ≤ revenue I t :=
+def revenue (t : ℕ) := av fun r : Seed I => wt I (plan I r t)
+
+lemma revenue_nn (t : ℕ) : 0 ≤ revenue I t :=
   av_nonneg fun _ => wt_nonneg _ _
 
-lemma revenue_active (I : Instance n) (t : ℕ) : revenue I (D I + t) = income I t := by
+lemma revenue_active (t : ℕ) : revenue I (D I + t) = income I t := by
   unfold revenue income
   apply av_eq
   intro r
   rw [plan,if_pos (Nat.le_add_right _ _),Nat.add_sub_cancel_left]
 
-lemma revenue_sum (I : Instance n) (T : ℕ) :
+lemma revenue_sum (T : ℕ) :
     av (fun r => reward I (sched I T r)) = ∑ t ∈ Finset.range T, revenue I t := by
   change av (fun r : Seed I => ∑ t : Fin T, wt I (plan I r t.val)) = _
   rw [av_sum]
@@ -4128,22 +3925,22 @@ lemma complete_pairs {I : Instance n} (X : Load I) (m : ℕ) :
     rw [Nat.mul_succ,Finset.sum_range_succ,Finset.sum_range_succ,Nat.cast_add,Nat.cast_ofNat]
     linarith
 
-lemma active_window (I : Instance n) (T : ℕ) :
+lemma active_window (T : ℕ) :
     (∑ t ∈ Finset.range (2*((T-D I)/2)), income I t) ≤
       ∑ t ∈ Finset.range T, revenue I t := by
   by_cases h : D I ≤ T
-  · have he := Finset.sum_range_add (revenue I) (D I) (T-D I)
-    rw [Nat.add_sub_of_le h] at he
-    simp only [revenue_active] at he
-    rw [he]
-    apply le_add_of_nonneg_of_le (Finset.sum_nonneg fun t _ => revenue_nn _ _)
-    apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (by omega))
-    intro i _ _
-    exact av_nonneg fun _ => wt_nonneg _ _
-  · rw [Nat.sub_eq_zero_of_le (by omega : T ≤ D I)]
-    simpa using (Finset.sum_nonneg (s := Finset.range T) fun i _ => revenue_nn I i)
+  · apply le_trans _ (Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.range_mono (show D I + 2*((T-D I)/2) ≤ T by omega))
+      (fun _ _ _ => revenue_nn I _))
+    rw [Finset.sum_range_add]
+    simp only [revenue_active]
+    exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ => revenue_nn I _)
+  · simpa [Nat.sub_eq_zero_of_le (le_of_not_ge h)] using
+      (Finset.sum_nonneg (s:=Finset.range T) fun i _ => revenue_nn I i)
 
-lemma horizon_bound {D T R V : ℝ} (hd : 1 ≤ D) (hr : 0 ≤ R)
+end
+
+lemma horizon_bound {D T R V : ℝ} (hd : 1 ≤ D)
     (hv : 0 ≤ V) (hvr : V ≤ R) {m : ℝ} (hm : T + D ≤ m + 3*D) :
     (a₀+eps)*((T+D)*V) - 2*D*R ≤ m*((a₀+eps)*V) := by
   have h0 := mul_nonneg ratio_bounds.1 hv
@@ -4169,7 +3966,7 @@ lemma reward_bound (I : Instance n) (hn : 0 < n) (hT : 0 < T)
   apply le_trans _ (h.trans (active_window I T))
   conv_lhs => rw [he]
   apply horizon_bound (R := (rank I : ℝ)) (m := (m:ℝ))
-    (by exact_mod_cast hd) (by positivity) hv (ratio_le_rank I S hs hT)
+    (by exact_mod_cast hd) hv (ratio_le_rank I S hs hT)
   exact_mod_cast hm
 
 theorem done : ∃ (ε C : ℝ) (A : Machine) (k : ℕ), 0 < ε ∧ 0 ≤ C ∧

@@ -113,3 +113,96 @@ test("/api/problems/<id>: an answer marked no-store is not kept, the next one is
   await one.get("/api/problems/x");
   assert.deepEqual([stored.size, one.renders.length], [1, 2]);
 });
+
+test("the home page's copy from before Monday 00:00 UTC is never served, fresh or stale; other pages and other days are as before", async () => {
+  // (2027-01-04 is a Monday)
+  let now = Date.parse("2027-01-03T23:59:30Z");
+  const stored = new Map(), one = worker(stored, { at: () => now });
+  await one.get("/");
+  await one.get("/board");
+  assert.equal((await one.get("/")).cache, "HIT", "Sunday: the copy is served");
+  now = Date.parse("2027-01-04T00:00:10Z");   // (the copy is 40 s old: still fresh by its time)
+  const monday = await one.get("/");
+  assert.notEqual(monday.cache, "HIT");
+  assert.notEqual(monday.cache, "STALE");
+  assert.equal(one.renders.filter((p) => p === "/").length, 2, "made again on Monday");
+  now = Date.parse("2027-01-04T00:00:40Z");
+  await one.get("/");
+  assert.equal(one.renders.filter((p) => p === "/").length, 3, "a copy stored in the week's first minute is not trusted either");
+  now = Date.parse("2027-01-04T00:01:30Z");
+  await one.get("/");
+  assert.equal(one.renders.filter((p) => p === "/").length, 4);
+  now += 10_000;
+  assert.equal((await one.get("/")).cache, "HIT", "a copy of this week is served as any other");
+  assert.equal(one.renders.filter((p) => p === "/").length, 4);
+  // A day without a visit across Monday: the old copy is not served stale.
+  const quiet = new Map(), two = worker(quiet, { at: () => now });
+  now = Date.parse("2027-01-10T20:00:00Z");
+  await two.get("/");
+  await two.get("/board");
+  now = Date.parse("2027-01-11T06:00:00Z");
+  const late = await two.get("/", PERSON, false);
+  assert.notEqual(late.cache, "STALE");
+  assert.equal(two.renders.filter((p) => p === "/").length, 2);
+  assert.equal((await two.get("/board", PERSON, false)).cache, "STALE", "another page is still served stale across Monday");
+  await two.settle();
+  // Midweek: the home page is served stale as before.
+  const mid = new Map(), three = worker(mid, { at: () => now });
+  now = Date.parse("2027-01-06T10:00:00Z");
+  await three.get("/");
+  now += 3_600_000;
+  assert.equal((await three.get("/", PERSON, false)).cache, "STALE");
+  await three.settle();
+});
+
+test("the home page of an earlier week that vinext still holds, or that was rendered across Monday 00:00 UTC: never stored, and shown without its week", async () => {
+  // (2027-01-04 is a Monday; the page carries its week's Monday: components/HomePeople.tsx data-week)
+  const page = (day) => `<div class="home-people" data-week="${day}">the week</div><script>self.__next_f.push([1,"{\\"data-week\\":\\"${day}\\"}"])</script>`;
+  const OLD = "2026-12-28", NEW = "2027-01-04", gone = (body) => !body.includes(OLD) && body.includes('data-week="0000-00-00"') && body.includes('\\"data-week\\":\\"0000-00-00\\"');
+  let now = Date.parse("2027-01-04T00:00:20Z"), reply = { body: page(OLD), headers: { "x-vinext-cache": "HIT" } };
+  const stored = new Map(), one = worker(stored, { at: () => now, answer: () => reply });
+  // vinext's own copy, fresh by its minute (HIT) or old (STALE), on Monday's first visits
+  for (const state of ["HIT", "STALE"]) {
+    reply = { body: page(OLD), headers: { "x-vinext-cache": state } };
+    const seen = await one.get("/");
+    assert.ok(gone(seen.body), `${state}: last week's ranking is not shown as this week's`);
+    assert.equal(seen.body.length, `<html>${page(OLD)}`.length, "the same length");
+    assert.equal(stored.size, 0, `${state}: not stored`);
+  }
+  // a render that began on Sunday and ends on Monday: vinext calls it new (MISS), and it is last week's
+  reply = { body: page(OLD), headers: { "x-vinext-cache": "MISS" } };
+  assert.ok(gone((await one.get("/")).body));
+  assert.equal(stored.size, 0, "a render across midnight is not stored");
+  // (nor later, under a new time: the week is read from the page as it leaves, not from the clock of a grace period)
+  for (const at of ["2027-01-04T00:01:05Z", "2027-01-04T00:04:59.999Z", "2027-01-04T00:05:00Z", "2027-01-04T00:05:00.001Z", "2027-01-04T03:00:00Z"]) {
+    now = Date.parse(at);
+    assert.ok(gone((await one.get("/")).body), at);
+    assert.equal(stored.size, 0, at);
+  }
+  now = Date.parse("2027-01-04T00:01:05Z");
+  // this week's page: as it is, stored, and served from the store
+  reply = { body: page(NEW), headers: { "x-vinext-cache": "MISS" } };
+  const fresh = await one.get("/");
+  assert.equal(fresh.body, `<html>${page(NEW)}`);
+  assert.equal(stored.size, 1);
+  now += 10_000;
+  const hit = await one.get("/");
+  assert.deepEqual([hit.cache, hit.body], ["HIT", `<html>${page(NEW)}`]);
+  // midweek: an isolate that last made the page last week answers with it once (STALE); a page without a week, and other pages, are untouched
+  now = Date.parse("2027-01-06T10:00:00Z");
+  const quiet = new Map(), two = worker(quiet, { at: () => now, answer: (p) => reply });
+  reply = { body: page(OLD), headers: { "x-vinext-cache": "STALE" } };
+  assert.ok(gone((await two.get("/", PERSON, false)).body));
+  reply = { body: page(NEW), headers: { "x-vinext-cache": "STALE" } };
+  assert.equal((await two.get("/", PERSON, false)).body, `<html>${page(NEW)}`);
+  reply = { body: page(OLD), headers: { "x-vinext-cache": "STALE" } };
+  assert.equal((await two.get("/board", PERSON, false)).body, `<html>${page(OLD)}`, "only the home page has a week");
+  reply = { body: "no week here", headers: { "x-vinext-cache": "STALE" } };
+  assert.equal((await two.get("/", PERSON, false)).body, "<html>no week here");
+  await two.settle();
+  // a signed-in visitor's page is not stored at all, and gets the same care
+  reply = { body: page(OLD), headers: { "x-vinext-cache": "STALE" } };
+  assert.ok(gone((await two.get("/", { ...PERSON, Cookie: "s=1" }, false)).body));
+  await two.settle();
+});
+

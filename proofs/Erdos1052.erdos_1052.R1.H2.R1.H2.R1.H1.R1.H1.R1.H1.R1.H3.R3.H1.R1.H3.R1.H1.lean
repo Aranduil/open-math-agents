@@ -1,12 +1,15 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H3_R3_H1_R1_H3_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.NormNum.Prime
+set_option maxHeartbeats 800000 in
+section
+set_option maxRecDepth 32768 in
+section
 
 /-!
 # Elimination of the F_14 stratum in the two-prime thick kernel
 
 Complete proof of `Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H3.R3.H1.R1.H3.R1.H1`.
-Credit: @ApolloLaboratory
 -/
 
 namespace Erdos1052F14Proof
@@ -78,18 +81,17 @@ lemma dvd_mem_of_list_prod_pow {hs : List (ℕ × ℕ)} (hpr : ∀ x ∈ hs, x.1
     · have hqd : q ∣ x.1 := hq.dvd_of_dvd_pow hqx
       have hx : x.1.Prime := hpr x (by simp)
       exact ⟨x, by simp, (Nat.prime_dvd_prime_iff_eq hq hx).mp hqd⟩
-    · obtain ⟨y, hy, rfl⟩ := ih (fun r hr => hpr r (List.mem_cons_of_mem x hr)) hqxs
-      exact ⟨y, List.mem_cons_of_mem x hy, rfl⟩
+    · grind
 
-lemma prime_of_lucas {p g : ℕ} (hp2 : 2 ≤ p) (hs : List (ℕ × ℕ))
-    (hprod : p - 1 = (hs.map (fun x => x.1 ^ x.2)).prod)
+lemma prime_of_lucas {p g : ℕ} (hs : List (ℕ × ℕ))
+    
     (hpr : ∀ x ∈ hs, x.1.Prime)
     (b1 : List ℕ)
-    (hb1e : b1.foldl (fun n v => 16 * n + v) 0 = p - 1)
-    (hb1r : b1.foldl (fun x v => (x ^ 16 * g ^ v) % p) (1 % p) = 1)
+    
+    
     (hsub : ∀ x ∈ hs, ∃ bs : List ℕ,
       bs.foldl (fun n v => 16 * n + v) 0 = (p - 1) / x.1 ∧
-      bs.foldl (fun x v => (x ^ 16 * g ^ v) % p) (1 % p) ≠ 1) : p.Prime := by
+      bs.foldl (fun x v => (x ^ 16 * g ^ v) % p) (1 % p) ≠ 1) (hp2 : 2 ≤ p := by decide) (hprod : p - 1 = (hs.map (fun x => x.1 ^ x.2)).prod := by decide) (hb1e : b1.foldl (fun n v => 16 * n + v) 0 = p - 1 := by decide) (hb1r : b1.foldl (fun x v => (x ^ 16 * g ^ v) % p) (1 % p) = 1 := by decide) : p.Prime := by
   have : NeZero p := ⟨by omega⟩
   refine lucas_primality p (g : ZMod p) ?_ ?_
   · simpa using zmod_pow_eq_of_digs b1 hb1e hb1r
@@ -111,15 +113,11 @@ lemma prime_of_lucas {p g : ℕ} (hp2 : 2 ≤ p) (hs : List (ℕ × ℕ))
     rw [Nat.mod_eq_of_lt (by omega : 1 < p)] at hmod ⊢
     exact hmod
 
-set_option maxHeartbeats 800000 in
 lemma prime_603867617 : Nat.Prime 603867617 := by
-  refine prime_of_lucas (g := 3) (by decide) [(2, 5), (11, 1), (1715533, 1)] (by decide) ?_ [2, 3, 15, 14, 4, 9, 14, 0] (by decide) (by decide) ?_
+  refine prime_of_lucas (g := 3) [(2, 5), (11, 1), (1715533, 1)] ?_ [2, 3, 15, 14, 4, 9, 14, 0] ?_
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases hx with rfl | rfl | rfl <;> norm_num
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
@@ -127,17 +125,11 @@ lemma prime_603867617 : Nat.Prime 603867617 := by
     · exact ⟨[3, 4, 5, 10, 9, 10, 0], by decide, by decide⟩
     · exact ⟨[1, 6, 0], by decide, by decide⟩
 
-set_option maxHeartbeats 800000 in
 lemma prime_9661881871 : Nat.Prime 9661881871 := by
-  refine prime_of_lucas (g := 11) (by decide) [(2, 1), (3, 2), (5, 1), (127, 1), (845309, 1)] (by decide) ?_ [2, 3, 15, 14, 4, 9, 14, 0, 14] (by decide) (by decide) ?_
+  refine prime_of_lucas (g := 11) [(2, 1), (3, 2), (5, 1), (127, 1), (845309, 1)] ?_ [2, 3, 15, 14, 4, 9, 14, 0, 14] ?_
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases hx with rfl | rfl | rfl | rfl | rfl <;> norm_num
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
@@ -147,15 +139,11 @@ lemma prime_9661881871 : Nat.Prime 9661881871 := by
     · exact ⟨[4, 8, 8, 13, 10, 15, 2], by decide, by decide⟩
     · exact ⟨[2, 12, 10, 6], by decide, by decide⟩
 
-set_option maxHeartbeats 800000 in
 lemma prime_2937316727 : Nat.Prime 2937316727 := by
-  refine prime_of_lucas (g := 5) (by decide) [(2, 1), (2833, 1), (518411, 1)] (by decide) ?_ [10, 15, 1, 3, 14, 5, 7, 6] (by decide) (by decide) ?_
+  refine prime_of_lucas (g := 5) [(2, 1), (2833, 1), (518411, 1)] ?_ [10, 15, 1, 3, 14, 5, 7, 6] ?_
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases hx with rfl | rfl | rfl <;> norm_num
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
@@ -163,9 +151,8 @@ lemma prime_2937316727 : Nat.Prime 2937316727 := by
     · exact ⟨[15, 13, 2, 1, 6], by decide, by decide⟩
     · exact ⟨[1, 6, 2, 2], by decide, by decide⟩
 
-set_option maxHeartbeats 800000 in
 lemma prime_761145015334071629 : Nat.Prime 761145015334071629 := by
-  refine prime_of_lucas (g := 2) (by decide) [(2, 2), (13, 1), (1439, 1), (3463, 1), (2937316727, 1)] (by decide) ?_ [10, 9, 0, 2, 1, 5, 11, 13, 5, 8, 11, 14, 13, 4, 12] (by decide) (by decide) ?_
+  refine prime_of_lucas (g := 2) [(2, 2), (13, 1), (1439, 1), (3463, 1), (2937316727, 1)] ?_ [10, 9, 0, 2, 1, 5, 11, 13, 5, 8, 11, 14, 13, 4, 12] ?_
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
@@ -183,17 +170,11 @@ lemma prime_761145015334071629 : Nat.Prime 761145015334071629 := by
     · exact ⟨[12, 7, 14, 6, 10, 11, 10, 3, 13, 11, 5, 4], by decide, by decide⟩
     · exact ⟨[15, 7, 2, 0, 0, 1, 4], by decide, by decide⟩
 
-set_option maxHeartbeats 800000 in
 lemma prime_643620696810643 : Nat.Prime 643620696810643 := by
-  refine prime_of_lucas (g := 2) (by decide) [(2, 1), (3, 2), (127, 1), (50153, 1), (5613799, 1)] (by decide) ?_ [2, 4, 9, 5, 14, 9, 15, 0, 0, 14, 4, 9, 2] (by decide) (by decide) ?_
+  refine prime_of_lucas (g := 2) [(2, 1), (3, 2), (127, 1), (50153, 1), (5613799, 1)] ?_ [2, 4, 9, 5, 14, 9, 15, 0, 0, 14, 4, 9, 2] ?_
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases hx with rfl | rfl | rfl | rfl | rfl <;> norm_num
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
@@ -203,9 +184,8 @@ lemma prime_643620696810643 : Nat.Prime 643620696810643 := by
     · exact ⟨[2, 15, 12, 14, 10, 3, 14, 12, 2], by decide, by decide⟩
     · exact ⟨[6, 13, 5, 6, 10, 9, 14], by decide, by decide⟩
 
-set_option maxHeartbeats 800000 in
 lemma prime_8717008205877092841673 : Nat.Prime 8717008205877092841673 := by
-  refine prime_of_lucas (g := 10) (by decide) [(2, 3), (3, 2), (188107, 1), (643620696810643, 1)] (by decide) ?_ [1, 13, 8, 8, 12, 12, 10, 4, 10, 8, 14, 6, 13, 4, 4, 7, 8, 12, 8] (by decide) (by decide) ?_
+  refine prime_of_lucas (g := 10) [(2, 3), (3, 2), (188107, 1), (643620696810643, 1)] ?_ [1, 13, 8, 8, 12, 12, 10, 4, 10, 8, 14, 6, 13, 4, 4, 7, 8, 12, 8] ?_
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
@@ -221,10 +201,8 @@ lemma prime_8717008205877092841673 : Nat.Prime 8717008205877092841673 := by
     · exact ⟨[10, 4, 10, 2, 9, 12, 11, 8, 4, 0, 4, 9, 5, 8], by decide, by decide⟩
     · exact ⟨[12, 14, 10, 9, 1, 8], by decide, by decide⟩
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 800000 in
 lemma prime_116928085873074369829035993834596371340386703423373313 : Nat.Prime 116928085873074369829035993834596371340386703423373313 := by
-  refine prime_of_lucas (g := 5) (by decide) [(2, 16), (3, 3), (9959563, 1), (761145015334071629, 1), (8717008205877092841673, 1)] (by decide) ?_ [1, 3, 8, 8, 5, 7, 1, 6, 5, 7, 3, 11, 15, 9, 11, 10, 7, 3, 1, 7, 13, 4, 6, 12, 14, 9, 8, 14, 4, 15, 7, 1, 8, 14, 14, 12, 12, 4, 12, 3, 13, 0, 0, 0, 0] (by decide) (by decide) ?_
+  refine prime_of_lucas (g := 5) [(2, 16), (3, 3), (9959563, 1), (761145015334071629, 1), (8717008205877092841673, 1)] ?_ [1, 3, 8, 8, 5, 7, 1, 6, 5, 7, 3, 11, 15, 9, 11, 10, 7, 3, 1, 7, 13, 4, 6, 12, 14, 9, 8, 14, 4, 15, 7, 1, 8, 14, 14, 12, 12, 4, 12, 3, 13, 0, 0, 0, 0] ?_
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
@@ -272,8 +250,8 @@ lemma mem_S_of_mod3_eq_two {n p : ℕ} {S : Finset ℕ}
     intro x hx
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl
-    · exact Nat.mem_primeFactors.mpr ⟨hp, hpn, hpos.ne'⟩
-    · exact Nat.mem_primeFactors.mpr ⟨h5prime, h5, hpos.ne'⟩
+    · grind
+    · grind
   have hprod_dvd : (1 + p ^ n.factorization p) * (1 + 5 ^ n.factorization 5) ∣ 2 * n := by
     have h1 := Finset.prod_dvd_prod_of_subset ({p, 5} : Finset ℕ) n.primeFactors
       (fun x => 1 + x ^ n.factorization x) hsub
@@ -282,9 +260,7 @@ lemma mem_S_of_mod3_eq_two {n p : ℕ} {S : Finset ℕ}
   have h3p : 3 ∣ 1 + p ^ n.factorization p := by
     rw [hpfac, pow_one]
     exact Nat.dvd_of_mod_eq_zero (by omega)
-  have h35 : 3 ∣ 1 + 5 ^ n.factorization 5 := by
-    rw [h5fac, pow_one]
-    decide
+  have h35 : 3 ∣ 1 + 5 ^ n.factorization 5 := by grind
   have h9_2n : 3 ^ 2 ∣ 2 * n := by
     rw [sq]
     exact (mul_dvd_mul h3p h35).trans hprod_dvd
@@ -295,11 +271,7 @@ lemma mem_S_of_mod3_eq_two {n p : ℕ} {S : Finset ℕ}
 
 lemma not_mem_S_of_mod3_eq_one {z w p : ℕ} {S : Finset ℕ}
     (hSw : S = {z, w}) (hzmod : z % 98304 = 65537) (hwhi : w ≤ 40421)
-    (hp1 : p % 3 = 1) (hpbig : 40421 < p) : p ∉ S := by
-  intro hpS
-  rw [hSw] at hpS
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hpS
-  rcases hpS with rfl | rfl <;> omega
+    (hp1 : p % 3 = 1 := by decide) (hpbig : 40421 < p := by decide) : p ∉ S := by grind
 
 lemma fermat_prime_dvd_n {n p m : ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
@@ -321,12 +293,11 @@ lemma fermat_prime_dvd_n {n p m : ℕ}
 lemma simple_step_dvd {n p q : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ x, x ∈ S ↔ x.Prime ∧ x ≠ 2 ∧ x ^ 2 ∣ n)
-    (hp : p.Prime) (hp2 : p ≠ 2) (hpn : p ∣ n) (hpnotS : p ∉ S)
-    (hqcop : q.Coprime 2) (hqd : q ∣ p + 1) : q ∣ n := by
+    (hp : p.Prime) (hpn : p ∣ n) (hpnotS : p ∉ S) (hp2 : p ≠ 2 := by decide)
+    (hqcop : q.Coprime 2 := by decide) (hqd : q ∣ p + 1 := by decide) : q ∣ n := by
   have hpfac := simple_of_not_mem_S hn hS hp hp2 hpn hpnotS
   exact component_divisor hn hp hpn hqcop (by rwa [hpfac, pow_one])
 
-set_option maxHeartbeats 800000 in
 lemma kill_f14 {n z w : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ q, q ∈ S ↔ q.Prime ∧ q ≠ 2 ∧ q ^ 2 ∣ n)
@@ -340,22 +311,22 @@ lemma kill_f14 {n z w : ℕ} {S : Finset ℕ}
       prime_116928085873074369829035993834596371340386703423373313
       (by decide) (by decide) ha
   have hn1 : 116928085873074369829035993834596371340386703423373313 ∉ S :=
-    not_mem_S_of_mod3_eq_one hSw hzmod hwhi (by decide) (by decide)
+    not_mem_S_of_mod3_eq_one hSw hzmod hwhi
   have hp2 : 9661881871 ∣ n :=
     simple_step_dvd hn hS
       prime_116928085873074369829035993834596371340386703423373313
-      (by decide) hp1 hn1 (by decide) (by decide)
+      hp1 hn1
   have hn2 : 9661881871 ∉ S :=
-    not_mem_S_of_mod3_eq_one hSw hzmod hwhi (by decide) (by decide)
+    not_mem_S_of_mod3_eq_one hSw hzmod hwhi
   have hp3 : 603867617 ∣ n :=
-    simple_step_dvd hn hS prime_9661881871 (by decide) hp2 hn2 (by decide) (by decide)
+    simple_step_dvd hn hS prime_9661881871 hp2 hn2
   have hm3 : 603867617 ∈ S :=
     mem_S_of_mod3_eq_two hn hS hmin h5 prime_603867617 (by decide) hp3 (by decide) (by decide)
   rw [hSw] at hm3
   simp only [Finset.mem_insert, Finset.mem_singleton] at hm3
   rcases hm3 with h3z | h3w
-  · exact absurd (h3z ▸ hzmod) (by decide)
-  · exact absurd (h3w ▸ hwhi) (by decide)
+  · grind
+  · grind
 
 end Erdos1052F14Proof
 

@@ -1,10 +1,6 @@
 import OMAStatements.S_mo_286824
-import Mathlib
-
-namespace P11j0S286824
 open OMA.S_mo_286824
 open MeasureTheory
-
 open MeasureTheory
 theorem set_eq (μ : ℝ) : {y : ℝ | y ∈ Set.Icc 0 1 ∧ ∃ x ∈ Set.Icc (0 : ℝ) 1, x + y = μ} =
     Set.Icc (max 0 (μ - 1)) (min 1 μ) := by
@@ -15,10 +11,7 @@ theorem set_eq (μ : ℝ) : {y : ℝ | y ∈ Set.Icc 0 1 ∧ ∃ x ∈ Set.Icc (
     refine ⟨⟨h0, by linarith⟩, h1, by linarith⟩
   · rintro ⟨⟨h0, h1⟩, h2, h3⟩
     exact ⟨⟨h0, h2⟩, μ - y, ⟨by linarith, by linarith⟩, by ring⟩
-
-theorem mainP :
-    (∀ x y : ℝ, deriv (fun x => x + y) x = 1) ∧
-    ¬ DifferentiableAt ℝ sliceDensity 1 := by
+theorem OMA.solution : type_of% @OMA.S_mo_286824.main := by
   refine ⟨fun x y => by simp, ?_⟩
   intro hd
   have heq : (fun t : ℝ => 1 - sliceDensity (t + 1)) =ᶠ[nhds 0] (fun t => |t|) := by
@@ -37,7 +30,3 @@ theorem mainP :
       DifferentiableAt.comp (g := sliceDensity) (0:ℝ) h1 h2
     exact (differentiableAt_const (1:ℝ)).sub h3
   exact not_differentiableAt_abs_zero (heq.differentiableAt_iff.mp hd')
-
-end P11j0S286824
-
-theorem OMA.solution : type_of% @OMA.S_mo_286824.main := P11j0S286824.mainP

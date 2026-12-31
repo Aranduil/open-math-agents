@@ -13,11 +13,7 @@ noncomputable def K (x : ℝ) : ℝ :=
 
 lemma geo (r : ℝ) (h0 : 0 ≤ r) (h1 : r < 1) :
     HasSum (fun n : ℕ => r ^ (n + 1)) (r / (1 - r)) := by
-  have := (hasSum_geometric_of_lt_one h0 h1).mul_left r
-  rw [div_eq_mul_inv]
-  have e : (fun n : ℕ => r ^ (n + 1)) = fun i => r * r ^ i := by funext n; ring
-  rw [e]
-  exact this
+  simpa only [div_eq_mul_inv, pow_succ'] using (hasSum_geometric_of_lt_one h0 h1).mul_left r
 
 lemma term (a : ℝ) (c : ℕ) (ha : a = c) (n : ℕ) (x : ℝ) :
     Real.exp (-a * (((n : ℝ) + 1) * x)) = (Real.exp (-x) ^ c) ^ (n + 1) := by
@@ -90,44 +86,19 @@ lemma hA (m : ℕ) : F =O[atTop] (fun x : ℝ => x ^ (-(m : ℝ))) := by
   exact this
 
 lemma hB : ∃ a : ℝ, 0 < a ∧ F =O[𝓝[>] (0 : ℝ)] (fun x : ℝ => x ^ a) := by
-  refine ⟨1, one_pos, IsBigO.of_bound 3 ?_⟩
-  filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-  rw [Real.rpow_one, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hx]
-  unfold F
-  set u := Real.exp (-x) with hu
-  have u0 : 0 < u := Real.exp_pos _
-  have u1 : u < 1 := Real.exp_lt_one_iff.mpr (by linarith)
-  have hx1 : 1 - x ≤ u := by have := Real.add_one_le_exp (-x); linarith
-  have e1 : Real.exp (-1 * x) = u := by rw [hu]; congr 1; ring
-  have e2 : Real.exp (-2 * x) = u ^ 2 := by
-    rw [hu, ← Real.exp_nat_mul]; congr 1; push_cast; ring
-  have e4 : Real.exp (-4 * x) = u ^ 4 := by
-    rw [hu, ← Real.exp_nat_mul]; congr 1; push_cast; ring
-  rw [e1, e2, e4]
-  have key : u - 3 * u ^ 2 + 2 * u ^ 4 = (1 - u) * (u * (1 - 2 * u - 2 * u ^ 2)) := by ring
-  rw [key, abs_mul, abs_of_pos (by linarith : 0 < 1 - u)]
-  have hb : |u * (1 - 2 * u - 2 * u ^ 2)| ≤ 3 := by
-    rw [abs_le]; constructor <;> nlinarith [mul_pos u0 u0, mul_pos (mul_pos u0 u0) u0]
-  have h1u : 0 ≤ 1 - u := by linarith
-  calc (1 - u) * |u * (1 - 2 * u - 2 * u ^ 2)| ≤ (1 - u) * 3 := by gcongr
-    _ ≤ 3 * x := by linarith
+  refine ⟨1, one_pos, ?_⟩
+  have h : DifferentiableAt ℝ F 0 := by unfold F; fun_prop
+  have e : F 0 = 0 := by norm_num [F]
+  simpa [e] using h.isBigO_sub.mono (nhdsWithin_le_nhds (s := Ioi 0))
 
-lemma hC : IntegrableOn F (Ioi 0) := by
+lemma hCD : IntegrableOn F (Ioi 0) ∧ (∫ x in Ioi 0, F x) = 0 := by
   have h1 := exp_neg_integrableOn_Ioi 0 (one_pos : (0:ℝ) < 1)
   have h2 := exp_neg_integrableOn_Ioi 0 (by norm_num : (0:ℝ) < 2)
   have h4 := exp_neg_integrableOn_Ioi 0 (by norm_num : (0:ℝ) < 4)
-  exact (h1.sub (h2.const_mul 3)).add (h4.const_mul 2)
-
-lemma hD : (∫ x in Ioi 0, F x) = 0 := by
-  have h1 := exp_neg_integrableOn_Ioi 0 (one_pos : (0:ℝ) < 1)
-  have h2 := exp_neg_integrableOn_Ioi 0 (by norm_num : (0:ℝ) < 2)
-  have h4 := exp_neg_integrableOn_Ioi 0 (by norm_num : (0:ℝ) < 4)
+  refine ⟨(h1.sub (h2.const_mul 3)).add (h4.const_mul 2), ?_⟩
   unfold F
-  rw [integral_add (f := fun x => Real.exp (-1 * x) - 3 * Real.exp (-2 * x))
-    (g := fun x => 2 * Real.exp (-4 * x)) (h1.sub (h2.const_mul 3)) (h4.const_mul 2),
-    integral_sub (f := fun x => Real.exp (-1 * x)) (g := fun x => 3 * Real.exp (-2 * x))
-      h1 (h2.const_mul 3),
-    integral_const_mul, integral_const_mul]
+  erw [integral_add (h1.sub (h2.const_mul 3)) (h4.const_mul 2),
+    integral_sub h1 (h2.const_mul 3), integral_const_mul, integral_const_mul]
   rw [integral_exp_mul_Ioi (by norm_num) 0, integral_exp_mul_Ioi (by norm_num) 0,
     integral_exp_mul_Ioi (by norm_num) 0]
   norm_num
@@ -137,7 +108,7 @@ end OMA.P287569
 open OMA.P287569 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_287569.main) := by
   intro h
-  obtain ⟨h1, h2⟩ := h F hA hB hC hD
+  obtain ⟨h1, h2⟩ := h F hA hB hCD.1 hCD.2
   rw [h2] at h1
   have e : (∫ x in Ioi (0:ℝ), ∑' n : ℕ, F (((n : ℝ) + 1) * x)) = ∫ x in Ioi (0:ℝ), K x :=
     setIntegral_congr_fun measurableSet_Ioi (fun x hx => (hsum x hx).tsum_eq)

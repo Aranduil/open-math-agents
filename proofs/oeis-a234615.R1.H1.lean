@@ -41,48 +41,29 @@ lemma card_subsets (m : ℕ) : ∀ n : ℕ,
       simp only [mem_Icc, mem_insert]
       omega
     have hnot : m + 1 ∉ Icc 1 m := by simp
-    have hdisj : Disjoint ((Icc 1 m).powerset.filter (fun s => ∑ x ∈ s, x = n))
-        (((Icc 1 m).powerset.image (insert (m + 1))).filter
-          (fun s => ∑ x ∈ s, x = n)) := by
-      rw [disjoint_left]
-      intro s hs hs2
-      simp only [mem_filter, mem_powerset, mem_image] at hs hs2
-      obtain ⟨⟨t, ht, rfl⟩, _⟩ := hs2
+    rw [hI, powerset_insert, filter_union, card_union_of_disjoint]
+    · rw [ih n, filter_image, card_image_of_injOn]
+      · show c m n + _ = c m n + _
+        congr 1
+        split_ifs with h
+        · rw [← ih (n - (m + 1))]
+          congr 1
+          apply filter_congr
+          intro s hs
+          rw [sum_insert (notMem_of_mem_powerset_of_notMem hs hnot)]
+          omega
+        · rw [card_eq_zero, filter_eq_empty_iff]
+          intro s hs
+          rw [sum_insert (notMem_of_mem_powerset_of_notMem hs hnot)]
+          omega
+      · intro s hs t ht
+        rw [mem_coe, mem_filter, mem_powerset] at hs ht
+        exact insert_erase_invOn.2.injOn (notMem_mono hs.1 hnot) (notMem_mono ht.1 hnot)
+    · rw [disjoint_left]
+      intro s hs ht
+      simp only [mem_filter, mem_powerset, mem_image] at hs ht
+      obtain ⟨⟨t, _, rfl⟩, _⟩ := ht
       exact hnot (hs.1 (mem_insert_self _ _))
-    have hinj : Set.InjOn (insert (m + 1) : Finset ℕ → Finset ℕ)
-        ((Icc 1 m).powerset.filter
-          (fun a => ∑ x ∈ insert (m + 1) a, x = n) : Finset (Finset ℕ)) := by
-      intro s hs t ht hst
-      rw [mem_coe, mem_filter, mem_powerset] at hs ht
-      have hs' : m + 1 ∉ s := fun h => hnot (hs.1 h)
-      have ht' : m + 1 ∉ t := fun h => hnot (ht.1 h)
-      calc s = (insert (m + 1) s).erase (m + 1) := (erase_insert hs').symm
-        _ = (insert (m + 1) t).erase (m + 1) := by rw [hst]
-        _ = t := erase_insert ht'
-    rw [hI, powerset_insert, filter_union, card_union_of_disjoint hdisj, ih n,
-      filter_image]
-    rw [card_image_of_injOn hinj]
-    show c m n + _ = c m n + _
-    congr 1
-    split_ifs with h
-    · rw [← ih (n - (m + 1))]
-      congr 1
-      ext s
-      simp only [mem_filter, mem_powerset]
-      constructor
-      · rintro ⟨hs, hsum⟩
-        refine ⟨hs, ?_⟩
-        rw [sum_insert (fun hmem => hnot (hs hmem))] at hsum
-        omega
-      · rintro ⟨hs, hsum⟩
-        refine ⟨hs, ?_⟩
-        rw [sum_insert (fun hmem => hnot (hs hmem))]
-        omega
-    · rw [card_eq_zero, filter_eq_empty_iff]
-      intro s hs
-      rw [mem_powerset] at hs
-      rw [sum_insert (fun hmem => hnot (hs hmem))]
-      omega
 
 lemma card_distincts (n : ℕ) :
     (Nat.Partition.distincts n).card =

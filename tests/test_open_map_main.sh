@@ -298,7 +298,9 @@ WS=$T/w5; unset BATCH_MAIN_REF; main_tips
 [[ ${MAIN_TIPS[*]} == --negotiation-tip=HEAD ]] || fail "5b: tips without refs/batch/main: ${MAIN_TIPS[*]}"
 git -C "$WS" update-ref refs/batch/main "$m5"; main_tips
 [[ ${MAIN_TIPS[*]} == "--negotiation-tip=refs/batch/main --negotiation-tip=HEAD" ]] || fail "5b: tips: ${MAIN_TIPS[*]}"
-grep -cE 'fetch -q --no-tags (--refmap= )?"\$\{MAIN_TIPS\[@\]\}" origin' "$here/tools/site_batch.sh" "$here/tools/batch_pr.sh" | cut -d: -f2 | tr '\n' ' ' | grep -qx '4 2 ' || fail "5b: a landing's or a claim's fetch of main without main_tips"
+# (batch_pr.sh: one of its two moved to tools/batch_lib.sh gmr_fetch, the group landing's, main_tips on the line before it)
+grep -cE 'fetch -q --no-tags (--refmap= )?"\$\{MAIN_TIPS\[@\]\}" origin' "$here/tools/site_batch.sh" "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" | cut -d: -f2 | tr '\n' ' ' | grep -qx '4 1 4 ' &&
+  sed -n '/^gmr_fetch() {/,/^}/p' "$here/tools/batch_lib.sh" | grep -A1 '^  main_tips;' | grep -qE '^  git_told .* fetch -q --no-tags "\$\{MAIN_TIPS\[@\]\}" origin' || fail "5b: a landing's or a claim's fetch of main without main_tips"
 
 # 6. The heads not listed: the batches that may hold the caller's files read by name (tests/test_open_map_named.sh)
 bash "$here/tests/test_open_map_named.sh" || fail "6: tests/test_open_map_named.sh"

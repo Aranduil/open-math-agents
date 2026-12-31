@@ -199,7 +199,7 @@ theorem floor1_lem (x y m : ℤ) (hy : 0 < y) (h1 : -y ≤ x - y * m) (h2 : x - 
 
 end P1A022030
 
-open OMA.S_oeis_a022030 P1A022030 in
+open OMA.S_oeis_a022030 P1A022030 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a022030.main := by
   have ha : ∀ n, a n = b n ∧ a (n + 1) = b (n + 1) := by
     intro n
@@ -234,61 +234,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a022030.main := by
       have e := ceil1_lem (tb (k + 1) ^ 2) (tb k) (tb (k + 2)) hp d1 d2
       push_cast at e
       exact e
-  have hrec : ∀ m, (a (m + 4) : ℚ) = 4 * (a (m + 3) : ℚ) - (a (m + 1) : ℚ) + (a m : ℚ) := by
-    intro m
-    rw [(ha (m + 4)).1, (ha (m + 3)).1, (ha (m + 1)).1, (ha m).1]
-    exact_mod_cast b_rec m
-  have hrecT : ∀ m, (t (m + 3) : ℚ) = 4 * (t (m + 2) : ℚ) - (t m : ℚ) := by
-    intro m
-    rw [(ht (m + 3)).1, (ht (m + 2)).1, (ht m).1]
-    exact_mod_cast tb_rec m
-  have a0 : (a 0 : ℚ) = 4 := by rfl
-  have a1 : (a 1 : ℚ) = 16 := by rfl
-  have a2 : (a 2 : ℚ) = 63 := by aesop
-  have a3 : (a 3 : ℚ) = 249 := by aesop
-  have t0 : (t 0 : ℚ) = 4 := by rfl
-  have t1 : (t 1 : ℚ) = 16 := by rfl
-  have t2 : (t 2 : ℚ) = 63 := by tauto
-  refine ⟨fun n hn => ?_, ?_, ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    rw [show m + 4 - 1 = m + 3 by omega, show m + 4 - 3 = m + 1 by omega, show m + 4 - 4 = m by omega,
-      (ha (m + 4)).1, (ha (m + 3)).1, (ha (m + 1)).1, (ha m).1]
-    exact b_rec m
-  · have e : PowerSeries.mk (fun n => (a n : ℚ)) *
-        (1 - 4 * PowerSeries.X + PowerSeries.X ^ 3 - PowerSeries.X ^ 4) =
-        PowerSeries.mk (fun n => (a n : ℚ))
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
-          + PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3
-          - PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-      ring
-    have e2 : (4 - PowerSeries.X ^ 2 + PowerSeries.X ^ 3 : PowerSeries ℚ) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 + PowerSeries.X ^ 3 - PowerSeries.X ^ 2 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-      ring
-    rw [e, e2]
-    ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow]
-    rcases Nat.lt_or_ge m 4 with hm | hm
-    · grind
-    · grind
-  · have e : PowerSeries.mk (fun n => (t n : ℚ)) * (1 - 4 * PowerSeries.X + PowerSeries.X ^ 3) =
-        PowerSeries.mk (fun n => (t n : ℚ))
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 *
-            (PowerSeries.mk (fun n => (t n : ℚ)) * PowerSeries.X ^ 1)
-          + PowerSeries.mk (fun n => (t n : ℚ)) * PowerSeries.X ^ 3 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-      ring
-    have e2 : (4 - PowerSeries.X ^ 2 : PowerSeries ℚ) =
-        -PowerSeries.X ^ 2 + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-      ring
-    rw [e, e2]
-    ext m
-    simp only [map_add, map_sub, map_neg, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow]
-    rcases Nat.lt_or_ge m 3 with hm | hm
-    · grind
-    · grind
+  rw [show a=b from funext fun n => (ha n).1,show t=tb from funext fun n => (ht n).1]
+  refine ⟨fun n hn => ?_,?_,?_⟩
+  · obtain ⟨m,rfl⟩ : ∃ m,n=m+4 := ⟨n-4,by omega⟩
+    simpa only [Nat.reduceSubDiff] using b_rec m
+  · ring_nf
+    ext (_|_|_|_|k) <;> simp [←map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X] <;> try decide +kernel
+    have h := b_rec k
+    qify at h
+    linear_combination h
+  · ring_nf
+    ext (_|_|_|k) <;> simp [←map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X] <;> try decide +kernel
+    have h := tb_rec k
+    qify at h
+    linear_combination h

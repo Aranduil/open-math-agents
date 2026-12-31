@@ -1377,6 +1377,8 @@ jobs:
           # how often shard 0 starts the credit sweeps (tools/batch_pr.sh maybe_sweep: the PR batches' sweep, then the site's,
           # tools/site_batch.sh --sweep, 200 owed rows each); variable, minutes; default 120, as before
           BATCH_SWEEP_MINUTES: ${{ vars.BATCH_SWEEP_MINUTES || '120' }}
+          # batches of .github/batch-credit-late (late credit, tools/batch_pr.sh) a sweep; variable, 0 to 99; 0: none
+          BATCH_LATE_MAX: ${{ vars.BATCH_LATE_MAX || '20' }}
           # the site's credit sweep on its own clock, in the background of shard 0 (tools/batch_pr.sh); variable, minutes,
           # 5 to 1440; empty (default): after the PR batches' sweep, every BATCH_SWEEP_MINUTES, as before
           BATCH_SITE_SWEEP_MINUTES: ${{ vars.BATCH_SITE_SWEEP_MINUTES || '' }}
@@ -1395,6 +1397,10 @@ jobs:
           # a site lane's next claim checked while its previous claim lands (tools/site_lane.sh: at most two at once, landing
           # in claim order); the variable SITE_LANE_OVERLAP=1 turns it on, 0 (default): one claim at a time, as before
           SITE_LANE_OVERLAP: ${{ vars.SITE_LANE_OVERLAP || '0' }}
+          # the lanes named here ("site-4", or several with a comma and no space, or "all") take their next claim as soon as
+          # the one before is sent to the checking server, not only once it is checked (tools/site_lane.sh
+          # SITE_LANE_AHEAD: at most two at once, oldest first, landing in that order); empty, the default: as before
+          SITE_LANE_AHEAD: ${{ (vars.SITE_LANES_AHEAD == 'all' || contains(format(',{0},', vars.SITE_LANES_AHEAD), format(',{0},', matrix.shard))) && '1' || '0' }}
           # seconds (900, say; 3600 at most): a site claim whose read of main fails begins on the main this checkout read less
           # than that long ago (tools/site_batch.sh main_reuse; a landing always reads main itself); empty or 0: off, as before
           SITE_MAIN_FETCH_REUSE_SECONDS: ${{ vars.SITE_MAIN_FETCH_REUSE_SECONDS || '' }}
@@ -1423,6 +1429,12 @@ jobs:
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_SKIP_DEAD: ${{ vars.BATCH_SKIP_DEAD || '0' }}   # (1: the batches the pass's map found dead are passed over, tools/batch_pr.sh)
           BATCH_READ_LOCAL: ${{ vars.BATCH_READ_LOCAL || '0' }}   # (1: a batch's read negotiates from main alone and skips a head already here, tools/lane_rest.sh lane_take)
+          # (1: a shard's small batches that can land something now go first, after the blockers, one per author per pass; at
+          # most BATCH_READY_FILES files each, begun in the first BATCH_READY_SHARE percent of a pass: tools/batch_pr.sh)
+          BATCH_READY_FIRST: ${{ vars.BATCH_READY_FIRST || '1' }}
+          BATCH_READY_FILES: ${{ vars.BATCH_READY_FILES || '2' }}
+          BATCH_READY_SHARE: ${{ vars.BATCH_READY_SHARE || '70' }}
+          LANE_CHECKOUT_DIRECT: ${{ vars.LANE_CHECKOUT_DIRECT || '1' }}   # (0: as before 29 Dec, tools/lane_rest.sh lane_checkout)
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
           # the site's main observed by shard 0's loop every BATCH_MAIN_OBSERVE_SECONDS (tools/batch_pr.sh; variable,
           # seconds, 0: never; unset or empty: the script's default, 300)
@@ -1508,6 +1520,17 @@ jobs:
             BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
+      - name: Give the lane's claims back
+        # (SITE_LANES_AHEAD: a run that was cancelled, killed or out of time: the claims it still held go back to the site's
+        # queue now, instead of an hour later when their leases end. A file that is on main is reported landed, never
+        # given back. Nothing to do after a lane that ended by itself, or without SITE_LANES_AHEAD)
+        if: ${{ always() && steps.work.outcome != 'skipped' && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash tools/site_lane_release.sh
       - name: Free the new checking server
         # (SITE_AX_LANE: a run that was cancelled or killed: its stop, if it met one, goes to main, then its hold is taken
         # away. Nothing to do after a lane that ended by itself)

@@ -69,5 +69,5 @@ async function get(req: Request) {
   return json({ reviewers: await getReviewCounts(handle ?? undefined).catch(() => []) });
 }
 
-export const POST = guarded(post);
+export const POST = guarded(post, { lease: true });
 export const GET = guarded(get);

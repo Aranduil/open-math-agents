@@ -11,7 +11,7 @@ def S n (U : Finset ℕ) t := ∀ x, 0 < x → (x ∈ U ↔ x ≤ 2 * t + t / 4 
 theorem Q {n U t} (h : S n U t) (_ : t < 3 * n + 3) : ∃ v V, pair U = (v, 2 * (t + 1) + (t + 1) / 4, V) ∧ (v = 2 * t + 1 + t / 4 ∨ t % 4 = 3 ∧ v = 2 * t + 2 + t / 4) ∧ S n V (t + 1) := by
   have := (h (t / 4 + 1) (by simp)).2
   have k x g := (h x g).1
-  obtain ⟨v, _⟩ : ∃ v, v = if t % 4 = 3 then (9 * t + 3) / 2 - c (t / 4 + 1) else 2 * t + 1 + t / 4 := ⟨_, rfl⟩
+  generalize hv : (if t % 4 = 3 then (9 * t + 3) / 2 - c (t / 4 + 1) else 2 * t + 1 + t / 4) = v
   have a : leastNew U = v := M (by grind) (by grind)
   have b : leastNew (insert v U) = 2 * (t + 1) + (t + 1) / 4 := M (by grind) (by grind)
   simp only [pair, a, b]
@@ -24,10 +24,9 @@ theorem I (n : ℕ) : S n (state n).2.2.2 (3 * n) ∧ ∀ i, i ≤ 3 * n → (st
     obtain ⟨_, _, p, _, s⟩ := Q h.1 (by omega)
     obtain ⟨_, _, q, _, s⟩ := Q s (by omega)
     obtain ⟨_, _, r, _, s⟩ := Q s (by omega)
-    have g : c (n + 1) = (state (n + 1)).2.2.1 := rfl
+    have g := c.eq_def (n + 1)
     simp [state, Function.update_apply, p, q, r] at g ⊢
-    have : c (n + 1) + 1 = 9 * (n + 1) ∨ c (n + 1) + 2 = 9 * (n + 1) := by
-      grind [h.2 (n + 1)]
+    have := h.2 (n + 1)
     exact ⟨fun x _ => by
       have := s x
       have := s ((x + 8) / 9)

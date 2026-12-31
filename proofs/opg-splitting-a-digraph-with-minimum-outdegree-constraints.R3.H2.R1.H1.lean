@@ -1,0 +1,3 @@
+import OMAReductions.R_opg_splitting_a_digraph_with_minimum_outdegree_constraints_R3_H2_R1
+
+theorem OMA.solution : OMA.R_opg_splitting_a_digraph_with_minimum_outdegree_constraints_R3_H2_R1.H1 := OMA.R_opg_splitting_a_digraph_with_minimum_outdegree_constraints_R3_H2_R1.solved

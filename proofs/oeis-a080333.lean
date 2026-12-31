@@ -55,20 +55,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a080333.main := by
       rw [← Real.natFloor_logb_natCast]
       exact Nat.lt_floor_add_one _
     obtain ⟨hl, hu⟩ := bounds n (by omega)
-    have u : (a n : ℝ) ≤ ((Nat.log 3 n : ℝ) + 1)*n := by exact_mod_cast hu
-    have l : (Nat.log 3 n : ℝ) * n ≤ a n := by exact_mod_cast hl
+    rify at hu hl
     change (Nat.log 3 n : ℝ) ≤ L n at lo
-    have cancel (c : ℝ) : c / L n * (n * L n) = c*n := by field_simp
-    constructor
-    · rw [le_div_iff₀ (mul_pos hn' hL), sub_mul, one_mul, cancel]
-      nlinarith [mul_lt_mul_of_pos_right hi hn']
-    · rw [div_le_iff₀ (mul_pos hn' hL), add_mul, one_mul, cancel]
-      nlinarith [mul_le_mul_of_nonneg_right lo hn'.le]
+    constructor <;> field_simp <;>
+      nlinarith [mul_lt_mul_of_pos_right hi hn', mul_le_mul_of_nonneg_right lo hn'.le]
   simp_rw [mul_div_assoc]
   change Tendsto (fun n : ℕ => (a n : ℝ) / (n * L n)) atTop (nhds 1)
+  have one : Tendsto (fun _ : ℕ => (1:ℝ)) atTop (nhds 1) := tendsto_const_nhds
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le'
-    (by simpa using (tendsto_const_nhds (x := (1:ℝ))).sub (grow.const_div_atTop 1))
-    (by simpa using (tendsto_const_nhds (x := (1:ℝ))).add (grow.const_div_atTop 1))
+    (by simpa using one.sub (grow.const_div_atTop 1))
+    (by simpa using one.add (grow.const_div_atTop 1))
   · filter_upwards [eventually_ge_atTop 2] with n hn
     simpa only [one_div] using (bound n hn).1
   · filter_upwards [eventually_ge_atTop 2] with n hn

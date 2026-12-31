@@ -33,24 +33,16 @@ lemma allowedP_iff (n u v : ℕ) :
 
 lemma card_eq (n u : ℕ) :
     ((Finset.range (n+1)).filter (fun v => allowedP n u v)).card + B' n u = A' n u := by
-  unfold A' B'
-  split_ifs with h
-  · have hs : (Finset.range (n+1)).filter (fun v => allowedP n u v) =
-        (Finset.range ((n - (3*u+5) + 1)/2)).erase ((n - (4*u+6))/2) := by
-      ext v
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_erase, allowedP_iff]
-      omega
-    have hm : (n - (4*u+6))/2 ∈ Finset.range ((n - (3*u+5) + 1)/2) := by
-      simp only [Finset.mem_range]; omega
-    rw [hs, Finset.card_erase_of_mem hm, Finset.card_range]
-    omega
-  · have hs : (Finset.range (n+1)).filter (fun v => allowedP n u v) =
-        Finset.range ((n - (3*u+5) + 1)/2) := by
-      ext v
-      simp only [Finset.mem_filter, Finset.mem_range, allowedP_iff]
-      omega
-    rw [hs, Finset.card_range, add_zero]
-
+  let r := Finset.range (A' n u)
+  let j := (n-(4*u+6))/2
+  have E : (Finset.range (n+1)).filter (fun v => allowedP n u v) =
+      if n%2=0 ∧ 4*u+6 ≤ n then r.erase j else r := by
+    split <;> ext <;> simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_erase, allowedP_iff, r, j, A'] <;> omega
+  rw [E, B']
+  split
+  · rw [Finset.card_erase_add_one (by simp [r, j, A']; omega)]
+    exact Finset.card_range _
+  · simp [r]
 
 def S (n : ℕ) : Finset (ℕ × ℕ) :=
   (Finset.range (n+1) ×ˢ Finset.range (n+1)).filter
@@ -190,20 +182,13 @@ lemma sorted_layers : seriesP = seq (layers 3 fa) - seq (layers 4 fb) := by
 
 lemma sorted_series :
     ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2))*seriesP = (X^7*(1+X+2*X^2) : PowerSeries ℚ) := by
-  let A := seq (layers 3 fa)
-  let B := seq (layers 4 fb)
-  have ha : ((1-X)*(1-X^2)*(1-X^3)) * A = X^6 := by
-    rw [mul_assoc, show (1-X^3)*A = PowerSeries.mk fa from layers_series 3 fa (by decide),
-      fa_series]
-  have hb : ((1-X^2)*(1-X^4)) * B = X^6 := by
-    rw [mul_assoc, show (1-X^4)*B = PowerSeries.mk fb from layers_series 4 fb (by decide),
-      fb_series]
-  rw [sorted_layers]
-  change _ * (A - B) = _
-  calc
-    _ = (1+X)*(1+X^2) * (((1-X)*(1-X^2)*(1-X^3))*A) -
-          (1-X^3) * (((1-X^2)*(1-X^4))*B) := by ring
-    _ = _ := by rw [ha, hb]; ring
+  have ha := congrArg (fun G : PowerSeries ℚ => (1-X)*(1-X^2)*G) (layers_series 3 fa (by decide))
+  have hb := congrArg (fun G : PowerSeries ℚ => (1-X^2)*G) (layers_series 4 fb (by decide))
+  dsimp only [seq] at ha hb
+  rw [fa_series] at ha
+  rw [fb_series] at hb
+  rw [sorted_layers, seq, seq]
+  linear_combination (1+X)*(1+X^2)*ha - (1-X^3)*hb
 
 /-- Extract the coefficient of degree `k + 10` from the generating function identity. -/
 theorem recurrence_of_series (f : ℕ → ℕ)

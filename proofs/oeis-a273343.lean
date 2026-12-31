@@ -10,12 +10,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273343.main := by
   unfold a
   generalize hd : (_ * _⁻¹ : ℚ⟦X⟧) = G
   have hG := (eq_mul_inv_iff_mul_eq (by simp [← map_ofNat C])).1 hd.symm
-  have h1 := congrArg (d⁄dX ℚ) hS
-  have h2 := congrArg (d⁄dX ℚ) hG
-  simp [← map_ofNat C, Derivation.leibniz] at h1 h2
-  simp only [map_ofNat] at h1 h2
+  have o {T V : ℚ⟦X⟧} (q : T=V*S) :
+      2*S^2*V*d⁄dX ℚ T=(2*S^2*d⁄dX ℚ V+V*d⁄dX ℚ (S^2))*T := by rw [q];simp;ring
+  have L := o (sub_eq_iff_eq_add'.mpr hG)
+  simp [hS,←map_ofNat C] at L
+  simp only [map_ofNat] at L
   have key : (4*X - 20*X^2 + 20*X^3 + 8*X^4 - 4*X^5 - 4*X^6 - 4*X^7)*d⁄dX ℚ G + (8*X - 8*X^2 - 28*X^3 + 4*X^4 + 4*X^5 + 12*X^6)*G = 16*X^4 - 12*X^5 + 12*X^6 := mul_left_cancel₀ (fun h => by simpa [← map_ofNat C] using congrArg constantCoeff h : (1 - X : ℚ⟦X⟧) ≠ 0) (by
-    linear_combination -X*(2*(-1 + 5*X - 5*X^2 - 2*X^3 + X^4 + X^5 + X^6)*h2 - (6 - 12*X - 12*X^2 + 8*X^3 + 6*X^4 + 8*X^5)*hG + (-1 + X + X^2)^2*(S*h1 - 2*d⁄dX ℚ S*hS)))
+    linear_combination -X*L)
   have h := congrArg (coeff (m+10)) key
   simp [← map_ofNat C, add_mul, sub_mul, mul_assoc, coeff_C_mul, coeff_derivative, coeff_X_pow_mul', add_assoc] at h ⊢
   linear_combination h/4

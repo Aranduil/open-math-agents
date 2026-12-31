@@ -17,13 +17,11 @@ yields an exact identity in `Polynomial ℤ` whose `[X^(n - 1)]` coefficient van
 the recurrence for all `n ≥ 4`.
 -/
 
-namespace A025187Proof
-
 open OMA.S_oeis_a025187 Polynomial
 
-private noncomputable abbrev Q : Polynomial ℤ := 1 + X + X ^ 2
+noncomputable abbrev Q : Polynomial ℤ := 1 + X + X ^ 2
 
-private lemma T_eq_coeff (m : ℕ) (hm : 1 ≤ m) (k : ℕ) :
+lemma T_eq_coeff (m : ℕ) (hm : 1 ≤ m) (k : ℕ) :
     T m k = (Q ^ (m - 1) * (1 + X ^ 2)).coeff k := by
   induction m, hm using Nat.le_induction generalizing k with
   | base =>
@@ -33,36 +31,13 @@ private lemma T_eq_coeff (m : ℕ) (hm : 1 ≤ m) (k : ℕ) :
     · subst h0; simp
     · omega
   | succ m hm ih =>
-    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    have hpow : Q ^ (m' + 1 + 1 - 1) * (1 + X ^ 2) =
-        (Q ^ (m' + 1 - 1) * (1 + X ^ 2)) * (1 + X + X ^ 2) := by
-      simp only [Nat.add_sub_cancel, pow_succ]
-      ring
-    rw [hpow, mul_add, mul_add, mul_one, coeff_add, coeff_add]
-    change T (m' + 1) k + (if 1 ≤ k then T (m' + 1) (k - 1) else 0) +
-      (if 2 ≤ k then T (m' + 1) (k - 2) else 0) = _
-    rw [ih k]
-    congr 1
-    · congr 1
-      by_cases hk1 : 1 ≤ k
-      · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-        simp only [hk1, ↓reduceIte, Nat.add_sub_cancel, coeff_mul_X]
-        exact ih j
-      · have hk0 : k = 0 := by omega
-        subst hk0
-        simp
-    · by_cases hk2 : 2 ≤ k
-      · obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
-        simp only [hk2, ↓reduceIte, Nat.add_sub_cancel, coeff_mul_X_pow]
-        exact ih j
-      · simp only [↓reduceIte, coeff_mul_X_pow', hk2]
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hm
+    rw [T, Nat.add_sub_cancel, pow_succ, mul_right_comm (Q ^ j)]
+    rw [show Q ^ j * (1 + X ^ 2) * Q = Q ^ j * (1 + X ^ 2) * (1 + X ^ 1 + X ^ 2) by simp [Q],
+      mul_add, mul_add, mul_one, coeff_add, coeff_add, coeff_mul_X_pow', coeff_mul_X_pow']
+    simp only [ih, Nat.add_sub_cancel]
 
-private lemma a_eq_coeff (n : ℕ) (hn : 1 ≤ n) :
-    a n = (Q ^ (2 * n - 1) * (1 + X ^ 2)).coeff (n - 1) := by
-  unfold a
-  exact T_eq_coeff (2 * n) (by omega) (n - 1)
-
-private lemma coeff_X_mul_derivative_sub (G : Polynomial ℤ) (m : ℕ) :
+lemma coeff_X_mul_derivative_sub (G : Polynomial ℤ) (m : ℕ) :
     (X * derivative G - C (m : ℤ) * G).coeff m = 0 := by
   cases m with
   | zero => simp
@@ -71,17 +46,17 @@ private lemma coeff_X_mul_derivative_sub (G : Polynomial ℤ) (m : ℕ) :
     push_cast
     ring
 
-private lemma derivative_Q : derivative Q = 1 + 2 * X := by simp
+lemma derivative_Q : derivative Q = 1 + 2 * X := by simp
 
-private def P0 (n : ℤ) : ℤ := 12 * n * (1573 * n - 2085) * (3 * n - 1) * (3 * n + 1)
-private def P1 (n : ℤ) : ℤ :=
+def P0 (n : ℤ) : ℤ := 12 * n * (1573 * n - 2085) * (3 * n - 1) * (3 * n + 1)
+def P1 (n : ℤ) : ℤ :=
   259519 * n ^ 4 - 6550685 * n ^ 3 + 19840883 * n ^ 2 - 20466403 * n + 6720078
-private def P2 (n : ℤ) : ℤ :=
+def P2 (n : ℤ) : ℤ :=
   -54 * (2 * n - 3) * (63141 * n ^ 3 - 343882 * n ^ 2 + 645379 * n - 388606)
-private def P3 (n : ℤ) : ℤ :=
+def P3 (n : ℤ) : ℤ :=
   -324 * (n - 3) * (4693 * n - 5417) * (2 * n - 3) * (2 * n - 5)
 
-private noncomputable def R (n : ℤ) : Polynomial ℤ :=
+noncomputable def R (n : ℤ) : Polynomial ℤ :=
   C (50040 * n - 62772 * n ^ 2 - 431484 * n ^ 3 + 564948 * n ^ 4 - 169884 * n ^ 5) +
   C (6720078 - 26911261 * n + 39924510 * n ^ 2 - 28736416 * n ^ 3 + 10255188 * n ^ 4 - 1448707 * n ^ 5) * X +
   C (-15089136 + 36576370 * n - 34089645 * n ^ 2 + 14498437 * n ^ 3 - 2472891 * n ^ 4 + 85345 * n ^ 5) * X ^ 2 +
@@ -96,83 +71,40 @@ private noncomputable def R (n : ℤ) : Polynomial ℤ :=
   C (-16680 + 371204 * n - 1629976 * n ^ 2 + 2468416 * n ^ 3 - 1513856 * n ^ 4 + 320892 * n ^ 5) * X ^ 11 +
   C (50040 * n - 262932 * n ^ 2 + 420084 * n ^ 3 - 263820 * n ^ 4 + 56628 * n ^ 5) * X ^ 12
 
-private lemma poly_cert (n : ℤ) :
+lemma poly_cert (n : ℤ) :
     X * Q * derivative (R n) + (C (2 * n - 6) * X * (1 + 2 * X) - C (n - 1) * Q) * R n =
       C ((n - 1) * (n - 2)) *
-        (C (P0 n) * (Q ^ 6 * (1 + X ^ 2)) +
-         C (P1 n) * (X * (Q ^ 4 * (1 + X ^ 2))) +
+        (C (P0 n) * (X ^ 0 * (Q ^ 6 * (1 + X ^ 2))) +
+         C (P1 n) * (X ^ 1 * (Q ^ 4 * (1 + X ^ 2))) +
          C (P2 n) * (X ^ 2 * (Q ^ 2 * (1 + X ^ 2))) +
-         C (P3 n) * (X ^ 3 * (1 + X ^ 2))) := by
+         C (P3 n) * (X ^ 3 * (Q ^ 0 * (1 + X ^ 2)))) := by
   unfold R Q P0 P1 P2 P3
   simp only [derivative_add, derivative_mul, derivative_C, derivative_X, derivative_pow,
     zero_mul, zero_add, mul_one, Nat.cast_ofNat]
   simp only [map_add, map_sub, map_mul, map_neg, map_pow, map_ofNat, map_one]
   ring
 
-private lemma coeff_X_pow_mul (k m : ℕ) (hk : k ≤ m) (F : Polynomial ℤ) :
-    (X ^ k * F).coeff m = F.coeff (m - k) := by
-  rw [mul_comm, coeff_mul_X_pow']
-  simp [hk]
-
-end A025187Proof
-
-open A025187Proof OMA.S_oeis_a025187 Polynomial in
 theorem OMA.solution : type_of% @OMA.S_oeis_a025187.main := by
   intro n hn
-  let G : Polynomial ℤ := R n * Q ^ (2 * n - 6)
+  let G : Polynomial ℤ := R n * Q ^ (2*n-7+1)
   have hG : X * derivative G - C ((n - 1 : ℕ) : ℤ) * G =
       Q ^ (2 * n - 7) *
         (X * Q * derivative (R n) +
           (C (2 * (n : ℤ) - 6) * X * (1 + 2 * X) - C ((n : ℤ) - 1) * Q) * R n) := by
-    have hpow : Q ^ (2 * n - 6) = Q ^ (2 * n - 7) * Q := by
-      rw [← pow_succ, show 2 * n - 7 + 1 = 2 * n - 6 by omega]
-    have hcast1 : ((2 * n - 6 : ℕ) : ℤ) = 2 * (n : ℤ) - 6 := by omega
-    have hcast2 : ((n - 1 : ℕ) : ℤ) = (n : ℤ) - 1 := by omega
-    have hder : derivative G =
-        derivative (R n) * Q ^ (2 * n - 6) +
-        R n * (C (2 * (n : ℤ) - 6) * Q ^ (2 * n - 7) * (1 + 2 * X)) := by
-      simp only [G, derivative_mul, derivative_pow, derivative_Q,
-        show 2 * n - 6 - 1 = 2 * n - 7 by omega, hcast1]
-    rw [hder, hcast2]
-    dsimp only [G]
-    rw [hpow]
+    simp only [G,derivative_mul,derivative_pow,Nat.add_sub_cancel,derivative_Q,
+      show ((2*n-7+1 : ℕ):ℤ) = 2*(n:ℤ)-6 by omega, show ((n-1:ℕ):ℤ) = (n:ℤ)-1 by omega]
+    rw [pow_succ]
     ring
-  rw [poly_cert (n : ℤ)] at hG
-  have hzero : (X * derivative G - C ((n - 1 : ℕ) : ℤ) * G).coeff (n - 1) = 0 :=
-    coeff_X_mul_derivative_sub G (n - 1)
-  rw [hG] at hzero
-  have hQ0 : Q ^ (2 * n - 7) * Q ^ 6 = Q ^ (2 * n - 1) := by
-    rw [← pow_add, show 2 * n - 7 + 6 = 2 * n - 1 by omega]
-  have hQ1 : Q ^ (2 * n - 7) * Q ^ 4 = Q ^ (2 * (n - 1) - 1) := by
-    rw [← pow_add, show 2 * n - 7 + 4 = 2 * (n - 1) - 1 by omega]
-  have hQ2 : Q ^ (2 * n - 7) * Q ^ 2 = Q ^ (2 * (n - 2) - 1) := by
-    rw [← pow_add, show 2 * n - 7 + 2 = 2 * (n - 2) - 1 by omega]
-  have hQ3 : Q ^ (2 * n - 7) = Q ^ (2 * (n - 3) - 1) := by grind
-  have hexpand :
-      Q ^ (2 * n - 7) *
-        (C (((n : ℤ) - 1) * ((n : ℤ) - 2)) *
-          (C (P0 n) * (Q ^ 6 * (1 + X ^ 2)) +
-           C (P1 n) * (X * (Q ^ 4 * (1 + X ^ 2))) +
-           C (P2 n) * (X ^ 2 * (Q ^ 2 * (1 + X ^ 2))) +
-           C (P3 n) * (X ^ 3 * (1 + X ^ 2)))) =
-      C (((n : ℤ) - 1) * ((n : ℤ) - 2)) *
-        (C (P0 n) * (Q ^ (2 * n - 1) * (1 + X ^ 2)) +
-         C (P1 n) * (X ^ 1 * (Q ^ (2 * (n - 1) - 1) * (1 + X ^ 2))) +
-         C (P2 n) * (X ^ 2 * (Q ^ (2 * (n - 2) - 1) * (1 + X ^ 2))) +
-         C (P3 n) * (X ^ 3 * (Q ^ (2 * (n - 3) - 1) * (1 + X ^ 2)))) := by
-    rw [← hQ0, ← hQ1, ← hQ2, ← hQ3]
-    ring
-  rw [hexpand] at hzero
-  simp only [coeff_C_mul, coeff_add] at hzero
-  rw [coeff_X_pow_mul 1 (n - 1) (by omega), coeff_X_pow_mul 2 (n - 1) (by omega),
-      coeff_X_pow_mul 3 (n - 1) (by omega)] at hzero
-  have hs1 : n - 1 - 1 = n - 1 - 1 := rfl
-  have hs2 : n - 1 - 2 = n - 2 - 1 := by omega
-  have hs3 : n - 1 - 3 = n - 3 - 1 := by omega
-  rw [hs2, hs3, ← a_eq_coeff n (by omega), ← a_eq_coeff (n - 1) (by omega),
-      ← a_eq_coeff (n - 2) (by omega), ← a_eq_coeff (n - 3) (by omega)] at hzero
+  have term (p : ℤ) (k j : ℕ) (hk : k ≤ 3) (hj : 2*k+j = 6) :
+      (Q ^ (2*n-7) * (C p * (X ^ k * (Q ^ j * (1 + X ^ 2))))).coeff (n - 1) =
+        p * a (n-k) := by
+    rw [mul_left_comm _ (C p), coeff_C_mul, mul_left_comm _ (X ^ k),
+      coeff_X_pow_mul',if_pos (by omega),← mul_assoc, ← pow_add,
+      show 2*n-7+j = 2*(n-k)-1 by omega, a,T_eq_coeff _ (by omega),show n-1-k = n-k-1 by omega]
+  have hzero := coeff_X_mul_derivative_sub G (n - 1)
+  rw [hG,poly_cert,mul_left_comm _ (C _),coeff_C_mul] at hzero
+  simp (disch := omega) only [mul_add (Q ^ (2*n-7)), coeff_add,term,Nat.sub_zero] at hzero
   have hnz : (((n : ℤ) - 1) * ((n : ℤ) - 2)) ≠ 0 := by nlinarith
-  have hrec : P0 n * a n + P1 n * a (n - 1) + P2 n * a (n - 2) + P3 n * a (n - 3) = 0 :=
-    (mul_eq_zero.mp hzero).resolve_left hnz
-  unfold P0 P1 P2 P3 at hrec
+  have h := (mul_eq_zero.mp hzero).resolve_left hnz
+  unfold P0 P1 P2 P3 at h
   linarith

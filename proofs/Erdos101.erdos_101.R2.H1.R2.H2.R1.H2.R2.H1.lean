@@ -15,73 +15,25 @@ reduction was merged, so its Lean was never compiled.
 
 -- Credit: @596050
 
-open EuclideanGeometry
-open scoped Classical
-
-/-- Unpack membership in `linesWithPointsFor 4`. -/
-theorem mem_lines4 {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (h : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (∃ a ∈ S, ∃ b ∈ S, a ≠ b ∧ line[ℝ, a, b] = L) ∧
-      (S.filter (fun p => p ∈ L)).card = 4 := by
-  obtain ⟨⟨a, ha, b, hb, hab, hL⟩, hc⟩ := h
-  refine ⟨⟨a, Finset.mem_coe.mp ha, b, Finset.mem_coe.mp hb, hab, hL⟩, ?_⟩
-  have hset : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ (S : Set ℝ²) := by
-    first
-      | (ext z
-         simp only [Finset.coe_filter, Set.mem_setOf_eq, Set.mem_inter_iff, SetLike.mem_coe,
-           Finset.mem_coe]
-         try exact And.comm
-         done)
-      | (ext z; simp [and_comm])
-      | (ext z; constructor <;> intro hz <;> simp_all)
-  rw [← Set.ncard_coe_finset, hset]
-  exact hc
-
-theorem offDiag_card_eq (s : Finset ℝ²) : s.offDiag.card = s.card * s.card - s.card := by
-  first
-    | exact Finset.offDiag_card s
-    | exact Finset.offDiag_card
-    | exact Finset.card_offDiag s
-    | exact Finset.card_offDiag
-    | simp [Finset.offDiag_card]
-
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R2_H2_R1_H2_R2.H1 := by
+  classical
   intro S A hA
-  let pts : AffineSubspace ℝ ℝ² → Finset ℝ² := fun L => S.filter (fun p => p ∈ L)
-  have h12 : ∀ L ∈ A, (pts L).offDiag.card = 12 := by
-    intro L hL
-    have hc : (pts L).card = 4 := (mem_lines4 (hA L hL)).2
-    rw [offDiag_card_eq, hc] <;> norm_num
-  have hsum : ∑ L ∈ A, (pts L).offDiag.card = 12 * A.card := by
-    rw [Finset.sum_congr rfl h12, Finset.sum_const, smul_eq_mul, mul_comm]
-  have hdisj : (A : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint (fun L => (pts L).offDiag) := by
-    intro L hL M hM hne
-    apply Finset.disjoint_left.mpr
-    intro x hxL hxM
-    obtain ⟨huL, hvL, huv⟩ := Finset.mem_offDiag.mp hxL
-    obtain ⟨huM, hvM, -⟩ := Finset.mem_offDiag.mp hxM
-    have hu1 : x.1 ∈ L := (Finset.mem_filter.mp huL).2
-    have hv1 : x.2 ∈ L := (Finset.mem_filter.mp hvL).2
-    have hu2 : x.1 ∈ M := (Finset.mem_filter.mp huM).2
-    have hv2 : x.2 ∈ M := (Finset.mem_filter.mp hvM).2
-    obtain ⟨⟨a, -, b, -, -, hLab⟩, -⟩ := mem_lines4 (hA L (Finset.mem_coe.mp hL))
-    obtain ⟨⟨c, -, d, -, -, hMcd⟩, -⟩ := mem_lines4 (hA M (Finset.mem_coe.mp hM))
-    subst hLab
-    subst hMcd
-    apply hne
-    have e1 := affineSpan_pair_eq_of_mem_of_mem_of_ne hu1 hv1 huv
-    have e2 := affineSpan_pair_eq_of_mem_of_mem_of_ne hu2 hv2 huv
-    first
-      | exact e1.symm.trans e2
-      | exact e1.trans e2.symm
-      | (rw [← e1, ← e2])
-      | (rw [e1, e2])
-  have hsub : A.biUnion (fun L => (pts L).offDiag) ⊆ S.offDiag := by
-    intro x hx
-    obtain ⟨L, -, hxL⟩ := Finset.mem_biUnion.mp hx
-    obtain ⟨hu, hv, huv⟩ := Finset.mem_offDiag.mp hxL
-    exact Finset.mem_offDiag.mpr ⟨(Finset.mem_filter.mp hu).1, (Finset.mem_filter.mp hv).1, huv⟩
-  calc 12 * A.card = ∑ L ∈ A, (pts L).offDiag.card := hsum.symm
-    _ = (A.biUnion (fun L => (pts L).offDiag)).card := (Finset.card_biUnion hdisj).symm
-    _ ≤ S.offDiag.card := Finset.card_le_card hsub
-    _ = S.card * S.card - S.card := offDiag_card_eq S
+  have := Finset.card_mul_le_card_mul (s := A) (t := S.offDiag)
+    (fun L pq => pq.1 ∈ L ∧ pq.2 ∈ L) (m := 12) (n := 1) (fun L hL => ?_) (fun pq hpq => ?_)
+  · rwa [mul_one, Finset.offDiag_card, mul_comm] at this
+  · have h4 : (S.filter (· ∈ L)).card = 4 := by
+      rw [← (hA L hL).2, ← Set.ncard_coe_finset]
+      congr 1
+      ext p
+      simp [and_comm]
+    rw [← show (S.filter (· ∈ L)).offDiag.card = 12 by rw [Finset.offDiag_card, h4]]
+    exact Finset.card_le_card fun pq h => by
+      simp only [Finset.mem_offDiag, Finset.mem_filter, Finset.bipartiteAbove] at h ⊢
+      exact ⟨⟨h.1.1, h.2.1.1, h.2.2⟩, h.1.2, h.2.1.2⟩
+  · refine Finset.card_le_one.2 fun L1 h1 L2 h2 => ?_
+    simp only [Finset.bipartiteBelow, Finset.mem_filter] at h1 h2
+    have hne := (Finset.mem_offDiag.1 hpq).2.2
+    obtain ⟨⟨a, -, b, -, -, rfl⟩, -⟩ := hA _ h1.1
+    obtain ⟨⟨c, -, d, -, -, rfl⟩, -⟩ := hA _ h2.1
+    exact (affineSpan_pair_eq_of_mem_of_mem_of_ne h1.2.1 h1.2.2 hne).symm.trans
+      (affineSpan_pair_eq_of_mem_of_mem_of_ne h2.2.1 h2.2.2 hne)

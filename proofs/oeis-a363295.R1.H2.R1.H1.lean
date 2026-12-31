@@ -1,28 +1,16 @@
 import OMAReductions.R_oeis_a363295_R1_H2_R1
 
+-- Step oeis-a363295.R1.H2.R1.H1
+-- Credit: @SultanovIlnur
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/42ab6b437d6425e85901f6c0f149847a5d53c633/proofs/oeis-a363295.R1.H2.R1.H1.lean
+
 open OMA.S_oeis_a363295
 
-private def checkAll : Bool :=
-  (List.range 301).all fun n =>
-    if n % 4 == 0 && !(n % 60 == 0 && Nat.gcd 60 (n / 60) == 1) then
-      (∑ d ∈ unitaryDivisors n, d) ≤ 2 * n
-    else true
-
-private lemma checkAll_ok : checkAll = true := by decide +kernel
+-- Even at 60 the unitary divisor sum only reaches equality.
+private lemma bound : ∀ n < 301, n % 4 = 0 →
+    (∑ d ∈ unitaryDivisors n, d) ≤ 2 * n := by
+  decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a363295_R1_H2_R1.H1 := by
-  intro n hle h4 hnou hweird
-  have hno60 : ¬ (n % 60 = 0 ∧ Nat.gcd 60 (n / 60) = 1) := by
-    rintro ⟨hmod, hgcd⟩
-    exact hnou ⟨60, by decide, Nat.dvd_of_mod_eq_zero hmod, hgcd⟩
-  have hb60 : (n % 60 == 0 && Nat.gcd 60 (n / 60) == 1) = false := by
-    cases h : (n % 60 == 0 && Nat.gcd 60 (n / 60) == 1)
-    · rfl
-    · exfalso
-      simp only [Bool.and_eq_true, beq_iff_eq] at h
-      exact hno60 h
-  have h := List.all_eq_true.mp checkAll_ok n (List.mem_range.mpr (by omega))
-  simp only [h4, hb60, beq_self_eq_true, Bool.not_false, Bool.and_self, ↓reduceIte,
-    decide_eq_true_eq] at h
-  have hab := hweird.1
-  omega
+  intro n hn h4 _ hw
+  exact (bound n (by omega) h4).not_gt hw.1

@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a271004
-import Mathlib
 
 /-!
 # A271004: the conjectured package is inconsistent
@@ -18,7 +17,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a271004.main) := by
   rintro ⟨-, -, -, r, h⟩
   generalize a = f at h r
   have h := congrArg (coeff 11) h
-  simp [show (1 - X) ^ 3 * (1 + X) ^ 3 = (1 - 3*X^2 + 3*X^4 - X^6 : ℤ⟦X⟧) by ring, mul_add,
-    mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C, ← map_ofNat (C : ℤ →+* _),
+  simp [show (1 - X) ^ 3 * (1 + X) ^ 3 = (1 - 3*X^2 + 3*X^4 - X^6 : ℤ⟦X⟧) by ring,
+    mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', ← map_ofNat (C : ℤ →+* _),
     -eq_intCast] at h
-  linarith [r 11 (by norm_num)]
+  linarith [r 11 (by decide)]

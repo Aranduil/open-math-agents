@@ -64,14 +64,14 @@ theorem admissible_bind (p : ℕ → Ultrafilter X) (hp : ∀ n, Admissible (p n
     exact univ_mem
   intro U hU T hTc hTU
   rcases T.eq_empty_or_nonempty with rfl | hT
-  · exact ⟨U, hU, Subset.rfl, disjoint_empty _⟩
+  · grind
   obtain ⟨t, ht⟩ := hTc.exists_eq_range hT
   choose O htO hO using fun i => havoid (t i)
   have hpieces (n : ℕ) : ∃ B : Set X, B ⊆ U ∧ Disjoint (closure B) T ∧
       ((U : Set X) ∈ p n → B ∈ p n) := by
     by_cases hn : (U : Set X) ∈ p n
     · obtain ⟨B, hb, hsub, hd⟩ := (hp n).2 U hn T hTc hTU
-      exact ⟨B, hsub, hd, fun _ => hb⟩
+      grind
     · exact ⟨∅, empty_subset _, by simp, fun h => (hn h).elim⟩
   choose B hBU hBT hBp using hpieces
   let bad (n : ℕ) : Set ℕ := {i | i ≤ n ∧ (O i : Set X) ∉ p n}
@@ -95,13 +95,12 @@ theorem admissible_bind (p : ℕ → Ultrafilter X) (hp : ∀ n, Admissible (p n
       refine iUnion_subset fun n z hz => ?_
       rcases lt_or_ge n (max i N) with hn | hle
       · exact Or.inr (mem_iUnion₂.mpr ⟨n, hn, subset_closure (hCB n hz)⟩)
-      · have hi : i ∈ bad n := ⟨(le_max_left i N).trans hle, hN n ((le_max_right i N).trans hle)⟩
-        exact Or.inl (mem_iInter₂.mp hz.2 i hi)
+      · aesop
     intro hxC
     rcases closure_minimal hCK hK hxC with hxO | hxB
     · exact hxO (htO i)
     · obtain ⟨n, _, hn⟩ := mem_iUnion₂.mp hxB
-      exact Set.disjoint_left.mp (hBT n) hn (ht ▸ mem_range_self i)
+      grind
 
 def trace (p : Ultrafilter X) : Set (Opens X) := {U | (U : Set X) ∈ p}
 
@@ -136,15 +135,14 @@ theorem basic_basis : IsTopologicalBasis (range (basic : Opens X → Set (Extens
       rintro _ ⟨U, rfl⟩ _ ⟨V, rfl⟩
       exact ⟨U ⊓ V, basic_inf U V⟩)
   have ht : (univ : Set (Extension X)) ∈ range basic := ⟨⊤, basic_top⟩
-  rwa [insert_eq_of_mem ht] at h
+  simp_all
 
 theorem isOpen_basic (U : Opens X) : IsOpen (basic U) := basic_basis.isOpen (mem_range_self U)
 
 theorem nhds_basic (y : Extension X) :
     (𝓝 y).HasBasis (fun U : Opens X => y ∈ basic U) basic := by
   apply (basic_basis.nhds_hasBasis (a := y)).to_hasBasis'
-  · rintro _ ⟨⟨U, rfl⟩, hU⟩
-    exact ⟨U, hU, Subset.rfl⟩
+  · grind
   · exact fun U hU => (isOpen_basic U).mem_nhds hU
 
 theorem separated_points [RegularSpace X] (y z : Extension X)
@@ -181,7 +179,7 @@ theorem separated_points [RegularSpace X] (y z : Extension X)
     have hi : V ∩ W ∈ r := inter_mem (show V ∈ r from hxV) (show W ∈ r from hxW)
     have hempty : V ∩ W = (∅ : Set X) := hVW.eq_bot
     rw [hempty] at hi
-    exact Ultrafilter.empty_notMem hi
+    simp_all
 
 theorem extension_t2 [RegularSpace X] : T2Space (Extension X) := by
   classical
@@ -199,7 +197,7 @@ theorem extension_t2 [RegularSpace X] : T2Space (Extension X) := by
         exact ⟨fun hy => by by_contra hz; exact h ⟨U, hy, hz⟩, hn U⟩
       exact (separated_points z y U hz hy).symm
   obtain ⟨V, W, hV, hW, hy, hz, hd⟩ := hsep
-  exact ⟨V, W, hV, hW, hy (mem_singleton y), hz (mem_singleton z), hd⟩
+  grind
 
 def includePoint [T1Space X] (x : X) : Extension X := point (pure x) (admissible_pure x)
 
@@ -218,19 +216,18 @@ theorem includePoint_embedding [T2Space X] : IsEmbedding (includePoint : X → E
     simpa only [preimage_basic, hmem] using (nhds_basic (includePoint x)).comap includePoint
   · intro x y hxy
     by_contra hne
-    have hy : y ∈ ({x} : Set X)ᶜ := by simpa [eq_comm] using hne
+    have hy : y ∈ ({x} : Set X)ᶜ := by grind
     let U : Opens X := ⟨{x}ᶜ, isClosed_singleton.isOpen_compl⟩
     have hmem : includePoint y ∈ basic U := Ultrafilter.mem_pure.mpr hy
     rw [← hxy] at hmem
-    exact Ultrafilter.mem_pure.mp hmem (mem_singleton x)
+    tauto
 
 theorem extension_countablyCompact [T1Space X] :
     IsCountablyCompact (univ : Set (Extension X)) := by
   classical
   refine IsCountablyCompact.of_seq_clusterPt fun y _ => ?_
   by_cases h : ∃ x : X, MapClusterPt (includePoint x) atTop y
-  · obtain ⟨x, hx⟩ := h
-    exact ⟨includePoint x, mem_univ _, hx⟩
+  · grind
   choose p hp heq using fun n => exists_point (y n)
   have hav (x : X) : ∃ U : Opens X, x ∈ U ∧ ∀ᶠ n in atTop, (U : Set X) ∉ p n := by
     have hn : ¬ MapClusterPt (includePoint x) atTop y := fun hx => h ⟨x, hx⟩

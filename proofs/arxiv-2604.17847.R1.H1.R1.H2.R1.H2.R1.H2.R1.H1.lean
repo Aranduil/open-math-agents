@@ -52,8 +52,8 @@ private lemma powMod_eq (a e m : ℕ) : powMod a e m = a ^ e % m := by
 /- Pocklington primality criterion via a single prime factor r > sqrt(n) of n - 1. -/
 
 private lemma prime_of_pocklington {n r a k : ℕ} (hr : r.Prime)
-    (hn : n = k * r + 1) (hgt : n < r * r)
-    (h1 : powMod a (n - 1) n = 1) (h2 : Nat.gcd (powMod a k n - 1) n = 1) : n.Prime := by
+    (hn : n = k * r + 1 := by decide) (hgt : n < r * r := by decide)
+    (h1 : powMod a (n - 1) n = 1 := by decide +kernel) (h2 : Nat.gcd (powMod a k n - 1) n = 1 := by decide +kernel) : n.Prime := by
   have hn2 : 2 ≤ n := by
     have := hr.two_le
     rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -143,9 +143,9 @@ private lemma prime_of_pocklington {n r a k : ℕ} (hr : r.Prime)
 
 /- Lucas primality criterion using full prime factorization of n - 1. -/
 
-private lemma prime_of_lucas {n a : ℕ} {ps : List ℕ} (hn : 2 ≤ n)
-    (hprod : ps.prod = n - 1) (hps : ∀ p ∈ ps, p.Prime)
-    (h1 : powMod a (n - 1) n = 1) (h2 : ∀ p ∈ ps, powMod a ((n - 1) / p) n ≠ 1) : n.Prime := by
+private lemma prime_of_lucas {n a : ℕ} {ps : List ℕ}
+    (hps : ∀ p ∈ ps, p.Prime := by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (hn : 2 ≤ n := by decide) (hprod : ps.prod = n - 1 := by decide)
+    (h1 : powMod a (n - 1) n = 1 := by decide +kernel) (h2 : ∀ p ∈ ps, powMod a ((n - 1) / p) n ≠ 1 := by decide +kernel) : n.Prime := by
   have : NeZero n := ⟨by omega⟩
   have hpow1 : a ^ (n - 1) % n = 1 := by rw [← powMod_eq]; exact h1
   have hcop : Nat.Coprime a n := by
@@ -245,72 +245,48 @@ private lemma fibMod_eq (n m : ℕ) : fibMod n m = Nat.fib n % m := by
 /- Primality certificates for the factors of F_387 and F_417. -/
 
 private lemma prime_28559 : Nat.Prime 28559 :=
-  prime_of_lucas (a := 11) (ps := [2, 109, 131]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl) <;> decide)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 11) (ps := [2, 109, 131]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl) <;> decide)
 
 private lemma prime_36973 : Nat.Prime 36973 :=
-  prime_of_lucas (a := 2) (ps := [2, 2, 3, 3, 13, 79]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl) <;> decide)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 2) (ps := [2, 2, 3, 3, 13, 79]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl) <;> decide)
 
 private lemma prime_37189 : Nat.Prime 37189 :=
-  prime_of_lucas (a := 2) (ps := [2, 2, 3, 3, 1033]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 2) (ps := [2, 2, 3, 3, 1033]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl) <;> norm_num)
 
 private lemma prime_200033 : Nat.Prime 200033 :=
-  prime_of_lucas (a := 3) (ps := [2, 2, 2, 2, 2, 7, 19, 47]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 3) (ps := [2, 2, 2, 2, 2, 7, 19, 47]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
 
 private lemma prime_301153 : Nat.Prime 301153 :=
-  prime_of_lucas (a := 5) (ps := [2, 2, 2, 2, 2, 3, 3137]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 5) (ps := [2, 2, 2, 2, 2, 3, 3137]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
 
 private lemma prime_16404937 : Nat.Prime 16404937 :=
-  prime_of_lucas (a := 5) (ps := [2, 2, 2, 3, 109, 6271]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 5) (ps := [2, 2, 2, 3, 109, 6271])
 
 private lemma prime_39639893 : Nat.Prime 39639893 :=
   prime_of_pocklington (r := 28559) (a := 2) (k := 1388)
-    prime_28559 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_28559
 
 private lemma prime_77606923 : Nat.Prime 77606923 :=
-  prime_of_lucas (a := 2) (ps := [2, 3, 23, 331, 1699]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 2) (ps := [2, 3, 23, 331, 1699]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl) <;> norm_num)
 
 private lemma prime_433494437 : Nat.Prime 433494437 :=
-  prime_of_lucas (a := 2) (ps := [2, 2, 29, 89, 199, 211]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 2) (ps := [2, 2, 29, 89, 199, 211])
 
 private lemma prime_2114537501 : Nat.Prime 2114537501 :=
-  prime_of_lucas (a := 2) (ps := [2, 2, 5, 5, 5, 5, 5, 139, 1217]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 2) (ps := [2, 2, 5, 5, 5, 5, 5, 139, 1217]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
 
 private lemma prime_2219121277 : Nat.Prime 2219121277 :=
-  prime_of_lucas (a := 5) (ps := [2, 2, 3, 191, 757, 1279]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 5) (ps := [2, 2, 3, 191, 757, 1279])
 
 private lemma prime_14279673833 : Nat.Prime 14279673833 :=
   prime_of_pocklington (r := 77606923) (a := 2) (k := 184)
-    prime_77606923 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_77606923
 
 private lemma prime_687927595871 : Nat.Prime 687927595871 :=
-  prime_of_lucas (a := 29) (ps := [2, 5, 31, 2219121277]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl); exact (by decide); exact (by decide); exact (by decide); exact prime_2219121277)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 29) (ps := [2, 5, 31, 2219121277]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl); exact (by decide); exact (by decide); exact (by decide); exact prime_2219121277)
 
 private lemma prime_139747773379284289059514896421 : Nat.Prime 139747773379284289059514896421 :=
-  prime_of_lucas (a := 10) (ps := [2, 2, 3, 3, 5, 11, 29, 31, 83, 36973, 37189, 687927595871])
-    (by decide) (by decide)
-    (by
+  prime_of_lucas (a := 10) (ps := [2, 2, 3, 3, 5, 11, 29, 31, 83, 36973, 37189, 687927595871]) (by
       simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
       · decide
@@ -325,33 +301,30 @@ private lemma prime_139747773379284289059514896421 : Nat.Prime 13974777337928428
       · exact prime_36973
       · exact prime_37189
       · exact prime_687927595871)
-    (by decide +kernel) (by decide +kernel)
 
 private lemma prime_38074001361639245985686714500108609 :
     Nat.Prime 38074001361639245985686714500108609 :=
   prime_of_pocklington (r := 139747773379284289059514896421) (a := 2) (k := 272448)
-    prime_139747773379284289059514896421 (by decide) (by decide)
-    (by decide +kernel) (by decide +kernel)
+    prime_139747773379284289059514896421
 
 private lemma prime_24003961 : Nat.Prime 24003961 :=
   prime_of_pocklington (r := 200033) (a := 2) (k := 120)
-    prime_200033 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_200033
 
 private lemma prime_42631034737 : Nat.Prime 42631034737 :=
   prime_of_pocklington (r := 24003961) (a := 2) (k := 1776)
-    prime_24003961 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_24003961
 
 private lemma prime_2046289667377 : Nat.Prime 2046289667377 :=
   prime_of_pocklington (r := 42631034737) (a := 2) (k := 48)
-    prime_42631034737 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_42631034737
 
 private lemma prime_85526722937689093 : Nat.Prime 85526722937689093 :=
   prime_of_pocklington (r := 2046289667377) (a := 2) (k := 41796)
-    prime_2046289667377 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_2046289667377
 
 private lemma prime_7222858940831783 : Nat.Prime 7222858940831783 :=
-  prime_of_lucas (a := 5) (ps := [2, 17, 43, 301153, 16404937]) (by decide) (by decide)
-    (by
+  prime_of_lucas (a := 5) (ps := [2, 17, 43, 301153, 16404937]) (by
       simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro p (rfl | rfl | rfl | rfl | rfl)
       · decide
@@ -359,28 +332,24 @@ private lemma prime_7222858940831783 : Nat.Prime 7222858940831783 :=
       · decide
       · exact prime_301153
       · exact prime_16404937)
-    (by decide +kernel) (by decide +kernel)
 
 private lemma prime_448884076028721323854600817 : Nat.Prime 448884076028721323854600817 :=
   prime_of_pocklington (r := 7222858940831783) (a := 2) (k := 62147700752)
-    prime_7222858940831783 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_7222858940831783
 
 private lemma prime_3390728462952935804459316517759829 :
     Nat.Prime 3390728462952935804459316517759829 :=
   prime_of_pocklington (r := 448884076028721323854600817) (a := 2) (k := 7553684)
-    prime_448884076028721323854600817 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+    prime_448884076028721323854600817
 
 private lemma prime_683947238399029925033711768294717540495219762245783337 :
     Nat.Prime 683947238399029925033711768294717540495219762245783337 :=
   prime_of_pocklington (r := 3390728462952935804459316517759829) (a := 2)
     (k := 201711002774722421384)
-    prime_3390728462952935804459316517759829 (by decide) (by decide)
-    (by decide +kernel) (by decide +kernel)
+    prime_3390728462952935804459316517759829
 
 private lemma prime_116101 : Nat.Prime 116101 :=
-  prime_of_lucas (a := 6) (ps := [2, 2, 3, 3, 3, 5, 5, 43]) (by decide) (by decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> decide)
-    (by decide +kernel) (by decide +kernel)
+  prime_of_lucas (a := 6) (ps := [2, 2, 3, 3, 3, 5, 5, 43]) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> decide)
 
 private lemma no_q_le_300 (q d : ℕ) (hqle : q ≤ 300) (hq : q.Prime) (hq53 : 53 < q)
     (hq4 : q % 4 = 1) (hdodd : Odd d) (hd_eq : d = rankOfApparition q)

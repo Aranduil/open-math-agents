@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H4_R1_H2_R1_H4_R1_H4_R1_H4_R1_H4_R1_H3_R1_H2_R1_H1_R3_H2_R1_H1_R1_H3_R1_H1_R1
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+open Bool (and_eq_true or_eq_true)
+open Nat (le_of_dvd mem_properDivisors not_dvd_of_pos_of_lt succ_mul)
 
 -- Credit: @para1lel
 /- Deficiency before the last prime and AM–GM imply that the product of
@@ -23,15 +25,15 @@ private lemma reachable_sound {ds : List ℕ} {t : ℕ} (nd : ds.Nodup)
   induction ds generalizing t with
   | nil => simp [reachable] at h; exact ⟨∅, by simp, by simp [h]⟩
   | cons d ds ih =>
-    obtain ⟨hd, hn⟩ := List.nodup_cons.mp nd
-    simp only [reachable, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨hd, hn⟩ := List.nodup_cons.1 nd
+    simp only [reachable, or_eq_true, and_eq_true, decide_eq_true_eq] at h
     rcases h with h | ⟨hle,h⟩
     · obtain ⟨s,hs,he⟩ := ih hn h
       exact ⟨s,fun i hi => List.mem_cons_of_mem _ (hs i hi),he⟩
     · obtain ⟨s,hs,he⟩ := ih hn h
       refine ⟨insert d s, ?_, ?_⟩
       · intro i hi
-        rcases mem_insert.mp hi with rfl|hi
+        rcases mem_insert.1 hi with rfl|hi
         · exact List.mem_cons_self
         · exact List.mem_cons_of_mem _ (hs i hi)
       · rw [sum_insert (fun hm => hd (hs d hm)), he, Nat.add_sub_of_le hle]
@@ -63,9 +65,9 @@ private lemma extend {ds : List ℕ} {b u : ℕ} (w : Window b u)
     obtain ⟨s,hs,he⟩ := w t lo (hi.trans h.2)
     refine ⟨s,?_,he⟩
     intro i hi
-    exact Nat.mem_properDivisors.mpr ⟨(hs i hi).1,lt_of_le_of_lt (hs i hi).2 h.1⟩
+    exact mem_properDivisors.2 ⟨(hs i hi).1,lt_of_le_of_lt (hs i hi).2 h.1⟩
   | cons d ds ih =>
-    simp only [certificate, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [certificate, and_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨hbd,hd,hdu⟩,hc⟩ := h
     apply ih _ hc
     intro t lo hi
@@ -75,7 +77,7 @@ private lemma extend {ds : List ℕ} {b u : ℕ} (w : Window b u)
     obtain ⟨s,hs,he⟩ := w (t-d) (by omega) (by omega)
     refine ⟨insert d s,?_,?_⟩
     · intro i hi
-      rcases mem_insert.mp hi with rfl|hi
+      rcases mem_insert.1 hi with rfl|hi
       · exact ⟨hd,le_rfl⟩
       · exact ⟨(hs i hi).1,(hs i hi).2.trans hbd.le⟩
     · rw [sum_insert (fun hm => hbd.not_ge (hs d hm).2),he]
@@ -100,18 +102,18 @@ private lemma attach {n p a b : ℕ} (hp : 0 < p) (fresh : ¬ p ∣ n)
   obtain ⟨s,hs,he⟩ := ha
   obtain ⟨t,ht,hf⟩ := hb
   have dis : Disjoint s (t.image (· * p)) := by
-    refine disjoint_left.mpr ?_
+    refine disjoint_left.2 ?_
     intro i hi him
-    obtain ⟨j,_,rfl⟩ := mem_image.mp him
-    exact fresh ((Nat.dvd_mul_left p j).trans (Nat.mem_properDivisors.mp (hs hi)).1)
+    obtain ⟨j,_,rfl⟩ := mem_image.1 him
+    exact fresh ((Nat.dvd_mul_left p j).trans (mem_properDivisors.1 (hs hi)).1)
   refine ⟨s ∪ t.image (· * p), ?_, ?_⟩
   · intro i hi
-    apply Nat.mem_properDivisors.mpr
-    rcases mem_union.mp hi with hi|hi
-    · obtain ⟨hd,hl⟩ := Nat.mem_properDivisors.mp (hs hi)
+    apply mem_properDivisors.2
+    rcases mem_union.1 hi with hi|hi
+    · obtain ⟨hd,hl⟩ := mem_properDivisors.1 (hs hi)
       exact ⟨hd.trans (Nat.dvd_mul_right _ _),lt_of_lt_of_le hl (Nat.le_mul_of_pos_right n hp)⟩
-    · obtain ⟨j,hj,rfl⟩ := mem_image.mp hi
-      obtain ⟨hd,hl⟩ := Nat.mem_properDivisors.mp (ht hj)
+    · obtain ⟨j,hj,rfl⟩ := mem_image.1 hi
+      obtain ⟨hd,hl⟩ := mem_properDivisors.1 (ht hj)
       exact ⟨mul_dvd_mul_right hd p, Nat.mul_lt_mul_of_pos_right hl hp⟩
   · rw [sum_union dis, sum_image (fun _ _ _ _ h => Nat.mul_right_cancel hp h),
         ← sum_mul, he, hf]
@@ -131,16 +133,16 @@ private lemma lift {n p u : ℕ} (h : Covers n u) (hp : 0 < p) (fresh : ¬ p ∣
       intro hku t lo hi
       by_cases ht : t ≤ u+k*p
       · exact ih (by omega) t lo ht
-      · rw [Nat.succ_mul] at hi
-        have ht' := attach hp fresh (h (t-(k+1)*p) (by rw [Nat.succ_mul]; omega)
-          (by rw [Nat.succ_mul]; omega)) (h (k+1) (by omega) hku)
-        rwa [Nat.sub_add_cancel (by rw [Nat.succ_mul]; omega : (k+1)*p ≤ t)] at ht'
+      · rw [succ_mul] at hi
+        have ht' := attach hp fresh (h (t-(k+1)*p) (by rw [succ_mul]; omega)
+          (by rw [succ_mul]; omega)) (h (k+1) (by omega) hku)
+        rwa [Nat.sub_add_cancel (by rw [succ_mul]; omega : (k+1)*p ≤ t)] at ht'
   rw [mul_add,mul_one,add_comm]
   exact step u (by omega) le_rfl
 
 private lemma append_prime {n p : ℕ} (hp : p.Prime) (hc : ¬ p ∣ n) :
     sigma 1 (n*p) = sigma 1 n * (p+1) := by
-  rw [isMultiplicative_sigma.map_mul_of_coprime (hp.coprime_iff_not_dvd.mpr hc).symm.gcd_eq_one,
+  rw [isMultiplicative_sigma.map_mul_of_coprime (hp.coprime_iff_not_dvd.2 hc).symm.gcd_eq_one,
       sigma_one_apply p, hp.divisors]
   simp [Ne.symm hp.ne_one,add_comm]
 
@@ -185,15 +187,15 @@ private lemma fresh {p : ℕ} (hp : p.Prime) (h : 333 ≤ p) : ¬ p ∣ 68321799
   simp only [hp.dvd_mul]
   intro he
   rcases he with (((a|a)|a)|a)|a
-  · exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega : 3 < p) (hp.dvd_of_dvd_pow a)
-  all_goals exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega) a
+  · exact not_dvd_of_pos_of_lt (by decide) (by omega : 3 < p) (hp.dvd_of_dvd_pow a)
+  all_goals exact not_dvd_of_pos_of_lt (by decide) (by omega) a
 
 private lemma proper_bound {n f g : ℕ} (pos : 0 < n) (primitive : ∀ k ∈ n.properDivisors, k.Deficient)
     (hf : 0 < f) (hg : 1 < g) (dv : f*g ∣ n) : sigma 1 f < 2*f := by
   have sub : f < n := by
-    apply lt_of_lt_of_le _ (Nat.le_of_dvd pos dv)
+    apply lt_of_lt_of_le _ (le_of_dvd pos dv)
     simpa using Nat.mul_lt_mul_of_pos_left hg hf
-  have de := primitive _ (Nat.mem_properDivisors.mpr ⟨(Nat.dvd_mul_right _ g).trans dv,sub⟩)
+  have de := primitive _ (mem_properDivisors.2 ⟨(Nat.dvd_mul_right _ g).trans dv,sub⟩)
   unfold Nat.Deficient at de
   rw [sigma_one_apply,Nat.sum_divisors_eq_sum_properDivisors_add_self]
   omega
@@ -204,7 +206,7 @@ private lemma lower {n a b c d : ℕ} (pa : a.Prime) (pb : b.Prime)
     456 ≤ b := by
   have fb : ¬ b ∣ 68321799*a := by
     rw [pb.dvd_mul]
-    exact not_or_intro (fresh pb (by omega)) (Nat.not_dvd_of_pos_of_lt pa.pos ab)
+    exact not_or_intro (fresh pb (by omega)) (not_dvd_of_pos_of_lt pa.pos ab)
   have k := proper_bound pos primitive
     (Nat.mul_pos (Nat.mul_pos (show 0 < 68321799 by decide) pa.pos) pb.pos)
     (show 1 < c by omega) ((Nat.dvd_mul_right _ d).trans dv)
@@ -218,11 +220,11 @@ private lemma sigma_three {F a b c : ℕ} (pa : a.Prime) (pb : b.Prime) (pc : c.
     sigma 1 (F*a*b*c) = sigma 1 F*(a+1)*(b+1)*(c+1) := by
   have h₁ : ¬ b ∣ F*a := by
     rw [pb.dvd_mul]
-    exact not_or_intro fb (Nat.not_dvd_of_pos_of_lt pa.pos ab)
+    exact not_or_intro fb (not_dvd_of_pos_of_lt pa.pos ab)
   have h₂ : ¬ c ∣ F*a*b := by
     rw [pc.dvd_mul,pc.dvd_mul]
-    exact not_or_intro (not_or_intro fc (Nat.not_dvd_of_pos_of_lt pa.pos (ab.trans bc)))
-      (Nat.not_dvd_of_pos_of_lt pb.pos bc)
+    exact not_or_intro (not_or_intro fc (not_dvd_of_pos_of_lt pa.pos (ab.trans bc)))
+      (not_dvd_of_pos_of_lt pb.pos bc)
   rw [append_prime pc h₂,append_prime pb h₁,append_prime pa fa]
 
 private lemma amgm2 (a b : ℕ) : 4*a*b ≤ (a+b)^2 := by
@@ -275,7 +277,7 @@ private lemma volume {n F a b c d S L : ℕ} (pa : a.Prime) (pb : b.Prime) (pc :
   obtain ⟨e,ep,eh,eq⟩ := factor
   have free {p : ℕ} (pp : p.Prime) (h : 333 ≤ p) : ¬ p ∣ F := by
     rw [eq,pp.dvd_mul]
-    exact not_or_intro (fresh pp h) (Nat.not_dvd_of_pos_of_lt ep (by omega))
+    exact not_or_intro (fresh pp h) (not_dvd_of_pos_of_lt ep (by omega))
   have fp : 0 < F := eq.symm ▸ Nat.mul_pos (by decide) ep
   have sub := proper_bound pos primitive
     (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos fp pa.pos) pb.pos) pc.pos) (show 1 < d by omega) dv
@@ -388,16 +390,16 @@ private lemma third_sound {A T C c : ℕ} {cs : List ℕ} (sorted : cs.Pairwise 
   induction cs with
   | nil => simp at mem
   | cons x xs ih =>
-    obtain ⟨hx,hs⟩ := List.pairwise_cons.mp sorted
+    obtain ⟨hx,hs⟩ := List.pairwise_cons.1 sorted
     have le : x ≤ c := by
-      rcases List.mem_cons.mp mem with rfl | h
+      rcases List.mem_cons.1 mem with rfl | h
       · omega
       · exact (hx c h).le
     have hy := Nat.mul_le_mul_left A le
-    simp only [testThird,Bool.or_eq_true,decide_eq_true_eq,Bool.and_eq_true] at ok
+    simp only [testThird,or_eq_true,decide_eq_true_eq,and_eq_true] at ok
     rcases ok with h|⟨h,ht⟩
     · omega
-    rcases List.mem_cons.mp mem with rfl | hm
+    rcases List.mem_cons.1 mem with rfl | hm
     · simpa [Nat.dvd_iff_mod_eq_zero] using h
     · exact ih hs ht hm
 
@@ -408,17 +410,17 @@ private lemma second_sound {a b c A T : ℕ} {bs : List ℕ} (sorted : bs.Pairwi
   induction bs with
   | nil => simp at mb
   | cons x xs ih =>
-    obtain ⟨hx,hs⟩ := List.pairwise_cons.mp sorted
+    obtain ⟨hx,hs⟩ := List.pairwise_cons.1 sorted
     have le : x ≤ b := by
-      rcases List.mem_cons.mp mb with rfl | h
+      rcases List.mem_cons.1 mb with rfl | h
       · omega
       · exact (hx b h).le
     have hy := Nat.mul_le_mul_left (68321799*a) (Nat.pow_le_pow_left le 3)
-    have mc' : c ∈ xs := (List.mem_cons.mp mc).resolve_left (by omega)
-    simp only [testSecond,Bool.or_eq_true,decide_eq_true_eq,Bool.and_eq_true] at ok
+    have mc' : c ∈ xs := (List.mem_cons.1 mc).resolve_left (by omega)
+    simp only [testSecond,or_eq_true,decide_eq_true_eq,and_eq_true] at ok
     rcases ok with h|⟨h,ht⟩
     · omega
-    rcases List.mem_cons.mp mb with rfl | hm
+    rcases List.mem_cons.1 mb with rfl | hm
     · apply third_sound hs _ mc' hi
       rw [adef,tdef]
       exact h.resolve_left (by omega)
@@ -432,7 +434,7 @@ private lemma first_sound {k z w : ℕ} (ok : first k z = true) (lo : z ≤ w) (
     subst w
     simpa only [first,good,Bool.not_true,Bool.false_or] using ok
   | succ k ih =>
-    rw [first,Bool.and_eq_true] at ok
+    rw [first,and_eq_true] at ok
     rw [pow_succ] at hi
     rcases lt_or_ge w (z+2^k) with h|h
     · exact ih ok.1 lo h
@@ -475,7 +477,7 @@ private lemma exception_test {a b c d : ℕ}
   have rd := mod3 pd (by omega) hd'
   have good {p : ℕ} (pp : p.Prime) (ph : 333 ≤ p) (div : p+1 ∣ M) : allowed p = true := by
     have hp : Nat.gcd p (Nat.factorial 100) = 1 :=
-      pp.coprime_iff_not_dvd.mpr (by rw [pp.dvd_factorial]; omega)
+      pp.coprime_iff_not_dvd.2 (by rw [pp.dvd_factorial]; omega)
     have hd := Nat.gcd_dvd_right (p+1) 64883
     have h₁ := (Nat.gcd_dvd_left (p+1) 64883).trans div
     have h₂ : 64883 ∣ 2*(7591311*a*b*c*d) := by
@@ -543,16 +545,16 @@ private lemma impossible {a b c d : ℕ} (pa : a.Prime) (pb : b.Prime) (pc : c.P
   have fa := fresh pa (by omega)
   have fb : ¬ b ∣ 68321799*a := by
     rw [pb.dvd_mul]
-    exact not_or_intro (fresh pb (by omega)) (Nat.not_dvd_of_pos_of_lt pa.pos ab)
+    exact not_or_intro (fresh pb (by omega)) (not_dvd_of_pos_of_lt pa.pos ab)
   have fc : ¬ c ∣ 68321799*a*b := by
     rw [pc.dvd_mul,pc.dvd_mul]
     exact not_or_intro (not_or_intro (fresh pc (by omega))
-      (Nat.not_dvd_of_pos_of_lt pa.pos (ab.trans bc))) (Nat.not_dvd_of_pos_of_lt pb.pos bc)
+      (not_dvd_of_pos_of_lt pa.pos (ab.trans bc))) (not_dvd_of_pos_of_lt pb.pos bc)
   have fd : ¬ d ∣ 68321799*a*b*c := by
     rw [pd.dvd_mul,pd.dvd_mul,pd.dvd_mul]
     exact not_or_intro (not_or_intro (not_or_intro (fresh pd (by omega))
-      (Nat.not_dvd_of_pos_of_lt pa.pos (by omega))) (Nat.not_dvd_of_pos_of_lt pb.pos (by omega)))
-      (Nat.not_dvd_of_pos_of_lt pc.pos cd)
+      (not_dvd_of_pos_of_lt pa.pos (by omega))) (not_dvd_of_pos_of_lt pb.pos (by omega)))
+      (not_dvd_of_pos_of_lt pc.pos cd)
   have dh : d ≤ 211400 := by
     have h := lt_of_le_of_lt (Nat.mul_le_mul_right d (Nat.mul_le_mul (Nat.mul_le_mul
       (Nat.mul_le_mul_left 68321799 ha) hb) (hb.trans bc.le))) bound
@@ -587,7 +589,7 @@ private lemma impossible {a b c d : ℕ} (pa : a.Prime) (pb : b.Prime) (pc : c.P
         apply Nat.mul_dvd_mul (dvd_refl 2) (show 9 ∣ 68321799*a*b*c*d from ?_)
         repeat apply dvd_mul_of_dvd_left
         decide
-      apply (Nat.dvd_add_right h₁).mp
+      apply (Nat.dvd_add_right h₁).1
       rw [← eq]
       repeat apply dvd_mul_of_dvd_left
       decide
@@ -603,93 +605,58 @@ private lemma combine {k z : ℕ} (left : first k z = true) (right : first k (z+
     first (k+1) z = true := by
   rw [first,left,right]; rfl
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows56 : first 2 56 = true := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : first ν0 ν1 = true := by decide +kernel) :
+    first ν0 ν1 = true := h
 
 set_option maxRecDepth 5000 in
+section
 set_option maxHeartbeats 10000000 in
-private lemma rows60 : first 1 60 = true := by decide +kernel
+section
+private def rows56 := ckd1 2 56
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows62 : first 0 62 = true := by decide +kernel
+private def rows60 := ckd1 1 60
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows63 : first 0 63 = true := by decide +kernel
+private def rows62 := ckd1 0 62
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows64 : first 1 64 = true := by decide +kernel
+private def rows63 := ckd1 0 63
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows66 : first 0 66 = true := by decide +kernel
+private def rows64 := ckd1 1 64
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows67 : first 0 67 = true := by decide +kernel
+private def rows66 := ckd1 0 66
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows68 : first 0 68 = true := by decide +kernel
+private def rows67 := ckd1 0 67
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows69 : first 0 69 = true := by decide +kernel
+private def rows68 := ckd1 0 68
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows70 : first 0 70 = true := by decide +kernel
+private def rows69 := ckd1 0 69
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows71 : first 0 71 = true := by decide +kernel
+private def rows70 := ckd1 0 70
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows72 : first 2 72 = true := by decide +kernel
+private def rows71 := ckd1 0 71
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows76 : first 0 76 = true := by decide +kernel
+private def rows72 := ckd1 2 72
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows77 : first 0 77 = true := by decide +kernel
+private def rows76 := ckd1 0 76
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows78 : first 1 78 = true := by decide +kernel
+private def rows77 := ckd1 0 77
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows80 : first 3 80 = true := by decide +kernel
+private def rows78 := ckd1 1 78
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows88 : first 4 88 = true := by decide +kernel
+private def rows80 := ckd1 3 80
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows104 : first 4 104 = true := by decide +kernel
+private def rows88 := ckd1 4 88
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows120 : first 6 120 = true := by decide +kernel
+private def rows104 := ckd1 4 104
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows184 : first 7 184 = true := by decide +kernel
+private def rows120 := ckd1 6 120
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows312 : first 7 312 = true := by decide +kernel
+private def rows184 := ckd1 7 184
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 10000000 in
-private lemma rows440 : first 7 440 = true := by decide +kernel
+private def rows312 := ckd1 7 312
+
+private def rows440 := ckd1 7 440
+end
+end
 
 private lemma all_rows : first 9 56 = true :=
   (combine (combine (combine (combine (combine (combine (combine rows56
@@ -749,11 +716,11 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
       exact impossible pa pb pc pd ha ab bc cd bound hw bl all_rows
     · have vol := volume (L := 888) pa pb pc ha ab bc cd pos primitive
         ⟨31,by decide,by decide,by decide⟩ (div le_rfl h) square31 (by decide) (by decide)
-      have fit : 2117975769*a*b*c*d < 10^21 := lt_of_le_of_lt (Nat.le_of_dvd pos (div le_rfl h)) bound
+      have fit : 2117975769*a*b*c*d < 10^21 := lt_of_le_of_lt (le_of_dvd pos (div le_rfl h)) bound
       simp only [mul_assoc] at vol fit
       omega
   · have vol := volume (L := 1166) pa pb pc ha ab bc cd pos primitive
       ⟨23,by decide,by decide,by decide⟩ (div g hv) square23 (by decide) (by decide)
-    have fit : 1571401377*a*b*c*d < 10^21 := lt_of_le_of_lt (Nat.le_of_dvd pos (div g hv)) bound
+    have fit : 1571401377*a*b*c*d < 10^21 := lt_of_le_of_lt (le_of_dvd pos (div g hv)) bound
     simp only [mul_assoc] at vol fit
     omega

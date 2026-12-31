@@ -1,5 +1,7 @@
 import OMAReductions.R_mo_243358_R1_H2_R1
 
+-- Credit: @Qwert-ly
+
 /-!
 A finite two-label packing followed by an eight-copy construction.
 Each new block contains items of at most two original labels. One bit
@@ -22,12 +24,10 @@ theorem take_bin {E A : Type} [DecidableEq A] (f : E → A) (d : ℕ)
   obtain ⟨a, ha, small⟩ := exists_card_fiber_le_of_card_le_mul (f := f) ht hc.le
   obtain ⟨b, _, large⟩ := exists_le_card_fiber_of_mul_le_card_of_maps_to (f := f) hf ht hc.ge
   let both := s.filter fun i => f i = a ∨ f i = b
-  have sa : (s.filter fun i => f i = a) ⊆ both := by
-    intro i hi
-    exact mem_filter.mpr ⟨(mem_filter.mp hi).1, Or.inl (mem_filter.mp hi).2⟩
-  have sb : (s.filter fun i => f i = b) ⊆ both := by
-    intro i hi
-    exact mem_filter.mpr ⟨(mem_filter.mp hi).1, Or.inr (mem_filter.mp hi).2⟩
+  have sa : (s.filter fun i => f i = a) ⊆ both :=
+    fun _ h => mem_filter.2 ((mem_filter.1 h).imp_right Or.inl)
+  have sb : (s.filter fun i => f i = b) ⊆ both :=
+    fun _ h => mem_filter.2 ((mem_filter.1 h).imp_right Or.inr)
   obtain ⟨u, hu, hub, size⟩ := exists_subsuperset_card_eq sa small (large.trans (card_le_card sb))
   exact ⟨a, ha, b, u, fun _ hi => (mem_filter.mp (hub hi)).1, size,
     fun _ hi h => hu (mem_filter.mpr ⟨hi, h⟩), fun _ hi => (mem_filter.mp (hub hi)).2⟩
@@ -54,46 +54,34 @@ theorem pack {E A : Type} [DecidableEq A] (f : E → A) (d : ℕ)
     obtain ⟨g, w, maps, counts, old⟩ := ih (t.erase a) (erase_ssubset ha) (s \ u) rest size
     let G (i : E) := if i ∈ u then a else g i
     let W (i : E) := if i ∈ u then decide (f i = a) else w i
+    simp only [mem_sdiff, mem_erase] at maps
     have key (i) (hi : i ∈ s) : G i = a ↔ i ∈ u := by
-      by_cases h : i ∈ u
-      · simp [G, h]
-      · have hne := (mem_erase.mp (maps i (mem_sdiff.mpr ⟨hi, h⟩))).1
-        simp [G, h, hne]
+      unfold G
+      split <;> grind
     refine ⟨G, W, ?_, ?_, ?_⟩
     · intro i hi
-      by_cases h : i ∈ u
-      · simpa only [G, if_pos h] using ha
-      · have m := (mem_erase.mp (maps i (mem_sdiff.mpr ⟨hi, h⟩))).2
-        simpa only [G, if_neg h] using m
+      unfold G
+      split <;> grind
     · intro c hct
       by_cases ca : c = a
       · subst c
-        have eq : (s.filter fun i => G i = a) = u := by
-          ext i
-          rw [mem_filter]
-          exact ⟨fun h => (key i h.1).mp h.2, fun h => ⟨hus h, (key i (hus h)).mpr h⟩⟩
-        rw [eq, hu]
-      · have eq : (s.filter fun i => G i = c) = ((s \ u).filter fun i => g i = c) := by
-          ext i
-          by_cases hi : i ∈ u
-          · simp [G, hi, Ne.symm ca]
-          · simp [G, hi]
-        rw [eq]
-        exact counts c (mem_erase.mpr ⟨ca, hct⟩)
+        convert hu using 2
+        ext i
+        rw [mem_filter]
+        exact ⟨fun h => (key i h.1).mp h.2, fun h => ⟨hus h, (key i (hus h)).mpr h⟩⟩
+      · rw [← counts c (mem_erase.mpr ⟨ca, hct⟩)]
+        congr 1
+        ext i
+        by_cases hi : i ∈ u <;> simp [G, hi, Ne.symm ca]
     · intro i hi j hj eq bit
       have both : i ∈ u ↔ j ∈ u := by rw [← key i hi, ← key j hj, eq]
       by_cases h : i ∈ u
       · have h' := both.mp h
-        have c : f i = a ↔ f j = a := by
-          simpa only [W, if_pos h, if_pos h', decide_eq_decide] using bit
-        by_cases t1 : f i = a
-        · exact t1.trans (c.mp t1).symm
-        · exact ((two i h).resolve_left t1).trans
-            ((two j h').resolve_left (mt c.mpr t1)).symm
+        simp only [W, if_pos h, if_pos h', decide_eq_decide] at bit
+        grind
       · have h' : j ∉ u := mt both.mpr h
-        exact old i (mem_sdiff.mpr ⟨hi, h⟩) j (mem_sdiff.mpr ⟨hj, h'⟩)
-          (by simpa only [G, if_neg h, if_neg h'] using eq)
-          (by simpa only [W, if_neg h, if_neg h'] using bit)
+        simp only [G, W, if_neg h, if_neg h'] at eq bit
+        exact old i (mem_sdiff.mpr ⟨hi, h⟩) j (mem_sdiff.mpr ⟨hj, h'⟩) eq bit
 
 /-- Use the bit to exchange items between two copies. The first coordinate
 identifies the pair of copies assigned to this axis. -/
@@ -145,17 +133,8 @@ theorem tags (a b c : Fin 4) (u v w : Bool)
     (hx : a + 0 = c + 0)
     (hy : b + (if v then 1 else 0) = c + (if w then 1 else 0)) :
     (a = b ∧ u = v) ∧ (a = c ∧ u = w) := by
-  have ac : a = c := add_right_cancel hx
-  subst c
-  have test : ∀ i j k : Bool,
-      (if i then (2 : Fin 4) else 0) + (if j then 1 else 0) =
-      (if j then (2 : Fin 4) else 0) + (if k then 1 else 0) → i = j ∧ i = k := by decide
-  have sum : a + ((if u then 2 else 0) + (if v then 1 else 0)) =
-      a + ((if v then 2 else 0) + (if w then 1 else 0)) := by
-    rw [← add_assoc, hz, add_right_comm b, hy, add_right_comm a, add_assoc]
-  obtain ⟨uv, uw⟩ := test u v w (add_left_cancel sum)
-  rw [uv] at hz
-  exact ⟨⟨add_right_cancel hz, uv⟩, rfl, uw⟩
+  revert a b c u v w
+  decide +kernel
 
 /-- Enumerate every fiber of one balanced coordinate. -/
 theorem address {A E : Type} [Fintype A] [Fintype E] {n d : ℕ}
@@ -168,8 +147,7 @@ theorem address {A E : Type} [Fintype A] [Fintype E] {n d : ℕ}
     Fintype.equivFinOfCardEq (Fintype.card_eq_nat_card.trans (deg u))
   let e := (Equiv.sigmaFiberEquiv f).symm.trans
     ((Equiv.sigmaEquivProdOfEquiv b).trans (Equiv.prodCongr a (Equiv.refl (Fin d))))
-  have fst (i : E) : (e i).1 = a (f i) := rfl
-  exact ⟨e, fun i j h => a.injective ((fst i).symm.trans (h.trans (fst j)))⟩
+  exact ⟨e, fun i j h => a.injective h⟩
 
 /-- Write two balanced coordinates as permutations of the row addresses. -/
 theorem recode {A E : Type} [Fintype A] [Fintype E] {n d : ℕ}

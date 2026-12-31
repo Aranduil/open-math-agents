@@ -1359,7 +1359,7 @@ fi
 # artifact's; the review files are read from main (tools/flagged_hold.sh), never from the pull request. Statements,
 # reductions and shorter replacements of a proof on main are not affected.
 if [[ $FPATH =~ ^proofs/ && $MODE == new ]] && source "$(dirname "${BASH_SOURCE[0]}")/flagged_hold.sh" &&
-   FLAG_HELD=$(flagged_hold "$PID" ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base); then
+   FLAG_HELD=$(flagged_hold "$PID" "repo=$REPO" "pr=$PR" "head=$HEAD_SHA" "path=$FPATH" ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base); then
   prepath_disarm
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
@@ -1735,10 +1735,20 @@ catalogue_pin() {
   local id f o out=""
   id=$(basename "$FPATH" .lean)
   while [[ $id =~ ^(.+)\.R[0-9]+(\.H[0-9]+)?$ ]]; do id=${BASH_REMATCH[1]}; done
-  for f in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
-    if [[ -e base/$f ]]; then o=$(git hash-object -- "base/$f" 2>/dev/null) && [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
-    else o=-; fi
-    out+="$f=$o "
+  # Same ids as batch_lib.sh catalogue_files, without loading the batch worker.
+  local -a ids=("$id")
+  if [[ $id =~ ^([a-z0-9][a-z0-9-]{4,70})-c([2-9]|[1-9][0-9])$ ]]; then
+    ids+=("${BASH_REMATCH[1]}")
+    if [[ $FPATH == statements/* ]] && (( BASH_REMATCH[2] > 2 )); then
+      ids+=("${BASH_REMATCH[1]}-c$((BASH_REMATCH[2]-1))")
+    fi
+  fi
+  for id in "${ids[@]}"; do
+    for f in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
+      if [[ -e base/$f ]]; then o=$(git hash-object -- "base/$f" 2>/dev/null) && [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
+      else o=-; fi
+      out+="$f=$o "
+    done
   done
   printf '%s' "${out% }"
 }
@@ -1824,6 +1834,27 @@ recent_main_copy() {
     (( rc == 6 && again )) || return "$rc"
     sleep 1; recent_runner_main || return 6
   done
+}
+# The runner's recent main read in place, through alternates, as the intake's reviews read it (tools/merger_intake.sh
+# intake_warm_main), instead of a copy of it into this slot. 29-30 Dec: up to 27 copies start together after a group
+# landed; alone one takes 4 s, together 779 of 1,973 were cut at 20 s, and those reviews then asked GitHub for main:
+# ready to land after 94 s on average, against 40 s for the 116 intake reviews. .github/merger-lint-alternates
+# "use <slots> <expiry-unix-second>": slots 1 to <slots>. Absent, expired or malformed: the copy, as before. Never with
+# the dedicated writer or the sole publisher (their offers name a main that this checkout holds).
+lint_alternates_on() {
+  local mode="" slots="" until="" rest="" slot=${PWD##*/work_}
+  [[ $slot =~ ^[1-9][0-9]*$ && -z ${WRITER_ADMISSION:-} && -z ${PUBLISHER_SHADOW:-} && ${PUBLISHER_MODE:-} != use ]] || return 1
+  read -r mode slots until rest 2>/dev/null < "${GITHUB_WORKSPACE:-}/base/.github/merger-lint-alternates" || :
+  [[ $mode == use && -z $rest && $slots =~ ^[1-9][0-9]?$ && $until =~ ^[1-9][0-9]{9}$ ]] &&
+    (( slot <= slots && $(date -u +%s) < until ))
+}
+recent_main_alternates() {  # sets RECENT_MAIN and INTAKE_ALT; any doubt: 1, and the caller copies main as before
+  local objects
+  recent_runner_main || { [[ $RECENT_MISS == headmoved ]] && sleep 1 && recent_runner_main; } || return 1
+  objects=$(git -C "$GITHUB_WORKSPACE/base" rev-parse --path-format=absolute --git-path objects 2>/dev/null) &&
+    [[ $objects == /* && $objects != *:* && -d $objects ]] &&
+    GIT_NO_LAZY_FETCH=1 GIT_ALTERNATE_OBJECT_DIRECTORIES=$objects git -C base cat-file -e "$RECENT_MAIN^{tree}" 2>/dev/null || return 1
+  INTAKE_ALT=$objects
 }
 # main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
 # unreadable tree is "unknown", never "absent")
@@ -2150,12 +2181,19 @@ if [ "$VERDICT" = "accepted" ]; then
     review_live_main=$candidate
     if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
       lint_main=$candidate; tick lintreuse
+    elif lint_alternates_on && recent_main_alternates; then :   # (taken below, no copy)
     else
       llrc=0; local_lint_try "$candidate" || llrc=$?
       if (( llrc == 0 )); then lint_main=$candidate; tick lintlocal
       elif (( llrc != 2 && llrc != 6 )); then local_lint_failed=$candidate local_lint_rc=$llrc   # not tried again below
       fi
     fi
+  fi
+  # (not live main, as the recent main below: only a lint on live main rejects, lint_live_retry)
+  if [[ -z $lint_main ]] && lint_alternates_on && recent_main_alternates; then
+    lint_main=$RECENT_MAIN INTAKE_LINT=1 lint_live_main=0
+    LINT_GIT=(env GIT_ALTERNATE_OBJECT_DIRECTORIES="$INTAKE_ALT" git)
+    tick lintalternates
   fi
   if [[ -z $lint_main ]]; then
     # Why the runner's recent main was not used is logged as a tick (lintmiss_<reason>), on good runs too
@@ -2592,6 +2630,9 @@ case "$VERDICT" in
           GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the group turn"
         elif GM="$(gitmerge)"; then MERGED=1; MERGE_SHA="$GM"; echo "merged by git: $GM"; else GMRC=$?; echo "git merge ($GMRC): $(tail -c 300 git_merge.log)"; fi
         gm_ticks_merge
+        # Parked (tools/merger_park.sh): base is the dispatcher's checkout now; the credit takes the file kept at that time.
+        if [[ -e parked ]]; then export GIT_NO_LAZY_FETCH=1; fi
+        if [[ $MERGED == 1 && -s parked.blob ]]; then INTAKE_BLOB=$(< parked.blob); export CREDIT_SOURCE_FILE="$PWD/parked.lean"; fi
       fi
       # git_merge.sh could not confirm the head it deferred (moved, or its pull ref missing: the alternate read needs
       # today's per-review check): the retry takes today's path.
@@ -2607,11 +2648,11 @@ case "$VERDICT" in
         exit 1
       fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
-      # (the merge API cannot pin the main it merges on: a physics problem's file, whose catalogue entry must be the
-      # one the lint read, never goes through it; it is reviewed again)
+      # The merge API cannot pin main. Recheck physics files and proposal corrections instead.
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ] &&
-         [[ $OMA_CATALOGUE_PIN == unknown || " $OMA_CATALOGUE_PIN " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]; then
-        echo "not merged by git: a physics problem's file never goes through the merge API (it cannot pin main): reviewed again"
+         [[ $OMA_CATALOGUE_PIN == unknown || " $OMA_CATALOGUE_PIN " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ||
+              ( " ${OMA_CATALOGUE_PIN:-} " =~ \ content/proposals/[^=\ ]+=[0-9a-f]{40}\  && ${FPATH:-} =~ -c([2-9]|[1-9][0-9])(\.R|\.lean$) ) ]]; then
+        echo "not merged by git: a pinned catalogue contract never goes through the merge API (it cannot pin main): reviewed again"
         exit 1
       fi
       # (nor does a one-file "[batch]" pull request: the API's commit would carry its title, the batch job's mark on main)

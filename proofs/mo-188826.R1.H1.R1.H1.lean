@@ -1,8 +1,8 @@
 import OMAReductions.R_mo_188826_R1_H1_R1
 import Mathlib
+open List
 
 -- Credit: @pankajarm
--- The blockwise kernel checks use the shift idea from @Antamansid's
 -- odd-branch certificate at https://github.com/lefttosolve2/open-math-agents/pull/295350.
 -- Here we compare at half the exponent and reduce the other side modulo four.
 namespace EvenHalf
@@ -13,170 +13,97 @@ def checkIndex (t : ℕ) : Bool :=
   decide (((1 : ℕ) <<< t) % p ≠ (2*n+1)^(t%4) % p ∨ t = 145 ∨ t = 215 ∨ t = 16320)
 
 def block (b : ℕ) : Bool :=
-  (List.range 2500).all fun j => checkIndex (2500*b+j+1)
+  (range 2500).all fun j => checkIndex (2500*b+j+1)
+
+theorem ckd1 (ν0 : _) (h : block ν0 = true := by decide +kernel) :
+    block ν0 = true := h
 
 set_option maxRecDepth 7000 in
-theorem ok0 : block 0 = true := by decide +kernel
+section
+def ok0 := ckd1 0
 
-set_option maxRecDepth 7000 in
-theorem ok1 : block 1 = true := by decide +kernel
+def ok1 := ckd1 1
 
-set_option maxRecDepth 7000 in
-theorem ok2 : block 2 = true := by decide +kernel
+def ok2 := ckd1 2
 
-set_option maxRecDepth 7000 in
-theorem ok3 : block 3 = true := by decide +kernel
+def ok3 := ckd1 3
 
-set_option maxRecDepth 7000 in
-theorem ok4 : block 4 = true := by decide +kernel
+def ok4 := ckd1 4
 
-set_option maxRecDepth 7000 in
-theorem ok5 : block 5 = true := by decide +kernel
+def ok5 := ckd1 5
 
-set_option maxRecDepth 7000 in
-theorem ok6 : block 6 = true := by decide +kernel
+def ok6 := ckd1 6
 
-set_option maxRecDepth 7000 in
-theorem ok7 : block 7 = true := by decide +kernel
+def ok7 := ckd1 7
 
-set_option maxRecDepth 7000 in
-theorem ok8 : block 8 = true := by decide +kernel
+def ok8 := ckd1 8
 
-set_option maxRecDepth 7000 in
-theorem ok9 : block 9 = true := by decide +kernel
+def ok9 := ckd1 9
 
-set_option maxRecDepth 7000 in
-theorem ok10 : block 10 = true := by decide +kernel
+def ok10 := ckd1 10
 
-set_option maxRecDepth 7000 in
-theorem ok11 : block 11 = true := by decide +kernel
+def ok11 := ckd1 11
 
-set_option maxRecDepth 7000 in
-theorem ok12 : block 12 = true := by decide +kernel
+def ok12 := ckd1 12
 
-set_option maxRecDepth 7000 in
-theorem ok13 : block 13 = true := by decide +kernel
+def ok13 := ckd1 13
 
-set_option maxRecDepth 7000 in
-theorem ok14 : block 14 = true := by decide +kernel
+def ok14 := ckd1 14
 
-set_option maxRecDepth 7000 in
-theorem ok15 : block 15 = true := by decide +kernel
+def ok15 := ckd1 15
 
-set_option maxRecDepth 7000 in
-theorem ok16 : block 16 = true := by decide +kernel
+def ok16 := ckd1 16
 
-set_option maxRecDepth 7000 in
-theorem ok17 : block 17 = true := by decide +kernel
+def ok17 := ckd1 17
 
-set_option maxRecDepth 7000 in
-theorem ok18 : block 18 = true := by decide +kernel
+def ok18 := ckd1 18
 
-set_option maxRecDepth 7000 in
-theorem ok19 : block 19 = true := by decide +kernel
+def ok19 := ckd1 19
 
-set_option maxRecDepth 7000 in
-theorem ok20 : block 20 = true := by decide +kernel
+def ok20 := ckd1 20
 
-set_option maxRecDepth 7000 in
-theorem ok21 : block 21 = true := by decide +kernel
+def ok21 := ckd1 21
 
-set_option maxRecDepth 7000 in
-theorem ok22 : block 22 = true := by decide +kernel
+def ok22 := ckd1 22
 
-set_option maxRecDepth 7000 in
-theorem ok23 : block 23 = true := by decide +kernel
+def ok23 := ckd1 23
 
-set_option maxRecDepth 7000 in
-theorem ok24 : block 24 = true := by decide +kernel
+def ok24 := ckd1 24
 
-set_option maxRecDepth 7000 in
-theorem ok25 : block 25 = true := by decide +kernel
+def ok25 := ckd1 25
 
-set_option maxRecDepth 7000 in
-theorem ok26 : block 26 = true := by decide +kernel
+def ok26 := ckd1 26
 
-set_option maxRecDepth 7000 in
-theorem ok27 : block 27 = true := by decide +kernel
+def ok27 := ckd1 27
 
-set_option maxRecDepth 7000 in
-theorem ok28 : block 28 = true := by decide +kernel
+def ok28 := ckd1 28
 
-set_option maxRecDepth 7000 in
-theorem ok29 : block 29 = true := by decide +kernel
+def ok29 := ckd1 29
 
-set_option maxRecDepth 7000 in
-theorem ok30 : block 30 = true := by decide +kernel
+def ok30 := ckd1 30
 
-set_option maxRecDepth 7000 in
-theorem ok31 : block 31 = true := by decide +kernel
+def ok31 := ckd1 31
 
-set_option maxRecDepth 7000 in
-theorem ok32 : block 32 = true := by decide +kernel
+def ok32 := ckd1 32
 
-set_option maxRecDepth 7000 in
-theorem ok33 : block 33 = true := by decide +kernel
+def ok33 := ckd1 33
 
-set_option maxRecDepth 7000 in
-theorem ok34 : block 34 = true := by decide +kernel
+def ok34 := ckd1 34
 
-set_option maxRecDepth 7000 in
-theorem ok35 : block 35 = true := by decide +kernel
+def ok35 := ckd1 35
 
-set_option maxRecDepth 7000 in
-theorem ok36 : block 36 = true := by decide +kernel
+def ok36 := ckd1 36
 
-set_option maxRecDepth 7000 in
-theorem ok37 : block 37 = true := by decide +kernel
+def ok37 := ckd1 37
 
-set_option maxRecDepth 7000 in
-theorem ok38 : block 38 = true := by decide +kernel
+def ok38 := ckd1 38
 
-set_option maxRecDepth 7000 in
-theorem ok39 : block 39 = true := by decide +kernel
+def ok39 := ckd1 39
+end
 
 theorem allBlocks (b : Fin 40) : block b = true := by
   fin_cases b
-  · exact ok0
-  · exact ok1
-  · exact ok2
-  · exact ok3
-  · exact ok4
-  · exact ok5
-  · exact ok6
-  · exact ok7
-  · exact ok8
-  · exact ok9
-  · exact ok10
-  · exact ok11
-  · exact ok12
-  · exact ok13
-  · exact ok14
-  · exact ok15
-  · exact ok16
-  · exact ok17
-  · exact ok18
-  · exact ok19
-  · exact ok20
-  · exact ok21
-  · exact ok22
-  · exact ok23
-  · exact ok24
-  · exact ok25
-  · exact ok26
-  · exact ok27
-  · exact ok28
-  · exact ok29
-  · exact ok30
-  · exact ok31
-  · exact ok32
-  · exact ok33
-  · exact ok34
-  · exact ok35
-  · exact ok36
-  · exact ok37
-  · exact ok38
-  · exact ok39
+  exacts [ok0, ok1, ok2, ok3, ok4, ok5, ok6, ok7, ok8, ok9, ok10, ok11, ok12, ok13, ok14, ok15, ok16, ok17, ok18, ok19, ok20, ok21, ok22, ok23, ok24, ok25, ok26, ok27, ok28, ok29, ok30, ok31, ok32, ok33, ok34, ok35, ok36, ok37, ok38, ok39]
 
 end EvenHalf
 
@@ -194,16 +121,16 @@ theorem OMA.solution : OMA.R_mo_188826_R1_H1_R1.H1 := by
     rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hi]
     ring
   have hz : 2^t ≡ (2*n+1)^(t%4) [MOD p] := by
-    apply (ZMod.natCast_eq_natCast_iff ..).mp
+    apply (ZMod.natCast_eq_natCast_iff ..).1
     push_cast
     rw [h]
     conv_lhs => rw [← Nat.mod_add_div t 4, pow_add, pow_mul, fourth, one_pow, mul_one]
   let b := (t-1)/2500
   have hb : b < 40 := by unfold b; omega
   have hc := allBlocks ⟨b,hb⟩
-  rw [block, List.all_eq_true] at hc
-  have he := hc ((t-1)%2500) (List.mem_range.mpr (by omega))
+  rw [block, all_eq_true] at hc
+  have he := hc ((t-1)%2500) (mem_range.2 (by omega))
   change checkIndex (2500*b+(t-1)%2500+1) = true at he
   rw [show 2500*b+(t-1)%2500+1 = t by unfold b; omega, checkIndex] at he
   rw [Nat.shiftLeft_eq, one_mul, decide_eq_true_eq] at he
-  exact he.resolve_left (not_not.mpr hz)
+  exact he.resolve_left (not_not.2 hz)

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R21_H2_R3_H1_R1_H1_R1
+open Finset
 
 -- Step Erdos101.erdos_101.R21.H2.R3.H1.R1.H1.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R21.H2.R3.H1.R1.H1.R1
 -- H1 := pruning points of small degree leaves a large induced configuration.
@@ -16,19 +17,19 @@ namespace OMA.E101EF
 lemma fin4 (T : Finset ℝ²) : (linesWithPointsFor 4 (T : Set ℝ²)).Finite := by
   apply ((T ×ˢ T).finite_toSet.image (fun e : ℝ² × ℝ² => line[ℝ, e.1, e.2])).subset
   rintro L ⟨⟨p, hp, q, hq, hpq, rfl⟩, -⟩
-  exact ⟨(p, q), by simp [Finset.mem_coe.1 hp, Finset.mem_coe.1 hq], rfl⟩
+  exact ⟨(p, q), by simp [mem_coe.1 hp, mem_coe.1 hq], rfl⟩
 
 lemma card_le (T : Finset ℝ²) :
     (linesWithPointsFor 4 (T : Set ℝ²)).ncard ≤ T.card * T.card := by
   have hsub : linesWithPointsFor 4 (T : Set ℝ²) ⊆
       (((T ×ˢ T).image (fun e : ℝ² × ℝ² => line[ℝ, e.1, e.2]) : Finset _) : Set _) := by
     rintro L ⟨⟨p, hp, q, hq, hpq, rfl⟩, -⟩
-    rw [Finset.coe_image]
-    exact ⟨(p, q), by simp [Finset.mem_coe.1 hp, Finset.mem_coe.1 hq], rfl⟩
-  calc _ ≤ _ := Set.ncard_le_ncard hsub (Finset.finite_toSet _)
+    rw [coe_image]
+    exact ⟨(p, q), by simp [mem_coe.1 hp, mem_coe.1 hq], rfl⟩
+  calc _ ≤ _ := Set.ncard_le_ncard hsub (finite_toSet _)
     _ = _ := Set.ncard_coe_finset _
-    _ ≤ (T ×ˢ T).card := Finset.card_image_le
-    _ = _ := Finset.card_product _ _
+    _ ≤ (T ×ˢ T).card := card_image_le
+    _ = _ := card_product _ _
 
 lemma lines_mono {U V : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (U : Set ℝ²)) (hVU : V ⊆ U)
@@ -38,14 +39,10 @@ lemma lines_mono {U V : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   have hqL : q ∈ L := by rw [← hpqL]; exact right_mem_affineSpan_pair ℝ p q
   have heq : (L : Set ℝ²) ∩ (V : Set ℝ²) = (L : Set ℝ²) ∩ (U : Set ℝ²) := by
     ext x
-    simp only [Set.mem_inter_iff, Finset.mem_coe, SetLike.mem_coe]
-    constructor
-    · rintro ⟨hx, hxV⟩; exact ⟨hx, hVU hxV⟩
-    · rintro ⟨hx, hxU⟩; exact ⟨hx, h x hxU hx⟩
-  refine ⟨⟨p, ?_, q, ?_, hpq, hpqL⟩, ?_⟩
-  · exact Finset.mem_coe.2 (h p (Finset.mem_coe.1 hp) hpL)
-  · exact Finset.mem_coe.2 (h q (Finset.mem_coe.1 hq) hqL)
-  · rw [heq]; exact hcard
+    simp only [Set.mem_inter_iff, mem_coe, SetLike.mem_coe]
+    exact ⟨fun ⟨hx, hxV⟩ => ⟨hx, hVU hxV⟩, fun ⟨hx, hxU⟩ => ⟨hx, h x hxU hx⟩⟩
+  exact ⟨⟨p, mem_coe.2 (h p (mem_coe.1 hp) hpL), q, mem_coe.2 (h q (mem_coe.1 hq) hqL),
+    hpq, hpqL⟩, by rw [heq]; exact hcard⟩
 
 lemma erase_le (T : Finset ℝ²) (a : ℝ²) :
     (linesWithPointsFor 4 (T : Set ℝ²)).ncard ≤
@@ -57,9 +54,9 @@ lemma erase_le (T : Finset ℝ²) (a : ℝ²) :
   by_cases ha : a ∈ L
   · exact Or.inl ⟨hL, ha⟩
   · right
-    refine lines_mono hL (Finset.erase_subset _ _) ?_
+    refine lines_mono hL (erase_subset _ _) ?_
     intro p hp hpL
-    exact Finset.mem_erase.2 ⟨by rintro rfl; exact ha hpL, hp⟩
+    exact mem_erase.2 ⟨by rintro rfl; exact ha hpL, hp⟩
 
 lemma sum_deg (S : Finset ℝ²) :
     ∑ a ∈ S, {L ∈ linesWithPointsFor 4 (S : Set ℝ²) | a ∈ L}.ncard =
@@ -85,12 +82,12 @@ lemma sum_deg (S : Finset ℝ²) :
   simp_rw [h1, h2]
   calc ∑ a ∈ S, (F.filter (fun L => a ∈ L)).card
         = ∑ a ∈ S, ∑ L ∈ F, if a ∈ L then 1 else 0 :=
-          Finset.sum_congr rfl (fun a _ => Finset.card_filter _ _)
-    _ = ∑ L ∈ F, ∑ a ∈ S, if a ∈ L then 1 else 0 := Finset.sum_comm
+          sum_congr rfl (fun a _ => card_filter _ _)
+    _ = ∑ L ∈ F, ∑ a ∈ S, if a ∈ L then 1 else 0 := sum_comm
     _ = ∑ L ∈ F, (S.filter (fun a => a ∈ L)).card :=
-          Finset.sum_congr rfl (fun L _ => (Finset.card_filter _ _).symm)
-    _ = ∑ L ∈ F, 4 := Finset.sum_congr rfl h3
-    _ = 4 * F.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+          sum_congr rfl (fun L _ => (card_filter _ _).symm)
+    _ = ∑ L ∈ F, 4 := sum_congr rfl h3
+    _ = 4 * F.card := by rw [sum_const, smul_eq_mul, mul_comm]
 
 lemma prune (S : Finset ℝ²) (c : ℝ) (hc : 0 ≤ c) :
     ∀ (k : ℕ) (T : Finset ℝ²), T.card = k → T ⊆ S → ∃ T' ⊆ T,
@@ -107,15 +104,15 @@ lemma prune (S : Finset ℝ²) (c : ℝ) (hc : 0 ≤ c) :
     · exact ⟨T, subset_rfl, by simp, hall⟩
     · push_neg at hall
       obtain ⟨a, ha, hlow⟩ := hall
-      have hcard : (T.erase a).card + 1 = T.card := Finset.card_erase_add_one ha
+      have hcard : (T.erase a).card + 1 = T.card := card_erase_add_one ha
       obtain ⟨T', hT', hineq, hdeg⟩ := ih (T.erase a).card (by omega) (T.erase a) rfl
-        ((Finset.erase_subset _ _).trans hTS)
-      refine ⟨T', hT'.trans (Finset.erase_subset _ _), ?_, hdeg⟩
+        ((erase_subset _ _).trans hTS)
+      refine ⟨T', hT'.trans (erase_subset _ _), ?_, hdeg⟩
       have he : ((linesWithPointsFor 4 (T : Set ℝ²)).ncard : ℝ) ≤
           ({L ∈ linesWithPointsFor 4 (T : Set ℝ²) | a ∈ L}.ncard : ℝ) +
             (linesWithPointsFor 4 ((T.erase a : Finset ℝ²) : Set ℝ²)).ncard := by
         exact_mod_cast erase_le T a
-      have hTS' : (T.card : ℝ) ≤ S.card := by exact_mod_cast Finset.card_le_card hTS
+      have hTS' : (T.card : ℝ) ≤ S.card := mod_cast card_le_card hTS
       have hcard' : ((T.erase a).card : ℝ) = T.card - 1 := by
         rw [← hcard]; push_cast; ring
       have hm : c * T.card ≤ c * S.card := mul_le_mul_of_nonneg_left hTS' hc
@@ -131,30 +128,30 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R21_H2_R3_H1_R1_H1_R1.H1 := by
   set c := u * d / 8 with hcdef
   have hc : 0 ≤ c := by positivity
   obtain ⟨T, hTS, hineq, hdeg⟩ := OMA.E101EF.prune S c hc S.card S rfl subset_rfl
-  refine ⟨T, hTS, NonCollinearFor.subset (Finset.coe_subset.2 hTS) hcap, ?_, hdeg⟩
+  refine ⟨T, hTS, NonCollinearFor.subset (coe_subset.2 hTS) hcap, ?_, hdeg⟩
   have hsum := OMA.E101EF.sum_deg S
   have hsumR : ∑ a ∈ S, ({L ∈ linesWithPointsFor 4 (S : Set ℝ²) | a ∈ L}.ncard : ℝ) =
-      4 * ((linesWithPointsFor 4 (S : Set ℝ²)).ncard : ℝ) := by
-    exact_mod_cast hsum
+      4 * ((linesWithPointsFor 4 (S : Set ℝ²)).ncard : ℝ) :=
+    mod_cast hsum
   have hR : ((S.filter (fun a => u * (S.card : ℝ) ≤
       {L ∈ linesWithPointsFor 4 (S : Set ℝ²) | a ∈ L}.ncard)).card : ℝ) * (u * S.card) ≤
       ∑ a ∈ S, ({L ∈ linesWithPointsFor 4 (S : Set ℝ²) | a ∈ L}.ncard : ℝ) := by
-    rw [← nsmul_eq_mul, ← Finset.sum_const]
+    rw [← nsmul_eq_mul, ← sum_const]
     calc _ ≤ ∑ a ∈ S.filter (fun a => u * (S.card : ℝ) ≤
           {L ∈ linesWithPointsFor 4 (S : Set ℝ²) | a ∈ L}.ncard),
             ({L ∈ linesWithPointsFor 4 (S : Set ℝ²) | a ∈ L}.ncard : ℝ) :=
-          Finset.sum_le_sum (fun a ha => (Finset.mem_filter.1 ha).2)
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          sum_le_sum (fun a ha => (mem_filter.1 ha).2)
+      _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
           (fun _ _ _ => Nat.cast_nonneg _)
   have hTle : ((linesWithPointsFor 4 (T : Set ℝ²)).ncard : ℝ) ≤ T.card * S.card := by
     have h1 := OMA.E101EF.card_le T
     have h2 : T.card * T.card ≤ T.card * S.card :=
-      Nat.mul_le_mul_left _ (Finset.card_le_card hTS)
+      Nat.mul_le_mul_left _ (card_le_card hTS)
     exact_mod_cast h1.trans h2
-  have hTS' : (T.card : ℝ) ≤ S.card := by exact_mod_cast Finset.card_le_card hTS
+  have hTS' : (T.card : ℝ) ≤ S.card := by exact_mod_cast card_le_card hTS
   rcases Nat.eq_zero_or_pos S.card with h0 | hpos
   · rw [h0]; simp
-  · have hSpos : (0 : ℝ) < S.card := by exact_mod_cast hpos
+  · have hSpos : (0 : ℝ) < S.card := mod_cast hpos
     have h1 : d * S.card * (u * S.card) ≤
         ((S.filter (fun a => u * (S.card : ℝ) ≤
           {L ∈ linesWithPointsFor 4 (S : Set ℝ²) | a ∈ L}.ncard)).card : ℝ) * (u * S.card) :=

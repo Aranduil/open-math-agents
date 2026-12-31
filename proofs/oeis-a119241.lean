@@ -17,35 +17,25 @@ private lemma powerful_cube_mul_sq {p m : ℕ} (hp : p.Prime) (hm : 1 ≤ m) :
     · have hrm : r ∣ m := hr.dvd_of_dvd_pow h2
       exact dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd hrm 2) _
 
-private lemma cube_mul_sq_ne_sq {p m q : ℕ} (hp : p.Prime) (hm : 0 < m) (hq : 0 < q) :
+private lemma cube_mul_sq_ne_sq {p m q : ℕ} (hp : p.Prime) (hm : 0 < m) :
     p ^ 3 * m ^ 2 ≠ q ^ 2 := by
   intro heq
-  have : Fact p.Prime := ⟨hp⟩
-  have h1 : padicValNat p (p ^ 3 * m ^ 2) = padicValNat p (q ^ 2) := congrArg (padicValNat p) heq
-  have hp3 : p ^ 3 ≠ 0 := pow_ne_zero 3 hp.ne_zero
-  have hm2 : m ^ 2 ≠ 0 := pow_ne_zero 2 hm.ne'
-  rw [padicValNat.mul hp3 hm2, padicValNat.prime_pow,
-      sq, sq, padicValNat.mul hm.ne' hm.ne', padicValNat.mul hq.ne' hq.ne'] at h1
+  letI : Fact p.Prime := ⟨hp⟩
+  have h := congrArg (padicValNat p) heq
+  rw [padicValNat.mul (pow_ne_zero _ hp.ne_zero) (pow_ne_zero _ hm.ne'),
+    padicValNat.prime_pow, padicValNat.pow, padicValNat.pow] at h
   omega
 
 private lemma cube_mul_sq_ne_cube_mul_sq {p₁ p₂ m₁ m₂ : ℕ}
     (hp₁ : p₁.Prime) (hp₂ : p₂.Prime) (hne : p₁ ≠ p₂) (hm₁ : 0 < m₁) (hm₂ : 0 < m₂) :
     p₁ ^ 3 * m₁ ^ 2 ≠ p₂ ^ 3 * m₂ ^ 2 := by
   intro heq
-  have : Fact p₁.Prime := ⟨hp₁⟩
-  have h1 : padicValNat p₁ (p₁ ^ 3 * m₁ ^ 2) = padicValNat p₁ (p₂ ^ 3 * m₂ ^ 2) :=
-    congrArg (padicValNat p₁) heq
-  have hp1_3 : p₁ ^ 3 ≠ 0 := pow_ne_zero 3 hp₁.ne_zero
-  have hp2_3 : p₂ ^ 3 ≠ 0 := pow_ne_zero 3 hp₂.ne_zero
-  have hm1_2 : m₁ ^ 2 ≠ 0 := pow_ne_zero 2 hm₁.ne'
-  have hm2_2 : m₂ ^ 2 ≠ 0 := pow_ne_zero 2 hm₂.ne'
+  letI : Fact p₁.Prime := ⟨hp₁⟩
+  have h := congrArg (padicValNat p₁) heq
   have hndvd : ¬ p₁ ∣ p₂ := fun h => hne ((Nat.prime_dvd_prime_iff_eq hp₁ hp₂).mp h)
-  have hvp2 : padicValNat p₁ p₂ = 0 := padicValNat.eq_zero_of_not_dvd hndvd
-  have hp2_2 : p₂ ^ 2 ≠ 0 := pow_ne_zero 2 hp₂.ne_zero
-  rw [padicValNat.mul hp1_3 hm1_2, padicValNat.mul hp2_3 hm2_2,
-      padicValNat.prime_pow, pow_succ p₂ 2, padicValNat.mul hp2_2 hp₂.ne_zero,
-      sq p₂, padicValNat.mul hp₂.ne_zero hp₂.ne_zero, hvp2,
-      sq m₁, padicValNat.mul hm₁.ne' hm₁.ne', sq m₂, padicValNat.mul hm₂.ne' hm₂.ne'] at h1
+  rw [padicValNat.mul (pow_ne_zero _ hp₁.ne_zero) (pow_ne_zero _ hm₁.ne'),
+    padicValNat.mul (pow_ne_zero _ hp₂.ne_zero) (pow_ne_zero _ hm₂.ne'), padicValNat.prime_pow] at h
+  simp only [padicValNat.pow, padicValNat.eq_zero_of_not_dvd hndvd, mul_zero, zero_add] at h
   omega
 
 private lemma main_proof : ∀ B : ℕ, ∃ n : ℕ, 1 ≤ n ∧ B < a n := by
@@ -91,7 +81,6 @@ private lemma main_proof : ∀ B : ℕ, ∃ n : ℕ, 1 ≤ n ∧ B < a n := by
     · exact ⟨t₂, t₁, h, hbox.symm⟩
   set q : ℕ := 2 * (v.1 - u.1)
   have hq_ge : 2 ≤ q := by omega
-  have hq_pos : 0 < q := by omega
   have hex_m : ∀ i : Fin k, ∃ m : ℕ, 1 ≤ m ∧ (q - 1) ^ 2 < c i * m ^ 2 ∧ c i * m ^ 2 < (q + 1) ^ 2 := by
     intro i
     have hbi : (box u i).1 = (box v i).1 := congrArg (fun f => (f i).1) hbox_uv
@@ -107,14 +96,8 @@ private lemma main_proof : ∀ B : ℕ, ∃ n : ℕ, 1 ≤ n ∧ B < a n := by
       have h3 : ((⌊(Q : ℝ) * fv⌋₊ : ℕ) : ℝ) ≤ (Q : ℝ) * fv := Nat.floor_le hfv_nn
       have h4 : (Q : ℝ) * fv < ((⌊(Q : ℝ) * fv⌋₊ : ℕ) : ℝ) + 1 := Nat.lt_floor_add_one _
       rw [hbi] at h1 h2
-      rw [abs_lt]
-      constructor
-      · have : -1 < (Q : ℝ) * (fv - fu) := by linarith
-        rw [← neg_div, div_lt_iff₀ hQposR]
-        linarith
-      · have : (Q : ℝ) * (fv - fu) < 1 := by linarith
-        rw [lt_div_iff₀ hQposR]
-        linarith
+      rw [abs_lt, ← neg_div, div_lt_iff₀ hQposR, lt_div_iff₀ hQposR]
+      constructor <;> linarith
     set mZ : ℤ := ⌊(2 * v.1 : ℝ) * α i⌋ - ⌊(2 * u.1 : ℝ) * α i⌋
     have hq_real : (q : ℝ) = (2 * v.1 : ℝ) - (2 * u.1 : ℝ) := by
       have hsub : ((v.1 - u.1 : ℕ) : ℝ) = (v.1 : ℝ) - (u.1 : ℝ) := Nat.cast_sub huv.le
@@ -181,7 +164,7 @@ private lemma main_proof : ∀ B : ℕ, ∃ n : ℕ, 1 ≤ n ∧ B < a n := by
       (hm_pos i) (hm_pos j) hij
   have hx_pow : ∀ i : Fin k, Powerful (x i) := fun i => powerful_cube_mul_sq (hp_prime i) (hm_pos i)
   have hx_ne_q2 : ∀ i : Fin k, x i ≠ q ^ 2 := fun i =>
-    cube_mul_sq_ne_sq (hp_prime i) (hm_pos i) hq_pos
+    cube_mul_sq_ne_sq (hp_prime i) (hm_pos i)
   set S₁ : Finset ℕ := (Finset.Ioo ((q - 1) ^ 2) (q ^ 2)).filter Powerful
   set S₂ : Finset ℕ := (Finset.Ioo (q ^ 2) ((q + 1) ^ 2)).filter Powerful
   have hsub : Finset.univ.image x ⊆ S₁ ∪ S₂ := by
@@ -213,3 +196,4 @@ end OMA.Proof_oeis_a119241
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a119241.main :=
   OMA.Proof_oeis_a119241.main_proof
+

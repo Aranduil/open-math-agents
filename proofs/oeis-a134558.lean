@@ -16,20 +16,19 @@ open OMA.S_oeis_a134558 Finset
 lemma A134558.p (n k : ℕ) (σ : Perm (Fin n)) :
     ∏ i, (if σ i = i then k + 1 else 1) =
       ∑ t ∈ univ.powerset, if ∀ i ∈ t, σ i = i then k ^ t.card else 0 := by
-  rw [show ∏ i, (if σ i = i then k + 1 else 1) = ∏ i, ((if σ i = i then k else 0) + 1) from
-    prod_congr rfl fun i _ => by split_ifs <;> rfl, prod_add]
+  have e i : (if σ i = i then k + 1 else 1) = (if σ i = i then k else 0) + 1 := by split <;> rfl
+  simp_rw [e, prod_add]
   refine sum_congr rfl fun t _ => ?_
   rw [prod_const_one, mul_one]
   split_ifs with h
   · rw [prod_congr rfl fun i hi => if_pos (h i hi), prod_const]
-  · push_neg at h
+  · push Not at h
     obtain ⟨i, hi, e⟩ := h
     exact prod_eq_zero hi (if_neg e)
 
 lemma A134558.c (n : ℕ) (t : Finset (Fin n)) :
     (univ.filter fun σ : Perm (Fin n) => ∀ i ∈ t, σ i = i).card = (n - t.card).factorial := by
-  rw [← Fintype.card_subtype, Fintype.card_congr ((Equiv.subtypeEquivRight fun σ =>
-    ⟨fun h a ha => h a (not_not.1 ha), fun h a ha => h a (not_not.2 ha)⟩).trans
+  rw [← Fintype.card_subtype, Fintype.card_congr ((Equiv.subtypeEquivRight fun σ => by simp).trans
     (Equiv.Perm.subtypeEquivSubtypePerm (· ∉ t)).symm), Fintype.card_perm,
     Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin]
 
@@ -41,7 +40,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a134558.main := fun n k => by
   refine (sum_powerset_apply_card fun j => (n - j).factorial * k ^ j).trans ?_
   rw [card_univ, Fintype.card_fin, a]
   refine (sum_congr rfl fun j hj => ?_).trans (sum_range_reflect (fun m => m.factorial * n.choose m * k ^ (n - m)) _)
-  have := mem_range.1 hj
-  beta_reduce
-  rw [show n + 1 - 1 - j = n - j by omega, Nat.choose_symm (by omega), Nat.sub_sub_self (by omega), smul_eq_mul]
+  have h := Nat.le_of_lt_succ (mem_range.1 hj)
+  rw [Nat.add_sub_cancel, Nat.choose_symm h, Nat.sub_sub_self h, smul_eq_mul]
   ring

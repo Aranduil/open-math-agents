@@ -295,44 +295,13 @@ set_option maxHeartbeats 3000000 in
 private theorem series : mk (fun n : ℕ => polynomial (n+1)) * (1-X)^12 =
     5 - 38 * X + 162 * X ^ 2 - 396 * X ^ 3 + 679 * X ^ 4 - 833 * X ^ 5 + 737 * X ^ 6 - 471 * X ^ 7
       + 213 * X ^ 8 - 65 * X ^ 9 + 12 * X ^ 10 - 1 * X ^ 11 := by
-  let A := mk (fun n : ℕ => polynomial (n+1))
-  change A * _ = _
-  rw [show A * (1-X)^12 = A
-      - C 12 * (A * X^1)
-      + C 66 * (A * X^2)
-      - C 220 * (A * X^3)
-      + C 495 * (A * X^4)
-      - C 792 * (A * X^5)
-      + C 924 * (A * X^6)
-      - C 792 * (A * X^7)
-      + C 495 * (A * X^8)
-      - C 220 * (A * X^9)
-      + C 66 * (A * X^10)
-      - C 12 * (A * X^11)
-      + (A * X^12) by
-        simp only [map_ofNat]; ring,
-      show (5 - 38 * X + 162 * X ^ 2 - 396 * X ^ 3 + 679 * X ^ 4 - 833 * X ^ 5 + 737 * X ^ 6
-      - 471 * X ^ 7 + 213 * X ^ 8 - 65 * X ^ 9 + 12 * X ^ 10 - 1 * X ^ 11 : PowerSeries ℚ) =
-        C 5 * (1 : PowerSeries ℚ)
-      - C 38 * X^1
-      + C 162 * X^2
-      - C 396 * X^3
-      + C 679 * X^4
-      - C 833 * X^5
-      + C 737 * X^6
-      - C 471 * X^7
-      + C 213 * X^8
-      - C 65 * X^9
-      + C 12 * X^10
-      - X^11 by simp only [map_ofNat]; ring]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one,
-    A, coeff_mk]
-  by_cases hn : n ≤ 11
-  · interval_cases n <;> norm_num [polynomial]
-  · simp (disch := omega) only [if_pos, if_neg, Nat.cast_sub, Nat.cast_ofNat, mul_zero,
-      sub_zero, add_zero]
-    linear_combination (norm := ring_nf) difference ((n : ℚ) - 11)
+  ring_nf
+  ext m
+  by_cases h : m ≤ 11
+  · interval_cases m <;> simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow'] <;> norm_num [polynomial]
+  obtain ⟨n,rfl⟩ : ∃ n, m=n+12 := ⟨m-12,by omega⟩
+  simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc]
+  linear_combination (norm := ring_nf) difference ((n:ℚ)+1)
 
 theorem solutionOfPolynomial (h : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) = polynomial n) :
     type_of% @OMA.S_oeis_a266430.main := by

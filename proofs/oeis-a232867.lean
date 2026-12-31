@@ -361,44 +361,15 @@ private theorem closed (n : ℕ) (hn : 2 ≤ n) :
   push_cast [Nat.cast_sub (show 1 ≤ n by omega)]
   ring
 
-private theorem recurrence (n : ℕ) (hn : 5 ≤ n) :
-    (a n : ℤ) = 3*a (n-1) - 3*a (n-2) + a (n-3) := by
-  rw [closed n (by omega), closed (n-1) (by omega), closed (n-2) (by omega),
-    closed (n-3) (by omega)]
-  push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega),
-    Nat.cast_sub (show 3 ≤ n by omega)]
-  ring
-
-private theorem generating :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) * (PowerSeries.X - 1) ^ 3 =
-      PowerSeries.X * (-8 + 12 * PowerSeries.X - 7 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3) := by
-  let F : PowerSeries ℤ := PowerSeries.mk fun n => if n = 0 then 0 else a n
-  let X : PowerSeries ℤ := PowerSeries.X
-  change F * (X-1)^3 = X * (-8 + 12*X - 7*X^2 - X^3)
-  rw [show F * (X-1)^3 = X^3*F - PowerSeries.C 3*(X^2*F) +
-      PowerSeries.C 3*(X^1*F) - F by simp only [map_ofNat]; ring]
-  rw [show X*(-8+12*X-7*X^2-X^3) =
-      PowerSeries.C (-8)*X^1 + PowerSeries.C 12*X^2 - PowerSeries.C 7*X^3 - X^4 by
-    simp only [map_ofNat, map_neg]
-    ring]
-  apply PowerSeries.ext
-  intro n
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_X_pow, F, PowerSeries.coeff_mk, X]
-  by_cases hn : 5 ≤ n
-  · have hne (j : ℕ) (hj : j ≤ 4) : n ≠ j := by omega
-    have hns (j : ℕ) (hj : j ≤ 4) : n-j ≠ 0 := by omega
-    simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega), if_neg (hne 0 (by decide)), if_neg (hne 1 (by decide)),
-      if_neg (hne 2 (by decide)), if_neg (hne 3 (by decide)), if_neg (hne 4 (by decide)),
-      if_neg (hns 1 (by decide)), if_neg (hns 2 (by decide)), if_neg (hns 3 (by decide))]
-    linarith [recurrence n hn]
-  · have ha2 : a 2 = 12 := by simpa using formula 1 (by decide)
-    have ha3 : a 3 = 19 := by simpa using formula 2 (by decide)
-    have ha4 : a 4 = 30 := by simpa using formula 3 (by decide)
-    interval_cases n <;> norm_num [aOne,ha2,ha3,ha4]
-
 end A232867Proof
 
+open A232867Proof PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a232867.main := by
-  exact ⟨A232867Proof.formula, A232867Proof.generating, A232867Proof.recurrence⟩
+  refine ⟨formula,?_,?_⟩
+  · ring_nf
+    ext (_|_|_|_|_|m) <;>
+      simp (disch := omega) [-eq_intCast,←map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,
+        aOne,closed] <;> ring
+  · intro n hn
+    simp (disch := omega) only [closed,Nat.cast_sub,Nat.cast_one,Nat.cast_ofNat]
+    ring

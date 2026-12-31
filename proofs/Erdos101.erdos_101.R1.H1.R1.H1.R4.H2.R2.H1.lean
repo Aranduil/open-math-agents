@@ -11,6 +11,9 @@ namespace OMA.Proof_Erdos101_R1_H1_R1_H1_R4_H2_R2_H1
 
 open EuclideanGeometry MvPolynomial Finset
 open scoped Classical BigOperators Matrix
+private abbrev PR := Polynomial ℝ
+private abbrev MR := MvPolynomial (Fin 2) ℝ
+private abbrev PPR := Polynomial PR
 
 private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
@@ -48,11 +51,11 @@ private lemma vertical_card_le_four {S : Finset ℝ²}
 private lemma deg_eq_add (s : Fin 2 →₀ ℕ) : s.sum (fun _ e => e) = s 0 + s 1 := by
   rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
 
-private lemma totalDegree_mul_eq {f g : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0) (hg : g ≠ 0) :
+private lemma totalDegree_mul_eq {f g : MR} (hf : f ≠ 0) (hg : g ≠ 0) :
     (f * g).totalDegree = f.totalDegree + g.totalDegree := by
-  apply le_antisymm (MvPolynomial.totalDegree_mul f g)
-  have hfne : f.support.Nonempty := MvPolynomial.support_nonempty.mpr hf
-  have hgne : g.support.Nonempty := MvPolynomial.support_nonempty.mpr hg
+  apply le_antisymm (totalDegree_mul f g)
+  have hfne : f.support.Nonempty := support_nonempty.mpr hf
+  have hgne : g.support.Nonempty := support_nonempty.mpr hg
   let key : (Fin 2 →₀ ℕ) → ℕ × ℕ := fun s => (s 0 + s 1, s 0)
   have hmax : ∀ {A : Finset (Fin 2 →₀ ℕ)}, A.Nonempty →
       ∃ m ∈ A, ∀ s ∈ A, s 0 + s 1 ≤ m 0 + m 1 ∧ (s 0 + s 1 = m 0 + m 1 → s 0 ≤ m 0) := by
@@ -60,8 +63,8 @@ private lemma totalDegree_mul_eq {f g : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0)
     obtain ⟨m, hmA, hm⟩ := A.exists_max_image (fun s => (s 0 + s 1) * (A.sup (fun t => t 0) + 1) + s 0) hA
     refine ⟨m, hmA, fun s hs => ?_⟩
     have hle := hm s hs
-    have hs0 : s 0 ≤ A.sup (fun t => t 0) := Finset.le_sup (f := fun t => t 0) hs
-    have hm0 : m 0 ≤ A.sup (fun t => t 0) := Finset.le_sup (f := fun t => t 0) hmA
+    have hs0 : s 0 ≤ A.sup (fun t => t 0) := le_sup (f := fun t => t 0) hs
+    have hm0 : m 0 ≤ A.sup (fun t => t 0) := le_sup (f := fun t => t 0) hmA
     set M := A.sup (fun t => t 0) + 1
     constructor
     · by_contra hgt
@@ -76,8 +79,8 @@ private lemma totalDegree_mul_eq {f g : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0)
   have hmf_deg : mf 0 + mf 1 = f.totalDegree := by
     apply le_antisymm
     · rw [← deg_eq_add]
-      exact MvPolynomial.le_totalDegree hmf
-    · rw [MvPolynomial.totalDegree]
+      exact le_totalDegree hmf
+    · rw [totalDegree]
       apply Finset.sup_le
       intro s hs
       rw [deg_eq_add]
@@ -85,16 +88,16 @@ private lemma totalDegree_mul_eq {f g : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0)
   have hmg_deg : mg 0 + mg 1 = g.totalDegree := by
     apply le_antisymm
     · rw [← deg_eq_add]
-      exact MvPolynomial.le_totalDegree hmg
-    · rw [MvPolynomial.totalDegree]
+      exact le_totalDegree hmg
+    · rw [totalDegree]
       apply Finset.sup_le
       intro s hs
       rw [deg_eq_add]
       exact (hmg_max s hs).1
-  have hcoeff : MvPolynomial.coeff (mf + mg) (f * g) =
-      MvPolynomial.coeff mf f * MvPolynomial.coeff mg g := by
-    rw [MvPolynomial.coeff_mul]
-    rw [Finset.sum_eq_single (mf, mg)]
+  have hcoeff : coeff (mf + mg) (f * g) =
+      coeff mf f * coeff mg g := by
+    rw [coeff_mul]
+    rw [sum_eq_single (mf, mg)]
     · intro x hx hne
       by_cases hx1 : x.1 ∈ f.support
       · by_cases hx2 : x.2 ∈ g.support
@@ -118,19 +121,19 @@ private lemma totalDegree_mul_eq {f g : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0)
           have hx21 : x.2 1 = mg 1 := by omega
           apply hne
           apply Prod.ext <;> (ext i; fin_cases i <;> assumption)
-        · rw [MvPolynomial.notMem_support_iff.mp hx2, mul_zero]
-      · rw [MvPolynomial.notMem_support_iff.mp hx1, zero_mul]
+        · rw [notMem_support_iff.mp hx2, mul_zero]
+      · rw [notMem_support_iff.mp hx1, zero_mul]
     · intro hnot
       exact False.elim (hnot (by simp))
   have hmem : mf + mg ∈ (f * g).support := by
-    rw [MvPolynomial.mem_support_iff, hcoeff]
-    exact mul_ne_zero (MvPolynomial.mem_support_iff.mp hmf) (MvPolynomial.mem_support_iff.mp hmg)
-  have hle := MvPolynomial.le_totalDegree hmem
+    rw [mem_support_iff, hcoeff]
+    exact mul_ne_zero (mem_support_iff.mp hmf) (mem_support_iff.mp hmg)
+  have hle := le_totalDegree hmem
   rw [deg_eq_add] at hle
   simp only [Finsupp.coe_add, Pi.add_apply] at hle
   omega
 
-private lemma isUnit_iff_deg_zero {f : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0) :
+private lemma isUnit_iff_deg_zero {f : MR} (hf : f ≠ 0) :
     IsUnit f ↔ f.totalDegree = 0 := by
   constructor
   · rintro ⟨⟨u, v, huv, _⟩, rfl⟩
@@ -139,19 +142,19 @@ private lemma isUnit_iff_deg_zero {f : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0) 
       rw [h0, mul_zero] at huv
       exact one_ne_zero huv.symm
     have hdeg := totalDegree_mul_eq hf hv
-    rw [huv, MvPolynomial.totalDegree_one] at hdeg
+    rw [huv, totalDegree_one] at hdeg
     omega
   · intro h0
-    rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h0]
-    have hc : MvPolynomial.coeff 0 f ≠ 0 := by
+    rw [totalDegree_eq_zero_iff_eq_C.mp h0]
+    have hc : coeff 0 f ≠ 0 := by
       intro hz
       apply hf
-      rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h0, hz, map_zero]
-    exact (isUnit_iff_ne_zero.mpr hc).map MvPolynomial.C
+      rw [totalDegree_eq_zero_iff_eq_C.mp h0, hz, map_zero]
+    exact (isUnit_iff_ne_zero.mpr hc).map C
 
 private lemma factor_into_irreducibles :
-    ∀ n : ℕ, ∀ G : MvPolynomial (Fin 2) ℝ, G ≠ 0 → G.totalDegree ≤ n →
-      ∃ L : List (MvPolynomial (Fin 2) ℝ), L.length ≤ G.totalDegree ∧
+    ∀ n : ℕ, ∀ G : MR, G ≠ 0 → G.totalDegree ≤ n →
+      ∃ L : List (MR), L.length ≤ G.totalDegree ∧
         (∀ D ∈ L, Irreducible D ∧ D ∣ G ∧ 1 ≤ D.totalDegree ∧ D.totalDegree ≤ G.totalDegree) ∧
         (∀ q : Fin 2 → ℝ, eval q G = 0 → ∃ D ∈ L, eval q D = 0) := by
   intro n
@@ -161,9 +164,9 @@ private lemma factor_into_irreducibles :
     have h0 : G.totalDegree = 0 := by omega
     refine ⟨[], by simp, by simp, fun q hq => ?_⟩
     exfalso
-    rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h0, MvPolynomial.eval_C] at hq
+    rw [totalDegree_eq_zero_iff_eq_C.mp h0, eval_C] at hq
     apply hG
-    rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h0, hq, map_zero]
+    rw [totalDegree_eq_zero_iff_eq_C.mp h0, hq, map_zero]
   | succ n ih =>
     intro G hG hdeg
     by_cases h0 : G.totalDegree = 0
@@ -171,7 +174,7 @@ private lemma factor_into_irreducibles :
     by_cases hirr : Irreducible G
     · exact ⟨[G], by simp; omega, by simp [hirr]; omega, fun q hq => ⟨G, by simp, hq⟩⟩
     · have hnu : ¬ IsUnit G := by rw [isUnit_iff_deg_zero hG]; exact h0
-      have hred : ∃ A B : MvPolynomial (Fin 2) ℝ, G = A * B ∧ ¬ IsUnit A ∧ ¬ IsUnit B := by
+      have hred : ∃ A B : MR, G = A * B ∧ ¬ IsUnit A ∧ ¬ IsUnit B := by
         by_contra hno
         apply hirr
         refine ⟨hnu, fun A B hAB => ?_⟩
@@ -208,20 +211,20 @@ private lemma factor_into_irreducibles :
           exact ⟨D, List.mem_append_right LA hD, hqD⟩
 
 private lemma linear_zeros_le_four {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S : Set ℝ²))
-    {D : MvPolynomial (Fin 2) ℝ} (hD : D ≠ 0) (hdeg : D.totalDegree = 1) :
+    {D : MR} (hD : D ≠ 0) (hdeg : D.totalDegree = 1) :
     (S.filter (fun p => eval (fun i => p i) D = 0)).card ≤ 4 := by
-  let a := MvPolynomial.coeff (Finsupp.single 0 1) D
-  let b := MvPolynomial.coeff (Finsupp.single 1 1) D
-  let c := MvPolynomial.coeff 0 D
+  let a := coeff (Finsupp.single 0 1) D
+  let b := coeff (Finsupp.single 1 1) D
+  let c := coeff 0 D
   have heval : ∀ p : ℝ², eval (fun i => p i) D = a * p 0 + b * p 1 + c := by
     intro p
-    rw [MvPolynomial.eval_eq']
+    rw [eval_eq']
     let T : Finset (Fin 2 →₀ ℕ) := {0, Finsupp.single 0 1, Finsupp.single 1 1}
     have hsub : D.support ⊆ T := by
       intro s hs
       have hle : s 0 + s 1 ≤ 1 := by
         rw [← deg_eq_add]
-        exact (MvPolynomial.le_totalDegree hs).trans (le_of_eq hdeg)
+        exact (le_totalDegree hs).trans (le_of_eq hdeg)
       have hcases : s = 0 ∨ s = Finsupp.single 0 1 ∨ s = Finsupp.single 1 1 := by
         have h01 : (s 0 = 0 ∧ s 1 = 0) ∨ (s 0 = 1 ∧ s 1 = 0) ∨ (s 0 = 0 ∧ s 1 = 1) := by omega
         rcases h01 with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩
@@ -230,15 +233,15 @@ private lemma linear_zeros_le_four {S : Finset ℝ²} (hnc : NonCollinearFor 5 (
         · right; right; ext i; fin_cases i <;> simp [h0, h1]
       simp only [T, mem_insert, mem_singleton]
       exact hcases
-    rw [Finset.sum_subset hsub (fun s _ hs => by rw [MvPolynomial.notMem_support_iff.mp hs, zero_mul])]
+    rw [sum_subset hsub (fun s _ hs => by rw [notMem_support_iff.mp hs, zero_mul])]
     have h01 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
       intro h; have := congrArg (fun u : Fin 2 →₀ ℕ => u 0) h; simp at this
     have h02 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := by
       intro h; have := congrArg (fun u : Fin 2 →₀ ℕ => u 1) h; simp at this
     have h12 : (Finsupp.single (0 : Fin 2) 1) ≠ Finsupp.single 1 1 := by
       intro h; have := congrArg (fun u : Fin 2 →₀ ℕ => u 0) h; simp at this
-    simp only [T, Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, h01, h02, h12,
-      or_self, not_false_eq_true, Finset.sum_singleton]
+    simp only [T, sum_insert, mem_insert, mem_singleton, h01, h02, h12,
+      or_self, not_false_eq_true, sum_singleton]
     simp only [Fin.prod_univ_two, Finsupp.coe_zero, Pi.zero_apply, pow_zero, mul_one,
       Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), pow_one, one_mul]
@@ -248,22 +251,22 @@ private lemma linear_zeros_le_four {S : Finset ℝ²} (hnc : NonCollinearFor 5 (
     by_contra h
     push Not at h
     have hle0 : D.totalDegree ≤ 0 := by
-      rw [MvPolynomial.totalDegree]
+      rw [totalDegree]
       apply Finset.sup_le
       intro s hs
       rw [deg_eq_add]
       have hle : s 0 + s 1 ≤ 1 := by
         rw [← deg_eq_add]
-        exact (MvPolynomial.le_totalDegree hs).trans (le_of_eq hdeg)
+        exact (le_totalDegree hs).trans (le_of_eq hdeg)
       by_contra hpos
       have hcases : (s 0 = 1 ∧ s 1 = 0) ∨ (s 0 = 0 ∧ s 1 = 1) := by omega
       rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩
       · have hs_eq : s = Finsupp.single 0 1 := by ext i; fin_cases i <;> simp [h0, h1]
         rw [hs_eq] at hs
-        exact MvPolynomial.mem_support_iff.mp hs h.1
+        exact mem_support_iff.mp hs h.1
       · have hs_eq : s = Finsupp.single 1 1 := by ext i; fin_cases i <;> simp [h0, h1]
         rw [hs_eq] at hs
-        exact MvPolynomial.mem_support_iff.mp hs h.2
+        exact mem_support_iff.mp hs h.2
     omega
   by_contra hgt
   have h5 : 5 ≤ (S.filter (fun p => eval (fun i => p i) D = 0)).card := by omega
@@ -303,21 +306,21 @@ private lemma linear_zeros_le_four {S : Finset ℝ²} (hnc : NonCollinearFor 5 (
   have hUS : (U : Set ℝ²) ⊆ (S : Set ℝ²) := fun p hp => (mem_filter.mp (hUsub hp)).1
   exact hnc (U : Set ℝ²) hUS U.finite_toSet (by rw [Set.ncard_coe_finset, hUcard]) hcol
 
--- Isomorphism MvPolynomial (Fin 2) ℝ ≃ₐ[ℝ] Polynomial (Polynomial ℝ)
-private noncomputable def toPoly : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] Polynomial (Polynomial ℝ) :=
-  MvPolynomial.aeval ![Polynomial.C Polynomial.X, Polynomial.X]
+-- Isomorphism MR ≃ₐ[ℝ] PPR
+private noncomputable def toPoly : MR →ₐ[ℝ] PPR :=
+  aeval ![Polynomial.C Polynomial.X, Polynomial.X]
 
-private noncomputable def ofPoly : Polynomial (Polynomial ℝ) →+* MvPolynomial (Fin 2) ℝ :=
-  Polynomial.eval₂RingHom (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X 0)) (MvPolynomial.X 1)
+private noncomputable def ofPoly : PPR →+* MR :=
+  Polynomial.eval₂RingHom (Polynomial.eval₂RingHom C (X 0)) (X 1)
 
-private lemma toPoly_X0 : toPoly (MvPolynomial.X 0) = Polynomial.C Polynomial.X := by
+private lemma toPoly_X0 : toPoly (X 0) = Polynomial.C Polynomial.X := by
   simp [toPoly]
 
-private lemma toPoly_X1 : toPoly (MvPolynomial.X 1) = Polynomial.X := by
+private lemma toPoly_X1 : toPoly (X 1) = Polynomial.X := by
   simp [toPoly]
 
-private lemma ofPoly_toPoly (f : MvPolynomial (Fin 2) ℝ) : ofPoly (toPoly f) = f := by
-  induction f using MvPolynomial.induction_on with
+private lemma ofPoly_toPoly (f : MR) : ofPoly (toPoly f) = f := by
+  induction f using induction_on with
   | C a =>
     simp [toPoly, ofPoly]
   | add p q hp hq =>
@@ -328,7 +331,7 @@ private lemma ofPoly_toPoly (f : MvPolynomial (Fin 2) ℝ) : ofPoly (toPoly f) =
     · simp [toPoly_X0, ofPoly]
     · simp [toPoly_X1, ofPoly]
 
-private lemma toPoly_ofPoly_C (a : Polynomial ℝ) : toPoly (ofPoly (Polynomial.C a)) = Polynomial.C a := by
+private lemma toPoly_ofPoly_C (a : PR) : toPoly (ofPoly (Polynomial.C a)) = Polynomial.C a := by
   induction a using Polynomial.induction_on with
   | C r => simp [toPoly, ofPoly]
   | add u v hu hv =>
@@ -337,7 +340,7 @@ private lemma toPoly_ofPoly_C (a : Polynomial ℝ) : toPoly (ofPoly (Polynomial.
     rw [Polynomial.C_mul, Polynomial.C_pow, map_mul, map_mul, map_pow, map_pow]
     simp [toPoly, ofPoly]
 
-private lemma toPoly_ofPoly (P : Polynomial (Polynomial ℝ)) : toPoly (ofPoly P) = P := by
+private lemma toPoly_ofPoly (P : PPR) : toPoly (ofPoly P) = P := by
   induction P using Polynomial.induction_on with
   | C a => exact toPoly_ofPoly_C a
   | add u v hu hv =>
@@ -346,9 +349,9 @@ private lemma toPoly_ofPoly (P : Polynomial (Polynomial ℝ)) : toPoly (ofPoly P
     rw [map_mul, map_mul, map_pow, map_pow, toPoly_ofPoly_C]
     simp [toPoly, ofPoly]
 
-private lemma toPoly_eval (f : MvPolynomial (Fin 2) ℝ) (q : ℝ²) :
+private lemma toPoly_eval (f : MR) (q : ℝ²) :
     ((toPoly f).map (Polynomial.evalRingHom (q 0))).eval (q 1) = eval (fun i => q i) f := by
-  induction f using MvPolynomial.induction_on with
+  induction f using induction_on with
   | C a => simp [toPoly]
   | add p r hp hr =>
     rw [map_add, Polynomial.map_add, Polynomial.eval_add, map_add, hp, hr]
@@ -356,9 +359,9 @@ private lemma toPoly_eval (f : MvPolynomial (Fin 2) ℝ) (q : ℝ²) :
     rw [map_mul, Polynomial.map_mul, Polynomial.eval_mul, map_mul, hp]
     fin_cases i <;> simp [toPoly_X0, toPoly_X1]
 
-private lemma toPoly_pderiv1 (f : MvPolynomial (Fin 2) ℝ) :
+private lemma toPoly_pderiv1 (f : MR) :
     toPoly (pderiv 1 f) = (toPoly f).derivative := by
-  induction f using MvPolynomial.induction_on with
+  induction f using induction_on with
   | C a => simp [toPoly]
   | add p r hp hr =>
     rw [map_add, map_add, map_add, Polynomial.derivative_add, hp, hr]
@@ -367,42 +370,42 @@ private lemma toPoly_pderiv1 (f : MvPolynomial (Fin 2) ℝ) :
     · simp [Derivation.leibniz, map_add, map_mul, toPoly_X0, pderiv_X, hp, mul_comm]
     · simp [Derivation.leibniz, map_add, map_mul, toPoly_X1, pderiv_X, hp, mul_comm, add_comm]
 
-private lemma toPoly_eq_sum (f : MvPolynomial (Fin 2) ℝ) :
+private lemma toPoly_eq_sum (f : MR) :
     toPoly f = ∑ s ∈ f.support,
-      Polynomial.C (Polynomial.C (MvPolynomial.coeff s f) * Polynomial.X ^ (s 0)) *
+      Polynomial.C (Polynomial.C (coeff s f) * Polynomial.X ^ (s 0)) *
         Polynomial.X ^ (s 1) := by
   conv_lhs => rw [f.as_sum]
   rw [map_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro s _
-  rw [MvPolynomial.monomial_eq, map_mul]
+  rw [monomial_eq, map_mul]
   rw [Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two]
   simp only [map_mul, map_pow, toPoly_X0, toPoly_X1, Polynomial.C_mul, Polynomial.C_pow]
-  have hC : toPoly (MvPolynomial.C (MvPolynomial.coeff s f)) =
-      Polynomial.C (Polynomial.C (MvPolynomial.coeff s f)) := by
+  have hC : toPoly (C (coeff s f)) =
+      Polynomial.C (Polynomial.C (coeff s f)) := by
     simp [toPoly]
   rw [hC]
   ring
 
-private lemma toPoly_natDegree_le (f : MvPolynomial (Fin 2) ℝ) :
+private lemma toPoly_natDegree_le (f : MR) :
     (toPoly f).natDegree ≤ f.totalDegree := by
   rw [toPoly_eq_sum]
   refine (Polynomial.natDegree_sum_le _ _).trans ?_
   apply Finset.sup_le
   intro s hs
   dsimp only [Function.comp_apply]
-  have h1 : (Polynomial.C (Polynomial.C (MvPolynomial.coeff s f) * Polynomial.X ^ (s 0)) *
+  have h1 : (Polynomial.C (Polynomial.C (coeff s f) * Polynomial.X ^ (s 0)) *
       Polynomial.X ^ (s 1)).natDegree ≤ s 1 := by
-    calc _ ≤ (Polynomial.C (Polynomial.C (MvPolynomial.coeff s f) * Polynomial.X ^ (s 0))).natDegree +
-            (Polynomial.X ^ (s 1) : Polynomial (Polynomial ℝ)).natDegree := Polynomial.natDegree_mul_le
+    calc _ ≤ (Polynomial.C (Polynomial.C (coeff s f) * Polynomial.X ^ (s 0))).natDegree +
+            (Polynomial.X ^ (s 1) : PPR).natDegree := Polynomial.natDegree_mul_le
       _ ≤ 0 + s 1 := by rw [Polynomial.natDegree_C, Polynomial.natDegree_X_pow]
       _ = s 1 := zero_add _
   have h2 : s 0 + s 1 ≤ f.totalDegree := by
     rw [← deg_eq_add]
-    exact MvPolynomial.le_totalDegree hs
+    exact le_totalDegree hs
   omega
 
-private lemma toPoly_coeff_natDegree_le (f : MvPolynomial (Fin 2) ℝ) (j : ℕ) :
+private lemma toPoly_coeff_natDegree_le (f : MR) (j : ℕ) :
     ((toPoly f).coeff j).natDegree ≤ f.totalDegree := by
   rw [toPoly_eq_sum, Polynomial.finsetSum_coeff]
   refine (Polynomial.natDegree_sum_le _ _).trans ?_
@@ -411,18 +414,18 @@ private lemma toPoly_coeff_natDegree_le (f : MvPolynomial (Fin 2) ℝ) (j : ℕ)
   dsimp only [Function.comp_apply]
   rw [Polynomial.coeff_C_mul_X_pow]
   split_ifs
-  · have h1 : (Polynomial.C (MvPolynomial.coeff s f) * Polynomial.X ^ (s 0)).natDegree ≤ s 0 := by
-      calc _ ≤ (Polynomial.C (MvPolynomial.coeff s f)).natDegree +
-              (Polynomial.X ^ (s 0) : Polynomial ℝ).natDegree := Polynomial.natDegree_mul_le
+  · have h1 : (Polynomial.C (coeff s f) * Polynomial.X ^ (s 0)).natDegree ≤ s 0 := by
+      calc _ ≤ (Polynomial.C (coeff s f)).natDegree +
+              (Polynomial.X ^ (s 0) : PR).natDegree := Polynomial.natDegree_mul_le
         _ ≤ 0 + s 0 := by simp
         _ = s 0 := zero_add _
     have h2 : s 0 + s 1 ≤ f.totalDegree := by
       rw [← deg_eq_add]
-      exact MvPolynomial.le_totalDegree hs
+      exact le_totalDegree hs
     omega
   · simp
 
-private lemma matrix_det_natDegree_le {n d : ℕ} (M : Matrix (Fin n) (Fin n) (Polynomial ℝ))
+private lemma matrix_det_natDegree_le {n d : ℕ} (M : Matrix (Fin n) (Fin n) (PR))
     (hM : ∀ i j, (M i j).natDegree ≤ d) : M.det.natDegree ≤ n * d := by
   rw [Matrix.det_apply]
   refine (Polynomial.natDegree_sum_le _ _).trans ?_
@@ -431,10 +434,10 @@ private lemma matrix_det_natDegree_le {n d : ℕ} (M : Matrix (Fin n) (Fin n) (P
   have hsmul : (Equiv.Perm.sign σ • ∏ i : Fin n, M (σ i) i).natDegree ≤
       (∏ i : Fin n, M (σ i) i).natDegree := by
     rw [Units.smul_def, zsmul_eq_mul]
-    calc _ ≤ (((Equiv.Perm.sign σ : ℤ) : Polynomial ℝ)).natDegree +
+    calc _ ≤ (((Equiv.Perm.sign σ : ℤ) : PR)).natDegree +
             (∏ i : Fin n, M (σ i) i).natDegree := Polynomial.natDegree_mul_le
       _ ≤ 0 + _ := by
-          have : (((Equiv.Perm.sign σ : ℤ) : Polynomial ℝ)).natDegree = 0 := by
+          have : (((Equiv.Perm.sign σ : ℤ) : PR)).natDegree = 0 := by
             rw [← Polynomial.C_eq_intCast, Polynomial.natDegree_C]
           rw [this]
       _ = _ := zero_add _
@@ -443,15 +446,15 @@ private lemma matrix_det_natDegree_le {n d : ℕ} (M : Matrix (Fin n) (Fin n) (P
       ≤ ∑ _i : Fin n, d := sum_le_sum (fun i _ => hM (σ i) i)
     _ = n * d := by simp
 
-private lemma poly_eval_shift_sum {P : Polynomial ℝ} {N r : ℕ} (hdeg : P.natDegree + r < N) (y : ℝ) :
+private lemma poly_eval_shift_sum {P : PR} {N r : ℕ} (hdeg : P.natDegree + r < N) (y : ℝ) :
     (∑ j : Fin N, (if r ≤ j.1 then P.coeff (j.1 - r) else 0) * y ^ j.1) = y ^ r * P.eval y := by
   rw [Fin.sum_univ_eq_sum_range (fun j => (if r ≤ j then P.coeff (j - r) else 0) * y ^ j)]
-  rw [Polynomial.eval_eq_sum_range' (n := P.natDegree + 1) (Nat.lt_succ_self _), Finset.mul_sum]
+  rw [Polynomial.eval_eq_sum_range' (n := P.natDegree + 1) (Nat.lt_succ_self _), mul_sum]
   have h1 : (∑ j ∈ range N, (if r ≤ j then P.coeff (j - r) else 0) * y ^ j) =
       ∑ j ∈ Ico r (r + (P.natDegree + 1)), P.coeff (j - r) * y ^ j := by
-    rw [← Finset.sum_subset (show Ico r (r + (P.natDegree + 1)) ⊆ range N by
+    rw [← sum_subset (show Ico r (r + (P.natDegree + 1)) ⊆ range N by
         intro j hj; rw [mem_Ico] at hj; rw [mem_range]; omega)]
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro j hj
       rw [if_pos (mem_Ico.mp hj).1]
     · intro j hj hnot
@@ -461,9 +464,9 @@ private lemma poly_eval_shift_sum {P : Polynomial ℝ} {N r : ℕ} (hdeg : P.nat
       · have hgt : P.natDegree < j - r := by omega
         rw [if_pos hr, Polynomial.coeff_eq_zero_of_natDegree_lt hgt, zero_mul]
       · rw [if_neg hr, zero_mul]
-  rw [h1, Finset.sum_Ico_eq_sum_range]
+  rw [h1, sum_Ico_eq_sum_range]
   simp only [Nat.add_sub_cancel_left]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro t _
   rw [pow_add]
   ring
@@ -472,8 +475,8 @@ private lemma mul_coeff_eq_sum {K : Type*} [CommRing K] {k : ℕ}
     (u : Fin k → K) (P : Polynomial K) (col : ℕ) :
     ((∑ i : Fin k, Polynomial.C (u i) * Polynomial.X ^ i.1) * P).coeff col =
       ∑ i : Fin k, u i * (if i.1 ≤ col then P.coeff (col - i.1) else 0) := by
-  rw [Finset.sum_mul, Polynomial.finsetSum_coeff]
-  apply Finset.sum_congr rfl
+  rw [sum_mul, Polynomial.finsetSum_coeff]
+  apply sum_congr rfl
   intro i _
   rw [mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
 
@@ -483,7 +486,7 @@ private lemma sum_C_mul_X_pow_coeff {K : Type*} [CommRing K] {k : ℕ}
       if h : j < k then u ⟨j, h⟩ else 0 := by
   rw [Polynomial.finsetSum_coeff]
   by_cases h : j < k
-  · rw [dif_pos h, Finset.sum_eq_single ⟨j, h⟩]
+  · rw [dif_pos h, sum_eq_single ⟨j, h⟩]
     · simp
     · intro i _ hne
       have hne' : i.1 ≠ j := fun heq => hne (Fin.ext heq)
@@ -491,7 +494,7 @@ private lemma sum_C_mul_X_pow_coeff {K : Type*} [CommRing K] {k : ℕ}
     · intro hnot
       exact False.elim (hnot (mem_univ _))
   · rw [dif_neg h]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro i _
     have hne : j ≠ i.1 := by omega
     simp [hne]
@@ -505,49 +508,49 @@ private lemma sum_C_mul_X_pow_natDegree_lt {K : Type*} [CommRing K] {k : ℕ}
     rw [sum_C_mul_X_pow_coeff, dif_neg (by omega)]
   omega
 
-private noncomputable def sylvesterMatrix {m k : ℕ} (f g : Polynomial (Polynomial ℝ)) :
-    Matrix (Fin (k + m)) (Fin (k + m)) (Polynomial ℝ) := fun row col =>
+private noncomputable def sylvesterMatrix {m k : ℕ} (f g : PPR) :
+    Matrix (Fin (k + m)) (Fin (k + m)) (PR) := fun row col =>
   if row.1 < k then
     if row.1 ≤ col.1 then f.coeff (col.1 - row.1) else 0
   else
     if row.1 - k ≤ col.1 then g.coeff (col.1 - (row.1 - k)) else 0
 
-private lemma sylvesterMatrix_det_ne_zero {m k : ℕ} {f g : Polynomial (Polynomial ℝ)}
+private lemma sylvesterMatrix_det_ne_zero {m k : ℕ} {f g : PPR}
     (hf_irr : Irreducible f) (hf_deg : f.natDegree = m) (hm_pos : 1 ≤ m)
     (hg_ne : g ≠ 0) (hg_deg : g.natDegree = k) (hkm : k < m) :
     (sylvesterMatrix (m := m) (k := k) f g).det ≠ 0 := by
   intro hr0
   set M := sylvesterMatrix (m := m) (k := k) f g
-  let ι : Polynomial ℝ →+* FractionRing (Polynomial ℝ) :=
-    algebraMap (Polynomial ℝ) (FractionRing (Polynomial ℝ))
+  let ι : PR →+* FractionRing (PR) :=
+    algebraMap (PR) (FractionRing (PR))
   have hι_inj : Function.Injective ι :=
-    IsFractionRing.injective (Polynomial ℝ) (FractionRing (Polynomial ℝ))
-  set MK : Matrix (Fin (k + m)) (Fin (k + m)) (FractionRing (Polynomial ℝ)) := ι.mapMatrix M
+    IsFractionRing.injective (PR) (FractionRing (PR))
+  set MK : Matrix (Fin (k + m)) (Fin (k + m)) (FractionRing (PR)) := ι.mapMatrix M
   have hMK_det : MKᵀ.det = 0 := by
     rw [Matrix.det_transpose]
     change (ι.mapMatrix M).det = 0
     rw [← RingHom.map_det ι M, hr0, map_zero]
   obtain ⟨w, hw_ne, hw_mul⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hMK_det
-  have hfrac : ∀ a : Fin (k + m), ∃ num den : Polynomial ℝ, den ≠ 0 ∧ ι den * w a = ι num := by
+  have hfrac : ∀ a : Fin (k + m), ∃ num den : PR, den ≠ 0 ∧ ι den * w a = ι num := by
     intro a
     obtain ⟨⟨num, den⟩, hEq⟩ :=
-      IsLocalization.mk'_surjective (nonZeroDivisors (Polynomial ℝ)) (w a)
-    have hden : (den : Polynomial ℝ) ≠ 0 := nonZeroDivisors.ne_zero den.2
+      IsLocalization.mk'_surjective (nonZeroDivisors (PR)) (w a)
+    have hden : (den : PR) ≠ 0 := nonZeroDivisors.ne_zero den.2
     refine ⟨num, den, hden, ?_⟩
     rw [← hEq]
-    exact IsLocalization.mk'_spec' (FractionRing (Polynomial ℝ)) num den
-  let num : Fin (k + m) → Polynomial ℝ := fun a => Classical.choose (hfrac a)
-  let den : Fin (k + m) → Polynomial ℝ := fun a => Classical.choose (Classical.choose_spec (hfrac a))
+    exact IsLocalization.mk'_spec' (FractionRing (PR)) num den
+  let num : Fin (k + m) → PR := fun a => Classical.choose (hfrac a)
+  let den : Fin (k + m) → PR := fun a => Classical.choose (Classical.choose_spec (hfrac a))
   have hnd : ∀ a, den a ≠ 0 ∧ ι (den a) * w a = ι (num a) := fun a =>
     Classical.choose_spec (Classical.choose_spec (hfrac a))
-  let c : Polynomial ℝ := ∏ a : Fin (k + m), den a
-  have hc_ne : c ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun a _ => (hnd a).1)
-  let w0 : Fin (k + m) → Polynomial ℝ := fun a =>
+  let c : PR := ∏ a : Fin (k + m), den a
+  have hc_ne : c ≠ 0 := prod_ne_zero_iff.mpr (fun a _ => (hnd a).1)
+  let w0 : Fin (k + m) → PR := fun a =>
     num a * ∏ b ∈ univ.erase a, den b
   have hw0_eq : ∀ a : Fin (k + m), ι (w0 a) = ι c * w a := by
     intro a
     have hprod : c = den a * ∏ b ∈ univ.erase a, den b :=
-      (Finset.mul_prod_erase univ den (mem_univ a)).symm
+      (mul_prod_erase univ den (mem_univ a)).symm
     calc ι (w0 a)
         = ι (num a) * ι (∏ b ∈ univ.erase a, den b) := map_mul ι _ _
       _ = (ι (den a) * w a) * ι (∏ b ∈ univ.erase a, den b) := by rw [(hnd a).2]
@@ -563,10 +566,10 @@ private lemma sylvesterMatrix_det_ne_zero {m k : ℕ} {f g : Polynomial (Polynom
     rw [hno a, map_zero] at h1
     have hιc : ι c ≠ 0 := fun h0 => hc_ne (hι_inj (h0.trans (map_zero ι).symm))
     exact (mul_eq_zero.mp h1.symm).resolve_left hιc
-  let u0 : Fin k → Polynomial ℝ := fun i => w0 ⟨i.1, by omega⟩
-  let v0 : Fin m → Polynomial ℝ := fun i => w0 ⟨k + i.1, by omega⟩
-  let U0 : Polynomial (Polynomial ℝ) := ∑ i : Fin k, Polynomial.C (u0 i) * Polynomial.X ^ i.1
-  let V0 : Polynomial (Polynomial ℝ) := ∑ i : Fin m, Polynomial.C (v0 i) * Polynomial.X ^ i.1
+  let u0 : Fin k → PR := fun i => w0 ⟨i.1, by omega⟩
+  let v0 : Fin m → PR := fun i => w0 ⟨k + i.1, by omega⟩
+  let U0 : PPR := ∑ i : Fin k, Polynomial.C (u0 i) * Polynomial.X ^ i.1
+  let V0 : PPR := ∑ i : Fin m, Polynomial.C (v0 i) * Polynomial.X ^ i.1
   have hUV_coeff : ∀ col : ℕ, (U0 * f + V0 * g).coeff col = 0 := by
     intro col
     by_cases hcol : col < k + m
@@ -579,7 +582,7 @@ private lemma sylvesterMatrix_det_ne_zero {m k : ℕ} {f g : Polynomial (Polynom
             = ∑ row : Fin (k + m), (ι c * w row) * MK row ⟨col, hcol⟩ := by
                 apply sum_congr rfl; intro row _; rw [hw0_eq row]
           _ = ι c * ∑ row : Fin (k + m), MK row ⟨col, hcol⟩ * w row := by
-                rw [Finset.mul_sum]; apply sum_congr rfl; intro row _; ring
+                rw [mul_sum]; apply sum_congr rfl; intro row _; ring
           _ = 0 := by rw [h1, mul_zero]
       have hsplit : (∑ row : Fin (k + m), w0 row * M row ⟨col, hcol⟩) =
           (U0 * f + V0 * g).coeff col := by
@@ -601,7 +604,7 @@ private lemma sylvesterMatrix_det_ne_zero {m k : ℕ} {f g : Polynomial (Polynom
         by_cases hk0 : k = 0
         · have : U0 = 0 := by
             dsimp [U0]
-            exact Finset.sum_eq_zero (fun i _ => False.elim (by have := i.isLt; omega))
+            exact sum_eq_zero (fun i _ => False.elim (by have := i.isLt; omega))
           rw [this, zero_mul, Polynomial.coeff_zero]
         · apply Polynomial.coeff_eq_zero_of_natDegree_lt
           have hU0_lt : U0.natDegree < k := sum_C_mul_X_pow_natDegree_lt u0 (by omega)
@@ -645,7 +648,7 @@ private lemma sylvesterMatrix_det_ne_zero {m k : ℕ} {f g : Polynomial (Polynom
   · have hle := Polynomial.natDegree_le_of_dvd hfg hg_ne
     omega
 
-private lemma sylvesterMatrix_det_vanish {m k : ℕ} {f g : Polynomial (Polynomial ℝ)}
+private lemma sylvesterMatrix_det_vanish {m k : ℕ} {f g : PPR}
     (hf_deg : f.natDegree = m) (hm_pos : 1 ≤ m) (hg_deg : g.natDegree = k)
     (x y : ℝ)
     (hfz : (f.map (Polynomial.evalRingHom x)).eval y = 0)
@@ -698,12 +701,12 @@ private lemma sylvesterMatrix_det_vanish {m k : ℕ} {f g : Polynomial (Polynomi
   exact hdet0
 
 private lemma singular_points_le {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S : Set ℝ²))
-    {D : MvPolynomial (Fin 2) ℝ} {d : ℕ}
+    {D : MR} {d : ℕ}
     (hIrr : Irreducible D) (hlo : 2 ≤ D.totalDegree) (hhi : D.totalDegree ≤ d) :
     (S.filter (fun q => eval (fun i => q i) D = 0 ∧
       eval (fun i => q i) (pderiv 1 D) = 0)).card ≤ 8 * d ^ 2 := by
-  let f : Polynomial (Polynomial ℝ) := toPoly D
-  let g : Polynomial (Polynomial ℝ) := f.derivative
+  let f : PPR := toPoly D
+  let g : PPR := f.derivative
   have hf_irr : Irreducible f := by
     refine ⟨fun hu => hIrr.1 ?_, fun a b hab => ?_⟩
     · have := hu.map ofPoly
@@ -721,7 +724,7 @@ private lemma singular_points_le {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S 
   · -- Case 1: D depends only on X 0; an irreducible polynomial in X 0 of degree >= 2 has no real roots.
     have hempty : S.filter (fun q => eval (fun i => q i) D = 0 ∧
         eval (fun i => q i) (pderiv 1 D) = 0) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
+      rw [filter_eq_empty_iff]
       intro q _ hq
       have hf_eq : f = Polynomial.C (f.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hm0
       have hroot : (f.coeff 0).eval (q 0) = 0 := by
@@ -735,32 +738,32 @@ private lemma singular_points_le {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S 
       have hdvd_f : Polynomial.C (Polynomial.X - Polynomial.C (q 0)) ∣ f := by
         rw [hf_eq]
         exact map_dvd Polynomial.C hdvdP
-      have hlin_to : toPoly (MvPolynomial.X 0 - MvPolynomial.C (q 0)) =
+      have hlin_to : toPoly (X 0 - C (q 0)) =
           Polynomial.C (Polynomial.X - Polynomial.C (q 0)) := by
         rw [map_sub, toPoly_X0]
         simp [toPoly]
-      have hdvdD : (MvPolynomial.X 0 - MvPolynomial.C (q 0)) ∣ D := by
+      have hdvdD : (X 0 - C (q 0)) ∣ D := by
         have h1 := map_dvd ofPoly hdvd_f
         rw [← hlin_to, ofPoly_toPoly, ofPoly_toPoly] at h1
         exact h1
-      have hlin_deg : (MvPolynomial.X 0 - MvPolynomial.C (q 0) : MvPolynomial (Fin 2) ℝ).totalDegree = 1 := by
+      have hlin_deg : (X 0 - C (q 0) : MR).totalDegree = 1 := by
         apply le_antisymm
-        · refine (MvPolynomial.totalDegree_sub _ _).trans (max_le ?_ ?_)
-          · simp [MvPolynomial.totalDegree_X]
+        · refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
+          · simp [totalDegree_X]
           · simp
         · have hmem : Finsupp.single (0 : Fin 2) 1 ∈
-              (MvPolynomial.X 0 - MvPolynomial.C (q 0) : MvPolynomial (Fin 2) ℝ).support := by
-            rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_sub, MvPolynomial.coeff_X,
-              MvPolynomial.coeff_C]
+              (X 0 - C (q 0) : MR).support := by
+            rw [mem_support_iff, coeff_sub, coeff_X,
+              coeff_C]
             have hne : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
               intro h; have := congrArg (fun u : Fin 2 →₀ ℕ => u 0) h; simp at this
             simp [hne]
-          have hle := MvPolynomial.le_totalDegree hmem
+          have hle := le_totalDegree hmem
           rw [deg_eq_add] at hle
           simp at hle
           exact hle
-      have hlin_ne : (MvPolynomial.X 0 - MvPolynomial.C (q 0) : MvPolynomial (Fin 2) ℝ) ≠ 0 := by
-        intro h0; rw [h0, MvPolynomial.totalDegree_zero] at hlin_deg; omega
+      have hlin_ne : (X 0 - C (q 0) : MR) ≠ 0 := by
+        intro h0; rw [h0, totalDegree_zero] at hlin_deg; omega
       obtain ⟨u, hu⟩ := hdvdD
       have hu_ne : u ≠ 0 := by
         intro h0; rw [h0, mul_zero] at hu; exact hIrr.ne_zero hu
@@ -782,7 +785,7 @@ private lemma singular_points_le {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S 
       omega
     have hkm : g.natDegree < m := Polynomial.natDegree_derivative_lt hm0
     set k : ℕ := g.natDegree
-    set r : Polynomial ℝ := (sylvesterMatrix (m := m) (k := k) f g).det
+    set r : PR := (sylvesterMatrix (m := m) (k := k) f g).det
     have hM_deg : ∀ row col, (sylvesterMatrix (m := m) (k := k) f g row col).natDegree ≤ d := by
       intro row col
       dsimp [sylvesterMatrix]
@@ -790,11 +793,11 @@ private lemma singular_points_le {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S 
       · exact (toPoly_coeff_natDegree_le D _).trans hhi
       · simp
       · have hcoeff : g.coeff (col.1 - (row.1 - k)) =
-            f.coeff (col.1 - (row.1 - k) + 1) * (((col.1 - (row.1 - k) : ℕ) : Polynomial ℝ) + 1) :=
+            f.coeff (col.1 - (row.1 - k) + 1) * (((col.1 - (row.1 - k) : ℕ) : PR) + 1) :=
           Polynomial.coeff_derivative f _
         rw [hcoeff]
         refine (Polynomial.natDegree_mul_le).trans ?_
-        have hnat0 : (((col.1 - (row.1 - k) : ℕ) : Polynomial ℝ) + 1).natDegree = 0 := by
+        have hnat0 : (((col.1 - (row.1 - k) : ℕ) : PR) + 1).natDegree = 0 := by
           rw [← Nat.cast_succ, ← Polynomial.C_eq_natCast, Polynomial.natDegree_C]
         rw [hnat0, add_zero]
         exact (toPoly_coeff_natDegree_le D _).trans hhi
@@ -913,7 +916,7 @@ theorem solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R4_H2_R2.H1 := by
       linarith
     linarith
   -- Every line in Agood hits a regular point of some nonlinear irreducible factor D ∈ Lnonlin.
-  let B_of : MvPolynomial (Fin 2) ℝ → Finset (AffineSubspace ℝ ℝ²) := fun D =>
+  let B_of : MR → Finset (AffineSubspace ℝ ℝ²) := fun D =>
     A.filter (fun L => ∃ q ∈ S, q ∈ L ∧ eval (fun i => q i) D = 0 ∧
       eval (fun i => q i) (pderiv 1 D) ≠ 0)
   have hcover : Agood ⊆ Lnonlin.toFinset.biUnion B_of := by
@@ -927,7 +930,7 @@ theorem solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R4_H2_R2.H1 := by
       apply hnotBad
       have h4 : 1 < (S.filter (fun p => p ∈ line)).card := by
         rw [four_points hL4]; omega
-      obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp h4
+      obtain ⟨x, hx, y, hy, hxy⟩ := one_lt_card.mp h4
       obtain ⟨p, hp, hqp⟩ : ∃ p ∈ S.filter (fun p => p ∈ line), p ≠ q :=
         if hxq : x = q then ⟨y, hy, hxq ▸ hxy.symm⟩ else ⟨x, hx, hxq⟩
       refine mem_biUnion.mpr ⟨q, hqBad, mem_image.mpr ⟨p, (mem_filter.mp hp).1, ?_⟩⟩
@@ -964,7 +967,7 @@ theorem solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R4_H2_R2.H1 := by
     have hAgood_pos : (0 : ℝ) < (Agood.card : ℝ) := lt_of_lt_of_le (by positivity) hAgood_real
     have hne : Lnonlin.toFinset.Nonempty := by
       by_contra hempty
-      rw [Finset.not_nonempty_iff_eq_empty.mp hempty, Finset.sum_empty] at hsum
+      rw [not_nonempty_iff_eq_empty.mp hempty, sum_empty] at hsum
       linarith
     have hlt : (∑ D ∈ Lnonlin.toFinset, ((B_of D).card : ℝ)) <
         ∑ _D ∈ Lnonlin.toFinset, η * (S.card : ℝ) ^ 2 :=

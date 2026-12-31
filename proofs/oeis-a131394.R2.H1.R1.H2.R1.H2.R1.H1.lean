@@ -1,0 +1,341 @@
+import OMAReductions.R_oeis_a131394_R2_H1_R1_H2_R1_H2_R1
+
+/-!
+Only the platform reconstruction of Rule 2 is used here.
+At departure 6125 the entire interval [6976,8189) is vacant.
+
+For earlier finite checks see open-math-agents PRs #370458 and #368018.
+The idea of verifying proposed moves with bit masks comes from those proofs.
+Here two masks suffice. Position y and displacement y-x have the same bit
+index after shifting the displacement mask right by 10000-x. This makes the
+same vacancy test work on both sides of x. Packed targets and checkpoints
+are untrusted data, verified from the initial state by the kernel.
+-/
+
+namespace OMA.RuleJump106
+
+open OMA.S_oeis_a131394
+
+private structure Tape where
+  x : Nat
+  cut : Nat
+  p : Nat
+  d : Nat
+  deriving DecidableEq
+
+private structure Tracks (m : Tape) (s : State) : Prop where
+  here : m.x = s.current
+  bound : m.cut = s.current - (-s.delta).toNat
+  pos : ∀ j, m.p.testBit j = true ↔ j ∈ s.positions
+  dif : ∀ j, m.d.testBit j = true ↔ (j : Int) - 10000 ∈ s.deltas
+
+private def ban (m : Tape) := m.p ||| (m.d >>> (10000 - m.x))
+
+private def mask (n : Nat) := (1 <<< n) - 1
+
+private def full (w l r : Nat) : Bool :=
+  ((w >>> l) &&& mask (r - l)) == mask (r - l)
+
+private lemma inside {l j r : Nat} (hl : l ≤ j) (hr : j < r) :
+    (mask (r - l)).testBit (j - l) = true := by
+  rw [mask, Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow_sub_one]
+  exact decide_eq_true (by omega)
+
+private lemma covered {w l r : Nat} (h : full w l r = true)
+    {j : Nat} (hl : l ≤ j) (hr : j < r) : w.testBit j = true := by
+  have eq : (w >>> l) &&& mask (r - l) = mask (r - l) := eq_of_beq h
+  have e := congrArg (fun v : Nat => v.testBit (j - l)) eq
+  rw [Nat.testBit_and, Nat.testBit_shiftRight, Nat.add_sub_of_le hl,
+    inside hl hr, Bool.and_true] at e
+  exact e
+
+private def accept (m : Tape) (y : Nat) : Bool :=
+  (decide (m.x ≤ 10000) && !((ban m).testBit y)) &&
+    (if y < m.x then
+      decide (1 < y ∧ y < m.cut) && full (ban m) (y+1) m.cut
+    else
+      (decide (m.x < y) && full (ban m) 2 m.cut) && full (ban m) (m.x+1) y)
+
+private lemma choice {m : Tape} {s : State} {y : Nat} (h : Tracks m s)
+    (ok : accept m y = true) : target s = y := by
+  have hx := h.here
+  have hc := h.bound
+  simp only [accept, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at ok
+  obtain ⟨⟨hb, hf⟩, test⟩ := ok
+  have clear : (ban m).testBit y ≠ true := by rw [hf]; decide
+  have free (j : Nat) : (ban m).testBit j ≠ true ↔
+      j ∉ s.positions ∧ (j : Int) - s.current ∉ s.deltas := by
+    have key : ((10000 - m.x + j : Nat) : Int) - 10000 = (j : Int) - s.current := by omega
+    rw [ne_eq, ban, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftRight, h.pos, h.dif,
+      key, not_or]
+  have lower (j : Nat) : j ∈ down s ↔
+      1 < j ∧ j < m.cut ∧ (ban m).testBit j ≠ true := by
+    rw [down, Finset.mem_filter, Finset.mem_range, free]
+    constructor
+    · rintro ⟨hj, h1, hp, hd, hr⟩
+      refine ⟨h1, ?_, hp, hd⟩
+      by_cases neg : s.delta < 0
+      · have := hr neg
+        omega
+      · omega
+    · rintro ⟨h1, hj, hp, hd⟩
+      exact ⟨by omega, h1, hp, hd, fun _ => by omega⟩
+  split at test
+  · simp only [Bool.and_eq_true, decide_eq_true_eq] at test
+    obtain ⟨⟨h1, hy⟩, all⟩ := test
+    have mem := (lower y).mpr ⟨h1, hy, clear⟩
+    have ex : (down s).Nonempty := ⟨y, mem⟩
+    rw [target, dif_pos ex]
+    refine le_antisymm ?_ (Finset.le_max' _ _ mem)
+    by_contra! higher
+    obtain ⟨_, small, vacant⟩ := (lower _).mp ((down s).max'_mem ex)
+    exact vacant (covered all higher small)
+  · simp only [Bool.and_eq_true, decide_eq_true_eq] at test
+    obtain ⟨⟨rise, below⟩, above⟩ := test
+    have no : ¬ (down s).Nonempty := by
+      rintro ⟨j, hj⟩
+      obtain ⟨h1, small, vacant⟩ := (lower j).mp hj
+      exact vacant (covered below h1 small)
+    have upper (i : Nat) : upOK s i ↔
+        0 < i ∧ (ban m).testBit (s.current + i) ≠ true := by
+      have e : ((s.current + i : Nat) : Int) - s.current = i := by omega
+      rw [upOK, free, e]
+      exact and_congr Iff.rfl and_comm
+    have entry : y - s.current ∈ {i | upOK s i} := by
+      apply (upper _).mpr
+      refine ⟨by omega, ?_⟩
+      rwa [Nat.add_sub_of_le (show s.current ≤ y by omega)]
+    have le := Nat.sInf_le entry
+    have best : upOK s (sInf {i | upOK s i}) :=
+      Nat.sInf_mem (show {i | upOK s i}.Nonempty from ⟨_, entry⟩)
+    obtain ⟨pos, vacant⟩ := (upper _).mp best
+    rw [target, dif_neg no]
+    apply le_antisymm (by omega)
+    by_contra! closer
+    exact vacant (covered above (by omega) closer)
+
+private def put (m : Tape) (y : Nat) : Tape :=
+  ⟨y, y - (m.x - y), m.p ||| (1 <<< y), m.d ||| (1 <<< (10000 - m.x + y))⟩
+
+private lemma flag (v k j : Nat) : (v ||| (1 <<< k)).testBit j = true ↔
+    k = j ∨ v.testBit j = true := by
+  rw [Nat.testBit_or, Bool.or_eq_true, Nat.shiftLeft_eq, one_mul,
+    Nat.testBit_two_pow, decide_eq_true_eq, or_comm]
+
+private lemma advance {m : Tape} {s : State} {y : Nat} (h : Tracks m s)
+    (ok : accept m y = true) : Tracks (put m y) (OMA.S_oeis_a131394.next s) := by
+  have hx := h.here
+  have hb : m.x ≤ 10000 := by
+    simp only [accept, Bool.and_eq_true, decide_eq_true_eq] at ok
+    exact ok.1.1
+  rw [OMA.S_oeis_a131394.next, choice h ok]
+  refine ⟨rfl, ?_, ?_, ?_⟩
+  · change y - (m.x - y) = y - (-((y : Int) - s.current)).toNat
+    omega
+  · intro j
+    change (m.p ||| (1 <<< y)).testBit j = true ↔ j ∈ insert y s.positions
+    rw [flag, h.pos, Finset.mem_insert]
+    exact or_congr eq_comm Iff.rfl
+  · intro j
+    change (m.d ||| (1 <<< (10000 - m.x + y))).testBit j = true ↔
+      (j : Int) - 10000 ∈ insert ((y : Int) - s.current) s.deltas
+    rw [flag, h.dif, Finset.mem_insert]
+    exact or_congr (by omega) Iff.rfl
+
+/- Each 14-bit field, least significant first, proposes an absolute target.
+   Forcing the numerical arguments bounds the depth of pending shifts. -/
+private def send (n : Nat) (f : Nat → Option Tape) : Option Tape :=
+  Nat.casesOn n (f 0) (fun k => f (k + 1))
+
+private lemma send_eq (n : Nat) (f : Nat → Option Tape) : send n f = f n := by
+  cases n <;> rfl
+
+private def sendTape (m : Tape) (f : Tape → Option Tape) : Option Tape :=
+  send m.x fun x => send m.cut fun cut =>
+  send m.p fun p => send m.d fun d => f ⟨x, cut, p, d⟩
+
+private lemma sendTape_eq (m : Tape) (f : Tape → Option Tape) : sendTape m f = f m := by
+  simp only [sendTape, send_eq]
+
+private def run : Nat → Nat → Tape → Option Tape
+  | 0, _, m => some m
+  | r+1, z, m =>
+    if accept m (z &&& 16383) then
+      send (z >>> 14) fun tail =>
+      sendTape (put m (z &&& 16383)) fun m' => run r tail m'
+    else none
+
+private lemma replay {n r z : Nat} {m t : Tape} (h : Tracks m (trajectory n))
+    (link : run r z m = some t) : Tracks t (trajectory (n+r)) := by
+  induction r generalizing n z m with
+  | zero =>
+    rw [run, Option.some.injEq] at link
+    subst t
+    exact h
+  | succ r ih =>
+    rw [run] at link
+    split at link
+    next ok =>
+      rw [send_eq, sendTape_eq] at link
+      have step : Tracks (put m (z &&& 16383)) (trajectory (n+1)) := advance h ok
+      rw [show n + (r+1) = n+1+r by omega]
+      exact ih step link
+    next => contradiction
+
+private def t0 : Tape := ⟨1, 1, 1 <<< 1, 1 <<< 10000⟩
+
+private lemma connect {n r z i : Nat} {m t : Tape}
+    (h : Tracks m (trajectory n)) (link : run r z m = some t) (e : n+r = i) :
+    Tracks t (trajectory i) := by
+  subst i
+  exact replay h link
+
+private lemma next_entry (n : Nat) : a (n+1) = target (trajectory n) := rfl
+
+private lemma good0 : Tracks t0 (trajectory 0) := by
+  refine ⟨rfl, rfl, ?_, ?_⟩
+  · intro j
+    change (1 <<< 1 : Nat).testBit j = true ↔ j ∈ ({1} : Finset Nat)
+    rw [Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow, decide_eq_true_eq,
+      Finset.mem_singleton]
+    exact eq_comm
+  · intro j
+    change (1 <<< 10000 : Nat).testBit j = true ↔ (j : Int) - 10000 ∈ ({0} : Finset Int)
+    rw [Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow, decide_eq_true_eq,
+      Finset.mem_singleton]
+    omega
+
+-- BEGIN DATA
+private def pack1 : Nat :=
+  0x36f143c36a143836e1444376148837a145c3791448378145037b148437f1480384147c3801478381145437e14583831468386146c3851460388146438b147438e147038f080c392082039508383f10830398083c3ef08403ed08503ec08583eb084c391082c396084839a085c3ea08603e908683e8086c3e708703e6088c3e5087c3a908783a208883a808803a508983e408b03e3089c3a608903a708ac3ac08bc3e008b83ab08c03e208cc3e108d03df08d83de08c83ae08dc3ad08e03dd08e83dc08ec3b508f03db090c3b708fc3d909103da09203d8091c3af08f43b409043b109003b209143b309243ba09303b909383d709483bd09443b8093c3bb09503d609543d5095c3c009603be09643d409683bf096c3d309743d209783d109843d009b83cf09803c309883c409903ce09a03cc09a43c809ac3c209983c609b43c709bc3cd09c83cb09d03ca09d43c909d83c509cc3c109c03bc09b03b6099c3b0098c3aa097c3a409703a00958399094c3940940390093438c09283870918382090837d08f837708e437108d436c08c436708b436208a435d08943580884353087434e08643490854344084433f083433a08243340810330080832c11543281130320110831710642ef0fc02c705a42f00fb82c6059c2c405a82c50e8c27e0e7c2780e742770e7827b0e6c2790e842800e7027c0e5c27a0e4c27d05a027f05ac2c305b42c205b82c105cc2c005d02bf05d82be05dc2bd05e029e05bc28205c028105c428305d428405e42b705e82bc06602bb06702b9066c2ba06782b806802b6067c2b4066429605f029405ec28905fc2930610291060029005f4287060428a0608288060c28f061828e061c28b062028d062428c0628286061427105c824b0c8c2280bfc205043022a0be42010ad41a80acc1a70a7c1a20a741a60a541a10a601a30a701a90a5c1a50a6c1ab0ac81bc0ac41b10ac01b20ab01b00a8c1b50a981b70a841b90aa41c60a681ba0ab81c50ab41c80abc1c20a881c00aac1ca0a801c10a9c1c90a941cb0aa01cf0aa81d30a901ce0a641c40a481be0a141b309a819a02f41bd099419702fc18c0300195030818b0304194030c19303101fe04341ff04601fc04401fd04481fb045c1fa04501f9043c1b603b819203141910318190031c18f032018e032418d03281ac03ac1ae03b01cd04381d0044c1d204581d404641f804741f7046c1d604701d904881e204901f604c01f504c41d704781da04941dd049c1e004b01dc04a41df04b81e304cc1f404d01e504d81e904dc1e604e41f304ec1e804f41ef05041eb04fc1ed050c1ee05141f105241f2052c1f005281ec051c1ea05181e705101e405081e105001de04f81db04f01d804e81d504e01d104d41cc04c81c704bc1c304b41bf04a81bb04a01b804981b4048c1af04801ad04841aa047c1a4046819d0454196044416c03a0166032c16503301640334163033c1620348161035015e03401560354160035c15f036015c036415b0380158035814c034c148034412b05f810a021010b05740de05680da05640dc05340db05380dd055c0e105540e205500e505480e405400e3054c0e7053c0e605440ea02080e9020c0ed02201080228107022c10602301050234104023c0f102380f3024c10202480f602541030260101025c0f002500f402580f5026810002700ff02740fe02840f2026c0f902800fd028c0f802880fa02980fc029c0fb02a00f702940ef027c0df02400ce04240bc01740ad017c0bb018c0ba01a40ac01840aa01880af01980ab01940b101a80b001ac0b901b40b801b80b201c00b701d00b501c40b301c80ae01bc0a901b00a401a009e0190099018009102f808702d8081010408902d0080010807f0110076010c077011407e011807d011c0860158078012407c012c07b01340750120067021405901e404e01e805001cc04a009005200ac05500b405300b805700cc05400c405800dc05b00e405e00fc05c00f805a00f401d00e005100d404f00d004c00c801900bc01700b004000a403b009403c009c03a0098036008c0110088030008000f007802a006c028006800d0060021005401f005001c0048009004001600380130030007002c005002000a00180030010002
+
+private def t1 : Tape :=
+  ⟨879, 463,
+    0x7fff6c00000000000000000000000000000000000000000000020100400000000020000000003ffffffffffffffffffffffffd9ffefc2d48421084210841111090080000082018000000000fffffffffffffffffffffffffffffffffffffffffffffffb3efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe,
+    0x1041a2542408825997ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1ff7ffffffbffffffffffe9a6102202a54849 <<< 9517⟩
+
+set_option maxRecDepth 100000 in
+private theorem link1 : run 875 pack1 t0 = some t1 := by decide +kernel
+
+private theorem good1 : Tracks t1 (trajectory 875) :=
+  @connect 0 875 pack1 875 t0 t1 good0 link1 rfl
+
+private def pack2 : Nat :=
+  0x5d4240c5d2241c5d724285d824245da24205db24185dc24085d923e85d323cc5cb23a85c5229c58320f8acc1ea83f91ea43fa1ea03fd1e9c3fb1e643ff1e944241e984281e8c4271e9042d1e884291e8442b1e7c4311e7442c1e784331e804361e704301e6c4351e684321e584371e6043a1e544391e5ca1f1bf8a181be4a141bd8a0e1bc8a091bbc971196096d195c2c819542ca19502cb194c2cd19482ce19442cf19402d1193c2d219382d419342d519c48f217782c917742cc177c2d017802d317842d619302d717882d8192c2d919282da178c2db19242dc17902dd191c2de19182df19202e519142e119102e319082e017982e2179c2e417a02e6190c2ea19042ed18f82ec18fc2e717a42e818f02e917a82eb17ac2ee18f42f818ec2fa18e82f117b02f217c42f317c02f417b42f517bc2f617b82f718e42fb18dc30018d82fd17c82fc17cc2fe17d030118e030318d430217d830418d030618cc30818c430517dc30717e030918c030a17e430b18bc30c18b830e17e830d17ec30f18b431018b031117f031218ac313180031517f431417f831617fc31818a831a18a431b18a031c180831d189c31e181431f1898321181832218943251824326188832719a038a1b683f81b5c3fc1b744001b783fe1b6c4011bfc4261c0842a1c1042f1c204341c2c4381c3843c1e5043d1c744411e4c4531e4844e1c7c43e1c644431c444441c5c4471c4043f1c4c4451c504491c5844f1c684511c8c4571c704591e4445d1cc845b1c9445f1c804631cbc4651cd44731e404791e3c47d1e3847b1c884611ca44691c984671cac46d1cb04711ca046f1cc44751cb84771cdc47f1cec4811e344991e3049b1e2c4851cd04831cf44871ce04891d3c48b1d0c4911d1048f1ce848d1d044931d2449d1d4849f1d444a71e284ab1d604af1d004951cf84971d1c4a11d184a31d344a51d4c4b11e244c11e204c31e184b71d8c4b31d284a91d304ad1d544b51d644bb1d844bd1d584b91d6c4bf1d7c4c51e0c4cf1dc04cb1da84d11d704c91d784c71d944cd1d9c4d31dac4d91dd84db1ddc4e11d904d51da04d71db44dd1dc44e51db84e31dd44e71e084ed1df04ef1dcc4e91de44f11df84f51de84f31dfc4f91e004fb1e145011e1c5041e105021e045001df44fd1dec4fc1de04fa1dd04f71dc84f61dbc4f41db04f21da44f01d984ee1d884eb1d804ea1d744e81d684e61d5c4e41d504e21d404df1d384de1d2c4dc1d204da1d144d81d084d61cfc4d41cf04d21ce44d01cd84ce1ccc4cc1cc04ca1cb44c81ca84c61c9c4c41c904c21c844c01c784be1c6c4bc1c604ba1c544b81c484b61c3c4b41c304b21c244b01c184ae1c0c4ac1c004aa1bf44a81be84a61bdc4a41bd04a21bc44a01bb849e1bac49c1ba049a1b944981b884961b7c4941b704921b644901b5848e1b4c48c1b4048a1b344881b284861b1c4841b104821b044801af847e1aec47c1ae047a1ad44781ac84761abc4741ab04721aa44701a9846e1a8c46c1a8046a1a744681a684661a5c4641a504621a444601a3845e1a2c45c1a2045a1a144581a0845619fc45419f045219e445019d444d19bc44a19b844b19a844819984461974440195843b190042e18c84231890403188c40c188440218704041880406187c4091868407186c40a18204051854410187840e182c40b185c40d186040f1864411184041218504151874425185841a184c416184441718284141830418183841b1848420183c4221834421181c41c180c41f181041d180441e17d4413179440817443f6154832b154432d154032a13f8329141432e153c331153833215343391530333152c336152033b152833c152433d151033e151c34015183421514343150c338140c33713fc33513e032f13b0324138031911ac5bc0fdc2070fd42000fd02060fcc20a0fc85420d045070d145410d185400d1c50b0d2853f0d205080d2c53d0d3053c0d345390d3c5380d4053a0d645370d4450c0d485340d505330d545360d685350d845310d5c50d0d5852f0d705320d9053e0e245300d7c52e0d7852b0dac5240d9452a0d9852d0dc85260da05290dc05230db45270dcc5280dd45250dd052c0df053b0e345060d6c50a0d805090d8c5100da4513
+
+private def t2 : Tape :=
+  ⟨1492, 677,
+    0x100000000000000000000000000000000000000000008110420000000000000000000000000000000000000220000000000000000000000007cc040c0400000000000000008000000000000000000000000040000000000000000000000000000000000007ffffffffffffffffffffffffffffffffffffffdb5de6d6c924fec9249249249249249249249222c54021ffffffffffffffffffffffffffffffff9e08201000000000000008000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe,
+    0x2980004008a56f7e77fded39c023342bfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd6afef13e003f32fbdfcfdbce94800140445 <<< 9056⟩
+
+set_option maxRecDepth 100000 in
+private theorem link2 : run 875 pack2 t1 = some t2 := by decide +kernel
+
+private theorem good2 : Tracks t2 (trajectory 1750) :=
+  @connect 875 875 pack2 1750 t1 t2 good1 link2 rfl
+
+private def pack3 : Nat :=
+  0xd252090d1c2098d1f20a0d1e20a4d1d20b4d2220c4d2320d0d2420dcd2620e8dc620fcdc520ecd2720f0d2a2100dc42108dc22104d2b210cd2c2114dc3211cdc12118d2d2120dc0212cdbf213cdbe2128d302130d2f2134d312140dbd2150dbc2144d322148d342154dbb2164dba2158d35215cd372168db9216cd362170d3a2178db82188db7217cd382180d3c218cd3b2190db52198db621a0db4219cd3e21a8db321b8db221b0d4021acd4121bcdb121c0db021ccdaf21e0dae21d0d4221c8d4321d4d4821e4dad2200dac220cdab21dcd4421ecd4a21f8d4621f0d4721fcd492208da92210daa221cda82218d4d2228da7222cd4c2220d4e2230da6223cda52234d512244da32240d532254da42258da22264da12250d4f224cd52225cd592268da02270d9e227cd55226cd582280d9f228cd9d2288d542274d572284d5a2294d9c22a0d9b22a4d9a22b0d992298d5d22acd6022b4d9822bcd9722c4d9622ccd6622dcd6522d0d6822e0d9522e8d9422f8d932300d922304d912310d902314d5b22b8d5e22c8d5f22d8d6122ecd6a230cd6422f0d6322fcd692318d8f2324d8e2334d8d2320d6c2328d70232cd6d2338d8c233cd8b2348d8a2358d73234cd762360d89237cd882368d6e2344d712354d74236cd872370d84238cd752378d782380d7c2388d7a2394d8323a0d792398d8123acd8023b0d7f23b8d7e23bcd8623d8d8523dcd8223d4d7d23c4d7b23c0d7723b4d7223a4d6f239cd6b2390d672384d622374d5c2364d562350d502340d4b2330d45231cd3f2308d3922f4d3322e4d2e22d4d2822c0d2122a8d1a2290d122278d0a2260d032248cfb2238cf52224cef2214ce92204ce421f4cdf21e8cda21d8cd421c4cce21b4cc821a4cc32194cbe2184cb92174cb32160cad214cca62138ca02124c9a2110c9120f4c8920d8c8020b8c77209cc6f2084c672068c5f2050c58203cc522028be03ed4b6f3d08b013b4ca961968aff3b28a911964aa81984afa19d8af819dcaf71994aa5199caa61988aa3198caa0196ca971970a941980a95197ca931990a9e19a4a9c19b0a9d19acaa219d0aa419e0af619ecaf51a00af41a04af31a0caf21a10af11a18af01a1caef1a24aee1a30aed1a34aec19f4a9a19b4a9b19c8a9219cca9f19e8a8e19c0a9919f8aab1a3caeb1a48aa91a40aaa1a4caea1a54ae91a60ae81a64ae71a6cae61a70aa71a58a981a28aae1a78ae51a88ae41a94ae31a84ab71a90aac1a9cae21aa0ae11aa8ae01ab4adf1ab8add1ad8adc1ac4aa11a7cab41aacaba1ac0adb1accabf1ad0ad91adcada1ae4ab91af0ad51b00ad81b18ad71afcab51af4ab11ae8ab81b0cad61b24ad31b30abe1b2cad11b38ad21b44ace1b3cad01b50afe1c34af91c28acf1b54aaf1b08ab01b14aad1b20ab21b48acd1b90aca1b8cab31b60ac51b84ac21b80ac31b98ade1c1cac71ba4ac61bb4abb1b9cacb1bd4abd1ba8ac91be0ad41c14ac11bccabc1bc0ab61bb0ac41becac81c04ac01bf0a211978a1534f497d154c97b155497c156097715509761558974155c973156497a16d4972157096e156896a156c9691574978326c8fd157896b16d897916ec97516e897016dc96f16e096c17108f8157c96815809671584966158896515949641598962159c96115a095f15a495e15a896316c095d15ac95c15b095b15b496016b895a15b895915bc95815c095715c495616b495515c895415cc95315d095216b095115d495015d894f15dc94e16a894d15e094c16a494b15e494a15e894916a094815ec94715f094615f894515fc9411600944160894316109421614940161893f162493e162893d160491b158c8fc15908fb162091d161c939162c93c163093b169c93a163493816389371640921163c936164493516909341648933164c932165493016509311658924165c92f166092e166492d166892c168092b166c92a16709281678927167c926168c9291688922167491c1684925169491f16ac8d715f48f41698916170492316d090116c48ff16c88fe16cc8f916bc91e16e4920170091a16f491916f8914170c90e16fc91817089171754913171c911173891517349121758900171890f17209101728904172490d174090b1730905173c90c
+
+private def t3 : Tape :=
+  ⟨3365, 3365,
+    0x20000000000000000000000000000400000000000000000000000000080400000000000000000000000000000000000000000000000000000000000000007ffffffffffffffffffffffffffffffffffffffdfef40404080820821084104108420820410c020201008080808104000000000000000000000000000100000000000000000000000000008000000000000000000000000002c7fffffffffffffffffffffffffe400000000000000000000000000281304200000000000000000000000000000000003ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcd263d2041084000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe,
+    0x48618310a144140e0622490222c1188621298ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff63ffffffffffffffffffffffffffc2451244488710141150918842850a1145141 <<< 8580⟩
+
+set_option maxRecDepth 100000 in
+private theorem link3 : run 875 pack3 t2 = some t3 := by decide +kernel
+
+private theorem good3 : Tracks t3 (trajectory 2625) :=
+  @connect 1750 875 pack3 2625 t2 t3 good2 link3 rfl
+
+private def pack4 : Nat :=
+  0xa2644c8a0c4334a064324a084310a074314a0b4304a0a430ca0d431ca13432ca164328a174330a1e4340a20433ca22434ca2744c4a2944c0a2b44b8a2d44bca3144b4a3044aca284354a2a4358a2c435ca2e4360a3244b0a3544a8a3744a4a334364a344370a3844a0a3e449ca3f4498a404494a444490a45448ca474488a394374a3c4384a3a436ca3b4378a414380a424388a46438ca494480a4b4484a4d447ca514478a524474a4a4394a4c4398a4e439ca5043a0a534470a56446ca5b4468a5c4464a5443a8a5743b0a5843aca5943b4a5d4460a60445ca5e43c0a634458a654454a664450a6243bca6143c4a6743d8a6a444ca6b4448a6f4444a724440a6e43c8a6943d0a6c43d4a7043e8a73443ca7443eca774438a7843f8a7c4434a7e4430a7b43dca7643e4a7a43f0a7f442ca804400a824428a844424a8643fca834404a874420a884414a8a4410a8b440ca8c441ca8f4418a904408a8d43f4a8943e0a8543cca8143b8a7d43a4a794390a75437ca714368a6d4350a684338a644320a5f4308a5a42eca5542d0a4f42b0a48428ca434270a3d4250a36422ca2f41f8a2441c4a194194a11415ca124120a0440dca0040bc9fa40a09f540809ee405c9ea40449e5402c9e140149dd3ff89d83fdc9d23fbc9cc3fa09c73f849c13f609b93f309b43f109ae3edc9a83ea89a03e8099d3e589983e1898c3ddc9823db8981383c7b938307ba382c7bb3d809883d9898038347bf3d609833d6898b3d7c98f3d789943d749923d709933d449893d1497e38287bd381c7c038107c138247be38047c738147c338087c2380c7c438007c537fc7c637f928730711e23079286307d1e330812853089284308d28330851e4309128230952813099280309d27f30a127e30a527d30a927c30ad27b30b127a30b927930bd27830c127730c527630b51e530cd27530d127430d927330dd27230d51e130c91e630e127130e527030e926f30ed26c30f126e30f526d30f91e730fd26b310126a31052693109267310d26631112643119268313525b311d26531211ef31151eb312d263314126231251ee31312613151260316925f314d25e315925d317925c319125631451f131291e931391e8313d1ec3155259317525a31652543185258318924b317125131811ea315d1ed316d1f0318d25731b5252319924a319525531d125031a124f31b11f531a51f431ad24d31b924e31c524c31c124931d924831c924731d524631e124531e524431a91f231cd1fa31e91f931ed24231f523f31f923732092433211241321d2533359240320d23e322923d321923c322d23b31fd1f631f11f832151f332051f73221239323123a3239236323523832492333241234323d201324d235325d232325922e3279231327522f32651fc32551fe32511fb32611fd327122d327d22c328523032a122b329522a329d229329122532b1227328d1ff328920232a522632bd22232a920032ad22432b922332c921e32c520432c122132d522032e1228335521f32fd21d330921b32d921a32d120332dd21932e921732ed21632f121432f520f3311218331d215331521c334d212330120b33052093319213332d210332520c334520e3329211334920d333d208333120633352053341207335d20a33707b433987bc33b47c937f47cf37f07e037ec7e137e87e337e47e437e07e637dc7e737d87e837d47ea37d07eb37cc7ec37c87ee37c47ef37c07f037bc7f237b87f337b47f437b07f537ac7f737a87f837a47f937a07fa379c7fc37987fd37947fe3790800378c801378880237848033780805377c80637788073774809377080b376c7ca34407de34387cc34347cd342c7dc341c7db34207d034147d233f07d534107d334047d633fc7d933f87c833b07cb33b87ce33c07d133c47d433c87d733d87d833d07da33cc7dd33e07df33dc7e233e47e533e87e933f47ed34007f134087f634187fb34247ff3430804343c808344480c376880d345c811376481337608163754817375c81c375881d375081e374c82037488223744819348080e344c810345081234548153458818346081b346481f346c8233740825373c82b373882f373482c34a48303730832372c833372883537248383720839371c82a
+
+private def t4 : Tape :=
+  ⟨2598, 794,
+    0xfffffffffffffffffffffffffffffffffffffffffe00000000000000000000000000000000000000000007fffffffffffffffffffffff9ffbe081010081010080040020020008001000080810100820820408081020100101000a004010040004000804041f50200240000000000000000000000000008040000000000000000000000000000000000000000000000bebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff25094ffffffffffffffffffffffffffffffffffffffffffffffd00000000000000100000000000000000000000000008000000000000000000000000002c7ffffffffffffffffffffffffffffffffffffffffffffffffffffd7c3fe7fd1042044222104108202104101211c9b0f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe,
+    0x8000000254c1900e852070a1c6cffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe87fbfffffffffffffffd51508c4a150290e0c4a00000000000000000000000000000000001001 <<< 8043⟩
+
+set_option maxRecDepth 100000 in
+private theorem link4 : run 875 pack4 t3 = some t4 := by decide +kernel
+
+private theorem good4 : Tracks t4 (trajectory 3500) :=
+  @connect 2625 875 pack4 3500 t3 t4 good3 link4 rfl
+
+private def pack5 : Nat :=
+  0x14092cd54082cd94072cdd4052ce151933654062ce950c33614042ce54032cf14022cf54012d014002d053ff2d093fe2d0d3fd2d113fc2d153fb2d1d3fa2d213f92d253f82d293f72d2d3f62d313f52d353f42d393f32d3d3f22d453f12d493f02d4d3ef2d513ee2d593ed2d5d3ec2d613eb2d653ea2d693e92d6d3e82d713e72d793e52d7d3e42d893e32d813e22d853e12d953e02d993df2d9d3e66c412be6c1d2b26c0d2b36c092ba6c152b76c112b86bf52b96c012b66b412af6b592bb6bf92bc6bed2bd6be92c46bfd2c36bf12c26be52c16b5d2c06b4d2bf6bd12c66bdd2c56be12c86bcd2c76bd92cc6bd52cf6bc52cd6bc92ca6bb52ce6bb12c96b6d2cb6b692d06bc12d36bad2d26bb92e06ba92d56ba52da6b9d2d66b992d96b652d16b612d76b752df6ba12e36b792e16b952e26b912e46b8d2e76b712e56b7d2e96b892ea6b852ec6b812ed2c012f02c112f32c292f62c392fc2c452fa2c512f92c552ff2c713002c893052ca130a2cbd3102ced3122cf93142d1931b2d413242d7532d2d9132e2da13de2da53dd2da93dc2dad3db2db13da2db53d92db93d82dc13d72dc53d62dc93d52dcd3d42dd13d32dd53d22dd93d12ddd3d02de13cf2de53ce2de93cd2df13cc2df53cb2df93ca2dfd3c92e013c82e053c72e093c62e0d3c52e113c42e153c32e193c22e1d3c12e213c02e253bf2e293be2e2d3bd2e313bc2e353bb2e393ba2e3d3b92e413b82e453b72e493b62e513b52e553b42e593b32e5d3b22e613b12e653b02e693af2e753ae2e6d2d42c412d82c592db2c692de2c6d2dc2c752dd2ca52e82cfd2fb2d553082d8d3152ded32b2e4d32f2e713302e793aa2e7d3ad2e853ac2e8d3ab2e913a92e953a82e993a72ea13a62e813322e893312e9d3a42ea53a52ead3a32ea93332eb13a22eb939f2eb53a02ebd3a12ec539e2ec13342ec939d2ecd39b2ed139a2ed539c2ee93992ee13982ee53972edd3932eed3952ef13942ef53962f0d3902ed93372f013912efd3922f0538f2f0938e2f1138d2ef93382f1538b2f193882f213852f2538c2f393872f293822f2d3892f3d38a2f5d3862f353832f4d3812f413842f5537f2f513802f7137d2f4537c2f1d3352f313392f4937a2f6137b2f6937e2f7d3762f653792f753782f853772f893362f5933c2f6d33b2f7933d2f8d33f2f913752f993742f9d33e2f953712fa53732fa13422fa93702fad3722fdd36f2fb136e2fb536d2fb936c2fbd36b2fd936a2fd13692fc13662fd53672fe13682fe93652fed3642ff13632ff53622ff93612ffd360300535f300d35e2fc93442fc53402fcd3412fe53453001356300935b301535d30193593011346301d35c3029354302535a3041357305135830213483031355303934b303535330453523055349303d3473049350305d34a3059351306534e306134f307534d306934c306d343304d33a302d28a63fd1d163d91c963b51c263911bb63711b463511ad63291a662fd19c62c919062911846259178622116e25fd0ae26110aa26150a8261d0a6264116d264516c26590ad26550b0266516b266d16a2679169268516826b516726bd16626c116526cd16426d916326ed16226e116126e916026f515f26fd15e270115d270915c270d15b271515a271915927211582729157272d1562735155273d1542741153274d15227511512755150275914f275d14e276914d276d14c277114b277914a277d14926710af26690a9263500359dcf635758ec31ec8ec71edcf555718eb81eb0eb91ebceba1eccebc1ed8eb71eb8eb61eaceb11eb4eb21ec0eb01ec4eb51ed4eb41ee1081261908326290822639087265d08d267d09d26ad0a226c50a426a909b268d097268908f2691093269d0952699092269509026a509126b109626c909826d509926dd09a26f109e26f909f27110a127250a527390a727450ab27650b12781148278d147279114627a114527d114427d914327dd14227e514127ed14027f113f27fd13e27f50d1280513d280913c281513b283d13a27ad0c0279d0c627b10bf27890b327990b227a50b927bd0bd27c90bc27b50b527c50b827c10b627cd0b727e10ba27f90be280d0d228411392869138286d13728711362875135288d1342895133
+
+private def t5 : Tape :=
+  ⟨5129, 5129,
+    0x100bdffff7fffffc900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000804020101010040080040010004001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000040004000000000000000000000000000000000000000000200100000000000000000000000000000000000000000000000000000000000000003ffffffffffffffffffffffffffffffffffffffffffffffffffffffe810083505219e4937bfffffffffffcc8000000004fffffffffffffffffffffffffffffffffffffffffe00020204081020401001001001007ffffffffffffffffffffffffffffffffffffffffffffffffffeffffa88e40020020008001000080810100820828408081020100101000a004010040004000804049f52200240000000000000000000000000008048817f70000000000000000000000000000000000000000bebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff25097ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe083043c734413c7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe,
+    0x2a7145552aaaa552aaa49c2a5552aaaaefff7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff6ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffeffff555554aaa947945554aa55554aaa298940000000000000000000000000000000000000000000000000000000000000008001 <<< 7471⟩
+
+set_option maxRecDepth 100000 in
+private theorem link5 : run 875 pack5 t4 = some t5 := by decide +kernel
+
+private theorem good5 : Tracks t5 (trajectory 4375) :=
+  @connect 3500 875 pack5 4375 t4 t5 good4 link5 rfl
+
+private def pack6 : Nat :=
+  0xe506154e53615ce586168e5c617ce62618ce676194e6a61a4e6f61b0e7361b8e7661c8e7b61d4e8061e4e8661f4e8961fce8e6208e90620ce936210e986228e9c6230ea26244ea6624cead6294ebd62a0ec562bcecb62d0ecf62b8ece62c4ed262e4edb6300ee36314eea6828eec682ceef6824ef26820eed6334ef16320eee632cef3681cef46818ef66814ef86810efc680cf046808f056804f096800f006378efd6364ef76348efb6354f016368f086374f0a67fcf0d67f8f0f67f4f1067f0f1367ecf1467e8f12638cf1567e4f1867e0f1967dcf1c67d8f1d67d4f2067d0f216324ef9633cefe6338f026344f06634cf0b635cf0e6360f17637cf1b6384f1f6388f2267ccf2967c8f2a67c4f2663acf2463a0f256398f2763a4f2b67c0f2e67bcf3167b8f3367b4f30639cf2c63b0f2f63b8f3467b0f3667a8f3563c8f3967acf3b67a4f3a63c0f3863ccf3d67a0f3e6424f3f63c4f40679cf646798f436428f4463f4f4b63dcf476414f4963e0f4c6410f4f63d4f4863f0f4d6400f526408f5763e8f5063ecf546404f5b6454f61642cf686794f766790f78678cf796788f7a6784f806780f81677cf836778f876774f6c6444f696468f7c6418f65641cf6a644cf6f6440f70643cf736430f716438f746450f7d6460f7f645cf826464f856484f896770f8f676cf8b647cf8c6488f906768f916764f926760f95675cf986758f9b6754f97646cf8a6474f8e6478f94648cf9a649cf9c674cfa26744fa164ccfa56748fb36740fb26494f9d6490f9e64a8fa364a0fa664d0fa764b4fa964c4fae64b0fad64bcfaf64a4fab64b8fb164c8fb6673cfb96738fba64d8fbb6734fbd64e0fbe6730fbf672cfc16728fc96724fc264e4fc564ecfc664dcfc76518fd36720fd9671cfda6718fdd6714fde6710fce651cfcf64f0fca64f8fd1650cfcd64f4fd26504fd56500fd66508fdb6514fdf670cfee6708fe96704feb6540fe2652cfe36528fe56524fe66530fea6534fed6700ff166fcff2653cff36548ff566f8ff96568ffb6544ff66550ffa6558ffd6554fff656500166f5006655d002656d00766f1009658100d66ed012657100a657d00e657900f658501366e901566e501a66e10166595019659901b659101d66dd02166d902a66d502565ad022658d01e65a502365a102665b902b66d103366cd02e65a902965b502d65c103165cd03566c903966c503a65bd03265c903665d103b66c104166bd03e65e103d65d503f65e904367510a066b904566b504965dd04265e504665f104a66b104b66ad04d65fd04f66a905365f504e660905165f9052660d055660505666a5059661105a66a105b669d05d661905f669905e66390666695061661d06266250636621067669106a668d06b662d069663506d667106f6689079663106e66450726669076666107566410736649077664d07a665d07b665507d665907f6681086666d0856675089667d08a668508e667908c66650886651084663d080662907c6615078660107465ed07065d906c65c506865b1064659d060658905c65750586561054654d050653904c6521047651104464fd04064e903c64d503864c103464ad030649902c64810276471024645901f644901c64350186421014640d01063f900c63e500863d100463bd00063a8ffc6394ff86380ff4636cff06358fec6340fe76330fe4631cfe06308fdc62f0fd762e0fd462ccfd062b4fcb62a4fc8628cfc3627cfc06268fbc6254fb86240fb4622cfb06218fac6204fa861f0fa461d8f9f61bcf9961a0f936180f8d6164f88614cf846130f7e6114f7b60f8f7560e8f7260ccf6d60bcf6b60a8f676090f626064f596050f56603cf536020f4e6008f4a5ff0f465fd8f415fbcf3c5fa0f375f84f325f68f2d5f4cf285f30f235f14f1e5efcf1a5ee4f165eccf115eb0f0c5e94f075e7cf035e64eff5e4cefa5e30ef55e14ef05df8eeb5ddcee65dc0ee15da8edd5d94eda5d80ed65d64ed15d3cec85d10ebf5cdceb35ca8eaa5cb8eaf5cb0eae5ca0eab5c80ea55c60e9f5c40e995c20e925bfce8b5bd8e845bb4e7d5b94e775b74e715b54e6b5b34e645b10e5d5aece565ac8e4f5aa4e485a80e4159b8e115508ce754ecce254e0ce154ccce05484cdb
+
+private def t6 : Tape :=
+  ⟨3664, 1099,
+    0x100bdffff7fffffc90000000000000000000000000000000000000000000000000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa5931ee338846b1d5eb264d32986a81020440884100210810410408102040810208208102082081020408104210200801000805501010101008040202020202010080402010000000000804000000000000000000000000000000000000040004000000000000000000000000000000004090800020200100000000000000000000000000000000000000000000000000000000000000003ffffffffffffffffffffffffffffffffffffffffffffffffffffffe810083505219e4937bfffffffffffcc8000000004fffffffffffffffffffffffffffffffffffffffffe00020204081020401001001001007ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc4a2c4ecda8b7ffec64930d4a5128ca8c9431498102000000000002bebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2d79fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe083043c734413c7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe,
+    0x58892101a104a3828a280d0468618408000000080002950290812288c8030000c0512486fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd2ffbffffffffffffeffffffffffffffffffffffffffffffffffffffffffff8944888000a02444550242502a4000840000000022451488a80914515148a1402125443 <<< 7152⟩
+
+set_option maxRecDepth 100000 in
+private theorem link6 : run 875 pack6 t5 = some t6 := by decide +kernel
+
+private theorem good6 : Tracks t6 (trajectory 5250) :=
+  @connect 4375 875 pack6 5250 t5 t6 good5 link6 rfl
+
+private def pack7 : Nat :=
+  0x1b3f97bda603839a5f8df575f8de975d8de57628ddd7618dd57648dd97638dcd7678dc976b8de17748dd17738dc57698dc176d8dbd7798db977b8db576e8da97758db177f8dad77a8da57828da17808d957878d9d7888d9978e8d8d78689096b489316bf89516c989716d289896d9899d6df89ad6e689bd6eb89cd6f189dd6f789ed6fc8a0d7058a2170b8a2970e8a3d7148a497198a5171c8a617228a597218a657258a5d7248a7972d8a897348aad7438acd7498ae17538b017578ad17528ad97568b0976c8b357728b397718b297788b2d7818b5978a8d917978d6978f8b697958d8978b8b617908b7d7968d8579c8d8179d8b9579e8d7d7a48d797a18d717a68d757ad8d6d7a78d517a88d657ae8d617aa8d557af8d5d7b28d4d7b18d597b88d497b68d3d7bb8d457bc8d417b58afd77c8b0d7838b1d7898b217918b4d7988b317928b3d79a8b517a38b417a08b657ab8b757b48b797bd8d397c28d317ba8b8d7c08d357c68d2d7c88d297c98d257c38b857c78b917cb8d217ce8d1d7d08d197d48d157d68d117d98d0d7d78d097db8d057d18b5d7c18b897ca8b997d88d017dc8cfd7d28b6d7cf8ba97df8cf97e68cf57e98ced7dd8cdd7e48ce97e08be57f38ce57e28b9d7e38bd17eb8cf17ec8ce17ea8bdd7ed8cd97f48cd57fd8cd17f88ccd8008cc18038cc97e58ba17ee8bc97f18bb97f58cad8098cb58058cc58068cb180c8cb98078ba57f28bb57f78bc17fb8bcd7ff8bb17f98bbd7fe8bc58018bd580a8cbd8108c9d8128ca98168ca581a8ca180b8bed80d8bd98118c998158c958138bf58178c8981b8bf981c8c9181f8c8581e8c7d81d8c758218c818228c718308c6d8208c1d8278c098258c118268c558328c2182c8c798348bf18288c1582b8c318358c698368be98298c0182e8c058318c198388c2983b8c5d83f8c618428c458448bfd8398c2583d8c2d8468c498498c3d8488c4d84f8c658568c8d8628c3984e8c418518c518588c5985c8c358548c0d84b8be18418bad8378b8182d8b558238b258188af180e8ac58048a997fa8a6d7f08a417e78a197de89f17d589c97cd89a17c489817be89617b789417b089217a989017a288e179b88c179488a178d8879784885977d8835776881576f87f576887c975e879d754877174a874574086d972686b171d8689717861d6fd80455882bed76686e1730865971280915a22bf15a12c256ec7ff557c2bf55892c095822c195872c1d5832c155842c2d5852c355a02c4959f2c4d59e2c6559d2c5d57a2c0d57e2c215802c315812c3d5862c6159b2c7959c2c8559a2c815942c7d58c2c955962c8d58d2c915972c9d5992cb15982ccd58a2c995952ca958e2cad5932cb55922cc15912cc558b2cb95902cc958f2cd1738337973d33957363375739338d73b33a173c33a985d38218613841a5e3849a5d3851a5c3855a5b3859a5a385d8673861a593869a583871a573875a563879a55387da543881a533885a523889871388da51389da5038a1a4f38a9a4e38ada4d38b5a4a38b9a4c38c5a4b38c9a4938d5a4838d9a4738dda4638e5a4538eda4438b187a389973533ad852381985b384d85e3865866386d864389186b389586a38a586d38c187338bd87038d187438e987738f9a43390da423911a4138fd87e38f1878390187b3915a403925a3f391d880392da3e3931a3d39358853939a3c3945a3b3949a3a3951889395da393965a383955887396988e396da373979a35397d88f3981a363999a3439a1a32398d899399588d398589239a589c39b9a3339d1a3139e1a3039c989439b189839b589739c189b39d589e39e589d39e9a2f39f1a2e3a05a2d39f98a139fd8a63a15a2c3a098a03a0d8a23a1da2b3a21a2a3a35a293a298aa3a45a283a55a273a5da263a318a73a3d8ab3a598c43a69a253a518ac3a6d8c13a758be3a798c33a9d8bd3a8d8b63a918bb3aa18b73a818b03a858b53aa58ba3ab18c63aeda243af9a233b01a223b05a213b09a203b11a1f3b19a1e3b25a1d3b31a1c3b35a1b3b41a1a3b51a193b55a183b5da173b61a163b65a153b71a143b79a133b7da123b81a113b89a103b91a0f3b95a0d3b9da0e3ba5a0c3ba183c38cd84038e184338f5847390984a391984d3929850
+
+private def t7 : Tape :=
+  ⟨6975, 4239,
+    0x80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027ffffffffffffffffffffffffffffffffffffffeff9ff8d915a08444bd58548188c898511111105010101004040202020040080100200000140100400400080000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000020000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000100bdffff7fffffc90000000000000000000000000001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe2dc86193bf1757733954920b0c23860a2242210881402010000000000804000000000000000000000000000000000000040004000000007ffffffff5400000000000004090800020200100000000000000000000000000000000000000000000000000000000000000003ffffffffffffffffffffffffffffffffffffffffffffffffffffffe810083505219e4937bfffffffffffcc8000000004fffffffffffffffffffffffffffffffffffffffffe00020204081020401001001001007ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe,
+    0x209544aaa8294bdef9acfe0f795e4f1e0dc14752cfe367e1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe8be7fffffffffffffffffffffffffffffffffffffffffffffffffffffe86dbe65b45c36072bb6ab771fad5dfd3e294255524a924000001 <<< 6821⟩
+
+set_option maxRecDepth 100000 in
+private theorem link7 : run 875 pack7 t6 = some t7 := by decide +kernel
+
+private theorem good7 : Tracks t7 (trajectory 6125) :=
+  @connect 5250 875 pack7 6125 t6 t7 good6 link7 rfl
+
+private def finish : Tape := t7
+private theorem reached : Tracks finish (trajectory 6125) := good7
+-- END DATA
+
+private theorem last_check : finish.x = 6975 ∧ accept finish 9941 = true ∧
+    ((finish.p >>> 6976) &&& mask (8189 - 6976)) = 0 := by decide +kernel
+
+private lemma already {m : Tape} {n i : Nat} (h : Tracks m (trajectory n)) (hi : i ≤ n) :
+    m.p.testBit (a i) = true :=
+  (h.pos (a i)).mpr ((@OMA.R_oeis_a131394_R2.mem_positions (a i) n).mpr ⟨i, hi, rfl⟩)
+
+private theorem interval : OMA.R_oeis_a131394_R2_H1_R1_H2_R1_H2_R1.H1 := by
+  obtain ⟨start, move, gap⟩ := last_check
+  have here : a 6125 = 6975 := reached.here.symm.trans start
+  have there : a (6125 + 1) = 9941 :=
+    (next_entry 6125).trans (@choice finish (trajectory 6125) 9941 reached move)
+  intro k _ hk
+  refine ⟨6125, ?_, ?_⟩
+  · rw [here, there]
+    omega
+  · intro i hi
+    rw [here]
+    have seen := @already finish 6125 i reached hi
+    by_contra! bad
+    have lo : 6976 ≤ a i := by omega
+    have hi' : a i < 8189 := by omega
+    have e := congrArg (fun w : Nat => w.testBit (a i - 6976)) gap
+    rw [Nat.testBit_and, Nat.testBit_shiftRight, Nat.add_sub_of_le lo, inside lo hi',
+      seen, Bool.and_true, Nat.zero_testBit] at e
+    exact Bool.noConfusion e
+
+end OMA.RuleJump106
+
+theorem OMA.solution : OMA.R_oeis_a131394_R2_H1_R1_H2_R1_H2_R1.H1 :=
+  OMA.RuleJump106.interval

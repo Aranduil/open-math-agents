@@ -1,6 +1,8 @@
 import OMAStatements.S_neural_code_max_open_dimension_grows
 import Mathlib
 
+-- Credit: @Qwert-ly
+
 section
 open Set Module Filter Topology
 open scoped RealInnerProductSpace
@@ -22,17 +24,12 @@ private theorem expose {D : Set E} (hc : IsCompact D) (hne : D.Nonempty)
   have small : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ i, ∀ x ∈ D,
       a < f (w i) + t * ⟪x, w i - x⟫ := by
     refine eventually_all.mpr fun i => ?_
-    obtain ⟨z, _, hz⟩ := hc.exists_isMinOn hne
-      (f := fun x => ⟪x, w i - x⟫) (by fun_prop)
-    have ev : ∀ᶠ t : ℝ in 𝓝[>] 0, a < f (w i) + t * ⟪z, w i - z⟫ := by
-      apply mem_nhdsWithin_of_mem_nhds
-      apply (isOpen_lt (continuous_const (y := a))
-        (show Continuous fun t : ℝ => f (w i) + t * ⟪z, w i - z⟫ by fun_prop)).mem_nhds
-      change a < f (w i) + 0 * ⟪z, w i - z⟫
-      simpa using hw i
-    filter_upwards [ev, self_mem_nhdsWithin] with t ht hpos x hx
-    exact ht.trans_le (add_le_add_right (mul_le_mul_of_nonneg_left (hz hx)
-      (le_of_lt (show 0 < t from hpos))) _)
+    apply Filter.Eventually.filter_mono nhdsWithin_le_nhds
+    refine hc.eventually_forall_of_forall_eventually ?_
+    intro x _
+    have ho : IsOpen {z : ℝ × E | a < f (w i) + z.1 * ⟪z.2, w i - z.2⟫} :=
+      isOpen_lt continuous_const (by fun_prop)
+    exact ho.mem_nhds (by simpa using hw i)
   obtain ⟨t, ht, ht0⟩ := (small.and (eventually_mem_nhdsWithin)).exists
   have ht' : 0 < t := ht0
   obtain ⟨p, hp, hmax⟩ := hc.exists_isMaxOn hne
@@ -57,27 +54,18 @@ private theorem expose {D : Set E} (hc : IsCompact D) (hne : D.Nonempty)
 private theorem cap {D : Set E} (hc : IsCompact D) (g k : E →L[ℝ] ℝ)
     (p : E) (h : ∀ x ∈ D, x ≠ p → g x < g p) {b : ℝ} (hb : 0 < b) :
     ∀ᶠ y in 𝓝 p, ∀ x ∈ D, g x = g y → k x - k y < b := by
-  let B := D ∩ {x | k p + b / 2 ≤ k x}
-  have ev : ∀ᶠ y in 𝓝 p, ∀ x ∈ B, g x < g y := by
-    by_cases hB : B.Nonempty
-    · obtain ⟨z, hz, hm⟩ := (hc.inter_right
-        (isClosed_le (continuous_const (y := k p + b / 2)) k.continuous)).exists_isMaxOn
-          hB g.continuous.continuousOn
-      have hzp : z ≠ p := by
-        have hz' : k p + b / 2 ≤ k z := hz.2
-        intro he
-        rw [he] at hz'
-        linarith
-      filter_upwards [(isOpen_lt (continuous_const (y := g z)) g.continuous).mem_nhds
-        (h z hz.1 hzp)] with y hy x hx
-      exact lt_of_le_of_lt (hm hx) hy
-    · exact Eventually.of_forall fun _ x hx => (hB ⟨x, hx⟩).elim
-  filter_upwards [ev, (isOpen_lt (continuous_const (y := k p - b / 2))
-    k.continuous).mem_nhds (show k p - b / 2 < k p by linarith)] with y hy hky x hx he
-  have hx' : k x < k p + b / 2 := lt_of_not_ge fun hn =>
-    (hy x ⟨hx, hn⟩).ne he
-  change k p - b / 2 < k y at hky
-  linarith
+  have ho : IsOpen {z : E × E | g z.2 ≠ g z.1 ∨ k z.2 - k z.1 < b} :=
+    (isClosed_eq (g.continuous.comp continuous_snd)
+      (g.continuous.comp continuous_fst)).isOpen_compl.union
+        (isOpen_lt ((k.continuous.comp continuous_snd).sub (k.continuous.comp continuous_fst))
+          continuous_const)
+  refine hc.eventually_forall_of_forall_eventually ?_
+  intro x hx
+  have hp : g x ≠ g p ∨ k x - k p < b :=
+    (eq_or_ne x p).elim (fun e => Or.inr (by simpa [e] using hb))
+      fun ne => Or.inl (h x hx ne).ne
+  filter_upwards [ho.mem_nhds (x := (p,x)) hp] with z hz he
+  exact Or.resolve_left hz (not_not.mpr he)
 
 variable [FiniteDimensional ℝ E]
 
@@ -642,11 +630,6 @@ def MW : Fin (m+1) → Finset (Fin (n+1)) :=
 @[simp] theorem MW_cast (j : Fin m) : MW F j.castSucc = withApex (F j) := by
   simp [MW]
 
-theorem MW_mem (a : Fin (m+1)) : MW F a ∈ SDelta F := by
-  induction a using Fin.lastCases with
-  | last => exact Or.inr (MW_last F)
-  | cast j => exact Or.inl ⟨j, (MW_cast F j).le⟩
-
 theorem SDelta_cover {σ : Finset (Fin (n+1))} (h : σ ∈ SDelta F) :
     ∃ a, σ ⊆ MW F a := by
   rcases h with ⟨j, hj⟩ | he
@@ -661,45 +644,6 @@ variable (hcard : ∀ j, (F j).card = q) (hinj : Function.Injective F)
 include hcard hinj in
 private theorem facet_eq {j k : Fin m} (h : F j ⊆ F k) : j = k :=
   hinj (Finset.eq_of_subset_of_card_le h (by rw [hcard, hcard]))
-
-include hcard hinj in
-private theorem not_all_in_facet (hm : 2 ≤ m) (k : Fin m)
-    (h : ∀ i, i ∈ F k) : False := by
-  have he (j : Fin m) : j = k := facet_eq F hcard hinj (fun i _ => h i)
-  have hh := (he ⟨0, by omega⟩).trans (he ⟨1, by omega⟩).symm
-  exact Nat.zero_ne_one (congrArg Fin.val hh)
-
-include hcard hinj in
-theorem MW_antichain (hm : 2 ≤ m) {a b : Fin (m+1)}
-    (h : MW F a ⊆ MW F b) : a = b := by
-  induction a using Fin.lastCases <;> induction b using Fin.lastCases
-  · rfl
-  · rename_i k
-    rw [MW_last, MW_cast] at h
-    exact (not_all_in_facet F hcard hinj hm k fun i =>
-      cast_mem_with.mp (h (cast_mem_lift.mpr (Finset.mem_univ i)))).elim
-  · rename_i j
-    rw [MW_cast, MW_last] at h
-    exact (last_not_mem_lift _ (h (last_mem_with _))).elim
-  · rename_i j k
-    rw [MW_cast, MW_cast] at h
-    exact congrArg Fin.castSucc (facet_eq F hcard hinj
-      (fun _ hi => cast_mem_with.mp (h (cast_mem_with.mpr hi))))
-
-include hcard hinj in
-theorem SDelta_maximal_iff (hm : 2 ≤ m) (σ : Finset (Fin (n+1))) :
-    (σ ∈ SDelta F ∧ ∀ τ ∈ SDelta F, σ ⊆ τ → τ = σ) ↔ ∃ a, σ = MW F a := by
-  constructor
-  · rintro ⟨hs, hmax⟩
-    obtain ⟨a, ha⟩ := SDelta_cover F hs
-    exact ⟨a, (hmax _ (MW_mem F a) ha).symm⟩
-  · rintro ⟨a, rfl⟩
-    refine ⟨MW_mem F a, fun τ ht hsub => ?_⟩
-    obtain ⟨b, hb⟩ := SDelta_cover F ht
-    have he := MW_antichain F hcard hinj hm (hsub.trans hb)
-    subst b
-    exact Finset.Subset.antisymm hb hsub
-
 
 -- Each facet becomes active when its coordinate reaches t. The old word
 -- becomes active when the coordinate sum is at most m*t.
@@ -794,110 +738,37 @@ theorem SDelta_realizable (hm : 2 ≤ m) : RealizableIn (SDelta F) m := by
   exact ⟨v, hv, fun i hi => h i (ha hi)⟩
 
 
--- The subsets of {j, apex}, together with the word of all petals.
-def SunCode (m : ℕ) : Set (Finset (Fin (m+1))) :=
-  SDelta (fun j : Fin m => {j})
-
-private def flower (U : Fin (n+1) → Set (Space r)) :
-    Fin (m+1) → Set (Space r) :=
-  Fin.lastCases (U (Fin.last n)) (fun k => ⋂ i : ↥(F k), U i.val.castSucc)
-
-private theorem flower_last (U : Fin (n+1) → Set (Space r)) :
-    flower F U (Fin.last m) = U (Fin.last n) := by simp [flower]
-
-private theorem flower_cast (U : Fin (n+1) → Set (Space r)) (k : Fin m) :
-    flower F U k.castSucc = ⋂ i : ↥(F k), U i.val.castSucc := by simp [flower]
-
-private theorem flower_mem {U : Fin (n+1) → Set (Space r)} {x : Space r}
-    {τ : Finset (Fin (n+1))} (hx : ∀ i, x ∈ U i ↔ i ∈ τ) (k : Fin m) :
-    x ∈ flower F U k.castSucc ↔ ∀ i ∈ F k, i.castSucc ∈ τ := by
-  rw [flower_cast, Set.mem_iInter]
-  exact ⟨fun h i hi => (hx _).mp (h ⟨i, hi⟩),
-    fun h i => (hx _).mpr (h i.val i.property)⟩
-
+-- The intersections belonging to the facets themselves form the required petals.
 include hcard hinj in
-theorem SDelta_to_SunCode (hqpos : 0 < q) (h : RealizableIn (SDelta F) r) :
-    RealizableIn (SunCode m) r := by
+theorem SDelta_lower (hm : 2 ≤ m) (hrlt : r < m) :
+    ¬ RealizableIn (SDelta F) r := by
   classical
-  obtain ⟨U, hc, ho⟩ := h
-  refine ⟨flower F U, ?_, ?_⟩
-  · intro σ
-    constructor
-    · rintro (⟨j, hj⟩ | rfl)
-      · let τ := (withApex (F j)).filter fun i =>
-          if i = Fin.last n then Fin.last m ∈ σ else j.castSucc ∈ σ
-        have ht : τ ⊆ withApex (F j) := Finset.filter_subset _ _
-        obtain ⟨x, hx⟩ := (hc τ).mp (Or.inl ⟨j, ht⟩)
-        refine ⟨x, fun a => ?_⟩
-        induction a using Fin.lastCases with
-        | last => simp [flower_last, hx, τ]
-        | cast k =>
-          rw [flower_mem F hx]
-          constructor
-          · intro hk
-            have he : k = j := facet_eq F hcard hinj
-              (fun i hi => cast_mem_with.mp (ht (hk i hi)))
-            subst k
-            obtain ⟨i, hi⟩ := Finset.card_pos.mp (hqpos.trans_eq (hcard j).symm)
-            simpa [τ, Fin.castSucc_ne_last, hi] using hk i hi
-          · intro hk i hi
-            have he := Finset.mem_singleton.mp (cast_mem_with.mp (hj hk))
-            subst k
-            simp [τ, hi, Fin.castSucc_ne_last, hk]
-      · obtain ⟨x, hx⟩ := (hc _).mp (Or.inr rfl)
-        refine ⟨x, fun a => ?_⟩
-        induction a using Fin.lastCases with
-        | last => simp [flower_last, hx]
-        | cast k => simp [flower_mem F hx]
-    · rintro ⟨x, hx⟩
-      obtain ⟨τ, ht, hy⟩ := oldLabel hc x
-      rcases ht with ⟨j, hj⟩ | rfl
-      · refine Or.inl ⟨j, ?_⟩
-        intro a ha
-        induction a using Fin.lastCases with
-        | last => exact last_mem_with _
-        | cast k =>
-          have hk := (flower_mem F hy k).mp ((hx _).mpr ha)
-          exact cast_mem_with.mpr (Finset.mem_singleton.mpr
-            (facet_eq F hcard hinj fun i hi => cast_mem_with.mp (hj (hk i hi))))
-      · apply Or.inr
-        ext a
-        rw [← hx]
-        induction a using Fin.lastCases with
-        | last => simp [flower_last, hy]
-        | cast k => simp [flower_mem F hy]
-  · intro a
-    induction a using Fin.lastCases with
-    | last => rw [flower_last]; exact ho _
-    | cast k =>
-      rw [flower_cast]
-      exact ⟨isOpen_iInter_of_finite fun i => (ho _).1, convex_iInter fun i => (ho _).2⟩
-
-
-theorem SunCode_lower (hm : 2 ≤ m) (hrlt : r < m) :
-    ¬ RealizableIn (SunCode m) r := by
-  rintro ⟨W, hc, ho⟩
-  let P := fun j : Fin m => W j.castSucc
-  let A := W (Fin.last m)
+  rintro ⟨U, hc, ho⟩
+  let P := fun j => ⋂ i : ↥(F j), U i.val.castSucc
+  let A := U (Fin.last n)
   let C := ⋂ j, P j
+  have po (j) : IsOpen (P j) := isOpen_iInter_of_finite fun _ => (ho _).1
+  have pc (j) : Convex ℝ (P j) := convex_iInter fun _ => (ho _).2
   have hsub (j : Fin m) : C ⊆ P j := Set.iInter_subset P j
+  have center (x) (hx : ∀ i, x ∈ U i ↔ i ∈ liftApex Finset.univ) : x ∈ C ∧ x ∉ A :=
+    ⟨Set.mem_iInter.mpr fun j => Set.mem_iInter.mpr fun i =>
+      (hx _).mpr (cast_mem_lift.mpr (Finset.mem_univ _)),
+      fun ha => last_not_mem_lift _ ((hx _).mp ha)⟩
   have hC : C.Nonempty := by
-    obtain ⟨x, hx⟩ := (hc (liftApex Finset.univ)).mp (Or.inr rfl)
-    exact ⟨x, Set.mem_iInter.mpr fun j =>
-      (hx _).mpr (cast_mem_lift.mpr (Finset.mem_univ j))⟩
+    obtain ⟨x,hx⟩ := (hc (liftApex Finset.univ)).mp (Or.inr rfl)
+    exact ⟨x,(center x hx).1⟩
   have hhit (j : Fin m) : (A ∩ P j).Nonempty := by
-    obtain ⟨x, hx⟩ := (hc (withApex {j})).mp (Or.inl ⟨j, Finset.Subset.refl _⟩)
-    exact ⟨x, (hx _).mpr (last_mem_with _),
-      (hx _).mpr (cast_mem_with.mpr (Finset.mem_singleton_self j))⟩
+    obtain ⟨x,hx⟩ := (hc (withApex (F j))).mp (Or.inl ⟨j,Finset.Subset.refl _⟩)
+    exact ⟨x, (hx _).mpr (last_mem_with _), Set.mem_iInter.mpr fun i =>
+      (hx _).mpr (cast_mem_with.mpr i.property)⟩
   have two {i j : Fin m} (hij : i ≠ j) {x : Space r} (hi : x ∈ P i) (hj : x ∈ P j) :
       x ∈ C ∧ x ∉ A := by
-    obtain ⟨σ, hs, hx⟩ := oldLabel hc x
-    rcases hs with ⟨k, hk⟩ | rfl
-    · have hei := Finset.mem_singleton.mp (cast_mem_with.mp (hk ((hx _).mp hi)))
-      have hej := Finset.mem_singleton.mp (cast_mem_with.mp (hk ((hx _).mp hj)))
-      exact (hij (hei.trans hej.symm)).elim
-    · exact ⟨Set.mem_iInter.mpr fun k => (hx _).mpr (cast_mem_lift.mpr (Finset.mem_univ k)),
-        fun ha => last_not_mem_lift _ ((hx _).mp ha)⟩
+    obtain ⟨σ,hs,hx⟩ := oldLabel hc x
+    rcases hs with ⟨k,hk⟩ | rfl
+    · have uniq (l) (hl : x ∈ P l) : l = k := facet_eq F hcard hinj fun a ha =>
+        cast_mem_with.mp (hk ((hx _).mp (Set.mem_iInter.mp hl ⟨a,ha⟩)))
+      exact (hij ((uniq i hi).trans (uniq j hj).symm)).elim
+    · exact center x hx
   let a : Fin m := ⟨0, by omega⟩
   let b : Fin m := ⟨1, by omega⟩
   have hab : a ≠ b := fun he => Nat.zero_ne_one (congrArg Fin.val he)
@@ -913,24 +784,19 @@ theorem SunCode_lower (hm : 2 ≤ m) (hrlt : r < m) :
     exact Set.notMem_empty x (hdis ▸ (show x ∈ A ∩ C from ⟨he.symm ▸ hy.1, hx⟩))
   let e : Fin (r+1) ↪ Fin m := Fin.castLEEmb hrlt
   refine sunflower_obstruction r (by omega) (fun k => P (e k)) A C
-    (fun k => (ho _).1) (fun k => (ho _).2) (ho _).1 (ho _).2
-    (isOpen_iInter_of_finite fun j => (ho _).1) (convex_iInter fun j => (ho _).2)
+    (fun k => po _) (fun k => pc _) (ho _).1 (ho _).2
+    (isOpen_iInter_of_finite po) (convex_iInter pc)
     hC (fun k => hsub (e k)) ?_ (fun k => hhit (e k)) hdis
   intro k l hkl
   exact Set.Subset.antisymm (fun _ hx => (two (e.injective.ne hkl) hx.1 hx.2).1)
     (Set.subset_inter (hsub _) (hsub _))
 
 include hcard hinj in
-theorem SDelta_lower (hqpos : 0 < q) (hm : 2 ≤ m) (hrlt : r < m) :
-    ¬ RealizableIn (SDelta F) r :=
-  fun h => SunCode_lower hm hrlt (SDelta_to_SunCode F hcard hinj hqpos h)
-
-include hcard hinj in
-theorem SDelta_isLeast (hqpos : 0 < q) (hm : 2 ≤ m) :
+theorem SDelta_isLeast (hm : 2 ≤ m) :
     IsLeast {r : ℕ | RealizableIn (SDelta F) r} m := by
   refine ⟨SDelta_realizable F hm, ?_⟩
   intro r hr
-  exact le_of_not_gt fun hlt => SDelta_lower F hcard hinj hqpos hm hlt hr
+  exact le_of_not_gt fun hlt => SDelta_lower F hcard hinj hm hlt hr
 
 end MaxOpenProof
 
@@ -983,7 +849,6 @@ theorem main_proof (n : ℕ) (hn : 2 ≤ n) (C : Set (Finset (Fin n))) (hC : ∅
   classical
   let q := n / 2
   let m := n.choose q
-  have hq : 0 < q := by unfold q; omega
   have hnm : n ≤ m := by
     simpa only [Nat.choose_one_right] using Nat.choose_le_middle 1 n
   have hm : 2 ≤ m := hn.trans hnm
@@ -1011,7 +876,7 @@ theorem main_proof (n : ℕ) (hn : 2 ≤ n) (C : Set (Finset (Fin n))) (hC : ∅
   have hcard (j : Fin m) : (F j).card = q :=
     (Finset.mem_powersetCard.mp (e j).property).2
   have hinj : Function.Injective F := fun _ _ h => e.injective (Subtype.ext h)
-  exact ⟨SDelta F, m, SDelta_empty F hm, hdm, SDelta_isLeast F hcard hinj hq hm⟩
+  exact ⟨SDelta F, m, SDelta_empty F hm, hdm, SDelta_isLeast F hcard hinj hm⟩
 
 end MaxOpenProof
 

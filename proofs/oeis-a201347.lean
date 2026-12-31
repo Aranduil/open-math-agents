@@ -71,43 +71,25 @@ private lemma a_two (n : ℕ) : a (n+2) = (n+2).choose 3 + 3*n + 4 := by
   omega
 
 
-private noncomputable def binomial (d : ℕ) : ℚ⟦X⟧ :=
-  mk fun n => ((d+n).choose d : ℚ)
+private lemma recurrence (n : ℕ) (hn : 5 < n) :
+    (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 6 ≤ n)
+  simp only [Nat.reduceSubDiff, a_two, Nat.choose_succ_succ', Nat.choose_one_right, Nat.choose_zero_right]
+  omega
 
 private lemma gf_mul :
     gf * (1 - X) ^ 4 = X * (2 - 4 * X + 4 * X ^ 2 - 2 * X ^ 3 + X ^ 4) := by
-  have hseries : gf = X + X^1 * binomial 0 + C 3 * (X^2 * binomial 1) + X^3 * binomial 3 := by
-    ext n
-    simp only [gf, coeff_mk, map_add, coeff_X, coeff_X_pow_mul', coeff_C_mul,
-      binomial, Nat.choose_zero_right, Nat.choose_one_right, Nat.cast_one, zero_add]
-    rcases Nat.lt_or_ge n 3 with h | h
-    · interval_cases n <;> norm_num [a_one, a_two 0]
-    · have hf := a_two (n-2)
-      rw [Nat.sub_add_cancel (by omega : 2 ≤ n)] at hf
-      simp [show n ≠ 0 by omega, show n ≠ 1 by omega, show 1 ≤ n by omega,
-        show 2 ≤ n by omega, h, hf, show 3 + (n-3) = n by omega,
-        Nat.cast_sub (show 2 ≤ n by omega)]
-      ring
-  have hb (d : ℕ) : binomial d * (1-X)^(d+1) = 1 :=
-    mk_add_choose_mul_one_sub_pow_eq_one ℚ d
-  rw [hseries]
-  calc
-    _ = X*(1-X)^4 + X*(binomial 0 * (1-X)^(0+1))*(1-X)^3 +
-        C 3*X^2*(binomial 1 * (1-X)^(1+1))*(1-X)^2 +
-        X^3*(binomial 3 * (1-X)^(3+1)) := by ring
-    _ = _ := by rw [hb 0, hb 1, hb 3]; simp only [map_ofNat]; ring
-
-private lemma recurrence (n : ℕ) (hn : 5 < n) :
-    (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
   have h : gf - C 4 * (X^1*gf) + C 6 * (X^2*gf) - C 4 * (X^3*gf) + X^4*gf =
       C 2 * X^1 - C 4 * X^2 + C 4 * X^3 - C 2 * X^4 + X^5 := by
-    convert gf_mul using 1 <;> simp only [map_ofNat] <;> ring
-  have hc := congrArg (coeff n) h
-  simp (disch := omega) only [map_sub, map_add, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow,
-    gf, coeff_mk, if_pos, if_neg, mul_zero, add_zero, sub_zero] at hc
-  apply Rat.intCast_injective
-  push_cast
-  linear_combination hc
+    ext n
+    simp only [map_sub, map_add, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, gf, coeff_mk]
+    rcases Nat.lt_or_ge n 6 with hn | hn
+    · interval_cases n <;> norm_num [a_one, a_two, Nat.choose]
+    · have h := recurrence n hn
+      qify at h
+      simp (disch := omega) only [if_pos, if_neg]
+      linarith
+  convert h using 1 <;> simp only [map_ofNat] <;> ring
 
 end OMA.S_oeis_a201347
 

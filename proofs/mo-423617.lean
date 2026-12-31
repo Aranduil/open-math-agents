@@ -16,6 +16,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_423617.main := by
       Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective
     exact this
   refine ⟨f a, f b, ?_, ?_, ?_⟩
-  · intro h; exact ha (hf (h.trans (map_zero f).symm))
-  · intro h; exact hb (hf (h.trans (map_zero f).symm))
+  · tauto
+  · tauto
   · rw [← map_mul, hab, map_zero]

@@ -41,9 +41,8 @@ end OMA.S_oeis_a283217
 
 open OMA.S_oeis_a283217 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a283217.main := by
-  refine ⟨?_, fun n h => by obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h; exact R m⟩
-  have v : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 1 ∧ a 3 = 13 ∧ a 4 = 17 ∧ a 5 = 29 := by decide +kernel
-  rw [show ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) : ℤ⟦X⟧) = 1 - X ^ 2 - 16 * X ^ 4 + 16 * X ^ 6 by ring]
-  ext n
-  rcases n with _|_|_|_|_|_|m <;> simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_one, coeff_X, ← map_ofNat C, -eq_intCast, v]
+  refine ⟨?_, fun n h => by obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h; exact R m⟩
+  ring_nf
+  ext (_|_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide +kernel
   linarith [R m]

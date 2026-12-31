@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a056888_R1
 import Mathlib
+open List (all_eq_true mem_range'_1 range')
+open Finset
 
 -- Step oeis-a056888.R1.H3: hypothesis H3 of reduction oeis-a056888.R1
 -- The digit sums of 9^k for k < 1200 are listed in a table T. Kernel checks in chunks of 50
@@ -99,79 +101,82 @@ def T : List ℕ := [
 /-- The table entry for `k` is the digit sum of `9 ^ k`. -/
 def chk (k : ℕ) : Bool := decide (9 ^ k < 10 ^ 1200) && dsf 1200 (9 ^ k) == T.getD k 0
 
-theorem c0 : (List.range' 0 50).all chk = true := by decide +kernel
-theorem c1 : (List.range' 50 50).all chk = true := by decide +kernel
-theorem c2 : (List.range' 100 50).all chk = true := by decide +kernel
-theorem c3 : (List.range' 150 50).all chk = true := by decide +kernel
-theorem c4 : (List.range' 200 50).all chk = true := by decide +kernel
-theorem c5 : (List.range' 250 50).all chk = true := by decide +kernel
-theorem c6 : (List.range' 300 50).all chk = true := by decide +kernel
-theorem c7 : (List.range' 350 50).all chk = true := by decide +kernel
-theorem c8 : (List.range' 400 50).all chk = true := by decide +kernel
-theorem c9 : (List.range' 450 50).all chk = true := by decide +kernel
-theorem c10 : (List.range' 500 50).all chk = true := by decide +kernel
-theorem c11 : (List.range' 550 50).all chk = true := by decide +kernel
-theorem c12 : (List.range' 600 50).all chk = true := by decide +kernel
-theorem c13 : (List.range' 650 50).all chk = true := by decide +kernel
-theorem c14 : (List.range' 700 50).all chk = true := by decide +kernel
-theorem c15 : (List.range' 750 50).all chk = true := by decide +kernel
-theorem c16 : (List.range' 800 50).all chk = true := by decide +kernel
-theorem c17 : (List.range' 850 50).all chk = true := by decide +kernel
-theorem c18 : (List.range' 900 50).all chk = true := by decide +kernel
-theorem c19 : (List.range' 950 50).all chk = true := by decide +kernel
-theorem c20 : (List.range' 1000 50).all chk = true := by decide +kernel
-theorem c21 : (List.range' 1050 50).all chk = true := by decide +kernel
-theorem c22 : (List.range' 1100 50).all chk = true := by decide +kernel
-theorem c23 : (List.range' 1150 50).all chk = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : (range' ν0 50).all chk = true := by decide +kernel) :
+    (range' ν0 50).all chk = true := h
+
+def c0 := ckd1 0
+def c1 := ckd1 50
+def c2 := ckd1 100
+def c3 := ckd1 150
+def c4 := ckd1 200
+def c5 := ckd1 250
+def c6 := ckd1 300
+def c7 := ckd1 350
+def c8 := ckd1 400
+def c9 := ckd1 450
+def c10 := ckd1 500
+def c11 := ckd1 550
+def c12 := ckd1 600
+def c13 := ckd1 650
+def c14 := ckd1 700
+def c15 := ckd1 750
+def c16 := ckd1 800
+def c17 := ckd1 850
+def c18 := ckd1 900
+def c19 := ckd1 950
+def c20 := ckd1 1000
+def c21 := ckd1 1050
+def c22 := ckd1 1100
+def c23 := ckd1 1150
 
 theorem all_chk (k : ℕ) (hk : k < 1200) : chk k = true := by
   rcases Nat.lt_or_ge k 50 with h0 | h0
-  · exact List.all_eq_true.mp c0 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c0 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 100 with h1 | h1
-  · exact List.all_eq_true.mp c1 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c1 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 150 with h2 | h2
-  · exact List.all_eq_true.mp c2 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c2 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 200 with h3 | h3
-  · exact List.all_eq_true.mp c3 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c3 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 250 with h4 | h4
-  · exact List.all_eq_true.mp c4 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c4 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 300 with h5 | h5
-  · exact List.all_eq_true.mp c5 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c5 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 350 with h6 | h6
-  · exact List.all_eq_true.mp c6 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c6 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 400 with h7 | h7
-  · exact List.all_eq_true.mp c7 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c7 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 450 with h8 | h8
-  · exact List.all_eq_true.mp c8 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c8 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 500 with h9 | h9
-  · exact List.all_eq_true.mp c9 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c9 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 550 with h10 | h10
-  · exact List.all_eq_true.mp c10 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c10 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 600 with h11 | h11
-  · exact List.all_eq_true.mp c11 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c11 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 650 with h12 | h12
-  · exact List.all_eq_true.mp c12 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c12 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 700 with h13 | h13
-  · exact List.all_eq_true.mp c13 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c13 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 750 with h14 | h14
-  · exact List.all_eq_true.mp c14 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c14 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 800 with h15 | h15
-  · exact List.all_eq_true.mp c15 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c15 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 850 with h16 | h16
-  · exact List.all_eq_true.mp c16 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c16 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 900 with h17 | h17
-  · exact List.all_eq_true.mp c17 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c17 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 950 with h18 | h18
-  · exact List.all_eq_true.mp c18 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c18 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 1000 with h19 | h19
-  · exact List.all_eq_true.mp c19 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c19 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 1050 with h20 | h20
-  · exact List.all_eq_true.mp c20 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c20 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 1100 with h21 | h21
-  · exact List.all_eq_true.mp c21 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c21 k (mem_range'_1.2 ⟨by omega, by omega⟩)
   rcases Nat.lt_or_ge k 1150 with h22 | h22
-  · exact List.all_eq_true.mp c22 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  exact List.all_eq_true.mp c23 k (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  · exact all_eq_true.mp c22 k (mem_range'_1.2 ⟨by omega, by omega⟩)
+  exact all_eq_true.mp c23 k (mem_range'_1.2 ⟨by omega, by omega⟩)
 
 theorem entry (k : ℕ) (hk : k < 1200) : (Nat.digits 10 (9 ^ k)).sum = T.getD k 0 := by
   have h := all_chk k hk
@@ -186,15 +191,15 @@ theorem hcount : ∀ i < 99, T.count (9 * (i + 1)) = OMA.S_oeis_a056888.data.get
   decide +kernel
 
 theorem key (f : ℕ → ℕ) (c : ℕ) : ∀ n : ℕ,
-    ((Finset.range n).filter (fun k => f k = c)).card = ((List.range n).map f).count c := by
+    ((range n).filter (fun k => f k = c)).card = ((List.range n).map f).count c := by
   intro n
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.range_add_one, Finset.filter_insert, List.range_succ, List.map_append,
+    rw [range_add_one, filter_insert, List.range_succ, List.map_append,
       List.count_append, ← ih]
     by_cases h : f n = c
-    · rw [if_pos h, Finset.card_insert_of_notMem]
+    · rw [if_pos h, card_insert_of_notMem]
       · simp [h]
       · simp
     · rw [if_neg h]
@@ -205,11 +210,11 @@ end A056888Aux
 theorem OMA.solution : OMA.R_oeis_a056888_R1.H3 := by
   intro i hi
   have hlen : OMA.S_oeis_a056888.data.length = 99 := by decide
-  have hcongr : (Finset.range 1200).filter (fun k => (Nat.digits 10 (9 ^ k)).sum = 9 * (i + 1)) =
-      (Finset.range 1200).filter (fun k => A056888Aux.T.getD k 0 = 9 * (i + 1)) := by
-    apply Finset.filter_congr
+  have hcongr : (range 1200).filter (fun k => (Nat.digits 10 (9 ^ k)).sum = 9 * (i + 1)) =
+      (range 1200).filter (fun k => A056888Aux.T.getD k 0 = 9 * (i + 1)) := by
+    apply filter_congr
     intro k hk
-    rw [A056888Aux.entry k (Finset.mem_range.mp hk)]
+    rw [A056888Aux.entry k (mem_range.1 hk)]
   rw [hcongr]
   refine (A056888Aux.key (fun k => A056888Aux.T.getD k 0) (9 * (i + 1)) 1200).trans ?_
   rw [A056888Aux.hmap]

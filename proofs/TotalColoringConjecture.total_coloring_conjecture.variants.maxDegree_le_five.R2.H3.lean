@@ -1,5 +1,7 @@
 import OMAReductions.R_TotalColoringConjecture_total_coloring_conjecture_variants_maxDegree_le_five_R2
 
+-- Credit: @Qwert-ly
+
 /-!
 Seven colours suffice for simple graphs of maximum degree five.
 
@@ -374,7 +376,6 @@ abbrev Miss (A : SimpleGraph V) (x : V) := ∀ y, ¬ A.Adj x y
 
 /- Choose a set meeting every edge of the first matching while avoiding the second.
 Eliminate a pair, joining its two forbidden neighbours to each other. -/
-set_option maxHeartbeats 1500000 in
 lemma transversalOn (U : Finset V) {P Q : SimpleGraph V} (hp : Match P) (hq : Match Q) :
     ∃ S : V → Prop, (∀ x, S x → x ∈ U) ∧
       (∀ x y, x ∈ U → y ∈ U → P.Adj x y → S x ∨ S y) ∧
@@ -725,7 +726,6 @@ Choose the second matching by switching two colours along alternating paths.
 After enlarging this matching, each vertex misses at most one of the resulting
 six classes. Apply the two simultaneous switches of the third matching lemma
 to the last four classes and enlarge again. -/
-set_option maxHeartbeats 1300000 in
 lemma markedTriple (G : SimpleGraph V) [DecidableRel G.Adj] (reg : ∀ v, G.degree v = 5) :
     ∃ M : Fin 3 → SimpleGraph V, (∀ i, Match (M i)) ∧ (∀ i, M i ≤ G) ∧
       (∀ i x y, G.Adj x y → Miss (M i) x → ¬ Miss (M i) y) ∧
@@ -846,7 +846,6 @@ lemma markedTriple (G : SimpleGraph V) [DecidableRel G.Adj] (reg : ∀ v, G.degr
 end Astra.Pairing
 
 open SimpleGraph Astra.Pairing in
-set_option maxHeartbeats 1000000 in
 theorem Astra.mark {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (reg : ∀ v, G.degree v = 5) :
     ∃ (Q : SimpleGraph V) (m : V → V → Fin 3) (w : V → Option (Fin 3)),
@@ -1451,7 +1450,6 @@ def Allowed (σ : Equiv.Perm I) (a b z : I → Tint) (S : Finset I) (p : I → T
     (σ i ∈ S → b i = a (σ i) → p i ≠ p (σ i)) ∧
     (¬ (σ i ∈ S ∧ b i = a (σ i)) → p i ≠ z i)
 
-set_option maxHeartbeats 1600000 in
 lemma ordinary (σ : Equiv.Perm I) (a b : I → Tint)
     (S : Finset I) (loop : ∀ i ∈ S, σ i = i → a i ≠ b i) (z : I → Tint) :
     ∃ p, Allowed σ a b z S p := by
@@ -1701,7 +1699,6 @@ lemma collapse (C : Circuit S σ x y a b)
     · exact .inl ((val u hu.1 (by rw [h]; exact ki)).trans h)
     · exact .inr ((val k kj (by rw [h]; exact hu.2.1)).trans h)
 
-set_option maxHeartbeats 2000000 in
 lemma expand (C : Circuit S σ x y a b)
     {i j : I} {w : V} (hi : i ∈ S) (ij : σ i = j) (yi : y i = some w)
     (mx : ∀ k ∈ S, ∀ z, y k = some z → r z ≤ r w)
@@ -1954,7 +1951,6 @@ end
 
 variable {Q : SimpleGraph V} {r : V → ℕ} {x : V → Option V} {f : V → Option Tint}
 
-set_option maxHeartbeats 700000 in
 lemma rebuild (s t : I → V) (e : V → V → Col V)
     (sym : ∀ a b, e a b = e b a)
     (tim : ∀ a b, (dropLayer Q s t).Adj a b → Timely r (x a) (x b) (e a b))
@@ -2013,7 +2009,6 @@ lemma rebuild (s t : I → V) (e : V → V → Col V)
 
 variable [Fintype V]
 
-set_option maxHeartbeats 1600000 in
 lemma strip [DecidableRel Q.Adj]
     (sp : ∀ a b k, Q.Adj a b → x a = some k → x b = none ∧ (f b).isSome = true)
     (de : ∀ a k, x a = some k → Q.degree a ≤ 2 ∧ f a = none)
@@ -2186,7 +2181,6 @@ lemma forestEnd [DecidableRel Q.Adj] (acy : Q.IsAcyclic) {a b : V} {p : Q.Walk a
   have h3 := long _ _ (cons hw.symm p) (hp.cons he)
   simp at h3
 
-set_option maxHeartbeats 1200000 in
 theorem solve (Q : SimpleGraph V) [dq : DecidableRel Q.Adj]
     (r : V → ℕ) (x : V → Option V) (f : V → Option Tint)
     (cap : ∀ v, Q.degree v + (f v).toList.length ≤ 3)
@@ -2352,258 +2346,105 @@ lemma liftFamily {a b : Fin 5 → Fin 7} (h : Family a)
     exact σ.injective.ne (av i j), fun i j h => σ.injective.ne (vert i j h),
     fun i j k h => σ.injective.ne (edge i j k h)⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family0 : Family ![0,0,0,0,0] := by
-  exact ⟨![
-    ![![1,3,2,5,4],![3,2,4,1,6],![2,4,3,6,1],![5,1,6,4,2],![4,6,1,2,5]],
-    ![![2,3,1,4,5],![3,1,2,5,4],![1,2,4,6,3],![4,5,6,3,1],![5,4,3,1,6]],
-    ![![3,1,2,4,5],![1,4,3,2,6],![2,3,5,1,4],![4,2,1,6,3],![5,6,4,3,1]],
-    ![![4,1,2,3,5],![1,3,4,2,6],![2,4,6,1,3],![3,2,1,5,4],![5,6,3,4,2]],
-    ![![5,1,2,3,4],![1,6,3,4,2],![2,3,1,5,6],![3,4,5,2,1],![4,2,6,1,3]],
-    ![![6,1,3,2,5],![1,5,4,3,2],![3,4,2,5,1],![2,3,5,1,6],![5,2,1,6,4]]], by
-    unfold Good
-    decide⟩
+-- A symmetric table is determined by its fifteen entries on and below
+-- the diagonal. Read rows of lengths 1 through 5 from the units digit up.
+def tri (N : ℕ) (i j : Fin 5) : Fin 7 :=
+  let m := max i.val j.val
+  Fin.ofNat 7 (N / 10 ^ (m * (m+1) / 2 + min i.val j.val) % 10)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family1 : Family ![0,1,1,1,1] := by
-  exact ⟨![
-    ![![1,2,3,4,5],![2,0,4,5,3],![3,4,2,0,6],![4,5,0,3,2],![5,3,6,2,4]],
-    ![![2,4,3,6,5],![4,3,5,0,2],![3,5,0,2,4],![6,0,2,5,3],![5,2,4,3,6]],
-    ![![3,4,2,5,6],![4,2,5,0,3],![2,5,4,3,0],![5,0,3,6,2],![6,3,0,2,5]],
-    ![![4,2,3,5,6],![2,5,0,6,3],![3,0,6,2,5],![5,6,2,0,4],![6,3,5,4,2]],
-    ![![5,2,4,3,6],![2,6,0,5,3],![4,0,3,6,5],![3,5,6,4,2],![6,3,5,2,0]],
-    ![![6,2,3,4,5],![2,4,0,3,6],![3,0,5,6,2],![4,3,6,2,0],![5,6,2,0,3]]], by
-    unfold Good
-    decide⟩
+lemma tables (b : Fin 5 → Fin 7) (N : Fin 6 → ℕ)
+    (valid : (∀ a, Good b (tri (N a))) ∧
+      ∀ i a d, a ≠ d → tri (N a) i i ≠ tri (N d) i i) : Family b :=
+  ⟨fun a => tri (N a),valid⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family2 : Family ![0,0,1,1,1] := by
-  exact ⟨![
-    ![![1,3,2,4,5],![3,2,4,5,6],![2,4,0,6,3],![4,5,6,3,0],![5,6,3,0,4]],
-    ![![2,3,4,6,5],![3,1,5,2,4],![4,5,3,0,2],![6,2,0,5,3],![5,4,2,3,6]],
-    ![![3,1,4,2,6],![1,4,5,3,2],![4,5,2,0,3],![2,3,0,6,4],![6,2,3,4,5]],
-    ![![4,1,2,3,5],![1,5,3,2,4],![2,3,6,4,0],![3,2,4,0,6],![5,4,0,6,2]],
-    ![![5,1,2,3,4],![1,6,3,4,2],![2,3,4,0,5],![3,4,0,2,6],![4,2,5,6,3]],
-    ![![6,1,2,3,4],![1,3,4,2,5],![2,4,5,0,3],![3,2,0,4,6],![4,5,3,6,0]]], by
-    unfold Good
-    decide⟩
+-- Up to permutations of colours and vertices only the partition of five matters.
+lemma family0 : Family ![0,0,0,0,0] :=
+  tables _ ![521644615342231,613453654421132,134656124532413,
+    243655123642314,316242543132615,461251532243516] (by unfold Good; decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family3 : Family ![0,1,2,2,2] := by
-  exact ⟨![
-    ![![1,2,4,5,3],![2,0,5,3,4],![4,5,3,0,1],![5,3,0,4,6],![3,4,1,6,5]],
-    ![![2,4,1,6,3],![4,3,6,5,0],![1,6,0,3,5],![6,5,3,1,4],![3,0,5,4,6]],
-    ![![3,4,1,5,6],![4,2,0,3,5],![1,0,5,4,3],![5,3,4,6,0],![6,5,3,0,4]],
-    ![![4,2,1,3,5],![2,5,0,4,3],![1,0,6,5,4],![3,4,5,0,6],![5,3,4,6,1]],
-    ![![5,2,1,4,3],![2,6,0,5,4],![1,0,4,6,5],![4,5,6,3,1],![3,4,5,1,0]],
-    ![![6,2,3,1,4],![2,4,0,3,5],![3,0,1,4,6],![1,3,4,5,0],![4,5,6,0,3]]], by
-    unfold Good
-    decide⟩
+lemma family1 : Family ![0,1,1,1,1] :=
+  tables _ ![426353054243021,634255206053342,520366305452243,
+    245360265603524,25364653304625,302652634503426] (by unfold Good; decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family4 : Family ![0,0,0,1,1] := by
-  exact ⟨![
-    ![![1,3,4,2,5],![3,2,1,4,6],![4,1,3,5,2],![2,4,5,0,3],![5,6,2,3,4]],
-    ![![2,3,1,4,5],![3,1,5,2,4],![1,5,4,3,2],![4,2,3,5,0],![5,4,2,0,6]],
-    ![![3,1,2,4,6],![1,4,5,2,3],![2,5,1,3,4],![4,2,3,6,0],![6,3,4,0,5]],
-    ![![4,1,2,3,5],![1,5,3,4,2],![2,3,6,5,4],![3,4,5,2,0],![5,2,4,0,3]],
-    ![![5,1,3,2,6],![1,6,4,5,2],![3,4,2,6,5],![2,5,6,3,4],![6,2,5,4,0]],
-    ![![6,1,2,3,4],![1,3,4,2,5],![2,4,5,6,3],![3,2,6,4,0],![4,5,3,0,2]]], by
-    unfold Good
-    decide⟩
+lemma family2 : Family ![0,0,1,1,1] :=
+  tables _ ![403653654042231,632455026354132,543266032254413,
+    260450423632514,365242043432615,63544023542316] (by unfold Good; decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family5 : Family ![0,1,1,2,2] := by
-  exact ⟨![
-    ![![1,2,3,4,5],![2,0,4,5,3],![3,4,2,0,6],![4,5,0,3,1],![5,3,6,1,4]],
-    ![![2,4,5,1,3],![4,3,2,6,5],![5,2,0,3,4],![1,6,3,5,0],![3,5,4,0,6]],
-    ![![3,4,2,1,6],![4,2,5,0,3],![2,5,4,3,0],![1,0,3,6,4],![6,3,0,4,5]],
-    ![![4,2,3,1,5],![2,5,0,4,3],![3,0,6,5,4],![1,4,5,0,6],![5,3,4,6,1]],
-    ![![5,2,4,1,3],![2,6,5,3,4],![4,5,3,0,6],![1,3,0,4,5],![3,4,6,5,0]],
-    ![![6,2,3,4,1],![2,4,0,3,5],![3,0,5,6,4],![4,3,6,1,0],![1,5,4,0,3]]], by
-    unfold Good
-    decide⟩
+lemma family3 : Family ![0,1,2,2,2] :=
+  tables _ ![561434035354021,645031356061342,403566435501243,
+    164350543601524,15433654401625,306545431103426] (by unfold Good; decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family6 : Family ![0,0,1,2,2] := by
-  exact ⟨![
-    ![![1,3,2,4,5],![3,2,4,1,6],![2,4,0,5,3],![4,1,5,3,0],![5,6,3,0,4]],
-    ![![2,3,5,1,4],![3,1,2,4,5],![5,2,3,6,0],![1,4,6,5,3],![4,5,0,3,6]],
-    ![![3,1,5,4,6],![1,4,6,5,3],![5,6,2,0,4],![4,5,0,6,1],![6,3,4,1,5]],
-    ![![4,1,2,3,5],![1,5,4,6,3],![2,4,6,5,0],![3,6,5,0,4],![5,3,0,4,1]],
-    ![![5,1,2,3,4],![1,6,3,4,5],![2,3,4,5,0],![3,4,5,1,6],![4,5,0,6,3]],
-    ![![6,1,2,3,4],![1,3,4,5,6],![2,4,5,0,3],![3,5,0,4,1],![4,6,3,1,0]]], by
-    unfold Good
-    decide⟩
+lemma family5 : Family ![0,1,1,2,2] :=
+  tables _ ![416353054243021,604535361025342,540366301452243,
+    164350541603524,56434031354625,304511634503426] (by unfold Good; decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family7 : Family ![0,1,2,3,3] := by
-  exact ⟨![
-    ![![1,3,4,5,2],![3,0,5,4,6],![4,5,3,6,0],![5,4,6,2,1],![2,6,0,1,4]],
-    ![![2,4,3,1,5],![4,3,5,0,2],![3,5,0,6,1],![1,0,6,5,4],![5,2,1,4,6]],
-    ![![3,4,5,1,2],![4,2,3,5,0],![5,3,4,0,1],![1,5,0,6,4],![2,0,1,4,5]],
-    ![![4,2,1,5,6],![2,5,0,6,4],![1,0,6,4,5],![5,6,4,0,2],![6,4,5,2,1]],
-    ![![5,2,3,1,4],![2,6,4,0,5],![3,4,1,5,6],![1,0,5,4,2],![4,5,6,2,0]],
-    ![![6,2,1,4,5],![2,4,0,5,6],![1,0,5,6,4],![4,5,6,1,0],![5,6,4,0,2]]], by
-    unfold Good
-    decide⟩
+lemma family7 : Family ![0,1,2,3,3] :=
+  tables _ ![410622645354031,641255601053342,541026051435243,
+    125460465601524,26544501143625,204651654501426] (by unfold Good; decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family8 : Family ![0,0,0,0,1] := by
-  exact ⟨![
-    ![![1,3,2,5,4],![3,2,4,1,6],![2,4,3,6,5],![5,1,6,4,2],![4,6,5,2,0]],
-    ![![2,3,1,4,5],![3,1,5,2,4],![1,5,4,6,2],![4,2,6,5,3],![5,4,2,3,6]],
-    ![![3,1,2,4,6],![1,4,6,5,3],![2,6,1,3,4],![4,5,3,6,2],![6,3,4,2,5]],
-    ![![4,1,2,3,5],![1,5,3,4,2],![2,3,6,1,4],![3,4,1,2,6],![5,2,4,6,3]],
-    ![![5,1,3,4,2],![1,6,4,2,3],![3,4,2,1,5],![4,2,1,3,6],![2,3,5,6,4]],
-    ![![6,1,2,3,4],![1,3,4,2,6],![2,4,5,6,3],![3,2,6,1,5],![4,6,3,5,2]]], by
-    unfold Good
-    decide⟩
+lemma family15 : Family ![0,1,2,3,4] :=
+  tables _ ![510632645354021,625031456061342,13566405561423,
+    163055042651234,205364651103625,316050564431526] (by unfold Good; decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family9 : Family ![0,1,1,1,2] := by
-  exact ⟨![
-    ![![1,2,3,4,5],![2,0,4,6,3],![3,4,2,5,6],![4,6,5,3,0],![5,3,6,0,4]],
-    ![![2,4,3,6,1],![4,3,6,0,5],![3,6,0,2,4],![6,0,2,5,3],![1,5,4,3,6]],
-    ![![3,4,2,5,1],![4,2,5,0,3],![2,5,4,3,0],![5,0,3,6,4],![1,3,0,4,5]],
-    ![![4,2,3,5,6],![2,5,0,6,3],![3,0,6,2,5],![5,6,2,0,4],![6,3,5,4,1]],
-    ![![5,2,4,3,1],![2,6,0,5,3],![4,0,3,2,5],![3,5,2,4,6],![1,3,5,6,0]],
-    ![![6,2,3,4,1],![2,4,0,3,5],![3,0,5,6,4],![4,3,6,2,0],![1,5,4,0,3]]], by
-    unfold Good
-    decide⟩
+def run (g : Fin 4 → Bool) (i j : Fin 5) : Prop :=
+  ∀ k : Fin 4, min i j ≤ k.castSucc → k.succ ≤ max i j → g k = true
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family10 : Family ![0,0,1,1,2] := by
-  exact ⟨![
-    ![![1,3,2,4,5],![3,2,4,5,1],![2,4,0,6,3],![4,5,6,3,0],![5,1,3,0,4]],
-    ![![2,3,4,6,1],![3,1,6,2,4],![4,6,3,0,5],![6,2,0,5,3],![1,4,5,3,6]],
-    ![![3,1,4,2,6],![1,4,6,5,3],![4,6,2,3,0],![2,5,3,6,4],![6,3,0,4,5]],
-    ![![4,1,2,3,5],![1,5,3,2,4],![2,3,6,4,0],![3,2,4,0,6],![5,4,0,6,1]],
-    ![![5,1,2,3,4],![1,6,3,4,5],![2,3,4,5,0],![3,4,5,2,6],![4,5,0,6,3]],
-    ![![6,1,2,3,4],![1,3,4,2,5],![2,4,5,0,3],![3,2,0,4,6],![4,5,3,6,0]]], by
-    unfold Good
-    decide⟩
+lemma runs (b : Fin 5 → Fin 7) (hb : Monotone b) (g : Fin 4 → Bool)
+    (hg : ∀ k, g k = decide (b k.castSucc = b k.succ)) (i j : Fin 5) :
+    run g i j ↔ b i = b j := by
+  have ordered (x y : Fin 5) (xy : x ≤ y) :
+      (∀ k : Fin 4, x ≤ k.castSucc → k.succ ≤ y → g k = true) ↔ b x = b y := by
+    simp only [hg,decide_eq_true_eq]
+    constructor
+    · induction y using Fin.induction with
+      | zero => exact fun _ => congrArg b (by omega)
+      | succ k ih =>
+        intro h
+        rcases xy.eq_or_lt with e | e
+        · exact congrArg b e
+        have lt : x ≤ k.castSucc := Nat.le_of_lt_succ e
+        exact (ih lt fun r hr hr' => h r hr (hr'.trans k.castSucc_le_succ)).trans (h k lt le_rfl)
+    · exact fun h k l r => le_antisymm (hb k.castSucc_le_succ) (by
+        exact (hb r).trans (h.ge.trans (hb l)))
+  unfold run
+  rw [ordered _ _ min_le_max]
+  rcases le_total i j with h|h
+  · rw [min_eq_left h,max_eq_right h]
+  · rw [min_eq_right h,max_eq_left h,eq_comm]
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family11 : Family ![0,1,2,2,3] := by
-  exact ⟨![
-    ![![1,2,4,3,5],![2,0,5,6,4],![4,5,3,0,6],![3,6,0,4,1],![5,4,6,1,2]],
-    ![![2,4,1,3,5],![4,3,5,0,2],![1,5,0,6,4],![3,0,6,5,1],![5,2,4,1,6]],
-    ![![3,4,1,5,2],![4,2,5,0,6],![1,5,4,3,0],![5,0,3,6,1],![2,6,0,1,5]],
-    ![![4,2,1,3,5],![2,5,3,4,0],![1,3,6,5,4],![3,4,5,0,6],![5,0,4,6,1]],
-    ![![5,2,3,4,1],![2,6,4,0,5],![3,4,1,5,0],![4,0,5,3,6],![1,5,0,6,4]],
-    ![![6,2,3,4,1],![2,4,0,3,6],![3,0,5,6,4],![4,3,6,1,5],![1,6,4,5,0]]], by
-    unfold Good
-    decide⟩
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family12 : Family ![0,0,0,1,2] := by
-  exact ⟨![
-    ![![1,3,2,4,5],![3,2,4,5,6],![2,4,3,6,1],![4,5,6,0,3],![5,6,1,3,4]],
-    ![![2,3,1,4,5],![3,1,5,2,4],![1,5,4,6,3],![4,2,6,5,0],![5,4,3,0,6]],
-    ![![3,1,2,4,6],![1,4,5,2,3],![2,5,1,3,4],![4,2,3,6,0],![6,3,4,0,5]],
-    ![![4,1,2,3,5],![1,5,3,4,6],![2,3,6,5,1],![3,4,5,2,0],![5,6,1,0,3]],
-    ![![5,1,3,2,4],![1,6,5,4,3],![3,5,2,6,1],![2,4,6,3,5],![4,3,1,5,0]],
-    ![![6,1,2,3,4],![1,3,4,2,5],![2,4,5,6,3],![3,2,6,4,0],![4,5,3,0,1]]], by
-    unfold Good
-    decide⟩
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family13 : Family ![0,1,1,2,3] := by
-  exact ⟨![
-    ![![1,2,3,4,5],![2,0,4,5,6],![3,4,2,6,0],![4,5,6,3,1],![5,6,0,1,4]],
-    ![![2,4,5,6,1],![4,3,6,0,5],![5,6,0,3,2],![6,0,3,5,4],![1,5,2,4,6]],
-    ![![3,4,2,5,1],![4,2,5,0,6],![2,5,4,3,0],![5,0,3,6,4],![1,6,0,4,5]],
-    ![![4,2,3,1,5],![2,5,0,3,4],![3,0,6,4,2],![1,3,4,0,6],![5,4,2,6,1]],
-    ![![5,2,4,1,6],![2,6,0,3,4],![4,0,3,6,2],![1,3,6,4,5],![6,4,2,5,0]],
-    ![![6,2,3,4,1],![2,4,0,3,5],![3,0,5,6,4],![4,3,6,1,0],![1,5,4,0,2]]], by
-    unfold Good
-    decide⟩
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family14 : Family ![0,0,1,2,3] := by
-  exact ⟨![
-    ![![1,3,2,4,5],![3,2,4,6,1],![2,4,0,5,6],![4,6,5,3,0],![5,1,6,0,4]],
-    ![![2,3,5,6,4],![3,1,6,4,5],![5,6,3,0,2],![6,4,0,5,1],![4,5,2,1,6]],
-    ![![3,1,5,4,2],![1,4,3,5,6],![5,3,2,0,4],![4,5,0,6,1],![2,6,4,1,5]],
-    ![![4,1,2,3,5],![1,5,3,4,2],![2,3,6,5,0],![3,4,5,0,6],![5,2,0,6,1]],
-    ![![5,1,2,3,4],![1,6,3,4,2],![2,3,4,0,5],![3,4,0,1,6],![4,2,5,6,0]],
-    ![![6,1,2,3,4],![1,3,4,5,6],![2,4,5,6,0],![3,5,6,4,1],![4,6,0,1,2]]], by
-    unfold Good
-    decide⟩
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3000000 in
-lemma family15 : Family ![0,1,2,3,4] := by
-  exact ⟨![
-    ![![1,2,4,5,3],![2,0,5,4,6],![4,5,3,6,0],![5,4,6,2,1],![3,6,0,1,5]],
-    ![![2,4,1,6,3],![4,3,6,5,0],![1,6,0,4,5],![6,5,4,1,2],![3,0,5,2,6]],
-    ![![3,2,1,5,6],![2,4,6,0,5],![1,6,5,4,3],![5,0,4,6,1],![6,5,3,1,0]],
-    ![![4,3,1,2,5],![3,2,5,4,0],![1,5,6,0,3],![2,4,0,5,6],![5,0,3,6,1]],
-    ![![5,2,3,1,6],![2,6,0,5,3],![3,0,1,6,5],![1,5,6,4,0],![6,3,5,0,2]],
-    ![![6,2,1,4,5],![2,5,3,6,0],![1,3,4,5,6],![4,6,5,0,1],![5,0,6,1,3]]], by
-    unfold Good
-    decide⟩
-
-def gap (b : Fin 5 → Fin 7) : Bool × Bool × Bool × Bool :=
-  (decide (b 0 ≠ b 1), decide (b 1 ≠ b 2), decide (b 2 ≠ b 3), decide (b 3 ≠ b 4))
-
-set_option maxHeartbeats 1200000 in
-lemma sameGap {a b : Fin 5 → Fin 7} (ha : Monotone a) (hb : Monotone b)
-    (h : gap a = gap b) : ∀ i j, a i = a j ↔ b i = b j := by
-  simp only [gap, Prod.mk.injEq, decide_eq_decide, ne_eq, not_iff_not] at h
-  have ha₀ := ha (show (0 : Fin 5) ≤ 1 by decide)
-  have ha₁ := ha (show (1 : Fin 5) ≤ 2 by decide)
-  have ha₂ := ha (show (2 : Fin 5) ≤ 3 by decide)
-  have ha₃ := ha (show (3 : Fin 5) ≤ 4 by decide)
-  have hb₀ := hb (show (0 : Fin 5) ≤ 1 by decide)
-  have hb₁ := hb (show (1 : Fin 5) ≤ 2 by decide)
-  have hb₂ := hb (show (2 : Fin 5) ≤ 3 by decide)
-  have hb₃ := hb (show (3 : Fin 5) ≤ 4 by decide)
-  intro i j
-  have cases5 : ∀ i : Fin 5, i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by decide
-  rcases cases5 i with rfl | rfl | rfl | rfl | rfl <;>
-    rcases cases5 j with rfl | rfl | rfl | rfl | rfl <;> omega
-
-set_option maxHeartbeats 1600000 in
 lemma sorted (b : Fin 5 → Fin 7) (hb : Monotone b) : Family b := by
-  generalize hg : gap b = k
-  have useCase {a : Fin 5 → Fin 7} (h : Family a) (ha : Monotone a) (h' : gap a = k) :
-      Family b :=
-    liftFamily h (sameGap ha hb (h'.trans hg.symm))
-  rcases k with ⟨p,q,r,s⟩
-  cases s <;> cases r <;> cases q <;> cases p
-  · exact useCase family0 (by unfold Monotone; decide) (by decide)
-  · exact useCase family1 (by unfold Monotone; decide) (by decide)
-  · exact useCase family2 (by unfold Monotone; decide) (by decide)
-  · exact useCase family3 (by unfold Monotone; decide) (by decide)
-  · exact useCase family4 (by unfold Monotone; decide) (by decide)
-  · exact useCase family5 (by unfold Monotone; decide) (by decide)
-  · exact useCase family6 (by unfold Monotone; decide) (by decide)
-  · exact useCase family7 (by unfold Monotone; decide) (by decide)
-  · exact useCase family8 (by unfold Monotone; decide) (by decide)
-  · exact useCase family9 (by unfold Monotone; decide) (by decide)
-  · exact useCase family10 (by unfold Monotone; decide) (by decide)
-  · exact useCase family11 (by unfold Monotone; decide) (by decide)
-  · exact useCase family12 (by unfold Monotone; decide) (by decide)
-  · exact useCase family13 (by unfold Monotone; decide) (by decide)
-  · exact useCase family14 (by unfold Monotone; decide) (by decide)
-  · exact useCase family15 (by unfold Monotone; decide) (by decide)
+  let g (k : Fin 4) := decide (b k.castSucc = b k.succ)
+  have hr := runs b hb g (fun _ => rfl)
+  obtain ⟨w,x,y,z,h⟩ : ∃ w x y z, g = ![w,x,y,z] :=
+    ⟨g 0,g 1,g 2,g 3,by funext i; fin_cases i <;> rfl⟩
+  rw [h] at hr
+  have useCase {a : Fin 5 → Fin 7} (f : Family a) (p : Fin 5 → Fin 5)
+      (t : (∀ i j, p i = p j → i = j) ∧
+        ∀ i j, a (p i) = a (p j) ↔ run ![w,x,y,z] i j) : Family b := by
+    have hp : Function.Injective p := fun i j => t.1 i j
+    refine liftFamily (a := a ∘ p) ?_ (fun i j => (t.2 i j).trans (hr i j))
+    obtain ⟨C,hc,hi⟩ := f
+    refine ⟨fun d i j => C d (p i) (p j), fun d => ?_, fun i => hi (p i)⟩
+    obtain ⟨sym,av,vert,edge⟩ := hc d
+    exact ⟨fun _ _ => sym _ _, fun _ _ => av _ _,
+      fun _ _ e => vert _ _ (hp.ne e), fun _ _ _ e => edge _ _ _ (hp.ne e)⟩
+  cases z <;> cases y <;> cases x <;> cases w
+  · exact useCase family15 ![0,1,2,3,4] (by unfold run; decide +kernel)
+  · exact useCase family7 ![3,4,0,1,2] (by unfold run; decide +kernel)
+  · exact useCase family7 ![0,3,4,1,2] (by unfold run; decide +kernel)
+  · exact useCase family3 ![2,3,4,0,1] (by unfold run; decide +kernel)
+  · exact useCase family7 ![0,1,3,4,2] (by unfold run; decide +kernel)
+  · exact useCase family5 ![1,2,3,4,0] (by unfold run; decide +kernel)
+  · exact useCase family3 ![0,2,3,4,1] (by unfold run; decide +kernel)
+  · exact useCase family1 ![1,2,3,4,0] (by unfold run; decide +kernel)
+  · exact useCase family7 ![0,1,2,3,4] (by unfold run; decide +kernel)
+  · exact useCase family5 ![1,2,0,3,4] (by unfold run; decide +kernel)
+  · exact useCase family5 ![0,1,2,3,4] (by unfold run; decide +kernel)
+  · exact useCase family2 ![2,3,4,0,1] (by unfold run; decide +kernel)
+  · exact useCase family3 ![0,1,2,3,4] (by unfold run; decide +kernel)
+  · exact useCase family2 ![0,1,2,3,4] (by unfold run; decide +kernel)
+  · exact useCase family1 ![0,1,2,3,4] (by unfold run; decide +kernel)
+  · exact useCase family0 ![0,1,2,3,4] (by unfold run; decide +kernel)
 
 lemma arbitrary (b : Fin 5 → Fin 7) : Family b := by
   let σ := Tuple.sort b
@@ -2671,7 +2512,6 @@ lemma boundary (dg : ∀ v, G.degree v ≤ 5) (hK : G.IsNClique 5 K)
     exact ⟨rfl,rfl⟩
   · exact ⟨0,0,fun _ y hy xy => (h ⟨y,hy,xy⟩).elim⟩
 
-set_option maxHeartbeats 800000 in
 /-- Remove exactly the ten internal edges, keeping all boundary colours. -/
 lemma fill (dg : ∀ v, G.degree v ≤ 5) (hK : G.IsNClique 5 K)
     (ih : ∀ H < G, Col H) : Col G := by

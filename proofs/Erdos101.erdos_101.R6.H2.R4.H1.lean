@@ -10,6 +10,10 @@ degree lies in [m, n / 3], hence in a dyadic window [m 2^j, m 2^(j+1)) with 2^j 
 One of the K + 1 windows contains at least n / (K + 1) points of A (integer division), which is at least
 n / (2 (K + 1)) once n >= K + 1. Take B that window, D = m 2^j and c = min(1, eta) / (2 (K + 1)). -/
 
+noncomputable abbrev degQ (Q : Finset (EuclideanSpace ℝ (Fin 2))) (a : EuclideanSpace ℝ (Fin 2)) :
+    Finset (EuclideanSpace ℝ (Fin 2)) :=
+  Q.filter (fun q => q 1 = a 0 * q 0 - a 1)
+
 open EuclideanGeometry in
 open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R4.H1 := by
@@ -21,65 +25,65 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R4.H1 := by
   have hnposR : (0 : ℝ) < (A.card : ℝ) := by exact_mod_cast hnpos
   have hm1 : η * (A.card : ℝ) ≤ (⌈η * (A.card : ℝ)⌉₊ : ℝ) := Nat.le_ceil _
   have hmpos : 0 < ⌈η * (A.card : ℝ)⌉₊ := Nat.ceil_pos.mpr (by positivity)
-  have hlow : ∀ a ∈ A, ⌈η * (A.card : ℝ)⌉₊ ≤ (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card :=
+  have hlow : ∀ a ∈ A, ⌈η * (A.card : ℝ)⌉₊ ≤ (degQ Q a).card :=
     fun a ha => Nat.ceil_le.mpr (hdeg a ha)
-  have hup : ∀ a ∈ A, 3 * (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card ≤ A.card - 1 :=
+  have hup : ∀ a ∈ A, 3 * (degQ Q a).card ≤ A.card - 1 :=
     fun a ha => OMA.R_Erdos101_erdos_101_R6_H2_R4.dual_star_degree_bound hQ4 ha
   -- the dyadic window of a point
   have hwin : ∀ a ∈ A,
-      ⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-          ⌈η * (A.card : ℝ)⌉₊) ≤ (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card ∧
-      (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card <
-        2 * (⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+      ⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((degQ Q a).card /
+          ⌈η * (A.card : ℝ)⌉₊) ≤ (degQ Q a).card ∧
+      (degQ Q a).card <
+        2 * (⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((degQ Q a).card /
           ⌈η * (A.card : ℝ)⌉₊)) := by
     intro a ha
-    have ht : (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊ ≠ 0 :=
+    have ht : (degQ Q a).card / ⌈η * (A.card : ℝ)⌉₊ ≠ 0 :=
       (Nat.div_pos (hlow a ha) hmpos).ne'
     have e1 := Nat.pow_log_le_self 2 ht
     have e2 := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2)
-      ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊)
-    have e3 := Nat.div_mul_le_self (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card
+      ((degQ Q a).card / ⌈η * (A.card : ℝ)⌉₊)
+    have e3 := Nat.div_mul_le_self (degQ Q a).card
       ⌈η * (A.card : ℝ)⌉₊
-    have e4 := Nat.lt_mul_div_succ (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card hmpos
+    have e4 := Nat.lt_mul_div_succ (degQ Q a).card hmpos
     constructor
-    · calc ⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+    · calc ⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((degQ Q a).card /
             ⌈η * (A.card : ℝ)⌉₊)
-          ≤ ⌈η * (A.card : ℝ)⌉₊ * ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+          ≤ ⌈η * (A.card : ℝ)⌉₊ * ((degQ Q a).card /
             ⌈η * (A.card : ℝ)⌉₊) := Nat.mul_le_mul_left _ e1
         _ ≤ _ := by rw [mul_comm]; exact e3
-    · calc (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card
-          < ⌈η * (A.card : ℝ)⌉₊ * ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+    · calc (degQ Q a).card
+          < ⌈η * (A.card : ℝ)⌉₊ * ((degQ Q a).card /
             ⌈η * (A.card : ℝ)⌉₊ + 1) := e4
-        _ ≤ ⌈η * (A.card : ℝ)⌉₊ * 2 ^ (Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+        _ ≤ ⌈η * (A.card : ℝ)⌉₊ * 2 ^ (Nat.log 2 ((degQ Q a).card /
             ⌈η * (A.card : ℝ)⌉₊) + 1) := Nat.mul_le_mul_left _ e2
         _ = _ := by rw [pow_succ]; ring
-  have hmaps : ∀ a ∈ A, Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+  have hmaps : ∀ a ∈ A, Nat.log 2 ((degQ Q a).card /
       ⌈η * (A.card : ℝ)⌉₊) ∈ Finset.range (⌈1 / η⌉₊ + 1) := by
     intro a ha
     have w := (hwin a ha).1
     have u := hup a ha
     have wR : (⌈η * (A.card : ℝ)⌉₊ : ℝ) * (2 : ℝ) ^ Nat.log 2
-        ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊) ≤
-        ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card : ℝ) := by exact_mod_cast w
-    have uR : ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card : ℝ) ≤ (A.card : ℝ) := by
-      have : (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card ≤ A.card := by omega
+        ((degQ Q a).card / ⌈η * (A.card : ℝ)⌉₊) ≤
+        ((degQ Q a).card : ℝ) := by exact_mod_cast w
+    have uR : ((degQ Q a).card : ℝ) ≤ (A.card : ℝ) := by
+      have : (degQ Q a).card ≤ A.card := by omega
       exact_mod_cast this
     have hp : (0 : ℝ) ≤ (2 : ℝ) ^ Nat.log 2
-        ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊) := by positivity
-    have h1 : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+        ((degQ Q a).card / ⌈η * (A.card : ℝ)⌉₊) := by positivity
+    have h1 : (2 : ℝ) ^ Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) * η * (A.card : ℝ) ≤ 1 * (A.card : ℝ) := by
       have := mul_le_mul_of_nonneg_right hm1 hp
       nlinarith
-    have h2 : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+    have h2 : (2 : ℝ) ^ Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) * η ≤ 1 := le_of_mul_le_mul_right h1 hnposR
-    have h3 : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+    have h3 : (2 : ℝ) ^ Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) ≤ 1 / η := (le_div_iff₀ hη).mpr h2
-    have h4' : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+    have h4' : (2 : ℝ) ^ Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) ≤ (⌈1 / η⌉₊ : ℝ) := h3.trans (Nat.le_ceil _)
-    have h5 : 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+    have h5 : 2 ^ Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) ≤ ⌈1 / η⌉₊ := by exact_mod_cast h4'
     have h6 := Nat.lt_two_pow_self (n := Nat.log 2
-      ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊))
+      ((degQ Q a).card / ⌈η * (A.card : ℝ)⌉₊))
     exact Finset.mem_range.mpr (by omega)
   obtain ⟨j0, -, hB⟩ := Finset.exists_le_card_fiber_of_mul_le_card_of_maps_to hmaps
     ⟨0, Finset.mem_range.mpr (Nat.succ_pos _)⟩
@@ -87,18 +91,18 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R4.H1 := by
   have hq1 : 1 ≤ A.card / (⌈1 / η⌉₊ + 1) := Nat.div_pos hN (Nat.succ_pos _)
   have hlt := Nat.lt_mul_div_succ A.card (Nat.succ_pos ⌈1 / η⌉₊)
   have hBR : (A.card : ℝ) / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) ≤
-      ((A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+      ((A.filter (fun a => Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) = j0)).card : ℝ) := by
     have hq1R : (1 : ℝ) ≤ ((A.card / (⌈1 / η⌉₊ + 1) : ℕ) : ℝ) := by exact_mod_cast hq1
     have hltR : (A.card : ℝ) < ((⌈1 / η⌉₊ : ℝ) + 1) * (((A.card / (⌈1 / η⌉₊ + 1) : ℕ) : ℝ) + 1) := by
       exact_mod_cast hlt
     have hBR' : ((A.card / (⌈1 / η⌉₊ + 1) : ℕ) : ℝ) ≤
-        ((A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+        ((A.filter (fun a => Nat.log 2 ((degQ Q a).card /
           ⌈η * (A.card : ℝ)⌉₊) = j0)).card : ℝ) := by exact_mod_cast hB
     rw [div_le_iff₀ hk1]
     have hK : (0 : ℝ) ≤ (⌈1 / η⌉₊ : ℝ) := Nat.cast_nonneg _
     nlinarith
-  have hBpos : 0 < (A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+  have hBpos : 0 < (A.filter (fun a => Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) = j0)).card := lt_of_lt_of_le hq1 hB
   have hDR : η * (A.card : ℝ) ≤ ((⌈η * (A.card : ℝ)⌉₊ * 2 ^ j0 : ℕ) : ℝ) := by
     have : ⌈η * (A.card : ℝ)⌉₊ ≤ ⌈η * (A.card : ℝ)⌉₊ * 2 ^ j0 :=
@@ -110,7 +114,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R4.H1 := by
     div_le_div_of_nonneg_right (min_le_left _ _) hk1.le
   have hc2 : min 1 η / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) ≤ η / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) :=
     div_le_div_of_nonneg_right (min_le_right _ _) hk1.le
-  refine ⟨A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
+  refine ⟨A.filter (fun a => Nat.log 2 ((degQ Q a).card /
         ⌈η * (A.card : ℝ)⌉₊) = j0), ⌈η * (A.card : ℝ)⌉₊ * 2 ^ j0, Finset.filter_subset _ _, ?_, hDR,
     ?_, ?_, ?_⟩
   · have := mul_le_mul_of_nonneg_right hc1 hnposR.le

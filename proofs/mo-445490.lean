@@ -54,50 +54,15 @@ theorem hd_p (α β γ δ x : ℂ) :
     ((hasDerivAt_id' x).sub_const γ)).mul ((hasDerivAt_id' x).sub_const δ)
   exact h.congr_deriv (by simp only [Pi.mul_apply]; ring)
 
-set_option maxHeartbeats 4000000 in
-theorem id1 (α β γ δ a1 a2 b1 b2 c1 c2 d1 z : ℂ)
-    (hab : α ≠ β) (hac : α ≠ γ) (had : α ≠ δ) (hbc : β ≠ γ) (hbd : β ≠ δ) (hcd : γ ≠ δ)
+set_option maxHeartbeats 14000000 in
+theorem ids (α β γ δ a1 a2 b1 b2 c1 c2 d1 z : ℂ)
+    (hab : α ≠ β) (had : α ≠ δ) (hbd : β ≠ δ) (hcd : γ ≠ δ)
     (hza : z ≠ α) (hzb : z ≠ β) (hzc : z ≠ γ) (hzd : z ≠ δ) :
     let d2 := 2 - (a1 + a2 + b1 + b2 + c1 + c2 + d1)
     let T := (z - α) / (β - α) * (β - δ) / (z - δ)
     let A := (γ - α) / (β - α) * (β - δ) / (γ - δ)
     let T1 := (β - δ) / (β - α) * (α - δ) / (z - δ) ^ 2
     let T2 := -2 * ((β - δ) / (β - α) * (α - δ)) / (z - δ) ^ 3
-    let L := a1 / (z - α) + b1 / (z - β) + c1 / (z - γ) - (a1 + b1 + c1) / (z - δ)
-    let P := (1 - a1 - a2) / (z - α) + (1 - b1 - b2) / (z - β) + (1 - c1 - c2) / (z - γ) + (1 - d1 - d2) / (z - δ)
-    let aH := a1 + b1 + c1 + d1
-    let bH := a1 + b1 + c1 + d2
-    let gH := 1 + a1 - a2
-    let dH := 1 + b1 - b2
-    (2 * L + P) * T1 + T2 = T1 ^ 2 * (gH / T + dH / (T - 1) + (aH + bH - gH - dH + 1) / (T - A)) := by
-  intro d2 T A T1 T2 L P aH bH gH dH
-  have h1 : β - α ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-  have h2 : z - δ ≠ 0 := sub_ne_zero.mpr hzd
-  have h3 : z - α ≠ 0 := sub_ne_zero.mpr hza
-  have h4 : z - β ≠ 0 := sub_ne_zero.mpr hzb
-  have h5 : z - γ ≠ 0 := sub_ne_zero.mpr hzc
-  have h6 : γ - δ ≠ 0 := sub_ne_zero.mpr hcd
-  have h7 : β - δ ≠ 0 := sub_ne_zero.mpr hbd
-  have h8 : α - δ ≠ 0 := sub_ne_zero.mpr had
-  have hT1' : T - 1 = (z - β) * (α - δ) / ((β - α) * (z - δ)) := by
-    simp only [T]; field_simp; ring
-  have hTA : T - A = (β - δ) * (z - γ) * (α - δ) / ((β - α) * (z - δ) * (γ - δ)) := by
-    simp only [T, A]; field_simp; ring
-  have hT : T = (z - α) * (β - δ) / ((β - α) * (z - δ)) := by
-    simp only [T]; field_simp
-  rw [hT1', hTA, hT]
-  simp only [L, P, T1, T2, aH, bH, gH, dH, d2]
-  field_simp
-  ring
-
-set_option maxHeartbeats 8000000 in
-theorem id2 (α β γ δ a1 a2 b1 b2 c1 c2 d1 z : ℂ)
-    (hab : α ≠ β) (hac : α ≠ γ) (had : α ≠ δ) (hbc : β ≠ γ) (hbd : β ≠ δ) (hcd : γ ≠ δ)
-    (hza : z ≠ α) (hzb : z ≠ β) (hzc : z ≠ γ) (hzd : z ≠ δ) :
-    let d2 := 2 - (a1 + a2 + b1 + b2 + c1 + c2 + d1)
-    let T := (z - α) / (β - α) * (β - δ) / (z - δ)
-    let A := (γ - α) / (β - α) * (β - δ) / (γ - δ)
-    let T1 := (β - δ) / (β - α) * (α - δ) / (z - δ) ^ 2
     let L := a1 / (z - α) + b1 / (z - β) + c1 / (z - γ) - (a1 + b1 + c1) / (z - δ)
     let L1 := -(a1 / (z - α) ^ 2 + b1 / (z - β) ^ 2 + c1 / (z - γ) ^ 2 - (a1 + b1 + c1) / (z - δ) ^ 2)
     let P := (1 - a1 - a2) / (z - α) + (1 - b1 - b2) / (z - β) + (1 - c1 - c2) / (z - γ) + (1 - d1 - d2) / (z - δ)
@@ -106,19 +71,22 @@ theorem id2 (α β γ δ a1 a2 b1 b2 c1 c2 d1 z : ℂ)
       + c1 * c2 * ((γ - α) * (γ - β) * (γ - δ)) / (z - γ) + d1 * d2 * ((δ - α) * (δ - β) * (δ - γ)) / (z - δ)) / p
     let aH := a1 + b1 + c1 + d1
     let bH := a1 + b1 + c1 + d2
+    let gH := 1 + a1 - a2
+    let dH := 1 + b1 - b2
     let q := -(a1+b1)*(a2+b2-1)*(β-δ)^2/((α-β)*(γ-δ)) + (a1*a2*(γ-α)+(β-δ)*(-a1*a2-a1*b2+a1-a2*b1+b1))/(γ-δ)
       + (β-δ)*(a1*a2+a1*b2-a1+a2*b1+b1*b2-b1+c1*c2-d1*d2)/(α-β) - a1*a2-a1*c2+a1-a2*c1 - c1*c2*(γ-δ)/(α-β)+c1
+    (2 * L + P) * T1 + T2 = T1 ^ 2 * (gH / T + dH / (T - 1) + (aH + bH - gH - dH + 1) / (T - A)) ∧
     L1 + L ^ 2 + P * L + Q = T1 ^ 2 * ((aH * bH * T - q) / (T * (T - 1) * (T - A))) := by
-  intro d2 T A T1 L L1 P p Q aH bH q
-  have h1 : β - α ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-  have h1' : α - β ≠ 0 := sub_ne_zero.mpr hab
-  have h2 : z - δ ≠ 0 := sub_ne_zero.mpr hzd
-  have h3 : z - α ≠ 0 := sub_ne_zero.mpr hza
-  have h4 : z - β ≠ 0 := sub_ne_zero.mpr hzb
-  have h5 : z - γ ≠ 0 := sub_ne_zero.mpr hzc
-  have h6 : γ - δ ≠ 0 := sub_ne_zero.mpr hcd
-  have h7 : β - δ ≠ 0 := sub_ne_zero.mpr hbd
-  have h8 : α - δ ≠ 0 := sub_ne_zero.mpr had
+  intro d2 T A T1 T2 L L1 P p Q aH bH gH dH q
+  have h1 := sub_ne_zero.mpr (Ne.symm hab)
+  have h1' := sub_ne_zero.mpr hab
+  have h2 := sub_ne_zero.mpr hzd
+  have h3 := sub_ne_zero.mpr hza
+  have h4 := sub_ne_zero.mpr hzb
+  have h5 := sub_ne_zero.mpr hzc
+  have h6 := sub_ne_zero.mpr hcd
+  have h7 := sub_ne_zero.mpr hbd
+  have h8 := sub_ne_zero.mpr had
   have hT1' : T - 1 = (z - β) * (α - δ) / ((β - α) * (z - δ)) := by
     simp only [T]; field_simp; ring
   have hTA : T - A = (β - δ) * (z - γ) * (α - δ) / ((β - α) * (z - δ) * (γ - δ)) := by
@@ -126,9 +94,13 @@ theorem id2 (α β γ δ a1 a2 b1 b2 c1 c2 d1 z : ℂ)
   have hT : T = (z - α) * (β - δ) / ((β - α) * (z - δ)) := by
     simp only [T]; field_simp
   rw [hT1', hTA, hT]
-  simp only [L, L1, P, p, Q, T1, aH, bH, q, d2]
-  field_simp
-  ring
+  constructor
+  · simp only [L, P, T1, T2, aH, bH, gH, dH, d2]
+    field_simp
+    ring
+  · simp only [L, L1, P, p, Q, T1, aH, bH, q, d2]
+    field_simp
+    ring
 
 end OMA.MO445490
 
@@ -221,9 +193,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_445490.main := by
   unfold OMA.S_mo_445490.fuchsOp
   rw [hdd, hd1, hp α, hp β, hp γ, hp δ]
   unfold OMA.S_mo_445490.pPoly
-  have e1 := OMA.MO445490.id1 α β γ δ a₁ a₂ b₁ b₂ c₁ c₂ d₁ z hab hac had hbc hbd hcd hza hzb hzc hzd
-  have e2 := OMA.MO445490.id2 α β γ δ a₁ a₂ b₁ b₂ c₁ c₂ d₁ z hab hac had hbc hbd hcd hza hzb hzc hzd
-  simp only [] at e1 e2
+  obtain ⟨e1,e2⟩ := OMA.MO445490.ids α β γ δ a₁ a₂ b₁ b₂ c₁ c₂ d₁ z hab had hbd hcd hza hzb hzc hzd
   beta_reduce
   linear_combination
     (((z - α) / (z - δ)) ^ a₁ * ((z - β) / (z - δ)) ^ b₁ * ((z - γ) / (z - δ)) ^ c₁

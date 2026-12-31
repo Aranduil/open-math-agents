@@ -6,7 +6,7 @@ Credit: @CubeJerry, assisted by Codex (GPT-6.2 Astra).
 
 The underlying A356988 interval description is Peter Bala's 2022 result;
 its proof from the defining recurrence is reproduced below. The sixfold
-complement composition is evaluated in seven linear cases. These formulas
+complement composition is evaluated in Fibonacci intervals. These formulas
 then identify every maximal plateau of both a(n) and n-a(n), including the
 exceptional initial plateau and the excluded initial run of ones.
 -/
@@ -19,126 +19,44 @@ We formalize the known base theorem for applications to the open derived
 sequence claims A356995 and A356992.
 -/
 
-private lemma fib2 (k : ℕ) : Nat.fib (k+2) = Nat.fib k + Nat.fib (k+1) :=
-  Nat.fib_add_two
-private lemma fib3 (k : ℕ) : Nat.fib (k+3) = Nat.fib k + 2*Nat.fib (k+1) := by
-  have f2 := fib2 k
-  rw [show k+3=(k+1)+2 by omega,Nat.fib_add_two]
-  simp only [show k+1+1=k+2 by omega,f2]
-  omega
-private lemma fib4 (k : ℕ) : Nat.fib (k+4) = 2*Nat.fib k + 3*Nat.fib (k+1) := by
-  have f2 := fib2 k
-  have f3 := fib3 k
-  rw [show k+4=(k+2)+2 by omega,Nat.fib_add_two]
-  simp only [show k+2+1=k+3 by omega,f2,f3]
-  omega
-private lemma fib5 (k : ℕ) : Nat.fib (k+5) = 3*Nat.fib k + 5*Nat.fib (k+1) := by
-  have f3 := fib3 k
-  have f4 := fib4 k
-  rw [show k+5=(k+3)+2 by omega,Nat.fib_add_two]
-  simp only [show k+3+1=k+4 by omega,f3,f4]
-  omega
-private lemma fib6 (k : ℕ) : Nat.fib (k+6) = 5*Nat.fib k + 8*Nat.fib (k+1) := by
-  have f4 := fib4 k
-  have f5 := fib5 k
-  rw [show k+6=(k+4)+2 by omega,Nat.fib_add_two]
-  simp only [show k+4+1=k+5 by omega,f4,f5]
-  omega
-
-namespace A356988Base
-
+namespace Ramp
+open Nat (fib)
 variable (b : ℕ → ℕ)
-
-def Plateau (k : ℕ) : Prop :=
-  ∀ j, j ≤ Nat.fib k →
-    b (Nat.fib (k+3) + Nat.fib (k+1) + j) = Nat.fib (k+3)
-
-def Ramp (k : ℕ) : Prop :=
-  ∀ j, j ≤ Nat.fib (k+2) →
-    b (Nat.fib (k+4) + j) = Nat.fib (k+3) + j
-
-variable (rec : ∀ n, 2 ≤ n → b n = n - b (b (n - b (b (b (n-1))))))
+  (rec : ∀ n, 2 ≤ n → b n = n - b (b (n - b (b (b (n-1))))))
+  (h1 : b 1 = 1)
 include rec
 
-lemma interval_step (u v : ℕ) (hv : 1 ≤ v)
-    (r0 : ∀ j, j ≤ u+v → b (2*u+3*v+j) = u+2*v+j)
-    (p1 : ∀ j, j ≤ v → b (3*u+4*v+j) = 2*u+3*v)
-    (r1 : ∀ j, j ≤ u+2*v → b (3*u+5*v+j) = 2*u+3*v+j) :
-    (∀ j, j ≤ u+v → b (4*u+7*v+j) = 3*u+5*v) ∧
-    (∀ j, j ≤ 2*u+3*v → b (5*u+8*v+j) = 3*u+5*v+j) := by
-  have p2 : ∀ j, j ≤ u+v → b (4*u+7*v+j) = 3*u+5*v := by
-    intro j
-    induction j with
-    | zero =>
-      intro _
-      have h := r1 (u+2*v) (by omega)
-      have ha : 3*u+5*v+(u+2*v) = 4*u+7*v := by omega
-      have hb : 2*u+3*v+(u+2*v) = 3*u+5*v := by omega
-      simpa only [ha,hb,Nat.add_zero] using h
-    | succ j ih =>
-      intro hj
-      have hj0 : j ≤ u+v := by omega
-      have h0 := ih hj0
-      have h1 := r1 0 (by omega)
-      have h2 := r0 0 (by omega)
-      have h3 := r1 (j+1) (by omega)
-      have h4 := r0 (j+1) (by omega)
-      have hn := rec (4*u+7*v+(j+1)) (by omega)
-      have prev : 4*u+7*v+(j+1)-1 = 4*u+7*v+j := by omega
-      rw [prev, h0] at hn
-      simp only [Nat.add_zero] at h1 h2
-      rw [h1, h2] at hn
-      have sub : 4*u+7*v+(j+1)-(u+2*v) = 3*u+5*v+(j+1) := by omega
-      rw [sub, h3, h4] at hn
-      omega
-  refine ⟨p2, ?_⟩
-  intro j
-  induction j with
-  | zero =>
-    intro _
-    have h := p2 (u+v) (by omega)
-    have ha : 4*u+7*v+(u+v) = 5*u+8*v := by omega
-    simpa only [ha,Nat.add_zero] using h
-  | succ j ih =>
-    intro hj
-    have h0 := ih (by omega : j ≤ 2*u+3*v)
-    have hn := rec (5*u+8*v+(j+1)) (by omega)
-    have prev : 5*u+8*v+(j+1)-1 = 5*u+8*v+j := by omega
-    rw [prev, h0] at hn
-    by_cases ha : j < u+v
-    · have h1 := r1 j (by omega)
-      have h2 := r0 j (by omega)
-      rw [h1, h2] at hn
-      have sub : 5*u+8*v+(j+1)-(u+2*v+j) = 3*u+5*v+(u+v+1) := by omega
-      have h3 := r1 (u+v+1) (by omega)
-      have h4 := p1 1 (by omega)
-      rw [sub, h3] at hn
-      have arg : 2*u+3*v+(u+v+1) = 3*u+4*v+1 := by omega
-      rw [arg, h4] at hn
-      omega
-    · by_cases hb : j < u+2*v
-      · have h1 := r1 j (by omega)
-        have h2 := p1 (j-(u+v)) (by omega)
-        have arg : 2*u+3*v+j = 3*u+4*v+(j-(u+v)) := by omega
-        rw [h1, arg, h2] at hn
-        have sub : 5*u+8*v+(j+1)-(2*u+3*v) = 3*u+5*v+(j+1) := by omega
-        have h3 := r1 (j+1) (by omega)
-        have h4 := p1 (j+1-(u+v)) (by omega)
-        have arg2 : 2*u+3*v+(j+1) = 3*u+4*v+(j+1-(u+v)) := by omega
-        rw [sub, h3, arg2, h4] at hn
-        omega
-      · have h1 := p2 (j-(u+2*v)) (by omega)
-        have arg : 3*u+5*v+j = 4*u+7*v+(j-(u+2*v)) := by omega
-        have h2 := r1 0 (by omega)
-        simp only [Nat.add_zero] at h2
-        rw [arg, h1, h2] at hn
-        have sub : 5*u+8*v+(j+1)-(2*u+3*v) = 4*u+7*v+(j+1-(u+2*v)) := by omega
-        have h3 := p2 (j+1-(u+2*v)) (by omega)
-        rw [sub, h3, h2] at hn
-        omega
+-- On a Fibonacci interval b is a line capped at the left endpoint.
 
-lemma small (h1 : b 1 = 1) :
-    b 2 = 1 ∧ b 3 = 2 ∧ b 4 = 3 ∧ b 5 = 3 ∧ b 6 = 4 ∧ b 7 = 5 := by
+lemma extend (u v : ℕ) (hv : 0 < v) (huv : u ≤ v)
+    (a0 : ∀ x, u+v ≤ x → x ≤ u+2*v → b x = min (x-u) (u+v))
+    (a1 : ∀ x, u+2*v ≤ x → x ≤ 2*u+3*v → b x = min (x-v) (u+2*v)) :
+    ∀ x, 2*u+3*v ≤ x → x ≤ 3*u+5*v → b x = min (x-(u+v)) (2*u+3*v) := by
+  intro x
+  induction x using Nat.strong_induction_on with
+  | h x ih =>
+    intro lo hi
+    by_cases e : x=2*u+3*v
+    · have := a1 x (by omega) (by omega)
+      omega
+    have w := ih (x-1) (by omega) (by omega) (by omega)
+    have p := a1 (b (x-1)) (by omega) (by omega)
+    have q := a0 (b (b (x-1))) (by omega) (by omega)
+    let d := x-b (b (b (x-1)))
+    have g := rec x (by omega)
+    change b x = x-b (b d) at g
+    by_cases hd : d ≤ 2*u+3*v
+    · have i := a1 d (by unfold d; omega) hd
+      have j := a0 (b d) (by unfold d at *; omega) (by omega)
+      unfold d at *
+      omega
+    · have i := ih d (by unfold d; omega) (by omega) (by unfold d; omega)
+      have j := a1 (b d) (by omega) (by unfold d at *; omega)
+      unfold d at *
+      omega
+
+include h1
+lemma small : b 2=1 ∧ b 3=2 ∧ b 4=3 ∧ b 5=3 := by
   have h2 := rec 2 (by decide)
   norm_num [h1] at h2
   have h3 := rec 3 (by decide)
@@ -147,85 +65,47 @@ lemma small (h1 : b 1 = 1) :
   norm_num [h1,h2,h3] at h4
   have h5 := rec 5 (by decide)
   norm_num [h1,h2,h3,h4] at h5
-  have h6 := rec 6 (by decide)
-  norm_num [h1,h2,h3,h4,h5] at h6
-  have h7 := rec 7 (by decide)
-  norm_num [h1,h2,h3,h4,h5,h6] at h7
-  exact ⟨h2,h3,h4,h5,h6,h7⟩
+  exact ⟨h2,h3,h4,h5⟩
 
-lemma intervals (h1 : b 1 = 1) (k : ℕ) : Plateau b k ∧ Ramp b k := by
-  obtain ⟨h2,h3,h4,h5,h6,h7⟩ := small b rec h1
+omit rec h1 in
+lemma linear (k : ℕ) :
+    fib (k+2)=fib k+fib (k+1) ∧ fib (k+3)=fib k+2*fib (k+1) ∧
+    fib (k+4)=2*fib k+3*fib (k+1) ∧ fib (k+5)=3*fib k+5*fib (k+1) ∧
+    fib (k+6)=5*fib k+8*fib (k+1) ∧ fib (k+7)=8*fib k+13*fib (k+1) := by
+  have h := Nat.fib_add_two (n:=k)
+  have i := Nat.fib_add_two (n:=(k+1))
+  have j := Nat.fib_add_two (n:=(k+2))
+  have l := Nat.fib_add_two (n:=(k+3))
+  have m := Nat.fib_add_two (n:=(k+4))
+  have n := Nat.fib_add_two (n:=(k+5))
+  simp only [Nat.add_assoc,Nat.reduceAdd] at i j l m n
+  omega
+
+
+lemma rule (k : ℕ) :
+    ∀ x, fib (k+2) ≤ x → x ≤ fib (k+3) → b x = min (x-fib k) (fib (k+2)) := by
   induction k using Nat.twoStepInduction with
   | zero =>
-    constructor
-    · intro j hj
-      have : j = 0 := Nat.eq_zero_of_le_zero hj
-      subst j
-      exact h3
-    · intro j hj
-      change j ≤ 1 at hj
-      change b (3+j) = 2+j
-      interval_cases j <;> norm_num [h3,h4]
+    intro x l h
+    change 1 ≤ x at l
+    change x ≤ 2 at h
+    have := small b rec h1
+    interval_cases x <;> norm_num [Nat.fib_add_two] <;> omega
   | one =>
-    constructor
-    · intro j hj
-      change j ≤ 1 at hj
-      change b (4+j) = 3
-      interval_cases j <;> norm_num [h4,h5]
-    · intro j hj
-      change j ≤ 2 at hj
-      change b (5+j) = 3+j
-      interval_cases j <;> norm_num [h5,h6,h7]
-  | more k ih0 ih1 =>
-    have f2 := fib2 k
-    have f3 := fib3 k
-    have f4 := fib4 k
-    have f5 := fib5 k
-    have f6 := fib6 k
-    have hv : 1 ≤ Nat.fib (k+1) := Nat.fib_pos.mpr (by omega)
-    have r0 : ∀ j, j ≤ Nat.fib k+Nat.fib (k+1) →
-        b (2*Nat.fib k+3*Nat.fib (k+1)+j) = Nat.fib k+2*Nat.fib (k+1)+j := by
-      simpa only [Ramp,f2,f3,f4] using ih0.2
-    have p1 : ∀ j, j ≤ Nat.fib (k+1) →
-        b (3*Nat.fib k+4*Nat.fib (k+1)+j) = 2*Nat.fib k+3*Nat.fib (k+1) := by
-      intro j hj
-      have h := ih1.1 j hj
-      simp only [Nat.add_assoc, f2, f4] at h
-      convert h using 1 <;> congr 1 <;> omega
-    have r1 : ∀ j, j ≤ Nat.fib k+2*Nat.fib (k+1) →
-        b (3*Nat.fib k+5*Nat.fib (k+1)+j) = 2*Nat.fib k+3*Nat.fib (k+1)+j := by
-      simpa only [Ramp,Nat.add_assoc,f3,f4,f5] using ih1.2
-    have hs := interval_step b rec _ _ hv r0 p1 r1
-    constructor
-    · intro j hj
-      have hj' : j ≤ Nat.fib k+Nat.fib (k+1) := by simpa only [f2] using hj
-      have h := hs.1 j hj'
-      simp only [Nat.add_assoc, f3, f5]
-      convert h using 1 <;> congr 1 <;> omega
-    · simpa only [Ramp,Nat.add_assoc,f4,f5,f6] using hs.2
+    intro x l h
+    change 2 ≤ x at l
+    change x ≤ 3 at h
+    have := small b rec h1
+    interval_cases x <;> norm_num [Nat.fib_add_two] <;> omega
+  | more k h0 h1 =>
+    obtain ⟨f2,f3,f4,f5,_⟩ := linear k
+    simp only [Nat.add_assoc,Nat.reduceAdd,f2,f3,f4,f5] at h0 h1 ⊢
+    exact extend b rec _ _ (Nat.fib_pos.mpr (by omega)) Nat.fib_le_fib_succ h0 h1
 
-lemma early_ramp (h1 : b 1 = 1) {k : ℕ} (hk : 1 ≤ k) (j : ℕ)
-    (hj : j ≤ Nat.fib k) :
-    b (Nat.fib (k+2)+j) = Nat.fib (k+1)+j := by
-  cases k with
-  | zero => omega
-  | succ k =>
-    cases k with
-    | zero =>
-      obtain ⟨h2,h3,_,_,_,_⟩ := small b rec h1
-      change j ≤ 1 at hj
-      change b (2+j) = 1+j
-      interval_cases j <;> norm_num [h2,h3]
-    | succ k =>
-      have h := (intervals b rec h1 k).2 j
-      simpa only [Ramp,Nat.succ_eq_add_one,Nat.add_assoc] using h hj
-
-end A356988Base
-
-namespace A356992Proof
 
 open OMA.S_oeis_a356992
 
+omit rec h1 in
 lemma six_of_chain (b : ℕ → ℕ) (n x1 x2 x3 x4 x5 x6 : ℕ)
     (h1 : n - b n = x1) (h2 : n - b x1 = x2)
     (h3 : n - b x2 = x3) (h4 : n - b x3 = x4)
@@ -233,90 +113,109 @@ lemma six_of_chain (b : ℕ → ℕ) (n x1 x2 x3 x4 x5 x6 : ℕ)
   dsimp [a]
   rw [h1, h2, h3, h4, h5, h6]
 
-variable (b : ℕ → ℕ) (u v : ℕ) (hu : 0 ≤ u) (huv : u ≤ v)
-  (rm : ∀ x, u+2*v ≤ x → x ≤ u+3*v → b x = x-v)
-  (p0 : ∀ x, u+3*v ≤ x → x ≤ 2*u+3*v → b x = u+2*v)
-  (r0 : ∀ x, 2*u+3*v ≤ x → x ≤ 3*u+4*v → b x = x-u-v)
-  (p1 : ∀ x, 3*u+4*v ≤ x → x ≤ 3*u+5*v → b x = 2*u+3*v)
-  (r1 : ∀ x, 3*u+5*v ≤ x → x ≤ 4*u+7*v → b x = x-u-2*v)
-  (p2 : ∀ x, 4*u+7*v ≤ x → x ≤ 5*u+8*v → b x = 3*u+5*v)
-  (r2 : ∀ x, 5*u+8*v ≤ x → x ≤ 7*u+11*v → b x = x-2*u-3*v)
+set_option maxHeartbeats 1800000 in
+lemma composite (k n : ℕ) (l : 2*fib (k+4) ≤ n) (h : n ≤ 2*fib (k+5)) :
+    a b n = max (fib (k+2)+fib (k+4)) (n-fib (k+4)) := by
+  have p := rule b rec h1 (k+1)
+  have q := rule b rec h1 (k+2)
+  have r := rule b rec h1 (k+3)
+  have s := rule b rec h1 (k+4)
+  have le := Nat.fib_le_fib_succ (n:=k)
+  obtain ⟨f2,f3,f4,f5,f6,f7⟩ := linear k
+  simp only [Nat.add_assoc,Nat.reduceAdd,f2,f3,f4,f5,f6,f7] at l h p q r s ⊢
+  clear rec
+  clear f2 f3 f4 f5 f6 f7
+  generalize fib k = u, fib (k+1) = v at *
+  have rm : ∀ x, u+2*v ≤ x → x ≤ u+3*v → b x = x-v := by
+    intro x hx hy
+    have := p x (by omega) (by omega)
+    omega
+  have p0 : ∀ x, u+3*v ≤ x → x ≤ 2*u+3*v → b x = u+2*v := by
+    intro x hx hy
+    have := p x (by omega) (by omega)
+    omega
+  have r0 : ∀ x, 2*u+3*v ≤ x → x ≤ 3*u+4*v → b x = x-u-v := by
+    intro x hx hy
+    have := q x (by omega) (by omega)
+    omega
+  have p1 : ∀ x, 3*u+4*v ≤ x → x ≤ 3*u+5*v → b x = 2*u+3*v := by
+    intro x hx hy
+    have := q x (by omega) (by omega)
+    omega
+  have r1 : ∀ x, 3*u+5*v ≤ x → x ≤ 4*u+7*v → b x = x-u-2*v := by
+    intro x hx hy
+    have := r x (by omega) (by omega)
+    omega
+  have p2 : ∀ x, 4*u+7*v ≤ x → x ≤ 5*u+8*v → b x = 3*u+5*v := by
+    intro x hx hy
+    have := r x (by omega) (by omega)
+    omega
+  have r2 : ∀ x, 5*u+8*v ≤ x → x ≤ 7*u+11*v → b x = x-2*u-3*v := by
+    intro x hx hy
+    have := s x (by omega) (by omega)
+    omega
+  clear p q r s
+  have cases : n ≤ 4*u+7*v ∨
+    (4*u+7*v ≤ n ∧ n ≤ 5*u+7*v) ∨
+    (5*u+7*v ≤ n ∧ n ≤ 4*u+8*v) ∨
+    (4*u+8*v ≤ n ∧ n ≤ 5*u+8*v) ∨
+    (5*u+8*v ≤ n ∧ n ≤ 5*u+9*v) ∨
+    (5*u+9*v ≤ n ∧ n ≤ 6*u+9*v) ∨ 6*u+9*v ≤ n := by omega
+  rcases cases with e|e|e|e|e|e|e
+  · apply six_of_chain b n (u+2*v) (n-u-v) (2*u+3*v) (n-u-2*v) (n-2*u-3*v)
+    · rw [r1] <;> omega
+    · rw [rm] <;> omega
+    · rw [r1] <;> omega
+    · rw [p0] <;> omega
+    · rw [p1] <;> omega
+    · rw [r0] <;> omega
+  · apply six_of_chain b n (n-3*u-5*v) (3*u+6*v) (n-2*u-4*v) (3*u+5*v) (n-2*u-3*v)
+    · rw [p2] <;> omega
+    · rw [rm] <;> omega
+    · rw [r1] <;> omega
+    · rw [r0] <;> omega
+    · rw [p1] <;> omega
+    · rw [r0] <;> omega
+  · apply six_of_chain b n (n-3*u-5*v) (3*u+6*v) (n-2*u-4*v) (3*u+5*v) (n-2*u-3*v)
+    · rw [p2] <;> omega
+    · rw [rm] <;> omega
+    · rw [r1] <;> omega
+    · rw [r0] <;> omega
+    · rw [p1] <;> omega
+    · rw [p1] <;> omega
+  · apply six_of_chain b n (n-3*u-5*v) (n-u-2*v) (2*u+4*v) (n-u-3*v) (2*u+5*v)
+    · rw [p2] <;> omega
+    · rw [p0] <;> omega
+    · rw [r1] <;> omega
+    · rw [r0] <;> omega
+    · rw [r1] <;> omega
+    · rw [p1] <;> omega
+  · apply six_of_chain b n (2*u+3*v) (n-u-2*v) (2*u+4*v) (n-u-3*v) (2*u+5*v)
+    · rw [r2] <;> omega
+    · rw [p0] <;> omega
+    · rw [r1] <;> omega
+    · rw [r0] <;> omega
+    · rw [r1] <;> omega
+    · rw [p1] <;> omega
+  · apply six_of_chain b n (2*u+3*v) (n-u-2*v) (n-3*u-5*v) (4*u+6*v) (n-3*u-4*v)
+    · rw [r2] <;> omega
+    · rw [p0] <;> omega
+    · rw [p2] <;> omega
+    · rw [r0] <;> omega
+    · rw [r1] <;> omega
+    · rw [p1] <;> omega
+  · apply six_of_chain b n (2*u+3*v) (n-u-2*v) (n-3*u-5*v) (n-2*u-3*v) (3*u+5*v)
+    · rw [r2] <;> omega
+    · rw [p0] <;> omega
+    · rw [p2] <;> omega
+    · rw [p1] <;> omega
+    · rw [r1] <;> omega
+    · rw [p1] <;> omega
 
-include hu huv rm p0 r0 p1 r1 p2 r2
-
-lemma composition_plateau (n : ℕ) (hn : 4*u+6*v ≤ n) (hn' : n ≤ 5*u+7*v) :
-    a b n = 3*u+4*v := by
-  by_cases hcut : n ≤ 4*u+7*v
-  · have hb1 := r1 n (by omega) hcut
-    have hb2 := rm (u+2*v) (by omega) (by omega)
-    have hb3 := r1 (n-u-v) (by omega) (by omega)
-    have hb4 := p0 (2*u+3*v) (by omega) (by omega)
-    have hb5 := p1 (n-u-2*v) (by omega) (by omega)
-    have hb6 := r0 (n-2*u-3*v) (by omega) (by omega)
-    apply six_of_chain b n (u+2*v) (n-u-v) (2*u+3*v) (n-u-2*v) (n-2*u-3*v)
-    all_goals omega
-  · have hb1 := p2 n (by omega) (by omega)
-    have hb2 := rm (n-3*u-5*v) (by omega) (by omega)
-    have hb3 := r1 (3*u+6*v) (by omega) (by omega)
-    have hb4 := r0 (n-2*u-4*v) (by omega) (by omega)
-    have hb5 := p1 (3*u+5*v) (by omega) (by omega)
-    have hb6 := r0 (n-2*u-3*v) (by omega) (by omega)
-    apply six_of_chain b n (n-3*u-5*v) (3*u+6*v) (n-2*u-4*v) (3*u+5*v) (n-2*u-3*v)
-    all_goals omega
-
-lemma composition_ramp (n : ℕ) (hn : 5*u+7*v ≤ n) (hn' : n ≤ 6*u+10*v) :
-    a b n = n-2*u-3*v := by
-  by_cases ha : n ≤ 4*u+8*v
-  · have hb1 := p2 n (by omega) (by omega)
-    have hb2 := rm (n-3*u-5*v) (by omega) (by omega)
-    have hb3 := r1 (3*u+6*v) (by omega) (by omega)
-    have hb4 := r0 (n-2*u-4*v) (by omega) (by omega)
-    have hb5 := p1 (3*u+5*v) (by omega) (by omega)
-    have hb6 := p1 (n-2*u-3*v) (by omega) (by omega)
-    apply six_of_chain b n (n-3*u-5*v) (3*u+6*v) (n-2*u-4*v) (3*u+5*v) (n-2*u-3*v)
-    all_goals omega
-  · by_cases hb : n ≤ 5*u+8*v
-    · have hb1 := p2 n (by omega) (by omega)
-      have hb2 := p0 (n-3*u-5*v) (by omega) (by omega)
-      have hb3 := r1 (n-u-2*v) (by omega) (by omega)
-      have hb4 := r0 (2*u+4*v) (by omega) (by omega)
-      have hb5 := r1 (n-u-3*v) (by omega) (by omega)
-      have hb6 := p1 (2*u+5*v) (by omega) (by omega)
-      apply six_of_chain b n (n-3*u-5*v) (n-u-2*v) (2*u+4*v) (n-u-3*v) (2*u+5*v)
-      all_goals omega
-    · by_cases hc : n ≤ 5*u+9*v
-      · have hb1 := r2 n (by omega) (by omega)
-        have hb2 := p0 (2*u+3*v) (by omega) (by omega)
-        have hb3 := r1 (n-u-2*v) (by omega) (by omega)
-        have hb4 := r0 (2*u+4*v) (by omega) (by omega)
-        have hb5 := r1 (n-u-3*v) (by omega) (by omega)
-        have hb6 := p1 (2*u+5*v) (by omega) (by omega)
-        apply six_of_chain b n (2*u+3*v) (n-u-2*v) (2*u+4*v) (n-u-3*v) (2*u+5*v)
-        all_goals omega
-      · by_cases hd : n ≤ 6*u+9*v
-        · have hb1 := r2 n (by omega) (by omega)
-          have hb2 := p0 (2*u+3*v) (by omega) (by omega)
-          have hb3 := p2 (n-u-2*v) (by omega) (by omega)
-          have hb4 := r0 (n-3*u-5*v) (by omega) (by omega)
-          have hb5 := r1 (4*u+6*v) (by omega) (by omega)
-          have hb6 := p1 (n-3*u-4*v) (by omega) (by omega)
-          apply six_of_chain b n (2*u+3*v) (n-u-2*v) (n-3*u-5*v) (4*u+6*v) (n-3*u-4*v)
-          all_goals omega
-        · have hb1 := r2 n (by omega) (by omega)
-          have hb2 := p0 (2*u+3*v) (by omega) (by omega)
-          have hb3 := p2 (n-u-2*v) (by omega) (by omega)
-          have hb4 := p1 (n-3*u-5*v) (by omega) (by omega)
-          have hb5 := r1 (n-2*u-3*v) (by omega) (by omega)
-          have hb6 := p1 (3*u+5*v) (by omega) (by omega)
-          apply six_of_chain b n (2*u+3*v) (n-u-2*v) (n-3*u-5*v) (n-2*u-3*v) (3*u+5*v)
-          all_goals omega
-
-end A356992Proof
+end Ramp
 
 namespace A356992Proof
-
 open OMA.S_oeis_a356992
-
 def S (k : ℕ) : ℕ := if k = 0 then 5 else 2 * Nat.fib (k+4)
 def D (k : ℕ) : ℕ := Nat.fib (k+4)
 def H (k : ℕ) : ℕ := Nat.fib (k+2) + Nat.fib (k+4)
@@ -329,7 +228,7 @@ lemma lucas_eq_fib (k : ℕ) : lucas (k+1) = Nat.fib k + Nat.fib (k+2) := by
   | more k h0 h1 =>
     rw [show k+2+1 = (k+1)+2 by omega, lucas]
     rw [h0, h1]
-    simp only [show k+2+2 = (k+2)+2 by omega, Nat.fib_add_two]
+    simp only [Nat.fib_add_two]
     omega
 
 lemma H_eq_lucas (k : ℕ) : H k = lucas (k+3) := by
@@ -343,65 +242,50 @@ lemma E_eq_a013655 (k : ℕ) : E k = a013655 (k+3) := by
 lemma S_zero : S 0 = 5 := by decide
 lemma H_zero : H 0 = 4 := by decide
 
-lemma S_succ (k : ℕ) : S (k+1) = H (k+1) + D k := by
-  have hf : Nat.fib (k+5) = Nat.fib (k+3) + Nat.fib (k+4) := by
-    simpa only [Nat.add_assoc] using (Nat.fib_add_two (n := k+3))
-  simp only [S, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte, H, D,
-    Nat.add_assoc]
-  norm_num only at *
-  omega
 
-lemma H_strict (k : ℕ) : H k < H (k+1) := by
-  have h0 := Nat.fib_le_fib_succ (n := k+2)
-  have h1 := Nat.fib_lt_fib_succ (show 2 ≤ k+4 by omega)
-  simp only [H, Nat.add_assoc]
-  norm_num only [Nat.add_assoc] at *
+lemma S_succ (k : ℕ) : S (k+1) = H (k+1) + D k := by
+  have f := Ramp.linear k
+  simp only [S,Nat.succ_ne_zero,if_false,H,D,Nat.add_assoc,Nat.reduceAdd]
   omega
 
 lemma S_lt_E (k : ℕ) : S k < E k := by
-  have hf : Nat.fib (k+2) > 0 := Nat.fib_pos.mpr (by omega)
-  by_cases hk : k = 0
-  · subst k; decide
-  · simp only [S, hk, ↓reduceIte, E, H, D]
-    omega
+  have := Nat.fib_pos.mpr (show 0<k+2 by omega)
+  cases k with
+  | zero => decide
+  | succ k => simp only [S_succ,E,H,D]; have := Ramp.linear k; simp only [Nat.add_assoc,Nat.reduceAdd] at *; omega
 
 lemma E_lt_S_succ (k : ℕ) : E k < S (k+1) := by
-  rw [S_succ, E]
-  have := H_strict k
+  have := Nat.fib_pos.mpr (show 0<k+1 by omega)
+  have f := Ramp.linear k
+  simp only [S_succ,E,H,D,Nat.add_assoc,Nat.reduceAdd]
   omega
 
-lemma S_strict (k : ℕ) : S k < S (k+1) := (S_lt_E k).trans (E_lt_S_succ k)
-
-lemma S_mono : Monotone S := monotone_nat_of_le_succ (fun k => (S_strict k).le)
-
 lemma S_ge_five (k : ℕ) : 5 ≤ S k := by
-  have := S_mono (Nat.zero_le k)
-  simpa only [S_zero] using this
+  induction k with
+  | zero => decide
+  | succ k ih => have q := S_lt_E k; have := E_lt_S_succ k; omega
 
 lemma H_le_S (k : ℕ) : H k ≤ S k := by
-  have hf := Nat.fib_mono (show k+2 ≤ k+4 by omega)
-  by_cases hk : k=0
-  · subst k; decide
-  · simp only [H, S, hk, ↓reduceIte]
-    omega
+  cases k with
+  | zero => decide
+  | succ k => rw [S_succ];omega
 
 lemma exists_region (n : ℕ) (hn : 5 ≤ n) : ∃ k, S k ≤ n ∧ n < S (k+1) := by
-  have he : ∃ k, n < S k := by
-    refine ⟨n+1, ?_⟩
-    have hf := Nat.le_fib_add_one (n+1+4)
-    simp only [S, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte]
-    omega
-  let t := Nat.find he
-  have ht : n < S t := Nat.find_spec he
-  have ht0 : t ≠ 0 := by
-    intro h
-    rw [h, S_zero] at ht
-    omega
-  refine ⟨t-1, ?_, ?_⟩
-  · have hmin := Nat.find_min he (show t-1 < t by omega)
-    omega
-  · have h : t-1+1=t := by omega
-    simpa only [h] using ht
+  induction n,hn using Nat.le_induction with
+  | base => exact ⟨0,by decide,by decide⟩
+  | succ n _ ih =>
+    obtain ⟨k,h,g⟩ := ih
+    by_cases e : n+1 < S (k+1)
+    · exact ⟨k,by omega,e⟩
+    · have := S_lt_E (k+1)
+      have u := E_lt_S_succ (k+1)
+      exact ⟨k+1,by omega,by omega⟩
+
+lemma overlap {f : ℕ → ℕ} {a b c d : ℕ}
+    (u : IsPlateau f 2 a b) (v : IsPlateau f 2 c d) (l : a ≤ d) (h : c ≤ b) :
+    a=c ∧ b=d := by
+  unfold IsPlateau at *
+  grind
 
 def complement (f : ℕ → ℕ) (n : ℕ) : ℕ := n-f n
 
@@ -414,196 +298,93 @@ variable (f : ℕ → ℕ)
 
 include sm pl rp
 
-lemma f_le (n : ℕ) (hn : 2 ≤ n) : f n ≤ n := by
-  by_cases hsmall : n ≤ 5
-  · rw [sm n hn hsmall]; omega
-  · obtain ⟨k,hk,hk'⟩ := exists_region n (by omega)
-    by_cases he : n ≤ E k
-    · rw [pl k n hk he]
-      exact (H_le_S k).trans hk
-    · rw [rp k n (by omega) (by omega)]
-      omega
 
 lemma f_slow (n : ℕ) (hn : 2 ≤ n) : f (n+1) = f n ∨ f (n+1) = f n + 1 := by
-  by_cases hs : n < 5
-  · right
-    rw [sm n hn (by omega), sm (n+1) (by omega) (by omega)]
+  by_cases h : n<5
+  · rw [sm n hn (by omega),sm (n+1) (by omega) (by omega)]
     omega
-  · obtain ⟨k,hk,hk'⟩ := exists_region n (by omega)
-    by_cases he : n < E k
-    · left
-      rw [pl k n hk (by omega), pl k (n+1) (by omega) (by omega)]
-    · right
-      have hE : D k ≤ E k := by dsimp [E]; omega
-      rw [rp k n (by omega) (by omega), rp k (n+1) (by omega) (by omega)]
-      omega
-
-lemma f_mono {x y : ℕ} (hx : 2 ≤ x) (hxy : x ≤ y) : f x ≤ f y := by
-  induction y, hxy using Nat.le_induction with
-  | base => exact le_rfl
-  | succ y hxy ih =>
-    have hs := f_slow f sm pl rp y (by omega)
+  obtain ⟨k,l,r⟩ := exists_region n (by omega)
+  by_cases e : n<E k
+  · rw [pl k n l (by omega),pl k (n+1) (by omega) e];simp
+  · have : E k=H k+D k := rfl
+    rw [rp k n (by omega) r.le,rp k (n+1) (by omega) r]
     omega
-
-lemma f_before (k : ℕ) : f (S k-1)+1 = H k := by
-  cases k with
-  | zero =>
-    rw [S_zero, H_zero]
-    change f 4+1=4
-    have := sm 4 (by omega) (by omega)
-    omega
-  | succ k =>
-    have he := E_lt_S_succ k
-    have hb : E k ≤ S (k+1)-1 := by omega
-    have hv := rp k (S (k+1)-1) hb (by omega)
-    have hS := S_succ k
-    have hpos : 0 < H (k+1) := by
-      have := H_strict k
-      omega
-    simpa only [Nat.succ_eq_add_one] using (show f (S (k+1)-1)+1 = H (k+1) by omega)
-
-lemma f_after (k : ℕ) : f (E k+1) = H k+1 := by
-  have he := E_lt_S_succ k
-  have hv := rp k (E k+1) (by omega) (by omega)
-  have hE : E k=H k+D k := rfl
-  omega
 
 lemma plateau_of_k (k : ℕ) : IsPlateau f 2 (S k) (E k) := by
-  have hS := S_ge_five k
-  have hSE := S_lt_E k
-  have hval := pl k (S k) le_rfl hSE.le
-  refine ⟨by omega, hSE, ?_, ?_, ?_⟩
-  · intro i hi hi'
-    rw [pl k i hi hi', hval]
+  have l := S_lt_E k
+  have g := S_ge_five k
+  have u := E_lt_S_succ k
+  have y : E k = H k+D k := rfl
+  refine ⟨by omega,l,fun i a b => (pl k i a b).trans (pl k _ le_rfl l.le).symm,?_,?_⟩
   · intro _
-    have hb := f_before f sm pl rp k
-    omega
-  · have ha := f_after f sm pl rp k
+    rw [pl k _ le_rfl l.le]
+    cases k with
+    | zero => rw [S_zero,H_zero,sm _ (by omega) (by omega)];decide
+    | succ j =>
+      have := E_lt_S_succ j
+      have a := S_succ j
+      rw [rp j _ (by omega) (by omega)]
+      change E j < S (j+1) at this
+      unfold E at this
+      omega
+  · rw [pl k _ le_rfl l.le,rp k _ (by omega) u]
     omega
 
 lemma plateau_classification {s e : ℕ} (hp : IsPlateau f 2 s e) :
     ∃ k, s=S k ∧ e=E k := by
-  obtain ⟨hs,hse,hconst,hleft,hright⟩ := hp
-  have hnext := hconst (s+1) (by omega) (by omega)
-  have hs5 : 5 ≤ s := by
-    by_contra h
-    have h0 := sm s hs (by omega)
-    have h1 := sm (s+1) (by omega) (by omega)
+  have ⟨a,h,c,_,_⟩ := hp
+  have z := c (s+1) (by omega) h
+  by_cases l : s<5
+  · rw [sm _ (by omega) (by omega),sm _ a (by omega)] at z
     omega
-  obtain ⟨k,hk,hk'⟩ := exists_region s hs5
-  have he : s < E k := by
-    by_contra h
-    have h0 := rp k s (by omega) hk'.le
-    have h1 := rp k (s+1) (by omega) (by omega)
-    have hD : D k ≤ E k := by dsimp [E]; omega
-    omega
-  have hval := pl k s hk he.le
-  have hsEq : s=S k := by
-    by_contra h
-    have hprev := pl k (s-1) (by omega) (by omega)
-    have hleft' := hleft (by omega)
-    omega
-  have heEq : e=E k := by
-    by_cases hlt : e < E k
-    · have h1 := pl k (e+1) (by omega) (by omega)
-      omega
-    · by_contra h
-      have h1 := f_after f sm pl rp k
-      have h2 := f_mono f sm pl rp (show 2 ≤ E k+1 by omega) (show E k+1 ≤ e by omega)
-      have h3 := hconst e (by omega) le_rfl
-      omega
-  exact ⟨k,hsEq,heEq⟩
-
-
-lemma complement_on_plateau (k n : ℕ) (hn : S k ≤ n) (hn' : n ≤ E k) :
-    complement f n = n-H k := by
-  simp only [complement, pl k n hn hn']
+  obtain ⟨k,p,q⟩ := exists_region s (by omega)
+  refine ⟨k,overlap hp (plateau_of_k f sm pl rp k) ?_ (by omega)⟩
+  by_contra! m
+  have y : E k = H k+D k := rfl
+  rw [rp k _ (by omega) q,rp k _ m.le q.le] at z
+  omega
 
 lemma complement_on_ramp (k n : ℕ) (hn : E k ≤ n) (hn' : n ≤ S (k+1)) :
     complement f n = D k := by
-  have hD : D k ≤ E k := by dsimp [E]; omega
-  simp only [complement, rp k n hn hn']
+  unfold complement
+  rw [rp k n hn hn']
+  unfold E at hn
   omega
 
-lemma complement_slow (n : ℕ) (hn : 2 ≤ n) :
-    complement f (n+1) = complement f n ∨ complement f (n+1) = complement f n+1 := by
-  have h0 := f_le f sm pl rp n hn
-  have h1 := f_slow f sm pl rp n hn
-  dsimp [complement]
-  omega
-
-lemma complement_mono {x y : ℕ} (hx : 2 ≤ x) (hxy : x ≤ y) :
-    complement f x ≤ complement f y := by
-  induction y, hxy using Nat.le_induction with
-  | base => exact le_rfl
-  | succ y hxy ih =>
-    have hs := complement_slow f sm pl rp y (by omega)
-    omega
-
-lemma complement_before (k : ℕ) : complement f (E k-1)+1 = D k := by
-  have hSE := S_lt_E k
-  have hval := complement_on_plateau f sm pl rp k (E k-1) (by omega) (by omega)
-  have hD : 0 < D k := Nat.fib_pos.mpr (by omega)
-  have hE : E k=H k+D k := rfl
-  omega
-
-lemma complement_after (k : ℕ) : complement f (S (k+1)+1) = D k+1 := by
-  have hSE := S_lt_E (k+1)
-  have hval := complement_on_plateau f sm pl rp (k+1) (S (k+1)+1) (by omega) (by omega)
-  have hS := S_succ k
-  omega
-
-lemma complement_plateau_of_k (k : ℕ) :
-    IsPlateau (complement f) 2 (E k) (S (k+1)) := by
-  have hS := S_ge_five k
-  have hSE := S_lt_E k
-  have hES := E_lt_S_succ k
-  have hval := complement_on_ramp f sm pl rp k (E k) le_rfl hES.le
-  refine ⟨by omega, hES, ?_, ?_, ?_⟩
-  · intro i hi hi'
-    rw [complement_on_ramp f sm pl rp k i hi hi', hval]
+lemma complement_plateau_of_k (k : ℕ) : IsPlateau (complement f) 2 (E k) (S (k+1)) := by
+  have l := S_lt_E k
+  have g := S_ge_five k
+  have u := E_lt_S_succ k
+  have y : E k = H k+D k := rfl
+  refine ⟨by omega,u,?_,?_,?_⟩
+  · intro i a b
+    rw [complement_on_ramp f sm pl rp k i a b,complement_on_ramp f sm pl rp k _ le_rfl u.le]
   · intro _
-    have hb := complement_before f sm pl rp k
+    rw [complement_on_ramp f sm pl rp k _ le_rfl u.le]
+    unfold complement
+    rw [pl k _ (by omega) (by omega)]
+    have := H_le_S k
     omega
-  · have ha := complement_after f sm pl rp k
+  · rw [complement_on_ramp f sm pl rp k _ le_rfl u.le]
+    unfold complement
+    rw [pl (k+1) _ (by omega) (S_lt_E _), S_succ]
     omega
 
-lemma complement_plateau_classification {s e : ℕ} (hs2 : 2 < s)
+lemma complement_plateau_classification {s e : ℕ} (hs : 2 < s)
     (hp : IsPlateau (complement f) 2 s e) : ∃ k, s=E k ∧ e=S (k+1) := by
-  obtain ⟨hs,hse,hconst,hleft,hright⟩ := hp
-  have hnext := hconst (s+1) (by omega) (by omega)
-  have hs5 : 5 < s := by
-    by_contra h
-    have h0 := sm s hs (by omega)
-    have h1 := sm (s-1) (by omega) (by omega)
-    have hh := hleft hs2
-    dsimp [complement] at hh
-    omega
-  obtain ⟨k,hk,hk'⟩ := exists_region s (by omega)
-  have he : E k ≤ s := by
-    by_contra h
-    have h0 := complement_on_plateau f sm pl rp k s hk (by omega)
-    have h1 := complement_on_plateau f sm pl rp k (s+1) (by omega) (by omega)
-    have hHS := H_le_S k
-    omega
-  have hval := complement_on_ramp f sm pl rp k s he hk'.le
-  have hsEq : s=E k := by
-    by_contra h
-    have hprev := complement_on_ramp f sm pl rp k (s-1) (by omega) (by omega)
-    have hleft' := hleft hs2
-    omega
-  have heEq : e=S (k+1) := by
-    by_cases hlt : e < S (k+1)
-    · have h1 := complement_on_ramp f sm pl rp k (e+1) (by omega) (by omega)
-      omega
-    · by_contra h
-      have h1 := complement_after f sm pl rp k
-      have h2 := complement_mono f sm pl rp
-        (show 2 ≤ S (k+1)+1 by have := S_ge_five (k+1); omega)
-        (show S (k+1)+1 ≤ e by omega)
-      have h3 := hconst e (by omega) le_rfl
-      omega
-  exact ⟨k,hsEq,heEq⟩
+  have z := hp.2.2.2.1 hs
+  unfold complement at z
+  by_cases l : s≤5
+  · rw [sm _ (by omega) (by omega),sm _ (by omega) l] at z;omega
+  obtain ⟨k,p,q⟩ := exists_region s (by omega)
+  have a := hp.2.1
+  refine ⟨k,overlap hp (complement_plateau_of_k f sm pl rp k) q.le ?_⟩
+  by_contra! m
+  have c := hp.2.2.1 (s+1) (by omega) a
+  unfold complement at c
+  rw [pl k _ (by omega) (by omega),pl k s p (by omega)] at c
+  have := H_le_S k
+  omega
 
 lemma consequences :
     (∀ n, 2 ≤ n → f (n+1) = f n ∨ f (n+1) = f n+1) ∧
@@ -658,146 +439,35 @@ lemma consequences :
       have hf := complement_on_ramp f sm pl rp (k-4) (E (k-4)) le_rfl (E_lt_S_succ (k-4)).le
       simpa only [complement,D,show k-4+4=k by omega] using hf
 
+
 end Shape
 end A356992Proof
 
-namespace A356992Proof
-
-open OMA.S_oeis_a356992
-
-variable (b : ℕ → ℕ)
-  (rec : ∀ n, 2 ≤ n → b n = n - b (b (n - b (b (b (n-1))))))
-  (h1 : b 1 = 1)
-
-include rec h1
-
-lemma linear_shapes (k : ℕ) :
-    (∀ n, 4*Nat.fib k+6*Nat.fib (k+1) ≤ n → n ≤ 5*Nat.fib k+7*Nat.fib (k+1) →
-      a b n = 3*Nat.fib k+4*Nat.fib (k+1)) ∧
-    (∀ n, 5*Nat.fib k+7*Nat.fib (k+1) ≤ n → n ≤ 6*Nat.fib k+10*Nat.fib (k+1) →
-      a b n = n-2*Nat.fib k-3*Nat.fib (k+1)) := by
-  let u := Nat.fib k
-  let v := Nat.fib (k+1)
-  have f2 : Nat.fib (k+2) = u+v := fib2 k
-  have f3 : Nat.fib (k+3) = u+2*v := fib3 k
-  have f4 : Nat.fib (k+4) = 2*u+3*v := fib4 k
-  have f5 : Nat.fib (k+5) = 3*u+5*v := fib5 k
-  have f6 : Nat.fib (k+6) = 5*u+8*v := fib6 k
-  have huv : u ≤ v := Nat.fib_le_fib_succ
-  have rm : ∀ x, u+2*v ≤ x → x ≤ u+3*v → b x = x-v := by
-    intro x hx hx'
-    have h := A356988Base.early_ramp b rec h1 (show 1 ≤ k+1 by omega)
-      (x-(u+2*v)) (by change x-(u+2*v) ≤ v; omega)
-    simp only [Nat.add_assoc,f2,f3] at h
-    have hi : u+2*v+(x-(u+2*v))=x := by omega
-    simp only [Nat.add_assoc] at h hi
-    rw [hi] at h
-    omega
-  have p0 : ∀ x, u+3*v ≤ x → x ≤ 2*u+3*v → b x = u+2*v := by
-    intro x hx hx'
-    have h := (A356988Base.intervals b rec h1 k).1
-      (x-(u+3*v)) (by change x-(u+3*v) ≤ u; omega)
-    simp only [f3] at h
-    change b (u+2*v+v+(x-(u+3*v)))=u+2*v at h
-    have hi : u+2*v+v+(x-(u+3*v))=x := by omega
-    simp only [Nat.add_assoc] at h hi
-    simpa only [hi] using h
-  have r0 : ∀ x, 2*u+3*v ≤ x → x ≤ 3*u+4*v → b x = x-u-v := by
-    intro x hx hx'
-    have h := (A356988Base.intervals b rec h1 k).2
-      (x-(2*u+3*v)) (by rw [f2]; omega)
-    simp only [f3,f4] at h
-    have hi : 2*u+3*v+(x-(2*u+3*v))=x := by omega
-    simp only [Nat.add_assoc] at h hi
-    rw [hi] at h
-    omega
-  have p1 : ∀ x, 3*u+4*v ≤ x → x ≤ 3*u+5*v → b x = 2*u+3*v := by
-    intro x hx hx'
-    have h := (A356988Base.intervals b rec h1 (k+1)).1
-      (x-(3*u+4*v)) (by change x-(3*u+4*v) ≤ v; omega)
-    simp only [Nat.add_assoc,f2,f4] at h
-    have hi : 2*u+3*v+(u+v)+(x-(3*u+4*v))=x := by omega
-    simp only [Nat.add_assoc] at h hi
-    simpa only [hi] using h
-  have r1 : ∀ x, 3*u+5*v ≤ x → x ≤ 4*u+7*v → b x = x-u-2*v := by
-    intro x hx hx'
-    have h := (A356988Base.intervals b rec h1 (k+1)).2
-      (x-(3*u+5*v)) (by simp only [Nat.add_assoc,f3]; omega)
-    simp only [Nat.add_assoc,f4,f5] at h
-    have hi : 3*u+5*v+(x-(3*u+5*v))=x := by omega
-    simp only [Nat.add_assoc] at h hi
-    rw [hi] at h
-    omega
-  have p2 : ∀ x, 4*u+7*v ≤ x → x ≤ 5*u+8*v → b x = 3*u+5*v := by
-    intro x hx hx'
-    have h := (A356988Base.intervals b rec h1 (k+2)).1
-      (x-(4*u+7*v)) (by rw [f2]; omega)
-    simp only [Nat.add_assoc,f3,f5] at h
-    have hi : 3*u+5*v+(u+2*v)+(x-(4*u+7*v))=x := by omega
-    simp only [Nat.add_assoc] at h hi
-    simpa only [hi] using h
-  have r2 : ∀ x, 5*u+8*v ≤ x → x ≤ 7*u+11*v → b x = x-2*u-3*v := by
-    intro x hx hx'
-    have h := (A356988Base.intervals b rec h1 (k+2)).2
-      (x-(5*u+8*v)) (by simp only [Nat.add_assoc,f4]; omega)
-    simp only [Nat.add_assoc,f5,f6] at h
-    have hi : 5*u+8*v+(x-(5*u+8*v))=x := by omega
-    simp only [Nat.add_assoc] at h hi
-    rw [hi] at h
-    omega
-  exact ⟨composition_plateau b u v (Nat.zero_le _) huv rm p0 r0 p1 r1 p2 r2,
-    composition_ramp b u v (Nat.zero_le _) huv rm p0 r0 p1 r1 p2 r2⟩
-
-lemma a_small (n : ℕ) (hn : 2 ≤ n) (hn' : n ≤ 5) : a b n = n-1 := by
-  obtain ⟨h2,h3,h4,h5,h6,h7⟩ := A356988Base.small b rec h1
-  interval_cases n <;> norm_num [a,h1,h2,h3,h4,h5]
-
-lemma sequence_shapes :
-    (∀ k n, S k ≤ n → n ≤ E k → a b n = H k) ∧
-    (∀ k n, E k ≤ n → n ≤ S (k+1) → a b n = n-D k) := by
-  have hshape : ∀ k,
-      (∀ n, 2*Nat.fib (k+4) ≤ n → n ≤ E k → a b n=H k) ∧
-      (∀ n, E k ≤ n → n ≤ S (k+1) → a b n=n-D k) := by
-    intro k
-    have hlin := linear_shapes b rec h1 k
-    have f2 := fib2 k
-    have f3 := fib3 k
-    have f4 := fib4 k
-    have f5 := fib5 k
-    constructor
-    · intro n hn hn'
-      have he : E k=5*Nat.fib k+7*Nat.fib (k+1) := by simp only [E,H,D,f2,f4]; omega
-      have hh : H k=3*Nat.fib k+4*Nat.fib (k+1) := by simp only [H,f2,f4]; omega
-      rw [hh]
-      apply hlin.1 n <;> omega
-    · intro n hn hn'
-      have he : E k=5*Nat.fib k+7*Nat.fib (k+1) := by simp only [E,H,D,f2,f4]; omega
-      have hs : S (k+1)=6*Nat.fib k+10*Nat.fib (k+1) := by
-        simp only [S,Nat.add_eq_zero_iff,Nat.one_ne_zero,and_false,↓reduceIte,Nat.add_assoc,f5]
-        omega
-      have hd : D k=2*Nat.fib k+3*Nat.fib (k+1) := f4
-      have h := hlin.2 n (by omega) (by omega)
-      rw [hd]
-      omega
-  refine ⟨?_,fun k => (hshape k).2⟩
-  intro k n hn hn'
-  by_cases hk : k=0
-  · subst k
-    rw [S_zero] at hn
-    by_cases hn5 : n=5
-    · subst n
-      have h := a_small b rec h1 5 (by omega) (by omega)
-      simpa only [H_zero] using h
-    · apply (hshape 0).1 n _ hn'
-      change 6 ≤ n
-      omega
-  · apply (hshape k).1 n _ hn'
-    simpa only [S,hk,↓reduceIte] using hn
-
-end A356992Proof
-
+open A356992Proof OMA.S_oeis_a356992 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a356992.main := by
   intro b h1 rec
-  obtain ⟨hp,hr⟩ := A356992Proof.sequence_shapes b rec h1
-  exact A356992Proof.consequences (OMA.S_oeis_a356992.a b)
-    (A356992Proof.a_small b rec h1) hp hr
+  have sm : ∀ n, 2 ≤ n → n ≤ 5 → a b n = n-1 := by
+    intro n l h
+    obtain ⟨u,v,w,z⟩ := Ramp.small b rec h1
+    interval_cases n <;> norm_num [a,h1,u,v,w,z]
+  apply consequences (a b) sm
+  · intro k n l h
+    by_cases t : n≤5
+    · cases k with
+      | zero => rw [S_zero] at l;rw [sm n (by omega) t,H_zero];omega
+      | succ k => have y := S_ge_five k; have := S_lt_E k; have p := E_lt_S_succ k;omega
+    have u := E_lt_S_succ k
+    unfold E H D at h u
+    simp only [S,Nat.succ_ne_zero,if_false,Nat.add_assoc,Nat.reduceAdd] at l u
+    rw [Ramp.composite b rec h1 k n (by
+      split at l
+      · subst k; change 6≤n; omega
+      · omega) (by omega)]
+    unfold H
+    omega
+  · intro k n l h
+    have := S_lt_E k
+    unfold E H D at l this
+    simp only [S,Nat.succ_ne_zero,if_false,Nat.add_assoc,Nat.reduceAdd] at h this
+    rw [Ramp.composite b rec h1 k n (by split at this <;> omega) (by simpa only [Nat.add_assoc] using h)]
+    unfold D;omega

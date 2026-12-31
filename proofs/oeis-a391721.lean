@@ -9,17 +9,21 @@ The two-port decomposition was motivated by an earlier witness shared by @Elenio
 open OMA.S_oeis_a391721
 
 namespace CycleCertificate
+open Function renaming Injective → injF
+open List renaming finRange → rangeF, mem_finRange → inF
+open Fin renaming ext → extF
 
-private abbrev V := Fin 18
-private abbrev Edge := V × V
 
-private def conflict (e f : Edge) : Bool :=
+abbrev V := Fin 18
+abbrev Edge := V × V
+
+def conflict (e f : Edge) : Bool :=
   (e.1 == f.1 && e.2 != f.2) ||
   (e.1 == f.2 && e.2 != f.1) ||
   (e.2 == f.1 && e.1 != f.2) ||
   (e.2 == f.2 && e.1 != f.1)
 
-private theorem conflict_imp (R : SimpleGraph V)
+lemma conflict_imp (R : SimpleGraph V)
     {e f : Edge} (h : conflict e f) (he : R.Adj e.1 e.2) (hf : R.Adj f.1 f.2) :
     HasP3 R := by
   rcases e with ⟨a, b⟩
@@ -31,22 +35,22 @@ private theorem conflict_imp (R : SimpleGraph V)
   · exact ⟨_, _, _, h, he.symm, hf⟩
   · exact ⟨_, _, _, h, he.symm, hf.symm⟩
 
-private def isBlue (red blue : List Edge) (e : Edge) : Bool :=
+def blueOK (red blue : List Edge) (e : Edge) : Bool :=
   blue.contains e || blue.contains e.swap || red.any (conflict e)
 
-private theorem isBlue_sound (R : SimpleGraph V)
+lemma isBlue_sound (R : SimpleGraph V)
     {red blue : List Edge} {e : Edge} (hr : ¬ HasP3 R)
     (hred : ∀ f ∈ red, R.Adj f.1 f.2)
-    (hblue : ∀ f ∈ blue, ¬ R.Adj f.1 f.2) (h : isBlue red blue e) :
+    (hblue : ∀ f ∈ blue, ¬ R.Adj f.1 f.2) (h : blueOK red blue e) :
     ¬ R.Adj e.1 e.2 := by
-  simp only [isBlue, Bool.or_eq_true, List.contains_iff_mem, List.any_eq_true] at h
+  simp only [blueOK, Bool.or_eq_true, List.contains_iff_mem, List.any_eq_true] at h
   rcases h with (h | h) | ⟨f, hf, hc⟩
   · exact hblue _ h
-  · exact fun he => hblue _ h (he.symm)
-  · exact fun he => hr (conflict_imp R hc he (hred _ hf))
+  · exact λ he ↦ hblue _ h (he.symm)
+  · exact λ he ↦ hr (conflict_imp R hc he (hred _ hf))
 
-private theorem cycle_sound {n : ℕ} {G : SimpleGraph V}
-    (c : Fin (n + 1) → Fin 18) (hinj : Function.Injective c)
+lemma cycle_sound {n : ℕ} {G : SimpleGraph V}
+    (c : Fin (n + 1) → Fin 18) (hinj : injF c)
     (he : ∀ i, G.Adj (c i) (c (i + 1))) : HasCycle (n + 1) G := by
   let f (i : ℕ) : Fin (n + 1) := ⟨i % (n + 1), Nat.mod_lt _ (Nat.succ_pos _)⟩
   refine ⟨c ∘ f, ?_, ?_⟩
@@ -57,22 +61,22 @@ private theorem cycle_sound {n : ℕ} {G : SimpleGraph V}
     simpa [f, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] using congrArg Fin.val hf
   · intro i hi
     have hsucc : f ((i + 1) % (n + 1)) = f i + 1 := by
-      apply Fin.ext
+      apply extF
       simp [f, Fin.add_def, Nat.mod_eq_of_lt hi, Nat.add_mod]
     simpa [Function.comp_def, hsucc] using he (f i)
 
-private def vertexAt {k : ℕ} (c : List V) (i : Fin (k + 1)) : V :=
+def posV {k : ℕ} (c : List V) (i : Fin (k + 1)) : V :=
   (getElem? c i.val).getD 0
 
-private theorem vertexAt_inj {k : ℕ} (c : List V) (hlen : c.length = k + 1)
-    (hd : c.Nodup) : Function.Injective (vertexAt (k := k) c) := by
+lemma vertexAt_inj {k : ℕ} (c : List V) (hlen : c.length = k + 1)
+    (hd : c.Nodup) : injF (posV (k := k) c) := by
   intro i j h
   have hi : i.val < c.length := hlen.symm ▸ i.isLt
   have hj : j.val < c.length := hlen.symm ▸ j.isLt
-  simp only [vertexAt, getElem?_pos c i.val hi, getElem?_pos c j.val hj, Option.getD_some] at h
-  exact Fin.ext (hd.getElem_inj_iff.mp h)
+  simp only [posV, getElem?_pos c i.val hi, getElem?_pos c j.val hj, Option.getD_some] at h
+  exact extF (hd.getElem_inj_iff.mp h)
 
-private def inside (side : Bool) (v : V) : Prop :=
+def inside (side : Bool) (v : V) : Prop :=
   if side then v.val < 2 ∨ 12 ≤ v.val else v.val < 12
 
 private instance (side : Bool) (v : V) : Decidable (inside side v) := by
@@ -80,52 +84,52 @@ private instance (side : Bool) (v : V) : Decidable (inside side v) := by
   infer_instance
 
 /-- Cyclic ordering with its initial edge (0,1) omitted. -/
-private structure PathData (k : ℕ) (side : Bool) (G : SimpleGraph V) where
-  atIndex : Fin (k + 1) → V
-  inj : Function.Injective atIndex
-  zero : atIndex 0 = 0
-  one : atIndex 1 = 1
-  support : ∀ i, inside side (atIndex i)
-  adj : ∀ i, i ≠ 0 → G.Adj (atIndex i) (atIndex (i + 1))
+private structure Pth (k : ℕ) (side : Bool) (G : SimpleGraph V) where
+  idx : Fin (k + 1) → V
+  inj : injF idx
+  zero : idx 0 = 0
+  one : idx 1 = 1
+  support : ∀ i, inside side (idx i)
+  adj : ∀ i, i ≠ 0 → G.Adj (idx i) (idx (i + 1))
 
 private inductive Cert (k : ℕ) (side : Bool) (G : SimpleGraph V) where
-  | split (e : Edge) (blue red : Cert k side G)
-  | done (path : PathData k side G)
+  | cut (u v : V) (blue red : Cert k side G)
+  | done (path : Pth k side G)
 
-private def check {k : ℕ} {side : Bool} {G : SimpleGraph V}
+def check {k : ℕ} {side : Bool} {G : SimpleGraph V}
     (red blue : List Edge) : Cert k side G → Bool
-  | .split e b r => check red (e :: blue) b && check (e :: red) blue r
-  | .done path => (List.finRange (k + 1)).all fun i =>
-      i == 0 || isBlue red blue (path.atIndex i, path.atIndex (i + 1))
+  | .cut u v b r => check red ((u,v) :: blue) b && check ((u,v) :: red) blue r
+  | .done path => (rangeF (k + 1)).all λ i ↦
+      i == 0 || blueOK red blue (path.idx i, path.idx (i + 1))
 
-private theorem check_sound {k : ℕ} {side : Bool} {G R : SimpleGraph V}
+lemma check_sound {k : ℕ} {side : Bool} {G R : SimpleGraph V}
     (hr : ¬ HasP3 R) (cert : Cert k side G) {red blue : List Edge}
     (hred : ∀ e ∈ red, R.Adj e.1 e.2) (hblue : ∀ e ∈ blue, ¬ R.Adj e.1 e.2)
-    (h : check red blue cert) : Nonempty (PathData k side (G \ R)) := by
+    (h : check red blue cert) : Nonempty (Pth k side (G \ R)) := by
   induction cert generalizing red blue with
-  | split e b r ihb ihr =>
+  | cut u v b r ihb ihr =>
     rw [check, Bool.and_eq_true] at h
-    by_cases he : R.Adj e.1 e.2
+    by_cases he : R.Adj u v
     · exact ihr (by simpa using And.intro he hred) hblue h.2
     · exact ihb hred (by simpa using And.intro he hblue) h.1
   | done path =>
     rw [check, List.all_eq_true] at h
-    refine ⟨⟨path.atIndex, path.inj, path.zero, path.one, path.support, ?_⟩⟩
+    refine ⟨⟨path.idx, path.inj, path.zero, path.one, path.support, ?_⟩⟩
     intro i hi
-    have hb := h i (List.mem_finRange i)
+    have hb := h i (inF i)
     exact ⟨path.adj i hi, isBlue_sound R hr hred hblue (by simpa [hi] using hb)⟩
 
-private def hostEdges : Finset (Sym2 V) :=
+def hostEdges : Finset (Sym2 V) :=
   {s(8, 9), s(2, 3), s(6, 9), s(2, 7), s(5, 6), s(6, 7), s(7, 8), s(5, 8), s(7, 10), s(5, 11), s(0, 11), s(9, 11), s(0, 8), s(3, 10), s(4, 10), s(2, 4), s(1, 3), s(1, 4), s(3, 6), s(4, 11), s(1, 12), s(13, 17), s(0, 14), s(14, 15), s(15, 16), s(16, 17), s(14, 17), s(1, 17), s(12, 16), s(13, 15), s(12, 13), s(0, 13), s(12, 14)}
-private def host : SimpleGraph V := SimpleGraph.fromEdgeSet ↑hostEdges
+def host : SimpleGraph V := SimpleGraph.fromEdgeSet ↑hostEdges
 
 private instance hostDecidable : DecidableRel host.Adj := by
-  letI : DecidablePred (fun e : Sym2 V => e ∈ (hostEdges : Set (Sym2 V))) :=
-    fun e => inferInstanceAs (Decidable (e ∈ hostEdges))
+  letI : DecidablePred (λ e : Sym2 V => e ∈ (hostEdges : Set (Sym2 V))) :=
+    λ e ↦ inferInstanceAs (Decidable (e ∈ hostEdges))
   unfold host
   infer_instance
 
-private theorem host_size : host.edgeSet.ncard < 2 * 18 - 2 := by
+lemma host_size : host.edgeSet.ncard < 2 * 18 - 2 := by
   have h : host.edgeSet.ncard ≤ hostEdges.card := by
     rw [← Set.ncard_coe_finset]
     apply Set.ncard_le_ncard (ht := Set.toFinite _)
@@ -133,188 +137,185 @@ private theorem host_size : host.edgeSet.ncard < 2 * 18 - 2 := by
     exact Set.sdiff_subset
   exact lt_of_le_of_lt h (by decide)
 
-private def adjacencyMasks : Array ℕ := #[26880, 135192, 152, 1094, 3078, 2368, 680, 1348, 673, 2368, 152, 561, 90114, 167937, 167937, 90112, 167936, 90114]
-private def hostAdj (a b : V) : Bool := (adjacencyMasks[a.val]!).testBit b.val
+def adjacencyMasks : Array ℕ := #[26880, 135192, 152, 1094, 3078, 2368, 680, 1348, 673, 2368, 152, 561, 90114, 167937, 167937, 90112, 167936, 90114]
+def hostAdj (a b : V) : Bool := (adjacencyMasks[a.val]!).testBit b.val
 
-private theorem hostAdj_sound : ∀ a b, hostAdj a b = true → host.Adj a b := by
+lemma hostAdj_sound : ∀ a b, hostAdj a b = true → host.Adj a b := by
   decide +kernel
 
-private def makePath {k : ℕ} (side : Bool) (c : List V) (hlen : c.length = k + 1)
-    (hd : c.Nodup) (h0 : vertexAt (k := k) c 0 = 0) (h1 : vertexAt (k := k) c 1 = 1)
-    (hs : (List.finRange (k + 1)).all fun i => decide (inside side (vertexAt c i)))
-    (he : (List.finRange (k + 1)).all fun i =>
-      i == 0 || hostAdj (vertexAt c i) (vertexAt c (i + 1))) : PathData k side host := by
-  refine ⟨vertexAt c, vertexAt_inj c hlen hd, h0, h1, ?_, ?_⟩
-  · intro i
-    exact of_decide_eq_true (List.all_eq_true.mp hs i (List.mem_finRange i))
-  · intro i hi
-    have h := List.all_eq_true.mp he i (List.mem_finRange i)
-    exact hostAdj_sound _ _ (by simpa [hi] using h)
-
-private def route {k : ℕ} (side : Bool) (c : List V)
+def leaf {k : ℕ} {side : Bool} (t : List V) (c : List V := 0 :: 1 :: t)
     (hlen : c.length = k + 1 := by decide)
     (hd : c.Nodup := by decide +kernel)
-    (h0 : vertexAt (k := k) c 0 = 0 := by decide)
-    (h1 : vertexAt (k := k) c 1 = 1 := by decide)
-    (hs : (List.finRange (k + 1)).all (fun i => decide (inside side (vertexAt c i))) := by decide +kernel)
-    (he : (List.finRange (k + 1)).all (fun i => i == 0 || hostAdj (vertexAt c i) (vertexAt c (i + 1))) := by decide +kernel) :
-    PathData k side host :=
-  makePath side c hlen hd h0 h1 hs he
+    (h0 : posV (k := k) c 0 = 0 := by decide)
+    (h1 : posV (k := k) c 1 = 1 := by decide)
+    (hs : (rangeF (k + 1)).all (λ i ↦ decide (inside side (posV c i))) := by decide +kernel)
+    (he : (rangeF (k + 1)).all (λ i ↦ i == 0 || hostAdj (posV c i) (posV c (i + 1))) := by decide +kernel) :
+    Cert k side host := by
+  apply Cert.done
+  refine ⟨posV c, vertexAt_inj c hlen hd, h0, h1, ?_, ?_⟩
+  · intro i
+    exact of_decide_eq_true (List.all_eq_true.mp hs i (inF i))
+  · intro i hi
+    have h := List.all_eq_true.mp he i (inF i)
+    exact hostAdj_sound _ _ (by simpa [hi] using h)
 
-private def leftRoute2 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 4, 2, 7, 6, 9, 11, 5, 8])
-private def leftRoute3 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 4, 2, 7, 8, 5, 6, 9, 11])
-private def leftRoute4 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 7, 2, 4, 11, 9, 6, 5, 8])
-private def leftRoute5 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 7, 10, 3, 6, 9, 11, 5, 8])
-private def leftRoute7 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 10, 3, 2, 7, 8, 5, 6, 9, 11])
-private def leftRoute9 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 3, 10, 7, 8, 5, 6, 9, 11])
-private def leftRoute10 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 2, 7, 10, 4, 11, 9, 6, 5, 8])
-private def leftRoute11 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 3, 10, 7, 6, 9, 11, 5, 8])
-private def leftRoute12 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 10, 7, 2, 3, 6, 9, 11, 5, 8])
-private def leftRoute13 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 4, 2, 7, 6, 5, 8, 9, 11])
-private def leftRoute14 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 4, 2, 7, 6, 9, 8, 5, 11])
-private def leftRoute15 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 7, 10, 3, 6, 9, 8, 5, 11])
-private def leftRoute16 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 4, 2, 7, 6, 5, 11, 9, 8])
-private def leftRoute17 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 4, 2, 7, 8, 9, 6, 5, 11])
-private def leftRoute18 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 10, 7, 2, 4, 11, 5, 6, 9, 8])
-private def leftRoute19 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 7, 10, 3, 6, 5, 11, 9, 8])
-private def leftRoute22 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 10, 3, 2, 7, 6, 9, 8, 5, 11])
-private def leftRoute23 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 3, 10, 7, 6, 9, 8, 5, 11])
-private def leftRoute24 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 10, 7, 2, 3, 6, 9, 8, 5, 11])
-private def leftRoute27 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 10, 3, 2, 7, 8, 9, 6, 5, 11])
-private def leftRoute29 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 3, 10, 7, 8, 9, 6, 5, 11])
-private def leftRoute30 : Cert 11 false host :=
-  .done (route false [0, 1, 3, 2, 7, 10, 4, 11, 5, 6, 9, 8])
-private def leftRoute31 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 3, 10, 7, 6, 5, 11, 9, 8])
-private def leftRoute32 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 10, 7, 2, 3, 6, 5, 11, 9, 8])
-private def leftRoute33 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 10, 3, 2, 7, 6, 5, 8, 9, 11])
-private def leftRoute34 : Cert 11 false host :=
-  .done (route false [0, 1, 4, 2, 3, 10, 7, 6, 5, 8, 9, 11])
-private def leftBranch6 : Cert 11 false host :=
-  .split (1, 4) (.done (route false [0, 1, 4, 10, 3, 2, 7, 6, 9, 11, 5, 8])) leftRoute2
-private def leftBranch9 : Cert 11 false host :=
-  .split (1, 3) (.done (route false [0, 1, 3, 2, 4, 10, 7, 8, 5, 6, 9, 11])) leftRoute9
-private def leftBranch15 : Cert 11 false host :=
-  .split (1, 3) (.done (route false [0, 1, 3, 2, 4, 10, 7, 6, 9, 11, 5, 8])) leftRoute11
-private def leftBranch20 : Cert 11 false host :=
-  .split (7, 10) (.split (5, 11) (.split (4, 10) (.split (2, 4) (.split (6, 7) leftBranch15 (.split (1, 4) leftRoute12 leftRoute10)) (.split (3, 6) leftRoute12 leftRoute10)) (.split (6, 7) leftRoute11 leftRoute5)) (.split (4, 10) (.split (2, 4) leftBranch9 (.split (1, 3) leftRoute10 leftRoute7)) leftRoute9)) (.split (5, 11) leftBranch6 (.split (1, 4) leftRoute7 leftRoute3))
-private def leftBranch38 : Cert 11 false host :=
-  .split (5, 8) (.split (9, 11) (.split (4, 10) (.split (0, 11) (.split (6, 7) leftRoute13 leftRoute3) (.split (6, 7) leftRoute16 leftRoute18)) (.split (0, 11) (.done (route false [0, 1, 4, 2, 7, 10, 3, 6, 5, 8, 9, 11])) leftRoute19)) (.split (4, 10) (.split (6, 7) leftRoute14 leftRoute17) leftRoute15)) (.split (9, 11) (.split (4, 10) (.split (6, 7) leftRoute16 (.split (0, 11) leftRoute17 leftRoute18)) leftRoute19) (.split (4, 10) leftRoute17 leftRoute18))
-private def leftBranch40 : Cert 11 false host :=
-  .split (1, 4) leftRoute22 leftRoute14
-private def leftBranch44 : Cert 11 false host :=
-  .split (1, 3) (.done (route false [0, 1, 3, 2, 4, 10, 7, 6, 9, 8, 5, 11])) leftRoute23
-private def leftBranch50 : Cert 11 false host :=
-  .split (1, 4) (.done (route false [0, 1, 4, 10, 3, 2, 7, 6, 5, 11, 9, 8])) leftRoute16
-private def leftBranch53 : Cert 11 false host :=
-  .split (1, 3) (.done (route false [0, 1, 3, 2, 4, 10, 7, 8, 9, 6, 5, 11])) leftRoute29
-private def leftBranch56 : Cert 11 false host :=
-  .split (6, 7) leftRoute31 leftRoute19
-private def leftBranch57 : Cert 11 false host :=
-  .split (3, 6) leftRoute32 leftRoute30
-private def leftBranch59 : Cert 11 false host :=
-  .split (1, 3) (.done (route false [0, 1, 3, 2, 4, 10, 7, 6, 5, 11, 9, 8])) leftRoute31
-private def leftBranch83 : Cert 11 false host :=
-  .split (4, 10) (.split (2, 4) (.split (0, 11) (.split (6, 7) (.split (1, 3) (.done (route false [0, 1, 3, 2, 4, 10, 7, 6, 5, 8, 9, 11])) leftRoute34) leftBranch9) (.split (6, 7) leftBranch59 (.split (1, 3) leftRoute30 leftRoute19))) (.split (0, 11) (.split (3, 6) (.done (route false [0, 1, 4, 10, 7, 2, 3, 6, 5, 8, 9, 11])) leftRoute33) leftBranch57)) (.split (0, 11) (.split (6, 7) leftRoute34 leftRoute9) leftBranch56)
-private def leftBranch86 : Cert 11 false host :=
-  .split (5, 8) (.split (7, 10) (.split (9, 11) leftBranch83 (.split (4, 10) (.split (2, 4) (.split (6, 7) leftBranch44 leftBranch53) (.split (3, 6) leftRoute24 leftRoute22)) (.split (6, 7) leftRoute23 leftRoute29))) (.split (9, 11) (.split (0, 11) (.split (1, 4) leftRoute33 leftRoute13) leftBranch50) leftBranch40)) (.split (7, 10) (.split (9, 11) (.split (4, 10) (.split (2, 4) (.split (6, 7) leftBranch59 (.split (1, 4) leftRoute32 leftRoute30)) leftBranch57) leftBranch56) (.split (4, 10) (.split (2, 4) leftBranch53 (.split (1, 3) leftRoute30 leftRoute27)) leftRoute29)) (.split (9, 11) leftBranch50 (.split (1, 4) leftRoute27 leftRoute17)))
-private def leftBranch88 : Cert 11 false host :=
-  .split (2, 3) (.split (5, 6) leftBranch86 (.split (7, 10) (.split (4, 10) (.split (2, 4) (.split (0, 11) leftBranch44 leftBranch15) (.split (0, 11) leftRoute24 leftRoute12)) (.split (0, 11) leftRoute23 leftRoute11)) (.split (0, 11) leftBranch40 leftBranch6))) (.split (5, 6) leftBranch38 (.split (4, 10) (.split (0, 11) leftRoute14 leftRoute2) (.split (0, 11) leftRoute15 leftRoute5)))
-private def leftBranch89 : Cert 11 false host :=
-  .split (8, 9) leftBranch88 (.split (2, 3) leftBranch20 (.split (5, 11) (.split (4, 10) (.split (6, 7) leftRoute2 (.split (0, 11) leftRoute3 leftRoute4)) leftRoute5) (.split (4, 10) leftRoute3 leftRoute4)))
-private theorem leftChecked : check [] [] leftBranch89 := by decide +kernel
-private theorem leftPath {R : SimpleGraph V} (h : ¬ HasP3 R) :
-    Nonempty (PathData 11 false (host \ R)) :=
-  check_sound h leftBranch89 (by simp) (by simp) leftChecked
-private def rightRoute4 : Cert 7 true host :=
-  .done (route true [0, 1, 12, 16, 17, 14, 15, 13])
-private def rightRoute8 : Cert 7 true host :=
-  .done (route true [0, 1, 17, 14, 12, 16, 15, 13])
-private def rightRoute10 : Cert 7 true host :=
-  .done (route true [0, 1, 12, 13, 17, 16, 15, 14])
-private def rightRoute12 : Cert 7 true host :=
-  .done (route true [0, 1, 12, 14, 15, 16, 17, 13])
-private def rightRoute14 : Cert 7 true host :=
-  .done (route true [0, 1, 12, 14, 17, 16, 15, 13])
-private def rightBranch16 : Cert 7 true host :=
-  .split (13, 15) (.split (1, 12) (.split (0, 14) (.split (14, 17) (.split (12, 13) (.done (route true [0, 1, 12, 13, 15, 16, 17, 14])) rightRoute14) (.split (12, 13) rightRoute10 rightRoute12)) rightRoute14) (.split (0, 14) (.done (route true [0, 1, 17, 16, 15, 13, 12, 14])) rightRoute8)) (.split (1, 12) (.split (0, 14) rightRoute10 rightRoute12) (.done (route true [0, 1, 17, 16, 15, 14, 12, 13])))
-private def rightBranch18 : Cert 7 true host :=
-  .split (15, 16) (.split (16, 17) rightBranch16 (.split (13, 15) (.split (1, 12) (.split (0, 14) (.done (route true [0, 1, 12, 16, 15, 13, 17, 14])) (.done (route true [0, 1, 12, 16, 15, 14, 17, 13]))) (.split (0, 14) (.done (route true [0, 1, 17, 13, 15, 16, 12, 14])) rightRoute8)) (.done (route true [0, 1, 17, 14, 15, 16, 12, 13])))) (.split (1, 12) (.split (0, 14) (.split (13, 17) (.done (route true [0, 1, 12, 16, 17, 13, 15, 14])) rightRoute4) rightRoute4) (.split (0, 14) (.done (route true [0, 1, 17, 16, 12, 13, 15, 14])) (.done (route true [0, 1, 17, 16, 12, 14, 15, 13]))))
-private theorem rightChecked : check [] [] rightBranch18 := by decide +kernel
-private theorem rightPath {R : SimpleGraph V} (h : ¬ HasP3 R) :
-    Nonempty (PathData 7 true (host \ R)) :=
-  check_sound h rightBranch18 (by simp) (by simp) rightChecked
+private abbrev LP := Cert 11 false host
+private abbrev RP := Cert 7 true host
 
-private def leftIndex (i : Fin 18) : Fin 12 :=
+def lr2 : LP :=
+  leaf [3, 10, 4, 2, 7, 6, 9, 11, 5, 8]
+def lr3 : LP :=
+  leaf [3, 10, 4, 2, 7, 8, 5, 6, 9, 11]
+def lr4 : LP :=
+  leaf [3, 10, 7, 2, 4, 11, 9, 6, 5, 8]
+def lr5 : LP :=
+  leaf [4, 2, 7, 10, 3, 6, 9, 11, 5, 8]
+def lr7 : LP :=
+  leaf [4, 10, 3, 2, 7, 8, 5, 6, 9, 11]
+def lr9 : LP :=
+  leaf [4, 2, 3, 10, 7, 8, 5, 6, 9, 11]
+def lr10 : LP :=
+  leaf [3, 2, 7, 10, 4, 11, 9, 6, 5, 8]
+def lr11 : LP :=
+  leaf [4, 2, 3, 10, 7, 6, 9, 11, 5, 8]
+def lr12 : LP :=
+  leaf [4, 10, 7, 2, 3, 6, 9, 11, 5, 8]
+def lr13 : LP :=
+  leaf [3, 10, 4, 2, 7, 6, 5, 8, 9, 11]
+def lr14 : LP :=
+  leaf [3, 10, 4, 2, 7, 6, 9, 8, 5, 11]
+def lr15 : LP :=
+  leaf [4, 2, 7, 10, 3, 6, 9, 8, 5, 11]
+def lr16 : LP :=
+  leaf [3, 10, 4, 2, 7, 6, 5, 11, 9, 8]
+def lr17 : LP :=
+  leaf [3, 10, 4, 2, 7, 8, 9, 6, 5, 11]
+def lr18 : LP :=
+  leaf [3, 10, 7, 2, 4, 11, 5, 6, 9, 8]
+def lr19 : LP :=
+  leaf [4, 2, 7, 10, 3, 6, 5, 11, 9, 8]
+def lr22 : LP :=
+  leaf [4, 10, 3, 2, 7, 6, 9, 8, 5, 11]
+def lr23 : LP :=
+  leaf [4, 2, 3, 10, 7, 6, 9, 8, 5, 11]
+def lr24 : LP :=
+  leaf [4, 10, 7, 2, 3, 6, 9, 8, 5, 11]
+def lr27 : LP :=
+  leaf [4, 10, 3, 2, 7, 8, 9, 6, 5, 11]
+def lr29 : LP :=
+  leaf [4, 2, 3, 10, 7, 8, 9, 6, 5, 11]
+def lr30 : LP :=
+  leaf [3, 2, 7, 10, 4, 11, 5, 6, 9, 8]
+def lr31 : LP :=
+  leaf [4, 2, 3, 10, 7, 6, 5, 11, 9, 8]
+def lr32 : LP :=
+  leaf [4, 10, 7, 2, 3, 6, 5, 11, 9, 8]
+def lr33 : LP :=
+  leaf [4, 10, 3, 2, 7, 6, 5, 8, 9, 11]
+def lr34 : LP :=
+  leaf [4, 2, 3, 10, 7, 6, 5, 8, 9, 11]
+def lb6 : LP :=
+  .cut 1 4 (leaf [4, 10, 3, 2, 7, 6, 9, 11, 5, 8]) lr2
+def lb9 : LP :=
+  .cut 1 3 (leaf [3, 2, 4, 10, 7, 8, 5, 6, 9, 11]) lr9
+def lb15 : LP :=
+  .cut 1 3 (leaf [3, 2, 4, 10, 7, 6, 9, 11, 5, 8]) lr11
+def lb20 : LP :=
+  .cut 7 10 (.cut 5 11 (.cut 4 10 (.cut 2 4 (.cut 6 7 lb15 (.cut 1 4 lr12 lr10)) (.cut 3 6 lr12 lr10)) (.cut 6 7 lr11 lr5)) (.cut 4 10 (.cut 2 4 lb9 (.cut 1 3 lr10 lr7)) lr9)) (.cut 5 11 lb6 (.cut 1 4 lr7 lr3))
+def lb38 : LP :=
+  .cut 5 8 (.cut 9 11 (.cut 4 10 (.cut 0 11 (.cut 6 7 lr13 lr3) (.cut 6 7 lr16 lr18)) (.cut 0 11 (leaf [4, 2, 7, 10, 3, 6, 5, 8, 9, 11]) lr19)) (.cut 4 10 (.cut 6 7 lr14 lr17) lr15)) (.cut 9 11 (.cut 4 10 (.cut 6 7 lr16 (.cut 0 11 lr17 lr18)) lr19) (.cut 4 10 lr17 lr18))
+def lb40 : LP :=
+  .cut 1 4 lr22 lr14
+def lb44 : LP :=
+  .cut 1 3 (leaf [3, 2, 4, 10, 7, 6, 9, 8, 5, 11]) lr23
+def lb50 : LP :=
+  .cut 1 4 (leaf [4, 10, 3, 2, 7, 6, 5, 11, 9, 8]) lr16
+def lb53 : LP :=
+  .cut 1 3 (leaf [3, 2, 4, 10, 7, 8, 9, 6, 5, 11]) lr29
+def lb56 : LP :=
+  .cut 6 7 lr31 lr19
+def lb57 : LP :=
+  .cut 3 6 lr32 lr30
+def lb59 : LP :=
+  .cut 1 3 (leaf [3, 2, 4, 10, 7, 6, 5, 11, 9, 8]) lr31
+def lb83 : LP :=
+  .cut 4 10 (.cut 2 4 (.cut 0 11 (.cut 6 7 (.cut 1 3 (leaf [3, 2, 4, 10, 7, 6, 5, 8, 9, 11]) lr34) lb9) (.cut 6 7 lb59 (.cut 1 3 lr30 lr19))) (.cut 0 11 (.cut 3 6 (leaf [4, 10, 7, 2, 3, 6, 5, 8, 9, 11]) lr33) lb57)) (.cut 0 11 (.cut 6 7 lr34 lr9) lb56)
+def lb86 : LP :=
+  .cut 5 8 (.cut 7 10 (.cut 9 11 lb83 (.cut 4 10 (.cut 2 4 (.cut 6 7 lb44 lb53) (.cut 3 6 lr24 lr22)) (.cut 6 7 lr23 lr29))) (.cut 9 11 (.cut 0 11 (.cut 1 4 lr33 lr13) lb50) lb40)) (.cut 7 10 (.cut 9 11 (.cut 4 10 (.cut 2 4 (.cut 6 7 lb59 (.cut 1 4 lr32 lr30)) lb57) lb56) (.cut 4 10 (.cut 2 4 lb53 (.cut 1 3 lr30 lr27)) lr29)) (.cut 9 11 lb50 (.cut 1 4 lr27 lr17)))
+def lb88 : LP :=
+  .cut 2 3 (.cut 5 6 lb86 (.cut 7 10 (.cut 4 10 (.cut 2 4 (.cut 0 11 lb44 lb15) (.cut 0 11 lr24 lr12)) (.cut 0 11 lr23 lr11)) (.cut 0 11 lb40 lb6))) (.cut 5 6 lb38 (.cut 4 10 (.cut 0 11 lr14 lr2) (.cut 0 11 lr15 lr5)))
+def lb89 : LP :=
+  .cut 8 9 lb88 (.cut 2 3 lb20 (.cut 5 11 (.cut 4 10 (.cut 6 7 lr2 (.cut 0 11 lr3 lr4)) lr5) (.cut 4 10 lr3 lr4)))
+lemma leftChecked : check [] [] lb89 := by decide +kernel
+lemma leftPath {R : SimpleGraph V} (h : ¬ HasP3 R) :
+    Nonempty (Pth 11 false (host \ R)) :=
+  check_sound h lb89 (by simp) (by simp) leftChecked
+def rr4 : RP :=
+  leaf [12, 16, 17, 14, 15, 13]
+def rr8 : RP :=
+  leaf [17, 14, 12, 16, 15, 13]
+def rr10 : RP :=
+  leaf [12, 13, 17, 16, 15, 14]
+def rr12 : RP :=
+  leaf [12, 14, 15, 16, 17, 13]
+def rr14 : RP :=
+  leaf [12, 14, 17, 16, 15, 13]
+def rb16 : RP :=
+  .cut 13 15 (.cut 1 12 (.cut 0 14 (.cut 14 17 (.cut 12 13 (leaf [12, 13, 15, 16, 17, 14]) rr14) (.cut 12 13 rr10 rr12)) rr14) (.cut 0 14 (leaf [17, 16, 15, 13, 12, 14]) rr8)) (.cut 1 12 (.cut 0 14 rr10 rr12) (leaf [17, 16, 15, 14, 12, 13]))
+def rb18 : RP :=
+  .cut 15 16 (.cut 16 17 rb16 (.cut 13 15 (.cut 1 12 (.cut 0 14 (leaf [12, 16, 15, 13, 17, 14]) (leaf [12, 16, 15, 14, 17, 13])) (.cut 0 14 (leaf [17, 13, 15, 16, 12, 14]) rr8)) (leaf [17, 14, 15, 16, 12, 13]))) (.cut 1 12 (.cut 0 14 (.cut 13 17 (leaf [12, 16, 17, 13, 15, 14]) rr4) rr4) (.cut 0 14 (leaf [17, 16, 12, 13, 15, 14]) (leaf [17, 16, 12, 14, 15, 13])))
+lemma rightChecked : check [] [] rb18 := by decide +kernel
+lemma rightPath {R : SimpleGraph V} (h : ¬ HasP3 R) :
+    Nonempty (Pth 7 true (host \ R)) :=
+  check_sound h rb18 (by simp) (by simp) rightChecked
+
+def li (i : Fin 18) : Fin 12 :=
   ⟨(12 - i.val) % 12, Nat.mod_lt _ (by decide)⟩
 
-private def rightIndex (i : Fin 18) : Fin 8 :=
+def ri (i : Fin 18) : Fin 8 :=
   ⟨(i.val - 10) % 8, Nat.mod_lt _ (by decide)⟩
 
-private theorem left_index_inj : ∀ (i j : Fin 18), i.val < 12 → j.val < 12 →
-    leftIndex i = leftIndex j → i = j := by decide +kernel
+lemma left_index_inj : ∀ (i j : Fin 18), i.val < 12 → j.val < 12 →
+    li i = li j → i = j := by decide +kernel
 
-private theorem right_index_inj : ∀ (i j : Fin 18), 12 ≤ i.val → 12 ≤ j.val →
-    rightIndex i = rightIndex j → i = j := by decide +kernel
+lemma right_index_inj : ∀ (i j : Fin 18), 12 ≤ i.val → 12 ≤ j.val →
+    ri i = ri j → i = j := by decide +kernel
 
-private theorem right_internal : ∀ i : Fin 18, 12 ≤ i.val →
-    rightIndex i ≠ 0 ∧ rightIndex i ≠ 1 := by decide +kernel
+lemma right_internal : ∀ i : Fin 18, 12 ≤ i.val →
+    ri i ≠ 0 ∧ ri i ≠ 1 := by decide +kernel
 
-private theorem left_step : ∀ i : Fin 18, i.val < 11 →
-    (i + 1).val < 12 ∧ leftIndex (i + 1) ≠ 0 ∧ leftIndex (i + 1) + 1 = leftIndex i := by
+lemma left_step : ∀ i : Fin 18, i.val < 11 →
+    (i + 1).val < 12 ∧ li (i + 1) ≠ 0 ∧ li (i + 1) + 1 = li i := by
   decide +kernel
 
-private theorem right_step : ∀ i : Fin 18, 12 ≤ i.val → i.val < 17 →
-    12 ≤ (i + 1).val ∧ rightIndex i + 1 = rightIndex (i + 1) := by
+lemma right_step : ∀ i : Fin 18, 12 ≤ i.val → i.val < 17 →
+    12 ≤ (i + 1).val ∧ ri i + 1 = ri (i + 1) := by
   decide +kernel
 
-private def glue {G : SimpleGraph V} (a : PathData 11 false G) (b : PathData 7 true G)
+def glue {G : SimpleGraph V} (a : Pth 11 false G) (b : Pth 7 true G)
     (i : Fin 18) : V :=
-  if i.val < 12 then a.atIndex (leftIndex i) else b.atIndex (rightIndex i)
+  if i.val < 12 then a.idx (li i) else b.idx (ri i)
 
-private theorem opposite_disjoint {G : SimpleGraph V} (a : PathData 11 false G)
-    (b : PathData 7 true G) {i j : Fin 18} (hj : 12 ≤ j.val) :
-    a.atIndex (leftIndex i) ≠ b.atIndex (rightIndex j) := by
+lemma opposite_disjoint {G : SimpleGraph V} (a : Pth 11 false G)
+    (b : Pth 7 true G) {i j : Fin 18} (hj : 12 ≤ j.val) :
+    a.idx (li i) ≠ b.idx (ri j) := by
   intro h
-  have ha : (a.atIndex (leftIndex i)).val < 12 := a.support _
-  have hb : (b.atIndex (rightIndex j)).val < 2 ∨ 12 ≤ (b.atIndex (rightIndex j)).val :=
+  have ha : (a.idx (li i)).val < 12 := a.support _
+  have hb : (b.idx (ri j)).val < 2 ∨ 12 ≤ (b.idx (ri j)).val :=
     b.support _
-  have hab : (b.atIndex (rightIndex j)).val < 2 := by
+  have hab : (b.idx (ri j)).val < 2 := by
     rw [h] at ha
     omega
-  have hb01 : b.atIndex (rightIndex j) = 0 ∨ b.atIndex (rightIndex j) = 1 := by
-    have hv : (b.atIndex (rightIndex j)).val = 0 ∨ (b.atIndex (rightIndex j)).val = 1 := by
+  have hb01 : b.idx (ri j) = 0 ∨ b.idx (ri j) = 1 := by
+    have hv : (b.idx (ri j)).val = 0 ∨ (b.idx (ri j)).val = 1 := by
       omega
-    exact hv.imp Fin.ext Fin.ext
+    exact hv.imp extF extF
   have hj0 := right_internal j hj
-  exact hb01.elim (fun q => hj0.1 (b.inj (q.trans b.zero.symm)))
-    (fun q => hj0.2 (b.inj (q.trans b.one.symm)))
+  exact hb01.elim (λ q ↦ hj0.1 (b.inj (q.trans b.zero.symm)))
+    (λ q ↦ hj0.2 (b.inj (q.trans b.one.symm)))
 
-private theorem glue_inj {G : SimpleGraph V} (a : PathData 11 false G) (b : PathData 7 true G) :
-    Function.Injective (glue a b) := by
+lemma glue_inj {G : SimpleGraph V} (a : Pth 11 false G) (b : Pth 7 true G) :
+    injF (glue a b) := by
   intro i j h
   by_cases hi : i.val < 12 <;> by_cases hj : j.val < 12
   · exact left_index_inj i j hi hj (a.inj (by simpa [glue, hi, hj] using h))
@@ -322,7 +323,7 @@ private theorem glue_inj {G : SimpleGraph V} (a : PathData 11 false G) (b : Path
   · exact False.elim (opposite_disjoint a b (i := j) (j := i) (by omega) (by simpa [glue, hi, hj] using h.symm))
   · exact right_index_inj i j (by omega) (by omega) (b.inj (by simpa [glue, hi, hj] using h))
 
-private theorem glue_adj {G : SimpleGraph V} (a : PathData 11 false G) (b : PathData 7 true G)
+lemma glue_adj {G : SimpleGraph V} (a : Pth 11 false G) (b : Pth 7 true G)
     (i : Fin 18) : G.Adj (glue a b i) (glue a b (i + 1)) := by
   by_cases hi : i.val < 11
   · obtain ⟨hs, hn, he⟩ := left_step i hi
@@ -330,16 +331,16 @@ private theorem glue_adj {G : SimpleGraph V} (a : PathData 11 false G) (b : Path
     simpa [glue, hi', hs, he] using (a.adj _ hn).symm
   by_cases h11 : i = 11
   · subst i
-    change G.Adj (a.atIndex 1) (b.atIndex 2)
+    change G.Adj (a.idx 1) (b.idx 2)
     rw [a.one, ← b.one]
     exact b.adj 1 (by decide)
   by_cases h17 : i = 17
   · subst i
-    change G.Adj (b.atIndex 7) (a.atIndex 0)
+    change G.Adj (b.idx 7) (a.idx 0)
     rw [a.zero, ← b.zero]
     exact b.adj 7 (by decide)
-  have h11' : i.val ≠ 11 := fun h => h11 (Fin.ext h)
-  have h17' : i.val ≠ 17 := fun h => h17 (Fin.ext h)
+  have h11' : i.val ≠ 11 := λ h ↦ h11 (extF h)
+  have h17' : i.val ≠ 17 := λ h ↦ h17 (extF h)
   have h12 : 12 ≤ i.val := by omega
   have h17lt : i.val < 17 := by omega
   obtain ⟨hs, he⟩ := right_step i h12 h17lt
@@ -347,7 +348,7 @@ private theorem glue_adj {G : SimpleGraph V} (a : PathData 11 false G) (b : Path
   have hsnot : ¬ (i + 1).val < 12 := by omega
   simpa [glue, hnot, hsnot, he] using b.adj _ (right_internal i h12).1
 
-private theorem host_arrows : Arrows host 18 := by
+lemma host_arrows : Arrows host 18 := by
   intro R _
   by_cases hr : HasP3 R
   · exact Or.inl hr
@@ -355,7 +356,7 @@ private theorem host_arrows : Arrows host 18 := by
     obtain ⟨b⟩ := rightPath hr
     exact Or.inr (cycle_sound (glue a b) (glue_inj a b) (glue_adj a b))
 
-private theorem ramsey_eq_of_arrows {n : ℕ} {G : SimpleGraph (Fin n)} (h : Arrows G n) :
+lemma ramsey_eq_of_arrows {n : ℕ} {G : SimpleGraph (Fin n)} (h : Arrows G n) :
     ramsey n = n := by
   have htop : n ∈ {N : ℕ | Arrows (⊤ : SimpleGraph (Fin N)) n} := by
     intro R _
@@ -364,9 +365,9 @@ private theorem ramsey_eq_of_arrows {n : ℕ} {G : SimpleGraph (Fin n)} (h : Arr
       exact Or.inl ⟨v, a, b, hab, hva.1, hvb.1⟩
     · refine Or.inr ?_
       obtain ⟨f, hf, hcycle⟩ := hcycle
-      refine ⟨f, hf, fun i hi => ?_⟩
+      refine ⟨f, hf, λ i hi ↦ ?_⟩
       have he := hcycle i hi
-      exact ⟨he.1.ne, fun hr => he.2 ⟨hr, he.1⟩⟩
+      exact ⟨he.1.ne, λ hr ↦ he.2 ⟨hr, he.1⟩⟩
   apply le_antisymm (Nat.sInf_le htop)
   apply le_csInf ⟨n, htop⟩
   intro m hm
@@ -376,10 +377,10 @@ private theorem ramsey_eq_of_arrows {n : ℕ} {G : SimpleGraph (Fin n)} (h : Arr
       exact False.elim (SimpleGraph.bot_adj _ _ |>.mp h)
     · exact hc
   obtain ⟨f, hf, _⟩ := hc
-  simpa using Fintype.card_le_of_injective (fun i : Fin n => f i.val)
-    (fun i j hij => Fin.ext (hf i.isLt j.isLt hij))
+  simpa using Fintype.card_le_of_injective (λ i : Fin n => f i.val)
+    (λ i j hij ↦ extF (hf i.isLt j.isLt hij))
 
-private theorem ramsey_size_le {n : ℕ} {G : SimpleGraph (Fin n)} (h : Arrows G n) :
+lemma ramsey_size_le {n : ℕ} {G : SimpleGraph (Fin n)} (h : Arrows G n) :
     a n ≤ G.edgeSet.ncard := by
   unfold a
   rw [ramsey_eq_of_arrows h]

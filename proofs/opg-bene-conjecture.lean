@@ -20,14 +20,8 @@ private def tgt (e : E) : V := (p1 e.1.1 e.1.2, e.2)
 private def φ : Equiv.Perm E where
   toFun e := ((p1 e.1.1 e.2, e.2), e.1.2)
   invFun e := ((p1 e.1.1 e.1.2, e.2), e.1.2)
-  left_inv := by
-    rintro ⟨⟨b, i⟩, j⟩
-    change ((p1 (p1 b j) j, i), j) = ((b, i), j)
-    rw [p2]
-  right_inv := by
-    rintro ⟨⟨b, i⟩, j⟩
-    change ((p1 (p1 b i) i, i), j) = ((b, i), j)
-    rw [p2]
+  left_inv := by decide
+  right_inv := by decide
 
 private theorem p3 (e : E) : tgt (φ e) = src e := by
   rcases e with ⟨⟨b, i⟩, j⟩
@@ -94,12 +88,8 @@ private theorem p11 {x y : E} (h : src x = src y) :
   have he' := p6.mp he
   rw [Equiv.swap_apply_def]
   split
-  · rename_i h₁
-    exact h.symm.trans (h₁ ▸ he')
-  · split
-    · rename_i h₂
-      exact h.trans (h₂ ▸ he')
-    · exact he'
+  · grind
+  · grind
 
 private theorem p12 (x y : E) (h : src x = tgt y) :
     ∃ g ∈ coset u φ, g x = y := by
@@ -123,7 +113,7 @@ private theorem p14 : IsTransitive (setPow (coset u φ) 3) := by
   obtain ⟨b, hb, hb'⟩ := p12 f e hef.symm
   obtain ⟨c, hc, hc'⟩ := p12 e y he
   refine ⟨c * (b * a), ⟨c, hc, b * a, ⟨b, hb, a, ha, rfl⟩, rfl⟩, ?_⟩
-  simp only [Equiv.Perm.mul_apply, ha', hb', hc']
+  simp_all
 
 private theorem p15 {g : Equiv.Perm E} (hg : g ∈ coset u φ) (e : E) :
     tgt (g e) = src e := by
@@ -146,8 +136,8 @@ private theorem p16 {g : Equiv.Perm E} (hg : g ∈ coset u φ) {e : E}
 private def p17 : Equiv.Perm E where
   toFun e := ((!e.1.1, e.1.2), e.2)
   invFun e := ((!e.1.1, e.1.2), e.2)
-  left_inv := by rintro ⟨⟨b, i⟩, j⟩; cases b <;> rfl
-  right_inv := by rintro ⟨⟨b, i⟩, j⟩; cases b <;> rfl
+  left_inv := by grind
+  right_inv := by grind
 
 private def p18 (p : Fin 5 × Fin 5) : E := ((false, p.1), p.2)
 
@@ -181,13 +171,11 @@ private theorem p19 : φ * p17 ∉ setPow (coset u φ) 5 := by
       apply Prod.ext
       · change src (route (time p) (p18 p)) = src (route (time p) (p18 q))
         rw [htime p, ht, htime q]
-      · have hs : (route (time p) (p18 p)).2 = (route (time q) (p18 q)).2 :=
-          congrArg (fun c : Fin 4 × Fin 5 => c.2) hpq
-        simpa only [ht] using hs
+      · grind
     have hs := (route (time p)).injective he
     exact Prod.ext (congrArg (fun e : E => e.1.2) hs) (congrArg (fun e : E => e.2) hs)
   have hc := Fintype.card_le_of_injective code hinj
-  norm_num [Fintype.card_prod] at hc
+  tauto
 
 theorem counterexample : ∃ (u' : Finpartition (Finset.univ : Finset E)) (p : Equiv.Perm E),
     IsUniform u' ∧ InfImageTrivial u' p ∧ IsTransitive (setPow (coset u' p) 3) ∧
@@ -200,4 +188,4 @@ theorem counterexample : ∃ (u' : Finpartition (Finset.univ : Finset E)) (p : E
 theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_bene_conjecture.main) := by
   intro h
   obtain ⟨u, p, hu, hp, ht, hn⟩ := counterexample
-  exact hn (h _ u p 3 hu hp (by decide) ht)
+  grind

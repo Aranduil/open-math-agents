@@ -297,53 +297,26 @@ theorem cnt_quad (g : ℤ → ℤ → Bool) (r : ℕ) (hg : ∀ x y, g x y = tru
     · have := hg x y hgx
       simp only [inB] at this
       omega
-  have w1 := sum_win2 (fun x y => (g x y).toNat) r (2 * r + 2) 0 (r + 1) (r + 1) hG
-  have w2 := sum_win2 (fun x y => (g x y).toNat) r 0 (2 * r + 2) (r + 1) (r + 1) hG
-  have w3 := sum_win2 (fun x y => (g x y).toNat) r (r + 1) (r + 1) (2 * r + 2) 0 hG
-  have w4 := sum_win2 (fun x y => (g x y).toNat) r (r + 1) (r + 1) 0 (2 * r + 2) hG
-  simp only [quad_toNat g ((r + 1 : ℕ) : ℤ) r hg (by push_cast; omega), Finset.sum_add_distrib]
-  have e1 : ∑ i ∈ Finset.range (2 * (r + 1 + r) + 1), ∑ j ∈ Finset.range (2 * (r + 1 + r) + 1),
-      (sh g (-((r + 1 : ℕ) : ℤ)) 0 ((i : ℤ) - ((r + 1 + r : ℕ) : ℤ))
-        ((j : ℤ) - ((r + 1 + r : ℕ) : ℤ))).toNat =
+  let T : ℤ := r + 1
+  have translate (a b : ℤ) (ha : -T ≤ a ∧ a ≤ T) (hb : -T ≤ b ∧ b ≤ T) :
+      ∑ i ∈ Finset.range (2 * (r + 1 + r) + 1), ∑ j ∈ Finset.range (2 * (r + 1 + r) + 1),
+        (sh g a b ((i : ℤ) - (r + 1 + r : ℕ)) ((j : ℤ) - (r + 1 + r : ℕ))).toNat =
       ∑ i ∈ Finset.range (2 * r + 1), ∑ j ∈ Finset.range (2 * r + 1),
         (g ((i : ℤ) - r) ((j : ℤ) - r)).toNat := by
-    rw [← w1]
+    let A := (T - a).toNat
+    let B := (T - b).toNat
+    refine Eq.trans ?_ (sum_win2 (fun x y => (g x y).toNat) r A
+      (2 * (r + 1) - A) B (2 * (r + 1) - B) hG)
+    have hA : (A : ℤ) = T - a := by dsimp [A]; omega
+    have hB : (B : ℤ) = T - b := by dsimp [B]; omega
+    dsimp [T] at ha hb hA hB
     refine Finset.sum_congr (by congr 1; omega) (fun i _ => ?_)
     refine Finset.sum_congr (by congr 1; omega) (fun j _ => ?_)
     simp only [sh]
-    congr 2 <;> push_cast <;> ring
-  have e2 : ∑ i ∈ Finset.range (2 * (r + 1 + r) + 1), ∑ j ∈ Finset.range (2 * (r + 1 + r) + 1),
-      (sh g ((r + 1 : ℕ) : ℤ) 0 ((i : ℤ) - ((r + 1 + r : ℕ) : ℤ))
-        ((j : ℤ) - ((r + 1 + r : ℕ) : ℤ))).toNat =
-      ∑ i ∈ Finset.range (2 * r + 1), ∑ j ∈ Finset.range (2 * r + 1),
-        (g ((i : ℤ) - r) ((j : ℤ) - r)).toNat := by
-    rw [← w2]
-    refine Finset.sum_congr (by congr 1; omega) (fun i _ => ?_)
-    refine Finset.sum_congr (by congr 1; omega) (fun j _ => ?_)
-    simp only [sh]
-    congr 2 <;> push_cast <;> ring
-  have e3 : ∑ i ∈ Finset.range (2 * (r + 1 + r) + 1), ∑ j ∈ Finset.range (2 * (r + 1 + r) + 1),
-      (sh g 0 (-((r + 1 : ℕ) : ℤ)) ((i : ℤ) - ((r + 1 + r : ℕ) : ℤ))
-        ((j : ℤ) - ((r + 1 + r : ℕ) : ℤ))).toNat =
-      ∑ i ∈ Finset.range (2 * r + 1), ∑ j ∈ Finset.range (2 * r + 1),
-        (g ((i : ℤ) - r) ((j : ℤ) - r)).toNat := by
-    rw [← w3]
-    refine Finset.sum_congr (by congr 1; omega) (fun i _ => ?_)
-    refine Finset.sum_congr (by congr 1; omega) (fun j _ => ?_)
-    simp only [sh]
-    congr 2 <;> push_cast <;> ring
-  have e4 : ∑ i ∈ Finset.range (2 * (r + 1 + r) + 1), ∑ j ∈ Finset.range (2 * (r + 1 + r) + 1),
-      (sh g 0 ((r + 1 : ℕ) : ℤ) ((i : ℤ) - ((r + 1 + r : ℕ) : ℤ))
-        ((j : ℤ) - ((r + 1 + r : ℕ) : ℤ))).toNat =
-      ∑ i ∈ Finset.range (2 * r + 1), ∑ j ∈ Finset.range (2 * r + 1),
-        (g ((i : ℤ) - r) ((j : ℤ) - r)).toNat := by
-    rw [← w4]
-    refine Finset.sum_congr (by congr 1; omega) (fun i _ => ?_)
-    refine Finset.sum_congr (by congr 1; omega) (fun j _ => ?_)
-    simp only [sh]
-    congr 2 <;> push_cast <;> ring
-  rw [e1, e2, e3, e4]
-  ring
+    congr 2 <;> push_cast <;> omega
+  change (∑ i ∈ _, ∑ j ∈ _, (quad g T _ _).toNat) = _
+  simp only [quad_toNat g T r hg (by dsimp [T]; omega), Finset.sum_add_distrib]
+  rw [translate (-T) 0, translate T 0, translate 0 (-T), translate 0 T] <;> omega
 
 theorem count_rec (r : ℕ) (hK : cell 6 (r + 1 + r) = quad (cell 6 r) ((r + 1 : ℕ) : ℤ)) :
     onCount 6 (r + 1 + r) = 4 * onCount 6 r := by

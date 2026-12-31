@@ -101,7 +101,7 @@ theorem ψ_inj : Function.Injective ψ := by
 theorem set_eq (n : ℕ) :
     {x : Fin 7 → ℕ | x 0 = 0 ∧ (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
+  simp only [Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
     Finset.mem_product, Finset.mem_range]
   constructor
   · rintro ⟨h0, hb, hg⟩
@@ -210,7 +210,7 @@ theorem card_T (n : ℕ) : (T n).card = ∑ m ∈ range (n + 1) ×ˢ range (n + 
     unfold Lc Rt
     rw [card_filter, card_filter, sum_mul_sum, sum_product]
     refine sum_congr rfl (fun l _ => sum_congr rfl (fun r _ => ?_))
-    simp only [hP, true_and]
+    simp only [hP]
     split_ifs <;> simp_all
   · rw [if_neg hP]
     simp [hP]
@@ -400,30 +400,15 @@ theorem a_poly (n : ℕ) (hn : 4 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 6 + 3 * (n :
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
     exact a_big m
 
-/-- Barker's recurrence, for n > 10. -/
-theorem recurrence (n : ℕ) (hn : 10 < n) :
+end OMA.S_oeis_a221545
+
+open PowerSeries OMA.S_oeis_a221545 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a221545.main := by
+  have recn (n : ℕ) (hn : 10 < n) :
     (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-  simp only [ show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega,
-    show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega,
-    show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega,
-    show q + 11 - 7 = q + 4 by omega]
-  rw [ a_poly (q + 11) (by omega), a_poly (q + 10) (by omega), a_poly (q + 9) (by omega),
-    a_poly (q + 8) (by omega), a_poly (q + 7) (by omega), a_poly (q + 6) (by omega),
-    a_poly (q + 5) (by omega), a_poly (q + 4) (by omega)]
-  push_cast
-  ring
-
-theorem val (n v : ℕ) (hn : 4 ≤ n) (h : (n : ℤ) ^ 6 + 3 * (n : ℤ) ^ 5 - 8 * (n : ℤ) ^ 4 + 25 * (n : ℤ) ^ 3 - 30 * (n : ℤ) ^ 2 + 20 * (n : ℤ) - 9 = v) : a n = v := by
-  have := a_poly n hn
-  rw [h] at this
-  exact_mod_cast this
-
-/-- Barker's g.f., as A(x) (1 - x)^7 = X * (8 + 78 * X + 506 * X ^ 2 - 87 * X ^ 3 + 675 * X ^ 4 - 822 * X ^ 5 + 572 * X ^ 6 - 279 * X ^ 7 + 79 * X ^ 8 - 10 * X ^ 9) in Z[[x]], with
-A(x) = Sum_{n >= 1} a(n) x^n. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 7 =
-    X * (8 + 78 * X + 506 * X ^ 2 - 87 * X ^ 3 + 675 * X ^ 4 - 822 * X ^ 5 + 572 * X ^ 6 -
-      279 * X ^ 7 + 79 * X ^ 8 - 10 * X ^ 9) := by
+    simp (disch := omega) only [a_poly,Nat.cast_sub,Nat.cast_ofNat]
+    ring
+  refine ⟨?_, recn⟩
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 7 = A - C 7 * (A * X ^ 1) + C 21 * (A * X ^ 2) - C 35 * (A * X ^ 3)
       + C 35 * (A * X ^ 4) - C 21 * (A * X ^ 5) + C 7 * (A * X ^ 6) - A * X ^ 7 := by
@@ -437,46 +422,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 8 := by exact_mod_cast small1
-  have v2 : a 2 = 134 := by exact_mod_cast small2
-  have v3 : a 3 = 1276 := by exact_mod_cast small3
-  have v4 : a 4 = 6311 := by exact_mod_cast small4
-  have v5 : a 5 = 22466 := by exact_mod_cast small5
-  have v6 : a 6 = 64047 := by exact_mod_cast small6
-  have v7 : a 7 = 156098 := val 7 _ (by norm_num) (by norm_num)
-  have v8 : a 8 = 338711 := val 8 _ (by norm_num) (by norm_num)
-  have v9 : a 9 = 672066 := val 9 _ (by norm_num) (by norm_num)
-  have v10 : a 10 = 1242191 := val 10 _ (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> simp [ v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-    have h := recurrence (q + 11) (by omega)
-    simp only [ show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega,
-      show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega,
-      show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega,
-      show q + 11 - 7 = q + 4 by omega] at h ⊢
-    simp only [ show ¬ q + 11 = 0 by omega, show ¬ q + 10 = 0 by omega, show ¬ q + 9 = 0 by omega,
-      show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega,
-      show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show 1 ≤ q + 11 by omega,
-      show 2 ≤ q + 11 by omega, show 3 ≤ q + 11 by omega, show 4 ≤ q + 11 by omega,
-      show 5 ≤ q + 11 by omega, show 6 ≤ q + 11 by omega, show 7 ≤ q + 11 by omega,
-      show ¬ q + 11 = 1 by omega, show ¬ q + 11 = 2 by omega, show ¬ q + 11 = 3 by omega,
-      show ¬ q + 11 = 4 by omega, show ¬ q + 11 = 5 by omega, show ¬ q + 11 = 6 by omega,
-      show ¬ q + 11 = 7 by omega, show ¬ q + 11 = 8 by omega, show ¬ q + 11 = 9 by omega,
-      show ¬ q + 11 = 10 by omega, if_true, if_false]
-    rw [h]
+  · interval_cases n <;> simp (disch := decide) only [Nat.reduceSub,Nat.reduceLeDiff,Nat.reduceEqDiff,if_true,if_false,small1,small2,small3,a_poly] <;> norm_num
+  · simp (disch := omega) only [if_pos,if_neg]
+    rw [recn n (by omega)]
     ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 7 =
-      X * (8 + 78 * X + 506 * X ^ 2 - 87 * X ^ 3 + 675 * X ^ 4 - 822 * X ^ 5 + 572 * X ^ 6 -
-        279 * X ^ 7 + 79 * X ^ 8 - 10 * X ^ 9) ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) +
-      21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) :=
-  ⟨gf, recurrence⟩
-
-end OMA.S_oeis_a221545
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a221545.main :=
-  OMA.S_oeis_a221545.conjecture

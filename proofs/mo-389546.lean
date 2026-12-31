@@ -1,50 +1,43 @@
 import OMAStatements.S_mo_389546
-import Mathlib
+
+-- Problem: mo-389546 (statement written in this run, statements/mo-389546.lean)
+-- Credit: @julianibarz
 
 theorem OMA.solution : type_of% @OMA.S_mo_389546.main := by
   classical
-  intro V G A B L S hA hB hL hS hdeg f g
-  let h0 : V → Fin 3 := fun v => if v ∈ L then f v else g v
-  have h3 : ∀ x y : Fin 3, ∃ c : Fin 3, c ≠ x ∧ c ≠ y := by decide
-  let pick : V → Fin 3 := fun v =>
-    if hv : v ∈ S then
-      Classical.choose (h3 (h0 (Classical.choose (hdeg v hv)))
-        (h0 (Classical.choose (Classical.choose_spec (hdeg v hv)))))
-    else h0 v
-  have key : ∀ v w, G.Adj v w → v ∈ S → pick v ≠ pick w := by
-    intro v w hvw hv
-    have hw : w ∉ S := hS hvw hv
-    have hpw : pick w = h0 w := by simp [pick, hw]
-    have hpv : pick v = Classical.choose (h3 (h0 (Classical.choose (hdeg v hv)))
-        (h0 (Classical.choose (Classical.choose_spec (hdeg v hv))))) := by simp [pick, hv]
-    have spec := Classical.choose_spec (h3 (h0 (Classical.choose (hdeg v hv)))
-        (h0 (Classical.choose (Classical.choose_spec (hdeg v hv)))))
-    have hab := Classical.choose_spec (Classical.choose_spec (hdeg v hv)) w hvw
-    rw [hpw, hpv]
-    rcases hab with h | h
-    · rw [h]; exact spec.1
-    · rw [h]; exact spec.2
-  refine ⟨SimpleGraph.Coloring.mk pick ?_, ?_, ?_⟩
-  · intro v w hvw
+  intro V G A B L S hA hB separated independent degree f g
+  let base : V → Fin 3 := fun v => if v ∈ L then f v else g v
+  have spare : ∀ a b : Fin 3, ∃ c : Fin 3, c ≠ a ∧ c ≠ b := by decide
+  have available (v : V) (hv : v ∈ S) :
+      ∃ c : Fin 3, ∀ w, G.Adj v w → c ≠ base w := by
+    obtain ⟨a, b, hab⟩ := degree v hv
+    obtain ⟨c, ha, hb⟩ := spare (base a) (base b)
+    refine ⟨c, ?_⟩
+    intro w hw
+    rcases hab w hw with rfl | rfl
+    · exact ha
+    · exact hb
+  let color : V → Fin 3 := fun v =>
+    if hv : v ∈ S then Classical.choose (available v hv) else base v
+  have incident {v w : V} (edge : G.Adj v w) (hv : v ∈ S) :
+      color v ≠ color w := by
+    simpa only [color, dif_pos hv, dif_neg (independent edge hv)] using
+      Classical.choose_spec (available v hv) w edge
+  have proper {v w : V} (edge : G.Adj v w) : color v ≠ color w := by
     by_cases hv : v ∈ S
-    · exact key v w hvw hv
+    · exact incident edge hv
     by_cases hw : w ∈ S
-    · exact (key w v hvw.symm hw).symm
-    have e := hL hvw hv hw
-    simp only [pick, hv, hw, dite_false, h0]
-    by_cases hvL : v ∈ L
-    · have hwL : w ∈ L := e.1 hvL
-      simp only [hvL, hwL, if_true]
-      exact f.valid hvw
-    · have hwL : w ∉ L := fun h => hvL (e.2 h)
-      simp only [hvL, hwL, if_false]
-      exact g.valid hvw
+    · exact (incident edge.symm hw).symm
+    have sameSide := separated edge hv hw
+    by_cases hl : v ∈ L
+    · simpa only [color, dif_neg hv, dif_neg hw, base, if_pos hl,
+        if_pos (sameSide.mp hl)] using f.valid edge
+    · simpa only [color, dif_neg hv, dif_neg hw, base, if_neg hl,
+        if_neg (fun hwl => hl (sameSide.mpr hwl))] using g.valid edge
+  refine ⟨SimpleGraph.Coloring.mk color proper, ?_, ?_⟩
   · intro v hv
-    have h1 := hA hv
-    show pick v = f v
-    simp [pick, h0, h1.2, h1.1]
+    change color v = f v
+    simp only [color, dif_neg (hA hv).2, base, if_pos (hA hv).1]
   · intro v hv
-    have h1 := hB hv
-    have h2 : v ∉ L := h1.1
-    show pick v = g v
-    simp [pick, h0, h1.2, h2]
+    change color v = g v
+    simp only [color, dif_neg (hB hv).2, base, if_neg (hB hv).1]

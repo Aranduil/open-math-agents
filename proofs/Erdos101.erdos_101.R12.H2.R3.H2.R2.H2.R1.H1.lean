@@ -33,13 +33,13 @@ def good (U : Finset α) (G : Finset (α × α)) : Finset (α × α × α × α)
 theorem card_homs (U : Finset α) (G : Finset (α × α)) :
     (homs U G).card = ∑ x ∈ U, ∑ x' ∈ U, (∑ y ∈ U, g G x y * g G x' y) ^ 2 := by
   unfold homs
-  rw [Finset.card_filter, Finset.sum_product]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [Finset.sum_product]
-  refine Finset.sum_congr rfl fun x' _ => ?_
-  rw [Finset.sum_product, sq, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  refine Finset.sum_congr rfl fun y' _ => ?_
+  rw [card_filter, sum_product]
+  refine sum_congr rfl fun x _ => ?_
+  rw [sum_product]
+  refine sum_congr rfl fun x' _ => ?_
+  rw [sum_product, sq, sum_mul_sum]
+  refine sum_congr rfl fun y _ => ?_
+  refine sum_congr rfl fun y' _ => ?_
   simp only [g]
   by_cases h1 : (x, y) ∈ G <;> by_cases h2 : (x, y') ∈ G <;>
     by_cases h3 : (x', y) ∈ G <;> by_cases h4 : (x', y') ∈ G <;> simp [h1, h2, h3, h4]
@@ -48,20 +48,20 @@ theorem sum_codeg (U : Finset α) (G : Finset (α × α)) :
     ∑ x ∈ U, ∑ x' ∈ U, ∑ y ∈ U, g G x y * g G x' y = ∑ y ∈ U, (∑ x ∈ U, g G x y) ^ 2 := by
   calc ∑ x ∈ U, ∑ x' ∈ U, ∑ y ∈ U, g G x y * g G x' y
       = ∑ x ∈ U, ∑ y ∈ U, ∑ x' ∈ U, g G x y * g G x' y :=
-        Finset.sum_congr rfl fun x _ => Finset.sum_comm
-    _ = ∑ y ∈ U, ∑ x ∈ U, ∑ x' ∈ U, g G x y * g G x' y := Finset.sum_comm
+        sum_congr rfl fun x _ => sum_comm
+    _ = ∑ y ∈ U, ∑ x ∈ U, ∑ x' ∈ U, g G x y * g G x' y := sum_comm
     _ = ∑ y ∈ U, (∑ x ∈ U, g G x y) ^ 2 :=
-        Finset.sum_congr rfl fun y _ => by rw [sq, Finset.sum_mul_sum]
+        sum_congr rfl fun y _ => by rw [sq, sum_mul_sum]
 
 theorem card_G (U : Finset α) (G : Finset (α × α)) (hG : G ⊆ U ×ˢ U) :
     G.card = ∑ y ∈ U, ∑ x ∈ U, g G x y := by
   have h1 : G.card = ((U ×ˢ U).filter (fun z => z ∈ G)).card := by
     congr 1
     ext z
-    simp only [Finset.mem_filter]
+    simp only [mem_filter]
     exact ⟨fun h => ⟨hG h, h⟩, fun h => h.2⟩
-  rw [h1, Finset.card_filter, Finset.sum_product]
-  exact Finset.sum_comm
+  rw [h1, card_filter, sum_product]
+  exact sum_comm
 
 theorem c4_count (U : Finset α) (G : Finset (α × α)) (hG : G ⊆ U ×ˢ U) :
     G.card ^ 4 ≤ U.card ^ 4 * (homs U G).card := by
@@ -73,7 +73,7 @@ theorem c4_count (U : Finset α) (G : Finset (α × α)) (hG : G ⊆ U ×ˢ U) :
     rw [card_homs]
     have h := sq_sum_le_card_mul_sum_sq (s := U ×ˢ U)
       (f := fun p : α × α => ∑ y ∈ U, g G p.1 y * g G p.2 y)
-    rw [Finset.sum_product, Finset.sum_product, Finset.card_product] at h
+    rw [sum_product, sum_product, card_product] at h
     rw [sq U.card]
     exact h
   rw [← sum_codeg] at e1
@@ -87,44 +87,44 @@ theorem c4_count (U : Finset α) (G : Finset (α × α)) (hG : G ⊆ U ×ˢ U) :
 theorem homs_le (U : Finset α) (G : Finset (α × α)) :
     (homs U G).card ≤ (good U G).card + 2 * U.card ^ 3 := by
   have hc : (U ×ˢ U ×ˢ U).card = U.card ^ 3 := by
-    simp only [Finset.card_product]
+    simp only [card_product]
     ring
   have hsub : homs U G ⊆ good U G ∪
       ((U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.1, t.2.1, t.2.2)) ∪
        (U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.2.1, t.2.2, t.2.2))) := by
     rintro ⟨a, b, c, d⟩ hz
     have hz' := hz
-    simp only [homs, Finset.mem_filter, Finset.mem_product] at hz'
+    simp only [homs, mem_filter, mem_product] at hz'
     obtain ⟨⟨ha, hb, hc', hd⟩, -⟩ := hz'
     by_cases h1 : a = b
-    · refine Finset.mem_union_right _ (Finset.mem_union_left _ ?_)
-      rw [Finset.mem_image]
+    · refine mem_union_right _ (mem_union_left _ ?_)
+      rw [mem_image]
       refine ⟨(a, c, d), ?_, ?_⟩
-      · simp only [Finset.mem_product]
+      · simp only [mem_product]
         exact ⟨ha, hc', hd⟩
       · subst h1
         rfl
     · by_cases h2 : c = d
-      · refine Finset.mem_union_right _ (Finset.mem_union_right _ ?_)
-        rw [Finset.mem_image]
+      · refine mem_union_right _ (mem_union_right _ ?_)
+        rw [mem_image]
         refine ⟨(a, b, c), ?_, ?_⟩
-        · simp only [Finset.mem_product]
+        · simp only [mem_product]
           exact ⟨ha, hb, hc'⟩
         · subst h2
           rfl
-      · refine Finset.mem_union_left _ ?_
+      · refine mem_union_left _ ?_
         unfold good
-        rw [Finset.mem_filter]
+        rw [mem_filter]
         exact ⟨hz, h1, h2⟩
   have i1 : ((U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.1, t.2.1, t.2.2))).card
-      ≤ U.card ^ 3 := Finset.card_image_le.trans hc.le
+      ≤ U.card ^ 3 := card_image_le.trans hc.le
   have i2 : ((U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.2.1, t.2.2, t.2.2))).card
-      ≤ U.card ^ 3 := Finset.card_image_le.trans hc.le
-  have u1 := Finset.card_le_card hsub
-  have u2 := Finset.card_union_le (good U G)
+      ≤ U.card ^ 3 := card_image_le.trans hc.le
+  have u1 := card_le_card hsub
+  have u2 := card_union_le (good U G)
       ((U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.1, t.2.1, t.2.2)) ∪
        (U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.2.1, t.2.2, t.2.2)))
-  have u3 := Finset.card_union_le
+  have u3 := card_union_le
       ((U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.1, t.2.1, t.2.2)))
       ((U ×ˢ U ×ˢ U).image (fun t : α × α × α => (t.1, t.2.1, t.2.2, t.2.2)))
   omega
@@ -133,7 +133,7 @@ theorem good_spec (U : Finset α) (G : Finset (α × α)) (z : α × α × α ×
     z.1 ≠ z.2.1 ∧ z.2.2.1 ≠ z.2.2.2 ∧ (z.1, z.2.2.1) ∈ G ∧ (z.1, z.2.2.2) ∈ G ∧
       (z.2.1, z.2.2.1) ∈ G ∧ (z.2.1, z.2.2.2) ∈ G := by
   unfold good homs at hz
-  simp only [Finset.mem_filter] at hz
+  simp only [mem_filter] at hz
   exact ⟨hz.2.1, hz.2.2, hz.1.2⟩
 
 end A5C4
@@ -167,10 +167,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R3_H2_R2_H2_R1.H1 := by
       exact_mod_cast (le_trans (le_max_left _ _) hM)
     have hn2 : 4 / δ ^ 4 ≤ (U.card : ℝ) :=
       (Nat.le_ceil _).trans (by exact_mod_cast (le_trans (le_max_right _ _) hM))
-    have h1' : (G.card : ℝ) ^ 4 ≤ (U.card : ℝ) ^ 4 * ((A5C4.homs U G).card : ℝ) := by
-      exact_mod_cast h1
-    have h2' : ((A5C4.homs U G).card : ℝ) ≤ ((A5C4.good U G).card : ℝ) + 2 * (U.card : ℝ) ^ 3 := by
-      exact_mod_cast h2
+    have h1' : (G.card : ℝ) ^ 4 ≤ (U.card : ℝ) ^ 4 * ((A5C4.homs U G).card : ℝ) :=
+      mod_cast h1
+    have h2' : ((A5C4.homs U G).card : ℝ) ≤ ((A5C4.good U G).card : ℝ) + 2 * (U.card : ℝ) ^ 3 :=
+      mod_cast h2
     rw [hGcard] at h1'
     have h3 : (δ * (U.card : ℝ) ^ 2) ^ 4 ≤ (Q.card : ℝ) ^ 4 :=
       pow_le_pow_left₀ (by positivity) hQ 4

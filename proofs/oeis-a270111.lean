@@ -107,46 +107,20 @@ lemma arec (m : ℕ) : (a (m + 3) : ℤ) = 14 * a (m + 2) - 49 * a (m + 1) := by
     push_cast
     ring
 
-lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
-    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
-  rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
-  split_ifs <;> simp [coeff_mk]
-
 end A270111Aux
 
 open OMA.S_oeis_a270111 A270111Aux PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a270111.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    rw [show m + 3 - 1 = m + 2 from by omega, show m + 3 - 2 = m + 1 from by omega]
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact arec m
-  · have hD : ((1 - 7 * X) ^ 2 : PowerSeries ℚ) =
-        C (1 : ℚ) * X ^ 0 + C (-14 : ℚ) * X ^ 1 + C (49 : ℚ) * X ^ 2 := by
-      simp only [map_one, map_ofNat, map_neg]
-      ring
-    have hN : (8 * X ^ 2 : PowerSeries ℚ) = C (8 : ℚ) * X ^ 2 := by
-      simp only [map_ofNat]
-    rw [hD, hN]
-    ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
-    rcases Nat.lt_or_ge n 3 with hs | hs
-    · have h2 := a_two 0
-      interval_cases n <;> norm_num [a_zero, a_one, h2]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-      rw [if_pos (show 0 ≤ m + 3 by omega), if_pos (show 1 ≤ m + 3 by omega),
-        if_pos (show 2 ≤ m + 3 by omega), if_neg (show ¬ (m + 3 = 2) by omega)]
-      rw [show m + 3 - 0 = m + 3 from by omega, show m + 3 - 1 = m + 2 from by omega,
-        show m + 3 - 2 = m + 1 from by omega]
-      have h := arec m
-      have hq : ((a (m + 3) : ℤ) : ℚ) = 14 * ((a (m + 2) : ℤ) : ℚ) - 49 * ((a (m + 1) : ℤ) : ℚ) := by
-        exact_mod_cast h
-      push_cast at hq
-      linarith
+  · ring_nf
+    ext (_|_|_|m) <;>
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, a_zero, a_one, a_two 0] <;> norm_num
+    have h := arec m
+    qify at h
+    linarith
   · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rcases m with _ | m
-    · rw [a_one]
-      norm_num
-    · rw [a_two m, show m + 1 + 1 - 2 = m from by omega, show m + 1 + 1 - 1 = m + 1 from by omega]
-      ring
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    cases m <;> simp [a_one, a_two, mul_right_comm]

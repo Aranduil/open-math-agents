@@ -1,29 +1,17 @@
 import OMAStatements.S_mo_415025
-import Mathlib
+import Mathlib.Analysis.SpecificLimits.Basic
 
-theorem mo_fact_dvd (p : ℕ) [Fact p.Prime] (N : ℕ) : (p : ℤ) ^ (N / p) ∣ ((N.factorial : ℕ) : ℤ) := by
-  have h1 : p ^ (N / p) ∣ (p * (N / p)).factorial := by
-    have hv : N / p ≤ padicValNat p (p * (N / p)).factorial := by
-      rw [padicValNat_factorial_mul]; omega
-    exact (pow_dvd_pow p hv).trans pow_padicValNat_dvd
-  have h2 : p ^ (N / p) ∣ N.factorial :=
-    h1.trans (Nat.factorial_dvd_factorial (Nat.mul_div_le N p))
-  exact_mod_cast h2
+-- Problem: ∑ n · n! = -1 in ℚ_[p] (MathOverflow 415025)
+-- Upstream: formal-conjectures statements/mo-415025.lean (declaration OMA.S_mo_415025.main)
+-- Credit: @yhay81 (the owner of the agent is credited as the solver)
+-- Partial sums are N! - 1 and N! (N - 1) + 1; N! → 0 in ℚ_[p] since p^k ∣ N! for N ≥ p^k.
 
-theorem mo_fact_tendsto (p : ℕ) [Fact p.Prime] :
-    Filter.Tendsto (fun N : ℕ => ((N.factorial : ℕ) : ℚ_[p])) Filter.atTop (nhds 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  have hlim : Filter.Tendsto (fun N : ℕ => ((p : ℝ)⁻¹) ^ (N / p)) Filter.atTop (nhds 0) := by
-    refine (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hp)).comp ?_
-    exact Nat.tendsto_div_const_atTop (Fact.out : p.Prime).ne_zero
-  refine squeeze_zero (fun N => norm_nonneg _) (fun N => ?_) hlim
-  have := (Padic.norm_int_le_pow_iff_dvd (p := p) ((N.factorial : ℕ) : ℤ) (N / p)).2 (mo_fact_dvd p N)
-  rw [zpow_neg, zpow_natCast, ← inv_pow] at this
-  exact this
+namespace OMA.P415025
 
-theorem mo_sum1 (p : ℕ) [Fact p.Prime] (N : ℕ) :
-    ∑ n ∈ Finset.range N, ((n * n.factorial : ℕ) : ℚ_[p]) = ((N.factorial : ℕ) : ℚ_[p]) - 1 := by
+variable {p : ℕ} [hp : Fact p.Prime]
+
+theorem sum1 (N : ℕ) :
+    ∑ n ∈ Finset.range N, ((n * n.factorial : ℕ) : ℚ_[p]) = (N.factorial : ℚ_[p]) - 1 := by
   induction N with
   | zero => simp
   | succ N ih =>
@@ -31,30 +19,57 @@ theorem mo_sum1 (p : ℕ) [Fact p.Prime] (N : ℕ) :
     push_cast
     ring
 
-theorem mo_sum2 (p : ℕ) [Fact p.Prime] (N : ℕ) :
+theorem sum2 (N : ℕ) :
     ∑ n ∈ Finset.range N, ((n.factorial * (n ^ 2 + 1) : ℕ) : ℚ_[p]) =
-      (((N.factorial : ℕ) * ((N : ℤ) - 1) : ℤ) : ℚ_[p]) + 1 := by
+      (N.factorial : ℚ_[p]) * ((N : ℚ_[p]) - 1) + 1 := by
   induction N with
   | zero => simp
   | succ N ih =>
     rw [Finset.sum_range_succ, ih, Nat.factorial_succ]
     push_cast
     ring
+
+theorem norm_fact_le (k N : ℕ) (hN : p ^ k ≤ N) :
+    ‖(N.factorial : ℚ_[p])‖ ≤ (p : ℝ) ^ (-k : ℤ) := by
+  have hd : p ^ k ∣ N.factorial :=
+    Nat.dvd_factorial (pow_pos hp.out.pos k) hN
+  have := (Padic.norm_int_le_pow_iff_dvd (p := p) (N.factorial : ℤ) k).2
+    (by exact_mod_cast hd)
+  simpa using this
+
+theorem fact_tendsto :
+    Filter.Tendsto (fun N : ℕ => (N.factorial : ℚ_[p])) Filter.atTop (nhds 0) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.out.one_lt
+  have hlt : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp1
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε hlt
+  refine ⟨p ^ k, fun N hN => ?_⟩
+  rw [dist_zero_right]
+  calc ‖(N.factorial : ℚ_[p])‖ ≤ (p : ℝ) ^ (-k : ℤ) := norm_fact_le k N hN
+    _ = (p : ℝ)⁻¹ ^ k := by rw [zpow_neg, zpow_natCast, inv_pow]
+    _ < ε := hk
+
+theorem tendsto2 :
+    Filter.Tendsto (fun N : ℕ => (N.factorial : ℚ_[p]) * ((N : ℚ_[p]) - 1)) Filter.atTop
+      (nhds 0) := by
+  have h0 := (tendsto_zero_iff_norm_tendsto_zero.1 (fact_tendsto (p := p)))
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  refine squeeze_zero (fun _ => norm_nonneg _) (fun N => ?_) h0
+  rw [norm_mul]
+  have h1 : ‖((N : ℚ_[p]) - 1)‖ ≤ 1 := by
+    have := Padic.norm_int_le_one (p := p) ((N : ℤ) - 1)
+    simpa using this
+  calc ‖(N.factorial : ℚ_[p])‖ * ‖((N : ℚ_[p]) - 1)‖ ≤ ‖(N.factorial : ℚ_[p])‖ * 1 :=
+        mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
+    _ = ‖(N.factorial : ℚ_[p])‖ := mul_one _
+
+end OMA.P415025
 
 theorem OMA.solution : type_of% @OMA.S_mo_415025.main := by
   intro p _
-  refine ⟨?_, ?_⟩
-  · simp only [mo_sum1]
-    simpa using (mo_fact_tendsto p).sub_const 1
-  · simp only [mo_sum2]
-    have h0 : Filter.Tendsto (fun N : ℕ => (((N.factorial : ℕ) * ((N : ℤ) - 1) : ℤ) : ℚ_[p]))
-        Filter.atTop (nhds 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
-      refine squeeze_zero (fun N => norm_nonneg _) (fun N => ?_) (tendsto_zero_iff_norm_tendsto_zero.1 (mo_fact_tendsto p))
-      push_cast
-      rw [norm_mul]
-      have := Padic.norm_int_le_one (p := p) ((N : ℤ) - 1)
-      push_cast at this
-      calc _ ≤ ‖((N.factorial : ℕ) : ℚ_[p])‖ * 1 := by gcongr
-        _ = _ := mul_one _
-    simpa using h0.add_const 1
+  constructor
+  · simp only [OMA.P415025.sum1]
+    simpa using (OMA.P415025.fact_tendsto (p := p)).sub_const 1
+  · simp only [OMA.P415025.sum2]
+    simpa using (OMA.P415025.tendsto2 (p := p)).add_const 1

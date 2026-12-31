@@ -256,59 +256,31 @@ lemma rank_between {A B : ℕ → ℕ} (hA : StrictMono A) (hA0 : A 0 = 1)
     omega
   have hx : 0 < x := by omega
   have hxB : ¬ ∃ k, B k = x := by
-    rintro ⟨k, hk⟩
-    by_cases hki : k ≤ i
-    · have h := hB.monotone hki
-      omega
-    · have h := hB.monotone (show i + 1 ≤ k by omega)
-      omega
+    rintro ⟨k, rfl⟩
+    exact (Nat.not_lt_of_ge (hB.lt_iff_lt.mp hlo)) (hB.lt_iff_lt.mp hhi)
   obtain ⟨j, hj⟩ : ∃ j, A j = x := (hcover x hx).resolve_right hxB
   let sa := (Finset.range (j + 1)).image A
   let sb := (Finset.range (i + 1)).image B
   have hd : Disjoint sa sb := by
-    apply Finset.disjoint_left.mpr
-    intro y hya hyb
-    obtain ⟨k, _, hk⟩ := Finset.mem_image.mp hya
-    obtain ⟨l, _, hl⟩ := Finset.mem_image.mp hyb
-    exact hdisjoint k l (hk.trans hl.symm)
+    simp only [Finset.disjoint_left, sa, sb, Finset.mem_image]
+    rintro _ ⟨k, -, rfl⟩ ⟨l, -, hl⟩
+    exact hdisjoint k l hl.symm
   have hu : sa ∪ sb = Finset.Icc 1 x := by
     ext y
+    simp only [sa, sb, Finset.mem_union, Finset.mem_image, Finset.mem_range, Finset.mem_Icc]
     constructor
-    · intro hy
-      rcases Finset.mem_union.mp hy with ha | hb
-      · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp ha
-        have hk' : k ≤ j := by simpa only [Finset.mem_range, Nat.lt_succ_iff] using hk
-        exact Finset.mem_Icc.mpr ⟨hApos k, by simpa only [hj] using hA.monotone hk'⟩
-      · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hb
-        have hk' : k ≤ i := by simpa only [Finset.mem_range, Nat.lt_succ_iff] using hk
-        exact Finset.mem_Icc.mpr ⟨hBpos k, le_trans (hB.monotone hk') (Nat.le_of_lt hlo)⟩
-    · intro hy
-      obtain ⟨hypos, hyx⟩ := Finset.mem_Icc.mp hy
-      rcases hcover y hypos with ⟨k, hk⟩ | ⟨k, hk⟩
-      · apply Finset.mem_union_left
-        apply Finset.mem_image.mpr
-        refine ⟨k, ?_, hk⟩
-        apply Finset.mem_range.mpr
-        by_contra hn
-        have h := hA (show j < k by omega)
-        omega
-      · apply Finset.mem_union_right
-        apply Finset.mem_image.mpr
-        refine ⟨k, ?_, hk⟩
-        apply Finset.mem_range.mpr
-        by_contra hn
-        have h := hB.monotone (show i + 1 ≤ k by omega)
-        omega
-  have hca : sa.card = j + 1 := by
-    rw [Finset.card_image_of_injective _ hA.injective, Finset.card_range]
-  have hcb : sb.card = i + 1 := by
-    rw [Finset.card_image_of_injective _ hB.injective, Finset.card_range]
-  have hc : j + 1 + (i + 1) = x := by
-    have h := Finset.card_union_of_disjoint hd
-    rw [hu, hca, hcb, Nat.card_Icc] at h
-    omega
-  have hindex : x - i - 2 = j := by omega
-  simpa only [hindex] using hj
+    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
+      · exact ⟨hApos k, (hA.monotone (Nat.le_of_lt_succ hk)).trans_eq hj⟩
+      · exact ⟨hBpos k, (hB.monotone (Nat.le_of_lt_succ hk)).trans hlo.le⟩
+    · rintro ⟨hp, hl⟩
+      rcases hcover y hp with ⟨k, rfl⟩ | ⟨k, rfl⟩
+      · exact .inl ⟨k, Nat.lt_succ_of_le (hA.le_iff_le.mp (hl.trans_eq hj.symm)), rfl⟩
+      · exact .inr ⟨k, hB.lt_iff_lt.mp (hl.trans_lt hhi), rfl⟩
+  have hc := Finset.card_union_of_disjoint hd
+  rw [hu, Nat.card_Icc] at hc
+  simp only [sa, sb, Finset.card_image_of_injective _ hA.injective,
+    Finset.card_image_of_injective _ hB.injective, Finset.card_range] at hc
+  rwa [show x - i - 2 = j by omega]
 
 end A325597Rank
 end

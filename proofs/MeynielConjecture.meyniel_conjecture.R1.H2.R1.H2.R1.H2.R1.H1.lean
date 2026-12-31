@@ -2,6 +2,7 @@ import OMAReductions.R_MeynielConjecture_meyniel_conjecture_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
 
 -- Credit: @bigdegenenergy
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/8f021410f1ad6aef19cbf96fb6486eda80886631/proofs/MeynielConjecture.meyniel_conjecture.R1.H2.R1.H2.R1.H2.R1.H1.lean
 -- The finite horizon and component helpers are from the path proof by @emiliefraipont9-hue.
 
 open MeynielConjecture OMA.R_MeynielConjecture_meyniel_conjecture_R1_H2_R1_H2_R1_H2_R1
@@ -45,29 +46,9 @@ private lemma copsCatchWithin_uniform {V : Type*} [Fintype V] {G : SimpleGraph V
     (h : ∀ r' : V, Step G r r' → ∃ m, CopsCatchWithin G k m c r') :
     ∃ M, ∀ r' : V, Step G r r' → CopsCatchWithin G k M c r' := by
   classical
-  let f : V → ℕ := fun r' => if hr' : Step G r r' then Classical.choose (h r' hr') else 0
-  refine ⟨Finset.univ.sup f, fun r' hr' => ?_⟩
-  have hle : f r' ≤ Finset.univ.sup f := Finset.le_sup (f := f) (Finset.mem_univ r')
-  have hspec : CopsCatchWithin G k (f r') c r' := by
-    have hf : f r' = Classical.choose (h r' hr') := by simp [f, hr']
-    rw [hf]
-    exact Classical.choose_spec (h r' hr')
-  exact copsCatchWithin_mono hle hspec
-
-private lemma walk_eq_of_length_le_zero {V : Type*} {G : SimpleGraph V} {a b : V}
-    (w : G.Walk a b) (h : w.length ≤ 0) : a = b := by
-  cases w with
-  | nil => rfl
-  | cons _ _ => simp at h
-
-private lemma walk_step_of_length_le_succ {V : Type*} {G : SimpleGraph V} {a b : V} {N : ℕ}
-    (w : G.Walk a b) (h : w.length ≤ N + 1) :
-    ∃ a', Step G a a' ∧ ∃ w' : G.Walk a' b, w'.length ≤ N := by
-  cases w with
-  | nil => exact ⟨a, Or.inl rfl, .nil, Nat.zero_le N⟩
-  | @cons _ c _ hac w' =>
-    simp only [SimpleGraph.Walk.length_cons] at h
-    exact ⟨c, Or.inr hac, w', by omega⟩
+  choose! f hf using h
+  exact ⟨Finset.univ.sup f, fun r' hr' => copsCatchWithin_mono
+    (Finset.le_sup (f := f) (Finset.mem_univ r')) (hf r' hr')⟩
 
 private lemma walk_lift_comp {V : Type*} {G : SimpleGraph V} {U : Set V}
     {r₀ : V} (hr₀ : r₀ ∈ U)
@@ -176,29 +157,29 @@ private lemma relocate (hc : G.Connected) {E : (Fin m → V) → Set V}
     (he : Avoids G E) {y : Fin m → V} (hy : (E y).Nonempty)
     (w : Fin m → V) : (E w).Nonempty := by
   classical
-  have go : ∀ N : ℕ, ∀ x : Fin m → V, (E x).Nonempty →
-      (∀ j, ∃ q : G.Walk (x j) (w j), q.length ≤ N) → (E w).Nonempty := by
-    intro N
-    induction N with
-    | zero =>
-      intro x hx h
-      have eq : x = w := by
-        funext j
-        obtain ⟨q, hq⟩ := h j
-        exact walk_eq_of_length_le_zero q hq
-      exact eq ▸ hx
-    | succ N ih =>
-      rintro x ⟨r, hr⟩ h
-      have move : ∀ j, ∃ v, Step G (x j) v ∧ ∃ q : G.Walk v (w j), q.length ≤ N := by
-        intro j
-        obtain ⟨q, hq⟩ := h j
-        exact walk_step_of_length_le_succ q hq
-      choose x' hx' hq using move
-      obtain ⟨r', _, hr'⟩ := he.2 x r hr x' hx'
-      exact ih x' ⟨r', hr'⟩ hq
   let q : ∀ j, G.Walk (y j) (w j) := fun j => Classical.choice (hc (y j) (w j))
-  exact go (Finset.univ.sup fun j => (q j).length) y hy
-    (fun j => ⟨q j, Finset.le_sup (f := fun j => (q j).length) (Finset.mem_univ j)⟩)
+  -- Each cop waits at its destination while the remaining walks finish.
+  let pos (t : ℕ) (j : Fin m) := (q j).getVert t
+  have go : ∀ t, (E (pos t)).Nonempty := by
+    intro t
+    induction t with
+    | zero =>
+      rw [show pos 0 = y from funext fun j => (q j).getVert_zero]
+      exact hy
+    | succ t ih =>
+      obtain ⟨r, hr⟩ := ih
+      have move : ∀ j, Step G (pos t j) (pos (t+1) j) := by
+        intro j
+        rcases lt_or_ge t (q j).length with h | h
+        · exact Or.inr ((q j).adj_getVert_succ h)
+        · exact Or.inl (((q j).getVert_of_length_le h).trans
+            ((q j).getVert_of_length_le (h.trans (Nat.le_succ t))).symm)
+      obtain ⟨z, _, hz⟩ := he.2 _ r hr (pos (t+1)) move
+      exact ⟨z, hz⟩
+  let T := Finset.univ.sup fun j => (q j).length
+  have finish : pos T = w := funext fun j => (q j).getVert_of_length_le
+    (Finset.le_sup (f := fun i => (q i).length) (Finset.mem_univ j))
+  exact finish ▸ go T
 
 private lemma noCapture {E : (Fin m → V) → Set V} (he : Avoids G E)
     {s : Set V} (hs : ∀ x, E x ⊆ s) (t : ℕ) (c : Fin m → s) (r : s)

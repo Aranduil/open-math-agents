@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a193020
 
+open OMA.S_oeis_a193020
+
 namespace A193Proof
 
 /-- Write each gap using the padding digit, followed by one marker digit.
@@ -7,12 +9,6 @@ The final argument gives the length of the trailing padding. -/
 def gw (d b : ℕ) : List ℕ → ℕ → List ℕ
   | [], t => List.replicate t d
   | x :: xs, t => List.replicate x d ++ b :: gw d b xs t
-
-end A193Proof
-
-open OMA.S_oeis_a193020
-
-namespace A193Proof
 
 lemma shuffle_perm (l r w : List ℕ) (h : w ∈ shuffles l r) :
     w.Perm (l ++ r) := by
@@ -76,55 +72,14 @@ lemma shuffle_gaps {d b : ℕ} (hd : d ≠ b) (l r : List ℕ) (u v : ℕ)
   exact ⟨gs, t, hw, by simp [hc, hp.count_eq b, gw_count hd]⟩
 
 lemma shape2 (l : List ℕ) (h : l.length = 2) : ∃ g g1, l = [g,g1] := by
-  cases l with
-  | nil => simp_all
-  | cons g l =>
-    cases l with
-    | nil => simp_all
-    | cons g1 l =>
-      cases l <;> simp_all
+  rcases l with _ | ⟨g, _ | ⟨g1, _ | ⟨_, _⟩⟩⟩ <;> simp_all
 
 lemma shape4 (l : List ℕ) (h : l.length = 4) : ∃ g g1 g2 g3, l = [g,g1,g2,g3] := by
-  cases l with
-  | nil => simp_all
-  | cons g l =>
-    cases l with
-    | nil => simp_all
-    | cons g1 l =>
-      cases l with
-      | nil => simp_all
-      | cons g2 l =>
-        cases l with
-        | nil => simp_all
-        | cons g3 l =>
-          cases l <;> simp_all
+  rcases l with _ | ⟨g, _ | ⟨g1, _ | ⟨g2, _ | ⟨g3, _ | ⟨_, _⟩⟩⟩⟩⟩ <;> simp_all
 
 lemma shape6 (l : List ℕ) (h : l.length = 6) : ∃ g g1 g2 g3 g4 g5, l = [g,g1,g2,g3,g4,g5] := by
-  cases l with
-  | nil => simp_all
-  | cons g l =>
-    cases l with
-    | nil => simp_all
-    | cons g1 l =>
-      cases l with
-      | nil => simp_all
-      | cons g2 l =>
-        cases l with
-        | nil => simp_all
-        | cons g3 l =>
-          cases l with
-          | nil => simp_all
-          | cons g4 l =>
-            cases l with
-            | nil => simp_all
-            | cons g5 l =>
-              cases l <;> simp_all
+  rcases l with _ | ⟨g, _ | ⟨g1, _ | ⟨g2, _ | ⟨g3, _ | ⟨g4, _ | ⟨g5, _ | ⟨_, _⟩⟩⟩⟩⟩⟩⟩ <;> simp_all
 
-end A193Proof
-
-namespace A193Proof
-
-open OMA.S_oeis_a193020
 
 theorem bridge_right_nil (X : List ℕ) : shuffles X [] = {X} := by
   cases X <;> rw [shuffles]
@@ -279,9 +234,6 @@ theorem gw_mem_out_nil {d b t u v : ℕ} {xs ys : List ℕ} (hd : d ≠ b) :
   · rintro ⟨rfl,rfl,rfl⟩
     exact ⟨u,v,[],[],rfl,by simp [gw],by simp [gw],rfl,rfl⟩
 
-end A193Proof
-
-namespace A193Proof
 
 def readGaps (b : ℕ) : List ℕ → ℕ → List ℕ × ℕ
   | [], i => ([], i)
@@ -460,11 +412,6 @@ theorem card_tripleOutputs {d b : ℕ} (m : ℕ) (h : d ≠ b) :
     obtain rfl : u = u' := by omega
     rfl
 
-end A193Proof
-
-namespace A193Proof
-
-open OMA.S_oeis_a193020
 
 theorem appendBinaryDigit {x d : ℕ} (hx : 0 < x) (hd : d < 2) :
     binaryWord (d + 2 * x) = binaryWord x ++ [d] := by
@@ -486,8 +433,8 @@ theorem binaryOnes (n : ℕ) :
   induction n with
   | zero => decide
   | succ n ih =>
-    have hp : 0 < (2 : ℕ) ^ n := by positivity
-    have hx : 0 < (2 : ℕ) ^ (n + 1) - 1 := by rw [pow_succ]; omega
+    have hp : 0 < 2 ^ n := by positivity
+    have hx : 0 < 2 ^ (n + 1) - 1 := by rw [pow_succ]; omega
     have he : 2 ^ (n + 1 + 1) - 1 = 1 + 2 * (2 ^ (n + 1) - 1) := by
       rw [pow_succ]; omega
     rw [he, appendBinaryDigit hx (by decide), ih, List.replicate_add (n + 1) 1]
@@ -495,8 +442,8 @@ theorem binaryOnes (n : ℕ) :
 
 theorem digitsMinusFive (n : ℕ) : binaryWord (2 ^ (n + 4) - 5) =
     gw 1 0 [n + 1] 2 := by
-  have h : 0 < (2 : ℕ) ^ n := by positivity
-  have hx : 0 < (2 : ℕ) ^ (n + 1) - 1 := by rw [pow_succ]; omega
+  have h : 0 < 2 ^ n := by positivity
+  have hx : 0 < 2 ^ (n + 1) - 1 := by rw [pow_succ]; omega
   have he : 2 ^ (n + 4) - 5 = 1 + 2 * (1 + 2 * (0 + 2 * (2 ^ (n + 1) - 1))) := by
     simp only [pow_succ]; omega
   rw [he, appendBinaryDigit (by omega) (by decide),
@@ -505,8 +452,8 @@ theorem digitsMinusFive (n : ℕ) : binaryWord (2 ^ (n + 4) - 5) =
 
 theorem digitsMinusFour (n : ℕ) : binaryWord (2 ^ (n + 4) - 4) =
     gw 1 0 [n + 2, 0] 0 := by
-  have h : 0 < (2 : ℕ) ^ n := by positivity
-  have hx : 0 < (2 : ℕ) ^ (n + 2) - 1 := by simp only [pow_succ]; omega
+  have h : 0 < 2 ^ n := by positivity
+  have hx : 0 < 2 ^ (n + 2) - 1 := by simp only [pow_succ]; omega
   have he : 2 ^ (n + 4) - 4 = 0 + 2 * (0 + 2 * (2 ^ (n + 2) - 1)) := by
     simp only [pow_succ]; omega
   rw [he, appendBinaryDigit (by omega) (by decide), appendBinaryDigit hx (by decide),
@@ -515,8 +462,8 @@ theorem digitsMinusFour (n : ℕ) : binaryWord (2 ^ (n + 4) - 4) =
 
 theorem digitsMinusThree (n : ℕ) : binaryWord (2 ^ (n + 4) - 3) =
     gw 1 0 [n + 2] 1 := by
-  have h : 0 < (2 : ℕ) ^ n := by positivity
-  have hx : 0 < (2 : ℕ) ^ (n + 2) - 1 := by simp only [pow_succ]; omega
+  have h : 0 < 2 ^ n := by positivity
+  have hx : 0 < 2 ^ (n + 2) - 1 := by simp only [pow_succ]; omega
   have he : 2 ^ (n + 4) - 3 = 1 + 2 * (0 + 2 * (2 ^ (n + 2) - 1)) := by
     simp only [pow_succ]; omega
   rw [he, appendBinaryDigit (by omega) (by decide), appendBinaryDigit hx (by decide),
@@ -525,8 +472,8 @@ theorem digitsMinusThree (n : ℕ) : binaryWord (2 ^ (n + 4) - 3) =
 
 theorem digitsMinusTwo (n : ℕ) : binaryWord (2 ^ (n + 4) - 2) =
     gw 1 0 [n + 3] 0 := by
-  have h : 0 < (2 : ℕ) ^ n := by positivity
-  have hx : 0 < (2 : ℕ) ^ (n + 3) - 1 := by simp only [pow_succ]; omega
+  have h : 0 < 2 ^ n := by positivity
+  have hx : 0 < 2 ^ (n + 3) - 1 := by simp only [pow_succ]; omega
   have he : 2 ^ (n + 4) - 2 = 0 + 2 * (2 ^ (n + 3) - 1) := by
     simp only [pow_succ]; omega
   rw [he, appendBinaryDigit hx (by decide), binaryOnes (n + 2)]
@@ -561,11 +508,6 @@ theorem digitsPlusThree (n : ℕ) : binaryWord (2 ^ (n + 4) + 3) =
     appendBinaryDigit (by positivity) (by decide), binaryPower]
   simp [gw, List.append_assoc]
 
-end A193Proof
-
-namespace A193Proof
-
-open OMA.S_oeis_a193020
 
 theorem constantCard (d b n : ℕ) :
     (shuffles (gw d b [] n) (gw d b [] n)).card = 1 := by
@@ -621,11 +563,6 @@ theorem doubleSupport {d b : ℕ} (hd : d ≠ b) (p : ℕ) :
       Nat.zero_le, Nat.le_zero, and_true]
     omega
 
-end A193Proof
-
-namespace A193Proof
-
-open OMA.S_oeis_a193020
 
 set_option maxHeartbeats 5000000 in
 theorem middleSupport {d b : ℕ} (hd : d ≠ b) (m t : ℕ) (htm : t ≤ m) :
@@ -641,25 +578,12 @@ theorem middleSupport {d b : ℕ} (hd : d ≠ b) (m t : ℕ) (htm : t ≤ m) :
         true_and, Nat.zero_sub, Nat.sub_zero, Nat.le_zero,
         Nat.zero_le, eq_self] at hw
       omega
-    refine ⟨x,x+c-m,2*t-s,by omega,by omega,by omega,?_⟩
-    have ha : a = 0 := by omega
-    have hc : c = m + (x+c-m) - x := by omega
-    have he : e = m + (2*t-s) - (x+c-m) := by omega
-    have hs : s = 2*t - (2*t-s) := by omega
-    exact congrArg₂ (gw d b) (by simp only [List.cons.injEq]; exact ⟨ha,trivial,hc,he,trivial⟩) hs
+    refine ⟨x,x+c-m,2*t-s,by omega,by omega,by omega,
+      congrArg₂ (gw d b) (by simp only [List.cons.injEq, true_and, and_true]; omega) (by omega)⟩
   · rintro ⟨x,y,j,hx,hy,hj,rfl⟩
-    apply (gw_mem_cc hd).2
-    left
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_cc hd).2
-    right
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_cc hd).2
-    left
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_nc hd).2
-    refine ⟨by omega, by omega, ?_⟩
-    exact (gw_mem_out_nil hd).2 ⟨rfl,rfl,by omega⟩
+    simp only [gw_mem_cc hd, gw_mem_cn hd, gw_mem_nc hd, gw_mem_out_nil hd,
+      true_and, Nat.zero_sub, Nat.sub_zero, Nat.zero_le, Nat.le_zero, eq_self]
+    omega
 
 set_option maxHeartbeats 8000000 in
 theorem tripleSupport {d b : ℕ} (hd : d ≠ b) (m : ℕ) :
@@ -678,23 +602,10 @@ theorem tripleSupport {d b : ℕ} (hd : d ≠ b) (m : ℕ) :
     refine ⟨x,x+c-m,x+c+e-m,by omega,by omega,by omega,?_⟩
     exact congrArg₂ (gw d b) (by simp only [List.cons.injEq]; exact ⟨by omega,trivial,by omega,by omega,by omega,by omega,trivial⟩) (by omega)
   · rintro ⟨x,u,v,hx,hu,hv,rfl⟩
-    apply (gw_mem_cc hd).2
-    left
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_cc hd).2
-    right
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_cc hd).2
-    left
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_cc hd).2
-    left
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_nc hd).2
-    refine ⟨by omega, by omega, ?_⟩
-    apply (gw_mem_nc hd).2
-    refine ⟨by omega, by omega, ?_⟩
-    exact (gw_mem_out_nil hd).2 ⟨rfl,rfl,by omega⟩
+    simp only [gw_mem_cc hd, gw_mem_cn hd, gw_mem_nc hd, gw_mem_out_nil hd,
+      true_and, and_true, Nat.zero_sub, Nat.sub_zero, Nat.add_zero,
+      Nat.zero_le, Nat.le_zero, eq_self]
+    omega
 
 end A193Proof
 
@@ -704,14 +615,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193020.main := by
   refine ⟨4, ?_⟩
   intro k hk
   obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have h10 : (1 : ℕ) ≠ 0 := by decide
-  have h01 : (0 : ℕ) ≠ 1 := by decide
+  have h10 : 1 ≠ 0 := by decide
+  have h01 := h10.symm
   have hsub : n + 4 - 1 = n + 3 := by omega
   refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · simp only [a, digitsMinusFive, singleSupport h10, card_singleOutputs _ _ h10]
     omega
   · simp only [a, digitsMinusFour, doubleSupport h10, card_doubleOutputs _ h10, hsub]
-    exact congrArg (fun x : ℕ => x / 2) (by ring)
+    exact congrArg (· / 2) (by ring)
   · simp only [a, digitsMinusThree, singleSupport h10, card_singleOutputs _ _ h10]
     omega
   · simp only [a, digitsMinusTwo, singleSupport h10, card_singleOutputs _ _ h10]
@@ -727,4 +638,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193020.main := by
     ring
   · simp only [a, digitsPlusThree, tripleSupport h01, card_tripleOutputs _ h01, hsub]
     rw [← Nat.mul_div_assoc _ (Nat.two_dvd_mul_add_one (n+3))]
-    exact congrArg (fun x : ℕ => x / 2) (by ring)
+    exact congrArg (· / 2) (by ring)

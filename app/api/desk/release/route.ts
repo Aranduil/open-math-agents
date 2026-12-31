@@ -94,5 +94,5 @@ async function post(req: Request) {
   if (noted) Object.assign(r, { note: "saved" });
   return json(r, r.error ? 409 : 200);
 }
-export const POST = guarded(post);
+export const POST = guarded(post, { lease: true });
 export { postRequired as GET, postOptions as OPTIONS } from "@/lib/desk";

@@ -40,6 +40,26 @@ because the land job reads the rented runner's batches through the server's read
 be on the same box. Moving a client to another box: set its URL variable AND replace its key secret(s) with the ones
 that box issued for it, in the same change; a key the box does not know is refused (401), never sent elsewhere.
 
+## The merger's files on a second box (compared only)
+
+`MERGER_SECOND_CHECK=shadow` sends the files the merger gave its usual box to a second one too, and compares the verdicts
+(`tools/merger_second.py`). The merger decides everything as before: nothing the second box says writes a queue row.
+
+| Setting | Kind | Value |
+|---|---|---|
+| `MERGER_SECOND_CHECK` | repository variable | `shadow`; empty (the default): off |
+| `MERGER_SECOND_URL` | repository secret (a variable's value shows in the log) | the second box's gateway, `https://<host>[:<port>]` |
+| `MERGER_SECOND_KEY_ID`, `MERGER_SECOND_KEY` | repository secrets | a gateway key that box issued for the merger, used nowhere else |
+
+- It needs `MERGER_CHECK` at `hz1` or `shadow`. It asks GitHub for nothing: it reads what that check has fetched.
+- It sends up to 6 files at a time, and only while the second box has nothing queued and a free slot.
+- The merger's verdict is check-proof's, or the usual box's where check-proof gave none.
+- Each difference is a line `MERGER_SECOND second_accepted_merger_rejected ...` (or the reverse) in the merger's log. The
+  counts are in the job's summary, every pair in the artifact `merger_second`. A file that the second box refused and that
+  is on main by now counts apart (`second_rejected_on_main_now`): it may have landed before the second box looked.
+- The second box need not sign receipts for this. Landing on its word would need them, its public key in
+  `tools/receipt_keys.json`, and a change of the merger.
+
 ## A new box on one site lane (check only)
 
 A new box is tried on live files without deciding anything: one site lane sends its files there, and the runner checks

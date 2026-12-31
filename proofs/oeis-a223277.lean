@@ -4,151 +4,48 @@ namespace OMA.S_oeis_a223277
 
 open PowerSeries Finset
 
-
-
-
-
-
-
-
-
+abbrev R := Fin 20 × Fin 20 × Fin 20
 
 /-- Rows valid and consecutive rows compatible. -/
-def Valid {n : ℕ} (f : Fin n → Fin 20 × Fin 20 × Fin 20) : Prop :=
+def Valid {n : ℕ} (f : Fin n → R) : Prop :=
   (∀ i, hrow (f i)) ∧ ∀ i j : Fin n, j.val = i.val + 1 → ok (f i) (f j)
 
 instance {n : ℕ} : DecidablePred (@Valid n) := fun f => by unfold Valid; infer_instance
 
-/-- W(n, r): valid arrays with n + 1 rows whose first row is r. -/
-def W (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) : ℕ :=
-  ((univ : Finset (Fin (n + 1) → Fin 20 × Fin 20 × Fin 20)).filter (fun f => Valid f ∧ f 0 = r)).card
+def W (n : ℕ) (r : R) : ℕ :=
+  ∑ f : Fin n → R, if Valid (Fin.cons r f : Fin (n+1) → R) then 1 else 0
 
-lemma valid_cons {n : ℕ} (x : Fin 20 × Fin 20 × Fin 20) (g : Fin (n + 1) → Fin 20 × Fin 20 × Fin 20) :
-    Valid (Fin.cons x g : Fin (n + 2) → Fin 20 × Fin 20 × Fin 20) ↔
-      hrow x ∧ ok x (g 0) ∧ Valid g := by
+lemma valid_cons {n : ℕ} (x : R) (g : Fin (n+1) → R) :
+    Valid (Fin.cons x g : Fin (n+2) → R) ↔ hrow x ∧ ok x (g 0) ∧ Valid g := by
   constructor
-  · rintro ⟨hr, h⟩
-    refine ⟨by simpa using hr 0, ?_, fun i => by simpa using hr i.succ, ?_⟩
-    · have := h 0 1 (by simp)
-      simpa using this
-    · intro i j hij
-      have := h i.succ j.succ (by simp [hij])
-      simpa using this
-  · rintro ⟨hx, h0, hg, hgo⟩
-    refine ⟨?_, ?_⟩
-    · intro i
-      induction i using Fin.cases with
-      | zero => simpa using hx
-      | succ i => simpa using hg i
-    · intro i j hij
-      induction i using Fin.cases with
-      | zero =>
-        induction j using Fin.cases with
-        | zero => simp at hij
-        | succ j =>
-          have hj : j = 0 := by ext; simp at hij; omega
-          subst hj
-          simpa using h0
-      | succ i =>
-        induction j using Fin.cases with
-        | zero => simp at hij
-        | succ j =>
-          simp only [Fin.cons_succ]
-          exact hgo i j (by simp at hij; omega)
-
-lemma a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 20 × Fin 20 × Fin 20, if r.1 = 0 then W n r else 0 := by
-  unfold a W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
-  split_ifs with hr
-  · congr 1
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  · rintro ⟨hr,h⟩
+    exact ⟨by simpa using hr 0,by simpa using h 0 1 (by simp),
+      fun i => by simpa using hr i.succ,
+      fun i j hij => by simpa using h i.succ j.succ (by simp [hij])⟩
+  · rintro ⟨xv,xg,h,k⟩
     constructor
-    · rintro ⟨⟨h1, h2, _⟩, h4⟩
-      exact ⟨⟨h1, h2⟩, h4⟩
-    · rintro ⟨⟨h1, h2⟩, h4⟩
-      refine ⟨⟨h1, h2, fun i hi => ?_⟩, h4⟩
-      have : i = 0 := Fin.ext hi
-      rw [this, h4, hr]
-  · rw [Finset.card_eq_zero]
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨_, _, h3⟩, h4⟩
-    exact hr (h4 ▸ h3 0 rfl)
+    · rw [Fin.forall_fin_succ]
+      exact ⟨xv,h⟩
+    · intro i j e
+      cases i using Fin.cases <;> cases j using Fin.cases <;> simp at e ⊢
+      · simpa [e] using xg
+      · exact k _ _ e
 
-lemma W_zero (r : Fin 20 × Fin 20 × Fin 20) : W 0 r = if hrow r then 1 else 0 := by
+lemma a_succ (n : ℕ) : a (n+1) = ∑ r : R, if r.1 = 0 then W n r else 0 := by
+  rw [a,card_filter,← (Fin.consEquiv fun _ => R).sum_comp,Fintype.sum_prod_type]
+  refine sum_congr rfl fun r _ => ?_
+  by_cases h : r.1 = 0 <;> simp [W,Valid,Fin.consEquiv,h]
+
+lemma W_zero (r : R) : W 0 r = if hrow r then 1 else 0 := by
+  simp [W,Valid,Fin.forall_fin_succ]
+
+lemma W_succ (n : ℕ) (r : R) :
+    W (n+1) r = ∑ s : R, if hrow r ∧ ok r s then W n s else 0 := by
   unfold W
-  split_ifs with hr
-  · rw [Finset.card_eq_one]
-    refine ⟨fun _ => r, ?_⟩
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    constructor
-    · rintro ⟨_, hf⟩
-      funext i
-      rw [Fin.fin_one_eq_zero i, hf]
-    · rintro rfl
-      refine ⟨⟨fun _ => hr, ?_⟩, rfl⟩
-      intro i j hij
-      have := j.isLt
-      omega
-  · rw [Finset.card_eq_zero]
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨h1, _⟩, h0⟩
-    exact hr (h0 ▸ h1 0)
+  rw [← (Fin.consEquiv fun _ => R).sum_comp,Fintype.sum_prod_type]
+  refine sum_congr rfl fun s _ => ?_
+  by_cases h : hrow r ∧ ok r s <;> simp [Fin.consEquiv,valid_cons,← and_assoc,h]
 
-/-- Prepending the row r to an array with n + 1 rows. -/
-def consEmb (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) :
-    (Fin (n + 1) → Fin 20 × Fin 20 × Fin 20) ↪ (Fin (n + 2) → Fin 20 × Fin 20 × Fin 20) where
-  toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
-
-lemma consEmb_apply (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) (g : Fin (n + 1) → Fin 20 × Fin 20 × Fin 20) :
-    consEmb n r g = Fin.cons r g := rfl
-
-lemma W_succ (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) :
-    W (n + 1) r = ∑ s : Fin 20 × Fin 20 × Fin 20, if hrow r ∧ ok r s then W n s else 0 := by
-  have e : ((univ : Finset (Fin (n + 2) → Fin 20 × Fin 20 × Fin 20)).filter
-      (fun f => Valid f ∧ f 0 = r)) =
-      (((univ : Finset (Fin (n + 1) → Fin 20 × Fin 20 × Fin 20)).filter
-        (fun g => (hrow r ∧ ok r (g 0)) ∧ Valid g)).map (consEmb n r)) := by
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
-    constructor
-    · rintro ⟨hv, h0⟩
-      refine ⟨Fin.tail f, ?_, ?_⟩
-      · have hf : f = Fin.cons r (Fin.tail f) := by
-          rw [← h0]; exact (Fin.cons_self_tail f).symm
-        rw [hf, valid_cons] at hv
-        exact ⟨⟨hv.1, hv.2.1⟩, hv.2.2⟩
-      · rw [← h0]; exact Fin.cons_self_tail f
-    · rintro ⟨g, ⟨⟨h1, h2⟩, hg⟩, rfl⟩
-      exact ⟨(valid_cons r g).2 ⟨h1, h2, hg⟩, by simp⟩
-  unfold W
-  rw [e, Finset.card_map]
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun s _ => ?_)
-  split_ifs with hrs
-  · congr 1
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨_, hg⟩, h0⟩
-      exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨⟨hrs.1, h0 ▸ hrs.2⟩, hg⟩, h0⟩
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨⟨h1, h2⟩, _⟩, h0⟩
-    exact hrs ⟨h1, h0 ▸ h2⟩
-
-/-- The adjacency as one bit mask: y is adjacent to x when bit 20 x + y of `MASK` is set. -/
 def MASK : ℕ := 847302299628059881512209833736598988471232463773564974877329715162886529365716318232546312462895219986638180485889523750
 
 /-- Fast adjacency. -/
@@ -159,56 +56,46 @@ lemma adj_iff : ∀ x y : Fin 20, adj x y ↔ adjB x y = true := by
   decide +kernel
 
 /-- Fast row test. -/
-def hrowB (r : Fin 20 × Fin 20 × Fin 20) : Bool := adjB r.1 r.2.1 && adjB r.2.1 r.2.2
+def hrowB (r : R) : Bool := adjB r.1 r.2.1 && adjB r.2.1 r.2.2
 
 /-- Fast compatibility test. -/
-def okB (r s : Fin 20 × Fin 20 × Fin 20) : Bool := adjB r.1 s.2.1 && (adjB r.2.1 s.2.2 && (adjB r.2.1 s.1 && (adjB r.2.2 s.2.1)))
+def okB (r s : R) : Bool := adjB r.1 s.2.1 && (adjB r.2.1 s.2.2 && (adjB r.2.1 s.1 && (adjB r.2.2 s.2.1)))
 
-lemma hrow_iff (r : Fin 20 × Fin 20 × Fin 20) : hrow r ↔ hrowB r = true := by
+lemma hrow_iff (r : R) : hrow r ↔ hrowB r = true := by
   simp only [hrow, hrowB, adj_iff, Bool.and_eq_true]
 
-lemma ok_iff (r s : Fin 20 × Fin 20 × Fin 20) : ok r s ↔ okB r s = true := by
+lemma ok_iff (r s : R) : ok r s ↔ okB r s = true := by
   simp only [ok, okB, adj_iff, Bool.and_eq_true]
 
-lemma W_invalid (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) (h : hrowB r = false) : W n r = 0 := by
-  unfold W
-  rw [Finset.card_eq_zero]
-  ext f
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-  rintro ⟨⟨h1, _⟩, h0⟩
-  have h2 := (hrow_iff r).1 (h0 ▸ h1 0)
-  rw [h] at h2
-  exact Bool.false_ne_true h2
+lemma W_invalid (n : ℕ) (r : R) (h : hrowB r = false) : W n r = 0 := by
+  cases n with
+  | zero => simp [W_zero,hrow_iff,h]
+  | succ n => simp [W_succ,hrow_iff,h]
 
-lemma W_zeroB (r : Fin 20 × Fin 20 × Fin 20) : W 0 r = if hrowB r = true then 1 else 0 := by
-  rw [W_zero]
-  by_cases hr : hrowB r = true
-  · rw [if_pos hr, if_pos ((hrow_iff r).2 hr)]
-  · rw [if_neg hr, if_neg (fun h => hr ((hrow_iff r).1 h))]
+lemma W_zeroB (r : R) : W 0 r = if hrowB r = true then 1 else 0 := by
+  simp [W_zero,hrow_iff]
 
-/-- The guards of the rows s = (x, y, z) allowed below r, entry by entry: `gA` tests x alone,
-`gB` the conditions on y given x, `gC` those on z given y. -/
-def gA (r : Fin 20 × Fin 20 × Fin 20) (x : Fin 20) : Bool := adjB r.2.1 x
+def gA (r : R) (x : Fin 20) : Bool := adjB r.2.1 x
 
 /-- See `gA`. -/
-def gB (r : Fin 20 × Fin 20 × Fin 20) (x y : Fin 20) : Bool := adjB r.1 y && (adjB r.2.2 y && adjB x y)
+def gB (r : R) (x y : Fin 20) : Bool := adjB r.1 y && (adjB r.2.2 y && adjB x y)
 
 /-- See `gA`. -/
-def gC (r : Fin 20 × Fin 20 × Fin 20) (y z : Fin 20) : Bool := adjB r.2.1 z && adjB y z
+def gC (r : R) (y z : Fin 20) : Bool := adjB r.2.1 z && adjB y z
 
 /-- The sum of g over the valid rows allowed below r, enumerated entry by entry. -/
-def succSum (r : Fin 20 × Fin 20 × Fin 20) (g : Fin 20 × Fin 20 × Fin 20 → ℕ) : ℕ :=
+def succSum (r : R) (g : R → ℕ) : ℕ :=
   ∑ x : Fin 20, if gA r x = true then ∑ y : Fin 20, (if gB r x y = true then
     ∑ z : Fin 20, (if gC r y z = true then g (x, y, z) else 0) else 0) else 0
 
-lemma cond_split (r : Fin 20 × Fin 20 × Fin 20) (x y z : Fin 20) :
+lemma cond_split (r : R) (x y z : Fin 20) :
     (okB r (x, y, z) && hrowB (x, y, z)) = (gA r x && (gB r x y && gC r y z)) := by
   simp [okB, hrowB, gA, gB, gC, Bool.and_assoc, Bool.and_left_comm, Bool.and_comm]
 
-lemma succ_eq (r : Fin 20 × Fin 20 × Fin 20) (hr : hrowB r = true) (g : Fin 20 × Fin 20 × Fin 20 → ℕ)
+lemma succ_eq (r : R) (hr : hrowB r = true) (g : R → ℕ)
     (hg : ∀ s, hrowB s = false → g s = 0) :
-    (∑ s : Fin 20 × Fin 20 × Fin 20, if hrow r ∧ ok r s then g s else 0) = succSum r g := by
-  have e1 : ∀ s : Fin 20 × Fin 20 × Fin 20, (if hrow r ∧ ok r s then g s else 0) =
+    (∑ s : R, if hrow r ∧ ok r s then g s else 0) = succSum r g := by
+  have e1 : ∀ s : R, (if hrow r ∧ ok r s then g s else 0) =
       if (okB r s && hrowB s) = true then g s else 0 := by
     intro s
     by_cases hs : hrowB s = true
@@ -221,7 +108,7 @@ lemma succ_eq (r : Fin 20 × Fin 20 × Fin 20) (hr : hrowB r = true) (g : Fin 20
 
 /-- The number of rows allowed below a row: 0 for an invalid row, otherwise 11 when
 x(i,0) = x(i,2) and 9 otherwise. -/
-def dtab (r : Fin 20 × Fin 20 × Fin 20) : ℕ :=
+def dtab (r : R) : ℕ :=
   if hrowB r = true then (if r.1 = r.2.2 then 11 else 9) else 0
 
 set_option maxHeartbeats 4000000 in
@@ -236,7 +123,7 @@ lemma base_check : ∀ x y : Fin 20, adjB x y = true → ∀ z : Fin 20, adjB y 
 
 lemma W_zero_fun : W 0 = fun s => if hrowB s = true then 1 else 0 := funext W_zeroB
 
-lemma W_one (r : Fin 20 × Fin 20 × Fin 20) : W 1 r = dtab r := by
+lemma W_one (r : R) : W 1 r = dtab r := by
   by_cases hr : hrowB r = true
   · rw [W_succ, succ_eq r hr (W 0) (W_invalid 0), W_zero_fun]
     obtain ⟨x, y, z⟩ := r
@@ -249,7 +136,7 @@ lemma W_one (r : Fin 20 × Fin 20 × Fin 20) : W 1 r = dtab r := by
 
 lemma W_one_fun : W 1 = dtab := funext W_one
 
-lemma W_rec (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) :
+lemma W_rec (n : ℕ) (r : R) :
     W (n + 2) r + 12 * W n r = 11 * W (n + 1) r := by
   induction n generalizing r with
   | zero =>
@@ -290,29 +177,12 @@ lemma a_two : a 2 = 87 := by
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = 3x(3 - 4x)/(1 - 11x + 12x^2). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     (1 - 11 * X + 12 * X ^ 2) = 3 * X * (3 - 4 * X) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - 11 * X + 12 * X ^ 2) = A - A * X ^ 1 * C 11 + A * X ^ 2 * C 12 := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (3 : ℚ⟦X⟧) * X * (3 - 4 * X) = X ^ 1 * C 9 - X ^ 2 * C 12 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | n
-  · simp
-  · simp [a_one]
-  · simp [a_one, a_two]
-    norm_num
-  · have h := a_rec n
-    have hq : ((a (n + 3) : ℕ) : ℚ) + 12 * a (n + 1) = 11 * a (n + 2) := by exact_mod_cast h
-    simp only [show ¬ (n + 3 = 0) by omega, show ¬ (n + 3 - 1 = 0) by omega, if_false,
-      show 1 ≤ n + 3 by omega, show 2 ≤ n + 3 by omega, if_true, show ¬ (n + 3 = 1) by omega,
-      show ¬ (n + 3 = 2) by omega, show n + 3 - 1 = n + 2 by omega,
-      show n + 3 - 2 = n + 1 by omega, show ¬ (n + 2 = 0) by omega,
-      show ¬ (n + 1 = 0) by omega]
-    linear_combination hq
+  ext (_|_|_|n) <;>
+    simp [a_one,a_two,pow_succ,mul_add,mul_sub,
+      ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;>
+    try norm_num
+  have hq : ((a (n + 3) : ℕ) : ℚ) + 12 * a (n + 1) = 11 * a (n + 2) := by exact_mod_cast a_rec n
+  linear_combination hq
 
 /-- The bracket of Barker's closed form. -/
 noncomputable def Gf (n : ℕ) : ℝ := (11 - Real.sqrt 73) ^ n * (-7 + Real.sqrt 73) + (7 + Real.sqrt 73) * (11 + Real.sqrt 73) ^ n
@@ -324,19 +194,15 @@ lemma Gf_rec (n : ℕ) : Gf (n + 2) = 22 * Gf (n + 1) - 48 * Gf n := by
     linear_combination 1 * s2
   have h2 : (11 + Real.sqrt 73) ^ 2 = 22 * (11 + Real.sqrt 73) - 48 := by
     linear_combination 1 * s2
-  have step (v : ℝ) (hv : v ^ 2 = 22 * v - 48) :
-      v ^ (n + 2) = 22 * v ^ (n + 1) - 48 * v ^ n := by
-    rw [pow_add v n 2, pow_succ v n, hv]
-    ring
-  rw [step _ h1, step _ h2]
+  simp only [pow_add,h1,h2]
   ring
 
 lemma Gf_zero : Gf 0 = 2 * Real.sqrt 73 := by
-  simp only [Gf, pow_zero]
+  unfold Gf
   ring
 
 lemma Gf_one : Gf 1 = 36 * Real.sqrt 73 := by
-  simp only [Gf, pow_one]
+  unfold Gf
   ring
 
 lemma Gf_two : Gf 2 = 696 * Real.sqrt 73 := by
@@ -377,18 +243,8 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
   rw [ha, hz]
   ring
 
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-    (1 - 11 * X + 12 * X ^ 2) =
-      3 * X * (3 - 4 * X) ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-      (2 ^ (-1 - (n : ℤ)) *
-        ((11 - Real.sqrt 73) ^ n * (-7 + Real.sqrt 73) +
-          (7 + Real.sqrt 73) * (11 + Real.sqrt 73) ^ n)) / Real.sqrt 73 :=
-  ⟨gf, closed_form⟩
-
 end OMA.S_oeis_a223277
 
+open OMA.S_oeis_a223277 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a223277.main :=
-  OMA.S_oeis_a223277.conjecture
+  ⟨gf, closed_form⟩

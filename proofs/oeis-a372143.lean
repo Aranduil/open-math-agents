@@ -54,16 +54,12 @@ theorem le_sum (N i : ℕ) (hi : i < N) : a i ≤ ∑ t ∈ Finset.range N, a t 
 
 /-- A number with bits `i` and `M + 1` set; it exceeds `M`. -/
 theorem big_bit (i M : ℕ) : M < 2 ^ i ||| 2 ^ (M + 1) := by
-  have hb : (2 ^ i ||| 2 ^ (M + 1)).testBit (M + 1) = true := by
-    rw [Nat.testBit_or, Nat.testBit_two_pow_self]
-    simp
+  have hb : (2 ^ i ||| 2 ^ (M + 1)).testBit (M + 1) = true := by simp
   have h1 := Nat.ge_two_pow_of_testBit hb
   have h2 : M + 1 < 2 ^ (M + 1) := Nat.lt_two_pow_self
   omega
 
-theorem big_bit_i (i M : ℕ) : (2 ^ i ||| 2 ^ (M + 1)).testBit i = true := by
-  rw [Nat.testBit_or, Nat.testBit_two_pow_self]
-  rfl
+theorem big_bit_i (i M : ℕ) : (2 ^ i ||| 2 ^ (M + 1)).testBit i = true := by simp
 
 theorem basic : ∀ n, 1 ≤ n → a n ≠ 0 ∧ (2 ≤ n → n % 2 = 0 → a n ∈ SE n) ∧
     (2 ≤ n → n % 2 = 1 → a n ∈ SO n) := by
@@ -183,10 +179,7 @@ theorem bit_c_succ (c : ℕ) (hc : 1 ≤ c) : (2 ^ c + 1).testBit c = true := by
   rw [h]
   rfl
 
-theorem bit_zero_succ (c : ℕ) (hc : 1 ≤ c) : (2 ^ c + 1).testBit 0 = true := by
-  obtain ⟨d, rfl⟩ : ∃ d, c = d + 1 := ⟨c - 1, by omega⟩
-  rw [Nat.testBit_zero, pow_succ]
-  exact decide_eq_true (by omega)
+theorem bit_zero_succ (c : ℕ) (hc : 1 ≤ c) : (2 ^ c + 1).testBit 0 = true := by grind
 
 /-- If `2^c + 1` never occurs and `c ≥ 1` is the lowest bit of `a n`, then `a (2n) = 2^c`. -/
 theorem keyL (n : ℕ) (hn : 1 ≤ n) (c : ℕ) (hc1 : 1 ≤ c) (hc : (a n).testBit c = true)
@@ -196,11 +189,7 @@ theorem keyL (n : ℕ) (hn : 1 ≤ n) (c : ℕ) (hc1 : 1 ≤ c) (hc : (a n).test
     a_even_min n (2 ^ c + 1) hn (fun i _ => hnever i) (and_ne_zero_of_bit (bit_c_succ c hc1) hc)
   have hge : 2 ^ c ≤ a (2 * n) := by
     obtain ⟨i, hi1, hi2⟩ := bit_of_and_ne_zero (a_even_mem n hn)
-    have hic : c ≤ i := by
-      by_contra hlt
-      have := hlow i (by omega)
-      rw [this] at hi2
-      exact absurd hi2 (by simp)
+    have hic : c ≤ i := by grind
     have h1 := Nat.ge_two_pow_of_testBit hi1
     have h2 : 2 ^ c ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) hic
     omega
@@ -236,9 +225,7 @@ theorem exists_rec : ∃ b, ∀ N, ∃ n, N ≤ n ∧ (a n).testBit b = true := 
       have hodd : (a j).testBit 0 = true := by
         rw [hj]
         exact bit_zero_succ c h0
-      have hjlt : j < B 0 := by
-        by_contra hc2
-        exact hB 0 j (by omega) hodd
+      have hjlt : j < B 0 := by grind
       have h1 := le_sum (B 0) j hjlt
       have h2 : c < 2 ^ c := Nat.lt_two_pow_self
       omega
@@ -254,15 +241,9 @@ theorem rec_all (b : ℕ) : ∀ N, ∃ n, N ≤ n ∧ (a n).testBit b = true := 
   obtain ⟨j, hj⟩ := exists_rec
   intro N
   obtain ⟨M, hM⟩ : ∃ M, M = ∑ t ∈ Finset.range N, a t := ⟨_, rfl⟩
-  have hbj : (2 ^ j ||| (2 ^ b ||| 2 ^ (M + 1))).testBit j = true := by
-    rw [Nat.testBit_or, Nat.testBit_two_pow_self]
-    rfl
-  have hbb : (2 ^ j ||| (2 ^ b ||| 2 ^ (M + 1))).testBit b = true := by
-    rw [Nat.testBit_or, Nat.testBit_or, Nat.testBit_two_pow_self]
-    simp
-  have hbM : (2 ^ j ||| (2 ^ b ||| 2 ^ (M + 1))).testBit (M + 1) = true := by
-    rw [Nat.testBit_or, Nat.testBit_or, Nat.testBit_two_pow_self]
-    simp
+  have hbj : (2 ^ j ||| (2 ^ b ||| 2 ^ (M + 1))).testBit j = true := by simp
+  have hbb : (2 ^ j ||| (2 ^ b ||| 2 ^ (M + 1))).testBit b = true := by simp
+  have hbM : (2 ^ j ||| (2 ^ b ||| 2 ^ (M + 1))).testBit (M + 1) = true := by simp
   obtain ⟨n, hn⟩ := claim1 j hj _ hbj
   refine ⟨n, ?_, ?_⟩
   · by_contra hlt

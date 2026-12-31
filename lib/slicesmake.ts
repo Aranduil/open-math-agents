@@ -70,8 +70,9 @@ export async function renewSlices(at = Date.now()): Promise<number | null> {
 /** What a run of this minute has to make, and how many before it failed in a row; null: not this minute. */
 async function toMake(at: number): Promise<{ want: number[]; escrow: boolean; failed: number } | null> {
   if (!deskOnline || !slicesLateOn() || !(await freeForTables())) return null;
+  if (Math.floor(at / 60_000) % 3 !== 2) return null;
   const { listAt } = await mergesDue();
-  if (!listAt || Math.floor(at / 60_000) % 3 !== 2) return null;
+  if (!listAt) return null;
   const made = await copiesStored(), now = Date.now();
   if (!made) return null;
   const old = (t: number) => now - t > OLD_MS;

@@ -1,338 +1,342 @@
 import OMAStatements.S_mo_71386
 import Mathlib
 
+-- Credit: @pankajarm
+
 open OMA.S_mo_71386
+namespace OMA.X113w2B
 
-namespace OMA.P_mo_71386
+theorem part1 (C : SmallCat) (T : TerminalObj C) (N1 N2 : LawvereNNO C T) :
+    Nonempty (NNOIso C T N1 N2) ∧ ∀ (f g : NNOMor C T N1 N2), f.hom = g.hom := by
+  have uniq : ∀ (M1 M2 : LawvereNNO C T) (f : NNOMor C T M1 M2),
+      f.hom = M1.iter M2.zero M2.succ := fun M1 M2 f =>
+    M1.iter_uniq _ _ _ f.map_zero f.map_succ
+  let mk : ∀ (M1 M2 : LawvereNNO C T), NNOMor C T M1 M2 := fun M1 M2 =>
+    { hom := M1.iter M2.zero M2.succ
+      map_zero := M1.iter_zero _ _
+      map_succ := M1.iter_succ _ _ }
+  have selfid : ∀ (M : LawvereNNO C T) (h : C.Hom M.obj M.obj), C.comp h M.zero = M.zero →
+      C.comp h M.succ = C.comp M.succ h → h = C.id M.obj := by
+    intro M h h0 hs
+    rw [M.iter_uniq M.zero M.succ h h0 hs,
+      M.iter_uniq M.zero M.succ (C.id M.obj) (C.id_comp _) (by rw [C.id_comp, C.comp_id])]
+  have compmor : ∀ (M1 M2 : LawvereNNO C T),
+      C.comp (mk M2 M1).hom (mk M1 M2).hom = C.id M1.obj := by
+    intro M1 M2
+    apply selfid
+    · rw [C.comp_assoc, (mk M1 M2).map_zero, (mk M2 M1).map_zero]
+    · rw [C.comp_assoc, (mk M1 M2).map_succ, ← C.comp_assoc, (mk M2 M1).map_succ, C.comp_assoc]
+  refine ⟨⟨⟨mk N1 N2, mk N2 N1, compmor N1 N2, compmor N2 N1⟩⟩, fun f g => ?_⟩
+  rw [uniq _ _ f, uniq _ _ g]
 
-lemma uniqueness (C : SmallCat) (T : TerminalObj C) (N M : LawvereNNO C T)
-    (f g : NNOMor C T N M) : f.hom = g.hom :=
-  (N.iter_uniq _ _ _ f.map_zero f.map_succ).trans (N.iter_uniq _ _ _ g.map_zero g.map_succ).symm
+end OMA.X113w2B
+namespace OMA.X113w2B
 
-def arrow (C : SmallCat) (T : TerminalObj C) (N M : LawvereNNO C T) : NNOMor C T N M :=
-  ⟨N.iter M.zero M.succ, N.iter_zero .., N.iter_succ ..⟩
-
-lemma inverse (C : SmallCat) (T : TerminalObj C) (N M : LawvereNNO C T) :
-    C.comp (arrow C T M N).hom (arrow C T N M).hom = C.id N.obj := by
-  let f := arrow C T N M
-  let g := arrow C T M N
-  exact uniqueness C T N N ⟨C.comp g.hom f.hom, by rw [C.comp_assoc, f.map_zero, g.map_zero],
-    by rw [C.comp_assoc, f.map_succ, ← C.comp_assoc, g.map_succ, C.comp_assoc]⟩
-    ⟨C.id N.obj, C.id_comp _, by rw [C.id_comp, C.comp_id]⟩
-
-variable {F : FinProdCat}
-
-lemma pair_ext {A B X : F.C.Obj} (u v : F.C.Hom X (F.prod A B).obj)
-    (h₁ : F.C.comp (F.prod A B).fst u = F.C.comp (F.prod A B).fst v)
-    (h₂ : F.C.comp (F.prod A B).snd u = F.C.comp (F.prod A B).snd v) : u = v :=
-  ((F.prod A B).pair_uniq _ _ _ h₁ h₂).trans ((F.prod A B).pair_uniq _ _ _ rfl rfl).symm
-
-lemma pair_comp {A B X Y : F.C.Obj} (u : F.C.Hom X A) (v : F.C.Hom X B)
+theorem pair_comp (F : FinProdCat) {A B X Y : F.C.Obj} (a : F.C.Hom X A) (b : F.C.Hom X B)
     (k : F.C.Hom Y X) :
-    F.C.comp ((F.prod A B).pair u v) k = (F.prod A B).pair (F.C.comp u k) (F.C.comp v k) := by
-  apply (F.prod A B).pair_uniq <;> rw [← F.C.comp_assoc] <;> first | rw [(F.prod A B).fst_pair] | rw [(F.prod A B).snd_pair]
+    F.C.comp ((F.prod A B).pair a b) k = (F.prod A B).pair (F.C.comp a k) (F.C.comp b k) := by
+  apply (F.prod A B).pair_uniq
+  · rw [← F.C.comp_assoc, (F.prod A B).fst_pair]
+  · rw [← F.C.comp_assoc, (F.prod A B).snd_pair]
 
-lemma paramRec (N : ParamNNO F) {A X : F.C.Obj} (g : F.C.Hom A X)
-    (step : F.C.Hom (F.prod A X).obj X) :
-    ∃ h : F.C.Hom (F.prod A N.obj).obj X,
-      F.C.comp h ((F.prod A N.obj).pair (F.C.id A) (F.C.comp N.zero (F.term.bang A))) = g ∧
-      F.C.comp h (prodMap F (F.C.id A) N.succ) =
-        F.C.comp step ((F.prod A X).pair (F.prod A N.obj).fst h) := by
-  let P := F.prod A X
-  let Q := F.prod A N.obj
-  let k := Q.pair (F.C.id A) (F.C.comp N.zero (F.term.bang A))
-  let t := prodMap F (F.C.id A) N.succ
-  let init := P.pair (F.C.id A) g
-  let next := P.pair P.fst step
-  let r := N.prec init next
-  have hz : F.C.comp r k = init := N.prec_zero init next
-  have hs : F.C.comp r t = F.C.comp next r := N.prec_succ init next
-  have hp : F.C.comp P.fst r = Q.fst := by
-    have l := N.prec_uniq (F.C.id A) (F.C.id A) (F.C.comp P.fst r)
-      (by rw [F.C.comp_assoc, hz]; exact P.fst_pair _ _)
-      (by rw [F.C.comp_assoc, hs, ← F.C.comp_assoc, F.C.id_comp]; rw [P.fst_pair])
-    have rr := N.prec_uniq (F.C.id A) (F.C.id A) Q.fst
-      (Q.fst_pair _ _) (by dsimp [t, prodMap]; rw [Q.fst_pair])
-    exact l.trans rr.symm
-  refine ⟨F.C.comp P.snd r, ?_, ?_⟩
-  · rw [F.C.comp_assoc, hz]; exact P.snd_pair _ _
-  · rw [F.C.comp_assoc, hs, ← F.C.comp_assoc, P.snd_pair]
-    congr 1
-    exact P.pair_uniq _ _ _ hp rfl
-
-lemma swappedRec (N : ParamNNO F) (g : F.C.Hom N.obj N.obj)
-    (op : F.C.Hom (F.prod N.obj N.obj).obj N.obj) :
-    ∃ h : F.C.Hom (F.prod N.obj N.obj).obj N.obj,
-      F.C.comp h ((F.prod N.obj N.obj).pair (F.C.id N.obj) (F.C.comp N.zero (F.term.bang N.obj))) = g ∧
-      F.C.comp h (prodMap F (F.C.id N.obj) N.succ) =
-        F.C.comp op ((F.prod N.obj N.obj).pair h (F.prod N.obj N.obj).fst) := by
+/-- generic recursion: r(a,0) = c, r(a, s n) = op(r(a,n), a) -/
+theorem genRec (F : FinProdCat) (N : ParamNNO F) (op : F.C.Hom (F.prod N.obj N.obj).obj N.obj)
+    (c : F.C.Hom F.term.obj N.obj) :
+    ∃ r : F.C.Hom (F.prod N.obj N.obj).obj N.obj,
+      F.C.comp r ((F.prod N.obj N.obj).pair (F.C.id N.obj)
+        (F.C.comp N.zero (F.term.bang N.obj))) = F.C.comp c (F.term.bang N.obj) ∧
+      F.C.comp r (prodMap F (F.C.id N.obj) N.succ) =
+        F.C.comp op ((F.prod N.obj N.obj).pair r (F.prod N.obj N.obj).fst) := by
   let P := F.prod N.obj N.obj
-  obtain ⟨h, hz, hs⟩ := paramRec N g (F.C.comp op (P.pair P.snd P.fst))
-  refine ⟨h, hz, ?_⟩
-  rw [hs, F.C.comp_assoc, pair_comp, P.snd_pair, P.fst_pair]
+  let g : F.C.Hom N.obj P.obj := P.pair (F.C.id N.obj) (F.C.comp c (F.term.bang N.obj))
+  let f : F.C.Hom P.obj P.obj := P.pair P.fst (F.C.comp op (P.pair P.snd P.fst))
+  let H := N.prec g f
+  have hfst : F.C.comp P.fst H = P.fst := by
+    have e1 := N.prec_uniq (F.C.id N.obj) (F.C.id N.obj) (F.C.comp P.fst H)
+      (by rw [F.C.comp_assoc, N.prec_zero, P.fst_pair])
+      (by rw [F.C.comp_assoc, N.prec_succ, ← F.C.comp_assoc, P.fst_pair, F.C.id_comp])
+    have e2 := N.prec_uniq (F.C.id N.obj) (F.C.id N.obj) P.fst
+      (by rw [P.fst_pair])
+      (by rw [prodMap, P.fst_pair, F.C.id_comp])
+    rw [e1, e2]
+  refine ⟨F.C.comp P.snd H, ?_, ?_⟩
+  · rw [F.C.comp_assoc, N.prec_zero, P.snd_pair]
+  · rw [F.C.comp_assoc, N.prec_succ, ← F.C.comp_assoc, P.snd_pair, F.C.comp_assoc,
+      pair_comp, hfst]
 
-lemma arithmetic (N : ParamNNO F) :
-    ∃ A : InternalArith F N.obj N.zero N.succ, Nonempty (InternalExp F N.obj N.zero N.succ A) := by
-  obtain ⟨mul, mz, ms⟩ := swappedRec N (F.C.comp N.zero (F.term.bang N.obj)) (N.prec (F.C.id N.obj) N.succ)
+theorem part2 (F : FinProdCat) (N : ParamNNO F) :
+    ∃ (A : InternalArith F N.obj N.zero N.succ),
+        Nonempty (InternalExp F N.obj N.zero N.succ A) := by
+  let P := F.prod N.obj N.obj
+  let add := N.prec (A := N.obj) (F.C.id N.obj) N.succ
+  obtain ⟨mul, hm0, hms⟩ := genRec F N add N.zero
   let A : InternalArith F N.obj N.zero N.succ :=
-    ⟨N.prec (F.C.id N.obj) N.succ, mul, N.prec_zero .., N.prec_succ .., mz, ms⟩
-  obtain ⟨e, ez, es⟩ := swappedRec N (F.C.comp (F.C.comp N.succ N.zero) (F.term.bang N.obj)) mul
-  exact ⟨A, ⟨⟨e, ez, es⟩⟩⟩
+    { add := add, mul := mul
+      add_zero := N.prec_zero _ _
+      add_succ := N.prec_succ _ _
+      mul_zero := hm0
+      mul_succ := hms }
+  obtain ⟨ex, he0, hes⟩ := genRec F N mul (F.C.comp N.succ N.zero)
+  exact ⟨A, ⟨⟨ex, he0, hes⟩⟩⟩
 
-def qa : Option Nat → Option Nat → Option Nat
+end OMA.X113w2B
+namespace OMA.X113w2B
+
+def qsucc : Option Nat → Option Nat
+  | none => none
+  | some n => some (n + 1)
+
+def qadd : Option Nat → Option Nat → Option Nat
+  | _, none => none
+  | none, some _ => none
   | some a, some b => some (a + b)
-  | _, _ => none
 
-def qm : Option Nat → Option Nat → Option Nat
+def qmul : Option Nat → Option Nat → Option Nat
+  | _, some 0 => some 0
+  | _, none => none
+  | none, some (_ + 1) => none
   | some a, some b => some (a * b)
-  | none, some 0 => some 0
-  | _, _ => none
 
-def qmodel : RobinsonQModel where
+def qModel : RobinsonQModel where
   Carrier := Option Nat
   zero := some 0
-  succ := Option.map Nat.succ
-  add := qa
-  mul := qm
-  q1 := by rintro (_ | n) <;> simp
-  q2 := by rintro (_ | n) (_ | m) <;> simp
-  q3 := by rintro (_ | (_ | n)) h <;> first | exact ⟨none, rfl⟩ | exact ⟨some n, rfl⟩ | exact (h rfl).elim
-  q4 := by rintro (_ | n) <;> simp [qa]
-  q5 := by rintro (_ | n) (_ | m) <;> rfl
-  q6 := by rintro (_ | n) <;> simp [qm]
-  q7 := by rintro (_ | n) (_ | (_ | m)) <;> simp only [Option.map, qm, qa, Nat.mul_succ, Nat.mul_zero, Nat.zero_add]
+  succ := qsucc
+  add := qadd
+  mul := qmul
+  q1 x := by cases x <;> simp [qsucc]
+  q2 x y := by cases x <;> cases y <;> simp [qsucc]
+  q3 x := by
+    intro hx
+    rcases x with _ | _ | n
+    · exact ⟨none, rfl⟩
+    · exact absurd rfl hx
+    · exact ⟨some n, rfl⟩
+  q4 x := by cases x <;> rfl
+  q5 x y := by rcases x with _ | a <;> rcases y with _ | b <;> rfl
+  q6 x := by cases x <;> rfl
+  q7 x y := by
+    rcases x with _ | a <;> rcases y with _ | _ | b <;> simp [qmul, qadd, qsucc] <;> ring
 
-lemma qpart : ∃ M : RobinsonQModel,
-    (¬ ∃ f : M.Carrier → Nat, ∀ x, f (M.succ x) = f x + 1) ∧
-    (∃ x : M.Carrier, M.mul M.zero x ≠ M.zero) ∧ Nonempty (CommSemiringCut M) := by
-  refine ⟨qmodel, ?_, ⟨none, by change (none : Option Nat) ≠ some 0; decide⟩, ⟨?_⟩⟩
+theorem part3 : ∃ (M : RobinsonQModel),
+      (¬ ∃ f : M.Carrier → Nat, ∀ x, f (M.succ x) = f x + 1) ∧
+      (∃ x : M.Carrier, M.mul M.zero x ≠ M.zero) ∧
+      Nonempty (CommSemiringCut M) := by
+  refine ⟨qModel, ?_, ⟨none, by simp [qModel, qmul]⟩, ⟨?_⟩⟩
   · rintro ⟨f, hf⟩
-    have h : f none = f none + 1 := hf none
-    omega
-  · refine ⟨fun x => ∃ n : Nat, x = some n, ⟨0,rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rintro _ ⟨a,rfl⟩; exact ⟨a+1,rfl⟩
-    · rintro _ _ ⟨a,rfl⟩ ⟨b,rfl⟩; exact ⟨a+b,rfl⟩
-    · rintro _ _ ⟨a,rfl⟩ ⟨b,rfl⟩; exact ⟨a*b,rfl⟩
-    · rintro _ _ ⟨a,rfl⟩ ⟨b,rfl⟩; exact congrArg some (Nat.add_comm a b)
-    · rintro _ _ _ ⟨a,rfl⟩ ⟨b,rfl⟩ ⟨c,rfl⟩; exact congrArg some (Nat.add_assoc a b c)
-    · rintro _ ⟨a,rfl⟩; exact congrArg some (Nat.zero_add a)
-    · rintro _ _ ⟨a,rfl⟩ ⟨b,rfl⟩; exact congrArg some (Nat.mul_comm a b)
-    · rintro _ _ _ ⟨a,rfl⟩ ⟨b,rfl⟩ ⟨c,rfl⟩; exact congrArg some (Nat.mul_assoc a b c)
-    · rintro _ ⟨a,rfl⟩; exact congrArg some (Nat.zero_mul a)
-    · rintro _ _ _ ⟨a,rfl⟩ ⟨b,rfl⟩ ⟨c,rfl⟩; exact congrArg some (Nat.mul_add a b c)
+    have := hf none
+    simp [qModel, qsucc] at this
+  · exact
+    { mem := fun x => x ≠ none
+      mem_zero := by simp [qModel]
+      mem_succ := by rintro (_ | x) h <;> simp_all [qModel, qsucc]
+      mem_add := by rintro (_ | x) (_ | y) h1 h2 <;> simp_all [qModel, qadd]
+      mem_mul := by
+        rintro (_ | x) (_ | _ | y) h1 h2 <;> simp_all [qModel, qmul]
+      add_comm := by
+        rintro (_ | x) (_ | y) h1 h2 <;> simp_all [qModel, qadd, Nat.add_comm]
+      add_assoc := by
+        rintro (_ | x) (_ | y) (_ | z) h1 h2 h3 <;> simp_all [qModel, qadd, Nat.add_assoc]
+      zero_add := by rintro (_ | x) h <;> simp_all [qModel, qadd]
+      mul_comm := by
+        rintro (_ | _ | x) (_ | _ | y) h1 h2 <;> simp_all [qModel, qmul, Nat.mul_comm]
+      mul_assoc := by
+        rintro (_ | _ | x) (_ | _ | y) (_ | _ | z) h1 h2 h3 <;>
+          simp_all [qModel, qmul, Nat.mul_assoc]
+      zero_mul := by rintro (_ | _ | x) h <;> simp_all [qModel, qmul]
+      left_distrib := by
+        rintro (_ | _ | x) (_ | _ | y) (_ | _ | z) h1 h2 h3 <;>
+          simp_all [qModel, qmul, qadd, Nat.left_distrib] <;> ring }
 
-lemma fold_sum {n : Nat} (v : Fin n → Nat) :
-    vecSum v = ∑ i, v i := by
-  induction n with
-  | zero => simp [vecSum]
-  | succ n ih =>
-    rw [vecSum, Fin.foldl_succ_last, Fin.sum_univ_castSucc]
-    exact congrArg (· + v (Fin.last n)) (ih _)
+end OMA.X113w2B
+namespace OMA.X113w2B
 
-lemma vsplit {m n : Nat} (v : Fin (m+n) → Nat) :
-    vecSum v = vecSum (fun i => v (Fin.castAdd n i)) + vecSum (fun i => v (Fin.natAdd m i)) := by
-  simp only [fold_sum, Fin.sum_univ_add]
+def finCat : SmallCat where
+  Obj := Nat
+  Hom m n := Fin m → Fin n
+  id _ := fun x => x
+  comp g f := fun x => g (f x)
+  id_comp _ := rfl
+  comp_id _ := rfl
+  comp_assoc _ _ _ := rfl
 
-@[simp] lemma vsone (v : Fin 1 → Nat) : vecSum v = v 0 := by simp [fold_sum]
+def finProd (A B : Nat) : BinProd finCat A B where
+  obj := A * B
+  fst := fun x => (finProdFinEquiv.symm x).1
+  snd := fun x => (finProdFinEquiv.symm x).2
+  pair f g := fun x => finProdFinEquiv (f x, g x)
+  fst_pair f g := by funext x; simp only [finCat, Equiv.symm_apply_apply]
+  snd_pair f g := by funext x; simp only [finCat, Equiv.symm_apply_apply]
+  pair_uniq f g h h1 h2 := by
+    funext x
+    subst h1 h2
+    simp only [finCat, Prod.mk.eta, Equiv.apply_symm_apply]
 
-@[simp] lemma vsjoin {m n : Nat} (a : Fin m → Nat) (b : Fin n → Nat) :
-    vecSum (Fin.addCases a b) = vecSum a + vecSum b := by rw [vsplit]; simp
+def finFP : FinProdCat where
+  C := finCat
+  term := ⟨(1 : Nat), fun _ _ => 0, fun f => funext fun x => Subsingleton.elim _ _⟩
+  prod := finProd
 
-lemma ph_ext {m n : Nat} {f g : PolyHom m n} (h : f.fn = g.fn) : f = g := by
-  cases f; cases g; cases h; rfl
+def zz : finFP.C.Hom finFP.term.obj (2 : Nat) := fun _ => (0 : Fin 2)
+def ss : finFP.C.Hom (2 : Nat) (2 : Nat) := fun x => (x + 1 : Fin 2)
 
-def pcid (n : Nat) : PolyHom n n := ⟨id, ⟨1, 1, by simp⟩⟩
+def enc (a b : Fin 2) : Fin (2 * 2) := finProdFinEquiv (a, b)
 
-def pccomp {m n k : Nat} (g : PolyHom n k) (f : PolyHom m n) : PolyHom m k :=
-  ⟨g.fn ∘ f.fn, by
-    obtain ⟨C,d,h⟩ := f.polyBound
-    obtain ⟨D,e,j⟩ := g.polyBound
-    refine ⟨D*(C+1)^e, d*e, fun v => ?_⟩
-    calc
-      _ ≤ D * (vecSum (f.fn v)+1)^e := j _
-      _ ≤ D * ((C+1)*(vecSum v+1)^d)^e := by
-        gcongr
-        have hp : 0 < (vecSum v+1)^d := by positivity
-        nlinarith [h v]
-      _ = _ := by rw [mul_pow, pow_mul]; ring⟩
+theorem eval_pair {A B X : Nat} (f : finFP.C.Hom X A) (g : finFP.C.Hom X B) (x : Fin X) :
+    (finFP.prod A B).pair f g x = finProdFinEquiv (f x, g x) := rfl
 
-def pc : SmallCat :=
-  ⟨Nat, PolyHom, pcid, pccomp, by intros; apply ph_ext; rfl,
-    by intros; apply ph_ext; rfl, by intros; apply ph_ext; rfl⟩
+theorem eval_comp {A B X : Nat} (f : finFP.C.Hom B A) (g : finFP.C.Hom X B) (x : Fin X) :
+    finFP.C.comp f g x = f (g x) := rfl
 
-def pcPair {m n k : Nat} (f : PolyHom k m) (g : PolyHom k n) : PolyHom k (m+n) :=
-  ⟨fun v => Fin.addCases (f.fn v) (g.fn v), by
-    obtain ⟨C,d,h⟩ := f.polyBound
-    obtain ⟨D,e,j⟩ := g.polyBound
-    refine ⟨C+D,d+e, fun v => ?_⟩
-    rw [vsjoin, Nat.add_mul]
-    exact Nat.add_le_add ((h v).trans (by gcongr <;> omega)) ((j v).trans (by gcongr <;> omega))⟩
+def arith : InternalArith finFP (2 : Nat) zz ss where
+  add := fun x => (finProdFinEquiv.symm x).1 + (finProdFinEquiv.symm x).2
+  mul := fun x => (finProdFinEquiv.symm x).1 * (finProdFinEquiv.symm x).2
+  add_zero := by funext x; change Fin 2 at x; fin_cases x <;> rfl
+  add_succ := by funext x; change Fin 4 at x; fin_cases x <;> rfl
+  mul_zero := by funext x; change Fin 2 at x; fin_cases x <;> rfl
+  mul_succ := by funext x; change Fin 4 at x; fin_cases x <;> rfl
 
-def pcProd (m n : Nat) : BinProd pc m n where
-  obj := m+n
-  fst := ⟨fun v i => v (Fin.castAdd n i), ⟨1,1,fun v => by simp; rw [vsplit v]; omega⟩⟩
-  snd := ⟨fun v i => v (Fin.natAdd m i), ⟨1,1,fun v => by simp; rw [vsplit v]; omega⟩⟩
-  pair := pcPair
-  fst_pair := by intros; apply ph_ext; funext v i; simp [pc, pccomp, pcPair]
-  snd_pair := by intros; apply ph_ext; funext v i; simp [pc, pccomp, pcPair]
-  pair_uniq := by
-    intro X f g h hf hg
-    apply ph_ext
-    funext v i
-    refine Fin.addCases (motive := fun i => h.fn v i = (pcPair f g).fn v i) ?_ ?_ i
-    · intro j
-      simpa [pc, pccomp, pcPair] using congrFun (congrFun (congrArg PolyHom.fn hf) v) j
-    · intro j
-      simpa [pc, pccomp, pcPair] using congrFun (congrFun (congrArg PolyHom.fn hg) v) j
-
-def pcat : FinProdCat :=
-  ⟨pc, ⟨(0 : Nat), fun _ => ⟨fun _ i => Fin.elim0 i, ⟨0,0,by simp [fold_sum]⟩⟩,
-    by intros; apply ph_ext; funext v i; exact Fin.elim0 i⟩, pcProd⟩
-
-def pzero : PolyHom 0 1 := ⟨fun _ _ => 0, ⟨0,0,by simp⟩⟩
-def psucc : PolyHom 1 1 := ⟨fun v _ => v 0 + 1, ⟨1,1,by simp⟩⟩
-def padd : PolyHom 2 1 := ⟨fun v _ => v 0 + v 1, ⟨1,1,by simp [fold_sum]⟩⟩
-def pmul : PolyHom 2 1 := ⟨fun v _ => v 0 * v 1, ⟨1,2,by simp [fold_sum]; intro v; nlinarith⟩⟩
-
-def parith : InternalArith pcat (1 : Nat) pzero psucc where
-  add := padd
-  mul := pmul
-  add_zero := by apply ph_ext; funext v i; have hi : i = 0 := Subsingleton.elim ..; subst i; rfl
-  add_succ := by apply ph_ext; funext v i; change v (0 : Fin 2) + (v (1 : Fin 2)+1) = (v (0 : Fin 2)+v (1 : Fin 2))+1; omega
-  mul_zero := by apply ph_ext; funext v i; change v 0 * 0 = 0; simp
-  mul_succ := by apply ph_ext; funext v i; change v (0 : Fin 2)*(v (1 : Fin 2)+1) = v (0 : Fin 2)*v (1 : Fin 2) + v (0 : Fin 2); ring
-
-abbrev inputs (a b : Nat) : Fin 2 → Nat := fun i => Fin.addCases (fun _ : Fin 1 => a) (fun _ : Fin 1 => b) i
-
-lemma il (a b : Nat) : (fun i : Fin 1 => inputs a b (Fin.castAdd 1 i)) = fun _ => a := by
-  funext i; simp
-
-lemma noexp (A : InternalArith pcat (1 : Nat) pzero psucc) : ¬ Nonempty (InternalExp pcat (1 : Nat) pzero psucc A) := by
+theorem noExp : ¬ Nonempty (InternalExp finFP (2 : Nat) zz ss arith) := by
   rintro ⟨E⟩
-  have aa (a b : Nat) : A.add.fn (inputs a b) 0 = a+b := by
-    induction b with
-    | zero =>
-      have h := congrFun (congrFun (congrArg PolyHom.fn A.add_zero) (fun _ => a)) 0
-      exact h
-    | succ b ih =>
-      have h := congrFun (congrFun (congrArg PolyHom.fn A.add_succ) (inputs a b)) 0
-      change A.add.fn (fun i => Fin.addCases (fun j : Fin 1 => inputs a b (Fin.castAdd 1 j)) (fun _ : Fin 1 => b+1) i) 0 = A.add.fn (inputs a b) 0+1 at h
-      rw [il, ih] at h
-      exact h
-  have mm (a b : Nat) : A.mul.fn (inputs a b) 0 = a*b := by
-    induction b with
-    | zero =>
-      have h := congrFun (congrFun (congrArg PolyHom.fn A.mul_zero) (fun _ => a)) 0
-      exact h
-    | succ b ih =>
-      have h := congrFun (congrFun (congrArg PolyHom.fn A.mul_succ) (inputs a b)) 0
-      have he : A.mul.fn (inputs a b) = fun _ => a*b := by
-        funext i; have hi : i = 0 := Subsingleton.elim ..; subst i; exact ih
-      change A.mul.fn (fun i => Fin.addCases (fun j : Fin 1 => inputs a b (Fin.castAdd 1 j)) (fun _ : Fin 1 => b+1) i) 0 =
-        A.add.fn (fun i => Fin.addCases (A.mul.fn (inputs a b)) (fun j : Fin 1 => inputs a b (Fin.castAdd 1 j)) i) 0 at h
-      rw [il, he] at h
-      change A.mul.fn (inputs a (b+1)) 0 = A.add.fn (inputs (a*b) a) 0 at h
-      rw [aa] at h
-      simpa only [Nat.mul_succ] using h
-  have ee (a b : Nat) : E.exp.fn (inputs a b) 0 = a^b := by
-    induction b with
-    | zero =>
-      have h := congrFun (congrFun (congrArg PolyHom.fn E.exp_zero) (fun _ => a)) 0
-      exact h
-    | succ b ih =>
-      have h := congrFun (congrFun (congrArg PolyHom.fn E.exp_succ) (inputs a b)) 0
-      have he : E.exp.fn (inputs a b) = fun _ => a^b := by
-        funext i; have hi : i = 0 := Subsingleton.elim ..; subst i; exact ih
-      change E.exp.fn (fun i => Fin.addCases (fun j : Fin 1 => inputs a b (Fin.castAdd 1 j)) (fun _ : Fin 1 => b+1) i) 0 =
-        A.mul.fn (fun i => Fin.addCases (E.exp.fn (inputs a b)) (fun j : Fin 1 => inputs a b (Fin.castAdd 1 j)) i) 0 at h
-      rw [il, he] at h
-      change E.exp.fn (inputs a (b+1)) 0 = A.mul.fn (inputs (a^b) a) 0 at h
-      rw [mm] at h
-      simpa only [pow_succ] using h
-  obtain ⟨C,d,h⟩ := E.exp.polyBound
-  let a := C*(d+3)^d+1
-  have ha : 0 < a := by dsimp [a]; omega
-  have hb := h (inputs a (d+1))
-  rw [vsone, ee, pow_succ] at hb
-  have hv : vecSum (inputs a (d+1)) = a+(d+1) := by change vecSum (Fin.addCases (fun _ : Fin 1 => a) (fun _ : Fin 1 => d+1)) = _; simp only [vsjoin, vsone]
-  change a^d*a ≤ C*(vecSum (n := 2) (inputs a (d+1))+1)^d at hb
-  rw [hv] at hb
-  have hc : a+(d+1)+1 ≤ (d+3)*a := by nlinarith
-  have hd : C*(a+(d+1)+1)^d ≤ C*((d+3)*a)^d := by gcongr
-  rw [mul_pow, ← mul_assoc] at hd
-  have hf := hb.trans hd
-  have hg : C*(d+3)^d < a := by dsimp [a]; omega
-  have hh := Nat.mul_lt_mul_of_pos_right hg (show 0 < a^d by positivity)
-  rw [mul_comm a] at hh
-  nlinarith
+  have h0 := congrFun E.exp_zero (0 : Fin 2)
+  have h1 := congrFun E.exp_succ (0 : Fin 4)
+  have h2 := congrFun E.exp_succ (1 : Fin 4)
+  generalize E.exp = e at h0 h1 h2
+  revert e
+  show ∀ e : Fin 4 → Fin 2, _
+  decide
 
-lemma fourth : ∃ (F : FinProdCat) (N : F.C.Obj) (z : F.C.Hom F.term.obj N)
-    (s : F.C.Hom N N) (A : InternalArith F N z s),
-      z ≠ F.C.comp s z ∧ (¬ Nonempty (InternalExp F N z s A)) ∧
-      (¬ ∃ (P : ParamNNO F) (hN : P.obj = N), (hN ▸ P.zero) = z ∧ (hN ▸ P.succ) = s) := by
-  refine ⟨pcat, (1 : Nat), pzero, psucc, parith, ?_, noexp parith, ?_⟩
-  · intro h
-    have hh := congrFun (congrFun (congrArg PolyHom.fn h) (fun _ => 0)) 0
-    simp [pcat, pc, pccomp, pzero, psucc] at hh
-  · rintro ⟨P,hN,hz,hs⟩
-    obtain ⟨A,E⟩ := arithmetic P
-    cases P
-    cases hN
-    dsimp at hz hs
-    subst_vars
-    exact noexp A E
+theorem noPNNO : ¬ ∃ (P : ParamNNO finFP) (hN : P.obj = (2 : Nat)),
+    (hN ▸ P.zero) = zz ∧ (hN ▸ P.succ) = ss := by
+  rintro ⟨⟨obj, zero, succ, prec, prec_zero, prec_succ, _⟩, hN, hz, hs⟩
+  dsimp only at hN
+  subst hN
+  dsimp only at hz hs
+  subst hz hs
+  have h0 := congrFun (prec_zero (A := (1 : Nat)) (X := (3 : Nat)) (fun _ => (0 : Fin 3))
+    (fun x => x + 1)) (0 : Fin 1)
+  have h1 := congrFun (prec_succ (A := (1 : Nat)) (X := (3 : Nat)) (fun _ => (0 : Fin 3))
+    (fun x => x + 1)) (0 : Fin 2)
+  have h2 := congrFun (prec_succ (A := (1 : Nat)) (X := (3 : Nat)) (fun _ => (0 : Fin 3))
+    (fun x => x + 1)) (1 : Fin 2)
+  generalize prec (A := (1 : Nat)) (X := (3 : Nat)) (fun _ => (0 : Fin 3)) (fun x => x + 1) = h
+    at h0 h1 h2
+  revert h
+  show ∀ h : Fin 2 → Fin 3, _
+  decide
 
-def recval {m : Nat} (g : PolyHom m 1) (f : PolyHom (m+1) 1) (a : Fin m → Nat) : Nat → Nat
+end OMA.X113w2B
+namespace OMA.X113w2B
+
+theorem vecSum_succ {m : Nat} (v : Fin (m + 1) → Nat) :
+    vecSum v = vecSum (fun i : Fin m => v (Fin.castAdd 1 i)) + v (Fin.natAdd m 0) := by
+  unfold vecSum
+  rw [Fin.foldl_succ_last]
+  rfl
+
+theorem vecSum_one (v : Fin 1 → Nat) : vecSum v = v 0 := by
+  unfold vecSum
+  simp [Fin.foldl_succ]
+
+theorem addCases_eta {m : Nat} (v : Fin (m + 1) → Nat) :
+    Fin.addCases (fun i : Fin m => v (Fin.castAdd 1 i)) (fun _ : Fin 1 => v (Fin.natAdd m 0)) = v := by
+  funext i
+  refine Fin.addCases (fun j => ?_) (fun j => ?_) i
+  · simp
+  · rw [Fin.addCases_right, Subsingleton.elim j 0]
+
+def recF {m : Nat} (g : PolyHom m 1) (f : PolyHom (m + 1) 1) (a : Fin m → Nat) : Nat → Nat
   | 0 => g.fn a 0
-  | y+1 => f.fn (Fin.addCases a (fun _ => recval g f a y)) 0
+  | y + 1 => f.fn (Fin.addCases a (fun _ => recF g f a y)) 0
 
-lemma recbound {m : Nat} (g : PolyHom m 1) (f : PolyHom (m+1) 1)
-    (C d D e : Nat) (hg : ∀ a, vecSum (g.fn a) ≤ C*(vecSum a+1)^d)
-    (hf : ∀ a y, f.fn (Fin.addCases a (fun _ => y)) 0 ≤ y+D*(vecSum a+1)^e)
-    (a : Fin m → Nat) (y : Nat) : recval g f a y ≤ C*(vecSum a+1)^d+y*(D*(vecSum a+1)^e) := by
+theorem recF_bound {m : Nat} (g : PolyHom m 1) (f : PolyHom (m + 1) 1) (C d : Nat)
+    (hf : ∀ (a : Fin m → Nat) (y : Nat),
+      f.fn (Fin.addCases a (fun _ => y)) ⟨0, Nat.zero_lt_one⟩ ≤ y + C * (vecSum a + 1) ^ d)
+    (a : Fin m → Nat) (y : Nat) :
+    recF g f a y ≤ g.fn a 0 + y * (C * (vecSum a + 1) ^ d) := by
   induction y with
-  | zero => simpa [recval] using hg a
-  | succ y ih => rw [recval]; exact (hf _ _).trans (by nlinarith)
+  | zero => simp [recF]
+  | succ y ih =>
+    have := hf a (recF g f a y)
+    simp only [recF]
+    calc _ ≤ recF g f a y + C * (vecSum a + 1) ^ d := this
+      _ ≤ _ := by nlinarith
 
-end OMA.P_mo_71386
+theorem part5 (m : Nat) (g : PolyHom m 1) (f : PolyHom (m + 1) 1) (hfb : AdditiveBoundedStep m f) :
+      ∃ (h : PolyHom (m + 1) 1),
+        (∀ a : Fin m → Nat,
+          h.fn (Fin.addCases a (fun _ => 0)) ⟨0, Nat.zero_lt_one⟩ =
+            g.fn a ⟨0, Nat.zero_lt_one⟩) ∧
+        (∀ (a : Fin m → Nat) (y : Nat),
+          h.fn (Fin.addCases a (fun _ => y + 1)) ⟨0, Nat.zero_lt_one⟩ =
+            f.fn (Fin.addCases a (fun _ =>
+              h.fn (Fin.addCases a (fun _ => y)) ⟨0, Nat.zero_lt_one⟩))
+              ⟨0, Nat.zero_lt_one⟩) ∧
+        (∀ (h' : PolyHom (m + 1) 1),
+          (∀ a : Fin m → Nat,
+            h'.fn (Fin.addCases a (fun _ => 0)) ⟨0, Nat.zero_lt_one⟩ =
+              g.fn a ⟨0, Nat.zero_lt_one⟩) →
+          (∀ (a : Fin m → Nat) (y : Nat),
+            h'.fn (Fin.addCases a (fun _ => y + 1)) ⟨0, Nat.zero_lt_one⟩ =
+              f.fn (Fin.addCases a (fun _ =>
+                h'.fn (Fin.addCases a (fun _ => y)) ⟨0, Nat.zero_lt_one⟩))
+                ⟨0, Nat.zero_lt_one⟩) →
+          h'.fn = h.fn) := by
+  obtain ⟨Cf, df, hf⟩ := hfb
+  obtain ⟨Cg, dg, hg⟩ := g.polyBound
+  let hfn : (Fin (m + 1) → Nat) → (Fin 1 → Nat) := fun v _ =>
+    recF g f (fun i : Fin m => v (Fin.castAdd 1 i)) (v (Fin.natAdd m 0))
+  have hev : ∀ (a : Fin m → Nat) (y : Nat), hfn (Fin.addCases a (fun _ => y)) 0 = recF g f a y := by
+    intro a y
+    simp [hfn]
+  let h : PolyHom (m + 1) 1 :=
+    { fn := hfn
+      polyBound := by
+        refine ⟨Cg + Cf, dg + df + 1, fun v => ?_⟩
+        rw [vecSum_one, vecSum_succ v]
+        set a := fun i : Fin m => v (Fin.castAdd 1 i)
+        set y := v (Fin.natAdd m 0)
+        have e1 : hfn v 0 = recF g f a y := rfl
+        rw [e1]
+        have b1 := recF_bound g f Cf df hf a y
+        have b2 := hg a
+        rw [vecSum_one] at b2
+        set S := vecSum a
+        have p1 : (S + 1) ^ dg ≤ (S + y + 1) ^ (dg + df + 1) :=
+          (Nat.pow_le_pow_left (by omega) _).trans (Nat.pow_le_pow_right (by omega) (by omega))
+        have p2 : y * (S + 1) ^ df ≤ (S + y + 1) ^ (dg + df + 1) := by
+          calc y * (S + 1) ^ df ≤ (S + y + 1) * (S + y + 1) ^ df :=
+                Nat.mul_le_mul (by omega) (Nat.pow_le_pow_left (by omega) _)
+            _ = (S + y + 1) ^ (df + 1) := by ring
+            _ ≤ _ := Nat.pow_le_pow_right (by omega) (by omega)
+        calc recF g f a y ≤ g.fn a 0 + y * (Cf * (S + 1) ^ df) := b1
+          _ ≤ Cg * (S + 1) ^ dg + Cf * (y * (S + 1) ^ df) := by
+                have : y * (Cf * (S + 1) ^ df) = Cf * (y * (S + 1) ^ df) := by ring
+                omega
+          _ ≤ Cg * (S + y + 1) ^ (dg + df + 1) + Cf * (S + y + 1) ^ (dg + df + 1) :=
+                Nat.add_le_add (Nat.mul_le_mul_left _ p1) (Nat.mul_le_mul_left _ p2)
+          _ = _ := by ring }
+  refine ⟨h, fun a => hev a 0, fun a y => ?_, fun h' h0 hs => ?_⟩
+  · show hfn _ 0 = f.fn (Fin.addCases a (fun _ => hfn _ 0)) 0
+    rw [hev, hev]
+    rfl
+  · funext v j
+    rw [Subsingleton.elim j 0, ← addCases_eta v]
+    show _ = hfn _ 0
+    rw [hev]
+    generalize v (Fin.natAdd m 0) = y
+    induction y with
+    | zero => exact h0 _
+    | succ y ih =>
+      refine (hs _ y).trans ?_
+      have ih' : h'.fn (Fin.addCases (fun i => v (Fin.castAdd 1 i)) (fun _ => y))
+          ⟨0, Nat.zero_lt_one⟩ = recF g f (fun i => v (Fin.castAdd 1 i)) y := ih
+      rw [ih']
+      rfl
 
-open OMA.P_mo_71386
+end OMA.X113w2B
 
-set_option maxHeartbeats 1000000 in
-theorem OMA.solution : type_of% @OMA.S_mo_71386.main := by
-  refine ⟨fun C T N M => ⟨⟨⟨arrow C T N M, arrow C T M N, inverse C T N M, inverse C T M N⟩⟩, uniqueness C T N M⟩,
-    fun F N => arithmetic N, qpart, fourth, ?_⟩
-  intro m g f hf
-  obtain ⟨C,d,hg⟩ := g.polyBound
-  obtain ⟨D,e,hf⟩ := hf
-  let h : PolyHom (m+1) 1 := ⟨fun v _ => recval g f (fun i => v (Fin.castAdd 1 i)) (v (Fin.natAdd m 0)), by
-    refine ⟨C+D,d+e+1, fun v => ?_⟩
-    rw [vsone, vsplit v]
-    simp only [vsone]
-    apply (recbound g f C d D e hg hf _ _).trans
-    rw [Nat.add_mul]
-    apply Nat.add_le_add
-    · gcongr <;> omega
-    · rw [pow_succ, ← mul_assoc]
-      calc
-        _ = D * ((vecSum (fun i => v (Fin.castAdd 1 i))+1)^e * v (Fin.natAdd m 0)) := by ring
-        _ ≤ _ := by gcongr <;> omega⟩
-  refine ⟨h, ?_, ?_, ?_⟩
-  · intro a; simp [h, recval]
-  · intro a y; simp [h, recval]
-  · intro h' hz hs
-    have hh (a : Fin m → Nat) (y : Nat) : h'.fn (Fin.addCases a (fun _ => y)) 0 = recval g f a y := by
-      induction y with
-      | zero => exact hz a
-      | succ y ih =>
-        change h'.fn (Fin.addCases a (fun _ => y + 1)) ⟨0, Nat.zero_lt_one⟩ = _
-        rw [hs]
-        change f.fn (Fin.addCases a (fun _ => h'.fn (Fin.addCases a (fun _ => y)) 0)) 0 = _
-        rw [ih, recval]
-    funext v i
-    have hi : i = 0 := Subsingleton.elim ..; subst i
-    convert hh (fun j => v (Fin.castAdd 1 j)) (v (Fin.natAdd m 0)) using 2
-    funext j
-    refine Fin.addCases (motive := fun j => v j = Fin.addCases (fun j => v (Fin.castAdd 1 j)) (fun _ => v (Fin.natAdd m 0)) j) ?_ ?_ j
-    · intro k; simp
-    · intro k; have hk : k = 0 := Subsingleton.elim ..; subst k; simp
+theorem OMA.solution : type_of% @OMA.S_mo_71386.main :=
+  ⟨OMA.X113w2B.part1, OMA.X113w2B.part2, OMA.X113w2B.part3,
+    ⟨OMA.X113w2B.finFP, (2 : Nat), OMA.X113w2B.zz, OMA.X113w2B.ss, OMA.X113w2B.arith,
+      fun h => absurd (congrFun h (0 : Fin 1)) (by decide), OMA.X113w2B.noExp, OMA.X113w2B.noPNNO⟩,
+    OMA.X113w2B.part5⟩

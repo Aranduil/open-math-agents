@@ -1,389 +1,362 @@
 import OMAStatements.S_mo_198982_c2
-namespace OMA.P_mo_198982_c2
+import Mathlib
 
-abbrev V := ℤ → ZMod 2
+-- Problem: Periodic configurations of rule 90
+-- Credit: @TopoCatBundle
+-- Source: https://mathoverflow.net/questions/198982
+-- The parity characterization is due to Ville Salo. Andrew Penland observed
+-- non-closedness. We prove the sofic obstruction by splicing two labeled paths.
+-- Corrected statement by @yhay81.
 
-def M (f : V) : V := fun i => f (i - 1) + f (i + 1)
+open OMA.S_mo_198982_c2 Function Finset
 
-lemma add_self' (a : ZMod 2) : a + a = 0 := CharTwo.add_self_eq_zero a
+namespace Rule90
 
-lemma M_add (f g : V) : M (f + g) = M f + M g := by
-  funext i; simp only [M, Pi.add_apply]; ring
+private abbrev Config := ℤ → Bool
 
-lemma Mn_add (n : ℕ) (f g : V) : M^[n] (f + g) = M^[n] f + M^[n] g := by
-  induction n generalizing f g with
-  | zero => rfl
-  | succ n ih => simp only [Function.iterate_succ_apply, M_add, ih]
+private lemma repeat_pair {α : Type} [Finite α] (f : ℕ → α) :
+    ∃ i j : ℕ, i < j ∧ f i = f j := by
+  obtain ⟨i, j, h, e⟩ := Finite.exists_ne_map_eq_of_infinite f
+  rcases lt_or_gt_of_ne h with h | h
+  · exact ⟨i,j,h,e⟩
+  · exact ⟨j,i,h,e.symm⟩
 
-lemma Mn_shift (n : ℕ) (f : V) (a : ℤ) :
-    M^[n] (fun x => f (x + a)) = fun x => (M^[n] f) (x + a) := by
-  induction n generalizing f with
-  | zero => rfl
-  | succ n ih =>
-    simp only [Function.iterate_succ_apply]
-    rw [← ih]
-    congr 1
-    funext i
-    simp only [M]
-    congr 2 <;> ring
-
-lemma M_pow (k : ℕ) (f : V) (x : ℤ) :
-    (M^[2 ^ k] f) x = f (x - 2 ^ k) + f (x + 2 ^ k) := by
-  induction k generalizing f x with
-  | zero => simp [M]
-  | succ k ih =>
-    rw [pow_succ, mul_two, Function.iterate_add_apply, ih, ih, ih]
-    have e1 : x - 2 ^ k - 2 ^ k = x - 2 ^ (k + 1) := by ring
-    have e2 : x - 2 ^ k + 2 ^ k = x := by ring
-    have e3 : x + 2 ^ k - 2 ^ k = x := by ring
-    have e4 : x + 2 ^ k + 2 ^ k = x + 2 ^ (k + 1) := by ring
-    rw [e1, e2, e3, e4]
-    linear_combination add_self' (f x)
-
-lemma coneR (k : ℕ) : ∀ (d : V) (x : ℤ), (∀ y, x - k ≤ y → y < x + k → d y = 0) →
-    (M^[k] d) x = d (x + k) := by
-  induction k with
-  | zero => intro d x _; simp
-  | succ k ih =>
-    intro d x h
-    push_cast at h
-    rw [Function.iterate_succ_apply, ih]
-    · simp only [M]
-      rw [h (x + k - 1) (by omega) (by omega), zero_add]
-      push_cast; congr 1; ring
-    · intro y h1 h2
-      simp only [M]
-      rw [h _ (by omega) (by omega), h _ (by omega) (by omega), add_zero]
-
-lemma coneL (k : ℕ) : ∀ (d : V) (x : ℤ), (∀ y, x - k < y → y ≤ x + k → d y = 0) →
-    (M^[k] d) x = d (x - k) := by
-  induction k with
-  | zero => intro d x _; simp
-  | succ k ih =>
-    intro d x h
-    push_cast at h
-    rw [Function.iterate_succ_apply, ih]
-    · simp only [M]
-      rw [h (x - k + 1) (by omega) (by omega), add_zero]
-      push_cast; congr 1; ring
-    · intro y h1 h2
-      simp only [M]
-      rw [h _ (by omega) (by omega), h _ (by omega) (by omega), add_zero]
-
-lemma zero_of_window (n : ℕ) (hn : 1 ≤ n) (d : V) (hd : M^[n] d = d)
-    (h0 : ∀ y : ℤ, 0 ≤ y → y < 2 * n → d y = 0) : d = 0 := by
-  have key : ∀ k : ℕ, ∀ y : ℤ, -k ≤ y → y < 2 * n + k → d y = 0 := by
-    intro k
+/-- The columns of the space-time diagram satisfy an invertible two-column recurrence. -/
+private lemma spatial {w : Config} (hw : w ∈ periodic) :
+    ∃ p : ℕ, 0 < p ∧ Periodic w (p : ℤ) := by
+  obtain ⟨n, hn, hw⟩ := hw
+  let col (i : ℤ) (t : Fin n) := rule90^[t.val] w i
+  obtain ⟨x,y,hxy,e⟩ := repeat_pair (fun i : ℕ => (col i, col (i+1)))
+  let p := y - x
+  have py : (x : ℤ) + p = y := by dsimp [p]; omega
+  have start : col (x+p : ℤ) = col x ∧ col (x+1+p : ℤ) = col (x+1) := by
+    rw [py, show (x+1+p : ℤ) = y+1 by omega]
+    exact ⟨(congrArg Prod.fst e).symm, (congrArg Prod.snd e).symm⟩
+  let same (i : ℤ) := col (i+p) = col i
+  have neighbors (i : ℤ) (hi : same i) : same (i-1) ↔ same (i+1) := by
+    have step (t : Fin n) :
+        xor (col (i-1+p) t) (col (i+1+p) t) = xor (col (i-1) t) (col (i+1) t) := by
+      have aux : rule90^[t.val+1] w (i+p) = rule90^[t.val+1] w i := by
+        by_cases ht : t.val+1 < n
+        · exact congrFun hi ⟨_,ht⟩
+        · rw [show t.val+1 = n by omega, hw]
+          exact congrFun hi ⟨0,hn⟩
+      rw [iterate_succ_apply'] at aux
+      unfold rule90 at aux
+      rwa [show i-1+p = i+p-1 by omega, show i+1+p = i+p+1 by omega]
+    constructor
+    · intro a
+      funext t
+      have s := step t
+      rw [show col (i-1+p) = col (i-1) from a] at s
+      exact Bool.xor_right_inj.mp s
+    · intro b
+      funext t
+      have s := step t
+      rw [show col (i+1+p) = col (i+1) from b] at s
+      exact Bool.xor_left_inj.mp s
+  have both (k : ℕ) :
+      (same (x+k : ℤ) ∧ same (x+k+1 : ℤ)) ∧
+      (same (x-k : ℤ) ∧ same (x-k+1 : ℤ)) := by
     induction k with
-    | zero => intro y h1 h2; exact h0 y (by simpa using h1) (by simpa using h2)
+    | zero => simpa [same] using And.intro start start
     | succ k ih =>
-      intro y h1 h2
-      push_cast at h1 h2
-      rcases lt_trichotomy y (-k) with h | h | h
-      · have := coneL n d (y + n) (fun z a b => ih z (by omega) (by omega))
-        rw [hd, ih (y + n) (by omega) (by omega)] at this
-        rw [this]; congr 1; ring
-      · exact ih y (by omega) (by omega)
-      · by_cases h3 : y < 2 * n + k
-        · exact ih y (by omega) h3
-        · have := coneR n d (y - n) (fun z a b => ih z (by omega) (by omega))
-          rw [hd, ih (y - n) (by omega) (by omega)] at this
-          rw [this]; congr 1; ring
-  funext y
-  exact key y.natAbs y (by omega) (by omega)
-
-lemma spatial (n : ℕ) (hn : 1 ≤ n) (f : V) (hf : M^[n] f = f) :
-    ∃ L : ℕ, L ≠ 0 ∧ ∀ x : ℤ, f (x + L) = f x := by
-  obtain ⟨i, j, hij, he⟩ := Finite.exists_ne_map_eq_of_infinite
-    (fun (i : ℕ) (t : Fin (2 * n)) => f ((t : ℕ) + (i : ℤ)))
-  wlog hlt : i < j generalizing i j
-  · exact this j i hij.symm he.symm (by omega)
-  have hz : (fun x => f (x + i)) + (fun x => f (x + j)) = (0 : V) := by
-    apply zero_of_window n hn
-    · rw [Mn_add, Mn_shift, Mn_shift, hf]
-    · intro y h1 h2
-      have := congrFun he ⟨y.toNat, by omega⟩
-      simp only [Int.toNat_of_nonneg h1] at this
-      simp only [Pi.add_apply]
-      rw [this, add_self']
-  refine ⟨j - i, by omega, fun x => ?_⟩
-  have := congrFun hz (x - i)
-  simp only [Pi.add_apply, Pi.zero_apply] at this
-  rw [Nat.cast_sub hlt.le]
-  have e1 : x - i + i = x := by ring
-  have e2 : x - i + j = x + (j - i) := by ring
-  rw [e1, e2] at this
-  exact (CharTwo.add_eq_zero.mp this).symm
-
-/-- period `q * m` and all class sums zero -/
-def E (q m : ℕ) : Set V := {f | (∀ x : ℤ, f (x + q * m) = f x) ∧
-  ∀ r : ℤ, ∑ j ∈ Finset.range m, f (r + q * j) = 0}
-
-lemma sum_step (h m : ℕ) (f : V) (hf : ∀ x : ℤ, f (x + (2 ^ h : ℕ) * m) = f x) (s : ℤ) :
-    ∑ j ∈ Finset.range m, f (s + (2 ^ h : ℕ) + (2 ^ h : ℕ) * j)
-      = ∑ j ∈ Finset.range m, f (s + (2 ^ h : ℕ) * j) := by
-  have a := Finset.sum_range_succ (fun j : ℕ => f (s + (2 ^ h : ℕ) * j)) m
-  have b := Finset.sum_range_succ' (fun j : ℕ => f (s + (2 ^ h : ℕ) * j)) m
-  rw [a, hf] at b
-  simp only [Nat.cast_zero, mul_zero, add_zero] at b
-  rw [add_right_cancel b]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  congr 1; push_cast; ring
-
-lemma pow_mem_E (h m : ℕ) (f : V) (hf : ∀ x : ℤ, f (x + (2 ^ h : ℕ) * m) = f x) :
-    M^[2 ^ h] f ∈ E (2 ^ h) m := by
-  constructor
-  · intro x
-    rw [← congrFun (Mn_shift (2 ^ h) f _) x]
-    exact congrArg (fun g : V => (M^[2 ^ h] g) x) (funext hf)
-  · intro r
-    have step := sum_step h m f hf
-    have t := step (r - (2 ^ h : ℕ))
-    have t2 := step r
-    rw [sub_add_cancel] at t
-    simp only [M_pow, Finset.sum_add_distrib]
-    have u1 : ∑ j ∈ Finset.range m, f (r + (2 ^ h : ℕ) * j - 2 ^ h)
-        = ∑ j ∈ Finset.range m, f (r - (2 ^ h : ℕ) + (2 ^ h : ℕ) * j) :=
-      Finset.sum_congr rfl fun j _ => by congr 1; push_cast; ring
-    have u2 : ∑ j ∈ Finset.range m, f (r + (2 ^ h : ℕ) * j + 2 ^ h)
-        = ∑ j ∈ Finset.range m, f (r + (2 ^ h : ℕ) + (2 ^ h : ℕ) * j) :=
-      Finset.sum_congr rfl fun j _ => by congr 1; push_cast; ring
-    rw [u1, u2, t2, ← t, add_self']
-
-lemma mem_E_of_fixed (n : ℕ) (hn : 1 ≤ n) (f : V) (hf : M^[n] f = f) :
-    ∃ h m : ℕ, Odd m ∧ f ∈ E (2 ^ h) m := by
-  obtain ⟨L, hL, hp⟩ := spatial n hn f hf
-  obtain ⟨h, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hL
-  refine ⟨h, m, hm, ?_⟩
-  have hfix : M^[2 ^ h * n] f = f := by
-    rw [mul_comm, Function.iterate_mul]
-    exact Function.iterate_fixed hf _
-  have e : 2 ^ h * n = 2 ^ h + 2 ^ h * (n - 1) := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-    simp; ring
-  rw [e, Function.iterate_add_apply] at hfix
-  rw [← hfix]
-  apply pow_mem_E
-  intro x
-  rw [← congrFun (Mn_shift _ f _) x]
-  refine congrArg (fun g : V => (M^[2 ^ h * (n - 1)] g) x) (funext fun y => ?_)
-  have := hp y
-  push_cast at this ⊢
-  exact this
-
-lemma E_finite (q m : ℕ) (hq : 0 < q) (hm : 0 < m) : Finite (E q m) := by
-  apply Finite.of_injective (fun (f : E q m) (t : Fin (q * m)) => f.1 ((t : ℕ) : ℤ))
-  intro f g hfg
-  apply Subtype.ext
-  have hpos : (0 : ℤ) < q * m := by positivity
-  have red : ∀ u ∈ E q m, ∀ x : ℤ, u (x % (q * m)) = u x := by
-    intro u hu x
-    have hper : Function.Periodic u ((q : ℤ) * m) := hu.1
-    have := hper.int_mul (x / (q * m)) (x % (q * m))
-    rw [← this]; congr 1
-    simp only [Int.cast_id]
-    exact Int.emod_add_ediv_mul x (q * m)
-  funext x
-  have h1 := Int.emod_nonneg x hpos.ne'
-  have h2 := Int.emod_lt_of_pos x hpos
-  have := congrFun hfg ⟨(x % (q * m)).toNat, by zify; rw [Int.toNat_of_nonneg h1]; exact h2⟩
-  simp only [Int.toNat_of_nonneg h1] at this
-  rwa [red _ f.2, red _ g.2] at this
-
-lemma inj_E (h m : ℕ) (hm : Odd m) (f g : V) (hf : f ∈ E (2 ^ h) m) (hg : g ∈ E (2 ^ h) m)
-    (hfg : M^[2 ^ h] f = M^[2 ^ h] g) : f = g := by
-  set u : V := f + g with hu
-  have h0 : M^[2 ^ h] u = 0 := by
-    rw [hu, Mn_add, hfg]; funext x; exact add_self' _
-  have h2 : Function.Periodic u (2 * 2 ^ h : ℤ) := by
-    intro x
-    have := congrFun h0 (x + 2 ^ h)
-    rw [M_pow] at this
-    have e1 : x + 2 ^ h - 2 ^ h = x := by ring
-    have e2 : x + 2 ^ h + 2 ^ h = x + 2 * 2 ^ h := by ring
-    rw [e1, e2] at this
-    exact (CharTwo.add_eq_zero.mp this).symm
-  have hm' : ∀ x : ℤ, u (x + (2 ^ h : ℕ) * m) = u x := by
-    intro x; simp only [hu, Pi.add_apply, hf.1 x, hg.1 x]
-  obtain ⟨t, rfl⟩ := hm
-  have h1 : Function.Periodic u ((2 ^ h : ℕ) : ℤ) := by
-    intro x
-    rw [← hm' x, ← h2.nat_mul t (x + (2 ^ h : ℕ))]
-    congr 1; push_cast; ring
-  have hz : ∀ x, u x = 0 := by
-    intro x
-    have s : ∑ j ∈ Finset.range (2 * t + 1), u (x + (2 ^ h : ℕ) * j) = 0 := by
-      simp only [hu, Pi.add_apply, Finset.sum_add_distrib, hf.2 x, hg.2 x, add_zero]
-    have c : ∀ j ∈ Finset.range (2 * t + 1), u (x + (2 ^ h : ℕ) * j) = u x := by
-      intro j _
-      rw [mul_comm]; exact h1.nat_mul j x
-    rw [Finset.sum_congr rfl c, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at s
-    push_cast at s
-    linear_combination s - (t : ZMod 2) * add_self' (u x)
-  funext x
-  exact CharTwo.add_eq_zero.mp (hz x)
-
-lemma fixed_of_mem_E (h m : ℕ) (hm : Odd m) (f : V) (hf : f ∈ E (2 ^ h) m) :
-    ∃ n : ℕ, 1 ≤ n ∧ M^[n] f = f := by
-  have := E_finite (2 ^ h) m (by positivity) hm.pos
-  let A : E (2 ^ h) m → E (2 ^ h) m := fun g => ⟨M^[2 ^ h] g.1, pow_mem_E h m g.1 g.2.1⟩
-  have hA : Function.Injective A := fun a b hab =>
-    Subtype.ext (inj_E h m hm _ _ a.2 b.2 (congrArg Subtype.val hab))
-  obtain ⟨k, hk, hfix⟩ := hA.mem_periodicPts ⟨f, hf⟩
-  refine ⟨2 ^ h * k, Nat.mul_pos (by positivity) hk, ?_⟩
-  have sc : ∀ g : E (2 ^ h) m, (A^[k] g).1 = (M^[2 ^ h])^[k] g.1 := by
-    have : Function.Semiconj (Subtype.val : E (2 ^ h) m → V) A (M^[2 ^ h]) := fun _ => rfl
-    exact fun g => this.iterate_right k g
-  rw [Function.iterate_mul, ← sc ⟨f, hf⟩]
-  exact congrArg Subtype.val hfix
-
-open OMA.S_mo_198982_c2
-
-/-- the symbol as an element of the field with two elements -/
-def c (w : ℤ → Bool) : V := fun i => if w i = true then 1 else 0
-
-lemma c_inj : Function.Injective c := by
-  intro v w h
-  funext i
-  have := congrFun h i
-  simp only [c] at this
-  cases hv : v i <;> cases hw : w i <;> simp_all
-
-lemma c_rule (n : ℕ) (w : ℤ → Bool) : c (rule90^[n] w) = M^[n] (c w) := by
-  have h : Function.Semiconj c rule90 M := by
-    intro w
-    funext i
-    simp only [c, rule90, M]
-    by_cases h1 : w (i - 1) = true <;> by_cases h2 : w (i + 1) = true <;> simp [h1, h2]
-    exact (add_self' 1).symm
-  exact h.iterate_right n w
-
-lemma even_iff (w : ℤ → Bool) (q m : ℕ) (r : ℤ) :
-    Even ((Finset.range m).filter fun j : ℕ => w (r + q * j) = true).card ↔
-      ∑ j ∈ Finset.range m, c w (r + q * j) = 0 := by
-  rw [← ZMod.natCast_eq_zero_iff_even, Finset.natCast_card_filter]
-  rfl
-
-lemma descr : periodic = {w | ∃ h m : ℕ, Odd m ∧ (∀ i : ℤ, w (i + 2 ^ h * m) = w i) ∧
-      ∀ r : ℕ, r < 2 ^ h →
-        Even ((Finset.range m).filter fun j : ℕ => w (r + 2 ^ h * j) = true).card} := by
-  ext w
-  simp only [periodic, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨n, hn, hw⟩
-    obtain ⟨h, m, hm, hE⟩ := mem_E_of_fixed n hn (c w) (by rw [← c_rule, hw])
-    refine ⟨h, m, hm, fun i => ?_, fun r _ => ?_⟩
-    · have := hE.1 i
-      simp only [c] at this
-      push_cast at this
-      cases h1 : w (i + 2 ^ h * m) <;> cases h2 : w i <;> simp_all
-    · have := (even_iff w (2 ^ h) m r).mpr (hE.2 r)
-      push_cast at this
-      exact this
-  · rintro ⟨h, m, hm, hp, hs⟩
-    have hp' : ∀ x : ℤ, c w (x + (2 ^ h : ℕ) * m) = c w x := by
-      intro x
-      simp only [c]
+      have a := (neighbors (x+k+1 : ℤ) ih.1.2).mp (by simpa using ih.1.1)
+      have b := (neighbors (x-k : ℤ) ih.2.1).mpr ih.2.2
       push_cast
-      rw [hp]
-    have base : ∀ r : ℕ, r < 2 ^ h → ∑ j ∈ Finset.range m, c w (r + (2 ^ h : ℕ) * j) = 0 := by
-      intro r hr
-      rw [← even_iff]
-      have := hs r hr
-      push_cast
-      exact this
-    -- class sums do not depend on the representative of the class
-    have step : ∀ s : ℤ, ∑ j ∈ Finset.range m, c w (s + (2 ^ h : ℕ) + (2 ^ h : ℕ) * j)
-        = ∑ j ∈ Finset.range m, c w (s + (2 ^ h : ℕ) * j) := fun s => sum_step h m _ hp' s
-    have hper : Function.Periodic
-        (fun s : ℤ => ∑ j ∈ Finset.range m, c w (s + (2 ^ h : ℕ) * j)) ((2 ^ h : ℕ) : ℤ) := step
-    have hE : c w ∈ E (2 ^ h) m := by
-      refine ⟨hp', fun r => ?_⟩
-      have hpos : (0 : ℤ) < (2 ^ h : ℕ) := by positivity
-      have h1 := Int.emod_nonneg r hpos.ne'
-      have h2 := Int.emod_lt_of_pos r hpos
-      have a := hper.int_mul (r / (2 ^ h : ℕ)) (r % (2 ^ h : ℕ))
-      simp only [Int.cast_id] at a
-      rw [Int.emod_add_ediv_mul] at a
-      rw [a]
-      have b := base (r % (2 ^ h : ℕ)).toNat (by omega)
-      rwa [Int.toNat_of_nonneg h1] at b
-    obtain ⟨n, hn, hf⟩ := fixed_of_mem_E h m hm (c w) hE
-    exact ⟨n, hn, c_inj (by rw [c_rule, hf])⟩
+      rw [← add_assoc, ← sub_sub, sub_add_cancel]
+      exact ⟨⟨ih.1.2,a⟩,b,ih.2.1⟩
+  refine ⟨p, by dsimp [p]; omega, fun i => ?_⟩
+  have H : same i := by
+    rcases le_total (x : ℤ) i with h | h
+    · simpa only [show (x+((i-x).toNat : ℤ) : ℤ) = i by omega] using
+        (both (i-x).toNat).1.1
+    · simpa only [show (x-((x-i).toNat : ℤ) : ℤ) = i by omega] using
+        (both (x-i).toNat).2.1
+  exact congrFun H ⟨0, hn⟩
 
-/-- period `2 l + 1`, ones exactly at the residues `0` and `l` -/
-def two (l : ℕ) : ℤ → Bool :=
-  fun x => decide (x % (2 * l + 1) = 0 ∨ x % (2 * l + 1) = l)
+private lemma reduce_mod {α : Type} {f : ℤ → α} {d : ℤ}
+    (h : Periodic f d) (i : ℤ) : f (i % d) = f i := by
+  rw [Int.emod_def, mul_comm]
+  simpa using (h.int_mul (i / d)).sub_eq i
 
-lemma two_periodic (l : ℕ) (hl : 1 ≤ l) : two l ∈ periodic := by
-  rw [descr]
-  refine ⟨0, 2 * l + 1, ⟨l, rfl⟩, fun i => ?_, fun r hr => ?_⟩
-  · simp only [two]
+private def bit (b : Bool) : ZMod 2 := if b then 1 else 0
+
+private lemma bit_xor (x y : Bool) : bit (xor x y) = bit x + bit y := by
+  cases x <;> cases y <;> decide
+
+private lemma bit_eq {x y : Bool} (h : bit x = bit y) : x = y := by
+  cases x <;> cases y <;> revert h <;> decide
+
+private lemma twice (a : ZMod 2) : a + a = 0 := by
+  rw [← two_mul, show (2 : ZMod 2) = 0 by decide, zero_mul]
+
+private def weight (t : ℤ) (m : ℕ) (w : Config) (i : ℤ) :=
+  ∑ j ∈ range m, bit (w (i+t*j))
+
+private lemma shift {t : ℤ} {m : ℕ} {w : Config}
+    (hp : Periodic w (t*m)) : Periodic (weight t m w) t := by
+  intro i
+  let f (j : ℕ) := bit (w (i+t*j))
+  have a := (sum_range_succ' f m).symm.trans (sum_range_succ f m)
+  have e : f m = f 0 := by simp [f, hp i]
+  rw [e] at a
+  have b := add_right_cancel a
+  change _ = ∑ j ∈ range m, f j
+  rw [← b]
+  refine sum_congr rfl (fun j _ => ?_)
+  dsimp [f]
+  rw [mul_add, mul_one]
+  congr 2
+  ring
+
+private def Good (t : ℤ) (m : ℕ) (w : Config) :=
+  Periodic w (t*m) ∧ ∀ i, weight t m w i = 0
+
+private lemma keep_period {w : Config} {d : ℤ} (hp : Periodic w d) (k : ℕ) :
+    Periodic (rule90^[k] w) d := by
+  induction k with
+  | zero => exact hp
+  | succ k ih =>
+    intro i
+    rw [iterate_succ_apply']
+    change xor (rule90^[k] w (i+d-1)) (rule90^[k] w (i+d+1)) =
+      xor (rule90^[k] w (i-1)) (rule90^[k] w (i+1))
+    rw [show i+d-1 = i-1+d by omega, show i+d+1 = i+1+d by omega, ih _, ih _]
+
+private lemma keep_good {w : Config} {t : ℤ} {m : ℕ}
+    (h : Good t m w) : Good t m (rule90 w) := by
+  refine ⟨keep_period h.1 1, fun i => ?_⟩
+  unfold weight rule90
+  simp_rw [bit_xor]
+  rw [sum_add_distrib]
+  have E : ∀ z : ℤ, i+z-1 = i-1+z := by intros; omega
+  have F : ∀ z : ℤ, i+z+1 = i+1+z := by intros; omega
+  simp_rw [E, F]
+  exact (congrArg₂ (· + ·) (h.2 (i-1)) (h.2 (i+1))).trans (zero_add _)
+
+/-- On the even-weight subspace, the otherwise nontrivial kernel disappears. -/
+private lemma cancel {w v : Config} {t : ℤ} {m : ℕ} (hm : Odd m)
+    (hw : Good t m w) (hv : Good t m v) (H : rule90 w = rule90 v) : w = v := by
+  let D (i : ℤ) := bit (w i) + bit (v i)
+  have hD : Periodic D 2 := by
+    intro i
+    have e := congrFun H (i+1)
+    unfold rule90 at e
+    rw [add_sub_cancel_right, show i+1+1 = i+2 by omega] at e
+    dsimp [D]
+    have G : ∀ a b c d : Bool, xor a b = xor c d → bit b + bit d = bit a + bit c := by
+      decide
+    exact G _ _ _ _ e
+  have hT : Periodic D t := by
+    intro i
+    obtain ⟨k,hk⟩ := hm
+    have a : D (i+t*m) = D i := by simp only [D, hw.1 i, hv.1 i]
+    rw [show i+t*m = i+t + ((t*k:ℤ):ℤ)*2 by rw [hk]; push_cast; ring] at a
+    simpa using ((hD.int_mul (t*k)) (i+t)).symm.trans a
+  have hm1 : (m : ZMod 2) = 1 := by
+    obtain ⟨k, rfl⟩ := hm
     push_cast
-    rw [one_mul, Int.add_emod_right]
-  · have hr0 : r = 0 := by simpa using hr
-    subst hr0
-    have : ((Finset.range (2 * l + 1)).filter fun j : ℕ =>
-        two l (((0 : ℕ) : ℤ) + 2 ^ 0 * j) = true) = {0, l} := by
-      ext j
-      simp only [two, Finset.mem_filter, Finset.mem_range, Finset.mem_insert,
-        Finset.mem_singleton, decide_eq_true_eq, Nat.cast_zero, zero_add, pow_zero, one_mul]
-      constructor
-      · rintro ⟨h1, h2⟩
-        rw [Int.emod_eq_of_lt (by omega) (by omega)] at h2
-        omega
-      · intro h
-        refine ⟨by omega, ?_⟩
-        rw [Int.emod_eq_of_lt (by omega) (by omega)]
-        omega
-    rw [this, Finset.card_pair (by omega)]
-    exact even_two
+    rw [show (2 : ZMod 2) = 0 by decide, zero_mul, zero_add]
+  funext i
+  apply bit_eq
+  have zero : ∑ j ∈ range m, D (i+t*j) = 0 := by
+    unfold D
+    rw [sum_add_distrib]
+    exact (congrArg₂ (· + ·) (hw.2 i) (hv.2 i)).trans (zero_add _)
+  have dc : ∀ j : ℕ, D (i+t*j) = D i := by
+    intro j
+    rw [mul_comm]
+    exact hT.nat_mul j i
+  simp only [dc, sum_const, card_range, nsmul_eq_mul, hm1, one_mul] at zero
+  exact add_right_cancel (show bit (w i) + bit (v i) = bit (v i) + bit (v i) from
+    zero.trans (twice _).symm)
 
-lemma two_near (l : ℕ) (x : ℤ) (h1 : -l < x) (h2 : x < l) : two l x = decide (x = 0) := by
-  simp only [two]
-  congr 1
-  rcases le_or_gt 0 x with h | h
-  · rw [Int.emod_eq_of_lt h (by omega)]
-    apply propext; omega
-  · rw [← Int.add_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]
-    apply propext; omega
+private lemma spatial_inj {p : ℕ} (hp : 0 < p) {u v : Config}
+    (hu : Periodic u (p : ℤ)) (hv : Periodic v (p : ℤ))
+    (e : ∀ i : Fin p, u i = v i) : u = v := by
+  funext i
+  rw [← reduce_mod hu i, ← reduce_mod hv i]
+  have ha := Int.emod_nonneg i (show (p : ℤ) ≠ 0 by omega)
+  have hb := Int.emod_lt_of_pos i (show (0:ℤ) < p by omega)
+  simpa only [Int.toNat_of_nonneg ha] using e ⟨(i%p).toNat, by omega⟩
 
-lemma single_not : (fun x : ℤ => decide (x = 0)) ∉ periodic := by
-  rw [descr]
-  rintro ⟨h, m, hm, hp, -⟩
-  have := hp 0
-  have pos : (0 : ℤ) < 2 ^ h * m := by have := hm.pos; positivity
-  simp at this
-  have := hm.pos
+private lemma temporal {w : Config} {t : ℤ} {m : ℕ} (ht : 0 < t)
+    (hm : Odd m) (hw : Good t m w) : w ∈ periodic := by
+  let p := (t*m).toNat
+  have hmp : 0 < m := by obtain ⟨k, hk⟩ := hm; omega
+  have pp : 0 < t*m := by positivity
+  have pe : (p : ℤ) = t*m := Int.toNat_of_nonneg pp.le
+  have all (i : ℕ) : Good t m (rule90^[i] w) := by
+    induction i with
+    | zero => exact hw
+    | succ i ih => rw [iterate_succ_apply']; exact keep_good ih
+  have inj (i : ℕ) {u v : Config} (hu : Good t m u) (hv : Good t m v)
+      (h : rule90^[i] u = rule90^[i] v) : u = v := by
+    induction i generalizing u v with
+    | zero => exact h
+    | succ i ih =>
+      rw [iterate_succ_apply, iterate_succ_apply] at h
+      exact cancel hm hu hv (ih (keep_good hu) (keep_good hv) h)
+  obtain ⟨i,j,hij,eq⟩ := repeat_pair (fun k : ℕ => fun x : Fin p => rule90^[k] w x)
+  have E : rule90^[i] w = rule90^[j] w :=
+    spatial_inj (show 0 < p by omega) (by rw [pe]; exact (all i).1)
+      (by rw [pe]; exact (all j).1) (congrFun eq)
+  refine ⟨j-i, by omega, inj i (all _) hw ?_⟩
+  rw [← iterate_add_apply, Nat.add_sub_of_le hij.le, E]
+
+/-- Powers of two reduce to the two outermost cells of the light cone. -/
+private lemma dyadic (h : ℕ) (w : Config) (i : ℤ) :
+    rule90^[2^h] w i = xor (w (i-2^h)) (w (i+2^h)) := by
+  induction h generalizing i w with
+  | zero => simp [rule90]
+  | succ h ih =>
+    rw [pow_succ, mul_two, iterate_add_apply, ih, ih, ih, pow_succ, mul_two]
+    rw [sub_add_cancel, add_sub_cancel_right, ← sub_sub, ← add_assoc]
+    generalize w (i - 2^h - 2^h) = a
+    generalize w i = b
+    generalize w (i + 2^h + 2^h) = c
+    cases a <;> cases b <;> cases c <;> decide
+
+private lemma dyadic_good {m : ℕ} (h : ℕ) {w : Config}
+    (hp : Periodic w ((2:ℤ)^h*m)) : Good (2^h) m (rule90^[2^h] w) := by
+  refine ⟨keep_period hp _, fun i => ?_⟩
+  unfold weight
+  simp_rw [dyadic, bit_xor]
+  rw [sum_add_distrib]
+  have E : ∀ z : ℤ, i+z-2^h = i-2^h+z := by intros; omega
+  have F : ∀ z : ℤ, i+z+2^h = i+2^h+z := by intros; omega
+  simp_rw [E, F]
+  change weight _ _ _ (i-2^h) + weight _ _ _ (i+2^h) = 0
+  rw [(shift hp).sub_eq i, shift hp i, twice]
+
+private lemma good_iff (w : Config) :
+    w ∈ periodic ↔ ∃ h m : ℕ, Odd m ∧ Good (2^h) m w := by
+  constructor
+  · intro hw
+    obtain ⟨N,hN,P⟩ := spatial hw
+    obtain ⟨h,m,hm,rfl⟩ := Nat.exists_eq_two_pow_mul_odd hN.ne'
+    push_cast at P
+    obtain ⟨n,hn,H⟩ := hw
+    let k := 2^h*n - 2^h
+    have nk : 2^h + k = 2^h * n := Nat.add_sub_of_le (Nat.le_mul_of_pos_right _ hn)
+    have he : rule90^[2^h] (rule90^[k] w) = w := by
+      rw [← iterate_add_apply, nk, mul_comm, iterate_mul]
+      exact iterate_fixed H _
+    refine ⟨h,m,hm,?_⟩
+    exact he ▸ dyadic_good h (keep_period P k)
+  · rintro ⟨h,m,hm,hg⟩
+    exact temporal (by positivity) hm hg
+
+private lemma weight_iff {w : Config} {t : ℕ} {m : ℕ} (ht : 0 < t)
+    (hp : Periodic w ((t:ℤ)*m)) :
+    (∀ i, weight t m w i = 0) ↔ ∀ r : ℕ, r < t →
+      Even ((range m).filter fun j : ℕ => w (r+(t:ℤ)*j) = true).card := by
+  have A (r : ℕ) : weight t m w r = 0 ↔
+      Even ((range m).filter fun j : ℕ => w (r+(t:ℤ)*j) = true).card := by
+    unfold weight bit
+    rw [sum_boole, ZMod.natCast_eq_zero_iff, even_iff_two_dvd]
+  constructor
+  · exact fun h r _ => (A r).mp (h _)
+  · intro h i
+    have ha := Int.emod_nonneg i (show (t : ℤ) ≠ 0 by omega)
+    have hb := Int.emod_lt_of_pos i (show (0:ℤ) < t by omega)
+    rw [← reduce_mod (shift hp) i]
+    simpa only [Int.toNat_of_nonneg ha] using
+      (A (i%t).toNat).mpr (h _ (by omega))
+
+/-- A periodic configuration is determined by either half of the line. -/
+private lemma half_eq {u v : Config} (hu : u ∈ periodic) (hv : v ∈ periodic)
+    (H : (∀ i, i < 0 → u i = v i) ∨ (∀ i, 0 ≤ i → u i = v i)) : u = v := by
+  obtain ⟨p,hp,A⟩ := spatial hu
+  obtain ⟨q,hq,B⟩ := spatial hv
+  funext i
+  let k := i.natAbs + 1
+  have U := A.nat_mul (k*q)
+  have V := B.nat_mul (k*p)
+  have e : ((k*p:ℕ):ℤ)*q = ((k*q:ℕ):ℤ)*p := by push_cast; ring
+  rw [e] at V
+  have hbig : k ≤ k*q*p :=
+    (Nat.le_mul_of_pos_right _ hq).trans (Nat.le_mul_of_pos_right _ hp)
+  have hbig' : (k : ℤ) ≤ ((k*q:ℕ):ℤ)*p := by exact_mod_cast hbig
+  dsimp [k] at hbig'
+  rcases H with l | r
+  · rw [← U.sub_eq i, ← V.sub_eq i]
+    exact l _ (by omega)
+  · rw [← U i, ← V i]
+    exact r _ (by omega)
+
+private def lengths (k : ℕ) := 4*k+5
+
+private def comb (k : ℕ) : Config := fun i => decide (i % (lengths k : ℤ) = 0)
+
+private lemma sample (k : ℕ) : rule90 (comb k) ∈ periodic := by
+  have h : Periodic (comb k) ((2 : ℤ)^0*lengths k) := by
+    intro i
+    simp [comb]
+  exact temporal (show (0 : ℤ) < 2^0 by decide)
+    (show Odd (lengths k) from ⟨2*k+2, by unfold lengths; omega⟩)
+    (dyadic_good 0 h)
+
+private lemma sample_ne {k j : ℕ} (h : k < j) :
+    rule90 (comb k) ≠ rule90 (comb j) := by
+  intro e
+  have a := congrFun e ((lengths k:ℤ)+1)
+  have hb : (0 : ℤ) < lengths k := by unfold lengths; omega
+  have hc : (lengths k:ℤ)+2 < lengths j := by unfold lengths; omega
+  have ea : ((lengths k:ℤ)+2) % lengths k = 2 := by
+    rw [add_comm, Int.add_emod_right, Int.emod_eq_of_lt (by decide) (by unfold lengths; omega)]
+  have eb : ((lengths k:ℤ)+2) % lengths j = lengths k+2 :=
+    Int.emod_eq_of_lt (by omega) hc
+  have ec : (lengths k:ℤ) % lengths j = lengths k :=
+    Int.emod_eq_of_lt (by omega) (by omega)
+  simp [rule90, comb, show (lengths k:ℤ)+1+1 = lengths k+2 by omega,
+    ea, eb, ec, show (lengths k:ℤ)+2 ≠ 0 by omega] at a
   omega
 
-lemma not_sofic : ¬ IsSofic periodic := by
-  rintro ⟨Q, hQ, E, hX⟩
-  have hw : ∀ l : ℕ, ∃ q : ℤ → Q, ∀ i, E (q i) (two (l + 1) i) (q (i + 1)) := by
-    intro l
-    have := two_periodic (l + 1) (by omega)
-    rw [hX] at this
-    exact this
-  choose q hq using hw
-  let U : Ultrafilter ℕ := Filter.hyperfilter ℕ
-  have hlim : ∀ i : ℤ, ∃ a : Q, ∀ᶠ l in (U : Filter ℕ), q l i = a := by
-    intro i
-    obtain ⟨a, ha⟩ := Ultrafilter.eq_pure_of_finite (U.map fun l => q l i)
-    refine ⟨a, ?_⟩
-    have : ({a} : Set Q) ∈ U.map fun l => q l i := by rw [ha]; exact Set.mem_singleton a
-    exact this
-  choose p hp using hlim
-  apply single_not
-  rw [hX]
-  refine ⟨p, fun i => ?_⟩
-  have hbig : ∀ᶠ l in (U : Filter ℕ), i.natAbs ≤ l :=
-    (Nat.hyperfilter_le_atTop) (Filter.eventually_ge_atTop i.natAbs)
-  obtain ⟨l, h1, h2, h3⟩ := ((hp i).and ((hp (i + 1)).and hbig)).exists
-  have := hq l i
-  rw [h1, h2, two_near (l + 1) i (by push_cast; omega) (by push_cast; omega)] at this
-  exact this
+/-- In a finite presentation two distinct periodic words use the same state at
+the origin. Splicing their paths contradicts determination by either half. -/
+private lemma nonsofic : ¬ IsSofic periodic := by
+  rintro ⟨Q, hQ, E, h⟩
+  have path (k : ℕ) : ∃ q : ℤ → Q, ∀ i, E (q i) (rule90 (comb k) i) (q (i+1)) := by
+    have a := sample k
+    rw [h] at a
+    exact a
+  choose q hq using path
+  obtain ⟨k,j,hkj,e⟩ := repeat_pair (fun i : ℕ => q i 0)
+  let w : Config := fun i => if i < 0 then rule90 (comb k) i else rule90 (comb j) i
+  have hw : w ∈ periodic := by
+    rw [h]
+    refine ⟨fun i => if i < 0 then q k i else q j i, fun i => ?_⟩
+    rcases lt_trichotomy i (-1) with l | rfl | r
+    · simpa only [w, if_pos (show i < 0 by omega), if_pos (show i+1 < 0 by omega)]
+        using hq k i
+    · simpa [w, e] using hq k (-1)
+    · simpa only [w, if_neg (show ¬ i < 0 by omega), if_neg (show ¬ i+1 < 0 by omega)]
+        using hq j i
+  have a := half_eq hw (sample k) (.inl (fun i hi => if_pos hi))
+  have b := half_eq hw (sample j) (.inr (fun i hi => if_neg hi.not_gt))
+  exact sample_ne hkj (a.symm.trans b)
 
-end OMA.P_mo_198982_c2
+end Rule90
 
-theorem OMA.solution : type_of% @OMA.S_mo_198982_c2.main :=
-  ⟨OMA.P_mo_198982_c2.not_sofic, OMA.P_mo_198982_c2.descr⟩
+open Rule90
+
+theorem OMA.solution : type_of% @OMA.S_mo_198982_c2.main := by
+  refine ⟨nonsofic, ?_⟩
+  ext w
+  rw [good_iff]
+  constructor
+  · rintro ⟨h,m,hm,hp,hw⟩
+    refine ⟨h,m,hm,hp,?_⟩
+    have e := weight_iff (w := w) (m := m) (show 0 < 2^h by positivity)
+      (by push_cast; exact hp)
+    push_cast at e
+    exact e.mp hw
+  · rintro ⟨h,m,hm,hp,hw⟩
+    refine ⟨h,m,hm,hp,?_⟩
+    have e := weight_iff (w := w) (m := m) (show 0 < 2^h by positivity)
+      (by push_cast; exact hp)
+    push_cast at e
+    exact e.mpr hw
+

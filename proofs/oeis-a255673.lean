@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a255673
 
-open Polynomial OMA.S_oeis_a255673
+open Polynomial Finset OMA.S_oeis_a255673
 
 private noncomputable abbrev P : ℚ[X] := 1 + X + X^2
 private noncomputable abbrev c (d n : ℕ) := (P^d).coeff n
@@ -9,7 +9,7 @@ private noncomputable abbrev c (d n : ℕ) := (P^d).coeff n
 private lemma weighted (d n : ℕ) :
     (d+1 : ℚ) * (c d (n+1) + 2*c d n) = (n+2 : ℚ)*c (d+1) (n+2) := by
   have h : derivative (P^(d+1)) = C (d+1 : ℚ) * (P^d + P^d*X*C 2) := by
-    rw [derivative_pow_succ, show derivative P = 1 + C 2*X by simp only [P, derivative_add, derivative_one, derivative_X, derivative_X_sq, zero_add]]
+    rw [derivative_pow_succ, show derivative P = 1 + C 2*X by norm_num [P, derivative_X_sq, map_ofNat]]
     ring
   have e := congrArg (fun f : ℚ[X] => f.coeff (n+1)) h
   simp only [coeff_derivative, coeff_C_mul, coeff_add, coeff_mul_C, coeff_mul_X,
@@ -19,9 +19,7 @@ private lemma weighted (d n : ℕ) :
 private lemma c_zero (d : ℕ) : c d 0 = 1 := by
   change constantCoeff (P^d) = 1
   rw [map_pow]
-  suffices h : constantCoeff P = 1 by rw [h, one_pow]
-  change (1+X+X^2 : ℚ[X]).coeff 0 = 1
-  norm_num [coeff_X_pow, coeff_X, coeff_one]
+  norm_num [P, coeff_X_pow, coeff_X, coeff_one]
 
 private lemma c_one (d : ℕ) : c d 1 = (d : ℚ) := by
   induction d with
@@ -63,9 +61,9 @@ private lemma power_formula (A : PowerSeries ℚ)
       | succ s ih =>
         let D := 3*(t+2)+s
         have hpow : A^(s+1) = A^s + PowerSeries.X*A^(s+3) + PowerSeries.X^2*A^(s+6) := by
-          calc A^(s+1) = A^s*A := pow_succ _ _
-               _ = A^s*(1+PowerSeries.X*A^3+PowerSeries.X^2*A^6) := congrArg (A^s*·) hA
-               _ = _ := by rw [pow_add, pow_add]; ring
+          rw [pow_succ, pow_add, pow_add]
+          nth_rw 2 [hA]
+          ring
         have ha := congrArg (PowerSeries.coeff (t+2)) hpow
         simp only [map_add, PowerSeries.coeff_X_pow_mul, PowerSeries.coeff_succ_X_mul] at ha
         have hb := hn (t+1) (by omega) (s+3)
@@ -81,17 +79,17 @@ private lemma power_formula (A : PowerSeries ℚ)
           (by dsimp [D]; push_cast; ring) ih hb hg hc (weighted D t)
 
 private lemma positive_form (n : ℕ) : c (3*n+4) (n+1) =
-    ∑ j ∈ Finset.range (3*n+5),
+    ∑ j ∈ range (3*n+5),
       binomZ j (2*(j:ℤ)-5*n-7) * ((3*n+4).choose j : ℚ) := by
   rw [c, P, add_pow (1+X) (X^2), finsetSum_coeff]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j hj
-  have := Finset.mem_range.mp hj
+  have := mem_range.mp hj
   rw [← C_eq_natCast, coeff_mul_C, ← pow_mul, coeff_mul_X_pow', coeff_one_add_X_pow, binomZ]
   split_ifs <;> first | rfl | omega | congr 3; omega
 
 private lemma signed_form (n : ℕ) : c (3*n+1) n =
-    ∑ k ∈ Finset.range (n+1), (-1:ℚ)^k * ((3*n+1).choose k : ℚ) *
+    ∑ k ∈ range (n+1), (-1:ℚ)^k * ((3*n+1).choose k : ℚ) *
       ((6*n+2-2*k).choose (n-k) : ℚ) := by
   rw [c, show P = -X + (1+X)^2 by unfold P; ring, add_pow, finsetSum_coeff]
   have negX (k : ℕ) : (-X : ℚ[X])^k = C ((-1 : ℚ)^k) * X^k := by
@@ -99,10 +97,10 @@ private lemma signed_form (n : ℕ) : c (3*n+1) n =
   simp_rw [coeff_mul_natCast, negX, mul_assoc, coeff_C_mul, ← pow_mul,
     coeff_X_pow_mul', coeff_one_add_X_pow]
   symm
-  apply Finset.sum_subset_zero_on_sdiff (Finset.range_mono (by omega))
+  apply sum_subset_zero_on_sdiff (range_mono (by omega))
   · intro k hk
-    have h := (Finset.mem_sdiff.mp hk).2
-    simp only [Finset.mem_range] at h
+    have h := (mem_sdiff.mp hk).2
+    simp only [mem_range] at h
     simp [show ¬ k ≤ n by omega]
   · intro k hk
     have h : k ≤ n := by simpa using hk

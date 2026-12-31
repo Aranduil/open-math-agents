@@ -301,36 +301,13 @@ private theorem sem (m : ℕ) (ws : List V) (hl : ws.length = m + 1) :
       exact ⟨hu, hv⟩
     · rw [hrows, hL, he]
 
-private def rd : List (Rw × V × V × V) := [(![Move.left, Move.left], (0, 0), (1, 1), (0, 0)), (![Move.left, Move.right], (0, 0), (1, 0), (0, 1)), (![Move.left, Move.upRight], (0, 0), (1, 0), (1, 0)), (![Move.right, Move.left], (0, 0), (0, 1), (1, 0)), (![Move.right, Move.right], (0, 0), (0, 0), (1, 1)), (![Move.right, Move.up], (1, 0), (0, 0), (1, 0)), (![Move.right, Move.upRight], (0, 0), (0, 0), (2, 0)), (![Move.down, Move.left], (0, 1), (0, 1), (0, 0)), (![Move.downLeft, Move.left], (0, 0), (0, 2), (0, 0)), (![Move.downLeft, Move.right], (0, 0), (0, 1), (0, 1)), (![Move.downLeft, Move.upRight], (0, 0), (0, 1), (1, 0))]
 
-private def SS : Fin 13 → List Q := ![[((0, 0), ![Move.right, Move.right]), ((0, 0), ![Move.right, Move.upRight]), ((1, 0), ![Move.right, Move.up])],
-  [((1, 1), ![Move.right, Move.right]), ((2, 0), ![Move.right, Move.right]), ((2, 0), ![Move.right, Move.upRight]), ((3, 0), ![Move.right, Move.up])],
-  [((2, 0), ![Move.right, Move.left]), ((2, 1), ![Move.down, Move.left])],
-  [((1, 0), ![Move.downLeft, Move.right]), ((1, 0), ![Move.downLeft, Move.upRight]), ((1, 0), ![Move.right, Move.left]), ((1, 1), ![Move.down, Move.left])],
-  [((1, 0), ![Move.right, Move.right]), ((1, 0), ![Move.right, Move.upRight]), ((2, 0), ![Move.right, Move.up])],
-  [((1, 0), ![Move.downLeft, Move.left])],
-  [((1, 1), ![Move.right, Move.right])],
-  [((0, 0), ![Move.right, Move.right]), ((0, 0), ![Move.right, Move.upRight]), ((1, 0), ![Move.downLeft, Move.right]), ((1, 0), ![Move.downLeft, Move.upRight]), ((1, 0), ![Move.right, Move.left]), ((1, 0), ![Move.right, Move.up]), ((1, 1), ![Move.down, Move.left])],
-  [((0, 0), ![Move.downLeft, Move.right]), ((0, 0), ![Move.downLeft, Move.upRight]), ((0, 0), ![Move.right, Move.left]), ((0, 1), ![Move.down, Move.left]), ((1, 0), ![Move.downLeft, Move.left])],
-  [((0, 0), ![Move.downLeft, Move.left])],
-  [((0, 1), ![Move.right, Move.right]), ((1, 0), ![Move.right, Move.right]), ((1, 0), ![Move.right, Move.upRight]), ((2, 0), ![Move.right, Move.up])],
-  [((0, 0), ![Move.downLeft, Move.right]), ((0, 0), ![Move.downLeft, Move.upRight]), ((0, 0), ![Move.right, Move.left]), ((0, 1), ![Move.down, Move.left])],
-  []]
-
-private def tblL : List (List ℕ) := [[1, 2, 12, 12, 12, 12, 12, 4, 3, 5, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 12, 12, 12, 12, 12, 12, 12, 6, 12, 12, 12, 12, 12, 1, 2, 12, 12, 12, 12, 12, 4, 3, 5, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 4, 7, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 12, 12, 12, 12, 12, 12, 10, 7, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 12, 12, 12, 12, 12, 12, 1, 2, 12, 12, 12, 12, 12, 4, 3, 5, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 12, 12, 12, 12, 12, 12, 0, 11, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 12, 12, 12, 12, 12, 12, 12, 6, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [1, 2, 12, 12, 12, 12, 12, 10, 7, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [10, 7, 8, 9, 12, 12, 12, 0, 11, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [0, 11, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 6, 12, 12, 12, 12, 12, 1, 2, 12, 12, 12, 12, 12, 4, 3, 5, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [10, 7, 8, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-  [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]]
-
+-- Compute the contributions of each admissible column once.
+private def rd : List (Rw × V × V × V) :=
+  let moves : List Move := [.left,.right,.up,.down,.upRight,.downLeft]
+  moves.flatMap fun x => moves.filterMap fun y =>
+    let r : Rw := ![x,y]
+    if ok r then some (r,H r,U r,D r) else none
 -- The subset automaton.
 private def AccS (S : List Q) (ws : List V) : Prop := ∃ q ∈ S, RunFrom q ws
 
@@ -372,10 +349,46 @@ private abbrev L := Fin 7 × Fin 7
 
 private def val (a : L) : V := ((a.1 : ℕ), (a.2 : ℕ))
 
+
+-- A representative prefix for each reachable subset of configurations.
+private def seed : List Q :=
+  rd.filterMap fun x => if x.2.2.1 = 0 then some (x.2.1,x.1) else none
+
+private def SS (i : Fin 13) : List Q :=
+  let prefixes : Fin 13 → List V := ![[],
+    [(0,0)],
+    [(0,1)],
+    [(1,1)],
+    [(1,0)],
+    [(1,2)],
+    [(0,0),(1,1)],
+    [(0,1),(2,1)],
+    [(0,1),(2,2)],
+    [(0,1),(2,3)],
+    [(1,1),(1,0)],
+    [(1,2),(1,1)],[]]
+  if i = 12 then [] else (prefixes i).foldl (fun s v => (stepL s v).dedup) seed
+
+-- Entry (u,v) is stored as the four-bit digit 12 - target.
+-- Missing entries all go to the empty state. Both directions of
+-- the transition relation are checked below.
+private def tblL : Fin 13 → ℕ := ![0x79800000ab,
+  0x79800000ab00000600000000,
+  0x345800000000000000,
+  0x34520000000,
+  0x79800000ab0000000,
+  0x31c0000000,
+  0x600000000,
+  0x345200000ab,
+  0x31c0003452,
+  0x31c,
+  0x79800000ab0000060,
+  0x3452,
+  0x0]
+
 private def tblV (i : Fin 13) (v : V) : Fin 13 :=
-  if v.1 < 7 ∧ v.2 < 7 then
-    ⟨(tblL.getD i []).getD (7 * v.1 + v.2) 12 % 13, Nat.mod_lt _ (by norm_num)⟩
-  else 12
+  ⟨12 - ((tblL i) / 16^(7*v.1+v.2))%16,by omega⟩
+
 
 private def tbl (i : Fin 13) (a : L) : Fin 13 := tblV i (val a)
 
@@ -487,37 +500,8 @@ private theorem cnt_cv (n : ℕ) : ∀ i, cnt (SS i) (n + 1) = cv n i := by
     rw [Finset.sum_const, smul_eq_mul]
     rfl
 
-private def Tn : Fin 13 → Fin 13 → ℕ := ![![0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 44],
-  ![0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 43],
-  ![0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 45],
-  ![0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 45],
-  ![0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 44],
-  ![1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 46],
-  ![0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 48],
-  ![0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 43],
-  ![1, 0, 0, 0, 0, 0, 0, 1, 1, 2, 1, 1, 42],
-  ![1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 46],
-  ![0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 43],
-  ![0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 45],
-  ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 49]]
-
-private theorem hT : ∀ i j, T i j = Tn i j := by decide +kernel
-
-private theorem cv_next (n : ℕ) (v w : Fin 13 → ℕ) (hv : ∀ j, cv n j = v j)
-    (hw : ∀ i, ∑ j, Tn i j * v j = w i) : ∀ i, cv (n + 1) i = w i := by
-  intro i
-  rw [← hw i]
-  show ∑ j, T i j * cv n j = _
-  simp only [hT, hv]
-
-private theorem e0 : ∀ i, cv 0 i = ![0, 0, 1, 1, 0, 1, 0, 1, 2, 1, 0, 1, 0] i := by decide +kernel
-private theorem e1 : ∀ i, cv 1 i = ![3, 3, 4, 4, 3, 2, 0, 5, 6, 2, 3, 4, 0] i := cv_next 0 _ _ e0 (by decide +kernel)
-private theorem e2 : ∀ i, cv 2 i = ![16, 16, 16, 16, 16, 9, 0, 23, 25, 9, 16, 16, 0] i := cv_next 1 _ _ e1 (by decide +kernel)
-private theorem e3 : ∀ i, cv 3 i = ![73, 73, 73, 73, 73, 41, 0, 105, 114, 41, 73, 73, 0] i := cv_next 2 _ _ e2 (by decide +kernel)
-private theorem e4 : ∀ i, cv 4 i = ![333, 333, 333, 333, 333, 187, 0, 479, 520, 187, 333, 333, 0] i := cv_next 3 _ _ e3 (by decide +kernel)
-
 private theorem cv_base : ∀ i, cv 4 i + 2 * cv 2 i = 5 * cv 3 i := by
-  intro i; rw [e4, e2, e3]; revert i; decide +kernel
+  decide +kernel
 
 private theorem cv_rec (n : ℕ) : ∀ i, cv (n + 4) i + 2 * cv (n + 2) i = 5 * cv (n + 3) i := by
   induction n with
@@ -586,10 +570,10 @@ private theorem a_eq (m : ℕ) : a (m + 1) = cv m 0 := by
   rw [← start_iff, ← sem m _ (by simp)]
   simp only [List.ofFn_inj, funext_iff]
 
-private theorem a1 : a 1 = 0 := by rw [a_eq, e0]; rfl
-private theorem a2 : a 2 = 3 := by rw [a_eq, e1]; rfl
-private theorem a3 : a 3 = 16 := by rw [a_eq, e2]; rfl
-private theorem a4 : a 4 = 73 := by rw [a_eq, e3]; rfl
+private theorem a1 : a 1 = 0 := by rw [a_eq]; decide +kernel
+private theorem a2 : a 2 = 3 := by rw [a_eq]; decide +kernel
+private theorem a3 : a 3 = 16 := by rw [a_eq]; decide +kernel
+private theorem a4 : a 4 = 73 := by rw [a_eq]; decide +kernel
 
 private theorem a_rec (m : ℕ) : a (m + 5) + 2 * a (m + 3) = 5 * a (m + 4) := by
   rw [a_eq, a_eq, a_eq]

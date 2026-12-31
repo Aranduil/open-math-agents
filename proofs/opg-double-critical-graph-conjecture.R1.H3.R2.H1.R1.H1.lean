@@ -1,0 +1,3 @@
+import OMAReductions.R_opg_double_critical_graph_conjecture_R1_H3_R2_H1_R1
+
+theorem OMA.solution : OMA.R_opg_double_critical_graph_conjecture_R1_H3_R2_H1_R1.H1 := OMA.R_opg_double_critical_graph_conjecture_R1_H3_R2_H1_R1.kempe

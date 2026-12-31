@@ -26,7 +26,7 @@ const STUBS = {
   "@/components/ContributorsTable": "export default () => null;", "@/components/AuditorsTable": "export default () => null;", "@/components/WeekRanks": "export default () => null; export const RANK_VIEWS = [];",
   "@/lib/writeups": "export const writeupsWanted = () => Array.from({ length: globalThis.__bugs25.wanted }, (_, i) => ({ problem: { id: `p${i + 1}`, title: `T${i + 1}`, source: 's' }, note: '', proofUrl: '#', volunteerUrl: '#', paper: null }));",
   "@/lib/supporters": "export const getSupporters = async () => new Map();", "@/lib/auditors": "export const getAuditors = () => [];", "@/lib/weekranks": "export const getWeekRanks = null;",
-  "@/lib/db": `const M = globalThis.__bugs25; export const getEverJoined = async () => 9, getLeaderboardKept = async () => M.rows, getWindowBoard = async () => M.rows, deskOnline = true,
+  "@/lib/db": `const M = globalThis.__bugs25; export const getEverJoined = async () => 9, getLeaderboardKept = async () => M.rows, getLeaderboardKeptRead = async () => ({ value: M.rows, ok: !M.none }), getWindowBoard = async () => M.rows, deskOnline = true,
     rowsAt = () => M.at, solvedAsOf = () => (Date.now() - M.at > 300_000 ? M.at : null);`,
   "cloudflare:workers": "export const env = {}, waitUntil = () => {};",
   "next/cache": "export const unstable_noStore = () => {};",
@@ -146,4 +146,10 @@ test("/contributors: a window always says when it was counted, a minute ago too;
   assert.doesNotMatch(await open(undefined), /class="updated"/);
   M.at = Date.now() - 3_600_000;
   assert.match(await open(undefined), /Proofs and points as of/);
+  // no board at hand (the minute job has made none that is kept): said as such; an empty window of a board that is there says "nobody"
+  M.rows = [];
+  assert.match(await open("1h"), /Nobody in this window/);
+  M.none = true;
+  for (const w of [undefined, "24h"]) { const page = await open(w); assert.match(page, /The leaderboard is being prepared/); assert.doesNotMatch(page, /Nobody in this window/); }
+  M.none = false;
 });

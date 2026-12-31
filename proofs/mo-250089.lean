@@ -39,7 +39,7 @@ private theorem recover (f : cocycles ε) : recipe ε (evalPair ε f) = f.val :=
       rw [map_one]
       rfl
     apply mul_left_cancel (a := f.val 1)
-    simpa only [one_mul, A, mul_one] using H.symm
+    grind
   funext g
   rcases casesG g with rfl|rfl|rfl|rfl|rfl|rfl
   all_goals simp +decide [recipe, evalPair, h1, hf]
@@ -58,18 +58,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_250089.main := by
     · rintro ⟨f, rfl⟩
       intro g
       rw [recover]
-      exact ⟨f.property g s, f.property g t⟩
+      aesop
     · intro hp
       have H := edges ε (recipe ε p) (by simp [recipe]) p.1 p.2 (fun g => (hp g).1) (fun g => (hp g).2)
       refine ⟨⟨recipe ε p, H⟩, ?_⟩
-      apply Prod.ext <;> simp +decide [evalPair, recipe]
+      rfl
   · let d : U L →* cocycles ε :=
       { toFun := fun u => ⟨fun g => act ε g u * u⁻¹, by
           intro g h
           change act ε (g*h) u * u⁻¹ = (act ε g u * u⁻¹) * act ε g (act ε h u * u⁻¹)
           rw [act_mul, map_mul, map_inv]
           simp [mul_assoc, mul_comm, mul_left_comm]⟩
-        map_one' := by apply Subtype.ext; funext g; change act ε g 1 * (1 : U L)⁻¹ = 1; simp
+        map_one' := by aesop
         map_mul' := by
           intro u v
           apply Subtype.ext

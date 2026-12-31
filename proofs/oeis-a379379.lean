@@ -2,33 +2,34 @@ import OMAStatements.S_oeis_a379379
 import Mathlib.Data.List.SplitBy
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 
-namespace OMA.P_oeis_a379379
+import Mathlib.Tactic.SplitIfs
 
 open OMA.S_oeis_a379379
 open scoped Classical
 
-private abbrev gap (b d : ℕ) := decide (2 * b < d)
-private abbrev small (b d : ℕ) := decide (d ≤ 2 * b)
-private abbrev starts (D : Finset ℕ) (d : ℕ) := ∀ j ∈ D, j < d → 2 * j < d
+abbrev gap (b d : ℕ) := decide (2 * b < d)
+abbrev small (b d : ℕ) := decide (d ≤ 2 * b)
+abbrev starts (D : Finset ℕ) (d : ℕ) := ∀ j ∈ D, j < d → 2 * j < d
 
-private lemma adjacent_cons (f : ℕ → ℕ → Bool) (b d : ℕ) (xs : List ℕ) :
+lemma adjacent_cons (f : ℕ → ℕ → Bool) (b d : ℕ) (xs : List ℕ) :
     adjacentSum f b (d :: xs) = (if f b d then d else 0) + adjacentSum f d xs := by
   cases h : f b d <;> simp [adjacentSum, h]
 
-private lemma loop_heads (xs : List ℕ) (b : ℕ) (run : List ℕ) (acc : List (List ℕ)) :
+lemma loop_heads (xs : List ℕ) (b : ℕ) (run : List ℕ) (acc : List (List ℕ)) :
     ((List.splitBy.loop small xs b run acc).map (·.headD 0)).sum =
       (acc.map (·.headD 0)).sum + (b :: run).getLast?.getD 0 + adjacentSum gap b xs := by
   induction xs generalizing b run acc with
   | nil => simp [List.splitBy.loop, adjacentSum, List.map_reverse, Nat.add_comm, List.getLast?_cons]
   | cons d xs ih =>
     rw [List.splitBy.loop, adjacent_cons]
-    by_cases h : d ≤ 2 * b
-    · simp only [show small b d = true by simp [small, h], show gap b d = false by simp [gap]; omega]
-      rw [ih]; simp [List.getLast?_cons, Nat.add_assoc]
-    · simp only [show small b d = false by simp [small, h], show gap b d = true by simp [gap]; omega, ↓reduceIte]
-      rw [ih]; simp [List.getLast?_cons, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+    have e : gap b d = !small b d := by
+      by_cases h : d ≤ 2*b <;> simp [gap,small,←not_le,h]
+    rw [e]
+    cases t : small b d <;> simp only [Bool.not_false,Bool.not_true,Bool.false_eq_true,
+      if_true,if_false] <;> rw [ih] <;>
+      simp [List.getLast?_cons,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm]
 
-private lemma remaining_sum (D : Finset ℕ) (xs : List ℕ) (b : ℕ) (hb : b = 0 ∨ b ∈ D)
+lemma remaining_sum (D : Finset ℕ) (xs : List ℕ) (b : ℕ) (hb : b = 0 ∨ b ∈ D)
     (inside : ∀ j ∈ xs, j ∈ D) (cover : ∀ j ∈ D, j ≤ b ∨ j ∈ xs)
     (order : (b :: xs).Pairwise (· < ·)) :
     adjacentSum gap b xs = (xs.filter fun d => decide (starts D d)).sum := by
@@ -47,11 +48,10 @@ private lemma remaining_sum (D : Finset ℕ) (xs : List ℕ) (b : ℕ) (hb : b =
          (List.mem_cons.mp hm).elim (fun e => by omega) fun ht => by
            have := (List.pairwise_cons.mp htail).1 j ht; omega⟩
     rw [adjacent_cons, ih d (Or.inr hd) (fun j hj => inside j (by simp [hj])) hcover htail, List.filter_cons]
-    by_cases h : 2 * b < d
-    · simp [gap, h]; rw [if_pos (hcrit.mpr h), List.sum_cons]
-    · simp [gap, h]; rw [if_neg fun hs => h (hcrit.mp hs)]
+    simp only [gap,decide_eq_true_eq,hcrit]
+    split <;> simp
 
-theorem main_proof : type_of% @OMA.S_oeis_a379379.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a379379.main := by
   intro n _
   have hpos : ∀ d ∈ n.divisors.sort (· ≤ ·), 0 < d := fun _ h => Nat.pos_of_mem_divisors ((Finset.mem_sort _).mp h)
   have hgap : a n = adjacentSum gap 0 (n.divisors.sort (· ≤ ·)) := by
@@ -83,28 +83,20 @@ theorem main_proof : type_of% @OMA.S_oeis_a379379.main := by
     induction xs with
     | nil => rfl
     | cons d xs ih =>
-      by_cases ho : Odd d
-      · by_cases hall : ∀ j ∈ n.divisors, j < d → 2 * j ≤ d
-        · have hy : eligible n.divisors d := ⟨ho, hall⟩
-          have hn : ¬ excluded n.divisors d := fun ⟨_, j, hj, hlt, hc⟩ => by have := hall j hj hlt; omega
-          simp [hy, hn, ho, Nat.add_assoc, ih]
-        · have hn : ¬ eligible n.divisors d := fun h => hall h.2
-          have hy : excluded n.divisors d := ⟨ho, by push Not at hall; exact hall⟩
-          simp [hy, hn, ho]; omega
-      · simpa [show ¬ eligible n.divisors d from fun h => ho h.1,
-          show ¬ excluded n.divisors d from fun h => ho h.1, ho] using ih
-  have hadj : ∀ (xs : List ℕ) (b : ℕ), adjacentSum gap b xs + adjacentSum small b xs = xs.sum := by
-    intro xs; induction xs with
-    | nil => intro _; rfl
+      have e : excluded n.divisors d ↔ Odd d ∧ ¬ eligible n.divisors d := by
+        by_cases h : Odd d <;> simp [excluded,eligible,h,not_forall,not_le,and_assoc]
+      by_cases h : eligible n.divisors d
+      · simp [e,h,h.1]
+        omega
+      by_cases o : Odd d <;> simp [e,h,o] <;> omega
+  have hadj (xs : List ℕ) (b : ℕ) : adjacentSum gap b xs + adjacentSum small b xs = xs.sum := by
+    induction xs generalizing b with
+    | nil => rfl
     | cons d xs ih =>
-      intro b; rw [adjacent_cons, adjacent_cons, List.sum_cons]; have := ih d
-      by_cases h : d ≤ 2 * b
-      · simp [gap, small, h, not_lt_of_ge h]; omega
-      · simp [gap, small, h, show 2 * b < d by omega, Nat.add_assoc, this]
+      rw [adjacent_cons,adjacent_cons,List.sum_cons]
+      have := ih d
+      simp only [small,gap,decide_eq_true_eq,← not_le]
+      split_ifs <;> omega
   have hd := hadj (n.divisors.sort (· ≤ ·)) 0
-  change adjacentSum gap 0 _ + adjacentSum (fun b d => decide (d ≤ 2 * b)) 0 _ = _ at hd
-  exact ⟨hgap.trans hblocks.symm, hgap, by omega, by rw [hgap, ← hd]; omega⟩
-
-end OMA.P_oeis_a379379
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a379379.main := OMA.P_oeis_a379379.main_proof
+  change adjacentSum gap 0 _ + adjacentSum (fun b d => decide (d ≤ 2*b)) 0 _ = _ at hd
+  exact ⟨hgap.trans hblocks.symm,hgap,by omega,by rw [hgap]; omega⟩

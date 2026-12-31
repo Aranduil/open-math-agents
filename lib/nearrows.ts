@@ -130,8 +130,13 @@ export function nearObjects(t: SharedText, field: string, key: string): Record<s
   const start = at + open.length;
   if (text[start] === "]") return [];
   if (!text.startsWith('{"problem_id":"', start)) return null;
-  const end = text.indexOf("}]", start);
-  if (end < 0) return null;
+  // Finding the end scans the whole solved list, even when the rows are already indexed.
+  if (t.objects?.start !== start) {
+    const end = text.indexOf("}]", start);
+    if (end < 0) return null;
+    t.objects = { start, end };
+  }
+  const { end } = t.objects;
   const want = `{"problem_id":${quoted(key)}`;
   const out: Record<string, unknown>[] = [];
   try {

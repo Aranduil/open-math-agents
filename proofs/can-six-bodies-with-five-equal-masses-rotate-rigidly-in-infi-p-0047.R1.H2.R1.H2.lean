@@ -23,11 +23,11 @@ claimed.
 
 Outline. An infinite family gives points over an ultrapower of the complex numbers and a
 valuation, trivial on the constants, for which one distance has a pole. The angular
-parameter takes finitely many values, so it may be fixed (`speeds`). Comparing force and mass sums
-across the scales of the coordinates forces body 5 to the origin (`offCentre`). Then the
+parameter takes finitely many values, so it may be fixed (`PB.finiteParameters`). Comparing force and mass sums
+across the scales of the coordinates forces body 5 to the origin (`noPole`). Then the
 five other bodies split into a pair and a triple of different scales, the pair at one radius and the
 triple at one radius; reducing the potential identity bounds the angular parameter from
-above, and the real configurations exceed that bound (`centredAtSpeed`).
+above, and the real configurations exceed that bound (`centredNoPole`).
 -/
 
 namespace SixStar
@@ -366,53 +366,10 @@ private lemma noPole {μ L : ℝ} (hμ : 0 < μ) (hL : 0 < L)
 
 def starRadii (q : Fin 6 → Vec2) (i : Fin 6) : ℝ := ‖q i - q 5‖ ^ 2
 
-def slice (μ L : ℝ) (r : Fin 6 → ℝ) : Set (Fin 6 → Vec2) :=
-  {q | IsCentralConfig μ q ∧ q 5 ≠ 0 ∧ AtSpeed μ L q ∧ starRadii q = r}
-
-/-- The full labelled vector has finite image at fixed angular parameter
-and fixed star whenever body 5 is off center. -/
-theorem offCentreAtSpeed (μ : ℝ) (hμ : 0 < μ) (L : ℝ) (hL : 0 < L) (r : Fin 6 → ℝ) :
-    (squaredDistanceVector '' slice μ L r).Finite := by
-  classical
-  let s := slice μ L r
-  have pair (i j : Fin 5) :
-      ((fun q : Fin 6 → Vec2 => ‖q j.castSucc - q i.castSucc‖ ^ 2) '' s).Finite := by
-    by_contra bad
-    let g := Set.Infinite.natEmbedding _ bad
-    choose q hq he using fun n => (g n).property
-    apply noPole hμ hL q (fun n => (hq n).1) (fun n => (hq n).2.2.1) (hq 0).2.1 _ i j
-    · intro m n h
-      apply g.injective
-      apply Subtype.ext
-      rw [← he m, ← he n]
-      exact h
-    · intro n k
-      exact congrFun ((hq n).2.2.2.trans (hq 0).2.2.2.symm) k
-  let D := fun p : PairIdx => (fun q => squaredDistanceVector q p) '' s
-  have finite (p : PairIdx) : (D p).Finite := by
-    rcases p with ⟨⟨i,j⟩,hij⟩
-    by_cases hj : j = 5
-    · subst j
-      apply (Set.finite_singleton (r i)).subset
-      rintro _ ⟨q,hq,rfl⟩
-      exact congrFun hq.2.2.2 i
-    have hj' : j.val ≠ 5 := fun e => hj (Fin.ext e)
-    have hb : j.val < 5 := by omega
-    have ha : i.val < 5 := lt_trans hij hb
-    exact pair ⟨j.val,hb⟩ ⟨i.val,ha⟩
-  apply (Set.Finite.pi' finite).subset
-  rintro _ ⟨q,hq,rfl⟩ p
-  exact ⟨q,hq,rfl⟩
-
-
 def Fibres : Prop :=
   ∀ μ : ℝ, 0 < μ → ∀ r : Fin 6 → ℝ,
     (squaredDistanceVector '' {q | IsCentralConfig μ q ∧
       ∀ i, ‖q i - q 5‖ ^ 2 = r i}).Finite
-
-def CentredFibres : Prop :=
-  ∀ μ : ℝ, 0 < μ → ∀ r : Fin 6 → ℝ,
-    (squaredDistanceVector '' {q | IsCentralConfig μ q ∧ q 5 = 0 ∧ starRadii q = r}).Finite
 
 -- Exact target of R1.H2.R1.H2.
 theorem chordOfFibres (hf : Fibres) :
@@ -424,37 +381,6 @@ theorem chordOfFibres (hf : Fibres) :
   refine ⟨_, (hf μ hμ r).image (fun d => d ⟨(0,1),by decide⟩), ?_⟩
   intro q hq _ hr
   exact ⟨squaredDistanceVector q, ⟨q,⟨hq,hr⟩,rfl⟩,rfl⟩
-
--- This is the statement of step R2.H2.R1.H1; it is proved below as `speeds`.
-def Speeds : Prop :=
-  ∀ μ : ℝ, 0 < μ → ∃ S : Finset ℝ, ∀ q, IsCentralConfig μ q →
-    ∃ t ∈ S, AtSpeed μ (t * (5 + μ)) q
-
-theorem offCentre (speeds : Speeds) (μ : ℝ) (hμ : 0 < μ) (r : Fin 6 → ℝ) :
-    (squaredDistanceVector '' {q | IsCentralConfig μ q ∧ q 5 ≠ 0 ∧ starRadii q = r}).Finite := by
-  classical
-  obtain ⟨S, hS⟩ := speeds μ hμ
-  let U := {L ∈ (fun t => t * (5 + μ)) '' (S : Set ℝ) | 0 < L}
-  have hu : U.Finite := (S.finite_toSet.image (fun t => t * (5 + μ))).subset (fun _ h => h.1)
-  apply (hu.biUnion fun L hL => offCentreAtSpeed μ hμ L hL.2 r).subset
-  rintro _ ⟨q,⟨hq,h0,hr⟩,rfl⟩
-  obtain ⟨t,ht,hf⟩ := hS _ hq
-  obtain ⟨ω,hω,hωf⟩ := hq.2.2.2
-  have e := hf 5
-  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ 5), hωf] at e
-  simp only [sub_self, smul_zero, add_zero] at e
-  have eq : ω ^ 2 = t * (5 + μ) := neg_injective (smul_left_injective ℝ h0 e)
-  have pos : 0 < t * (5 + μ) := by rw [← eq]; exact sq_pos_of_pos hω
-  have mem : t * (5 + μ) ∈ U := ⟨⟨t,ht,rfl⟩,pos⟩
-  exact Set.mem_biUnion mem ⟨q,⟨hq,h0,hf,hr⟩,rfl⟩
-
-theorem fibresOfCentred (speeds : Speeds) (hc : CentredFibres) : Fibres := by
-  intro μ hμ r
-  apply ((hc μ hμ r).union (offCentre speeds μ hμ r)).subset
-  rintro _ ⟨q,⟨hq,hr⟩,rfl⟩
-  by_cases h : q 5 = 0
-  · exact Or.inl ⟨q,⟨hq,h,funext hr⟩,rfl⟩
-  · exact Or.inr ⟨q,⟨hq,h,funext hr⟩,rfl⟩
 
 end
 end SixStar
@@ -732,35 +658,8 @@ private lemma finiteParameters (μ : ℝ) :
 
 end PB
 
-theorem speeds : Speeds := by
-  classical
-  intro μ hμ
-  let S := (PB.finiteParameters μ).image (fun L => L / (5 + μ))
-  refine ⟨S.toFinset, ?_⟩
-  intro q hq
-  obtain ⟨ω,_,hω⟩ := hq.2.2.2
-  have hf : AtSpeed μ (ω ^ 2) q := by
-    intro i
-    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), hω]
-    simp only [sub_self, smul_zero, add_zero]
-  refine ⟨ω ^ 2 / (5 + μ), S.mem_toFinset.mpr ⟨ω ^ 2, ⟨q,hq,hf⟩, rfl⟩, ?_⟩
-  rw [div_mul_cancel₀ _ (by positivity : 5 + μ ≠ 0)]
-  exact hf
 
 end
-end SixStar
-
-namespace SixStar
-open OMA.S_can_six_bodies_with_five_equal_masses_rotate_rigidly_in_infi_p_0047
-
-theorem chordOfCentred (centred : CentredFibres) (speeds : Speeds) :
-    OMA.R_can_six_bodies_with_five_equal_masses_rotate_rigidly_in_infi_p_0047_R1_H2_R1.H2 :=
-  chordOfFibres (fibresOfCentred speeds centred)
-
-theorem h2OfCentred (centred : CentredFibres) :
-    OMA.R_can_six_bodies_with_five_equal_masses_rotate_rigidly_in_infi_p_0047_R1_H2_R1.H2 :=
-  chordOfCentred centred speeds
-
 end SixStar
 
 namespace SixStar
@@ -1488,24 +1387,35 @@ private lemma centredNoPole {μ L : ℝ} (q : ℕ → Fin 6 → Vec2)
     exact e.injective (Fin.castSucc_injective _ ((hq n).1 (sub_left_inj.mp eq)))
   exact le.not_gt ((strictBound _ inj (fun k => r n (e k)) g.pos hab hcd hde).trans_eq hn)
 
-theorem centredAtSpeed (μ L : ℝ) (r : Fin 6 → ℝ) :
-    (squaredDistanceVector '' {q | IsCentralConfig μ q ∧ q 5 = 0 ∧
+end PA
+
+/-- At fixed angular speed, an infinite fibre forces infinitely many squared
+distances for some pair. The prescribed radii also fix the norm of body 5. -/
+private theorem finiteAtSpeed {μ L : ℝ} (hμ : 0 < μ) (hL : 0 < L) (r : Fin 6 → ℝ) :
+    (squaredDistanceVector '' {q | IsCentralConfig μ q ∧
       AtSpeed μ L q ∧ starRadii q = r}).Finite := by
   classical
-  let s := {q | IsCentralConfig μ q ∧ q 5 = 0 ∧ AtSpeed μ L q ∧ starRadii q = r}
+  let s := {q | IsCentralConfig μ q ∧ AtSpeed μ L q ∧ starRadii q = r}
   have pair (i j : Fin 5) :
       ((fun q : Fin 6 → Vec2 => ‖q j.castSucc - q i.castSucc‖ ^ 2) '' s).Finite := by
     by_contra bad
     let g := Set.Infinite.natEmbedding _ bad
     choose q hq he using fun n => (g n).property
-    apply centredNoPole q (fun n => (hq n).1) (fun n => (hq n).2.2.1) (fun n => (hq n).2.1) _ i j
-    · intro m n h
+    have inj : Function.Injective (fun n => ‖q n j.castSucc - q n i.castSucc‖ ^ 2) := by
+      intro m n h
       apply g.injective
       apply Subtype.ext
       rw [← he m, ← he n]
       exact h
-    · intro n k
-      exact congrFun ((hq n).2.2.2.trans (hq 0).2.2.2.symm) k
+    have hr (n : ℕ) (k : Fin 6) : ‖q n k - q n 5‖ ^ 2 = ‖q 0 k - q 0 5‖ ^ 2 :=
+      congrFun ((hq n).2.2.trans (hq 0).2.2.symm) k
+    have hc (n) := (hq n).1
+    have hf (n) := (hq n).2.1
+    by_cases h0 : q 0 5 = 0
+    · have hz (n) : q n 5 = 0 := by
+        simpa [h0] using sameOrigin hμ (hc n) (hc 0) (hr n)
+      exact PA.centredNoPole q hc hf hz hr i j inj
+    · exact noPole hμ hL q hc hf h0 hr i j inj
   let D := fun p : PairIdx => (fun q => squaredDistanceVector q p) '' s
   have finite (p : PairIdx) : (D p).Finite := by
     rcases p with ⟨⟨i,j⟩,hij⟩
@@ -1513,7 +1423,7 @@ theorem centredAtSpeed (μ L : ℝ) (r : Fin 6 → ℝ) :
     · subst j
       apply (Set.finite_singleton (r i)).subset
       rintro _ ⟨q,hq,rfl⟩
-      exact congrFun hq.2.2.2 i
+      exact congrFun hq.2.2 i
     have hj' : j.val ≠ 5 := fun e => hj (Fin.ext e)
     have hb : j.val < 5 := by omega
     have ha : i.val < 5 := lt_trans hij hb
@@ -1522,21 +1432,23 @@ theorem centredAtSpeed (μ L : ℝ) (r : Fin 6 → ℝ) :
   rintro _ ⟨q,hq,rfl⟩ p
   exact ⟨q,hq,rfl⟩
 
-end PA
+theorem fibres : Fibres := by
+  classical
+  intro μ hμ r
+  let U := {L : ℝ | (∃ q, IsCentralConfig μ q ∧ AtSpeed μ L q) ∧ 0 < L}
+  have hu : U.Finite := (PB.finiteParameters μ).subset (fun _ h => h.1)
+  apply (hu.biUnion fun L hL => finiteAtSpeed hμ hL.2 r).subset
+  rintro _ ⟨q,⟨hq,hr⟩,rfl⟩
+  obtain ⟨ω,hω,hforce⟩ := hq.2.2.2
+  have hf : AtSpeed μ (ω ^ 2) q := by
+    intro i
+    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), hforce]
+    simp only [sub_self, smul_zero, add_zero]
+  have mem : ω ^ 2 ∈ U := ⟨⟨q,hq,hf⟩,sq_pos_of_pos hω⟩
+  exact Set.mem_biUnion mem ⟨q,⟨hq,hf,funext hr⟩,rfl⟩
+
 end
 end SixStar
 
-namespace SixStar
-open OMA.S_can_six_bodies_with_five_equal_masses_rotate_rigidly_in_infi_p_0047
-
-theorem centredFibres : CentredFibres := by
-  intro μ hμ r
-  obtain ⟨S,hS⟩ := speeds μ hμ
-  apply (S.finite_toSet.biUnion (fun t _ => PA.centredAtSpeed μ (t * (5 + μ)) r)).subset
-  rintro _ ⟨q,⟨hq,h0,hr⟩,rfl⟩
-  obtain ⟨t,ht,hf⟩ := hS _ hq
-  exact Set.mem_biUnion (show t ∈ (S : Set ℝ) from ht) ⟨q,⟨hq,h0,hf,hr⟩,rfl⟩
-
-end SixStar
-
-theorem OMA.solution : OMA.R_can_six_bodies_with_five_equal_masses_rotate_rigidly_in_infi_p_0047_R1_H2_R1.H2 := SixStar.h2OfCentred SixStar.centredFibres
+theorem OMA.solution : OMA.R_can_six_bodies_with_five_equal_masses_rotate_rigidly_in_infi_p_0047_R1_H2_R1.H2 :=
+  SixStar.chordOfFibres SixStar.fibres

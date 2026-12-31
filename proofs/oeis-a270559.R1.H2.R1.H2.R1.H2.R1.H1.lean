@@ -1,61 +1,46 @@
 import OMAReductions.R_oeis_a270559_R1_H2_R1_H2_R1_H2_R1
 
--- Thue-type descent for X^2 + 2Y^2 keeping track of the root t of -2 modulo k.
+-- Step oeis-a270559.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a270559.R1.H2.R1.H2.R1.H2.R1
+-- Credit: @Cameron-Lyons
 
-theorem OMA.a270559_thue : ∀ (n : ℕ) (k t : ℤ), k.natAbs = n → 0 < k → k ∣ t^2 + 2 →
-    ∃ a b : ℤ, k = a^2 + 2*b^2 ∧ k ∣ t*a + 2*b ∧ k ∣ a - t*b := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro k t hkn hk hdiv
+private theorem descentNorm (n : ℕ) :
+    ∀ k t : ℤ, k = n → 0 < k → k ∣ t^2 + 2 →
+      ∃ a b : ℤ, k = a^2 + 2*b^2 ∧ k ∣ a - t*b := by
+  refine Nat.strong_induction_on n ?_
+  intro n ih k t hkn hk ht
   by_cases h1 : k = 1
-  · subst h1
-    exact ⟨1, 0, by ring, one_dvd _, one_dvd _⟩
+  · rw [h1]
+    exact ⟨1, 0, by norm_num, one_dvd _⟩
   have hk2 : 2 ≤ k := by omega
-  have hex : ∃ s : ℤ, k ∣ t - s ∧ -k ≤ 2*s ∧ 2*s ≤ k := by
-    have e0 := Int.emod_nonneg t (by omega : k ≠ 0)
-    have e1 := Int.emod_lt_of_pos t hk
-    have e2 : t % k = t - k * (t / k) := Int.emod_def t k
-    rcases le_or_gt (2 * (t % k)) k with h | h
-    · exact ⟨t % k, ⟨t / k, by rw [e2]; ring⟩, by omega, h⟩
-    · exact ⟨t % k - k, ⟨t / k + 1, by rw [e2]; ring⟩, by omega, by omega⟩
-  obtain ⟨s, hts, hs1, hs2⟩ := hex
-  have hds : k ∣ s^2 + 2 := by
-    have e : s^2 + 2 = (t^2 + 2) - (t - s)*(t + s) := by ring
-    rw [e]
-    exact dvd_sub hdiv (Dvd.dvd.mul_right hts _)
-  obtain ⟨m, hm⟩ := hds
+  obtain ⟨r, ⟨q,hq⟩, hl, hu⟩ :
+      ∃ r : ℤ, k ∣ t - r ∧ -k ≤ 2*r ∧ 2*r ≤ k := by
+    have hm := Int.emod_nonneg t (ne_of_gt hk)
+    have hn := Int.emod_lt_of_pos t hk
+    have he := Int.emod_add_mul_ediv t k
+    by_cases hh : 2*(t%k) ≤ k
+    · exact ⟨t%k, ⟨t/k, by omega⟩, by omega, hh⟩
+    · exact ⟨t%k-k, ⟨t/k+1, by rw [mul_add, mul_one]; omega⟩, by omega, by omega⟩
+  obtain ⟨m,hm⟩ : k ∣ r^2 + 2 := by
+    obtain ⟨w,hw⟩ := ht
+    exact ⟨w-q*(t+r), by linear_combination hw - (t+r)*hq⟩
   have hm0 : 0 < m := by
-    by_contra hc
-    push Not at hc
-    nlinarith [sq_nonneg s]
-  have h4 : 4*s^2 ≤ k^2 := by nlinarith
-  have hmk : m < k := by nlinarith
-  have hlt : m.natAbs < n := by
-    rw [← hkn]
-    exact Int.natAbs_lt_natAbs_of_nonneg_of_lt hm0.le hmk
-  have hmdiv : m ∣ s^2 + 2 := ⟨k, by rw [hm]; ring⟩
-  obtain ⟨a, b, hab, ⟨c, hc⟩, ⟨d, hd⟩⟩ := ih m.natAbs hlt m s rfl hm0 hmdiv
-  refine ⟨c, d, ?_, ?_, ?_⟩
-  · have this : (m*c)^2 + 2*(m*d)^2 = (s^2+2)*(a^2+2*b^2) := by
-      rw [← hc, ← hd]; ring
-    have e : m^2 * (c^2 + 2*d^2) = m^2 * k := by
-      linear_combination this + (-(s^2+2)) * hab + m * hm
-    exact (mul_left_cancel₀ (pow_ne_zero 2 hm0.ne') e).symm
-  · have e : m * (s*c + 2*d) = m * (a*k) := by
-      linear_combination (-s) * hc + (-2) * hd + a * hm
-    have e2 : s*c + 2*d = a*k := mul_left_cancel₀ hm0.ne' e
-    have e3 : t*c + 2*d = (s*c + 2*d) + (t - s)*c := by ring
-    rw [e3, e2]
-    exact dvd_add (dvd_mul_left k a) (Dvd.dvd.mul_right hts c)
-  · have e : m * (c - s*d) = m * (b*k) := by
-      linear_combination (-1) * hc + s * hd + b * hm
-    have e2 : c - s*d = b*k := mul_left_cancel₀ hm0.ne' e
-    have e3 : c - t*d = (c - s*d) - (t - s)*d := by ring
-    rw [e3, e2]
-    exact dvd_sub (dvd_mul_left k b) (Dvd.dvd.mul_right hts d)
+    by_contra! h
+    nlinarith [mul_nonpos_of_nonneg_of_nonpos hk.le h, sq_nonneg r]
+  have hmk : m < k := by
+    by_contra! h
+    nlinarith [mul_le_mul_of_nonneg_left h hk.le, sq_nonneg (k-2),
+      mul_nonneg (sub_nonneg.mpr hu) (sub_nonneg.mpr hl)]
+  obtain ⟨c,d,hc,b,hb⟩ := ih m.toNat (by omega) m r (by omega) hm0 ⟨k, by rw [hm, mul_comm]⟩
+  have hD : m*b^2 + 2*r*b*d + k*d^2 = 1 := by
+    apply mul_left_cancel₀ (ne_of_gt hm0)
+    rw [show c = m*b+r*d by omega] at hc
+    linear_combination -hc - d^2 * hm
+  refine ⟨r*b+k*d, b, ?_, d-q*b, ?_⟩
+  · linear_combination -k*hD - b^2*hm
+  · linear_combination -b*hq
 
 theorem OMA.solution : OMA.R_oeis_a270559_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro k t hk hd
-  obtain ⟨a, b, h1, h2, -⟩ := OMA.a270559_thue _ k t rfl hk hd
-  exact ⟨a, b, h1, Or.inr h2⟩
+  intro k t hk ht
+  obtain ⟨a,b,hab,q,hq⟩ := descentNorm k.toNat k t (by omega) hk ht
+  obtain ⟨s,hs⟩ := ht
+  exact ⟨a,b,hab,Or.inr ⟨t*q+s*b, by linear_combination t*hq + b*hs⟩⟩

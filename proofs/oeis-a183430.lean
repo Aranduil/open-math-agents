@@ -26,14 +26,10 @@ theorem colf (n : ℕ) : ∀ f t : ZMod 4, 4 * column n f t =
     rw [Finset.sum_erase_eq_sub (mem_univ f)]
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, ZMod.card]
     rw [← Finset.mul_sum, ind_sum]
-    have e : (t - f = (n : ZMod 4) * f) ↔ (t = ((n + 1 : ℕ) : ZMod 4) * f) := by
-      push_cast
-      constructor <;> intro h
-      · rw [sub_eq_iff_eq_add] at h; rw [h]; ring
-      · rw [h]; ring
+    have e : (t - f = (n : ZMod 4) * f) ↔ (t = ((n + 1 : ℕ) : ZMod 4) * f) := by grind
     by_cases h1 : t = ((n + 1 : ℕ) : ZMod 4) * f
-    · rw [if_pos (e.mpr h1), if_pos h1]; ring
-    · rw [if_neg (fun h => h1 (e.mp h)), if_neg h1]; ring
+    · grind
+    · grind
 
 theorem B4 (n : ℕ) : ∃ b : ℤ, 4 * b = 3 ^ n - (-1) ^ n := by
   obtain ⟨b, hb⟩ := sub_dvd_pow_sub_pow (3 : ℤ) (-1) n
@@ -75,7 +71,7 @@ theorem tot (n : ℕ) : total n = 9 ^ n + (if n % 2 = 0 then 0 else 3) := by
     rw [hb, show (3 : ℤ) ^ n - (-1) ^ n + (-1) ^ n = 3 ^ n by ring, ← pow_mul, mul_comm, pow_mul]
     norm_num
   rw [h9]
-  split_ifs <;> linear_combination (-1 : ℤ) * hs
+  grind
 
 theorem tt (n : ℕ) (hn : 0 < n) : tripleTerm n = 9 ^ n + (if n % 2 = 0 then 0 else 3) := by
   unfold tripleTerm; rw [if_neg (by omega), tot]
@@ -99,7 +95,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a183430.main := by
         tt (k + 2) (by omega), tt (k + 1) (by omega), show k + 4 ≠ 1 by omega,
         show k + 4 ≠ 2 by omega, show k + 4 ≠ 3 by omega, if_false]
       rcases Nat.even_or_odd k with ⟨j, rfl⟩ | ⟨j, rfl⟩
-      · rw [if_pos (by omega), if_neg (by omega), if_pos (by omega), if_neg (by omega)]
-        ring
-      · rw [if_neg (by omega), if_pos (by omega), if_neg (by omega), if_pos (by omega)]
-        ring
+      · grind
+      · grind

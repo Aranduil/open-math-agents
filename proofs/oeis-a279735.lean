@@ -773,37 +773,10 @@ theorem v4 : a 4 = 26 := by
 
 /-- Barker's g.f., as A(x) ((1 - 3 * X + X ^ 2) ^ 2) = 2 * X ^ 2 * (1 - 2 * X) in Z[[x]], with A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - 3 * X + X ^ 2) ^ 2) = 2 * X ^ 2 * (1 - 2 * X) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * ((1 - 3 * X + X ^ 2) ^ 2) = A - C 6 * (A * X ^ 1) + C 11 * (A * X ^ 2) - C 6 * (A * X ^ 3) + A * X ^ 4 := by
-    simp only [map_ofNat]; ring
-  have e2 : (2 * X ^ 2 * (1 - 2 * X) : ℤ⟦X⟧) = X ^ 2 * C 2 - X ^ 3 * C 4 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 5 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 5 := ⟨n - 5, by omega⟩
-    have h := a_rec q
-    simp only [show q + 5 - 1 = q + 4 by omega, 
-      show 1 ≤ q + 5 by omega, 
-      show ¬ q + 4 = 0 by omega, 
-      show q + 5 - 2 = q + 3 by omega, 
-      show 2 ≤ q + 5 by omega, 
-      show ¬ q + 3 = 0 by omega, 
-      show q + 5 - 3 = q + 2 by omega, 
-      show 3 ≤ q + 5 by omega, 
-      show ¬ q + 2 = 0 by omega, 
-      show q + 5 - 4 = q + 1 by omega, 
-      show 4 ≤ q + 5 by omega, 
-      show ¬ q + 1 = 0 by omega, 
-      show ¬ q + 5 = 0 by omega, 
-      show ¬ q + 5 = 2 by omega, 
-      show ¬ q + 5 = 3 by omega,
-      if_true, if_false]
-    rw [h]
-    ring
+  ring_nf
+  ext (_ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_succ_mul_X, v1, v2, v3, v4, a_rec] <;> ring
 
 lemma zp (n : ℕ) : (2 : ℝ) ^ ((1 : ℤ) - n) = 2 * (1 / 2) ^ n := by
   rw [zpow_sub₀ (by norm_num), zpow_one, zpow_natCast, one_div_pow, mul_one_div]
@@ -817,24 +790,14 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = -1 * (2 ^ ((1 : ℤ) - n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases Nat.lt_or_ge n 5 with hlt | hge
-    · interval_cases n
-      · rw [v1]
-        push_cast
-        linear_combination ((-12 / 25 : ℝ)) * hs
-      · rw [v2]
-        push_cast
-        linear_combination ((-46 / 25 : ℝ)) * hs
-      · rw [v3]
-        push_cast
-        linear_combination ((-8 / 25 : ℝ) * Real.sqrt 5 ^ 2 + (-121 / 25 : ℝ)) * hs
-      · rw [v4]
-        push_cast
-        linear_combination ((-53 / 25 : ℝ) * Real.sqrt 5 ^ 2 + (-292 / 25 : ℝ)) * hs
+    · interval_cases n <;> norm_num [v1, v2, v3, v4] <;> grind
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-      have hR : (a (k + 5) : ℝ) = (6 : ℝ) * (a (k + 4) : ℝ) + (-11 : ℝ) * (a (k + 3) : ℝ) + (6 : ℝ) * (a (k + 2) : ℝ) + (-1 : ℝ) * (a (k + 1) : ℝ) := by exact_mod_cast a_rec k
+      have hR := a_rec k
+      rify at hR
       rw [hR, ih (k + 4) (by omega) (by omega), ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
       push_cast
-      linear_combination ((-1 / 80 : ℝ) * Real.sqrt 5 ^ 4 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-13 / 200 : ℝ) * Real.sqrt 5 ^ 4 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-1 / 80 : ℝ) * Real.sqrt 5 ^ 4 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-13 / 200 : ℝ) * Real.sqrt 5 ^ 4 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (1 / 80 : ℝ) * Real.sqrt 5 ^ 3 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (11 / 50 : ℝ) * Real.sqrt 5 ^ 3 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-1 / 80 : ℝ) * Real.sqrt 5 ^ 3 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-11 / 50 : ℝ) * Real.sqrt 5 ^ 3 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (11 / 80 : ℝ) * Real.sqrt 5 ^ 2 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (3 / 10 : ℝ) * Real.sqrt 5 ^ 2 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (11 / 80 : ℝ) * Real.sqrt 5 ^ 2 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (3 / 10 : ℝ) * Real.sqrt 5 ^ 2 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-1 / 16 : ℝ) * Real.sqrt 5 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-1 : ℝ) * Real.sqrt 5 * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (1 / 16 : ℝ) * Real.sqrt 5 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (1 : ℝ) * Real.sqrt 5 * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-3 / 8 : ℝ) * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-3 / 8 : ℝ) * (3 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-3 / 8 : ℝ) * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-3 / 8 : ℝ) * (3 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k) * hs
+      simp only [pow_add]
+      grind
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1_H3_R1_H2_R1_H1_R1
+set_option maxHeartbeats 1000000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 The six small primes are forced by checking the product bound when each
@@ -2395,7 +2399,6 @@ def upperTest (s : Cache) (N : ℕ) : Bool :=
   let m := s.avail.length+s.budget
   decide (s.num*(2^64+1)*(N+1)^(m+1) < s.den*2^64*(N-1)^m*(N-3))
 
-set_option maxRecDepth 4000 in
 
 def cacheNext (reject : ℕ → Bool) (s : Cache) (N : ℕ) : ℕ :=
   firstAllowed reject N (2*N-1) (fastRaw N s.budget s.avail)
@@ -3242,1285 +3245,713 @@ abbrev Missing (t : ℕ) := Block (fastOps (reject t) (2^90) 1) (OneCache.fromPr
 
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private theorem skip {b : Bool} {P : Prop} (no : b=false) (yes : b=true) : P := by
   rw [no] at yes
   contradiction
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private structure Checked (t : ℕ) (state : OneCache.State) (cutoff : ℕ) : Type where
   exclusion : Block (fastOps (reject t) (2^90) 1) state cutoff
 
 
 namespace T5
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s0 : OneCache.State := ⟨128,243,[],4,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p0 : Checked 5 s0 5 :=
   ⟨blockTape _ _ 10 0x40909099090990909999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem root : Missing 5 := p0.exclusion
 end T5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem absent_5 : Missing 5 := T5.root
 
 namespace T7
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s0 : OneCache.State := ⟨128,243,[],4,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p0 : Checked 7 s0 5 :=
   ⟨blockTape _ _ 8 0x4090906426424266 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem root : Missing 7 := p0.exclusion
 end T7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem absent_7 : Missing 7 := T7.root
 
 namespace T11
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s0 : OneCache.State := ⟨128,243,[],4,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s1 : OneCache.State := ⟨768,1215,[],3,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s2 : OneCache.State := ⟨768,1215,[5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s3 : OneCache.State := ⟨6144,8505,[7,5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s4 : OneCache.State := ⟨86016,110565,[13,5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s5 : OneCache.State := ⟨1548288,1879605,[17,13,5],1,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s6 : OneCache.State := ⟨30965760,35712495,[19,17,13],1,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s7 : OneCache.State := ⟨990904320,1107087345,[31,19,17,13],1,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s8 : OneCache.State := ⟨37654364160,40962231765,[37,31,17,13],1,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s9 : OneCache.State := ⟨1807409479680,1925224892955,[37,31,17,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s10 : OneCache.State := ⟨112059387740160,117438718470255,[61,37,17,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s11 : OneCache.State := ⟨7620038366330880,7868394137507085,[67,61,37,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s12 : OneCache.State := ⟨563882839108485120,574392772038017205,[73,67,61,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s13 : OneCache.State := ⟨58643815267282452480,59162455519915772115,[103,73,67,61],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s14 : OneCache.State := ⟨7506408354212153917440,7513631851029303058605,[127,103,73,67,61],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s15 : OneCache.State := ⟨14652509107422124446842880,14659095741358170267338355,[1951,127,103,73,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s16 : OneCache.State := ⟨120033354608002043468536872960,120072653217464772659768465805,[8191,1951,127,103,73,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s17 : OneCache.State := ⟨1121591665457171094170008540938240,1121838799010773370960216776016115,[9343,8191,1951,127,103,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p0 : Checked 11 s1 6 :=
   ⟨blockTape _ _ 10 0x425090909999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p1 : Checked 11 s17 9344 :=
   ⟨blockTape _ _ 40 0x424242664240999092409640965090990099910640909109666664509109025665999999944196666666441964425942509099090999640990166659999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p2 : Checked 11 s16 9344 :=
   ⟨blockTape _ _ 17 0x42409266409909090259999909009999090259999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p3 : Checked 11 s16 9343 :=
   ⟨blockSplit (L:=9343) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p1.exclusion) p2.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p4 : Checked 11 s16 8192 :=
   ⟨blockJump (M:=9343) (by decide +kernel) p3.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p5 : Checked 11 s15 8192 :=
   ⟨blockTape _ _ 8 0x109099099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p6 : Checked 11 s15 8191 :=
   ⟨blockSplit (L:=8191) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p4.exclusion) p5.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p7 : Checked 11 s15 4449 :=
   ⟨blockJump (M:=8191) (by decide +kernel) p6.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p8 : Checked 11 s15 1952 :=
   ⟨blockJump (M:=4449) (by decide +kernel) p7.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p9 : Checked 11 s14 1952 :=
   ⟨blockTape _ _ 17 0x1094099092419264099241906666659 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p10 : Checked 11 s14 1951 :=
   ⟨blockSplit (L:=1951) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p8.exclusion) p9.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p11 : Checked 11 s14 128 :=
   ⟨blockJump (M:=1951) (by decide +kernel) p10.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p12 : Checked 11 s13 128 :=
   ⟨blockTape _ _ 4 0x45 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p13 : Checked 11 s13 127 :=
   ⟨blockSplit (L:=127) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p11.exclusion) p12.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p14 : Checked 11 s13 104 :=
   ⟨blockJump (M:=127) (by decide +kernel) p13.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p15 : Checked 11 s12 104 :=
   ⟨blockTape _ _ 4 0x109 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p16 : Checked 11 s12 103 :=
   ⟨blockSplit (L:=103) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p14.exclusion) p15.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p17 : Checked 11 s12 74 :=
   ⟨blockJump (M:=103) (by decide +kernel) p16.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p18 : Checked 11 s11 74 :=
   ⟨blockTape _ _ 6 0x109099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p19 : Checked 11 s11 73 :=
   ⟨blockSplit (L:=73) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p17.exclusion) p18.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p20 : Checked 11 s11 68 :=
   ⟨blockJump (M:=73) (by decide +kernel) p19.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p21 : Checked 11 s10 68 :=
   ⟨blockTape _ _ 10 0x40990905999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p22 : Checked 11 s10 67 :=
   ⟨blockSplit (L:=67) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p20.exclusion) p21.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p23 : Checked 11 s10 62 :=
   ⟨blockJump (M:=67) (by decide +kernel) p22.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p24 : Checked 11 s9 62 :=
   ⟨blockTape _ _ 10 0x100999090909999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p25 : Checked 11 s9 61 :=
   ⟨blockSplit (L:=61) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p23.exclusion) p24.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p26 : Checked 11 s9 48 :=
   ⟨blockJump (M:=61) (by decide +kernel) p25.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p27 : Checked 11 s8 48 :=
   ⟨blockTape _ _ 14 0x102499106664249109902666409909099999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p28 : Checked 11 s8 47 :=
   ⟨blockSplit (L:=47) (by decide +kernel) (fun _ => p26.exclusion) (skip (by decide +kernel)) p27.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p29 : Checked 11 s8 38 :=
   ⟨blockJump (M:=47) (by decide +kernel) p28.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p30 : Checked 11 s7 38 :=
   ⟨blockTape _ _ 12 0x10906642424099999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p31 : Checked 11 s7 37 :=
   ⟨blockSplit (L:=37) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p29.exclusion) p30.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p32 : Checked 11 s7 32 :=
   ⟨blockJump (M:=37) (by decide +kernel) p31.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p33 : Checked 11 s6 32 :=
   ⟨blockTape _ _ 10 0x102409999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p34 : Checked 11 s6 31 :=
   ⟨blockSplit (L:=31) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p32.exclusion) p33.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p35 : Checked 11 s6 20 :=
   ⟨blockJump (M:=31) (by decide +kernel) p34.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p36 : Checked 11 s5 20 :=
   ⟨blockTape _ _ 7 0x419099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p37 : Checked 11 s5 19 :=
   ⟨blockSplit (L:=19) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p35.exclusion) p36.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p38 : Checked 11 s5 18 :=
   ⟨blockJump (M:=19) (by decide +kernel) p37.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p39 : Checked 11 s4 18 :=
   ⟨blockTape _ _ 14 0x1009909099009909026424264099090999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p40 : Checked 11 s4 17 :=
   ⟨blockSplit (L:=17) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p38.exclusion) p39.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p41 : Checked 11 s4 14 :=
   ⟨blockJump (M:=17) (by decide +kernel) p40.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p42 : Checked 11 s3 14 :=
   ⟨blockTape _ _ 14 0x424240090999901999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p43 : Checked 11 s3 13 :=
   ⟨blockSplit (L:=13) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p41.exclusion) p42.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p44 : Checked 11 s3 8 :=
   ⟨blockJump (M:=13) (by decide +kernel) p43.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p45 : Checked 11 s2 8 :=
   ⟨blockTape _ _ 5 0x425 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p46 : Checked 11 s2 7 :=
   ⟨blockSplit (L:=7) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p44.exclusion) p45.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p47 : Checked 11 s2 6 :=
   ⟨blockJump (M:=7) (by decide +kernel) p46.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p48 : Checked 11 s0 6 :=
   ⟨blockTape _ _ 8 0x4090999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p49 : Checked 11 s0 5 :=
   ⟨blockSplit (L:=5) (by decide +kernel) (fun _ => p0.exclusion) (fun _ => p47.exclusion) p48.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem root : Missing 11 := p49.exclusion
 end T11
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem absent_11 : Missing 11 := T11.root
 
 namespace T13
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s0 : OneCache.State := ⟨128,243,[],4,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s1 : OneCache.State := ⟨768,1215,[],3,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s2 : OneCache.State := ⟨768,1215,[5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s3 : OneCache.State := ⟨6144,8505,[7,5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s4 : OneCache.State := ⟨73728,93555,[7,5],2,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s5 : OneCache.State := ⟨73728,93555,[11,7,5],2,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p0 : Checked 13 s1 6 :=
   ⟨blockTape _ _ 14 0x4242642409264099999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p1 : Checked 13 s4 12 :=
   ⟨blockTape _ _ 20 0x4092642640926424909909099009999090266666642402642409990264240999999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p2 : Checked 13 s5 12 :=
   ⟨blockTape _ _ 22 0x10026409990902499902409026424266409091026664090999090999100999026424099990099024242664240926640990924242666664099026642409990264242666640990266402664240999999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p3 : Checked 13 s3 12 :=
   ⟨blockTape _ _ 14 0x424240090999901999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p4 : Checked 13 s3 11 :=
   ⟨blockSplit (L:=11) (by decide +kernel) (fun _ => p1.exclusion) (fun _ => p2.exclusion) p3.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p5 : Checked 13 s3 8 :=
   ⟨blockJump (M:=11) (by decide +kernel) p4.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p6 : Checked 13 s2 8 :=
   ⟨blockTape _ _ 7 0x42419099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p7 : Checked 13 s2 7 :=
   ⟨blockSplit (L:=7) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p5.exclusion) p6.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p8 : Checked 13 s2 6 :=
   ⟨blockJump (M:=7) (by decide +kernel) p7.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p9 : Checked 13 s0 6 :=
   ⟨blockTape _ _ 8 0x40909090999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p10 : Checked 13 s0 5 :=
   ⟨blockSplit (L:=5) (by decide +kernel) (fun _ => p0.exclusion) (fun _ => p8.exclusion) p9.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem root : Missing 13 := p10.exclusion
 end T13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem absent_13 : Missing 13 := T13.root
 
 namespace T19
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s0 : OneCache.State := ⟨128,243,[],4,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s1 : OneCache.State := ⟨768,1215,[],3,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s2 : OneCache.State := ⟨6144,8505,[7],3,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s3 : OneCache.State := ⟨73728,93555,[11,7],2,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s4 : OneCache.State := ⟨1032192,1216215,[13,11],2,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s5 : OneCache.State := ⟨18579456,20675655,[17,13,11],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s6 : OneCache.State := ⟨594542592,640945305,[31,17,13,11],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s7 : OneCache.State := ⟨26159874048,27560648115,[43,31,17,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s8 : OneCache.State := ⟨1621912190976,1681199535015,[61,43,17,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s9 : OneCache.State := ⟨110290028986368,112640368846005,[67,61,43,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s10 : OneCache.State := ⟨11470163014582272,11601957991138515,[103,67,61,43],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s11 : OneCache.State := ⟨1468180865866530816,1473448664874591405,[127,103,67,61,43],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s12 : OneCache.State := ⟨716472262542867038208,717569499793926014235,[487,127,103,67,43],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s13 : OneCache.State := ⟨590373144335322439483392,590559698330401109715405,[823,487,127,67,43],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s14 : OneCache.State := ⟨3249413786421614706916589568,3249850019912197306763873715,[5503,823,487,127,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s15 : OneCache.State := ⟨26619197738365867679060701741056,26619521513100808139702889599565,[8191,5503,823,487,127,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s16 : OneCache.State := ⟨2935618364982464619382172309407137792,2935627451986270222454574367929627765,[110281,8191,5503,487,127],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s17 : OneCache.State := ⟨3489031485963091008429844298603692032,3489047304243636023678997442704584115,[131071,8191,5503,823,487,127,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s18 : OneCache.State := ⟨910748866843917572112459116953118938497024,910749506874020554896952381466620296122565,[261031,131071,8191,5503,823,127],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s19 : OneCache.State := ⟨914517020848757710401563348795610925891584,914517677962603681802525698704741246966765,[262111,131071,5503,823,487,127,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s20 : OneCache.State := ⟨950021405249918124503345444378202096009216,950022223330586921979483176681703094921005,[272287,131071,8191,5503,823,487],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s21 : OneCache.State := ⟨1539109481339926410366640355754449458692096,1539112970179082428217445104907945076897605,[441127,131071,8191,5503,487,127],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s22 : OneCache.State := ⟨1829257339712617058627666207626332488073216,1829262143999983199946590532243258291901005,[524287,131071,8191,5503,823,487,127,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s23 : OneCache.State := ⟨1917881199307013929884059380053413044455387168768,1917884407090350386034403003758847426368732989235,[1048447,524287,131071,5503,823,487,127,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s24 : OneCache.State := ⟨2011040360682152824514247680380127529676763145103736832,2011041806395949975335252060860425922409741456721111655,[1048573,1048447,131071,5503,823,487,127,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s25 : OneCache.State := ⟨2810955796627807296298683866223487816136051807226489401769984,2810955806349809433474577255840329797733362628287957748004455,[1397761,1048573,1048447,131071,823,487,67],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s26 : OneCache.State := ⟨768,1215,[5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s27 : OneCache.State := ⟨6144,8505,[7,5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s28 : OneCache.State := ⟨73728,93555,[7,5],2,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s29 : OneCache.State := ⟨73728,93555,[11,7,5],2,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p0 : Checked 19 s16 110282 :=
   ⟨blockTape _ _ 21 0x40190066666642424999100996402659991916499 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p1 : Checked 19 s18 261032 :=
   ⟨blockTape _ _ 6 0x4519 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p2 : Checked 19 s19 262112 :=
   ⟨blockTape _ _ 13 0x1090994426425266424099959 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p3 : Checked 19 s20 272288 :=
   ⟨blockTape _ _ 6 0x11099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p4 : Checked 19 s21 441128 :=
   ⟨blockTape _ _ 26 0x106419090640266402659966466640642566466444166599 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p5 : Checked 19 s25 1397762 :=
   ⟨blockTape _ _ 13 0x1026426409909099994190266424166659 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p6 : Checked 19 s24 1397762 :=
   ⟨blockTape _ _ 31 0x109099424916409910649990902666424266424199090999942426490924249909990909264641924419641999006666664099091424666642442499916665909026659991099094999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p7 : Checked 19 s24 1397761 :=
   ⟨blockSplit (L:=1397761) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p5.exclusion) p6.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p8 : Checked 19 s24 1048574 :=
   ⟨blockJump (M:=1397761) (by decide +kernel) p7.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p9 : Checked 19 s23 1048574 :=
   ⟨blockTape _ _ 24 0x1025911125966419090990942590640999419999909090266506419199990099642510659266599142424415999910664259964249090266424264241999909099665999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p10 : Checked 19 s23 1048573 :=
   ⟨blockSplit (L:=1048573) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p8.exclusion) p9.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p11 : Checked 19 s23 1048448 :=
   ⟨blockJump (M:=1048573) (by decide +kernel) p10.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p12 : Checked 19 s22 1048448 :=
   ⟨blockTape _ _ 29 0x10402666641909026424250666664425106659640992409909940990909990909990909909066642419999909099664099090999599999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p13 : Checked 19 s22 1048447 :=
   ⟨blockSplit (L:=1048447) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p11.exclusion) p12.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p14 : Checked 19 s22 524288 :=
   ⟨blockJump (M:=1048447) (by decide +kernel) p13.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p15 : Checked 19 s17 524288 :=
   ⟨blockTape _ _ 10 0x4009999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p16 : Checked 19 s17 524287 :=
   ⟨blockSplit (L:=524287) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p14.exclusion) p15.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p17 : Checked 19 s17 441128 :=
   ⟨blockJump (M:=524287) (by decide +kernel) p16.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p18 : Checked 19 s17 441127 :=
   ⟨blockSplit (L:=441127) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p4.exclusion) p17.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p19 : Checked 19 s17 272288 :=
   ⟨blockJump (M:=441127) (by decide +kernel) p18.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p20 : Checked 19 s17 272287 :=
   ⟨blockSplit (L:=272287) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p3.exclusion) p19.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p21 : Checked 19 s17 262112 :=
   ⟨blockJump (M:=272287) (by decide +kernel) p20.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p22 : Checked 19 s17 262111 :=
   ⟨blockSplit (L:=262111) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p2.exclusion) p21.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p23 : Checked 19 s17 261032 :=
   ⟨blockJump (M:=262111) (by decide +kernel) p22.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p24 : Checked 19 s17 261031 :=
   ⟨blockSplit (L:=261031) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p1.exclusion) p23.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p25 : Checked 19 s17 131072 :=
   ⟨blockJump (M:=261031) (by decide +kernel) p24.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p26 : Checked 19 s15 131072 :=
   ⟨blockTape _ _ 24 0x424099909909026641066642400999901991999990199019999900999024099109009999999990099090649999026502666409940999099999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p27 : Checked 19 s15 131071 :=
   ⟨blockSplit (L:=131071) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p25.exclusion) p26.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p28 : Checked 19 s15 110282 :=
   ⟨blockJump (M:=131071) (by decide +kernel) p27.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p29 : Checked 19 s15 110281 :=
   ⟨blockSplit (L:=110281) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p0.exclusion) p28.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p30 : Checked 19 s15 8192 :=
   ⟨blockJump (M:=110281) (by decide +kernel) p29.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p31 : Checked 19 s14 8192 :=
   ⟨blockTape _ _ 10 0x4250909659 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p32 : Checked 19 s14 8191 :=
   ⟨blockSplit (L:=8191) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p30.exclusion) p31.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p33 : Checked 19 s14 5504 :=
   ⟨blockJump (M:=8191) (by decide +kernel) p32.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p34 : Checked 19 s13 5504 :=
   ⟨blockTape _ _ 14 0x10096425090965999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p35 : Checked 19 s13 5503 :=
   ⟨blockSplit (L:=5503) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p33.exclusion) p34.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p36 : Checked 19 s13 824 :=
   ⟨blockJump (M:=5503) (by decide +kernel) p35.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p37 : Checked 19 s12 824 :=
   ⟨blockTape _ _ 9 0x101965 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p38 : Checked 19 s12 823 :=
   ⟨blockSplit (L:=823) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p36.exclusion) p37.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p39 : Checked 19 s12 488 :=
   ⟨blockJump (M:=823) (by decide +kernel) p38.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p40 : Checked 19 s11 488 :=
   ⟨blockTape _ _ 9 0x402659 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p41 : Checked 19 s11 487 :=
   ⟨blockSplit (L:=487) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p39.exclusion) p40.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p42 : Checked 19 s11 128 :=
   ⟨blockJump (M:=487) (by decide +kernel) p41.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p43 : Checked 19 s10 128 :=
   ⟨blockTape _ _ 2 0x4 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p44 : Checked 19 s10 127 :=
   ⟨blockSplit (L:=127) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p42.exclusion) p43.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p45 : Checked 19 s10 104 :=
   ⟨blockJump (M:=127) (by decide +kernel) p44.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p46 : Checked 19 s9 104 :=
   ⟨blockTape _ _ 4 0x109 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p47 : Checked 19 s9 103 :=
   ⟨blockSplit (L:=103) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p45.exclusion) p46.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p48 : Checked 19 s9 68 :=
   ⟨blockJump (M:=103) (by decide +kernel) p47.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p49 : Checked 19 s8 68 :=
   ⟨blockTape _ _ 6 0x109099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p50 : Checked 19 s8 67 :=
   ⟨blockSplit (L:=67) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p48.exclusion) p49.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p51 : Checked 19 s8 62 :=
   ⟨blockJump (M:=67) (by decide +kernel) p50.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p52 : Checked 19 s7 62 :=
   ⟨blockTape _ _ 8 0x4099090999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p53 : Checked 19 s7 61 :=
   ⟨blockSplit (L:=61) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p51.exclusion) p52.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p54 : Checked 19 s7 44 :=
   ⟨blockJump (M:=61) (by decide +kernel) p53.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p55 : Checked 19 s6 44 :=
   ⟨blockTape _ _ 10 0x4242409999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p56 : Checked 19 s6 43 :=
   ⟨blockSplit (L:=43) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p54.exclusion) p55.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p57 : Checked 19 s6 32 :=
   ⟨blockJump (M:=43) (by decide +kernel) p56.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p58 : Checked 19 s5 32 :=
   ⟨blockTape _ _ 4 0x109 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p59 : Checked 19 s5 31 :=
   ⟨blockSplit (L:=31) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p57.exclusion) p58.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p60 : Checked 19 s5 18 :=
   ⟨blockJump (M:=31) (by decide +kernel) p59.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p61 : Checked 19 s4 18 :=
   ⟨blockTape _ _ 14 0x102640990990909900999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p62 : Checked 19 s4 17 :=
   ⟨blockSplit (L:=17) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p60.exclusion) p61.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p63 : Checked 19 s4 14 :=
   ⟨blockJump (M:=17) (by decide +kernel) p62.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p64 : Checked 19 s3 14 :=
   ⟨blockTape _ _ 10 0x4092640999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p65 : Checked 19 s3 13 :=
   ⟨blockSplit (L:=13) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p63.exclusion) p64.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p66 : Checked 19 s3 12 :=
   ⟨blockJump (M:=13) (by decide +kernel) p65.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p67 : Checked 19 s2 12 :=
   ⟨blockTape _ _ 8 0x109090999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p68 : Checked 19 s2 11 :=
   ⟨blockSplit (L:=11) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p66.exclusion) p67.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p69 : Checked 19 s2 8 :=
   ⟨blockJump (M:=11) (by decide +kernel) p68.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p70 : Checked 19 s1 8 :=
   ⟨blockTape _ _ 6 0x109099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p71 : Checked 19 s1 7 :=
   ⟨blockSplit (L:=7) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p69.exclusion) p70.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p72 : Checked 19 s1 6 :=
   ⟨blockJump (M:=7) (by decide +kernel) p71.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p73 : Checked 19 s28 12 :=
   ⟨blockTape _ _ 48 0x1024990990990909099240266499902409999900266409099990909019999026424409025909409645009909024096659999665999999999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p74 : Checked 19 s29 12 :=
   ⟨blockTape _ _ 27 0x1002640999090249994090264066424241992400999926419109099990909902644242666409990099902642402666664099999910906644099909090999999090909902426642424266666659 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p75 : Checked 19 s27 12 :=
   ⟨blockTape _ _ 12 0x10909240264242641909999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p76 : Checked 19 s27 11 :=
   ⟨blockSplit (L:=11) (by decide +kernel) (fun _ => p73.exclusion) (fun _ => p74.exclusion) p75.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p77 : Checked 19 s27 8 :=
   ⟨blockJump (M:=11) (by decide +kernel) p76.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p78 : Checked 19 s26 8 :=
   ⟨blockTape _ _ 6 0x424099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p79 : Checked 19 s26 7 :=
   ⟨blockSplit (L:=7) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p77.exclusion) p78.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p80 : Checked 19 s26 6 :=
   ⟨blockJump (M:=7) (by decide +kernel) p79.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p81 : Checked 19 s0 6 :=
   ⟨blockTape _ _ 10 0x40909099090990909999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p82 : Checked 19 s0 5 :=
   ⟨blockSplit (L:=5) (by decide +kernel) (fun _ => p72.exclusion) (fun _ => p80.exclusion) p81.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem root : Missing 19 := p82.exclusion
 end T19
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem absent_19 : Missing 19 := T19.root
 
 namespace T31
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s0 : OneCache.State := ⟨128,243,[],4,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s1 : OneCache.State := ⟨768,1215,[],3,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s2 : OneCache.State := ⟨768,1215,[5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s3 : OneCache.State := ⟨6144,8505,[7,5],3,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s4 : OneCache.State := ⟨73728,93555,[7,5],2,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s5 : OneCache.State := ⟨1032192,1216215,[13,5],2,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s6 : OneCache.State := ⟨18579456,20675655,[17,13,5],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s7 : OneCache.State := ⟨371589120,392837445,[19,17,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s8 : OneCache.State := ⟨14120386560,14534985465,[37,17,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s9 : OneCache.State := ⟨960186286080,973844026155,[67,37,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s10 : OneCache.State := ⟨1044908605440,1061053938945,[73,17,13],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s11 : OneCache.State := ⟨108670494965760,109288555711335,[103,73,17],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s12 : OneCache.State := ⟨29558374630686720,29617198597771785,[271,103,73],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s13 : OneCache.State := ⟨16020639049832202240,16022904441394535685,[541,103,73],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s14 : OneCache.State := ⟨131241075096225400750080,131243610279462641795835,[8191,541,103,73],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s15 : OneCache.State := ⟨9088181968263416551141539840,9088226281021949556436186245,[69247,8191,103,73],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s16 : OneCache.State := ⟨17202030195012455727114485760,17202231242939447922821889285,[131071,8191,541,103,73],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s17 : OneCache.State := ⟨2571772322275142181026524079063040,2571785177513176282805640913775355,[149503,131071,8191,541,103],0,false⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private abbrev s18 : OneCache.State := ⟨73728,93555,[11,7,5],2,true⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p0 : Checked 31 s1 6 :=
   ⟨blockTape _ _ 15 0x42424264240994259999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p1 : Checked 31 s9 68 :=
   ⟨blockTape _ _ 24 0x1091902499099090909002659999994096425099999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p2 : Checked 31 s15 69248 :=
   ⟨blockTape _ _ 23 0x100999090909066664242426642426426499994252640966459 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p3 : Checked 31 s17 149504 :=
   ⟨blockTape _ _ 21 0x40909101996666516402596499 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p4 : Checked 31 s16 149504 :=
   ⟨blockTape _ _ 34 0x1094240099999909404099966466640266502510642514240999596641666416424099909009999902642424266640990919909199990909909099949911266426666645999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p5 : Checked 31 s16 149503 :=
   ⟨blockSplit (L:=149503) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p3.exclusion) p4.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p6 : Checked 31 s16 131072 :=
   ⟨blockJump (M:=149503) (by decide +kernel) p5.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p7 : Checked 31 s14 131072 :=
   ⟨blockTape _ _ 15 0x100999026640266425026411999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p8 : Checked 31 s14 131071 :=
   ⟨blockSplit (L:=131071) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p6.exclusion) p7.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p9 : Checked 31 s14 69248 :=
   ⟨blockJump (M:=131071) (by decide +kernel) p8.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p10 : Checked 31 s14 69247 :=
   ⟨blockSplit (L:=69247) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p2.exclusion) p9.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p11 : Checked 31 s14 8192 :=
   ⟨blockJump (M:=69247) (by decide +kernel) p10.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p12 : Checked 31 s13 8192 :=
   ⟨blockTape _ _ 17 0x40265642402599025906506666659 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p13 : Checked 31 s13 8191 :=
   ⟨blockSplit (L:=8191) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p11.exclusion) p12.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p14 : Checked 31 s13 542 :=
   ⟨blockJump (M:=8191) (by decide +kernel) p13.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p15 : Checked 31 s12 542 :=
   ⟨blockTape _ _ 8 0x40959 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p16 : Checked 31 s12 541 :=
   ⟨blockSplit (L:=541) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p14.exclusion) p15.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p17 : Checked 31 s12 272 :=
   ⟨blockJump (M:=541) (by decide +kernel) p16.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p18 : Checked 31 s11 272 :=
   ⟨blockTape _ _ 2 0x4 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p19 : Checked 31 s11 271 :=
   ⟨blockSplit (L:=271) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p17.exclusion) p18.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p20 : Checked 31 s11 104 :=
   ⟨blockJump (M:=271) (by decide +kernel) p19.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p21 : Checked 31 s10 104 :=
   ⟨blockTape _ _ 12 0x40096659 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p22 : Checked 31 s10 103 :=
   ⟨blockSplit (L:=103) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p20.exclusion) p21.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p23 : Checked 31 s10 74 :=
   ⟨blockJump (M:=103) (by decide +kernel) p22.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p24 : Checked 31 s8 74 :=
   ⟨blockTape _ _ 10 0x42406599 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p25 : Checked 31 s8 73 :=
   ⟨blockSplit (L:=73) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p23.exclusion) p24.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p26 : Checked 31 s8 68 :=
   ⟨blockJump (M:=73) (by decide +kernel) p25.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p27 : Checked 31 s8 67 :=
   ⟨blockSplit (L:=67) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p1.exclusion) p26.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p28 : Checked 31 s8 38 :=
   ⟨blockJump (M:=67) (by decide +kernel) p27.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p29 : Checked 31 s7 38 :=
   ⟨blockTape _ _ 8 0x4099090999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p30 : Checked 31 s7 37 :=
   ⟨blockSplit (L:=37) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p28.exclusion) p29.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p31 : Checked 31 s7 20 :=
   ⟨blockJump (M:=37) (by decide +kernel) p30.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p32 : Checked 31 s6 20 :=
   ⟨blockTape _ _ 2 0x4 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p33 : Checked 31 s6 19 :=
   ⟨blockSplit (L:=19) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p31.exclusion) p32.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p34 : Checked 31 s6 18 :=
   ⟨blockJump (M:=19) (by decide +kernel) p33.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p35 : Checked 31 s5 18 :=
   ⟨blockTape _ _ 14 0x4249092409902664099090999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p36 : Checked 31 s5 17 :=
   ⟨blockSplit (L:=17) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p34.exclusion) p35.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p37 : Checked 31 s5 14 :=
   ⟨blockJump (M:=17) (by decide +kernel) p36.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p38 : Checked 31 s4 14 :=
   ⟨blockTape _ _ 12 0x4024999099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p39 : Checked 31 s4 13 :=
   ⟨blockSplit (L:=13) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p37.exclusion) p38.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p40 : Checked 31 s4 12 :=
   ⟨blockJump (M:=13) (by decide +kernel) p39.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p41 : Checked 31 s18 12 :=
   ⟨blockTape _ _ 24 0x409024090264242666409026442644096419412650924249966424242664240999090990902666642426424199909099090490966664241266409264242491999999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p42 : Checked 31 s3 12 :=
   ⟨blockTape _ _ 16 0x42440266402409999999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p43 : Checked 31 s3 11 :=
   ⟨blockSplit (L:=11) (by decide +kernel) (fun _ => p40.exclusion) (fun _ => p41.exclusion) p42.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p44 : Checked 31 s3 8 :=
   ⟨blockJump (M:=11) (by decide +kernel) p43.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p45 : Checked 31 s2 8 :=
   ⟨blockTape _ _ 6 0x10099 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p46 : Checked 31 s2 7 :=
   ⟨blockSplit (L:=7) (by decide +kernel) (skip (by decide +kernel)) (fun _ => p44.exclusion) p45.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p47 : Checked 31 s2 6 :=
   ⟨blockJump (M:=7) (by decide +kernel) p46.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p48 : Checked 31 s0 6 :=
   ⟨blockTape _ _ 10 0x102409910990909999 (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 private def p49 : Checked 31 s0 5 :=
   ⟨blockSplit (L:=5) (by decide +kernel) (fun _ => p0.exclusion) (fun _ => p47.exclusion) p48.exclusion⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem root : Missing 31 := p49.exclusion
 end T31
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem absent_31 : Missing 31 := T31.root
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem member_of_missing {Q : Finset ℕ} {t d : ℕ}
     (res : Family.Support (2^90) Q {d}) (cost : (d+1).factorization 3=1)
     (block : Missing t) : t ∈ Q := by
@@ -4531,8 +3962,6 @@ theorem member_of_missing {Q : Finset ℕ} {t d : ℕ}
   simp only [mem_insert,mem_singleton,not_or] at ex
   exact reject_false pr (fun e => absent (e ▸ hp)) ex.1 ex.2.1 ex.2.2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000000 in
 theorem mandatory {Q : Finset ℕ} {d : ℕ} (res : Family.Support (2^90) Q {d})
     (cost : (d+1).factorization 3=1) : ({5,7,11,13,19,31}:Finset ℕ) ⊆ Q := by
   intro t ht
@@ -4760,8 +4189,6 @@ open Finset LockCheck
 private abbrev o := fastOps FermatChargeScreen.reject (2^90) 1
 private abbrev s := OneCache.fromPrefix OneRouting.base []
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 private theorem tail_absent : Block o s 44 :=
   blockTape _ _ 22 0x424242409990099026409090990909999092424990909901906664266640992409926449092426499099090992424924249905999099999 (by decide +kernel)
 

@@ -13,11 +13,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_386737.main := by
     positivity
   have gcont : ContinuousOn g (Icc 0 1) := by
     apply ContinuousOn.mul
-    · apply ContinuousOn.mul
-      · apply ContinuousOn.zpow₀ (by fun_prop)
-        intro v hv; left; linarith [hv.1]
-      · apply ContinuousOn.zpow₀ (by fun_prop)
-        intro v hv; left; linarith [hv.1]
+    · apply ContinuousOn.mul <;> (
+        apply ContinuousOn.zpow₀ (by fun_prop)
+        intro v hv; left; linarith [hv.1])
     · fun_prop
   obtain ⟨x0, hx0, hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 zero_le_one) gcont
   set m := g x0
@@ -34,8 +32,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_386737.main := by
     have hz : v ^ (-1 : ℤ) ≤ v ^ α := zpow_le_zpow_right_of_le_one₀ hv0 hv.2.le hα
     have hza : 0 < v ^ α := zpow_pos hv0 α
     have e : (1 / m) * ((v + 1) ^ ν * (2 * v + 1) ^ k * v ^ α * Real.exp (-p * v))
-        = (g v / m) * v ^ α := by
-      simp only [hg]; field_simp
+        = (g v / m) * v ^ α := by grind
     rw [e, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hv0)]
     have hq : 1 ≤ g v / m := by rw [le_div_iff₀ hm]; linarith
     rw [abs_of_pos (by positivity)]

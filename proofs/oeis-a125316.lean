@@ -1,137 +1,73 @@
 import OMAStatements.S_oeis_a125316
 
-namespace OMA.CircularDigitWalks
 open OMA.S_oeis_a125316 Finset PowerSeries
 
-private abbrev Digit := Fin 6
-private abbrev Word (n : ℕ) := Fin n → Digit
+private abbrev Word (n : ℕ) := Fin n → Fin 6
+private abbrev prependDigit {n : ℕ} := @Fin.cons n (fun _ => Fin 6)
+private abbrev appendDigit {n : ℕ} := @Fin.snoc n (fun _ => Fin 6)
 
-private def edge (u v : Digit) : Prop := Int.natAbs ((u : ℤ) - (v : ℤ)) ≤ 3
+private abbrev near (x y : Fin 6) := ((x : ℤ) - (y : ℤ)).natAbs ≤ 3
 
-private instance (u v : Digit) : Decidable (edge u v) := by
-  unfold edge
-  infer_instance
+private def A : Matrix (Fin 6) (Fin 6) ℤ := fun x y => if near x y then 1 else 0
 
-private def transition : Matrix Digit Digit ℚ := fun u v => if edge u v then 1 else 0
+private theorem splitHead (n : ℕ) (f : Word (n+1) → ℤ) :
+    ∑ w, f w = ∑ x, ∑ w : Word n, f (prependDigit x w) := by
+  rw [← (Fin.consEquiv (fun _ : Fin (n+1) => Fin 6)).sum_comp, Fintype.sum_prod_type]
+  rfl
 
-private def path (u v : Digit) (w : Word n) : Prop :=
-  (u :: (List.ofFn w ++ [v])).IsChain edge
-
-private instance (u v : Digit) (w : Word n) : Decidable (path u v w) := by
-  unfold path
-  infer_instance
-
-private theorem path_cons (u v d : Digit) (w : Word n) :
-    path u v (Fin.cons d w) ↔ edge u d ∧ path d v w := by
-  simp only [path, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, List.cons_append, List.isChain_cons_cons]
-
-private theorem sum_head {n : ℕ} (f : Word (n+1) → ℚ) :
-    ∑ w, f w = ∑ d : Digit, ∑ w : Word n, f (Fin.cons d w) := by
-  rw [← (Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n+1) => Digit)) f)]
-  exact Fintype.sum_prod_type _
-
-private theorem path_sum (n : ℕ) (u v : Digit) :
-    (∑ w : Word n, if path u v w then (1 : ℚ) else 0) = (transition ^ (n+1)) u v := by
-  induction n generalizing u with
-  | zero => simp [path, transition]
+-- Offset the two endpoints by one place. This gives all edges without a wraparound index.
+private theorem paths (n : ℕ) (x y : Fin 6) :
+    (∑ w : Word n, if ∀ i, near (prependDigit x w i) (appendDigit w y i) then (1 : ℤ) else 0) =
+      (A ^ (n+1)) x y := by
+  induction n generalizing x with
+  | zero =>
+    have h (w : Word 0) : appendDigit w y 0 = y := Fin.snoc_last ..
+    simp [Fin.forall_fin_one, h, prependDigit, A]
   | succ n ih =>
-    rw [sum_head, pow_succ', Matrix.mul_apply]
+    rw [splitHead, pow_succ', Matrix.mul_apply]
     apply sum_congr rfl
-    intro d _
-    by_cases h : edge u d
-    · simpa [path_cons, transition, h] using ih d
-    · simp [path_cons, transition, h]
+    intro z _
+    have hs (w : Word n) : appendDigit (prependDigit z w) y = prependDigit z (appendDigit w y) :=
+      (Fin.cons_snoc_eq_snoc_cons ..).symm
+    rw [← ih z]
+    by_cases h : near x z <;>
+      simp only [hs, Fin.forall_fin_succ, prependDigit, Fin.cons_zero, Fin.cons_succ, A, h] <;> simp
 
-private theorem cyclic_next {n : ℕ} (w : Word (n+1)) (i : Fin (n+1)) :
-    Fin.snoc (α := fun _ => Digit) w (w 0) i.succ = w ⟨(i.val+1) % (n+1), Nat.mod_lt _ (Nat.succ_pos _)⟩ := by
-  by_cases hi : i.val+1 < n+1
-  · have h : i.succ = (⟨(i.val+1) % (n+1), Nat.mod_lt _ (Nat.succ_pos _)⟩ : Fin (n+1)).castSucc :=
-      Fin.ext (by simp [Nat.mod_eq_of_lt hi])
-    rw [h, Fin.snoc_castSucc]
-  · have he : i.val+1 = n+1 := by omega
-    rw [show i.succ = Fin.last (n+1) from Fin.ext he, Fin.snoc_last]
-    congr 1
-    exact Fin.ext (by simp [he])
-
-private theorem cycle_path (d : Digit) (w : Word n) :
-    path d d w ↔
-      ∀ i : Fin (n+1), edge ((Fin.cons d w : Word (n+1)) i) ((Fin.cons d w : Word (n+1)) ⟨(i.val+1) % (n+1), Nat.mod_lt _ (Nat.succ_pos _)⟩) := by
-  let z : Word (n+1) := Fin.cons d w
-  let t : Word (n+2) := Fin.snoc z d
-  have hz : List.ofFn t = d :: (List.ofFn w ++ [d]) := by
-    rw [List.ofFn_succ']
-    simp only [t, Fin.snoc_castSucc, Fin.snoc_last, List.concat_eq_append]
-    simp only [z, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, List.cons_append]
-  rw [path, ← hz, List.isChain_iff_getElem]
-  simp only [List.length_ofFn, List.getElem_ofFn]
-  have hs (i : Fin (n+1)) : t i.succ = z ⟨(i.val+1) % (n+1), Nat.mod_lt _ (Nat.succ_pos _)⟩ := by
-    simpa only [z, t, Fin.cons_zero] using cyclic_next z i
-  have hcast (i : Fin (n+1)) : t i.castSucc = z i := Fin.snoc_castSucc ..
-  constructor
-  · intro h i
-    have hi := h i.val (by have := i.isLt; omega)
-    change edge (t i.castSucc) (t i.succ) at hi
-    rw [hcast, hs] at hi
-    exact hi
-  · intro h j hj
-    let i : Fin (n+1) := ⟨j, by omega⟩
-    change edge (t i.castSucc) (t i.succ)
-    rw [hcast, hs]
-    exact h i
-
-private theorem count_trace (n : ℕ) : (a (n+1) : ℚ) = Matrix.trace (transition^(n+1)) := by
-  classical
-  let good (w : Word (n+1)) := ∀ i : Fin (n+1),
-    edge (w i) (w ⟨(i.val+1) % (n+1), Nat.mod_lt _ (Nat.succ_pos _)⟩)
-  have hcount : (a (n+1) : ℚ) = ∑ w : Word (n+1), if good w then 1 else 0 := by
-    simp only [a, Int.cast_natCast, edge, decide_eq_true_eq, good]
-    exact (Finset.sum_boole _ _).symm
-  rw [hcount, sum_head, Matrix.trace]
-  change _ = ∑ d, (transition^(n+1)) d d
+private theorem traceCount (n : ℕ) : (a (n+1) : ℤ) = Matrix.trace (A ^ (n+1)) := by
+  simp only [a, natCast_card_filter, splitHead, Matrix.trace, Matrix.diag_apply, decide_eq_true_eq]
   apply sum_congr rfl
-  intro d _
-  rw [← path_sum]
+  intro x _
+  rw [← paths]
   apply sum_congr rfl
   intro w _
-  exact if_congr (cycle_path d w).symm rfl rfl
+  refine if_congr (forall_congr' fun i => ?_) rfl rfl
+  have E : prependDigit x w ⟨(i.val+1) % (n+1), Nat.mod_lt _ (by omega)⟩ = appendDigit w x i := by
+    refine Fin.lastCases ?_ (fun j => ?_) i
+    · simp [prependDigit, appendDigit]
+    · rw [show appendDigit w x j.castSucc = w j from Fin.snoc_castSucc ..]
+      have h : (⟨(j.castSucc.val + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩ : Fin (n+1)) =
+          j.succ := Fin.ext (Nat.mod_eq_of_lt j.succ.isLt)
+      rw [h]
+      exact Fin.cons_succ ..
+  rw [E]
 
-private theorem a_zero : a 0 = 1 := by decide +kernel
+private theorem recurrence (m : ℕ) : (a (m + 6) : ℤ) = 6 * a (m + 5) - 3 * a (m + 4) - 8 * a (m + 3) + a (m + 2) + 2 * a (m + 1) := by
+  have relation : A ^ 6 = (6 : ℤ) • A ^ 5 - (3 : ℤ) • A ^ 4 - (8 : ℤ) • A ^ 3 + A ^ 2 + (2 : ℤ) • A ^ 1 := by
+    ext x y
+    fin_cases x <;> fin_cases y <;> decide +kernel
+  have h := congrArg (fun M => Matrix.trace (A ^ m * M)) relation
+  simpa only [mul_add, mul_sub, mul_smul_comm, ← pow_add, Matrix.trace_add,
+    Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, ← traceCount] using h
 
-set_option maxRecDepth 15000 in
-private theorem matrixRelation : (1 : ℚ) • transition ^ 6 + (-6 : ℚ) • transition ^ 5 + (3 : ℚ) • transition ^ 4 + (8 : ℚ) • transition ^ 3 + (-1 : ℚ) • transition ^ 2 + (-2 : ℚ) • transition ^ 1 = 0 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> decide +kernel
-
-private theorem shifted (m : ℕ) : (1) * (a (m+6) : ℚ) + (-6) * (a (m+5) : ℚ) + (3) * (a (m+4) : ℚ) + (8) * (a (m+3) : ℚ) + (-1) * (a (m+2) : ℚ) + (-2) * (a (m+1) : ℚ) = 0 := by
-  have h := congrArg (fun A : Matrix Digit Digit ℚ => (transition^m * A).trace) matrixRelation
-  simp only [mul_add, mul_smul_comm, mul_zero, ← pow_add, Matrix.trace_add,
-    Matrix.trace_smul, smul_eq_mul, Matrix.trace_zero, ← count_trace] at h
-  linear_combination h
-
-private theorem recurrence (n : ℕ) (hn : 6 ≤ n) :
-    (a n : ℚ) = 6 * a (n - 1) - 3 * a (n - 2) - 8 * a (n - 3) + a (n - 4) + 2 * a (n - 5) := by
-  obtain ⟨m,rfl⟩ : ∃ m, n = m+6 := ⟨n-6, by omega⟩
-  change (a (m+6) : ℚ) = 6 * a (m+5) - 3 * a (m+4) - 8 * a (m+3) + a (m+2) + 2 * a (m+1)
-  linear_combination shifted m
-
-set_option maxRecDepth 15000 in
-private theorem generating : mk (fun n => (a n : ℚ)) * ((1 - X - X ^ 2) * (1 - 5 * X - X ^ 2 + 2 * X ^ 3)) =
-    1 - 3 * X ^ 2 - 16 * X ^ 3 + 3 * X ^ 4 + 8 * X ^ 5 := by
-  let F := mk (fun n => (a n : ℚ))
-  have h : F * ((1 - X - X ^ 2) * (1 - 5 * X - X ^ 2 + 2 * X ^ 3)) =
-      F - 6 * (X ^ 1 * F) + 3 * (X ^ 2 * F) + 8 * (X ^ 3 * F) -
-        X ^ 4 * F - 2 * (X ^ 5 * F) := by ring
-  change F * _ = _
-  rw [h]
-  ext n
-  simp only [map_add, map_sub, ← map_ofNat (C : ℚ →+* PowerSeries ℚ), coeff_C_mul,
-    coeff_X_pow_mul', coeff_X_pow, coeff_one, F, coeff_mk]
-  by_cases hn : 6 ≤ n
-  · simp (disch := omega) only [if_pos, if_neg, mul_zero, sub_zero, add_zero]
-    linarith [recurrence n hn]
-  · interval_cases n <;> simp only [a_zero, count_trace] <;> decide +kernel
-
-end OMA.CircularDigitWalks
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a125316.main :=
-  ⟨OMA.CircularDigitWalks.generating, OMA.CircularDigitWalks.recurrence⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a125316.main := by
+  have init : a 0 = 1 ∧ a 1 = 6 ∧ a 2 = 30 ∧ a 3 = 138 ∧ a 4 = 694 ∧ a 5 = 3526 := by
+    simp only [traceCount]
+    decide +kernel
+  have q (m : ℕ) : (a (m + 6) : ℚ) = 6 * a (m + 5) - 3 * a (m + 4) - 8 * a (m + 3) + a (m + 2) + 2 * a (m + 1) := by exact_mod_cast recurrence m
+  refine ⟨?_, ?_⟩
+  · ext (_ | _ | _ | _ | _ | _ | k) <;>
+      simp [pow_succ, mul_sub, mul_add,  ← mul_assoc, coeff_succ_mul_X, coeff_mul_C,
+        coeff_X, coeff_one, ← map_ofNat (C : ℚ →+* _), init, q] <;> ring
+  · rintro (_ | _ | _ | _ | _ | _ | m) hn
+    any_goals omega
+    exact q m

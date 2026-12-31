@@ -37,8 +37,7 @@ private theorem exists_disk_fixed {r : ℝ} (hr : |r| ≤ 1 / 2) (hr₀ : r ≤ 
       rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_cpow_real]
       exact Real.rpow_le_one_of_one_le_of_nonpos (hnorm hz) (by linarith)
     calc
-      ‖f' z‖ = |r| * ‖(2 - z) ^ ((r : ℂ) - 1)‖ := by
-        simp [f', hu, Complex.norm_real, Real.norm_eq_abs]
+      ‖f' z‖ = |r| * ‖(2 - z) ^ ((r : ℂ) - 1)‖ := by aesop
       _ ≤ |r| * 1 := mul_le_mul_of_nonneg_left hp (abs_nonneg r)
       _ ≤ 1 / 2 := by simpa using hr
   have hmap : Set.MapsTo f s s := by
@@ -70,7 +69,7 @@ private theorem omegaAt_pow (d : ℕ) (hd : d ≠ 0) (j : Fin d) : omegaAt d j ^
     unfold rootAngle
     push_cast
     field_simp
-  rw [h, Complex.exp_nat_mul_two_pi_mul_I]
+  simp_all
 
 private theorem omegaAt_injective (d : ℕ) (hd : d ≠ 0) : Function.Injective (omegaAt d) := by
   intro i j hij
@@ -90,7 +89,7 @@ private theorem disk_roots {d : ℕ} (hd : 2 ≤ d) :
     ∃ z : Fin d → ℂ, (∀ j, ‖z j‖ ≤ 1 ∧ z j =
       omegaAt d j * (2 - z j) ^ ((-((d : ℝ)⁻¹) : ℝ) : ℂ)) ∧
       Function.Injective z ∧ ∀ j, z j ^ d * (2 - z j) = 1 := by
-  have hpos : (0 : ℝ) < d := by exact_mod_cast (show 0 < d by omega)
+  have hpos : (0 : ℝ) < d := by positivity
   have hne : d ≠ 0 := by omega
   have hr : |-((d : ℝ)⁻¹)| ≤ 1 / 2 := by
     rw [abs_neg, abs_of_nonneg (inv_nonneg.mpr hpos.le), inv_eq_one_div]
@@ -111,7 +110,7 @@ private theorem disk_roots {d : ℕ} (hd : 2 ≤ d) :
     have hp : (2 - z j) ^ ((-((d : ℝ)⁻¹) : ℝ) : ℂ) ≠ 0 :=
       Complex.cpow_ne_zero_iff.mpr (Or.inl (hne' j))
     apply mul_right_cancel₀ hp
-    simpa only [hij, ← (hz j).2] using (hz i).2.symm
+    grind
   · intro j
     have hcast : ((-((d : ℝ)⁻¹) : ℝ) : ℂ) * (d : ℂ) = -1 := by
       push_cast
@@ -123,7 +122,7 @@ private theorem disk_roots {d : ℕ} (hd : 2 ≤ d) :
         _ = (2 - z j)⁻¹ := by
           rw [mul_pow, omegaAt_pow d hne, one_mul, ← Complex.cpow_mul_nat, hcast,
             Complex.cpow_neg_one]
-    rw [hpower, inv_mul_cancel₀ (hne' j)]
+    grind
 
 
 /-- The displacement in argument is less than π/(2d). At a purely imaginary
@@ -131,7 +130,7 @@ root of unity the displacement is toward the left. -/
 private theorem disk_root_left {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
     (hz : ‖z‖ ≤ 1) (hfix : z = omegaAt d j * (2 - z) ^ ((-((d : ℝ)⁻¹) : ℝ) : ℂ)) :
     z.re < 0 ↔ d ≤ 4 * (j : ℕ) ∧ 4 * (j : ℕ) ≤ 3 * d := by
-  have hdR : (0 : ℝ) < d := by exact_mod_cast (show 0 < d by omega)
+  have hdR : (0 : ℝ) < d := by positivity
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast (show 1 ≤ d by omega)
   have hre := sub_disk_re hz
   have hne : (2 : ℂ) - z ≠ 0 := by
@@ -165,20 +164,12 @@ private theorem disk_root_left {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
   have hscale : (d : ℝ) * ε = Real.pi / 2 := by
     dsimp [ε]
     field_simp
-  have hsmall : ε ≤ Real.pi / 2 := by
-    rw [← hscale]
-    simpa using mul_le_mul_of_nonneg_right hd1 hε.le
+  have hsmall : ε ≤ Real.pi / 2 := by nlinarith
   have hφ : φ = 4 * (j : ℝ) * ε + α := by dsimp [φ, rootAngle, ε]; ring
   have hscaled {a b : ℕ} (hab : a ≤ b) : (a : ℝ) * ε ≤ (b : ℝ) * ε :=
     mul_le_mul_of_nonneg_right (by exact_mod_cast hab) hε.le
-  have hlow (a : ℕ) (h : a + 1 ≤ 4 * (j : ℕ)) : (a : ℝ) * ε < φ := by
-    have hs := hscaled h
-    push_cast at hs
-    nlinarith only [hs, ha.1, hφ]
-  have hhigh (a : ℕ) (h : 4 * (j : ℕ) + 1 ≤ a) : φ < (a : ℝ) * ε := by
-    have hs := hscaled h
-    push_cast at hs
-    nlinarith only [hs, ha.2, hφ]
+  have hlow (a : ℕ) (h : a + 1 ≤ 4 * (j : ℕ)) : (a : ℝ) * ε < φ := by grind
+  have hhigh (a : ℕ) (h : 4 * (j : ℕ) + 1 ≤ a) : φ < (a : ℝ) * ε := by grind
   have hleft_of_angle (h₁ : Real.pi / 2 < φ) (h₂ : φ < Real.pi + Real.pi / 2) :
       z.re < 0 := by
     rw [hreφ]
@@ -190,7 +181,7 @@ private theorem disk_root_left {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
     have hpos : 0 < z.re := by
       rw [hreφ]
       exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo ⟨hloφ, hhiφ⟩)
-    exact iff_of_false (not_lt_of_ge hpos.le) (by omega)
+    grind
   by_cases hhi : 3 * d < 4 * (j : ℕ)
   · have h₁ := hlow (3 * d) (by omega)
     have h₂ := hhigh (4 * d) (by have := j.isLt; omega)
@@ -198,9 +189,9 @@ private theorem disk_root_left {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
     have hcos : 0 < Real.cos φ := by
       rw [← Real.cos_sub_two_pi φ]
       apply Real.cos_pos_of_mem_Ioo
-      constructor <;> nlinarith only [h₁, h₂, hscale, Real.pi_pos]
+      grind
     have hpos : 0 < z.re := hreφ ▸ mul_pos (Real.exp_pos _) hcos
-    exact iff_of_false (not_lt_of_ge hpos.le) (by omega)
+    grind
   refine ⟨fun _ => by omega, fun _ => ?_⟩
   by_cases heq : 4 * (j : ℕ) = d
   · have heqR : 4 * (j : ℝ) = (d : ℝ) := by exact_mod_cast heq
@@ -213,12 +204,10 @@ private theorem disk_root_left {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
       apply Complex.arg_neg_iff.mpr
       simpa using him
     have hαpos : 0 < α := div_pos (neg_pos.mpr hargneg) hdR
-    exact hleft_of_angle (by linarith) (by linarith [ha.2, Real.pi_pos])
+    grind
   by_cases heq : 4 * (j : ℕ) = 3 * d
   · have heqR : 4 * (j : ℝ) = 3 * (d : ℝ) := by exact_mod_cast heq
-    have heqφ : φ = Real.pi + Real.pi / 2 + α := by
-      rw [hφ, heqR]
-      nlinarith only [hscale, Real.pi_pos]
+    have heqφ : φ = Real.pi + Real.pi / 2 + α := by grind
     have hsin : Real.sin φ < 0 := by
       have hpos := Real.sin_pos_of_pos_of_lt_pi (x := φ - Real.pi)
         (by linarith [ha.1]) (by linarith [ha.2])
@@ -231,7 +220,7 @@ private theorem disk_root_left {d : ℕ} (hd : 2 ≤ d) (j : Fin d) {z : ℂ}
       intro h
       exact him'.ne' (Complex.arg_eq_zero_iff.mp h.symm).2
     have hαneg : α < 0 := div_neg_of_neg_of_pos (neg_lt_zero.mpr hargpos) hdR
-    exact hleft_of_angle (by linarith [ha.1, Real.pi_pos]) (by linarith)
+    grind
   have h₁ := hlow d (by omega)
   have h₂ := hhigh (3 * d) (by omega)
   push_cast at h₂
@@ -264,8 +253,7 @@ private theorem augmented_eq (d : ℕ) : poly d * (X - C 1) = augmented d := by
   have hg := geom_sum_mul (X : ℂ[X]) d
   rw [map_one]
   unfold poly augmented
-  have htwo : C (2 : ℂ) = (2 : ℂ[X]) := by
-    simpa only [Nat.cast_ofNat] using (map_natCast (C : ℂ →+* ℂ[X]) 2)
+  have htwo : C (2 : ℂ) = (2 : ℂ[X]) := by rfl
   rw [sub_mul, hg, htwo]
   ring
 
@@ -370,4 +358,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a083219.main := by
     simp
   | succ n =>
     simpa using (root_count (d := n.succ + 1) (by omega))
-

@@ -16,6 +16,7 @@ open Real renaming sqrt → sqrtR
 open Finset renaming mem_range → memR
 alias mulR := mul_le_mul_of_nonneg_right
 alias mulL := mul_le_mul_of_nonneg_left
+alias powR := pow_le_pow_right₀
 alias powL := pow_le_pow_left₀
 alias prodPos := mul_nonneg
 alias succPow := pow_succ
@@ -34,7 +35,7 @@ lemma wins_of_small (q : ℕ) {u v : ℕ} (h : u+v ≤ 1) : Wins q u v := by
   | succ q ih =>
     exact ⟨0, Nat.zero_le _, 0, Nat.zero_le _, ih (by decide), by simpa using ih h⟩
 
-private lemma wins_branches {m : ℕ} {A B : Finset (Fin m)} (h : Disjoint A B)
+lemma wins_branches {m : ℕ} {A B : Finset (Fin m)} (h : Disjoint A B)
     (q : ℕ) (T : Finset (Fin m))
     (ih : ∀ A B : Finset (Fin m), Disjoint A B → (Determines q A B ↔ Wins q A.card B.card)) :
     (Determines q (A ∩ T) (B ∩ T) ∧
@@ -55,7 +56,7 @@ private lemma wins_branches {m : ℕ} {A B : Finset (Fin m)} (h : Disjoint A B)
   rw [ih _ _ dy, ih _ _ dn, Finset.card_union_of_disjoint dd, Finset.card_sdiff,
     Finset.card_sdiff, Finset.inter_comm T A, Finset.inter_comm T B]
 
-private lemma intersect_parts {m : ℕ} {A B X Y : Finset (Fin m)}
+lemma intersect_parts {m : ℕ} {A B X Y : Finset (Fin m)}
     (h : Disjoint A B) (hx : X ⊆ A) (hy : Y ⊆ B) : A ∩ (X ∪ Y) = X := by
   ext z
   simp only [Finset.mem_inter, Finset.mem_union]
@@ -133,13 +134,12 @@ lemma le_a_of_initial {q m : ℕ} (h : Wins q m 0) : m ≤ a q := by
   simpa using wins_size_le hk
 
 
-open OMA.S_oeis_a010033
 
 /-- Largest fresh population which can be handled together with a full
     initial population of already-spent candidates. -/
 noncomputable def cutoff (q : ℕ) := sSup {j : ℕ | Wins q j (a q)}
 
-private lemma diagonal_bdd (q : ℕ) : BddAbove {j : ℕ | Wins q j (a q)} := by
+lemma diagonal_bdd (q : ℕ) : BddAbove {j : ℕ | Wins q j (a q)} := by
   refine ⟨2^q, ?_⟩
   intro j hj
   have h := wins_size_le hj
@@ -396,7 +396,6 @@ lemma endpoint_step (q : ℕ) (hpos : cutoff q < a q) :
     linarith
 
 
-open OMA.S_oeis_a010033
 
 /-- Resolve a block first, then identify the candidate inside it. -/
 lemma wins_blocks {q r u v m : ℕ} (h : Wins q u v) (hm : Wins r m 0) :
@@ -417,9 +416,64 @@ lemma capacity_blocks (q r : ℕ) : a q * a r ≤ a (r+q) := by
   apply le_a_of_initial
   simpa using wins_blocks (initial_wins_of_max q) (initial_wins_of_max r)
 
-lemma four_round_capacity : 6 ≤ a 4 := by
-  apply le_a_of_initial
-  exact ⟨3, by decide, 0, by decide, ⟨1, by decide, 0, by decide, (wins_of_small 2 (by decide)), ⟨1, by decide, 1, by decide, ⟨0, by decide, 1, by decide, (wins_of_small 0 (by decide)), (wins_of_small 0 (by decide))⟩, ⟨0, by decide, 1, by decide, (wins_of_small 0 (by decide)), (wins_of_small 0 (by decide))⟩⟩⟩, ⟨1, by decide, 3, by decide, ⟨0, by decide, 2, by decide, ⟨0, by decide, 1, by decide, (wins_of_small 0 (by decide)), (wins_of_small 0 (by decide))⟩, ⟨0, by decide, 1, by decide, (wins_of_small 0 (by decide)), (wins_of_small 0 (by decide))⟩⟩, ⟨1, by decide, 1, by decide, ⟨0, by decide, 1, by decide, (wins_of_small 0 (by decide)), (wins_of_small 0 (by decide))⟩, ⟨0, by decide, 1, by decide, (wins_of_small 0 (by decide)), (wins_of_small 0 (by decide))⟩⟩⟩⟩
+lemma witness_split {q i j l r : ℕ} (hl : Wins q i l) (hr : Wins q j r)
+    (hf : i ≤ r := by decide) : Wins (q+1) (i+j) (l+r-i) := by
+  refine ⟨i, by omega, l, by omega, hl, ?_⟩
+  convert hr using 1 <;> omega
+
+-- Each entry gives one level of a strategy. Its base-900 digits
+-- store two base-30 indices into the preceding level, least significant
+-- digit first. The first strategy at each level is the desired witness.
+def schedule : List ℕ :=
+  [27930,
+   25137000,
+   45247437930,
+   33004297659216627000,
+   32464354063718271287081318274931,
+   33595910340081726546820693020616668442731682764901,
+   7514916272088236906689361526343310912859887237666909460996187466731,
+   8283861094684919082663250716809581760964480491638420552612589572925806381106902832,
+   11204520192369612211895676195181244261230035418648202863680349292584004690749293459896731,
+   18837715583828321718824330527117196959787807191083119924453067613658879864191960824632,
+   44448641208605378607361506841330834249377854637958710226644048582149440091401106876731,
+   25096839798827293577950338555592857769932316416289624707608733729019194948444632,
+   62921947216280735789855945603903336234029289407676444224156654099660824632,
+   50428851510470460866842506166760066148003277643948528379444632,
+   64976690888755109868496649539268513882798190444632,
+   97866063317864867966644399813548444632,
+   142329353219329936101824334632,
+   52758060078908334632,
+   118865664621932,
+   27621932,
+   32]
+
+def result : ℕ → ℕ → ℕ × ℕ
+  | 0 => λ i ↦ if i = 0 then (1,0) else (0,1)
+  | q+1 =>
+    let r := (List.range 30).map (result q)
+    λ i ↦
+      let t := schedule.getD q 0 / 900^i % 900
+      let x := r.getD (t/30) (0,0)
+      let y := r.getD (t%30) (0,0)
+      if x.1 ≤ y.2 then (x.1+y.1,x.2+y.2-x.1) else (0,0)
+
+lemma correct (q i : ℕ) : Wins q (result q i).1 (result q i).2 := by
+  induction q generalizing i with
+  | zero => simp only [result]; split <;> exact Nat.le_refl 1
+  | succ q ih =>
+    have get (j : ℕ) (h : j < 30) :
+        ((List.range 30).map (result q)).getD j (0,0) = result q j := by
+      simp [List.getD_eq_getElem?_getD, h]
+    simp only [result]
+    rw [get _ (by omega), get _ (by omega)]
+    split
+    · exact witness_split (ih _) (ih _) (by assumption)
+    exact wins_of_small _ (by decide)
+
+lemma capacity_result (q : ℕ) : (result q 0).1 ≤ a q :=
+  le_a_of_initial (wins_weaken (correct q 0) reflLe (by omega))
+
+lemma four_round_capacity : 6 ≤ a 4 := capacity_result 4
 
 lemma four_round_propagation (n : ℕ) : 6 * a n ≤ a (n+4) :=
   (mulNR (a n) four_round_capacity).trans (capacity_blocks 4 n)
@@ -453,11 +507,6 @@ lemma budget_valid {q u v : ℕ} (h : Wins q u v) (k : ℕ) :
       change _ ≤ budget q k + budget q (k+1)
       omega
 
-lemma witness_split {q i j l r : ℕ} (hl : Wins q i l) (hr : Wins q j r)
-    (hf : i ≤ r := by decide) : Wins (q+1) (i+j) (l+r-i) := by
-  refine ⟨i, by omega, l, by omega, hl, ?_⟩
-  convert hr using 1 <;> omega
-
 lemma strict_from_budget {q u v : ℕ} (h : Wins q u v) (k : ℕ)
     (ht : budget q k < (k+1)*u+u := by decide) : 0 < b q := by
   have hl := le_a_of_initial (wins_weaken h reflLe (show u+0 ≤ u+v by omega))
@@ -471,125 +520,13 @@ lemma strict_from_budget {q u v : ℕ} (h : Wins q u v) (k : ℕ)
   unfold b at *
   rw [capacity_succ, castAdd] at *
   omega
-private lemma w_0_0 : Wins 0 0 1 := by change _ + _ ≤ 1; decide
-private lemma w_0_1 : Wins 0 1 0 := by change _ + _ ≤ 1; decide
-def w_1_0 := witness_split w_0_0 w_0_0
-def w_1_1 := witness_split w_0_0 w_0_1
-def w_2_0 := witness_split w_1_0 w_1_0
-def w_2_1 := witness_split w_1_0 w_1_1
-def w_2_2 := witness_split w_1_1 w_1_1
-def w_3_0 := witness_split w_2_0 w_2_0
-def w_3_1 := witness_split w_2_0 w_2_1
-def w_3_2 := witness_split w_2_1 w_2_1
-def w_3_3 := witness_split w_2_1 w_2_2
-def w_4_0 := witness_split w_3_0 w_3_0
-def w_4_1 := witness_split w_3_0 w_3_1
-def w_4_2 := witness_split w_3_1 w_3_1
-def w_4_3 := witness_split w_3_1 w_3_2
-def w_4_4 := witness_split w_3_1 w_3_3
-def w_4_5 := witness_split w_3_2 w_3_3
-def w_5_0 := witness_split w_4_0 w_4_0
-def w_5_1 := witness_split w_4_0 w_4_1
-def w_5_3 := witness_split w_4_1 w_4_2
-def w_5_4 := witness_split w_4_1 w_4_3
-def w_5_5 := witness_split w_4_1 w_4_4
-def w_5_6 := witness_split w_4_2 w_4_4
-def w_5_7 := witness_split w_4_3 w_4_4
-def w_5_8 := witness_split w_4_4 w_4_4
-def w_5_9 := witness_split w_4_4 w_4_5
-def w_5_10 := witness_split w_4_5 w_4_5
-def w_6_0 := witness_split w_5_0 w_5_0
-def w_6_1 := witness_split w_5_0 w_5_1
-def w_6_4 := witness_split w_5_1 w_5_3
-def w_6_6 := witness_split w_5_1 w_5_5
-def w_6_11 := witness_split w_5_5 w_5_6
-def w_6_12 := witness_split w_5_5 w_5_7
-def w_6_13 := witness_split w_5_5 w_5_8
-def w_6_14 := witness_split w_5_5 w_5_9
-def w_6_17 := witness_split w_5_8 w_5_9
-def w_7_0 := witness_split w_6_0 w_6_0
-def w_7_1 := witness_split w_6_0 w_6_1
-def w_7_7 := witness_split w_6_1 w_6_6
-def w_7_10 := witness_split w_6_4 w_6_6
-def w_7_11 := witness_split (witness_split w_5_1 w_5_4) w_6_6
-def w_7_18 := witness_split w_6_6 w_6_12
-def w_7_20 := witness_split w_6_6 w_6_14
-def w_7_23 := witness_split (witness_split w_5_4 w_5_5) w_6_14
-def w_7_26 := witness_split w_6_12 w_6_14
-def w_7_31 := witness_split w_6_14 w_6_17
-def w_8_0 := witness_split w_7_0 w_7_0
-def w_8_1 := witness_split w_7_0 w_7_1
-def w_8_8 := witness_split w_7_1 w_7_7
-def w_8_27 := witness_split w_7_7 w_7_20
-def w_8_30 := witness_split w_7_10 w_7_20
-def w_8_38 := witness_split w_7_18 w_7_20
-def w_8_48 := witness_split w_7_20 (witness_split w_6_14 w_6_14)
-def w_8_51 := witness_split w_7_20 w_7_31
-def w_8_57 := witness_split w_7_26 w_7_31
-def w_9_0 := witness_split w_8_0 w_8_0
-def w_9_1 := witness_split w_8_0 w_8_1
-def w_9_9 := witness_split w_8_1 w_8_8
-def w_9_35 := witness_split w_8_8 w_8_27
-def w_9_78 := witness_split w_8_27 w_8_51
-def w_9_107 := witness_split w_8_51 (witness_split (witness_split w_6_11 w_6_14) w_7_31)
-def w_9_109 := witness_split w_8_51 (witness_split (witness_split w_6_13 w_6_14) w_7_31)
-def w_10_0 := witness_split w_9_0 w_9_0
-def w_10_1 := witness_split w_9_0 w_9_1
-def w_10_10 := witness_split w_9_1 w_9_9
-def w_10_44 := witness_split w_9_9 w_9_35
-def w_10_113 := witness_split w_9_35 w_9_78
-def w_10_169 := witness_split w_9_78 (witness_split (witness_split w_7_20 w_7_20) w_8_51)
-def w_10_187 := witness_split w_9_78 w_9_109
-def w_10_197 := witness_split (witness_split (witness_split (witness_split w_6_6 w_6_11) w_7_20) w_8_51) w_9_109
-def w_11_0 := witness_split w_10_0 w_10_0
-def w_11_1 := witness_split w_10_0 w_10_1
-def w_11_11 := witness_split w_10_1 w_10_10
-def w_11_54 := witness_split w_10_10 w_10_44
-def w_11_157 := witness_split w_10_44 w_10_113
-def w_11_300 := witness_split w_10_113 w_10_187
-def w_11_309 := witness_split (witness_split (witness_split (witness_split w_7_7 w_7_10) w_8_27) w_9_78) w_10_187
-def w_11_338 := witness_split (witness_split (witness_split w_8_27 (witness_split w_7_20 w_7_26)) w_9_78) w_10_187
-def w_12_0 := witness_split w_11_0 w_11_0
-def w_12_1 := witness_split w_11_0 w_11_1
-def w_12_12 := witness_split w_11_1 w_11_11
-def w_12_65 := witness_split w_11_11 w_11_54
-def w_12_211 := witness_split w_11_54 w_11_157
-def w_12_457 := witness_split w_11_157 w_11_300
-def w_12_678 := witness_split w_11_300 (witness_split w_10_187 (witness_split (witness_split (witness_split w_7_11 w_7_20) w_8_51) w_9_109))
-def w_13_1 := witness_split w_12_0 w_12_1
-def w_13_13 := witness_split w_12_1 w_12_12
-def w_13_77 := witness_split w_12_12 w_12_65
-def w_13_276 := witness_split w_12_65 w_12_211
-def w_13_668 := witness_split w_12_211 w_12_457
-def w_13_1135 := witness_split w_12_457 w_12_678
-def w_14_14 := witness_split w_13_1 w_13_13
-def w_14_90 := witness_split w_13_13 w_13_77
-def w_14_353 := witness_split w_13_77 w_13_276
-def w_14_944 := witness_split w_13_276 w_13_668
-def w_14_1803 := witness_split w_13_668 w_13_1135
-def w_14_2453 := witness_split w_13_1135 (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split w_8_27 w_8_48) w_9_78) w_10_187)) w_12_678)
-def w_15_104 := witness_split w_14_14 w_14_90
-def w_15_443 := witness_split w_14_90 w_14_353
-def w_15_1297 := witness_split w_14_353 w_14_944
-def w_15_2747 := witness_split w_14_944 w_14_1803
-def w_15_4256 := witness_split w_14_1803 w_14_2453
-def w_16_547 := witness_split w_15_104 w_15_443
-def w_16_1740 := witness_split w_15_443 w_15_1297
-def w_16_4044 := witness_split w_15_1297 w_15_2747
-def w_16_7003 := witness_split w_15_2747 w_15_4256
-def w_17_2287 := witness_split w_16_547 w_16_1740
-def w_17_5784 := witness_split w_16_1740 w_16_4044
-def w_17_11047 := witness_split w_16_4044 w_16_7003
-def w_18_8071 := witness_split w_17_2287 w_17_5784
-def w_18_16831 := witness_split w_17_5784 w_17_11047
-def w_19_24902 := witness_split w_18_8071 w_18_16831
-lemma finite_positive_2 : 0 < b 2 := strict_from_budget w_2_2 1
-lemma finite_positive_4 : 0 < b 4 := strict_from_budget (witness_split w_3_3 w_3_3) 1
-lemma growth_base_18 : 27649 ≤ a 18 := le_a_of_initial (wins_weaken (witness_split (witness_split (witness_split (witness_split w_14_944 (witness_split (witness_split (witness_split w_11_54 (witness_split w_10_44 (witness_split (witness_split (witness_split w_7_1 (witness_split w_6_1 (witness_split w_5_1 (witness_split w_4_1 w_4_1)))) w_8_8) w_9_35))) w_12_211) w_13_668)) w_15_2747) w_16_7003) (witness_split w_16_7003 (witness_split w_15_4256 (witness_split (witness_split (witness_split w_12_457 (witness_split w_11_300 (witness_split (witness_split (witness_split w_8_27 (witness_split (witness_split w_6_6 (witness_split w_5_3 w_5_5)) w_7_20)) w_9_78) w_10_187))) w_13_1135) w_14_2453)))) reflLe (by decide))
-lemma growth_base_19 : 41273 ≤ a 19 := le_a_of_initial (wins_weaken (witness_split w_18_16831 (witness_split w_17_11047 (witness_split (witness_split w_15_2747 (witness_split w_14_1803 (witness_split (witness_split (witness_split (witness_split w_10_44 (witness_split (witness_split (witness_split w_7_1 (witness_split w_6_1 w_6_4)) w_8_8) w_9_35)) w_11_157) w_12_457) w_13_1135))) w_16_7003))) reflLe (by decide))
-lemma growth_base_20 : 61441 ≤ a 20 := le_a_of_initial (wins_weaken (witness_split w_19_24902 (witness_split w_18_16831 (witness_split (witness_split w_16_4044 (witness_split (witness_split (witness_split w_13_276 (witness_split w_12_211 (witness_split w_11_157 (witness_split w_10_113 w_10_169)))) w_14_944) w_15_2747)) w_17_11047))) reflLe (by decide))
-lemma growth_base_21 : 91234 ≤ a 21 := le_a_of_initial (wins_weaken (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split w_12_0 w_12_0) w_13_1) w_14_14) w_15_104) w_16_547) w_17_2287) w_18_8071) w_19_24902) (witness_split w_19_24902 (witness_split (witness_split w_17_5784 (witness_split (witness_split w_15_1297 (witness_split w_14_944 (witness_split w_13_668 (witness_split (witness_split w_11_157 (witness_split (witness_split w_9_35 (witness_split w_8_27 (witness_split w_7_20 (witness_split w_6_14 (witness_split w_5_6 w_5_9))))) w_10_113)) w_12_457)))) w_16_4044)) w_18_16831))) reflLe (by decide))
-private noncomputable def G (n : ℕ) : ℝ := 3*(n:ℝ)*sqrtR ((2:ℝ)^n)
+lemma bound (q : ℕ) (k : ℕ := [0, 0, 1, 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6].getD q 0)
+    (h : budget q k < (k+1)*(result q 0).1+(result q 0).1 := by decide +kernel) :
+    0 < b q := strict_from_budget (correct q 0) k h
+
+lemma finite_positive_2 : 0 < b 2 := bound 2
+lemma finite_positive_4 : 0 < b 4 := bound 4
+noncomputable def G (n : ℕ) : ℝ := 3*(n:ℝ)*sqrtR ((2:ℝ)^n)
 lemma lowerG {m y : ℕ} (hv : y ≤ a m)
     (hy : 2^m * (3*m)^2 < y^2 := by decide) : G m < a m := by
   have hs : (G m)^2 < (y:ℝ)^2 := by
@@ -597,15 +534,11 @@ lemma lowerG {m y : ℕ} (hv : y ≤ a m)
     exact_mod_cast hy
   have hp : 0 ≤ G m := by unfold G; positivity
   exact lt_of_lt_of_le ((sq_lt_sq₀ hp (by positivity)).mp hs) (mod_cast hv)
-private lemma growth (n : ℕ) (hn : 18 ≤ n) : G n < a n := by
+lemma growth (n : ℕ) (hn : 18 ≤ n) : G n < a n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h : n < 22
-    · interval_cases n
-      · exact lowerG growth_base_18
-      · exact lowerG growth_base_19
-      · exact lowerG growth_base_20
-      · exact lowerG growth_base_21
+    · interval_cases n <;> exact lowerG (capacity_result _) (by decide +kernel)
     · let m := n-4
       have he : n=m+4 := by dsimp [m]; omega
       have hm : 18 ≤ m := by omega
@@ -618,33 +551,15 @@ private lemma growth (n : ℕ) (hn : 18 ≤ n) : G n < a n := by
       have hm' : (8:ℝ) ≤ m := mod_cast (show 8 ≤ m by omega)
       nlinarith [prodPos (sub_nonneg.mpr hm') (Real.sqrt_nonneg ((2:ℝ)^m))]
 
-private lemma finite_pos {n : ℕ} (hn : n < 18) (h1 : n ≠ 1) (h3 : n ≠ 3) : 0 < b n := by
-  interval_cases n
-  · exact strict_from_budget w_0_1 0
-  · contradiction
-  · exact finite_positive_2
-  · contradiction
-  · exact finite_positive_4
-  · exact strict_from_budget w_5_10 2
-  · exact strict_from_budget (witness_split w_5_10 w_5_9) 2
-  · exact strict_from_budget (witness_split w_6_17 w_6_17) 3
-  · exact strict_from_budget (witness_split (witness_split w_6_14 (witness_split w_5_7 w_5_9)) w_7_31) 3
-  · exact strict_from_budget (witness_split w_8_57 w_8_57) 3
-  · exact strict_from_budget (witness_split w_9_107 (witness_split w_8_51 (witness_split w_7_23 w_7_31))) 4
-  · exact strict_from_budget (witness_split w_10_197 w_10_197) 4
-  · exact strict_from_budget (witness_split (witness_split w_10_187 (witness_split (witness_split w_8_38 w_8_51) w_9_109)) (witness_split (witness_split w_9_78 (witness_split w_8_48 w_8_51)) w_10_187)) 4
-  · exact strict_from_budget (witness_split (witness_split w_11_338 (witness_split (witness_split w_9_78 w_9_107) w_10_187)) (witness_split w_11_309 (witness_split w_10_187 (witness_split (witness_split w_8_30 w_8_51) w_9_109)))) 5
-  · exact strict_from_budget (witness_split (witness_split (witness_split w_11_300 (witness_split (witness_split w_9_78 (witness_split w_8_51 (witness_split (witness_split (witness_split w_5_5 w_5_5) w_6_14) w_7_31))) w_10_187)) w_12_678) (witness_split (witness_split w_11_300 w_11_309) w_12_678)) 5
-  · exact strict_from_budget (witness_split (witness_split (witness_split (witness_split w_11_300 (witness_split w_10_169 w_10_187)) w_12_678) (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split (witness_split w_7_7 (witness_split w_6_6 w_6_6)) w_8_27) w_9_78) w_10_187)) w_12_678)) (witness_split w_13_1135 (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split (witness_split w_7_7 w_7_11) w_8_27) w_9_78) w_10_187)) w_12_678))) 6
-  · exact strict_from_budget (witness_split (witness_split (witness_split w_13_1135 (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split (witness_split w_7_7 w_7_18) w_8_27) w_9_78) w_10_187)) w_12_678)) (witness_split w_13_1135 (witness_split (witness_split w_11_300 w_11_338) w_12_678))) (witness_split (witness_split (witness_split w_12_457 (witness_split (witness_split w_10_113 (witness_split (witness_split w_8_27 w_8_30) w_9_78)) w_11_300)) w_13_1135) w_14_2453)) 6
-  · exact strict_from_budget (witness_split (witness_split (witness_split (witness_split w_13_1135 (witness_split (witness_split (witness_split (witness_split w_9_35 (witness_split w_8_27 w_8_38)) w_10_113) w_11_300) w_12_678)) w_14_2453) (witness_split (witness_split (witness_split w_12_457 (witness_split (witness_split w_10_113 (witness_split (witness_split w_8_27 (witness_split w_7_20 w_7_23)) w_9_78)) w_11_300)) w_13_1135) w_14_2453)) (witness_split w_15_4256 (witness_split (witness_split (witness_split (witness_split w_11_157 (witness_split w_10_113 (witness_split (witness_split (witness_split w_7_7 (witness_split w_6_6 w_6_13)) w_8_27) w_9_78))) w_12_457) w_13_1135) w_14_2453))) 6
+lemma finite_pos {n : ℕ} (hn : n < 18) (h1 : n ≠ 1) (h3 : n ≠ 3) : 0 < b n := by
+  interval_cases n <;> first | contradiction | exact bound _
 
-private lemma cutoff_lt_of_positive {n : ℕ} (h : 0 < b n) : cutoff n < a n := by
+lemma cutoff_lt_of_positive {n : ℕ} (h : 0 < b n) : cutoff n < a n := by
   unfold b at h
   rw [capacity_succ, castAdd] at h
   omega
 
-private lemma endpoint_growth (n : ℕ) (hn : 4 ≤ n) :
+lemma endpoint_growth (n : ℕ) (hn : 4 ≤ n) :
     (spare n (a n):ℝ) ≤ G n ∧ 0 < b n := by
   induction n with
   | zero => omega
@@ -681,13 +596,13 @@ lemma strict_except (n : ℕ) (h1 : n ≠ 1) (h3 : n ≠ 3) : 0 < b n := by
   · exact finite_pos (by omega) h1 h3
 lemma zero_at_1 : b 1 = 0 := by
   apply (b_zero_iff_diagonal _).2
-  have hw : Wins 1 1 1 := ⟨0,by decide,1,by decide,(wins_of_small 0 (by decide)),(wins_of_small 0 (by decide))⟩
+  have hw : Wins 1 1 1 := correct 1 0
   have H := budget_valid (initial_wins_of_max 1) 1
   change 2*a 1+0 ≤ 3 at H
   apply wins_weaken hw <;> omega
 lemma zero_at_3 : b 3 = 0 := by
   apply (b_zero_iff_diagonal _).2
-  have hw : Wins 3 3 3 := ⟨1,by decide,3,by decide,⟨0,by decide,2,by decide,⟨0,by decide,1,by decide,(wins_of_small 0 (by decide)),(wins_of_small 0 (by decide))⟩,⟨0,by decide,1,by decide,(wins_of_small 0 (by decide)),(wins_of_small 0 (by decide))⟩⟩,⟨1,by decide,1,by decide,⟨0,by decide,1,by decide,(wins_of_small 0 (by decide)),(wins_of_small 0 (by decide))⟩,⟨0,by decide,1,by decide,(wins_of_small 0 (by decide)),(wins_of_small 0 (by decide))⟩⟩⟩
+  have hw : Wins 3 3 3 := correct 3 0
   have H := budget_valid (initial_wins_of_max 2) 1
   change 2*a 2+0 ≤ 5 at H
   have K := finite_positive_2
@@ -834,7 +749,6 @@ lemma first_limit :
   by_contra! H
   have hh := mul_lt_mul_of_pos_left H (show (0:ℝ)<(↑(k+1:ℕ):ℝ) by positivity)
   nlinarith only [bound,hh,mulR hK (castN (α:=ℝ) (a q))]
-open OMA.S_oeis_a010033 Filter Asymptotics
 
 lemma all_except_second_limit :
     (λ n ↦ (b n : ℝ)) =o[atTop] (λ n ↦ (a n : ℝ)) ∧
@@ -847,10 +761,10 @@ def LocalLine (q : ℕ) (s E : ℝ) : Prop :=
   ∀ d : ℕ, d ≤ a q ∧ (d:ℤ) ≤ 3*b q →
     (spare q (a q-d):ℝ) ≤ (a q:ℝ)+E+s*((d:ℝ)-(b q:ℝ))
 
-private lemma cut_le (q : ℕ) : cutoff q ≤ a q :=
+lemma cut_le (q : ℕ) : cutoff q ≤ a q :=
   le_a_of_initial (wins_weaken (cutoff_wins q) reflLe (by omega))
 
-private lemma defect_id (q : ℕ) : b q = (a q:ℤ)-cutoff q := by
+lemma defect_id (q : ℕ) : b q = (a q:ℤ)-cutoff q := by
   rw [b,capacity_succ,castAdd]; ring
 
 /-- An upper supporting line at a single budget bounds the positive part of the
@@ -899,7 +813,7 @@ lemma second_upper_of_line (q : ℕ) {s E : ℝ} (hs : 0 ≤ s) (hE : 0 ≤ E)
     nlinarith only [hh,h1,prodPos hE PC.le,cId,congrArg (E*·) cId,congrArg ((a q:ℝ)*·) cId]
   · have nn : (c q:ℝ) ≤ 0 := mod_cast (le_of_not_gt pos)
     exact (mul_nonpos_of_nonneg_of_nonpos (castN _) nn).trans (by positivity)
-private lemma linear_capacity (q : ℕ) : q/4+1 ≤ a q := by
+lemma linear_capacity (q : ℕ) : q/4+1 ≤ a q := by
   induction q using Nat.strong_induction_on with
   | h q ih =>
     by_cases h : q<4
@@ -921,7 +835,7 @@ lemma scaled_defect (q : ℕ) (hq : 64 ≤ q) :
   have step : (3:ℝ)^k ≤ ((9/8:ℝ)^16)^k := powL (by norm_num) (by norm_num) _
   have hh := mul_le_mul (show (8:ℝ) ≤ (9/8:ℝ)^18 by norm_num) step (by positivity) (by positivity)
   rw [←pow_mul,←pow_add] at hh
-  have H : 8*(3:ℝ)^k ≤ (9/8:ℝ)^q := hh.trans (pow_le_pow_right₀ (by norm_num) (by omega))
+  have H : 8*(3:ℝ)^k ≤ (9/8:ℝ)^q := hh.trans (powR (by norm_num) (by omega))
   have h := mulR H (show 0 ≤ (4/3:ℝ)^q by positivity)
   rw [←mul_pow,show (9/8:ℝ)*(4/3) = 3/2 by norm_num] at h
   have HB : 2*bad q k ≤ a q := by
@@ -934,9 +848,9 @@ lemma scaled_defect (q : ℕ) (hq : 64 ≤ q) :
 
 
 
-private def Bet (x a b : ℕ) : Prop := min a b ≤ x ∧ x ≤ max a b
+def Bet (x a b : ℕ) : Prop := min a b ≤ x ∧ x ≤ max a b
 
-private lemma anti_spare {q i j : ℕ} (h : i ≤ j) (hd : j ≤ a q) :
+lemma anti_spare {q i j : ℕ} (h : i ≤ j) (hd : j ≤ a q) :
     spare q j ≤ spare q i := by
   have := spare_total_mono hd h
   omega
@@ -948,7 +862,7 @@ def MixBound (q D T : ℕ) : Prop :=
     min lo hi ≤ u → u ≤ max lo hi →
     min (score q s lo) (score q s hi) ≤ score q s u + max s 0 * T
 
-private lemma basic_score {q lo hi u : ℕ} {s : ℝ}
+lemma basic_score {q lo hi u : ℕ} {s : ℝ}
     (hl : lo ≤ a q) (hh : hi ≤ a q) (hb : Bet u lo hi) :
     min (score q s lo) (score q s hi) ≤ (spare q u:ℝ) + s*(max lo hi:ℕ) := by
   have hm : max lo hi ≤ a q := max_le hl hh
@@ -972,7 +886,7 @@ lemma mix_trivial (q D : ℕ) : MixBound q D (a q) := by
   · rw [max_eq_right (le_of_not_ge hS),zero_mul,add_zero]
     linarith [mul_le_mul_of_nonpos_left hu (le_of_not_ge hS)]
 
-private lemma splice_rectangle (L R : ℕ → ℝ) (E : ℝ)
+lemma splice_rectangle (L R : ℕ → ℝ) (E : ℝ)
     {i0 i1 j0 j1 z : ℕ} {C : ℝ}
     (start : C ≤ L i0+R j0) (finish : C ≤ L i1+R j1)
     (hz : Bet z (i0+j0) (i1+j1))
@@ -1000,7 +914,7 @@ private lemma splice_rectangle (L R : ℕ → ℝ) (E : ℝ)
     · exact right i0 (by unfold Bet; omega) start M h
     · exact left j1 (by unfold Bet; omega) M finish (by unfold Bet at *; omega)
 
-private lemma repair {q i j D : ℕ} (hi : i ≤ a q) (hj : j ≤ a q)
+lemma repair {q i j D : ℕ} (hi : i ≤ a q) (hj : j ≤ a q)
     (shortage : i ≤ spare q j+D) (k : ℕ) :
     ∃ j' ≤ j, i ≤ spare q j' ∧ j ≤ j'+(bad q k + D/(k+1)+1) := by
   let t := D/(k+1)+1
@@ -1094,7 +1008,7 @@ lemma before_cutoff {q d : ℕ} (h : d  <  defect q) : spare q (a q-d)  <  a q :
   unfold defect at h; omega
 
 /-- A line through (M,A), chosen by the tightest point to its left. -/
-private lemma supporting {F : ℕ  →  ℝ} {A : ℝ} {M Z U : ℕ}
+lemma supporting {F : ℕ  →  ℝ} {A : ℝ} {M Z U : ℕ}
     (hM : 0 < M) (hZ : M ≤ Z) (hFin : ∀ d ≤ Z, F d  <  A)
     (hpair : ∀ x < M, ∀ y, Z ≤ y  →  y ≤ U  →  ∀ s : ℝ, 0 ≤ s  → 
       min (F x-s*x) (F y-s*y)  ≤  F Z - s*M) (hzero : 0 ≤ F 0) :
@@ -1275,14 +1189,14 @@ lemma spare_reserve {n u : ℕ} (hu : u ≤ a n) :
     rw [mult,succPow]
     omega
 
-private def countLeaves (r : ℕ) (f : ℕ → ℕ) (j : ℕ) : ℕ :=
+def countLeaves (r : ℕ) (f : ℕ → ℕ) (j : ℕ) : ℕ :=
   match r with
   | 0 => f j
   | r+1 => countLeaves r f j + countLeaves r f (j+1)
 
 /-- A first stage asks for the fixed truthful countLeaves, followed by any adaptive
 suffix strategy. The integer j counts received no answers. -/
-private lemma prefix_strategy {t : ℕ} {f : ℕ → ℕ}
+lemma prefix_strategy {t : ℕ} {f : ℕ → ℕ}
     (ends : ∀ j, Wins t (f j) (j*f (j-1))) (r j : ℕ) :
     Wins (t+r) (countLeaves r f j) (j*countLeaves r f (j-1)) := by
   induction r generalizing j with
@@ -1295,7 +1209,7 @@ private lemma prefix_strategy {t : ℕ} {f : ℕ → ℕ}
     refine ⟨countLeaves r f j,by omega,j*countLeaves r f (j-1),by omega,ih j,?_⟩
     simpa [Nat.add_mul] using (ih (j+1))
 
-private lemma prefix_cut (r j h m : ℕ) :
+lemma prefix_cut (r j h m : ℕ) :
     countLeaves r (λ z ↦ if z ≤ h then m else 0) j = bad r (h+1-j)*m := by
   induction r generalizing j with
   | zero =>
@@ -1339,24 +1253,24 @@ lemma tail_capacity (q k : ℕ) : (k+1)*(a q-bad q k) ≤ 2^q := by
 
 
 
-private def mass6 (r : ℕ) (x : ℤ) : ℤ :=
+def mass6 (r : ℕ) (x : ℤ) : ℤ :=
   2^r * (x^6 + 15*(r:ℤ)*x^4 + (45*(r:ℤ)^2-30*r)*x^2 +
     15*(r:ℤ)^3-30*(r:ℤ)^2+16*r)
 
-private lemma mass6_step (r : ℕ) (x : ℤ) :
+lemma mass6_step (r : ℕ) (x : ℤ) :
     mass6 (r+1) x = mass6 r (x-1)+mass6 r (x+1) := by
   unfold mass6
   push_cast
   rw [succPow]
   ring
 
-private lemma bad_walk (r k j : ℕ) :
+lemma bad_walk (r k j : ℕ) :
     bad (r+1) (k-j) = bad r (k-j)+bad r (k-(j+1)) := by
   by_cases h : j < k
   · rw [show k-j=(k-(j+1))+1 by omega,bad,Nat.add_comm]
   · rw [show k-j=0 by omega,show k-(j+1)=0 by omega]; simp [bad]
 
-private lemma walk_tail (q k d : ℕ)
+lemma walk_tail (q k d : ℕ)
     (leaf : ∀ j < k, (d:ℤ)^6 ≤ (2*(j:ℤ)-q)^6) (r j : ℕ) :
     (bad r (k-j):ℤ)*(d:ℤ)^6 ≤ mass6 r (2*j+(r:ℤ)-q) := by
   induction r generalizing j with
@@ -1387,7 +1301,7 @@ lemma low_tail_six {q k d : ℕ} (hq : 1 ≤ q) (hk : 2*k+d ≤ q+2) :
     nlinarith only [prodPos (sub_nonneg.mpr Q) (castN (α:=ℤ) q),castN (α:=ℤ) q]
   exact H.trans (mulL excess (by positivity))
 
-private lemma bad_full (q : ℕ) : ∀ k, q < k → bad q k = 2^q := by
+lemma bad_full (q : ℕ) : ∀ k, q < k → bad q k = 2^q := by
   induction q with
   | zero => intro k hk; cases k <;> simp_all [bad]
   | succ q ih =>
@@ -1530,14 +1444,14 @@ lemma density_accuracy {n t d : ℕ} {e : ℝ} (hd : t+d+5 ≤ n) (ht : t+5 ≤ 
 
 
 
-private lemma short_tail {n q u : ℕ} (uq : u^6 ≤ q) (q1 : 1 ≤ q) (qn : q ≤ n)
+lemma short_tail {n q u : ℕ} (uq : u^6 ≤ q) (q1 : 1 ≤ q) (qn : q ≤ n)
     (hi : n ≤ 262144 * u^8) (u0 : 0 < u) (big : 15 * 262144^4 ≤ u^2) :
     (n:ℝ)*tailMass q ((q-u^6)/2) ≤ 1/(u:ℝ)^2 := by
   have Q := tail_moment (k:=(q-u^6)/2) (d:=u^6) q1 (by omega)
   push_cast at Q
   rw [←pow_mul] at Q
   have scalar : 15*n*q^3 ≤ u^34 := calc
-    15*n*q^3 ≤ 15*(262144*u^8)*(262144*u^8)^3 := by gcongr <;> omega
+    15*n*q^3 ≤ 15*(262144*u^8)*(262144*u^8)^3 := by gcongr; omega
     _ = (15*262144^4)*u^32 := by ring
     _ ≤ u^2*u^32 := mulNR _ big
     _ = u^34 := by ring
@@ -1548,7 +1462,7 @@ private lemma short_tail {n q u : ℕ} (uq : u^6 ≤ q) (q1 : 1 ≤ q) (qn : q �
   have N := mul_lt_mul_of_pos_right neg (show (0:ℝ)<(u:ℝ)^34 by positivity)
   nlinarith only [N,mulL Q (castN (α:=ℝ) n),Sr]
 
-private lemma n_le_two_pow (j : ℕ) : j ≤ 2^j := by
+lemma n_le_two_pow (j : ℕ) : j ≤ 2^j := by
   induction j with
   | zero => decide
   | succ j ih =>
@@ -1556,7 +1470,7 @@ private lemma n_le_two_pow (j : ℕ) : j ≤ 2^j := by
     have z : 0 < 2^j := by positivity
     omega
 
-private lemma end_capacity (j u t : ℕ) (ut : u=2^j) (tt : t=16*j) (hu : 8 ≤ u) :
+lemma end_capacity (j u t : ℕ) (ut : u=2^j) (tt : t=16*j) (hu : 8 ≤ u) :
     2*u^8 ≤ a t := by
   have hbase : (2:ℝ)^9 ≤ (3/2:ℝ)^16 := by norm_num
   have pw := powL (show 0 ≤ (2:ℝ)^9 by positivity) hbase j
@@ -1579,9 +1493,9 @@ lemma dyadic_capacity {n j u : ℕ} (uEq : u=2^j) (hu : 2^48 ≤ u)
   have jle : j ≤ u := uEq ▸ n_le_two_pow j
   have u1 : 1 ≤ u := by omega
   have uR : (0:ℝ) < u := mod_cast u1
-  have d5 : u ≤ u^5 := by simpa using (pow_le_pow_right₀ u1 (by decide : 1 ≤ 5))
-  have d6 : u ≤ u^6 := by simpa using (pow_le_pow_right₀ u1 (by decide : 1 ≤ 6))
-  have u2 : u ≤ u^2 := by simpa using (pow_le_pow_right₀ u1 (by decide : 1 ≤ 2))
+  have d5 : u ≤ u^5 := by simpa using (powR u1 (by decide : 1 ≤ 5))
+  have d6 : u ≤ u^6 := by simpa using (powR u1 (by decide : 1 ≤ 6))
+  have u2 : u ≤ u^2 := by simpa using (powR u1 (by decide : 1 ≤ 2))
   have little : 16*j+5 ≤ u^6 := by
     have h := Nat.mul_le_mul (show 32 ≤ u by omega) d5
     rw [←pow_succ' u 5] at h
@@ -1589,7 +1503,7 @@ lemma dyadic_capacity {n j u : ℕ} (uEq : u=2^j) (hu : 2^48 ≤ u)
     omega
   have twice : 2*u^6 ≤ u^8 := by
     have H := mulNR (u^6) (show 2 ≤ u^2 by omega)
-    convert H using 1 <;> ring
+    convert H using 1; ring
   have power : 2^t=u^16 := by rw [uEq,←pow_mul]; dsimp [t]; rw [Nat.mul_comm j 16]
   have powR : (2:ℝ)^t=(u:ℝ)^16 := mod_cast power
   have big : 15*262144^4 ≤ u^2 := by
@@ -1630,7 +1544,7 @@ lemma dyadic_capacity {n j u : ℕ} (uEq : u=2^j) (hu : 2^48 ≤ u)
 
 
 
-private lemma large_scale {j : ℕ} (hj : 24 ≤ j) : 1024*j+1024 ≤ 2^j := by
+lemma large_scale {j : ℕ} (hj : 24 ≤ j) : 1024*j+1024 ≤ 2^j := by
   induction j,hj using Nat.le_induction with
   | base => decide
   | succ j hj ih => rw [succPow]; omega
@@ -1646,7 +1560,7 @@ lemma terminal_growth (p : ℕ) (hp : 128 ≤ p) (l : ℕ) :
          _ ≤ (3/2:ℝ)*a (p+l) := mulL ih (by norm_num)
          _ ≤ (a (p+l+1):ℝ) := by linarith
 
-private lemma bad_saved {p n v : ℕ} (pv : 16*(p/32)+v ≤ n) :
+lemma bad_saved {p n v : ℕ} (pv : 16*(p/32)+v ≤ n) :
     (9/8:ℝ)^v*(bad n (p/32):ℝ) ≤ 4*(a n:ℝ) := by
   let k := p/32
   have b1 : (3:ℝ)^k ≤ ((9/8:ℝ)^16)^k := powL (by norm_num) (by norm_num) _
@@ -1655,13 +1569,13 @@ private lemma bad_saved {p n v : ℕ} (pv : 16*(p/32)+v ≤ n) :
   have c1 : (9/8:ℝ)^v*(3:ℝ)^k ≤ (9/8:ℝ)^n := calc
     _ ≤ (9/8:ℝ)^v*(9/8:ℝ)^(16*k) := mulL b1 (by positivity)
     _ = (9/8:ℝ)^(v+16*k) := (pow_add _ _ _).symm
-    _ ≤ (9/8:ℝ)^n := pow_le_pow_right₀ (by norm_num) (by dsimp [k]; omega)
+    _ ≤ (9/8:ℝ)^n := powR (by norm_num) (by dsimp [k]; omega)
   have S := mulR c1 (show 0 ≤ (4/3:ℝ)^n by positivity)
   rw [←mul_pow,show (9/8:ℝ)*(4/3)=3/2 by norm_num] at S
   have H := exp_lower n
   nlinarith only [S,H,mulL bound (show 0 ≤ (9/8:ℝ)^v by positivity)]
 
-private lemma scale_saving {j v : ℕ} (hj : 24 ≤ j) (ve : v=2^j) :
+lemma scale_saving {j v : ℕ} (hj : 24 ≤ j) (ve : v=2^j) :
     4*(v:ℝ)^32 ≤ (9/8:ℝ)^v := by
   have H : 8*(32*j+2) ≤ v := by have := large_scale hj; omega
   have two : (2:ℝ) ≤ (9/8:ℝ)^8 := by norm_num
@@ -1670,7 +1584,7 @@ private lemma scale_saving {j v : ℕ} (hj : 24 ≤ j) (ve : v=2^j) :
   calc 4*(v:ℝ)^32 = (2:ℝ)^(32*j+2) := by
          rw [ve,Nat.cast_pow,ofN,←pow_mul,Nat.mul_comm j 32,pow_add]; ring
        _ ≤ (9/8:ℝ)^(8*(32*j+2)) := pw
-       _ ≤ (9/8:ℝ)^v := pow_le_pow_right₀ (by norm_num) H
+       _ ≤ (9/8:ℝ)^v := powR (by norm_num) H
 
 /-- The finite interpolation error is polynomially smaller than the capacity. -/
 lemma horizontal_rate {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j) (lo : v^16 ≤ n) :
@@ -1684,7 +1598,7 @@ lemma horizontal_rate {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j) (lo : v^16 ≤ 
   have vR : (1:ℝ) ≤ v := mod_cast v1
   have v16 : 2*v ≤ v^16 := calc
     2*v ≤ v^15*v := mulNR _ (by
-      have H : v ≤ v^15 := by simpa using (pow_le_pow_right₀ v1 (by decide : 1 ≤ 15))
+      have H : v ≤ v^15 := by simpa using (powR v1 (by decide : 1 ≤ 15))
       omega)
     _ = v^16 := by ring
   have hp : 128 ≤ p := by dsimp [p]; omega
@@ -1716,7 +1630,7 @@ lemma horizontal_rate {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j) (lo : v^16 ≤ 
     _ = 128*(Z*(k+1)*p) := by ring
     _ ≤ 128*(320*a n) := mulNL _ dt
     _ = 40960*a n := by ring
-  have tsmall : v^31 ≤ v^32 := pow_le_pow_right₀ v1 (by decide)
+  have tsmall : v^31 ≤ v^32 := powR v1 (by decide)
   have sA := (mulNL (a p) tsmall).trans term
   have len : n-p=v := by omega
   change (a p+(n-p)*(bad n k+Z+1)+1)*v^31 ≤ 50000*a n
@@ -1739,7 +1653,7 @@ lemma density_error {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
     (lo : v^16 ≤ n) (hi : n ≤ 262144*v^16) :
     |density n-2/(n:ℝ)| ≤ 20/(v:ℝ)^20 ∧ density n ≤ 3/(v:ℝ)^16 := by
   have u : v^2=2^(2*j) := by rw [ve,←pow_mul,Nat.mul_comm j 2]
-  have big : 2^48 ≤ v^2 := by rw [u]; exact pow_le_pow_right₀ (by decide) (by omega)
+  have big : 2^48 ≤ v^2 := by rw [u]; exact powR (by decide) (by omega)
   have H := dyadic_capacity (n:=n) (j:=2*j) (u:=v^2) u big (by rwa [←pow_mul]) (by rwa [←pow_mul])
   push_cast at H
   rw [←pow_mul] at H
@@ -1751,8 +1665,8 @@ lemma density_error {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
   have eq : |density n-2/(n:ℝ)| = |(n:ℝ)*density n-2|/n := by
     rw [←abs_of_pos nn,←abs_div]; rw [abs_of_pos nn]; congr 1; field_simp
   have vv : (20:ℝ) ≤ (v:ℝ)^4 := by
-    have V : 2^24 ≤ v := by rw [ve]; exact pow_le_pow_right₀ (by decide) hj
-    have W : v ≤ v^4 := by simpa using pow_le_pow_right₀ (show 1≤v by omega) (by decide : 1≤4)
+    have V : 2^24 ≤ v := by rw [ve]; exact powR (by decide) hj
+    have W : v ≤ v^4 := by simpa using powR (show 1≤v by omega) (by decide : 1≤4)
     exact_mod_cast (show 20 ≤ v^4 by omega)
   have d3 : (n:ℝ)*density n ≤ 3 := by
     have c := (abs_le.mp H).2
@@ -1767,15 +1681,15 @@ lemma density_error {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
 lemma slope_rate {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
     (lo : v^16 ≤ n) (hi : n ≤ 262144*v^16) :
     slope n-slope (n+1) ≤ 10000000/(v:ℝ)^47 := by
-  have vNat : 2^24 ≤ v := by rw [ve]; exact pow_le_pow_right₀ (by decide) hj
+  have vNat : 2^24 ≤ v := by rw [ve]; exact powR (by decide) hj
   have vhi : 2*v ≤ v^16 := calc
     2*v ≤ v^15*v := mulNR _ (by
-      have V : v ≤ v^15 := by simpa using pow_le_pow_right₀ (show 1≤v by omega) (by decide : 1≤15)
+      have V : v ≤ v^15 := by simpa using powR (show 1≤v by omega) (by decide : 1≤15)
       omega)
     _ = v^16 := by ring
   have v1 : (1:ℝ) ≤ v := mod_cast (show 1≤v by omega)
   have vp : (0:ℝ)<v := by linarith
-  have v31 : (v:ℝ)^31 ≤ (v:ℝ)^32 := pow_le_pow_right₀ v1 (by decide)
+  have v31 : (v:ℝ)^31 ≤ (v:ℝ)^32 := powR v1 (by decide)
   have bN : (0:ℝ) ≤ (b n:ℝ) := by rw [←show (defect n:ℝ)=(b n:ℝ) by exact_mod_cast defect_cast n]; positivity
   have aP : (0:ℝ) < a n := mod_cast (le_a_of_initial (wins_of_small n (by decide)) : 1 ≤ a n)
   have bh := scaled_defect n (by omega)
@@ -1804,7 +1718,7 @@ lemma slope_rate {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
 
 
 
-private lemma telescopes (l h : ℕ) {K : ℝ} (hK : 0 ≤ K)
+lemma telescopes (l h : ℕ) {K : ℝ} (hK : 0 ≤ K)
     (rate : ∀ i < h, slope (l+i)-slope (l+i+1) ≤ K) :
     slope l ≤ slope (l+h)+(h:ℝ)*K ∧
     (h:ℝ)*slope l ≤ density l-density (l+h)+(h:ℝ)^2*K ∧
@@ -1825,7 +1739,7 @@ private lemma telescopes (l h : ℕ) {K : ℝ} (hK : 0 ≤ K)
     · linarith
     constructor <;> nlinarith only [p0,p1,p2,step,vals,inc,prodPos (castN (α:=ℝ) h) hK,hK]
 
-private lemma inverse_differences {x h : ℝ} (hpos : 0 < h) (hx : h < x) :
+lemma inverse_differences {x h : ℝ} (hpos : 0 < h) (hx : h < x) :
     2/x-2/(x+h) ≤ h*(2/x^2) ∧ h*(2/x^2) ≤ 2/(x-h)-2/x := by
   have x0 : 0 < x := hpos.trans hx
   have l0 : 0 < x-h := sub_pos.mpr hx
@@ -1865,21 +1779,21 @@ lemma window_bound {n h : ℕ} {K E : ℝ} (hpos : 0 < h) (hl : h < n) (hK : 0 �
     linarith only [rr.2.1,I,B.1,C.2,cancel]
 
 
-open OMA.S_oeis_a010033 Filter Topology
+open Topology
 
-private lemma scale_increases (j : ℕ) : j ≤ 2^j := by
+lemma scale_increases (j : ℕ) : j ≤ 2^j := by
   induction j with
   | zero => decide
   | succ j ih =>
     have pos : 0 < 2^j := by positivity
     rw [succPow]; omega
 
-private lemma select_scale (J n : ℕ) (lower : 2*(2^J)^16 ≤ n) :
+lemma select_scale (J n : ℕ) (lower : 2*(2^J)^16 ≤ n) :
     ∃ j ≥ J, 2*(2^j)^16 ≤ n ∧ n ≤ 131072*(2^j)^16 := by
   let S := (Finset.range (n+1)).filter (λ i : ℕ => 2*(2^i)^16 ≤ n)
   have small {i : ℕ} (h : 2*(2^i)^16 ≤ n) : i ≤ n := by
     have one : 1 ≤ 2^i := Nat.one_le_pow _ _ (by decide)
-    have pow : 2^i ≤ (2^i)^16 := by simpa using pow_le_pow_right₀ one (by decide : 1≤16)
+    have pow : 2^i ≤ (2^i)^16 := by simpa using powR one (by decide : 1≤16)
     have := scale_increases i; omega
   have hj : J ∈ S := Finset.mem_filter.mpr ⟨memR.mpr (by have := small lower; omega),lower⟩
   let j := S.max' ⟨J,hj⟩
@@ -1901,7 +1815,7 @@ lemma dyadic_slope {n j v : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
   have v1 : 1 ≤ v := by rw [ve]; exact Nat.one_le_pow _ _ (by decide)
   have vp : (0:ℝ)<v := mod_cast v1
   have hpos : 0 < v^14 := by positivity
-  have sz : v^14 ≤ v^16 := pow_le_pow_right₀ v1 (by decide)
+  have sz : v^14 ≤ v^16 := powR v1 (by decide)
   have cover (m : ℕ) (ha : n-v^14 ≤ m) (hb : m ≤ n+v^14) :
       v^16 ≤ m ∧ m ≤ 262144*v^16 := by omega
   let E : ℝ := 20/(v:ℝ)^20
@@ -1915,7 +1829,7 @@ lemma dyadic_slope {n j v : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
     dsimp [E,K]
     field_simp
     have vr : (1:ℝ) ≤ v := mod_cast v1
-    first | nlinarith only [vr] | positivity
+    nlinarith only [vr]
   have nn : (0:ℝ)<n := mod_cast (show 0<n by omega)
   have nr : (n:ℝ) ≤ 131072*(v:ℝ)^16 := mod_cast hi
   have nr2 := powL nn.le nr 2
@@ -1948,7 +1862,6 @@ lemma normalized_slope_limit :
   exact (div_lt_iff₀ vr).mpr (by linarith [((div_lt_iff₀ he).mp hk),mulR K he.le])
 
 
-open OMA.S_oeis_a010033 Filter Topology Asymptotics
 
 lemma final_limit (strict : ∀ n : ℕ, 4 ≤ n → 0 < b n) :
     (λ n ↦ (c n:ℝ)) =o[atTop] (λ n ↦ (b n:ℝ)) := by

@@ -4,12 +4,11 @@ import Mathlib
 open OMA.S_oeis_a005560 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a005560.main := by
   intro n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rcases k with _ | k
-  · norm_num [a, column, Nat.choose]
-  obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' k <;>
-  simp (disch := omega) [a, column, add_assoc,
-    show ∀ c, 2+(2*i+c)=2*i+(c+2) by omega, show ∀ c, (2*i+c)/2 = i+c/2 by omega, Nat.cast_choose ℚ,
-    show ∀ m c, m ≤ c → 2*i+c-(i+m) = i+(c-m) by omega, show ∀ c, 2*i+c-i = i+c by omega,
-    Nat.factorial_succ] <;>
-  field_simp <;> ring
+  obtain ⟨i,rfl|rfl|rfl⟩ : ∃ i, n=4 ∨ n=2*i+5 ∨ n=2*i+6 := ⟨(n-5)/2,by omega⟩
+  · norm_num [a,column,Nat.choose]
+  all_goals
+    simp (disch := omega) [a,column,add_assoc,Nat.mul_add_div, Nat.cast_choose,
+      show ∀ k, 2+(2*i+k)=2*i+(k+2) by omega, Nat.sub_add_eq,
+      show ∀ k, 2*i+k-i=i+k by omega,Nat.factorial_succ]
+    field_simp
+    ring

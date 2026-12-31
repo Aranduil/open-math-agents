@@ -3,14 +3,12 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1
 -- Step Erdos101.erdos_101.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2: hypothesis H2 of reduction Erdos101.erdos_101.R1.H2.R1.H1.R1.H1.R1.H2.R1
 -- Credit: @dogaozden
 
-namespace ODStep_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2
-
 open EuclideanGeometry 
 open scoped BigOperators Classical
 
 /-! Opus-D (@dogaozden) helper lemmas: four-point line counting. -/
 
-theorem leaf : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1.H2 := by
   unfold OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1.H2
   intro S T' hT t ht
   obtain ⟨h01, h02, h12, hcol⟩ := hT t ht
@@ -40,7 +38,3 @@ theorem leaf : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1.H2 := by
     rw [smul_add, smul_smul, div_mul_cancel₀ rc hrb']
     module
   · rw [ec0, eb0, add_sub_cancel_right, add_sub_cancel_right, mul_div_mul_right _ _ hv0]
-
-end ODStep_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1.H2 := ODStep_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2.leaf

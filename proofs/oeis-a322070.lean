@@ -1,59 +1,61 @@
 import OMAStatements.S_oeis_a322070
 
+open Finset
+
 abbrev q (n : ℕ) : ℚ := (1 : ℚ) / ((n : ℕ) : ℚ)
 
 namespace A322070
 
 def Good (n : ℕ) : Prop :=
   ∃ f : ℕ → ℕ, Set.BijOn f (Set.Icc 1 n) (Set.Icc 1 n) ∧ f 1 < f n ∧
-    ∑ k ∈ Finset.Icc 1 (n - 1), (1 : ℚ) / ((f k : ℚ) + (f (k + 1) : ℚ)) = 1
+    ∑ k ∈ Icc 1 (n - 1), (1 : ℚ) / ((f k : ℚ) + (f (k + 1) : ℚ)) = 1
 
 lemma finish (n : ℕ) (f : ℕ → ℕ)
     (hsurj : ∀ y, 1 ≤ y → y ≤ n → ∃ k, 1 ≤ k ∧ k ≤ n ∧ f k = y)
     (hends : f 1 < f n)
-    (hsum : ∑ k ∈ Finset.Ico 1 n, (1:ℚ) / ((f k : ℚ) + (f (k+1) : ℚ)) = 1) : Good n := by
-  have sub : Finset.Icc 1 n ⊆ (Finset.Icc 1 n).image f := by
+    (hsum : ∑ k ∈ Ico 1 n, (1:ℚ) / ((f k : ℚ) + (f (k+1) : ℚ)) = 1) : Good n := by
+  have sub : Icc 1 n ⊆ (Icc 1 n).image f := by
     intro y hy
-    obtain ⟨k,a,b,rfl⟩ := hsurj y (Finset.mem_Icc.mp hy).1 (Finset.mem_Icc.mp hy).2
-    exact Finset.mem_image.mpr ⟨k, Finset.mem_Icc.mpr ⟨a,b⟩, rfl⟩
-  have b := (Finset.image_eq_iff_bijOn_of_card le_rfl).mp
-    (Finset.eq_of_subset_of_card_le sub Finset.card_image_le).symm
-  rw [Finset.coe_Icc] at b
+    obtain ⟨k,a,b,rfl⟩ := hsurj y (mem_Icc.mp hy).1 (mem_Icc.mp hy).2
+    exact mem_image.mpr ⟨k, mem_Icc.mpr ⟨a,b⟩, rfl⟩
+  have b := (image_eq_iff_bijOn_of_card le_rfl).mp
+    (eq_of_subset_of_card_le sub card_image_le).symm
+  rw [coe_Icc] at b
   refine ⟨f, b, hends, ?_⟩
-  have h : Finset.Icc 1 (n - 1) = Finset.Ico 1 n := by
+  have h : Icc 1 (n - 1) = Ico 1 n := by
     ext k
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
+    simp only [mem_Icc, mem_Ico]
     omega
   rw [h]
   exact hsum
 
 lemma blocks (G : ℕ → ℚ) (A d Q : ℕ) (c : ℚ)
-    (h : ∀ j, j < Q → ∑ i ∈ Finset.range d, G (A + d*j + i) = c) :
-    ∑ k ∈ Finset.Ico A (A + d*Q), G k = (Q : ℚ) * c := by
+    (h : ∀ j, j < Q → ∑ i ∈ range d, G (A + d*j + i) = c) :
+    ∑ k ∈ Ico A (A + d*Q), G k = (Q : ℚ) * c := by
   induction Q with
   | zero => simp
   | succ Q ih =>
     have e : A + d*(Q+1) = (A + d*Q) + d := by ring
-    rw [e, ← Finset.sum_Ico_consecutive G (Nat.le_add_right A (d*Q)) (Nat.le_add_right (A + d*Q) d),
-      ih (fun j hj => h j (Nat.lt_succ_of_lt hj)), Finset.sum_Ico_eq_sum_range,
+    rw [e, ← sum_Ico_consecutive G (Nat.le_add_right A (d*Q)) (Nat.le_add_right (A + d*Q) d),
+      ih (λ j hj ↦ h j (Nat.lt_succ_of_lt hj)), sum_Ico_eq_sum_range,
       Nat.add_sub_cancel_left, h Q (Nat.lt_succ_self Q)]
     push_cast
     ring
 
 def cost (f : ℕ → ℕ) (a : ℕ) := q (f a + f (a+1))
-def total (f : ℕ → ℕ) (a b : ℕ) := ∑ k ∈ Finset.Ico a b, cost f k
+def total (f : ℕ → ℕ) (a b : ℕ) := ∑ k ∈ Ico a b, cost f k
 
 variable {f : ℕ → ℕ} {a b : ℕ}
 
 lemma edge (d : ℕ) (hb : a < b) (e : f a + f (a+1) = d) :
     total f a b = q d + total f (a+1) b := by
   unfold total
-  rw [← Finset.sum_Ico_consecutive (cost f) (Nat.le_add_right a 1) hb,
-      Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left, Finset.sum_range_one, Nat.add_zero]
+  rw [← sum_Ico_consecutive (cost f) (Nat.le_add_right a 1) hb,
+      sum_Ico_eq_sum_range, Nat.add_sub_cancel_left, sum_range_one, Nat.add_zero]
   rw [cost, e]
 
 lemma donePath (h : b ≤ a) : total f a b = 0 := by
-  rw [total, Finset.Ico_eq_empty_of_le h, Finset.sum_empty]
+  rw [total, Ico_eq_empty_of_le h, sum_empty]
 
 lemma pairRun (z n d0 d1 : ℕ) (h : a+2*n = z) (hb : z ≤ b)
     (e0 : ∀ j < n, f (a+2*j) + f (a+2*j+1) = d0)
@@ -63,9 +65,9 @@ lemma pairRun (z n d0 d1 : ℕ) (h : a+2*n = z) (hb : z ≤ b)
   have hu : total f a (a+2*n) = n * (q d0 + q d1) := by
     refine blocks (cost f) a 2 n _ ?_
     intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.add_zero, zero_add, cost, e0 j hj, e1 j hj]
+    simp only [sum_range_succ, sum_range_zero, Nat.add_zero, zero_add, cost, e0 j hj, e1 j hj]
   unfold total at *
-  rw [← Finset.sum_Ico_consecutive (cost f) (Nat.le_add_right a (2*n)) hb, hu]
+  rw [← sum_Ico_consecutive (cost f) (Nat.le_add_right a (2*n)) hb, hu]
 
 lemma quadRun (z n d0 d1 d2 d3 : ℕ) (h : a+4*n = z) (hb : z ≤ b)
     (e0 : ∀ j < n, f (a+4*j) + f (a+4*j+1) = d0)
@@ -77,9 +79,9 @@ lemma quadRun (z n d0 d1 d2 d3 : ℕ) (h : a+4*n = z) (hb : z ≤ b)
   have hu : total f a (a+4*n) = n * (q d0 + q d1 + q d2 + q d3) := by
     refine blocks (cost f) a 4 n _ ?_
     intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.add_zero, zero_add, cost, e0 j hj, e1 j hj, e2 j hj, e3 j hj]
+    simp only [sum_range_succ, sum_range_zero, Nat.add_zero, zero_add, cost, e0 j hj, e1 j hj, e2 j hj, e3 j hj]
   unfold total at *
-  rw [← Finset.sum_Ico_consecutive (cost f) (Nat.le_add_right a (4*n)) hb, hu]
+  rw [← sum_Ico_consecutive (cost f) (Nat.le_add_right a (4*n)) hb, hu]
 
 end A322070
 
@@ -133,7 +135,7 @@ lemma FA_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 4*t+8) :
     · exact FA_hit (4*t+5)
 
 set_option maxHeartbeats 7500000 in
-lemma FA_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+8), (1:ℚ) / ((FA_f t k : ℚ) + (FA_f t (k+1) : ℚ)) = 1 := by
+lemma FA_sum (t : ℕ) : ∑ k ∈ Ico 1 (4*t+8), (1:ℚ) / ((FA_f t k : ℚ) + (FA_f t (k+1) : ℚ)) = 1 := by
   simp only [← Nat.cast_add]
   change A322070.total (FA_f t) 1 (4*t+8) = 1
   open A322070 in
@@ -146,7 +148,7 @@ lemma FA_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+8), (1:ℚ) / ((FA_f t k : 
     ring
   all_goals first | omega | (intro j hj; exact FA_eval) | exact FA_eval
 
-theorem FA_main (t : ℕ) : A322070.Good (4*t+8) :=
+lemma FA_main (t : ℕ) : A322070.Good (4*t+8) :=
   A322070.finish (4*t+8) (FA_f t) (FA_surj t) (FA_ends t) (FA_sum t)
 
 def FB1_f (t k : ℕ) : ℕ :=
@@ -231,7 +233,7 @@ lemma FB1_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 8*t+33) :
     · exact FB1_hit (8*t+33)
 
 set_option maxHeartbeats 7500000 in
-lemma FB1_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+33), (1:ℚ) / ((FB1_f t k : ℚ) + (FB1_f t (k+1) : ℚ)) = 1 := by
+lemma FB1_sum (t : ℕ) : ∑ k ∈ Ico 1 (8*t+33), (1:ℚ) / ((FB1_f t k : ℚ) + (FB1_f t (k+1) : ℚ)) = 1 := by
   simp only [← Nat.cast_add]
   change A322070.total (FB1_f t) 1 (8*t+33) = 1
   open A322070 in
@@ -249,7 +251,7 @@ lemma FB1_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+33), (1:ℚ) / ((FB1_f t k
     ring
   all_goals first | omega | (intro j hj; exact FB1_eval) | exact FB1_eval
 
-theorem FB1_main (t : ℕ) : A322070.Good (8*t+33) :=
+lemma FB1_main (t : ℕ) : A322070.Good (8*t+33) :=
   A322070.finish (8*t+33) (FB1_f t) (FB1_surj t) (FB1_ends t) (FB1_sum t)
 
 def FB5_f (t k : ℕ) : ℕ :=
@@ -334,7 +336,7 @@ lemma FB5_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 8*t+29) :
     · exact FB5_hit (8*t+27)
 
 set_option maxHeartbeats 7500000 in
-lemma FB5_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+29), (1:ℚ) / ((FB5_f t k : ℚ) + (FB5_f t (k+1) : ℚ)) = 1 := by
+lemma FB5_sum (t : ℕ) : ∑ k ∈ Ico 1 (8*t+29), (1:ℚ) / ((FB5_f t k : ℚ) + (FB5_f t (k+1) : ℚ)) = 1 := by
   simp only [← Nat.cast_add]
   change A322070.total (FB5_f t) 1 (8*t+29) = 1
   open A322070 in
@@ -352,7 +354,7 @@ lemma FB5_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+29), (1:ℚ) / ((FB5_f t k
     ring
   all_goals first | omega | (intro j hj; exact FB5_eval) | exact FB5_eval
 
-theorem FB5_main (t : ℕ) : A322070.Good (8*t+29) :=
+lemma FB5_main (t : ℕ) : A322070.Good (8*t+29) :=
   A322070.finish (8*t+29) (FB5_f t) (FB5_surj t) (FB5_ends t) (FB5_sum t)
 
 def FC_f (t k : ℕ) : ℕ :=
@@ -433,7 +435,7 @@ lemma FC_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 4*t+22) :
     · exact FC_hit (4*t+22)
 
 set_option maxHeartbeats 7500000 in
-lemma FC_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+22), (1:ℚ) / ((FC_f t k : ℚ) + (FC_f t (k+1) : ℚ)) = 1 := by
+lemma FC_sum (t : ℕ) : ∑ k ∈ Ico 1 (4*t+22), (1:ℚ) / ((FC_f t k : ℚ) + (FC_f t (k+1) : ℚ)) = 1 := by
   simp only [← Nat.cast_add]
   change A322070.total (FC_f t) 1 (4*t+22) = 1
   open A322070 in
@@ -451,7 +453,7 @@ lemma FC_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+22), (1:ℚ) / ((FC_f t k :
     ring
   all_goals first | omega | (intro j hj; exact FC_eval) | exact FC_eval
 
-theorem FC_main (t : ℕ) : A322070.Good (4*t+22) :=
+lemma FC_main (t : ℕ) : A322070.Good (4*t+22) :=
   A322070.finish (4*t+22) (FC_f t) (FC_surj t) (FC_ends t) (FC_sum t)
 
 def FD_f (t k : ℕ) : ℕ :=
@@ -534,7 +536,7 @@ lemma FD_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 4*t+23) :
     · exact FD_hit (4*t+21)
 
 set_option maxHeartbeats 7500000 in
-lemma FD_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+23), (1:ℚ) / ((FD_f t k : ℚ) + (FD_f t (k+1) : ℚ)) = 1 := by
+lemma FD_sum (t : ℕ) : ∑ k ∈ Ico 1 (4*t+23), (1:ℚ) / ((FD_f t k : ℚ) + (FD_f t (k+1) : ℚ)) = 1 := by
   simp only [← Nat.cast_add]
   change A322070.total (FD_f t) 1 (4*t+23) = 1
   open A322070 in
@@ -552,7 +554,7 @@ lemma FD_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+23), (1:ℚ) / ((FD_f t k :
     ring
   all_goals first | omega | (intro j hj; exact FD_eval) | exact FD_eval
 
-theorem FD_main (t : ℕ) : A322070.Good (4*t+23) :=
+lemma FD_main (t : ℕ) : A322070.Good (4*t+23) :=
   A322070.finish (4*t+23) (FD_f t) (FD_surj t) (FD_ends t) (FD_sum t)
 
 namespace A322070
@@ -561,93 +563,59 @@ namespace A322070
 def lf (L : List ℕ) (k : ℕ) : ℕ := L.getD (k - 1) 0
 
 /-- A small case from an explicit ordering, with every hypothesis in kernel-decidable form. -/
-theorem good_of_list (n : ℕ) (L : List ℕ)
-    (hsurj : ∀ y < n + 1, 1 ≤ y → ∃ k < n + 1, 1 ≤ k ∧ lf L k = y)
-    (hends : lf L 1 < lf L n)
-    (hsum : ∑ k ∈ Finset.Ico 1 n, (1:ℚ) / ((lf L k : ℚ) + (lf L (k+1) : ℚ)) = 1) : Good n :=
+lemma good_of_list (n : ℕ) (L : List ℕ)
+    (hsurj : ∀ y < n + 1, 1 ≤ y → ∃ k < n + 1, 1 ≤ k ∧ lf L k = y := by decide +kernel)
+    (hends : lf L 1 < lf L n := by decide +kernel)
+    (hsum : ∑ k ∈ Ico 1 n, (1:ℚ) / ((lf L k : ℚ) + (lf L (k+1) : ℚ)) = 1 := by decide +kernel) : Good n :=
   finish n (lf L)
-    (fun y h1 h2 => by
+    (λ y h1 h2 ↦ by
       obtain ⟨k, hk, hk1, hk2⟩ := hsurj y (by omega) h1
       exact ⟨k, hk1, by omega, hk2⟩)
     hends hsum
 
 end A322070
 
-theorem S7_main : A322070.Good 7 :=
-  A322070.good_of_list 7 [4, 5, 7, 2, 1, 3, 6] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S9_main : A322070.Good 9 :=
-  A322070.good_of_list 9 [1, 2, 6, 4, 8, 7, 5, 3, 9] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S10_main : A322070.Good 10 :=
-  A322070.good_of_list 10 [6, 10, 2, 3, 5, 7, 9, 1, 4, 8] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S11_main : A322070.Good 11 :=
-  A322070.good_of_list 11 [10, 6, 2, 8, 4, 1, 9, 3, 7, 5, 11] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S13_main : A322070.Good 13 :=
-  A322070.good_of_list 13 [6, 8, 12, 2, 5, 11, 9, 1, 7, 13, 3, 4, 10] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S14_main : A322070.Good 14 :=
-  A322070.good_of_list 14 [8, 10, 14, 2, 7, 1, 11, 13, 5, 4, 12, 6, 3, 9] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S15_main : A322070.Good 15 :=
-  A322070.good_of_list 15 [5, 13, 7, 2, 10, 14, 4, 6, 3, 15, 9, 11, 1, 8, 12] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S17_main : A322070.Good 17 :=
-  A322070.good_of_list 17 [4, 7, 9, 13, 15, 1, 10, 6, 5, 17, 11, 3, 8, 14, 2, 12, 16] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S18_main : A322070.Good 18 :=
-  A322070.good_of_list 18 [3, 12, 18, 14, 16, 4, 11, 5, 10, 6, 9, 1, 15, 17, 13, 2, 8, 7] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S19_main : A322070.Good 19 :=
-  A322070.good_of_list 19 [3, 15, 13, 1, 12, 6, 7, 19, 17, 11, 2, 16, 10, 18, 8, 5, 9, 4, 14] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S21_main : A322070.Good 21 :=
-  A322070.good_of_list 21 [10, 5, 19, 11, 4, 20, 12, 18, 6, 9, 21, 3, 13, 2, 14, 1, 15, 17, 7, 8, 16] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem S25_main : A322070.Good 25 :=
-  A322070.good_of_list 25 [5, 21, 23, 3, 19, 25, 1, 12, 14, 10, 16, 8, 18, 6, 20, 24, 2, 22, 4, 7, 17, 9, 13, 11, 15] (by decide +kernel) (by decide +kernel) (by decide +kernel)
+open A322070
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a322070.main := by
   intro n hn
-  change A322070.Good n
-  by_cases h7 : n = 7
-  · subst h7
-    exact S7_main
-  by_cases h9 : n = 9
-  · subst h9
-    exact S9_main
-  by_cases h10 : n = 10
-  · subst h10
-    exact S10_main
-  by_cases h11 : n = 11
-  · subst h11
-    exact S11_main
-  by_cases h13 : n = 13
-  · subst h13
-    exact S13_main
-  by_cases h14 : n = 14
-  · subst h14
-    exact S14_main
-  by_cases h15 : n = 15
-  · subst h15
-    exact S15_main
-  by_cases h17 : n = 17
-  · subst h17
-    exact S17_main
-  by_cases h18 : n = 18
-  · subst h18
-    exact S18_main
-  by_cases h19 : n = 19
-  · subst h19
-    exact S19_main
-  by_cases h21 : n = 21
-  · subst h21
-    exact S21_main
-  by_cases h25 : n = 25
-  · subst h25
-    exact S25_main
+  change Good n
+  by_cases h : n = 7
+  · subst n
+    exact good_of_list 7 [4, 5, 7, 2, 1, 3, 6]
+  by_cases h : n = 9
+  · subst n
+    exact good_of_list 9 [1, 2, 6, 4, 8, 7, 5, 3, 9]
+  by_cases h : n = 10
+  · subst n
+    exact good_of_list 10 [6, 10, 2, 3, 5, 7, 9, 1, 4, 8]
+  by_cases h : n = 11
+  · subst n
+    exact good_of_list 11 [10, 6, 2, 8, 4, 1, 9, 3, 7, 5, 11]
+  by_cases h : n = 13
+  · subst n
+    exact good_of_list 13 [6, 8, 12, 2, 5, 11, 9, 1, 7, 13, 3, 4, 10]
+  by_cases h : n = 14
+  · subst n
+    exact good_of_list 14 [8, 10, 14, 2, 7, 1, 11, 13, 5, 4, 12, 6, 3, 9]
+  by_cases h : n = 15
+  · subst n
+    exact good_of_list 15 [5, 13, 7, 2, 10, 14, 4, 6, 3, 15, 9, 11, 1, 8, 12]
+  by_cases h : n = 17
+  · subst n
+    exact good_of_list 17 [4, 7, 9, 13, 15, 1, 10, 6, 5, 17, 11, 3, 8, 14, 2, 12, 16]
+  by_cases h : n = 18
+  · subst n
+    exact good_of_list 18 [3, 12, 18, 14, 16, 4, 11, 5, 10, 6, 9, 1, 15, 17, 13, 2, 8, 7]
+  by_cases h : n = 19
+  · subst n
+    exact good_of_list 19 [3, 15, 13, 1, 12, 6, 7, 19, 17, 11, 2, 16, 10, 18, 8, 5, 9, 4, 14]
+  by_cases h : n = 21
+  · subst n
+    exact good_of_list 21 [10, 5, 19, 11, 4, 20, 12, 18, 6, 9, 21, 3, 13, 2, 14, 1, 15, 17, 7, 8, 16]
+  by_cases h : n = 25
+  · subst n
+    exact good_of_list 25 [5, 21, 23, 3, 19, 25, 1, 12, 14, 10, 16, 8, 18, 6, 20, 24, 2, 22, 4, 7, 17, 9, 13, 11, 15]
   have h4 : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
   rcases h4 with h | h | h | h
   · obtain ⟨t, rfl⟩ : ∃ t, n = 4*t+8 := ⟨(n-8)/4, by omega⟩

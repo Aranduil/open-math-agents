@@ -26,14 +26,8 @@ private lemma mem_nbrs : ∀ {u v}, v ∈ nbrs u ↔ OneEdit u v
   | [], v => by
     simp only [nbrs, List.mem_cons, List.not_mem_nil, or_false, OneEdit]
     constructor
-    · rintro (rfl | rfl)
-      · exact Or.inl ⟨[], [], 0, rfl, rfl⟩
-      · exact Or.inl ⟨[], [], 1, rfl, rfl⟩
-    · rintro (⟨a, b, c, h1, rfl⟩ | ⟨a, b, c, h1, _⟩ | ⟨a, b, c, d, h1, _⟩)
-      · obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.1 h1.symm
-        fin_cases c <;> simp
-      · cases a <;> simp at h1
-      · cases a <;> simp at h1
+    · simp
+    · simp
   | a :: u, v => by
     simp only [nbrs, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false,
       mem_nbrs]
@@ -76,17 +70,14 @@ private lemma mem_dedup : ∀ l s v, v ∈ dedup l s ↔ v ∈ l ∧ s.testBit (
     · simp only [dedup, hx, Bool.false_eq_true, ↓reduceIte, List.mem_cons, mem_dedup,
         Nat.testBit_or, Bool.or_eq_false_iff, Nat.testBit_two_pow, decide_eq_false_iff_not]
       constructor
-      · rintro (rfl | ⟨h1, h2, _⟩)
-        · exact ⟨Or.inl rfl, hx⟩
-        · exact ⟨Or.inr h1, h2⟩
+      · grind
       · rintro ⟨rfl | h1, h2⟩
         · exact Or.inl rfl
         · by_cases hxv : code x = code v
           · exact Or.inl (code_inj hxv).symm
           · exact Or.inr ⟨h1, h2, hxv⟩
     · simp only [dedup, hx, ↓reduceIte, mem_dedup, List.mem_cons]
-      exact ⟨fun ⟨h1, h2⟩ => ⟨Or.inr h1, h2⟩,
-        fun ⟨h1, h2⟩ => ⟨h1.resolve_left (fun hv => by subst hv; simp [hx] at h2), h2⟩⟩
+      grind
 
 private lemma nodup_dedup : ∀ l s, (dedup l s).Nodup
   | [], _ => List.nodup_nil
@@ -96,7 +87,7 @@ private lemma nodup_dedup : ∀ l s, (dedup l s).Nodup
     · exact nodup_dedup xs s
     · refine List.nodup_cons.2 ⟨fun h => ?_, nodup_dedup xs _⟩
       have := (mem_dedup xs _ x).1 h
-      simp [Nat.testBit_or] at this
+      grind
 
 private def ball (U : List (Fin 2)) : ℕ → List (List (Fin 2))
   | 0 => [U]
@@ -125,7 +116,7 @@ private lemma mem_ball (U : List (Fin 2)) : ∀ j v, v ∈ ball U j ↔ ∃ m �
       rcases Nat.lt_or_eq_of_le hm with hlt | rfl
       · exact Or.inl ⟨m, by omega, h⟩
       · obtain ⟨w, h1, h2⟩ := (snoc j).1 h
-        exact Or.inr ⟨w, ⟨j, le_rfl, h1⟩, h2⟩
+        grind
 
 private lemma toNil : ∀ x : List (Fin 2), EditsIn x.length x []
   | [] => rfl

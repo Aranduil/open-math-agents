@@ -31,9 +31,7 @@ private lemma nextW (n : ℕ) (x : ℤ) (hx : -3 ≤ x ∧ x ≤ 3) :
     simp [fits, partialSum, hx, add_assoc]
   rw [W, ← Equiv.sum_comp (Fin.consEquiv fun _ : Fin (n + 1) => Bool),
     Fintype.sum_prod_type, Fintype.sum_bool]
-  change (∑ w : Fin n → Bool, if fits x (Fin.cons true w) then (1 : ℝ) else 0) +
-    (∑ w : Fin n → Bool, if fits x (Fin.cons false w) then (1 : ℝ) else 0) = _
-  simp [h, W, step, sub_eq_add_neg]
+  simp [Fin.consEquiv, h, W, step, sub_eq_add_neg]
 
 private lemma outside (n : ℕ) (x : ℤ) (hx : ¬ (-3 ≤ x ∧ x ≤ 3)) : W n x = 0 := by
   simp [W, fits, Fin.forall_fin_succ, partialSum, hx]
@@ -70,15 +68,12 @@ private lemma model (n : ℕ) :
     repeat' apply And.intro
     all_goals nlinarith
   | more n ih _ =>
-    have step2 : W (n + 2) 0 = 2 * W n 0 + (W n 2 + W n (-2)) ∧
-        W (n + 2) 2 + W (n + 2) (-2) = 2 * W n 0 + 2 * (W n 2 + W n (-2)) := by
-      simp (disch := decide) only [nextW, Int.reduceAdd, Int.reduceSub, outside]
-      constructor <;> ring
-    rw [step2.1, step2.2, grow, ih.1]
+    simp (disch := decide) only [nextW, Int.reduceAdd, Int.reduceSub, outside, grow]
     constructor
-    · linear_combination -W n 0 * sq
-    · rw [show (2 + √2) * luschny n - (2 * W n 0 + √2 * (2 * luschny n - W n 0)) =
-          (2 - √2) * (luschny n - W n 0) by ring]
+    · linear_combination (2 + √2) * ih.1 - W n 0 * sq
+    · have he : (2 + √2) * luschny n - (W n 2 + W n 0 + (W n 0 + W n (-2))) =
+          (2 - √2) * (luschny n - W n 0) := by linear_combination -ih.1
+      rw [he]
       exact ⟨mul_nonneg (by nlinarith) ih.2.1,
         (mul_le_of_le_one_left ih.2.1 (by nlinarith)).trans_lt ih.2.2⟩
 

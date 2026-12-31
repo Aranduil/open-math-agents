@@ -16,12 +16,12 @@ lemma state_recurrence (k : ℕ) :
   induction k with
   | zero => decide +kernel
   | succ k ih =>
-    have h := congrArg (transfer *ᵥ ·) ih
-    simp only [mulVec_add, mulVec_sub, mulVec_smul] at h
-    simpa [state, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
+    change transfer *ᵥ state (k + 11) = _
+    conv_lhs => rw [ih]
+    simp only [mulVec_add, mulVec_sub, mulVec_smul]
+    rfl
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a320099.main := by
-  rintro (_|_|_|_|_|_|_|_|_|_|_|k) hn <;> try omega
-  have h := congrFun (state_recurrence k) 0
-  simp only [Pi.add_apply, Pi.sub_apply, zsmul_eq_mul] at h
-  simpa [a,Nat.add_assoc] using h
+  intro n hn
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simpa (disch := decide) [a, Nat.add_sub_assoc, zsmul_eq_mul] using congrFun (state_recurrence k) 0

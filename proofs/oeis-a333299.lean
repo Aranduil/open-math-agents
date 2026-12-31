@@ -7,9 +7,6 @@ import Mathlib
 namespace A333299Aux
 open OMA.S_oeis_a333299 Finset
 
-lemma run_none (l : List Move) : run l none = none := by
-  induction l <;> simp_all [run, next]
-
 open Classical in
 noncomputable def F (k : ℕ) (s : State) : ℚ :=
   ∑ w : Fin k → Move, if run (List.ofFn w) s ≠ none then 1 else 0
@@ -36,7 +33,8 @@ lemma F_eq (k : ℕ) : ∀ s : State, F k s = (cnt k s : ℚ) := by
   | zero => rintro (_ | t) <;> simp [F, run, cnt]
   | succ k ih =>
     rintro (_ | t)
-    · simp [F, run_none, cnt]
+    · simp [F_succ, ih, next, cnt]
+      cases k <;> rfl
     · simp [F_succ, ih, cnt]
 
 lemma vec_rec (h : ℕ) : ∀ s : State, cnt (h + 4) s
@@ -46,11 +44,7 @@ lemma vec_rec (h : ℕ) : ∀ s : State, cnt (h + 4) s
   | succ h ih =>
     rintro (_ | t)
     · rfl
-    show (∑ m : Move, cnt (h + 4) (next (some t) m))
-      = 8 * (∑ m : Move, cnt (h + 3) (next (some t) m))
-        + 12 * (∑ m : Move, cnt (h + 2) (next (some t) m))
-        + 8 * (∑ m : Move, cnt (h + 1) (next (some t) m))
-        + 2 * (∑ m : Move, cnt h (next (some t) m))
+    simp only [cnt.eq_4]
     simp only [mul_sum, ← sum_add_distrib, ih]
 
 lemma a_succ (k : ℕ) : a (k + 1) = ((∑ m : Move, cnt k (some m) : ℕ) : ℚ) := by
@@ -81,5 +75,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a333299.main := by
     simp only [mul_sub, ← mul_assoc, map_add, map_sub, ← map_ofNat C, coeff_mul_C,
       coeff_mul_X_pow', coeff_X_pow, coeff_mk]
     rcases n with _ | _ | _ | _ | _ | n <;> simp [v, a_rec] <;> ring
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 5 ≤ n from hn)
     simpa using a_rec m

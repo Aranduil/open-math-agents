@@ -11,6 +11,7 @@ exact finite verification (`128`, `68`, and `16`).
 -/
 
 -- Credit: @ordinarybob
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/05c1a73a44473f86dde2168f192b6fb8f2ab4079/proofs/half-connected-spanning-subgraphs.R1.H3.lean
 
 namespace OMA.P_half_connected_spanning_subgraphs_R1_H3
 
@@ -79,59 +80,43 @@ private theorem maskGraph_le (m : Fin 128) : maskGraph m ≤ anchorGraph := by
   | none => simp [he] at h
   | some _ => rfl
 
-private theorem maskGraph_injective : Function.Injective maskGraph := by
+private def readMask (m : Fin 128) (k : Fin 7) : Bool :=
+  m.val.testBit k.val
+
+private theorem readMask_bijective : Function.Bijective readMask := by
+  rw [Fintype.bijective_iff_injective_and_card]
+  refine ⟨?_, by norm_num [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]⟩
   intro m₁ m₂ h
   apply Fin.ext
   apply Nat.eq_of_testBit_eq
   intro i
   by_cases hi : i < 7
-  · let k : Fin 7 := ⟨i, hi⟩
-    have hadj : (maskGraph m₁).Adj (edgeEndpoints k).1 (edgeEndpoints k).2 ↔
-        (maskGraph m₂).Adj (edgeEndpoints k).1 (edgeEndpoints k).2 := by
-      rw [h]
-    change maskAdj m₁ (edgeEndpoints k).1 (edgeEndpoints k).2 = true ↔
-        maskAdj m₂ (edgeEndpoints k).1 (edgeEndpoints k).2 = true at hadj
-    simp only [maskAdj, edgeBit_endpoints] at hadj
-    exact Bool.eq_iff_iff.mpr hadj
+  · exact congrFun h ⟨i, hi⟩
   · have h2 : 128 ≤ 2 ^ i := by
       have : 2 ^ 7 ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
       omega
     rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le m₁.isLt h2),
       Nat.testBit_lt_two_pow (lt_of_lt_of_le m₂.isLt h2)]
 
-private def packBits (p : Fin 7 → Bool) : Fin 128 :=
-  ⟨(p 0).toNat + 2 * ((p 1).toNat + 2 * ((p 2).toNat + 2 * ((p 3).toNat +
-    2 * ((p 4).toNat + 2 * ((p 5).toNat + 2 * (p 6).toNat))))), by
-    have hb (i : Fin 7) : (p i).toNat ≤ 1 := by cases p i <;> decide
-    have h0 := hb 0; have h1 := hb 1; have h2 := hb 2; have h3 := hb 3
-    have h4 := hb 4; have h5 := hb 5; have h6 := hb 6
-    omega⟩
-
-private theorem testBit_zero_step (b : Bool) (r : ℕ) :
-    Nat.testBit (b.toNat + 2 * r) 0 = b := by
-  cases b <;> simp [Nat.testBit_zero]
-
-private theorem testBit_succ_step (b : Bool) (r k : ℕ) :
-    Nat.testBit (b.toNat + 2 * r) (k + 1) = Nat.testBit r k := by
-  have hdiv : (b.toNat + 2 * r) / 2 = r := by
-    cases b <;> simp only [Bool.toNat_false, Bool.toNat_true] <;> omega
-  rw [Nat.testBit_succ, hdiv]
-
-private theorem testBit_zero_toNat (b : Bool) : Nat.testBit b.toNat 0 = b := by
-  cases b <;> rfl
-
-private theorem testBit_packBits (p : Fin 7 → Bool) (k : Fin 7) :
-    Nat.testBit (packBits p).val k.val = p k := by
-  fin_cases k <;>
-    simp only [packBits, testBit_zero_step, testBit_succ_step, testBit_zero_toNat] <;> rfl
+private theorem maskGraph_injective : Function.Injective maskGraph := by
+  intro m₁ m₂ h
+  apply readMask_bijective.1
+  funext k
+  have hadj : (maskGraph m₁).Adj (edgeEndpoints k).1 (edgeEndpoints k).2 ↔
+      (maskGraph m₂).Adj (edgeEndpoints k).1 (edgeEndpoints k).2 := by rw [h]
+  change maskAdj m₁ (edgeEndpoints k).1 (edgeEndpoints k).2 = true ↔
+      maskAdj m₂ (edgeEndpoints k).1 (edgeEndpoints k).2 = true at hadj
+  simp only [maskAdj, edgeBit_endpoints] at hadj
+  exact Bool.eq_iff_iff.mpr hadj
 
 private theorem maskGraph_surj {A : SimpleGraph (Fin 5)} (hA : A ≤ anchorGraph) :
     ∃ m : Fin 128, maskGraph m = A := by
   classical
   let p : Fin 7 → Bool := fun k => decide (A.Adj (edgeEndpoints k).1 (edgeEndpoints k).2)
-  refine ⟨packBits p, ?_⟩
+  obtain ⟨m, hm⟩ := readMask_bijective.2 p
+  refine ⟨m, ?_⟩
   ext u v
-  change maskAdj (packBits p) u v = true ↔ A.Adj u v
+  change maskAdj m u v = true ↔ A.Adj u v
   unfold maskAdj
   cases he : edgeBit u v with
   | none =>
@@ -141,7 +126,8 @@ private theorem maskGraph_surj {A : SimpleGraph (Fin 5)} (hA : A ≤ anchorGraph
     simp [anchorAdj, he] at hanc
   | some k =>
     dsimp only
-    rw [testBit_packBits]
+    change readMask m k = true ↔ A.Adj u v
+    rw [hm]
     simp only [p, decide_eq_true_eq]
     rcases edgeBit_eq_some_iff u v k he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rfl

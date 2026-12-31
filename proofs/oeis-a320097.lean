@@ -8,18 +8,15 @@ namespace OpenMath.A320097
 
 open OMA.S_oeis_a320097
 
-theorem state_succ (n : ℕ) : state (n+1) = transfer *ᵥ state n := rfl
-
 theorem state_recurrence (k : ℕ) :
     state (k + 7) = (36 : ℤ) • state (k + 6) - (7 : ℤ) • state (k + 5) - (201 : ℤ) • state (k + 4)
       + (49 : ℤ) • state (k + 3) + (20 : ℤ) • state (k + 2) - (5 : ℤ) • state (k + 1) := by
   induction k with
   | zero => decide +kernel
   | succ k ih =>
-    have h := congrArg (fun v : Fin 16 → ℤ => transfer *ᵥ v) ih
-    simp only [Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul,
-      ← state_succ] at h
-    simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using h
+    have h := congrArg (transfer *ᵥ ·) ih
+    simp only [Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul] at h
+    exact h
 
 theorem recurrence (n : ℕ) (hn : 7 ≤ n) :
     a n = 36 * a (n - 1) - 7 * a (n - 2) - 201 * a (n - 3)

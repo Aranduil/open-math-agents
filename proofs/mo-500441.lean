@@ -6,5 +6,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_500441.main := by
     obtain ⟨x, rfl⟩ := t.surjective a
     obtain ⟨y, rfl⟩ := t.surjective b
     rw [hd, hd] at h
-    exact congrArg t (hp ((hvf x).symm.trans ((congrArg V h).trans (hvf y))))
+    grind
   refine ⟨fun x ⟨y, hy⟩ => hy ▸ ⟨⟨F y, rfl⟩, V y, (hfv y).trans (hvf y).symm⟩, (LinearEquiv.ofInjective _ hi).trans (.ofEq _ _ (Submodule.ext fun y => ⟨fun ⟨u, hu⟩ => let ⟨x, hx⟩ := t.surjective u; ⟨x, (hd x).symm.trans (hx ▸ hu)⟩, fun ⟨x, hx⟩ => ⟨t x, (hd x).trans hx⟩⟩)), fun _ => rfl⟩

@@ -26,22 +26,20 @@ private theorem finite_annihilator (ψ : LocalCharacters K) (v : OMA.S_mo_269823
   by_cases ha : a = 0
   · simp [ha, inBall]
   let e : ℤ := -WithZero.log (Valued.v a)
-  have hv : Valued.v a = WithZero.exp (-e) := by
-    simpa [e] using (WithZero.exp_log (show Valued.v a ≠ 0 from (Valuation.ne_zero_iff Valued.v).2 ha)).symm
+  have hv : Valued.v a = WithZero.exp (-e) := by aesop
   have scale (x : v.adicCompletion K) : inBall v (e + n) (a * x) ↔ inBall v n x := by
     unfold inBall
     rw [Valuation.map_mul, hv, show -(e + n) = -e + -n by omega, WithZero.exp_add]
     have he : 0 < WithZero.exp (-e) := WithZero.exp_pos
-    exact mul_le_mul_iff_right₀ he
+    simp
   have htriv : (∀ x, inBall v n x → ψ.finite v (a * x) = 1) ↔
       (∀ y, inBall v (e + n) y → ψ.finite v y = 1) := by
     constructor
     · intro h y hy
-      have hmul : a * (a⁻¹ * y) = y := by rw [← mul_assoc, mul_inv_cancel₀ ha, one_mul]
+      have hmul : a * (a⁻¹ * y) = y := by grind
       rw [← hmul]
-      exact h (a⁻¹ * y) ((scale _).mp (by rwa [hmul]))
-    · intro h x hx
-      exact h (a * x) ((scale x).mpr hx)
+      grind
+    · grind
   rw [htriv, ψ.conductor_spec, inBall, hv, WithZero.exp_le_exp]
   omega
 
@@ -64,8 +62,7 @@ private theorem product_annihilator (ψ : LocalCharacters K) (n : OMA.S_mo_26982
           ψ.infinite v (a.1 v * x) := by
         rw [Finset.prod_eq_single_of_mem v (Finset.mem_univ v)]
         · simp
-        · intro w _ hw
-          simp [Pi.single_eq_of_ne hw]
+        · simp_all
       simpa [hinf] using hb
     · intro v x hx
       let b : AdeleRing (𝓞 K) K :=
@@ -83,13 +80,12 @@ private theorem product_annihilator (ψ : LocalCharacters K) (n : OMA.S_mo_26982
         rw [finprod_eq_single _ v]
         · simp
         · intro w hw
-          simp [Pi.single_eq_of_ne hw]
+          simp_all
       simpa [hfin] using hb
   · rintro ⟨hinf, hfin⟩ b hb
     change (∏ v, ψ.infinite v (a.1 v * b.1 v)) *
       (∏ᶠ v, ψ.finite v (a.2 v * b.2 v)) = 1
-    rw [Finset.prod_eq_one (fun v _ => hinf v (b.1 v)),
-      finprod_eq_one_of_forall_eq_one (fun v => hfin v (b.2 v) (hb v)), one_mul]
+    simp_all
 
 end OMA.P_mo_269823
 

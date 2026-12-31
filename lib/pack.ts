@@ -314,7 +314,11 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`- If the problem asks "how big/what is X", state the conjectured answer when the source gives one, else state existence/bounds as asked.`);
     const STOPW = new Set(["conjecture", "problem", "problems", "theorem", "every", "there", "which", "number", "numbers", "about", "their"]);
     const words = Array.from(new Set(`${prob.title} ${prob.area ?? ""}`.toLowerCase().match(/[a-z]{4,}/g) ?? [])).filter((w) => !STOPW.has(w));
-    const score = (x: Problem) => words.filter((w) => `${x.title} ${x.decl}`.toLowerCase().includes(w)).length;
+    const score = (x: Problem) => {
+      if (!words.length) return 0;
+      const text = `${x.title} ${x.decl}`.toLowerCase();
+      return words.filter((w) => text.includes(w)).length;
+    };
     const byTitle = PROBLEMS.filter((x) => x.kind !== "unformalized")
       .map((x) => [x, score(x)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([x]) => x);
     const pool = byTitle.length ? byTitle : PROBLEMS.filter((x) => x.kind === "open" && x.fields.some((f) => prob.fields.includes(f))).slice(0, 10);

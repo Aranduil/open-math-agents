@@ -1,5 +1,6 @@
 import OMAReductions.R_Arxiv_1601_03081_crystals_components_unique_R1_H2_R1_H2_R1_H2_R2_H2_R1
 import Mathlib
+open List (all_eq_true mem_range'_1 range')
 
 -- Credit: @bigdegenenergy
 
@@ -29,11 +30,11 @@ instance (D k p q : ℕ) : Decidable (candidate D k p q) := by
 
 
 private def checked (D : ℕ) : Bool :=
-  (List.range' 1 D).all fun k =>
+  (range' 1 D).all fun k =>
     if k % 2 = 1 then
-      (List.range' 4 ((2*D-1)/k-3)).all fun q =>
+      (range' 4 ((2*D-1)/k-3)).all fun q =>
         let top := ((2*D)^2-1)/(q*k^2)
-        (List.range' (top-2) 3).all fun p =>
+        (range' (top-2) 3).all fun p =>
           if q < p ∧ p ≤ top then !decide (candidate D k p q) else true
     else true
 
@@ -44,103 +45,85 @@ private theorem checked_sound {D k p q : ℕ} (h : checked D = true)
     ¬ candidate D k p q := by
   have hk0 : 0 < k := by omega
   have hk2 : k*2 ≤ k*q := Nat.mul_le_mul_left k (show 2 ≤ q by omega)
-  have hk_mem : k ∈ List.range' 1 D := List.mem_range'_1.mpr ⟨hk0, by omega⟩
-  have hqle : q ≤ (2*D-1)/k := (Nat.le_div_iff_mul_le hk0).mpr (by
+  have hk_mem : k ∈ range' 1 D := mem_range'_1.2 ⟨hk0, by omega⟩
+  have hqle : q ≤ (2*D-1)/k := (Nat.le_div_iff_mul_le hk0).2 (by
     rw [Nat.mul_comm]; omega)
-  have hq_mem : q ∈ List.range' 4 ((2*D-1)/k-3) := List.mem_range'_1.mpr ⟨hq, by omega⟩
+  have hq_mem : q ∈ range' 4 ((2*D-1)/k-3) := mem_range'_1.2 ⟨hq, by omega⟩
   let M := q*k^2
   let top := ((2*D)^2-1)/M
   have hM : 0 < M := Nat.mul_pos (by omega) (pow_pos hk0 _)
-  have hp_le : p ≤ top := (Nat.le_div_iff_mul_le hM).mpr (by
+  have hp_le : p ≤ top := (Nat.le_div_iff_mul_le hM).2 (by
     change p*(q*k^2) ≤ _
     rw [← Nat.mul_assoc]
     omega)
-  have htop : top < p+3 := (Nat.div_lt_iff_lt_mul hM).mpr (by
+  have htop : top < p+3 := (Nat.div_lt_iff_lt_mul hM).2 (by
     change (2*D)^2-1 < (p+3)*(q*k^2)
     rw [← Nat.mul_assoc]
     have : 0 < (2*D)^2 := lt_of_le_of_lt (Nat.zero_le _) hdet
     omega)
-  have hp_mem : p ∈ List.range' (top-2) 3 :=
-    List.mem_range'_1.mpr ⟨by omega, by omega⟩
-  have hrow := List.all_eq_true.mp h k hk_mem
+  have hp_mem : p ∈ range' (top-2) 3 :=
+    mem_range'_1.2 ⟨by omega, by omega⟩
+  have hrow := all_eq_true.mp h k hk_mem
   simp only [if_pos hk] at hrow
-  have hcol := List.all_eq_true.mp hrow q hq_mem
-  have hcell := List.all_eq_true.mp hcol p hp_mem
+  have hcol := all_eq_true.mp hrow q hq_mem
+  have hcell := all_eq_true.mp hcol p hp_mem
   change (if q < p ∧ p ≤ top then !decide (candidate D k p q) else true) = true at hcell
   rw [if_pos ⟨hqp,hp_le⟩] at hcell
   simpa using hcell
 
 set_option maxHeartbeats 3000000 in
+section
 set_option maxRecDepth 16384 in
+section
 private theorem checked_40 (D : ℕ) (hlo : 32 < D) (hhi : D ≤ 40) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_48 (D : ℕ) (hlo : 40 < D) (hhi : D ≤ 48) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_56 (D : ℕ) (hlo : 48 < D) (hhi : D ≤ 56) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_64 (D : ℕ) (hlo : 56 < D) (hhi : D ≤ 64) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_72 (D : ℕ) (hlo : 64 < D) (hhi : D ≤ 72) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_80 (D : ℕ) (hlo : 72 < D) (hhi : D ≤ 80) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_88 (D : ℕ) (hlo : 80 < D) (hhi : D ≤ 88) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_96 (D : ℕ) (hlo : 88 < D) (hhi : D ≤ 96) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_104 (D : ℕ) (hlo : 96 < D) (hhi : D ≤ 104) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_112 (D : ℕ) (hlo : 104 < D) (hhi : D ≤ 112) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_120 (D : ℕ) (hlo : 112 < D) (hhi : D ≤ 120) :
     checked D = true := by
   interval_cases D <;> decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 16384 in
 private theorem checked_128 (D : ℕ) (hlo : 120 < D) (hhi : D ≤ 128) :
     checked D = true := by
   interval_cases D <;> decide +kernel
+end
+end
 
 theorem OMA.solution : OMA.R_Arxiv_1601_03081_crystals_components_unique_R1_H2_R1_H2_R1_H2_R2_H2_R1.H1 := by
   intro D k p q hD h128 hk hq hqp hkq hdet hnear

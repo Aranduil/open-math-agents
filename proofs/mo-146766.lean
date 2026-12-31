@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_146766
-import Mathlib
 
 open TensorProduct
 
 universe u₁ v₁
-
-namespace OMA.P_mo_146766
 
 open OMA.S_mo_146766
 
@@ -90,13 +87,8 @@ private lemma tensorOp_surj {k : Type} [Field k] {R : Type u₁} [CommRing R] [A
     exact tmul_mem D hsurj DN n x hn r
   | add a b ha hb => exact Submodule.add_mem _ ha hb
 
-theorem solve (k : Type) [Field k] [CharZero k] :
-    ∀ (R : Type u₁) [CommRing R] [Algebra k R] (D : Derivation k R R),
-      LocNilp D.toLinearMap → (∃ s : R, D s = 1) →
-      ∃ (M : Type) (_ : AddCommGroup M) (_ : Module k M) (DM : M →ₗ[k] M),
-        LocNilp DM ∧ Nontrivial M ∧
-        ∀ (N : Type v₁) [AddCommGroup N] [Module k N] (DN : N →ₗ[k] N), LocNilp DN →
-          ∀ f : N ⊗[k] R →ₗ[k] M, f ∘ₗ tensorOp DN D.toLinearMap = DM ∘ₗ f → f = 0 := by
+theorem OMA.solution : type_of% @OMA.S_mo_146766.main := by
+  intro k _i0 _i1
   intro R _ _ D hD hslice
   obtain ⟨s, hs⟩ := hslice
   have hsurj := surj D hD s hs
@@ -110,8 +102,3 @@ theorem solve (k : Type) [Field k] [CharZero k] :
     have := LinearMap.congr_fun hf w
     simp only [LinearMap.comp_apply, LinearMap.zero_apply] at this
     simpa using this
-
-end OMA.P_mo_146766
-
-theorem OMA.solution : type_of% @OMA.S_mo_146766.main :=
-  OMA.P_mo_146766.solve

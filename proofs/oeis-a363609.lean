@@ -132,42 +132,28 @@ private theorem local_lower (a b c : ℕ) (ha : a ≤ 2) (hb : b ≤ 2) (hc : c 
 theorem geometric (S : Finset Cell) :
     2*((S.image xy).card + (S.image xz).card + (S.image yz).card) +
     4*((S.image xv).card + (S.image yv).card + (S.image zv).card) ≤ score S := by
-  have b1 : (S.image yz).card ≤ face S (dx 1) := by
-    apply faceExt S yz xv (dx 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [yz,xv,dx]
-  have b2 : (S.image yz).card ≤ face S (dx (-1)) := by
-    apply faceExt S yz (fun v => (-xv v)) (dx (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [yz,xv,dx]
-  have b3 : (S.image xz).card ≤ face S (dy 1) := by
-    apply faceExt S xz yv (dy 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xz,yv,dy]
-  have b4 : (S.image xz).card ≤ face S (dy (-1)) := by
-    apply faceExt S xz (fun v => (-yv v)) (dy (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xz,yv,dy]
-  have b5 : (S.image xy).card ≤ face S (dz 1) := by
-    apply faceExt S xy zv (dz 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xy,zv,dz]
-  have b6 : (S.image xy).card ≤ face S (dz (-1)) := by
-    apply faceExt S xy (fun v => (-zv v)) (dz (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xy,zv,dz]
-  have b7 : (S.image zv).card ≤ corner S (dx 1) (dy 1) := by
-    apply extremal S zv (fun v => (xv v) + (yv v)) (dx 1) (dy 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [zv,xv,yv,dx,dy]
-  have b8 : (S.image zv).card ≤ corner S (dx 1) (dy (-1)) := by
-    apply extremal S zv (fun v => (xv v) + (-yv v)) (dx 1) (dy (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [zv,xv,yv,dx,dy]
-  have b9 : (S.image zv).card ≤ corner S (dx (-1)) (dy 1) := by
-    apply extremal S zv (fun v => (-xv v) + (yv v)) (dx (-1)) (dy 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [zv,xv,yv,dx,dy]
-  have b10 : (S.image zv).card ≤ corner S (dx (-1)) (dy (-1)) := by
-    apply extremal S zv (fun v => (-xv v) + (-yv v)) (dx (-1)) (dy (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [zv,xv,yv,dx,dy]
-  have b11 : (S.image yv).card ≤ corner S (dx 1) (dz 1) := by
-    apply extremal S yv (fun v => (xv v) + (zv v)) (dx 1) (dz 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [yv,xv,zv,dx,dz]
-  have b12 : (S.image yv).card ≤ corner S (dx 1) (dz (-1)) := by
-    apply extremal S yv (fun v => (xv v) + (-zv v)) (dx 1) (dz (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [yv,xv,zv,dx,dz]
-  have b13 : (S.image yv).card ≤ corner S (dx (-1)) (dz 1) := by
-    apply extremal S yv (fun v => (-xv v) + (zv v)) (dx (-1)) (dz 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [yv,xv,zv,dx,dz]
-  have b14 : (S.image yv).card ≤ corner S (dx (-1)) (dz (-1)) := by
-    apply extremal S yv (fun v => (-xv v) + (-zv v)) (dx (-1)) (dz (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [yv,xv,zv,dx,dz]
-  have b15 : (S.image xv).card ≤ corner S (dy 1) (dz 1) := by
-    apply extremal S xv (fun v => (yv v) + (zv v)) (dy 1) (dz 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xv,yv,zv,dy,dz]
-  have b16 : (S.image xv).card ≤ corner S (dy 1) (dz (-1)) := by
-    apply extremal S xv (fun v => (yv v) + (-zv v)) (dy 1) (dz (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xv,yv,zv,dy,dz]
-  have b17 : (S.image xv).card ≤ corner S (dy (-1)) (dz 1) := by
-    apply extremal S xv (fun v => (-yv v) + (zv v)) (dy (-1)) (dz 1) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xv,yv,zv,dy,dz]
-  have b18 : (S.image xv).card ≤ corner S (dy (-1)) (dz (-1)) := by
-    apply extremal S xv (fun v => (-yv v) + (-zv v)) (dy (-1)) (dz (-1)) <;> intro u <;> rcases u with ⟨x,y,z⟩ <;> simp [xv,yv,zv,dy,dz]
+  -- Each signed axis (or pair) gives a height increasing in the selected directions.
+  have fx (a : ℤ) (ha : a*a=1) : (S.image yz).card ≤ face S (dx a) := by
+    apply faceExt S yz (fun p => a * xv p) (dx a) <;> rintro ⟨x,y,z⟩ <;> simp [yz, xv, dx]
+    linarith
+  have fy (a : ℤ) (ha : a*a=1) : (S.image xz).card ≤ face S (dy a) := by
+    apply faceExt S xz (fun p => a * yv p) (dy a) <;> rintro ⟨x,y,z⟩ <;> simp [xz, yv, dy]
+    linarith
+  have fz (a : ℤ) (ha : a*a=1) : (S.image xy).card ≤ face S (dz a) := by
+    apply faceExt S xy (fun p => a * zv p) (dz a) <;> rintro ⟨x,y,z⟩ <;> simp [xy, zv, dz]
+    linarith
+  have cxy (a b : ℤ) (ha : a*a=1) (hb : b*b=1) :
+      (S.image zv).card ≤ corner S (dx a) (dy b) := by
+    apply extremal S zv (fun p => a * xv p + b * yv p) (dx a) (dy b) <;>
+      rintro ⟨x,y,z⟩ <;> simp [zv, xv, yv, dx, dy] <;> linarith
+  have cxz (a b : ℤ) (ha : a*a=1) (hb : b*b=1) :
+      (S.image yv).card ≤ corner S (dx a) (dz b) := by
+    apply extremal S yv (fun p => a * xv p + b * zv p) (dx a) (dz b) <;>
+      rintro ⟨x,y,z⟩ <;> simp [yv, xv, zv, dx, dz] <;> linarith
+  have cyz (a b : ℤ) (ha : a*a=1) (hb : b*b=1) :
+      (S.image xv).card ≤ corner S (dy a) (dz b) := by
+    apply extremal S xv (fun p => a * yv p + b * zv p) (dy a) (dz b) <;>
+      rintro ⟨x,y,z⟩ <;> simp [xv, yv, zv, dy, dz] <;> linarith
   have total :
       face S (dx 1) + face S (dx (-1)) + face S (dy 1) + face S (dy (-1)) + face S (dz 1) + face S (dz (-1)) +
       corner S (dx 1) (dy 1) +
@@ -186,13 +172,17 @@ theorem geometric (S : Finset Cell) :
     simp only [← Finset.sum_add_distrib]
     apply Finset.sum_le_sum
     intro v hv
-    have bx : bare S v (dx 1) + bare S v (dx (-1)) ≤ 2 := by unfold bare; split <;> split <;> decide
-    have byax : bare S v (dy 1) + bare S v (dy (-1)) ≤ 2 := by unfold bare; split <;> split <;> decide
-    have bz : bare S v (dz 1) + bare S v (dz (-1)) ≤ 2 := by unfold bare; split <;> split <;> decide
-    have h := local_lower _ _ _ bx byax bz
+    have bound (d : ℤ → Cell) : bare S v (d 1) + bare S v (d (-1)) ≤ 2 := by
+      unfold bare; split <;> split <;> decide
+    have h := local_lower _ _ _ (bound dx) (bound dy) (bound dz)
     refine le_trans ?_ h
     exact le_of_eq (by ring)
-  omega
+  linarith only [total,
+    fx 1 rfl, fx (-1) rfl, fy 1 rfl, fy (-1) rfl,
+    fz 1 rfl, fz (-1) rfl, cxy 1 1 rfl rfl, cxy 1 (-1) rfl rfl,
+    cxy (-1) 1 rfl rfl, cxy (-1) (-1) rfl rfl, cxz 1 1 rfl rfl, cxz 1 (-1) rfl rfl,
+    cxz (-1) 1 rfl rfl, cxz (-1) (-1) rfl rfl, cyz 1 1 rfl rfl, cyz 1 (-1) rfl rfl,
+    cyz (-1) 1 rfl rfl, cyz (-1) (-1) rfl rfl]
 
 end DiceLower
 

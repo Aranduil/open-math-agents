@@ -14,8 +14,7 @@ def strip : ℕ → ℕ → ℕ
   | f + 1, x => if x % 2 = 0 then strip f (x / 2) else x
 
 theorem oddPart_of_mod {x : ℕ} (h : x % 2 = 1) : oddPart x = x := by
-  have hnd : ¬ 2 ∣ x := by omega
-  simp [oddPart, padicValNat.eq_zero_of_not_dvd hnd]
+  simp [oddPart,padicValNat.eq_zero_of_not_dvd (show ¬ 2 ∣ x by omega)]
 
 theorem oddPart_half {x : ℕ} (hx : 0 < x) (he : x % 2 = 0) : oddPart (x / 2) = oddPart x := by
   obtain ⟨y, rfl⟩ : ∃ y, x = 2 * y := ⟨x / 2, by omega⟩
@@ -31,8 +30,7 @@ theorem strip_eq : ∀ f x : ℕ, 0 < x → x < 2 ^ f → strip f x = oddPart x 
   induction f with
   | zero =>
     intro x h0 h1
-    rw [pow_zero] at h1
-    omega
+    simp at h1; omega
   | succ f ih =>
     intro x h0 h1
     by_cases he : x % 2 = 0
@@ -55,27 +53,14 @@ theorem run_succ (k n v : ℕ) :
   generalize strip (v + (n + 1)) (v + (n + 1)) = s
   cases s <;> rfl
 
-theorem a_succ (n : ℕ) (hn : 1 ≤ n) : a (n + 1) = oddPart (a n + (n + 1)) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rfl
-
-theorem run_eq : ∀ k n : ℕ, 1 ≤ n → run k n (a n) = a (n + k) := by
-  intro k
-  induction k with
-  | zero => intro n _; rfl
+lemma shift (k n : ℕ) : run k (n+1) (a (n+1)) = a (n+1+k) := by
+  induction k generalizing n with
+  | zero => rfl
   | succ k ih =>
-    intro n hn
-    have e : n + (k + 1) = n + 1 + k := by omega
-    rw [e, run_succ, strip_eq _ _ (by omega) Nat.lt_two_pow_self, ← a_succ n hn]
-    exact ih (n + 1) (by omega)
+    rw [run_succ,strip_eq _ _ (by omega) Nat.lt_two_pow_self,
+      show n+1+(k+1) = n+1+1+k by omega]
+    exact ih (n+1)
 
-theorem a_eq_run (i : ℕ) : a (i + 1) = run i 1 1 := by
-  have h := run_eq i 1 le_rfl
-  have e : 1 + i = i + 1 := by omega
-  rw [e] at h
-  exact h.symm
-
-/-- Witness table: `(m, j, k)` with `a (2 * j - 1) + 4 * j + 1 = 2 ^ k * m`. -/
 def tbl : List (ℕ × ℕ × ℕ) :=
   [(465, 259, 2), (469, 736, 3), (473, 309, 2), (477, 1727, 4), (481, 2415, 5), (485, 551, 3),
    (489, 266, 2), (493, 149, 1), (497, 6861, 6), (501, 443, 2), (505, 232, 1), (513, 237, 1),
@@ -83,31 +68,17 @@ def tbl : List (ℕ × ℕ × ℕ) :=
    (549, 195, 1), (553, 1011, 3), (561, 453, 2), (565, 397, 2), (573, 4003, 5), (581, 316, 2),
    (585, 208, 1), (589, 287, 1), (597, 343, 2)]
 
-theorem tbl_ok : ∀ e ∈ tbl, 1 ≤ e.2.1 ∧ 1 ≤ e.2.2 ∧
-    run (2 * e.2.1 - 2) 1 1 + 4 * e.2.1 + 1 = 2 ^ e.2.2 * e.1 := by
+lemma cover : ∀ m < 604, 453 < m → m % 4 = 1 → Nat.Prime m ∨
+    ∃ e ∈ tbl, e.1 = m ∧ 1 ≤ e.2.1 ∧ 1 ≤ e.2.2 ∧
+      run (2 * e.2.1 - 2) 1 1 + 4 * e.2.1 + 1 = 2 ^ e.2.2 * m := by
   decide +kernel
-
-theorem primes_ok : ∀ q ∈ [(457 : ℕ), 461, 509, 521, 541, 557, 569, 577, 593, 601], Nat.Prime q := by
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
-
-theorem cover : ∀ m < 604, 453 < m → m % 4 = 1 →
-    m ∈ [(457 : ℕ), 461, 509, 521, 541, 557, 569, 577, 593, 601] ∨ ∃ e ∈ tbl, e.1 = m := by
-  decide +kernel
-
-theorem band : ∀ m : ℕ, 453 < m → m ≤ 603 → ¬ Nat.Prime m → m % 4 = 1 →
-    ∃ j k : ℕ, 1 ≤ j ∧ 1 ≤ k ∧ a (2 * j - 1) + 4 * j + 1 = 2 ^ k * m := by
-  intro m h1 h2 hnp h4
-  rcases cover m (by omega) h1 h4 with hp | ⟨e, he, rfl⟩
-  · exact absurd (primes_ok m hp) hnp
-  · obtain ⟨hj, hk, heq⟩ := tbl_ok e he
-    refine ⟨e.2.1, e.2.2, hj, hk, ?_⟩
-    have hidx : 2 * e.2.1 - 1 = (2 * e.2.1 - 2) + 1 := by omega
-    rw [hidx, a_eq_run]
-    exact heq
 
 end A208884W
 
+open A208884W OMA.S_oeis_a208884 in
 theorem OMA.solution : OMA.R_oeis_a208884_R1_H2_R2_H2_R1_H1_R1.H2 := by
-  exact A208884W.band
+  intro m hl hu hn h4
+  obtain ⟨e,_,_,hj,hk,h⟩ := (cover m (by omega) hl h4).resolve_left hn
+  refine ⟨_,_,hj,hk,?_⟩
+  rw [show 2*e.2.1-1 = 0+1+(2*e.2.1-2) by omega, ← shift]
+  exact h

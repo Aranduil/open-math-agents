@@ -9,18 +9,14 @@ open OMA.S_oeis_a093348 Finset
 def castleSum (m j : ℕ) := ∑ k ∈ range j, 4 * 5 ^ k * (m / 5 ^ (k + 1) % 2)
 
 lemma castleFlip (m j : ℕ) : castleSum (m + 5 ^ j) j + castleSum m j + 1 = 5 ^ j := by
-  have geom (i : ℕ) : ∑ k ∈ range i, 4 * 5 ^ k + 1 = 5 ^ i := by
-    induction i <;> simp [sum_range_succ, pow_succ, *]
-    omega
-  conv_rhs => rw [← geom]
-  rw [castleSum, castleSum, ← sum_add_distrib]
+  refine Eq.trans ?_ (geom_sum_mul_add (4 : ℕ) j)
+  rw [mul_comm _ 4, mul_sum, castleSum, castleSum, ← sum_add_distrib]
   congr 1
   refine sum_congr rfl fun k hk => ?_
   obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (mem_range.1 hk)
   rw [← mul_add, Nat.succ_eq_add_one, pow_add, Nat.add_mul_div_left _ _ (by positivity)]
   have : 5 ^ i % 2 = 1 := by simp [Nat.pow_mod]
-  convert mul_one (4 * 5 ^ k)
-  omega
+  convert mul_one (4 * 5 ^ k) <;> omega
 
 lemma castleEval (n k : ℕ) (h : n < 5 ^ (k+1)) :
     a (n+1) = ((n%2 + castleSum n k : ℕ) : ℤ) := by
@@ -38,15 +34,11 @@ lemma castleEval (n k : ℕ) (h : n < 5 ^ (k+1)) :
   rw [show n + 1 - 5 ^ j = m + 1 by omega, castleEval m j (by omega)]
   have g : castleSum n j = castleSum n k := by
     refine sum_subset (range_mono (by omega)) fun i _ hi => ?_
-    rw [mem_range] at hi
-    rw [Nat.div_eq_of_lt (v.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))]
-    simp
+    simp [Nat.div_eq_of_lt (v.trans_le (Nat.pow_le_pow_right (by decide) (by grind : j+1 ≤ i+1)))]
   rw [← g]
   zify at *
   omega
-termination_by n
 decreasing_by omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a093348.main :=
   fun n => castleEval n _ ((Nat.lt_pow_self (by decide)).trans' (by omega))
-

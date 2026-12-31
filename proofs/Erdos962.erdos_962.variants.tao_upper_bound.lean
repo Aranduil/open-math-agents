@@ -14,11 +14,11 @@ theorem OMA.solution : type_of% @Erdos962.erdos_962.variants.tao_upper_bound := 
   simp only [add_zero, one_mul]
   apply Real.le_sqrt_of_sq_le
   obtain ⟨m, hmn, hall⟩ : Erdos962.Erdos962Prop n (Erdos962.k n) :=
-    Nat.findGreatest_spec (Nat.zero_le n) (⟨0, n.zero_le, by simp⟩ : Erdos962.Erdos962Prop n 0)
+    Nat.findGreatest_spec (Nat.zero_le n) ⟨0, n.zero_le, by simp⟩
   generalize Erdos962.k n = k at *
   norm_cast
   by_contra! hs
-  have hk : 0 < k := Nat.pos_of_ne_zero fun h => by simp [h] at hs
+  have hk : 0 < k := by nlinarith
   have hq : m / k < k := (Nat.div_lt_iff_lt_mul hk).2 (by nlinarith)
   have := Nat.mod_lt m hk
   have := Nat.mod_add_div m k

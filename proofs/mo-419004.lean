@@ -1,161 +1,128 @@
 import OMAStatements.S_mo_419004
 
-open Diffeology Filter Topology
+open Diffeology Set Topology
 
-namespace OMA
+namespace OMA.Mo419004
 
-def LocGood {E : Type*} [TopologicalSpace E] (p : E → Bool) (x : E) : Prop :=
-  ∃ b : Bool, ∀ᶠ y in 𝓝 x, p y = b → ∀ᶠ z in 𝓝 y, p z = b
+private abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
-lemma LocGood.congr {E : Type*} [TopologicalSpace E] {p q : E → Bool} {x : E}
-    (h : ∀ᶠ y in 𝓝 x, p y = q y) (hp : LocGood p x) : LocGood q x := by
-  obtain ⟨b, hb⟩ := hp
-  refine ⟨b, ?_⟩
-  filter_upwards [hb, eventually_eventually_nhds.2 h, h] with y hy hy2 hy3 hqy
-  filter_upwards [hy (hy3.trans hqy), hy2] with z hz1 hz2
-  rw [← hz2, hz1]
+private abbrev allPlots : DiffeologicalSpace Bool where
+  plots _ := univ
+  constant_plots _ := mem_univ _
+  plot_reparam _ _ := mem_univ _
+  locality _ := mem_univ _
 
-lemma LocGood.comp {E F : Type*} [TopologicalSpace E] [TopologicalSpace F] {p : F → Bool}
-    {f : E → F} {x : E} {v : Set E} (hv : IsOpen v) (hx : x ∈ v) (hf : ContinuousOn f v)
-    (hp : LocGood p (f x)) : LocGood (p ∘ f) x := by
-  obtain ⟨b, hb⟩ := hp
-  refine ⟨b, ?_⟩
-  have hc : ContinuousAt f x := hf.continuousAt (hv.mem_nhds hx)
-  filter_upwards [hc.eventually hb, hv.mem_nhds hx] with y hy hyv hpy
-  have hcy : ContinuousAt f y := hf.continuousAt (hv.mem_nhds hyv)
-  exact hcy.eventually (hy hpy)
+private abbrev locallyClosedPlots : DiffeologicalSpace Bool where
+  plots _ := {p | IsLocallyClosed (p ⁻¹' {true})}
+  constant_plots b := by
+    change IsLocallyClosed ((fun _ => b) ⁻¹' {true})
+    cases b <;> simp [isOpen_empty.isLocallyClosed, isOpen_univ.isLocallyClosed]
+  plot_reparam hp hf := IsLocallyClosed.preimage hp hf.continuous
+  locality {n p} hp := by
+    let s : Set (E n) := p ⁻¹' {true}
+    change IsLocallyClosed s
+    apply ((isLocallyClosed_tfae s).out 0 3).mpr
+    intro x hx
+    obtain ⟨u, hu, hxu, hlocal⟩ := hp x
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hu x hxu
+    -- A smooth parametrization of the ball transfers local closedness to the true fiber there.
+    let e := OpenPartialHomeomorph.univBall x r
+    have hsource : e.source = univ := OpenPartialHomeomorph.univBall_source x r
+    have htarget : e.target = Metric.ball x r := OpenPartialHomeomorph.univBall_target x hr
+    have hmap (y : E n) : e y ∈ u := hball <| htarget ▸ e.map_source (by simp [hsource])
+    have he : IsOpenEmbedding e := e.isOpenEmbedding hsource
+    have hpre : IsLocallyClosed (e ⁻¹' s) :=
+      hlocal hmap OpenPartialHomeomorph.contDiff_univBall
+    have hinter : IsLocallyClosed (s ∩ range e) := by
+      simpa only [image_preimage_eq_inter_range] using
+        hpre.image he.isInducing he.isOpen_range.isLocallyClosed
+    have hxrange : x ∈ range e :=
+      e.toPartialEquiv.target_subset_range (htarget.symm ▸ Metric.mem_ball_self hr)
+    obtain ⟨v, z, hv, hz, heq⟩ := hinter
+    have hxv : x ∈ v := (heq ▸ mem_inter hx hxrange).1
+    refine ⟨v ∩ range e, ⟨hxv, hxrange⟩, hv.inter he.isOpen_range, ?_⟩
+    rintro y ⟨⟨hyv, hyrange⟩, hycl⟩
+    have hyz : y ∈ z := (closure_minimal (fun t ht => (heq ▸ ht).2) hz)
+      (he.isOpen_range.closure_inter ⟨hycl, hyrange⟩)
+    exact (heq.symm ▸ mem_inter hyv hyz).1
 
-noncomputable def coreD : DiffeologicalSpace.CorePlotsOn Bool where
-  isPlotOn {_n} {u} _ p := ∀ x ∈ u, LocGood p x
-  isPlotOn_congr := by
-    intro n u hu p q h
-    constructor
-    · intro hp x hx
-      exact (hp x hx).congr (Filter.mem_of_superset (hu.mem_nhds hx) (fun y hy => h hy))
-    · intro hq x hx
-      exact (hq x hx).congr (Filter.mem_of_superset (hu.mem_nhds hx) (fun y hy => (h hy).symm))
-  isPlot_const := by
-    intro n c x _
-    exact ⟨c, Eventually.of_forall fun _ _ => Eventually.of_forall fun _ => rfl⟩
-  isPlotOn_reparam := by
-    intro n m u v hu hv p f hmaps hp hf x hx
-    exact LocGood.comp hv hx hf.continuousOn (hp _ (hmaps hx))
-  locality := by
-    intro n u hu p h x hx
-    obtain ⟨v, _, hxv, hv⟩ := h x hx
-    exact hv x hxv
-
-noncomputable def coreT : DiffeologicalSpace.CorePlotsOn Bool where
-  isPlotOn {_n} {_u} _ _ := True
-  isPlotOn_congr := by intros; exact Iff.rfl
-  isPlot_const := by intros; trivial
-  isPlotOn_reparam := by intros; trivial
-  locality := by intros; trivial
-
-theorem isPlot_D {n} (p : EuclideanSpace ℝ (Fin n) → Bool) :
-    @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn coreD) _ p ↔ ∀ x, LocGood p x := by
-  unfold IsPlot DiffeologicalSpace.ofCorePlotsOn
-  simp [coreD]
-
-theorem isPlot_T {n} (p : EuclideanSpace ℝ (Fin n) → Bool) :
-    @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn coreT) _ p := by
-  unfold IsPlot DiffeologicalSpace.ofCorePlotsOn
-  simp [coreT]
-
-
-
-noncomputable def stepQ (b : Bool) (y : (EuclideanSpace ℝ (Fin 1))) : Bool := if 0 ≤ y 0 then b else !b
-
-lemma not_isOpen_half : ¬ IsOpen {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} := by
-  intro h
-  have hc : IsClosed {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} :=
-    isClosed_le continuous_const (by fun_prop)
-  rcases isClopen_iff.1 ⟨hc, h⟩ with h0 | h1
-  · have : (0 : (EuclideanSpace ℝ (Fin 1))) ∈ {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} := by simp
-    rw [h0] at this; exact this
-  · have : (EuclideanSpace.single 0 (-1) : (EuclideanSpace ℝ (Fin 1))) ∈ {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} := by rw [h1]; trivial
-    norm_num at this
-
-lemma locGood_stepQ (b : Bool) (x : (EuclideanSpace ℝ (Fin 1))) : LocGood (stepQ b) x := by
-  refine ⟨!b, Eventually.of_forall fun y hy => ?_⟩
-  have hy0 : y 0 < 0 := by
-    by_contra h
-    simp only [stepQ, not_lt.1 h, if_true] at hy
-    cases b <;> simp at hy
-  have : IsOpen {z : (EuclideanSpace ℝ (Fin 1)) | z 0 < 0} := isOpen_lt (by fun_prop) continuous_const
-  filter_upwards [this.mem_nhds hy0] with z hz
-  simp [stepQ, not_le.2 hz]
-
-lemma dTop_eq_top (D : DiffeologicalSpace Bool) (hD : ∀ b, @IsPlot _ D _ (stepQ b)) :
+private theorem indiscrete_of_locallyClosedPlots (D : DiffeologicalSpace Bool)
+    (h : ∀ p : E 1 → Bool, IsLocallyClosed (p ⁻¹' {true}) → @IsPlot Bool D 1 p) :
     D.dTopology = ⊤ := by
-  refine top_unique (TopologicalSpace.le_def.2 fun U hU => ?_)
-  rw [TopologicalSpace.isOpen_top_iff]
-  replace hU := (@isOpen_iff_preimages_plots Bool D U).1 hU
-  by_cases ht : true ∈ U <;> by_cases hf : false ∈ U
-  · right; ext c; cases c <;> simp [*]
-  · exfalso; apply not_isOpen_half
-    convert hU 1 (stepQ true) (hD true) using 1
-    ext y; by_cases h : 0 ≤ y 0 <;> simp [stepQ, h, ht, hf]
-  · exfalso; apply not_isOpen_half
-    convert hU 1 (stepQ false) (hD false) using 1
-    ext y; by_cases h : 0 ≤ y 0 <;> simp [stepQ, h, ht, hf]
-  · left; ext c; cases c <;> simp [*]
+  classical
+  let boolTopology : TopologicalSpace Bool := D.dTopology
+  have membership (s : Set Bool) (hs : IsOpen s) (a b : Bool) (ha : a ∈ s) (hb : b ∉ s) :
+      False := by
+    let p : E 1 → Bool := fun x => if x = 0 then a else b
+    have hp : IsLocallyClosed (p ⁻¹' {true}) := by
+      cases a <;> cases b
+      · simp [p, isOpen_empty.isLocallyClosed]
+      · convert (isOpen_compl_singleton (x := (0 : E 1))).isLocallyClosed using 1
+        ext x
+        by_cases hx : x = 0 <;> simp [p, hx]
+      · convert (isClosed_singleton (x := (0 : E 1))).isLocallyClosed using 1
+        ext x
+        by_cases hx : x = 0 <;> simp [p, hx]
+      · simp [p, isOpen_univ.isLocallyClosed]
+    have hopen := D.isOpen_iff_preimages_plots.mp hs p (h p hp)
+    have hpre : p ⁻¹' s = {0} := by
+      ext x
+      by_cases hx : x = 0 <;> simp [p, hx, ha, hb]
+    rw [hpre] at hopen
+    exact not_isOpen_singleton 0 hopen
+  have htop : IndiscreteTopology Bool := IndiscreteTopology.of_forall_inseparable fun a b =>
+    inseparable_iff_forall_isOpen.mpr fun s hs =>
+      ⟨fun ha => by_contradiction fun hb => membership s hs a b ha hb,
+       fun hb => by_contradiction fun ha => membership s hs b a hb ha⟩
+  exact htop.eq_top
 
-lemma smooth_iff (D : DiffeologicalSpace Bool) (hD : ∀ b, @IsPlot _ D _ (stepQ b))
+private theorem smooth_real_iff (D : DiffeologicalSpace Bool) (hD : D.dTopology = ⊤)
     (f : Bool → ℝ) : @DSmooth Bool ℝ D _ f ↔ f false = f true := by
+  let boolDiffeology : DiffeologicalSpace Bool := D
+  let boolTopology : TopologicalSpace Bool := D.dTopology
+  let compatible : IsDTopologyCompatible Bool := ⟨rfl⟩
+  let indiscrete : IndiscreteTopology Bool := ⟨hD⟩
   constructor
   · intro hf
-    by_contra hne
-    have hp := (@IsPlot.dSmooth_comp Bool ℝ D _ 1 (stepQ true) f (hD true) hf)
-    have hc : Continuous (f ∘ stepQ true) := (isPlot_iff_contDiff.1 hp).continuous
-    apply not_isOpen_half
-    convert hc.isOpen_preimage _ (isClosed_singleton (x := f false)).isOpen_compl using 1
-    ext y; by_cases h : 0 ≤ y 0 <;> simp [stepQ, h, Ne.symm hne]
-  · intro h
-    have : f = fun _ => f false := by funext c; cases c <;> simp [h]
-    rw [this]; exact dSmooth_const
+    exact ((Inseparable.all false true).map hf.continuous').eq
+  · intro hf
+    have h : f = fun _ => f true := by
+      funext b
+      cases b
+      · exact hf
+      · rfl
+    rw [h]
+    exact dSmooth_const
 
-open Classical in
-lemma not_locGood_dense {A : Set ℝ} (hA : Dense A) (hA' : Dense Aᶜ) (x : ℝ) :
-    ¬ LocGood (fun t => decide (t ∈ A)) x := by
-  rintro ⟨b, hb⟩
-  set B : Set ℝ := {t | decide (t ∈ A) = b}
-  have hB : Dense B ∧ Dense Bᶜ := by
-    cases b
-    · have : B = Aᶜ := by ext t; simp [B]
-      rw [this, compl_compl]; exact ⟨hA', hA⟩
-    · have : B = A := by ext t; simp [B]
-      rw [this]; exact ⟨hA, hA'⟩
-  have f1 : ∃ᶠ t in 𝓝 x, t ∈ B := mem_closure_iff_frequently.1 (hB.1 x)
-  obtain ⟨y, hy, hyB⟩ := (hb.and_frequently f1).exists
-  have f2 : ∃ᶠ t in 𝓝 y, t ∈ Bᶜ := mem_closure_iff_frequently.1 (hB.2 y)
-  obtain ⟨z, hz, hzB⟩ := ((hy hyB).and_frequently f2).exists
-  exact hzB hz
+private theorem rationalPlot_not_locallyClosed :
+    ∃ p : E 1 → Bool, ¬ IsLocallyClosed (p ⁻¹' {true}) := by
+  classical
+  let q : Set ℝ := range ((↑) : ℚ → ℝ)
+  let p : E 1 → Bool := fun x => decide (x 0 ∈ q)
+  refine ⟨p, fun h => ?_⟩
+  let line : ℝ → E 1 := fun t => WithLp.toLp 2 (fun _ : Fin 1 => t)
+  have hline : Continuous line :=
+    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ => continuous_id)
+  have hfiber : line ⁻¹' (p ⁻¹' {true}) = q := by
+    ext t
+    change decide (t ∈ q) = true ↔ t ∈ q
+    simp
+  have hq := h.preimage hline
+  rw [hfiber] at hq
+  have hdense : Dense q := Rat.denseRange_cast
+  have hopen := hq.isOpen_coborder
+  rw [coborder_eq_union_closure_compl, hdense.closure_eq, compl_univ, union_empty] at hopen
+  obtain ⟨x, hxq, hxi⟩ := dense_irrational.inter_open_nonempty q hopen (by
+    exact ⟨0, 0, by simp⟩)
+  exact hxi hxq
 
-open Classical in
-lemma not_isPlot_rat :
-    ¬ @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn coreD) _
-      (fun y : (EuclideanSpace ℝ (Fin 1)) => decide (y 0 ∈ {t : ℝ | Irrational t})) := by
-  rw [isPlot_D]
-  intro h
-  have h1 := LocGood.comp (f := fun t : ℝ => t • (EuclideanSpace.single 0 1 : (EuclideanSpace ℝ (Fin 1)))) isOpen_univ
-    (Set.mem_univ (0 : ℝ)) (by fun_prop) (h _)
-  refine not_locGood_dense dense_irrational ?_ 0 (h1.congr (Eventually.of_forall fun t => ?_))
-  · have : {t : ℝ | Irrational t}ᶜ = Set.range ((↑) : ℚ → ℝ) := by
-      ext t; simp [Irrational]
-    rw [this]; exact Rat.denseRange_cast
-  · simp
+end OMA.Mo419004
 
-end OMA
+open OMA.Mo419004 in
 theorem OMA.solution : type_of% @OMA.S_mo_419004.main := by
-  have hD : ∀ b, @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn OMA.coreD) _ (OMA.stepQ b) :=
-    fun b => (OMA.isPlot_D _).2 (OMA.locGood_stepQ b)
-  have hT : ∀ b, @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn OMA.coreT) _ (OMA.stepQ b) :=
-    fun b => OMA.isPlot_T _
-  refine ⟨DiffeologicalSpace.ofCorePlotsOn OMA.coreT, DiffeologicalSpace.ofCorePlotsOn OMA.coreD,
-    OMA.dTop_eq_top _ hT, OMA.dTop_eq_top _ hD, OMA.smooth_iff _ hT, OMA.smooth_iff _ hD, ?_⟩
-  intro hid
-  exact OMA.not_isPlot_rat
-    ((@dSmooth_iff Bool Bool (DiffeologicalSpace.ofCorePlotsOn OMA.coreT)
-      (DiffeologicalSpace.ofCorePlotsOn OMA.coreD) id).1 hid 1 _
-      (OMA.isPlot_T _))
+  have h₁ := indiscrete_of_locallyClosedPlots allPlots (fun _ _ => mem_univ _)
+  have h₂ := indiscrete_of_locallyClosedPlots locallyClosedPlots (fun _ h => h)
+  refine ⟨allPlots, locallyClosedPlots, h₁, h₂, smooth_real_iff _ h₁, smooth_real_iff _ h₂, ?_⟩
+  intro h
+  obtain ⟨p, hp⟩ := rationalPlot_not_locallyClosed
+  exact hp (h 1 p (mem_univ _))

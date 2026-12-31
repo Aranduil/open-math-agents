@@ -88,47 +88,28 @@ theorem a_split (n : ℕ) : (a n : ℤ) = c1 n - c2 n - c3 n := by
   refine Finset.sum_congr rfl (fun k _ => ?_)
   unfold g T; split_ifs <;> simp_all <;> omega
 
-theorem c1_succ (n : ℕ) : c1 (n + 1) = 2 * c1 n + 1 := by
-  unfold c1
-  rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl (fun k hk => ?_)
-  simp only [Finset.mem_range] at hk
-  rw [show n + 1 - k = n - k + 1 by omega, pow_succ]
-  ring
+open Finset
 
-/-- The diagonal cells beyond k = m, read from the corner end, summed up to m + j. -/
-theorem lower (m j : ℕ) :
-    ∑ k ∈ Finset.range (m + 1 + j), (if m < k then (2 : ℤ) ^ (m + j - k) else 0) = 2 ^ j - 1 := by
-  induction j with
-  | zero =>
-    rw [Finset.sum_eq_zero (fun k hk => by simp only [Finset.mem_range] at hk; simp; omega)]
-    simp
-  | succ j ih =>
-    rw [← add_assoc, Finset.sum_range_succ, if_pos (by omega),
-      show m + (j + 1) - (m + 1 + j) = 0 by omega, pow_zero]
-    have e : ∑ k ∈ Finset.range (m + 1 + j), (if m < k then (2 : ℤ) ^ (m + (j + 1) - k) else 0) =
-        2 * ∑ k ∈ Finset.range (m + 1 + j), (if m < k then (2 : ℤ) ^ (m + j - k) else 0) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl (fun k hk => ?_)
-      simp only [Finset.mem_range] at hk
-      split_ifs
-      · rw [show m + (j + 1) - k = m + j - k + 1 by omega, pow_succ]; ring
-      · ring
-    rw [e, ih, pow_succ]
-    ring
+theorem geo (n : ℕ) : ∑ k ∈ range n, (2:ℤ)^k = 2^n-1 := by
+  simpa using geom_sum_mul (2:ℤ) n
+
+theorem c1_eq (n : ℕ) : c1 n = 2^(n+1)-1 := by
+  rw [← geo,←sum_range_reflect (fun k => (2:ℤ)^k)]
+  rfl
 
 theorem c2_eq (n : ℕ) : c2 n = if n % 2 = 0 then 2 ^ (n / 2) - 1 else 0 := by
   unfold c2
-  rcases Nat.mod_two_eq_zero_or_one n with p | p
-  · obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
-    rw [if_pos p, show 2 * m / 2 = m by omega, ← lower m m, show 2 * m + 1 = m + 1 + m by ring]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
-    by_cases h : m < k
-    · rw [if_pos ⟨by omega, p⟩, if_pos h, show 2 * m - k = m + m - k by omega]
-    · rw [if_neg (by omega), if_neg h]
-  · rw [if_neg (by omega)]
-    exact Finset.sum_eq_zero (fun k _ => if_neg (by omega))
+  by_cases h : n%2=0
+  · rw [if_pos h,← geo,←sum_range_reflect,←sum_filter]
+    have e : (range (n+1)).filter (fun i => n < 2*(n+1-1-i) ∧ n%2=0) = range (n/2) := by
+      ext i
+      simp
+      omega
+    rw [e]
+    refine sum_congr rfl fun i hi => ?_
+    rw [mem_range] at hi
+    rw [show n-(n+1-1-i)=i by omega]
+  · simp [h]
 
 theorem c3_rec (n : ℕ) :
     c3 (n + 3) = 8 * c3 n + (if n % 4 = 0 then (2 : ℤ) ^ (n + 3 - n / 2) else 0) := by
@@ -155,9 +136,7 @@ theorem G1 : mk c1 * ((1 - X) * (1 - 2 * X)) = 1 := by
   ext (_|_|m) <;>
     simp [mul_sub,sub_mul,← mul_assoc,coeff_succ_mul_X,
       coeff_mul_C,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
-  all_goals try (norm_num [c1,Finset.sum_range_succ]; done)
-  rw [c1_succ (m+1),c1_succ m]
-  ring
+  all_goals simp only [c1_eq] <;> ring
 
 theorem G2 : mk c2 * ((1 - 2 * X ^ 2) * (1 - X ^ 2)) = X ^ 2 := by
   ext (_|_|_|_|m) <;>
@@ -165,13 +144,8 @@ theorem G2 : mk c2 * ((1 - 2 * X ^ 2) * (1 - X ^ 2)) = X ^ 2 := by
       coeff_X,coeff_mul_C,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
   all_goals try decide
   simp only [Nat.add_assoc,Nat.reduceAdd]
-  have h := c2_eq (m+4)
-  have j := c2_eq (m+2)
-  have k := c2_eq m
-  rw [show (m+4)/2=m/2+2 by omega] at h
-  rw [show (m+2)/2=m/2+1 by omega] at j
-  by_cases e : m%2=0 <;>
-    simp (disch := omega) only [if_pos,if_neg,pow_succ] at h j k <;> omega
+  simp only [c2_eq,Nat.add_mod_right,show (m+4)/2=m/2+2 by omega,show (m+2)/2=m/2+1 by omega]
+  by_cases e : m%2=0 <;> simp (disch := omega) only [if_pos,if_neg] <;> ring
 
 theorem G3 : mk c3 * ((1 - 8 * X ^ 3) * (1 - 4 * X ^ 4)) = 8 * X ^ 3 := by
   ext (_|_|_|_|_|_|_|m) <;>

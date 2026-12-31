@@ -1,18 +1,13 @@
 import FormalConjectures.Paper.CasasAlvero
 
-/-! Casas-Alvero for prime power degree p^n. Argument entirely reused from the incumbent proof:
+/- Casas-Alvero for prime power degree p^n. Builds on #193612 by @Vigants and #1106 by @nitdaman.
 pass to the algebraic closure, assume two distinct roots, pick a valuation subring V with p in its
 maximal ideal, rescale the roots by the root difference of largest valuation, reduce modulo the
 maximal ideal of V, show all middle coefficients vanish by strong induction using divisibility
 of binomials by p (Hasse derivatives and the Taylor shift as in the incumbent), contradicting the
 roots 0 and 1; then descend the root via nextCoeff, as in the incumbent.
-Changes here: V is obtained directly from Ideal.image_subset_nonunits_valuationSubring applied
-to the ideal (p) of the bottom subring (p is not a unit there since p*m=1 is impossible in Z),
-replacing the explicit localization at (p); instead of a CharP instance we use p = 0 in the
-residue field; roots are transported with IsRoot.map; the degree of the rescaled product uses
-natDegree_multiset_prod_X_sub_C_eq_card and roots_multiset_prod_X_sub_C;
-scalar pulled out of hasseDeriv via map_smul inline;
-the rescaled product is matched to the roots via Multiset.attach_map_val'. -/
+Maximize directly on the roots. The same divisibility argument excludes a zero
+maximum difference and puts every normalized root in the valuation ring. -/
 
 open Polynomial CasasAlvero
 
@@ -40,26 +35,30 @@ theorem OMA.solution : type_of% @CasasAlvero.casas_alvero.prime_power := by
       have := hp.two_le; omega
     have hp0 : (p : IsLocalRing.ResidueField V) = 0 := by
       rw [← map_natCast (IsLocalRing.residue V)]; exact (IsLocalRing.residue_eq_zero_iff _).mpr (V.coe_mem_nonunits_iff.mp (hV ⟨p, Ideal.subset_span rfl, rfl⟩))
-    let s : Finset L := (PL.roots.toFinset.image (· - a)).erase 0
-    obtain ⟨c, hcs, hcmax⟩ := s.exists_max_image V.valuation ⟨b₁ - a, Finset.mem_erase.mpr ⟨sub_ne_zero.mpr hb₁ne,
-      Finset.mem_image.mpr ⟨b₁, Multiset.mem_toFinset.mpr hb₁r, rfl⟩⟩⟩
-    have hc0 : c ≠ 0 := (Finset.mem_erase.mp hcs).1
-    obtain ⟨b₀, hb₀f, hb₀e⟩ := Finset.mem_image.mp (Finset.mem_erase.mp hcs).2
+    obtain ⟨b, hb, hmax⟩ := PL.roots.toFinset.exists_max_image (fun r => V.valuation (r - a))
+      ⟨a, Multiset.mem_toFinset.mpr har⟩
+    simp only [Multiset.mem_toFinset] at hb hmax
+    let c := b - a
+    have factor (r) (hr : r ∈ PL.roots) := (V.valuation_le_iff _ _).mp (hmax r hr)
+    have hc0 : c ≠ 0 := by
+      intro h
+      obtain ⟨u, hu⟩ := factor b₁ hb₁r
+      rw [show b - a = 0 from h, mul_zero] at hu
+      exact hb₁ne (sub_eq_zero.mp hu.symm)
     have hrmV (r : L) (hr : r ∈ PL.roots) : (r - a) / c ∈ V := by
-      by_cases hra : r = a
-      · subst hra; simp [V.zero_mem]
-      · obtain ⟨u, hu⟩ := (V.valuation_le_iff _ _).mp (hcmax _ (Finset.mem_erase.mpr
-          ⟨sub_ne_zero.mpr hra, Finset.mem_image.mpr ⟨r, Multiset.mem_toFinset.mpr hr, rfl⟩⟩))
-        rw [← hu, mul_div_cancel_right₀ _ hc0]; exact u.2
-    let rV : Multiset V := PL.roots.attach.map fun r => ⟨(r.1 - a) / c, hrmV r.1 r.2⟩
+      obtain ⟨u, hu⟩ := factor r hr
+      rw [← hu, mul_div_cancel_right₀ _ hc0]
+      exact u.2
+    let root (r : L) (hr : r ∈ PL.roots) : V := ⟨(r - a) / c, hrmV r hr⟩
+    let rV := PL.roots.attach.map fun r => root r.1 r.2
     let QV : V[X] := (rV.map fun x => X - C x).prod
     have hQVm : QV.Monic := monic_multiset_prod_of_monic _ _ fun x _ => monic_X_sub_C x
     have hQVd : QV.natDegree = PL.natDegree := by
       rw [natDegree_multiset_prod_X_sub_C_eq_card]; simp [rV, hcard]
-    have hQVr (x : V) (hx : x ∈ rV) : QV.IsRoot x := isRoot_of_mem_roots (by rw [roots_multiset_prod_X_sub_C]; exact hx)
-    have hQV0 : QV.IsRoot 0 := hQVr 0 (Multiset.mem_map.mpr ⟨⟨a, har⟩, Multiset.mem_attach _ _, by ext; simp⟩)
-    have hQV1 : QV.IsRoot 1 := hQVr 1 (Multiset.mem_map.mpr
-      ⟨⟨b₀, Multiset.mem_toFinset.mp hb₀f⟩, Multiset.mem_attach _ _, by ext; simp [hb₀e, div_self hc0]⟩)
+    have hQVr (r) (hr : r ∈ PL.roots) : QV.IsRoot (root r hr) := by
+      apply isRoot_of_mem_roots
+      rw [roots_multiset_prod_X_sub_C]
+      exact Multiset.mem_map.mpr ⟨⟨r, hr⟩, Multiset.mem_attach _ _, rfl⟩
     have hQLeq : C (c ^ PL.natDegree) * QV.map V.subtype = PL.comp (C c * X + C a) := by
       have hmap : QV.map V.subtype = (PL.roots.map fun r => X - C ((r - a) / c)).prod := by
         simp only [QV, rV, Polynomial.map_multiset_prod, Multiset.map_map, Function.comp_def,
@@ -74,27 +73,30 @@ theorem OMA.solution : type_of% @CasasAlvero.casas_alvero.prime_power := by
     let π := IsLocalRing.residue V
     let Q := QV.map π
     have hQd : Q.natDegree = p ^ n := by rw [hQVm.natDegree_map π, hQVd, natDegree_map, hd]
-    have hQ0 : Q.IsRoot 0 := by rw [← map_zero π]; exact hQV0.map
-    have hQ1 : Q.IsRoot 1 := by rw [← map_one π]; exact hQV1.map
+    have hQ0 : Q.IsRoot 0 := by
+      rw [← map_zero π, ← show root a har = 0 by ext; simp [root]]
+      exact (hQVr a har).map
+    have hQ1 : Q.IsRoot 1 := by
+      rw [← map_one π, ← show root b hb = 1 by ext; exact div_self hc0]
+      exact (hQVr b hb).map
     have hQca : HasCasasAlveroPropᵣ Q := fun i hi => by
       rw [hQVm.natDegree_map π, hQVd] at hi
       obtain ⟨r, hrP, hrd⟩ := hPLca i hi
       have hrr : r ∈ PL.roots := (mem_roots (hP.map _).ne_zero).mpr hrP
-      let x : V := ⟨(r - a) / c, hrmV r hrr⟩
+      let x := root r hrr
       have hdm : (hasseDeriv i (QV.map V.subtype)).eval (x : L) = 0 := by
         have h1 := congrArg (fun g => (hasseDeriv i g).eval (x : L)) hQLeq
-        have hev : (hasseDeriv i (PL.comp (C c * X + C a))).eval (x : L) =
-            c ^ i * (hasseDeriv i PL).eval (c * (x : L) + a) := by
-          have hlin : (C c * X + C a).comp (X + C (x : L)) = (X + C (c * (x : L) + a)).comp (C c * X) := by
-            simp [add_comp, mul_comp, C_comp, X_comp, mul_add, add_assoc]
-          rw [← taylor_coeff, taylor_apply, comp_assoc, hlin, ← comp_assoc,
-            ← taylor_apply (c * (x : L) + a) PL, Polynomial.comp_C_mul_X_coeff, mul_comm, taylor_coeff]
-        rw [← smul_eq_C_mul (c ^ PL.natDegree), map_smul, eval_smul, smul_eq_mul, hev, show c * (x : L) + a = r by dsimp [x]; rw [mul_div_cancel₀ _ hc0, sub_add_cancel],
-          IsRoot.def.mp hrd, mul_zero] at h1
+        have hlin : (C c * X + C a).comp (X + C (x : L)) = (X + C r).comp (C c * X) := by
+          simp [add_comp, mul_comp, C_comp, X_comp, mul_add, add_assoc, x, root,
+            ← map_mul, mul_div_cancel₀ _ hc0]
+        rw [← smul_eq_C_mul (c ^ PL.natDegree), map_smul, eval_smul, smul_eq_mul,
+          ← taylor_coeff _ (PL.comp _) i, taylor_apply, comp_assoc, hlin, ← comp_assoc,
+          ← taylor_apply r PL, Polynomial.comp_C_mul_X_coeff, taylor_coeff,
+          IsRoot.def.mp hrd, zero_mul] at h1
         exact (mul_eq_zero.mp h1).resolve_left (pow_ne_zero _ hc0)
       have hxi : (QV.hasseDeriv i).IsRoot x := by
         rw [IsRoot.def]; apply V.subtype_injective; rw [map_zero, ← eval_map_apply, ← hasseDeriv_map]; exact hdm
-      exact ⟨π x, (hQVr x (Multiset.mem_map.mpr ⟨⟨r, hrr⟩, Multiset.mem_attach _ _, rfl⟩)).map, by rw [hasseDeriv_map]; exact hxi.map⟩
+      exact ⟨π x, (hQVr r hrr).map, by rw [hasseDeriv_map]; exact hxi.map⟩
     have hcz : ∀ d j, d = p ^ n - j → 1 ≤ j → j < p ^ n → Q.coeff j = 0 := fun d => by
       induction d using Nat.strong_induction_on with
       | _ d ih =>

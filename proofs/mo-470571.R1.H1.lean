@@ -1,421 +1,373 @@
 import OMAReductions.R_mo_470571_R1
+import Mathlib
 
--- Step mo-470571.R1.H1: hypothesis H1 of reduction mo-470571.R1
 -- Credit: @srtsuch
--- H1 := ∀ k : ℕ, 1 ≤ k → 2 * ((2 ^ k) ^ 4 + 1) ≤ J ((2 ^ k) ^ 4 + 1)
 
-namespace OMA.P_mo_470571_R1_H1
+-- Credit: @bigdegenenergy
+-- Proof of H1 for mo-470571.R1:
+-- For every k >= 1, 2 * ((2 ^ k) ^ 4 + 1) <= J ((2 ^ k) ^ 4 + 1).
+-- Letting a = 4 * k, M = 2 ^ a + 1, and 2 ^ a = a * q + r with 0 <= r < a,
+-- we compute 2 ^ (2 ^ a) - 1 = ((M - 1) ^ q * 2 ^ r - 1) mod M ^ 2 explicitly
+-- via the binomial expansion modulo M ^ 2, and rule out small quotients c = (q * 2 ^ r) % M
+-- by elementary divisibility and size bounds.
 
 open OMA.S_mo_470571
 
-private lemma two_mul_lt_two_pow (r : ℕ) (hr : 4 ≤ r) : 2 * r < 2 ^ r := by
-  induction r, hr using Nat.le_induction with
-  | base => norm_num
-  | succ r hr ih =>
-    have : 2 ^ (r + 1) = 2 * 2 ^ r := by ring
-    omega
+namespace OMA.P_mo_470571_R1_H1
 
-private lemma four_mul_sq_lt_two_pow (r : ℕ) (hr : 9 ≤ r) : 4 * r ^ 2 < 2 ^ r := by
-  induction r, hr using Nat.le_induction with
-  | base => norm_num
-  | succ r hr ih =>
-    have h1 : 2 ^ (r + 1) = 2 * 2 ^ r := by ring
+private lemma sub_one_pow_modEq_even (M m : ℕ) :
+    ((M : ℤ) - 1) ^ (2 * m) ≡ 1 - (2 * m : ℤ) * M [ZMOD (M : ℤ) ^ 2] := by
+  induction m with
+  | zero => simp [Int.ModEq]
+  | succ m ih =>
+    have h1 : ((M : ℤ) - 1) ^ (2 * (m + 1)) = ((M : ℤ) - 1) ^ (2 * m) * ((M : ℤ) - 1) ^ 2 := by
+      rw [Nat.mul_add, pow_add]
+    rw [h1]
+    refine (ih.mul_right _).trans ?_
+    rw [Int.modEq_iff_dvd]
+    refine ⟨2 * (m : ℤ) * M - 4 * m - 1, ?_⟩
+    push_cast
+    ring
+
+private lemma sub_one_pow_modEq_odd (M m : ℕ) :
+    ((M : ℤ) - 1) ^ (2 * m + 1) ≡ (2 * m + 1 : ℤ) * M - 1 [ZMOD (M : ℤ) ^ 2] := by
+  have h1 : ((M : ℤ) - 1) ^ (2 * m + 1) = ((M : ℤ) - 1) ^ (2 * m) * ((M : ℤ) - 1) :=
+    pow_succ _ _
+  rw [h1]
+  refine ((sub_one_pow_modEq_even M m).mul_right _).trans ?_
+  rw [Int.modEq_iff_dvd]
+  refine ⟨2 * (m : ℤ), ?_⟩
+  ring
+
+private lemma modEq_mul_sq {x y M : ℤ} (h : x ≡ y [ZMOD M]) :
+    x * M ≡ y * M [ZMOD M ^ 2] := by
+  rw [Int.modEq_iff_dvd] at h ⊢
+  obtain ⟨k, hk⟩ := h
+  refine ⟨k, ?_⟩
+  calc y * M - x * M = (y - x) * M := by ring
+    _ = M * k * M := by rw [hk]
+    _ = M ^ 2 * k := by ring
+
+private lemma int_eq_zero_of_dvd_of_bounds {M x : ℤ} (h1 : -M < x) (h2 : x < M)
+    (hd : M ∣ x) : x = 0 := by
+  obtain ⟨t, rfl⟩ := hd
+  have hM : 0 < M := by linarith
+  have ht1 : -1 < t := by nlinarith
+  have ht2 : t < 1 := by nlinarith
+  have ht0 : t = 0 := by omega
+  rw [ht0, mul_zero]
+
+private lemma poly_lt_two_pow : ∀ a : ℕ, 12 ≤ a → 4 * a ^ 2 + 2 * a < 2 ^ a := by
+  intro a ha
+  induction a, ha using Nat.le_induction with
+  | base => decide
+  | succ n hn ih =>
+    have hpow : 2 ^ (n + 1) = 2 * 2 ^ n := by rw [pow_succ, mul_comm]
+    rw [hpow]
     nlinarith
 
-private lemma one_sub_two_mul_pow_zmod (n q : ℕ) :
-    ((1 - 2 * (n : ZMod (n ^ 2))) ^ q) = 1 - 2 * (q : ZMod (n ^ 2)) * (n : ZMod (n ^ 2)) := by
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    have hn2 : (n : ZMod (n ^ 2)) * (n : ZMod (n ^ 2)) = 0 := by
-      have : ((n ^ 2 : ℕ) : ZMod (n ^ 2)) = 0 := ZMod.natCast_self _
-      push_cast at this
-      simpa [pow_two] using this
-    have hstep : (1 - 2 * (n : ZMod (n ^ 2))) ^ (q + 1) = (1 - 2 * (n : ZMod (n ^ 2))) ^ q * (1 - 2 * (n : ZMod (n ^ 2))) := pow_succ _ _
-    rw [hstep, ih]
-    push_cast
-    calc (1 - 2 * (q : ZMod (n ^ 2)) * n) * (1 - 2 * n)
-        = 1 - 2 * ((q : ZMod (n ^ 2)) + 1) * n + 4 * q * (n * n) := by ring
-      _ = 1 - 2 * ((q : ZMod (n ^ 2)) + 1) * n := by rw [hn2]; ring
-
-private lemma zmod_eq_of_nat_mod_eq {M a b : ℕ} (h : (a : ZMod M) = (b : ZMod M)) :
-    a % M = b % M := by
-  exact (ZMod.natCast_eq_natCast_iff a b M).mp h
-
-private lemma nat_dvd_of_zmod_zero {M a : ℕ} (h : (a : ZMod M) = 0) : M ∣ a :=
-  (ZMod.natCast_eq_zero_iff a M).mp h
-
-private lemma zmod_mul_n_zero_imp_dvd {n a : ℕ} (hn : 0 < n)
-    (h : (a : ZMod (n ^ 2)) * (n : ZMod (n ^ 2)) = 0) : n ∣ a := by
-  have h1 : n ^ 2 ∣ a * n := (ZMod.natCast_eq_zero_iff (a * n) (n ^ 2)).mp (by push_cast; exact h)
-  have h2 : n * n ∣ a * n := by simpa [pow_two] using h1
-  exact (Nat.mul_dvd_mul_iff_right hn).mp h2
-
-private lemma two_pow_mod_dvd_of_dvd {r : ℕ} (hr : 4 ≤ r) :
-    ∀ k, 2 ^ k ∣ 2 * r → 2 ^ k ∣ (2 ^ r) % (2 * r) := by
-  intro k hk
-  have hkr : k ≤ r := by
-    have hpos : 0 < 2 * r := by omega
-    have hle : 2 ^ k ≤ 2 * r := Nat.le_of_dvd hpos hk
-    have hlt : 2 * r < 2 ^ r := two_mul_lt_two_pow r hr
-    by_contra h
-    push Not at h
-    have : 2 ^ r ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) (le_of_lt h)
+private lemma two_mul_lt_two_pow : ∀ a : ℕ, 4 ≤ a → 2 * a < 2 ^ a := by
+  intro a ha
+  induction a, ha using Nat.le_induction with
+  | base => decide
+  | succ n hn ih =>
+    have hpow : 2 ^ (n + 1) = 2 * 2 ^ n := by rw [pow_succ, mul_comm]
+    rw [hpow]
     omega
-  have hdvd1 : 2 ^ k ∣ 2 ^ r := Nat.pow_dvd_pow 2 hkr
-  exact (Nat.dvd_mod_iff hk).mpr hdvd1
 
-private lemma not_mul_two_pow_eq_r {r s : ℕ} (hr : 4 ≤ r) (hs_pos : 0 < s)
-    (hs_def : s = (2 ^ r) % (2 * r)) : (s + 1) * 2 ^ s ≠ r := by
-  intro heq
-  have hdvd_r : 2 ^ s ∣ r := ⟨s + 1, by rw [← heq]; ring⟩
-  have hdvd_2r : 2 ^ (s + 1) ∣ 2 * r := by
-    rw [pow_succ']
-    exact Nat.mul_dvd_mul_left 2 hdvd_r
-  have hdvd_s : 2 ^ (s + 1) ∣ s := by
-    have := two_pow_mod_dvd_of_dvd hr (s + 1) hdvd_2r
-    rwa [← hs_def] at this
-  have hle : 2 ^ (s + 1) ≤ s := Nat.le_of_dvd hs_pos hdvd_s
-  have hgt : s < 2 ^ (s + 1) := by
-    have : s < 2 ^ s := Nat.lt_two_pow_self
-    have : 2 ^ s < 2 ^ (s + 1) := by rw [pow_succ]; have := Nat.one_le_pow s 2 (by decide); omega
-    omega
+private lemma nat_mod_eq_of_int_modEq {x v m : ℕ} (hv : v < m)
+    (h : (x : ℤ) ≡ (v : ℤ) [ZMOD (m : ℤ)]) : x % m = v := by
+  have h1 : ((x % m : ℕ) : ℤ) = (x : ℤ) % (m : ℤ) := by norm_cast
+  have h2 : ((v : ℕ) : ℤ) % (m : ℤ) = (v : ℤ) := by
+    rw [← Int.natCast_emod, Nat.mod_eq_of_lt hv]
+  have h3 : (x : ℤ) % (m : ℤ) = (v : ℤ) % (m : ℤ) := h
   omega
 
-private lemma h1_gen (r : ℕ) (hr4 : 4 ≤ r) (hsmall : r < 12 → (2 ^ r) % (2 * r) = 0) :
-    2 * (2 ^ r + 1) ≤ J (2 ^ r + 1) := by
-  let n : ℕ := 2 ^ r + 1
-  have hn_def : n = 2 ^ r + 1 := rfl
-  have hn_pos : 0 < n := Nat.succ_pos _
-  have h2r_gt : 2 * r < 2 ^ r := two_mul_lt_two_pow r hr4
-  have h2r_lt_n : 2 * r < n := by omega
-  have hn2_zero : (n : ZMod (n ^ 2)) * (n : ZMod (n ^ 2)) = 0 := by
-    have : ((n ^ 2 : ℕ) : ZMod (n ^ 2)) = 0 := ZMod.natCast_self _
-    push_cast at this; simpa [pow_two] using this
-  have h2_2r : (2 : ZMod (n ^ 2)) ^ (2 * r) = 1 - 2 * (n : ZMod (n ^ 2)) := by
-    have hnat : 2 ^ r = n - 1 := by omega
-    have hcast : (2 : ZMod (n ^ 2)) ^ r = (n : ZMod (n ^ 2)) - 1 := by
-      have : ((2 ^ r : ℕ) : ZMod (n ^ 2)) = ((n - 1 : ℕ) : ZMod (n ^ 2)) := by rw [hnat]
-      rw [Nat.cast_pow, Nat.cast_sub (by omega)] at this
-      simpa [Nat.cast_one] using this
-    rw [show 2 * r = r * 2 by ring, pow_mul, hcast]
-    calc ((n : ZMod (n ^ 2)) - 1) ^ 2 = 1 - 2 * n + n * n := by ring
-      _ = 1 - 2 * n := by rw [hn2_zero]; ring
-  let q : ℕ := (2 ^ r) / (2 * r)
-  let s : ℕ := (2 ^ r) % (2 * r)
-  have hs_def : s = (2 ^ r) % (2 * r) := rfl
-  have hdiv : 2 * r * q + s = 2 ^ r := Nat.div_add_mod (2 ^ r) (2 * r)
-  have hs_lt : s < 2 * r := Nat.mod_lt _ (by omega)
-  have hJ_zmod : ((2 ^ (n - 1) - 1 : ℕ) : ZMod (n ^ 2)) =
-      (2 : ZMod (n ^ 2)) ^ s - 1 - 2 * (q : ZMod (n ^ 2)) * (2 : ZMod (n ^ 2)) ^ s * (n : ZMod (n ^ 2)) := by
-    have hge : 1 ≤ 2 ^ (n - 1) := Nat.one_le_pow _ _ (by decide)
-    rw [Nat.cast_sub hge, Nat.cast_one, show n - 1 = 2 ^ r by omega, Nat.cast_pow]
-    push_cast
-    rw [← hdiv, pow_add, pow_mul, h2_2r, one_sub_two_mul_pow_zmod]
-    ring
-  have h2rq_modn : (2 * (r : ZMod n) * (q : ZMod n)) = -((s : ZMod n) + 1) := by
-    have : ((2 * r * q + s + 1 : ℕ) : ZMod n) = (n : ZMod n) := by congr 1; omega
-    rw [ZMod.natCast_self] at this
-    push_cast at this
-    linear_combination this
-  by_contra hlt
-  push Not at hlt
-  let j : ℕ := J n
-  have hj_zmod : (j : ZMod (n ^ 2)) = ((2 ^ (n - 1) - 1 : ℕ) : ZMod (n ^ 2)) := by
-    change (J n : ZMod (n ^ 2)) = _
-    rw [J, ZMod.natCast_eq_natCast_iff]
-    exact Nat.mod_modEq _ _
-  have hj_eq : (j : ZMod (n ^ 2)) =
-      (2 : ZMod (n ^ 2)) ^ s - 1 - 2 * (q : ZMod (n ^ 2)) * (2 : ZMod (n ^ 2)) ^ s * (n : ZMod (n ^ 2)) := by
-    rw [hj_zmod, hJ_zmod]
-  -- Case 0: s = 0
-  by_cases hs0 : s = 0
-  · have hsimp : (j : ZMod (n ^ 2)) = -(2 * (q : ZMod (n ^ 2)) * (n : ZMod (n ^ 2))) := by
-      rw [hs0] at hj_eq
-      simpa using hj_eq
-    have hdvd : n ∣ j := by
-      apply nat_dvd_of_zmod_zero
-      have hcast := congr_arg (ZMod.castHom (show n ∣ n ^ 2 by exact dvd_pow_self n (by decide)) (ZMod n)) hsimp
-      simp only [map_natCast, map_neg, map_mul, map_ofNat, ZMod.natCast_self, mul_zero, neg_zero] at hcast
-      exact hcast
-    obtain ⟨c, hc⟩ := hdvd
-    have hc_lt : c < 2 := by
-      have : n * c < n * 2 := by linarith
-      exact Nat.lt_of_mul_lt_mul_left this
-    have hcong : ((c + 2 * q : ℕ) : ZMod n) = 0 := by
-      refine (ZMod.natCast_eq_zero_iff _ n).mpr (zmod_mul_n_zero_imp_dvd hn_pos ?_)
-      have hcj : (j : ZMod (n ^ 2)) = (c : ZMod (n ^ 2)) * (n : ZMod (n ^ 2)) := by
-        rw [hc]; push_cast; ring
-      rw [hcj] at hsimp
+private lemma even_case_c_ne {a q r c : ℕ} (ha : 12 ≤ a)
+    (hdiv : a * q + r = 2 ^ a) (hr_lt : r < a)
+    (hqc : (q * 2 ^ r : ℤ) ≡ (c : ℤ) [ZMOD ((2 ^ a + 1 : ℕ) : ℤ)]) :
+    c ≠ 2 ^ a := by
+  set M := 2 ^ a + 1
+  have hpoly : 4 * a ^ 2 + 2 * a < 2 ^ a := poly_lt_two_pow a ha
+  have h2a_lt : 2 * a < 2 ^ a := two_mul_lt_two_pow a (by omega)
+  intro hc_eq
+  have hdvd1 : (M : ℤ) ∣ (q * 2 ^ r : ℤ) + 1 := by
+    have h1 : (q * 2 ^ r : ℤ) + 1 ≡ (c : ℤ) + 1 [ZMOD (M : ℤ)] := hqc.add_right 1
+    have h2 : (c : ℤ) + 1 = (M : ℤ) := by simp [M, hc_eq]
+    rw [h2] at h1
+    have := Int.modEq_iff_dvd.mp h1.symm
+    simpa using this
+  have hdvd2 : (M : ℤ) ∣ (a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r := by
+    have hmul : (M : ℤ) ∣ (a : ℤ) * ((q * 2 ^ r : ℤ) + 1) := dvd_mul_of_dvd_right hdvd1 (a : ℤ)
+    have hdivZ : (a : ℤ) * q = (M : ℤ) - 1 - r := by
+      have h1 : (a : ℤ) * q + r = (2 : ℤ) ^ a := by exact_mod_cast hdiv
+      have h2 : (M : ℤ) = (2 : ℤ) ^ a + 1 := by simp [M]
+      linarith
+    have hid : (a : ℤ) * ((q * 2 ^ r : ℤ) + 1) =
+        (M : ℤ) * (2 : ℤ) ^ r + ((a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r) := by
+      calc (a : ℤ) * ((q * 2 ^ r : ℤ) + 1)
+          = ((a : ℤ) * q) * (2 : ℤ) ^ r + a := by ring
+        _ = ((M : ℤ) - 1 - r) * (2 : ℤ) ^ r + a := by rw [hdivZ]
+        _ = (M : ℤ) * (2 : ℤ) ^ r + ((a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r) := by ring
+    rw [hid] at hmul
+    exact (dvd_add_right (dvd_mul_right (M : ℤ) _)).mp hmul
+  by_cases hbig : 2 * a ≤ 2 ^ r
+  · have hmul2 : (M : ℤ) ∣ ((a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r) * (2 : ℤ) ^ (a - r) :=
+      dvd_mul_of_dvd_left hdvd2 _
+    have hid2 : ((a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r) * (2 : ℤ) ^ (a - r) =
+        ((a * 2 ^ (a - r) + (r + 1) : ℕ) : ℤ) - ((r : ℤ) + 1) * M := by
+      have hpow_add : (2 : ℤ) ^ r * (2 : ℤ) ^ (a - r) = (2 : ℤ) ^ a := by
+        rw [← pow_add, Nat.add_sub_of_le (le_of_lt hr_lt)]
+      have hM2 : (2 : ℤ) ^ a = (M : ℤ) - 1 := by simp [M]
       push_cast
-      linear_combination hsimp
-    have hdvd2 : n ∣ c + 2 * q := nat_dvd_of_zmod_zero hcong
-    have h2q_le : 2 * q ≤ 2 ^ r / 4 := by
-      have h1 : 4 * (2 * q) ≤ 2 ^ r := by nlinarith
-      exact (Nat.le_div_iff_mul_le (by decide)).mpr (by linarith)
-    have h2q_small : c + 2 * q < n := by omega
-    have hpos : 0 < c + 2 * q := by
-      have : 0 < q := Nat.div_pos (le_of_lt h2r_gt) (by omega)
-      omega
-    exact absurd (Nat.le_of_dvd hpos hdvd2) (by omega)
-  have hs_pos : 0 < s := by omega
-  have hr12 : 12 ≤ r := by
-    by_contra h
-    push Not at h
-    exact hs0 (hsmall h)
-  have h4r2 : 4 * r ^ 2 < 2 ^ r := four_mul_sq_lt_two_pow r (by omega)
-  -- Case 1: 0 < s < r
-  by_cases hsr : s < r
-  · have h2s_lt : 2 ^ s < 2 ^ r := Nat.pow_lt_pow_right (by decide) hsr
-    have h2s_pos : 1 ≤ 2 ^ s := Nat.one_le_pow _ _ (by decide)
-    have h2s_sub_lt : 2 ^ s - 1 < n := by omega
-    have hj_modn : (j : ZMod n) = ((2 ^ s - 1 : ℕ) : ZMod n) := by
-      have hcast := congr_arg (ZMod.castHom (show n ∣ n ^ 2 by exact dvd_pow_self n (by decide)) (ZMod n)) hj_eq
-      simp only [map_natCast, map_sub, map_pow, map_ofNat, map_one, map_mul, ZMod.natCast_self,
-        mul_zero, sub_zero] at hcast
-      rw [hcast, Nat.cast_sub h2s_pos]
-      push_cast; ring
-    have hmod_eq : j % n = 2 ^ s - 1 := by
-      have := zmod_eq_of_nat_mod_eq hj_modn
-      rwa [Nat.mod_eq_of_lt h2s_sub_lt] at this
-    have hj_cases : j = 2 ^ s - 1 ∨ j = 2 ^ s - 1 + n := by
-      have hdivj := Nat.div_add_mod j n
-      rw [hmod_eq] at hdivj
-      have hqj : j / n < 2 := Nat.div_lt_of_lt_mul (by linarith)
-      have : j / n = 0 ∨ j / n = 1 := by
-        rcases Nat.eq_zero_or_pos (j / n) with h0 | hp
-        · exact Or.inl h0
-        · exact Or.inr (Nat.le_antisymm (Nat.lt_succ_iff.mp hqj) hp)
-      rcases this with h0 | h1
-      · left; rw [h0] at hdivj; omega
-      · right; rw [h1] at hdivj; omega
-    have h2q_modn : ((2 * q * 2 ^ s : ℕ) : ZMod n) = 0 ∨
-        ((2 * q * 2 ^ s + 1 : ℕ) : ZMod n) = 0 := by
-      rcases hj_cases with hj1 | hj2
-      · left
-        refine (ZMod.natCast_eq_zero_iff _ n).mpr (zmod_mul_n_zero_imp_dvd hn_pos ?_)
-        have h1 : (j : ZMod (n ^ 2)) = (2 : ZMod (n ^ 2)) ^ s - 1 := by
-          rw [hj1, Nat.cast_sub h2s_pos]; push_cast; ring
-        rw [h1] at hj_eq
-        push_cast
-        linear_combination hj_eq
-      · right
-        refine (ZMod.natCast_eq_zero_iff _ n).mpr (zmod_mul_n_zero_imp_dvd hn_pos ?_)
-        have h1 : (j : ZMod (n ^ 2)) = (2 : ZMod (n ^ 2)) ^ s - 1 + (n : ZMod (n ^ 2)) := by
-          rw [hj2, Nat.cast_add, Nat.cast_sub h2s_pos]; push_cast; ring
-        rw [h1] at hj_eq
-        push_cast
-        linear_combination hj_eq
-    have hkey : ((s : ZMod n) + 1) * (2 : ZMod n) ^ s = 0 ∨
-        ((s : ZMod n) + 1) * (2 : ZMod n) ^ s = (r : ZMod n) := by
-      rcases h2q_modn with h0 | h1
-      · left
-        push_cast at h0
-        have : (r : ZMod n) * (2 * (q : ZMod n) * (2 : ZMod n) ^ s) = 0 := by rw [h0, mul_zero]
-        have heq : (r : ZMod n) * (2 * (q : ZMod n) * (2 : ZMod n) ^ s) =
-            (2 * (r : ZMod n) * (q : ZMod n)) * (2 : ZMod n) ^ s := by ring
-        rw [heq, h2rq_modn] at this
-        linear_combination -this
-      · right
-        push_cast at h1
-        have : (r : ZMod n) * (2 * (q : ZMod n) * (2 : ZMod n) ^ s + 1) = 0 := by rw [h1, mul_zero]
-        have heq : (r : ZMod n) * (2 * (q : ZMod n) * (2 : ZMod n) ^ s + 1) =
-            (2 * (r : ZMod n) * (q : ZMod n)) * (2 : ZMod n) ^ s + (r : ZMod n) := by ring
-        rw [heq, h2rq_modn] at this
-        linear_combination -this
-    rcases hkey with h0 | hrhs
-    · have hdvd : n ∣ (s + 1) * 2 ^ s := nat_dvd_of_zmod_zero (by push_cast; exact h0)
-      have hcop : Nat.Coprime n (2 ^ s) := by
-        apply Nat.Coprime.pow_right
-        rw [hn_def, Nat.coprime_comm]
-        have hodd : (2 ^ r + 1) % 2 = 1 := by
-          have : 2 ∣ 2 ^ r := dvd_pow_self 2 (by omega)
-          omega
-        exact Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)
-      have hdvd_s1 : n ∣ s + 1 := hcop.dvd_of_dvd_mul_right hdvd
-      have hle : n ≤ s + 1 := Nat.le_of_dvd (by omega) hdvd_s1
-      omega
-    · by_cases hbig : (s + 1) * 2 ^ s < n
-      · have hmod := zmod_eq_of_nat_mod_eq (show (((s + 1) * 2 ^ s : ℕ) : ZMod n) = (r : ZMod n) by
-          push_cast; exact hrhs)
-        rw [Nat.mod_eq_of_lt hbig, Nat.mod_eq_of_lt (by omega)] at hmod
-        exact not_mul_two_pow_eq_r hr4 hs_pos hs_def hmod
-      · push Not at hbig
-        have h2r_modn : (2 : ZMod n) ^ r = -1 := by
-          have : ((2 ^ r + 1 : ℕ) : ZMod n) = 0 := by rw [← hn_def]; exact ZMod.natCast_self n
-          push_cast at this; linear_combination this
-        have hmul : ((r * 2 ^ (r - s) + (s + 1) : ℕ) : ZMod n) = 0 := by
-          have hstep := congr_arg (fun x => x * (2 : ZMod n) ^ (r - s)) hrhs
-          have hpow : (2 : ZMod n) ^ s * (2 : ZMod n) ^ (r - s) = (2 : ZMod n) ^ r := by
-            rw [← pow_add, Nat.add_sub_of_le (le_of_lt hsr)]
-          have hl : ((s : ZMod n) + 1) * (2 : ZMod n) ^ s * (2 : ZMod n) ^ (r - s) =
-              -((s : ZMod n) + 1) := by
-            rw [mul_assoc, hpow, h2r_modn]; ring
-          rw [hl] at hstep
-          push_cast
-          linear_combination -hstep
-        have hdvd : n ∣ r * 2 ^ (r - s) + (s + 1) := nat_dvd_of_zmod_zero hmul
-        have h2rs_le : 2 ^ (r - s) ≤ s + 1 := by
-          have hlt2 : 2 ^ r < (s + 1) * 2 ^ s := by omega
-          have hsplit : 2 ^ r = 2 ^ (r - s) * 2 ^ s := by rw [← pow_add]; congr 1; omega
-          have hpos2s : 0 < 2 ^ s := by positivity
-          exact le_of_lt (lt_of_mul_lt_mul_right (by rwa [← hsplit]) (Nat.zero_le _))
-        have hub : r * 2 ^ (r - s) + (s + 1) < n := by
-          have hm : r * 2 ^ (r - s) ≤ r * (s + 1) := Nat.mul_le_mul_left r h2rs_le
-          have hs1 : s + 1 ≤ r := by omega
-          have hrr : r * (s + 1) + (s + 1) ≤ r * r + r := by nlinarith
-          have : r * r + r < 4 * r ^ 2 := by nlinarith
-          omega
-        exact absurd (Nat.le_of_dvd (by positivity) hdvd) (by omega)
-  -- Case 2: r ≤ s < 2*r
-  push Not at hsr
-  let t : ℕ := s - r
-  have ht_lt : t < r := by omega
-  have hs_eq : s = r + t := by omega
-  have h2t_lt : 2 ^ t < 2 ^ r := Nat.pow_lt_pow_right (by decide) ht_lt
-  have h2t_pos : 1 ≤ 2 ^ t := Nat.one_le_pow _ _ (by decide)
-  have h2s_eq_nat : 2 ^ s = 2 ^ t * (n - 1) := by
-    rw [hs_eq, pow_add, mul_comm]; congr 1
-  have h2s_zmod : (2 : ZMod (n ^ 2)) ^ s = (2 : ZMod (n ^ 2)) ^ t * ((n : ZMod (n ^ 2)) - 1) := by
-    have : ((2 ^ s : ℕ) : ZMod (n ^ 2)) = ((2 ^ t * (n - 1) : ℕ) : ZMod (n ^ 2)) := by rw [h2s_eq_nat]
-    rw [Nat.cast_pow, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub (by omega)] at this
-    simpa [Nat.cast_one] using this
-  have hj_eq2 : (j : ZMod (n ^ 2)) =
-      (n : ZMod (n ^ 2)) - 1 - (2 : ZMod (n ^ 2)) ^ t +
-        ((2 * (q : ZMod (n ^ 2)) + 1) * (2 : ZMod (n ^ 2)) ^ t - 1) * (n : ZMod (n ^ 2)) := by
-    rw [hj_eq, h2s_zmod]
-    linear_combination -2 * (q : ZMod (n ^ 2)) * (2 : ZMod (n ^ 2)) ^ t * hn2_zero
-  have hj_modn : (j : ZMod n) = ((n - 1 - 2 ^ t : ℕ) : ZMod n) := by
-    have hcast := congr_arg (ZMod.castHom (show n ∣ n ^ 2 by exact dvd_pow_self n (by decide)) (ZMod n)) hj_eq2
-    simp only [map_natCast, map_add, map_sub, map_mul, map_pow, map_ofNat, map_one,
-      ZMod.natCast_self, mul_zero, add_zero, zero_sub] at hcast
-    rw [hcast, Nat.cast_sub (by omega), Nat.cast_sub (by omega), ZMod.natCast_self]
-    push_cast; ring
-  have hlt_sub : n - 1 - 2 ^ t < n := Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hn_pos (by decide))
-  have hmod_eq : j % n = n - 1 - 2 ^ t := by
-    have := zmod_eq_of_nat_mod_eq hj_modn
-    rwa [Nat.mod_eq_of_lt hlt_sub] at this
-  have hj_cases : j = n - 1 - 2 ^ t ∨ j = n - 1 - 2 ^ t + n := by
-    have hdivj := Nat.div_add_mod j n
-    rw [hmod_eq] at hdivj
-    have hqj : j / n < 2 := by
-      have : j < n * 2 := by linarith
-      exact Nat.div_lt_of_lt_mul this
-    have : j / n = 0 ∨ j / n = 1 := by
-      rcases Nat.eq_zero_or_pos (j / n) with h0 | hp
-      · exact Or.inl h0
-      · exact Or.inr (Nat.le_antisymm (Nat.lt_succ_iff.mp hqj) hp)
-    rcases this with h0 | h1
-    · left; rw [h0] at hdivj; omega
-    · right; rw [h1] at hdivj; omega
-  have h2q1_modn : ((2 * (q : ZMod n) + 1) * (2 : ZMod n) ^ t - 1 = 0) ∨
-      ((2 * (q : ZMod n) + 1) * (2 : ZMod n) ^ t - 2 = 0) := by
-    rcases hj_cases with hj1 | hj2
-    · left
-      have hcast_eq : (j : ZMod (n ^ 2)) = (n : ZMod (n ^ 2)) - 1 - (2 : ZMod (n ^ 2)) ^ t := by
-        rw [hj1, Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring
-      rw [hcast_eq] at hj_eq2
-      have hzero : ((2 * (q : ZMod (n ^ 2)) + 1) * (2 : ZMod (n ^ 2)) ^ t - 1) * (n : ZMod (n ^ 2)) = 0 := by
-        linear_combination -hj_eq2
-      have hge1 : 1 ≤ (2 * q + 1) * 2 ^ t := Nat.mul_pos (Nat.succ_pos _) (Nat.one_le_pow _ _ (by decide))
-      have hdvd := zmod_mul_n_zero_imp_dvd hn_pos (a := (2 * q + 1) * 2 ^ t - 1) (by
-        rw [Nat.cast_sub hge1]; push_cast; exact hzero)
-      have hz : (((2 * q + 1) * 2 ^ t - 1 : ℕ) : ZMod n) = 0 := (ZMod.natCast_eq_zero_iff _ n).mpr hdvd
-      rw [Nat.cast_sub hge1] at hz; push_cast at hz; exact hz
-    · right
-      have hcast_eq : (j : ZMod (n ^ 2)) = (n : ZMod (n ^ 2)) - 1 - (2 : ZMod (n ^ 2)) ^ t + (n : ZMod (n ^ 2)) := by
-        rw [hj2, Nat.cast_add, Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring
-      rw [hcast_eq] at hj_eq2
-      have hzero : ((2 * (q : ZMod (n ^ 2)) + 1) * (2 : ZMod (n ^ 2)) ^ t - 2) * (n : ZMod (n ^ 2)) = 0 := by
-        linear_combination -hj_eq2
-      have hq_pos : 1 ≤ q := Nat.div_pos (le_of_lt h2r_gt) (by omega)
-      have hge2 : 2 ≤ (2 * q + 1) * 2 ^ t := Nat.le_trans (by omega : 2 ≤ 2 * q + 1) (Nat.le_mul_of_pos_right _ (Nat.one_le_pow _ _ (by decide)))
-      have hdvd := zmod_mul_n_zero_imp_dvd hn_pos (a := (2 * q + 1) * 2 ^ t - 2) (by
-        rw [Nat.cast_sub hge2]; push_cast; exact hzero)
-      have hz : (((2 * q + 1) * 2 ^ t - 2 : ℕ) : ZMod n) = 0 := (ZMod.natCast_eq_zero_iff _ n).mpr hdvd
-      rw [Nat.cast_sub hge2] at hz; push_cast at hz; exact hz
-  have hr2q1 : (r : ZMod n) * (2 * (q : ZMod n) + 1) = -((t : ZMod n) + 1) := by
-    have hstep : 2 * (r : ZMod n) * (q : ZMod n) + (r : ZMod n) = -((s : ZMod n) + 1) + (r : ZMod n) := by
-      rw [h2rq_modn]
-    have hst : (s : ZMod n) = (r : ZMod n) + (t : ZMod n) := by rw [hs_eq]; push_cast; ring
-    rw [hst] at hstep
-    linear_combination hstep
-  have hcomb : ∃ c : ℕ, (c = 1 ∨ c = 2) ∧ (((t + 1) * 2 ^ t + c * r : ℕ) : ZMod n) = 0 := by
-    rcases h2q1_modn with h1 | h2
-    · refine ⟨1, Or.inl rfl, ?_⟩
-      have hstep := congr_arg (fun x => (r : ZMod n) * x) h1
-      simp only [mul_zero] at hstep
-      have heq : (r : ZMod n) * ((2 * (q : ZMod n) + 1) * (2 : ZMod n) ^ t - 1) =
-          (r : ZMod n) * (2 * (q : ZMod n) + 1) * (2 : ZMod n) ^ t - (r : ZMod n) := by ring
-      rw [heq, hr2q1] at hstep
-      push_cast; linear_combination -hstep
-    · refine ⟨2, Or.inr rfl, ?_⟩
-      have hstep := congr_arg (fun x => (r : ZMod n) * x) h2
-      simp only [mul_zero] at hstep
-      have heq : (r : ZMod n) * ((2 * (q : ZMod n) + 1) * (2 : ZMod n) ^ t - 2) =
-          (r : ZMod n) * (2 * (q : ZMod n) + 1) * (2 : ZMod n) ^ t - 2 * (r : ZMod n) := by ring
-      rw [heq, hr2q1] at hstep
-      push_cast; linear_combination -hstep
-  obtain ⟨c, hc12, hczero⟩ := hcomb
-  have hc_le : c ≤ 2 := by omega
-  have hc_ge : 1 ≤ c := by omega
-  have hdvd_c : n ∣ (t + 1) * 2 ^ t + c * r := nat_dvd_of_zmod_zero hczero
-  have hge_n : n ≤ (t + 1) * 2 ^ t + c * r := Nat.le_of_dvd (by positivity) hdvd_c
-  have h2rt_le : 2 ^ (r - t) ≤ 2 * r := by
-    have h4r_lt : 4 * r < 2 ^ r := lt_of_le_of_lt (Nat.mul_le_mul_left 4 (Nat.le_self_pow (by decide) r)) h4r2
-    have hpow_half : 2 * r < 2 ^ (r - 1) := by
-      have hsub : 2 ^ (r - 1) * 2 = 2 ^ r := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
-      omega
-    have h2r_eq : 2 * 2 ^ (r - 1) = 2 ^ r := by rw [← pow_succ', Nat.sub_add_cancel (by omega)]
-    have hbig : 2 ^ (r - 1) < (t + 1) * 2 ^ t := by have hc : c * r ≤ 2 * r := Nat.mul_le_mul_right r hc_le; omega
-    have hsplit : 2 ^ r = 2 ^ (r - t) * 2 ^ t := by rw [← pow_add]; congr 1; omega
-    have hmul_lt : 2 ^ (r - t) * 2 ^ t < (2 * (t + 1)) * 2 ^ t := by
-      calc 2 ^ (r - t) * 2 ^ t = 2 ^ r := hsplit.symm
-        _ = 2 * 2 ^ (r - 1) := h2r_eq.symm
-        _ < 2 * ((t + 1) * 2 ^ t) := Nat.mul_lt_mul_of_pos_left hbig (by decide)
-        _ = (2 * (t + 1)) * 2 ^ t := by ring
-    have hlt_rt : 2 ^ (r - t) < 2 * (t + 1) := lt_of_mul_lt_mul_right hmul_lt (Nat.zero_le _)
+      calc ((a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r) * (2 : ℤ) ^ (a - r)
+          = (a : ℤ) * (2 : ℤ) ^ (a - r) - ((r : ℤ) + 1) * ((2 : ℤ) ^ r * (2 : ℤ) ^ (a - r)) := by ring
+        _ = (a : ℤ) * (2 : ℤ) ^ (a - r) - ((r : ℤ) + 1) * ((M : ℤ) - 1) := by rw [hpow_add, hM2]
+        _ = (a : ℤ) * (2 : ℤ) ^ (a - r) + ((r : ℤ) + 1) - ((r : ℤ) + 1) * M := by ring
+    rw [hid2] at hmul2
+    have hdvd_natZ : (M : ℤ) ∣ ((a * 2 ^ (a - r) + (r + 1) : ℕ) : ℤ) :=
+      (dvd_sub_left (dvd_mul_left (M : ℤ) _)).mp hmul2
+    have hdvd_nat : M ∣ a * 2 ^ (a - r) + (r + 1) := Int.ofNat_dvd.mp hdvd_natZ
+    have hle1 : 2 * (a * 2 ^ (a - r)) ≤ 2 ^ a := by
+      calc 2 * (a * 2 ^ (a - r)) = (2 * a) * 2 ^ (a - r) := by ring
+        _ ≤ 2 ^ r * 2 ^ (a - r) := Nat.mul_le_mul_right _ hbig
+        _ = 2 ^ a := by rw [← pow_add, Nat.add_sub_of_le (le_of_lt hr_lt)]
+    have hlt_M : a * 2 ^ (a - r) + (r + 1) < M := by omega
+    have hle_M := Nat.le_of_dvd (by omega) hdvd_nat
     omega
-  have h2r_modn : (2 : ZMod n) ^ r = -1 := by
-    have : ((2 ^ r + 1 : ℕ) : ZMod n) = 0 := by rw [← hn_def]; exact ZMod.natCast_self n
-    push_cast at this; linear_combination this
-  have h2ge2 : 2 ≤ 2 ^ (r - t) := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ (r - t) := Nat.pow_le_pow_right (by decide) (by omega)
-  have hcr_ge : r ≤ c * r := Nat.le_mul_of_pos_left r hc_ge
-  have h2r_le_prod : 2 * r ≤ c * r * 2 ^ (r - t) := by
-    calc 2 * r = r * 2 := by ring
-      _ ≤ (c * r) * 2 ^ (r - t) := Nat.mul_le_mul hcr_ge h2ge2
-  have hge_sub : t + 1 ≤ c * r * 2 ^ (r - t) := le_trans (by omega) h2r_le_prod
-  have hpos_sub : 0 < c * r * 2 ^ (r - t) - (t + 1) := by omega
-  have hfinal_zmod : ((c * r * 2 ^ (r - t) - (t + 1) : ℕ) : ZMod n) = 0 := by
-    rw [Nat.cast_sub hge_sub]
-    have hstep := congr_arg (fun x => x * (2 : ZMod n) ^ (r - t)) hczero
-    simp only [zero_mul] at hstep
-    push_cast at hstep
-    have hpow : (2 : ZMod n) ^ t * (2 : ZMod n) ^ (r - t) = (2 : ZMod n) ^ r := by
-      rw [← pow_add, Nat.add_sub_of_le (le_of_lt ht_lt)]
-    have hl : ((t : ZMod n) + 1) * (2 : ZMod n) ^ t * (2 : ZMod n) ^ (r - t) =
-        -((t : ZMod n) + 1) := by
-      rw [mul_assoc, hpow, h2r_modn]; ring
-    push_cast
-    linear_combination hstep - hl
-  have hdvd_sub : n ∣ c * r * 2 ^ (r - t) - (t + 1) := nat_dvd_of_zmod_zero hfinal_zmod
-  have hub_sub : c * r * 2 ^ (r - t) - (t + 1) < n := by
-    have h1 : c * r * 2 ^ (r - t) ≤ 2 * r * (2 * r) := Nat.mul_le_mul (Nat.mul_le_mul_right r hc_le) h2rt_le
-    have h2 : 2 * r * (2 * r) = 4 * r ^ 2 := by ring
-    omega
-  exact absurd (Nat.le_of_dvd hpos_sub hdvd_sub) (by omega)
+  · have hsmall : 2 ^ r < 2 * a := by omega
+    have hprod_lt : (r + 1) * 2 ^ r < M := by
+      have h1 : (r + 1) * 2 ^ r ≤ a * (2 * a) :=
+        Nat.mul_le_mul (by omega) (le_of_lt hsmall)
+      have h2 : a * (2 * a) ≤ 4 * a ^ 2 + 2 * a := by nlinarith
+      omega
+    have ha_lt_M : a < M := by omega
+    have hbound1 : -(M : ℤ) < (a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r := by
+      have h1 : (((r + 1) * 2 ^ r : ℕ) : ℤ) < (M : ℤ) := by exact_mod_cast hprod_lt
+      push_cast at h1
+      linarith
+    have hbound2 : (a : ℤ) - ((r : ℤ) + 1) * (2 : ℤ) ^ r < (M : ℤ) := by
+      have : (a : ℤ) < (M : ℤ) := by exact_mod_cast ha_lt_M
+      have : (0 : ℤ) ≤ ((r : ℤ) + 1) * (2 : ℤ) ^ r := by positivity
+      linarith
+    have heq_Z := int_eq_zero_of_dvd_of_bounds hbound1 hbound2 hdvd2
+    have heq_nat : (r + 1) * 2 ^ r = a := by
+      have : (((r + 1) * 2 ^ r : ℕ) : ℤ) = (a : ℤ) := by push_cast; linarith
+      exact_mod_cast this
+    rcases Nat.eq_zero_or_pos r with hr0 | hr_pos
+    · rw [hr0] at heq_nat; omega
+    · have h2r_dvd_a : 2 ^ r ∣ a := ⟨r + 1, by linarith⟩
+      have h2r_dvd_2a : 2 ^ r ∣ 2 ^ a := Nat.pow_dvd_pow 2 (le_of_lt hr_lt)
+      have h2r_dvd_r : 2 ^ r ∣ r := by
+        have h2r_dvd_aq : 2 ^ r ∣ a * q := dvd_mul_of_dvd_left h2r_dvd_a q
+        have h2r_dvd_sum : 2 ^ r ∣ a * q + r := by rwa [hdiv]
+        exact (Nat.dvd_add_right h2r_dvd_aq).mp h2r_dvd_sum
+      have hle_r := Nat.le_of_dvd hr_pos h2r_dvd_r
+      have hlt_r := Nat.lt_two_pow_self (n := r)
+      omega
 
-private lemma h1_core (k : ℕ) (hk : 1 ≤ k) :
-    2 * ((2 ^ k) ^ 4 + 1) ≤ J ((2 ^ k) ^ 4 + 1) := by
-  have heq : (2 ^ k) ^ 4 = 2 ^ (4 * k) := by rw [← pow_mul]; congr 1; omega
-  rw [heq]
-  apply h1_gen (4 * k) (by omega)
-  intro hlt
-  have : k = 1 ∨ k = 2 := by omega
-  rcases this with rfl | rfl <;> decide
+private lemma odd_case_c_ge3 {a q r c : ℕ} (ha : 12 ≤ a) (hc_pos : 0 < c)
+    (hdiv : a * q + r = 2 ^ a) (hr_lt : r < a)
+    (hqc : (q * 2 ^ r : ℤ) ≡ (c : ℤ) [ZMOD ((2 ^ a + 1 : ℕ) : ℤ)]) :
+    3 ≤ c := by
+  set M := 2 ^ a + 1
+  have hpoly : 4 * a ^ 2 + 2 * a < 2 ^ a := poly_lt_two_pow a ha
+  by_contra hlt3
+  have hc_le2 : c ≤ 2 := by omega
+  have hdvd1 : (M : ℤ) ∣ (q * 2 ^ r : ℤ) - (c : ℤ) :=
+    Int.modEq_iff_dvd.mp hqc.symm
+  have hdvd2 : (M : ℤ) ∣ (((r + 1) * 2 ^ r + c * a : ℕ) : ℤ) := by
+    have hmul : (M : ℤ) ∣ (a : ℤ) * ((q * 2 ^ r : ℤ) - (c : ℤ)) := dvd_mul_of_dvd_right hdvd1 (a : ℤ)
+    have hdivZ : (a : ℤ) * q = (M : ℤ) - 1 - r := by
+      have h1 : (a : ℤ) * q + r = (2 : ℤ) ^ a := by exact_mod_cast hdiv
+      have h2 : (M : ℤ) = (2 : ℤ) ^ a + 1 := by simp [M]
+      linarith
+    have hid : (a : ℤ) * ((q * 2 ^ r : ℤ) - (c : ℤ)) =
+        (M : ℤ) * (2 : ℤ) ^ r - (((r + 1) * 2 ^ r + c * a : ℕ) : ℤ) := by
+      push_cast
+      calc (a : ℤ) * ((q * 2 ^ r : ℤ) - (c : ℤ))
+          = ((a : ℤ) * q) * (2 : ℤ) ^ r - (c : ℤ) * a := by ring
+        _ = ((M : ℤ) - 1 - r) * (2 : ℤ) ^ r - (c : ℤ) * a := by rw [hdivZ]
+        _ = (M : ℤ) * (2 : ℤ) ^ r - (((r : ℤ) + 1) * (2 : ℤ) ^ r + (c : ℤ) * a) := by ring
+    rw [hid] at hmul
+    exact (dvd_sub_right (dvd_mul_right (M : ℤ) _)).mp hmul
+  by_cases hbig : 4 * a ≤ 2 ^ r
+  · have hmul2 : (M : ℤ) ∣ (((r + 1) * 2 ^ r + c * a : ℕ) : ℤ) * (2 : ℤ) ^ (a - r) :=
+      dvd_mul_of_dvd_left hdvd2 _
+    have hgt : r + 1 < c * a * 2 ^ (a - r) := by
+      have h2ar : 2 ≤ 2 ^ (a - r) := by
+        have : 1 ≤ a - r := by omega
+        exact le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) this)
+      have hca : a ≤ c * a := Nat.le_mul_of_pos_left a hc_pos
+      nlinarith
+    have hid2 : (((r + 1) * 2 ^ r + c * a : ℕ) : ℤ) * (2 : ℤ) ^ (a - r) =
+        ((r : ℤ) + 1) * M + ((c * a * 2 ^ (a - r) - (r + 1) : ℕ) : ℤ) := by
+      have hpow_add : (2 : ℤ) ^ r * (2 : ℤ) ^ (a - r) = (2 : ℤ) ^ a := by
+        rw [← pow_add, Nat.add_sub_of_le (le_of_lt hr_lt)]
+      have hM2 : (2 : ℤ) ^ a = (M : ℤ) - 1 := by simp [M]
+      rw [Nat.cast_sub (le_of_lt hgt)]
+      push_cast
+      calc (((r : ℤ) + 1) * (2 : ℤ) ^ r + (c : ℤ) * a) * (2 : ℤ) ^ (a - r)
+          = ((r : ℤ) + 1) * ((2 : ℤ) ^ r * (2 : ℤ) ^ (a - r)) + (c : ℤ) * a * (2 : ℤ) ^ (a - r) := by ring
+        _ = ((r : ℤ) + 1) * ((M : ℤ) - 1) + (c : ℤ) * a * (2 : ℤ) ^ (a - r) := by rw [hpow_add, hM2]
+        _ = ((r : ℤ) + 1) * M + ((c : ℤ) * a * (2 : ℤ) ^ (a - r) - ((r : ℤ) + 1)) := by ring
+    rw [hid2] at hmul2
+    have hdvd_natZ : (M : ℤ) ∣ ((c * a * 2 ^ (a - r) - (r + 1) : ℕ) : ℤ) :=
+      (dvd_add_right (dvd_mul_left (M : ℤ) _)).mp hmul2
+    have hdvd_nat : M ∣ c * a * 2 ^ (a - r) - (r + 1) := Int.ofNat_dvd.mp hdvd_natZ
+    have hle1 : 2 * (c * a * 2 ^ (a - r)) ≤ 2 ^ a := by
+      have h2c : 2 * (c * a) ≤ 4 * a := by nlinarith
+      calc 2 * (c * a * 2 ^ (a - r)) = (2 * (c * a)) * 2 ^ (a - r) := by ring
+        _ ≤ (4 * a) * 2 ^ (a - r) := Nat.mul_le_mul_right _ h2c
+        _ ≤ 2 ^ r * 2 ^ (a - r) := Nat.mul_le_mul_right _ hbig
+        _ = 2 ^ a := by rw [← pow_add, Nat.add_sub_of_le (le_of_lt hr_lt)]
+    have hlt_M : c * a * 2 ^ (a - r) - (r + 1) < M := by omega
+    have hle_M := Nat.le_of_dvd (by omega) hdvd_nat
+    omega
+  · have hsmall : 2 ^ r < 4 * a := by omega
+    have hdvd_nat : M ∣ (r + 1) * 2 ^ r + c * a := Int.ofNat_dvd.mp hdvd2
+    have hlt_M : (r + 1) * 2 ^ r + c * a < M := by
+      have h1 : (r + 1) * 2 ^ r ≤ a * (4 * a) :=
+        Nat.mul_le_mul (by omega) (le_of_lt hsmall)
+      have h1' : a * (4 * a) = 4 * a ^ 2 := by ring
+      have h2 : c * a ≤ 2 * a := Nat.mul_le_mul_right a hc_le2
+      omega
+    have hpos : 0 < (r + 1) * 2 ^ r + c * a := by
+      have : 0 < c * a := Nat.mul_pos hc_pos (by omega)
+      omega
+    have hle_M := Nat.le_of_dvd hpos hdvd_nat
+    omega
+
+private lemma pow2_h1_large (a : ℕ) (ha : 12 ≤ a) :
+    2 * (2 ^ a + 1) ≤ J (2 ^ a + 1) := by
+  set M := 2 ^ a + 1
+  set q := 2 ^ a / a
+  set r := 2 ^ a % a
+  have ha_pos : 0 < a := by omega
+  have hM_pos : 0 < M := by positivity
+  have hdiv : a * q + r = 2 ^ a := Nat.div_add_mod (2 ^ a) a
+  have hr_lt : r < a := Nat.mod_lt (2 ^ a) ha_pos
+  have h2a_lt : 2 * a < 2 ^ a := two_mul_lt_two_pow a (by omega)
+  have hq_pos : 0 < q := Nat.div_pos (by omega) ha_pos
+  have hq_lt : q < M := by
+    have : q ≤ 2 ^ a := Nat.div_le_self (2 ^ a) a
+    omega
+  have h2r_lt : 2 ^ r < M := by
+    have : 2 ^ r ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) (le_of_lt hr_lt)
+    omega
+  have h2r_pos : 0 < 2 ^ r := by positivity
+  have h2r_add_lt : 2 ^ r + 1 < M := by
+    have h1 : 2 ^ (r + 1) ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) hr_lt
+    have h2 : 2 * 2 ^ r ≤ 2 ^ a := by simpa [pow_succ, mul_comm] using h1
+    omega
+  have hcop : Nat.Coprime M (2 ^ r) := by
+    have hodd : Nat.Coprime M 2 := by
+      rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_two]
+      intro hdvd
+      have h2 : 2 ∣ 2 ^ a := dvd_pow_self 2 (by omega)
+      have h1 : 2 ∣ 1 := (Nat.dvd_add_right h2).mp hdvd
+      omega
+    exact hodd.pow_right r
+  set c := (q * 2 ^ r) % M
+  have hc_lt : c < M := Nat.mod_lt _ hM_pos
+  have hc_pos : 0 < c := by
+    by_contra h0
+    have hc0 : c = 0 := by omega
+    have hdvd : M ∣ q * 2 ^ r := Nat.dvd_of_mod_eq_zero hc0
+    have hMq : M ∣ q := hcop.dvd_of_dvd_mul_right hdvd
+    have := Nat.le_of_dvd hq_pos hMq
+    omega
+  have hqc : (q * 2 ^ r : ℤ) ≡ (c : ℤ) [ZMOD (M : ℤ)] := by
+    change ((q * 2 ^ r : ℕ) : ℤ) % (M : ℤ) = (c : ℤ) % (M : ℤ)
+    rw [← Int.natCast_emod, ← Int.natCast_emod, Nat.mod_eq_of_lt hc_lt]
+  have hqcM : (q * 2 ^ r : ℤ) * M ≡ (c : ℤ) * M [ZMOD (M : ℤ) ^ 2] := modEq_mul_sq hqc
+  have h2pow : (2 : ℤ) ^ (2 ^ a) = ((M : ℤ) - 1) ^ q * (2 : ℤ) ^ r := by
+    have hM1 : (M : ℤ) - 1 = (2 : ℤ) ^ a := by simp [M]
+    rw [hM1, ← pow_mul, ← pow_add, hdiv]
+  have hJ_eq : J M = (2 ^ (2 ^ a) - 1) % M ^ 2 := by simp [J, M]
+  have h2pow_pos : 1 ≤ 2 ^ (2 ^ a) := Nat.one_le_pow _ _ (by norm_num)
+  have hcast_sub : ((2 ^ (2 ^ a) - 1 : ℕ) : ℤ) = (2 : ℤ) ^ (2 ^ a) - 1 := by
+    rw [Nat.cast_sub h2pow_pos]; push_cast; rfl
+  rcases Nat.even_or_odd q with ⟨m, hm⟩ | ⟨m, hm⟩
+  · have hq2m : q = 2 * m := by omega
+    have hcong : ((2 ^ (2 ^ a) - 1 : ℕ) : ℤ) ≡ ((M - c) * M + (2 ^ r - 1) : ℕ) [ZMOD (M : ℤ) ^ 2] := by
+      rw [hcast_sub, h2pow, hq2m]
+      have step1 := ((sub_one_pow_modEq_even M m).mul_right ((2 : ℤ) ^ r)).sub_right 1
+      refine step1.trans ?_
+      have hcast_q : (2 * m : ℤ) = (q : ℤ) := by exact_mod_cast hq2m.symm
+      have step2 : (1 - (2 * m : ℤ) * M) * (2 : ℤ) ^ r - 1 =
+          ((2 : ℤ) ^ r - 1) - (q * 2 ^ r : ℤ) * M := by
+        rw [hcast_q]; ring
+      rw [step2]
+      refine (Int.ModEq.sub_left _ hqcM).trans ?_
+      rw [Int.modEq_iff_dvd]
+      refine ⟨1, ?_⟩
+      have hsub1 : ((M - c : ℕ) : ℤ) = (M : ℤ) - (c : ℤ) := Nat.cast_sub (le_of_lt hc_lt)
+      have hsub2 : ((2 ^ r - 1 : ℕ) : ℤ) = (2 : ℤ) ^ r - 1 := by
+        rw [Nat.cast_sub h2r_pos]; push_cast; rfl
+      push_cast
+      rw [hsub1, hsub2]
+      ring
+    have hv_lt : (M - c) * M + (2 ^ r - 1) < M ^ 2 := by
+      have h1 : M - c ≤ M - 1 := by omega
+      have h2 : (M - c) * M ≤ (M - 1) * M := Nat.mul_le_mul_right M h1
+      have h3 : (M - 1) * M + M = M ^ 2 := by
+        rw [sq, ← Nat.succ_mul]
+        congr 1
+      omega
+    have hJM : J M = (M - c) * M + (2 ^ r - 1) := by
+      rw [hJ_eq]
+      exact nat_mod_eq_of_int_modEq hv_lt hcong
+    rw [hJM]
+    have hne : c ≠ 2 ^ a := even_case_c_ne ha hdiv hr_lt hqc
+    have h2le : 2 ≤ M - c := by omega
+    have hmul : 2 * M ≤ (M - c) * M := Nat.mul_le_mul_right M h2le
+    omega
+  · have hq2m : q = 2 * m + 1 := hm
+    have hsub_pos : 2 ^ r + 1 < c * M := by
+      have : M ≤ c * M := Nat.le_mul_of_pos_left M hc_pos
+      omega
+    have hcong : ((2 ^ (2 ^ a) - 1 : ℕ) : ℤ) ≡ ((c * M - (2 ^ r + 1) : ℕ) : ℤ) [ZMOD (M : ℤ) ^ 2] := by
+      rw [hcast_sub, h2pow, hq2m]
+      have step1 := ((sub_one_pow_modEq_odd M m).mul_right ((2 : ℤ) ^ r)).sub_right 1
+      refine step1.trans ?_
+      have hcast_q : (2 * m + 1 : ℤ) = (q : ℤ) := by exact_mod_cast hq2m.symm
+      have step2 : ((2 * m + 1 : ℤ) * M - 1) * (2 : ℤ) ^ r - 1 =
+          (q * 2 ^ r : ℤ) * M - ((2 : ℤ) ^ r + 1) := by
+        rw [hcast_q]; ring
+      rw [step2]
+      refine (hqcM.sub_right _).trans ?_
+      have hcast_v : ((c * M - (2 ^ r + 1) : ℕ) : ℤ) = (c : ℤ) * M - ((2 : ℤ) ^ r + 1) := by
+        rw [Nat.cast_sub (le_of_lt hsub_pos)]; push_cast; rfl
+      rw [hcast_v]
+    have hv_lt : c * M - (2 ^ r + 1) < M ^ 2 := by
+      have h1 : c * M < M * M := Nat.mul_lt_mul_of_pos_right hc_lt hM_pos
+      rw [sq]; omega
+    have hJM : J M = c * M - (2 ^ r + 1) := by
+      rw [hJ_eq]
+      exact nat_mod_eq_of_int_modEq hv_lt hcong
+    rw [hJM]
+    have hc3 : 3 ≤ c := odd_case_c_ge3 ha hc_pos hdiv hr_lt hqc
+    have h3M : 3 * M ≤ c * M := Nat.mul_le_mul_right M hc3
+    omega
+
+private lemma pow2_k1 : 2 * (2 ^ 4 + 1) ≤ J (2 ^ 4 + 1) := by
+  unfold J
+  decide +kernel
+
+private lemma pow2_k2 : 2 * (2 ^ 8 + 1) ≤ J (2 ^ 8 + 1) := by
+  unfold J
+  decide +kernel
 
 end OMA.P_mo_470571_R1_H1
 
-theorem OMA.solution : OMA.R_mo_470571_R1.H1 := OMA.P_mo_470571_R1_H1.h1_core
+theorem OMA.solution : OMA.R_mo_470571_R1.H1 := by
+  intro k hk
+  have hpow : (2 ^ k) ^ 4 = 2 ^ (4 * k) := by rw [← pow_mul, mul_comm]
+  rw [hpow]
+  by_cases h3 : 3 ≤ k
+  · exact OMA.P_mo_470571_R1_H1.pow2_h1_large (4 * k) (by omega)
+  · have h12 : k = 1 ∨ k = 2 := by omega
+    rcases h12 with rfl | rfl
+    · exact OMA.P_mo_470571_R1_H1.pow2_k1
+    · exact OMA.P_mo_470571_R1_H1.pow2_k2

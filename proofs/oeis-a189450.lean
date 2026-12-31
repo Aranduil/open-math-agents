@@ -1,5 +1,26 @@
 import OMAStatements.S_oeis_a189450
 
+import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Choose
+import Mathlib.Tactic.DefEqTransformations
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.SplitIfs
+
+-- Source: https://oeis.org/A189450
+-- Credit: @bmendonca3
+-- R. H. Hardin, Apr 22 2011. Conjectures from Colin Barker, May 02 2018.
+-- Shortening of the existing column-transfer proof. We recover the inverse
+-- permutation directly by choosing one preimage of each cell, and remove
+-- the two-periodic term before solving the remaining quadratic recurrence.
+
 open OMA.S_oeis_a189450 PowerSeries
 
 namespace A189450Proof
@@ -107,9 +128,10 @@ theorem ext_cons (a b : Fin 2 → ℕ) {n : ℕ} (x : L) (B : Fin n → L) :
     refine ⟨⟨fun r => ?_, fun r => ?_, fun r => ?_⟩, H'⟩
     · have h1 := H r (-1)
       rw [hits_cons, col0_eq, hits_low B r _ (by norm_num)] at h1
-      unfold pre at h1
-      simp at h1
-      omega
+      have hp : (-1 : ℤ) ≤ -1 ∧ -1 < ((n + 1 : ℕ) : ℤ) := by omega
+      simpa only [pre, if_pos hp, if_true,
+        if_neg (by decide : (-1 : ℤ) ≠ 0), if_neg (by decide : (-1 : ℤ) ≠ 1),
+        add_zero] using h1
     · have h1 := H' r (-1)
       unfold pre at h1
       simp at h1
@@ -168,15 +190,9 @@ theorem F_zero (a b : Fin 2 → ℕ) : F a b 0 = cnt 0 a b := by
       obtain ⟨h1, h2⟩ := H r
       unfold pre
       split_ifs <;> omega
-  rw [F, cnt]
-  by_cases hab : ∀ r, a r = 1 ∧ b r = 0
-  · rw [if_pos hab, Finset.card_eq_one]
-    refine ⟨fun i => i.elim0, ?_⟩
-    ext B
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    exact ⟨fun _ => funext fun i => i.elim0, fun _ => (h B).2 hab⟩
-  · rw [if_neg hab, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    exact fun B _ hB => hab ((h B).1 hB)
+  rw [F, Finset.card_filter, cnt]
+  simp only [h, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
+    pow_zero, one_smul]
 
 theorem F_eq (n : ℕ) : ∀ a b, F a b n = cnt n a b := by
   induction n with
@@ -197,9 +213,7 @@ theorem W_succ (n : ℕ) (a b : Fin 2 → ℕ) :
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
     ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun x _ => ?_
-  by_cases h : rowOK a b x
-  · rw [if_pos h, if_pos h, if_pos h, if_pos h, if_pos h]
-  · rw [if_neg h, if_neg h, if_neg h, if_neg h, if_neg h]; ring
+  split_ifs <;> ring
 
 theorem W_base : ∀ a b : Fin 2 → Fin 2,
     W 0 (fun r => (a r).val) (fun r => (b r).val) = 0 := by
@@ -219,18 +233,6 @@ theorem W_zero (n : ℕ) : ∀ a b : Fin 2 → ℕ, (∀ r, a r ≤ 1) → (∀ 
     · rw [if_pos h]; exact ih _ _ h.2.1 h.2.2
     · rw [if_neg h]
 
-theorem cnt_rec (n : ℕ) : (cnt (n + 4) (fun _ => 1) 0 : ℤ) =
-    4 * cnt (n + 3) (fun _ => 1) 0 - 4 * cnt (n + 1) (fun _ => 1) 0 + cnt n (fun _ => 1) 0 := by
-  have := W_zero n (fun _ => 1) 0 (fun _ => le_refl 1) (fun _ => Nat.zero_le 1)
-  simp only [W] at this
-  linarith
-
-theorem c0 : cnt 0 (fun _ => 1) 0 = 1 := by decide +kernel
-theorem c1 : cnt 1 (fun _ => 1) 0 = 1 := by decide +kernel
-theorem c2 : cnt 2 (fun _ => 1) 0 = 5 := by decide +kernel
-theorem c3 : cnt 3 (fun _ => 1) 0 = 16 := by decide +kernel
-
-
 -- The bridge between permutations and code arrays.
 def e {n : ℕ} (p : Fin 2 × Fin n) : Fin 2 × ℤ := (p.1, (p.2.val : ℤ))
 
@@ -244,46 +246,13 @@ def codeOf {n : ℕ} (p q : Fin 2 × Fin n) : Fin 4 :=
   if q.1 = p.1 then (if q.2.val = p.2.val then 0 else if q.2.val + 1 = p.2.val then 1 else 2)
   else 3
 
-theorem move_tgt {n : ℕ} (p q : Fin 2 × Fin n) (h : Step p q) :
-    tgt p.1 (p.2.val : ℤ) (codeOf p q) = e q := by
-  obtain ⟨r, i, hi⟩ := p
-  obtain ⟨s, j, hj⟩ := q
-  unfold Step at h
-  simp only [Prod.mk.injEq, Fin.mk.injEq, Fin.val_mk] at h
-  unfold codeOf tgt e
-  simp only [Fin.val_mk]
-  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl | rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
-  · simp
-  · have h3 : ¬ (i + 1 + 1 = i) := by omega
-    have h4 : ¬ (i + 1 = i) := by omega
-    simp [h3, h4]
-  · have h3 : ¬ (j = j + 1) := by omega
-    simp [h3]
-  · fin_cases r <;> fin_cases s <;> simp at h1 ⊢
-  · fin_cases r <;> fin_cases s <;> simp at h1 ⊢
-
-theorem tgt_code {n : ℕ} (p q : Fin 2 × Fin n) (k : Fin 4) (h : tgt p.1 (p.2.val : ℤ) k = e q) :
-    codeOf p q = k ∧ Step p q := by
-  obtain ⟨r, i, hi⟩ := p
-  obtain ⟨s, j, hj⟩ := q
-  unfold Step codeOf
-  unfold tgt e at h
-  simp only [Prod.mk.injEq, Fin.mk.injEq, Fin.val_mk] at h ⊢
-  fin_cases k <;> simp at h
-  · obtain ⟨rfl, h2⟩ := h
-    have h3 : i = j := by omega
-    subst h3
-    simp
-  · obtain ⟨rfl, h2⟩ := h
-    have h3 : i = j + 1 := by omega
-    subst h3
-    simp
-  · obtain ⟨rfl, h2⟩ := h
-    have h3 : j = i + 1 := by omega
-    subst h3
-    have h4 : ¬ (i + 1 + 1 = i) := by omega
-    simp [h4]
-  · fin_cases r <;> fin_cases s <;> simp at h ⊢ <;> omega
+/-- Each legal move has exactly one code. -/
+theorem move_iff {n : ℕ} (p q : Fin 2 × Fin n) (k : Fin 4) :
+    tgt p.1 (p.2.val : ℤ) k = e q ↔ codeOf p q = k ∧ Step p q := by
+  obtain ⟨r, i⟩ := p
+  obtain ⟨s, j⟩ := q
+  simp only [tgt, e, codeOf, Step, Prod.mk.injEq]
+  split_ifs <;> simp only [Prod.mk.injEq] <;> omega
 
 theorem hits_eq_card {n : ℕ} (B : Fin n → L) (q : Fin 2 × ℤ) :
     hits B q = (Finset.univ.filter fun p => g B p = q).card := by
@@ -294,38 +263,20 @@ theorem valid_iff {n : ℕ} (B : Fin n → L) : ExtOK (fun _ => 1) 0 B ↔
     ∀ q : Fin 2 × ℤ, (Finset.univ.filter fun p => g B p = q).card =
       if 0 ≤ q.2 ∧ q.2 < (n : ℤ) then 1 else 0 := by
   unfold ExtOK pre
-  simp only [hits_eq_card, Pi.zero_apply]
+  simp only [hits_eq_card, Pi.zero_apply, ite_self, add_zero]
   constructor
   · rintro H ⟨r, c⟩
-    have h := H r c
-    simp only [Pi.zero_apply, ite_self, add_zero] at h ⊢
-    by_cases h1 : c = -1
-    · subst h1
-      simp only [if_true] at h
-      rw [if_neg (by omega)]
-      split_ifs at h <;> omega
-    · rw [if_neg h1, zero_add] at h
-      rw [h]
-      by_cases h2 : 0 ≤ c ∧ c < (n : ℤ)
-      · rw [if_pos h2, if_pos (by omega)]
-      · rw [if_neg h2, if_neg (by omega)]
+    have := H r c
+    split_ifs at this ⊢ <;> omega
   · intro H r c
-    have h := H (r, c)
-    simp only [Pi.zero_apply, ite_self, add_zero] at h ⊢
-    rw [h]
-    by_cases h1 : c = -1
-    · subst h1
-      rw [if_pos rfl, if_neg (by omega), if_pos (by omega)]
-    · rw [if_neg h1, zero_add]
-      by_cases h2 : 0 ≤ c ∧ c < (n : ℤ)
-      · rw [if_pos h2, if_pos (by omega)]
-      · rw [if_neg h2, if_neg (by omega)]
+    have := H (r, c)
+    split_ifs at this ⊢ <;> omega
 
 def toB {n : ℕ} (σ : Equiv.Perm (Fin 2 × Fin n)) : Fin n → L :=
   fun i r => codeOf (r, i) (σ (r, i))
 
 theorem g_toB {n : ℕ} (σ : Equiv.Perm (Fin 2 × Fin n)) (h : ∀ p, Step p (σ p)) (p) :
-    g (toB σ) p = e (σ p) := move_tgt p (σ p) (h p)
+    g (toB σ) p = e (σ p) := (move_iff p (σ p) _).mpr ⟨rfl, h p⟩
 
 theorem toB_valid {n : ℕ} (σ : Equiv.Perm (Fin 2 × Fin n)) (h : ∀ p, Step p (σ p)) :
     ExtOK (fun _ => 1) 0 (toB σ) := by
@@ -352,150 +303,96 @@ theorem toB_valid {n : ℕ} (σ : Equiv.Perm (Fin 2 × Fin n)) (h : ∀ p, Step 
     simp only [e]
     omega
 
-theorem in_range {n : ℕ} (B : Fin n → L) (hB : ExtOK (fun _ => 1) 0 B) (p : Fin 2 × Fin n) :
-    0 ≤ (g B p).2 ∧ (g B p).2 < (n : ℤ) := by
-  have h := (valid_iff B).1 hB (g B p)
-  have hp : p ∈ Finset.univ.filter fun p' => g B p' = g B p := by simp
-  have := Finset.card_pos.2 ⟨p, hp⟩
-  by_contra hc
-  rw [if_neg hc] at h
-  omega
-
-def fB {n : ℕ} (B : Fin n → L) (p : Fin 2 × Fin n) : Fin 2 × Fin n :=
-  if h : 0 ≤ (g B p).2 ∧ (g B p).2 < (n : ℤ) then ((g B p).1, ⟨(g B p).2.toNat, by omega⟩) else p
-
-theorem e_fB {n : ℕ} (B : Fin n → L) (hB : ExtOK (fun _ => 1) 0 B) (p : Fin 2 × Fin n) :
-    e (fB B p) = g B p := by
-  have h := in_range B hB p
-  rw [fB, dif_pos h]
-  simp only [e]
-  ext
-  · rfl
-  · simp; omega
-
-theorem fB_inj {n : ℕ} (B : Fin n → L) (hB : ExtOK (fun _ => 1) 0 B) :
-    Function.Injective (fB B) := by
-  intro p p' hpp
-  have hg : g B p' = g B p := by rw [← e_fB B hB, ← e_fB B hB, hpp]
-  have h := (valid_iff B).1 hB (g B p)
-  rw [if_pos (in_range B hB p)] at h
-  exact Finset.card_le_one.1 h.le p (by simp) p' (by simp [hg])
-
-noncomputable def permEquiv (n : ℕ) :
-    {σ : Equiv.Perm (Fin 2 × Fin n) // ∀ p, Step p (σ p)} ≃ {B : Fin n → L // ExtOK (fun _ => 1) 0 B} where
-  toFun σ := ⟨toB σ.1, toB_valid σ.1 σ.2⟩
-  invFun B := ⟨Equiv.ofBijective (fB B.1) (Finite.injective_iff_bijective.1 (fB_inj B.1 B.2)),
-    fun p => (tgt_code p _ (B.1 p.2 p.1) (e_fB B.1 B.2 p).symm).2⟩
-  left_inv σ := by
-    apply Subtype.ext
-    apply Equiv.ext
-    intro p
-    apply e_inj
-    simp only [Equiv.ofBijective_apply]
-    rw [e_fB _ (toB_valid σ.1 σ.2), g_toB σ.1 σ.2]
-  right_inv B := by
-    apply Subtype.ext
-    funext i r
-    exact (tgt_code (r, i) _ (B.1 i r) (e_fB B.1 B.2 (r, i)).symm).1
-
+/-- Each target cell has a preimage. Choosing one gives an injection from
+cells to cells, hence a permutation. Its inverse realizes the code array. -/
 theorem a_eq (n : ℕ) : a n = cnt n (fun _ => 1) 0 := by
   classical
   rw [← F_eq, a, F]
-  have h := Nat.card_congr (permEquiv n)
-  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype,
-    Fintype.card_subtype] at h
-  convert h
+  refine Finset.card_bij (fun σ _ => toB σ) ?_ ?_ ?_
+  · intro σ hσ
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, toB_valid σ (Finset.mem_filter.mp hσ).2⟩
+  · intro σ hσ τ hτ eq
+    apply Equiv.ext
+    intro p
+    apply e_inj
+    rw [← g_toB σ (Finset.mem_filter.mp hσ).2, ← g_toB τ (Finset.mem_filter.mp hτ).2, eq]
+  · intro B hB
+    have hitsB := (valid_iff B).mp (Finset.mem_filter.mp hB).2
+    have hit (q : Fin 2 × Fin n) : ∃ p, g B p = e q := by
+      have one := hitsB (e q)
+      rw [if_pos (by simp only [e]; omega)] at one
+      obtain ⟨p, hp⟩ := Finset.card_pos.mp (lt_of_lt_of_eq Nat.zero_lt_one one.symm)
+      exact ⟨p, (Finset.mem_filter.mp hp).2⟩
+    choose f hf using hit
+    have inj : Function.Injective f := by
+      intro p q he
+      exact e_inj (by rw [← hf, ← hf, he])
+    let τ := Equiv.ofBijective f (Finite.injective_iff_bijective.mp inj)
+    have step (p : Fin 2 × Fin n) :
+        codeOf p (τ.symm p) = B p.2 p.1 ∧ Step p (τ.symm p) := by
+      have he : g B (τ (τ.symm p)) = e (τ.symm p) := hf _
+      rw [τ.apply_symm_apply] at he
+      exact (move_iff p _ _).mp he
+    refine ⟨τ.symm, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun p => (step p).2⟩, ?_⟩
+    exact funext fun i => funext fun r => (step (r, i)).1
 
 theorem a_rec (n : ℕ) : (a (n + 4) : ℤ) = 4 * a (n + 3) - 4 * a (n + 1) + a n := by
-  simp only [a_eq]; exact cnt_rec n
-
-theorem a1 : a 1 = 1 := by rw [a_eq, c1]
-theorem a2 : a 2 = 5 := by rw [a_eq, c2]
-theorem a3 : a 3 = 16 := by rw [a_eq, c3]
-theorem a4 : a 4 = 61 := by
-  have e0 : a 0 = 1 := by rw [a_eq, c0]
-  have h : (a 4 : ℤ) = 4 * a 3 - 4 * a 1 + a 0 := a_rec 0
-  rw [a3, a1, e0] at h
+  have z := W_zero n (fun _ => 1) 0 (fun _ => le_refl 1) (fun _ => Nat.zero_le 1)
+  unfold W at z
+  simp only [a_eq]
   omega
 
+theorem initial : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 5 ∧ a 3 = 16 := by
+  simp only [a_eq]
+  decide +kernel
 
-theorem gf :
-    mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-        ((1 - X) * (1 + X) * (1 - 4 * X + X ^ 2)) =
-      X * (1 + X - 4 * X ^ 2 + X ^ 3) := by
-  set s : PowerSeries ℚ := mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hs
-  have hd : s * ((1 - X) * (1 + X) * (1 - 4 * X + X ^ 2)) =
-      s - (s * C (4 : ℚ)) * X ^ 1 + (s * C (4 : ℚ)) * X ^ 3 - s * X ^ 4 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X * (1 + X - 4 * X ^ 2 + X ^ 3) : PowerSeries ℚ) =
-      C (1 : ℚ) * X ^ 1 + C (1 : ℚ) * X ^ 2 - C (4 : ℚ) * X ^ 3 + C (1 : ℚ) * X ^ 4 := by
-    simp only [pow_one, map_ofNat, map_one]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ 5 ≤ n) with h | h | h | h | h | h
-  · subst h; simp
-  · subst h; norm_num [a1]
-  · subst h; norm_num [a1, a2]
-  · subst h; norm_num [a1, a2, a3]
-  · subst h; norm_num [a1, a2, a3, a4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have h0 := a_rec (m + 1)
-    have h1 : (a (m + 1 + 4) : ℚ) = 4 * a (m + 1 + 3) - 4 * a (m + 1 + 1) + a (m + 1) := by
-      exact_mod_cast h0
-    simp only [show m + 5 - 1 = m + 1 + 3 by omega, show m + 5 - 3 = m + 1 + 1 by omega,
-      show m + 5 - 4 = m + 1 by omega, show m + 5 = m + 1 + 4 by omega]
-    simp
-    linarith
+/-- The second-order residual of a is two-periodic. Removing this part
+leaves a sequence with characteristic polynomial X² - 4X + 1. -/
+noncomputable def b (n : ℕ) : ℝ := 12 * a n - 3 - 5 * (-1) ^ n
 
-noncomputable def u (n : ℕ) : ℝ := (2 - Real.sqrt 3) ^ n + (2 + Real.sqrt 3) ^ n
+theorem b_rec (n : ℕ) : b (n + 2) = 4 * b (n + 1) - b n := by
+  obtain ⟨a0, a1, a2, a3⟩ := initial
+  induction n using Nat.twoStepInduction with
+  | zero => norm_num [b, a0, a1, a2]
+  | one => norm_num [b, a1, a2, a3]
+  | more k ih _ =>
+    have hr : (a (k + 4) : ℝ) = 4 * a (k + 3) - 4 * a (k + 1) + a k := by
+      exact_mod_cast a_rec k
+    simp only [b, Nat.add_assoc, Nat.reduceAdd, pow_add] at ih ⊢
+    linear_combination 12 * hr + ih
 
-noncomputable def f (n : ℕ) : ℝ := (u (n + 1) + 3 + 5 * (-1) ^ n) / 12
-
-theorem u_rec (j : ℕ) : u (j + 2) = 4 * u (j + 1) - u j := by
+theorem closed (n : ℕ) :
+    b n = (2 - Real.sqrt 3) ^ (n + 1) + (2 + Real.sqrt 3) ^ (n + 1) := by
   have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have h1 : (2 - Real.sqrt 3) ^ (j + 2) = 4 * (2 - Real.sqrt 3) ^ (j + 1) - (2 - Real.sqrt 3) ^ j := by
-    rw [pow_succ, pow_succ]; linear_combination (2 - Real.sqrt 3) ^ j * hs
-  have h2 : (2 + Real.sqrt 3) ^ (j + 2) = 4 * (2 + Real.sqrt 3) ^ (j + 1) - (2 + Real.sqrt 3) ^ j := by
-    rw [pow_succ, pow_succ]; linear_combination (2 + Real.sqrt 3) ^ j * hs
-  unfold u; rw [h1, h2]; ring
-
-theorem f_rec (j : ℕ) : f (j + 4) = 4 * f (j + 3) - 4 * f (j + 1) + f j := by
-  have h1 : u (j + 5) = 4 * u (j + 4) - u (j + 3) := u_rec (j + 3)
-  have h2 : u (j + 3) = 4 * u (j + 2) - u (j + 1) := u_rec (j + 1)
-  have p : ∀ k, (-1 : ℝ) ^ (j + k) = (-1) ^ j * (-1) ^ k := fun k => pow_add _ _ _
-  simp only [f, show j + 4 + 1 = j + 5 from rfl, show j + 3 + 1 = j + 4 from rfl,
-    show j + 1 + 1 = j + 2 from rfl, p 4, p 3, p 1]
-  linear_combination (h1 - h2) / 12
-
-theorem u1 : u 1 = 4 := by unfold u; ring
-theorem u2 : u 2 = 14 := by
-  have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  unfold u; linear_combination 2 * hs
-
-theorem a_f (m : ℕ) : (a m : ℝ) = f m ∧ (a (m + 1) : ℝ) = f (m + 1) ∧
-    (a (m + 2) : ℝ) = f (m + 2) ∧ (a (m + 3) : ℝ) = f (m + 3) := by
-  induction m with
-  | zero =>
-    have h3 : u 3 = 4 * u 2 - u 1 := u_rec 1
-    have h4 : u 4 = 4 * u 3 - u 2 := u_rec 2
-    rw [u1, u2] at h3
-    rw [u2, h3] at h4
-    have e0 : a 0 = 1 := by rw [a_eq, c0]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [f, e0, a1, a2, a3, zero_add] <;>
-      norm_num [u1, u2, h3, h4]
-  | succ m ih =>
-    obtain ⟨h0, h1, h2, h3⟩ := ih
-    refine ⟨h1, h2, h3, ?_⟩
-    have hr : (a (m + 4) : ℝ) = 4 * a (m + 3) - 4 * a (m + 1) + a m := by exact_mod_cast a_rec m
-    rw [show m + 1 + 3 = m + 4 by ring, hr, h0, h1, h3, f_rec]
+  obtain ⟨a0, a1, _⟩ := initial
+  induction n using Nat.twoStepInduction with
+  | zero => norm_num [b, a0]
+  | one => norm_num [b, a1]; linear_combination -2 * hs
+  | more k ih ih' =>
+    rw [b_rec, ih, ih']
+    simp only [Nat.add_assoc, Nat.reduceAdd, pow_add]
+    linear_combination -((2 - Real.sqrt 3) ^ k * (2 - Real.sqrt 3) +
+      (2 + Real.sqrt 3) ^ k * (2 + Real.sqrt 3)) * hs
 
 end A189450Proof
 
 open A189450Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a189450.main := by
-  refine ⟨gf, fun n _ hn => ?_, fun n _ hn => ?_⟩
-  · rw [(a_f n).1, f, hn.neg_one_pow, u]; ring
-  · rw [(a_f n).1, f, hn.neg_one_pow, u, add_comm 1 n]; ring
+  refine ⟨?_, fun n _ hn => ?_, fun n _ hn => ?_⟩
+  · obtain ⟨a0,a1,a2,a3⟩ := initial
+    have a4 := a_rec 0
+    norm_num [a0,a1,a3] at a4
+    have v : a 4=61 := by omega
+    ring_nf
+    ext (_|_|_|_|_|k) <;> simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X] <;>
+      try norm_num [a1,a2,a3,v]
+    have h := a_rec (k+1)
+    qify at h
+    linear_combination h
+  · have h := closed n
+    rw [b, hn.neg_one_pow] at h
+    linear_combination h / 12
+  · have h := closed n
+    rw [b, hn.neg_one_pow] at h
+    rw [add_comm 1 n]
+    linear_combination h / 12

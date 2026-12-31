@@ -35,14 +35,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266249.main := by
   have v : a 0 = 1 ∧ a 1 = 0 ∧ a 2 = 2 ∧ a 3 = 2 := by decide
   refine ⟨cf, fun n hn => ?_, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-    rw [show m + 8 - 2 = m + 6 by omega, show m + 8 - 4 = m + 4 by omega]
-    exact_mod_cast (show (a (m + 8) : ℚ) = 2 * a (m + 6) - a (m + 4) by rw [cf _ (by omega), cf _ (by omega), cf _ (by omega)]; push_cast; ring)
+    qify
+    simp (disch := omega) [cf]
+    ring
   · rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-    generalize hg : (fun n => (a n : ℚ)) = g
-    have hz : ∀ n, 3 < n → g n = (-2 * (-1) ^ n * n + 2 * n + 9 * (-1) ^ n - 1) / 2 := fun n h => hg ▸ cf n h
-    obtain ⟨h0, h1, h2, h3⟩ : g 0 = 1 ∧ g 1 = 0 ∧ g 2 = 2 ∧ g 3 = 2 := by simp [← hg, v]
-    have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-      fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
-    ext k
-    rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) ^ 2 * (1 + X) ^ 2) = g - 2 * (g * X ^ 2) + g * X ^ 4 by intro; ring]
-    rcases k with _|_|_|_|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, h0, h1, h2, h3, hz, -coeff_zero_eq_constantCoeff] <;> ring
+    obtain ⟨u,w,x,y⟩ := v
+    ring_nf
+    ext (_|_|_|_|_|_|_|_|k) <;>
+      simp (disch := omega) [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,u,w,x,y,cf] <;>
+      norm_num <;> ring

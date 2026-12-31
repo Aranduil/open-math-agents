@@ -12,17 +12,12 @@ theorem o : a 1=1 := by rw [a]
 theorem e (n : ℕ) : a (2*n)=a n := by
   cases n with
   | zero => rfl
-  | succ n =>
-    rw [show 2*(n+1)=2*n+2 by omega,a,if_pos ⟨n+1,by omega⟩]
-    congr 1
-    omega
+  | succ n => rw [Nat.mul_succ, a]; simp [Nat.even_iff]
 
 theorem od (n : ℕ) : a (2*n+1)=a (n+1)-a n := by
   cases n with
   | zero => simp [o, z]
-  | succ n =>
-    rw [show 2*(n+1)+1=(2*n+1)+2 by omega,a,if_neg (by rintro ⟨t,ht⟩; omega),
-      show (2*n+1+1)/2=n+1 by omega]
+  | succ n => rw [Nat.mul_succ, a]; simp [Nat.even_iff, show (2*n+1+1)/2=n+1 by omega]
 
 theorem ft (n : ℕ) : a (4*n+3)=a n := by
   rw [show 4*n+3=2*(2*n+1)+1 by omega,od,
@@ -31,8 +26,8 @@ theorem ft (n : ℕ) : a (4*n+3)=a n := by
 
 theorem h2 (a b : ℕ) :
     a &&& b = 0 ↔ (a / 2 &&& b / 2) = 0 ∧ (a % 2 = 0 ∨ b % 2 = 0) := by
-  have hdiv := Nat.and_div_two (a := a) (b := b)
-  have hbit := Nat.and_mod_two_eq_one (a := a) (b := b)
+  have := Nat.and_div_two (a := a) (b := b)
+  have := Nat.and_mod_two_eq_one (a := a) (b := b)
   omega
 
 theorem fd (n : ℕ) : IsFibbinary (2*n) ↔ IsFibbinary n := by
@@ -44,9 +39,7 @@ theorem fo (n : ℕ) :
     IsFibbinary (2*n+1) ↔ IsFibbinary n ∧ Even n := by
   change (2*n+1) &&& ((2*n+1)/2) = 0 ↔ n &&& (n/2) = 0 ∧ Even n
   rw [h2, Nat.even_iff]
-  have h : (2*n+1)/2 = n := by omega
-  have h' : (2*n+1)%2 = 1 := by omega
-  simp [h,h']
+  simp [Nat.mul_add_div]
 
 theorem ai (n : ℕ) :
     0 ≤ a n * (a n - a (n+1)) ∧ (a n ≠ 0 ∨ a (n+1) ≠ 0) := by

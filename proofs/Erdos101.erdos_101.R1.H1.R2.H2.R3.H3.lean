@@ -9,8 +9,6 @@ import Mathlib
 
 -- Credit: @DPS0340
 
-namespace Scratch101R1H1R2H2R3
-
 open EuclideanGeometry Finset
 open scoped BigOperators Classical
 
@@ -52,20 +50,7 @@ private lemma single_part_cherry {η : ℝ} (hη : 0 < η) {S W : Finset ℝ²} 
         mul_le_mul_of_nonneg_right hW_le (Finset.sum_nonneg fun _ _ => sq_nonneg _)
   exact le_of_mul_le_mul_left hmul hSR_pos
 
-theorem h3_cherry_energy_pair :
-    ∀ η : ℝ, 0 < η →
-      ∀ (S W1 W2 : Finset ℝ²),
-        W1 ⊆ S → W2 ⊆ S →
-        ∀ B : Finset (AffineSubspace ℝ ℝ²),
-          η * (S.card : ℝ) ^ 2 ≤ B.card →
-          (∀ L ∈ B, (W1.filter (fun p => p ∈ L)).card = 1 ∧
-            (W2.filter (fun p => p ∈ L)).card = 1) →
-          η ^ 2 * (S.card : ℝ) ^ 3 ≤ ∑ p ∈ W1, ((B.filter (fun L => p ∈ L)).card : ℝ) ^ 2 ∧
-          η ^ 2 * (S.card : ℝ) ^ 3 ≤ ∑ q ∈ W2, ((B.filter (fun L => q ∈ L)).card : ℝ) ^ 2 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R3.H3 := by
   intro η hη S W1 W2 hW1 hW2 B hB h12
   exact ⟨single_part_cherry hη hW1 hB (fun L hL => (h12 L hL).1),
          single_part_cherry hη hW2 hB (fun L hL => (h12 L hL).2)⟩
-
-end Scratch101R1H1R2H2R3
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R3.H3 := Scratch101R1H1R2H2R3.h3_cherry_energy_pair

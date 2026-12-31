@@ -20,6 +20,8 @@ def enum : ℕ → ℕ → ℕ → Finset (Multiset ℕ)
     (Icc 1 (min b (sqrt m))).biUnion fun x =>
       (enum k (m-x^2) x).map (put x)
 
+theorem weight_cons (x : ℕ) (s : Multiset ℕ) : weight (x ::ₘ s) = x^2 + weight s := by simp [weight]
+
 theorem in_enum (k m b : ℕ) (s : Multiset ℕ) :
     s ∈ enum k m b ↔ valid k m s ∧ ∀ x ∈ s, x ≤ b := by
   induction k generalizing m b s with
@@ -33,44 +35,27 @@ theorem in_enum (k m b : ℕ) (s : Multiset ℕ) :
       obtain ⟨x,hx,h⟩ := Finset.mem_biUnion.mp e
       obtain ⟨s,hs,rfl⟩ := Finset.mem_map.mp h
       obtain ⟨⟨hk,hp,hw⟩, hb⟩ := (ih _ _ _).mp hs
-      obtain ⟨hx₁,hx₂⟩ := Finset.mem_Icc.mp hx
-      have x2 := Nat.le_sqrt.mp (le_min_iff.mp hx₂).2
-      rw [← sq] at x2
+      obtain ⟨hx₁,hb',hx₂⟩ := (show 1 ≤ x ∧ x ≤ b ∧ x ≤ sqrt m from by simpa using hx)
+      have := Nat.le_sqrt.mp hx₂
+      rw [← sq] at this
       change valid (k+1) m (x ::ₘ s) ∧ ∀ y ∈ x ::ₘ s, y ≤ b
-      simp only [valid,Multiset.card_cons,Multiset.mem_cons,forall_eq_or_imp,weight,
-        Multiset.map_cons,Multiset.sum_cons]
-      change (s.map (· ^ 2)).sum = _ at hw
-      exact ⟨⟨by omega,⟨by omega,hp⟩,by omega⟩,(le_min_iff.mp hx₂).1,
-        fun i hi => (hb i hi).trans (le_min_iff.mp hx₂).1⟩
+      simp only [valid,Multiset.card_cons,Multiset.mem_cons,forall_eq_or_imp,weight_cons]
+      exact ⟨⟨by omega,⟨hx₁,hp⟩,by omega⟩,hb',fun y hy => (hb y hy).trans hb'⟩
     · rintro ⟨⟨hk,hp,hw⟩,hb⟩
       have hne : s.toFinset.Nonempty := by
         simpa using (Multiset.card_pos.mp (show 0 < s.card by omega))
-      let x := s.toFinset.max' hne
-      have hx : x ∈ s := Multiset.mem_toFinset.mp (max'_mem _ _)
-      let t := s.erase x
-      have ht : x ::ₘ t = s := Multiset.cons_erase hx
-      have hc := congrArg Multiset.card ht
-      have hw' := congrArg weight ht
-      simp only [Multiset.card_cons,hk] at hc
-      simp only [weight,Multiset.map_cons,Multiset.sum_cons] at hw'
-      change x^2 + weight t = weight s at hw'
-      have htx (y) (hy : y ∈ t) : y ∈ s :=
-        Multiset.mem_of_le (Multiset.erase_le _ _) hy
-      have xmax (y) (hy : y ∈ t) : y ≤ x :=
-        le_max' _ y (Multiset.mem_toFinset.mpr (htx y hy))
-      apply Finset.mem_biUnion.mpr
-      refine ⟨x,Finset.mem_Icc.mpr ⟨hp x hx,le_min (hb x hx) (Nat.le_sqrt.mpr (by rw [← sq]; omega))⟩,?_⟩
-      apply Finset.mem_map.mpr
-      exact ⟨t,(ih _ _ _).mpr ⟨⟨by omega,fun y hy => hp y (htx y hy),by omega⟩,xmax⟩,ht⟩
+      obtain ⟨x,hx,hmax⟩ := Finset.exists_max_image s.toFinset id hne
+      simp only [Multiset.mem_toFinset, id_eq] at hx hmax
+      obtain ⟨t,rfl⟩ := Multiset.exists_cons_of_mem hx
+      simp only [Multiset.card_cons, weight_cons, Multiset.mem_cons, forall_eq_or_imp] at hk hp hw hb hmax
+      refine Finset.mem_biUnion.mpr ⟨x,Finset.mem_Icc.mpr
+        ⟨hp.1,le_min hb.1 (Nat.le_sqrt.mpr (by rw [← sq]; omega))⟩,?_⟩
+      exact Finset.mem_map.mpr ⟨t,(ih _ _ _).mpr ⟨⟨by omega,hp.2,by omega⟩,hmax.2⟩,rfl⟩
 
 theorem root_bound {k m : ℕ} {s : Multiset ℕ} (h : valid k m s) (x : ℕ) (hx : x ∈ s) :
     x ≤ sqrt m := by
   apply Nat.le_sqrt.mpr
-  rw [← sq]
-  have e := congrArg weight (Multiset.cons_erase hx)
-  simp only [weight,Multiset.map_cons,Multiset.sum_cons] at e
-  change x^2 + weight (s.erase x) = weight s at e
-  have := h.2.2
+  rw [← sq,← h.2.2,← Multiset.cons_erase hx,weight_cons]
   omega
 
 def allReps (k m : ℕ) := enum k m (sqrt m)
@@ -86,15 +71,11 @@ theorem count_eq (m : ℕ) : r m = (allReps 6 m).card := by
 
 theorem weight_add (s t : Multiset ℕ) : weight (s+t) = weight s + weight t := by
   simp [weight]
-theorem weight_cons (x : ℕ) (s : Multiset ℕ) : weight (x ::ₘ s) = x^2 + weight s := by simp [weight]
-
 theorem weight_pos_filter (s : Multiset ℕ) : weight (s.filter (0 < ·)) = weight s := by
   induction s using Multiset.induction_on with
   | empty => rfl
   | cons x s ih =>
-    by_cases hx : x = 0
-    · simp [hx,weight_cons,ih]
-    · simp [pos_of_ne_zero hx,weight_cons,ih]
+    cases x <;> simp [weight_cons, ih]
 
 theorem padding (k : ℕ) (hk : 1 ≤ k ∧ k ≤ 4) : ∃ s : Multiset ℕ, valid (5-k) 169 s := by
   obtain ⟨h₁,h₂⟩ := hk

@@ -1,194 +1,195 @@
 import OMAStatements.S_mo_150595
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
+open scoped BigOperators ComplexConjugate
 
-open ComplexConjugate in
-theorem Y150595_orth (N : ℕ) (hN : 0 < N) (j l : Fin N) :
-    (∑ k : Fin N, Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (j.val : Complex) * (k.val : Complex) / (N : Complex))) *
-      conj (Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (l.val : Complex) * (k.val : Complex) / (N : Complex))))) =
+namespace FourierCorrelation
+
+open OMA.S_mo_150595
+
+variable {N : ℕ} [NeZero N]
+
+private abbrev finToZMod := ZMod.finEquiv N
+
+private noncomputable def kernel (j k : Fin N) : ℂ :=
+  ZMod.stdAddChar (-(finToZMod j * finToZMod k))
+
+private lemma finEquiv_eq_cast (j : Fin N) : finToZMod j = (j.val : ZMod N) := by
+  cases N with
+  | zero => exact Fin.elim0 j
+  | succ n => exact (ZMod.natCast_zmod_val (ZMod.finEquiv (n + 1) j)).symm
+
+private lemma exp_eq_char (j k : Fin N) :
+    Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
+      (j.val : ℂ) * (k.val : ℂ) / (N : ℂ))) = kernel j k := by
+  rw [kernel, finEquiv_eq_cast j, finEquiv_eq_cast k,
+    show -((j.val : ZMod N) * (k.val : ZMod N)) =
+      ((-((j.val : ℤ) * (k.val : ℤ)) : ℤ) : ZMod N) by push_cast; rfl,
+    ZMod.stdAddChar_coe]
+  push_cast
+  congr 1
+  ring
+
+private lemma char_conj (x : ZMod N) : conj (ZMod.stdAddChar x) = ZMod.stdAddChar (-x) := by
+  rw [ZMod.stdAddChar_apply, ZMod.stdAddChar_apply, AddChar.map_neg_eq_inv,
+    Circle.coe_inv_eq_conj]
+
+/-- Summing a character over all frequencies gives its orthogonality relation. -/
+private lemma orthogonality (j l : Fin N) :
+    (∑ k : Fin N, kernel j k * conj (kernel l k)) =
       if j = l then (N : ℂ) else 0 := by
-  set w : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((l.val : ℂ) - (j.val : ℂ)) / N) with hw
-  have hNc : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
-  have hterm : ∀ k : Fin N, Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (j.val : Complex) * (k.val : Complex) / (N : Complex))) *
-      conj (Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (l.val : Complex) * (k.val : Complex) / (N : Complex)))) = w ^ (k.val) := by
-    intro k
-    rw [← Complex.exp_conj, ← Complex.exp_add, hw, ← Complex.exp_nat_mul]
-    congr 1
-    simp only [map_neg, map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I, map_natCast,
-      map_ofNat]
-    field_simp
-    ring
-  rw [Finset.sum_congr rfl (fun k _ => hterm k)]
-  rw [Fin.sum_univ_eq_sum_range (fun k => w ^ k) N]
-  split_ifs with hjl
-  · subst hjl
-    have : w = 1 := by rw [hw]; simp
-    simp [this]
-  · have hwN : w ^ N = 1 := by
-      rw [hw, ← Complex.exp_nat_mul]
-      have : (N : ℂ) * (2 * Real.pi * Complex.I * ((l.val : ℂ) - (j.val : ℂ)) / N) =
-          (((l.val : ℤ) - (j.val : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-        push_cast; field_simp
-      rw [this, Complex.exp_int_mul_two_pi_mul_I]
-    have hw1 : w ≠ 1 := by
-      intro h1
-      rw [hw, Complex.exp_eq_one_iff] at h1
-      obtain ⟨n, hn⟩ := h1
-      have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-      have h2 : ((l.val : ℂ) - (j.val : ℂ)) = n * N := by
-        have h3 : 2 * Real.pi * Complex.I * ((l.val : ℂ) - (j.val : ℂ)) =
-            2 * Real.pi * Complex.I * (n * N) := by
-          rw [div_eq_iff hNc] at hn
-          rw [hn]; ring
-        exact mul_left_cancel₀ (by simp [hπ, Complex.I_ne_zero]) h3
-      have h4 : ((l.val : ℤ) - (j.val : ℤ)) = n * N := by exact_mod_cast h2
-      have hl := l.isLt
-      have hj := j.isLt
-      have hn0 : n = 0 := by
-        rcases lt_trichotomy n 0 with h | h | h
-        · have : n * (N : ℤ) ≤ -(N : ℤ) := by nlinarith
-          omega
-        · exact h
-        · have : n * (N : ℤ) ≥ (N : ℤ) := by nlinarith
-          omega
-      subst hn0
-      apply hjl
-      ext
-      omega
-    have hgeom := geom_sum_mul w N
-    rw [hwN, sub_self] at hgeom
-    rcases mul_eq_zero.1 hgeom with h | h
-    · exact h
-    · exact absurd (sub_eq_zero.1 h) hw1
+  classical
+  simp only [kernel, char_conj, neg_neg, ← AddChar.map_add_eq_mul, ← neg_mul, ← add_mul]
+  calc
+    _ = ∑ k : ZMod N, ZMod.stdAddChar ((-finToZMod j + finToZMod l) * k) :=
+      Fintype.sum_equiv (finToZMod (N := N)).toEquiv _ _ (fun _ => rfl)
+    _ = _ := ?_
+  by_cases h : j = l
+  · subst l
+    simp [ZMod.card]
+  · have hne : -finToZMod j + finToZMod l ≠ 0 := by
+      intro hz
+      have hsub : finToZMod l - finToZMod j = 0 := by simpa [sub_eq_add_neg, add_comm] using hz
+      exact h ((finToZMod (N := N)).injective (sub_eq_zero.mp hsub).symm)
+    rw [if_neg h]
+    exact AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar N hne)
 
-open ComplexConjugate in
-theorem Y150595_inner (N : ℕ) (hN : 0 < N) (A B : Finset (Fin N)) :
-    (∑ k : Fin N, OMA.S_mo_150595.fourier N A k * conj (OMA.S_mo_150595.fourier N B k)) =
-      ((A ∩ B).card : ℂ) := by
-  have hNc : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
-  have hsq : (Complex.ofReal (Real.sqrt (N : ℝ))) * Complex.ofReal (Real.sqrt (N : ℝ)) = N := by
-    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _)]; simp
-  calc (∑ k : Fin N, OMA.S_mo_150595.fourier N A k * conj (OMA.S_mo_150595.fourier N B k))
-      = ∑ k : Fin N, (∑ j ∈ A, ∑ l ∈ B, Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (j.val : Complex) * (k.val : Complex) / (N : Complex))) *
-      conj (Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (l.val : Complex) * (k.val : Complex) / (N : Complex))))) / N := by
-        apply Finset.sum_congr rfl
-        intro k _
-        unfold OMA.S_mo_150595.fourier
-        rw [map_div₀, map_sum, Complex.conj_ofReal, div_mul_div_comm, Finset.sum_mul_sum, hsq]
-    _ = (∑ j ∈ A, ∑ l ∈ B, ∑ k : Fin N, Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (j.val : Complex) * (k.val : Complex) / (N : Complex))) *
-      conj (Complex.exp (-(2 * Complex.ofReal Real.pi * Complex.I *
-      (l.val : Complex) * (k.val : Complex) / (N : Complex))))) / N := by
-        rw [← Finset.sum_div, Finset.sum_comm]
-        congr 1
-        apply Finset.sum_congr rfl
-        intro j _
-        rw [Finset.sum_comm]
-    _ = (∑ j ∈ A, ∑ l ∈ B, if j = l then (N : ℂ) else 0) / N := by
-        simp only [Y150595_orth N hN]
-    _ = ((A ∩ B).card : ℂ) := by
-        simp only [Finset.sum_ite_eq]
-        rw [Finset.sum_ite_mem, Finset.sum_const, nsmul_eq_mul]
-        field_simp
+/-- Parseval for the indicators of nested sets. -/
+private lemma parseval_subset {A B : Finset (Fin N)} (hAB : A ⊆ B) :
+    (∑ k : Fin N, fourier N A k * conj (fourier N B k)) = (A.card : ℂ) := by
+  classical
+  have hN : 0 < (N : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
+  have hs : (Complex.ofReal (Real.sqrt (N : ℝ))) *
+      Complex.ofReal (Real.sqrt (N : ℝ)) = (N : ℂ) := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt hN.le, Complex.ofReal_natCast]
+  simp only [fourier, exp_eq_char, map_div₀, map_sum, Complex.conj_ofReal, div_mul_div_comm,
+    hs, ← Finset.sum_div]
+  have hsum : (∑ k : Fin N, (∑ j ∈ A, kernel j k) *
+      (∑ l ∈ B, conj (kernel l k))) = (A.card : ℂ) * (N : ℂ) := calc
+    _ = ∑ j ∈ A, ∑ l ∈ B, ∑ k : Fin N,
+        kernel j k * conj (kernel l k) := by
+      simp only [Finset.sum_mul_sum]
+      exact (Finset.sum_comm_cycle (s := A) (t := B) (u := Finset.univ)
+        (f := fun j l k => kernel j k * conj (kernel l k))).symm
+    _ = ∑ j ∈ A, (N : ℂ) := by
+      refine Finset.sum_congr rfl fun j hj => ?_
+      simp_rw [orthogonality]
+      rw [Finset.sum_eq_single j]
+      · simp
+      · intro l _ hlj
+        simp [Ne.symm hlj]
+      · exact fun h => (h (hAB hj)).elim
+    _ = _ := by simp [nsmul_eq_mul]
+  rw [hsum, mul_div_cancel_right₀ _ (by exact_mod_cast NeZero.ne N)]
 
-theorem Y150595_ineq (N a b : ℝ) (hN : 0 < N) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ N) :
-    a * b / N + Real.sqrt ((a - a ^ 2 / N) * (b - b ^ 2 / N)) ≤ Real.sqrt (a * b) ∧
-    (0 < a → a < b → a * b / N + Real.sqrt ((a - a ^ 2 / N) * (b - b ^ 2 / N)) <
-      Real.sqrt (a * b)) := by
-  set s := Real.sqrt (a * b) with hs
-  have hab0 : 0 ≤ a * b := by nlinarith
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hss : s ^ 2 = a * b := Real.sq_sqrt hab0
-  have hsN : s ≤ N := by nlinarith
-  have h2s : 2 * s ≤ a + b := by nlinarith [sq_nonneg (a - b)]
-  have hQ : (a - a ^ 2 / N) * (b - b ^ 2 / N) = ((N * a - a ^ 2) * (N * b - b ^ 2)) / N ^ 2 := by
-    field_simp
-  have hR : s - a * b / N = (N * s - a * b) / N := by field_simp
-  have hR0 : 0 ≤ N * s - a * b := by nlinarith
-  have key : (N * a - a ^ 2) * (N * b - b ^ 2) + N * (a * b) * (a + b - 2 * s) =
-      (N * s - a * b) ^ 2 := by nlinarith
-  constructor
-  · have : Real.sqrt ((a - a ^ 2 / N) * (b - b ^ 2 / N)) ≤ s - a * b / N := by
-      rw [Real.sqrt_le_iff, hQ, hR, div_pow]
-      refine ⟨div_nonneg hR0 hN.le, ?_⟩
-      apply div_le_div_of_nonneg_right _ (by positivity)
-      nlinarith [mul_nonneg (mul_nonneg hN.le hab0) (sub_nonneg.2 h2s)]
-    linarith
-  · intro ha0 hab'
-    have h2s' : 2 * s < a + b := by nlinarith [mul_pos (sub_pos.2 hab') (sub_pos.2 hab')]
-    have hpos : 0 < N * (a * b) * (a + b - 2 * s) := by
-      apply mul_pos (mul_pos hN (by nlinarith)); linarith
-    have hQ0 : 0 ≤ (N * a - a ^ 2) * (N * b - b ^ 2) := by
-      apply mul_nonneg <;> nlinarith
-    have hR1 : 0 < N * s - a * b := by nlinarith
-    have : Real.sqrt ((a - a ^ 2 / N) * (b - b ^ 2 / N)) < s - a * b / N := by
-      rw [hR, Real.sqrt_lt' (div_pos hR1 hN), hQ, div_pow]
-      apply div_lt_div_of_pos_right _ (by positivity)
-      linarith
-    linarith
+private lemma total_energy (A : Finset (Fin N)) :
+    (∑ k : Fin N, ‖fourier N A k‖ ^ 2) = (A.card : ℝ) := by
+  have h := congrArg Complex.re (parseval_subset (A := A) (B := A) (fun _ hx => hx))
+  simpa only [Complex.mul_conj', Complex.re_sum, ← Complex.ofReal_pow,
+    Complex.ofReal_re, Complex.natCast_re] using h
 
-open ComplexConjugate in
+private lemma fourier_zero (A : Finset (Fin N)) :
+    fourier N A 0 = (A.card : ℂ) / Complex.ofReal (Real.sqrt (N : ℝ)) := by
+  simp [fourier]
+
+private lemma nonzero_energy (A : Finset (Fin N)) :
+    (∑ k ∈ Finset.univ.erase (0 : Fin N), ‖fourier N A k‖ ^ 2) =
+      (A.card : ℝ) - (A.card : ℝ) ^ 2 / (N : ℝ) := by
+  have hN : 0 ≤ (N : ℝ) := by positivity
+  have h := Finset.sum_erase_add Finset.univ (fun k : Fin N => ‖fourier N A k‖ ^ 2)
+    (Finset.mem_univ (0 : Fin N))
+  rw [total_energy, fourier_zero, norm_div, Complex.norm_natCast, Complex.norm_real,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _), div_pow, Real.sq_sqrt hN] at h
+  linarith
+
+private lemma corr_upper (A B : Finset (Fin N)) :
+    corr N A B ≤ upper N (A.card : ℝ) (B.card : ℝ) := by
+  have hN : 0 ≤ (N : ℝ) := by positivity
+  let s := Finset.univ.erase (0 : Fin N)
+  have hzero : ‖fourier N A 0 * fourier N B 0‖ =
+      (A.card : ℝ) * (B.card : ℝ) / (N : ℝ) := by
+    rw [fourier_zero, fourier_zero, div_mul_div_comm, norm_div, norm_mul,
+      Complex.norm_natCast, Complex.norm_natCast, ← Complex.ofReal_mul,
+      Real.mul_self_sqrt hN, Complex.ofReal_natCast, Complex.norm_natCast]
+  rw [corr, upper, ← Finset.sum_erase_add _ _ (Finset.mem_univ (0 : Fin N)), hzero, add_comm]
+  apply add_le_add_right
+  simp only [norm_mul]
+  calc
+    _ ≤ Real.sqrt (∑ k ∈ s, ‖fourier N A k‖ ^ 2) *
+        Real.sqrt (∑ k ∈ s, ‖fourier N B k‖ ^ 2) :=
+      Real.sum_mul_le_sqrt_mul_sqrt s _ _
+    _ = _ := by
+      dsimp [s]
+      rw [← Real.sqrt_mul (Finset.sum_nonneg fun _ _ => by positivity),
+        nonzero_energy, nonzero_energy]
+
+/-- The gap in squared Cauchy–Schwarz is the square of the determinant. -/
+private lemma scalar_bounds {n a b : ℝ} (hn : 0 < n)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (han : a ≤ n) (hbn : b ≤ n) :
+    a * b / n + Real.sqrt ((a - a ^ 2 / n) * (b - b ^ 2 / n)) ≤ Real.sqrt (a * b) ∧
+    (0 < a → a < b →
+      a * b / n + Real.sqrt ((a - a ^ 2 / n) * (b - b ^ 2 / n)) < Real.sqrt (a * b)) := by
+  have variance_nonneg {c : ℝ} (hc : 0 ≤ c) (hcn : c ≤ n) : 0 ≤ c - c ^ 2 / n := by
+    apply sub_nonneg.mpr
+    apply (div_le_iff₀ hn).2
+    simpa [pow_two] using mul_le_mul_of_nonneg_left hcn hc
+  let x := a / Real.sqrt n
+  let y := b / Real.sqrt n
+  let u := Real.sqrt (a - a ^ 2 / n)
+  let v := Real.sqrt (b - b ^ 2 / n)
+  have hx : x ^ 2 = a ^ 2 / n := by
+    dsimp only [x]
+    rw [div_pow, Real.sq_sqrt hn.le]
+  have hy : y ^ 2 = b ^ 2 / n := by
+    dsimp only [y]
+    rw [div_pow, Real.sq_sqrt hn.le]
+  have hu : u ^ 2 = a - a ^ 2 / n := Real.sq_sqrt (variance_nonneg ha han)
+  have hv : v ^ 2 = b - b ^ 2 / n := Real.sq_sqrt (variance_nonneg hb hbn)
+  have hdot : x * y + u * v =
+      a * b / n + Real.sqrt ((a - a ^ 2 / n) * (b - b ^ 2 / n)) := by
+    dsimp only [x, y, u, v]
+    rw [div_mul_div_comm, Real.mul_self_sqrt hn.le,
+      Real.sqrt_mul (variance_nonneg ha han)]
+  have hgap : a * b = (x * y + u * v) ^ 2 + (y * u - x * v) ^ 2 := calc
+    _ = (x ^ 2 + u ^ 2) * (y ^ 2 + v ^ 2) := by rw [hx, hy, hu, hv]; ring
+    _ = _ := by ring
+  rw [← hdot]
+  refine ⟨Real.le_sqrt_of_sq_le ?_, fun ha' hab => Real.lt_sqrt_of_sq_lt ?_⟩
+  · rw [hgap]
+    exact le_add_of_nonneg_right (sq_nonneg _)
+  · have hdet : (y * u) ^ 2 - (x * v) ^ 2 = a * b * (b - a) / n := by
+      rw [mul_pow, mul_pow, hy, hu, hx, hv]
+      ring
+    have hne : y * u - x * v ≠ 0 := by
+      intro heq
+      have hpos : 0 < a * b * (b - a) / n :=
+        div_pos (mul_pos (mul_pos ha' (ha'.trans hab)) (sub_pos.mpr hab)) hn
+      rw [← hdet, sub_eq_zero.mp heq, sub_self] at hpos
+      exact (lt_irrefl _ hpos)
+    rw [hgap]
+    exact lt_add_of_pos_right _ (sq_pos_of_ne_zero hne)
+
+end FourierCorrelation
+
+open OMA.S_mo_150595 FourierCorrelation in
 theorem OMA.solution : type_of% @OMA.S_mo_150595.main := by
   intro N A B hN hAB
-  have hsub : A ⊆ B := fun j hj => hAB j hj
-  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-  have hcardA : (A.card : ℝ) ≤ N := by
-    have := Finset.card_le_univ A; simp at this; exact_mod_cast this
-  have hcardB : (B.card : ℝ) ≤ N := by
-    have := Finset.card_le_univ B; simp at this; exact_mod_cast this
-  have hAB' : (A.card : ℝ) ≤ B.card := by exact_mod_cast Finset.card_le_card hsub
-  have hpars : ∀ C : Finset (Fin N),
-      ∑ k : Fin N, ‖OMA.S_mo_150595.fourier N C k‖ ^ 2 = (C.card : ℝ) := by
-    intro C
-    have h := Y150595_inner N hN C C
-    rw [Finset.inter_self] at h
-    simp only [Complex.mul_conj, Complex.normSq_eq_norm_sq] at h
-    exact_mod_cast h
-  have hcorr : OMA.S_mo_150595.corr N A B =
-      ∑ k : Fin N, ‖OMA.S_mo_150595.fourier N A k‖ * ‖OMA.S_mo_150595.fourier N B k‖ := by
-    unfold OMA.S_mo_150595.corr
-    simp only [norm_mul]
-  set k0 : Fin N := ⟨0, hN⟩
-  have hF0 : ∀ C : Finset (Fin N), ‖OMA.S_mo_150595.fourier N C k0‖ =
-      (C.card : ℝ) / Real.sqrt N := by
-    intro C
-    unfold OMA.S_mo_150595.fourier
-    simp [k0, abs_of_nonneg (Real.sqrt_nonneg _)]
-  have hsplit : ∀ f : Fin N → ℝ, ∑ k : Fin N, f k = f k0 + ∑ k ∈ Finset.univ.erase k0, f k :=
-    fun f => (Finset.add_sum_erase _ f (Finset.mem_univ k0)).symm
-  have hrest : ∀ C : Finset (Fin N), ∑ k ∈ Finset.univ.erase k0,
-      ‖OMA.S_mo_150595.fourier N C k‖ ^ 2 = (C.card : ℝ) - (C.card : ℝ) ^ 2 / N := by
-    intro C
-    have h1 := hpars C
-    rw [hsplit, hF0, div_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at h1
-    linarith
-  have hineq := Y150595_ineq N A.card B.card hNr (Nat.cast_nonneg _) hAB' hcardB
-  refine ⟨?_, ?_, hineq.1, ?_⟩
-  · rw [hcorr]
-    have h := Y150595_inner N hN A B
-    rw [Finset.inter_eq_left.2 hsub] at h
-    have h2 : ‖((A.card : ℂ))‖ ≤ ∑ k : Fin N,
-        ‖OMA.S_mo_150595.fourier N A k * conj (OMA.S_mo_150595.fourier N B k)‖ := by
-      rw [← h]; exact norm_sum_le _ _
-    simp only [norm_mul, Complex.norm_conj, Complex.norm_natCast] at h2
-    exact h2
-  · rw [hcorr, hsplit, hF0, hF0]
-    unfold OMA.S_mo_150595.upper
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ.erase k0)
-      (fun k => ‖OMA.S_mo_150595.fourier N A k‖) (fun k => ‖OMA.S_mo_150595.fourier N B k‖)
-    rw [hrest, hrest] at hcs
-    have h3 := Real.abs_le_sqrt hcs
-    have h4 : (A.card : ℝ) / Real.sqrt N * ((B.card : ℝ) / Real.sqrt N) =
-        (A.card : ℝ) * B.card / N := by
-      rw [div_mul_div_comm, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-    rw [h4]
-    linarith [le_abs_self (∑ k ∈ Finset.univ.erase k0,
-      ‖OMA.S_mo_150595.fourier N A k‖ * ‖OMA.S_mo_150595.fourier N B k‖)]
-  · intro h1 h2
-    exact hineq.2 (by exact_mod_cast h1) (by exact_mod_cast h2)
+  let _ : NeZero N := ⟨Nat.ne_of_gt hN⟩
+  have hlower : (A.card : ℝ) ≤ corr N A B := calc
+    _ = ‖∑ k : Fin N, fourier N A k * conj (fourier N B k)‖ := by
+      rw [parseval_subset hAB, Complex.norm_natCast]
+    _ ≤ ∑ k : Fin N, ‖fourier N A k * conj (fourier N B k)‖ :=
+      norm_sum_le _ _
+    _ = corr N A B := by simp [corr]
+  have card_le (C : Finset (Fin N)) : (C.card : ℝ) ≤ (N : ℝ) := by
+    exact_mod_cast (Finset.card_le_univ C).trans_eq (Fintype.card_fin N)
+  have hbounds := scalar_bounds (n := (N : ℝ)) (a := (A.card : ℝ)) (b := (B.card : ℝ))
+    (by exact_mod_cast hN)
+    (by positivity) (by positivity) (card_le A) (card_le B)
+  refine ⟨hlower, corr_upper A B, hbounds.1, ?_⟩
+  intro ha hab
+  exact hbounds.2 (by exact_mod_cast ha) (by exact_mod_cast hab)

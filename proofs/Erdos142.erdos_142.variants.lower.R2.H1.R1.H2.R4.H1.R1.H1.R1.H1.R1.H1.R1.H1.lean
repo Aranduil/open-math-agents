@@ -182,12 +182,7 @@ theorem char_corr : ∀ k : ℕ, 4 ≤ k → ∃ ε : ℝ, 0 < ε ∧ ∀ (N : �
     intro b hb b' hb'
     obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hb
     obtain ⟨q', hq', rfl⟩ := Finset.mem_image.mp hb'
-    have hq1 := Finset.mem_product.mp hq
-    have hq1' := Finset.mem_product.mp hq'
-    have hx := Finset.mem_range.mp hq1.1
-    have hx' := Finset.mem_range.mp hq1.2
-    have hy := Finset.mem_range.mp hq1'.1
-    have hy' := Finset.mem_range.mp hq1'.2
+    simp only [Finset.mem_product, Finset.mem_range] at hq hq'
     have hv : 0 < m₂ + q.2 - q'.2 := by omega
     have hbound : ∀ j < k, (m₁ + q.1 - q'.1) + j * (m₂ + q.2 - q'.2) < N := by
       intro j hj
@@ -198,23 +193,18 @@ theorem char_corr : ∀ k : ℕ, 4 ≤ k → ∃ ε : ℝ, 0 < ε ∧ ∀ (N : �
       by_contra hne
       exact hfree ⟨m₁ + q.1 - q'.1, m₂ + q.2 - q'.2, hv,
         fun j hj => ⟨hbound j hj, fun h0 => hne ⟨j, hj, h0⟩⟩⟩
-    have hprod : (∏ j : Fin k, ((μ ((((m₁ : ZMod N), (m₂ : ZMod N)) +
+    refine sub_eq_neg_self.2 (Finset.prod_eq_zero (Finset.mem_univ (⟨j, hj⟩ : Fin k)) ?_)
+    have e : (((m₁ : ZMod N), (m₂ : ZMod N)) +
         ((q.1 : ZMod N), (q.2 : ZMod N)) - ((q'.1 : ZMod N), (q'.2 : ZMod N))).1 +
-        (j.val : ZMod N) * (((m₁ : ZMod N), (m₂ : ZMod N)) +
-        ((q.1 : ZMod N), (q.2 : ZMod N)) - ((q'.1 : ZMod N), (q'.2 : ZMod N))).2).val : ℝ) : ℂ)) = 0 := by
-      refine Finset.prod_eq_zero (Finset.mem_univ (⟨j, hj⟩ : Fin k)) ?_
-      have e : (((m₁ : ZMod N), (m₂ : ZMod N)) +
-          ((q.1 : ZMod N), (q.2 : ZMod N)) - ((q'.1 : ZMod N), (q'.2 : ZMod N))).1 +
-          ((j : ℕ) : ZMod N) * (((m₁ : ZMod N), (m₂ : ZMod N)) +
-          ((q.1 : ZMod N), (q.2 : ZMod N)) - ((q'.1 : ZMod N), (q'.2 : ZMod N))).2 =
-          (((m₁ + q.1 - q'.1) + j * (m₂ + q.2 - q'.2) : ℕ) : ZMod N) := by
-        have c1 : q'.1 ≤ m₁ + q.1 := by omega
-        have c2 : q'.2 ≤ m₂ + q.2 := by omega
-        simp only [Prod.fst_add, Prod.fst_sub, Prod.snd_add, Prod.snd_sub]
-        push_cast [Nat.cast_sub c1, Nat.cast_sub c2]
-        ring
-      simp only [e, ZMod.val_natCast_of_lt (hbound j hj), hμ0, Complex.ofReal_zero]
-    simp only [hprod, zero_sub]
+        ((j : ℕ) : ZMod N) * (((m₁ : ZMod N), (m₂ : ZMod N)) +
+        ((q.1 : ZMod N), (q.2 : ZMod N)) - ((q'.1 : ZMod N), (q'.2 : ZMod N))).2 =
+        (((m₁ + q.1 - q'.1) + j * (m₂ + q.2 - q'.2) : ℕ) : ZMod N) := by
+      have c1 : q'.1 ≤ m₁ + q.1 := by omega
+      have c2 : q'.2 ≤ m₂ + q.2 := by omega
+      simp only [Prod.fst_add, Prod.fst_sub, Prod.snd_add, Prod.snd_sub]
+      push_cast [Nat.cast_sub c1, Nat.cast_sub c2]
+      ring
+    simp only [e, ZMod.val_natCast_of_lt (hbound j hj), hμ0, Complex.ofReal_zero]
   -- the contradiction
   have hsum : ∑ b ∈ (Finset.range m₁ ×ˢ Finset.range m₂).image
         (fun q : ℕ × ℕ => ((q.1 : ZMod N), (q.2 : ZMod N))),
@@ -235,24 +225,15 @@ theorem char_corr : ∀ k : ℕ, 4 ≤ k → ∃ ε : ℝ, 0 < ε ∧ ∀ (N : �
   have hm₁r : (N : ℝ) ≤ 8 * m₁ := by linarith
   have hm₂r : (N : ℝ) ≤ 8 * k * m₂ := by linarith
   have hm₁pos : (0 : ℝ) < m₁ := by linarith
-  have hm₂0 : 0 < m₂ := by
-    by_contra h0
-    have h1 : m₂ = 0 := by omega
-    subst h1
-    omega
+  have hm₂0 : 0 < m₂ := Nat.pos_of_ne_zero (by rintro rfl; omega)
   have hm₂pos : (0 : ℝ) < m₂ := by exact_mod_cast hm₂0
   have hMpos : (0 : ℝ) < ((m₁ * m₂ : ℕ) : ℝ) := by push_cast; positivity
   have hbig : (N : ℝ) * N ≤ 64 * k * ((m₁ * m₂ : ℕ) : ℝ) := by
     push_cast
     nlinarith [mul_le_mul hm₁r hm₂r hNpos.le (by positivity : (0 : ℝ) ≤ 8 * m₁)]
   have hsmall : 128 * k * ((m₁ * m₂ : ℕ) : ℝ) ≤ (N : ℝ) * N := by
-    have h5 : ((m₁ * m₂ : ℕ) : ℝ) * ((m₁ * m₂ : ℕ) : ℝ) ≤
-        1 / (128 * k) * ((((N * N : ℕ) : ℝ)) * ((m₁ * m₂ : ℕ) : ℝ)) := hbox
-    have h6 : ((m₁ * m₂ : ℕ) : ℝ) ≤ 1 / (128 * k) * ((N * N : ℕ) : ℝ) := by
-      have h7 : 1 / (128 * k) * ((((N * N : ℕ) : ℝ)) * ((m₁ * m₂ : ℕ) : ℝ)) =
-          (1 / (128 * k) * ((N * N : ℕ) : ℝ)) * ((m₁ * m₂ : ℕ) : ℝ) := by ring
-      rw [h7] at h5
-      exact le_of_mul_le_mul_right h5 hMpos
+    have h6 : ((m₁ * m₂ : ℕ) : ℝ) ≤ 1 / (128 * k) * ((N * N : ℕ) : ℝ) :=
+      le_of_mul_le_mul_right (hbox.trans_eq (by ring)) hMpos
     rw [one_div, inv_mul_eq_div, le_div_iff₀ (by positivity)] at h6
     push_cast at h6 ⊢
     linarith

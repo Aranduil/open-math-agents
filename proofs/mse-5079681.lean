@@ -9,8 +9,8 @@ The proof below obtains agreement from exponent 10.
 It specializes the integral approximation method of F. Beukers and M. A. Bennett
 (see Bennett, *Fractional parts of powers of rational numbers*, Section 2)
 at the integer knots 0, 3, 128. Splitting the integral there separates the
-next decimal boundary from the leading prime term. A finite integer certificate
-treats exponents below 5000.
+next decimal boundary from the leading prime term. The integral bound already
+applies from 2034; the kernel checks the remaining cases 10 through 2033.
 -/
 
 open scoped BigOperators
@@ -64,23 +64,9 @@ lemma Q25 (m j : ℕ) (hj : j ≤ m) :
   rw [Q24, show m+j+(2*m-j)+1=3*m+1 by omega]
   unfold Q2 scoef
   push_cast
-  have h1 := Nat.choose_mul_factorial_mul_factorial hj
-  have h2 := Nat.choose_mul_factorial_mul_factorial (show m ≤ m+j by omega)
-  have h3 := Nat.choose_mul_factorial_mul_factorial (show m ≤ 2*m-j by omega)
-  rw [show m+j-m=j by omega] at h2
-  rw [show 2*m-j-m=m-j by omega] at h3
-  have eqn : m.choose j * ((m+j).factorial*(2*m-j).factorial) =
-      (m+j).choose m * (2*m-j).choose m * m.factorial^3 := by
-    rw [← h2, ← h3]
-    calc _ = (m.choose j*j.factorial*(m-j).factorial) *
-        ((m+j).choose m * (2*m-j).choose m * m.factorial^2) := by ring
-      _ = _ := by rw [h1]; ring
-  have hd : ((3*m+1).factorial : ℝ) ≠ 0 := by positivity
-  have hm : (m.factorial : ℝ) ≠ 0 := by positivity
-  have hr : (m.choose j : ℝ) * ((m+j).factorial*(2*m-j).factorial : ℝ) =
-      (m+j).choose m * ((2*m-j).choose m : ℝ) * (m.factorial : ℝ)^3 := by exact_mod_cast eqn
+  rw [Nat.cast_choose ℝ hj, Nat.cast_add_choose ℝ,
+    Nat.cast_choose ℝ (show m ≤ 2*m-j by omega), show 2*m-j-m=m-j by omega]
   field_simp
-  linear_combination hr
 
 lemma Q14 (m : ℕ) (a b : ℤ) :
     Q2 m * (∫ x in (0:ℝ)..1,
@@ -274,49 +260,35 @@ lemma Q20 (n : ℕ) : Q1 n ≤ 10 := by
   unfold Q1
   omega
 
-lemma Q26 (n : ℕ) (hn : 5000 ≤ n) :
+lemma boundary_gap (n : ℕ) (hn : 2034 ≤ n) :
     (3^(n+1)+4*2^n)*5^n < 3^(n+1)*Q0 n := by
   let e := decade n
   let k := n-e
-  have h₀ : 10^e ≤ 5^n := Q17 n
-  have h₁ : 5^n < 10^(e+1) := Q6 n
-  have he : e ≤ n := (Nat.pow_le_pow_iff_right (by decide : 1 < 10)).mp
-    (h₀.trans (Nat.pow_le_pow_left (by decide : 5 ≤ 10) n))
-  have hen : n < 2*(e+1) := by
-    apply (Nat.pow_lt_pow_iff_right (by decide : 1 < 10)).mp
-    calc
-      10^n ≤ (5^2)^n := Nat.pow_le_pow_left (by decide) _
-      _ = (5^n)^2 := by rw [← pow_mul, Nat.mul_comm 2 n, pow_mul]
-      _ < (10^(e+1))^2 := Nat.pow_lt_pow_left h₁ (by decide)
-      _ = _ := by rw [← pow_mul, Nat.mul_comm (e+1) 2]
-  have hk : 2^e ≤ 5^k := by
-    have h : 5^e * 2^e ≤ 5^e * 5^k := by
-      rw [← mul_pow, ← pow_add, show e+k=n by dsimp [k]; omega]
-      exact h₀
-    exact Nat.le_of_mul_le_mul_left h (by positivity)
-  have hk' : 3*e ≤ 7*k := by
-    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
-    rw [Nat.mul_comm 3 e, pow_mul, pow_mul]
-    exact (Nat.pow_le_pow_left hk 3).trans (by
-      rw [← pow_mul, Nat.mul_comm k 3, pow_mul]
+  -- A single tenth-power comparison controls both exponent constraints.
+  have he : e*10 ≤ 7*n := by
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 10)).mp
+    rw [pow_mul, pow_mul]
+    exact (Nat.pow_le_pow_left (Q17 n) 10).trans (by
+      rw [← pow_mul, Nat.mul_comm n 10, pow_mul]
       exact Nat.pow_le_pow_left (by decide) _)
+  have mono : Monotone decade := fun _ _ h =>
+    Nat.log_mono_right (Nat.pow_le_pow_right (by decide) h)
+  have hmin : 1421 ≤ e := (by decide +kernel : 1421 ≤ decade 2034).trans (mono hn)
   let m := 2*((e-21)/28)+1
   let h := 2*m+1
   let u := (e-21)%28
   have heq : e=7*h+u := by dsimp [u,h,m]; omega
   have hu : u ≤ 27 := by dsimp [u]; omega
-  have hk3 : 3*h ≤ k := by omega
+  have hk3 : 3*h ≤ k := by dsimp [k]; omega
   have hbig : 100 ≤ m := by dsimp [m]; omega
   have hn20 : 20*m ≤ n := by dsimp [h,k] at *; omega
   let T := (Q1 n : ℤ)*2^u
   let I := (5 : ℤ)^(k-3*h)
   have hT : 0 < T := by dsimp [T,Q1]; positivity
   have hMax : T ≤ 2^31 := by
-    have hD : (Q1 n : ℤ) ≤ 10 := by exact_mod_cast Q20 n
-    calc
-      _ ≤ 10*(2:ℤ)^27 := by
-        exact mul_le_mul hD (pow_le_pow_right₀ (by norm_num : (1:ℤ) ≤ 2) hu) (by positivity) (by decide)
-      _ ≤ _ := by decide
+    have hd : (Q1 n : ℤ) ≤ 10 := by exact_mod_cast Q20 n
+    exact (mul_le_mul hd (pow_le_pow_right₀ (by decide : (1:ℤ) ≤ 2) hu)
+      (by positivity) (by decide)).trans (by decide)
   have hI : 0 < I := by dsimp [I]; positivity
   have hB : (5:ℤ)^n = 5^e*(I*125^h) := by
     dsimp [I]
@@ -339,6 +311,10 @@ lemma Q26 (n : ℕ) (hn : 5000 ≤ n) :
       show 0 < (5:ℤ)^e*(I*125^h)*2^n by positivity]
   exact_mod_cast target
 
+lemma Q26 (n : ℕ) (hn : 5000 ≤ n) :
+    (3^(n+1)+4*2^n)*5^n < 3^(n+1)*Q0 n :=
+  boundary_gap n (by omega)
+
 def Q18 (n : ℕ) : Bool :=
   decide ((3^(n+1)+4*2^n)*5^n < 3^(n+1)*Q0 n)
 
@@ -358,7 +334,18 @@ lemma Q21 (k n i : ℕ) (hb : Q8 k n = true) (hl : n ≤ i) (hu : i < n+k) :
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 2000000 in
-lemma Q10 : Q8 4990 10 = true := by decide +kernel
+lemma Q10 : Q8 4990 10 = true := by
+  -- Extend the checked prefix analytically, preserving the full certificate.
+  have cover (k n : ℕ) (hn : 10 ≤ n) : Q8 k n = true := by
+    induction k generalizing n with
+    | zero => rfl
+    | succ k ih =>
+      rw [Q8, Bool.and_eq_true_iff]
+      refine ⟨?_, ih _ (by omega)⟩
+      by_cases h : 2034 ≤ n
+      · exact decide_eq_true (boundary_gap n h)
+      · exact Q21 2024 10 n (by decide +kernel) hn (by omega)
+  exact cover _ _ le_rfl
 
 lemma Q28 (n : ℕ) (hn : 10 ≤ n) :
     (3^(n+1)+4*2^n)*5^n < 3^(n+1)*Q0 n := by
@@ -471,19 +458,14 @@ theorem OMA.solution : type_of% @OMA.S_mse_5079681.main := by
   let a := 5^n / 10^e
   have hpos : 0 < 10^e := by positivity
   have ha : 1 ≤ a := (Nat.le_div_iff_mul_le hpos).mpr (by simpa [e] using Q17 n)
-  have hb : a < 10 := by
-    have h := Q20 n
-    change a+1 ≤ 10 at h
-    omega
+  have hb : a < 10 := Q20 n
   have h₁ : (a:ℝ)*10^e ≤ (5:ℝ)^n := by exact_mod_cast Nat.div_mul_le_self (5^n) (10^e)
   have h₂ : (Q0 n:ℝ) = ((a:ℝ)+1)*10^e := by simp [Q0,Q1,a,e]
   obtain ⟨lower,upper⟩ := Q16 n hn
-  have hbnd : (5:ℝ)^n < (Q0 n:ℝ) := by exact_mod_cast Q19 n
-  rw [h₂] at upper hbnd
-  have right := Q7 (k:=(e:ℤ)) ha hb (by simpa using h₁) (by simpa using hbnd)
+  rw [h₂] at upper
+  have right := Q7 (k:=(e:ℤ)) ha hb (by simpa using h₁) (by simpa using lower.trans_lt upper)
   rw [right]
-  apply Q7 (k:=(e:ℤ)-(n:ℤ)) ha hb
-  · rw [zpow_sub₀ (by norm_num), zpow_natCast, zpow_natCast, ← mul_div_assoc]
-    exact (div_le_iff₀ (by positivity)).mpr (by simpa [mul_comm] using h₁.trans lower)
-  · rw [zpow_sub₀ (by norm_num), zpow_natCast, zpow_natCast, ← mul_div_assoc]
-    exact (lt_div_iff₀ (by positivity)).mpr (by simpa [mul_comm] using upper)
+  apply Q7 (k:=(e:ℤ)-(n:ℤ)) ha hb <;>
+    rw [zpow_sub₀ (by norm_num), zpow_natCast, zpow_natCast, ← mul_div_assoc]
+  · exact (div_le_iff₀ (by positivity)).mpr (by simpa [mul_comm] using h₁.trans lower)
+  · exact (lt_div_iff₀ (by positivity)).mpr (by simpa [mul_comm] using upper)

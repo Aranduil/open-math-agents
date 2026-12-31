@@ -33,10 +33,9 @@ private lemma card_degPairs (b : ℕ) : (degPairs b).card = (b + 2).choose 2 := 
     change Disjoint _ _
     rw [Finset.disjoint_left]
     intro p hp₁ hp₂
-    simp only [Finset.mem_image, Finset.mem_range] at hp₁ hp₂
-    rcases hp₁ with ⟨_, _, rfl⟩
-    rcases hp₂ with ⟨_, _, h⟩
-    exact hne (congrArg Prod.fst h).symm
+    obtain ⟨_, _, rfl⟩ := Finset.mem_image.mp hp₁
+    obtain ⟨_, _, h⟩ := Finset.mem_image.mp hp₂
+    exact hne (Prod.mk.inj h).1.symm
   have hsum : (degPairs b).card = ∑ r ∈ Finset.range (b + 1), (b + 1 - r) := by
     rw [degPairs, Finset.card_biUnion hdisj]
     refine Finset.sum_congr rfl fun r _ => ?_
@@ -119,10 +118,9 @@ private theorem skew_bollobas_two {Q : Type*} [Fintype Q] [DecidableEq Q] {L b :
     rw [P.as_sum]
     refine Submodule.sum_mem W fun d hd => ?_
     have hsum_d : d 0 + d 1 ≤ b := by
-      have hle : d.sum (fun _ e => e) ≤ P.totalDegree := MvPolynomial.le_totalDegree hd
-      have hfin : d.sum (fun _ e => e) = d 0 + d 1 := by
-        rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
-      omega
+      have h := (MvPolynomial.le_totalDegree hd).trans hP
+      rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two] at h
+      exact h
     have hd_eq : d = Finsupp.single 0 (d 0) + Finsupp.single 1 (d 1) := by
       ext k
       fin_cases k <;> simp
@@ -130,10 +128,8 @@ private theorem skew_bollobas_two {Q : Type*} [Fintype Q] [DecidableEq Q] {L b :
       apply Submodule.subset_span
       refine Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(d 0, d 1), mem_degPairs.mpr hsum_d, ?_⟩)
       simp only [mkMon, ← hd_eq]
-    have hsmul : MvPolynomial.monomial d (P.coeff d) = P.coeff d • MvPolynomial.monomial d (1 : ℚ) := by
-      rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
-    rw [hsmul]
-    exact W.smul_mem (P.coeff d) hmon_mem
+    simpa only [MvPolynomial.smul_monomial, smul_eq_mul, mul_one] using
+      W.smul_mem (P.coeff d) hmon_mem
   let FW : Fin L → W := fun j => ⟨F j, hmemW (F j) (hF_deg j)⟩
   have hLI : LinearIndependent ℚ FW := by
     rw [Fintype.linearIndependent_iff]
@@ -147,10 +143,10 @@ private theorem skew_bollobas_two {Q : Type*} [Fintype Q] [DecidableEq Q] {L b :
     let i : Fin L := S.max' hSne
     have hi_mem : i ∈ S := Finset.max'_mem S hSne
     have hci : c i ≠ 0 := (Finset.mem_filter.mp hi_mem).2
-    have hval : (∑ j : Fin L, c j • F j) = 0 := by
-      have hsub := congrArg Subtype.val hc
-      simpa [FW] using hsub
-    have hev0 : ev i (∑ j : Fin L, c j • F j) = 0 := by rw [hval, map_zero]
+    have hev0 : ev i (∑ j : Fin L, c j • F j) = 0 := by
+      have h : (∑ j : Fin L, c j • F j) = 0 := by
+        simpa [FW] using congrArg Subtype.val hc
+      rw [h, map_zero]
     rw [map_sum] at hev0
     have hsingle : (∑ j : Fin L, ev i (c j • F j)) = c i * ev i (F i) := by
       rw [Finset.sum_eq_single i]
@@ -163,7 +159,7 @@ private theorem skew_bollobas_two {Q : Type*} [Fintype Q] [DecidableEq Q] {L b :
             have hle : j ≤ i := Finset.le_max' S j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hjne⟩)
             exact not_lt_of_ge hle hgt
           rw [hj0, zero_smul, map_zero]
-      · intro hni; exact absurd (Finset.mem_univ i) hni
+      · simp
     rw [hsingle] at hev0
     exact (mul_ne_zero hci (hev_diag i)) hev0
   have : Module.Finite ℚ W := Module.Finite.span_of_finite ℚ (Finset.finite_toSet G)
@@ -181,15 +177,8 @@ private theorem skew_bollobas_two {Q : Type*} [Fintype Q] [DecidableEq Q] {L b :
 private lemma card_image_lt_of_coll {Q : Type*} [DecidableEq Q] (S : Finset Q) (f : Q → Q)
     {x y : Q} (hx : x ∈ S) (hy : y ∈ S) (hxy : x ≠ y) (hfeq : f x = f y) :
     (S.image f).card < S.card := by
-  have hsub : S.image f ⊆ (S.erase x).image f := by
-    intro z hz
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hz
-    by_cases hux : u = x
-    · subst hux
-      exact Finset.mem_image.mpr ⟨y, Finset.mem_erase.mpr ⟨hxy.symm, hy⟩, hfeq.symm⟩
-    · exact Finset.mem_image.mpr ⟨u, Finset.mem_erase.mpr ⟨hux, hu⟩, rfl⟩
-  exact ((Finset.card_le_card hsub).trans Finset.card_image_le).trans_lt
-    (Finset.card_erase_lt_of_mem hx)
+  exact lt_of_le_of_ne Finset.card_image_le fun h =>
+    hxy ((Finset.card_image_iff.mp h) hx hy hfeq)
 
 /-- Pin-Frankl single-step subset compression: any subset `S` of size `k ≥ 2` in a synchronizing
 DFA can be strictly compressed in at most `C(n - k + 2, 2)` steps. -/
@@ -215,9 +204,7 @@ private theorem short_subset_merge {α Q : Type*} [Fintype Q] [DecidableEq Q]
   have hmin (u : List α) (hu : (S.image (fun q => M.evalFrom q u)).card < S.card) :
       L ≤ u.length := hwl ▸ Nat.find_min' hex ⟨u, rfl, hu⟩
   have hnotinj : ¬ Set.InjOn (fun q => M.evalFrom q w) (S : Set Q) := by
-    intro hinj
-    have heq := Finset.card_image_of_injOn hinj
-    omega
+    exact fun hinj => hwlt.ne (Finset.card_image_of_injOn hinj)
   unfold Set.InjOn at hnotinj
   push Not at hnotinj
   obtain ⟨x₀, hx₀, y₀, hy₀, hcoll, hxy⟩ := hnotinj
@@ -290,10 +277,7 @@ private theorem pin_frankl_subset {α Q : Type*} [Fintype Q] [DecidableEq Q]
       have hS'lt : S'.card < S.card := hult
       obtain ⟨v, hvcard, hvlen⟩ := ih S'.card (by omega) S' rfl
       refine ⟨u ++ v, ?_, ?_⟩
-      · have him : S.image (fun q => M.evalFrom q (u ++ v)) =
-            S'.image (fun q => M.evalFrom q v) := by
-          simp only [S', Finset.image_image, Function.comp_def, DFA.evalFrom_of_append]
-        rwa [him]
+      · simpa only [S', Finset.image_image, Function.comp_def, DFA.evalFrom_of_append] using hvcard
       · have hsplit : Finset.Icc 2 S.card = insert S.card (Finset.Icc 2 (S.card - 1)) := by
           ext k
           simp only [Finset.mem_Icc, Finset.mem_insert]
@@ -305,11 +289,8 @@ private theorem pin_frankl_subset {α Q : Type*} [Fintype Q] [DecidableEq Q]
           intro k hk
           simp only [Finset.mem_Icc] at hk ⊢
           omega
-        have hsum_le : ∑ k ∈ Finset.Icc 2 S'.card, (Fintype.card Q - k + 2).choose 2 ≤
-            ∑ k ∈ Finset.Icc 2 (S.card - 1), (Fintype.card Q - k + 2).choose 2 :=
-          Finset.sum_le_sum_of_subset hsub
         rw [← hm, hsplit, Finset.sum_insert hnotmem, List.length_append]
-        omega
+        exact Nat.add_le_add hulen (hvlen.trans (Finset.sum_le_sum_of_subset hsub))
 
 end SmallFactorBound
 

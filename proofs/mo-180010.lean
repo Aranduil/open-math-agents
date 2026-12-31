@@ -16,9 +16,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_180010.main) := by
       have := hx 0
       simp only [map_pow, map_sub, aeval_X, map_one, aeval_C, algebraMap_eq,
         RingHom.id_apply] at this
-      have h1 : x 0 = 1 := by
-        have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
-        exact sub_eq_zero.mp this
+      have h1 : x 0 = 1 := by grind
       funext j
       fin_cases j
       exact h1
@@ -29,8 +27,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_180010.main) := by
     simp only [torusPart, Set.mem_setOf_eq, hZ, Set.mem_singleton_iff]
     constructor
     · exact fun h => h.1
-    · rintro rfl
-      exact ⟨rfl, fun _ => one_ne_zero⟩
+    · grind
   have hrad : I.radical.IsPrime := by
     rw [← vanishingIdeal_zeroLocus_eq_radical (K := ℂ), hZ]
     infer_instance

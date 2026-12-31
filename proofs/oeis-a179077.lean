@@ -37,14 +37,12 @@ private lemma egf_eq :
   have h2 : rescale (2 : ℚ) (bernoulliPowerSeries ℚ) * (exp ℚ ^ 2 - 1) = 2 * X := by
     have h := congrArg (rescale (2 : ℚ)) h1
     rw [map_mul, map_sub, map_one, h3, rescale_X] at h
-    rw [h, show (2 : ℚ) = 1 + 1 by norm_num, map_add, map_one, one_add_one_eq_two]
+    tauto
   have hne : (exp ℚ - 1 : PowerSeries ℚ) ≠ 0 := by
     intro h
     have h' := congrArg (coeff 1) h
     simp [coeff_exp] at h'
-  have hc : constantCoeff (exp ℚ + 1 : PowerSeries ℚ) ≠ 0 := by
-    rw [map_add, constantCoeff_exp, map_one]
-    norm_num
+  have hc : constantCoeff (exp ℚ + 1 : PowerSeries ℚ) ≠ 0 := by simp
   have hT : (2 * bernoulliPowerSeries ℚ - 2 * rescale (2 : ℚ) (bernoulliPowerSeries ℚ)) *
       (exp ℚ + 1) = 2 * X := by
     apply mul_right_cancel₀ hne
@@ -53,14 +51,14 @@ private lemma egf_eq :
 
 /-- The formula `G(n) = 2 (1 - 2^n) B(n)` of A036968. -/
 private lemma genocchi_eq (n : ℕ) : genocchi n = 2 * (1 - 2 ^ n) * bernoulli n := by
-  have hf : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  have hf : (n.factorial : ℚ) ≠ 0 := by positivity
   have hcancel : (n.factorial : ℚ) * (bernoulli n / n.factorial) = bernoulli n := by
     field_simp
   unfold genocchi
   rw [egf_eq, map_sub, two_mul (bernoulliPowerSeries ℚ),
     two_mul (rescale (2 : ℚ) (bernoulliPowerSeries ℚ)), map_add, map_add, coeff_rescale]
   simp only [bernoulliPowerSeries, coeff_mk, Algebra.algebraMap_self_apply]
-  linear_combination (2 - 2 * 2 ^ n) * hcancel
+  grind
 
 /-- Fermat for the base 2 and an exponent divisible by `q - 1`. -/
 private lemma dvd_two_pow_sub_one {q j : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hj : (q - 1) ∣ j) :
@@ -68,7 +66,7 @@ private lemma dvd_two_pow_sub_one {q j : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hj
   obtain ⟨t, rfl⟩ := hj
   have hcop : IsCoprime (2 : ℤ) (q : ℤ) := by
     have h : Nat.Coprime 2 q := (Nat.coprime_primes Nat.prime_two hq).2 (Ne.symm hq2)
-    exact_mod_cast Nat.isCoprime_iff_coprime.2 h
+    simp_all
   have h := (Int.ModEq.pow_card_sub_one_eq_one hq hcop).pow t
   rw [one_pow, ← pow_mul] at h
   exact Int.modEq_iff_dvd.1 h.symm
@@ -92,20 +90,17 @@ private lemma odd_case (p k : ℕ) (hpk : p = 2 * k + 1) (hp : p.Prime) :
   have hmQ : ((2 : ℚ) ^ (2 * k) - 1) = (p : ℚ) * m := by exact_mod_cast hm
   obtain ⟨N, hN⟩ := Bernoulli.vonStaudt_clausen k
   generalize hS : (Finset.range (2 * k + 2)).filter (fun q => q.Prime ∧ (q - 1) ∣ 2 * k) = S at hN
-  have hpS : p ∈ S := by
-    rw [← hS, Finset.mem_filter, Finset.mem_range]
-    exact ⟨by omega, hp, dvd_of_eq (by omega)⟩
+  have hpS : p ∈ S := by aesop
   rw [← Finset.add_sum_erase S _ hpS] at hN
   have hterm : ∀ q ∈ S.erase p,
       ∃ c : ℤ, (2 * (2 ^ (2 * k) - 1) : ℚ) * (1 / (q : ℚ)) = (p : ℚ) * c := by
     intro q hq
     rw [Finset.mem_erase, ← hS, Finset.mem_filter] at hq
     obtain ⟨hqp, -, hqprime, hqdvd⟩ := hq
-    have hq0 : (q : ℚ) ≠ 0 := by exact_mod_cast hqprime.ne_zero
+    have hq0 : (q : ℚ) ≠ 0 := by aesop
     have h1 : (q : ℤ) ∣ 2 * (2 ^ (2 * k) - 1) := by
       by_cases hq2 : q = 2
-      · subst hq2
-        exact ⟨2 ^ (2 * k) - 1, by simp⟩
+      · simp_all
       · exact Dvd.dvd.mul_left (dvd_two_pow_sub_one hqprime hq2 hqdvd) 2
     have h2 : (q : ℤ) ∣ 2 * m := by
       have h1' : (q : ℤ) ∣ (p : ℤ) * (2 * m) := by

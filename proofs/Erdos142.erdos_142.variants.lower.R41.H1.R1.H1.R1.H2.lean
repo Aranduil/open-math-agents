@@ -1,94 +1,80 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R1
 
-open Real Nat Finset
+-- Shorter proof sent by @s618392, adapted from the merged proof of the same statement at Erdos142.erdos_142.variants.lower.R41.H1.R1.H1.R2.H2.
+
+open Finset Real
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R1.H2 := by
   intro K hK
-  have hsum : Summable (fun j : ℕ => 1 / ((j : ℝ) + 1) ^ 2) := by
-    have := (summable_nat_add_iff 1).mpr (summable_one_div_nat_pow.mpr (by norm_num : 1 < 2))
-    simpa [cast_add, cast_one] using this
-  refine ⟨K * ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2, ?_⟩
-  intro T hT
-  set f : ℕ → ℝ := fun x => (log (x : ℝ)) ^ 2 / x with hf
-  have h0 : ∑ x ∈ T, f x = ∑ x ∈ T.erase 0, f x := by
-    by_cases h : (0 : ℕ) ∈ T
-    · rw [← add_sum_erase T f h]; simp [hf]
-    · rw [erase_eq_of_notMem h]
-  show ∑ x ∈ T, f x ≤ _
-  rw [h0]
-  set N := (T.erase 0).sup id + 1
-  have hmaps : ∀ x ∈ T.erase 0, log 2 x ∈ range N := by
+  refine ⟨2 * K, ?_⟩
+  intro T hc
+  let w (x : ℕ) := (log (x : ℝ)) ^ 2 / x
+  let S (n : ℕ) := T.filter fun x => x < 2 ^ n
+  have partialBound (n : ℕ) : ∑ x ∈ S n, w x ≤ 2 * K - 2 * K / (n + 1 : ℝ) := by
+    induction n with
+    | zero =>
+      have hz (x) (hx : x ∈ S 0) : x = 0 := by
+        have := (mem_filter.mp hx).2
+        simp_all [S]
+      have he : ∑ x ∈ S 0, w x = 0 := sum_eq_zero fun x hx => by simp [hz x hx, w]
+      simp [he]
+    | succ n ih =>
+      let B := T ∩ Ico (2 ^ n) (2 ^ (n + 1))
+      have hu : S (n+1) = S n ∪ B := by
+        ext x
+        simp only [S, B, mem_filter, mem_union, mem_inter, mem_Ico]
+        have : 2 ^ n ≤ 2 ^ (n+1) := Nat.pow_le_pow_right (by decide) (by omega)
+        by_cases ht : x ∈ T <;> simp [ht] <;> omega
+      have hd : Disjoint (S n) B := by
+        apply disjoint_left.mpr
+        intro x hx hb
+        exact (Nat.not_lt_of_ge (mem_Ico.mp (mem_inter.mp hb).2).1) (mem_filter.mp hx).2
+      let u : ℝ := n + 1
+      let p : ℝ := 2 ^ n
+      have hp : 0 < p := by dsimp [p]; positivity
+      have h_one : 1 ≤ u := by dsimp [u]; linarith [Nat.cast_nonneg (α := ℝ) n]
+      have hpos : 0 < u := by linarith
+      have hw (x) (hx : x ∈ B) : w x ≤ u ^ 2 / p := by
+        obtain ⟨hl, hr⟩ := mem_Ico.mp (mem_inter.mp hx).2
+        have hl' : p ≤ (x : ℝ) := by dsimp [p]; exact_mod_cast hl
+        have hr' : (x : ℝ) ≤ 2 ^ (n+1) := by exact_mod_cast hr.le
+        have hxpos : 0 < (x : ℝ) := hp.trans_le hl'
+        have hxone : (1 : ℝ) ≤ x := by exact_mod_cast (show 1 ≤ x by omega)
+        have hlog := Real.log_le_log hxpos hr'
+        rw [Real.log_pow] at hlog
+        have hupper : Real.log x ≤ u := by
+          calc
+            _ ≤ _ := hlog
+            _ ≤ u := by
+              push_cast
+              exact mul_le_of_le_one_right hpos.le (by linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)])
+        exact div_le_div₀ (sq_nonneg u) (by nlinarith [Real.log_nonneg hxone, sq_nonneg (u - log x)]) hp hl'
+      have hblock : ∑ x ∈ B, w x ≤ K / u ^ 2 := by
+        calc
+          _ ≤ ∑ _x ∈ B, u ^ 2 / p := sum_le_sum hw
+          _ = (B.card : ℝ) * (u ^ 2 / p) := by simp
+          _ ≤ K / u ^ 2 := by
+            apply (le_div_iff₀ (sq_pos_of_pos hpos)).2
+            have h := hc n
+            change (B.card : ℝ) * u ^ 4 ≤ K * p at h
+            field_simp [hp.ne']
+            nlinarith only [h]
+      rw [hu, sum_union hd]
+      push_cast
+      change _ ≤ 2*K - 2*K/(u+1)
+      change _ ≤ 2*K - 2*K/u at ih
+      have htel : K / u ^ 2 ≤ 2*K/u - 2*K/(u+1) := by
+        field_simp
+        nlinarith [mul_nonneg hK (sub_nonneg.mpr h_one), mul_nonneg (mul_nonneg hK (sub_nonneg.mpr h_one)) hpos.le]
+      linarith
+  let n := T.sup id
+  have hn : n < 2 ^ (n+1) := Nat.lt_two_pow_self.trans_le (Nat.pow_le_pow_right (by decide) (by omega))
+  have heq : S (n+1) = T := by
+    apply filter_true_of_mem
     intro x hx
-    rw [mem_range]
-    have h1 : x ≤ (T.erase 0).sup id := le_sup (f := id) hx
-    have h2 : log 2 x ≤ x := (log_lt_self 2 (ne_of_mem_erase hx)).le
-    omega
-  rw [← sum_fiberwise_of_maps_to hmaps]
-  have hblock : ∀ j ∈ range N,
-      ∑ x ∈ (T.erase 0).filter (fun x => log 2 x = j), f x ≤ K * (1 / ((j : ℝ) + 1) ^ 2) := by
-    intro j _
-    have hsub : (T.erase 0).filter (fun x => log 2 x = j) ⊆ T ∩ Ico (2 ^ j) (2 ^ (j + 1)) := by
-      intro x hx
-      rw [mem_filter] at hx
-      obtain ⟨hx, hj⟩ := hx
-      have hx0 := ne_of_mem_erase hx
-      rw [mem_inter, mem_Ico]
-      refine ⟨mem_of_mem_erase hx, ?_, ?_⟩
-      · rw [← hj]; exact pow_log_le_self 2 hx0
-      · rw [← hj]; exact lt_pow_succ_log_self (by norm_num) x
-    have hterm : ∀ x ∈ (T.erase 0).filter (fun x => log 2 x = j),
-        f x ≤ ((j : ℝ) + 1) ^ 2 / (2 : ℝ) ^ j := by
-      intro x hx
-      have hx' := mem_Ico.mp (mem_inter.mp (hsub hx)).2
-      have hlo : ((2 : ℝ) ^ j) ≤ (x : ℝ) := by exact_mod_cast hx'.1
-      have hhi : (x : ℝ) < (2 : ℝ) ^ (j + 1) := by exact_mod_cast hx'.2
-      have hpos : (0 : ℝ) < 2 ^ j := by positivity
-      have hxpos : (0 : ℝ) < x := lt_of_lt_of_le hpos hlo
-      have hlog0 : 0 ≤ log (x : ℝ) := log_nonneg (by
-        have : (1 : ℝ) ≤ 2 ^ j := one_le_pow₀ (by norm_num)
-        linarith)
-      have hlog1 : log (x : ℝ) ≤ (j : ℝ) + 1 := by
-        have h1 : log (x : ℝ) ≤ log ((2 : ℝ) ^ (j + 1)) := log_le_log hxpos hhi.le
-        rw [Real.log_pow] at h1
-        have h2 : log (2 : ℝ) < 1 := by
-          have := log_two_lt_d9; linarith
-        have h3 : (0 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by positivity
-        push_cast at h1 h3
-        nlinarith
-      simp only [hf]
-      rw [div_le_div_iff₀ hxpos hpos]
-      have : log (x : ℝ) ^ 2 ≤ ((j : ℝ) + 1) ^ 2 := pow_le_pow_left₀ hlog0 hlog1 2
-      have hsq : 0 ≤ ((j : ℝ) + 1) ^ 2 := by positivity
-      calc log (x : ℝ) ^ 2 * 2 ^ j ≤ ((j : ℝ) + 1) ^ 2 * 2 ^ j :=
-            mul_le_mul_of_nonneg_right this hpos.le
-        _ ≤ ((j : ℝ) + 1) ^ 2 * x := mul_le_mul_of_nonneg_left hlo hsq
-    have hcard : (((T.erase 0).filter (fun x => log 2 x = j)).card : ℝ) * ((j : ℝ) + 1) ^ 4
-        ≤ K * (2 : ℝ) ^ j := by
-      have := hT j
-      have hc : (((T.erase 0).filter (fun x => log 2 x = j)).card : ℝ)
-          ≤ ((T ∩ Ico (2 ^ j) (2 ^ (j + 1))).card : ℝ) := by
-        exact_mod_cast card_le_card hsub
-      have : (0 : ℝ) ≤ ((j : ℝ) + 1) ^ 4 := by positivity
-      nlinarith
-    calc ∑ x ∈ (T.erase 0).filter (fun x => log 2 x = j), f x
-        ≤ ∑ x ∈ (T.erase 0).filter (fun x => log 2 x = j), ((j : ℝ) + 1) ^ 2 / (2 : ℝ) ^ j :=
-          sum_le_sum hterm
-      _ = (((T.erase 0).filter (fun x => log 2 x = j)).card : ℝ) * (((j : ℝ) + 1) ^ 2 / (2 : ℝ) ^ j) := by
-          rw [sum_const, nsmul_eq_mul]
-      _ ≤ K * (1 / ((j : ℝ) + 1) ^ 2) := by
-          have hpos : (0 : ℝ) < 2 ^ j := by positivity
-          have hj1 : (0 : ℝ) < (j : ℝ) + 1 := by positivity
-          have e1 : (((T.erase 0).filter (fun x => log 2 x = j)).card : ℝ) * (((j : ℝ) + 1) ^ 2 / (2 : ℝ) ^ j)
-              = ((((T.erase 0).filter (fun x => log 2 x = j)).card : ℝ) * ((j : ℝ) + 1) ^ 4)
-                * (1 / ((2 : ℝ) ^ j * ((j : ℝ) + 1) ^ 2)) := by
-            field_simp
-          have e2 : K * (1 / ((j : ℝ) + 1) ^ 2) = (K * (2 : ℝ) ^ j) * (1 / ((2 : ℝ) ^ j * ((j : ℝ) + 1) ^ 2)) := by
-            field_simp
-          rw [e1, e2]
-          exact mul_le_mul_of_nonneg_right hcard (by positivity)
-  calc ∑ j ∈ range N, ∑ x ∈ (T.erase 0).filter (fun x => log 2 x = j), f x
-      ≤ ∑ j ∈ range N, K * (1 / ((j : ℝ) + 1) ^ 2) := sum_le_sum hblock
-    _ = K * ∑ j ∈ range N, (1 / ((j : ℝ) + 1) ^ 2) := by rw [mul_sum]
-    _ ≤ K * ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2 := by
-        apply mul_le_mul_of_nonneg_left _ hK
-        exact hsum.sum_le_tsum _ (fun j _ => by positivity)
+    have := T.le_sup (f := id) hx
+    simp only [id_eq] at this
+    exact lt_of_le_of_lt this hn
+  have h := partialBound (n+1)
+  rw [heq] at h
+  exact h.trans (sub_le_self _ (by positivity))

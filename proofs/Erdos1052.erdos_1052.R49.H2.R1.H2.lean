@@ -14,6 +14,10 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Ring
+open Bool (and_eq_true or_eq_true)
+open Set (InjOn)
+open Nat (le_of_dvd log2 mem_primeFactors prime_of_mem_primeFactors prime_two)
+open Finsupp (mem_support_iff)
 
 /-!
 The exceptional prime 65537 in Erdős Problem 1052. This file formalizes a case
@@ -22,7 +26,6 @@ his successor factorization. A geometric bound for all unvisited primes,
 explicit proper divisors, and the Lean kernel certify the finite exclusions.
 -/
 
--- Product formula and simple-prime closure lemmas adapted from @adammcarter,
 -- in canonical reductions Erdos1052.erdos_1052.R1.H2.R1.H1.R1 and
 -- Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1 (Apache-2.0).
 namespace OMA.W115
@@ -45,9 +48,9 @@ theorem proper_eq_erase (n : ℕ) :
   · rintro ⟨⟨h1, h2⟩, hd, hc⟩
     exact ⟨h2.ne, ⟨hd, by omega⟩, hc⟩
   · rintro ⟨hne, ⟨hd, hn⟩, hc⟩
-    have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
+    have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.1 hd)
     exact ⟨⟨Nat.pos_of_ne_zero hd0,
-      lt_of_le_of_ne (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hd) hne⟩, hd, hc⟩
+      lt_of_le_of_ne (le_of_dvd (Nat.pos_of_ne_zero hn) hd) hne⟩, hd, hc⟩
 
 theorem sum_udiv_eq_sum_proper_add {n : ℕ} (hn : n ≠ 0) :
     ∑ d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors, d =
@@ -64,13 +67,13 @@ theorem sum_udiv_of_isUnitaryPerfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n
 theorem factorization_of_mem_udiv {n d : ℕ}
     (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) (p : ℕ) :
     d.factorization p = if p ∈ d.primeFactors then n.factorization p else 0 := by
-  obtain ⟨hd, hn, hc⟩ := mem_udiv.mp h
-  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
+  obtain ⟨hd, hn, hc⟩ := mem_udiv.1 h
+  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.1 hd)
   have hq : n / d ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hd) (Nat.pos_of_ne_zero hd0)).ne'
+    (Nat.div_pos (le_of_dvd (Nat.pos_of_ne_zero hn) hd) (Nat.pos_of_ne_zero hd0)).ne'
   have hmul : n = d * (n / d) := (Nat.mul_div_cancel' hd).symm
   split_ifs with hp
-  · have hpp := Nat.prime_of_mem_primeFactors hp
+  · have hpp := prime_of_mem_primeFactors hp
     have hpd := Nat.dvd_of_mem_primeFactors hp
     have hnd : ¬ p ∣ n / d := by
       intro h'
@@ -81,28 +84,28 @@ theorem factorization_of_mem_udiv {n d : ℕ}
     rw [Nat.factorization_mul hd0 hq, Finsupp.add_apply,
       Nat.factorization_eq_zero_of_not_dvd hnd, add_zero]
   · by_contra h'
-    exact hp (Nat.support_factorization d ▸ Finsupp.mem_support_iff.mpr h')
+    exact hp (Nat.support_factorization d ▸ mem_support_iff.2 h')
 
 theorem ppart_ne_zero {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
     ∏ p ∈ S, p ^ n.factorization p ≠ 0 :=
-  Finset.prod_ne_zero_iff.mpr fun _p hp =>
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (hS hp)).ne_zero
+  Finset.prod_ne_zero_iff.2 fun _p hp =>
+    pow_ne_zero _ (prime_of_mem_primeFactors (hS hp)).ne_zero
 
 theorem factorization_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) (q : ℕ) :
     (∏ p ∈ S, p ^ n.factorization p).factorization q = if q ∈ S then n.factorization q else 0 := by
   rw [Nat.factorization_prod (fun p hp =>
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (hS hp)).ne_zero), Finsupp.finsetSum_apply]
+    pow_ne_zero _ (prime_of_mem_primeFactors (hS hp)).ne_zero), Finsupp.finsetSum_apply]
   rw [Finset.sum_congr rfl (fun p hp => by
-    rw [(Nat.prime_of_mem_primeFactors (hS hp)).factorization_pow, Finsupp.single_apply])]
+    rw [(prime_of_mem_primeFactors (hS hp)).factorization_pow, Finsupp.single_apply])]
   exact Finset.sum_ite_eq' S q _
 
 theorem primeFactors_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
     (∏ p ∈ S, p ^ n.factorization p).primeFactors = S := by
   ext q
-  rw [← Nat.support_factorization, Finsupp.mem_support_iff, factorization_ppart hS]
+  rw [← Nat.support_factorization, mem_support_iff, factorization_ppart hS]
   split_ifs with h
   · simp only [h, iff_true]
-    exact Finsupp.mem_support_iff.mp (by rw [Nat.support_factorization]; exact hS h)
+    exact mem_support_iff.1 (by rw [Nat.support_factorization]; exact hS h)
   · simp [h]
 
 theorem ppart_mem_udiv {n : ℕ} (hn : n ≠ 0) {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
@@ -113,11 +116,11 @@ theorem ppart_mem_udiv {n : ℕ} (hn : n ≠ 0) {S : Finset ℕ} (hS : S ⊆ n.p
     intro q
     rw [factorization_ppart hS]
     split_ifs <;> simp
-  refine mem_udiv.mpr ⟨hdvd, hn, Nat.coprime_of_dvd fun p hp h1 h2 => ?_⟩
+  refine mem_udiv.2 ⟨hdvd, hn, Nat.coprime_of_dvd fun p hp h1 h2 => ?_⟩
   have hq : n / (∏ p ∈ S, p ^ n.factorization p) ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd) (Nat.pos_of_ne_zero h0)).ne'
-  have e1 := (hp.dvd_iff_one_le_factorization h0).mp h1
-  have e2 := (hp.dvd_iff_one_le_factorization hq).mp h2
+    (Nat.div_pos (le_of_dvd (Nat.pos_of_ne_zero hn) hdvd) (Nat.pos_of_ne_zero h0)).ne'
+  have e1 := (hp.dvd_iff_one_le_factorization h0).1 h1
+  have e2 := (hp.dvd_iff_one_le_factorization hq).1 h2
   rw [factorization_ppart hS] at e1
   rw [Nat.factorization_div hdvd, Finsupp.tsub_apply, factorization_ppart hS] at e2
   split_ifs at e1 e2 <;> omega
@@ -125,8 +128,8 @@ theorem ppart_mem_udiv {n : ℕ} (hn : n ≠ 0) {S : Finset ℕ} (hS : S ⊆ n.p
 theorem eq_ppart_of_mem_udiv {n d : ℕ}
     (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) :
     d = ∏ p ∈ d.primeFactors, p ^ n.factorization p := by
-  obtain ⟨hd, hn, -⟩ := mem_udiv.mp h
-  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
+  obtain ⟨hd, hn, -⟩ := mem_udiv.1 h
+  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.1 hd)
   have hsub := Nat.primeFactors_mono hd hn
   exact Nat.eq_of_factorization_eq hd0 (ppart_ne_zero hsub) fun q => by
     rw [factorization_of_mem_udiv h, factorization_ppart hsub]
@@ -136,10 +139,10 @@ theorem sum_udiv_eq_prod {n : ℕ} (hn : n ≠ 0) :
       ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
   rw [Finset.prod_one_add]
   exact Finset.sum_nbij' (fun d => d.primeFactors) (fun S => ∏ p ∈ S, p ^ n.factorization p)
-    (fun d hd => Finset.mem_powerset.mpr (Nat.primeFactors_mono (mem_udiv.mp hd).1 hn))
-    (fun S hS => ppart_mem_udiv hn (Finset.mem_powerset.mp hS))
+    (fun d hd => Finset.mem_powerset.2 (Nat.primeFactors_mono (mem_udiv.1 hd).1 hn))
+    (fun S hS => ppart_mem_udiv hn (Finset.mem_powerset.1 hS))
     (fun d hd => (eq_ppart_of_mem_udiv hd).symm)
-    (fun S hS => primeFactors_ppart (Finset.mem_powerset.mp hS))
+    (fun S hS => primeFactors_ppart (Finset.mem_powerset.1 hS))
     (fun d hd => eq_ppart_of_mem_udiv hd)
 
 theorem prod_primeFactors_pow_self {n : ℕ} (hn : n ≠ 0) :
@@ -158,8 +161,8 @@ theorem two_mul_le {c p : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hp : p.Prime) (hp
     rcases hp.eq_two_or_odd with h | h
     · exact absurd h hp2
     · omega
-  have hcop : Nat.Coprime 2 c := (Nat.coprime_primes Nat.prime_two hc).mpr (Ne.symm hc2)
-  exact Nat.le_of_dvd (by omega) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 hd)
+  have hcop : Nat.Coprime 2 c := (Nat.coprime_primes prime_two hc).2 (Ne.symm hc2)
+  exact le_of_dvd (by omega) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 hd)
 
 theorem S_mem {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
@@ -167,11 +170,11 @@ theorem S_mem {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p
     {c : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hcz : c ∉ N)
     (hd : c ∣ (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1)) : c ∈ P := by
   rw [E] at hd
-  rcases (Nat.Prime.dvd_mul hc).mp hd with h | h
-  · rcases (Nat.Prime.dvd_mul hc).mp h with h | h
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
+  rcases (Nat.Prime.dvd_mul hc).1 hd with h | h
+  · rcases (Nat.Prime.dvd_mul hc).1 h with h | h
+    · exact absurd ((Nat.prime_dvd_prime_iff_eq hc prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
     · exact absurd (hK c hc h) hcz
-  · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
+  · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).1 h
     rwa [(Nat.prime_dvd_prime_iff_eq hc (hP p hp).1).mp hcp]
 
 theorem S_sq {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
@@ -183,11 +186,11 @@ theorem S_sq {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p 
   have hcP : c ∈ P := S_mem hP hK E hc hc2 hcz ((dvd_mul_right c c).trans hd)
   rw [E, ← Finset.mul_prod_erase P (fun p => p) hcP, mul_left_comm] at hd
   have h1 : c ∣ 2 ^ (m + 1) * K * ∏ p ∈ P.erase c, p := Nat.dvd_of_mul_dvd_mul_left hc.pos hd
-  rcases (Nat.Prime.dvd_mul hc).mp h1 with h | h
-  · rcases (Nat.Prime.dvd_mul hc).mp h with h | h
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
+  rcases (Nat.Prime.dvd_mul hc).1 h1 with h | h
+  · rcases (Nat.Prime.dvd_mul hc).1 h with h | h
+    · exact absurd ((Nat.prime_dvd_prime_iff_eq hc prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
     · exact absurd (hK c hc h) hcz
-  · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
+  · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).1 h
     have := (Nat.prime_dvd_prime_iff_eq hc (hP p (Finset.mem_of_mem_erase hp)).1).mp hcp
     exact (Finset.ne_of_mem_erase hp) this.symm
 
@@ -213,9 +216,9 @@ theorem facts {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p
     apply S_sq hP hK E hc hc2 hcz
     have hsub : ({p, p'} : Finset ℕ) ⊆ P := by
       intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx
+      rcases Finset.mem_insert.1 hx with rfl | hx
       · exact hp
-      · rw [Finset.mem_singleton.mp hx]; exact hp'
+      · rw [Finset.mem_singleton.1 hx]; exact hp'
     have h1 : (p + 1) * (p' + 1) ∣ ∏ x ∈ P, (x + 1) := by
       have := Finset.prod_dvd_prod_of_subset _ _ (fun x => x + 1) hsub
       rwa [Finset.prod_pair hne] at this
@@ -249,12 +252,12 @@ theorem kernel_balance {n : ℕ} {N : Finset ℕ} (h : Erdos1052.IsUnitaryPerfec
   have hn0 : n ≠ 0 := h.2.ne'
   have hprod := prod_eq_two_mul h
   have hself := prod_primeFactors_pow_self hn0
-  have h2mem : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2, hn0⟩
+  have h2mem : 2 ∈ n.primeFactors := mem_primeFactors.2 ⟨prime_two, h2, hn0⟩
   rw [← Finset.mul_prod_erase _ _ h2mem,
     ← Finset.prod_filter_mul_prod_filter_not (n.primeFactors.erase 2) (fun r => r ∈ N)] at hprod hself
   have hPs : ∀ p ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ N), n.factorization p = 1 :=
     fun p hp => by
-      obtain ⟨h1, hpN⟩ := Finset.mem_filter.mp hp
+      obtain ⟨h1, hpN⟩ := Finset.mem_filter.1 hp
       exact hs p (Finset.mem_of_mem_erase h1) (Finset.ne_of_mem_erase h1) hpN
   have e1 : ∏ p ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ N), (1 + p ^ n.factorization p) =
       ∏ p ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ N), (p + 1) :=
@@ -273,12 +276,12 @@ theorem two_dvd_of_isUnitaryPerfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   by_contra h2
   have hev : ∀ p ∈ n.primeFactors, 2 ∣ 1 + p ^ n.factorization p := by
     intro p hp
-    have hpp := Nat.prime_of_mem_primeFactors hp
+    have hpp := prime_of_mem_primeFactors hp
     have hp2 : p ≠ 2 := fun e => h2 (e ▸ Nat.dvd_of_mem_primeFactors hp)
     have hpo : Odd p := hpp.odd_of_ne_two hp2
     have := (hpo.pow (n := n.factorization p)).add_one
     rw [add_comm]
-    exact even_iff_two_dvd.mp this
+    exact even_iff_two_dvd.1 this
   have h2k : 2 ^ n.primeFactors.card ∣ 2 * n := by
     rw [← hprod, ← Finset.prod_const]
     exact Finset.prod_dvd_prod_of_dvd _ _ hev
@@ -318,24 +321,24 @@ theorem kernel_balance_one {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : 
         ∏ p ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({z} : Finset ℕ)), p := by
   have h2 := two_dvd_of_isUnitaryPerfect h
   have hs' : ∀ r ∈ n.primeFactors, r ≠ 2 → r ∉ ({z} : Finset ℕ) → n.factorization r = 1 :=
-    fun r hr hr2 hrN => hs r hr hr2 (fun e => hrN (Finset.mem_singleton.mpr e))
+    fun r hr hr2 hrN => hs r hr hr2 (fun e => hrN (Finset.mem_singleton.2 e))
   have E := kernel_balance (N := {z}) h h2 hs'
   rw [filter_mem_singleton hz hz2, Finset.prod_singleton, Finset.prod_singleton] at E
   refine ⟨fun p hp => ?_, E⟩
-  have h1 := (Finset.mem_filter.mp hp).1
-  exact ⟨Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase h1), Finset.ne_of_mem_erase h1⟩
+  have h1 := (Finset.mem_filter.1 hp).1
+  exact ⟨prime_of_mem_primeFactors (Finset.mem_of_mem_erase h1), Finset.ne_of_mem_erase h1⟩
 
 theorem simple_of_unique_repeated {n z : ℕ} (hn : n ≠ 0)
     (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z) :
     z ∣ n ∧ ∀ r ∈ n.primeFactors, r ≠ 2 → r ≠ z → n.factorization r = 1 := by
-  refine ⟨(dvd_pow_self z two_ne_zero).trans ((hS z).mpr rfl).2.2, fun r hr hr2 hrz => ?_⟩
-  have hrp := Nat.prime_of_mem_primeFactors hr
+  refine ⟨(dvd_pow_self z two_ne_zero).trans ((hS z).2 rfl).2.2, fun r hr hr2 hrz => ?_⟩
+  have hrp := prime_of_mem_primeFactors hr
   have hrd := Nat.dvd_of_mem_primeFactors hr
   have hpos : 0 < n.factorization r := hrp.factorization_pos_of_dvd hn hrd
   by_contra hne
   have h2 : 2 ≤ n.factorization r := by omega
-  have : r ^ 2 ∣ n := (hrp.pow_dvd_iff_le_factorization hn).mpr h2
-  exact hrz ((hS r).mp ⟨hrp, hr2, this⟩)
+  have : r ^ 2 ∣ n := (hrp.pow_dvd_iff_le_factorization hn).2 h2
+  exact hrz ((hS r).1 ⟨hrp, hr2, this⟩)
 
 /-- Algebraic input for the finite search in the exceptional v₂(a) = 4 case. -/
 structure SimplePart (z : ℕ) where
@@ -356,11 +359,11 @@ theorem exists_simplePart {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (unique : ∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z)
     (ht : padicValNat 2 (padicValNat 2 n) = 4) :
     ∃ C : SimplePart z, C.a = padicValNat 2 n ∧ C.e = n.factorization z := by
-  obtain ⟨hz, hz2, hsq⟩ := (unique z).mpr rfl
+  obtain ⟨hz, hz2, hsq⟩ := (unique z).2 rfl
   obtain ⟨hzn, hs⟩ := simple_of_unique_repeated h.2.ne' unique
-  have hzpf := Nat.mem_primeFactors.mpr ⟨hz, hzn, h.2.ne'⟩
+  have hzpf := mem_primeFactors.2 ⟨hz, hzn, h.2.ne'⟩
   obtain ⟨hP, hE⟩ := kernel_balance_one h hzpf hz2 hs
-  rw [Nat.factorization_def n Nat.prime_two] at hE
+  rw [Nat.factorization_def n prime_two] at hE
   have ha0 : padicValNat 2 n ≠ 0 := by
     intro heq
     rw [heq, padicValNat_zero_right] at ht
@@ -372,9 +375,9 @@ theorem exists_simplePart {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
            e := n.factorization z
            primes := (n.primeFactors.erase 2).filter (fun p => p ∉ ({z} : Finset ℕ))
            exceptional_prime := hz
-           exponent_ge := (hz.pow_dvd_iff_le_factorization h.2.ne').mp hsq
+           exponent_ge := (hz.pow_dvd_iff_le_factorization h.2.ne').1 hsq
            valuation := ht
-           a_ge := Nat.le_of_dvd (Nat.pos_of_ne_zero ha0) ha
+           a_ge := le_of_dvd (Nat.pos_of_ne_zero ha0) ha
            elementary := hP
            disjoint := by simp
            balance := hE }, rfl, rfl⟩
@@ -383,7 +386,7 @@ namespace SimplePart
 
 private theorem prime_in_kernel {z : ℕ} (C : SimplePart z) (q : ℕ)
     (hq : q.Prime) (h : q ∣ z ^ C.e) : q ∈ ({z} : Finset ℕ) :=
-  Finset.mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hq C.exceptional_prime).mp (hq.dvd_of_dvd_pow h))
+  Finset.mem_singleton.2 ((Nat.prime_dvd_prime_iff_eq hq C.exceptional_prime).mp (hq.dvd_of_dvd_pow h))
 
 theorem close_next {z q p : ℕ} (C : SimplePart z) (hq : q.Prime)
     (hq2 : q ≠ 2) (hqz : q ≠ z) (hp : p ∈ C.primes) (hd : q ∣ p + 1) : q ∈ C.primes := by
@@ -424,9 +427,9 @@ theorem child_spec {z p q : ℕ} (C : OMA.W115.SimplePart z) (hp : p ∈ C.prime
     (hq : q ∈ children z p) :
     q ∈ C.primes ∧ q < p ∧ q ∣ p+1 ∧ (p+1).factorization q = 1 ∧
       ∀ s ∈ C.primes, s < p → ¬q ∣ s+1 := by
-  obtain ⟨hqz, hq0⟩ := Finset.mem_erase.mp hq
-  obtain ⟨hq2,hq'⟩ := Finset.mem_erase.mp hq0
-  have prime := Nat.prime_of_mem_primeFactors hq'
+  obtain ⟨hqz, hq0⟩ := Finset.mem_erase.1 hq
+  obtain ⟨hq2,hq'⟩ := Finset.mem_erase.1 hq0
+  have prime := prime_of_mem_primeFactors hq'
   have dvd := Nat.dvd_of_mem_primeFactors hq'
   have hs := C.close_next prime hq2 hqz hp dvd
   have hpp := C.elementary p hp
@@ -436,7 +439,7 @@ theorem child_spec {z p q : ℕ} (C : OMA.W115.SimplePart z) (hp : p ∈ C.prime
   · have hpos := prime.factorization_pos_of_dvd (by omega : p+1 ≠ 0) dvd
     have hn : ¬ 2 ≤ (p+1).factorization q := by
       intro h
-      have sq := (prime.pow_dvd_iff_le_factorization (by omega : p+1 ≠ 0)).mpr h
+      have sq := (prime.pow_dvd_iff_le_factorization (by omega : p+1 ≠ 0)).2 h
       have rules := OMA.W115.facts C.elementary C.prime_in_kernel C.balance
       exact rules.2.2.2.2.2.1 q prime hq2 (by simpa using hqz) p hp (by simpa [pow_two] using sq)
     omega
@@ -450,16 +453,16 @@ theorem children_eq_roots {z p : ℕ} (C : OMA.W115.SimplePart z) (hp : p ∈ C.
   constructor
   · intro hq
     obtain ⟨hs, hlt, hd, _, unused⟩ := C.child_spec hp hq
-    refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨(hP q).mpr ⟨hs,hlt⟩, ?_⟩, hd⟩
+    refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨(hP q).2 ⟨hs,hlt⟩, ?_⟩, hd⟩
     intro s hs'
-    obtain ⟨hs1, hs2⟩ := (hP s).mp hs'
+    obtain ⟨hs1, hs2⟩ := (hP s).1 hs'
     exact unused s hs1 hs2
   · intro hq
-    obtain ⟨hr, hd⟩ := Finset.mem_filter.mp hq
-    have hs := ((hP q).mp (Finset.mem_filter.mp hr).1).1
+    obtain ⟨hr, hd⟩ := Finset.mem_filter.1 hq
+    have hs := ((hP q).1 (Finset.mem_filter.1 hr).1).1
     obtain ⟨prime, hne⟩ := C.elementary q hs
     have hqz : q ≠ z := fun h => C.disjoint (h ▸ hs)
-    exact Finset.mem_erase.mpr ⟨hqz, Finset.mem_erase.mpr ⟨hne, Nat.mem_primeFactors.mpr
+    exact Finset.mem_erase.2 ⟨hqz, Finset.mem_erase.2 ⟨hne, mem_primeFactors.2
       ⟨prime, hd, by omega⟩⟩⟩
 
 theorem factor_children {z p : ℕ} (C : OMA.W115.SimplePart z) (hz2 : z ≠ 2) (hp : p ∈ C.primes) :
@@ -472,8 +475,8 @@ theorem factor_children {z p : ℕ} (C : OMA.W115.SimplePart z) (hz2 : z ≠ 2) 
     rcases hpp.1.eq_two_or_odd with heq | hodd
     · exact (hpp.2 heq).elim
     · dsimp [n]; omega
-  have h2mem := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, heven, hn⟩
-  refine ⟨(Nat.prime_two.dvd_iff_one_le_factorization hn).mp heven, ?_⟩
+  have h2mem := mem_primeFactors.2 ⟨prime_two, heven, hn⟩
+  refine ⟨(prime_two.dvd_iff_one_le_factorization hn).1 heven, ?_⟩
   let f : ℕ → ℕ := fun q => q ^ n.factorization q
   have root : n = 2 ^ n.factorization 2 * ∏ q ∈ n.primeFactors.erase 2, f q := by
     calc
@@ -482,8 +485,8 @@ theorem factor_children {z p : ℕ} (C : OMA.W115.SimplePart z) (hz2 : z ≠ 2) 
   have next : (∏ q ∈ n.primeFactors.erase 2, f q) = f z * ∏ q ∈ children z p, f q := by
     by_cases hz : z ∈ n.primeFactors.erase 2
     · exact (Finset.mul_prod_erase (n.primeFactors.erase 2) f hz).symm
-    · have hzn : ¬ z ∣ n := fun h => hz <| Finset.mem_erase.mpr
-        ⟨hz2,Nat.mem_primeFactors.mpr ⟨C.exceptional_prime, h, hn⟩⟩
+    · have hzn : ¬ z ∣ n := fun h => hz <| Finset.mem_erase.2
+        ⟨hz2,mem_primeFactors.2 ⟨C.exceptional_prime, h, hn⟩⟩
       have hfz : f z = 1 := by simp [f,Nat.factorization_eq_zero_of_not_dvd hzn]
       change _ = f z * ∏ q ∈ (n.primeFactors.erase 2).erase z, f q
       simp [hfz, Finset.erase_eq_of_notMem hz]
@@ -498,22 +501,20 @@ theorem factor_children {z p : ℕ} (C : OMA.W115.SimplePart z) (hz2 : z ≠ 2) 
     n = _ := root
     _ = _ := by rw [next, hprod, mul_assoc]
 
-end OMA.W115.SimplePart
-namespace OMA.W115.SimplePart
 
 theorem roots_insert {z p : ℕ} (C : OMA.W115.SimplePart z) (hp : p ∈ C.primes)
     (P : Finset ℕ) (hP : ∀ q, q ∈ P ↔ q ∈ C.primes ∧ q < p) :
     roots (insert p P) = insert p (roots P \ children z p) := by
   have hp_prime := C.elementary p hp
   have hpnew : p ∈ roots (insert p P) := by
-    apply Finset.mem_filter.mpr
+    apply Finset.mem_filter.2
     refine ⟨Finset.mem_insert_self p P, ?_⟩
     intro s hs hd
-    rcases Finset.mem_insert.mp hs with rfl | hs
+    rcases Finset.mem_insert.1 hs with rfl | hs
     · have := OMA.W115.two_mul_le hp_prime.1 hp_prime.2 hp_prime.1 hp_prime.2 hd
       have := hp_prime.1.two_le
       omega
-    · obtain ⟨hs', hsp⟩ := (hP s).mp hs
+    · obtain ⟨hs', hsp⟩ := (hP s).1 hs
       have hps := C.elementary s hs'
       have := OMA.W115.two_mul_le hp_prime.1 hp_prime.2 hps.1 hps.2 hd
       omega
@@ -525,17 +526,17 @@ theorem roots_insert {z p : ℕ} (C : OMA.W115.SimplePart z) (hp : p ∈ C.prime
   rw [C.children_eq_roots hp P hP]
   constructor
   · intro h
-    obtain ⟨hmember, hfree⟩ := Finset.mem_filter.mp h
-    have hqP : q ∈ P := (Finset.mem_insert.mp hmember).resolve_left hqp
-    refine ⟨Finset.mem_filter.mpr ⟨hqP, fun s hs => hfree s (Finset.mem_insert_of_mem hs)⟩, ?_⟩
-    exact fun hbad => hfree p (Finset.mem_insert_self _ _) (Finset.mem_filter.mp hbad).2
+    obtain ⟨hmember, hfree⟩ := Finset.mem_filter.1 h
+    have hqP : q ∈ P := (Finset.mem_insert.1 hmember).resolve_left hqp
+    refine ⟨Finset.mem_filter.2 ⟨hqP, fun s hs => hfree s (Finset.mem_insert_of_mem hs)⟩, ?_⟩
+    exact fun hbad => hfree p (Finset.mem_insert_self _ _) (Finset.mem_filter.1 hbad).2
   · rintro ⟨hr, hnc⟩
-    obtain ⟨hqP, hfree⟩ := Finset.mem_filter.mp hr
-    apply Finset.mem_filter.mpr
+    obtain ⟨hqP, hfree⟩ := Finset.mem_filter.1 hr
+    apply Finset.mem_filter.2
     refine ⟨Finset.mem_insert_of_mem hqP, ?_⟩
     intro s hs
-    rcases Finset.mem_insert.mp hs with rfl | hs
-    · exact fun hd => hnc (Finset.mem_filter.mpr ⟨hr,hd⟩)
+    rcases Finset.mem_insert.1 hs with rfl | hs
+    · exact fun hd => hnc (Finset.mem_filter.2 ⟨hr,hd⟩)
     · exact hfree _ hs
 
 end OMA.W115.SimplePart
@@ -561,19 +562,19 @@ theorem geom_subset (s : Finset ℕ) {r : ℚ} (hr : 0 ≤ r) (hr1 : r < 1) :
   let n := s.sup id + 1
   have hsub : s ⊆ range n := by
     intro j hj
-    have h : j ≤ s.sup id := Finset.le_sup (f := id) hj
-    exact mem_range.mpr (Nat.lt_succ_of_le h)
+    have h : j ≤ s.sup id := le_sup (f := id) hj
+    exact mem_range.2 (Nat.lt_succ_of_le h)
   have hsum : ∑ j ∈ s, r^j ≤ ∑ j ∈ range n, r^j :=
     sum_le_sum_of_subset_of_nonneg hsub (fun j _ _ => pow_nonneg hr j)
   calc
     _ ≤ (1-r) * ∑ j ∈ range n, r^j :=
-      mul_le_mul_of_nonneg_left hsum (sub_nonneg.mpr hr1.le)
+      mul_le_mul_of_nonneg_left hsum (sub_nonneg.2 hr1.le)
     _ = 1 - r^n := geom_prefix r n
     _ ≤ 1 := sub_le_self _ (pow_nonneg hr n)
 
 /-- Charge finite, distinctly indexed losses to one geometric progression. -/
 theorem geometric_charge {ι : Type*} (s : Finset ι) (index : ι → ℕ)
-    (inj : Set.InjOn index (↑s : Set ι)) (loss : ι → ℚ) {c r : ℚ}
+    (inj : InjOn index (↑s : Set ι)) (loss : ι → ℚ) {c r : ℚ}
     (hc : 0 ≤ c) (hr : 0 ≤ r) (hr1 : r < 1)
     (bound : ∀ x ∈ s, loss x ≤ c * r^(index x)) :
     (1-r) * ∑ x ∈ s, loss x ≤ c := by
@@ -583,7 +584,7 @@ theorem geometric_charge {ι : Type*} (s : Finset ι) (index : ι → ℕ)
     exact sum_le_sum bound
   calc
     _ ≤ (1-r) * (c * ∑ j ∈ s.image index, r^j) :=
-      mul_le_mul_of_nonneg_left hs (sub_nonneg.mpr hr1.le)
+      mul_le_mul_of_nonneg_left hs (sub_nonneg.2 hr1.le)
     _ = c * ((1-r) * ∑ j ∈ s.image index, r^j) := by ring
     _ ≤ c * 1 := mul_le_mul_of_nonneg_left (geom_subset _ hr hr1) hc
     _ = c := mul_one _
@@ -608,10 +609,10 @@ theorem dyadic_row (s : Finset ℕ) (exp : ℕ → ℕ) {M c : ℚ} (hM : 0 < M)
     have ble (x : ℕ) (hx : x ∈ s) : b ≤ exp x :=
       exps.min'_le _ (mem_image_of_mem _ hx)
     have hmem : b ∈ exps := exps.min'_mem he
-    obtain ⟨x₀,hx₀,hb⟩ := mem_image.mp hmem
+    obtain ⟨x₀,hx₀,hb⟩ := mem_image.1 hmem
     have hbase : M ≤ c * 2^b := by
       simpa [shape _ hx₀, hb] using above x₀ hx₀
-    have hexp : Set.InjOn (fun x => exp x-b) (↑s : Set ℕ) := by
+    have hexp : InjOn (fun x => exp x-b) (↑s : Set ℕ) := by
       intro x hx y hy hxy
       have hb₁ := ble x hx
       have hb₂ := ble y hy
@@ -635,7 +636,7 @@ theorem dyadic_row (s : Finset ℕ) (exp : ℕ → ℕ) {M c : ℚ} (hM : 0 < M)
     have h4 : (4:ℚ)/M = 2*(2/M) := by ring
     rw [h4]
     linarith
-  · rw [Finset.not_nonempty_iff_eq_empty.mp ne, sum_empty]
+  · rw [not_nonempty_iff_eq_empty.1 ne, sum_empty]
     exact div_nonneg (by decide) hM.le
 
 end Phantom65537
@@ -647,7 +648,7 @@ namespace Phantom65537
 /-- Bound a finite set of distinctly labelled geometric losses by the rectangle
 of all its row and column labels. -/
 theorem geom_rectangle {ι : Type*} (s : Finset ι) (i j : ι → ℕ)
-    (inj : Set.InjOn (fun x => (i x,j x)) (s : Set ι))
+    (inj : InjOn (fun x => (i x,j x)) (s : Set ι))
     {r t : ℚ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
     ∑ x ∈ s, r^(i x)*t^(j x) ≤
     (∑ b ∈ s.image i, r^b)*(∑ c ∈ s.image j, t^c) := by
@@ -655,8 +656,8 @@ theorem geom_rectangle {ι : Type*} (s : Finset ι) (i j : ι → ℕ)
   let ij := fun x => (i x,j x)
   have hs : s.image ij ⊆ (s.image i) ×ˢ (s.image j) := by
     intro p hp
-    rcases mem_image.mp hp with ⟨x,hx,rfl⟩
-    exact mem_product.mpr ⟨mem_image_of_mem i hx, mem_image_of_mem j hx⟩
+    rcases mem_image.1 hp with ⟨x,hx,rfl⟩
+    exact mem_product.2 ⟨mem_image_of_mem i hx, mem_image_of_mem j hx⟩
   calc
     _ = ∑ p ∈ s.image ij, r^p.1*t^p.2 := (sum_image (f := fun p => r^p.1*t^p.2) inj).symm
     _ ≤ ∑ p ∈ (s.image i) ×ˢ (s.image j), r^p.1*t^p.2 :=
@@ -666,7 +667,7 @@ theorem geom_rectangle {ι : Type*} (s : Finset ι) (i j : ι → ℕ)
 /-- Every pair in the high-exponent part has b ≥ 1, j ≥ 2. After shifting
 both indices, summing over their enclosing rectangle bounds this stratum. -/
 theorem phantom_high_weights {ι : Type*} (s : Finset ι) (b j : ι → ℕ)
-    (inj : Set.InjOn (fun x => (b x,j x)) (s : Set ι))
+    (inj : InjOn (fun x => (b x,j x)) (s : Set ι))
     (hb : ∀ x ∈ s, 1 ≤ b x) (hj : ∀ x ∈ s, 2 ≤ j x)
     (z : ℚ) (hz : 2 ≤ z) :
     (∑ x ∈ s, 2 / ((2:ℚ)^(b x)*z^(j x))) ≤ 2/(z*(z-1)) := by
@@ -676,9 +677,9 @@ theorem phantom_high_weights {ι : Type*} (s : Finset ι) (b j : ι → ℕ)
   let R := (1/2:ℚ)
   let T := 1/z
   have hzpos : 0 < z := by linarith
-  have ht : 0 ≤ T := one_div_nonneg.mpr hzpos.le
+  have ht : 0 ≤ T := one_div_nonneg.2 hzpos.le
   have ht1 : T < 1 := (div_lt_iff₀ hzpos).2 (by linarith)
-  have hbi : Set.InjOn (fun x => (B x,J x)) (s : Set ι) := by
+  have hbi : InjOn (fun x => (B x,J x)) (s : Set ι) := by
     intro x hx y hy eq
     apply inj hx hy
     have e1 := congrArg Prod.fst eq
@@ -697,7 +698,7 @@ theorem phantom_high_weights {ι : Type*} (s : Finset ι) (b j : ι → ℕ)
   have hy : Y ≤ z/(z-1) := by
     have h := geom_subset (s.image J) ht ht1
     change (1-1/z)*Y ≤ 1 at h
-    apply (le_div_iff₀ (by linarith : 0 < z-1)).mpr
+    apply (le_div_iff₀ (by linarith : 0 < z-1)).2
     have h' := mul_le_mul_of_nonneg_left h hzpos.le
     have e : z*(1-1/z) = z-1 := by field_simp [hzpos.ne']
     calc
@@ -718,19 +719,16 @@ theorem phantom_high_weights {ι : Type*} (s : Finset ι) (b j : ι → ℕ)
     field_simp [hzpos.ne']
   calc
     _ = (1/z^2) * (∑ x ∈ s, R^(B x)*T^(J x)) := by rw [mul_sum]; exact sum_congr rfl heq
-    _ ≤ (1/z^2)*(2*(z/(z-1))) := mul_le_mul_of_nonneg_left hbound (one_div_nonneg.mpr (sq_nonneg _))
+    _ ≤ (1/z^2)*(2*(z/(z-1))) := mul_le_mul_of_nonneg_left hbound (one_div_nonneg.2 (sq_nonneg _))
     _ = _ := by field_simp [hzpos.ne', (show 0 < z-1 by linarith).ne']
 
 theorem phantom_high_weights_at_cutoff {z M : ℚ} (hz : 2 ≤ z)
     (hm : 0 < M) (hmz : 2*M ≤ z^2) :
     2/(z*(z-1)) ≤ 4/M := by
   have ha : 0 < z*(z-1) := by apply mul_pos <;> linarith
-  apply (div_le_div_iff₀ ha hm).mpr
+  apply (div_le_div_iff₀ ha hm).2
   nlinarith [sq_nonneg (z-1)]
 
-end Phantom65537
-
-namespace Phantom65537
 
 /-- Bound the first J possible powers of z, using one dyadic row per exponent. -/
 theorem low_rows (b j : ℕ → ℕ) {M z : ℚ} (hM : 0 < M) (hz : 0 < z)
@@ -742,25 +740,25 @@ theorem low_rows (b j : ℕ → ℕ) {M z : ℚ} (hM : 0 < M) (hz : 0 < z)
   classical
   induction J generalizing F with
   | zero =>
-    have ee : F = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (fun x hx => by
+    have ee : F = ∅ := eq_empty_iff_forall_notMem.2 (fun x hx => by
       have := low x hx
       omega)
     simp [ee]
   | succ J ih =>
     let A := F.filter (fun x => j x = J)
     let B := F.filter (fun x => j x ≠ J)
-    have fa (x : ℕ) (hx : x ∈ A) := (mem_filter.mp hx).1
-    have fb (x : ℕ) (hx : x ∈ B) := (mem_filter.mp hx).1
+    have fa (x : ℕ) (hx : x ∈ A) := (mem_filter.1 hx).1
+    have fb (x : ℕ) (hx : x ∈ B) := (mem_filter.1 hx).1
     have hA : ∑ x ∈ A, 2 / ((x : ℚ) + 1) ≤ 4 / M := by
       apply dyadic_row A b hM (c := z ^ J) (pow_pos hz J)
       · exact fun x hx => above x (fa x hx)
       · intro x hx
-        rw [shape x (fa x hx), (show j x = J from (mem_filter.mp hx).2), mul_comm]
+        rw [shape x (fa x hx), (show j x = J from (mem_filter.1 hx).2), mul_comm]
     have hB : ∑ x ∈ B, 2 / ((x : ℚ) + 1) ≤ (J : ℚ) * (4 / M) := by
       apply ih B (fun x hx => above x (fb x hx)) (fun x hx => shape x (fb x hx))
       intro x hx
       have hs := low x (fb x hx)
-      have hd : j x ≠ J := (mem_filter.mp hx).2
+      have hd : j x ≠ J := (mem_filter.1 hx).2
       omega
     have part : (∑ x ∈ A, 2 / ((x : ℚ) + 1)) +
         ∑ x ∈ B, 2 / ((x : ℚ) + 1) = ∑ x ∈ F, 2 / ((x : ℚ) + 1) :=
@@ -788,7 +786,7 @@ theorem high_rows (b j : ℕ → ℕ) {M z : ℚ} (hm : 0 < M) (hz : 2 ≤ z)
     dsimp only [k]
     have := hj x hx
     omega
-  have inj : Set.InjOn (fun x => (b x, k x)) (F : Set ℕ) := by
+  have inj : InjOn (fun x => (b x, k x)) (F : Set ℕ) := by
     intro x hx y hy hxy
     have eb : b x = b y := congrArg Prod.fst hxy
     have ek : k x = k y := congrArg Prod.snd hxy
@@ -811,7 +809,7 @@ theorem high_rows (b j : ℕ → ℕ) {M z : ℚ} (hm : 0 < M) (hz : 2 ≤ z)
     _ ≤ (2 / (z * (z - 1))) / z ^ t := (le_div_iff₀ hp).2 hsum
     _ ≤ 4 / M := by
       rw [div_div]
-      apply (div_le_div_iff₀ (mul_pos hpos hp) hm).mpr
+      apply (div_le_div_iff₀ (mul_pos hpos hp) hm).2
       have base : z ^ 2 ≤ 4 * (z * (z - 1)) := by nlinarith [sq_nonneg (z - 2)]
       calc
         2 * M ≤ z ^ (t + 2) := hmz
@@ -829,13 +827,13 @@ theorem phantom_rows (F : Finset ℕ) (b j : ℕ → ℕ) {M z : ℚ}
   classical
   let A := F.filter (fun x => j x < t + 2)
   let B := F.filter (fun x => ¬j x < t + 2)
-  have fa (x : ℕ) (hx : x ∈ A) := (mem_filter.mp hx).1
-  have fb (x : ℕ) (hx : x ∈ B) := (mem_filter.mp hx).1
+  have fa (x : ℕ) (hx : x ∈ A) := (mem_filter.1 hx).1
+  have fb (x : ℕ) (hx : x ∈ B) := (mem_filter.1 hx).1
   have a := low_rows b j hm (by linarith : 0 < z) (t + 2) A
     (fun x hx => above x (fa x hx)) (fun x hx => shape x (fa x hx))
-    (fun _ hx => (mem_filter.mp hx).2)
+    (fun _ hx => (mem_filter.1 hx).2)
   have bnd := high_rows b j hm hz t B hmz (fun x hx => shape x (fb x hx))
-    (fun x hx => hb x (fb x hx)) (fun _ hx => le_of_not_gt (mem_filter.mp hx).2)
+    (fun x hx => hb x (fb x hx)) (fun _ hx => le_of_not_gt (mem_filter.1 hx).2)
   have part : (∑ x ∈ A, 2 / ((x : ℚ) + 1)) +
         ∑ x ∈ B, 2 / ((x : ℚ) + 1) = ∑ x ∈ F, 2 / ((x : ℚ) + 1) :=
     sum_filter_add_sum_filter_not ..
@@ -889,7 +887,7 @@ def boundedProducts (h : Nat) : List Nat → List Nat
     ds ++ (ds.filter (fun d => decide (2*r*d ≤ h))).map (r * ·)
 
 def valueGap (v l h : Nat) (ws : List Nat) : Bool :=
-  decide (h < 2*v) || candLoop v l h ws (Nat.log2 (h/v)+1)
+  decide (h < 2*v) || candLoop v l h ws (log2 (h/v)+1)
 
 def gap (roots : List Nat) (l h : Nat) (ws : List Nat) : Bool :=
   decide (l ≤ h ∧ h ≤ z ^ (rowCount h)) &&
@@ -906,9 +904,6 @@ def tailOK (w : Window) (roots : List Nat) (num den l : Nat) : Bool :=
 def takeRoots (roots : List Nat) (x : Nat) : List Nat :=
   roots.filter (fun r => decide ((x+1) % r ≠ 0)) ++ [x]
 
-end W115Phantom
-
-namespace W115Phantom
 
 /-- If all candidate slots below a bound were eliminated, any slot hit by a
 represented number has passed the local compositeness test. -/
@@ -923,7 +918,7 @@ theorem candLoop_sound {D l h : Nat} {ws : List Nat} (hd : 0 < D) :
     have hpos : 0 < 2 ^ b * D := Nat.mul_pos (Nat.two_pow_pos _) hd
     have hmono : 2 ^ b * D ≤ 2 ^ (B+1) * D :=
       Nat.mul_le_mul_right D (Nat.pow_le_pow_right (by decide) hb')
-    simp only [candLoop, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hl
+    simp only [candLoop, or_eq_true, and_eq_true, decide_eq_true_eq] at hl
     rcases hl with hl | ⟨ht,hl⟩
     · omega
     · by_cases heq : b=B+1
@@ -933,12 +928,12 @@ theorem candLoop_sound {D l h : Nat} {ws : List Nat} (hd : 0 < D) :
 theorem candTest_no_prime {y l h : Nat} {ws : List Nat} (hp : y.Prime)
     (hl : l ≤ y) (hh : y < h) (hn : y ≠ z) : candTest y l h ws = false := by
   simp only [candTest, Bool.or_eq_false_iff, decide_eq_false_iff_not, not_or,
-    not_lt.mpr hl, not_le.mpr hh, hn, not_false_eq_true, and_self, true_and]
+    not_lt.2 hl, not_le.2 hh, hn, not_false_eq_true, and_self, true_and]
   apply List.any_eq_false.mpr
   intro f hf
   have hnot : ¬(1 < f ∧ f < y ∧ y % f = 0) := by
     rintro ⟨h1,h2,hmod⟩
-    rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h | h <;> omega
+    rcases (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero hmod) with h | h <;> omega
   simp [hnot]
 
 theorem boundedProducts_complete {h d : Nat} (rs : List Nat)
@@ -961,7 +956,7 @@ theorem gap_sound {roots ws : List Nat} {l h y d b j : Nat}
     (ok : gap roots l h ws = true) (hp : y.Prime) (hy : y ≠ z)
     (hl : l ≤ y) (hh : y < h) (hd : d ∈ subproducts roots) (hdpos : 0 < d)
     (hb : 0 < b) (eqn : y+1 = 2^b * z^j * d) : False := by
-  simp only [gap, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
+  simp only [gap, and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
   have hb2 : 2 ≤ 2^b := by
     have := Nat.pow_le_pow_right (n:=2) (by decide) (show 1 ≤ b by omega)
     simpa using this
@@ -974,19 +969,19 @@ theorem gap_sound {roots ws : List Nat} {l h y d b j : Nat}
     omega
   have hvpos : 0 < z^j*d := Nat.mul_pos (Nat.pow_pos (by decide : 0 < z)) hdpos
   have hyEq : 2^b * (z^j*d) = y+1 := by simpa [Nat.mul_assoc] using eqn.symm
-  have hbd : 2^b ≤ h / (z^j*d) := (Nat.le_div_iff_mul_le hvpos).mpr (by omega)
+  have hbd : 2^b ≤ h / (z^j*d) := (Nat.le_div_iff_mul_le hvpos).2 (by omega)
   have hlog : b ≤ (h / (z^j*d)).log2 := by
     have hpos : 0 < h / (z^j*d) := lt_of_lt_of_le (Nat.two_pow_pos _) hbd
-    exact (Nat.le_log2 hpos.ne').mpr hbd
+    exact (Nat.le_log2 hpos.ne').2 hbd
   have limv : 2*(z^j*d) ≤ h := by
     calc
       _ ≤ 2^b*(z^j*d) := Nat.mul_le_mul_right _ hb2
       _ ≤ h := by omega
   have limd : 2*d ≤ h := le_trans
     (Nat.mul_le_mul_left 2 (Nat.le_mul_of_pos_left d (Nat.pow_pos (by decide : 0 < z)))) limv
-  have vok := ok.2 d (boundedProducts_complete roots hd limd hdpos) j (List.mem_range.mpr hj)
-  have hloop : candLoop (z^j*d) l h ws (Nat.log2 (h/(z^j*d))+1) = true := by
-    simpa [valueGap, Nat.not_lt.mpr limv] using vok
+  have vok := ok.2 d (boundedProducts_complete roots hd limd hdpos) j (List.mem_range.2 hj)
+  have hloop : candLoop (z^j*d) l h ws (log2 (h/(z^j*d))+1) = true := by
+    simpa [valueGap, Nat.not_lt.2 limv] using vok
   have htest := candLoop_sound hvpos _ hloop b hb
     (Nat.le_succ_of_le hlog) (show l ≤ 2^b*(z^j*d)-1 by omega)
   rw [hyEq, Nat.add_sub_cancel] at htest
@@ -1022,15 +1017,12 @@ structure State (C : OMA.W115.SimplePart 65537) (rs : List ℕ) (n d l : ℕ) : 
   rootset : rs.toFinset = roots (primesBelow C l)
   num : n = ∏ p ∈ primesBelow C l, (p+1)
   den : d = ∏ p ∈ primesBelow C l, p
-end OMA.W115.SimplePart
-
-namespace OMA.W115.SimplePart
 
 theorem state_start (C : OMA.W115.SimplePart 65537) : State C [] 1 1 3 := by
   have he : primesBelow C 3 = ∅ := by
-    apply Finset.eq_empty_iff_forall_notMem.mpr
+    apply eq_empty_iff_forall_notMem.2
     intro p hp
-    obtain ⟨hs, hl⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hs, hl⟩ := mem_filter.1 hp
     obtain ⟨hpp,hne⟩ := C.elementary p hs
     have := hpp.two_le
     omega
@@ -1049,15 +1041,15 @@ theorem state_over {C : OMA.W115.SimplePart 65537} {rs : List ℕ} {n d l : ℕ}
   have hw := fit.belowTwo
   let P := primesBelow C l
   let T := C.primes \ P
-  have hP : P ⊆ C.primes := Finset.filter_subset _ _
+  have hP : P ⊆ C.primes := filter_subset _ _
   have hd : (∏ q ∈ T, q) * d = ∏ q ∈ C.primes, q := by
     rw [s.den]
-    exact Finset.prod_sdiff hP
+    exact prod_sdiff hP
   have hn : (∏ q ∈ T, (q+1)) * n = ∏ q ∈ C.primes, (q+1) := by
     rw [s.num]
-    exact Finset.prod_sdiff hP
+    exact prod_sdiff hP
   have hT : (∏ q ∈ T, q) ≤ ∏ q ∈ T, (q+1) :=
-    Finset.prod_le_prod' fun q _ => Nat.le_succ q
+    prod_le_prod' fun q _ => Nat.le_succ q
   have casesBad : 2*d ≤ n ∨ w.hiN*d < w.hiD*n ∨
       (0 < w.capTwo ∧ 2^(w.capTwo+1) ∣ n) := of_decide_eq_true bad
   rcases casesBad with h | h | ⟨cap,hdvd⟩
@@ -1068,7 +1060,7 @@ theorem state_over {C : OMA.W115.SimplePart 65537} {rs : List ℕ} {n d l : ℕ}
       _ ≤ _ := Nat.mul_le_mul hT h
   · apply (Nat.not_lt_of_ge fit.upper)
     have pos : 0 < ∏ q ∈ T, q :=
-      Finset.prod_pos (fun q hq => (C.elementary q (Finset.mem_sdiff.mp hq).1).1.pos)
+      prod_pos (fun q hq => (C.elementary q (mem_sdiff.1 hq).1).1.pos)
     rw [← hd, ← hn]
     calc
       w.hiN * ((∏ q ∈ T, q) * d) = (∏ q ∈ T, q) * (w.hiN*d) := by ring
@@ -1081,7 +1073,7 @@ theorem prefix_stable {C : OMA.W115.SimplePart 65537} {l h : ℕ}
     (hlh : l ≤ h) (hgap : ∀ q ∈ C.primes, l ≤ q → q < h → False) :
     primesBelow C l = primesBelow C h := by
   ext q
-  simp only [primesBelow, Finset.mem_filter]
+  simp only [primesBelow, mem_filter]
   constructor
   · rintro ⟨hq, hlt⟩
     exact ⟨hq, by omega⟩
@@ -1100,7 +1092,7 @@ theorem state_take {C : OMA.W115.SimplePart 65537} {rs n d l}
   have fresh : l ∉ primesBelow C l := by simp [primesBelow]
   have next : primesBelow C (l+1) = insert l (primesBelow C l) := by
     ext q
-    simp only [primesBelow, Finset.mem_filter, Finset.mem_insert]
+    simp only [primesBelow, mem_filter, mem_insert]
     constructor
     · rintro ⟨hq, hn⟩
       by_cases he : q = l
@@ -1110,27 +1102,27 @@ theorem state_take {C : OMA.W115.SimplePart 65537} {rs n d l}
       · exact ⟨hl,by omega⟩
       · exact ⟨hq,by omega⟩
   have spec : ∀ q, q ∈ primesBelow C l ↔ q ∈ C.primes ∧ q < l :=
-    fun _ => Finset.mem_filter
+    fun _ => mem_filter
   have noRoot : l ∉ rs := by
     intro hr
-    have hm : l ∈ rs.toFinset := List.mem_toFinset.mpr hr
+    have hm : l ∈ rs.toFinset := List.mem_toFinset.2 hr
     rw [s.rootset] at hm
-    exact fresh (Finset.mem_filter.mp hm).1
+    exact fresh (mem_filter.1 hm).1
   refine ⟨?_, ?_, ?_, ?_⟩
-  · apply List.nodup_append_comm.mpr
+  · apply List.nodup_append_comm.2
     simp [List.nodup_cons,noRoot,s.nodup.filter]
   · rw [next, C.roots_insert hl (primesBelow C l) spec, C.children_eq_roots hl (primesBelow C l) spec]
     ext q
     simp only [W115Phantom.takeRoots, List.mem_toFinset, List.mem_append, List.mem_filter,
-      decide_eq_true_eq, List.mem_singleton, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_filter]
+      decide_eq_true_eq, List.mem_singleton, mem_insert, mem_sdiff, mem_filter]
     have hm : q ∈ rs ↔ q ∈ roots (primesBelow C l) := by
       rw [← s.rootset, List.mem_toFinset]
     rw [hm]
     have hdv : (l+1) % q ≠ 0 ↔ ¬q ∣ l+1 := not_congr Nat.dvd_iff_mod_eq_zero.symm
     rw [hdv]
     tauto
-  · rw [next, Finset.prod_insert fresh, s.num, Nat.mul_comm]
-  · rw [next, Finset.prod_insert fresh, s.den, Nat.mul_comm]
+  · rw [next, prod_insert fresh, s.num, Nat.mul_comm]
+  · rw [next, prod_insert fresh, s.den, Nat.mul_comm]
 
 theorem state_step {C : OMA.W115.SimplePart 65537} {rs n d l}
     (s : State C rs n d l) :
@@ -1147,21 +1139,21 @@ theorem prod_mem_subproducts (rs : List ℕ) (D : Finset ℕ) (hD : D ⊆ rs.toF
     (∏ q ∈ D, q) ∈ W115Phantom.subproducts rs := by
   induction rs generalizing D with
   | nil =>
-    have : D = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (fun q h => by simpa using hD h)
+    have : D = ∅ := eq_empty_iff_forall_notMem.2 (fun q h => by simpa using hD h)
     simp [this,W115Phantom.subproducts]
   | cons r rest ih =>
     by_cases hr : r ∈ D
     · have hsub : D.erase r ⊆ rest.toFinset := by
         intro q hq
-        have hrst := hD (Finset.mem_of_mem_erase hq)
-        simp only [List.toFinset_cons, Finset.mem_insert] at hrst
-        exact hrst.resolve_left (Finset.ne_of_mem_erase hq)
-      rw [← Finset.mul_prod_erase D (fun q => q) hr]
+        have hrst := hD (mem_of_mem_erase hq)
+        simp only [List.toFinset_cons, mem_insert] at hrst
+        exact hrst.resolve_left (ne_of_mem_erase hq)
+      rw [← mul_prod_erase D (fun q => q) hr]
       exact List.mem_append_right _ (List.mem_map_of_mem (ih _ hsub))
     · have hsub : D ⊆ rest.toFinset := by
         intro q hq
         have hrst := hD hq
-        simp only [List.toFinset_cons, Finset.mem_insert] at hrst
+        simp only [List.toFinset_cons, mem_insert] at hrst
         exact hrst.resolve_left (fun he => hr (he ▸ hq))
       exact List.mem_append_left _ (ih _ hsub)
 
@@ -1180,12 +1172,12 @@ theorem state_next {C : OMA.W115.SimplePart 65537} {rs n d l h}
       intro q hq lo hi
       exact (Nat.find_min hp hi) ⟨hq,lo,hi.trans hhi⟩
     have children_sub : children 65537 y ⊆ rs.toFinset := by
-      rw [s.rootset, same, C.children_eq_roots hy (primesBelow C y) (fun _ => Finset.mem_filter)]
-      exact Finset.filter_subset _ _
+      rw [s.rootset, same, C.children_eq_roots hy (primesBelow C y) (fun _ => mem_filter)]
+      exact filter_subset _ _
     obtain ⟨bpos, eqn⟩ := C.factor_children (by decide) hy
     refine ⟨y,_,_,_,(C.elementary y hy).1,fun eq => C.disjoint (Eq.mp (congrArg (fun t : ℕ => t ∈ C.primes) eq) hy),hlo,hhi,
       prod_mem_subproducts rs _ children_sub,?_,bpos,eqn,state_take (state_stable s same) hy⟩
-    exact Nat.pos_of_ne_zero <| Finset.prod_ne_zero_iff.mpr fun q hq =>
+    exact Nat.pos_of_ne_zero <| prod_ne_zero_iff.2 fun q hq =>
       (C.elementary q (C.child_spec hy hq).1).1.ne_zero
   · left
     exact state_stable s (prefix_stable hlh (fun q hq lo hi => hp ⟨q,hq,lo,hi⟩))
@@ -1206,11 +1198,11 @@ private def h (p : ℕ) : ℚ := (p+1:ℚ)/(p-1:ℚ)
 private def g (p : ℕ) : ℚ := (p:ℚ)/(p-1:ℚ)
 
 private theorem h_pos {x : ℕ} (hx : 1 < x) : 0 < h x := by
-  have hx' : (1 : ℚ) < x := by exact_mod_cast hx
+  have hx' : (1 : ℚ) < x := mod_cast hx
   exact div_pos (by linarith) (by linarith)
 
 private theorem g_one {x : ℕ} (hx : 1 < x) : 1 ≤ g x := by
-  have hx' : (1 : ℚ) < x := by exact_mod_cast hx
+  have hx' : (1 : ℚ) < x := mod_cast hx
   apply (le_div_iff₀ (by linarith : 0 < (x:ℚ)-1)).2
   linarith
 
@@ -1219,7 +1211,7 @@ condition gives a rational upper bound for all the remaining vertices. -/
 theorem forest_ratio_bound (vertices internal : Finset ℕ)
     (sub : internal ⊆ vertices) (child : ℕ → ℕ)
     (mem : ∀ x ∈ internal, child x ∈ vertices)
-    (unique : Set.InjOn child (↑internal : Set ℕ))
+    (unique : InjOn child (↑internal : Set ℕ))
     (large : ∀ x ∈ vertices, 1 < x)
     (grow : ∀ x ∈ internal, 2 * child x ≤ x+1) :
     ∏ x ∈ vertices, (1+1/(x:ℚ)) ≤
@@ -1242,7 +1234,7 @@ theorem forest_ratio_bound (vertices internal : Finset ℕ)
     nlinarith
   have img : internal.image child ⊆ vertices := by
     intro y hy
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hy
+    obtain ⟨x,hx,rfl⟩ := mem_image.1 hy
     exact mem _ hx
   have charge : ∏ x ∈ internal, h x ≤ ∏ x ∈ vertices, g x := by
     calc
@@ -1258,7 +1250,7 @@ theorem forest_ratio_bound (vertices internal : Finset ℕ)
     _ = (∏ x ∈ vertices \ internal, h x) * ∏ x ∈ internal, h x :=
       (prod_sdiff sub).symm
     _ ≤ _ := mul_le_mul_of_nonneg_left charge
-      (prod_nonneg fun x hx => (h_pos (large x (mem_sdiff.mp hx).1)).le)
+      (prod_nonneg fun x hx => (h_pos (large x (mem_sdiff.1 hx).1)).le)
 
 end Phantom65537
 
@@ -1275,14 +1267,14 @@ theorem product_losses {ι : Type*} (s : Finset ι) (u : ι → ℚ)
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    have h₁ := hu a (Finset.mem_insert_self a s)
-    have h₂ := fun i (hi : i ∈ s) => hu i (Finset.mem_insert_of_mem hi)
-    have hs : 0 ≤ ∑ i ∈ s, u i := Finset.sum_nonneg fun i hi => (h₂ i hi).1
-    rw [Finset.sum_insert ha, Finset.prod_insert ha]
+    have h₁ := hu a (mem_insert_self a s)
+    have h₂ := fun i (hi : i ∈ s) => hu i (mem_insert_of_mem hi)
+    have hs : 0 ≤ ∑ i ∈ s, u i := sum_nonneg fun i hi => (h₂ i hi).1
+    rw [sum_insert ha, prod_insert ha]
     calc
       _ ≤ (1 - u a) * (1 - ∑ i ∈ s, u i) := by
         nlinarith [mul_nonneg h₁.1 hs]
-      _ ≤ _ := mul_le_mul_of_nonneg_left (ih h₂) (sub_nonneg.mpr h₁.2)
+      _ ≤ _ := mul_le_mul_of_nonneg_left (ih h₂) (sub_nonneg.2 h₁.2)
 
 /-- One ordinary bottom uses a distinct prefix root and loses at most 2/M. -/
 theorem ordinary_loss {M q : ℚ} (hM : 0 < M) (hq : M < q) :
@@ -1308,7 +1300,7 @@ private theorem pick_mem {s : Finset ℕ} (hs : s.Nonempty) : pick s ∈ s := by
 
 private theorem child_inj {z : ℕ} (C : OMA.W115.SimplePart z) {S : Finset ℕ}
     (sub : S ⊆ C.primes) (f : ℕ → ℕ) (choice : ∀ x ∈ S, f x ∈ children z x) :
-    Set.InjOn f (↑S : Set ℕ) := by
+    InjOn f (↑S : Set ℕ) := by
   intro x hx y hy he
   have a := C.child_spec (sub hx) (choice x hx)
   have b := C.child_spec (sub hy) (choice y hy)
@@ -1324,13 +1316,13 @@ theorem remainder_product {z : ℕ} (C : OMA.W115.SimplePart z) (X : Finset ℕ)
   let f := fun x => pick ((children z x) ∩ X)
   have hi : internals z X ⊆ X := filter_subset _ _
   have choice (x : ℕ) (hx : x ∈ internals z X) : f x ∈ children z x ∩ X :=
-    pick_mem (mem_filter.mp hx).2
+    pick_mem (mem_filter.1 hx).2
   apply Phantom65537.forest_ratio_bound X (internals z X) hi f
-  · exact fun x hx => (mem_inter.mp (choice x hx)).2
-  · exact C.child_inj (hi.trans sub) f (fun x hx => (mem_inter.mp (choice x hx)).1)
+  · exact fun x hx => (mem_inter.1 (choice x hx)).2
+  · exact C.child_inj (hi.trans sub) f (fun x hx => (mem_inter.1 (choice x hx)).1)
   · exact fun x hx => (C.elementary _ (sub hx)).1.one_lt
   · intro x hx
-    have a := C.child_spec (sub (hi hx)) (mem_inter.mp (choice x hx)).1
+    have a := C.child_spec (sub (hi hx)) (mem_inter.1 (choice x hx)).1
     have q := C.elementary (f x) a.1
     have p := C.elementary x (sub (hi hx))
     exact OMA.W115.two_mul_le q.1 q.2 p.1 p.2 a.2.2.1
@@ -1341,9 +1333,9 @@ theorem charged_card {z : ℕ} (C : OMA.W115.SimplePart z) (P : Finset ℕ)
   let X := C.primes \ P
   let S := charged z X
   have parts (x : ℕ) (hx : x ∈ S) : x ∈ X ∧ x ∉ internals z X ∧ (children z x).Nonempty := by
-    obtain ⟨hb, hn⟩ := mem_filter.mp hx
-    exact ⟨(mem_sdiff.mp hb).1,(mem_sdiff.mp hb).2,hn⟩
-  have ss : S ⊆ C.primes := fun x hx => (mem_sdiff.mp (parts _ hx).1).1
+    obtain ⟨hb, hn⟩ := mem_filter.1 hx
+    exact ⟨(mem_sdiff.1 hb).1,(mem_sdiff.1 hb).2,hn⟩
+  have ss : S ⊆ C.primes := fun x hx => (mem_sdiff.1 (parts _ hx).1).1
   let f := fun x => pick (children z x)
   have choice (x : ℕ) (hx : x ∈ S) : f x ∈ children z x := pick_mem (parts _ hx).2.2
   apply card_le_card_of_injOn f _ (C.child_inj ss f choice)
@@ -1352,9 +1344,9 @@ theorem charged_card {z : ℕ} (C : OMA.W115.SimplePart z) (P : Finset ℕ)
   have a := C.child_spec (ss hx) (choice x hx)
   have hfP : f x ∈ P := by
     by_contra h
-    exact hx'.2.1 (mem_filter.mpr ⟨hx'.1, ⟨f x, mem_inter.mpr ⟨choice x hx,
-      mem_sdiff.mpr ⟨a.1,h⟩⟩⟩⟩)
-  apply mem_filter.mpr
+    exact hx'.2.1 (mem_filter.2 ⟨hx'.1, ⟨f x, mem_inter.2 ⟨choice x hx,
+      mem_sdiff.2 ⟨a.1,h⟩⟩⟩⟩)
+  apply mem_filter.2
   refine ⟨hfP, ?_⟩
   intro t ht hd
   have q := C.elementary (f x) a.1
@@ -1362,19 +1354,19 @@ theorem charged_card {z : ℕ} (C : OMA.W115.SimplePart z) (P : Finset ℕ)
     intro e
     exact C.disjoint (by simpa only [← e] using a.1)
   have xt := C.unique_parent q.1 q.2 qz (ss hx) (hp ht) a.2.2.1 hd
-  exact (mem_sdiff.mp hx'.1).2 (xt ▸ ht)
+  exact (mem_sdiff.1 hx'.1).2 (xt ▸ ht)
 
 theorem phantom_shape {z : ℕ} (C : OMA.W115.SimplePart z) (hz : z ≠ 2)
     {X : Finset ℕ} (sub : X ⊆ C.primes) {x : ℕ}
     (hx : x ∈ bottoms z X \ charged z X) :
     1 ≤ (x+1).factorization 2 ∧
     x+1 = 2^(x+1).factorization 2 * z^(x+1).factorization z := by
-  obtain ⟨hb,hu⟩ := mem_sdiff.mp hx
+  obtain ⟨hb,hu⟩ := mem_sdiff.1 hx
   have hempty : children z x = ∅ := by
-    apply not_nonempty_iff_eq_empty.mp
+    apply not_nonempty_iff_eq_empty.1
     intro hy
-    exact hu (mem_filter.mpr ⟨hb, hy⟩)
-  simpa [hempty] using C.factor_children hz (sub (mem_sdiff.mp hb).1)
+    exact hu (mem_filter.2 ⟨hb, hy⟩)
+  simpa [hempty] using C.factor_children hz (sub (mem_sdiff.1 hb).1)
 
 end OMA.W115.SimplePart
 
@@ -1417,10 +1409,10 @@ theorem remainder_of_phantom_bound (C : OMA.W115.SimplePart 65537) (t : ℕ) (P 
   have hu (x : ℕ) (hx : x ∈ B) : 0 ≤ loss x ∧ loss x ≤ 1 := by
     have hx' := xgt x hx
     have hpos : 0 < (x:ℚ)+1 := by linarith
-    exact ⟨div_nonneg (by decide) hpos.le, (div_le_iff₀ hpos).mpr (by linarith)⟩
+    exact ⟨div_nonneg (by decide) hpos.le, (div_le_iff₀ hpos).2 (by linarith)⟩
   have lower : 1-K/M ≤ ∏ x ∈ B, (1-loss x) :=
     (sub_le_sub_left bound 1).trans (Phantom65537.product_losses B loss hu)
-  have hsafe : 0 < 1-K/M := sub_pos.mpr ((div_lt_iff₀ hm).mpr (by simpa using hk))
+  have hsafe : 0 < 1-K/M := sub_pos.2 ((div_lt_iff₀ hm).2 (by simpa using hk))
   have convert (x : ℕ) (hx : x ∈ B) : ((x+1:ℚ)/(x-1:ℚ)) = (1-loss x)⁻¹ := by
     have hx' := xgt x hx
     have h1 : (x:ℚ)-1 ≠ 0 := by linarith
@@ -1446,7 +1438,7 @@ theorem remainder_bound (C : OMA.W115.SimplePart 65537) (t : ℕ) (P : Finset �
   apply C.remainder_of_phantom_bound t P hp M hm above hk
   let X := C.primes \ P
   let F := bottoms 65537 X \ charged 65537 X
-  have fx : F ⊆ X := fun x h => (mem_sdiff.mp (mem_sdiff.mp h).1).1
+  have fx : F ⊆ X := fun x h => (mem_sdiff.1 (mem_sdiff.1 h).1).1
   have shape (x : ℕ) (hx : x ∈ F) := C.phantom_shape (by decide) (X := X)
     (show X ⊆ C.primes from sdiff_subset) hx
   apply Phantom65537.phantom_rows F
@@ -1459,8 +1451,6 @@ theorem remainder_bound (C : OMA.W115.SimplePart 65537) (t : ℕ) (P : Finset �
     exact_mod_cast (shape x hx).2
   · exact fun x hx => (shape x hx).1
 
-end OMA.W115.SimplePart
-namespace OMA.W115.SimplePart
 
 private theorem ratio_mul_den (S : Finset ℕ) (hS : ∀ p ∈ S, 0 < p) :
     (∏ p ∈ S, (1 + 1 / (p : ℚ))) * ((∏ p ∈ S, p : ℕ) : ℚ) =
@@ -1469,11 +1459,11 @@ private theorem ratio_mul_den (S : Finset ℕ) (hS : ∀ p ∈ S, 0 < p) :
   induction S using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    have h := ih (fun p hp => hS p (Finset.mem_insert_of_mem hp))
-    have hA := hS a (Finset.mem_insert_self a s)
+    have h := ih (fun p hp => hS p (mem_insert_of_mem hp))
+    have hA := hS a (mem_insert_self a s)
     have h0 : (a : ℚ) ≠ 0 := by exact_mod_cast hA.ne'
     have h1 : (1+1/(a:ℚ)) * a = a + 1 := by field_simp
-    simp only [Finset.prod_insert ha, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+    simp only [prod_insert ha, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
     calc
       _ = ((1 + 1/(a:ℚ)) * a) * ((∏ p ∈ s, (1 + 1/(p:ℚ))) * ((∏ p ∈ s, p : ℕ) : ℚ)) := by ring
       _ = _ := by rw [h1, h]
@@ -1497,25 +1487,25 @@ theorem state_tail {C : OMA.W115.SimplePart 65537}
   have hm : 0 < M := by omega
   have hx : ∀ x ∈ X, (M:ℚ) < (x:ℚ) := by
     intro x hx
-    obtain ⟨hs, hh⟩ := Finset.mem_sdiff.mp hx
+    obtain ⟨hs, hh⟩ := mem_sdiff.1 hx
     have hxl : l ≤ x := by
       by_contra! h
-      exact hh (Finset.mem_filter.mpr ⟨hs,h⟩)
+      exact hh (mem_filter.2 ⟨hs,h⟩)
     have : M < x := by dsimp [M] at *; omega
     exact_mod_cast this
-  have hP : P ⊆ C.primes := Finset.filter_subset _ _
+  have hP : P ⊆ C.primes := filter_subset _ _
   have hR := C.remainder_bound t P hP (M:ℚ) (by exact_mod_cast hm)
     (by exact_mod_cast ok'.2.1) hx (by rw [kq]; exact_mod_cast ok'.1)
   rw [kq] at hR
-  have hdiff : 0 < (M:ℚ) - (k:ℚ) := sub_pos.mpr (by exact_mod_cast ok'.1)
-  have hR' := (le_div_iff₀ hdiff).mp hR
+  have hdiff : 0 < (M:ℚ) - (k:ℚ) := sub_pos.2 (by exact_mod_cast ok'.1)
+  have hR' := (le_div_iff₀ hdiff).1 hR
   let N := ∏ p ∈ X, (p+1)
   let D := ∏ p ∈ X, p
   have hXp : ∀ p ∈ X, 0 < p := by
     intro p hp
-    exact (C.elementary p (Finset.mem_sdiff.mp hp).1).1.pos
-  have hD : 0 < D := Finset.prod_pos hXp
-  have hDq : 0 < (D : ℚ) := by exact_mod_cast hD
+    exact (C.elementary p (mem_sdiff.1 hp).1).1.pos
+  have hD : 0 < D := prod_pos hXp
+  have hDq : 0 < (D : ℚ) := mod_cast hD
   have htrans : (N:ℚ) * ((M:ℚ)-(k:ℚ)) ≤ (D:ℚ)*M := by
     have he : (∏ p ∈ X, (1+1/(p:ℚ))) * (D:ℚ) = (N:ℚ) := ratio_mul_den X hXp
     change (∏ p ∈ X, (1+1/(p:ℚ))) * ((M:ℚ) - (k:ℚ)) ≤ (M:ℚ) at hR'
@@ -1525,8 +1515,8 @@ theorem state_tail {C : OMA.W115.SimplePart 65537}
       _ ≤ _ := by simpa [mul_comm] using mul_le_mul_of_nonneg_right hR' hDq.le
   have hdiffNat : (N * (M-k) : ℕ) ≤ D*M := by
     exact_mod_cast (show (N:ℚ) * ((M-k:ℕ):ℚ) ≤ (D:ℚ)*M from by rwa [Nat.cast_sub ok'.1.le])
-  have hden : D*d = ∏ p ∈ C.primes, p := by rw [s.den]; exact Finset.prod_sdiff hP
-  have hnum : N*n = ∏ p ∈ C.primes, (p+1) := by rw [s.num]; exact Finset.prod_sdiff hP
+  have hden : D*d = ∏ p ∈ C.primes, p := by rw [s.den]; exact prod_sdiff hP
+  have hnum : N*n = ∏ p ∈ C.primes, (p+1) := by rw [s.num]; exact prod_sdiff hP
   have hw := fit.lower
   rw [← hden, ← hnum] at hw
   have a := Nat.mul_le_mul_right (M-k) hw
@@ -1534,9 +1524,6 @@ theorem state_tail {C : OMA.W115.SimplePart 65537}
   have c := Nat.mul_lt_mul_of_pos_right ok'.2.2 hD
   nlinarith only [a,b,c]
 
-end OMA.W115.SimplePart
-
-namespace OMA.W115.SimplePart
 
 theorem complete_model (C : OMA.W115.SimplePart 65537) {w : W115Phantom.Window}
     (fit : Fits C w) : W115Phantom.Model w (State C) where
@@ -1673,8 +1660,8 @@ theorem residue_of_valuation {a : ℕ} (ht : padicValNat 2 a = 4) : a % 32 = 16 
     exact pow_padicValNat_dvd
   have hnd : ¬ (2:ℕ)^5 ∣ a := by
     intro hh
-    have hh' := (Nat.prime_two.pow_dvd_iff_le_factorization ha0).mp hh
-    rw [Nat.factorization_def a Nat.prime_two, ht] at hh'
+    have hh' := (prime_two.pow_dvd_iff_le_factorization ha0).1 hh
+    rw [Nat.factorization_def a prime_two, ht] at hh'
     omega
   change 16 ∣ a at hd
   change ¬ 32 ∣ a at hnd
@@ -1689,8 +1676,8 @@ theorem canonical_exponents {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (unique : ∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 65537)
     (ht : padicValNat 2 (padicValNat 2 n) = 4) :
     (padicValNat 2 n = 16 ∨ 48 ≤ padicValNat 2 n) ∧ 2 ≤ n.factorization 65537 := by
-  obtain ⟨hp, -, hs⟩ := (unique 65537).mpr rfl
-  exact ⟨exponent_split ht, (hp.pow_dvd_iff_le_factorization h.2.ne').mp hs⟩
+  obtain ⟨hp, -, hs⟩ := (unique 65537).2 rfl
+  exact ⟨exponent_split ht, (hp.pow_dvd_iff_le_factorization h.2.ne').1 hs⟩
 
 /-- 9 divides the exceptional kernel factor at every odd exponent. -/
 theorem nine_dvd_odd (k : ℕ) : 9 ∣ 65537^(2*k+1)+1 := by
@@ -1754,7 +1741,7 @@ theorem exponent_multiple_sixteen (P : Finset ℕ) (e : ℕ)
   · have h17 := force 17 (by decide) (by decide) (by decide)
       (propagate 4 (e/8) 17 (by omega) (by decide))
     have hd : 9 ∣ 17+1 := by decide
-    have dp : 17+1 ∣ ∏ p ∈ P, (p+1) := Finset.dvd_prod_of_mem _ h17
+    have dp : 17+1 ∣ ∏ p ∈ P, (p+1) := dvd_prod_of_mem _ h17
     exact (no9 ((hd.trans dp).mul_left _)).elim
   · have he : e = 8*(2*(e/16)+1) := by omega
     have h257 := force 257 (by norm_num) (by decide) (by decide)
@@ -1770,7 +1757,7 @@ theorem prime_budget {p n m D : ℕ} (hp : p.Prime) (hn : n ≠ 0)
     (hD : D ≠ 0) (hnD : ¬ p ∣ D) (hd : p*n ∣ p^m*D) :
     padicValNat p n + 1 ≤ m := by
   have h := (Nat.factorization_le_iff_dvd
-    (mul_ne_zero hp.ne_zero hn) (mul_ne_zero (pow_ne_zero _ hp.ne_zero) hD)).mpr hd
+    (mul_ne_zero hp.ne_zero hn) (mul_ne_zero (pow_ne_zero _ hp.ne_zero) hD)).2 hd
   have hp' := h p
   rw [Nat.factorization_mul hp.ne_zero hn,
     Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hD] at hp'
@@ -1789,7 +1776,7 @@ theorem prefix_exponents {a e n F D : ℕ} (ht : a % 32 = 16)
   have prime : Nat.Prime 65537 := by norm_num
   have hz2 : ¬ 2 ∣ 65537^e := by
     intro dvd
-    exact (by decide : ¬ 2 ∣ 65537) (Nat.prime_two.dvd_of_dvd_pow dvd)
+    exact (by decide : ¬ 2 ∣ 65537) (prime_two.dvd_of_dvd_pow dvd)
   have h2z : ¬ 65537 ∣ 2^(a+1) := by
     intro dvd
     exact (by decide : ¬ 65537 ∣ 2) (prime.dvd_of_dvd_pow dvd)
@@ -1807,9 +1794,9 @@ theorem prefix_exponents {a e n F D : ℕ} (ht : a % 32 = 16)
       _ = (2^a+1)*(1+65537^e)*F := by ring
       _ = 2^(a+1)*65537^e*D := balance
       _ = _ := by ring
-  have nd2 : ¬ 2 ∣ 65537^e*D := fun hd => (Nat.prime_two.dvd_mul.mp hd).elim hz2 h2
-  have ndz : ¬ 65537 ∣ 2^(a+1)*D := fun hd => (prime.dvd_mul.mp hd).elim h2z hz
-  have ia := prime_budget Nat.prime_two hn (mul_ne_zero (by positivity) hD) nd2 d2
+  have nd2 : ¬ 2 ∣ 65537^e*D := fun hd => (prime_two.dvd_mul.1 hd).elim hz2 h2
+  have ndz : ¬ 65537 ∣ 2^(a+1)*D := fun hd => (prime.dvd_mul.1 hd).elim h2z hz
+  have ia := prime_budget prime_two hn (mul_ne_zero (by positivity) hD) nd2 d2
   have ie := prime_budget prime hn (mul_ne_zero (by positivity) hD) ndz dz
   exact ⟨by omega, ie⟩
 
@@ -1824,9 +1811,6 @@ theorem rounded_lower {x y a e : ℕ} (hx : x ≤ a) (hy : y ≤ e)
   unfold roundA roundE16
   constructor <;> omega
 
-end OMA.W115.Windows
-
-namespace OMA.W115.Windows
 
 abbrev ordinaryNum (C : OMA.W115.SimplePart 65537) : ℕ := ∏ p ∈ C.primes, (p+1)
 abbrev ordinaryDen (C : OMA.W115.SimplePart 65537) : ℕ := ∏ p ∈ C.primes, p
@@ -1837,7 +1821,7 @@ theorem balance65537 (C : OMA.W115.SimplePart 65537) :
     mul_comm (2^C.a) 2] using C.balance
 
 theorem ordinaryDen_pos (C : OMA.W115.SimplePart 65537) : 0 < ordinaryDen C :=
-  Nat.pos_of_ne_zero <| Finset.prod_ne_zero_iff.mpr fun p hp => (C.elementary p hp).1.ne_zero
+  Nat.pos_of_ne_zero <| prod_ne_zero_iff.2 fun p hp => (C.elementary p hp).1.ne_zero
 
 theorem exceptional_constraint (C : OMA.W115.SimplePart 65537) : 16 ∣ C.e := by
   apply exponent_multiple_sixteen C.primes C.e
@@ -1860,12 +1844,12 @@ theorem not_48 (C : OMA.W115.SimplePart 65537) : C.a ≠ 48 := by
     · have h : 193 ∣ 2^C.a+1 := by rw [ha]; decide
       exact (h.mul_right _).mul_right _
     · intro q hq hd
-      exact Finset.mem_singleton.mpr <|
+      exact mem_singleton.2 <|
         (Nat.prime_dvd_prime_iff_eq hq C.exceptional_prime).mp (hq.dvd_of_dvd_pow hd)
   have h97 := C.close_next (q := 97) (by decide) (by decide) (by decide) h193 (by decide)
   apply C.no_square (q := 7) (by decide) (by decide) (by decide)
   have hd : 7^2 ∣ 97+1 := by decide
-  exact ((hd.trans (Finset.dvd_prod_of_mem (fun p => p+1) h97)).mul_left _)
+  exact ((hd.trans (dvd_prod_of_mem (fun p => p+1) h97)).mul_left _)
 
 theorem two_cases (C : OMA.W115.SimplePart 65537) : C.a = 16 ∨ 80 ≤ C.a := by
   have h := residue_of_valuation C.valuation
@@ -1927,28 +1911,28 @@ private theorem below_two (C : OMA.W115.SimplePart 65537) : ordinaryNum C < 2*or
 private theorem prime_not_dvd_den (C : OMA.W115.SimplePart 65537) {q : ℕ}
     (hp : q.Prime) (h : q ∉ C.primes) : ¬ q ∣ ordinaryDen C := by
   intro hd
-  obtain ⟨p, hP, hdp⟩ := (Prime.dvd_finsetProd_iff hp.prime _).mp hd
+  obtain ⟨p, hP, hdp⟩ := (Prime.dvd_finsetProd_iff hp.prime _).1 hd
   obtain rfl := (Nat.prime_dvd_prime_iff_eq hp (C.elementary p hP).1).mp hdp
   exact h hP
 
 theorem prefix_limits (C : OMA.W115.SimplePart 65537) (P : Finset ℕ) (hP : P ⊆ C.primes) :
     padicValNat 2 (∏ p ∈ P, (p+1)) ≤ C.a ∧
     padicValNat 65537 (∏ p ∈ P, (p+1)) + 1 ≤ C.e := by
-  have hn : (∏ p ∈ P, (p+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p _ => by omega
+  have hn : (∏ p ∈ P, (p+1)) ≠ 0 := prod_ne_zero_iff.2 fun p _ => by omega
   have ht : 2 ∉ C.primes := fun h => (C.elementary 2 h).2 rfl
   apply prefix_exponents (residue_of_valuation C.valuation) C.balance hn (ordinaryDen_pos C).ne'
-    (prime_not_dvd_den C Nat.prime_two ht) (prime_not_dvd_den C C.exceptional_prime C.disjoint)
-  exact Finset.prod_dvd_prod_of_subset _ _ (fun p => p+1) hP
+    (prime_not_dvd_den C prime_two ht) (prime_not_dvd_den C C.exceptional_prime C.disjoint)
+  exact prod_dvd_prod_of_subset _ _ (fun p => p+1) hP
 
 theorem smallFits (C : OMA.W115.SimplePart 65537) (ha : C.a = 16) :
     OMA.W115.SimplePart.Fits C W115Phantom.smallWindow := by
   obtain ⟨lo,hi⟩ := window_small C ha
   refine ⟨lo, hi.le, below_two C, ?_⟩
   intro P hP _ hd
-  have hn : (∏ p ∈ P, (p+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p _ => by omega
+  have hn : (∏ p ∈ P, (p+1)) ≠ 0 := prod_ne_zero_iff.2 fun p _ => by omega
   change (2:ℕ)^17 ∣ ∏ p ∈ P, (p+1) at hd
-  have hb := (Nat.prime_two.pow_dvd_iff_le_factorization hn).mp hd
-  rw [Nat.factorization_def _ Nat.prime_two] at hb
+  have hb := (prime_two.pow_dvd_iff_le_factorization hn).1 hd
+  rw [Nat.factorization_def _ prime_two] at hb
   have hbound := (prefix_limits C P hP).1
   rw [ha] at hbound
   omega
@@ -1972,11 +1956,11 @@ def possiblePrime (t : Nat → List Nat) (q : Nat) : Bool :=
 
 theorem possiblePrime_of_prime {q : Nat} (p : q.Prime) (hz : q ≠ z) (t : Nat → List Nat) :
     possiblePrime t q = true := by
-  simp only [possiblePrime, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
+  simp only [possiblePrime, and_eq_true, List.all_eq_true, decide_eq_true_eq]
   refine ⟨hz, ?_⟩
   intro f _ h
   obtain ⟨hlo, hhi, hmod⟩ := h
-  rcases (Nat.dvd_prime p).mp (Nat.dvd_of_mod_eq_zero hmod) with h | h <;> omega
+  rcases (Nat.dvd_prime p).1 (Nat.dvd_of_mod_eq_zero hmod) with h | h <;> omega
 
 /-- Enumerate the powers of two only in the relevant interval. -/
 def rowValues (v l : Nat) : Nat → List Nat
@@ -1995,8 +1979,8 @@ theorem mem_rowValues {v l b B : Nat} (hb : 0 < b) (hB : b ≤ B) (lo : l < 2^b*
     have hgt : ¬2^(B+1)*v ≤ l := by omega
     rw [rowValues, if_neg hgt]
     by_cases e : b = B+1
-    · exact List.mem_cons.mpr (Or.inl (by rw [e]))
-    · exact List.mem_cons.mpr (Or.inr (ih (by omega)))
+    · exact List.mem_cons.2 (Or.inl (by rw [e]))
+    · exact List.mem_cons.2 (Or.inr (ih (by omega)))
 
 def possibleValues (t : Nat → List Nat) (rs : List Nat) (l h : Nat) : List Nat :=
   ((boundedProducts h rs).flatMap fun d =>
@@ -2023,11 +2007,11 @@ theorem mem_possibleValues (t : Nat → List Nat) {rs : List Nat} {l h y b j d :
     have e1 := (Nat.pow_le_pow_right (n:=z) (by decide) bad)
     have e2 := Nat.le_mul_of_pos_right (z^j) hp
     omega
-  have hbd : 2^b ≤ h/(z^j*d) := (Nat.le_div_iff_mul_le vp).mpr (by omega)
+  have hbd : 2^b ≤ h/(z^j*d) := (Nat.le_div_iff_mul_le vp).2 (by omega)
   have logb : b ≤ (h/(z^j*d)).log2 :=
-    (Nat.le_log2 (lt_of_lt_of_le (Nat.two_pow_pos _) hbd).ne').mpr hbd
-  refine List.mem_filter.mpr ⟨List.mem_flatMap.mpr ⟨d,boundedProducts_complete rs hd limd hp,
-    List.mem_flatMap.mpr ⟨j,List.mem_range.mpr jbd,?_⟩⟩,possiblePrime_of_prime p hz t⟩
+    (Nat.le_log2 (lt_of_lt_of_le (Nat.two_pow_pos _) hbd).ne').2 hbd
+  refine List.mem_filter.2 ⟨List.mem_flatMap.2 ⟨d,boundedProducts_complete rs hd limd hp,
+    List.mem_flatMap.2 ⟨j,List.mem_range.2 jbd,?_⟩⟩,possiblePrime_of_prime p hz t⟩
   simp only [if_pos limv]
   simpa [e] using mem_rowValues hb logb (show l < 2^b*(z^j*d) by omega)
 
@@ -2072,7 +2056,7 @@ theorem frontier_nil {I} : Frontier I [] := by intro _ h; cases h
 theorem frontier_cons {I s bs} (here : ¬ StateHolds I s) (rest : Frontier I bs) :
     Frontier I (s :: bs) := by
   intro t ht
-  rcases List.mem_cons.mp ht with rfl | h
+  rcases List.mem_cons.1 ht with rfl | h
   · exact here
   · exact rest _ h
 
@@ -2083,13 +2067,13 @@ theorem traverse_sound {w I} (m : Model w I) (f : Nat → List Nat) {bs}
   induction fuel with
   | zero =>
     intro s ok inv
-    simp only [traverse, Bool.or_eq_true, decide_eq_true_eq] at ok
+    simp only [traverse, or_eq_true, decide_eq_true_eq] at ok
     rcases ok with hb | hw
     · exact sealed s hb inv
     · exact m.abundantPrefix inv hw
   | succ fuel ih =>
     intro s ok inv
-    simp only [traverse, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    simp only [traverse, or_eq_true, and_eq_true, decide_eq_true_eq,
       List.all_eq_true] at ok
     rcases ok with (hb | hw) | ⟨⟨⟨lo,cut⟩,tailOk⟩,childOk⟩
     · exact sealed s hb inv
@@ -2666,81 +2650,63 @@ def smallState102 : SearchState := [3,7].foldl childState smallState0
 def smallState104 : SearchState := [11,13].foldl childState smallState102
 def smallState134 : SearchState := [13].foldl childState smallState102
 
+theorem ckm1 (ν0 ν1 : _) (h : traverse smallWindow Phantom65537.h2DivisorCandidates [] ν0 ν1 = true := by
+    decide +kernel) :
+    traverse smallWindow Phantom65537.h2DivisorCandidates [] ν0 ν1 = true := h
+
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 10000 in
-theorem smallPass27 : traverse smallWindow Phantom65537.h2DivisorCandidates [] 2 smallState27 = true := by
-  decide +kernel
+section
+def smallPass27 := ckm1 2 smallState27
 
 theorem smallImpossible27 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState27 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ smallPass27
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem smallPass53 : traverse smallWindow Phantom65537.h2DivisorCandidates [] 4 smallState53 = true := by
-  decide +kernel
+def smallPass53 := ckm1 4 smallState53
 
 theorem smallImpossible53 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState53 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ smallPass53
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem smallPass4 : traverse smallWindow Phantom65537.h2DivisorCandidates [] 3 smallState4 = true := by
-  decide +kernel
+def smallPass4 := ckm1 3 smallState4
 
 theorem smallImpossible4 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState4 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ smallPass4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem smallPass3 : traverse smallWindow Phantom65537.h2DivisorCandidates [smallState4,smallState27,smallState53] 4 smallState3 = true := by
   decide +kernel
 
 theorem smallImpossible3 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState3 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (smallImpossible4 m) (frontier_cons (smallImpossible27 m) (frontier_cons (smallImpossible53 m) frontier_nil))) _ _ smallPass3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem smallPass104 : traverse smallWindow Phantom65537.h2DivisorCandidates [] 4 smallState104 = true := by
-  decide +kernel
+def smallPass104 := ckm1 4 smallState104
 
 theorem smallImpossible104 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState104 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ smallPass104
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem smallPass134 : traverse smallWindow Phantom65537.h2DivisorCandidates [] 4 smallState134 = true := by
-  decide +kernel
+def smallPass134 := ckm1 4 smallState134
 
 theorem smallImpossible134 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState134 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ smallPass134
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem smallPass102 : traverse smallWindow Phantom65537.h2DivisorCandidates [smallState104,smallState134] 5 smallState102 = true := by
   decide +kernel
 
 theorem smallImpossible102 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState102 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (smallImpossible104 m) (frontier_cons (smallImpossible134 m) frontier_nil)) _ _ smallPass102
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem smallPass2 : traverse smallWindow Phantom65537.h2DivisorCandidates [smallState3] 6 smallState2 = true := by
   decide +kernel
 
 theorem smallImpossible2 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState2 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (smallImpossible3 m) frontier_nil) _ _ smallPass2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem smallPass0 : traverse smallWindow Phantom65537.h2DivisorCandidates [smallState2,smallState102] 6 smallState0 = true := by
   decide +kernel
 
 theorem smallImpossible0 {I} (m : Model smallWindow I) : ¬ StateHolds I smallState0 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (smallImpossible2 m) (frontier_cons (smallImpossible102 m) frontier_nil)) _ _ smallPass0
 
-end W115Phantom
-
-namespace W115Phantom
 
 def largeState0 : SearchState := rootState
 def largeState34 : SearchState := [3,5,7,19].foldl childState largeState0
@@ -2890,1178 +2856,789 @@ def largeState9806 : SearchState := [262147].foldl childState largeState8706
 def largeState10138 : SearchState := [3,5,7,31].foldl childState largeState0
 def largeState10258 : SearchState := [3,7].foldl childState largeState0
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass155 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState155 = true := by
-  decide +kernel
+theorem ckm2 (ν0 ν1 : _) (h : traverse largeWindow Phantom65537.h2DivisorCandidates [] ν0 ν1 = true := by
+    decide +kernel) :
+    traverse largeWindow Phantom65537.h2DivisorCandidates [] ν0 ν1 = true := h
+
+def largePass155 := ckm2 8 largeState155
 
 theorem largeImpossible155 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState155 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass155
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass422 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState422 = true := by
-  decide +kernel
+def largePass422 := ckm2 8 largeState422
 
 theorem largeImpossible422 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState422 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass422
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass610 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 10 largeState610 = true := by
-  decide +kernel
+def largePass610 := ckm2 10 largeState610
 
 theorem largeImpossible610 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState610 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass610
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass792 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState792 = true := by
-  decide +kernel
+def largePass792 := ckm2 7 largeState792
 
 theorem largeImpossible792 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState792 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass792
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass697 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState697 = true := by
-  decide +kernel
+def largePass697 := ckm2 6 largeState697
 
 theorem largeImpossible697 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState697 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass697
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass586 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState610,largeState697,largeState792] 7 largeState586 = true := by
-  decide +kernel
+theorem ckm3 (ν0 ν1 ν2 ν3 ν4 : _) (h : traverse largeWindow Phantom65537.h2DivisorCandidates [ν0,ν1,ν2] ν3 ν4 = true := by
+    decide +kernel) :
+    traverse largeWindow Phantom65537.h2DivisorCandidates [ν0,ν1,ν2] ν3 ν4 = true := h
+
+def largePass586 := ckm3 largeState610 largeState697 largeState792 7 largeState586
 
 theorem largeImpossible586 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState586 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible610 m) (frontier_cons (largeImpossible697 m) (frontier_cons (largeImpossible792 m) frontier_nil))) _ _ largePass586
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass548 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState548 = true := by
-  decide +kernel
+def largePass548 := ckm2 6 largeState548
 
 theorem largeImpossible548 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState548 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass548
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1026 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState1026 = true := by
-  decide +kernel
+def largePass1026 := ckm2 9 largeState1026
 
 theorem largeImpossible1026 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1026 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1026
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1099 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState1099 = true := by
-  decide +kernel
+def largePass1099 := ckm2 9 largeState1099
 
 theorem largeImpossible1099 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1099 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1099
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1022 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState1026,largeState1099] 8 largeState1022 = true := by
-  decide +kernel
+theorem ckm4 (ν0 ν1 ν2 ν3 : _) (h : traverse largeWindow Phantom65537.h2DivisorCandidates [ν0,ν1] ν2 ν3 = true := by
+    decide +kernel) :
+    traverse largeWindow Phantom65537.h2DivisorCandidates [ν0,ν1] ν2 ν3 = true := h
+
+def largePass1022 := ckm4 largeState1026 largeState1099 8 largeState1022
 
 theorem largeImpossible1022 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1022 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible1026 m) (frontier_cons (largeImpossible1099 m) frontier_nil)) _ _ largePass1022
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass949 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState949 = true := by
-  decide +kernel
+def largePass949 := ckm2 7 largeState949
 
 theorem largeImpossible949 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState949 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass949
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1463 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 5 largeState1463 = true := by
-  decide +kernel
+def largePass1463 := ckm2 5 largeState1463
 
 theorem largeImpossible1463 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1463 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1463
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1288 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState1288 = true := by
-  decide +kernel
+def largePass1288 := ckm2 7 largeState1288
 
 theorem largeImpossible1288 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1288 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1288
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1367 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState1367 = true := by
-  decide +kernel
+def largePass1367 := ckm2 7 largeState1367
 
 theorem largeImpossible1367 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1367 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1367
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass922 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState949,largeState1022] 6 largeState922 = true := by
-  decide +kernel
+def largePass922 := ckm4 largeState949 largeState1022 6 largeState922
 
 theorem largeImpossible922 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState922 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible949 m) (frontier_cons (largeImpossible1022 m) frontier_nil)) _ _ largePass922
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass545 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState548,largeState586] 5 largeState545 = true := by
-  decide +kernel
+def largePass545 := ckm4 largeState548 largeState586 5 largeState545
 
 theorem largeImpossible545 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState545 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible548 m) (frontier_cons (largeImpossible586 m) frontier_nil)) _ _ largePass545
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass1462 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState1463] 5 largeState1462 = true := by
   decide +kernel
 
 theorem largeImpossible1462 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1462 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible1463 m) frontier_nil) _ _ largePass1462
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1677 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState1677 = true := by
-  decide +kernel
+def largePass1677 := ckm2 6 largeState1677
 
 theorem largeImpossible1677 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1677 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1677
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1613 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState1613 = true := by
-  decide +kernel
+def largePass1613 := ckm2 8 largeState1613
 
 theorem largeImpossible1613 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1613 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1613
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1857 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState1857 = true := by
-  decide +kernel
+def largePass1857 := ckm2 8 largeState1857
 
 theorem largeImpossible1857 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1857 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass1857
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2100 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState2100 = true := by
-  decide +kernel
+def largePass2100 := ckm2 6 largeState2100
 
 theorem largeImpossible2100 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2100 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2100
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass1835 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState1857] 7 largeState1835 = true := by
   decide +kernel
 
 theorem largeImpossible1835 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1835 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible1857 m) frontier_nil) _ _ largePass1835
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2005 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState2005 = true := by
-  decide +kernel
+def largePass2005 := ckm2 7 largeState2005
 
 theorem largeImpossible2005 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2005 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2005
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass2099 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState2100] 6 largeState2099 = true := by
   decide +kernel
 
 theorem largeImpossible2099 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2099 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible2100 m) frontier_nil) _ _ largePass2099
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2333 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState2333 = true := by
-  decide +kernel
+def largePass2333 := ckm2 7 largeState2333
 
 theorem largeImpossible2333 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2333 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2333
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2559 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState2559 = true := by
-  decide +kernel
+def largePass2559 := ckm2 6 largeState2559
 
 theorem largeImpossible2559 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2559 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2559
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass2313 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState2333] 6 largeState2313 = true := by
   decide +kernel
 
 theorem largeImpossible2313 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2313 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible2333 m) frontier_nil) _ _ largePass2313
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2464 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState2464 = true := by
-  decide +kernel
+def largePass2464 := ckm2 7 largeState2464
 
 theorem largeImpossible2464 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2464 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2464
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2311 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState2313,largeState2464,largeState2559] 7 largeState2311 = true := by
-  decide +kernel
+def largePass2311 := ckm3 largeState2313 largeState2464 largeState2559 7 largeState2311
 
 theorem largeImpossible2311 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2311 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible2313 m) (frontier_cons (largeImpossible2464 m) (frontier_cons (largeImpossible2559 m) frontier_nil))) _ _ largePass2311
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2231 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState2231 = true := by
-  decide +kernel
+def largePass2231 := ckm2 7 largeState2231
 
 theorem largeImpossible2231 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2231 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2231
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1609 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState1613,largeState1677] 7 largeState1609 = true := by
-  decide +kernel
+def largePass1609 := ckm4 largeState1613 largeState1677 7 largeState1609
 
 theorem largeImpossible1609 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1609 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible1613 m) (frontier_cons (largeImpossible1677 m) frontier_nil)) _ _ largePass1609
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2708 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState2708 = true := by
-  decide +kernel
+def largePass2708 := ckm2 8 largeState2708
 
 theorem largeImpossible2708 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2708 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2708
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2803 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState2803 = true := by
-  decide +kernel
+def largePass2803 := ckm2 7 largeState2803
 
 theorem largeImpossible2803 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2803 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2803
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2934 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState2934 = true := by
-  decide +kernel
+def largePass2934 := ckm2 6 largeState2934
 
 theorem largeImpossible2934 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2934 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass2934
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3041 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState3041 = true := by
-  decide +kernel
+def largePass3041 := ckm2 6 largeState3041
 
 theorem largeImpossible3041 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3041 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass3041
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass3005 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3041] 9 largeState3005 = true := by
   decide +kernel
 
 theorem largeImpossible3005 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3005 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3041 m) frontier_nil) _ _ largePass3005
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass2896 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState2934] 9 largeState2896 = true := by
   decide +kernel
 
 theorem largeImpossible2896 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2896 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible2934 m) frontier_nil) _ _ largePass2896
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3211 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState3211 = true := by
-  decide +kernel
+def largePass3211 := ckm2 8 largeState3211
 
 theorem largeImpossible3211 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3211 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass3211
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3343 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState3343 = true := by
-  decide +kernel
+def largePass3343 := ckm2 6 largeState3343
 
 theorem largeImpossible3343 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3343 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass3343
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3209 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3211,largeState3343] 7 largeState3209 = true := by
-  decide +kernel
+def largePass3209 := ckm4 largeState3211 largeState3343 7 largeState3209
 
 theorem largeImpossible3209 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3209 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3211 m) (frontier_cons (largeImpossible3343 m) frontier_nil)) _ _ largePass3209
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass3171 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3209] 7 largeState3171 = true := by
   decide +kernel
 
 theorem largeImpossible3171 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3171 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3209 m) frontier_nil) _ _ largePass3171
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3469 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState3469 = true := by
-  decide +kernel
+def largePass3469 := ckm2 6 largeState3469
 
 theorem largeImpossible3469 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3469 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass3469
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass1608 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState1609,largeState1835,largeState2005,largeState2099,largeState2231,largeState2311,largeState2708,largeState2803] 8 largeState1608 = true := by
   decide +kernel
 
 theorem largeImpossible1608 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1608 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible1609 m) (frontier_cons (largeImpossible1835 m) (frontier_cons (largeImpossible2005 m) (frontier_cons (largeImpossible2099 m) (frontier_cons (largeImpossible2231 m) (frontier_cons (largeImpossible2311 m) (frontier_cons (largeImpossible2708 m) (frontier_cons (largeImpossible2803 m) frontier_nil)))))))) _ _ largePass1608
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3170 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3171,largeState3469] 8 largeState3170 = true := by
-  decide +kernel
+def largePass3170 := ckm4 largeState3171 largeState3469 8 largeState3170
 
 theorem largeImpossible3170 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3170 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3171 m) (frontier_cons (largeImpossible3469 m) frontier_nil)) _ _ largePass3170
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass2895 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState2896,largeState3005] 7 largeState2895 = true := by
-  decide +kernel
+def largePass2895 := ckm4 largeState2896 largeState3005 7 largeState2895
 
 theorem largeImpossible2895 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState2895 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible2896 m) (frontier_cons (largeImpossible3005 m) frontier_nil)) _ _ largePass2895
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass1607 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState1608,largeState2895,largeState3170] 8 largeState1607 = true := by
-  decide +kernel
+def largePass1607 := ckm3 largeState1608 largeState2895 largeState3170 8 largeState1607
 
 theorem largeImpossible1607 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState1607 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible1608 m) (frontier_cons (largeImpossible2895 m) (frontier_cons (largeImpossible3170 m) frontier_nil))) _ _ largePass1607
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass535 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState545,largeState922,largeState1288,largeState1367,largeState1462] 6 largeState535 = true := by
-  decide +kernel
+theorem ckm6 (ν0 ν1 ν2 ν3 ν4 ν5 ν6 : _) (h : traverse largeWindow Phantom65537.h2DivisorCandidates [ν0,ν1,ν2,ν3,ν4] ν5 ν6 = true := by
+    decide +kernel) :
+    traverse largeWindow Phantom65537.h2DivisorCandidates [ν0,ν1,ν2,ν3,ν4] ν5 ν6 = true := h
+
+def largePass535 := ckm6 largeState545 largeState922 largeState1288 largeState1367 largeState1462 6 largeState535
 
 theorem largeImpossible535 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState535 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible545 m) (frontier_cons (largeImpossible922 m) (frontier_cons (largeImpossible1288 m) (frontier_cons (largeImpossible1367 m) (frontier_cons (largeImpossible1462 m) frontier_nil))))) _ _ largePass535
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3667 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState3667 = true := by
-  decide +kernel
+def largePass3667 := ckm2 7 largeState3667
 
 theorem largeImpossible3667 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3667 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass3667
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass3665 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3667] 7 largeState3665 = true := by
   decide +kernel
 
 theorem largeImpossible3665 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3665 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3667 m) frontier_nil) _ _ largePass3665
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass534 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState535,largeState1607] 8 largeState534 = true := by
-  decide +kernel
+def largePass534 := ckm4 largeState535 largeState1607 8 largeState534
 
 theorem largeImpossible534 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState534 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible535 m) (frontier_cons (largeImpossible1607 m) frontier_nil)) _ _ largePass534
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass531 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState534,largeState3665] 10 largeState531 = true := by
-  decide +kernel
+def largePass531 := ckm4 largeState534 largeState3665 10 largeState531
 
 theorem largeImpossible531 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState531 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible534 m) (frontier_cons (largeImpossible3665 m) frontier_nil)) _ _ largePass531
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3930 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState3930 = true := by
-  decide +kernel
+def largePass3930 := ckm2 7 largeState3930
 
 theorem largeImpossible3930 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3930 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass3930
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass4063 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState4063 = true := by
-  decide +kernel
+def largePass4063 := ckm2 7 largeState4063
 
 theorem largeImpossible4063 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4063 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass4063
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass3924 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3930] 9 largeState3924 = true := by
   decide +kernel
 
 theorem largeImpossible3924 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3924 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3930 m) frontier_nil) _ _ largePass3924
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass3923 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3924,largeState4063] 10 largeState3923 = true := by
-  decide +kernel
+def largePass3923 := ckm4 largeState3924 largeState4063 10 largeState3923
 
 theorem largeImpossible3923 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3923 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3924 m) (frontier_cons (largeImpossible4063 m) frontier_nil)) _ _ largePass3923
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass3913 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState3923] 10 largeState3913 = true := by
   decide +kernel
 
 theorem largeImpossible3913 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState3913 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible3923 m) frontier_nil) _ _ largePass3913
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass525 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState531,largeState3913] 8 largeState525 = true := by
-  decide +kernel
+def largePass525 := ckm4 largeState531 largeState3913 8 largeState525
 
 theorem largeImpossible525 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState525 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible531 m) (frontier_cons (largeImpossible3913 m) frontier_nil)) _ _ largePass525
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass4336 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState4336 = true := by
-  decide +kernel
+def largePass4336 := ckm2 9 largeState4336
 
 theorem largeImpossible4336 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4336 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass4336
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass4327 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState4336] 9 largeState4327 = true := by
   decide +kernel
 
 theorem largeImpossible4327 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4327 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible4336 m) frontier_nil) _ _ largePass4327
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass4322 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState4327] 9 largeState4322 = true := by
   decide +kernel
 
 theorem largeImpossible4322 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4322 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible4327 m) frontier_nil) _ _ largePass4322
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass368 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState422] 8 largeState368 = true := by
   decide +kernel
 
 theorem largeImpossible368 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState368 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible422 m) frontier_nil) _ _ largePass368
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass520 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState525,largeState4322] 7 largeState520 = true := by
-  decide +kernel
+def largePass520 := ckm4 largeState525 largeState4322 7 largeState520
 
 theorem largeImpossible520 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState520 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible525 m) (frontier_cons (largeImpossible4322 m) frontier_nil)) _ _ largePass520
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass4623 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState4623 = true := by
-  decide +kernel
+def largePass4623 := ckm2 8 largeState4623
 
 theorem largeImpossible4623 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4623 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass4623
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass367 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState368,largeState520] 6 largeState367 = true := by
-  decide +kernel
+def largePass367 := ckm4 largeState368 largeState520 6 largeState367
 
 theorem largeImpossible367 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState367 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible368 m) (frontier_cons (largeImpossible520 m) frontier_nil)) _ _ largePass367
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass4622 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState4623] 6 largeState4622 = true := by
   decide +kernel
 
 theorem largeImpossible4622 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4622 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible4623 m) frontier_nil) _ _ largePass4622
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass4790 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState4790 = true := by
-  decide +kernel
+def largePass4790 := ckm2 6 largeState4790
 
 theorem largeImpossible4790 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4790 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass4790
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass300 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState300 = true := by
-  decide +kernel
+def largePass300 := ckm2 7 largeState300
 
 theorem largeImpossible300 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState300 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass300
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass150 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState155] 6 largeState150 = true := by
   decide +kernel
 
 theorem largeImpossible150 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState150 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible155 m) frontier_nil) _ _ largePass150
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass4971 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState4971 = true := by
-  decide +kernel
+def largePass4971 := ckm2 9 largeState4971
 
 theorem largeImpossible4971 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4971 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass4971
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass4947 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState4971] 8 largeState4947 = true := by
   decide +kernel
 
 theorem largeImpossible4947 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4947 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible4971 m) frontier_nil) _ _ largePass4947
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5214 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 11 largeState5214 = true := by
-  decide +kernel
+def largePass5214 := ckm2 11 largeState5214
 
 theorem largeImpossible5214 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5214 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5214
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5367 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState5367 = true := by
-  decide +kernel
+def largePass5367 := ckm2 7 largeState5367
 
 theorem largeImpossible5367 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5367 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5367
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass5324 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState5367] 9 largeState5324 = true := by
   decide +kernel
 
 theorem largeImpossible5324 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5324 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible5367 m) frontier_nil) _ _ largePass5324
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass5300 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState5324] 9 largeState5300 = true := by
   decide +kernel
 
 theorem largeImpossible5300 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5300 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible5324 m) frontier_nil) _ _ largePass5300
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5520 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState5520 = true := by
-  decide +kernel
+def largePass5520 := ckm2 9 largeState5520
 
 theorem largeImpossible5520 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5520 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5520
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5636 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState5636 = true := by
-  decide +kernel
+def largePass5636 := ckm2 9 largeState5636
 
 theorem largeImpossible5636 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5636 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5636
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass5614 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState5636] 7 largeState5614 = true := by
   decide +kernel
 
 theorem largeImpossible5614 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5614 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible5636 m) frontier_nil) _ _ largePass5614
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5114 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState5114 = true := by
-  decide +kernel
+def largePass5114 := ckm2 7 largeState5114
 
 theorem largeImpossible5114 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5114 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5114
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5778 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState5778 = true := by
-  decide +kernel
+def largePass5778 := ckm2 7 largeState5778
 
 theorem largeImpossible5778 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5778 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5778
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass5613 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState5614] 6 largeState5613 = true := by
   decide +kernel
 
 theorem largeImpossible5613 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5613 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible5614 m) frontier_nil) _ _ largePass5613
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass4907 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState4947] 7 largeState4907 = true := by
   decide +kernel
 
 theorem largeImpossible4907 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4907 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible4947 m) frontier_nil) _ _ largePass4907
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5200 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState5214,largeState5300,largeState5520] 6 largeState5200 = true := by
-  decide +kernel
+def largePass5200 := ckm3 largeState5214 largeState5300 largeState5520 6 largeState5200
 
 theorem largeImpossible5200 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5200 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible5214 m) (frontier_cons (largeImpossible5300 m) (frontier_cons (largeImpossible5520 m) frontier_nil))) _ _ largePass5200
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5891 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState5891 = true := by
-  decide +kernel
+def largePass5891 := ckm2 8 largeState5891
 
 theorem largeImpossible5891 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5891 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5891
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass5957 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState5957 = true := by
-  decide +kernel
+def largePass5957 := ckm2 7 largeState5957
 
 theorem largeImpossible5957 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState5957 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass5957
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6018 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState6018 = true := by
-  decide +kernel
+def largePass6018 := ckm2 7 largeState6018
 
 theorem largeImpossible6018 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6018 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6018
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass4905 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState4907,largeState5114,largeState5200,largeState5613,largeState5778] 6 largeState4905 = true := by
-  decide +kernel
+def largePass4905 := ckm6 largeState4907 largeState5114 largeState5200 largeState5613 largeState5778 6 largeState4905
 
 theorem largeImpossible4905 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState4905 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible4907 m) (frontier_cons (largeImpossible5114 m) (frontier_cons (largeImpossible5200 m) (frontier_cons (largeImpossible5613 m) (frontier_cons (largeImpossible5778 m) frontier_nil))))) _ _ largePass4905
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass142 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState150,largeState300,largeState367,largeState4622,largeState4790,largeState4905,largeState5891,largeState5957,largeState6018] 7 largeState142 = true := by
   decide +kernel
 
 theorem largeImpossible142 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState142 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible150 m) (frontier_cons (largeImpossible300 m) (frontier_cons (largeImpossible367 m) (frontier_cons (largeImpossible4622 m) (frontier_cons (largeImpossible4790 m) (frontier_cons (largeImpossible4905 m) (frontier_cons (largeImpossible5891 m) (frontier_cons (largeImpossible5957 m) (frontier_cons (largeImpossible6018 m) frontier_nil))))))))) _ _ largePass142
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass141 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState142] 10 largeState141 = true := by
   decide +kernel
 
 theorem largeImpossible141 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState141 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible142 m) frontier_nil) _ _ largePass141
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6349 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 5 largeState6349 = true := by
-  decide +kernel
+def largePass6349 := ckm2 5 largeState6349
 
 theorem largeImpossible6349 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6349 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6349
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6530 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState6530 = true := by
-  decide +kernel
+def largePass6530 := ckm2 8 largeState6530
 
 theorem largeImpossible6530 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6530 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6530
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6422 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState6422 = true := by
-  decide +kernel
+def largePass6422 := ckm2 7 largeState6422
 
 theorem largeImpossible6422 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6422 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6422
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6622 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState6622 = true := by
-  decide +kernel
+def largePass6622 := ckm2 8 largeState6622
 
 theorem largeImpossible6622 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6622 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6622
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6421 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6422,largeState6530] 7 largeState6421 = true := by
-  decide +kernel
+def largePass6421 := ckm4 largeState6422 largeState6530 7 largeState6421
 
 theorem largeImpossible6421 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6421 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6422 m) (frontier_cons (largeImpossible6530 m) frontier_nil)) _ _ largePass6421
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass6320 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6349] 7 largeState6320 = true := by
   decide +kernel
 
 theorem largeImpossible6320 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6320 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6349 m) frontier_nil) _ _ largePass6320
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6747 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 6 largeState6747 = true := by
-  decide +kernel
+def largePass6747 := ckm2 6 largeState6747
 
 theorem largeImpossible6747 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6747 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6747
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6271 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 5 largeState6271 = true := by
-  decide +kernel
+def largePass6271 := ckm2 5 largeState6271
 
 theorem largeImpossible6271 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6271 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6271
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass6621 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6622] 6 largeState6621 = true := by
   decide +kernel
 
 theorem largeImpossible6621 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6621 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6622 m) frontier_nil) _ _ largePass6621
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6853 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState6853 = true := by
-  decide +kernel
+def largePass6853 := ckm2 8 largeState6853
 
 theorem largeImpossible6853 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6853 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6853
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6951 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState6951 = true := by
-  decide +kernel
+def largePass6951 := ckm2 7 largeState6951
 
 theorem largeImpossible6951 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6951 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass6951
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7068 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState7068 = true := by
-  decide +kernel
+def largePass7068 := ckm2 8 largeState7068
 
 theorem largeImpossible7068 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7068 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass7068
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass7067 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7068] 9 largeState7067 = true := by
   decide +kernel
 
 theorem largeImpossible7067 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7067 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7068 m) frontier_nil) _ _ largePass7067
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6851 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6853,largeState6951] 8 largeState6851 = true := by
-  decide +kernel
+def largePass6851 := ckm4 largeState6853 largeState6951 8 largeState6851
 
 theorem largeImpossible6851 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6851 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6853 m) (frontier_cons (largeImpossible6951 m) frontier_nil)) _ _ largePass6851
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7231 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 10 largeState7231 = true := by
-  decide +kernel
+def largePass7231 := ckm2 10 largeState7231
 
 theorem largeImpossible7231 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7231 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass7231
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6228 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6271,largeState6320,largeState6421,largeState6621,largeState6747] 7 largeState6228 = true := by
-  decide +kernel
+def largePass6228 := ckm6 largeState6271 largeState6320 largeState6421 largeState6621 largeState6747 7 largeState6228
 
 theorem largeImpossible6228 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6228 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6271 m) (frontier_cons (largeImpossible6320 m) (frontier_cons (largeImpossible6421 m) (frontier_cons (largeImpossible6621 m) (frontier_cons (largeImpossible6747 m) frontier_nil))))) _ _ largePass6228
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6849 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6851,largeState7067,largeState7231] 8 largeState6849 = true := by
-  decide +kernel
+def largePass6849 := ckm3 largeState6851 largeState7067 largeState7231 8 largeState6849
 
 theorem largeImpossible6849 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6849 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6851 m) (frontier_cons (largeImpossible7067 m) (frontier_cons (largeImpossible7231 m) frontier_nil))) _ _ largePass6849
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6218 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6228,largeState6849] 6 largeState6218 = true := by
-  decide +kernel
+def largePass6218 := ckm4 largeState6228 largeState6849 6 largeState6218
 
 theorem largeImpossible6218 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6218 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6228 m) (frontier_cons (largeImpossible6849 m) frontier_nil)) _ _ largePass6218
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7403 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState7403 = true := by
-  decide +kernel
+def largePass7403 := ckm2 7 largeState7403
 
 theorem largeImpossible7403 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7403 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass7403
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass6216 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState6218,largeState7403] 9 largeState6216 = true := by
-  decide +kernel
+def largePass6216 := ckm4 largeState6218 largeState7403 9 largeState6216
 
 theorem largeImpossible6216 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState6216 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible6218 m) (frontier_cons (largeImpossible7403 m) frontier_nil)) _ _ largePass6216
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7682 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState7682 = true := by
-  decide +kernel
+def largePass7682 := ckm2 8 largeState7682
 
 theorem largeImpossible7682 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7682 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass7682
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7589 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState7589 = true := by
-  decide +kernel
+def largePass7589 := ckm2 8 largeState7589
 
 theorem largeImpossible7589 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7589 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass7589
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7848 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState7848 = true := by
-  decide +kernel
+def largePass7848 := ckm2 7 largeState7848
 
 theorem largeImpossible7848 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7848 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass7848
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8042 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState8042 = true := by
-  decide +kernel
+def largePass8042 := ckm2 7 largeState8042
 
 theorem largeImpossible8042 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8042 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass8042
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass7997 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState8042] 7 largeState7997 = true := by
   decide +kernel
 
 theorem largeImpossible7997 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7997 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible8042 m) frontier_nil) _ _ largePass7997
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8176 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState8176 = true := by
-  decide +kernel
+def largePass8176 := ckm2 8 largeState8176
 
 theorem largeImpossible8176 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8176 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass8176
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass7845 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7848] 8 largeState7845 = true := by
   decide +kernel
 
 theorem largeImpossible7845 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7845 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7848 m) frontier_nil) _ _ largePass7845
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7995 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7997,largeState8176] 9 largeState7995 = true := by
-  decide +kernel
+def largePass7995 := ckm4 largeState7997 largeState8176 9 largeState7995
 
 theorem largeImpossible7995 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7995 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7997 m) (frontier_cons (largeImpossible8176 m) frontier_nil)) _ _ largePass7995
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7842 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7845,largeState7995] 9 largeState7842 = true := by
-  decide +kernel
+def largePass7842 := ckm4 largeState7845 largeState7995 9 largeState7842
 
 theorem largeImpossible7842 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7842 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7845 m) (frontier_cons (largeImpossible7995 m) frontier_nil)) _ _ largePass7842
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7581 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7589,largeState7682,largeState7842] 10 largeState7581 = true := by
-  decide +kernel
+def largePass7581 := ckm3 largeState7589 largeState7682 largeState7842 10 largeState7581
 
 theorem largeImpossible7581 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7581 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7589 m) (frontier_cons (largeImpossible7682 m) (frontier_cons (largeImpossible7842 m) frontier_nil))) _ _ largePass7581
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8391 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState8391 = true := by
-  decide +kernel
+def largePass8391 := ckm2 7 largeState8391
 
 theorem largeImpossible8391 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8391 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass8391
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass8385 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState8391] 10 largeState8385 = true := by
   decide +kernel
 
 theorem largeImpossible8385 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8385 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible8391 m) frontier_nil) _ _ largePass8385
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8558 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 10 largeState8558 = true := by
-  decide +kernel
+def largePass8558 := ckm2 10 largeState8558
 
 theorem largeImpossible8558 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8558 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass8558
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7577 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7581,largeState8385,largeState8558] 10 largeState7577 = true := by
-  decide +kernel
+def largePass7577 := ckm3 largeState7581 largeState8385 largeState8558 10 largeState7577
 
 theorem largeImpossible7577 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7577 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7581 m) (frontier_cons (largeImpossible8385 m) (frontier_cons (largeImpossible8558 m) frontier_nil))) _ _ largePass7577
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8788 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState8788 = true := by
-  decide +kernel
+def largePass8788 := ckm2 9 largeState8788
 
 theorem largeImpossible8788 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8788 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass8788
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8718 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 11 largeState8718 = true := by
-  decide +kernel
+def largePass8718 := ckm2 11 largeState8718
 
 theorem largeImpossible8718 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8718 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass8718
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8996 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState8996 = true := by
-  decide +kernel
+def largePass8996 := ckm2 8 largeState8996
 
 theorem largeImpossible8996 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8996 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass8996
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8711 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState8718,largeState8788] 10 largeState8711 = true := by
-  decide +kernel
+def largePass8711 := ckm4 largeState8718 largeState8788 10 largeState8711
 
 theorem largeImpossible8711 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8711 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible8718 m) (frontier_cons (largeImpossible8788 m) frontier_nil)) _ _ largePass8711
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9142 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState9142 = true := by
-  decide +kernel
+def largePass9142 := ckm2 9 largeState9142
 
 theorem largeImpossible9142 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9142 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass9142
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9241 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 10 largeState9241 = true := by
-  decide +kernel
+def largePass9241 := ckm2 10 largeState9241
 
 theorem largeImpossible9241 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9241 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass9241
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9320 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 7 largeState9320 = true := by
-  decide +kernel
+def largePass9320 := ckm2 7 largeState9320
 
 theorem largeImpossible9320 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9320 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass9320
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9101 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState9142,largeState9241] 7 largeState9101 = true := by
-  decide +kernel
+def largePass9101 := ckm4 largeState9142 largeState9241 7 largeState9101
 
 theorem largeImpossible9101 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9101 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible9142 m) (frontier_cons (largeImpossible9241 m) frontier_nil)) _ _ largePass9101
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9098 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState9101,largeState9320] 8 largeState9098 = true := by
-  decide +kernel
+def largePass9098 := ckm4 largeState9101 largeState9320 8 largeState9098
 
 theorem largeImpossible9098 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9098 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible9101 m) (frontier_cons (largeImpossible9320 m) frontier_nil)) _ _ largePass9098
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9561 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState9561 = true := by
-  decide +kernel
+def largePass9561 := ckm2 8 largeState9561
 
 theorem largeImpossible9561 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9561 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass9561
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9648 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 9 largeState9648 = true := by
-  decide +kernel
+def largePass9648 := ckm2 9 largeState9648
 
 theorem largeImpossible9648 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9648 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass9648
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9521 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState9561,largeState9648] 10 largeState9521 = true := by
-  decide +kernel
+def largePass9521 := ckm4 largeState9561 largeState9648 10 largeState9521
 
 theorem largeImpossible9521 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9521 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible9561 m) (frontier_cons (largeImpossible9648 m) frontier_nil)) _ _ largePass9521
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8709 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState8711,largeState8996] 11 largeState8709 = true := by
-  decide +kernel
+def largePass8709 := ckm4 largeState8711 largeState8996 11 largeState8709
 
 theorem largeImpossible8709 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8709 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible8711 m) (frontier_cons (largeImpossible8996 m) frontier_nil)) _ _ largePass8709
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8708 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState8709,largeState9098,largeState9521] 11 largeState8708 = true := by
-  decide +kernel
+def largePass8708 := ckm3 largeState8709 largeState9098 largeState9521 11 largeState8708
 
 theorem largeImpossible8708 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8708 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible8709 m) (frontier_cons (largeImpossible9098 m) (frontier_cons (largeImpossible9521 m) frontier_nil))) _ _ largePass8708
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass9806 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 8 largeState9806 = true := by
-  decide +kernel
+def largePass9806 := ckm2 8 largeState9806
 
 theorem largeImpossible9806 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState9806 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass9806
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass8706 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState8708,largeState9806] 10 largeState8706 = true := by
-  decide +kernel
+def largePass8706 := ckm4 largeState8708 largeState9806 10 largeState8706
 
 theorem largeImpossible8706 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8706 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible8708 m) (frontier_cons (largeImpossible9806 m) frontier_nil)) _ _ largePass8706
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass8705 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState8706] 8 largeState8705 = true := by
   decide +kernel
 
 theorem largeImpossible8705 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState8705 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible8706 m) frontier_nil) _ _ largePass8705
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass7576 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7577] 7 largeState7576 = true := by
   decide +kernel
 
 theorem largeImpossible7576 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7576 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7577 m) frontier_nil) _ _ largePass7576
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass7575 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState7576,largeState8705] 8 largeState7575 = true := by
-  decide +kernel
+def largePass7575 := ckm4 largeState7576 largeState8705 8 largeState7575
 
 theorem largeImpossible7575 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState7575 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible7576 m) (frontier_cons (largeImpossible8705 m) frontier_nil)) _ _ largePass7575
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass46 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 10 largeState46 = true := by
-  decide +kernel
+def largePass46 := ckm2 10 largeState46
 
 theorem largeImpossible46 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState46 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass46
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass41 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState46,largeState141,largeState6216,largeState7575] 10 largeState41 = true := by
   decide +kernel
 
 theorem largeImpossible41 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState41 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible46 m) (frontier_cons (largeImpossible141 m) (frontier_cons (largeImpossible6216 m) (frontier_cons (largeImpossible7575 m) frontier_nil)))) _ _ largePass41
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass10138 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 10 largeState10138 = true := by
-  decide +kernel
+def largePass10138 := ckm2 10 largeState10138
 
 theorem largeImpossible10138 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState10138 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass10138
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 theorem largePass34 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState41] 8 largeState34 = true := by
   decide +kernel
 
 theorem largeImpossible34 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState34 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible41 m) frontier_nil) _ _ largePass34
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass10258 : traverse largeWindow Phantom65537.h2DivisorCandidates [] 10 largeState10258 = true := by
-  decide +kernel
+def largePass10258 := ckm2 10 largeState10258
 
 theorem largeImpossible10258 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState10258 :=
   traverse_sound m Phantom65537.h2DivisorCandidates frontier_nil _ _ largePass10258
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-theorem largePass0 : traverse largeWindow Phantom65537.h2DivisorCandidates [largeState34,largeState10138,largeState10258] 10 largeState0 = true := by
-  decide +kernel
+def largePass0 := ckm3 largeState34 largeState10138 largeState10258 10 largeState0
+end
+end
 
 theorem largeImpossible0 {I} (m : Model largeWindow I) : ¬ StateHolds I largeState0 :=
   traverse_sound m Phantom65537.h2DivisorCandidates (frontier_cons (largeImpossible34 m) (frontier_cons (largeImpossible10138 m) (frontier_cons (largeImpossible10258 m) frontier_nil))) _ _ largePass0

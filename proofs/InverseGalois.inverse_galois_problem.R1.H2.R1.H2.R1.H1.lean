@@ -1,511 +1,356 @@
 import OMAReductions.R_InverseGalois_inverse_galois_problem_R1_H2_R1_H2_R1
-import Mathlib.NumberTheory.Cyclotomic.Basic
-import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
-import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.FieldTheory.PrimitiveElement
-import Mathlib.FieldTheory.PolynomialGaloisGroup
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.ZMod.Units
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.RingTheory.Polynomial.GaussLemma
 
-/-
-# Abelian Inverse Galois Problem via Cyclotomic Fields
+/-!
+# Proof of `InverseGalois.inverse_galois_problem.R1.H2.R1.H2.R1.H1`
 
-Proves `OMA.R_InverseGalois_inverse_galois_problem_R1_H2_R1_H2_R1.H1`: every finite abelian
-subgroup `H ≤ Perm (Fin n)` (`4 ≤ n`, `4 ≤ Nat.card H`) is isomorphic to the Galois group of an
-irreducible monic integer polynomial over `ℚ`.
-
-1. **Schur's cyclotomic prime theorem (`exists_prime_gt_and_dvd_pred`):** For every `m ≥ 2` and
-   `B : ℕ`, any prime factor `p` of `Φ_m(m · (B + 2)!)` satisfies `B < p` and `m ∣ p - 1`.
-2. **Cyclotomic realization of finite abelian groups:** Given `H`, list its elements `eH : Fin k ≃ H`
-   and set `d i := 2 * orderOf (eH i) ≥ 2`. Choose strictly increasing primes `p : Fin k → ℕ` with
-   `d i ∣ p i - 1`, set `M := ∏ i, p i`, and compose the cyclotomic Galois isomorphism
-   `Gal(ℚ(ζ_M)/ℚ) ≃* (ZMod M)ˣ`, Chinese Remainder Theorem `(ZMod M)ˣ ≃* ∏ i, (ZMod (p i))ˣ`,
-   cyclic quotients `(ZMod (p i))ˣ ↠ ZMod (d i)`, and evaluation `(c ↦ ∏ i, (eH i)^(c i))` to obtain
-   a surjection `π : Gal(ℚ(ζ_M)/ℚ) ↠ H`.
-3. **Fixed field and integral primitive element:** The fixed field `K = fixedField π.ker` is a finite
-   Galois extension of `ℚ` with `H ≃* Gal(K/ℚ)`. Clearing denominators on a primitive element of
-   `K / ℚ` yields an integral primitive element `b` whose `ℤ`-minimal polynomial `minpoly ℤ b` is
-   monic, remains irreducible over `ℚ` by Gauss's lemma, and has splitting field `K`.
-
-Author: Xavier Butler (with AI research assistance).
+We prove that every finite abelian subgroup `H ≤ S_n` (with `4 ≤ n`, `4 ≤ |H|`) is realized over
+`ℚ` by a monic irreducible integer polynomial. Using `exists_monic_int_realization` from the
+reduction, it suffices to show `InverseGalois.IsRealizable ℚ H`:
+1. Elementary Schur theorem via cyclotomic polynomials `Φ_m`: for every `m ≥ 1` and `B : ℕ`,
+   there exists a prime `p > B` with `m ∣ p - 1`.
+2. Every finite abelian group `G` is a quotient of `(ZMod N)ˣ` for a squarefree product `N` of
+   distinct primes `p_i ≡ 1 (mod |G|)`, proved directly via binary Chinese Remainder Theorem.
+3. Composing with the cyclotomic Galois isomorphism `Gal(CyclotomicField N ℚ / ℚ) ≃* (ZMod N)ˣ`
+   and taking the fixed field of the kernel yields a finite Galois extension `E / ℚ` with
+   `G ≃* (E ≃ₐ[ℚ] E)`.
 -/
 
-namespace InverseGaloisAbelianH1Aux
+-- Credit: @ordinarybob
 
-open Polynomial IntermediateField
+namespace P_IGP_Abelian
 
--- ============================================================================
--- Section 1: Infinitely Many Primes p ≡ 1 (mod m) via Cyclotomic Polynomials
--- ============================================================================
+open Polynomial Finset IntermediateField
 
-/-- Elementary Schur theorem: for any `m ≥ 2` and bound `B`, there is a prime `p > B`
-such that `m ∣ p - 1`. -/
-private lemma exists_prime_gt_and_dvd_pred (m B : ℕ) (hm : 2 ≤ m) :
+/- Part 1: Infinitely many primes `p ≡ 1 (mod m)` via `Polynomial.cyclotomic` -/
+
+/-- For every `m ≥ 1` and `B : ℕ`, there exists a prime `p > B` such that `m ∣ p - 1`. -/
+lemma exists_prime_gt_and_dvd_pred {m : ℕ} (hm : 0 < m) (B : ℕ) :
     ∃ p : ℕ, p.Prime ∧ B < p ∧ m ∣ p - 1 := by
-  let q : ℕ := m * (B + 2).factorial
-  have hfac_ge : 2 ≤ (B + 2).factorial := by
-    have h2 : 2 ≤ B + 2 := by omega
-    calc 2 = (2 : ℕ).factorial := by decide
-      _ ≤ (B + 2).factorial := Nat.factorial_le h2
-  have hq_ge : 4 ≤ q := by
-    dsimp only [q]
-    nlinarith
-  have hq_ne1 : q ≠ 1 := by omega
-  let v : ℤ := (Polynomial.cyclotomic m ℤ).eval (q : ℤ)
-  have hv_gt : q - 1 < v.natAbs :=
-    Polynomial.sub_one_lt_natAbs_cyclotomic_eval (by omega) hq_ne1
-  have hv_ne1 : v.natAbs ≠ 1 := by omega
-  let p : ℕ := v.natAbs.minFac
-  have hp : p.Prime := Nat.minFac_prime hv_ne1
-  have hp_dvd_natAbs : p ∣ v.natAbs := Nat.minFac_dvd v.natAbs
-  have hp_dvd_v : (p : ℤ) ∣ v := Int.natCast_dvd.mpr hp_dvd_natAbs
-  have hq_dvd_vsub1 : (q : ℤ) ∣ v - 1 := by
-    have h0 : (Polynomial.cyclotomic m ℤ).eval (0 : ℤ) = 1 := by
-      rw [← Polynomial.coeff_zero_eq_eval_zero]
-      exact Polynomial.cyclotomic_coeff_zero ℤ (by omega)
-    have hsub : ((q : ℤ) - 0) ∣ (Polynomial.cyclotomic m ℤ).eval (q : ℤ) -
-        (Polynomial.cyclotomic m ℤ).eval 0 :=
-      Polynomial.sub_dvd_eval_sub (q : ℤ) 0 (Polynomial.cyclotomic m ℤ)
-    simpa only [sub_zero, h0] using hsub
-  have hp_ndvd_q : ¬ (p ∣ q) := by
-    intro hdiv
-    have h1 : (p : ℤ) ∣ (q : ℤ) := Int.ofNat_dvd.mpr hdiv
-    have h2 : (p : ℤ) ∣ v - 1 := dvd_trans h1 hq_dvd_vsub1
-    have h3 : (p : ℤ) ∣ 1 := by
-      have := dvd_sub hp_dvd_v h2
-      simpa using this
-    have h4 : p ∣ 1 := Int.ofNat_dvd.mp h3
-    exact hp.not_dvd_one h4
-  have hp_ndvd_m : ¬ (p ∣ m) := fun h => hp_ndvd_q (dvd_mul_of_dvd_left h _)
-  have hp_gt_B : B < p := by
+  let M : ℕ := max (max B m) 2
+  have hM2 : 2 ≤ M := le_max_right _ _
+  have hBM : B ≤ M := le_trans (le_max_left _ _) (le_max_left _ _)
+  have hmM : m ≤ M := le_trans (le_max_right _ _) (le_max_left _ _)
+  let a : ℕ := 3 * m * M.factorial
+  have ha3 : 3 ≤ a := by
+    have hfac : 1 ≤ M.factorial := Nat.factorial_pos M
+    have : 3 * 1 * 1 ≤ 3 * m * M.factorial := by nlinarith
+    exact this
+  let N : ℤ := (Polynomial.cyclotomic m ℤ).eval (a : ℤ)
+  -- Show `2 ≤ N.natAbs` by factoring `cyclotomic m ℂ` over primitive roots of unity.
+  have hN_ge : 2 ≤ N.natAbs := by
+    have hmap : ((N : ℤ) : ℂ) = (Polynomial.cyclotomic m ℂ).eval (a : ℂ) := by
+      dsimp only [N]
+      have hc : (Polynomial.cyclotomic m ℤ).map (Int.castRingHom ℂ) = Polynomial.cyclotomic m ℂ :=
+        Polynomial.map_cyclotomic_int m ℂ
+      rw [← hc, Polynomial.eval_map]
+      have h1 := Polynomial.hom_eval₂ (Polynomial.cyclotomic m ℤ) (RingHom.id ℤ)
+        (Int.castRingHom ℂ) (a : ℤ)
+      simp only [Polynomial.eval₂_id, RingHom.comp_id, map_natCast, eq_intCast] at h1
+      exact h1
+    rw [Polynomial.cyclotomic_eq_prod_X_sub_primitiveRoots
+      (Complex.isPrimitiveRoot_exp m hm.ne')] at hmap
+    rw [Polynomial.eval_prod] at hmap
+    have hnorm : (N.natAbs : ℝ) = ∏ ζ ∈ primitiveRoots m ℂ, ‖(a : ℂ) - ζ‖ := by
+      have h1 : (N.natAbs : ℝ) = ‖((N : ℤ) : ℂ)‖ := by
+        rw [Complex.norm_intCast, ← Int.cast_abs, Int.abs_eq_natAbs]; simp
+      rw [h1, hmap, norm_prod]
+      refine prod_congr rfl fun ζ _ => ?_
+      simp
+    have hterm : ∀ ζ ∈ primitiveRoots m ℂ, (2 : ℝ) ≤ ‖(a : ℂ) - ζ‖ := by
+      intro ζ hζ
+      have hprim : IsPrimitiveRoot ζ m := (mem_primitiveRoots hm).mp hζ
+      have hζ_norm : ‖ζ‖ = 1 := by
+        have hpow : ‖ζ‖ ^ m = 1 := by
+          rw [← norm_pow, hprim.pow_eq_one, norm_one]
+        exact (pow_eq_one_iff_of_nonneg (norm_nonneg ζ) hm.ne').mp hpow
+      have hsub := norm_sub_norm_le (a : ℂ) ζ
+      have ha_norm : ‖(a : ℂ)‖ = (a : ℝ) := by simp
+      have ha_real : (3 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha3
+      linarith
+    have hne : (primitiveRoots m ℂ).Nonempty :=
+      ⟨Complex.exp (2 * Real.pi * Complex.I / m),
+        (mem_primitiveRoots hm).mpr (Complex.isPrimitiveRoot_exp m hm.ne')⟩
+    have hprod_ge : (2 : ℝ) ≤ ∏ ζ ∈ primitiveRoots m ℂ, ‖(a : ℂ) - ζ‖ := by
+      obtain ⟨ζ₀, hζ₀⟩ := hne
+      have h1 : (2 : ℝ) ≤ ∏ _ζ ∈ primitiveRoots m ℂ, (2 : ℝ) := by
+        rw [prod_const]
+        have hcard : 1 ≤ (primitiveRoots m ℂ).card := Finset.one_le_card.mpr ⟨ζ₀, hζ₀⟩
+        calc (2 : ℝ) = 2 ^ 1 := (pow_one 2).symm
+          _ ≤ 2 ^ (primitiveRoots m ℂ).card := pow_le_pow_right₀ (by norm_num) hcard
+      exact h1.trans (prod_le_prod (fun _ _ => by norm_num) hterm)
+    have hreal : (2 : ℝ) ≤ (N.natAbs : ℝ) := by linarith
+    exact_mod_cast hreal
+  -- Pick a prime divisor `p` of `N.natAbs`.
+  obtain ⟨p, hp_prime, hp_dvd_nat⟩ := Nat.exists_prime_and_dvd (by omega : N.natAbs ≠ 1)
+  have hp_dvd_N : (p : ℤ) ∣ N := Int.natCast_dvd.mpr hp_dvd_nat
+  -- Show `M < p`: otherwise `p ∣ M! ∣ a`, forcing `p ∣ Φ_m(0) = ±1`.
+  have hMp : M < p := by
     by_contra hle
     push Not at hle
-    have hle2 : p ≤ B + 2 := by omega
-    have hdiv_fac : p ∣ (B + 2).factorial := Nat.dvd_factorial hp.pos hle2
-    exact hp_ndvd_q (dvd_mul_of_dvd_right hdiv_fac m)
-  have : Fact p.Prime := ⟨hp⟩
-  have hm_nz : NeZero (m : ZMod p) := ⟨by
+    have hp_dvd_fac : p ∣ M.factorial := Nat.dvd_factorial hp_prime.pos hle
+    have hp_dvd_a : (p : ℤ) ∣ (a : ℤ) := by
+      exact_mod_cast dvd_mul_of_dvd_right hp_dvd_fac (3 * m)
+    have hcong : ((p : ℤ) ∣ (Polynomial.cyclotomic m ℤ).eval (a : ℤ) -
+        (Polynomial.cyclotomic m ℤ).eval 0) := by
+      have hsub := Polynomial.sub_dvd_eval_sub (a : ℤ) (0 : ℤ) (Polynomial.cyclotomic m ℤ)
+      rw [sub_zero] at hsub
+      exact hp_dvd_a.trans hsub
+    have hp_dvd_0 : (p : ℤ) ∣ (Polynomial.cyclotomic m ℤ).eval 0 := by
+      have hdiff := dvd_sub hp_dvd_N hcong
+      simpa [N] using hdiff
+    have h0_unit : IsUnit ((Polynomial.cyclotomic m ℤ).eval 0) := by
+      rcases eq_or_lt_of_le (Nat.succ_le_of_lt hm) with rfl | hm2
+      · simp [Polynomial.cyclotomic_one]
+      · rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.cyclotomic_coeff_zero ℤ hm2]
+        exact isUnit_one
+    have hp_unit : IsUnit (p : ℤ) := isUnit_of_dvd_unit hp_dvd_0 h0_unit
+    have hp1 : p = 1 := by simpa using Int.isUnit_iff_natAbs_eq.mp hp_unit
+    exact hp_prime.ne_one hp1
+  have hBp : B < p := lt_of_le_of_lt hBM hMp
+  have hmp : m < p := lt_of_le_of_lt hmM hMp
+  -- Work in `ZMod p`: `a` is a primitive `m`-th root of unity, so `m ∣ p - 1`.
+  have : Fact p.Prime := ⟨hp_prime⟩
+  have hne0_m : (m : ZMod p) ≠ 0 := by
     intro h0
-    exact hp_ndvd_m ((ZMod.natCast_eq_zero_iff m p).mp h0)⟩
-  have hq_nz : (q : ZMod p) ≠ 0 := by
+    have hdvd : p ∣ m := (ZMod.natCast_eq_zero_iff m p).mp h0
+    exact absurd (Nat.le_of_dvd hm hdvd) (not_le.mpr hmp)
+  have : NeZero (m : ZMod p) := ⟨hne0_m⟩
+  have hroot : (Polynomial.cyclotomic m (ZMod p)).IsRoot (a : ZMod p) := by
+    rw [Polynomial.IsRoot.def]
+    have hmap : (Polynomial.cyclotomic m ℤ).map (Int.castRingHom (ZMod p)) =
+        Polynomial.cyclotomic m (ZMod p) := Polynomial.map_cyclotomic_int m (ZMod p)
+    rw [← hmap, Polynomial.eval_map]
+    have hev : Polynomial.eval₂ (Int.castRingHom (ZMod p)) (a : ZMod p)
+        (Polynomial.cyclotomic m ℤ) = ((N : ℤ) : ZMod p) := by
+      dsimp only [N]
+      have h1 := Polynomial.hom_eval₂ (Polynomial.cyclotomic m ℤ) (RingHom.id ℤ)
+        (Int.castRingHom (ZMod p)) (a : ℤ)
+      simp only [Polynomial.eval₂_id, RingHom.comp_id, map_natCast, eq_intCast] at h1
+      exact h1.symm
+    rw [hev]
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd N p).mpr hp_dvd_N
+  have hprim : IsPrimitiveRoot (a : ZMod p) m :=
+    (Polynomial.isRoot_cyclotomic_iff (n := m) (R := ZMod p)).mp hroot
+  have ha_ne0 : (a : ZMod p) ≠ 0 := by
     intro h0
-    exact hp_ndvd_q ((ZMod.natCast_eq_zero_iff q p).mp h0)
-  have hroot : (Polynomial.cyclotomic m (ZMod p)).IsRoot (q : ZMod p) := by
-    change (Polynomial.cyclotomic m (ZMod p)).eval (q : ZMod p) = 0
-    have hmap : Polynomial.cyclotomic m (ZMod p) =
-        (Polynomial.cyclotomic m ℤ).map (Int.castRingHom (ZMod p)) :=
-      (Polynomial.map_cyclotomic_int m (ZMod p)).symm
-    rw [hmap, show (q : ZMod p) = ((q : ℤ) : ZMod p) by simp, Polynomial.eval_intCast_map]
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd v p).mpr hp_dvd_v
-  have hprim : IsPrimitiveRoot (q : ZMod p) m := isRoot_cyclotomic_iff.mp hroot
-  let u : (ZMod p)ˣ := Units.mk0 (q : ZMod p) hq_nz
-  have hu_pow : u ^ m = 1 := by
-    ext
-    simp only [Units.val_pow_eq_pow_val, Units.val_one, Units.val_mk0, u]
-    exact hprim.pow_eq_one
-  have hord : orderOf u = m := by
-    refine orderOf_eq_of_pow_and_pow_div_prime (by omega) hu_pow ?_
-    intro r hr hrm hpow
-    have hpow' : (q : ZMod p) ^ (m / r) = 1 := by
-      have := congrArg Units.val hpow
-      simpa [u] using this
-    have hle : m ≤ m / r := Nat.le_of_dvd (Nat.div_pos (Nat.le_of_dvd (by omega) hrm) hr.pos)
-      (hprim.dvd_of_pow_eq_one _ hpow')
-    have hlt : m / r < m := Nat.div_lt_self (by omega) hr.one_lt
-    omega
-  have hdvd : m ∣ p - 1 := by
-    rw [← hord, ← ZMod.card_units p]
-    exact orderOf_dvd_card
-  exact ⟨p, hp, hp_gt_B, hdvd⟩
+    have h1 := hprim.pow_eq_one
+    rw [h0, zero_pow hm.ne'] at h1
+    exact zero_ne_one h1
+  let u : (ZMod p)ˣ := Units.mk0 (a : ZMod p) ha_ne0
+  have hu_prim : IsPrimitiveRoot u m := by
+    rw [IsPrimitiveRoot.iff_def]
+    refine ⟨Units.ext (by simpa [u] using hprim.pow_eq_one), fun l hl => ?_⟩
+    exact hprim.dvd_of_pow_eq_one l (by simpa [u] using congrArg Units.val hl)
+  have hord : orderOf u = m := hu_prim.eq_orderOf.symm
+  have hdvd_card : orderOf u ∣ Fintype.card (ZMod p)ˣ := orderOf_dvd_card
+  rw [hord, ZMod.card_units_eq_totient, Nat.totient_prime hp_prime] at hdvd_card
+  exact ⟨p, hp_prime, hBp, hdvd_card⟩
 
-/-- Given `d : Fin k → ℕ` with `2 ≤ d i`, choose strictly increasing primes `p : Fin k → ℕ`
-with `d i ∣ p i - 1`. -/
-private lemma exists_strictMono_primes_dvd_pred :
-    ∀ (k : ℕ) (d : Fin k → ℕ), (∀ i, 2 ≤ d i) →
-      ∃ p : Fin k → ℕ, StrictMono p ∧ ∀ i, (p i).Prime ∧ d i ∣ p i - 1
-  | 0, _, _ => ⟨Fin.elim0, fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
-  | k + 1, d, hd => by
-    obtain ⟨p', hp'_mono, hp'_prop⟩ :=
-      exists_strictMono_primes_dvd_pred k (fun i => d i.castSucc) (fun i => hd i.castSucc)
-    let B : ℕ := Finset.univ.sup p'
-    obtain ⟨q, hq_prime, hq_gt, hq_dvd⟩ :=
-      exists_prime_gt_and_dvd_pred (d (Fin.last k)) B (hd (Fin.last k))
-    refine ⟨Fin.snoc p' q, ?_, ?_⟩
-    · intro i j hij
-      revert i hij
-      refine Fin.lastCases ?_ (fun j' => ?_) j
-      · refine Fin.lastCases (fun h => absurd h (lt_irrefl _)) (fun i' _ => ?_)
-        simp only [Fin.snoc_castSucc, Fin.snoc_last]
-        exact lt_of_le_of_lt (Finset.le_sup (f := p') (Finset.mem_univ i')) hq_gt
-      · refine Fin.lastCases (fun h => ?_) (fun i' h => ?_)
-        · exfalso; exact not_lt_of_ge (Fin.le_last j'.castSucc) h
-        · simp only [Fin.snoc_castSucc]
-          exact hp'_mono (Fin.castSucc_lt_castSucc_iff.mp h)
+/-- Given `k : ℕ` and `d ≥ 1`, there exist `k` strictly increasing primes `p_i` with `d ∣ p_i - 1`. -/
+lemma exists_strictMono_primes_dvd_pred {d : ℕ} (hd : 0 < d) :
+    ∀ k : ℕ, ∃ p : Fin k → ℕ, StrictMono p ∧ (∀ i, (p i).Prime) ∧ (∀ i, d ∣ p i - 1) := by
+  intro k
+  induction k with
+  | zero =>
+    exact ⟨Fin.elim0, fun a => Fin.elim0 a, fun a => Fin.elim0 a, fun a => Fin.elim0 a⟩
+  | succ k ih =>
+    obtain ⟨p, hmono, hprime, hdvd⟩ := ih
+    let B : ℕ := if hk : 0 < k then p ⟨k - 1, by omega⟩ else 0
+    obtain ⟨q, hq_prime, hBq, hq_dvd⟩ := exists_prime_gt_and_dvd_pred hd B
+    let p' : Fin (k + 1) → ℕ := Fin.snoc p q
+    have hlt_q : ∀ i : Fin k, p i < q := by
+      intro i
+      have hk : 0 < k := Nat.pos_of_ne_zero (by intro h; subst h; exact Fin.elim0 i)
+      have hle : p i ≤ B := by
+        simp only [B, dif_pos hk]
+        exact hmono.monotone (by show i.1 ≤ k - 1; omega)
+      exact lt_of_le_of_lt hle hBq
+    refine ⟨p', ?_, ?_, ?_⟩
+    · intro a
+      refine Fin.lastCases ?_ (fun a' => ?_) a
+      · intro b hab; exact absurd hab (not_lt_of_ge (Fin.le_last b))
+      · intro b
+        refine Fin.lastCases ?_ (fun b' => ?_) b
+        · intro _; simp only [p', Fin.snoc_castSucc, Fin.snoc_last]; exact hlt_q a'
+        · intro hab; simp only [p', Fin.snoc_castSucc]; exact hmono (Fin.castSucc_lt_castSucc_iff.mp hab)
     · intro i
       refine Fin.lastCases ?_ (fun i' => ?_) i
-      · simp only [Fin.snoc_last]; exact ⟨hq_prime, hq_dvd⟩
-      · simp only [Fin.snoc_castSucc]; exact hp'_prop i'
+      · simpa [p'] using hq_prime
+      · simpa [p'] using hprime i'
+    · intro i
+      refine Fin.lastCases ?_ (fun i' => ?_) i
+      · simpa [p'] using hq_dvd
+      · simpa [p'] using hdvd i'
 
--- ============================================================================
--- Section 2: CRT and Surjection from (ZMod (∏ pᵢ))ˣ to ∏ Multiplicative (ZMod dᵢ)
--- ============================================================================
+/- Part 2: Every finite abelian group is a quotient of `(ZMod N)ˣ` -/
 
-/-- Chinese Remainder Theorem for a finite product of pairwise coprime moduli. -/
-private noncomputable def zmodProdEquiv :
-    ∀ (k : ℕ) (m : Fin k → ℕ), (∀ i j, i ≠ j → Nat.Coprime (m i) (m j)) →
-      ZMod (∏ i : Fin k, m i) ≃+* ∀ i : Fin k, ZMod (m i)
-  | 0, _, _ =>
-    { toFun := fun _ i => Fin.elim0 i
-      invFun := fun _ => 0
-      left_inv := fun x => by
-        change (0 : ZMod 1) = x
-        exact Subsingleton.elim _ _
-      right_inv := fun f => funext fun i => Fin.elim0 i
-      map_mul' := fun _ _ => funext fun i => Fin.elim0 i
-      map_add' := fun _ _ => funext fun i => Fin.elim0 i }
-  | k + 1, m, hcop => by
-    let m' : Fin k → ℕ := fun i => m i.castSucc
-    have hcop' : ∀ i j : Fin k, i ≠ j → Nat.Coprime (m' i) (m' j) := fun i j hij =>
-      hcop i.castSucc j.castSucc (fun h => hij (Fin.castSucc_injective k h))
-    have hcop_last : Nat.Coprime (∏ i : Fin k, m' i) (m (Fin.last k)) :=
-      Nat.Coprime.prod_left fun i _ =>
-        hcop i.castSucc (Fin.last k) (Fin.castSucc_ne_last i)
-    have hprod : (∏ i : Fin (k + 1), m i) = (∏ i : Fin k, m' i) * m (Fin.last k) :=
-      Fin.prod_univ_castSucc m
-    let e1 : ZMod (∏ i : Fin (k + 1), m i) ≃+* ZMod ((∏ i : Fin k, m' i) * m (Fin.last k)) :=
-      ZMod.ringEquivCongr hprod
-    let e2 : ZMod ((∏ i : Fin k, m' i) * m (Fin.last k)) ≃+*
-        ZMod (∏ i : Fin k, m' i) × ZMod (m (Fin.last k)) :=
-      ZMod.chineseRemainder hcop_last
-    let e3 : ZMod (∏ i : Fin k, m' i) ≃+* (∀ i : Fin k, ZMod (m' i)) :=
-      zmodProdEquiv k m' hcop'
-    let e4 : (ZMod (∏ i : Fin k, m' i) × ZMod (m (Fin.last k))) ≃+*
-        ((∀ i : Fin k, ZMod (m' i)) × ZMod (m (Fin.last k))) :=
-      RingEquiv.prodCongr e3 (RingEquiv.refl _)
-    let e5 : ((∀ i : Fin k, ZMod (m' i)) × ZMod (m (Fin.last k))) ≃+*
-        (∀ i : Fin (k + 1), ZMod (m i)) :=
-      { toFun := fun p => Fin.snoc (α := fun i => ZMod (m i)) p.1 p.2
-        invFun := fun f => (fun i => f i.castSucc, f (Fin.last k))
-        left_inv := fun ⟨f, a⟩ => by
-          ext i
-          · simp only [Fin.snoc_castSucc]
-          · simp only [Fin.snoc_last]
-        right_inv := fun f => by
-          funext i
-          refine Fin.lastCases ?_ (fun i' => ?_) i
-          · simp only [Fin.snoc_last]
-          · simp only [Fin.snoc_castSucc]
-        map_mul' := fun ⟨f1, a1⟩ ⟨f2, a2⟩ => by
-          funext i
-          refine Fin.lastCases ?_ (fun i' => ?_) i
-          · simp only [Prod.snd_mul, Fin.snoc_last, Pi.mul_apply]
-          · simp only [Prod.fst_mul, Fin.snoc_castSucc, Pi.mul_apply]
-        map_add' := fun ⟨f1, a1⟩ ⟨f2, a2⟩ => by
-          funext i
-          refine Fin.lastCases ?_ (fun i' => ?_) i
-          · simp only [Prod.snd_add, Fin.snoc_last, Pi.add_apply]
-          · simp only [Prod.fst_add, Fin.snoc_castSucc, Pi.add_apply] }
-    exact e1.trans (e2.trans (e4.trans e5))
-
-/-- Surjection from `(ZMod p)ˣ` onto `Multiplicative (ZMod d)` whenever `p` is prime and `d ∣ p - 1`. -/
-private lemma exists_surj_zmodUnits_to_multZMod (p d : ℕ) (hp : p.Prime) (hd_pos : 1 ≤ d)
-    (hd : d ∣ p - 1) :
-    ∃ φ : (ZMod p)ˣ →* Multiplicative (ZMod d), Function.Surjective φ := by
+/-- For a prime `p` with `d ∣ p - 1` and an element `x` of a group `G` with `x ^ d = 1`,
+there is a group homomorphism `(ZMod p)ˣ →* G` whose image contains `x`. -/
+lemma exists_hom_zmod_units_hitting {G : Type*} [Group G] {p d : ℕ}
+    (hp : p.Prime) (hdvd : d ∣ p - 1) (x : G) (hx : x ^ d = 1) :
+    ∃ (ψ : (ZMod p)ˣ →* G) (γ : (ZMod p)ˣ), ψ γ = x := by
   have : Fact p.Prime := ⟨hp⟩
-  have : NeZero (p - 1) := ⟨by have := hp.two_le; omega⟩
-  have : NeZero d := ⟨by omega⟩
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
-  have hcard : Fintype.card (ZMod p)ˣ = p - 1 := ZMod.card_units p
-  have hord : orderOf g = p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, hcard]
-  have hgp : g ^ (p - 1) = 1 := by rw [← hord, pow_orderOf_eq_one]
-  -- Build isomorphism `Multiplicative (ZMod (p - 1)) ≃* (ZMod p)ˣ` sending `a ↦ g ^ a.val`.
-  let ψ : Multiplicative (ZMod (p - 1)) →* (ZMod p)ˣ :=
-    { toFun := fun a => g ^ (Multiplicative.toAdd a).val
+  obtain ⟨γ, hγ⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
+  let f : Multiplicative ℤ →* (ZMod p)ˣ := zpowersHom (ZMod p)ˣ γ
+  let g : Multiplicative ℤ →* G := zpowersHom G x
+  have hf_surj : Function.Surjective f := by
+    intro u
+    obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hγ u)
+    exact ⟨Multiplicative.ofAdd n, by simp [f]⟩
+  have hord_γ : orderOf γ = p - 1 := by
+    have h1 := orderOf_eq_card_of_forall_mem_zpowers hγ
+    rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.totient_prime hp] at h1
+    exact h1
+  have hker : ∀ z ∈ f.ker, g z = 1 := by
+    intro z hz
+    rw [MonoidHom.mem_ker] at hz
+    have h1 : γ ^ (Multiplicative.toAdd z) = 1 := by simpa [f] using hz
+    have h2 : (orderOf γ : ℤ) ∣ Multiplicative.toAdd z := orderOf_dvd_iff_zpow_eq_one.mpr h1
+    have h3 : (orderOf x : ℤ) ∣ (d : ℤ) := by exact_mod_cast orderOf_dvd_of_pow_eq_one hx
+    have h4 : (d : ℤ) ∣ (orderOf γ : ℤ) := by rw [hord_γ]; exact_mod_cast hdvd
+    have h5 : (orderOf x : ℤ) ∣ Multiplicative.toAdd z := (h3.trans h4).trans h2
+    have h6 : x ^ (Multiplicative.toAdd z) = 1 := orderOf_dvd_iff_zpow_eq_one.mp h5
+    simpa [g] using h6
+  let qhom : Multiplicative ℤ ⧸ f.ker →* G := QuotientGroup.lift f.ker g hker
+  let e : Multiplicative ℤ ⧸ f.ker ≃* (ZMod p)ˣ :=
+    QuotientGroup.quotientKerEquivOfSurjective f hf_surj
+  let ψ : (ZMod p)ˣ →* G := qhom.comp e.symm.toMonoidHom
+  refine ⟨ψ, γ, ?_⟩
+  have he1 : e (QuotientGroup.mk (Multiplicative.ofAdd (1 : ℤ))) = γ := by
+    change f (Multiplicative.ofAdd (1 : ℤ)) = γ
+    simp [f]
+  have hsymm : e.symm γ = QuotientGroup.mk (Multiplicative.ofAdd (1 : ℤ)) :=
+    e.injective (by simp [he1])
+  change qhom (e.symm γ) = x
+  rw [hsymm]
+  change g (Multiplicative.ofAdd (1 : ℤ)) = x
+  simp [g]
+
+/-- Every finite commutative group is a quotient of `(ZMod N)ˣ` for some `N > 0`. -/
+lemma exists_surj_from_zmod_units (G : Type) [CommGroup G] [Fintype G] :
+    ∃ (N : ℕ) (_ : 0 < N) (φ : (ZMod N)ˣ →* G), Function.Surjective φ := by
+  let k : ℕ := Fintype.card G
+  have hk_pos : 0 < k := Fintype.card_pos
+  obtain ⟨p, hmono, hprime, hdvd⟩ := exists_strictMono_primes_dvd_pred hk_pos k
+  let eG : Fin k ≃ G := (Fintype.equivFin G).symm
+  have hpow : ∀ i : Fin k, (eG i) ^ k = 1 := fun i => pow_card_eq_one
+  have hex : ∀ i : Fin k, ∃ (ψ : (ZMod (p i))ˣ →* G) (γ : (ZMod (p i))ˣ), ψ γ = eG i :=
+    fun i => exists_hom_zmod_units_hitting (hprime i) (hdvd i) (eG i) (hpow i)
+  choose ψ γ hψγ using hex
+  let N : ℕ := ∏ i : Fin k, p i
+  have hN_pos : 0 < N := prod_pos fun i _ => (hprime i).pos
+  have hp_dvd_N : ∀ i : Fin k, p i ∣ N := fun i => dvd_prod_of_mem p (mem_univ i)
+  let π : ∀ i : Fin k, (ZMod N)ˣ →* (ZMod (p i))ˣ :=
+    fun i => Units.map (ZMod.castHom (hp_dvd_N i) (ZMod (p i))).toMonoidHom
+  let φ : (ZMod N)ˣ →* G :=
+    { toFun := fun u => ∏ i : Fin k, ψ i (π i u)
       map_one' := by simp
-      map_mul' := fun a b => by
-        change g ^ (Multiplicative.toAdd a + Multiplicative.toAdd b).val =
-          g ^ (Multiplicative.toAdd a).val * g ^ (Multiplicative.toAdd b).val
-        rw [← pow_add, ZMod.val_add]
-        conv_rhs => rw [← Nat.div_add_mod ((Multiplicative.toAdd a).val + (Multiplicative.toAdd b).val) (p - 1)]
-        rw [pow_add, pow_mul, hgp, one_pow, one_mul] }
-  have hψ_inj : Function.Injective ψ := by
-    intro a b hab
-    have h1 : g ^ (Multiplicative.toAdd a).val = g ^ (Multiplicative.toAdd b).val := hab
-    have heq_mod : (Multiplicative.toAdd a).val ≡ (Multiplicative.toAdd b).val [MOD orderOf g] :=
-      pow_eq_pow_iff_modEq.mp h1
-    rw [hord] at heq_mod
-    have hlt_a : (Multiplicative.toAdd a).val < p - 1 := ZMod.val_lt _
-    have hlt_b : (Multiplicative.toAdd b).val < p - 1 := ZMod.val_lt _
-    have hval_eq : (Multiplicative.toAdd a).val = (Multiplicative.toAdd b).val := by
-      rw [Nat.ModEq, Nat.mod_eq_of_lt hlt_a, Nat.mod_eq_of_lt hlt_b] at heq_mod
-      exact heq_mod
-    exact Multiplicative.toAdd.injective (ZMod.val_injective (p - 1) hval_eq)
-  have hψ_bij : Function.Bijective ψ :=
-    (Fintype.bijective_iff_injective_and_card ψ).mpr ⟨hψ_inj, by
-      rw [Fintype.card_of_bijective Multiplicative.toAdd.bijective, ZMod.card, hcard]⟩
-  let e : (ZMod p)ˣ ≃* Multiplicative (ZMod (p - 1)) := (MulEquiv.ofBijective ψ hψ_bij).symm
-  let castM : Multiplicative (ZMod (p - 1)) →* Multiplicative (ZMod d) :=
-    AddMonoidHom.toMultiplicative (ZMod.castHom hd (ZMod d)).toAddMonoidHom
-  refine ⟨castM.comp e.toMonoidHom, ?_⟩
-  intro y
-  let n : ℕ := (Multiplicative.toAdd y).val
-  refine ⟨e.symm (Multiplicative.ofAdd (n : ZMod (p - 1))), ?_⟩
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply, castM]
-  change Multiplicative.ofAdd ((ZMod.castHom hd (ZMod d)) (n : ZMod (p - 1))) = y
-  rw [map_natCast, ZMod.natCast_zmod_val]
-  rfl
+      map_mul' := fun a b => by simp [Finset.prod_mul_distrib] }
+  refine ⟨N, hN_pos, φ, ?_⟩
+  intro x
+  let i₀ : Fin k := eG.symm x
+  let M : ℕ := ∏ i ∈ univ.erase i₀, p i
+  have hN_eq : p i₀ * M = N := Finset.mul_prod_erase univ p (mem_univ i₀)
+  have hcop : Nat.Coprime (p i₀) M := by
+    refine Nat.Coprime.prod_right fun i hi => ?_
+    have hne : i ≠ i₀ := (mem_erase.mp hi).1
+    have hpne : p i₀ ≠ p i := fun h => hne (hmono.injective h.symm)
+    exact (Nat.coprime_primes (hprime i₀) (hprime i)).mpr hpne
+  -- Build `u : (ZMod N)ˣ` congruent to `γ i₀` mod `p i₀` and `1` mod `M` via binary CRT.
+  let crt : ZMod (p i₀ * M) ≃+* ZMod (p i₀) × ZMod M := ZMod.chineseRemainder hcop
+  let castN : ZMod (p i₀ * M) ≃+* ZMod N := ZMod.ringEquivCongr hN_eq
+  let e : ZMod N ≃+* ZMod (p i₀) × ZMod M := castN.symm.trans crt
+  let uVal : ZMod N := e.symm ((γ i₀ : ZMod (p i₀)), (1 : ZMod M))
+  let uInv : ZMod N := e.symm (((γ i₀)⁻¹ : ZMod (p i₀)), (1 : ZMod M))
+  have hu_mul : uVal * uInv = 1 := by
+    apply e.injective
+    simp [uVal, uInv, Prod.ext_iff]
+  have hu_mul' : uInv * uVal = 1 := by rw [mul_comm]; exact hu_mul
+  let u : (ZMod N)ˣ := ⟨uVal, uInv, hu_mul, hu_mul'⟩
+  -- Verify `π i₀ u = γ i₀` and `π i u = 1` for `i ≠ i₀`.
+  have hcast_eq : ∀ (m : ℕ) (hm : m ∣ N) (a : ZMod N),
+      ZMod.castHom hm (ZMod m) a =
+        ZMod.castHom (hN_eq ▸ hm : m ∣ p i₀ * M) (ZMod m) (castN.symm a) := by
+    intro m hm a
+    have hcomp : (ZMod.castHom (hN_eq ▸ hm : m ∣ p i₀ * M) (ZMod m)).comp castN.symm.toRingHom =
+        ZMod.castHom hm (ZMod m) := Subsingleton.elim _ _
+    exact (RingHom.congr_fun hcomp a).symm
+  have hπ0 : π i₀ u = γ i₀ := by
+    apply Units.ext
+    change ZMod.castHom (hp_dvd_N i₀) (ZMod (p i₀)) uVal = (γ i₀ : ZMod (p i₀))
+    rw [hcast_eq]
+    have h1 : ZMod.castHom (hN_eq ▸ hp_dvd_N i₀) (ZMod (p i₀)) (castN.symm uVal) =
+        (crt (castN.symm uVal)).1 := by
+      have hcomp : (RingHom.fst (ZMod (p i₀)) (ZMod M)).comp crt.toRingHom =
+          ZMod.castHom (hN_eq ▸ hp_dvd_N i₀) (ZMod (p i₀)) := Subsingleton.elim _ _
+      exact (RingHom.congr_fun hcomp (castN.symm uVal)).symm
+    rw [h1]
+    have h2 : crt (castN.symm uVal) = ((γ i₀ : ZMod (p i₀)), (1 : ZMod M)) := by
+      change e uVal = _
+      simp [uVal]
+    rw [h2]
+  have hπ_ne : ∀ i : Fin k, i ≠ i₀ → π i u = 1 := by
+    intro i hi
+    apply Units.ext
+    change ZMod.castHom (hp_dvd_N i) (ZMod (p i)) uVal = 1
+    rw [hcast_eq]
+    have hiM : p i ∣ M := dvd_prod_of_mem p (mem_erase.mpr ⟨hi, mem_univ i⟩)
+    have h1 : ZMod.castHom (hN_eq ▸ hp_dvd_N i) (ZMod (p i)) (castN.symm uVal) =
+        ZMod.castHom hiM (ZMod (p i)) (crt (castN.symm uVal)).2 := by
+      have hcomp : ((ZMod.castHom hiM (ZMod (p i))).comp
+          (RingHom.snd (ZMod (p i₀)) (ZMod M))).comp crt.toRingHom =
+          ZMod.castHom (hN_eq ▸ hp_dvd_N i) (ZMod (p i)) := Subsingleton.elim _ _
+      exact (RingHom.congr_fun hcomp (castN.symm uVal)).symm
+    rw [h1]
+    have h2 : crt (castN.symm uVal) = ((γ i₀ : ZMod (p i₀)), (1 : ZMod M)) := by
+      change e uVal = _
+      simp [uVal]
+    rw [h2, map_one]
+  refine ⟨u, ?_⟩
+  change ∏ i : Fin k, ψ i (π i u) = x
+  rw [Finset.prod_eq_single i₀]
+  · rw [hπ0, hψγ i₀]
+    simp [i₀]
+  · intro i _ hi
+    rw [hπ_ne i hi, map_one]
+  · intro h; exact absurd (mem_univ i₀) h
 
--- ============================================================================
--- Section 3: Cyclotomic Galois Group Isomorphism Gal(ℚ(ζ_M)/ℚ) ≃* (ZMod M)ˣ
--- ============================================================================
+/- Part 3: Cyclotomic Galois realization of every finite abelian group over `ℚ` -/
 
-/-- For every `M ≥ 1` and `M`-th cyclotomic extension `L / ℚ`, `Gal(L / ℚ) ≃* (ZMod M)ˣ`. -/
-private lemma exists_cyclotomic_gal_equiv_units (M : ℕ) (hM : 1 ≤ M)
-    (L : Type*) [Field L] [Algebra ℚ L] [FiniteDimensional ℚ L] [IsCyclotomicExtension {M} ℚ L] :
-    have : NeZero M := ⟨by omega⟩
-    Nonempty ((L ≃ₐ[ℚ] L) ≃* (ZMod M)ˣ) := by
-  have : NeZero M := ⟨by omega⟩
-  have : IsGalois ℚ L := IsCyclotomicExtension.isGalois {M} ℚ L
-  have hfinrank : Module.finrank ℚ L = M.totient :=
-    IsCyclotomicExtension.finrank L (Polynomial.cyclotomic.irreducible_rat (by omega))
-  let ζ : L := IsCyclotomicExtension.zeta M ℚ L
-  have hζ : IsPrimitiveRoot ζ M := IsCyclotomicExtension.zeta_spec M ℚ L
-  have hadj : Algebra.adjoin ℚ ({ζ} : Set L) = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    have hsub : Algebra.adjoin ℚ {b : L | ∃ m ∈ ({M} : Set ℕ), m ≠ 0 ∧ b ^ m = 1} ≤
-        Algebra.adjoin ℚ ({ζ} : Set L) := by
-      refine Algebra.adjoin_le ?_
-      rintro b ⟨m, hm, _, hbm⟩
-      rw [Set.mem_singleton_iff] at hm
-      subst hm
-      obtain ⟨k, _, rfl⟩ := hζ.eq_pow_of_pow_eq_one hbm
-      exact Subalgebra.pow_mem _ (Algebra.subset_adjoin (Set.mem_singleton ζ)) k
-    exact hsub (IsCyclotomicExtension.adjoin_roots (S := {M}) (A := ℚ) x)
-  -- For every σ ∈ Gal(L/ℚ), σ ζ = ζ ^ a.val for a unique a ∈ (ZMod M)ˣ.
-  have hσ_ex : ∀ σ : L ≃ₐ[ℚ] L, ∃! a : (ZMod M)ˣ, ζ ^ (a : ZMod M).val = σ ζ := by
-    intro σ
-    have hσζ_prim : IsPrimitiveRoot (σ ζ) M := hζ.map_of_injective σ.injective
-    obtain ⟨k, hk_lt, hk_eq⟩ := hζ.eq_pow_of_pow_eq_one hσζ_prim.pow_eq_one
-    have hk_cop : Nat.Coprime k M := (hζ.pow_iff_coprime (by omega) k).mp (hk_eq.symm ▸ hσζ_prim)
-    let a : (ZMod M)ˣ := ZMod.unitOfCoprime k hk_cop
-    have ha_val : (a : ZMod M).val = k := by
-      rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast_of_lt hk_lt]
-    refine ⟨a, by dsimp only; rw [ha_val]; exact hk_eq, ?_⟩
-    intro b hb
-    have hpow : ζ ^ (b : ZMod M).val = ζ ^ (a : ZMod M).val :=
-      hb.trans (by rw [ha_val]; exact hk_eq.symm)
-    have hval_eq : (b : ZMod M).val = (a : ZMod M).val :=
-      hζ.pow_inj (ZMod.val_lt _) (ZMod.val_lt _) hpow
-    exact Units.ext (ZMod.val_injective M hval_eq)
-  let χ : (L ≃ₐ[ℚ] L) →* (ZMod M)ˣ :=
-    { toFun := fun σ => (hσ_ex σ).choose
-      map_one' := by
-        symm
-        apply (hσ_ex 1).choose_spec.2
-        have hval : ((1 : (ZMod M)ˣ) : ZMod M).val = 1 % M := by
-          rw [Units.val_one, ← Nat.cast_one, ZMod.val_natCast]
-        rw [hval]
-        conv_rhs => rw [AlgEquiv.one_apply, ← pow_one ζ, ← Nat.div_add_mod 1 M]
-        rw [pow_add, pow_mul, hζ.pow_eq_one, one_pow, one_mul]
-      map_mul' := fun σ τ => by
-        let a := (hσ_ex σ).choose
-        let b := (hσ_ex τ).choose
-        have ha : ζ ^ (a : ZMod M).val = σ ζ := (hσ_ex σ).choose_spec.1
-        have hb : ζ ^ (b : ZMod M).val = τ ζ := (hσ_ex τ).choose_spec.1
-        refine ((hσ_ex (σ * τ)).choose_spec.2 (a * b) ?_).symm
-        change ζ ^ ((a : ZMod M) * (b : ZMod M)).val = σ (τ ζ)
-        rw [ZMod.val_mul]
-        have hmod_pow : ζ ^ (((a : ZMod M).val * (b : ZMod M).val) % M) =
-            ζ ^ ((a : ZMod M).val * (b : ZMod M).val) := by
-          conv_rhs => rw [← Nat.div_add_mod ((a : ZMod M).val * (b : ZMod M).val) M]
-          rw [pow_add, pow_mul, hζ.pow_eq_one, one_pow, one_mul]
-        rw [hmod_pow, pow_mul, ha, ← map_pow, hb] }
-  have hχ_spec : ∀ σ : L ≃ₐ[ℚ] L, ζ ^ (χ σ : ZMod M).val = σ ζ :=
-    fun σ => (hσ_ex σ).choose_spec.1
-  have hχ_inj : Function.Injective χ := by
-    intro σ τ hst
-    apply AlgEquiv.ext
-    intro y
-    have hy : y ∈ Algebra.adjoin ℚ ({ζ} : Set L) := hadj.symm ▸ Algebra.mem_top
-    refine Algebra.adjoin_induction ?_ ?_ ?_ ?_ hy
-    · intro z hz
-      rw [Set.mem_singleton_iff] at hz
-      subst hz
-      rw [← hχ_spec σ, ← hχ_spec τ, hst]
-    · intro q; rw [AlgEquiv.commutes, AlgEquiv.commutes]
-    · intro x1 x2 _ _ hx1 hx2; rw [map_add, map_add, hx1, hx2]
-    · intro x1 x2 _ _ hx1 hx2; rw [map_mul, map_mul, hx1, hx2]
-  have : Fintype (L ≃ₐ[ℚ] L) := Fintype.ofFinite _
-  have hcard_gal : Fintype.card (L ≃ₐ[ℚ] L) = Fintype.card (ZMod M)ˣ := by
-    rw [← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank ℚ L,
-      hfinrank, ZMod.card_units_eq_totient]
-  have hχ_bij : Function.Bijective χ :=
-    (Fintype.bijective_iff_injective_and_card χ).mpr ⟨hχ_inj, hcard_gal⟩
-  exact ⟨MulEquiv.ofBijective χ hχ_bij⟩
+/-- Every finite abelian group is Galois-realizable over `ℚ`. -/
+lemma abelian_isRealizable (G : Type) [Group G] [Fintype G]
+    (hcomm : ∀ x y : G, x * y = y * x) :
+    InverseGalois.IsRealizable ℚ G := by
+  let _ : CommGroup G := { ‹Group G› with mul_comm := hcomm }
+  obtain ⟨N, hN_pos, φ, hφ_surj⟩ := exists_surj_from_zmod_units G
+  have : NeZero N := ⟨hN_pos.ne'⟩
+  let K := CyclotomicField N ℚ
+  have : IsCyclotomicExtension {N} ℚ K := CyclotomicField.isCyclotomicExtension N ℚ
+  have : FiniteDimensional ℚ K := IsCyclotomicExtension.finiteDimensional {N} ℚ K
+  have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {N} ℚ K
+  let eAut : (K ≃ₐ[ℚ] K) ≃* (ZMod N)ˣ :=
+    IsCyclotomicExtension.autEquivPow K (Polynomial.cyclotomic.irreducible_rat hN_pos)
+  let Φ : (K ≃ₐ[ℚ] K) →* G := φ.comp eAut.toMonoidHom
+  have hΦ_surj : Function.Surjective Φ := hφ_surj.comp eAut.surjective
+  let S : Subgroup (K ≃ₐ[ℚ] K) := Φ.ker
+  have : S.Normal := MonoidHom.normal_ker Φ
+  let E : IntermediateField ℚ K := IntermediateField.fixedField S
+  have : IsGalois ℚ E := IsGalois.of_fixedField_normal_subgroup S
+  let e1 : (K ≃ₐ[ℚ] K) ⧸ S ≃* G := QuotientGroup.quotientKerEquivOfSurjective Φ hΦ_surj
+  let e2 : (K ≃ₐ[ℚ] K) ⧸ S ≃* (E ≃ₐ[ℚ] E) :=
+    IsGalois.normalAutEquivQuotient S
+  let eGal : G ≃* (E ≃ₐ[ℚ] E) := e1.symm.trans e2
+  exact ⟨⟨{ L := ↥E
+            to_field := inferInstance
+            to_algebra := inferInstance
+            to_isGalois := inferInstance
+            iso := eGal }⟩⟩
 
--- ============================================================================
--- Section 4: Every Finite Abelian Group Is a Galois Group of a Monic ℤ[X]
--- ============================================================================
+end P_IGP_Abelian
 
-/-- Any finite commutative group is a quotient of `∏ i : Fin k, Multiplicative (ZMod (d i))`
-with all `d i ≥ 2`. -/
-private lemma exists_surj_from_multZMod_prod (H : Type) [CommGroup H] [Finite H] :
-    ∃ (k : ℕ) (d : Fin k → ℕ) (_ : ∀ i, 2 ≤ d i)
-      (ψ : (∀ i : Fin k, Multiplicative (ZMod (d i))) →* H), Function.Surjective ψ := by
-  have : Fintype H := Fintype.ofFinite H
-  let k : ℕ := Fintype.card H
-  let eH : Fin k ≃ H := (Fintype.equivFin H).symm
-  let d : Fin k → ℕ := fun i => 2 * orderOf (eH i)
-  have hd_ge2 : ∀ i : Fin k, 2 ≤ d i := fun i => by
-    have hpos : 0 < orderOf (eH i) := orderOf_pos (eH i)
-    dsimp only [d]; omega
-  have hpow_d : ∀ i : Fin k, (eH i) ^ (d i) = 1 := fun i => by
-    dsimp only [d]
-    rw [mul_comm, pow_mul, pow_orderOf_eq_one, one_pow]
-  have : ∀ i : Fin k, NeZero (d i) := fun i => ⟨by have := hd_ge2 i; omega⟩
-  let ψ : (∀ i : Fin k, Multiplicative (ZMod (d i))) →* H :=
-    { toFun := fun c => ∏ i : Fin k, (eH i) ^ (Multiplicative.toAdd (c i)).val
-      map_one' := by simp
-      map_mul' := fun a b => by
-        simp only [Pi.mul_apply, ← Finset.prod_mul_distrib]
-        refine Finset.prod_congr rfl fun i _ => ?_
-        change (eH i) ^ (Multiplicative.toAdd (a i) + Multiplicative.toAdd (b i)).val =
-          (eH i) ^ (Multiplicative.toAdd (a i)).val * (eH i) ^ (Multiplicative.toAdd (b i)).val
-        rw [← pow_add, ZMod.val_add]
-        conv_rhs =>
-          rw [← Nat.div_add_mod ((Multiplicative.toAdd (a i)).val + (Multiplicative.toAdd (b i)).val) (d i)]
-        rw [pow_add, pow_mul, hpow_d i, one_pow, one_mul] }
-  refine ⟨k, d, hd_ge2, ψ, ?_⟩
-  intro h
-  let i₀ : Fin k := eH.symm h
-  let c : ∀ i : Fin k, Multiplicative (ZMod (d i)) :=
-    fun i => if hi : i = i₀ then Multiplicative.ofAdd (1 : ZMod (d i)) else 1
-  refine ⟨c, ?_⟩
-  have hterm : ∀ i : Fin k, (eH i) ^ (Multiplicative.toAdd (c i)).val = if i = i₀ then h else 1 := by
-    intro i
-    by_cases hi : i = i₀
-    · subst hi
-      simp only [c, ↓reduceDIte, toAdd_ofAdd, ↓reduceIte]
-      have : Fact (1 < d i₀) := ⟨by have := hd_ge2 i₀; omega⟩
-      rw [ZMod.val_one, pow_one]
-      exact eH.apply_symm_apply h
-    · simp only [c, hi, ↓reduceDIte, toAdd_one, ZMod.val_zero, pow_zero, ↓reduceIte]
-  change (∏ i : Fin k, (eH i) ^ (Multiplicative.toAdd (c i)).val) = h
-  rw [Finset.prod_congr rfl (fun i _ => hterm i)]
-  simp
-
-/-- Any finite Galois extension `K / ℚ` with `H ≃* Gal(K/ℚ)` yields a monic `f : ℤ[X]`
-whose image in `ℚ[X]` is irreducible with Galois group isomorphic to `H`. -/
-private lemma exists_monic_int_of_galois (H K : Type) [Group H] [Finite H]
-    [Field K] [Algebra ℚ K] [FiniteDimensional ℚ K] [IsGalois ℚ K]
-    (e : H ≃* (K ≃ₐ[ℚ] K)) :
-    ∃ f : ℤ[X], f.Monic ∧ Irreducible (f.map (Int.castRingHom ℚ)) ∧
-      Nonempty (H ≃* (f.map (Int.castRingHom ℚ)).Gal) := by
-  obtain ⟨a, ha⟩ := Field.exists_primitive_element ℚ K
-  obtain ⟨d, hd⟩ := (IsGalois.integral ℚ a).exists_multiple_integral_of_isLocalization
-    (nonZeroDivisors ℤ) a
-  let b : K := d • a
-  have hb : ℚ⟮b⟯ = ⊤ := by
-    apply top_unique
-    rw [← ha, adjoin_simple_le_iff]
-    have hdQ : ((d : ℤ) : ℚ) ≠ 0 := by
-      exact_mod_cast (mem_nonZeroDivisors_iff_ne_zero.mp d.property)
-    have hdK : algebraMap ℚ K ((d : ℤ) : ℚ) ≠ 0 := by
-      intro hzero
-      exact hdQ ((algebraMap ℚ K).injective (hzero.trans (map_zero _).symm))
-    have hinv := (ℚ⟮b⟯).inv_mem ((ℚ⟮b⟯).algebraMap_mem ((d : ℤ) : ℚ))
-    have hmul := (ℚ⟮b⟯).mul_mem hinv (mem_adjoin_simple_self ℚ b)
-    have hb_eq : b = algebraMap ℚ K ((d : ℤ) : ℚ) * a := by
-      simp [b, Submonoid.smul_def, zsmul_eq_mul]
-    simpa only [hb_eq, ← mul_assoc, inv_mul_cancel₀ hdK, one_mul] using hmul
-  have hsplit : (minpoly ℚ b).IsSplittingField ℚ K := by
-    refine ⟨IsGalois.splits ℚ b, ?_⟩
-    rw [eq_top_iff, ← IntermediateField.top_toSubalgebra, ← hb,
-      adjoin_simple_toSubalgebra_of_isAlgebraic (IsGalois.integral ℚ b).isAlgebraic]
-    apply Algebra.adjoin_mono
-    rw [Set.singleton_subset_iff, Polynomial.mem_rootSet]
-    exact ⟨minpoly.ne_zero (IsGalois.integral ℚ b), minpoly.aeval _ _⟩
-  have heq : (minpoly ℤ b).map (Int.castRingHom ℚ) = minpoly ℚ b :=
-    (minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hd).symm
-  refine ⟨minpoly ℤ b, minpoly.monic hd, ?_⟩
-  rw [heq]
-  exact ⟨minpoly.irreducible (IsGalois.integral ℚ b),
-    ⟨e.trans (Polynomial.IsSplittingField.algEquiv K (minpoly ℚ b)).autCongr⟩⟩
-
-/-- Every finite commutative group is realized by an irreducible monic `f : ℤ[X]`. -/
-private lemma realizable_monic_int_of_commGroup (H : Type) [CommGroup H] [Finite H] :
-    ∃ f : ℤ[X], f.Monic ∧ Irreducible (f.map (Int.castRingHom ℚ)) ∧
-      Nonempty (H ≃* (f.map (Int.castRingHom ℚ)).Gal) := by
-  obtain ⟨k, d, hd_ge2, ψ, hψ_surj⟩ := exists_surj_from_multZMod_prod H
-  obtain ⟨p, hp_mono, hp_prop⟩ := exists_strictMono_primes_dvd_pred k d hd_ge2
-  have hp_cop : ∀ i j : Fin k, i ≠ j → Nat.Coprime (p i) (p j) := fun i j hij =>
-    (Nat.coprime_primes (hp_prop i).1 (hp_prop j).1).mpr (fun h => hij (hp_mono.injective h))
-  let M : ℕ := ∏ i : Fin k, p i
-  have hM_pos : 1 ≤ M :=
-    Finset.one_le_prod' fun i _ => (hp_prop i).1.one_lt.le
-  have : NeZero M := ⟨by omega⟩
-  -- Build surjection `(ZMod M)ˣ ↠ ∀ i, Multiplicative (ZMod (d i))`.
-  let ePiUnits : (∀ i : Fin k, ZMod (p i))ˣ ≃* (∀ i : Fin k, (ZMod (p i))ˣ) :=
-    { toFun := fun u i =>
-        { val := u.val i
-          inv := u.inv i
-          val_inv := congrFun u.val_inv i
-          inv_val := congrFun u.inv_val i }
-      invFun := fun f =>
-        { val := fun i => (f i).val
-          inv := fun i => (f i).inv
-          val_inv := funext fun i => (f i).val_inv
-          inv_val := funext fun i => (f i).inv_val }
-      left_inv := fun u => Units.ext (funext fun _ => rfl)
-      right_inv := fun f => funext fun i => Units.ext rfl
-      map_mul' := fun _ _ => funext fun _ => Units.ext rfl }
-  let eCRT : (ZMod M)ˣ ≃* (∀ i : Fin k, (ZMod (p i))ˣ) :=
-    (Units.mapEquiv (zmodProdEquiv k p hp_cop).toMulEquiv).trans ePiUnits
-  have hφ_ex : ∀ i : Fin k, ∃ φ : (ZMod (p i))ˣ →* Multiplicative (ZMod (d i)),
-      Function.Surjective φ := fun i =>
-    exists_surj_zmodUnits_to_multZMod (p i) (d i) (hp_prop i).1 (by have := hd_ge2 i; omega) (hp_prop i).2
-  let φProd : (∀ i : Fin k, (ZMod (p i))ˣ) →* (∀ i : Fin k, Multiplicative (ZMod (d i))) :=
-    { toFun := fun u i => (hφ_ex i).choose (u i)
-      map_one' := funext fun i => map_one _
-      map_mul' := fun u v => funext fun i => map_mul _ (u i) (v i) }
-  have hφProd_surj : Function.Surjective φProd := fun y =>
-    ⟨fun i => ((hφ_ex i).choose_spec (y i)).choose,
-     funext fun i => ((hφ_ex i).choose_spec (y i)).choose_spec⟩
-  -- Compose with `Gal(ℚ(ζ_M)/ℚ) ≃* (ZMod M)ˣ` and `ψ`.
-  have : NeZero (M : ℚ) := ⟨Nat.cast_ne_zero.mpr (by omega)⟩
-  have : IsCyclotomicExtension {M} ℚ (CyclotomicField M ℚ) :=
-    CyclotomicField.isCyclotomicExtension M ℚ
-  have : IsGalois ℚ (CyclotomicField M ℚ) :=
-    IsCyclotomicExtension.isGalois {M} ℚ (CyclotomicField M ℚ)
-  obtain ⟨eGal⟩ := exists_cyclotomic_gal_equiv_units M hM_pos (CyclotomicField M ℚ)
-  let π : (CyclotomicField M ℚ ≃ₐ[ℚ] CyclotomicField M ℚ) →* H :=
-    ψ.comp (φProd.comp (eCRT.toMonoidHom.comp eGal.toMonoidHom))
-  have hπ_surj : Function.Surjective π :=
-    hψ_surj.comp (hφProd_surj.comp (eCRT.surjective.comp eGal.surjective))
-  -- Take the fixed field fixedField (π.ker) inside CyclotomicField M ℚ!
-  have : IsGalois ℚ (IntermediateField.fixedField π.ker) :=
-    IsGalois.of_fixedField_normal_subgroup π.ker
-  have eQuotH : (CyclotomicField M ℚ ≃ₐ[ℚ] CyclotomicField M ℚ) ⧸ π.ker ≃* H :=
-    QuotientGroup.quotientKerEquivOfSurjective π hπ_surj
-  have eQuotK : (CyclotomicField M ℚ ≃ₐ[ℚ] CyclotomicField M ℚ) ⧸ π.ker ≃*
-      (IntermediateField.fixedField π.ker ≃ₐ[ℚ] IntermediateField.fixedField π.ker) :=
-    IsGalois.normalAutEquivQuotient π.ker
-  exact exists_monic_int_of_galois H (IntermediateField.fixedField π.ker) (eQuotH.symm.trans eQuotK)
-
-end InverseGaloisAbelianH1Aux
-
-/-- Solution to `InverseGalois.inverse_galois_problem.R1.H2.R1.H2.R1.H1`. -/
+open P_IGP_Abelian in
 theorem OMA.solution : OMA.R_InverseGalois_inverse_galois_problem_R1_H2_R1_H2_R1.H1 := by
   intro n H _ _ hcomm
-  let : CommGroup H := { (inferInstance : Group H) with mul_comm := hcomm }
-  exact InverseGaloisAbelianH1Aux.realizable_monic_int_of_commGroup H
+  let : Fintype H := Fintype.ofFinite H
+  exact OMA.R_InverseGalois_inverse_galois_problem_R1_H2_R1_H2_R1.exists_monic_int_realization H
+    (abelian_isRealizable H hcomm)

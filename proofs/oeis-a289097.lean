@@ -449,19 +449,12 @@ lemma tail (n : ℕ) (hn : 3≤n) : 9*(a n:ℤ)=T n := by
   obtain ⟨k,rfl⟩ : ∃ k,n=k+4 := ⟨n-4,by omega⟩
   have outer : OuterDiagonal := fun t ht x hx => diagonal_on t x (by omega) hx
   obtain ⟨h0,h1,_,_⟩ := center outer k
-  rcases Nat.mod_two_eq_zero_or_one k with hk|hk
-  · have h := gap (k+4) 1 (by omega) (by
-      intro d; rcases d with _|(_|d)
-      · simpa [hk] using h0
-      · simpa [hk] using h1
-      · simpa [add_assoc] using outer (k+4) (by omega) (d+2) (by omega))
-    simpa [T,Nat.add_mod,hk] using h
-  · have h := gap (k+4) 0 (by omega) (by
-      intro d; rcases d with _|(_|d)
-      · simpa [hk] using h0
-      · simpa [hk] using h1
-      · simpa [add_assoc] using outer (k+4) (by omega) (d+2) (by omega))
-    simpa [T,Nat.add_mod,hk] using h
+  apply gap (k+4) (if (k+4)%2=0 then 1 else 0) (by split <;> omega)
+  rintro (_|_|d)
+  · rcases Nat.mod_two_eq_zero_or_one k with hk|hk <;> simpa [Nat.add_mod,hk] using h0
+  · rcases Nat.mod_two_eq_zero_or_one k with hk|hk <;> simpa [Nat.add_mod,hk] using h1
+  · rw [outer (k+4) (by omega) (d+2) (by omega)]
+    simp; split <;> omega
 
 lemma recur : ∀ n : ℕ, 5 < n → (a n : ℤ) = a (n - 1) + 100 * a (n - 2) - 100 * a (n - 3) := by
   intro n hn
@@ -471,28 +464,19 @@ lemma recur : ∀ n : ℕ, 5 < n → (a n : ℤ) = a (n - 1) + 100 * a (n - 2) -
   have q4 := tail (k+4) (by omega)
   have q5 := tail (k+5) (by omega)
   have q6 := tail (k+6) (by omega)
-  rcases Nat.mod_two_eq_zero_or_one k with hk|hk
-  · simp only [T,show (k+3)%2=1 by omega, show (k+4)%2=0 by omega, show (k+5)%2=1 by omega, show (k+6)%2=0 by omega] at q3 q4 q5 q6
-    norm_num at q3 q4 q5 q6
-    simp only [show k+3-1=k+2 by omega, show k+4-1=k+3 by omega, show k+5-1=k+4 by omega, show k+6-1=k+5 by omega,Nat.sub_zero,pow_add] at q3 q4 q5 q6
-    linarith only [q3,q4,q5,q6]
-  · simp only [T,show (k+3)%2=0 by omega, show (k+4)%2=1 by omega, show (k+5)%2=0 by omega, show (k+6)%2=1 by omega] at q3 q4 q5 q6
-    norm_num at q3 q4 q5 q6
-    simp only [show k+3-1=k+2 by omega, show k+4-1=k+3 by omega, show k+5-1=k+4 by omega, show k+6-1=k+5 by omega,Nat.sub_zero,pow_add] at q3 q4 q5 q6
+  rcases Nat.mod_two_eq_zero_or_one k with hk|hk <;>
+    simp [T,Nat.add_mod,hk,pow_succ] at q3 q4 q5 q6 <;>
     linarith only [q3,q4,q5,q6]
 
 lemma series : PowerSeries.mk (fun n => (a n : ℤ)) * ((X - 1) * (10 * X - 1) * (10 * X + 1)) =
       1000 * X ^ 5 - 1000 * X ^ 4 + 10 * X ^ 2 + 1 := by
-  suffices h : (1:ℤ) • (mk (fun n => (a n:ℤ)) * X^0) + (-1:ℤ) • (mk (fun n => (a n:ℤ)) * X^1) + (-100:ℤ) • (mk (fun n => (a n:ℤ)) * X^2) + (100:ℤ) • (mk (fun n => (a n:ℤ)) * X^3) = (1:ℤ) • ((X:PowerSeries ℤ)^0) + (10:ℤ) • ((X:PowerSeries ℤ)^2) + (-1000:ℤ) • ((X:PowerSeries ℤ)^4) + (1000:ℤ) • ((X:PowerSeries ℤ)^5) by
-    simp only [zsmul_eq_mul] at h; linear_combination h
-  ext n
-  simp only [map_add,map_zsmul,coeff_mul_X_pow',coeff_X_pow,coeff_mk]
-  by_cases hv : 5<n
-  · simp only [zsmul_eq_mul,Nat.sub_zero, if_pos (show 0≤n by omega), if_pos (show 1≤n by omega), if_pos (show 2≤n by omega), if_pos (show 3≤n by omega),
-      if_neg (show n≠0 by omega), if_neg (show n≠1 by omega), if_neg (show n≠2 by omega), if_neg (show n≠3 by omega), if_neg (show n≠4 by omega), if_neg (show n≠5 by omega)]
-    norm_num
-    linarith only [recur n hv]
-  · interval_cases n <;> decide
+  ring_nf
+  ext (_|_|_|_|_|_|k) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide
+  have h := recur (k+6) (by omega)
+  simp at h
+  omega
+
 end Digits545
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a289097.main := ⟨Digits545.recur,Digits545.series⟩

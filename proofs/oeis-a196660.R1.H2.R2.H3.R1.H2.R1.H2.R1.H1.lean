@@ -1,235 +1,73 @@
 import OMAReductions.R_oeis_a196660_R1_H2_R2_H3_R1_H2_R1_H2_R1
+import Mathlib
 
--- The number n − 1 must be odd, so n = 2i. Both primes are −1 modulo n.
-private abbrev Row (i : ℕ) : Prop :=
-  let n := 2 * i
-  (n - 1).Prime → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ n ∣ p + 1 ∧ n ∣ q + 1 ∧ p < q ∧ q < n * n
+-- Previous solution by @KoaOkano: https://github.com/lefttosolve2/open-math-agents/pull/353819
+-- Credit: @jmillertasirio
+-- For every modulus 1024..2048 find two primes −1 modulo n in (n,60*n).
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases651 (i : ℕ) (lo : 651 ≤ i) (hi : i ≤ 665) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨1301, 11717, by norm_num⟩
-  · exact fun _ => ⟨1303, 3911, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1307, 3923, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1319, 5279, by norm_num⟩
-  · exact fun _ => ⟨1321, 11897, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1327, 19919, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
+namespace TwoResidues
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases666 (i : ℕ) (lo : 666 ≤ i) (hi : i ≤ 680) : Row i := by
-  interval_cases i
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
+-- For numbers above b, one gcd excludes every candidate divisor ≤ b.
+private def test (b n : ℕ) : Bool :=
+  if n ≤ b then decide n.Prime
+  else decide (2 ≤ n ∧ n < (b+1)*(b+1) ∧ n.gcd b.factorial = 1)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases681 (i : ℕ) (lo : 681 ≤ i) (hi : i ≤ 695) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨1361, 8171, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1367, 5471, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1373, 6869, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1381, 5527, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
+private theorem sound {b n : ℕ} (h : test b n = true) : n.Prime := by
+  unfold test at h
+  split at h
+  · exact of_decide_eq_true h
+  rw [decide_eq_true_eq] at h
+  refine Nat.prime_def_le_sqrt.mpr ⟨h.1, ?_⟩
+  intro d hd hs hdv
+  have hl := Nat.sqrt_lt.mpr h.2.1
+  have hfac : d ∣ b.factorial := Nat.dvd_factorial (by omega) (by omega)
+  have hg := Nat.dvd_gcd hdv hfac
+  rw [h.2.2] at hg
+  have := Nat.eq_one_of_dvd_one hg
+  omega
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases696 (i : ℕ) (lo : 696 ≤ i) (hi : i ≤ 710) : Row i := by
-  interval_cases i
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1399, 13999, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1409, 2819, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
+private def valid (n w : ℕ) : Bool :=
+  let a := w % 64
+  let b := w / 64
+  let p := n*a-1
+  let q := n*b-1
+  decide (p+1 = n*a ∧ q+1 = n*b ∧ n < p ∧ p < q ∧ q < 60*n ∧ q < n*n) &&
+    test 350 p && test 350 q
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases711 (i : ℕ) (lo : 711 ≤ i) (hi : i ≤ 725) : Row i := by
-  interval_cases i
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1423, 4271, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1427, 4283, by norm_num⟩
-  · exact fun _ => ⟨1429, 4289, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1433, 10037, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1439, 2879, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1447, 5791, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
+-- The next 12 bits give a candidate, not an assumption.
+private def scan : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | k+1, i, a => valid i (a &&& 4095) && scan k (i+1) (a >>> 12)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases726 (i : ℕ) (lo : 726 ≤ i) (hi : i ≤ 740) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨1451, 2903, by norm_num⟩
-  · exact fun _ => ⟨1453, 10177, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1459, 5839, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1471, 8831, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
+private theorem extract {k i a : ℕ} (h : scan k i a = true) :
+    ∀ j, i ≤ j → j < i + k → ∃ w, valid j w = true := by
+  induction k generalizing i a with
+  | zero => intros; omega
+  | succ k ih =>
+    rw [scan, Bool.and_eq_true] at h
+    intro j lo hi
+    rcases eq_or_ne i j with rfl | hn
+    · exact ⟨_, h.1⟩
+    · exact ih h.2 j (by omega) (by omega)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases741 (i : ℕ) (lo : 741 ≤ i) (hi : i ≤ 755) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨1481, 2963, by norm_num⟩
-  · exact fun _ => ⟨1483, 4451, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1487, 4463, by norm_num⟩
-  · exact fun _ => ⟨1489, 10429, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1493, 4481, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1499, 2999, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
+private def data : ℕ :=
+  0x1031821c218418340418450e18278a18310228748c1437062453042432021442862421826465081c488c1854061833061432841422881c62020c230a2051823cc50e0c228414220234750824658638318258368e2ca484185286184b0e1c53061824061c450e10340c2068841c36942026101422041c43061431840c218230638624230a0c220240d50e0c260c0c24064d048814340a1432864d22022052863c92023041821437861435941c338610228418548a24368210218414220428460e20640c755302347206183a1e18210224430818558a30338c18348e1022842061821033821443063cc70e246b0c0c2a903851842833020c26123891021832063491843092843c64881c471614220628950244c4840c21841c638818248c50338c30930228818450f382349182185aa42022061c33861c578c1433021843820c279218328424748e1822862432841c390620328614230428720224830a3822061834881025841851824063021432842022041c430814330a2c310228351214340a2422021843062045901423061c3da418459238228218338c204a0a54238a4063820c230614318228318214279c30b2041032022832841421841c361424730a18240a18450c0c230a14318428448e14428618538434a2021427121823021c320224440420510218338618528420520610318210348644840e3067881c63061851021c448e18288a3863042432062847860c210218379a2465843c628634a50214240c1432882465020c240c1853061c49880c218430230810381e183f361421026d6c1a1c261624259460318244318414248a24448210271618338c24330814318418520418348620428414248a1c63881c670c0c25023463820c228618320430760820630a24538c24718220518438580230948234528438318248638814248c20340818360c0c23043c25081843821442862c84062843820c24861822041c630610358630528428320618471230618210338c14458a2032061842020c25901432862876822c640418538410320624358624330234a2062424841424901843062842861422042873021c528614328630a4822c71842c93021c47822058843032882877941023041426883435060c230654c50418420214248c14328434920618340a1853083c748620358a0c21023034881026043882022861821c44061432061c678e0c270c2062844833080c22843c548430418218318430928248748e10289c183182284a8610318414240e2873081c258a20638a2443862074863052021c318210358c1422881832061424842c31823431822452841436041c43080c271018538c10320614340a30228234a30218488c38218234648e1c530420550228950e20340c20218418438810328624310210338218528624610218468c28440a1422821c33881c67840c281410368214290418240618448e0c23062c610224718214279014238c1832021034040c24861c33881422840c220240f50c1c42861422862893881445923861822839121854862c92022431821031841431821836062c948a2482062895022824041431841c461414230a1833043c760e18370a30628824418214340414210218391e10259220228818350e0c21842061844ca30210330a24628610320614318444220418451228618420540c48738618430a1431822843022044900c228424748c10230a8ce30a1033060c29122c62021c330214461030528840678e28258a24818210391e0c228630860830648c1023061831022843822036101822821c42021443060c22061c63882c758418320224350e0c25921423843ca3021022862051821c478818318424630418468c28658c0c22024833862864841432822443022445861823861c42022894061431021c330214240a185484103aa62451842023081c36061c23040c2202349c861032862c53842442021834862032821c430814289238238818368c2043063052862867941c628414258a3493062834041433881842021c52863883023cc2061c340a4421021c3502103796202102283cac1c56042462862443820c218420618424638c182a1e24650e1c31821822861423021034882452862051021c620610289c2c320610330234a584185
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases756 (i : ℕ) (lo : 756 ≤ i) (hi : i ≤ 770) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨1511, 3023, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1523, 10667, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1531, 10723, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 4000000 in
+private theorem checked : scan 1025 1024 data = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases771 (i : ℕ) (lo : 771 ≤ i) (hi : i ≤ 785) : Row i := by
-  interval_cases i
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1543, 15439, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1549, 4649, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1553, 9323, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1559, 3119, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1567, 4703, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
+private theorem extended (n : ℕ) (lo : 1024 ≤ n) (hi : n ≤ 2048) :
+    ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ n ∣ p+1 ∧ n ∣ q+1 ∧
+      n < p ∧ p < q ∧ q < 60*n ∧ q < n*n := by
+  obtain ⟨w, h⟩ := extract checked n lo (by omega)
+  simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨ea, eb, h₁, h₂, h₃, h₄⟩, hp⟩, hq⟩ := h
+  exact ⟨_, _, sound hp, sound hq, ⟨_, ea⟩, ⟨_, eb⟩, h₁, h₂, h₃, h₄⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases786 (i : ℕ) (lo : 786 ≤ i) (hi : i ≤ 800) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨1571, 6287, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1579, 9479, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1583, 3167, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun hp => absurd hp (by norm_num)
-  · exact fun _ => ⟨1597, 4793, by norm_num⟩
-  · exact fun hp => absurd hp (by norm_num)
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 651 ≤ i) (hi : i ≤ 800) : Row i := by
-  by_cases hb651 : i ≤ 665
-  · exact cases651 i (by omega) hb651
-  by_cases hb666 : i ≤ 680
-  · exact cases666 i (by omega) hb666
-  by_cases hb681 : i ≤ 695
-  · exact cases681 i (by omega) hb681
-  by_cases hb696 : i ≤ 710
-  · exact cases696 i (by omega) hb696
-  by_cases hb711 : i ≤ 725
-  · exact cases711 i (by omega) hb711
-  by_cases hb726 : i ≤ 740
-  · exact cases726 i (by omega) hb726
-  by_cases hb741 : i ≤ 755
-  · exact cases741 i (by omega) hb741
-  by_cases hb756 : i ≤ 770
-  · exact cases756 i (by omega) hb756
-  by_cases hb771 : i ≤ 785
-  · exact cases771 i (by omega) hb771
-  exact cases786 i (by omega) hi
+end TwoResidues
 
 theorem OMA.solution : OMA.R_oeis_a196660_R1_H2_R2_H3_R1_H2_R1_H2_R1.H1 := by
-  intro n hlo hhi hp
-  obtain ⟨j, hj⟩ := hp.odd_of_ne_two (by omega)
-  have he : n = 2 * (j + 1) := by omega
-  rw [he] at hp ⊢
-  exact allCases (j + 1) (by omega) (by omega) hp
+  intro n lo hi _
+  obtain ⟨p, q, hp, hq, ep, eq, _, lt, _, ub⟩ := TwoResidues.extended n (by omega) (by omega)
+  exact ⟨p, q, hp, hq, ep, eq, lt, ub⟩

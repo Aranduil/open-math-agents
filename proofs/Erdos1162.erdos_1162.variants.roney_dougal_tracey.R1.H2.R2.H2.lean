@@ -2,6 +2,8 @@ import OMAReductions.R_Erdos1162_erdos_1162_variants_roney_dougal_tracey_R1_H2_R
 -- Adapted from proofs/Erdos1162.erdos_1162.variants.roney_dougal_tracey_bounds.R1.H2.R1.H2.lean (same author, generalized to arbitrary Monotone g and all n).
 import Mathlib
 
+-- Credit: @Qwert-ly
+
 /-
 We charge extra generators to points fixed by the final bounded-orbit subgroup.
 A large prime divisor gives a long cycle and a cheap stabilizer chain. For the
@@ -1989,41 +1991,8 @@ section ZModModule
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-noncomputable def zmodModuleOfExp {V : Type*} [AddCommGroup V] (hexp : ∀ v : V, p • v = 0) :
-    Module (ZMod p) V :=
-  { smul := fun a v => a.val • v
-    one_smul := fun v => by
-      change (1 : ZMod p).val • v = v
-      haveI : NeZero p := ⟨hp.out.ne_zero⟩
-      rw [ZMod.val_one, one_smul]
-    mul_smul := fun a b v => by
-      change (a * b).val • v = a.val • (b.val • v)
-      rw [← mul_smul, ZMod.val_mul]
-      have hdiv : a.val * b.val = p * ((a.val * b.val) / p) + (a.val * b.val) % p :=
-        (Nat.div_add_mod _ _).symm
-      conv_rhs => rw [hdiv, add_nsmul, mul_comm p, mul_nsmul, hexp, zero_add]
-    smul_zero := fun a => nsmul_zero a.val
-    smul_add := fun a v w => nsmul_add v w a.val
-    add_smul := fun a b v => by
-      change (a + b).val • v = a.val • v + b.val • v
-      rw [← add_nsmul, ZMod.val_add]
-      have hdiv : a.val + b.val = p * ((a.val + b.val) / p) + (a.val + b.val) % p :=
-        (Nat.div_add_mod _ _).symm
-      conv_rhs => rw [hdiv, add_nsmul, mul_comm p, mul_nsmul, hexp, zero_add]
-    zero_smul := fun v => by
-      change (0 : ZMod p).val • v = 0
-      simp }
-
-def linearMapOfAddMonoidHom {V W : Type*} [AddCommGroup V] [AddCommGroup W]
-    [Module (ZMod p) V] [Module (ZMod p) W]
-    (hsmulV : ∀ (a : ZMod p) (v : V), a • v = a.val • v)
-    (hsmulW : ∀ (a : ZMod p) (w : W), a • w = a.val • w)
-    (f : V →+ W) : V →ₗ[ZMod p] W :=
-  { toFun := f
-    map_add' := f.map_add
-    map_smul' := fun a v => by
-      rw [RingHom.id_apply, hsmulV, hsmulW]
-      exact map_nsmul f a.val v }
+noncomputable def moduleExp {V : Type*} [AddCommGroup V] (h : ∀ v : V, p • v = 0) :
+    Module (ZMod p) V := AddCommGroup.zmodModule h
 
 lemma zmod_cast_ne_zero_of_coprime {m : ℕ} (hcop : Nat.Coprime p m) : (m : ZMod p) ≠ 0 := by
   intro h0
@@ -2051,20 +2020,10 @@ lemma coprime_lift_centralizer {H : Type*} [Group H] [Finite H]
     change Additive.ofMul ((Additive.toMul v) ^ p) = Additive.ofMul 1
     congr 1
     exact Subtype.ext (hVexp (Additive.toMul v).1 (Additive.toMul v).2)
-  letI : Module (ZMod p) (Additive V) := zmodModuleOfExp hexpAdd
-  have hsmul : ∀ (a : ZMod p) (v : Additive V), a • v = a.val • v := fun _ _ => rfl
+  letI : Module (ZMod p) (Additive V) := moduleExp hexpAdd
   letI : Fintype K := Fintype.ofFinite K
   let conjV : K → (Additive V →ₗ[ZMod p] Additive V) := fun k =>
-    linearMapOfAddMonoidHom hsmul hsmul
-      { toFun := fun v => Additive.ofMul ⟨k.1 * (Additive.toMul v).1 * k.1⁻¹,
-          hVn.conj_mem _ (Additive.toMul v).2 k.1⟩
-        map_zero' := by
-          change Additive.ofMul (⟨k.1 * 1 * k.1⁻¹, _⟩ : V) = Additive.ofMul 1
-          congr 1; ext; simp
-        map_add' := fun u v => by
-          change Additive.ofMul (⟨k.1 * ((Additive.toMul u).1 * (Additive.toMul v).1) * k.1⁻¹, _⟩ : V) =
-            Additive.ofMul (⟨k.1 * (Additive.toMul u).1 * k.1⁻¹ * (k.1 * (Additive.toMul v).1 * k.1⁻¹), _⟩ : V)
-          congr 1; ext; group }
+    AddMonoidHom.toZModLinearMap p (MulAut.conjNormal (H := V) k.1).toMonoidHom.toAdditive
   let f : K → Additive V := fun k => Additive.ofMul ⟨x⁻¹ * (k.1 * x * k.1⁻¹), hKP k.1 k.2 x hx⟩
   have hcocycle : ∀ k₁ k₂ : K, f (k₁ * k₂) = f k₁ + conjV k₁ (f k₂) := by
     intro k₁ k₂
@@ -2105,7 +2064,7 @@ lemma coprime_lift_centralizer {H : Type*} [Group H] [Finite H]
   have h1 := hshift ⟨k, hk⟩
   have h2 : (k * w.1 * k⁻¹) * (x⁻¹ * (k * x * k⁻¹)) = w.1 := by
     have h3 := congrArg (fun z : Additive V => (Additive.toMul z).1) h1
-    simpa [conjV, linearMapOfAddMonoidHom, f, w] using h3
+    exact h3
   have h4 : (x⁻¹ * (k * x * k⁻¹)) * (k * w.1 * k⁻¹) = w.1 := by
     rw [hVcomm _ (hKP k hk x hx) _ (hVn.conj_mem _ w.2 k), h2]
   calc k * (x * w.1) * k⁻¹
@@ -2114,7 +2073,7 @@ lemma coprime_lift_centralizer {H : Type*} [Group H] [Finite H]
 
 end ZModModule
 
-/- Section 3: Self-Contained `𝔽_p[K]`-Module Theory (Maschke, Schur, Iterative Kernel Descent) -/
+/- Section 3: Coprime actions, simple quotients and iterative kernel descent -/
 
 section RepTheory
 
@@ -2156,11 +2115,6 @@ lemma isInv_fixedSubspace (K : Subgroup G) : ρ.IsInv K (ρ.fixedSubspace K) := 
   rw [hv k hk, hv k' hk']
 
 lemma isInv_top (K : Subgroup G) : ρ.IsInv K ⊤ := fun _ _ _ _ => trivial
-
-lemma isInv_bot (K : Subgroup G) : ρ.IsInv K ⊥ := by
-  intro k _ v hv
-  rw [Submodule.mem_bot] at hv ⊢
-  rw [hv, map_zero]
 
 lemma isInv_inf {K : Subgroup G} {U W : Submodule (ZMod p) V}
     (hU : ρ.IsInv K U) (hW : ρ.IsInv K W) : ρ.IsInv K (U ⊓ W) :=
@@ -2339,420 +2293,98 @@ lemma exists_irred_decomp {K : Subgroup G} (hcop : Nat.Coprime p (Nat.card K))
     ∃ (m : ℕ) (U : Fin m → Submodule (ZMod p) V),
       (∀ i, ρ.IsIrred K (U i)) ∧ (⨆ i, U i) = W ∧ iSupIndep U := by
   classical
-  have : Module.Finite (ZMod p) V := Module.Finite.of_finite
-  suffices ∀ d : ℕ, ∀ W : Submodule (ZMod p) V, ρ.IsInv K W → Module.finrank (ZMod p) W = d →
-      ∃ (m : ℕ) (U : Fin m → Submodule (ZMod p) V),
-        (∀ i, ρ.IsIrred K (U i)) ∧ (⨆ i, U i) = W ∧ iSupIndep U by
-    exact this (Module.finrank (ZMod p) W) W hW rfl
-  intro d
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    intro W hW hd
-    by_cases hbot : W = ⊥
-    · refine ⟨0, Fin.elim0, fun i => i.elim0, ?_, ?_⟩
-      · simp [hbot]
-      · rw [iSupIndep_def]; intro i; exact i.elim0
-    · by_cases hirr : ρ.IsIrred K W
-      · refine ⟨1, fun _ => W, fun _ => hirr, ?_, ?_⟩
-        · simp
-        · rw [iSupIndep_def]; intro i
-          have h0 : (⨆ j ≠ i, (fun _ : Fin 1 => W) j) = ⊥ := by
-            rw [eq_bot_iff]
-            exact iSup_le fun j => iSup_le fun hji => (hji (Subsingleton.elim j i)).elim
-          rw [h0]; exact disjoint_bot_right
-      · have hprop : ∃ U₀ ≤ W, ρ.IsInv K U₀ ∧ U₀ ≠ ⊥ ∧ U₀ ≠ W := by
-          unfold IsIrred at hirr
-          push Not at hirr
-          obtain ⟨U₀, hle, hinv, h1, h2⟩ := hirr hbot hW
-          exact ⟨U₀, hle, hinv, h1, h2⟩
-        obtain ⟨U₀, hU₀W, hU₀inv, hU₀ne, hU₀neW⟩ := hprop
-        obtain ⟨U₁, hU₁W, hU₁inv, hsup, hinf⟩ := ρ.maschke hcop hU₀inv hW hU₀W
-        have hpos0 : 0 < Module.finrank (ZMod p) U₀ := by
-          by_contra h0
-          have h0' : Module.finrank (ZMod p) U₀ = 0 := by omega
-          exact hU₀ne (Submodule.finrank_eq_zero.mp h0')
-        have hpos1 : 0 < Module.finrank (ZMod p) U₁ := by
-          by_contra h0
-          have h0' : Module.finrank (ZMod p) U₁ = 0 := by omega
-          have hU₁bot : U₁ = ⊥ := Submodule.finrank_eq_zero.mp h0'
-          rw [hU₁bot, sup_bot_eq] at hsup
-          exact hU₀neW hsup
-        have hsum_dim : Module.finrank (ZMod p) U₀ + Module.finrank (ZMod p) U₁ = d := by
-          have h1 := Submodule.finrank_sup_add_finrank_inf_eq U₀ U₁
-          rw [hsup, hinf, finrank_bot, add_zero, hd] at h1
-          exact h1.symm
-        obtain ⟨m₀, A, hAirr, hAsup, hAind⟩ := ih _ (by omega) U₀ hU₀inv rfl
-        obtain ⟨m₁, B, hBirr, hBsup, hBind⟩ := ih _ (by omega) U₁ hU₁inv rfl
-        let U : Fin (m₀ + m₁) → Submodule (ZMod p) V := Fin.append A B
-        refine ⟨m₀ + m₁, U, ?_, ?_, ?_⟩
-        · intro i
-          refine Fin.addCases (fun j => ?_) (fun j => ?_) i
-          · simpa [U] using hAirr j
-          · simpa [U] using hBirr j
-        · have hUeq : (⨆ i, U i) = (⨆ j, A j) ⊔ (⨆ j, B j) := by
-            apply le_antisymm
-            · refine iSup_le (fun i => Fin.addCases (fun j => ?_) (fun j => ?_) i)
-              · rw [show U (Fin.castAdd m₁ j) = A j from Fin.append_left A B j]
-                exact (le_iSup A j).trans le_sup_left
-              · rw [show U (Fin.natAdd m₀ j) = B j from Fin.append_right A B j]
-                exact (le_iSup B j).trans le_sup_right
-            · refine sup_le (iSup_le fun j => ?_) (iSup_le fun j => ?_)
-              · exact le_iSup_of_le (Fin.castAdd m₁ j) (by simp [U])
-              · exact le_iSup_of_le (Fin.natAdd m₀ j) (by simp [U])
-          rw [hUeq, hAsup, hBsup, hsup]
-        · rw [iSupIndep_def]
-          intro i
-          refine Fin.addCases (fun j => ?_) (fun j => ?_) i
-          · simp only [U, Fin.append_left]
-            have hle_rest : (⨆ k ≠ Fin.castAdd m₁ j, U k) ≤ (⨆ k ≠ j, A k) ⊔ U₁ := by
-              refine iSup_le fun k => ?_
-              refine Fin.addCases (fun a => ?_) (fun b => ?_) k
-              · refine iSup_le fun hk => ?_
-                have haj : a ≠ j := fun h => hk (by rw [h])
-                have h1 : U (Fin.castAdd m₁ a) = A a := Fin.append_left A B a
-                rw [h1]
-                have h2 : A a ≤ ⨆ k ≠ j, A k := le_iSup_of_le a (le_iSup_of_le haj le_rfl)
-                exact h2.trans le_sup_left
-              · refine iSup_le fun _ => ?_
-                have h1 : U (Fin.natAdd m₀ b) = B b := Fin.append_right A B b
-                rw [h1, ← hBsup]
-                exact (le_iSup B b).trans le_sup_right
-            have hdisj : Disjoint (A j) ((⨆ k ≠ j, A k) ⊔ U₁) := by
-              rw [disjoint_iff, eq_bot_iff]
-              intro x ⟨hxA, hxR⟩
-              have hxR' : x ∈ (⨆ k ≠ j, A k) ⊔ U₁ := hxR
-              rw [Submodule.mem_sup] at hxR'
-              obtain ⟨y, hy, z, hz, rfl⟩ := hxR'
-              have hxy : y + z - y ∈ U₀ ⊓ U₁ := by
-                refine ⟨U₀.sub_mem (hAsup ▸ Submodule.mem_iSup_of_mem j hxA)
-                  (hAsup ▸ (iSup_le fun k => iSup_le fun _ => le_iSup A k) hy), by simpa using hz⟩
-              have hz0 : z = 0 := by
-                have hbot_mem : y + z - y ∈ (⊥ : Submodule (ZMod p) V) := hinf ▸ hxy
-                have h0 : y + z - y = 0 := (Submodule.mem_bot (ZMod p)).mp hbot_mem
-                simpa using h0
-              rw [hz0, add_zero] at hxA ⊢
-              exact (iSupIndep_def.mp hAind j).le_bot ⟨hxA, hy⟩
-            exact hdisj.mono_right hle_rest
-          · simp only [U, Fin.append_right]
-            have hle_rest : (⨆ k ≠ Fin.natAdd m₀ j, U k) ≤ U₀ ⊔ (⨆ k ≠ j, B k) := by
-              refine iSup_le fun k => ?_
-              refine Fin.addCases (fun a => ?_) (fun b => ?_) k
-              · refine iSup_le fun _ => ?_
-                have h1 : U (Fin.castAdd m₁ a) = A a := Fin.append_left A B a
-                rw [h1, ← hAsup]
-                exact (le_iSup A a).trans le_sup_left
-              · refine iSup_le fun hk => ?_
-                have hbj : b ≠ j := fun h => hk (by rw [h])
-                have h1 : U (Fin.natAdd m₀ b) = B b := Fin.append_right A B b
-                rw [h1]
-                have h2 : B b ≤ ⨆ k ≠ j, B k := le_iSup_of_le b (le_iSup_of_le hbj le_rfl)
-                exact h2.trans le_sup_right
-            have hdisj : Disjoint (B j) (U₀ ⊔ (⨆ k ≠ j, B k)) := by
-              rw [disjoint_iff, eq_bot_iff]
-              intro x ⟨hxB, hxR⟩
-              have hxR' : x ∈ U₀ ⊔ (⨆ k ≠ j, B k) := hxR
-              rw [Submodule.mem_sup] at hxR'
-              obtain ⟨y, hy, z, hz, rfl⟩ := hxR'
-              have hxz : y + z - z ∈ U₀ ⊓ U₁ := by
-                refine ⟨by simpa using hy, U₁.sub_mem (hBsup ▸ Submodule.mem_iSup_of_mem j hxB)
-                  (hBsup ▸ (iSup_le fun k => iSup_le fun _ => le_iSup B k) hz)⟩
-              have hy0 : y = 0 := by
-                have hbot_mem : y + z - z ∈ (⊥ : Submodule (ZMod p) V) := hinf ▸ hxz
-                have h0 : y + z - z = 0 := (Submodule.mem_bot (ZMod p)).mp hbot_mem
-                simpa using h0
-              rw [hy0, zero_add] at hxB ⊢
-              exact (iSupIndep_def.mp hBind j).le_bot ⟨hxB, hz⟩
-            exact hdisj.mono_right hle_rest
+  -- A maximal independent family spans W. Otherwise its invariant
+  -- complement contains a minimal nonzero invariant subspace.
+  letI : Finite (Submodule (ZMod p) V) := Finite.of_injective _ SetLike.coe_injective
+  let ok := fun s : Finset (Submodule (ZMod p) V) =>
+    s.SupIndep id ∧ ∀ X ∈ s, X ≤ W ∧ ρ.IsIrred K X
+  obtain ⟨s,⟨ind,good⟩,maximal⟩ := exists_maximal_of_wellFoundedGT ok
+    ⟨∅,Finset.supIndep_empty id,by simp⟩
+  let B := s.sup id
+  have hB : B ≤ W := Finset.sup_le fun X h => (good X h).1
+  have inv : ρ.IsInv K B := by
+    rw [show B = ⨆ X : s, X.val by simp [B,Finset.sup_eq_iSup,iSup_subtype]]
+    exact ρ.isInv_iSup (U:=fun X : s => X.val) fun X => (good X.val X.property).2.2.1
+  have full : B = W := by
+    by_contra fail
+    obtain ⟨D,dw,di,sd,meet⟩ := ρ.maschke hcop inv hW hB
+    have dn : D ≠ ⊥ := fun e => fail (by simpa [e] using sd)
+    obtain ⟨X,xd,⟨xi,xn⟩,minimal⟩ := exists_minimal_le_of_wellFoundedLT
+      (fun X => ρ.IsInv K X ∧ X ≠ ⊥) D ⟨di,dn⟩
+    have irr : ρ.IsIrred K X :=
+      ⟨xn,xi,fun Y yx yi => or_iff_not_imp_left.mpr fun yn => le_antisymm yx (minimal ⟨yi,yn⟩ yx)⟩
+    have dis : Disjoint X B := (disjoint_iff.mpr meet).symm.mono_left xd
+    have ok' : ok (insert X s) := by
+      refine ⟨ind.insert dis,?_⟩
+      simpa only [Finset.forall_mem_insert] using And.intro (And.intro (xd.trans dw) irr) good
+    have mem := maximal ok' (Finset.subset_insert _ _) (Finset.mem_insert_self _ _)
+    exact xn (dis.eq_bot_of_le (Finset.le_sup (f := id) mem))
+  let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
+  refine ⟨_, fun i => (e i).val,fun i => (good _ (e i).property).2, ?_,ind.independent.comp e.injective⟩
+  rw [← full]
+  refine le_antisymm (iSup_le fun i => Finset.le_sup (f := id) (e i).2) ?_
+  refine Finset.sup_le fun X h => ?_
+  simpa using (le_iSup (fun i => (e i).val) (e.symm ⟨X,h⟩))
 
-/-- Schur's Lemma: a nonzero `K`-equivariant linear map between irreducibles is an isomorphism. -/
-lemma schur {K : Subgroup G} {W₁ W₂ : Submodule (ZMod p) V}
-    (h₁ : ρ.IsIrred K W₁) (h₂ : ρ.IsIrred K W₂)
-    (f : W₁ →ₗ[ZMod p] W₂)
-    (heq : ∀ k ∈ K, ∀ (w₁ w₁' : W₁), w₁'.1 = ρ.act k w₁.1 → (f w₁' : V) = ρ.act k (f w₁).1)
-    (hne : f ≠ 0) :
-    ρ.IsEquiv K W₁ W₂ := by
-  have hker_inv : ρ.IsInv K ((LinearMap.ker f).map W₁.subtype) := by
-    intro k hk v hv
-    rcases hv with ⟨w, hw, rfl⟩
-    refine ⟨⟨ρ.act k w.1, h₁.2.1 k hk w.1 w.2⟩, ?_, rfl⟩
-    change f ⟨ρ.act k w.1, h₁.2.1 k hk w.1 w.2⟩ = 0
-    have hw0 : f w = 0 := hw
-    apply Subtype.ext
-    rw [heq k hk w ⟨ρ.act k w.1, h₁.2.1 k hk w.1 w.2⟩ rfl, hw0]
-    simp
-  have hker_bot : LinearMap.ker f = ⊥ := by
-    have hle : (LinearMap.ker f).map W₁.subtype ≤ W₁ := by rintro v ⟨w, -, rfl⟩; exact w.2
-    rcases h₁.2.2 _ hle hker_inv with hbot | htop
-    · rw [eq_bot_iff]
-      intro w hw
-      have hmem : (w : V) ∈ (⊥ : Submodule (ZMod p) V) := hbot ▸ ⟨w, hw, rfl⟩
-      exact (Submodule.mem_bot (ZMod p)).mpr (Subtype.ext ((Submodule.mem_bot (ZMod p)).mp hmem))
-    · exfalso
-      apply hne
-      ext w
-      have hmem : (w : V) ∈ (LinearMap.ker f).map W₁.subtype := htop.symm ▸ w.2
-      rcases hmem with ⟨u, hu, huw⟩
-      have heq_u : u = w := Subtype.ext huw
-      have hu0 : f u = 0 := hu
-      rw [← heq_u, hu0]; rfl
-  have hran_inv : ρ.IsInv K ((LinearMap.range f).map W₂.subtype) := by
-    intro k hk v hv
-    rcases hv with ⟨y, ⟨w, rfl⟩, rfl⟩
-    let w' : W₁ := ⟨ρ.act k w.1, h₁.2.1 k hk w.1 w.2⟩
-    refine ⟨f w', ⟨w', rfl⟩, heq k hk w w' rfl⟩
-  have hran_top : LinearMap.range f = ⊤ := by
-    have hle : (LinearMap.range f).map W₂.subtype ≤ W₂ := by rintro v ⟨y, -, rfl⟩; exact y.2
-    rcases h₂.2.2 _ hle hran_inv with hbot | htop
-    · exfalso
-      apply hne
-      ext w
-      have hmem : (f w : V) ∈ (⊥ : Submodule (ZMod p) V) := hbot ▸ ⟨f w, ⟨w, rfl⟩, rfl⟩
-      exact (Submodule.mem_bot (ZMod p)).mp hmem
-    · rw [eq_top_iff]
-      intro y _
-      have hmem : (y : V) ∈ (LinearMap.range f).map W₂.subtype := htop.symm ▸ y.2
-      rcases hmem with ⟨z, hz, hzy⟩
-      exact (Subtype.ext hzy) ▸ hz
-  have hbij : Function.Bijective f :=
-    ⟨LinearMap.ker_eq_bot.mp hker_bot, LinearMap.range_eq_top.mp hran_top⟩
-  exact ⟨LinearEquiv.ofBijective f hbij, heq⟩
-
-/-- Cyclic generation of a direct sum of pairwise non-isomorphic irreducibles by a single vector
-with nonzero component in every summand. -/
-lemma cyclic_gen_distinct_irred {K : Subgroup G} {m : ℕ}
-    (U : Fin m → Submodule (ZMod p) V)
+/-- To separate the summands it suffices to take one maximal invariant
+subspace missing their span. Every summand surviving in the quotient maps
+isomorphically onto the same image. At most one can survive, contradicting
+the zero sum there. The summands need not be given as a direct sum. -/
+lemma cyclic_gen_distinct_irred {K : Subgroup G} {ι : Type*} [Fintype ι]
+    (U : ι → Submodule (ZMod p) V)
     (hirr : ∀ i, ρ.IsIrred K (U i))
-    (hind : iSupIndep U)
     (hnoniso : ∀ i j, i ≠ j → ¬ ρ.IsEquiv K (U i) (U j))
-    (w : Fin m → V) (hw_mem : ∀ i, w i ∈ U i) (hw_ne : ∀ i, w i ≠ 0)
+    (w : ι → V) (hw_mem : ∀ i, w i ∈ U i) (hw_ne : ∀ i, w i ≠ 0)
     (M : Submodule (ZMod p) V) (hMinv : ρ.IsInv K M) (hsum : (∑ i, w i) ∈ M) :
     (⨆ i, U i) ≤ M := by
-  induction m generalizing M with
-  | zero =>
-    simp
-  | succ m ih =>
-    let U' : Fin m → Submodule (ZMod p) V := fun i => U i.castSucc
-    let Wlast : Submodule (ZMod p) V := U (Fin.last m)
-    let S' : Submodule (ZMod p) V := ⨆ i, U' i
-    have hS'inv : ρ.IsInv K S' := ρ.isInv_iSup (fun i => (hirr i.castSucc).2.1)
-    have hdisj : Disjoint S' Wlast := by
-      have h1 := iSupIndep_def.mp hind (Fin.last m)
-      have hle : S' ≤ ⨆ i ≠ Fin.last m, U i := by
-        refine iSup_le fun i => le_iSup_of_le i.castSucc (le_iSup_of_le (Fin.castSucc_ne_last i) le_rfl)
-      exact (h1.mono_right hle).symm
-    have hsum_split : (∑ i : Fin (m + 1), w i) = (∑ i : Fin m, w i.castSucc) + w (Fin.last m) :=
-      Fin.sum_univ_castSucc w
-    have hWlast_in_M : Wlast ≤ M := by
-      by_contra hnot
-      have hinf_bot : M ⊓ Wlast = ⊥ := by
-        rcases (hirr (Fin.last m)).2.2 (M ⊓ Wlast) inf_le_right (ρ.isInv_inf hMinv (hirr _).2.1) with h0 | h1
-        · exact h0
-        · exfalso
-          apply hnot
-          calc Wlast = M ⊓ Wlast := h1.symm
-            _ ≤ M := inf_le_left
-      let N : Submodule (ZMod p) V := M ⊓ (S' ⊔ Wlast)
-      have hNinv : ρ.IsInv K N := ρ.isInv_inf hMinv (ρ.isInv_sup hS'inv (hirr _).2.1)
-      have hN_sum : (∑ i : Fin m, w i.castSucc) + w (Fin.last m) ∈ N := by
-        refine ⟨hsum_split ▸ hsum, Submodule.add_mem_sup ?_ (hw_mem (Fin.last m))⟩
-        exact S'.sum_mem (fun i _ => Submodule.mem_iSup_of_mem i (hw_mem i.castSucc))
-      let S0 : Submodule (ZMod p) (S' ⊔ Wlast : Submodule (ZMod p) V) := S'.comap (S' ⊔ Wlast).subtype
-      let W0 : Submodule (ZMod p) (S' ⊔ Wlast : Submodule (ZMod p) V) := Wlast.comap (S' ⊔ Wlast).subtype
-      have hcompl : IsCompl S0 W0 := by
-        constructor
-        · rw [disjoint_iff, eq_bot_iff]
-          intro x ⟨hx1, hx2⟩
-          exact (Submodule.mem_bot (ZMod p)).mpr
-            (Subtype.ext ((Submodule.mem_bot (ZMod p)).mp (hdisj.le_bot ⟨hx1, hx2⟩)))
-        · rw [codisjoint_iff, eq_top_iff]
-          intro x _
-          obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp x.2
-          have h1 : (⟨a, Submodule.mem_sup_left ha⟩ : (S' ⊔ Wlast : Submodule (ZMod p) V)) ∈ S0 := ha
-          have h2 : (⟨b, Submodule.mem_sup_right hb⟩ : (S' ⊔ Wlast : Submodule (ZMod p) V)) ∈ W0 := hb
-          have h3 : (⟨a, Submodule.mem_sup_left ha⟩ : (S' ⊔ Wlast : Submodule (ZMod p) V)) +
-              ⟨b, Submodule.mem_sup_right hb⟩ = x := Subtype.ext hab
-          rw [← h3]
-          exact Submodule.add_mem_sup h1 h2
-      let projS : (S' ⊔ Wlast : Submodule (ZMod p) V) →ₗ[ZMod p] S' :=
-        { toFun := fun x => ⟨(Submodule.linearProjOfIsCompl S0 W0 hcompl x).1.1,
-            (Submodule.linearProjOfIsCompl S0 W0 hcompl x).2⟩
-          map_add' := fun a b => by ext; simp
-          map_smul' := fun c a => by ext; simp }
-      let projW : (S' ⊔ Wlast : Submodule (ZMod p) V) →ₗ[ZMod p] Wlast :=
-        { toFun := fun x => ⟨(Submodule.linearProjOfIsCompl W0 S0 hcompl.symm x).1.1,
-            (Submodule.linearProjOfIsCompl W0 S0 hcompl.symm x).2⟩
-          map_add' := fun a b => by ext; simp
-          map_smul' := fun c a => by ext; simp }
-      have hdecomp : ∀ x : (S' ⊔ Wlast : Submodule (ZMod p) V), (projS x : V) + (projW x : V) = x.1 := by
-        intro x
-        obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp x.2
-        let xa : (S' ⊔ Wlast : Submodule (ZMod p) V) := ⟨a, Submodule.mem_sup_left ha⟩
-        let xb : (S' ⊔ Wlast : Submodule (ZMod p) V) := ⟨b, Submodule.mem_sup_right hb⟩
-        have hx_eq : x = xa + xb := Subtype.ext hab.symm
-        have hpa : projS xa = ⟨a, ha⟩ := by
-          apply Subtype.ext
-          change (Submodule.linearProjOfIsCompl S0 W0 hcompl xa).1.1 = a
-          have h1 : Submodule.linearProjOfIsCompl S0 W0 hcompl xa = ⟨xa, ha⟩ :=
-            Submodule.linearProjOfIsCompl_apply_left hcompl ⟨xa, ha⟩
-          rw [h1]
-        have hpb : projS xb = 0 := by
-          apply Subtype.ext
-          change (Submodule.linearProjOfIsCompl S0 W0 hcompl xb).1.1 = 0
-          have h1 : Submodule.linearProjOfIsCompl S0 W0 hcompl xb = 0 :=
-            Submodule.linearProjOfIsCompl_apply_right hcompl ⟨xb, hb⟩
-          rw [h1]; rfl
-        have hqa : projW xa = 0 := by
-          apply Subtype.ext
-          change (Submodule.linearProjOfIsCompl W0 S0 hcompl.symm xa).1.1 = 0
-          have h1 : Submodule.linearProjOfIsCompl W0 S0 hcompl.symm xa = 0 :=
-            Submodule.linearProjOfIsCompl_apply_right hcompl.symm ⟨xa, ha⟩
-          rw [h1]; rfl
-        have hqb : projW xb = ⟨b, hb⟩ := by
-          apply Subtype.ext
-          change (Submodule.linearProjOfIsCompl W0 S0 hcompl.symm xb).1.1 = b
-          have h1 : Submodule.linearProjOfIsCompl W0 S0 hcompl.symm xb = ⟨xb, hb⟩ :=
-            Submodule.linearProjOfIsCompl_apply_left hcompl.symm ⟨xb, hb⟩
-          rw [h1]
-        rw [hx_eq, map_add, map_add, hpa, hpb, hqa, hqb]
-        simpa [xa, xb] using hab
-      have huniq : ∀ (a : S') (b : Wlast) (x : (S' ⊔ Wlast : Submodule (ZMod p) V)),
-          (a : V) + (b : V) = x.1 → projS x = a ∧ projW x = b := by
-        intro a b x hx
-        have h1 := hdecomp x
-        rw [← hx] at h1
-        have hdiff : (projS x : V) - a.1 = b.1 - (projW x : V) := by
-          apply sub_eq_of_eq_add
-          rw [sub_add_eq_add_sub, eq_sub_iff_add_eq, add_comm (b : V) (a : V)]
-          exact h1
-        have hmem : (projS x : V) - a.1 ∈ S' ⊓ Wlast :=
-          ⟨S'.sub_mem (projS x).2 a.2, hdiff ▸ Wlast.sub_mem b.2 (projW x).2⟩
-        have h0 : (projS x : V) - a.1 = 0 := (Submodule.mem_bot (ZMod p)).mp (hdisj.le_bot hmem)
-        have h0' : b.1 - (projW x : V) = 0 := hdiff ▸ h0
-        exact ⟨Subtype.ext (sub_eq_zero.mp h0), Subtype.ext (sub_eq_zero.mp h0').symm⟩
-      let Nsub : Submodule (ZMod p) (S' ⊔ Wlast : Submodule (ZMod p) V) := N.comap (S' ⊔ Wlast).subtype
-      let M' : Submodule (ZMod p) V := (Nsub.map projS).map S'.subtype
-      have hM'inv : ρ.IsInv K M' := by
-        intro k hk v hv
-        rcases hv with ⟨a, ⟨x, hxN, rfl⟩, rfl⟩
-        let x' : (S' ⊔ Wlast : Submodule (ZMod p) V) :=
-          ⟨ρ.act k x.1, (ρ.isInv_sup hS'inv (hirr _).2.1) k hk x.1 x.2⟩
-        have hx'N : x' ∈ Nsub := hNinv k hk x.1 hxN
-        let a' : S' := ⟨ρ.act k (projS x).1, hS'inv k hk _ (projS x).2⟩
-        let b' : Wlast := ⟨ρ.act k (projW x).1, (hirr _).2.1 k hk _ (projW x).2⟩
-        have hsum' : (a' : V) + (b' : V) = x'.1 := by
-          change ρ.act k (projS x).1 + ρ.act k (projW x).1 = ρ.act k x.1
-          rw [← map_add, hdecomp x]
-        have hpa := (huniq a' b' x' hsum').1
-        exact ⟨projS x', ⟨x', hx'N, rfl⟩, congrArg Subtype.val hpa⟩
-      have hM'sum : (∑ i : Fin m, w i.castSucc) ∈ M' := by
-        let x0 : (S' ⊔ Wlast : Submodule (ZMod p) V) :=
-          ⟨(∑ i : Fin m, w i.castSucc) + w (Fin.last m), hN_sum.2⟩
-        let a0 : S' := ⟨∑ i : Fin m, w i.castSucc,
-          S'.sum_mem (fun i _ => Submodule.mem_iSup_of_mem i (hw_mem i.castSucc))⟩
-        let b0 : Wlast := ⟨w (Fin.last m), hw_mem (Fin.last m)⟩
-        have hp0 := (huniq a0 b0 x0 rfl).1
-        exact ⟨projS x0, ⟨x0, hN_sum, rfl⟩, congrArg Subtype.val hp0⟩
-      have hind' : iSupIndep U' := by
-        rw [iSupIndep_def]
-        intro i
-        have h1 := iSupIndep_def.mp hind i.castSucc
-        have hle : (⨆ j ≠ i, U' j) ≤ (⨆ k ≠ i.castSucc, U k) :=
-          iSup_le fun j => iSup_le fun hji =>
-            le_iSup_of_le j.castSucc (le_iSup_of_le (fun heq => hji (Fin.castSucc_inj.mp heq)) le_rfl)
-        exact h1.mono_right hle
-      have hS'_le_M' : S' ≤ M' := ih U' (fun i => hirr i.castSucc) hind'
-        (fun i j hij => hnoniso i.castSucc j.castSucc (fun h => hij (Fin.castSucc_inj.mp h)))
-        (fun i => w i.castSucc) (fun i => hw_mem i.castSucc) (fun i => hw_ne i.castSucc)
-        M' hM'inv hM'sum
-      let fS : Nsub →ₗ[ZMod p] S' := projS.comp Nsub.subtype
-      have hfS_inj : Function.Injective fS := by
-        rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-        intro x hx
-        have hps0 : (projS x.1 : V) = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hx)
-        have hxW : x.1.1 ∈ Wlast := by
-          have hd := hdecomp x.1
-          rw [hps0, zero_add] at hd
-          exact hd ▸ (projW x.1).2
-        have hxMW : x.1.1 ∈ M ⊓ Wlast := ⟨x.2.1, hxW⟩
-        rw [hinf_bot] at hxMW
-        exact (Submodule.mem_bot (ZMod p)).mpr
-          (Subtype.ext (Subtype.ext ((Submodule.mem_bot (ZMod p)).mp hxMW)))
-      have hfS_surj : Function.Surjective fS := by
-        intro a
-        have ha : (a : V) ∈ M' := hS'_le_M' a.2
-        rcases ha with ⟨a', ⟨x, hxN, rfl⟩, haeq⟩
-        exact ⟨⟨x, hxN⟩, Subtype.ext haeq⟩
-      let eS : S' ≃ₗ[ZMod p] Nsub := (LinearEquiv.ofBijective fS ⟨hfS_inj, hfS_surj⟩).symm
-      let φ : S' →ₗ[ZMod p] Wlast := (projW.comp Nsub.subtype).comp eS.toLinearMap
-      have hφ_graph : ∀ a : S', (a : V) + (φ a : V) ∈ N := by
-        intro a
-        have h1 : fS (eS a) = a := LinearEquiv.apply_symm_apply (LinearEquiv.ofBijective fS ⟨hfS_inj, hfS_surj⟩) a
-        have hd := hdecomp (eS a).1
-        have hps : (projS (eS a).1 : V) = a.1 := congrArg Subtype.val h1
-        rw [hps] at hd
-        exact hd ▸ (eS a).2
-      have hφ_equiv : ∀ k ∈ K, ∀ (a a' : S'), a'.1 = ρ.act k a.1 → (φ a' : V) = ρ.act k (φ a).1 := by
-        intro k hk a a' ha
-        have hmem1 : (a' : V) + (φ a' : V) ∈ N := hφ_graph a'
-        have hmem2 : (a' : V) + ρ.act k (φ a).1 ∈ N := by
-          have h := hNinv k hk _ (hφ_graph a)
-          rw [map_add, ← ha] at h
-          exact h
-        have hdiff : (φ a' : V) - ρ.act k (φ a).1 ∈ M ⊓ Wlast := by
-          have hd := N.sub_mem hmem1 hmem2
-          have heq : (a'.1 + (φ a').1) - (a'.1 + ρ.act k (φ a).1) = (φ a').1 - ρ.act k (φ a).1 := by abel
-          rw [heq] at hd
-          exact ⟨hd.1, Wlast.sub_mem (φ a').2 ((hirr _).2.1 k hk _ (φ a).2)⟩
-        rw [hinf_bot] at hdiff
-        exact sub_eq_zero.mp ((Submodule.mem_bot (ZMod p)).mp hdiff)
-      have hφ_zero_i : ∀ i : Fin m, ∀ (u : V) (hu : u ∈ U' i), φ ⟨u, Submodule.mem_iSup_of_mem i hu⟩ = 0 := by
-        intro i
-        let incl : U' i →ₗ[ZMod p] S' := Submodule.inclusion (le_iSup U' i)
-        let ψ : U' i →ₗ[ZMod p] Wlast := φ.comp incl
-        by_cases hψ : ψ = 0
-        · intro u hu
-          exact LinearMap.congr_fun hψ ⟨u, hu⟩
-        · exfalso
-          have hiso := ρ.schur (hirr i.castSucc) (hirr (Fin.last m)) ψ
-            (fun k hk u u' hu => hφ_equiv k hk (incl u) (incl u') hu) hψ
-          exact hnoniso i.castSucc (Fin.last m) (Fin.castSucc_ne_last i) hiso
-      let a0 : S' := ⟨∑ i : Fin m, w i.castSucc,
-        S'.sum_mem (fun i _ => Submodule.mem_iSup_of_mem i (hw_mem i.castSucc))⟩
-      have hφa0 : φ a0 = 0 := by
-        have ha0_eq : a0 = ∑ i : Fin m, (⟨w i.castSucc, Submodule.mem_iSup_of_mem i (hw_mem i.castSucc)⟩ : S') := by
-          ext; simp [a0]
-        rw [ha0_eq, map_sum]
-        exact Finset.sum_eq_zero (fun i _ => hφ_zero_i i (w i.castSucc) (hw_mem i.castSucc))
-      have hmem_a0 : (a0 : V) ∈ N := by
-        have h := hφ_graph a0
-        rw [hφa0] at h
-        simpa using h
-      have hwlast_mem : w (Fin.last m) ∈ M ⊓ Wlast := by
-        have hsub := N.sub_mem hN_sum hmem_a0
-        have heq : ((∑ i : Fin m, w i.castSucc) + w (Fin.last m)) - a0.1 = w (Fin.last m) := by
-          simp [a0]
-        rw [heq] at hsub
-        exact ⟨hsub.1, hw_mem (Fin.last m)⟩
-      rw [hinf_bot] at hwlast_mem
-      exact hw_ne (Fin.last m) ((Submodule.mem_bot (ZMod p)).mp hwlast_mem)
-    have hsum' : (∑ i : Fin m, w i.castSucc) ∈ M := by
-      have h := M.sub_mem hsum (hWlast_in_M (hw_mem (Fin.last m)))
-      rw [hsum_split, add_sub_cancel_right] at h
-      exact h
-    have hind' : iSupIndep U' := by
-      rw [iSupIndep_def]
-      intro i
-      have h1 := iSupIndep_def.mp hind i.castSucc
-      have hle : (⨆ j ≠ i, U' j) ≤ (⨆ k ≠ i.castSucc, U k) :=
-        iSup_le fun j => iSup_le fun hji =>
-          le_iSup_of_le j.castSucc (le_iSup_of_le (fun heq => hji (Fin.castSucc_inj.mp heq)) le_rfl)
-      exact h1.mono_right hle
-    have hS'_le_M : S' ≤ M := ih U' (fun i => hirr i.castSucc) hind'
-      (fun i j hij => hnoniso i.castSucc j.castSucc (fun h => hij (Fin.castSucc_inj.mp h)))
-      (fun i => w i.castSucc) (fun i => hw_mem i.castSucc) (fun i => hw_ne i.castSucc)
-      M hMinv hsum'
-    refine iSup_le fun i => ?_
-    refine Fin.lastCases hWlast_in_M (fun j => (le_iSup U' j).trans hS'_le_M) i
+  classical
+  let S := ⨆ i, U i
+  by_contra bad
+  obtain ⟨N, hMN, ⟨hN,miss⟩, hmax⟩ := exists_maximal_ge_of_wellFoundedGT
+    (fun X => ρ.IsInv K X ∧ ¬S ≤ X) M ⟨hMinv,bad⟩
+  have dis (i) (h : ¬ U i ≤ N) : U i ⊓ N = ⊥ :=
+    ((hirr i).2.2 _ inf_le_left (ρ.isInv_inf (hirr i).2.1 hN)).resolve_right
+      (fun e => h (e ▸ inf_le_right : U i ≤ N))
+  let A := S.map N.mkQ
+  let q (i) : U i →ₗ[ZMod p] A :=
+    (N.mkQ.comp (U i).subtype).codRestrict A fun x => ⟨x,le_iSup U i x.2,rfl⟩
+  have iso (i) (hi : ¬ U i ≤ N) : Function.Bijective (q i) := by
+    have covers : S ≤ N ⊔ U i := by
+      by_contra hm
+      exact hi (le_sup_right.trans (hmax ⟨ρ.isInv_sup hN (hirr i).2.1,hm⟩ le_sup_left))
+    constructor
+    · intro x y h
+      have hv : x.val - y.val ∈ U i ⊓ N :=
+        ⟨(U i).sub_mem x.2 y.2,(Submodule.Quotient.eq N).mp (congrArg Subtype.val h)⟩
+      rw [dis i hi,Submodule.mem_bot] at hv
+      exact Subtype.ext (sub_eq_zero.mp hv)
+    · rintro ⟨_,x,hx,rfl⟩
+      obtain ⟨u,hu,v,hv,rfl⟩ := Submodule.mem_sup.mp (covers hx)
+      refine ⟨⟨v,hv⟩,Subtype.ext ?_⟩
+      change N.mkQ v = N.mkQ (u + v)
+      rw [map_add,show N.mkQ u = 0 from (Submodule.Quotient.mk_eq_zero N).mpr hu,zero_add]
+  obtain ⟨i,hi⟩ := not_forall.mp (mt iSup_le miss : ¬ ∀ i, U i ≤ N)
+  have rest (j) (jne : j ≠ i) : U j ≤ N := by
+    by_contra hj
+    apply hnoniso j i jne
+    let ei := LinearEquiv.ofBijective (q i) (iso i hi)
+    let ej := LinearEquiv.ofBijective (q j) (iso j hj)
+    let e := ej.trans ei.symm
+    have rep (x : U j) : (e x).val - x.val ∈ N :=
+      (Submodule.Quotient.eq N).mp (congrArg Subtype.val (ei.apply_symm_apply (ej x)))
+    refine ⟨e, fun k hk x y hy => ?_⟩
+    have hm := N.sub_mem (rep y) (hN k hk _ (rep x))
+    rw [hy,map_sub,sub_sub_sub_cancel_right] at hm
+    apply sub_eq_zero.mp
+    have hv : (e y).val - ρ.act k (e x).val ∈ U i ⊓ N :=
+      ⟨(U i).sub_mem (e y).2 ((hirr i).2.1 k hk _ (e x).2),hm⟩
+    rwa [dis i hi,Submodule.mem_bot] at hv
+  have ht := N.sub_mem (hMN hsum) (N.sum_mem (t := Finset.univ.erase i)
+    fun j h => rest j (Finset.mem_erase.mp h).1 (hw_mem j))
+  rw [← Finset.add_sum_erase _ w (Finset.mem_univ i),add_sub_cancel_right] at ht
+  have hv : w i ∈ U i ⊓ N := ⟨hw_mem i,ht⟩
+  rw [dis i hi,Submodule.mem_bot] at hv
+  exact hw_ne i hv
 
 def kSpan (K : Subgroup G) (X : Finset V) : Submodule (ZMod p) V :=
   Submodule.span (ZMod p) {v : V | ∃ k ∈ K, ∃ x ∈ X, v = ρ.act k x}
@@ -2907,19 +2539,17 @@ lemma iterative_kernel_descent {K : Subgroup G} (hcop : Nat.Coprime p (Nat.card 
       let cls (i : Fin m) : Finset (Fin m) :=
         Finset.univ.filter fun j => ρ.IsEquiv K₀ (U i) (U j)
       have hcls_lt : ∀ i : Fin m, (cls i).card < T := hbig
-      have hw_ex : ∀ i : Fin m, ∃ v : V, v ∈ U i ∧ v ≠ 0 := by
-        intro i
-        by_contra hall
-        push Not at hall
-        apply (hUirr i).1
-        rw [eq_bot_iff]
-        intro v hv
-        exact (Submodule.mem_bot (ZMod p)).mpr (hall v hv)
-      choose w hw_mem hw_ne using hw_ex
-      let pos (i : Fin m) : Fin T :=
-        ⟨((cls i).filter (· < i)).card, by
-          calc ((cls i).filter (· < i)).card ≤ (cls i).card := Finset.card_filter_le _ _
-            _ < T := hcls_lt i⟩
+      choose w hw_mem hw_ne using fun i => (U i).ne_bot_iff.mp (hUirr i).1
+      -- Use one embedding per equivalence class, common to all its members.
+      have embeds (C : Finset (Fin m)) (hc : C.card < T) : Nonempty (C ↪ Fin T) :=
+        Function.Embedding.nonempty_of_card_le (by simpa using hc.le)
+      let emb (C : Finset (Fin m)) (hc : C.card < T) := (embeds C hc).some
+      have unique {C D : Finset (Fin m)} {hc : C.card < T} {hd : D.card < T}
+          {a : C} {b : D} (e : C = D) (h : emb C hc a = emb D hd b) : a.val = b.val := by
+        subst D
+        exact congrArg Subtype.val ((emb C hc).injective h)
+      let pos (i : Fin m) : Fin T := emb (cls i) (hcls_lt i)
+        ⟨i,Finset.mem_filter.mpr ⟨Finset.mem_univ _,ρ.isEquiv_refl⟩⟩
       have hpos_inj : ∀ i j : Fin m, i ≠ j → ρ.IsEquiv K₀ (U i) (U j) → pos i ≠ pos j := by
         intro i j hij heq
         have hcls_eq : cls i = cls j := by
@@ -2927,33 +2557,7 @@ lemma iterative_kernel_descent {K : Subgroup G} (hcop : Nat.Coprime p (Nat.card 
           simp only [cls, Finset.mem_filter, Finset.mem_univ, true_and]
           exact ⟨fun h => ρ.isEquiv_trans (hUirr i).2.1 (ρ.isEquiv_symm (hUirr i).2.1 heq) h,
             fun h => ρ.isEquiv_trans (hUirr j).2.1 heq h⟩
-        intro hpeq
-        have hcard_eq : ((cls i).filter (· < i)).card = ((cls j).filter (· < j)).card :=
-          congrArg Fin.val hpeq
-        rw [hcls_eq] at hcard_eq
-        rcases lt_or_gt_of_ne hij with hlt | hgt
-        · have hss : (cls j).filter (· < i) ⊂ (cls j).filter (· < j) := by
-            rw [Finset.ssubset_iff_subset_ne]
-            refine ⟨fun k hk => ?_, fun h => ?_⟩
-            · simp only [Finset.mem_filter] at hk ⊢
-              exact ⟨hk.1, hk.2.trans hlt⟩
-            · have hi_in : i ∈ (cls j).filter (· < j) := by
-                simp only [Finset.mem_filter, cls, Finset.mem_univ, true_and]
-                exact ⟨ρ.isEquiv_symm (hUirr i).2.1 heq, hlt⟩
-              rw [← h, Finset.mem_filter] at hi_in
-              exact lt_irrefl i hi_in.2
-          exact (Finset.card_lt_card hss).ne hcard_eq
-        · have hss : (cls j).filter (· < j) ⊂ (cls j).filter (· < i) := by
-            rw [Finset.ssubset_iff_subset_ne]
-            refine ⟨fun k hk => ?_, fun h => ?_⟩
-            · simp only [Finset.mem_filter] at hk ⊢
-              exact ⟨hk.1, hk.2.trans hgt⟩
-            · have hj_in : j ∈ (cls j).filter (· < i) := by
-                simp only [Finset.mem_filter, cls, Finset.mem_univ, true_and]
-                exact ⟨ρ.isEquiv_refl, hgt⟩
-              rw [← h, Finset.mem_filter] at hj_in
-              exact lt_irrefl j hj_in.2
-          exact (Finset.card_lt_card hss).ne hcard_eq.symm
+        exact fun h => hij (unique (hc:=hcls_lt i) (hd:=hcls_lt j) hcls_eq h)
       let layer (t : Fin T) : Finset (Fin m) := Finset.univ.filter (fun i => pos i = t)
       let xvec (t : Fin T) : V := ∑ i ∈ layer t, w i
       let X : Finset V := Finset.univ.image xvec
@@ -2967,37 +2571,16 @@ lemma iterative_kernel_descent {K : Subgroup G} (hcop : Nat.Coprime p (Nat.card 
         refine iSup_le fun i => ?_
         let t := pos i
         have hi_mem : i ∈ layer t := by simp [layer, t]
-        let e_t : Fin (layer t).card ≃ layer t :=
-          (Fintype.equivFinOfCardEq (Fintype.card_coe (layer t))).symm
-        let Ut : Fin (layer t).card → Submodule (ZMod p) V := fun j => U (e_t j).1
-        have hUt_irr : ∀ j, ρ.IsIrred K₀ (Ut j) := fun j => hUirr (e_t j).1
-        have hUt_ind : iSupIndep Ut := by
-          rw [iSupIndep_def]
-          intro j
-          have h1 := iSupIndep_def.mp hUind (e_t j).1
-          refine h1.mono_right (iSup_le fun j' => iSup_le fun hjj' => ?_)
-          have hne : (e_t j').1 ≠ (e_t j).1 := fun h => hjj' (e_t.injective (Subtype.ext h))
-          exact le_iSup_of_le (e_t j').1 (le_iSup_of_le hne le_rfl)
-        have hUt_noniso : ∀ j₁ j₂, j₁ ≠ j₂ → ¬ ρ.IsEquiv K₀ (Ut j₁) (Ut j₂) := by
-          intro j₁ j₂ hne heq
-          have hne' : (e_t j₁).1 ≠ (e_t j₂).1 := fun h => hne (e_t.injective (Subtype.ext h))
-          have hp1 : pos (e_t j₁).1 = t := (Finset.mem_filter.mp (e_t j₁).2).2
-          have hp2 : pos (e_t j₂).1 = t := (Finset.mem_filter.mp (e_t j₂).2).2
-          exact hpos_inj _ _ hne' heq (hp1.trans hp2.symm)
-        have hsum_eq : (∑ j : Fin (layer t).card, w (e_t j).1) = xvec t := by
-          calc ∑ j : Fin (layer t).card, w (e_t j).1
-              = ∑ a : layer t, w a.1 := Fintype.sum_equiv e_t _ _ (fun _ => rfl)
-            _ = ∑ a ∈ layer t, w a := Finset.sum_coe_sort (layer t) w
-            _ = xvec t := rfl
-        have hx_in : xvec t ∈ ρ.kSpan K₀ X :=
-          ρ.mem_kSpan_of_mem K₀ (Finset.mem_image_of_mem xvec (Finset.mem_univ t))
-        have hle_span := ρ.cyclic_gen_distinct_irred Ut hUt_irr hUt_ind hUt_noniso
-          (fun j => w (e_t j).1) (fun j => hw_mem _) (fun j => hw_ne _)
-          (ρ.kSpan K₀ X) (ρ.isInv_kSpan K₀ X) (hsum_eq ▸ hx_in)
-        let j0 : Fin (layer t).card := e_t.symm ⟨i, hi_mem⟩
-        have hUi_eq : U i = Ut j0 := by simp [Ut, j0]
-        rw [hUi_eq]
-        exact ((le_iSup Ut j0).trans hle_span).trans le_sup_right
+        have hsum : (∑ j : layer t, w j.val) ∈ ρ.kSpan K₀ X := by
+          rw [Finset.sum_coe_sort]
+          exact ρ.mem_kSpan_of_mem K₀ (Finset.mem_image_of_mem xvec (Finset.mem_univ t))
+        have span := ρ.cyclic_gen_distinct_irred
+          (fun j : layer t => U j.val) (fun j => hUirr j.val)
+          (fun j k hjk e => hpos_inj _ _ (fun eq => hjk (Subtype.ext eq)) e
+            ((Finset.mem_filter.mp j.property).2.trans (Finset.mem_filter.mp k.property).2.symm))
+          (fun j => w j.val) (fun _ => hw_mem _) (fun _ => hw_ne _)
+          _ (ρ.isInv_kSpan K₀ X) hsum
+        exact (le_iSup (fun j : layer t => U j.val) ⟨i,hi_mem⟩).trans (span.trans le_sup_right)
 
 end LinAction
 
@@ -3147,22 +2730,14 @@ lemma atomic_elem_abelian_step {p M n : ℕ} [hp : Fact p.Prime] (hM : 1 ≤ M)
     change Additive.ofMul ((Additive.toMul v) ^ p) = Additive.ofMul 1
     congr 1
     exact Subtype.ext (hVexp (Additive.toMul v).1 (Additive.toMul v).2)
-  letI : Module (ZMod p) (Additive V) := zmodModuleOfExp hexpAdd
-  have hsmul : ∀ (a : ZMod p) (v : Additive V), a • v = a.val • v := fun _ _ => rfl
+  letI : Module (ZMod p) (Additive V) := moduleExp hexpAdd
+  have hsmul (a : ZMod p) (v : Additive V) : a • v = a.val • v := by
+    rw [← Nat.cast_smul_eq_nsmul (R := ZMod p), ZMod.natCast_zmod_val]
   have hAddFin : Finite (Additive V) := Subtype.finite
   letI : Fintype (Additive V) := Fintype.ofFinite (Additive V)
   let ρ : LinAction p H (Additive V) :=
     { act := fun g =>
-        linearMapOfAddMonoidHom hsmul hsmul
-          { toFun := fun v => Additive.ofMul ⟨g * (Additive.toMul v).1 * g⁻¹,
-              hVn.conj_mem _ (Additive.toMul v).2 g⟩
-            map_zero' := by
-              change Additive.ofMul (⟨g * 1 * g⁻¹, _⟩ : V) = Additive.ofMul 1
-              congr 1; ext; simp
-            map_add' := fun u v => by
-              change Additive.ofMul (⟨g * ((Additive.toMul u).1 * (Additive.toMul v).1) * g⁻¹, _⟩ : V) =
-                Additive.ofMul (⟨g * (Additive.toMul u).1 * g⁻¹ * (g * (Additive.toMul v).1 * g⁻¹), _⟩ : V)
-              congr 1; ext; group }
+        AddMonoidHom.toZModLinearMap p (MulAut.conjNormal (H := V) g).toMonoidHom.toAdditive
       act_one := by
         apply LinearMap.ext; intro v
         apply Additive.toMul.injective; apply Subtype.ext
@@ -3179,11 +2754,7 @@ lemma atomic_elem_abelian_step {p M n : ℕ} [hp : Fact p.Prime] (hM : 1 ≤ M)
   have hker_bound : ∀ K' ≤ K, ∀ W : Submodule (ZMod p) (Additive V), ρ.IsIrred K' W →
       ((ρ.actionKer K' W).subgroupOf K').index ≤ M := by
     intro K' _ W hWirr
-    have hne0 : ∃ v ∈ W, v ≠ 0 := by
-      by_contra hall
-      push Not at hall
-      exact hWirr.1 (eq_bot_iff.mpr fun v hv => (Submodule.mem_bot (ZMod p)).mpr (hall v hv))
-    obtain ⟨v0, hv0W, hv0ne⟩ := hne0
+    obtain ⟨v0,hv0W,hv0ne⟩ := W.ne_bot_iff.mp hWirr.1
     have hex_coord : ∃ i : Fin n, (Additive.toMul v0).1.1 i ≠ 1 := by
       by_contra hall
       push Not at hall

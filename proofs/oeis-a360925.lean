@@ -61,10 +61,10 @@ theorem bump (s : ℕ) : (∀ T : ℤ, 0 ≤ T → 4 * T ≤ (s : ℤ) ^ 2 → F
     push_cast at h1
     by_cases hc : 4 * T ≤ ((s : ℤ) + 1) ^ 2
     · exact mv (ih2 T h0 hc) (by norm_num) (by norm_num) (by ring)
-    · push_neg at hc
+    · push Not at hc
       have hT : (s : ℤ) + 1 ≤ T := by
         by_contra hlt
-        push_neg at hlt
+        push Not at hlt
         nlinarith [sq_nonneg ((s : ℤ) - 1)]
       have h3 := ih1 (T - s - 1) (by linarith) (by nlinarith)
       have h4 := shift h3
@@ -92,12 +92,10 @@ theorem exists_flight (n s : ℕ) (h : 2 * (n : ℤ) * (n - 1) ≤ (s : ℤ) ^ 2
   obtain ⟨d, hf, hd⟩ := descent (n : ℤ) n
   have hd' : 2 * d = (n : ℤ) * (n - 1) := by linear_combination hd
   have hnn : 0 ≤ (n : ℤ) * (n - 1) := by
-    cases n <;> simp <;> positivity
+    cases n <;> simp
   have hb := negF ((bump s).1 d (by linarith) (by linarith))
-  have hf' : Flight n (n : ℤ) 0 d := castF hf rfl rfl (by simp) rfl
-  have hb' : Flight s 0 0 (-d) := castF hb rfl (by simp) (by simp) rfl
-  have hc := comp hf' hb'
-  exact castF hc rfl rfl rfl (by ring)
+  simp only [sub_self, neg_zero] at hf hb
+  simpa using comp hf hb
 
 theorem lower {t : ℕ} {u v d : ℤ} (h : Flight t u v d) :
     u - t ≤ v ∧
@@ -108,20 +106,9 @@ theorem lower {t : ℕ} {u v d : ℤ} (h : Flight t u v d) :
     obtain ⟨ih1, ih2⟩ := ih
     refine ⟨by push_cast; linarith, ?_⟩
     rw [Finset.sum_range_succ]
-    have e : max (u - ((t : ℤ) + 1)) (w - (((t + 1 : ℕ) : ℤ) - ((t : ℤ) + 1))) = w := by
-      push_cast
-      rw [max_eq_right (by linarith)]
-      ring
-    rw [e]
-    have hs : ∑ i ∈ range t,
-        max (u - ((i : ℤ) + 1)) (w - (((t + 1 : ℕ) : ℤ) - ((i : ℤ) + 1))) ≤
-        ∑ i ∈ range t, max (u - ((i : ℤ) + 1)) (v - ((t : ℤ) - ((i : ℤ) + 1))) := by
-      apply Finset.sum_le_sum
-      intro i _
-      apply max_le_max le_rfl
-      push_cast
-      linarith
-    linarith
+    apply add_le_add _ (max_le (by omega) (by omega))
+    refine le_trans (sum_le_sum ?_) ih2
+    exact fun i _ => max_le_max le_rfl (by omega)
 
 theorem tri (c : ℤ) (n : ℕ) :
     2 * ∑ i ∈ range n, (c - ((i : ℤ) + 1)) = 2 * c * n - n * (n + 1) := by
@@ -140,9 +127,7 @@ theorem K_step (s : ℕ) : K (s + 2) = K s - s - 1 := by
   have e : ∀ i : ℕ, max (-(((i + 1 : ℕ) : ℤ) + 1)) (((i + 1 : ℕ) : ℤ) + 1 - ((s + 2 : ℕ) : ℤ))
       = max (-((i : ℤ) + 1)) ((i : ℤ) + 1 - s) - 1 := by
     intro i
-    push_cast
-    simp only [max_def]
-    split_ifs <;> omega
+    omega
   simp only [e, Finset.sum_sub_distrib]
   simp (disch := omega) [max_def]
   ring
@@ -150,10 +135,7 @@ theorem K_step (s : ℕ) : K (s + 2) = K s - s - 1 := by
 
 theorem K_bound (s : ℕ) : -(s : ℤ) ^ 2 ≤ 4 * K s ∧ -((s : ℤ) + 1) ^ 2 ≤ 4 * K (s + 1) := by
   induction s with
-  | zero =>
-    constructor
-    · simp [K]
-    · simp [K]
+  | zero => simp [K]
   | succ s ih =>
     obtain ⟨ih1, ih2⟩ := ih
     refine ⟨by push_cast; exact ih2, ?_⟩
@@ -164,27 +146,15 @@ theorem K_bound (s : ℕ) : -(s : ℤ) ^ 2 ≤ 4 * K s ∧ -((s : ℤ) + 1) ^ 2 
 theorem lowerN {t n : ℕ} (h : Flight t (n : ℤ) 0 0) :
     ∃ s : ℕ, t = n + s ∧ 2 * (n : ℤ) * (n - 1) ≤ (s : ℤ) ^ 2 := by
   obtain ⟨h1, h2⟩ := lower h
-  have hnt : n ≤ t := by
-    have : (n : ℤ) ≤ t := by linarith
-    exact_mod_cast this
+  have hnt : n ≤ t := by omega
   obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le hnt
   refine ⟨s, rfl, ?_⟩
   rw [Finset.sum_range_add] at h2
-  have a1 : ∑ x ∈ range n, ((n : ℤ) - ((x : ℤ) + 1)) ≤
-      ∑ x ∈ range n, max ((n : ℤ) - ((x : ℤ) + 1))
-        (0 - (((n + s : ℕ) : ℤ) - ((x : ℤ) + 1))) :=
-    Finset.sum_le_sum (fun i _ => le_max_left _ _)
-  have a2 : ∑ x ∈ range s, max ((n : ℤ) - (((n + x : ℕ) : ℤ) + 1))
-        (0 - (((n + s : ℕ) : ℤ) - (((n + x : ℕ) : ℤ) + 1))) = K s := by
+  have hs : (∑ i ∈ range n, ((n : ℤ) - ((i : ℤ) + 1))) + K s ≤ 0 := by
+    refine le_trans (add_le_add (sum_le_sum fun i _ => le_max_left _ _) (le_of_eq ?_)) h2
     unfold K
-    apply Finset.sum_congr rfl
-    intro x _
-    push_cast
-    congr 1 <;> ring
-  rw [a2] at h2
-  have a3 := tri (n : ℤ) n
-  have a4 := (K_bound s).1
-  nlinarith
+    exact sum_congr rfl fun x _ => by omega
+  linarith [tri (n : ℤ) n, (K_bound s).1]
 
 open Classical in
 theorem time_eq (n s : ℕ) (h1 : 2 * (n : ℤ) * (n - 1) ≤ (s : ℤ) ^ 2)
@@ -216,7 +186,6 @@ theorem formula (n : ℕ) (hn : 2 ≤ n) : time n = n + 1 + Nat.sqrt (2 * n ^ 2 
   have hP := sq_mod_four (m + 1)
   obtain ⟨q, hq⟩ := Nat.even_mul_succ_self n
   have hq' : n * n + n = q + q := by rw [← hq]; ring
-  have hmm : (m + 1) * (m + 1) = m * m + 2 * m + 1 := by ring
   have key : 2 * (n * n) ≤ (m + 1) * (m + 1) + 2 * n := by
     simp only [Nat.succ_eq_add_one] at ha2
     omega
@@ -251,12 +220,12 @@ theorem sqrt_step (n : ℕ) (hn : 2 ≤ n) :
   subst hAB
   have hab : a + 1 ≤ b := by
     by_contra hlt
-    have h2 := Nat.mul_le_mul (show b + 1 ≤ a + 1 by omega) (show b + 1 ≤ a + 1 by omega)
+    have h2 := Nat.mul_self_le_mul_self (show b + 1 ≤ a + 1 by omega)
     have h4 : 2 * n ≤ a := by nlinarith
     nlinarith [Nat.mul_le_mul h4 h4]
   have hba : b ≤ a + 2 := by
     by_contra hlt
-    have h2 := Nat.mul_le_mul (show a + 3 ≤ b by omega) (show a + 3 ≤ b by omega)
+    have h2 := Nat.mul_self_le_mul_self (show a + 3 ≤ b by omega)
     have h4 : a + 3 ≤ n := by nlinarith
     nlinarith [Nat.mul_le_mul h4 h4]
   omega

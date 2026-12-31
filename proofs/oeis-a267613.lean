@@ -112,55 +112,23 @@ lemma a_3 : a 3 = 101111 := by
   norm_num [Finset.sum_range_succ] at h
   exact h
 
-lemma hD : ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) = 1 - C 101 * X + C 100 * X ^ 2 := by
-  simp only [map_ofNat]
-  ring
-
-lemma dcoeff (k : ℕ) : coeff k ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) =
-    (if k = 0 then 1 else 0) - 101 * (if k = 1 then 1 else 0) +
-      100 * (if k = 2 then 1 else 0) := by
-  rw [hD]
-  simp only [map_add, map_sub, coeff_one, coeff_C_mul, coeff_X_pow, coeff_X]
-
 lemma hN : (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 : ℚ⟦X⟧) =
     1 - C 100 * X + C 1010 * X ^ 2 - C 900 * X ^ 3 := by
   simp only [map_ofNat]
 
-lemma ncoeff (k : ℕ) : coeff k (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 : ℚ⟦X⟧) =
-    (if k = 0 then 1 else 0) - 100 * (if k = 1 then 1 else 0) +
-      1010 * (if k = 2 then 1 else 0) - 900 * (if k = 3 then 1 else 0) := by
-  rw [hN]
-  simp only [map_add, map_sub, coeff_one, coeff_C_mul, coeff_X_pow, coeff_X]
-
-lemma sum_d (f : ℕ → ℚ) (n : ℕ) (hn : 2 ≤ n) :
-    ∑ k ∈ Finset.range (n + 1), coeff k ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) * f k =
-      f 0 - 101 * f 1 + 100 * f 2 := by
-  rw [← Finset.sum_subset (Finset.range_mono (show 3 ≤ n + 1 by omega))]
-  · norm_num [Finset.sum_range_succ, dcoeff]
-    ring
-  · intro k _ hk
-    have hk' : 3 ≤ k := by
-      rw [Finset.mem_range] at hk; omega
-    rw [dcoeff]
-    simp [show k ≠ 0 by omega, show k ≠ 1 by omega, show k ≠ 2 by omega]
-
 lemma AD : A * ((1 - X) * (1 - 100 * X)) = 1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 := by
+  rw [show A * ((1 - X) * (1 - 100 * X)) =
+        A - C 101 * (A * X ^ 1) + C 100 * (A * X ^ 2) by simp only [map_ofNat]; ring, hN]
   ext n
-  rw [mul_comm A, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => coeff i ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) * coeff j A)]
-  simp only [A, coeff_mk]
-  by_cases hn : 4 ≤ n
-  · rw [sum_d (fun k => (a (n - k) : ℚ)) n (by omega)]
-    have hr := recN n (by omega)
-    have hr' : (a n : ℚ) = 101 * a (n - 1) - 100 * a (n - 2) := by exact_mod_cast hr
-    have hz : coeff n (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 : ℚ⟦X⟧) = 0 := by
-      rw [ncoeff]
-      simp [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega]
-    rw [hz, Nat.sub_zero]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_C, coeff_X, coeff_one,
+    coeff_mul_X_pow', A, coeff_mk]
+  rcases Nat.lt_or_ge n 4 with hn | hn
+  · interval_cases n <;> norm_num [a_0, a_1, a_2, a_3]
+  · have h : (a n : ℚ) = 101 * a (n - 1) - 100 * a (n - 2) := by
+      exact_mod_cast recN n hn
+    simp (disch := omega) only [if_pos, if_neg]
     linarith
-  · have hn' : n ≤ 3 := by omega
-    interval_cases n <;>
-      norm_num [Finset.sum_range_succ, dcoeff, ncoeff, a_0, a_1, a_2, a_3]
+
 end A267613Aux
 
 open OMA.S_oeis_a267613 PowerSeries A267613Aux in

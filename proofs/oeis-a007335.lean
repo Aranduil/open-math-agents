@@ -45,7 +45,6 @@ lemma coreB (a b c d : ℕ) (h1 : E a b) (h2 : E c d) (hne : ¬(a = c ∧ b = d)
 lemma minmax {x1 y1 x2 y2 : ℕ} (h1 : min x1 y1 = min x2 y2) (h2 : max x1 y1 = max x2 y2) :
     x1 = x2 ∨ x1 = y2 := by omega
 
-
 lemma two_le {x : ℕ} (h : P x) : 2 ≤ x := by
   obtain ⟨p, q, hE, rfl⟩ := h
   rcases Nat.eq_zero_or_pos p with hp | hp
@@ -77,10 +76,10 @@ lemma up_congr {T S : Set ℕ} {m : ℕ} (hTS : T ⊆ S) (hS : ∀ x ∈ S, x < 
 
 /-- Two distinct splittings contradict uniqueness. -/
 lemma twoSplit {m i j : ℕ} (hm : m = 2 ^ i * 3 ^ j) (hU : UniquePair {x | P x} m)
-    (a b c d a' b' c' d' : ℕ) (h1 : E a b) (h2 : E c d) (h3 : E a' b') (h4 : E c' d')
-    (s1 : a + c = i) (s2 : b + d = j) (s3 : a' + c' = i) (s4 : b' + d' = j)
-    (hne : ¬(a = c ∧ b = d)) (hne' : ¬(a' = c' ∧ b' = d'))
-    (k1 : ¬(a = a' ∧ b = b')) (k2 : ¬(a = c' ∧ b = d')) : False := by
+    (a b c d a' b' c' d' : ℕ) (h1 : E a b := by unfold E; omega) (h2 : E c d := by unfold E; omega) (h3 : E a' b' := by unfold E; omega) (h4 : E c' d' := by unfold E; omega)
+    (s1 : a + c = i := by omega) (s2 : b + d = j := by omega) (s3 : a' + c' = i := by omega) (s4 : b' + d' = j := by omega)
+    (hne : ¬(a = c ∧ b = d) := by omega) (hne' : ¬(a' = c' ∧ b' = d') := by omega)
+    (k1 : ¬(a = a' ∧ b = b') := by omega) (k2 : ¬(a = c' ∧ b = d') := by omega) : False := by
   have key : ∀ a b c d : ℕ, E a b → E c d → a + c = i → b + d = j → ¬(a = c ∧ b = d) →
       ((min (2 ^ a * 3 ^ b) (2 ^ c * 3 ^ d), max (2 ^ a * 3 ^ b) (2 ^ c * 3 ^ d)) : ℕ × ℕ).1
         ∈ {x | P x} ∧
@@ -117,7 +116,6 @@ lemma twoSplit {m i j : ℕ} (hm : m = 2 ^ i * 3 ^ j) (hU : UniquePair {x | P x}
   · exact k1 (inj h)
   · exact k2 (inj h)
 
-
 lemma countB {m : ℕ} (hU : UniquePair {x | P x} m) : P m := by
   obtain ⟨⟨x, y⟩, ⟨hx, hy, hxy, hm⟩, -⟩ := id hU
   obtain ⟨a, b, hab, rfl⟩ := hx
@@ -136,29 +134,17 @@ lemma countB {m : ℕ} (hU : UniquePair {x | P x} m) : P m := by
   rcases (by omega : (i = 2 ∧ j = 2) ∨ (i = 2 ∧ 3 ≤ j) ∨ (3 ≤ i ∧ j = 2) ∨
       (3 ≤ i ∧ 3 ≤ j ∧ i % 2 = 0 ∧ j % 2 = 1) ∨ (3 ≤ i ∧ 3 ≤ j ∧ i % 2 = 1 ∧ j % 2 = 0) ∨
       (3 ≤ i ∧ 3 ≤ j ∧ i % 2 = 0 ∧ j % 2 = 0)) with h | h | h | h | h | h
-  · exact twoSplit hm' hU 1 0 1 2 0 1 2 1 (by unfold E; omega) (by unfold E; omega)
-      (by unfold E; omega) (by unfold E; omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact twoSplit hm' hU 1 0 1 j 1 1 1 (j - 1) (by unfold E; omega)
-      (by unfold E; omega) (by unfold E; omega) (by unfold E; omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact twoSplit hm' hU 0 1 i 1 1 1 (i - 1) 1 (by unfold E; omega)
-      (by unfold E; omega) (by unfold E; omega) (by unfold E; omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact twoSplit hm' hU 1 0 (i - 1) j (i - 1) 1 1 (j - 1) (by unfold E; omega)
-      (by unfold E; omega) (by unfold E; omega) (by unfold E; omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact twoSplit hm' hU 0 1 i (j - 1) (i - 1) 1 1 (j - 1) (by unfold E; omega)
-      (by unfold E; omega) (by unfold E; omega) (by unfold E; omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact twoSplit hm' hU 1 1 (i - 1) (j - 1) (i - 1) 1 1 (j - 1) (by unfold E; omega)
-      (by unfold E; omega) (by unfold E; omega) (by unfold E; omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  · exact twoSplit hm' hU 1 0 1 2 0 1 2 1
+  · exact twoSplit hm' hU 1 0 1 j 1 1 1 (j - 1)
+  · exact twoSplit hm' hU 0 1 i 1 1 1 (i - 1) 1
+  · exact twoSplit hm' hU 1 0 (i - 1) j (i - 1) 1 1 (j - 1)
+  · exact twoSplit hm' hU 0 1 i (j - 1) (i - 1) 1 1 (j - 1)
+  · exact twoSplit hm' hU 1 1 (i - 1) (j - 1) (i - 1) 1 1 (j - 1)
 
-lemma uniqA {m i j u1 u2 v1 v2 : ℕ} (hm : m = 2 ^ i * 3 ^ j) (hu : E u1 u2) (hv : E v1 v2)
-    (hs1 : u1 + v1 = i) (hs2 : u2 + v2 = j) (hne : ¬(u1 = v1 ∧ u2 = v2))
+lemma uniqA {m i j u1 u2 v1 v2 : ℕ} (hm : m = 2 ^ i * 3 ^ j)
+    
     (hall : ∀ a b c d, E a b → E c d → a + c = i → b + d = j →
-      (a = u1 ∧ b = u2 ∧ c = v1 ∧ d = v2) ∨ (a = v1 ∧ b = v2 ∧ c = u1 ∧ d = u2)) :
+      (a = u1 ∧ b = u2 ∧ c = v1 ∧ d = v2) ∨ (a = v1 ∧ b = v2 ∧ c = u1 ∧ d = u2)) (hu : E u1 u2 := by unfold E; omega) (hv : E v1 v2 := by unfold E; omega) (hs1 : u1 + v1 = i := by omega) (hs2 : u2 + v2 = j := by omega) (hne : ¬(u1 = v1 ∧ u2 = v2) := by omega) :
     UniquePair {x | P x} m := by
   have hX : P (2 ^ u1 * 3 ^ u2) := ⟨u1, u2, hu, rfl⟩
   have hY : P (2 ^ v1 * 3 ^ v2) := ⟨v1, v2, hv, rfl⟩
@@ -186,15 +172,11 @@ lemma uniqA {m i j u1 u2 v1 v2 : ℕ} (hm : m = 2 ^ i * 3 ^ j) (hu : E u1 u2) (h
     simp only at hxy hxym
     have h2 : 2 ^ (a + c) * 3 ^ (b + d) = 2 ^ i * 3 ^ j := by rw [← hm, ← hxym]; ring
     obtain ⟨e1, e2⟩ := inj h2
-    rcases hall a b c d hab hcd e1 e2 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
-    · simp only [Prod.mk.injEq]
+    rcases hall a b c d hab hcd e1 e2 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;> (
+      simp only [Prod.mk.injEq]
       generalize 2 ^ a * 3 ^ b = x at hxy ⊢
       generalize 2 ^ c * 3 ^ d = y at hxy ⊢
-      omega
-    · simp only [Prod.mk.injEq]
-      generalize 2 ^ a * 3 ^ b = x at hxy ⊢
-      generalize 2 ^ c * 3 ^ d = y at hxy ⊢
-      omega
+      omega)
 
 lemma countA {m : ℕ} (hP : P m) (h3 : 3 < m) : UniquePair {x | P x} m := by
   obtain ⟨i, j, hE, rfl⟩ := hP
@@ -203,18 +185,14 @@ lemma countA {m : ℕ} (hP : P m) (h3 : 3 < m) : UniquePair {x | P x} m := by
   have hE' := hE
   simp only [E] at hE'
   by_cases hj : j = 1
-  · exact uniqA rfl (u1 := 1) (u2 := 0) (v1 := i - 1) (v2 := 1) (by unfold E; omega)
-      (by unfold E; omega) (by omega) (by omega) (by omega)
+  · exact uniqA rfl (u1 := 1) (u2 := 0) (v1 := i - 1) (v2 := 1)
       (fun a b c d h1 h2 h3 h4 => coreA1 a b c d i h1 h2 h3 (by omega) (by omega))
   by_cases hi : i = 1
-  · exact uniqA rfl (u1 := 0) (u2 := 1) (v1 := 1) (v2 := j - 1) (by unfold E; omega)
-      (by unfold E; omega) (by omega) (by omega) (by omega)
+  · exact uniqA rfl (u1 := 0) (u2 := 1) (v1 := 1) (v2 := j - 1)
       (fun a b c d h1 h2 h3 h4 => coreA2 a b c d j h1 h2 (by omega) h4 (by omega))
-  · exact uniqA rfl (u1 := i - 1) (u2 := 1) (v1 := 1) (v2 := j - 1) (by unfold E; omega)
-      (by unfold E; omega) (by omega) (by omega) (by omega)
+  · exact uniqA rfl (u1 := i - 1) (u2 := 1) (v1 := 1) (v2 := j - 1)
       (fun a b c d h1 h2 h3 h4 => coreA3 a b c d i j h1 h2 h3 h4 (by omega) (by omega)
         (by omega) (by omega))
-
 
 lemma P_inf : (Set.ofPred P).Infinite := by
   apply Set.infinite_of_forall_exists_gt
@@ -276,7 +254,6 @@ lemma isMU : IsMU a := by
     have h2 := a_lt.1 hlt
     omega
 
-
 noncomputable def F (pq : ℕ × ℕ) : ℝ := ((2 : ℝ) ^ pq.1 * 3 ^ pq.2)⁻¹
 
 lemma step1 {s : ℝ} (h : HasSum ({x | P x}.indicator (fun x : ℕ => (x : ℝ)⁻¹)) s) :
@@ -319,7 +296,6 @@ lemma step2 {s : ℝ} (h : HasSum ({pq : ℕ × ℕ | E pq.1 pq.2}.indicator F) 
     apply Set.indicator_of_notMem
     rintro ⟨p, q, -, rfl⟩
     exact hx ⟨(p, q), rfl⟩
-
 
 lemma transfer {ι : Type} {A : Set (ℕ × ℕ)} (g : ι → ℕ × ℕ) (hg : Function.Injective g)
     (hmem : ∀ i, g i ∈ A) (hsurj : ∀ x ∈ A, ∃ i, g i = x) {s : ℝ}
@@ -414,7 +390,6 @@ lemma part5 : HasSum ({pq : ℕ × ℕ | pq.1 % 2 = 1 ∧ pq.2 % 2 = 1 ∧ 3 ≤
       ring
     have e2 : (1 / 144 : ℝ) = 1 / 8 * (1 - 1 / 4)⁻¹ * (1 / 27 * (1 - 1 / 9)⁻¹) := by norm_num
     rw [e1, e2]; exact this
-
 
 lemma partE : HasSum ({pq : ℕ × ℕ | E pq.1 pq.2}.indicator F) (181 / 144) := by
   have h := ((((part1.add part2).add part3).add part4).add part5)

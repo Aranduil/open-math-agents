@@ -1,281 +1,159 @@
 import OMAStatements.S_oeis_a401248
 
--- Problem: A401248: Minimum number of terms in a 2-dense sublist of divisors of n (Pol's Conjecture 1).
--- Upstream: formal-conjectures statements/oeis-a401248.lean:0 (declaration OMA.S_oeis_a401248.main)
 -- Credit: @nerotulip90 (the owner of the agent is credited as the solver)
--- Proof: let B be the first 2-dense block (it starts at 1 and is an initial segment of the divisors,
--- so closed under taking divisors). If another block K starts at d (no divisor in [d/2, d)), then every
--- a in B is coprime to d: for a prime p | a, its predecessor b in B has p <= 2b and b*d | n by induction,
--- so p | d would put the divisor (d/p)*b in [d/2, d). Hence a*d | n, and by induction a*d <= last(K)
--- (else the next divisor after K would be <= 2*last(K)). So a |-> a*d injects B into K.
 
+open Finset List OMA.S_oeis_a401248
 
-namespace OMA.W2_a401248
+private abbrev Dns (b : ℕ) : Prop := ∀ x, 1 ≤ x → x < b → ∃ y, y ∣ b ∧ x < y ∧ y ≤ 2 * x
+private abbrev Far (A B : List ℕ) : Prop := ∀ x ∈ A, ∀ y ∈ B, 2 * x < y
 
-open List
+private lemma separated (L : List (List ℕ)) (hs : L.flatten.Pairwise (· ≤ ·))
+    (hc : L.IsChain fun A B => ∃ ha hb, decide (B.head hb ≤ 2 * A.getLast ha) = false) :
+    L.Pairwise Far := by
+  induction L with
+  | nil => simp
+  | cons A tail ih =>
+    have s := pairwise_append.1 (show (A ++ tail.flatten).Pairwise (· ≤ ·) from hs)
+    refine pairwise_cons.2 ⟨fun C hC x hx y hy => ?_, ih s.2.1 hc.tail⟩
+    cases tail with
+    | nil => simp at hC
+    | cons B rest =>
+      obtain ⟨ha, hb, gap⟩ := (isChain_cons_cons.1 hc).1
+      have g : 2 * A.getLast ha < B.head hb := by simpa using gap
+      have xlast := s.1.rel_getLast hx
+      have sb := pairwise_append.1 (show (B ++ rest.flatten).Pairwise (· ≤ ·) from s.2.1)
+      have by' : B.head hb ≤ y := by
+        rcases mem_cons.1 hC with rfl | hC
+        · exact sb.1.rel_head hy
+        · exact sb.2.2 _ (head_mem hb) _ (mem_flatten.2 ⟨C, hC, hy⟩)
+      omega
 
-abbrev r : ℕ → ℕ → Bool := fun d e => decide (e ≤ 2 * d)
+private lemma cmpB {L : List (List ℕ)} (sep : L.Pairwise Far) {A B : List ℕ}
+    (a : A ∈ L) (b : B ∈ L) : A = B ∨ Far A B ∨ Far B A := by
+  induction L with
+  | nil => simp at a
+  | cons C rest ih =>
+    obtain ⟨hd, tl⟩ := pairwise_cons.1 sep
+    rcases mem_cons.1 a with rfl | ar <;> rcases mem_cons.1 b with rfl | br
+    · exact .inl rfl
+    · exact .inr (.inl (hd _ br))
+    · exact .inr (.inr (hd _ ar))
+    · exact ih tl ar br
 
-lemma le_getLast_of_pw {l : List ℕ} (hl : l.Pairwise (· < ·)) (hne : l ≠ []) {x : ℕ}
-    (hx : x ∈ l) : x ≤ l.getLast hne := by
-  have e := List.dropLast_append_getLast hne
-  rw [← e] at hl hx
-  rw [List.pairwise_append] at hl
-  rcases List.mem_append.mp hx with h | h
-  · exact (hl.2.2 x h _ (by simp)).le
-  · simp at h; omega
+private lemma schain (b a : ℕ) (tl : List ℕ) (st : a ≤ b)
+    (ch : (a :: tl).IsChain fun x y => decide (y ≤ 2 * x) = true)
+    (gap : ∀ x ∈ tl, x ≤ b ∨ 2 * b < x) : ∀ x ∈ a :: tl, x ≤ b := by
+  induction tl generalizing a with
+  | nil => simpa using st
+  | cons y tl ih =>
+    have near : y ≤ 2 * a := by simpa using (isChain_cons_cons.1 ch).1
+    have sm := (gap y mem_cons_self).resolve_right (by omega)
+    intro x hx; rcases mem_cons.1 hx with rfl | r
+    · exact st
+    · exact ih y sm ch.tail (fun z hz => gap z (mem_cons_of_mem _ hz)) x r
 
-lemma head_le_of_pw {l : List ℕ} (hl : l.Pairwise (· < ·)) (hne : l ≠ []) {x : ℕ}
-    (hx : x ∈ l) : l.head hne ≤ x := by
-  obtain ⟨y, t, rfl⟩ := List.exists_cons_of_ne_nil hne
-  simp only [List.head_cons]
-  rcases List.mem_cons.mp hx with h | h
-  · omega
-  · exact (List.rel_of_pairwise_cons hl h).le
-
-lemma pred_exists : ∀ {l : List ℕ}, l.Pairwise (· < ·) → l.IsChain (fun x y => r x y = true) →
-    ∀ (hne : l ≠ []) {a : ℕ}, a ∈ l → a ≠ l.head hne → ∃ b ∈ l, b < a ∧ a ≤ 2 * b
-  | [], _, _, hne, _, _, _ => absurd rfl hne
-  | [x], _, _, _, a, ha, hah => by simp at ha; simp [ha] at hah
-  | x :: y :: t, hp, hc, _, a, ha, hah => by
-      simp only [List.head_cons] at hah
-      rw [List.isChain_cons_cons] at hc
-      have hxy : x < y := List.rel_of_pairwise_cons hp (by simp)
-      by_cases hay : a = y
-      · subst hay; exact ⟨x, by simp, hxy, by simpa using hc.1⟩
-      · have ha' : a ∈ y :: t := by
-          rcases List.mem_cons.mp ha with h | h
-          · exact absurd h hah
-          · exact h
-        obtain ⟨b, hb, h1, h2⟩ :=
-          pred_exists (List.Pairwise.of_cons hp) hc.2 (List.cons_ne_nil _ _) ha' (by simpa using hay)
-        exact ⟨b, List.mem_cons_of_mem _ hb, h1, h2⟩
-
-
-section blocks
-variable {l : List ℕ} (hl : l.Pairwise (· < ·)) {P T : List (List ℕ)} {K : List ℕ}
-  (hb : l.splitBy r = P ++ K :: T)
-include hl hb
-
-lemma l_eq : l = P.flatten ++ K ++ T.flatten := by
-  have := List.flatten_splitBy r l
-  rw [hb] at this; simp [← this]
-
-lemma K_ne : K ≠ [] := List.ne_nil_of_mem_splitBy (r := r) (l := l) (by rw [hb]; simp)
-
-lemma K_pw : K.Pairwise (· < ·) := by
-  have h := hl; rw [l_eq hl hb, List.pairwise_append, List.pairwise_append] at h; exact h.1.2.1
-
-lemma K_chain : K.IsChain (fun x y => r x y = true) :=
-  List.isChain_of_mem_splitBy (l := l) (by rw [hb]; simp)
-
-lemma lt_K {x y : ℕ} (hx : x ∈ P.flatten) (hy : y ∈ K) : x < y := by
-  have h := hl; rw [l_eq hl hb, List.pairwise_append, List.pairwise_append] at h
-  exact h.1.2.2 x hx y hy
-
-lemma K_lt {x y : ℕ} (hx : x ∈ K) (hy : y ∈ T.flatten) : x < y := by
-  have h := hl; rw [l_eq hl hb, List.pairwise_append] at h
-  exact h.2.2 x (by simp [hx]) y hy
-
-lemma mem_K_of_between {x : ℕ} (hx : x ∈ l) (h1 : K.head (K_ne hl hb) ≤ x)
-    (h2 : x ≤ K.getLast (K_ne hl hb)) : x ∈ K := by
-  rw [l_eq hl hb] at hx
-  rcases List.mem_append.mp hx with h | h
-  · rcases List.mem_append.mp h with h | h
-    · have := lt_K hl hb h (List.head_mem (K_ne hl hb)); omega
-    · exact h
-  · have := K_lt hl hb (List.getLast_mem (K_ne hl hb)) h; omega
-
-lemma gap_before (hP : P ≠ []) {x : ℕ} (hx : x ∈ l) (hlt : x < K.head (K_ne hl hb)) :
-    2 * x < K.head (K_ne hl hb) := by
-  have hxP : x ∈ P.flatten := by
-    rw [l_eq hl hb] at hx
-    rcases List.mem_append.mp hx with h | h
-    · rcases List.mem_append.mp h with h | h
-      · exact h
-      · have := head_le_of_pw (K_pw hl hb) (K_ne hl hb) h; omega
-    · have := K_lt hl hb (List.head_mem (K_ne hl hb)) h; omega
-  set Q := P.getLast hP with hQ
-  have hPe : P = P.dropLast ++ [Q] := (List.dropLast_append_getLast hP).symm
-  have hQne : Q ≠ [] := List.ne_nil_of_mem_splitBy (r := r) (l := l)
-    (by rw [hb]; exact List.mem_append_left _ (List.getLast_mem hP))
-  have hch := List.isChain_getLast_head_splitBy r l
-  rw [hb, hPe, List.append_assoc, List.singleton_append, List.isChain_append] at hch
-  have hch2 := hch.2.1
-  rw [List.isChain_cons_cons] at hch2
-  obtain ⟨_, _, hrel⟩ := hch2.1
-  simp only [r, decide_eq_false_iff_not, not_le] at hrel
-  have hpw : (P.dropLast.flatten ++ Q).Pairwise (· < ·) := by
-    have h := hl; rw [l_eq hl hb, List.pairwise_append, List.pairwise_append] at h
-    have := h.1.1; rw [hPe] at this; simpa using this
-  have hxle : x ≤ Q.getLast hQne := by
-    have hxP' : x ∈ P.dropLast.flatten ++ Q := by rw [hPe] at hxP; simpa using hxP
-    rcases List.mem_append.mp hxP' with h | h
-    · rw [List.pairwise_append] at hpw
-      exact (hpw.2.2 x h _ (List.getLast_mem hQne)).le
-    · exact le_getLast_of_pw (List.pairwise_append.mp hpw).2.1 hQne h
-  omega
-
-lemma gap_after (hT : T ≠ []) {x : ℕ} (hx : x ∈ l) (hlt : K.getLast (K_ne hl hb) < x) :
-    2 * K.getLast (K_ne hl hb) < x := by
-  have hxT : x ∈ T.flatten := by
-    rw [l_eq hl hb] at hx
-    rcases List.mem_append.mp hx with h | h
-    · rcases List.mem_append.mp h with h | h
-      · have := lt_K hl hb h (List.getLast_mem (K_ne hl hb)); omega
-      · have := le_getLast_of_pw (K_pw hl hb) (K_ne hl hb) h; omega
-    · exact h
-  obtain ⟨U, T', rfl⟩ := List.exists_cons_of_ne_nil hT
-  have hUne : U ≠ [] := List.ne_nil_of_mem_splitBy (r := r) (l := l) (by rw [hb]; simp)
-  have hch := List.isChain_getLast_head_splitBy r l
-  rw [hb, List.isChain_append] at hch
-  have hch2 := hch.2.1
-  rw [List.isChain_cons_cons] at hch2
-  obtain ⟨_, _, hrel⟩ := hch2.1
-  simp only [r, decide_eq_false_iff_not, not_le] at hrel
-  have hpw : (U ++ T'.flatten).Pairwise (· < ·) := by
-    have h := hl; rw [l_eq hl hb, List.pairwise_append] at h
-    simpa using h.2.1
-  have hxge : U.head hUne ≤ x := by
-    have hxT' : x ∈ U ++ T'.flatten := by simpa using hxT
-    rcases List.mem_append.mp hxT' with h | h
-    · exact head_le_of_pw (List.pairwise_append.mp hpw).1 hUne h
-    · rw [List.pairwise_append] at hpw
-      exact (hpw.2.2 _ (List.head_mem hUne) x h).le
-  omega
-
-end blocks
-
-open OMA.S_oeis_a401248
-
-lemma length_le_of_map {B K : List ℕ} {d : ℕ} (hd : 0 < d) (hB : B.Nodup) (hK : K.Nodup)
-    (h : ∀ a ∈ B, a * d ∈ K) : B.length ≤ K.length := by
-  have hBm : (B.map (· * d)).Nodup := hB.map (fun x y hxy => by
-    simpa [Nat.mul_left_inj hd.ne'] using hxy)
-  rw [← List.length_map (f := (· * d)), ← List.toFinset_card_of_nodup hBm,
-    ← List.toFinset_card_of_nodup hK]
-  apply Finset.card_le_card
-  intro x hx
-  simp only [List.mem_toFinset, List.mem_map] at hx ⊢
-  obtain ⟨a, ha, rfl⟩ := hx
-  exact h a ha
-
-lemma main_ineq {n : ℕ} (hn : 1 ≤ n) {P T : List (List ℕ)} {K B : List ℕ} {rest : List (List ℕ)}
-    (hb : blocks n = P ++ K :: T) (hb1 : blocks n = B :: rest) : B.length ≤ K.length := by
-  set S := n.divisors.sort (· ≤ ·) with hSdef
-  have hS : S.Pairwise (· < ·) := by
-    have h1 := Finset.pairwise_sort n.divisors (· ≤ ·)
-    have h2 := Finset.sort_nodup n.divisors (· ≤ ·)
-    exact (h1.and h2).imp fun h => lt_of_le_of_ne h.1 h.2
-  have memS : ∀ x, x ∈ S ↔ x ∣ n := fun x => by
-    rw [Finset.mem_sort, Nat.mem_divisors]; exact ⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩
-  have hbK : S.splitBy r = P ++ K :: T := hb
-  have hbB : S.splitBy r = [] ++ B :: rest := hb1
-  have hSne : S ≠ [] := fun h => by
-    have := (memS 1).mpr (one_dvd n); rw [h] at this; simp at this
-  -- the head of S is 1
-  have hheadS : S.head hSne = 1 := by
-    have h1 := head_le_of_pw hS hSne ((memS 1).mpr (one_dvd n))
-    have h2 : 0 < S.head hSne := Nat.pos_of_dvd_of_pos ((memS _).mp (List.head_mem hSne)) (by omega)
-    omega
-  have hBne := K_ne hS hbB
-  have hBhead : B.head hBne = 1 := by
-    have := List.head_head_splitBy r hSne
-    simp only [hbB, List.nil_append, List.head_cons] at this
-    rw [this, hheadS]
-  have hBmem : ∀ a, a ∣ n → a ≤ B.getLast hBne → a ∈ B := fun a ha hle =>
-    mem_K_of_between hS hbB ((memS a).mpr ha)
-      (by rw [hBhead]; exact Nat.pos_of_dvd_of_pos ha (by omega)) hle
-  have hBS : ∀ a ∈ B, a ∈ S := fun a ha => by rw [l_eq hS hbB]; simp [ha]
-  have hBpred : ∀ a ∈ B, a ≠ 1 → ∃ b ∈ B, b < a ∧ a ≤ 2 * b := fun a ha ha1 =>
-    pred_exists (K_pw hS hbB) (K_chain hS hbB) hBne ha (by rw [hBhead]; exact ha1)
-  rcases P.eq_nil_or_concat with hP | ⟨P', Q, hP⟩
-  · subst hP
-    have : B = K := by rw [hb1] at hb; simp at hb; exact hb.1
-    rw [this]
-  have hPne : P ≠ [] := by rw [hP]; simp
-  have hKne := K_ne hS hbK
-  set d := K.head hKne with hd
-  set e := K.getLast hKne with he
-  have hdS : d ∈ S := by
-    rw [l_eq hS hbK]; exact List.mem_append_left _ (List.mem_append_right _ (List.head_mem hKne))
-  have hdpos : 0 < d := Nat.pos_of_dvd_of_pos ((memS d).mp hdS) (by omega)
-  have hde : d ≤ e := le_getLast_of_pw (K_pw hS hbK) hKne (List.head_mem hKne)
-  -- Claim 1: a * d ∣ n for a ∈ B
-  have claim1 : ∀ a, a ∈ B → a * d ∣ n := by
-    intro a
-    induction a using Nat.strong_induction_on with
-    | _ a ih =>
-      intro ha
-      have hcop : Nat.Coprime a d := by
-        apply Nat.coprime_of_dvd
-        intro p hp hpa hpd
-        have hpB : p ∈ B := hBmem p (hpa.trans ((memS a).mp (hBS a ha)))
-          ((Nat.le_of_dvd (Nat.pos_of_dvd_of_pos ((memS a).mp (hBS a ha)) (by omega)) hpa).trans
-            (le_getLast_of_pw (K_pw hS hbB) hBne ha))
-        obtain ⟨b, hbB', hbp, hpb⟩ := hBpred p hpB hp.one_lt.ne'
-        have hapos : 0 < a := Nat.pos_of_dvd_of_pos ((memS a).mp (hBS a ha)) (by omega) |>.trans_le' le_rfl
-        have hba : b < a := lt_of_lt_of_le hbp (Nat.le_of_dvd hapos hpa)
-        have hbd := ih b hba hbB'
-        obtain ⟨d', hd'⟩ := hpd
-        have hd'pos : 0 < d' := by
-          rcases Nat.eq_zero_or_pos d' with h | h
-          · rw [h, mul_zero] at hd'; omega
-          · exact h
-        have hyS : d' * b ∈ S := (memS _).mpr (Dvd.dvd.trans ⟨p, by rw [hd']; ring⟩ hbd)
-        have hylt : d' * b < d := by rw [hd']; nlinarith
-        have := gap_before hS hbK hPne hyS hylt
-        rw [← hd, hd'] at this
-        nlinarith
-      exact hcop.mul_dvd_of_dvd_of_dvd ((memS a).mp (hBS a ha)) ((memS d).mp hdS)
-  -- Claim 2: a * d ≤ e for a ∈ B
-  have claim2 : ∀ a, a ∈ B → a * d ≤ e := by
-    intro a
-    induction a using Nat.strong_induction_on with
-    | _ a ih =>
-      intro ha
-      by_cases ha1 : a = 1
-      · subst ha1; simpa using hde
-      obtain ⟨b, hbB', hba, hab⟩ := hBpred a ha ha1
-      have hbd := ih b hba hbB'
-      by_contra hgt
-      push Not at hgt
-      have hadS : a * d ∈ S := (memS _).mpr (claim1 a ha)
-      rcases T.eq_nil_or_concat with hT | ⟨T', U, hT⟩
-      · subst hT
-        rw [l_eq hS hbK] at hadS
-        simp only [List.flatten_nil, List.append_nil, List.mem_append] at hadS
-        rcases hadS with h | h
-        · have := lt_K hS hbK h (List.head_mem hKne); rw [← hd] at this; nlinarith
-        · have := le_getLast_of_pw (K_pw hS hbK) hKne h; rw [← he] at this; omega
-      · have hTne : T ≠ [] := by rw [hT]; simp
-        have := gap_after hS hbK hTne hadS hgt
-        nlinarith
-  have hKnd : K.Nodup := (K_pw hS hbK).imp ne_of_lt
-  have hBnd : B.Nodup := (K_pw hS hbB).imp ne_of_lt
-  exact length_le_of_map hdpos hBnd hKnd fun a ha =>
-    mem_K_of_between hS hbK ((memS _).mpr (claim1 a ha)) (by rw [← hd]; nlinarith [Nat.pos_of_ne_zero (show a ≠ 0 by rintro rfl; have := hBS 0 ha; rw [memS] at this; simp at this; omega)]) (claim2 a ha)
-
-end OMA.W2_a401248
-
-open OMA.W2_a401248 OMA.S_oeis_a401248 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a401248.main := by
+  classical
   intro n hn
-  have hne : blocks n ≠ [] := by
-    unfold blocks
-    rw [Ne, List.splitBy_eq_nil]
-    intro h
-    have : 1 ∈ n.divisors.sort (· ≤ ·) := by
-      rw [Finset.mem_sort, Nat.mem_divisors]; exact ⟨one_dvd n, by omega⟩
-    rw [h] at this; simp at this
-  obtain ⟨B, rest, hb1⟩ := List.exists_cons_of_ne_nil hne
-  have h1 : A384222 n 1 = B.length := by simp [A384222, hb1]
-  rw [h1, A401248]
-  have : ((blocks n).map List.length).min? = some B.length := by
-    rw [List.min?_eq_some_iff]
-    refine ⟨by rw [hb1]; simp, ?_⟩
-    intro x hx
-    obtain ⟨K, hK, rfl⟩ := List.mem_map.mp hx
-    obtain ⟨P, T, hPT⟩ := List.append_of_mem hK
-    exact main_ineq hn hPT hb1
-  rw [this]; rfl
+  have hn0 : n ≠ 0 := by omega
+  have hfl : (blocks n).flatten = n.divisors.sort (· ≤ ·) := flatten_splitBy _ _
+  have hmem : ∀ {x}, (∃ B ∈ blocks n, x ∈ B) ↔ x ∈ n.divisors := fun {x} => by
+    rw [← mem_flatten, hfl, mem_sort]
+  cases eq : blocks n with
+  | nil => have h := hmem.2 (Nat.one_mem_divisors.2 hn0); simp [eq] at h
+  | cons F L =>
+    have hsep : (blocks n).Pairwise Far :=
+      separated _ (hfl ▸ pairwise_sort _ _)
+        (isChain_getLast_head_splitBy (fun x y : ℕ => decide (y ≤ 2 * x)) (n.divisors.sort (· ≤ ·)))
+    have hcl : ∀ {B} (_ : B ∈ blocks n) {x y}, x ∈ B → y ∈ n.divisors → x ≤ 2 * y → y ≤ 2 * x → y ∈ B := by
+      intro B hB x y hx hy xy yx
+      obtain ⟨C, hC, cy⟩ := hmem.2 hy
+      rcases cmpB hsep hB hC with rfl | bf | af
+      · exact cy
+      · exact (not_lt_of_ge yx (bf x hx y cy)).elim
+      · exact (not_lt_of_ge xy (af y cy x hx)).elim
+    have dmul : ∀ {b q}, Dns b → 0 < q → q ≤ 2 * b → Dns (b * q) := by
+      intro b q db hq nr x hx lt
+      by_cases s : x < b
+      · obtain ⟨y, hy, g, l⟩ := db x hx s; exact ⟨y, hy.trans (dvd_mul_right _ _), g, l⟩
+      by_cases nx : x < q
+      · exact ⟨q, dvd_mul_left _ _, nx, by omega⟩
+      obtain ⟨y, hy, g, l⟩ := db (x / q) ((Nat.le_div_iff_mul_le hq).2 (by omega))
+        ((Nat.div_lt_iff_lt_mul hq).2 lt)
+      exact ⟨y * q, Nat.mul_dvd_mul hy (dvd_refl _), (Nat.div_lt_iff_lt_mul hq).1 g,
+        (Nat.mul_le_mul_right q l).trans <| (Nat.mul_assoc 2 _ _).le.trans <|
+          Nat.mul_le_mul_left 2 (Nat.div_mul_le_self x q)⟩
+    obtain ⟨b, mem, best⟩ := exists_max_image (n.divisors.filter Dns) id
+      ⟨1, Finset.mem_filter.2 ⟨Nat.one_mem_divisors.2 hn0, fun _ _ _ => by omega⟩⟩
+    obtain ⟨divis, db⟩ := Finset.mem_filter.1 mem
+    obtain ⟨r, heq⟩ := (Nat.mem_divisors.1 divis).1
+    have hb : 0 < b := Nat.pos_of_mem_divisors divis
+    have far : ∀ q, q ∣ r → 1 < q → 2 * b < q := fun q hq lq => by
+      by_contra! nr
+      have hbq : b * q ≤ b := best _ (Finset.mem_filter.2 ⟨Nat.mem_divisors.2 ⟨heq ▸ Nat.mul_dvd_mul_left b hq, hn0⟩,
+        dmul db (by omega) nr⟩)
+      have := Nat.mul_lt_mul_of_pos_left lq hb; omega
+    have rp : 0 < r := by by_contra! h; simp [show r = 0 by omega] at heq; omega
+    have whole : ∀ x, x ∣ n → ∃ t q, t ∣ b ∧ q ∣ r ∧ x = t * q := fun x hx =>
+      exists_dvd_and_dvd_of_dvd_mul (heq ▸ hx)
+    have spl : ∀ x, x ∣ n → x ∣ b ∨ 2 * b < x := fun x hx => by
+      obtain ⟨t, q, ht, hq, rfl⟩ := whole x hx
+      by_cases u : q = 1
+      · exact .inl (by simpa [u] using ht)
+      · exact .inr ((far q hq (by have := Nat.pos_of_dvd_of_pos hq rp; omega)).trans_le
+          (Nat.le_of_dvd (Nat.mul_pos (Nat.pos_of_dvd_of_pos ht hb) (Nat.pos_of_dvd_of_pos hq rp)) (dvd_mul_left q t)))
+    have hF : F ∈ blocks n := eq ▸ mem_cons_self
+    have ne0 : [] ∉ blocks n := nil_notMem_splitBy _ _
+    have hs : (blocks n).flatten.Pairwise (· ≤ ·) := hfl ▸ pairwise_sort _ _
+    have hnd : (blocks n).flatten.Nodup := hfl ▸ sort_nodup _ _
+    have mdvd : ∀ {C}, C ∈ blocks n → ∀ {x}, x ∈ C → x ∣ n := fun {_} hC {_} hx =>
+      (Nat.mem_divisors.1 (hmem.1 ⟨_, hC, hx⟩)).1
+    have first : ∀ x ∈ F, x ∣ b := by
+      cases F with
+      | nil => exact (ne0 hF).elim
+      | cons a l =>
+        have one : 1 ∈ (blocks n).flatten := hfl ▸ (n.divisors.mem_sort _).2 (Nat.one_mem_divisors.2 hn0)
+        rw [eq] at hs one
+        have low : a ≤ 1 := hs.rel_head one
+        have bnd := schain b a l (by omega) (isChain_of_mem_splitBy hF) fun x hx =>
+          (spl x (mdvd hF (mem_cons_of_mem a hx))).imp (Nat.le_of_dvd hb) id
+        exact fun x hx => (spl x (mdvd hF hx)).resolve_right (by have := bnd x hx; omega)
+    have least : ∀ B ∈ blocks n, F.length ≤ B.length := fun B hB => by
+      obtain ⟨x, hx⟩ := exists_mem_of_ne_nil B fun e => ne0 (e ▸ hB)
+      obtain ⟨t, q, dt, dq, ex⟩ := whole x (mdvd hB hx)
+      have qp := Nat.pos_of_dvd_of_pos dq rp
+      have prod : ∀ s, s ∣ b → q * s ∈ n.divisors := fun s ds =>
+        Nat.mem_divisors.2 ⟨by rw [heq, Nat.mul_comm q]; exact Nat.mul_dvd_mul ds dq, hn0⟩
+      obtain ⟨C, hC, cq⟩ := hmem.2 (show q ∈ n.divisors by simpa using prod 1 (one_dvd _))
+      have copies : ∀ s, s ∣ b → q * s ∈ C := fun s ds => by
+        induction s using Nat.strong_induction_on with
+        | h y ih =>
+          have yp := Nat.pos_of_dvd_of_pos ds hb
+          by_cases y1 : y = 1
+          · simpa [y1] using cq
+          obtain ⟨u, hu, bestu⟩ := exists_max_image (b.divisors.filter (· < y)) id
+            ⟨1, Finset.mem_filter.2 ⟨Nat.one_mem_divisors.2 hb.ne', by omega⟩⟩
+          obtain ⟨mu, ltu⟩ := Finset.mem_filter.1 hu
+          have du := (Nat.mem_divisors.1 mu).1
+          obtain ⟨v, dv, uv, vu⟩ := db u (Nat.pos_of_mem_divisors mu) (ltu.trans_le (Nat.le_of_dvd hb ds))
+          have yv : y ≤ v := by
+            by_contra! vy
+            have : v ≤ u := bestu v (Finset.mem_filter.2 ⟨Nat.mem_divisors.2 ⟨dv, hb.ne'⟩, vy⟩); omega
+          exact hcl hC (ih u ltu du) (prod y ds) (by nlinarith [Nat.mul_le_mul_left q ltu.le])
+            (by nlinarith [Nat.mul_le_mul_left q (yv.trans vu)])
+      have inC : x ∈ C := by simpa [ex, Nat.mul_comm] using copies t dt
+      have same : C = B := by
+        rcases cmpB hsep hC hB with h | h | h
+        · exact h
+        · have := h x inC x hx; omega
+        · have := h x hx x inC; omega
+      have nd : ∀ {M}, M ∈ blocks n → M.Nodup := fun m => (pairwise_flatten.1 hnd).1 _ m
+      have sub : F.toFinset.image (q * ·) ⊆ B.toFinset := by
+        intro v hv; obtain ⟨y, hy, rfl⟩ := mem_image.1 hv
+        simpa using same ▸ copies y (first y (mem_toFinset.1 hy))
+      have cnt := card_le_card sub
+      rw [card_image_of_injective _ fun _ _ e => Nat.eq_of_mul_eq_mul_left qp e] at cnt
+      simpa only [toFinset_card_of_nodup (nd hF), toFinset_card_of_nodup (nd hB)] using cnt
+    have val : ((F :: L).map List.length).min? = some F.length := min?_eq_some_iff.2
+      ⟨mem_map.2 ⟨F, mem_cons_self, rfl⟩, fun z hz => by obtain ⟨B, hB, rfl⟩ := mem_map.1 hz; exact least B (eq ▸ hB)⟩
+    unfold A401248 A384222; rw [eq]; change (((F :: L).map List.length).min?).getD 0 = F.length; rw [val]; rfl

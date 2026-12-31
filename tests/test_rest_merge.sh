@@ -458,7 +458,7 @@ what="main may not be updated"; setup 429 "on $far 8" refdenied; run 11 12; land
 what="a limit"; setup 429 "on $far 8" gitlimit; LIMIT=20 run 11 12; nothing
 [[ $(whole) == "limit " && $(sent PATCH) == 0 && $(puts) == 0 && -e ws/api-land-stopped && ! -e ws/rest-merge-stopped ]] || fail "$what: $(whole)"
 what="a head that GitHub refuses"; setup 429 "on $far 8" oldhead12; run 11 12 15; credited 11 15
-[[ $(whole) == "refused landed " && $(sent PATCH) == 1 && $(puts) == 0 && $(cat rc.12) == 3 && -e ws/rest-merge-refused/12.$(git -C seed rev-parse pr12) && ! -e ws/api-land-stopped ]] || fail "$what: $(whole)"
+[[ $(whole) == "refused landed " && $(sent PATCH) == 1 && $(puts) == 0 && $(cat rc.12) == 3 && $(cat ws/rest-merge-refused/12.$(git -C seed rev-parse pr12)) == api && ! -e ws/api-land-stopped ]] || fail "$what: $(whole)"
 again; echo oldhead13 > fault; run 13 14; credited 14
 [[ $(whole) == "refused landed refused landed " && $(cat rc.13) == 3 && ! -e ws/api-land-stopped ]] || fail "$what: another one after a landing: $(whole)"
 what="two refused in a row"; setup 429 "on $far 8" oldhead12 oldhead13; run 11 12 13 14; landed 11 13 14

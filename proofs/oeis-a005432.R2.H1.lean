@@ -14,10 +14,7 @@ theorem OMA.solution : OMA.R_oeis_a005432_R2.H1 := by
   have hn1 : 1 ≤ n := le_of_max_le_right hn
   have ha : 0 < OMA.S_oeis_a005432.a n := by
     rcases Nat.eq_zero_or_pos (OMA.S_oeis_a005432.a n) with h0 | h0
-    · exfalso
-      rw [h0, zero_pow (by positivity : 16 * (j + 1) ≠ 0)] at hlo
-      have : 0 < 2 ^ (n ^ 2 * j) := by positivity
-      omega
+    · grind
     · exact h0
   have haR : (0 : ℝ) < (OMA.S_oeis_a005432.a n : ℝ) := by exact_mod_cast ha
   have e1 : (2 : ℝ) ^ (n ^ 2 * j) ≤ (OMA.S_oeis_a005432.a n : ℝ) ^ (16 * (j + 1)) := by
@@ -48,12 +45,8 @@ theorem OMA.solution : OMA.R_oeis_a005432_R2.H1 := by
     linarith
   have hpos : (0 : ℝ) ≤ 16 * ((j : ℝ) + 1) := by positivity
   rw [Real.dist_eq, abs_sub_lt_iff]
-  constructor
-  · by_contra hc
+  constructor <;> (
+    by_contra hc
     push_neg at hc
     have := mul_le_mul_of_nonneg_right hc hpos
-    nlinarith
-  · by_contra hc
-    push_neg at hc
-    have := mul_le_mul_of_nonneg_right hc hpos
-    nlinarith
+    nlinarith)

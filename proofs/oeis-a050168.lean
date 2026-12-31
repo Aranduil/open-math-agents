@@ -18,11 +18,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a050168.main := by
   have w0 := (k/2).choose_symm_half
   have w1 := (k/2+1).choose_symm_half
   obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' k
-  · have u0 := u i
-    simp [OMA.S_oeis_a050168.a, mul_add, add_assoc, show ∀ c, (2*i+c)/2 = i + c/2 by omega] at *
-    rw [w0, w1]
-    grind
-  · have u2 := u (i+2)
+  all_goals
+    have u0 := u i
+    have u2 := u (i+2)
     simp [OMA.S_oeis_a050168.a, mul_add, add_assoc, show ∀ c, (2*i+c)/2 = i + c/2 by omega] at *
     rw [w0, w1]
     grind

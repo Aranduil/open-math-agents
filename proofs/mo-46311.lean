@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_46311
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/870db7f363118210079d79f4c1e8d6580bbbb956/proofs/mo-46311.lean
+-- Source: Michael Burge, https://mathoverflow.net/questions/46311 (question 3, unordered sums)
 namespace TransfiniteElementary
 open OMA.S_mo_46311 Filter Topology
 
@@ -20,31 +22,23 @@ private theorem series {I:Type*} (f:I→ℂ) (hf:Summable f) (z:ℂ) :
   simp [Finset.prod_mul_distrib,s.property]
 
 private theorem zero_coeff {I:Type*} (k:ℕ) : coeff (fun _:I => 0) (k+1)=0 := by
-  classical
-  unfold coeff
-  calc
-    _ = ∑' _: {s:Finset I // s.card=k+1},(0:ℂ) := by
-      apply tsum_congr
-      intro s
-      obtain ⟨i,hi⟩ := Finset.card_pos.mp (show 0<s.val.card by rw [s.property]; omega)
-      exact Finset.prod_eq_zero hi rfl
-    _ = 0 := tsum_zero
+  have h (s : {s : Finset I // s.card = k+1}) : (∏ _ ∈ s.val, (0:ℂ)) = 0 := by
+    rw [Finset.prod_const, s.property, zero_pow (Nat.succ_ne_zero _)]
+  simp only [coeff, h, tsum_zero]
 
 private theorem first (a:ℕ→ℂ) (k:ℕ) : block a (0,k)=a k := by simp [block,portion]
 private theorem next (a:ℕ→ℂ) (b k:ℕ) : block a (b+1,k)=coeff (portion a b) (k+1) := by
   simp [block,portion]
-private theorem future (a:ℕ→ℂ) (i:Ix) (b:ℕ) (h:b < i.1) : portion a b i=0 := by
-  induction b with
-  | zero => simp [portion,show i.1≠0 by omega]
-  | succ b ih => simp [portion,show i.1≠b+1 by omega,ih (by omega)]
+
 private theorem stable (a:ℕ→ℂ) (b:ℕ) (i:Ix) :
     portion a b i=if i.1≤b then block a i else 0 := by
-  by_cases h:i.1≤b
-  · rw [if_pos h]
-    induction b,h using Nat.le_induction with
-    | base => rfl
-    | succ b hb ih => simpa [portion,show i.1≠b+1 by omega] using ih
-  · rw [if_neg h]; exact future _ _ _ (by omega)
+  induction b with
+  | zero =>
+    by_cases h : i.1 = 0 <;> simp [portion, block, h]
+  | succ b ih =>
+    by_cases h : i.1 = b+1
+    · rw [if_pos (le_of_eq h), block, h]
+    · simp only [portion, if_neg h, ih, show (i.1 ≤ b+1) ↔ (i.1 ≤ b) by omega]
 
 private theorem row {b:ℕ} (a:ℕ→ℂ) (h:Summable a) :
     Summable (fun i:Ix => if i.1=b then a i.2 else 0) := by
@@ -65,7 +59,8 @@ private theorem blocks_summable (a:ℕ→ℂ) (h:Summable a) (b:ℕ) : Summable 
     apply (ih.add (row (b:=b+1) _ hnext)).congr
     intro i
     by_cases hh:i.1=b+1
-    · simp [portion,hh,future a i b (by omega)]
+    · have hz : portion a b i = 0 := by rw [stable, if_neg (by omega)]
+      simp [portion,hh,hz]
     · simp [portion,hh]
 
 private theorem vanish {a:ℕ→ℂ} (ha:Summable (block a)) (r:ℕ) :
@@ -88,38 +83,28 @@ private theorem vanish {a:ℕ→ℂ} (ha:Summable (block a)) (r:ℕ) :
     rw [stable]; split <;> simp
   have lim : Tendsto (fun b => coeff (portion a b) (r+1)) atTop (𝓝 (coeff (block a) (r+1))) :=
     tendsto_tsum_of_dominated_convergence sg point (Eventually.of_forall dom)
-  have ss : Summable (fun b:ℕ => block a (b+1,r)) := ha.comp_injective (fun b c h => by
-    have hh := congrArg Prod.fst h; dsimp at hh; omega)
+  have ss : Summable (fun b:ℕ => block a (b+1,r)) := ha.comp_injective
+    (fun _ _ h => Nat.succ.inj (congrArg Prod.fst h))
   apply tendsto_nhds_unique lim
   simpa only [next] using ss.tendsto_atTop_zero
 
-private theorem constant_coeff {I:Type*} (f:I→ℂ) : coeff f 0=1 := by
-  classical
-  let e : {s:Finset I // s.card=0} := ⟨∅,rfl⟩
-  have un (s:{s:Finset I // s.card=0}) : s=e := Subtype.ext (Finset.card_eq_zero.mp s.property)
-  unfold coeff
-  rw [tsum_eq_single e (fun s h => (h (un s)).elim)]
-  simp [e]
-
 private theorem all_zero {a:ℕ→ℂ} (ha:Summable (block a)) (k:ℕ) : a k=0 := by
   by_contra hk
+  -- Every positive degree vanishes, so the product is independent of z.
+  have prod (z : ℂ) : (∏' i, (1 + block a i*z)) = coeff (block a) 0 := by
+    rw [← (series _ ha z).tsum_eq, tsum_eq_single 0]
+    · simp
+    · rintro (_ | r) h
+      · exact (h rfl).elim
+      · simp [vanish ha]
+  -- Its value at zero is one, but the factor from (0,k) has a root.
   let z := -(a k)⁻¹
-  have h := series (block a) ha z
-  have term (r:ℕ) : coeff (block a) r*z^r=if r=0 then (1:ℂ) else 0 := by
-    cases r with
-    | zero => simp [constant_coeff]
-    | succ n => simp [vanish ha]
-  have prod1 : (∏' i,(1+block a i*z))=1 := by
-    rw [← h.tsum_eq]; simp_rw [term]; simp
-  have prod0 : (∏' i,(1+block a i*z))=0 := by
-    apply HasProd.tprod_eq
-    change Tendsto (fun s:Finset Ix => ∏i∈s,(1+block a i*z)) atTop (𝓝 0)
-    apply tendsto_const_nhds.congr'
-    filter_upwards [eventually_ge_atTop ({(0,k)}:Finset Ix)] with s hs
-    symm
-    apply Finset.prod_eq_zero (hs (Finset.mem_singleton_self _))
-    simp [first,z,hk]
-  exact one_ne_zero (prod1.symm.trans prod0)
+  have hz : (∏' i, (1 + block a i*z)) = 0 := by
+    apply tprod_of_exists_eq_zero
+    exact ⟨(0,k), by simp [first,z,hk]⟩
+  have hp := (prod 0).trans (prod z).symm
+  rw [hz] at hp
+  simp at hp
 
 end TransfiniteElementary
 

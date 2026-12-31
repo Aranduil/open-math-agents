@@ -1,5 +1,6 @@
 import OMAReductions.R_mse_2749067_R1_H1_R1_H2_R1
 import Mathlib
+open Nat (rec)
 
 -- Credit: @bigdegenenergy
 
@@ -13,7 +14,7 @@ namespace OMA.P_mse_2749067_R1_H1_R1_H2_R1_H1
 
 /-- `k! % n`, computed with a direct recursor. -/
 def fm (n k : ℕ) : ℕ :=
-  Nat.rec (motive := fun _ => ℕ) (1 % n) (fun j acc => acc * (j + 1) % n) k
+  rec (motive := fun _ => ℕ) (1 % n) (fun j acc => acc * (j + 1) % n) k
 
 theorem fm_eq (n k : ℕ) : fm n k = k.factorial % n := by
   induction k with
@@ -29,9 +30,9 @@ def step (j : ℕ) : Bool :=
 
 /-- All tests for `a + 1 <= j <= a + n`. -/
 def chk (a n : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => Bool) true (fun i acc => acc && step (a + i + 1)) n
+  rec (motive := fun _ => Bool) true (fun i acc => acc && step (a + i + 1)) n
 
-theorem chk_sound (a n : ℕ) (h : chk a n = true) (m : ℕ) (h1 : a < m) (h2 : m ≤ a + n) :
+theorem chk_sound (a n : ℕ) (h : chk a n = true) (m : ℕ) (h1 : a < m := by omega) (h2 : m ≤ a + n := by omega) :
     step m = true := by
   induction n with
   | zero => omega
@@ -44,102 +45,79 @@ theorem chk_sound (a n : ℕ) (h : chk a n = true) (m : ℕ) (h1 : a < m) (h2 : 
       subst this
       exact h'.2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_2000 : chk 2000 500 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : chk ν0 500 = true := by decide +kernel) :
+    chk ν0 500 = true := h
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 100000 in
-theorem chk_2500 : chk 2500 500 = true := by decide +kernel
+section
+def chk_2000 := ckd1 2000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_3000 : chk 3000 500 = true := by decide +kernel
+def chk_2500 := ckd1 2500
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_3500 : chk 3500 500 = true := by decide +kernel
+def chk_3000 := ckd1 3000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_4000 : chk 4000 500 = true := by decide +kernel
+def chk_3500 := ckd1 3500
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_4500 : chk 4500 500 = true := by decide +kernel
+def chk_4000 := ckd1 4000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_5000 : chk 5000 500 = true := by decide +kernel
+def chk_4500 := ckd1 4500
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_5500 : chk 5500 500 = true := by decide +kernel
+def chk_5000 := ckd1 5000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_6000 : chk 6000 500 = true := by decide +kernel
+def chk_5500 := ckd1 5500
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_6500 : chk 6500 500 = true := by decide +kernel
+def chk_6000 := ckd1 6000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_7000 : chk 7000 500 = true := by decide +kernel
+def chk_6500 := ckd1 6500
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_7500 : chk 7500 500 = true := by decide +kernel
+def chk_7000 := ckd1 7000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_8000 : chk 8000 500 = true := by decide +kernel
+def chk_7500 := ckd1 7500
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_8500 : chk 8500 500 = true := by decide +kernel
+def chk_8000 := ckd1 8000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_9000 : chk 9000 500 = true := by decide +kernel
+def chk_8500 := ckd1 8500
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chk_9500 : chk 9500 500 = true := by decide +kernel
+def chk_9000 := ckd1 9000
+
+def chk_9500 := ckd1 9500
+end
+end
 
 theorem all_step (m : ℕ) (h1 : 2000 < m) (h2 : m ≤ 10000) : step m = true := by
   by_cases h2000 : m ≤ 2500
-  · exact chk_sound 2000 500 chk_2000 m (by omega) (by omega)
+  · exact chk_sound 2000 500 chk_2000 m
   by_cases h2500 : m ≤ 3000
-  · exact chk_sound 2500 500 chk_2500 m (by omega) (by omega)
+  · exact chk_sound 2500 500 chk_2500 m
   by_cases h3000 : m ≤ 3500
-  · exact chk_sound 3000 500 chk_3000 m (by omega) (by omega)
+  · exact chk_sound 3000 500 chk_3000 m
   by_cases h3500 : m ≤ 4000
-  · exact chk_sound 3500 500 chk_3500 m (by omega) (by omega)
+  · exact chk_sound 3500 500 chk_3500 m
   by_cases h4000 : m ≤ 4500
-  · exact chk_sound 4000 500 chk_4000 m (by omega) (by omega)
+  · exact chk_sound 4000 500 chk_4000 m
   by_cases h4500 : m ≤ 5000
-  · exact chk_sound 4500 500 chk_4500 m (by omega) (by omega)
+  · exact chk_sound 4500 500 chk_4500 m
   by_cases h5000 : m ≤ 5500
-  · exact chk_sound 5000 500 chk_5000 m (by omega) (by omega)
+  · exact chk_sound 5000 500 chk_5000 m
   by_cases h5500 : m ≤ 6000
-  · exact chk_sound 5500 500 chk_5500 m (by omega) (by omega)
+  · exact chk_sound 5500 500 chk_5500 m
   by_cases h6000 : m ≤ 6500
-  · exact chk_sound 6000 500 chk_6000 m (by omega) (by omega)
+  · exact chk_sound 6000 500 chk_6000 m
   by_cases h6500 : m ≤ 7000
-  · exact chk_sound 6500 500 chk_6500 m (by omega) (by omega)
+  · exact chk_sound 6500 500 chk_6500 m
   by_cases h7000 : m ≤ 7500
-  · exact chk_sound 7000 500 chk_7000 m (by omega) (by omega)
+  · exact chk_sound 7000 500 chk_7000 m
   by_cases h7500 : m ≤ 8000
-  · exact chk_sound 7500 500 chk_7500 m (by omega) (by omega)
+  · exact chk_sound 7500 500 chk_7500 m
   by_cases h8000 : m ≤ 8500
-  · exact chk_sound 8000 500 chk_8000 m (by omega) (by omega)
+  · exact chk_sound 8000 500 chk_8000 m
   by_cases h8500 : m ≤ 9000
-  · exact chk_sound 8500 500 chk_8500 m (by omega) (by omega)
+  · exact chk_sound 8500 500 chk_8500 m
   by_cases h9000 : m ≤ 9500
-  · exact chk_sound 9000 500 chk_9000 m (by omega) (by omega)
-  exact chk_sound 9500 500 chk_9500 m (by omega) (by omega)
+  · exact chk_sound 9000 500 chk_9000 m
+  exact chk_sound 9500 500 chk_9500 m
 
 theorem not_dvd_of_prime {d m : ℕ} (hp : (m + 1).Prime) (hm : 2000 < m) (hd : d ∣ m + 1)
     (h1 : d ≠ 1) (h2 : d < 10) : False := by

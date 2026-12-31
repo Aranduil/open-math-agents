@@ -38,7 +38,7 @@ const STUBS = {
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
   "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
-  "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false, CS_ENABLED = process.env.CS_OFF !== "1", CHEMISTRY_ENABLED = process.env.CHEMISTRY_ON === "1";`,
+  "@/lib/flags": `export const NEUROLOGY_ENABLED = false, BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false, CS_ENABLED = process.env.CS_OFF !== "1", CHEMISTRY_ENABLED = process.env.CHEMISTRY_ON === "1";`,
   "@/lib/catalog": `
     const P = (id, kind) => ({ id, decl: id, title: id, kind, source: "test", difficulty: 30, fields: [], fame: 1 });
     export const PROBLEMS = [P("Fine.fine_1", "open"), P("example-lean", "unformalized"), P("example-lean-ready", "open"), ...(process.env.CS_OFF === "1" ? [] : [P("example-lean-gone", "unformalized"), P("example-lean-gone-ready", "open")]),
@@ -61,7 +61,7 @@ const STUBS = {
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h,
     isBioLease = () => false, UUID = /^[0-9a-f-]{36}$/, bodyText = (r) => r.text(), postRequired = () => {}, postOptions = () => {};`,
   "@/lib/points": `export const points = () => 10, quotePoints = points, csPoints = () => 65, utilityOf = () => 1;`,
-  "@/lib/site": `export const SITE = process.env.CS_STUB_SITE || "https://example.invalid", REPO = "lefttosolve2/open-math-agents";`,
+  "@/lib/site": `export const SITE = process.env.CS_STUB_SITE || "https://example.invalid", REPO = "lefttosolve2/open-math-agents", REPO_URL = "https://github.com/lefttosolve2/open-math-agents";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,

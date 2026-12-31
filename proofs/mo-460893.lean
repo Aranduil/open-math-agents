@@ -10,10 +10,7 @@ open IntermediateField Complex
 /-- The real numbers as an intermediate field of `ℂ / ℚ`. -/
 noncomputable def Rq : IntermediateField ℚ ℂ := (⊥ : IntermediateField ℝ ℂ).restrictScalars ℚ
 
-lemma mem_Rq {z : ℂ} : z ∈ Rq ↔ ∃ r : ℝ, (r : ℂ) = z := by
-  unfold Rq
-  rw [mem_restrictScalars, mem_bot]
-  rfl
+lemma mem_Rq {z : ℂ} : z ∈ Rq ↔ ∃ r : ℝ, (r : ℂ) = z := by rfl
 
 lemma im_of_mem_Rq {z : ℂ} (h : z ∈ Rq) : z.im = 0 := by
   obtain ⟨r, rfl⟩ := mem_Rq.mp h
@@ -47,7 +44,7 @@ lemma inf_Rq_bot (z : ℂ) (h2 : Module.finrank ℚ (ℚ⟮z⟯) = 2) (hz : z.im
   · exact finrank_eq_one_iff.mp h1
   · exfalso
     have heq := eq_of_le_of_finrank_eq inf_le_right (h1.trans h2.symm)
-    have hzm : z ∈ Rq ⊓ ℚ⟮z⟯ := by rw [heq]; exact mem_adjoin_simple_self ℚ z
+    have hzm : z ∈ Rq ⊓ ℚ⟮z⟯ := by aesop
     exact hz (im_of_mem_Rq ((inf_le_left : Rq ⊓ ℚ⟮z⟯ ≤ Rq) hzm))
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_460893.main) := by
@@ -66,9 +63,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_460893.main) := by
     rw [e2, e1, ← two_cos, ← ofReal_cos, Real.cos_pi_div_six]
     push_cast
     ring
-  have hAK : A ≤ ℚ⟮ζ⟯ := by
-    rw [hA, adjoin_simple_le_iff, hsqrt]
-    exact add_mem (mem_adjoin_simple_self ℚ ζ) (inv_mem (mem_adjoin_simple_self ℚ ζ))
+  have hAK : A ≤ ℚ⟮ζ⟯ := by aesop
   have key := h 3 1 4 Nat.prime_three le_rfl (by norm_num) (by norm_num) A hAK
   -- the two cyclotomic subfields meet the reals in ℚ
   have hE : Rq ⊓ ℚ⟮exp (2 * Real.pi * I / ((3 ^ 1 : ℕ) : ℂ))⟯ = ⊥ := by

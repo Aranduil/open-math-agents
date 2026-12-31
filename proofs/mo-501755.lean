@@ -42,8 +42,7 @@ private theorem floor_prefix_mem {q w : ℕ} (hq : 0 < q) {x : ℝ} (hx : x ∈ 
       field_simp
     rw [prefixes]
     refine Finset.mem_image.mpr ⟨(k / q, k % q), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
-    · rw [hdiv]
-      exact ih (fun r hr => h r (Nat.lt_succ_of_lt hr))
+    · grind
     · exact Finset.mem_erase.mpr ⟨h m (Nat.lt_succ_self _),
         Finset.mem_range.mpr (Nat.mod_lt _ hq)⟩
     · exact Nat.div_add_mod k q
@@ -65,7 +64,7 @@ private theorem volume_misses {q w : ℕ} (hq : 1 ≤ q) (hw : w < q) (m : ℕ) 
   have hcell (k : ℕ) : volume (cell k) = ENNReal.ofReal ((q : ℝ) ^ m)⁻¹ := by
     dsimp only [cell]
     rw [Real.volume_Ico, ← sub_div]
-    rw [show (k : ℝ) + 1 - k = 1 by ring, one_div]
+    simp
   calc
     volume (misses q m w) ≤ ∑ k ∈ prefixes q w m, volume (cell k) :=
       (measure_mono hsub).trans (measure_biUnion_finset_le _ _)
@@ -139,9 +138,7 @@ private theorem volume_badPair {b n : ℕ} (hb : 2 ≤ b) (hn : 2 ≤ n) :
       measure_iUnion_le _
     _ ≤ ∑' _ : Fin q, ENNReal.ofReal ((1 - (q : ℝ)⁻¹) ^ (q ^ 3)) :=
       ENNReal.tsum_le_tsum fun w => volume_misses hq w.isLt _
-    _ = ENNReal.ofReal ((q : ℝ) * (1 - (q : ℝ)⁻¹) ^ (q ^ 3)) := by
-      rw [tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
+    _ = ENNReal.ofReal ((q : ℝ) * (1 - (q : ℝ)⁻¹) ^ (q ^ 3)) := by simp
     _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ (b + n)) :=
       ENNReal.ofReal_le_ofReal (bad_bound_real hb hn)
     _ = _ := by
@@ -151,21 +148,15 @@ private theorem volume_badPair {b n : ℕ} (hb : 2 ≤ b) (hn : 2 ≤ n) :
 
 private theorem exists_covers_four : ∃ x : ℝ, covers x 4 := by
   let bad := ⋃ p : ℕ × ℕ, badPair (p.1 + 2) (p.2 + 2)
-  have hs : (∑' k : ℕ, (1 / 2 : ℝ≥0∞) ^ k) = 2 := by
-    simpa only [one_div] using ENNReal.tsum_geometric_two
-  have hhalf : ENNReal.ofReal (1 / 2) = 1 / 2 := by
-    rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)]
-    simp
+  have hs : (∑' k : ℕ, (1 / 2 : ℝ≥0∞) ^ k) = 2 := by simp
+  have hhalf : ENNReal.ofReal (1 / 2) = 1 / 2 := by simp
   have hbad : volume bad ≤ ENNReal.ofReal (1 / 4) := by
     calc
       volume bad ≤ ∑' p : ℕ × ℕ, volume (badPair (p.1 + 2) (p.2 + 2)) :=
         measure_iUnion_le _
       _ ≤ ∑' p : ℕ × ℕ, (1 / 2 : ℝ≥0∞) ^ (p.1 + 2 + (p.2 + 2)) :=
         ENNReal.tsum_le_tsum fun _ => volume_badPair (by omega) (by omega)
-      _ = ∑' p : ℕ × ℕ, (1 / 2 : ℝ≥0∞) ^ p.1 * ((1 / 2) ^ p.2 * ((1 / 2) ^ 4)) := by
-        apply tsum_congr
-        intro p
-        rw [show p.1 + 2 + (p.2 + 2) = p.1 + (p.2 + 4) by omega, pow_add, pow_add]
+      _ = ∑' p : ℕ × ℕ, (1 / 2 : ℝ≥0∞) ^ p.1 * ((1 / 2) ^ p.2 * ((1 / 2) ^ 4)) := by ring
       _ = _ := by
         rw [ENNReal.tsum_prod']
         simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, hs]
@@ -189,14 +180,13 @@ private theorem exists_covers_four : ∃ x : ℝ, covers x 4 := by
     intro hm
     apply hxb
     refine mem_iUnion.mpr ⟨(b - 2, n - 2), ?_⟩
-    simpa [Nat.sub_add_cancel hb, Nat.sub_add_cancel hn] using hm
+    grind
   have hmiss : x ∉ misses q (q ^ 3) w := fun hm => hpair (mem_iUnion.mpr ⟨⟨w, hw⟩, hm⟩)
   have hex : ∃ r < q ^ 3, ⌊(q : ℝ) ^ (r + 1) * x⌋₊ % q = w := by
     by_contra! h
     exact hmiss ⟨hx, h⟩
   obtain ⟨r, hr, hword⟩ := hex
-  have hfrac : Int.fract x = x := by
-    rw [Int.fract, Int.floor_eq_zero_iff.mpr hx, Int.cast_zero, sub_zero]
+  have hfrac : Int.fract x = x := by simp_all
   have hqcast : (q : ℝ) = (b : ℝ) ^ n := by simp [q]
   have hnq : n ≤ q := by
     calc
@@ -231,9 +221,9 @@ private theorem one_le_of_covers {x a : ℝ} (h : covers x a) : 1 ≤ a := by
     intro w hw
     obtain ⟨j, hj, hjw⟩ := h 2 le_rfl 2 le_rfl w (Finset.mem_range.mp hw)
     have hjL : j + 2 ≤ L := hj
-    exact Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), hjw⟩
+    grind
   have hcard := (Finset.card_le_card himage).trans Finset.card_image_le
-  exact hL.not_ge (by simpa only [Finset.card_range] using hcard)
+  grind
 
 private theorem min_spec (x : ℝ) (hx : covers x 4) {d : ℕ} (hd : 0 < d) :
     0 < minimumIndex d ∧ ∃ y : ℝ, covers y ((minimumIndex d : ℝ) / d) := by
@@ -272,9 +262,7 @@ private theorem limit_of_minima (x : ℝ) (hx : covers x 4) :
       have hceil := Nat.ceil_lt_add_one (show 0 ≤ c * (d : ℝ) by positivity)
       change (k : ℝ) < c * d + 1 at hceil
       nlinarith
-    have hk0 : 0 < k := by
-      have : (0 : ℝ) < (k : ℝ) := by nlinarith [Nat.le_ceil (c * (d : ℝ))]
-      exact_mod_cast this
+    have hk0 : 0 < k := by positivity
     have hmin : minimumIndex d ≤ k := Nat.sInf_le ⟨hk0, y, covers_mono hk₁ hy⟩
     exact (div_le_div_of_nonneg_right (by exact_mod_cast hmin) hd0.le).trans_lt hk₂
 

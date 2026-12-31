@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_263285
 
+-- Credit: @parton69
+-- Source: Tom Solberg, https://mathoverflow.net/questions/263285
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/f013206b24faae34e2c87bb3b8add64b230e450d/proofs/mo-263285.lean
+
 namespace OMA.S_mo_263285
 
 private theorem interval_clear (strict : Bool) {l r a b : ℝ} (hlr : l < r)
@@ -10,11 +14,10 @@ private theorem interval_clear (strict : Bool) {l r a b : ℝ} (hlr : l < r)
   cases strict with
   | false =>
       change (a ≤ l ∧ b ≤ l) ∨ (r ≤ a ∧ r ≤ b)
+      rw [← max_le_iff, ← le_min_iff]
       by_contra hn
-      have hl : l < max a b := lt_of_not_ge fun h =>
-        (not_or.mp hn).1 ⟨(le_max_left _ _).trans h, (le_max_right _ _).trans h⟩
-      have hr : min a b < r := lt_of_not_ge fun h =>
-        (not_or.mp hn).2 ⟨h.trans (min_le_left _ _), h.trans (min_le_right _ _)⟩
+      have hl := lt_of_not_ge (not_or.mp hn).1
+      have hr := lt_of_not_ge (not_or.mp hn).2
       let lo := max (min a b) l
       let hi := min (max a b) r
       have h₁ : min a b ≤ lo := le_max_left _ _
@@ -28,11 +31,10 @@ private theorem interval_clear (strict : Bool) {l r a b : ℝ} (hlr : l < r)
         ⟨(show l < (lo + hi) / 2 by linarith), (show (lo + hi) / 2 < r by linarith)⟩
   | true =>
       change (a < l ∧ b < l) ∨ (r < a ∧ r < b)
+      rw [← max_lt_iff, ← lt_min_iff]
       by_contra hn
-      have hl : l ≤ max a b := le_of_not_gt fun h =>
-        (not_or.mp hn).1 ⟨(le_max_left _ _).trans_lt h, (le_max_right _ _).trans_lt h⟩
-      have hr : min a b ≤ r := le_of_not_gt fun h =>
-        (not_or.mp hn).2 ⟨h.trans_le (min_le_left _ _), h.trans_le (min_le_right _ _)⟩
+      have hl := le_of_not_gt (not_or.mp hn).1
+      have hr := le_of_not_gt (not_or.mp hn).2
       let x := max (min a b) l
       exact h x (le_max_left _ _) (max_le hab hl) ⟨le_max_right _ _, max_le hr hlr.le⟩
 
@@ -45,36 +47,24 @@ private theorem between_right (p q : Point) : Between p q q :=
 private theorem between_corner (p q : Point) : Between p q (q.1, p.2) :=
   ⟨⟨min_le_right _ _, le_max_right _ _⟩, ⟨min_le_left _ _, le_max_left _ _⟩⟩
 
+-- The whole coordinate box is clear. If its horizontal projection meets
+-- the forbidden interval, that witness forces its vertical projection clear.
 private theorem one_side (strict : Bool) (r : Rectangle) (a b : Point)
-    (hr : ValidRectangle r) (axis : a.1 = b.1 ∨ a.2 = b.2)
+    (hr : ValidRectangle r)
     (clear : ∀ w, Between a b w → ¬ Forbidden strict r w) :
     ∃ s : Side, SideCondition strict r s a ∧ SideCondition strict r s b := by
   rcases hr with ⟨_, hw, _, _, hh, _⟩
-  rcases axis with hx | hy
-  · by_cases hout : before strict a.1 r.left ∨ before strict r.right a.1
-    · rcases hout with h | h
-      · exact ⟨0, h, by simpa [SideCondition, ← hx] using h⟩
-      · exact ⟨1, h, by simpa [SideCondition, ← hx] using h⟩
-    · have hinside : before (!strict) r.left a.1 ∧ before (!strict) a.1 r.right := by
-        cases strict <;> simpa [before, not_or] using hout
-      have hi := interval_clear strict hh (a := a.2) (b := b.2) (fun y hlo hhi ho =>
-        clear (a.1, y) ⟨(between_left a b).1, hlo, hhi⟩
-          ⟨hinside.1, hinside.2, ho.1, ho.2⟩)
-      rcases hi with h | h
-      · exact ⟨2, h⟩
-      · exact ⟨3, h⟩
-  · by_cases hout : before strict a.2 r.bottom ∨ before strict r.top a.2
-    · rcases hout with h | h
-      · exact ⟨2, h, by simpa [SideCondition, ← hy] using h⟩
-      · exact ⟨3, h, by simpa [SideCondition, ← hy] using h⟩
-    · have hinside : before (!strict) r.bottom a.2 ∧ before (!strict) a.2 r.top := by
-        cases strict <;> simpa [before, not_or] using hout
-      have hi := interval_clear strict hw (a := a.1) (b := b.1) (fun x hlo hhi ho =>
-        clear (x, a.2) ⟨⟨hlo, hhi⟩, (between_left a b).2⟩
-          ⟨ho.1, ho.2, hinside.1, hinside.2⟩)
-      rcases hi with h | h
-      · exact ⟨0, h⟩
-      · exact ⟨1, h⟩
+  by_cases hx : ∃ x, min a.1 b.1 ≤ x ∧ x ≤ max a.1 b.1 ∧
+      before (!strict) r.left x ∧ before (!strict) x r.right
+  · obtain ⟨x, hlo, hhi, hleft, hright⟩ := hx
+    rcases interval_clear strict hh (a := a.2) (b := b.2) (fun y lo hi hy =>
+        clear (x, y) ⟨⟨hlo, hhi⟩, lo, hi⟩ ⟨hleft, hright, hy⟩) with h | h
+    · exact ⟨2, h⟩
+    · exact ⟨3, h⟩
+  · rcases interval_clear strict hw (a := a.1) (b := b.1)
+        (fun x lo hi h => hx ⟨x, lo, hi, h⟩) with h | h
+    · exact ⟨0, h⟩
+    · exact ⟨1, h⟩
 
 private theorem segment_label {n : ℕ} {strict : Bool}
     {rectangles : Fin n → Rectangle} {ignore : Fin n → Prop} {p q : Point}
@@ -87,7 +77,7 @@ private theorem segment_label {n : ℕ} {strict : Bool}
       SideCondition strict (rectangles j) s p ∧ SideCondition strict (rectangles j) s q := by
     by_cases hj : ignore j
     · exact ⟨0, fun h => (h hj).elim⟩
-    · obtain ⟨s, hs⟩ := one_side strict (rectangles j) p q (hrect j) hclear.1
+    · obtain ⟨s, hs⟩ := one_side strict (rectangles j) p q (hrect j)
         (fun w hw => (hclear.2 w hw).2 j hj)
       exact ⟨s, fun _ => hs⟩
   choose label hlabel using hlabel
@@ -117,9 +107,11 @@ private theorem side_outside (strict : Bool) (r : Rectangle) (s : Side)
   rcases hforbidden with ⟨hx, hx', hy, hy'⟩
   fin_cases s <;> cases strict <;> simp [SideCondition, before] at * <;> linarith
 
-private theorem region_between {n : ℕ} {strict : Bool}
-    {rectangles : Fin n → Rectangle} {ignore : Fin n → Prop} {label : Fin n → Side}
-    {p q w : Point} (hp : p ∈ region strict rectangles ignore label)
+section
+variable {n : ℕ} {strict : Bool} {rectangles : Fin n → Rectangle} {ignore : Fin n → Prop}
+  {label : Fin n → Side} {p q w : Point}
+
+private theorem region_between (hp : p ∈ region strict rectangles ignore label)
     (hq : q ∈ region strict rectangles ignore label) (hw : Between p q w) :
     w ∈ region strict rectangles ignore label := by
   refine ⟨⟨⟨(le_min hp.1.1.1 hq.1.1.1).trans hw.1.1,
@@ -128,17 +120,14 @@ private theorem region_between {n : ℕ} {strict : Bool}
       hw.2.2.trans (max_le hp.1.2.2 hq.1.2.2)⟩⟩, fun j hj => ?_⟩
   exact side_between strict (rectangles j) (label j) hw (hp.2 j hj) (hq.2 j hj)
 
-private theorem axis_in_region {n : ℕ} {strict : Bool}
-    {rectangles : Fin n → Rectangle} {ignore : Fin n → Prop} {label : Fin n → Side}
-    {p q : Point} (hp : p ∈ region strict rectangles ignore label)
+private theorem axis_in_region (hp : p ∈ region strict rectangles ignore label)
     (hq : q ∈ region strict rectangles ignore label)
     (haxis : p.1 = q.1 ∨ p.2 = q.2) : ClearSegment strict rectangles ignore p q := by
   refine ⟨haxis, fun w hw => ?_⟩
   have hm := region_between hp hq hw
   exact ⟨hm.1, fun j hj => side_outside strict (rectangles j) (label j) (hm.2 j hj)⟩
 
-private theorem route_from_geometry {n : ℕ} {strict : Bool}
-    {rectangles : Fin n → Rectangle} {ignore : Fin n → Prop} {p q : Point}
+private theorem route_from_geometry
     (hrect : ∀ j, ValidRectangle (rectangles j))
     (r : OrthogonalPath (ClearSegment strict rectangles ignore) p q) :
     ∃ s : Route (region strict rectangles ignore) p q, s.cost = r.cost := by
@@ -149,8 +138,7 @@ private theorem route_from_geometry {n : ℕ} {strict : Bool}
       obtain ⟨s, hs⟩ := ih
       exact ⟨Route.step label hp hq s, by simp only [Route.cost, OrthogonalPath.cost, hs]⟩
 
-private theorem geometry_from_route {n : ℕ} {strict : Bool}
-    {rectangles : Fin n → Rectangle} {ignore : Fin n → Prop} {p q : Point}
+private theorem geometry_from_route
     (r : Route (region strict rectangles ignore) p q) :
     ∃ s : OrthogonalPath (ClearSegment strict rectangles ignore) p q, s.cost = r.cost := by
   induction r with
@@ -163,6 +151,9 @@ private theorem geometry_from_route {n : ℕ} {strict : Bool}
       refine ⟨OrthogonalPath.step h₁ (OrthogonalPath.step h₂ s), ?_⟩
       simp only [Route.cost, OrthogonalPath.cost, manhattan, sub_self, abs_zero, add_zero,
         zero_add, hs, add_assoc]
+
+end
+
 private theorem manhattan_triangle (a b c : Point) :
     manhattan a c ≤ manhattan a b + manhattan b c := by
   unfold manhattan

@@ -4,6 +4,8 @@ open OMA.S_mo_194732
 
 section
 variable {S : Type} [Fintype S] {k : S → ℕ}
+variable {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
+variable {τ : List S → (s : S) → Fin (k s) → ℝ} {lam : ℝ}
 
 def GGood (win lose : (s : S) → Fin (k s) → ℝ) (trans : (s : S) → Fin (k s) → S → ℝ) : Prop :=
   (∀ s a, 0 ≤ win s a ∧ 0 ≤ lose s a ∧ ∀ t, 0 ≤ trans s a t) ∧
@@ -15,8 +17,8 @@ noncomputable def gTerm (win lose : (s : S) → Fin (k s) → ℝ) (trans : (s :
   | n + 1, h, s => ∑ a : Fin (k s), τ h s a *
       (win s a + lose s a + ∑ t : S, trans s a t * gTerm win lose trans τ n (h ++ [s]) t)
 
-lemma gTerm_props {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) {τ : List S → (s : S) → Fin (k s) → ℝ} (hτ : IsStrategy τ) (n : ℕ) :
+lemma gTerm_props
+    (hg : GGood win lose trans) (hτ : IsStrategy τ) (n : ℕ) :
     ∀ h s, 0 ≤ gTerm win lose trans τ n h s ∧ gTerm win lose trans τ n h s ≤ 1 ∧
       gTerm win lose trans τ n h s ≤ gTerm win lose trans τ (n + 1) h s := by
   induction n with
@@ -59,19 +61,17 @@ lemma gTerm_props {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) �
         Finset.sum_le_sum fun t _ => mul_le_mul_of_nonneg_left (ih _ _).2.2 ((hg.1 s a).2.2 t)
       linarith
 
-lemma gReward_abs {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
+lemma gReward_abs
     (hg : GGood win lose trans) (owner : S → Bool) (s : S) (a : Fin (k s)) :
     |reward owner win lose s a| ≤ win s a + lose s a := by
   have h1 := (hg.1 s a).1
   have h2 := (hg.1 s a).2.1
   unfold reward
-  split_ifs
-  · rw [one_mul, abs_le]; constructor <;> linarith
-  · rw [abs_le]; constructor <;> linarith
+  split_ifs <;> rw [abs_le] <;> constructor <;> linarith
 
-lemma gAbs_payoff {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {τ : List S → (s : S) → Fin (k s) → ℝ}
-    (hτ : IsStrategy τ) {lam : ℝ} (hl0 : 0 ≤ lam) (hl1 : lam ≤ 1) (n : ℕ) :
+lemma gAbs_payoff
+    (hg : GGood win lose trans) (owner : S → Bool)
+    (hτ : IsStrategy τ) (hl0 : 0 ≤ lam) (hl1 : lam ≤ 1) (n : ℕ) :
     ∀ h s, |payoff owner win lose trans τ lam n h s| ≤ gTerm win lose trans τ n h s := by
   induction n with
   | zero => intro h s; simp [payoff, gTerm]
@@ -121,8 +121,8 @@ lemma gTerm_succ_sub (win lose : (s : S) → Fin (k s) → ℝ)
   simp only [mul_sub, Finset.sum_sub_distrib]
   ring
 
-lemma gInc_le {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {τ : List S → (s : S) → Fin (k s) → ℝ}
+lemma gInc_le
+    (hg : GGood win lose trans) (owner : S → Bool)
     (hτ : IsStrategy τ) (n : ℕ) :
     ∀ h s, |payoff owner win lose trans τ 1 (n + 1) h s - payoff owner win lose trans τ 1 n h s| ≤
       gTerm win lose trans τ (n + 1) h s - gTerm win lose trans τ n h s := by
@@ -180,8 +180,10 @@ end
 
 section
 variable {S : Type} [Fintype S] {k : S → ℕ}
+variable {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
+variable {τ : List S → (s : S) → Fin (k s) → ℝ} {lam : ℝ}
 
-lemma gSum_le {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
+lemma gSum_le
     (hg : GGood win lose trans) (s : S) (a : Fin (k s)) : ∑ t, trans s a t ≤ 1 := by
   have := hg.2 s a
   linarith [(hg.1 s a).1, (hg.1 s a).2.1]
@@ -195,8 +197,8 @@ noncomputable def gT (owner : S → Bool) (win lose : (s : S) → Fin (k s) → 
   if owner s = true then ⨆ a : Fin (k s), gQ owner win lose trans lam v s a
   else ⨅ a : Fin (k s), gQ owner win lose trans lam v s a
 
-lemma gQ_diff {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam) (v w : S → ℝ)
+lemma gQ_diff
+    (hg : GGood win lose trans) (owner : S → Bool) (hl0 : 0 ≤ lam) (v w : S → ℝ)
     (s : S) (a : Fin (k s)) :
     |gQ owner win lose trans lam v s a - gQ owner win lose trans lam w s a| ≤ lam * dist v w := by
   unfold gQ
@@ -254,8 +256,8 @@ lemma ginf_diff {ι : Type} [Finite ι] [Nonempty ι] (f g : ι → ℝ) (C : �
       linarith
     linarith
 
-lemma gT_contract {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (hk : ∀ s, 0 < k s) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam)
+lemma gT_contract
+    (hg : GGood win lose trans) (hk : ∀ s, 0 < k s) (owner : S → Bool) (hl0 : 0 ≤ lam)
     (hl1 : lam < 1) :
     ContractingWith (⟨lam, hl0⟩ : NNReal) (gT owner win lose trans lam) := by
   refine ⟨?_, LipschitzWith.of_dist_le_mul fun v w => ?_⟩
@@ -271,8 +273,8 @@ lemma gT_contract {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) �
     · exact gsup_diff _ _ _ fun a => gQ_diff hg owner hl0 v w s a
     · exact ginf_diff _ _ _ fun a => gQ_diff hg owner hl0 v w s a
 
-lemma gSpec {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (hk : ∀ s, 0 < k s) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam)
+lemma gSpec
+    (hg : GGood win lose trans) (hk : ∀ s, 0 < k s) (owner : S → Bool) (hl0 : 0 ≤ lam)
     (hl1 : lam < 1) :
     ∃ v : S → ℝ, ∃ σ ρ : (s : S) → Fin (k s), ∀ s,
       (owner s = true → gQ owner win lose trans lam v s (σ s) = v s ∧
@@ -318,12 +320,12 @@ lemma gSpec {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin 
     rw [← this]
     exact ciInf_le (Finite.bddBelow_range _) a
 
-lemma gGuarP1 {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam)
+lemma gGuarP1
+    (hg : GGood win lose trans) (owner : S → Bool) (hl0 : 0 ≤ lam)
     {v : S → ℝ} {σ : (s : S) → Fin (k s)}
     (hσ : ∀ s, owner s = true → gQ owner win lose trans lam v s (σ s) = v s)
     (hq : ∀ s, owner s = false → ∀ a, v s ≤ gQ owner win lose trans lam v s a)
-    {τ : List S → (s : S) → Fin (k s) → ℝ} (hτ : IsStrategy τ)
+    (hτ : IsStrategy τ)
     (hplay : ∀ h s, owner s = true → τ h s = fun a => if a = σ s then 1 else 0) (n : ℕ) :
     ∀ h s, v s - lam ^ n * (∑ t, |v t|) ≤ payoff owner win lose trans τ lam n h s := by
   have hc : 0 ≤ ∑ t, |v t| := Finset.sum_nonneg fun t _ => abs_nonneg _
@@ -369,57 +371,33 @@ lemma gGuarP1 {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fi
           rw [hsum2]; linarith
       _ ≤ _ := Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (key a) ((hτ h s).1 a)
 
-lemma gGuarP2 {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam)
+lemma gGuarP2
+    (hg : GGood win lose trans) (owner : S → Bool) (hl0 : 0 ≤ lam)
     {v : S → ℝ} {ρ : (s : S) → Fin (k s)}
     (hρ : ∀ s, owner s = false → gQ owner win lose trans lam v s (ρ s) = v s)
     (hq : ∀ s, owner s = true → ∀ a, gQ owner win lose trans lam v s a ≤ v s)
-    {τ : List S → (s : S) → Fin (k s) → ℝ} (hτ : IsStrategy τ)
+    (hτ : IsStrategy τ)
     (hplay : ∀ h s, owner s = false → τ h s = fun a => if a = ρ s then 1 else 0) (n : ℕ) :
     ∀ h s, payoff owner win lose trans τ lam n h s ≤ v s + lam ^ n * (∑ t, |v t|) := by
-  have hc : 0 ≤ ∑ t, |v t| := Finset.sum_nonneg fun t _ => abs_nonneg _
-  induction n with
-  | zero =>
-    intro h s
-    simp only [payoff, pow_zero, one_mul]
-    have : -v s ≤ ∑ t, |v t| :=
-      (neg_le_abs _).trans (Finset.single_le_sum (f := fun t => |v t|) (fun t _ => abs_nonneg _)
-        (Finset.mem_univ s))
-    linarith
-  | succ n ih =>
-    intro h s
-    have key : ∀ a, reward owner win lose s a + lam * ∑ t : S, trans s a t *
-          payoff owner win lose trans τ lam n (h ++ [s]) t ≤
-        gQ owner win lose trans lam v s a + lam ^ (n + 1) * (∑ t, |v t|) := by
-      intro a
-      have h1 : ∑ t : S, trans s a t * payoff owner win lose trans τ lam n (h ++ [s]) t ≤
-          ∑ t : S, trans s a t * (v t + lam ^ n * (∑ t, |v t|)) :=
-        Finset.sum_le_sum fun t _ => mul_le_mul_of_nonneg_left (ih _ _) ((hg.1 s a).2.2 t)
-      have h2 : ∑ t : S, trans s a t * (v t + lam ^ n * (∑ t, |v t|)) =
-          ∑ t, trans s a t * v t + (∑ t, trans s a t) * (lam ^ n * (∑ t, |v t|)) := by
-        simp only [mul_add, Finset.sum_add_distrib, Finset.sum_mul]
-      have h3 : (∑ t, trans s a t) * (lam ^ n * (∑ t, |v t|)) ≤ lam ^ n * (∑ t, |v t|) :=
-        mul_le_of_le_one_left (mul_nonneg (pow_nonneg hl0 n) hc) (gSum_le hg s a)
-      have h4 : lam * (lam ^ n * (∑ t, |v t|)) = lam ^ (n + 1) * (∑ t, |v t|) := by ring
-      unfold gQ
-      nlinarith [mul_le_mul_of_nonneg_left h3 hl0]
-    have hsum : ∑ a : Fin (k s), τ h s a * gQ owner win lose trans lam v s a ≤ v s := by
-      by_cases ho : owner s = false
-      · have hτa : ∀ a, τ h s a = if a = ρ s then 1 else 0 := fun a => congrFun (hplay h s ho) a
-        simp [hτa, hρ s ho]
-      · have ho' : owner s = true := by simpa using ho
-        calc ∑ a : Fin (k s), τ h s a * gQ owner win lose trans lam v s a
-            ≤ ∑ a : Fin (k s), τ h s a * v s :=
-              Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hq s ho' a) ((hτ h s).1 a)
-          _ = v s := by rw [← Finset.sum_mul, (hτ h s).2, one_mul]
-    have hsum2 : ∑ a : Fin (k s), τ h s a * (gQ owner win lose trans lam v s a + lam ^ (n + 1) * (∑ t, |v t|)) =
-        ∑ a : Fin (k s), τ h s a * gQ owner win lose trans lam v s a + lam ^ (n + 1) * (∑ t, |v t|) := by
-      simp only [mul_add, Finset.sum_add_distrib]
-      rw [← Finset.sum_mul, (hτ h s).2, one_mul]
-    simp only [payoff]
-    calc _ ≤ ∑ a : Fin (k s), τ h s a * (gQ owner win lose trans lam v s a + lam ^ (n + 1) * (∑ t, |v t|)) :=
-          Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (key a) ((hτ h s).1 a)
-      _ ≤ v s + lam ^ (n + 1) * (∑ t, |v t|) := by rw [hsum2]; linarith
+  -- Exchanging the owners negates both the one-step value and every
+  -- finite-horizon payoff.  Apply the first guarantee to this game.
+  let other := fun s => !owner s
+  have flip s a : reward other win lose s a = -reward owner win lose s a := by
+    cases he : owner s <;> simp [reward,other,he]
+  have q s a : gQ other win lose trans lam (-v) s a = -gQ owner win lose trans lam v s a := by
+    simp only [gQ,flip,Pi.neg_apply,mul_neg,Finset.sum_neg_distrib,← neg_add]
+  have p m h s : payoff other win lose trans τ lam m h s = -payoff owner win lose trans τ lam m h s := by
+    induction m generalizing h s with
+    | zero => simp [payoff]
+    | succ m ih => simp only [payoff,flip,ih,mul_neg,Finset.sum_neg_distrib,← neg_add]
+  have key := gGuarP1 hg other hl0 (v := -v) (σ := ρ)
+    (fun s hs => by rw [q,hρ s (by simpa [other] using hs)];rfl)
+    (fun s hs a => by rw [q];exact neg_le_neg (hq s (by simpa [other] using hs) a))
+    hτ (fun h s hs => hplay h s (by simpa [other] using hs)) n
+  intro h s
+  specialize key h s
+  simp [p] at key
+  linarith
 
 end
 
@@ -438,13 +416,15 @@ lemma gDet_strategy {S : Type} {k : S → ℕ} (owner : S → Bool) (σ ρ : (s 
 
 section
 variable {S : Type} [Fintype S] {k : S → ℕ}
+variable {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
+variable {τ : List S → (s : S) → Fin (k s) → ℝ} {lam : ℝ}
 
 noncomputable def gX (owner : S → Bool) (win lose : (s : S) → Fin (k s) → ℝ)
     (trans : (s : S) → Fin (k s) → S → ℝ) (τ : List S → (s : S) → Fin (k s) → ℝ) (s0 : S) (m : ℕ) : ℝ :=
   payoff owner win lose trans τ 1 (m + 1) [] s0 - payoff owner win lose trans τ 1 m [] s0
 
-lemma gX_summable {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {τ : List S → (s : S) → Fin (k s) → ℝ}
+lemma gX_summable
+    (hg : GGood win lose trans) (owner : S → Bool)
     (hτ : IsStrategy τ) (s0 : S) :
     Summable (fun m => |gX owner win lose trans τ s0 m|) := by
   refine summable_of_sum_range_le (c := 1) (fun m => abs_nonneg _) fun n => ?_
@@ -458,17 +438,17 @@ lemma gX_summable {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) �
         have := (gTerm_props hg hτ n [] s0).2.1
         linarith
 
-lemma gX_summable_lam {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {τ : List S → (s : S) → Fin (k s) → ℝ}
-    (hτ : IsStrategy τ) (s0 : S) {lam : ℝ} (hl0 : 0 ≤ lam) (hl1 : lam ≤ 1) :
+lemma gX_summable_lam
+    (hg : GGood win lose trans) (owner : S → Bool)
+    (hτ : IsStrategy τ) (s0 : S) (hl0 : 0 ≤ lam) (hl1 : lam ≤ 1) :
     Summable (fun m : ℕ => lam ^ m * gX owner win lose trans τ s0 m) := by
   refine Summable.of_norm_bounded (gX_summable hg owner hτ s0) fun m => ?_
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg hl0 m)]
   exact mul_le_of_le_one_left (abs_nonneg _) (pow_le_one₀ hl0 hl1)
 
-lemma gLim {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {τ : List S → (s : S) → Fin (k s) → ℝ}
-    (hτ : IsStrategy τ) (s0 : S) {lam : ℝ} (hl0 : 0 ≤ lam) (hl1 : lam ≤ 1) :
+lemma gLim
+    (hg : GGood win lose trans) (owner : S → Bool)
+    (hτ : IsStrategy τ) (s0 : S) (hl0 : 0 ≤ lam) (hl1 : lam ≤ 1) :
     Filter.Tendsto (fun n => payoff owner win lose trans τ lam n [] s0) Filter.atTop
       (nhds (∑' m : ℕ, lam ^ m * gX owner win lose trans τ s0 m)) := by
   have h := (gX_summable_lam hg owner hτ s0 hl0 hl1).hasSum.tendsto_sum_nat
@@ -477,12 +457,12 @@ lemma gLim {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (
   rfl
 
 /-- the player-1 guarantee in the discounted game, in the limit of long games -/
-lemma gGuarP1_lim {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam) (hl1 : lam < 1)
+lemma gGuarP1_lim
+    (hg : GGood win lose trans) (owner : S → Bool) (hl0 : 0 ≤ lam) (hl1 : lam < 1)
     {v : S → ℝ} {σ : (s : S) → Fin (k s)}
     (hσ : ∀ s, owner s = true → gQ owner win lose trans lam v s (σ s) = v s)
     (hq : ∀ s, owner s = false → ∀ a, v s ≤ gQ owner win lose trans lam v s a)
-    {τ : List S → (s : S) → Fin (k s) → ℝ} (hτ : IsStrategy τ)
+    (hτ : IsStrategy τ)
     (hplay : ∀ h s, owner s = true → τ h s = fun a => if a = σ s then 1 else 0) (s0 : S) :
     v s0 ≤ ∑' m : ℕ, lam ^ m * gX owner win lose trans τ s0 m := by
   refine le_of_tendsto_of_tendsto' ?_ (gLim hg owner hτ s0 hl0 hl1.le) fun n =>
@@ -490,12 +470,12 @@ lemma gGuarP1_lim {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) �
   have := (tendsto_pow_atTop_nhds_zero_of_lt_one hl0 hl1).mul_const (∑ t, |v t|)
   simpa using (tendsto_const_nhds (x := v s0)).sub this
 
-lemma gGuarP2_lim {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam) (hl1 : lam < 1)
+lemma gGuarP2_lim
+    (hg : GGood win lose trans) (owner : S → Bool) (hl0 : 0 ≤ lam) (hl1 : lam < 1)
     {v : S → ℝ} {ρ : (s : S) → Fin (k s)}
     (hρ : ∀ s, owner s = false → gQ owner win lose trans lam v s (ρ s) = v s)
     (hq : ∀ s, owner s = true → ∀ a, gQ owner win lose trans lam v s a ≤ v s)
-    {τ : List S → (s : S) → Fin (k s) → ℝ} (hτ : IsStrategy τ)
+    (hτ : IsStrategy τ)
     (hplay : ∀ h s, owner s = false → τ h s = fun a => if a = ρ s then 1 else 0) (s0 : S) :
     ∑' m : ℕ, lam ^ m * gX owner win lose trans τ s0 m ≤ v s0 := by
   refine le_of_tendsto_of_tendsto' (gLim hg owner hτ s0 hl0 hl1.le) ?_ fun n =>
@@ -503,8 +483,8 @@ lemma gGuarP2_lim {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) �
   have := (tendsto_pow_atTop_nhds_zero_of_lt_one hl0 hl1).mul_const (∑ t, |v t|)
   simpa using (tendsto_const_nhds (x := v s0)).add this
 
-lemma gBound {win lose : (s : S) → Fin (k s) → ℝ} {trans : (s : S) → Fin (k s) → S → ℝ}
-    (hg : GGood win lose trans) (owner : S → Bool) {lam : ℝ} (hl0 : 0 ≤ lam) (hl1 : lam < 1)
+lemma gBound
+    (hg : GGood win lose trans) (owner : S → Bool) (hl0 : 0 ≤ lam) (hl1 : lam < 1)
     {v : S → ℝ} {σ ρ : (s : S) → Fin (k s)}
     (hσ : ∀ s, owner s = true → gQ owner win lose trans lam v s (σ s) = v s)
     (hq1 : ∀ s, owner s = false → ∀ a, v s ≤ gQ owner win lose trans lam v s a)

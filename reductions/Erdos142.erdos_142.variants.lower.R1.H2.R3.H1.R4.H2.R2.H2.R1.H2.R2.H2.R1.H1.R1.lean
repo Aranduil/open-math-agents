@@ -1,0 +1,41 @@
+import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H2_R2_H2_R1_H2_R2_H2_R1
+
+/-!
+Bisect H1 at K = 150.
+-/
+
+namespace OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H2_R2_H2_R1_H2_R2_H2_R1_H1_R1
+
+open Erdos142 Real
+
+def H1 : Prop :=
+  ∀ K : ℕ, K ≤ 150 → ∃ k : ℕ, K ≤ k ∧ 5 ≤ k ∧
+    ∃ A B c0 : ℝ, 1 ≤ A ∧ 1 ≤ B ∧ 0 < c0 ∧
+      ∀ (N : ℕ) (S : Finset ℕ), 2 ≤ N → S ⊆ Finset.Icc 1 N →
+        (S : Set ℕ).IsAPOfLengthFree k → 0 < S.card →
+        Real.exp (A * Real.log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤ (N : ℝ) →
+        ∃ a d M : ℕ, 0 < d ∧ 1 ≤ M ∧
+          (∀ j ∈ Finset.Icc 1 M, a + d * j ∈ Finset.Icc 1 N) ∧
+          (N : ℝ) / Real.exp (A * Real.log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤ (M : ℝ) ∧
+          ⌈(1 + c0) * ((S.card : ℝ) / (N : ℝ)) * (M : ℝ)⌉₊ ≤
+            (((Finset.Icc 1 M).image (fun j => a + d * j)) ∩ S).card
+
+def H2 : Prop :=
+  ∀ K : ℕ, 150 < K → K ≤ 300 → ∃ k : ℕ, K ≤ k ∧ 5 ≤ k ∧
+    ∃ A B c0 : ℝ, 1 ≤ A ∧ 1 ≤ B ∧ 0 < c0 ∧
+      ∀ (N : ℕ) (S : Finset ℕ), 2 ≤ N → S ⊆ Finset.Icc 1 N →
+        (S : Set ℕ).IsAPOfLengthFree k → 0 < S.card →
+        Real.exp (A * Real.log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤ (N : ℝ) →
+        ∃ a d M : ℕ, 0 < d ∧ 1 ≤ M ∧
+          (∀ j ∈ Finset.Icc 1 M, a + d * j ∈ Finset.Icc 1 N) ∧
+          (N : ℝ) / Real.exp (A * Real.log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤ (M : ℝ) ∧
+          ⌈(1 + c0) * ((S.card : ℝ) / (N : ℝ)) * (M : ℝ)⌉₊ ≤
+            (((Finset.Icc 1 M).image (fun j => a + d * j)) ∩ S).card
+
+theorem main : H1 → H2 → OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H2_R2_H2_R1_H2_R2_H2_R1.H1 := by
+  intro h1 h2 K hhi
+  by_cases h : K ≤ 150
+  · exact h1 K h
+  · exact h2 K (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H2_R2_H2_R1_H2_R2_H2_R1_H1_R1

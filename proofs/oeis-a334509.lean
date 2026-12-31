@@ -4,7 +4,7 @@ import Mathlib
 namespace OMA.Helpers_a334509
 open OMA.S_oeis_a334509
 
-lemma emod_of_eq (n x r q : ℤ) (h0 : 0 ≤ r) (h1 : r < n) (hx : x = r + n * q) : x % n = r := by
+lemma emod_of_eq (n x r q : ℤ) (hx : x = r + n * q) (h0 : 0 ≤ r := by omega) (h1 : r < n := by omega) : x % n = r := by
   subst hx; rw [Int.add_mul_emod_self_left, Int.emod_eq_of_lt h0 h1]
 
 lemma emod_pred (n : ℤ) (hn : 0 < n) (x : ℤ) :
@@ -13,8 +13,8 @@ lemma emod_pred (n : ℤ) (hn : 0 < n) (x : ℤ) :
   have h1 := Int.emod_lt_of_pos x hn
   have hx := (Int.emod_add_mul_ediv x n).symm
   split_ifs with h
-  · exact emod_of_eq n _ _ (x / n - 1) (by omega) (by omega) (by rw [h] at hx; linear_combination hx)
-  · exact emod_of_eq n _ _ (x / n) (by omega) (by omega) (by linear_combination hx)
+  · exact emod_of_eq n _ _ (x / n - 1) (by rw [h] at hx; linear_combination hx)
+  · exact emod_of_eq n _ _ (x / n) (by linear_combination hx)
 
 lemma emod_succ (n : ℤ) (hn : 0 < n) (x : ℤ) :
     (x + 1) % n = if x % n = n - 1 then 0 else x % n + 1 := by
@@ -22,22 +22,22 @@ lemma emod_succ (n : ℤ) (hn : 0 < n) (x : ℤ) :
   have h1 := Int.emod_lt_of_pos x hn
   have hx := (Int.emod_add_mul_ediv x n).symm
   split_ifs with h
-  · exact emod_of_eq n _ _ (x / n + 1) (by omega) (by omega) (by rw [h] at hx; linear_combination hx)
-  · exact emod_of_eq n _ _ (x / n) (by omega) (by omega) (by linear_combination hx)
+  · exact emod_of_eq n _ _ (x / n + 1) (by rw [h] at hx; linear_combination hx)
+  · exact emod_of_eq n _ _ (x / n) (by linear_combination hx)
 
 lemma row0 (n : ℕ) (x : ℤ) : row n 0 x ↔ x % n = 0 := by
   show -x % (n:ℤ) = 0 ↔ _
   rw [← Int.dvd_iff_emod_eq_zero, Int.dvd_neg, Int.dvd_iff_emod_eq_zero]
 
-lemma step_char (n : ℕ) (hn : 0 < n) (t : ℕ) (P : ℤ → Prop) (h : ∀ x, row n t x ↔ P (x % n))
-    (x : ℤ) : row n (t + 1) x ↔ localRule (P (if x % (n:ℤ) = 0 then (n:ℤ) - 1 else x % n - 1))
+lemma step_char (n : ℕ) (t : ℕ) (P : ℤ → Prop) (h : ∀ x, row n t x ↔ P (x % n))
+    (x : ℤ) (hn : 0 < n := by omega) : row n (t + 1) x ↔ localRule (P (if x % (n:ℤ) = 0 then (n:ℤ) - 1 else x % n - 1))
       (P (x % n)) (P (if x % (n:ℤ) = (n:ℤ) - 1 then 0 else x % n + 1)) := by
   show localRule (row n t (x - 1)) (row n t x) (row n t (x + 1)) ↔ _
   rw [h, h, h, emod_pred _ (by exact_mod_cast hn), emod_succ _ (by exact_mod_cast hn)]
 
 lemma row1 (n : ℕ) (h7 : 7 ≤ n) (x : ℤ) : row n 1 x ↔ (2 ≤ x % n ∧ x % n ≤ n - 2) := by
   have hn : (0:ℤ) < n := by omega
-  rw [step_char n (by omega) 0 (fun r => r = 0) (row0 n) x]
+  rw [step_char n 0 (fun r => r = 0) (row0 n) x]
   have h0 := Int.emod_nonneg x hn.ne'
   have h1 := Int.emod_lt_of_pos x hn
   generalize x % (n:ℤ) = r at *
@@ -45,7 +45,7 @@ lemma row1 (n : ℕ) (h7 : 7 ≤ n) (x : ℤ) : row n 1 x ↔ (2 ≤ x % n ∧ x
 
 lemma row2 (n : ℕ) (h7 : 7 ≤ n) (x : ℤ) : row n 2 x ↔ (x % n = 0 ∨ x % n = 2) := by
   have hn : (0:ℤ) < n := by omega
-  rw [step_char n (by omega) 1 (fun r => 2 ≤ r ∧ r ≤ n - 2) (row1 n h7) x]
+  rw [step_char n 1 (fun r => 2 ≤ r ∧ r ≤ n - 2) (row1 n h7) x]
   have h0 := Int.emod_nonneg x hn.ne'
   have h1 := Int.emod_lt_of_pos x hn
   generalize x % (n:ℤ) = r at *
@@ -53,7 +53,7 @@ lemma row2 (n : ℕ) (h7 : 7 ≤ n) (x : ℤ) : row n 2 x ↔ (x % n = 0 ∨ x %
 
 lemma row3 (n : ℕ) (h7 : 7 ≤ n) (x : ℤ) : row n 3 x ↔ (x % n = 1 ∨ (4 ≤ x % n ∧ x % n ≤ n - 2)) := by
   have hn : (0:ℤ) < n := by omega
-  rw [step_char n (by omega) 2 (fun r => r = 0 ∨ r = 2) (row2 n h7) x]
+  rw [step_char n 2 (fun r => r = 0 ∨ r = 2) (row2 n h7) x]
   have h0 := Int.emod_nonneg x hn.ne'
   have h1 := Int.emod_lt_of_pos x hn
   generalize x % (n:ℤ) = r at *
@@ -61,12 +61,11 @@ lemma row3 (n : ℕ) (h7 : 7 ≤ n) (x : ℤ) : row n 3 x ↔ (x % n = 1 ∨ (4 
 
 lemma row4 (n : ℕ) (h7 : 7 ≤ n) (x : ℤ) : row n 4 x ↔ x % n = 4 := by
   have hn : (0:ℤ) < n := by omega
-  rw [step_char n (by omega) 3 (fun r => r = 1 ∨ (4 ≤ r ∧ r ≤ n - 2)) (row3 n h7) x]
+  rw [step_char n 3 (fun r => r = 1 ∨ (4 ≤ r ∧ r ≤ n - 2)) (row3 n h7) x]
   have h0 := Int.emod_nonneg x hn.ne'
   have h1 := Int.emod_lt_of_pos x hn
   generalize x % (n:ℤ) = r at *
   unfold localRule; split_ifs <;> omega
-
 
 lemma shift4 (n : ℕ) (h7 : 7 ≤ n) (t : ℕ) (x : ℤ) : row n (t + 4) x ↔ row n t (x - 4) := by
   induction t generalizing x with
@@ -76,7 +75,7 @@ lemma shift4 (n : ℕ) (h7 : 7 ≤ n) (t : ℕ) (x : ℤ) : row n (t + 4) x ↔ 
     · intro h
       exact ⟨x / n, by have := Int.emod_add_mul_ediv x n; rw [h] at this; linear_combination -this⟩
     · rintro ⟨k, hk⟩
-      exact emod_of_eq n x 4 k (by norm_num) (by omega) (by linear_combination hk)
+      exact emod_of_eq n x 4 k (by linear_combination hk) (by norm_num)
   | succ t ih =>
     show localRule (row n (t + 4) (x - 1)) (row n (t + 4) x) (row n (t + 4) (x + 1)) ↔
       localRule (row n t (x - 4 - 1)) (row n t (x - 4)) (row n t (x - 4 + 1))
@@ -104,7 +103,7 @@ lemma perx (n : ℕ) (t : ℕ) (k : ℤ) (x : ℤ) : row n t (x + n * k) ↔ row
 lemma lcm_eq (n : ℕ) : n * (4 / Nat.gcd n 4) = Nat.lcm n 4 := by
   rw [Nat.lcm, Nat.mul_div_assoc _ (Nat.gcd_dvd_right n 4)]
 
-lemma big (n : ℕ) (h7 : 7 ≤ n) : a n = n * (4 / Nat.gcd n 4) := by
+lemma big (n : ℕ) (h7 : 7 ≤ n := by norm_num) : a n = n * (4 / Nat.gcd n 4) := by
   rw [lcm_eq]
   obtain ⟨m, hm⟩ : 4 ∣ Nat.lcm n 4 := Nat.dvd_lcm_right n 4
   obtain ⟨j, hj⟩ : n ∣ Nat.lcm n 4 := Nat.dvd_lcm_left n 4
@@ -180,8 +179,7 @@ lemma ruleB_iff (a b c : Bool) : ruleB a b c = true ↔ localRule (a = true) (b 
   cases a <;> cases b <;> cases c <;> simp [ruleB, localRule]
 
 lemma getD_map_range (n k : ℕ) (f : ℕ → Bool) (hk : k < n) :
-    ((List.range n).map f).getD k false = f k := by
-  rw [List.getD_eq_getElem _ _ (by simpa using hk)]; simp
+    ((List.range n).map f).getD k false = f k := by grind
 
 lemma sim (n : ℕ) (hn : 0 < n) (t : ℕ) (x : ℤ) :
     row n t x ↔ (iterL n t).getD (x % n).toNat false = true := by
@@ -210,7 +208,7 @@ lemma sim (n : ℕ) (hn : 0 < n) (t : ℕ) (x : ℤ) :
           Nat.mod_eq_of_lt (by omega)]; omega
     have e2 : (if x % (n:ℤ) = (n:ℤ) - 1 then 0 else x % n + 1).toNat = ((x % n).toNat + 1) % n := by
       split_ifs with h
-      · rw [show (x % n).toNat + 1 = n by omega, Nat.mod_self]; simp
+      · simp_all
       · rw [Nat.mod_eq_of_lt (by omega)]; omega
     rw [e1, e2]
 
@@ -244,8 +242,8 @@ lemma periodic (n T0 p : ℕ) (hper : iterL n (T0 + p) = iterL n T0) (k j : ℕ)
   | succ k ih =>
     rw [show T0 + j + p * (k + 1) = T0 + (j + p * k) + p by ring, h1, ← add_assoc, ih]
 
-lemma a_small (n T0 p : ℕ) (hn : 0 < n) (hp : 0 < p) (hper : iterL n (T0 + p) = iterL n T0)
-    (hmin : ∀ p' < p, 0 < p' → iterL n (T0 + p') ≠ iterL n T0) : a n = p := by
+lemma a_small (n T0 p : ℕ) (hn : 0 < n := by norm_num) (hp : 0 < p := by norm_num) (hper : iterL n (T0 + p) = iterL n T0 := by decide +kernel)
+    (hmin : ∀ p' < p, 0 < p' → iterL n (T0 + p') ≠ iterL n T0 := by decide +kernel) : a n = p := by
   have hmem : p ∈ {p : ℕ | 0 < p ∧ EventualPeriod n p} := by
     refine ⟨hp, T0, fun t ht => rowEq_of_list n hn _ _ ?_⟩
     obtain ⟨j, rfl⟩ : ∃ j, t = T0 + j := ⟨t - T0, by omega⟩
@@ -261,12 +259,12 @@ lemma a_small (n T0 p : ℕ) (hn : 0 < n) (hp : 0 < p) (hper : iterL n (T0 + p) 
   rw [hne]
   exact le_antisymm (Nat.sInf_le hmem) (hlow _ (Nat.sInf_mem ⟨_, hmem⟩))
 
-lemma a1 : a 1 = 2 := a_small 1 0 2 (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-lemma a2 : a 2 = 2 := a_small 2 0 2 (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-lemma a3 : a 3 = 2 := a_small 3 1 2 (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-lemma a4 : a 4 = 2 := a_small 4 0 2 (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-lemma a5 : a 5 = 15 := a_small 5 0 15 (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-lemma a6 : a 6 = 2 := a_small 6 4 2 (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
+lemma a1 : a 1 = 2 := a_small 1 0 2
+lemma a2 : a 2 = 2 := a_small 2 0 2
+lemma a3 : a 3 = 2 := a_small 3 1 2
+lemma a4 : a 4 = 2 := a_small 4 0 2
+lemma a5 : a 5 = 15 := a_small 5 0 15
+lemma a6 : a 6 = 2 := a_small 6 4 2
 
 end OMA.Helpers_a334509
 
@@ -289,14 +287,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a334509.main := by
   simp only [X, map_add, map_sub, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk]
   rcases (show d ≤ 14 ∨ 14 < d by omega) with hd | hd
   · have v0 : a 0 = 0 := by simp [a]
-    have v7 : a 7 = 28 := by rw [big _ (by norm_num)]; norm_num
-    have v8 : a 8 = 8 := by rw [big _ (by norm_num)]; norm_num
-    have v9 : a 9 = 36 := by rw [big _ (by norm_num)]; norm_num
-    have v10 : a 10 = 20 := by rw [big _ (by norm_num)]; norm_num
-    have v11 : a 11 = 44 := by rw [big _ (by norm_num)]; norm_num
-    have v12 : a 12 = 12 := by rw [big _ (by norm_num)]; norm_num
-    have v13 : a 13 = 52 := by rw [big _ (by norm_num)]; norm_num
-    have v14 : a 14 = 28 := by rw [big _ (by norm_num)]; norm_num
+    have v7 : a 7 = 28 := by rw [big _]; norm_num
+    have v8 : a 8 = 8 := by rw [big _]; norm_num
+    have v9 : a 9 = 36 := by rw [big _]; norm_num
+    have v10 : a 10 = 20 := by rw [big _]; norm_num
+    have v11 : a 11 = 44 := by rw [big _]; norm_num
+    have v12 : a 12 = 12 := by rw [big _]; norm_num
+    have v13 : a 13 = 52 := by rw [big _]; norm_num
+    have v14 : a 14 = 28 := by rw [big _]; norm_num
     interval_cases d <;> simp [numeratorCoeffs, v0, a1, a2, a3, a4, a5, a6, v7, v8, v9, v10, v11, v12,
       v13, v14]
   · rw [if_pos (by omega), if_pos (by omega), hrec d hd,

@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a081237_R2_H2_R2
 
 -- Step oeis-a081237.R2.H2.R2.H1: hypothesis H1 of reduction oeis-a081237.R2.H2.R2
 -- Credit: @ordinarybob
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4671827d6fb8d0444ed716bea7044c84c50edb89/proofs/oeis-a081237.R2.H2.R2.H1.lean
 
 /-!
 # Proof of `oeis-a081237.R2.H2.R2.H1`
@@ -88,14 +89,11 @@ private lemma testBit_repMaskClip (N step k t : ℕ)
         rw [Nat.testBit_shiftLeft, decide_eq_true hle, Bool.true_and, hsub,
           ih (t - 2 ^ k) ht' hb', Bool.or_true]
     · rw [if_neg hsh]
-      have hlt : t < 2 ^ k := by
-        by_contra hge
-        have h1 : 2 ^ k ≤ t := Nat.le_of_not_lt hge
-        have h2 : step * 2 ^ k ≤ t * step := by
-          rw [Nat.mul_comm step (2 ^ k)]
-          exact Nat.mul_le_mul_right step h1
-        omega
-      exact ih t hlt hb
+      refine ih t ?_ hb
+      by_contra hge
+      have hle := Nat.mul_le_mul_right step (Nat.le_of_not_lt hge)
+      rw [Nat.mul_comm step] at hsh
+      omega
 
 private lemma testBit_compMask_zero (mask N : ℕ) (ps : List ℕ) :
     (compMask mask N ps).testBit 0 = true := by
@@ -128,32 +126,22 @@ private lemma mem_smallOddPrimes_aux :
 
 private lemma mem_smallOddPrimes {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2) (hle : p ≤ 447) :
     p ∈ smallOddPrimes := by
-  have hmem : p ∈ List.range 448 := List.mem_range.mpr (by omega)
-  have h := List.all_eq_true.mp mem_smallOddPrimes_aux p hmem
-  have hcond : (decide p.Prime && decide (p ≠ 2)) = true := by
-    simp [hp, h2]
-  rw [hcond] at h
-  simpa [List.contains_eq_mem] using h
+  simpa [hp, h2, List.contains_eq_mem] using
+    (List.all_eq_true.mp mem_smallOddPrimes_aux p (List.mem_range.mpr (by omega)))
 
 private lemma prime_of_primeMask_testBit {j : ℕ} (h : primeMask.testBit j = true) :
     (2 * j + 1).Prime := by
-  have h' : xor (maskN.testBit j) ((compMask maskN boundN smallOddPrimes &&& maskN).testBit j) = true := by
-    simpa [primeMask, Nat.testBit_xor] using h
-  have hj : j < boundN := by
-    by_contra hge
-    have hm : maskN.testBit j = false := by
-      simp [maskN, testBit_one_shift_sub_one, hge]
-    simp [hm, Nat.testBit_and] at h'
+  rw [primeMask, Nat.testBit_xor, Nat.testBit_and] at h
   have hm : maskN.testBit j = true := by
-    simp [maskN, testBit_one_shift_sub_one, hj]
+    cases hb : maskN.testBit j <;> simp [hb] at h ⊢
+  have hj : j < boundN := by simpa [maskN, testBit_one_shift_sub_one] using hm
   have hcomp : (compMask maskN boundN smallOddPrimes).testBit j = false := by
-    rw [Nat.testBit_and, hm, Bool.and_true] at h'
-    cases hc : (compMask maskN boundN smallOddPrimes).testBit j <;> simp_all
+    rw [hm, Bool.and_true] at h
+    cases hc : (compMask maskN boundN smallOddPrimes).testBit j <;> simp [hc] at h ⊢
   have hj0 : j ≠ 0 := by
-    intro h0
-    subst h0
-    have hz := testBit_compMask_zero maskN boundN smallOddPrimes
-    simp [hz] at hcomp
+    rintro rfl
+    rw [testBit_compMask_zero] at hcomp
+    contradiction
   set m := 2 * j + 1 with hm_def
   have hm2 : 2 ≤ m := by omega
   by_contra hnp
@@ -165,37 +153,22 @@ private lemma prime_of_primeMask_testBit {j : ℕ} (h : primeMask.testBit j = tr
     intro h2
     rw [h2] at hp_dvd
     omega
+  have hm_lt : m < 200000 := by unfold boundN at hj; omega
   have hp_le : p ≤ 447 := by
-    have hm_lt : m < 200000 := by
-      unfold boundN at hj
-      omega
     by_contra hgt
     have h448 : 448 ≤ p := by omega
-    have hsq448 : 448 * 448 ≤ p * p := Nat.mul_le_mul h448 h448
+    have := Nat.mul_le_mul h448 h448
     rw [sq] at hp_sq
     omega
-  have hp_mem : p ∈ smallOddPrimes := mem_smallOddPrimes hp_prime hp_ne2 hp_le
+  have hp_mem := mem_smallOddPrimes hp_prime hp_ne2 hp_le
   obtain ⟨q, hq⟩ := hp_dvd
-  have hp_odd : p % 2 = 1 := by
-    rcases hp_prime.eq_two_or_odd with h2 | hodd
-    · exact absurd h2 hp_ne2
-    · exact hodd
-  have hp3 : 3 ≤ p := by
-    have := hp_prime.two_le
-    omega
+  have hp_odd : p % 2 = 1 := hp_prime.eq_two_or_odd.resolve_left hp_ne2
+  have hp3 : 3 ≤ p := by have := hp_prime.two_le; omega
   have hq_ge : p ≤ q := by
-    have hp_sq' : p * p ≤ p * q := by
-      rw [← hq, ← sq]
-      exact hp_sq
-    exact Nat.le_of_mul_le_mul_left hp_sq' hp_prime.pos
-  have hq_odd : q % 2 = 1 := by
-    by_contra heven
-    have h2q : q % 2 = 0 := by omega
-    have : m % 2 = 0 := by
-      rw [hq, Nat.mul_mod, h2q]
-      simp
-    omega
-  have hq3 : 3 ≤ q := by omega
+    rw [sq, hq] at hp_sq
+    exact Nat.le_of_mul_le_mul_left hp_sq hp_prime.pos
+  have hq_odd : m % 2 = p * q % 2 := congrArg (fun x : ℕ => x % 2) hq
+  rw [Nat.mul_mod, hp_odd, one_mul, Nat.mod_mod] at hq_odd
   set t := (q - 3) / 2
   have hq_eq : q = 2 * t + 3 := by omega
   have heq : j = (3 * p - 1) / 2 + t * p := by
@@ -206,12 +179,7 @@ private lemma prime_of_primeMask_testBit {j : ℕ} (h : primeMask.testBit j = tr
         _ = 2 * (t * p) + 3 * p := by ring
     omega
   have ht_lt : t < 2 ^ 16 := by
-    have hm_lt : m < 200000 := by
-      unfold boundN at hj
-      omega
-    have : 3 * (2 * t + 3) ≤ m := by
-      rw [hq, hq_eq]
-      exact Nat.mul_le_mul_right _ hp3
+    have := Nat.mul_le_mul_right q hp3
     omega
   have hct := testBit_compMask_mem boundN smallOddPrimes hp_mem hj ht_lt heq
   change (compMask maskN boundN smallOddPrimes).testBit j = true at hct
@@ -255,10 +223,7 @@ private lemma cover_complete :
 
 theorem main_proof : OMA.R_oeis_a081237_R2_H2_R2.H1 := by
   intro n hlo hhi _ _ _
-  have hcov_eq :
-      coverMask maskN primeMask usedPrimes &&& (maskN ^^^ ((1 <<< 22) - 1)) =
-        maskN ^^^ ((1 <<< 22) - 1) :=
-    eq_of_beq cover_complete
+  have hcov_eq := eq_of_beq cover_complete
   have htarget : (maskN ^^^ ((1 <<< 22) - 1)).testBit n = true := by
     rw [Nat.testBit_xor, maskN, testBit_one_shift_sub_one, testBit_one_shift_sub_one]
     have h1 : n < boundN := hhi

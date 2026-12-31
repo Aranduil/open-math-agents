@@ -12,15 +12,8 @@ lemma myexp {R : Type*} [Ring R] (i : ℕ) (hi : i ≠ 0) :
     rw [if_pos ⟨k, rfl⟩, this]
     by_cases hk : k = 0
     · subst hk; simp [hi.symm]
-    · by_cases hk1 : k = 1
-      · subst hk1; simp [hi]
-      · have : i * k ≠ 0 := mul_ne_zero hi hk
-        have h2 : i * k ≠ i := by
-          intro h; apply hk1; nlinarith [Nat.pos_of_ne_zero hi]
-        simp [hk, hk1, this, h2]
-  · have h0 : n ≠ 0 := by rintro rfl; exact h (dvd_zero _)
-    have h2 : n ≠ i := by rintro rfl; exact h dvd_rfl
-    simp [h, h0, h2]
+    · simp_all
+  · aesop
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2406_19506.main := by
   intro R _ P F
@@ -49,7 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2406_19506.main := by
     have hprod : (⟨(oneSubXPow (R := R) 1 one_ne_zero).val * oneAddX.val, by simp [(oneSubXPow (R := R) 1 one_ne_zero).property, oneAddX.property]⟩ : UnitSeries R) = oneSubXPow 2 (by norm_num) := by
       apply Subtype.ext
       simp only [oneSubXPow, oneAddX]
-      simp [sub_mul, mul_add, pow_two]
+      grind
     rw [hprod] at hm
     have he := P.pow_expand (oneSubXPow (R := R) 1 one_ne_zero) 2 (by norm_num) (-a)
     have e2 : (⟨expandSeries 2 (oneSubXPow (R := R) 1 one_ne_zero).val, by

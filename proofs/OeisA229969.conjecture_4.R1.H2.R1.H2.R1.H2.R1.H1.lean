@@ -6,7 +6,7 @@ private def primeOK (b p : ℕ) : Bool :=
 
 private theorem primeOK_sound {b p : ℕ} (h : primeOK b p = true) : p.Prime := by
   obtain ⟨hp, hb, hg⟩ := of_decide_eq_true h
-  have hm : b < p.minFac := (Nat.coprime_factorial_iff (by omega : p ≠ 1)).mp hg
+  have hm : b < p.minFac := (Nat.coprime_factorial_iff (by omega : p ≠ 1)).1 hg
   by_contra hn
   have hf := Nat.minFac_sq_le_self (by omega : 0 < p) hn
   nlinarith
@@ -50,7 +50,9 @@ private def data2155 : List ℕ :=
    5,33,3,11,15,11]
 
 set_option maxRecDepth 65536 in
+section
 set_option maxHeartbeats 4000000 in
+section
 private theorem part2155 (n : ℕ) (lo : 2155 ≤ n) (hi : n ≤ 2204) : Row n :=
   checked data2155 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -59,8 +61,6 @@ private def data2205 : List ℕ :=
    1,2,95,2,2,21,1,11,8,23,1,35,14,35,53,26,551,14,2,2,9,1,
    35,53,2,3,1,14]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2205 (n : ℕ) (lo : 2205 ≤ n) (hi : n ≤ 2254) : Row n :=
   checked data2205 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -69,8 +69,6 @@ private def data2255 : List ℕ :=
    6,41,11,350,8,21,26,1,9,1,6,21,1,54,1,39,6,44,2,20,1,366,
    2,2,135,5,11,5]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2255 (n : ℕ) (lo : 2255 ≤ n) (hi : n ≤ 2304) : Row n :=
   checked data2255 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -79,8 +77,6 @@ private def data2305 : List ℕ :=
    81,51,9,29,3,39,176,200,29,83,1,36,1,105,65,39,2,6,95,5,20,11,
    20,14,1,6,596,5]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2305 (n : ℕ) (lo : 2305 ≤ n) (hi : n ≤ 2354) : Row n :=
   checked data2305 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -89,8 +85,6 @@ private def data2355 : List ℕ :=
    9,6,1,89,8,6,11,2,23,2,41,1,21,2,1,9,95,35,14,6,11,146,
    20,29,2,1,1,5]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2355 (n : ℕ) (lo : 2355 ≤ n) (hi : n ≤ 2404) : Row n :=
   checked data2355 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -99,10 +93,10 @@ private def data2405 : List ℕ :=
    3,15,1,39,1,53,21,44,9,1,5,315,2,9,23,1,2,140,83,140,8,6,
    11,23,15,3,5,2]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2405 (n : ℕ) (lo : 2405 ≤ n) (hi : n ≤ 2454) : Row n :=
   checked data2405 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
+end
+end
 
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 8192 in

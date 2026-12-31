@@ -1,5 +1,7 @@
 import OMAStatements.S_e_deg3_emst_ratio
 
+-- Credit: @Qwert-ly
+
 namespace OMA.S_e_deg3_emst_ratio
 
 /- A stronger rooted path theorem is proved first. All lists are labeled
@@ -166,1776 +168,1030 @@ private lemma exclude {w e q : ℝ} (h : CS w e q) (T V K : ℝ) (hq : q ≤ K)
 private lemma radiusSquare {x y : ℝ} (hx : 0 ≤ x) (hy : x ≤ y) : x ^ 2 ≤ y ^ 2 :=
   (sq_le_sq₀ hx (hx.trans hy)).mpr hy
 
-/- Weighted variance with the nonnegative square of the weighted sum removed. -/
+/- Work with integer weights throughout. A list denotes a finite linear
+combination. Combine equal keys before applying Cauchy to the undirected
+edges shared by the different candidate paths. -/
+namespace Estimate
+noncomputable section
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 5000000 in
-private lemma spread4 (a b c d : E) (x1 x2 x3 x4 : ℝ) :
-    x1 * x2 * dist a b ^ 2 + x1 * x3 * dist a c ^ 2 + x1 * x4 * dist a d ^ 2 +
-      x2 * x3 * dist b c ^ 2 + x2 * x4 * dist b d ^ 2 + x3 * x4 * dist c d ^ 2 ≤
-      (x1 + x2 + x3 + x4) *
-      (x1 * ‖a‖ ^ 2 + x2 * ‖b‖ ^ 2 + x3 * ‖c‖ ^ 2 + x4 * ‖d‖ ^ 2) := by
-  have hsq := sq_nonneg ‖x1 • a + x2 • b + x3 • c + x4 • d‖
-  rw [← real_inner_self_eq_norm_sq] at hsq
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right] at hsq
-  simp only [dist_eq_norm, norm_sub_sq_real, real_inner_self_eq_norm_sq, real_inner_comm] at hsq ⊢
-  linear_combination hsq
+abbrev Terms (α : Type) := List (ℤ × α)
+abbrev Link := ℕ × ℕ
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 5000000 in
-private lemma spread5 (a b c d e : E) (x1 x2 x3 x4 x5 : ℝ) :
-    x1 * x2 * dist a b ^ 2 + x1 * x3 * dist a c ^ 2 + x1 * x4 * dist a d ^ 2 +
-      x1 * x5 * dist a e ^ 2 + x2 * x3 * dist b c ^ 2 + x2 * x4 * dist b d ^ 2 +
-      x2 * x5 * dist b e ^ 2 + x3 * x4 * dist c d ^ 2 + x3 * x5 * dist c e ^ 2 +
-      x4 * x5 * dist d e ^ 2 ≤
-      (x1 + x2 + x3 + x4 + x5) *
-      (x1 * ‖a‖ ^ 2 + x2 * ‖b‖ ^ 2 + x3 * ‖c‖ ^ 2 + x4 * ‖d‖ ^ 2 + x5 * ‖e‖ ^ 2) := by
-  have hsq := sq_nonneg ‖x1 • a + x2 • b + x3 • c + x4 • d + x5 • e‖
-  rw [← real_inner_self_eq_norm_sq] at hsq
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right] at hsq
-  simp only [dist_eq_norm, norm_sub_sq_real, real_inner_self_eq_norm_sq, real_inner_comm] at hsq ⊢
-  linear_combination hsq
+variable {α β : Type}
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 5000000 in
-private lemma spread6 (a b c d e f : E) (x1 x2 x3 x4 x5 x6 : ℝ) :
-    x1 * x2 * dist a b ^ 2 + x1 * x3 * dist a c ^ 2 + x1 * x4 * dist a d ^ 2 +
-      x1 * x5 * dist a e ^ 2 + x1 * x6 * dist a f ^ 2 + x2 * x3 * dist b c ^ 2 +
-      x2 * x4 * dist b d ^ 2 + x2 * x5 * dist b e ^ 2 + x2 * x6 * dist b f ^ 2 +
-      x3 * x4 * dist c d ^ 2 + x3 * x5 * dist c e ^ 2 + x3 * x6 * dist c f ^ 2 +
-      x4 * x5 * dist d e ^ 2 + x4 * x6 * dist d f ^ 2 + x5 * x6 * dist e f ^ 2 ≤
-      (x1 + x2 + x3 + x4 + x5 + x6) *
-      (x1 * ‖a‖ ^ 2 + x2 * ‖b‖ ^ 2 + x3 * ‖c‖ ^ 2 + x4 * ‖d‖ ^ 2 + x5 * ‖e‖ ^ 2 +
-        x6 * ‖f‖ ^ 2) := by
-  have hsq := sq_nonneg ‖x1 • a + x2 • b + x3 • c + x4 • d + x5 • e + x6 • f‖
-  rw [← real_inner_self_eq_norm_sq] at hsq
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right] at hsq
-  simp only [dist_eq_norm, norm_sub_sq_real, real_inner_self_eq_norm_sq, real_inner_comm] at hsq ⊢
-  linear_combination hsq
+def val (a : Terms α) (f : α → ℝ) : ℝ :=
+  (a.map fun p => (p.1 : ℝ) * f p.2).sum
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 5000000 in
-private lemma spread7 (a b c d e f g : E) (x1 x2 x3 x4 x5 x6 x7 : ℝ) :
-    x1 * x2 * dist a b ^ 2 + x1 * x3 * dist a c ^ 2 + x1 * x4 * dist a d ^ 2 +
-      x1 * x5 * dist a e ^ 2 + x1 * x6 * dist a f ^ 2 + x1 * x7 * dist a g ^ 2 +
-      x2 * x3 * dist b c ^ 2 + x2 * x4 * dist b d ^ 2 + x2 * x5 * dist b e ^ 2 +
-      x2 * x6 * dist b f ^ 2 + x2 * x7 * dist b g ^ 2 + x3 * x4 * dist c d ^ 2 +
-      x3 * x5 * dist c e ^ 2 + x3 * x6 * dist c f ^ 2 + x3 * x7 * dist c g ^ 2 +
-      x4 * x5 * dist d e ^ 2 + x4 * x6 * dist d f ^ 2 + x4 * x7 * dist d g ^ 2 +
-      x5 * x6 * dist e f ^ 2 + x5 * x7 * dist e g ^ 2 + x6 * x7 * dist f g ^ 2 ≤
-      (x1 + x2 + x3 + x4 + x5 + x6 + x7) *
-      (x1 * ‖a‖ ^ 2 + x2 * ‖b‖ ^ 2 + x3 * ‖c‖ ^ 2 + x4 * ‖d‖ ^ 2 + x5 * ‖e‖ ^ 2 +
-        x6 * ‖f‖ ^ 2 + x7 * ‖g‖ ^ 2) := by
-  have hsq := sq_nonneg ‖x1 • a + x2 • b + x3 • c + x4 • d + x5 • e + x6 • f + x7 • g‖
-  rw [← real_inner_self_eq_norm_sq] at hsq
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right] at hsq
-  simp only [dist_eq_norm, norm_sub_sq_real, real_inner_self_eq_norm_sq, real_inner_comm] at hsq ⊢
-  linear_combination hsq
+@[simp] lemma val_nil (f : α → ℝ) : val [] f = 0 := rfl
+@[simp] lemma val_cons (w : ℤ) (x : α) (a : Terms α) (f : α → ℝ) :
+    val ((w,x)::a) f = w * f x + val a f := by simp [val]
+@[simp] lemma val_cat (a b : Terms α) (f : α → ℝ) :
+    val (a++b) f = val a f + val b f := by simp [val]
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma spread8 (a b c d e f g h : E) (x1 x2 x3 x4 x5 x6 x7 x8 : ℝ) :
-    x1 * x2 * dist a b ^ 2 + x1 * x3 * dist a c ^ 2 + x1 * x4 * dist a d ^ 2 +
-      x1 * x5 * dist a e ^ 2 + x1 * x6 * dist a f ^ 2 + x1 * x7 * dist a g ^ 2 +
-      x1 * x8 * dist a h ^ 2 + x2 * x3 * dist b c ^ 2 + x2 * x4 * dist b d ^ 2 +
-      x2 * x5 * dist b e ^ 2 + x2 * x6 * dist b f ^ 2 + x2 * x7 * dist b g ^ 2 +
-      x2 * x8 * dist b h ^ 2 + x3 * x4 * dist c d ^ 2 + x3 * x5 * dist c e ^ 2 +
-      x3 * x6 * dist c f ^ 2 + x3 * x7 * dist c g ^ 2 + x3 * x8 * dist c h ^ 2 +
-      x4 * x5 * dist d e ^ 2 + x4 * x6 * dist d f ^ 2 + x4 * x7 * dist d g ^ 2 +
-      x4 * x8 * dist d h ^ 2 + x5 * x6 * dist e f ^ 2 + x5 * x7 * dist e g ^ 2 +
-      x5 * x8 * dist e h ^ 2 + x6 * x7 * dist f g ^ 2 + x6 * x8 * dist f h ^ 2 +
-      x7 * x8 * dist g h ^ 2 ≤
-      (x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8) *
-      (x1 * ‖a‖ ^ 2 + x2 * ‖b‖ ^ 2 + x3 * ‖c‖ ^ 2 + x4 * ‖d‖ ^ 2 + x5 * ‖e‖ ^ 2 +
-        x6 * ‖f‖ ^ 2 + x7 * ‖g‖ ^ 2 + x8 * ‖h‖ ^ 2) := by
-  have hsq := sq_nonneg ‖x1 • a + x2 • b + x3 • c + x4 • d + x5 • e + x6 • f + x7 • g +
-        x8 • h‖
-  rw [← real_inner_self_eq_norm_sq] at hsq
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right] at hsq
-  simp only [dist_eq_norm, norm_sub_sq_real, real_inner_self_eq_norm_sq, real_inner_comm] at hsq ⊢
-  linear_combination hsq
+def scale (w : ℤ) (a : Terms α) : Terms α :=
+  a.map fun p => (w*p.1,p.2)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma spread9 (a b c d e f g h i : E) (x1 x2 x3 x4 x5 x6 x7 x8 x9 : ℝ) :
-    x1 * x2 * dist a b ^ 2 + x1 * x3 * dist a c ^ 2 + x1 * x4 * dist a d ^ 2 +
-      x1 * x5 * dist a e ^ 2 + x1 * x6 * dist a f ^ 2 + x1 * x7 * dist a g ^ 2 +
-      x1 * x8 * dist a h ^ 2 + x1 * x9 * dist a i ^ 2 + x2 * x3 * dist b c ^ 2 +
-      x2 * x4 * dist b d ^ 2 + x2 * x5 * dist b e ^ 2 + x2 * x6 * dist b f ^ 2 +
-      x2 * x7 * dist b g ^ 2 + x2 * x8 * dist b h ^ 2 + x2 * x9 * dist b i ^ 2 +
-      x3 * x4 * dist c d ^ 2 + x3 * x5 * dist c e ^ 2 + x3 * x6 * dist c f ^ 2 +
-      x3 * x7 * dist c g ^ 2 + x3 * x8 * dist c h ^ 2 + x3 * x9 * dist c i ^ 2 +
-      x4 * x5 * dist d e ^ 2 + x4 * x6 * dist d f ^ 2 + x4 * x7 * dist d g ^ 2 +
-      x4 * x8 * dist d h ^ 2 + x4 * x9 * dist d i ^ 2 + x5 * x6 * dist e f ^ 2 +
-      x5 * x7 * dist e g ^ 2 + x5 * x8 * dist e h ^ 2 + x5 * x9 * dist e i ^ 2 +
-      x6 * x7 * dist f g ^ 2 + x6 * x8 * dist f h ^ 2 + x6 * x9 * dist f i ^ 2 +
-      x7 * x8 * dist g h ^ 2 + x7 * x9 * dist g i ^ 2 + x8 * x9 * dist h i ^ 2 ≤
-      (x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9) *
-      (x1 * ‖a‖ ^ 2 + x2 * ‖b‖ ^ 2 + x3 * ‖c‖ ^ 2 + x4 * ‖d‖ ^ 2 + x5 * ‖e‖ ^ 2 +
-        x6 * ‖f‖ ^ 2 + x7 * ‖g‖ ^ 2 + x8 * ‖h‖ ^ 2 + x9 * ‖i‖ ^ 2) := by
-  have hsq := sq_nonneg ‖x1 • a + x2 • b + x3 • c + x4 • d + x5 • e + x6 • f + x7 • g +
-        x8 • h + x9 • i‖
-  rw [← real_inner_self_eq_norm_sq] at hsq
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right] at hsq
-  simp only [dist_eq_norm, norm_sub_sq_real, real_inner_self_eq_norm_sq, real_inner_comm] at hsq ⊢
-  linear_combination hsq
+def join (a : Terms α) (g : α → Terms β) : Terms β :=
+  a.flatMap fun p => scale p.1 (g p.2)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma spread10 (a b c d e f g h i j : E) (x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 : ℝ) :
-    x1 * x2 * dist a b ^ 2 + x1 * x3 * dist a c ^ 2 + x1 * x4 * dist a d ^ 2 +
-      x1 * x5 * dist a e ^ 2 + x1 * x6 * dist a f ^ 2 + x1 * x7 * dist a g ^ 2 +
-      x1 * x8 * dist a h ^ 2 + x1 * x9 * dist a i ^ 2 + x1 * x10 * dist a j ^ 2 +
-      x2 * x3 * dist b c ^ 2 + x2 * x4 * dist b d ^ 2 + x2 * x5 * dist b e ^ 2 +
-      x2 * x6 * dist b f ^ 2 + x2 * x7 * dist b g ^ 2 + x2 * x8 * dist b h ^ 2 +
-      x2 * x9 * dist b i ^ 2 + x2 * x10 * dist b j ^ 2 + x3 * x4 * dist c d ^ 2 +
-      x3 * x5 * dist c e ^ 2 + x3 * x6 * dist c f ^ 2 + x3 * x7 * dist c g ^ 2 +
-      x3 * x8 * dist c h ^ 2 + x3 * x9 * dist c i ^ 2 + x3 * x10 * dist c j ^ 2 +
-      x4 * x5 * dist d e ^ 2 + x4 * x6 * dist d f ^ 2 + x4 * x7 * dist d g ^ 2 +
-      x4 * x8 * dist d h ^ 2 + x4 * x9 * dist d i ^ 2 + x4 * x10 * dist d j ^ 2 +
-      x5 * x6 * dist e f ^ 2 + x5 * x7 * dist e g ^ 2 + x5 * x8 * dist e h ^ 2 +
-      x5 * x9 * dist e i ^ 2 + x5 * x10 * dist e j ^ 2 + x6 * x7 * dist f g ^ 2 +
-      x6 * x8 * dist f h ^ 2 + x6 * x9 * dist f i ^ 2 + x6 * x10 * dist f j ^ 2 +
-      x7 * x8 * dist g h ^ 2 + x7 * x9 * dist g i ^ 2 + x7 * x10 * dist g j ^ 2 +
-      x8 * x9 * dist h i ^ 2 + x8 * x10 * dist h j ^ 2 + x9 * x10 * dist i j ^ 2 ≤
-      (x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10) *
-      (x1 * ‖a‖ ^ 2 + x2 * ‖b‖ ^ 2 + x3 * ‖c‖ ^ 2 + x4 * ‖d‖ ^ 2 + x5 * ‖e‖ ^ 2 +
-        x6 * ‖f‖ ^ 2 + x7 * ‖g‖ ^ 2 + x8 * ‖h‖ ^ 2 + x9 * ‖i‖ ^ 2 + x10 * ‖j‖ ^ 2) := by
-  have hsq := sq_nonneg ‖x1 • a + x2 • b + x3 • c + x4 • d + x5 • e + x6 • f + x7 • g +
-        x8 • h + x9 • i + x10 • j‖
-  rw [← real_inner_self_eq_norm_sq] at hsq
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right] at hsq
-  simp only [dist_eq_norm, norm_sub_sq_real, real_inner_self_eq_norm_sq, real_inner_comm] at hsq ⊢
-  linear_combination hsq
+def dot (a : Terms α) (f : α → ℤ) : ℤ :=
+  (a.map fun p => p.1 * f p.2).sum
 
-/- Each mix lemma counts its paths. The corresponding row lemma checks
-the distance estimate and a nonnegative quadratic on the radius region. -/
+@[simp] lemma val_scale (w : ℤ) (a : Terms α) (f : α → ℝ) :
+    val (scale w a) f = w * val a f := by
+  induction a with
+  | nil => simp [scale]
+  | cons p a ih =>
+    rcases p with ⟨v,x⟩
+    rw [show scale w ((v,x)::a) = (w*v,x)::scale w a from rfl]
+    simp [ih,mul_add,mul_assoc]
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixA (a b c u : E)
-    (h3 : Over u [(a, 0), (b, 0), (c, 0)]) :
-    29998 * ‖a‖ / 625 + 29998 * ‖b‖ / 625 + 29998 * ‖c‖ / 625 <
-    (((21 * dist a b + 21 * dist a c) + 10 * dist a u) +
-      ((22 * dist b c + 11 * dist b u) + 11 * dist c u)) := by
-  let f3 : ℕ → E × ℝ := fun j =>
-    ([(a, 0), (b, 0), (c, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h3 [(a, 0), (b, 0), (c, 0)]
-    ((show List.Perm ([0, 1, 2] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p2 := h3 [(b, 0), (c, 0), (a, 0)]
-    ((show List.Perm ([1, 2, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p3 := h3 [(c, 0), (a, 0), (b, 0)]
-    ((show List.Perm ([2, 0, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p4 := h3 [(c, 0), (b, 0), (a, 0)]
-    ((show List.Perm ([2, 1, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 ⊢
-  linear_combination
-    10 * p1 + 11 * p2 + 10 * p3 + 1 * p4
+@[simp] lemma val_join (a : Terms α) (g : α → Terms β) (f : β → ℝ) :
+    val (join a g) f = val a (fun x => val (g x) f) := by
+  induction a with
+  | nil => rfl
+  | cons p a ih =>
+    rcases p with ⟨w,x⟩
+    rw [show join ((w,x)::a) g = scale w (g x) ++ join a g from rfl]
+    simp [ih]
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+lemma val_over {a : Terms α} (f g : α → ℝ)
+    (h : ∀ p ∈ a, 0 < p.1 ∧ f p.2 < g p.2) (ne : a ≠ []) : val a f < val a g := by
+  induction a with
+  | nil => contradiction
+  | cons p a ih =>
+    rcases p with ⟨w,x⟩
+    obtain ⟨hw,hx⟩ := h _ List.mem_cons_self
+    rw [val_cons,val_cons]
+    refine add_lt_add_of_lt_of_le (mul_lt_mul_of_pos_left hx (Int.cast_pos.mpr hw)) ?_
+    by_cases e : a = []
+    · simp [e]
+    exact (ih (fun p hp => h p (List.mem_cons_of_mem _ hp)) e).le
+
+variable [DecidableEq α]
+
+def gather (key : α → ℕ) (p : ℤ × α) : Terms α → Terms α
+  | [] => [p]
+  | q::a => if p.2=q.2 then (p.1+q.1,p.2)::a else
+    if key p.2 < key q.2 then p::q::a else q::gather key p a
+
+def collect (key : α → ℕ) (a : Terms α) : Terms α :=
+  (a.foldr (gather key) []).filter fun p => p.1 != 0
+
+lemma val_gather (key : α → ℕ) (p : ℤ × α) (a : Terms α) (f : α → ℝ) :
+    val (gather key p a) f = p.1 * f p.2 + val a f := by
+  rcases p with ⟨w,x⟩
+  induction a with
+  | nil => simp [gather]
+  | cons q a ih =>
+    obtain ⟨v,y⟩ := q
+    rw [gather]
+    by_cases h : x=y
+    · simp [h,add_mul,add_assoc]
+    by_cases k : key x < key y <;> simp [h,k,ih,add_left_comm]
+
+@[simp] lemma val_collect (key : α → ℕ) (a : Terms α) (f : α → ℝ) :
+    val (collect key a) f = val a f := by
+  have ha (v : Terms α) : val (v.foldr (gather key) []) f = val v f := by
+    induction v with
+    | nil => rfl
+    | cons p v ih => cases p; rw [List.foldr_cons,val_gather,ih,val_cons]
+  have hb (v : Terms α) : val (v.filter (fun p => p.1 != 0)) f = val v f := by
+    induction v with
+    | nil => rfl
+    | cons p v ih =>
+      rcases p with ⟨w,x⟩
+      by_cases h : w=0 <;> simp [h,ih]
+  rw [collect,hb,ha]
+
+def arc (i j : ℕ) := (min i j, max i j)
+def number (p : Link) : ℕ := 16*p.1+p.2
+
+def len (P : ℕ → E) (p : Link) := dist (P p.1) (P p.2)
+def sq (r : ℕ → ℝ) (p : Link) := r p.1 * r p.2
+
+@[simp] lemma len_arc (P : ℕ → E) (i j : ℕ) :
+    len P (arc i j) = dist (P i) (P j) := by
+  rcases le_total i j with h|h <;> simp [len,arc,h,dist_comm]
+
+@[simp] lemma sq_arc (r : ℕ → ℝ) (i j : ℕ) : sq r (arc i j) = r i * r j := by
+  rcases le_total i j with h|h <;> simp [sq,arc,h,mul_comm]
+
+/- Cross-multiply the remaining allowance n/d at each step. No rational
+rounding is needed, even when a route mixture uses two different cliques. -/
+def budget (n d : ℤ) : Terms Link → Terms Link → Bool
+  | [], [] => decide (0 ≤ n)
+  | (w,i)::a, (p,j)::b => decide (i=j ∧ 0<p) && budget (n*p-w*w*d) (d*p) a b
+  | _, _ => false
+
+lemma checked {a b : Terms Link} {n d : ℤ} (hd : 0 < d) (h : budget n d a b)
+    (f : Link → ℝ) : CS (val a f) (val b fun x => f x ^ 2) (n / (d : ℝ)) := by
+  induction a generalizing n d b with
+  | nil =>
+    cases b with
+    | nil =>
+      have hn : 0 ≤ n := by simpa [budget] using h
+      simp [CS,div_nonneg (show (0:ℝ) ≤ n by exact_mod_cast hn) (show (0:ℝ) ≤ d by exact_mod_cast hd.le)]
+    | cons => simp [budget] at h
+  | cons q a ih =>
+    rcases q with ⟨w,i⟩
+    cases b with
+    | nil => simp [budget] at h
+    | cons t b =>
+      rcases t with ⟨p,j⟩
+      simp only [budget,Bool.and_eq_true,decide_eq_true_eq] at h
+      obtain ⟨⟨rfl,hp⟩,ht⟩ := h
+      rw [val_cons,val_cons]
+      have hh := fuse (oneEdge (f i) w p (Int.cast_pos.mpr hp)) (ih (mul_pos hd hp) ht)
+      have e : (w : ℝ)^2/p + ((n*p-w*w*d : ℤ) : ℝ) / ((d*p : ℤ) : ℝ) = n / (d : ℝ) := by
+        push_cast
+        field_simp
+        ring
+      rwa [e] at hh
+
+
+/- The variance identity holds for an arbitrary weighted configuration.
+Its remainder is the square of the weighted barycentric sum. -/
+def rays (i : ℕ) (a : Terms ℕ) : Terms Link := a.map fun p => (p.1,arc i p.2)
+def edges : Terms ℕ → Terms Link
+  | [] => []
+  | (w,i)::a => scale w (rays i a) ++ edges a
+
+def mass (a : Terms ℕ) : ℤ := (a.map Prod.fst).sum
+def vertices (a : Terms ℕ) := scale (mass a) a
+
+variable (P : ℕ → E)
+
+def bary : Terms ℕ → E
+  | [] => 0
+  | (w,i)::a => (w : ℝ) • P i + bary a
+
+lemma ray_sum (i) (a : Terms ℕ) :
+    val (rays i a) (fun z => len P z ^ 2) =
+      mass a * ‖P i‖ ^ 2 + val a (fun j => ‖P j‖ ^ 2) -
+        2 * inner ℝ (P i) (bary P a) := by
+  induction a with
+  | nil => simp [rays,mass,bary]
+  | cons p a ih =>
+    obtain ⟨w,j⟩ := p
+    have h : mass ((w,j)::a) = w + mass a := by simp [mass]
+    rw [show rays i ((w,j)::a) = (w,arc i j)::rays i a from rfl,
+      val_cons,len_arc,dist_eq_norm,norm_sub_sq_real,ih,h,val_cons,bary,
+      inner_add_right,real_inner_smul_right,Int.cast_add]
+    ring
+
+lemma variance (a : Terms ℕ) :
+    val (edges a) (fun z => len P z ^ 2) + ‖bary P a‖^2 =
+      val (vertices a) (fun j => ‖P j‖ ^ 2) := by
+  simp only [vertices,val_scale]
+  induction a with
+  | nil => simp [edges,bary]
+  | cons p a ih =>
+    obtain ⟨w,i⟩ := p
+    have h : mass ((w,i)::a) = w + mass a := by simp [mass]
+    rw [edges,val_cat,val_scale,ray_sum,bary,norm_add_sq_real,
+      real_inner_smul_left,norm_smul,mul_pow,Real.norm_eq_abs,sq_abs,
+      h,Int.cast_add,val_cons]
+    linear_combination ih
+
+lemma energy (a : List (Terms ℕ)) :
+    val (a.flatMap edges) (fun z => len P z ^ 2) ≤
+      val (a.flatMap vertices) (fun j => ‖P j‖ ^ 2) := by
+  induction a with
+  | nil => exact le_rfl
+  | cons c a ih =>
+    rw [List.flatMap_cons,List.flatMap_cons,val_cat,val_cat]
+    exact add_le_add ((le_add_of_nonneg_right (sq_nonneg _)).trans_eq (variance P c)) ih
+
+
+/- A trip records the incoming point, the size of the prefix, and an
+ordering of that prefix. All endpoint fees are accounted for together. -/
+abbrev Trip := ℕ × ℕ × List ℕ
+
+def book (i n : ℕ) (w : Terms (List ℕ)) : Terms Trip :=
+  w.map fun q => (q.1,i,n,q.2)
+
+def legal (a : Terms Trip) : Prop :=
+  a ≠ [] ∧ ∀ p ∈ a, 0 < p.1 ∧ p.2.2.2.Perm (List.range p.2.2.1)
+
+instance (a : Terms Trip) : Decidable (legal a) := by unfold legal; infer_instance
+
+def legs : ℕ → List ℕ → Terms Link
+  | _, [] => []
+  | i, j::t => (1,arc i j)::legs j t
+
+def tip : Terms ℕ → List ℕ → Terms ℕ
+  | a, [] => a
+  | _, j::t => tip [(1,j)] t
+
+def points (q : Trip) : Terms ℕ := (List.range q.2.1).map fun x => (1,x)
+def loss (q : Trip) := scale 2 (tip [] q.2.2) ++ scale (-1) (points q)
+def path (q : Trip) := legs q.1 q.2.2
+
+variable (F : ℕ → ℝ)
+
+def mark (j : ℕ) := (P j,F j)
+def denies (w : Terms Trip) : Prop :=
+  ∀ p ∈ w, Over (P p.2.1) ((List.range p.2.2.1).map (mark P F))
+
+lemma in_book {i n : ℕ} {w : Terms (List ℕ)}
+    (h : Over (P i) ((List.range n).map (mark P F))) :
+    denies P F (book i n w) := by
+  intro p hp
+  obtain ⟨q,_,rfl⟩ := List.mem_map.mp hp
+  exact h
+
+lemma both_books {a b : Terms Trip} (h : denies P F a) (k : denies P F b) :
+    denies P F (a++b) := by
+  intro p hp; exact (List.mem_append.mp hp).elim (h p) (k p)
+
+lemma end_fee (a : Terms ℕ) (w : List ℕ) :
+    lastFee (val a F) (w.map (mark P F)) = val (tip a w) F := by
+  induction w generalizing a with
+  | nil => rfl
+  | cons i w ih => simpa [mark,tip,lastFee] using ih [(1,i)]
+
+lemma val_legs (i : ℕ) (w : List ℕ) :
+    route (P i) ((w.map (mark P F)).map Prod.fst) = val (legs i w) (len P) := by
+  induction w generalizing i with
+  | nil => rfl
+  | cons j w ih =>
+    rw [List.map_cons,List.map_cons,route,legs,val_cons,len_arc,show (mark P F j).1 = P j from rfl,ih]
+    simp
+
+lemma val_points (q : Trip) (f : ℕ → ℝ) :
+    val (points q) f = ((List.range q.2.1).map f).sum := by
+  simp [val,points,Function.comp_def]
+
+lemma combine {a : Terms Trip} (ok : legal a) (h : denies P F a)
+    (fee : 0 ≤ val (join a loss) F) :
+    14999/10000 * val (join a points) (fun i => ‖P i‖) < val (join a path) (len P) := by
+  let R (q : Trip) := val (points q) (fun i => ‖P i‖)
+  let B (q : Trip) := val (loss q) F
+  have hsum : val a (fun q => 14999/10000 * R q + B q / 2) <
+      val a (fun q => val (path q) (len P)) := by
+    apply val_over _ _ _ ok.1
+    rintro ⟨v,i,n,w⟩ hm
+    obtain ⟨hv,hp⟩ := ok.2 _ hm
+    refine ⟨hv,?_⟩
+    have t := h _ hm _ (hp.map (mark P F))
+    have e := end_fee P F [] w
+    rw [val_nil] at e
+    change 14999/10000 * radii (((List.range n).map (mark P F)).map Prod.fst) +
+      lastFee 0 (w.map (mark P F)) < route (P i) ((w.map (mark P F)).map Prod.fst) +
+      (((List.range n).map (mark P F)).map Prod.snd).sum/2 at t
+    rw [e,val_legs] at t
+    simp only [R,B,loss,path,val_cat,val_scale,val_points,radii,List.map_map,
+      Function.comp_def,mark,Int.cast_ofNat,Int.cast_neg,Int.cast_one] at t ⊢
+    linarith
+  have linear (l : Terms Trip) : val l (fun q => 14999/10000 * R q + B q / 2) =
+      14999/10000 * val l R + val l B / 2 := by
+    induction l with
+    | nil => simp
+    | cons p l ih => cases p; simp only [val_cons,ih]; ring
+  rw [linear] at hsum
+  rw [val_join] at fee
+  rw [val_join,val_join]
+  exact (le_add_of_nonneg_right (div_nonneg fee (by norm_num : (0:ℝ) ≤ 2))).trans_lt hsum
+
+
+
+structure Data where
+  trips : Terms Trip
+  blocks : List (Terms ℕ)
+  num : ℤ
+  den : ℤ
+  visits : Terms ℕ
+  bounds : Terms ℕ
+  fees : Terms ℕ
+
+def Data.OK (D : Data) : Prop :=
+  legal D.trips ∧ 0 < D.den ∧ 0 < D.num ∧
+  collect id (join D.trips points) = D.visits ∧
+  collect id (D.blocks.flatMap vertices) = D.bounds ∧
+  collect id (join D.trips loss) = D.fees ∧
+  budget D.num D.den (collect number (join D.trips path))
+    (collect number (D.blocks.flatMap edges)) = true
+
+instance (D : Data) : Decidable D.OK := by unfold Data.OK; infer_instance
+
+def radiiAt (j : ℕ) := ‖P j‖
+
+lemma Data.reject {D : Data} (ok : D.OK) (h : denies P F D.trips)
+    (hf : 0 ≤ val D.fees F)
+    (ht : 0 ≤ val D.visits (radiiAt P))
+    (hv : val D.bounds (fun j => radiiAt P j ^ 2) * (D.num / (D.den : ℝ)) ≤
+      (14999/10000 * val D.visits (radiiAt P))^2) : False := by
+  obtain ⟨ha,hd,_,ht',hv',hf',hb⟩ := ok
+  have hw := checked hd hb (len P)
+  rw [val_collect,val_collect] at hw
+  rw [← hf',val_collect] at hf
+  rw [← ht',val_collect] at ht
+  rw [← ht',val_collect,← hv',val_collect] at hv
+  exact exclude hw _ _ _ le_rfl (energy P D.blocks) hv
+    (mul_nonneg (by norm_num) ht) (combine P F ha h hf)
+
+
+/- A quadratic estimate is supplied as a nonnegative sum of products
+of linear inequalities. We expand the two sides over the integers and
+compare all coefficients, collecting the unordered pairs of indices. -/
+variable (R : ℕ → ℝ)
+
+lemma val_scale_fun (a : Terms α) (f : α → ℝ) (c : ℝ) :
+    val a (fun i => c * f i) = c * val a f := by
+  induction a with
+  | nil => simp
+  | cons p a ih => cases p; rw [val_cons,val_cons,ih]; ring
+
+def cross (a b : Terms ℕ) : Terms Link := join a (fun i => rays i b)
+
+lemma val_cross (a b : Terms ℕ) :
+    val (cross a b) (sq R) = val a R * val b R := by
+  have step (i : ℕ) : val (rays i b) (sq R) = R i * val b R := by
+    induction b with
+    | nil => simp [rays]
+    | cons p b ih =>
+      obtain ⟨w,j⟩ := p
+      rw [show rays i ((w,j)::b) = (w,arc i j)::rays i b from rfl,
+        val_cons,sq_arc,val_cons,ih]
+      ring
+  rw [cross,val_join]
+  simp only [step,mul_comm _ (val b R),val_scale_fun]
+
+lemma positive_sum {a : Terms α} {f : α → ℝ}
+    (h : ∀ p ∈ a, 0 ≤ p.1 ∧ 0 ≤ f p.2) : 0 ≤ val a f := by
+  refine List.sum_nonneg fun v hv => ?_
+  obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hv
+  obtain ⟨hw,he⟩ := h p hp
+  exact mul_nonneg (by exact_mod_cast hw) he
+
+lemma val_eq {a : Terms α} {f g : α → ℝ}
+    (h : ∀ p ∈ a, f p.2 = g p.2) : val a f = val a g := by
+  unfold val
+  congr 1
+  exact List.map_congr_left fun p hp => congrArg _ (h p hp)
+
+lemma val_le {a : Terms α} {f g : α → ℝ}
+    (h : ∀ p ∈ a, 0 ≤ p.1 ∧ f p.2 ≤ g p.2) : val a f ≤ val a g := by
+  induction a with
+  | nil => exact le_rfl
+  | cons p a ih =>
+    obtain ⟨v,i⟩ := p
+    obtain ⟨hv,hi⟩ := h _ List.mem_cons_self
+    rw [val_cons,val_cons]
+    exact add_le_add (mul_le_mul_of_nonneg_left hi (by exact_mod_cast hv))
+      (ih fun p hp => h p (List.mem_cons_of_mem _ hp))
+
+structure Cert where
+  unit : ℤ
+  factor : ℤ
+  subs : Terms ℕ
+  gaps : List (Terms ℕ)
+  terms : Terms Link
+
+def Cert.image (C : Cert) (i : ℕ) : Terms ℕ := [C.subs.getD i (0,0)]
+def Cert.gap (C : Cert) (i : ℕ) : Terms ℕ := C.gaps.getD i []
+
+def Cert.expansion (C : Cert) (D : Data) : Terms Link :=
+  let U := join D.visits C.image
+  let V := join D.bounds (fun i => cross (C.image i) (C.image i))
+  let G := join C.terms (fun p => cross (C.gap p.1) (C.gap p.2))
+  scale (C.factor * D.den * 14999^2) (cross U U) ++
+  scale (-(C.factor * D.num * 10000^2)) V ++ scale (-1) G
+
+def Cert.OK (C : Cert) (D : Data) : Prop :=
+  0 < C.unit ∧ 0 < C.factor ∧ (∀ p ∈ C.terms, 0 ≤ p.1) ∧
+    collect number (C.expansion D) = []
+
+instance (C : Cert) (D : Data) : Decidable (C.OK D) := by unfold Cert.OK; infer_instance
+
+def Fits (D : Data) (C : Cert) : Prop :=
+  (∀ p ∈ D.visits, 0 ≤ p.1 ∧ val (C.image p.2) R = C.unit * R p.2) ∧
+  (∀ p ∈ D.bounds, 0 ≤ p.1 ∧ C.unit * R p.2 ≤ val (C.image p.2) R) ∧
+  (∀ g ∈ C.gaps, 0 ≤ val g R)
+
+lemma Cert.account {C : Cert} {D : Data} (ok : C.OK D)
+    (h : ∀ g ∈ C.gaps, 0 ≤ val g R) :
+    (C.factor:ℝ) * D.num * (10000:ℝ)^2 *
+      val D.bounds (fun i => (val (C.image i) R)^2) ≤
+    C.factor * (D.den:ℝ) * (14999:ℝ)^2 * val (join D.visits C.image) R ^ 2 := by
+  have gap (i) : 0 ≤ val (C.gap i) R := by
+    rw [Cert.gap,List.getD_eq_getElem?_getD]
+    by_cases t : i < C.gaps.length
+    · rw [List.getElem?_eq_getElem t]
+      exact h _ (List.getElem_mem _)
+    · rw [List.getElem?_eq_none (by omega)]
+      exact le_rfl
+  have hg : 0 ≤ val C.terms (fun p => val (C.gap p.1) R * val (C.gap p.2) R) :=
+    positive_sum fun p hp => ⟨ok.2.2.1 p hp,mul_nonneg (gap _) (gap _)⟩
+  have eq := congrArg (fun l => val l (sq R)) ok.2.2.2
+  change val (collect number (C.expansion D)) (sq R) = 0 at eq
+  rw [val_collect,Cert.expansion] at eq
+  simp only [val_cat,val_scale,val_cross,val_join,Int.cast_neg,Int.cast_mul,
+    Int.cast_pow,Int.cast_ofNat,Int.cast_one] at eq
+  rw [val_join]
+  simp only [pow_two]
+  linarith only [hg,eq]
+
+lemma algebra {h n d m T V : ℝ} (hh : 0 < h) (hd : 0 < d) (hm : 0 < m)
+    (e : m*n*10000^2 * (h^2*V) ≤ m*d*14999^2 * (h*T)^2) :
+    V * (n/d) ≤ (14999/10000*T)^2 := by
+  field_simp
+  apply le_of_mul_le_mul_left _ (mul_pos hm (sq_pos_of_pos hh))
+  linarith only [e]
+
+lemma reject {D : Data} {C : Cert} (hd : D.OK) (hc : C.OK D)
+    (h : denies P F D.trips) (hf : 0 ≤ val D.fees F)
+    (fit : Fits (radiiAt P) D C) : False := by
+  obtain ⟨ht,hv,hg⟩ := fit
+  have hu : (0:ℝ) < C.unit := by exact_mod_cast hc.1
+  have hm : (0:ℝ) < C.factor := by exact_mod_cast hc.2.1
+  have hn : (0:ℝ) < D.num := by exact_mod_cast hd.2.2.1
+  have hden : (0:ℝ) < D.den := by exact_mod_cast hd.2.1
+  refine Data.reject P F hd h hf (positive_sum fun p hp =>
+    ⟨(ht _ hp).1,norm_nonneg _⟩) (algebra hu hden hm ?_)
+  have e := Cert.account (radiiAt P) hc hg
+  have t : val (join D.visits C.image) (radiiAt P) =
+      C.unit * val D.visits (radiiAt P) := by
+    rw [val_join,← val_scale_fun]
+    exact val_eq fun p hp => (ht p hp).2
+  rw [t] at e
+  refine le_trans (mul_le_mul_of_nonneg_left ?_ (by positivity)) e
+  rw [← val_scale_fun]
+  refine val_le fun p hp => ⟨(hv p hp).1,?_⟩
+  rw [← mul_pow]
+  exact radiusSquare (mul_nonneg hu.le (norm_nonneg _)) (hv p hp).2
+
+
+def dataA : Data :=
+  ⟨book 3 3 [(10,[0,1,2]),(11,[1,2,0]),(10,[2,0,1]),(1,[2,1,0])],
+    [[(21,0),(22,1),(22,2),(18,3)]], 299, 79,
+    [(32,0),(32,1),(32,2)], [(1743,0),(1826,1),(1826,2),(1494,3)], [(-8,0),(-12,1),(-12,2)]⟩
+
+lemma okA : dataA.OK := by decide +kernel
+
+def boxA0 : Cert :=
+  ⟨200, 1, [(200,0),(200,1),(200,2),(47,2)],
+    [[(9,2),(-8,0)],[(1,0),(-1,1)],[(1,1),(-1,2)],[(1,2)]],
+    [(169582633995520000,0,1),(169582035982080000,0,2),(1455929071964160000,1,2),(28962934219520000,1,3),(28973100448000000,2,3),(604996922560000,3,3)]⟩
+
+lemma checkA0 : boxA0.OK dataA := by decide +kernel
+
 private lemma rowA (a b c u : E)
     (g0 : 0 ≤ 9 * ‖c‖ - 8 * ‖a‖) (g1 : 0 ≤ ‖a‖ - ‖b‖) (g2 : 0 ≤ ‖b‖ - ‖c‖) (g3 : 0 ≤ ‖c‖)
     (hu : ‖u‖ ≤ 47 * ‖c‖ / 200)
     (h3 : Over u [(a, 0), (b, 0), (c, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (oneEdge (dist a b) 21 462 (by norm_num))
-          (oneEdge (dist a c) 21 462 (by norm_num)))
-        (oneEdge (dist a u) 10 378 (by norm_num)))
-      (fuse (fuse (oneEdge (dist b c) 22 484 (by norm_num))
-          (oneEdge (dist b u) 11 396 (by norm_num)))
-        (oneEdge (dist c u) 11 396 (by norm_num))))
-  refine exclude hc
-    (29998 * ‖a‖ / 625 + 29998 * ‖b‖ / 625 + 29998 * ‖c‖ / 625)
-    (1743 * ‖a‖ ^ 2 + 1826 * ‖b‖ ^ 2 + 1826 * ‖c‖ ^ 2 + 1494 * ‖u‖ ^ 2)
-    (299/79) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread4 a b c u 21 22 22 18
-  · linear_combination
-      (446706/79) * radiusSquare (norm_nonneg u) hu +
-        (132486432809/246875000) * mul_nonneg g0 g1 +
-        (132485965611/246875000) * mul_nonneg g0 g2 +
-        (142180573434/30859375) * mul_nonneg g1 g2 +
-        (22627292359/246875000) * mul_nonneg g1 g3 +
-        (905409389/9875000) * mul_nonneg g2 g3 +
-        (1890615383/987500000) * mul_nonneg g3 g3
-  · exact mixA a b c u h3
+  let P : ℕ → E := fun idx => [a,b,c,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([] : List ℝ).getD i 0
+  have bad : denies P F dataA.trips := by
+    apply in_book (i:=3) (n:=3); exact h3
+  have bill : 0 ≤ val dataA.fees F := by
+    norm_num [dataA,F,List.getD]
+  refine reject P F okA checkA0 bad bill ?_
+  simp only [Fits,dataA,boxA0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hu,g0,g1,g2,g3]
+def dataB : Data :=
+  ⟨book 4 3 [(22,[0,1,2]),(3,[0,2,1]),(16,[1,0,2]),(10,[1,2,0]),(27,[2,0,1])] ++
+    book 5 4 [(19,[0,2,3,1]),(19,[1,2,3,0]),(20,[2,1,3,0]),(1,[3,0,2,1]),(3,[3,1,0,2]),(6,[3,2,1,0])],
+    [[(46,0),(48,1),(50,2),(70,4)],[(60,0),(62,1),(66,2),(87,3),(41,5)]], 502, 101,
+    [(146,0),(146,1),(146,2),(68,3)], [(28804,0),(29864,1),(31556,2),(27492,3),(14980,4),(12956,5)], [(-36,0),(-46,1),(-64,2),(-68,3)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixB (a b c d u v : E)
-    (h3 : Over u [(a, 0), (b, 0), (c, 0)])
-    (h4 : Over v [(a, 0), (b, 0), (c, 0), (d, 0)]) :
-    1094927 * ‖a‖ / 5000 + 1094927 * ‖b‖ / 5000 + 1094927 * ‖c‖ / 5000 +
-      254983 * ‖d‖ / 2500 <
-    ((((74 * dist a b + 79 * dist a c) +
-          (40 * dist a d + 25 * dist a u)) +
-        ((19 * dist a v + 81 * dist b c) + 42 * dist b d)) +
-      (((26 * dist b u + 19 * dist b v) + 44 * dist c d) +
-        ((27 * dist c u + 20 * dist c v) + 10 * dist d v))) := by
-  let f3 : ℕ → E × ℝ := fun j =>
-    ([(a, 0), (b, 0), (c, 0)] : List (E × ℝ)).getD j (a, 0)
-  let f4 : ℕ → E × ℝ := fun j =>
-    ([(a, 0), (b, 0), (c, 0), (d, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h3 [(a, 0), (b, 0), (c, 0)]
-    ((show List.Perm ([0, 1, 2] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p2 := h3 [(a, 0), (c, 0), (b, 0)]
-    ((show List.Perm ([0, 2, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p3 := h3 [(b, 0), (a, 0), (c, 0)]
-    ((show List.Perm ([1, 0, 2] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p4 := h3 [(b, 0), (c, 0), (a, 0)]
-    ((show List.Perm ([1, 2, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p5 := h3 [(c, 0), (a, 0), (b, 0)]
-    ((show List.Perm ([2, 0, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p6 := h4 [(a, 0), (c, 0), (d, 0), (b, 0)]
-    ((show List.Perm ([0, 2, 3, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p7 := h4 [(b, 0), (c, 0), (d, 0), (a, 0)]
-    ((show List.Perm ([1, 2, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p8 := h4 [(c, 0), (b, 0), (d, 0), (a, 0)]
-    ((show List.Perm ([2, 1, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p9 := h4 [(d, 0), (a, 0), (c, 0), (b, 0)]
-    ((show List.Perm ([3, 0, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p10 := h4 [(d, 0), (b, 0), (a, 0), (c, 0)]
-    ((show List.Perm ([3, 1, 0, 2] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p11 := h4 [(d, 0), (c, 0), (b, 0), (a, 0)]
-    ((show List.Perm ([3, 2, 1, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 ⊢
-  linear_combination
-    22 * p1 + 3 * p2 + 16 * p3 + 10 * p4 + 27 * p5 + 19 * p6 + 19 * p7 + 20 * p8 + 1 * p9 +
-      3 * p10 + 6 * p11
+lemma okB : dataB.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxB0 : Cert :=
+  ⟨1, 2500, [(1,0),(1,1),(1,2),(1,3),(1,3),(1,3)],
+    [[(9,2),(-8,0)],[(1,0),(-1,1)],[(1,1),(-1,2)],[(200,3),(-47,2)],[(27,2),(-100,3)]],
+    [(103500473674701,0,0),(302035597688740616,0,1),(336355187798686016,0,2),(17570172482689,0,3),(5612537877034064,1,1),(2707489369998211328,1,2),(5780154358929712,1,3),(164798618803467264,2,2),(11419747337997912,2,3),(334677401281622,3,4)]⟩
+
+lemma checkB0 : boxB0.OK dataB := by decide +kernel
+
 private lemma rowB (a b c d u v : E)
     (g0 : 0 ≤ 9 * ‖c‖ - 8 * ‖a‖) (g1 : 0 ≤ ‖a‖ - ‖b‖) (g2 : 0 ≤ ‖b‖ - ‖c‖)
     (g3 : 0 ≤ 200 * ‖d‖ - 47 * ‖c‖) (g4 : 0 ≤ 27 * ‖c‖ - 100 * ‖d‖) (hu : ‖u‖ ≤ ‖d‖)
     (hv : ‖v‖ ≤ ‖d‖)
     (h3 : Over u [(a, 0), (b, 0), (c, 0)])
     (h4 : Over v [(a, 0), (b, 0), (c, 0), (d, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 74 5928 (by norm_num))
-            (oneEdge (dist a c) 79 6260 (by norm_num)))
-          (fuse (oneEdge (dist a d) 40 5220 (by norm_num))
-            (oneEdge (dist a u) 25 3220 (by norm_num))))
-        (fuse (fuse (oneEdge (dist a v) 19 2460 (by norm_num))
-            (oneEdge (dist b c) 81 6492 (by norm_num)))
-          (oneEdge (dist b d) 42 5394 (by norm_num))))
-      (fuse (fuse (fuse (oneEdge (dist b u) 26 3360 (by norm_num))
-            (oneEdge (dist b v) 19 2542 (by norm_num)))
-          (oneEdge (dist c d) 44 5742 (by norm_num)))
-        (fuse (fuse (oneEdge (dist c u) 27 3500 (by norm_num))
-            (oneEdge (dist c v) 20 2706 (by norm_num)))
-          (oneEdge (dist d v) 10 3567 (by norm_num)))))
-  refine exclude hc
-    (1094927 * ‖a‖ / 5000 + 1094927 * ‖b‖ / 5000 + 1094927 * ‖c‖ / 5000 +
-      254983 * ‖d‖ / 2500)
-    (28804 * ‖a‖ ^ 2 + 29864 * ‖b‖ ^ 2 + 31556 * ‖c‖ ^ 2 + 27492 * ‖d‖ ^ 2 +
-      14980 * ‖u‖ ^ 2 + 12956 * ‖v‖ ^ 2)
-    (502/101) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread4 a b c u 46 48 50 70 +
-      spread5 a b c d v 60 62 66 87 41
-  · linear_combination
-      (7519960/101) * radiusSquare (norm_nonneg u) hu +
-        (6503912/101) * radiusSquare (norm_nonneg v) hv +
-        (103500473674701/25250000000000) * mul_nonneg g0 g0 +
-        (37754449711092577/3156250000000) * mul_nonneg g0 g1 +
-        (5255549809354469/394531250000) * mul_nonneg g0 g2 +
-        (173962103789/250000000000) * mul_nonneg g0 g3 +
-        (350783617314629/1578125000000) * mul_nonneg g1 g1 +
-        (10576130351555513/98632812500) * mul_nonneg g1 g2 +
-        (3576828192407/15625000000) * mul_nonneg g1 g3 +
-        (160936151175261/24658203125) * mul_nonneg g2 g2 +
-        (14133350665839/31250000000) * mul_nonneg g2 g3 +
-        (167338700640811/12625000000000) * mul_nonneg g3 g4
-  · exact mixB a b c d u v h3 h4
+  let P : ℕ → E := fun idx => [a,b,c,d,u,v].getD idx 0
+  let F : ℕ → ℝ := fun i => ([] : List ℝ).getD i 0
+  have bad : denies P F dataB.trips := by
+    apply both_books
+    · apply in_book (i:=4) (n:=3); exact h3
+    · apply in_book (i:=5) (n:=4); exact h4
+  have bill : 0 ≤ val dataB.fees F := by
+    norm_num [dataB,F,List.getD]
+  refine reject P F okB checkB0 bad bill ?_
+  simp only [Fits,dataB,boxB0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hu,hv,g0,g1,g2,g3,g4]
+def dataC : Data :=
+  ⟨book 4 3 [(8,[0,1,2]),(5,[1,0,2]),(4,[1,2,0]),(9,[2,0,1])] ++
+    book 5 4 [(9,[0,2,3,1]),(7,[0,3,1,2]),(13,[1,2,3,0]),(3,[1,3,0,2]),(17,[2,3,1,0]),(11,[3,0,2,1])],
+    [[(21,0),(22,1),(23,2),(40,4)],[(45,0),(47,1),(50,2),(81,3),(37,5)]], 91, 25,
+    [(86,0),(86,1),(86,2),(60,3)], [(13926,0),(14552,1),(15438,2),(21060,3),(4240,4),(9620,5)], [(-18,0),(-28,1),(-40,2),(-60,3)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixC (a b c d u v : E)
-    (h3 : Over u [(a, 0), (b, 0), (c, 0)])
-    (h4 : Over v [(a, 0), (b, 0), (c, 0), (d, 0)]) :
-    644957 * ‖a‖ / 5000 + 644957 * ‖b‖ / 5000 + 644957 * ‖c‖ / 5000 +
-      44997 * ‖d‖ / 500 <
-    ((((39 * dist a b + 41 * dist a c) +
-          (34 * dist a d + 8 * dist a u)) +
-        ((16 * dist a v + 43 * dist b c) + 36 * dist b d)) +
-      (((9 * dist b u + 16 * dist b v) + 39 * dist c d) +
-        ((9 * dist c u + 17 * dist c v) + 11 * dist d v))) := by
-  let f3 : ℕ → E × ℝ := fun j =>
-    ([(a, 0), (b, 0), (c, 0)] : List (E × ℝ)).getD j (a, 0)
-  let f4 : ℕ → E × ℝ := fun j =>
-    ([(a, 0), (b, 0), (c, 0), (d, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h3 [(a, 0), (b, 0), (c, 0)]
-    ((show List.Perm ([0, 1, 2] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p2 := h3 [(b, 0), (a, 0), (c, 0)]
-    ((show List.Perm ([1, 0, 2] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p3 := h3 [(b, 0), (c, 0), (a, 0)]
-    ((show List.Perm ([1, 2, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p4 := h3 [(c, 0), (a, 0), (b, 0)]
-    ((show List.Perm ([2, 0, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p5 := h4 [(a, 0), (c, 0), (d, 0), (b, 0)]
-    ((show List.Perm ([0, 2, 3, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p6 := h4 [(a, 0), (d, 0), (b, 0), (c, 0)]
-    ((show List.Perm ([0, 3, 1, 2] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p7 := h4 [(b, 0), (c, 0), (d, 0), (a, 0)]
-    ((show List.Perm ([1, 2, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p8 := h4 [(b, 0), (d, 0), (a, 0), (c, 0)]
-    ((show List.Perm ([1, 3, 0, 2] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p9 := h4 [(c, 0), (d, 0), (b, 0), (a, 0)]
-    ((show List.Perm ([2, 3, 1, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p10 := h4 [(d, 0), (a, 0), (c, 0), (b, 0)]
-    ((show List.Perm ([3, 0, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 ⊢
-  linear_combination
-    8 * p1 + 5 * p2 + 4 * p3 + 9 * p4 + 9 * p5 + 7 * p6 + 13 * p7 + 3 * p8 + 17 * p9 +
-      11 * p10
+lemma okC : dataC.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxC0 : Cert :=
+  ⟨1, 2, [(1,0),(1,1),(1,2),(1,3),(1,3),(1,3)],
+    [[(9,2),(-8,0)],[(1,0),(-1,1)],[(1,1),(-1,2)],[(100,3),(-27,2)],[(63,2),(-200,3)]],
+    [(123317699282,0,0),(25572941946632,0,1),(26386400704752,0,2),(1496626533,0,3),(26431909188808,1,1),(225759301182176,1,2),(1172818217424,1,3),(17674898363168,2,2),(2333663422584,2,3),(29752469991,3,4)]⟩
+
+lemma checkC0 : boxC0.OK dataC := by decide +kernel
+
 private lemma rowC (a b c d u v : E)
     (g0 : 0 ≤ 9 * ‖c‖ - 8 * ‖a‖) (g1 : 0 ≤ ‖a‖ - ‖b‖) (g2 : 0 ≤ ‖b‖ - ‖c‖)
     (g3 : 0 ≤ 100 * ‖d‖ - 27 * ‖c‖) (g4 : 0 ≤ 63 * ‖c‖ - 200 * ‖d‖) (hu : ‖u‖ ≤ ‖d‖)
     (hv : ‖v‖ ≤ ‖d‖)
     (h3 : Over u [(a, 0), (b, 0), (c, 0)])
     (h4 : Over v [(a, 0), (b, 0), (c, 0), (d, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 39 2577 (by norm_num))
-            (oneEdge (dist a c) 41 2733 (by norm_num)))
-          (fuse (oneEdge (dist a d) 34 3645 (by norm_num))
-            (oneEdge (dist a u) 8 840 (by norm_num))))
-        (fuse (fuse (oneEdge (dist a v) 16 1665 (by norm_num))
-            (oneEdge (dist b c) 43 2856 (by norm_num)))
-          (oneEdge (dist b d) 36 3807 (by norm_num))))
-      (fuse (fuse (fuse (oneEdge (dist b u) 9 880 (by norm_num))
-            (oneEdge (dist b v) 16 1739 (by norm_num)))
-          (oneEdge (dist c d) 39 4050 (by norm_num)))
-        (fuse (fuse (oneEdge (dist c u) 9 920 (by norm_num))
-            (oneEdge (dist c v) 17 1850 (by norm_num)))
-          (oneEdge (dist d v) 11 2997 (by norm_num)))))
-  refine exclude hc
-    (644957 * ‖a‖ / 5000 + 644957 * ‖b‖ / 5000 + 644957 * ‖c‖ / 5000 +
-      44997 * ‖d‖ / 500)
-    (13926 * ‖a‖ ^ 2 + 14552 * ‖b‖ ^ 2 + 15438 * ‖c‖ ^ 2 + 21060 * ‖d‖ ^ 2 +
-      4240 * ‖u‖ ^ 2 + 9620 * ‖v‖ ^ 2)
-    (91/25) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread4 a b c u 21 22 23 40 +
-      spread5 a b c d v 45 47 50 81 37
-  · linear_combination
-      (77168/5) * radiusSquare (norm_nonneg u) hu +
-        (175084/5) * radiusSquare (norm_nonneg v) hv +
-        (61658849641/2500000000) * mul_nonneg g0 g0 +
-        (3196617743329/625000000) * mul_nonneg g0 g1 +
-        (1649150044047/312500000) * mul_nonneg g0 g2 +
-        (1496626533/5000000000) * mul_nonneg g0 g3 +
-        (3303988648601/625000000) * mul_nonneg g1 g1 +
-        (7054978161943/156250000) * mul_nonneg g1 g2 +
-        (73301138589/312500000) * mul_nonneg g1 g3 +
-        (552340573849/156250000) * mul_nonneg g2 g2 +
-        (291707927823/625000000) * mul_nonneg g2 g3 +
-        (29752469991/5000000000) * mul_nonneg g3 g4
-  · exact mixC a b c d u v h3 h4
+  let P : ℕ → E := fun idx => [a,b,c,d,u,v].getD idx 0
+  let F : ℕ → ℝ := fun i => ([] : List ℝ).getD i 0
+  have bad : denies P F dataC.trips := by
+    apply both_books
+    · apply in_book (i:=4) (n:=3); exact h3
+    · apply in_book (i:=5) (n:=4); exact h4
+  have bill : 0 ≤ val dataC.fees F := by
+    norm_num [dataC,F,List.getD]
+  refine reject P F okC checkC0 bad bill ?_
+  simp only [Fits,dataC,boxC0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hu,hv,g0,g1,g2,g3,g4]
+def dataD : Data :=
+  ⟨book 4 4 [(4,[0,1,3,2]),(5,[0,3,2,1]),(3,[1,3,0,2]),(6,[1,3,2,0]),(9,[2,1,3,0]),(1,[2,3,0,1]),(3,[3,0,1,2]),(7,[3,2,0,1])],
+    [[(26,0),(27,1),(29,2),(56,3),(25,4)]], 304, 125,
+    [(38,0),(38,1),(38,2),(38,3)], [(4238,0),(4401,1),(4727,2),(9128,3),(4075,4)], [(-8,0),(-12,1),(-18,2),(-38,3)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixD (a b c d u : E)
-    (h4 : Over u [(a, 0), (b, 0), (c, 0), (d, 0)]) :
-    284981 * ‖a‖ / 5000 + 284981 * ‖b‖ / 5000 + 284981 * ‖c‖ / 5000 +
-      284981 * ‖d‖ / 5000 <
-    ((((15 * dist a b + 16 * dist a c) + 21 * dist a d) +
-        (9 * dist a u + 17 * dist b c)) +
-      (((22 * dist b d + 9 * dist b u) + 23 * dist c d) +
-        (10 * dist c u + 10 * dist d u))) := by
-  let f4 : ℕ → E × ℝ := fun j =>
-    ([(a, 0), (b, 0), (c, 0), (d, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h4 [(a, 0), (b, 0), (d, 0), (c, 0)]
-    ((show List.Perm ([0, 1, 3, 2] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p2 := h4 [(a, 0), (d, 0), (c, 0), (b, 0)]
-    ((show List.Perm ([0, 3, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p3 := h4 [(b, 0), (d, 0), (a, 0), (c, 0)]
-    ((show List.Perm ([1, 3, 0, 2] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p4 := h4 [(b, 0), (d, 0), (c, 0), (a, 0)]
-    ((show List.Perm ([1, 3, 2, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p5 := h4 [(c, 0), (b, 0), (d, 0), (a, 0)]
-    ((show List.Perm ([2, 1, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p6 := h4 [(c, 0), (d, 0), (a, 0), (b, 0)]
-    ((show List.Perm ([2, 3, 0, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p7 := h4 [(d, 0), (a, 0), (b, 0), (c, 0)]
-    ((show List.Perm ([3, 0, 1, 2] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p8 := h4 [(d, 0), (c, 0), (a, 0), (b, 0)]
-    ((show List.Perm ([3, 2, 0, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 ⊢
-  linear_combination
-    4 * p1 + 5 * p2 + 3 * p3 + 6 * p4 + 9 * p5 + 1 * p6 + 3 * p7 + 7 * p8
+lemma okD : dataD.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxD0 : Cert :=
+  ⟨1, 80, [(1,0),(1,1),(1,2),(1,3),(1,3)],
+    [[(9,2),(-8,0)],[(1,0),(-1,1)],[(1,1),(-1,2)],[(200,3),(-63,2)],[(9,2),(-25,3)]],
+    [(7035065814409,0,0),(1036927032767744,0,1),(1168461012504944,0,2),(50693431935,0,3),(786922864459776,1,1),(9123251195697152,1,2),(32891215599880,1,3),(881663145677376,2,2),(65376883744280,2,3),(5772225837112,3,4)]⟩
+
+lemma checkD0 : boxD0.OK dataD := by decide +kernel
+
 private lemma rowD (a b c d u : E)
     (g0 : 0 ≤ 9 * ‖c‖ - 8 * ‖a‖) (g1 : 0 ≤ ‖a‖ - ‖b‖) (g2 : 0 ≤ ‖b‖ - ‖c‖)
     (g3 : 0 ≤ 200 * ‖d‖ - 63 * ‖c‖) (g4 : 0 ≤ 9 * ‖c‖ - 25 * ‖d‖) (hu : ‖u‖ ≤ ‖d‖)
     (h4 : Over u [(a, 0), (b, 0), (c, 0), (d, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 15 702 (by norm_num))
-            (oneEdge (dist a c) 16 754 (by norm_num)))
-          (oneEdge (dist a d) 21 1456 (by norm_num)))
-        (fuse (oneEdge (dist a u) 9 650 (by norm_num))
-          (oneEdge (dist b c) 17 783 (by norm_num))))
-      (fuse (fuse (fuse (oneEdge (dist b d) 22 1512 (by norm_num))
-            (oneEdge (dist b u) 9 675 (by norm_num)))
-          (oneEdge (dist c d) 23 1624 (by norm_num)))
-        (fuse (oneEdge (dist c u) 10 725 (by norm_num))
-          (oneEdge (dist d u) 10 1400 (by norm_num)))))
-  refine exclude hc
-    (284981 * ‖a‖ / 5000 + 284981 * ‖b‖ / 5000 + 284981 * ‖c‖ / 5000 +
-      284981 * ‖d‖ / 5000)
-    (4238 * ‖a‖ ^ 2 + 4401 * ‖b‖ ^ 2 + 4727 * ‖c‖ ^ 2 + 9128 * ‖d‖ ^ 2 +
-      4075 * ‖u‖ ^ 2)
-    (304/125) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread5 a b c d u 26 27 29 56 25
-  · linear_combination
-      (49552/5) * radiusSquare (norm_nonneg u) hu +
-        (7035065814409/1000000000000) * mul_nonneg g0 g0 +
-        (4050496221749/3906250000) * mul_nonneg g0 g1 +
-        (73028813281559/62500000000) * mul_nonneg g0 g2 +
-        (10138686387/200000000000) * mul_nonneg g0 g3 +
-        (192119839956/244140625) * mul_nonneg g1 g1 +
-        (4454712497899/488281250) * mul_nonneg g1 g2 +
-        (822280389997/25000000000) * mul_nonneg g1 g3 +
-        (13775986651209/15625000000) * mul_nonneg g2 g2 +
-        (1634422093607/25000000000) * mul_nonneg g2 g3 +
-        (721528229639/125000000000) * mul_nonneg g3 g4
-  · exact mixD a b c d u h4
+  let P : ℕ → E := fun idx => [a,b,c,d,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([] : List ℝ).getD i 0
+  have bad : denies P F dataD.trips := by
+    apply in_book (i:=4) (n:=4); exact h4
+  have bill : 0 ≤ val dataD.fees F := by
+    norm_num [dataD,F,List.getD]
+  refine reject P F okD checkD0 bad bill ?_
+  simp only [Fits,dataD,boxD0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hu,g0,g1,g2,g3,g4]
+def dataE : Data :=
+  ⟨book 3 3 [(3,[0,1,2]),(1,[0,2,1]),(5,[1,2,0]),(3,[2,0,1]),(2,[2,1,0])],
+    [[(5,0),(6,1),(7,2),(5,3)]], 238, 25,
+    [(14,0),(14,1),(14,2)], [(115,0),(138,1),(161,2),(115,3)], [(-6,1),(-8,2)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixE (a b c u : E) (s : ℝ)
-    (h3 : Over u [(a, s), (b, 0), (c, 0)]) :
-    104993 * ‖a‖ / 5000 + 104993 * ‖b‖ / 5000 + 104993 * ‖c‖ / 5000 <
-    (((8 * dist a b + 9 * dist a c) + 4 * dist a u) +
-      ((11 * dist b c + 5 * dist b u) + 5 * dist c u)) := by
-  let f3 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, 0), (c, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h3 [(a, s), (b, 0), (c, 0)]
-    ((show List.Perm ([0, 1, 2] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p2 := h3 [(a, s), (c, 0), (b, 0)]
-    ((show List.Perm ([0, 2, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p3 := h3 [(b, 0), (c, 0), (a, s)]
-    ((show List.Perm ([1, 2, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p4 := h3 [(c, 0), (a, s), (b, 0)]
-    ((show List.Perm ([2, 0, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p5 := h3 [(c, 0), (b, 0), (a, s)]
-    ((show List.Perm ([2, 1, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 ⊢
-  linear_combination
-    3 * p1 + 1 * p2 + 5 * p3 + 3 * p4 + 2 * p5
+lemma okE : dataE.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxE0 : Cert :=
+  ⟨8, 1, [(9,2),(8,1),(8,2),(2,2)],
+    [[(9,2),(-8,1)],[(1,1),(-1,2)]],
+    [(888828062500,0,0),(34759250960000,0,1),(81538003993600,1,1)]⟩
+
+lemma checkE0 : boxE0.OK dataE := by decide +kernel
+
 private lemma rowE (a b c u : E) (s : ℝ)
     (hra : ‖a‖ = 9 * ‖c‖ / 8) (g0 : 0 ≤ 9 * ‖c‖ - 8 * ‖b‖) (g1 : 0 ≤ ‖b‖ - ‖c‖)
     (hu : ‖u‖ ≤ ‖c‖ / 4)
     (h3 : Over u [(a, s), (b, 0), (c, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (oneEdge (dist a b) 8 30 (by norm_num))
-          (oneEdge (dist a c) 9 35 (by norm_num)))
-        (oneEdge (dist a u) 4 25 (by norm_num)))
-      (fuse (fuse (oneEdge (dist b c) 11 42 (by norm_num))
-          (oneEdge (dist b u) 5 30 (by norm_num)))
-        (oneEdge (dist c u) 5 35 (by norm_num))))
-  refine exclude hc
-    (104993 * ‖a‖ / 5000 + 104993 * ‖b‖ / 5000 + 104993 * ‖c‖ / 5000)
-    (115 * ‖a‖ ^ 2 + 138 * ‖b‖ ^ 2 + 161 * ‖c‖ ^ 2 + 115 * ‖u‖ ^ 2)
-    (238/25) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread4 a b c u 5 6 7 5
-  · rw [hra]
-    linear_combination
-      (5474/5) * radiusSquare (norm_nonneg u) hu +
-        (14221249/2560000) * mul_nonneg g0 g0 +
-        (434490637/2000000) * mul_nonneg g0 g1 +
-        (3185078281/6250000) * mul_nonneg g1 g1
-  · exact mixE a b c u s h3
+  let P : ℕ → E := fun idx => [a,b,c,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s] : List ℝ).getD i 0
+  have bad : denies P F dataE.trips := by
+    apply in_book (i:=3) (n:=3); exact h3
+  have bill : 0 ≤ val dataE.fees F := by
+    norm_num [dataE,F,List.getD]
+  refine reject P F okE checkE0 bad bill ?_
+  simp only [Fits,dataE,boxE0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hu,g0,g1]
+def dataF : Data :=
+  ⟨book 4 4 [(3,[0,2,3,1]),(2,[0,3,2,1]),(6,[1,3,2,0]),(5,[2,1,3,0]),(3,[2,3,0,1]),(1,[3,0,2,1]),(4,[3,2,1,0])],
+    [[(8,0),(10,1),(13,2),(24,3),(11,4)]], 177, 28,
+    [(24,0),(24,1),(24,2),(24,3)], [(528,0),(660,1),(858,2),(1584,3),(726,4)], [(6,0),(-6,1),(-24,2),(-24,3)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixF (a b c d u : E) (s : ℝ) (hs : 0 ≤ s)
-    (h4 : Over u [(a, s), (b, 0), (c, 0), (d, 0)]) :
-    44997 * ‖a‖ / 1250 + 44997 * ‖b‖ / 1250 + 44997 * ‖c‖ / 1250 +
-      44997 * ‖d‖ / 1250 <
-    ((((7 * dist a b + 10 * dist a c) + 11 * dist a d) +
-        (5 * dist a u + 12 * dist b c)) +
-      (((14 * dist b d + 6 * dist b u) + 18 * dist c d) +
-        (8 * dist c u + 5 * dist d u))) := by
-  let f4 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, 0), (c, 0), (d, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h4 [(a, s), (c, 0), (d, 0), (b, 0)]
-    ((show List.Perm ([0, 2, 3, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p2 := h4 [(a, s), (d, 0), (c, 0), (b, 0)]
-    ((show List.Perm ([0, 3, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p3 := h4 [(b, 0), (d, 0), (c, 0), (a, s)]
-    ((show List.Perm ([1, 3, 2, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p4 := h4 [(c, 0), (b, 0), (d, 0), (a, s)]
-    ((show List.Perm ([2, 1, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p5 := h4 [(c, 0), (d, 0), (a, s), (b, 0)]
-    ((show List.Perm ([2, 3, 0, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p6 := h4 [(d, 0), (a, s), (c, 0), (b, 0)]
-    ((show List.Perm ([3, 0, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p7 := h4 [(d, 0), (c, 0), (b, 0), (a, s)]
-    ((show List.Perm ([3, 2, 1, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 ⊢
-  linear_combination
-    3 * p1 + 2 * p2 + 6 * p3 + 5 * p4 + 3 * p5 + 1 * p6 + 4 * p7 + 3 * hs
+lemma okF : dataF.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxF0 : Cert :=
+  ⟨8, 275, [(9,2),(8,1),(8,2),(8,3),(8,3)],
+    [[(9,2),(-8,1)],[(1,1),(-1,2)],[(4,3),(-1,2)],[(9,2),(-25,3)]],
+    [(17718104412518400,0,1),(2845445208567552,0,2),(491049239731200,0,3),(59509692453666816,1,2),(4699105667481600,1,3),(6557528353001472,2,3)]⟩
+
+lemma checkF0 : boxF0.OK dataF := by decide +kernel
+
 private lemma rowF (a b c d u : E) (s : ℝ) (hs : 0 ≤ s)
     (hra : ‖a‖ = 9 * ‖c‖ / 8) (g0 : 0 ≤ 9 * ‖c‖ - 8 * ‖b‖) (g1 : 0 ≤ ‖b‖ - ‖c‖)
     (g2 : 0 ≤ 4 * ‖d‖ - ‖c‖) (g3 : 0 ≤ 9 * ‖c‖ - 25 * ‖d‖) (hu : ‖u‖ ≤ ‖d‖)
     (h4 : Over u [(a, s), (b, 0), (c, 0), (d, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 7 80 (by norm_num))
-            (oneEdge (dist a c) 10 104 (by norm_num)))
-          (oneEdge (dist a d) 11 192 (by norm_num)))
-        (fuse (oneEdge (dist a u) 5 88 (by norm_num))
-          (oneEdge (dist b c) 12 130 (by norm_num))))
-      (fuse (fuse (fuse (oneEdge (dist b d) 14 240 (by norm_num))
-            (oneEdge (dist b u) 6 110 (by norm_num)))
-          (oneEdge (dist c d) 18 312 (by norm_num)))
-        (fuse (oneEdge (dist c u) 8 143 (by norm_num))
-          (oneEdge (dist d u) 5 264 (by norm_num)))))
-  refine exclude hc
-    (44997 * ‖a‖ / 1250 + 44997 * ‖b‖ / 1250 + 44997 * ‖c‖ / 1250 +
-      44997 * ‖d‖ / 1250)
-    (528 * ‖a‖ ^ 2 + 660 * ‖b‖ ^ 2 + 858 * ‖c‖ ^ 2 + 1584 * ‖d‖ ^ 2 + 726 * ‖u‖ ^ 2)
-    (177/28) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread5 a b c d u 8 10 13 24 11
-  · rw [hra]
-    linear_combination
-      (64251/14) * radiusSquare (norm_nonneg u) hu +
-        (31459702437/87500000) * mul_nonneg g0 g1 +
-        (11115020345967/192500000000) * mul_nonneg g0 g2 +
-        (19181610927/1925000000) * mul_nonneg g0 g3 +
-        (3632183377299/3007812500) * mul_nonneg g1 g2 +
-        (5736212973/60156250) * mul_nonneg g1 g3 +
-        (20791676241/156250000) * mul_nonneg g2 g3
-  · exact mixF a b c d u s hs h4
+  let P : ℕ → E := fun idx => [a,b,c,d,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s] : List ℝ).getD i 0
+  have bad : denies P F dataF.trips := by
+    apply in_book (i:=4) (n:=4); exact h4
+  have bill : 0 ≤ val dataF.fees F := by
+    norm_num [dataF,F,List.getD] <;> linarith only [hs]
+  refine reject P F okF checkF0 bad bill ?_
+  simp only [Fits,dataF,boxF0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hu,g0,g1,g2,g3]
+def dataG : Data :=
+  ⟨book 3 3 [(6,[0,2,1]),(6,[1,2,0]),(5,[2,0,1]),(5,[2,1,0])],
+    [[(7,0),(7,1),(11,2),(7,3)]], 234, 19,
+    [(22,0),(22,1),(22,2)], [(224,0),(224,1),(352,2),(224,3)], [(-22,2)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixG (a b c u : E) (s t : ℝ)
-    (h3 : Over u [(a, s), (b, t), (c, 0)]) :
-    164989 * ‖a‖ / 5000 + 164989 * ‖b‖ / 5000 + 164989 * ‖c‖ / 5000 <
-    (((10 * dist a b + 17 * dist a c) + 6 * dist a u) +
-      ((17 * dist b c + 6 * dist b u) + 10 * dist c u)) := by
-  let f3 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h3 [(a, s), (c, 0), (b, t)]
-    ((show List.Perm ([0, 2, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p2 := h3 [(b, t), (c, 0), (a, s)]
-    ((show List.Perm ([1, 2, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p3 := h3 [(c, 0), (a, s), (b, t)]
-    ((show List.Perm ([2, 0, 1] : List ℕ) [0, 1, 2] by decide).map f3)
-  have p4 := h3 [(c, 0), (b, t), (a, s)]
-    ((show List.Perm ([2, 1, 0] : List ℕ) [0, 1, 2] by decide).map f3)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 ⊢
-  linear_combination
-    6 * p1 + 6 * p2 + 5 * p3 + 5 * p4
+lemma okG : dataG.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxG0 : Cert :=
+  ⟨8, 1, [(9,2),(9,2),(8,2),(2,2)],
+    [[(1,2)]],
+    [(1264311336496,0,0)]⟩
+
+lemma checkG0 : boxG0.OK dataG := by decide +kernel
+
 private lemma rowG (a b c u : E) (s t : ℝ)
     (hra : ‖a‖ = 9 * ‖c‖ / 8) (hrb : ‖b‖ = 9 * ‖c‖ / 8) (g0 : 0 ≤ ‖c‖) (hu : ‖u‖ ≤ ‖c‖ / 4)
     (h3 : Over u [(a, s), (b, t), (c, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (oneEdge (dist a b) 10 49 (by norm_num))
-          (oneEdge (dist a c) 17 77 (by norm_num)))
-        (oneEdge (dist a u) 6 49 (by norm_num)))
-      (fuse (fuse (oneEdge (dist b c) 17 77 (by norm_num))
-          (oneEdge (dist b u) 6 49 (by norm_num)))
-        (oneEdge (dist c u) 10 77 (by norm_num))))
-  refine exclude hc
-    (164989 * ‖a‖ / 5000 + 164989 * ‖b‖ / 5000 + 164989 * ‖c‖ / 5000)
-    (224 * ‖a‖ ^ 2 + 224 * ‖b‖ ^ 2 + 352 * ‖c‖ ^ 2 + 224 * ‖u‖ ^ 2)
-    (234/19) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread4 a b c u 7 7 11 7
-  · rw [hra, hrb]
-    linear_combination
-      (52416/19) * radiusSquare (norm_nonneg u) hu +
-        (79019458531/7600000000) * mul_nonneg g0 g0
-  · exact mixG a b c u s t h3
+  let P : ℕ → E := fun idx => [a,b,c,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataG.trips := by
+    apply in_book (i:=3) (n:=3); exact h3
+  have bill : 0 ≤ val dataG.fees F := by
+    norm_num [dataG,F,List.getD]
+  refine reject P F okG checkG0 bad bill ?_
+  simp only [Fits,dataG,boxG0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0]
+def dataH : Data :=
+  ⟨book 4 4 [(2,[0,2,3,1]),(3,[0,3,2,1]),(5,[1,2,3,0]),(3,[2,0,3,1]),(4,[2,3,1,0]),(2,[3,1,2,0]),(3,[3,2,0,1])],
+    [[(4,0),(4,1),(6,2),(11,3),(5,4)]], 207, 8,
+    [(22,0),(22,1),(22,2),(22,3)], [(120,0),(120,1),(180,2),(330,3),(150,4)], [(-22,2),(-22,3)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixH (a b c d u : E) (s t : ℝ)
-    (h4 : Over u [(a, s), (b, t), (c, 0), (d, 0)]) :
-    164989 * ‖a‖ / 5000 + 164989 * ‖b‖ / 5000 + 164989 * ‖c‖ / 5000 +
-      164989 * ‖d‖ / 5000 <
-    ((((7 * dist a b + 10 * dist a c) + 11 * dist a d) +
-        (5 * dist a u + 10 * dist b c)) +
-      (((11 * dist b d + 5 * dist b u) + 17 * dist c d) +
-        (7 * dist c u + 5 * dist d u))) := by
-  let f4 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h4 [(a, s), (c, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 2, 3, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p2 := h4 [(a, s), (d, 0), (c, 0), (b, t)]
-    ((show List.Perm ([0, 3, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p3 := h4 [(b, t), (c, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 2, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p4 := h4 [(c, 0), (a, s), (d, 0), (b, t)]
-    ((show List.Perm ([2, 0, 3, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p5 := h4 [(c, 0), (d, 0), (b, t), (a, s)]
-    ((show List.Perm ([2, 3, 1, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p6 := h4 [(d, 0), (b, t), (c, 0), (a, s)]
-    ((show List.Perm ([3, 1, 2, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p7 := h4 [(d, 0), (c, 0), (a, s), (b, t)]
-    ((show List.Perm ([3, 2, 0, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 ⊢
-  linear_combination
-    2 * p1 + 3 * p2 + 5 * p3 + 3 * p4 + 4 * p5 + 2 * p6 + 3 * p7
+lemma okH : dataH.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxH0 : Cert :=
+  ⟨8, 121, [(9,2),(9,2),(8,2),(8,3),(8,3)],
+    [[(4,3),(-1,2)],[(9,2),(-25,3)]],
+    [(2028846468971648,0,0),(1257975901730816,0,1),(37019737530368,1,1)]⟩
+
+lemma checkH0 : boxH0.OK dataH := by decide +kernel
+
 private lemma rowH (a b c d u : E) (s t : ℝ)
     (hra : ‖a‖ = 9 * ‖c‖ / 8) (hrb : ‖b‖ = 9 * ‖c‖ / 8) (g0 : 0 ≤ 4 * ‖d‖ - ‖c‖)
     (g1 : 0 ≤ 9 * ‖c‖ - 25 * ‖d‖) (hu : ‖u‖ ≤ ‖d‖)
     (h4 : Over u [(a, s), (b, t), (c, 0), (d, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 7 16 (by norm_num))
-            (oneEdge (dist a c) 10 24 (by norm_num)))
-          (oneEdge (dist a d) 11 44 (by norm_num)))
-        (fuse (oneEdge (dist a u) 5 20 (by norm_num))
-          (oneEdge (dist b c) 10 24 (by norm_num))))
-      (fuse (fuse (fuse (oneEdge (dist b d) 11 44 (by norm_num))
-            (oneEdge (dist b u) 5 20 (by norm_num)))
-          (oneEdge (dist c d) 17 66 (by norm_num)))
-        (fuse (oneEdge (dist c u) 7 30 (by norm_num))
-          (oneEdge (dist d u) 5 55 (by norm_num)))))
-  refine exclude hc
-    (164989 * ‖a‖ / 5000 + 164989 * ‖b‖ / 5000 + 164989 * ‖c‖ / 5000 +
-      164989 * ‖d‖ / 5000)
-    (120 * ‖a‖ ^ 2 + 120 * ‖b‖ ^ 2 + 180 * ‖c‖ ^ 2 + 330 * ‖d‖ ^ 2 + 150 * ‖u‖ ^ 2)
-    (207/8) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread5 a b c d u 4 4 6 11 5
-  · rw [hra, hrb]
-    linear_combination
-      (15525/4) * radiusSquare (norm_nonneg u) hu +
-        (15850363038841/48400000000) * mul_nonneg g0 g0 +
-        (614246045767/3025000000) * mul_nonneg g0 g1 +
-        (4519010929/756250000) * mul_nonneg g1 g1
-  · exact mixH a b c d u s t h4
+  let P : ℕ → E := fun idx => [a,b,c,d,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataH.trips := by
+    apply in_book (i:=4) (n:=4); exact h4
+  have bill : 0 ≤ val dataH.fees F := by
+    norm_num [dataH,F,List.getD]
+  refine reject P F okH checkH0 bad bill ?_
+  simp only [Fits,dataH,boxH0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1]
+def dataI : Data :=
+  ⟨book 4 4 [(5,[0,2,3,1]),(5,[1,2,3,0]),(1,[2,3,0,1]),(6,[2,3,1,0]),(5,[3,0,2,1])],
+    [[(6,0),(6,1),(8,2),(13,3),(6,4)]], 99, 7,
+    [(22,0),(22,1),(22,2),(22,3)], [(234,0),(234,1),(312,2),(507,3),(234,4)], [(-22,2),(-22,3)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixI (a b c d u : E) (s t : ℝ)
-    (h4 : Over u [(a, s), (b, t), (c, 0), (d, 0)]) :
-    164989 * ‖a‖ / 5000 + 164989 * ‖b‖ / 5000 + 164989 * ‖c‖ / 5000 +
-      164989 * ‖d‖ / 5000 <
-    ((((7 * dist a b + 10 * dist a c) + 11 * dist a d) +
-        (5 * dist a u + 10 * dist b c)) +
-      (((11 * dist b d + 5 * dist b u) + 17 * dist c d) +
-        (7 * dist c u + 5 * dist d u))) := by
-  let f4 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h4 [(a, s), (c, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 2, 3, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p2 := h4 [(b, t), (c, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 2, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p3 := h4 [(c, 0), (d, 0), (a, s), (b, t)]
-    ((show List.Perm ([2, 3, 0, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p4 := h4 [(c, 0), (d, 0), (b, t), (a, s)]
-    ((show List.Perm ([2, 3, 1, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p5 := h4 [(d, 0), (a, s), (c, 0), (b, t)]
-    ((show List.Perm ([3, 0, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 ⊢
-  linear_combination
-    5 * p1 + 5 * p2 + 1 * p3 + 6 * p4 + 5 * p5
+lemma okI : dataI.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxI0 : Cert :=
+  ⟨10, 841, [(10,2),(10,2),(10,2),(10,3),(3,2)],
+    [[(25,3),(-9,2)],[(13,2),(-20,3)]],
+    [(165183113978608,0,0),(970362114361728,0,1),(59798408262912,1,1)]⟩
+
+lemma checkI0 : boxI0.OK dataI := by decide +kernel
+
 private lemma rowI (a b c d u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ 25 * ‖d‖ - 9 * ‖c‖)
     (g1 : 0 ≤ 13 * ‖c‖ - 20 * ‖d‖) (hu : ‖u‖ ≤ 3 * ‖c‖ / 10)
     (h4 : Over u [(a, s), (b, t), (c, 0), (d, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 7 36 (by norm_num))
-            (oneEdge (dist a c) 10 48 (by norm_num)))
-          (oneEdge (dist a d) 11 78 (by norm_num)))
-        (fuse (oneEdge (dist a u) 5 36 (by norm_num))
-          (oneEdge (dist b c) 10 48 (by norm_num))))
-      (fuse (fuse (fuse (oneEdge (dist b d) 11 78 (by norm_num))
-            (oneEdge (dist b u) 5 36 (by norm_num)))
-          (oneEdge (dist c d) 17 104 (by norm_num)))
-        (fuse (oneEdge (dist c u) 7 48 (by norm_num))
-          (oneEdge (dist d u) 5 78 (by norm_num)))))
-  refine exclude hc
-    (164989 * ‖a‖ / 5000 + 164989 * ‖b‖ / 5000 + 164989 * ‖c‖ / 5000 +
-      164989 * ‖d‖ / 5000)
-    (234 * ‖a‖ ^ 2 + 234 * ‖b‖ ^ 2 + 312 * ‖c‖ ^ 2 + 507 * ‖d‖ ^ 2 + 234 * ‖u‖ ^ 2)
-    (99/7) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread5 a b c d u 6 6 8 13 6
-  · rw [hra, hrb]
-    linear_combination
-      (23166/7) * radiusSquare (norm_nonneg u) hu +
-        (10323944623663/3679375000000) * mul_nonneg g0 g0 +
-        (7580954018451/459921875000) * mul_nonneg g0 g1 +
-        (233587532277/229960937500) * mul_nonneg g1 g1
-  · exact mixI a b c d u s t h4
+  let P : ℕ → E := fun idx => [a,b,c,d,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataI.trips := by
+    apply in_book (i:=4) (n:=4); exact h4
+  have bill : 0 ≤ val dataI.fees F := by
+    norm_num [dataI,F,List.getD]
+  refine reject P F okI checkI0 bad bill ?_
+  simp only [Fits,dataI,boxI0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1]
+def dataJ : Data :=
+  ⟨book 4 4 [(7,[0,2,3,1]),(7,[1,2,3,0]),(11,[2,3,1,0]),(10,[3,0,2,1]),(1,[3,2,0,1])],
+    [[(14,0),(14,1),(19,2),(20,3),(13,4)]], 1012, 119,
+    [(36,0),(36,1),(36,2),(36,3)], [(1120,0),(1120,1),(1520,2),(1600,3),(1040,4)], [(-36,2),(-36,3)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixJ (a b c d u : E) (s t : ℝ)
-    (h4 : Over u [(a, s), (b, t), (c, 0), (d, 0)]) :
-    134991 * ‖a‖ / 2500 + 134991 * ‖b‖ / 2500 + 134991 * ‖c‖ / 2500 +
-      134991 * ‖d‖ / 2500 <
-    ((((12 * dist a b + 18 * dist a c) + 17 * dist a d) +
-        (7 * dist a u + 17 * dist b c)) +
-      (((18 * dist b d + 7 * dist b u) + 26 * dist c d) +
-        (11 * dist c u + 11 * dist d u))) := by
-  let f4 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h4 [(a, s), (c, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 2, 3, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p2 := h4 [(b, t), (c, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 2, 3, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p3 := h4 [(c, 0), (d, 0), (b, t), (a, s)]
-    ((show List.Perm ([2, 3, 1, 0] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p4 := h4 [(d, 0), (a, s), (c, 0), (b, t)]
-    ((show List.Perm ([3, 0, 2, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  have p5 := h4 [(d, 0), (c, 0), (a, s), (b, t)]
-    ((show List.Perm ([3, 2, 0, 1] : List ℕ) [0, 1, 2, 3] by decide).map f4)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 ⊢
-  linear_combination
-    7 * p1 + 7 * p2 + 11 * p3 + 10 * p4 + 1 * p5
+lemma okJ : dataJ.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxJ0 : Cert :=
+  ⟨50, 49, [(50,2),(50,2),(50,2),(50,3),(17,2)],
+    [[(20,3),(-13,2)],[(1,2),(-1,3)]],
+    [(1334265368960000,0,0),(863162333967040000,0,1),(1144572777449240000,1,1)]⟩
+
+lemma checkJ0 : boxJ0.OK dataJ := by decide +kernel
+
 private lemma rowJ (a b c d u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ 20 * ‖d‖ - 13 * ‖c‖) (g1 : 0 ≤ ‖c‖ - ‖d‖)
     (hu : ‖u‖ ≤ 17 * ‖c‖ / 50)
     (h4 : Over u [(a, s), (b, t), (c, 0), (d, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 12 196 (by norm_num))
-            (oneEdge (dist a c) 18 266 (by norm_num)))
-          (oneEdge (dist a d) 17 280 (by norm_num)))
-        (fuse (oneEdge (dist a u) 7 182 (by norm_num))
-          (oneEdge (dist b c) 17 266 (by norm_num))))
-      (fuse (fuse (fuse (oneEdge (dist b d) 18 280 (by norm_num))
-            (oneEdge (dist b u) 7 182 (by norm_num)))
-          (oneEdge (dist c d) 26 380 (by norm_num)))
-        (fuse (oneEdge (dist c u) 11 247 (by norm_num))
-          (oneEdge (dist d u) 11 260 (by norm_num)))))
-  refine exclude hc
-    (134991 * ‖a‖ / 2500 + 134991 * ‖b‖ / 2500 + 134991 * ‖c‖ / 2500 +
-      134991 * ‖d‖ / 2500)
-    (1120 * ‖a‖ ^ 2 + 1120 * ‖b‖ ^ 2 + 1520 * ‖c‖ ^ 2 + 1600 * ‖d‖ ^ 2 +
-      1040 * ‖u‖ ^ 2)
-    (1012/119) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread5 a b c d u 14 14 19 20 13
-  · rw [hra, hrb]
-    linear_combination
-      (1052480/119) * radiusSquare (norm_nonneg u) hu +
-        (2084789639/2277734375) * mul_nonneg g0 g0 +
-        (2697382293647/4555468750) * mul_nonneg g0 g1 +
-        (28614319436231/36443750000) * mul_nonneg g1 g1
-  · exact mixJ a b c d u s t h4
+  let P : ℕ → E := fun idx => [a,b,c,d,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataJ.trips := by
+    apply in_book (i:=4) (n:=4); exact h4
+  have bill : 0 ≤ val dataJ.fees F := by
+    norm_num [dataJ,F,List.getD]
+  refine reject P F okJ checkJ0 bad bill ?_
+  simp only [Fits,dataJ,boxJ0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1]
+def dataK : Data :=
+  ⟨book 5 5 [(4,[0,4,2,3,1]),(1,[1,3,2,4,0]),(1,[1,3,4,2,0]),(2,[1,4,2,3,0]),(5,[2,0,3,4,1]),(1,[2,1,3,4,0]),(3,[3,2,4,0,1]),(2,[3,4,1,2,0]),(2,[4,2,1,3,0]),(3,[4,3,2,1,0])],
+    [[(9,0),(9,1),(13,2),(20,3),(21,4),(10,5)]], 81, 14,
+    [(24,0),(24,1),(24,2),(24,3),(24,4)], [(738,0),(738,1),(1066,2),(1640,3),(1722,4),(820,5)], [(-24,2),(-24,3),(-24,4)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixK (a b c d e u : E) (s t : ℝ)
-    (h5 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0)]) :
-    44997 * ‖a‖ / 1250 + 44997 * ‖b‖ / 1250 + 44997 * ‖c‖ / 1250 +
-      44997 * ‖d‖ / 1250 + 44997 * ‖e‖ / 1250 <
-    ((((6 * dist a b + 8 * dist a c) +
-          (9 * dist a d + 9 * dist a e)) +
-        ((4 * dist a u + 8 * dist b c) +
-          (9 * dist b d + 9 * dist b e))) +
-      (((4 * dist b u + 13 * dist c d) +
-          (13 * dist c e + 6 * dist c u)) +
-        ((12 * dist d e + 5 * dist d u) + 5 * dist e u))) := by
-  let f5 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h5 [(a, s), (e, 0), (c, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 4, 2, 3, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p2 := h5 [(b, t), (d, 0), (c, 0), (e, 0), (a, s)]
-    ((show List.Perm ([1, 3, 2, 4, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p3 := h5 [(b, t), (d, 0), (e, 0), (c, 0), (a, s)]
-    ((show List.Perm ([1, 3, 4, 2, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p4 := h5 [(b, t), (e, 0), (c, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 4, 2, 3, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p5 := h5 [(c, 0), (a, s), (d, 0), (e, 0), (b, t)]
-    ((show List.Perm ([2, 0, 3, 4, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p6 := h5 [(c, 0), (b, t), (d, 0), (e, 0), (a, s)]
-    ((show List.Perm ([2, 1, 3, 4, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p7 := h5 [(d, 0), (c, 0), (e, 0), (a, s), (b, t)]
-    ((show List.Perm ([3, 2, 4, 0, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p8 := h5 [(d, 0), (e, 0), (b, t), (c, 0), (a, s)]
-    ((show List.Perm ([3, 4, 1, 2, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p9 := h5 [(e, 0), (c, 0), (b, t), (d, 0), (a, s)]
-    ((show List.Perm ([4, 2, 1, 3, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p10 := h5 [(e, 0), (d, 0), (c, 0), (b, t), (a, s)]
-    ((show List.Perm ([4, 3, 2, 1, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 ⊢
-  linear_combination
-    4 * p1 + 1 * p2 + 1 * p3 + 2 * p4 + 5 * p5 + 1 * p6 + 3 * p7 + 2 * p8 + 2 * p9 + 3 * p10
+lemma okK : dataK.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxK0 : Cert :=
+  ⟨1, 35525, [(1,2),(1,2),(1,2),(1,3),(1,4),(1,4)],
+    [[(25,3),(-9,2)],[(13,2),(-20,3)],[(10,4),(-3,2)],[(1,3),(-1,4)],[(11,2),(-25,4)]],
+    [(608639807064576,0,1),(3494309966259840,0,3),(38065661248896,1,1),(10286512202264640,1,3),(1052343726815040,2,3),(2625981806613504,2,4)]⟩
+
+lemma checkK0 : boxK0.OK dataK := by decide +kernel
+
+def boxK1 : Cert :=
+  ⟨25, 1421, [(25,2),(25,2),(25,2),(25,3),(25,4),(11,2)],
+    [[(25,3),(-9,2)],[(13,2),(-20,3)],[(10,4),(-3,2)],[(1,3),(-1,4)],[(25,4),(-11,2)]],
+    [(15323423328642240,0,1),(5673057190617600,0,2),(126247084185852000,1,3),(22994707300971840,1,4),(282841391149956000,2,3),(317925282461544000,3,4)]⟩
+
+lemma checkK1 : boxK1.OK dataK := by decide +kernel
+
 private lemma rowK (a b c d e u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ 25 * ‖d‖ - 9 * ‖c‖)
     (g1 : 0 ≤ 13 * ‖c‖ - 20 * ‖d‖) (g2 : 0 ≤ 10 * ‖e‖ - 3 * ‖c‖) (g3 : 0 ≤ ‖d‖ - ‖e‖)
     (hu : ‖u‖ ≤ ‖e‖) (hcap : ‖u‖ ≤ 11 * ‖c‖ / 25)
     (h5 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 6 81 (by norm_num))
-            (oneEdge (dist a c) 8 117 (by norm_num)))
-          (fuse (oneEdge (dist a d) 9 180 (by norm_num))
-            (oneEdge (dist a e) 9 189 (by norm_num))))
-        (fuse (fuse (oneEdge (dist a u) 4 90 (by norm_num))
-            (oneEdge (dist b c) 8 117 (by norm_num)))
-          (fuse (oneEdge (dist b d) 9 180 (by norm_num))
-            (oneEdge (dist b e) 9 189 (by norm_num)))))
-      (fuse (fuse (fuse (oneEdge (dist b u) 4 90 (by norm_num))
-            (oneEdge (dist c d) 13 260 (by norm_num)))
-          (fuse (oneEdge (dist c e) 13 273 (by norm_num))
-            (oneEdge (dist c u) 6 130 (by norm_num))))
-        (fuse (fuse (oneEdge (dist d e) 12 420 (by norm_num))
-            (oneEdge (dist d u) 5 200 (by norm_num)))
-          (oneEdge (dist e u) 5 210 (by norm_num)))))
-  refine exclude hc
-    (44997 * ‖a‖ / 1250 + 44997 * ‖b‖ / 1250 + 44997 * ‖c‖ / 1250 +
-      44997 * ‖d‖ / 1250 + 44997 * ‖e‖ / 1250)
-    (738 * ‖a‖ ^ 2 + 738 * ‖b‖ ^ 2 + 1066 * ‖c‖ ^ 2 + 1640 * ‖d‖ ^ 2 + 1722 * ‖e‖ ^ 2 +
-      820 * ‖u‖ ^ 2)
-    (81/14) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread6 a b c d e u 9 9 13 20 21 10
-  · rw [hra, hrb]
-    rcases le_total (25 * ‖e‖) (11 * ‖c‖) with hsmall | hlarge
-    · have g4 : 0 ≤ 11 * ‖c‖ - 25 * ‖e‖ := sub_nonneg.mpr hsmall
-      linear_combination
-        (33210/7) * radiusSquare (norm_nonneg u) hu +
-          (169821374739/13876953125) * mul_nonneg g0 g1 +
-          (779979903183/11101562500) * mul_nonneg g0 g3 +
-          (297387978507/388554687500) * mul_nonneg g1 g1 +
-          (32145350632077/155421875000) * mul_nonneg g1 g3 +
-          (113399108493/5359375000) * mul_nonneg g2 g3 +
-          (176857610898/3349609375) * mul_nonneg g2 g4
-    · have g4 : 0 ≤ 25 * ‖e‖ - 11 * ‖c‖ := sub_nonneg.mpr hlarge
-      linear_combination
-        (33210/7) * radiusSquare (norm_nonneg u) hcap +
-          (6840813986001/555078125000) * mul_nonneg g0 g1 +
-          (63315370431/13876953125) * mul_nonneg g0 g2 +
-          (4508824435209/44406250000) * mul_nonneg g1 g3 +
-          (1466499190113/79296875000) * mul_nonneg g1 g4 +
-          (2438287854741/10718750000) * mul_nonneg g2 g3 +
-          (1370367596817/5359375000) * mul_nonneg g3 g4
-  · exact mixK a b c d e u s t h5
+  let P : ℕ → E := fun idx => [a,b,c,d,e,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataK.trips := by
+    apply in_book (i:=5) (n:=5); exact h5
+  have bill : 0 ≤ val dataK.fees F := by
+    norm_num [dataK,F,List.getD]
+  rcases le_total (25 * ‖e‖) (11 * ‖c‖) with side | side
+  · refine reject P F okK checkK0 bad bill ?_
+    simp only [Fits,dataK,boxK0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+    norm_num [Cert.image,radiiAt,P,List.getD]
+    all_goals repeat' apply And.intro
+    all_goals linarith only [hra,hrb,hu,hcap,side,g0,g1,g2,g3]
+  · refine reject P F okK checkK1 bad bill ?_
+    simp only [Fits,dataK,boxK1,List.forall_mem_cons,List.forall_mem_nil,and_true]
+    norm_num [Cert.image,radiiAt,P,List.getD]
+    all_goals repeat' apply And.intro
+    all_goals linarith only [hra,hrb,hu,hcap,side,g0,g1,g2,g3]
+def dataL : Data :=
+  ⟨book 5 5 [(10,[0,4,3,2,1]),(6,[1,3,4,2,0]),(4,[1,4,2,3,0]),(11,[2,0,3,4,1]),(4,[2,4,3,1,0]),(2,[3,1,4,2,0]),(3,[3,2,1,4,0]),(10,[3,2,4,0,1]),(3,[4,1,3,2,0]),(7,[4,2,1,3,0]),(2,[4,3,2,1,0])],
+    [[(29,0),(29,1),(40,2),(41,3),(61,4),(28,5)]], 378, 79,
+    [(62,0),(62,1),(62,2),(62,3),(62,4)], [(6612,0),(6612,1),(9120,2),(9348,3),(13908,4),(6384,5)], [(-62,2),(-62,3),(-62,4)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixL (a b c d e u : E) (s t : ℝ)
-    (h5 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0)]) :
-    464969 * ‖a‖ / 5000 + 464969 * ‖b‖ / 5000 + 464969 * ‖c‖ / 5000 +
-      464969 * ‖d‖ / 5000 + 464969 * ‖e‖ / 5000 <
-    ((((16 * dist a b + 22 * dist a c) +
-          (22 * dist a d + 23 * dist a e)) +
-        ((10 * dist a u + 22 * dist b c) +
-          (22 * dist b d + 23 * dist b e))) +
-      (((10 * dist b u + 32 * dist c d) +
-          (33 * dist c e + 15 * dist c u)) +
-        ((33 * dist d e + 15 * dist d u) + 12 * dist e u))) := by
-  let f5 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h5 [(a, s), (e, 0), (d, 0), (c, 0), (b, t)]
-    ((show List.Perm ([0, 4, 3, 2, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p2 := h5 [(b, t), (d, 0), (e, 0), (c, 0), (a, s)]
-    ((show List.Perm ([1, 3, 4, 2, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p3 := h5 [(b, t), (e, 0), (c, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 4, 2, 3, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p4 := h5 [(c, 0), (a, s), (d, 0), (e, 0), (b, t)]
-    ((show List.Perm ([2, 0, 3, 4, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p5 := h5 [(c, 0), (e, 0), (d, 0), (b, t), (a, s)]
-    ((show List.Perm ([2, 4, 3, 1, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p6 := h5 [(d, 0), (b, t), (e, 0), (c, 0), (a, s)]
-    ((show List.Perm ([3, 1, 4, 2, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p7 := h5 [(d, 0), (c, 0), (b, t), (e, 0), (a, s)]
-    ((show List.Perm ([3, 2, 1, 4, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p8 := h5 [(d, 0), (c, 0), (e, 0), (a, s), (b, t)]
-    ((show List.Perm ([3, 2, 4, 0, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p9 := h5 [(e, 0), (b, t), (d, 0), (c, 0), (a, s)]
-    ((show List.Perm ([4, 1, 3, 2, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p10 := h5 [(e, 0), (c, 0), (b, t), (d, 0), (a, s)]
-    ((show List.Perm ([4, 2, 1, 3, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p11 := h5 [(e, 0), (d, 0), (c, 0), (b, t), (a, s)]
-    ((show List.Perm ([4, 3, 2, 1, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 ⊢
-  linear_combination
-    10 * p1 + 6 * p2 + 4 * p3 + 11 * p4 + 4 * p5 + 2 * p6 + 3 * p7 + 10 * p8 + 3 * p9 +
-      7 * p10 + 2 * p11
+lemma okL : dataL.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxL0 : Cert :=
+  ⟨1, 81375, [(1,2),(1,2),(1,2),(1,3),(1,4),(1,4)],
+    [[(20,3),(-13,2)],[(1,2),(-1,3)],[(50,4),(-17,2)],[(13,2),(-20,4)],[(11,2),(-25,4)]],
+    [(1159741893091168275,0,1),(343474368659373,0,3),(12339148647784535,1,3),(440374386034453100,1,4),(826749870491253,2,3),(44825246713065690,2,4)]⟩
+
+lemma checkL0 : boxL0.OK dataL := by decide +kernel
+
+def boxL1 : Cert :=
+  ⟨25, 868, [(25,2),(25,2),(25,2),(25,3),(25,4),(11,2)],
+    [[(20,3),(-13,2)],[(1,2),(-1,3)],[(50,4),(-17,2)],[(13,2),(-20,4)],[(25,4),(-11,2)]],
+    [(7731612620607788500,0,1),(807818931959019,0,2),(151313048665151282,0,4),(46786481776924000,1,2),(7371061690830803,2,3),(481541661442649934,3,4)]⟩
+
+lemma checkL1 : boxL1.OK dataL := by decide +kernel
+
 private lemma rowL (a b c d e u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ 20 * ‖d‖ - 13 * ‖c‖) (g1 : 0 ≤ ‖c‖ - ‖d‖)
     (g2 : 0 ≤ 50 * ‖e‖ - 17 * ‖c‖) (g3 : 0 ≤ 13 * ‖c‖ - 20 * ‖e‖) (hu : ‖u‖ ≤ ‖e‖)
     (hcap : ‖u‖ ≤ 11 * ‖c‖ / 25)
     (h5 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 16 841 (by norm_num))
-            (oneEdge (dist a c) 22 1160 (by norm_num)))
-          (fuse (oneEdge (dist a d) 22 1189 (by norm_num))
-            (oneEdge (dist a e) 23 1769 (by norm_num))))
-        (fuse (fuse (oneEdge (dist a u) 10 812 (by norm_num))
-            (oneEdge (dist b c) 22 1160 (by norm_num)))
-          (fuse (oneEdge (dist b d) 22 1189 (by norm_num))
-            (oneEdge (dist b e) 23 1769 (by norm_num)))))
-      (fuse (fuse (fuse (oneEdge (dist b u) 10 812 (by norm_num))
-            (oneEdge (dist c d) 32 1640 (by norm_num)))
-          (fuse (oneEdge (dist c e) 33 2440 (by norm_num))
-            (oneEdge (dist c u) 15 1120 (by norm_num))))
-        (fuse (fuse (oneEdge (dist d e) 33 2501 (by norm_num))
-            (oneEdge (dist d u) 15 1148 (by norm_num)))
-          (oneEdge (dist e u) 12 1708 (by norm_num)))))
-  refine exclude hc
-    (464969 * ‖a‖ / 5000 + 464969 * ‖b‖ / 5000 + 464969 * ‖c‖ / 5000 +
-      464969 * ‖d‖ / 5000 + 464969 * ‖e‖ / 5000)
-    (6612 * ‖a‖ ^ 2 + 6612 * ‖b‖ ^ 2 + 9120 * ‖c‖ ^ 2 + 9348 * ‖d‖ ^ 2 +
-      13908 * ‖e‖ ^ 2 + 6384 * ‖u‖ ^ 2)
-    (378/79) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread6 a b c d e u 29 29 40 41 61 28
-  · rw [hra, hrb]
-    rcases le_total (25 * ‖e‖) (11 * ‖c‖) with hsmall | hlarge
-    · have g4 : 0 ≤ 11 * ‖c‖ - 25 * ‖e‖ := sub_nonneg.mpr hsmall
-      linear_combination
-        (2413152/79) * radiusSquare (norm_nonneg u) hu +
-          (71259102494081/39500000000) * mul_nonneg g0 g1 +
-          (16355922317113/30612500000000) * mul_nonneg g0 g3 +
-          (2467829729556907/128572500000000) * mul_nonneg g1 g3 +
-          (142056253559501/207375000000) * mul_nonneg g1 g4 +
-          (275583290163751/214287500000000) * mul_nonneg g2 g3 +
-          (1494174890435523/21428750000000) * mul_nonneg g2 g4
-    · have g4 : 0 ≤ 25 * ‖e‖ - 11 * ‖c‖ := sub_nonneg.mpr hlarge
-      linear_combination
-        (2413152/79) * radiusSquare (norm_nonneg u) hcap +
-          (71259102494081/39500000000) * mul_nonneg g0 g1 +
-          (807818931959019/4285750000000000) * mul_nonneg g0 g2 +
-          (348647577569473/9875000000000) * mul_nonneg g0 g4 +
-          (11696620444231/1071437500000) * mul_nonneg g1 g2 +
-          (1053008812975829/612250000000000) * mul_nonneg g2 g3 +
-          (34395832960189281/306125000000000) * mul_nonneg g3 g4
-  · exact mixL a b c d e u s t h5
+  let P : ℕ → E := fun idx => [a,b,c,d,e,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataL.trips := by
+    apply in_book (i:=5) (n:=5); exact h5
+  have bill : 0 ≤ val dataL.fees F := by
+    norm_num [dataL,F,List.getD]
+  rcases le_total (25 * ‖e‖) (11 * ‖c‖) with side | side
+  · refine reject P F okL checkL0 bad bill ?_
+    simp only [Fits,dataL,boxL0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+    norm_num [Cert.image,radiiAt,P,List.getD]
+    all_goals repeat' apply And.intro
+    all_goals linarith only [hra,hrb,hu,hcap,side,g0,g1,g2,g3]
+  · refine reject P F okL checkL1 bad bill ?_
+    simp only [Fits,dataL,boxL1,List.forall_mem_cons,List.forall_mem_nil,and_true]
+    norm_num [Cert.image,radiiAt,P,List.getD]
+    all_goals repeat' apply And.intro
+    all_goals linarith only [hra,hrb,hu,hcap,side,g0,g1,g2,g3]
+def dataM : Data :=
+  ⟨book 5 5 [(1,[0,3,4,2,1]),(5,[0,4,2,3,1]),(4,[1,3,2,4,0]),(1,[1,3,4,2,0]),(1,[1,4,2,3,0]),(8,[2,0,3,4,1]),(4,[3,2,4,0,1]),(4,[3,4,1,2,0]),(3,[4,2,1,3,0]),(5,[4,3,2,1,0])],
+    [[(17,0),(17,1),(23,2),(24,3),(26,4),(15,5)]], 70, 13,
+    [(36,0),(36,1),(36,2),(36,3),(36,4)], [(2074,0),(2074,1),(2806,2),(2928,3),(3172,4),(1830,5)], [(-36,2),(-36,3),(-36,4)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
-private lemma mixM (a b c d e u : E) (s t : ℝ)
-    (h5 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0)]) :
-    134991 * ‖a‖ / 2500 + 134991 * ‖b‖ / 2500 + 134991 * ‖c‖ / 2500 +
-      134991 * ‖d‖ / 2500 + 134991 * ‖e‖ / 2500 <
-    ((((9 * dist a b + 13 * dist a c) +
-          (13 * dist a d + 13 * dist a e)) +
-        ((6 * dist a u + 13 * dist b c) +
-          (13 * dist b d + 13 * dist b e))) +
-      (((6 * dist b u + 19 * dist c d) +
-          (19 * dist c e + 8 * dist c u)) +
-        ((19 * dist d e + 8 * dist d u) + 8 * dist e u))) := by
-  let f5 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h5 [(a, s), (d, 0), (e, 0), (c, 0), (b, t)]
-    ((show List.Perm ([0, 3, 4, 2, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p2 := h5 [(a, s), (e, 0), (c, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 4, 2, 3, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p3 := h5 [(b, t), (d, 0), (c, 0), (e, 0), (a, s)]
-    ((show List.Perm ([1, 3, 2, 4, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p4 := h5 [(b, t), (d, 0), (e, 0), (c, 0), (a, s)]
-    ((show List.Perm ([1, 3, 4, 2, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p5 := h5 [(b, t), (e, 0), (c, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 4, 2, 3, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p6 := h5 [(c, 0), (a, s), (d, 0), (e, 0), (b, t)]
-    ((show List.Perm ([2, 0, 3, 4, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p7 := h5 [(d, 0), (c, 0), (e, 0), (a, s), (b, t)]
-    ((show List.Perm ([3, 2, 4, 0, 1] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p8 := h5 [(d, 0), (e, 0), (b, t), (c, 0), (a, s)]
-    ((show List.Perm ([3, 4, 1, 2, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p9 := h5 [(e, 0), (c, 0), (b, t), (d, 0), (a, s)]
-    ((show List.Perm ([4, 2, 1, 3, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  have p10 := h5 [(e, 0), (d, 0), (c, 0), (b, t), (a, s)]
-    ((show List.Perm ([4, 3, 2, 1, 0] : List ℕ) [0, 1, 2, 3, 4] by decide).map f5)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 ⊢
-  linear_combination
-    1 * p1 + 5 * p2 + 4 * p3 + 1 * p4 + 1 * p5 + 8 * p6 + 4 * p7 + 4 * p8 + 3 * p9 + 5 * p10
+lemma okM : dataM.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 6000000 in
+def boxM0 : Cert :=
+  ⟨2, 49, [(2,2),(2,2),(2,2),(2,3),(2,4),(1,2)],
+    [[(1,2),(-1,3)],[(1,3),(-1,4)],[(20,4),(-13,2)]],
+    [(258074761471232,0,0),(3849120205042432,0,1),(296933344357120,0,2),(316727180633408,1,1),(210439825874560,1,2),(707457684800,2,2)]⟩
+
+lemma checkM0 : boxM0.OK dataM := by decide +kernel
+
 private lemma rowM (a b c d e u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ ‖c‖ - ‖d‖) (g1 : 0 ≤ ‖d‖ - ‖e‖)
     (g2 : 0 ≤ 20 * ‖e‖ - 13 * ‖c‖) (hu : ‖u‖ ≤ ‖c‖ / 2)
     (h5 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (oneEdge (dist a b) 9 289 (by norm_num))
-            (oneEdge (dist a c) 13 391 (by norm_num)))
-          (fuse (oneEdge (dist a d) 13 408 (by norm_num))
-            (oneEdge (dist a e) 13 442 (by norm_num))))
-        (fuse (fuse (oneEdge (dist a u) 6 255 (by norm_num))
-            (oneEdge (dist b c) 13 391 (by norm_num)))
-          (fuse (oneEdge (dist b d) 13 408 (by norm_num))
-            (oneEdge (dist b e) 13 442 (by norm_num)))))
-      (fuse (fuse (fuse (oneEdge (dist b u) 6 255 (by norm_num))
-            (oneEdge (dist c d) 19 552 (by norm_num)))
-          (fuse (oneEdge (dist c e) 19 598 (by norm_num))
-            (oneEdge (dist c u) 8 345 (by norm_num))))
-        (fuse (fuse (oneEdge (dist d e) 19 624 (by norm_num))
-            (oneEdge (dist d u) 8 360 (by norm_num)))
-          (oneEdge (dist e u) 8 390 (by norm_num)))))
-  refine exclude hc
-    (134991 * ‖a‖ / 2500 + 134991 * ‖b‖ / 2500 + 134991 * ‖c‖ / 2500 +
-      134991 * ‖d‖ / 2500 + 134991 * ‖e‖ / 2500)
-    (2074 * ‖a‖ ^ 2 + 2074 * ‖b‖ ^ 2 + 2806 * ‖c‖ ^ 2 + 2928 * ‖d‖ ^ 2 +
-      3172 * ‖e‖ ^ 2 + 1830 * ‖u‖ ^ 2)
-    (70/13) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread6 a b c d e u 17 17 23 24 26 15
-  · rw [hra, hrb]
-    linear_combination
-      (128100/13) * radiusSquare (norm_nonneg u) hu +
-        (1008104536997/995312500) * mul_nonneg g0 g0 +
-        (15035625800947/995312500) * mul_nonneg g0 g1 +
-        (231979175279/199062500) * mul_nonneg g0 g2 +
-        (4948862197397/3981250000) * mul_nonneg g1 g1 +
-        (328812227929/398125000) * mul_nonneg g1 g2 +
-        (442161053/159250000) * mul_nonneg g2 g2
-  · exact mixM a b c d e u s t h5
+  let P : ℕ → E := fun idx => [a,b,c,d,e,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataM.trips := by
+    apply in_book (i:=5) (n:=5); exact h5
+  have bill : 0 ≤ val dataM.fees F := by
+    norm_num [dataM,F,List.getD]
+  refine reject P F okM checkM0 bad bill ?_
+  simp only [Fits,dataM,boxM0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1,g2]
+def dataN : Data :=
+  ⟨book 6 6 [(3,[0,2,5,3,4,1]),(3,[0,3,2,4,5,1]),(5,[0,5,3,2,4,1]),(4,[1,3,2,5,4,0]),(7,[1,5,3,4,2,0]),(6,[2,3,5,1,4,0]),(6,[2,4,5,0,3,1]),(3,[2,5,4,3,0,1]),(5,[3,2,0,5,4,1]),(3,[3,4,0,5,2,1]),(7,[3,5,4,0,2,1]),(3,[4,0,3,2,5,1]),(5,[4,1,2,5,3,0]),(5,[4,3,2,1,5,0]),(12,[5,2,4,3,1,0]),(1,[5,4,0,3,2,1])],
+    [[(12,0),(12,1),(16,2),(19,3),(25,4),(25,5),(12,6)]], 227, 6,
+    [(78,0),(78,1),(78,2),(78,3),(78,4),(78,5)], [(1452,0),(1452,1),(1936,2),(2299,3),(3025,4),(3025,5),(1452,6)], [(-78,2),(-78,3),(-78,4),(-78,5)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 20000000 in
-private lemma mixN (a b c d e f u : E) (s t : ℝ)
-    (h6 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0)]) :
-    584961 * ‖a‖ / 5000 + 584961 * ‖b‖ / 5000 + 584961 * ‖c‖ / 5000 +
-      584961 * ‖d‖ / 5000 + 584961 * ‖e‖ / 5000 + 584961 * ‖f‖ / 5000 <
-    (((((15 * dist a b + 22 * dist a c) + 21 * dist a d) +
-          ((24 * dist a e + 24 * dist a f) + 11 * dist a u)) +
-        (((21 * dist b c + 22 * dist b d) + 24 * dist b e) +
-          (24 * dist b f + 11 * dist b u))) +
-      ((((32 * dist c d + 33 * dist c e) + 33 * dist c f) +
-          (15 * dist c u + 33 * dist d e)) +
-        (((33 * dist d f + 15 * dist d u) + 29 * dist e f) +
-          (13 * dist e u + 13 * dist f u)))) := by
-  let f6 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h6 [(a, s), (c, 0), (f, 0), (d, 0), (e, 0), (b, t)]
-    ((show List.Perm ([0, 2, 5, 3, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p2 := h6 [(a, s), (d, 0), (c, 0), (e, 0), (f, 0), (b, t)]
-    ((show List.Perm ([0, 3, 2, 4, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p3 := h6 [(a, s), (f, 0), (d, 0), (c, 0), (e, 0), (b, t)]
-    ((show List.Perm ([0, 5, 3, 2, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p4 := h6 [(b, t), (d, 0), (c, 0), (f, 0), (e, 0), (a, s)]
-    ((show List.Perm ([1, 3, 2, 5, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p5 := h6 [(b, t), (f, 0), (d, 0), (e, 0), (c, 0), (a, s)]
-    ((show List.Perm ([1, 5, 3, 4, 2, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p6 := h6 [(c, 0), (d, 0), (f, 0), (b, t), (e, 0), (a, s)]
-    ((show List.Perm ([2, 3, 5, 1, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p7 := h6 [(c, 0), (e, 0), (f, 0), (a, s), (d, 0), (b, t)]
-    ((show List.Perm ([2, 4, 5, 0, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p8 := h6 [(c, 0), (f, 0), (e, 0), (d, 0), (a, s), (b, t)]
-    ((show List.Perm ([2, 5, 4, 3, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p9 := h6 [(d, 0), (c, 0), (a, s), (f, 0), (e, 0), (b, t)]
-    ((show List.Perm ([3, 2, 0, 5, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p10 := h6 [(d, 0), (e, 0), (a, s), (f, 0), (c, 0), (b, t)]
-    ((show List.Perm ([3, 4, 0, 5, 2, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p11 := h6 [(d, 0), (f, 0), (e, 0), (a, s), (c, 0), (b, t)]
-    ((show List.Perm ([3, 5, 4, 0, 2, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p12 := h6 [(e, 0), (a, s), (d, 0), (c, 0), (f, 0), (b, t)]
-    ((show List.Perm ([4, 0, 3, 2, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p13 := h6 [(e, 0), (b, t), (c, 0), (f, 0), (d, 0), (a, s)]
-    ((show List.Perm ([4, 1, 2, 5, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p14 := h6 [(e, 0), (d, 0), (c, 0), (b, t), (f, 0), (a, s)]
-    ((show List.Perm ([4, 3, 2, 1, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p15 := h6 [(f, 0), (c, 0), (e, 0), (d, 0), (b, t), (a, s)]
-    ((show List.Perm ([5, 2, 4, 3, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p16 := h6 [(f, 0), (e, 0), (a, s), (d, 0), (c, 0), (b, t)]
-    ((show List.Perm ([5, 4, 0, 3, 2, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 ⊢
-  linear_combination
-    3 * p1 + 3 * p2 + 5 * p3 + 4 * p4 + 7 * p5 + 6 * p6 + 6 * p7 + 3 * p8 + 5 * p9 + 3 * p10 +
-      7 * p11 + 3 * p12 + 5 * p13 + 5 * p14 + 12 * p15 + 1 * p16
+lemma okN : dataN.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 15000000 in
+def boxN0 : Cert :=
+  ⟨25, 7, [(25,2),(25,2),(25,2),(25,3),(25,4),(25,5),(11,2)],
+    [[(1,2),(-1,3)],[(1,3),(-1,4)],[(1,4),(-1,5)],[(13,2),(-20,4)],[(25,5),(-11,2)]],
+    [(4473612636220000,0,0),(204490119636460000,0,1),(225071806442328000,0,2),(11367702078155000,0,4),(7625903509945000,1,1),(107691161845168000,1,2),(9546783015045000,1,4),(8221311007753600,2,3),(10579659139611800,2,4),(452163234190000,3,4)]⟩
+
+lemma checkN0 : boxN0.OK dataN := by decide +kernel
+
 private lemma rowN (a b c d e f u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ ‖c‖ - ‖d‖) (g1 : 0 ≤ ‖d‖ - ‖e‖)
     (g2 : 0 ≤ ‖e‖ - ‖f‖) (g3 : 0 ≤ 13 * ‖c‖ - 20 * ‖e‖) (g4 : 0 ≤ 25 * ‖f‖ - 11 * ‖c‖)
     (hu : ‖u‖ ≤ 11 * ‖c‖ / 25)
     (h6 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (fuse (oneEdge (dist a b) 15 144 (by norm_num))
-              (oneEdge (dist a c) 22 192 (by norm_num)))
-            (oneEdge (dist a d) 21 228 (by norm_num)))
-          (fuse (fuse (oneEdge (dist a e) 24 300 (by norm_num))
-              (oneEdge (dist a f) 24 300 (by norm_num)))
-            (oneEdge (dist a u) 11 144 (by norm_num))))
-        (fuse (fuse (fuse (oneEdge (dist b c) 21 192 (by norm_num))
-              (oneEdge (dist b d) 22 228 (by norm_num)))
-            (oneEdge (dist b e) 24 300 (by norm_num)))
-          (fuse (oneEdge (dist b f) 24 300 (by norm_num))
-            (oneEdge (dist b u) 11 144 (by norm_num)))))
-      (fuse (fuse (fuse (fuse (oneEdge (dist c d) 32 304 (by norm_num))
-              (oneEdge (dist c e) 33 400 (by norm_num)))
-            (oneEdge (dist c f) 33 400 (by norm_num)))
-          (fuse (oneEdge (dist c u) 15 192 (by norm_num))
-            (oneEdge (dist d e) 33 475 (by norm_num))))
-        (fuse (fuse (fuse (oneEdge (dist d f) 33 475 (by norm_num))
-              (oneEdge (dist d u) 15 228 (by norm_num)))
-            (oneEdge (dist e f) 29 625 (by norm_num)))
-          (fuse (oneEdge (dist e u) 13 300 (by norm_num))
-            (oneEdge (dist f u) 13 300 (by norm_num))))))
-  refine exclude hc
-    (584961 * ‖a‖ / 5000 + 584961 * ‖b‖ / 5000 + 584961 * ‖c‖ / 5000 +
-      584961 * ‖d‖ / 5000 + 584961 * ‖e‖ / 5000 + 584961 * ‖f‖ / 5000)
-    (1452 * ‖a‖ ^ 2 + 1452 * ‖b‖ ^ 2 + 1936 * ‖c‖ ^ 2 + 2299 * ‖d‖ ^ 2 +
-      3025 * ‖e‖ ^ 2 + 3025 * ‖f‖ ^ 2 + 1452 * ‖u‖ ^ 2)
-    (227/6) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread7 a b c d e f u 12 12 16 19 25 25 12
-  · rw [hra, hrb]
-    linear_combination
-      (54934) * radiusSquare (norm_nonneg u) hu +
-        (31954375973/18750000) * mul_nonneg g0 g0 +
-        (1460643711689/18750000) * mul_nonneg g0 g1 +
-        (9377991935097/109375000) * mul_nonneg g0 g2 +
-        (2273540415631/525000000) * mul_nonneg g0 g4 +
-        (217882957427/75000000) * mul_nonneg g1 g1 +
-        (6730697615323/164062500) * mul_nonneg g1 g2 +
-        (636452201003/175000000) * mul_nonneg g1 g4 +
-        (2569159689923/820312500) * mul_nonneg g2 g3 +
-        (7556899385437/1875000000) * mul_nonneg g2 g4 +
-        (45216323419/262500000) * mul_nonneg g3 g4
-  · exact mixN a b c d e f u s t h6
+  let P : ℕ → E := fun idx => [a,b,c,d,e,f,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataN.trips := by
+    apply in_book (i:=6) (n:=6); exact h6
+  have bill : 0 ≤ val dataN.fees F := by
+    norm_num [dataN,F,List.getD]
+  refine reject P F okN checkN0 bad bill ?_
+  simp only [Fits,dataN,boxN0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1,g2,g3,g4]
+def dataO : Data :=
+  ⟨book 6 6 [(3,[0,2,5,3,4,1]),(3,[0,3,2,4,5,1]),(2,[1,2,5,4,3,0]),(1,[1,3,2,5,4,0]),(3,[1,4,2,3,5,0]),(4,[2,3,5,4,1,0]),(4,[2,4,3,1,5,0]),(3,[3,2,0,5,4,1]),(1,[3,4,5,1,2,0]),(3,[3,5,0,4,2,1]),(1,[3,5,4,2,0,1]),(5,[4,0,3,2,5,1]),(3,[4,5,2,1,3,0]),(4,[5,2,4,3,1,0]),(4,[5,3,4,0,2,1])],
+    [[(9,0),(9,1),(12,2),(13,3),(15,4),(16,5),(8,6)]], 176, 7,
+    [(44,0),(44,1),(44,2),(44,3),(44,4),(44,5)], [(738,0),(738,1),(984,2),(1066,3),(1230,4),(1312,5),(656,6)], [(-44,2),(-44,3),(-44,4),(-44,5)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 20000000 in
-private lemma mixO (a b c d e f u : E) (s t : ℝ)
-    (h6 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0)]) :
-    164989 * ‖a‖ / 2500 + 164989 * ‖b‖ / 2500 + 164989 * ‖c‖ / 2500 +
-      164989 * ‖d‖ / 2500 + 164989 * ‖e‖ / 2500 + 164989 * ‖f‖ / 2500 <
-    (((((9 * dist a b + 12 * dist a c) + 13 * dist a d) +
-          ((13 * dist a e + 13 * dist a f) + 6 * dist a u)) +
-        (((13 * dist b c + 12 * dist b d) + 13 * dist b e) +
-          (13 * dist b f + 6 * dist b u))) +
-      ((((19 * dist c d + 18 * dist c e) + 18 * dist c f) +
-          (8 * dist c u + 18 * dist d e)) +
-        (((18 * dist d f + 8 * dist d u) + 18 * dist e f) +
-          (8 * dist e u + 8 * dist f u)))) := by
-  let f6 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h6 [(a, s), (c, 0), (f, 0), (d, 0), (e, 0), (b, t)]
-    ((show List.Perm ([0, 2, 5, 3, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p2 := h6 [(a, s), (d, 0), (c, 0), (e, 0), (f, 0), (b, t)]
-    ((show List.Perm ([0, 3, 2, 4, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p3 := h6 [(b, t), (c, 0), (f, 0), (e, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 2, 5, 4, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p4 := h6 [(b, t), (d, 0), (c, 0), (f, 0), (e, 0), (a, s)]
-    ((show List.Perm ([1, 3, 2, 5, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p5 := h6 [(b, t), (e, 0), (c, 0), (d, 0), (f, 0), (a, s)]
-    ((show List.Perm ([1, 4, 2, 3, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p6 := h6 [(c, 0), (d, 0), (f, 0), (e, 0), (b, t), (a, s)]
-    ((show List.Perm ([2, 3, 5, 4, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p7 := h6 [(c, 0), (e, 0), (d, 0), (b, t), (f, 0), (a, s)]
-    ((show List.Perm ([2, 4, 3, 1, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p8 := h6 [(d, 0), (c, 0), (a, s), (f, 0), (e, 0), (b, t)]
-    ((show List.Perm ([3, 2, 0, 5, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p9 := h6 [(d, 0), (e, 0), (f, 0), (b, t), (c, 0), (a, s)]
-    ((show List.Perm ([3, 4, 5, 1, 2, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p10 := h6 [(d, 0), (f, 0), (a, s), (e, 0), (c, 0), (b, t)]
-    ((show List.Perm ([3, 5, 0, 4, 2, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p11 := h6 [(d, 0), (f, 0), (e, 0), (c, 0), (a, s), (b, t)]
-    ((show List.Perm ([3, 5, 4, 2, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p12 := h6 [(e, 0), (a, s), (d, 0), (c, 0), (f, 0), (b, t)]
-    ((show List.Perm ([4, 0, 3, 2, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p13 := h6 [(e, 0), (f, 0), (c, 0), (b, t), (d, 0), (a, s)]
-    ((show List.Perm ([4, 5, 2, 1, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p14 := h6 [(f, 0), (c, 0), (e, 0), (d, 0), (b, t), (a, s)]
-    ((show List.Perm ([5, 2, 4, 3, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  have p15 := h6 [(f, 0), (d, 0), (e, 0), (a, s), (c, 0), (b, t)]
-    ((show List.Perm ([5, 3, 4, 0, 2, 1] : List ℕ) [0, 1, 2, 3, 4, 5] by decide).map f6)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 ⊢
-  linear_combination
-    3 * p1 + 3 * p2 + 2 * p3 + 1 * p4 + 3 * p5 + 4 * p6 + 4 * p7 + 3 * p8 + 1 * p9 + 3 * p10 +
-      1 * p11 + 5 * p12 + 3 * p13 + 4 * p14 + 4 * p15
+lemma okO : dataO.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 15000000 in
+def boxO0 : Cert :=
+  ⟨25, 1, [(25,2),(25,2),(25,2),(25,3),(25,4),(25,5),(11,2)],
+    [[(1,2),(-1,3)],[(1,3),(-1,4)],[(1,4),(-1,5)],[(2,5),(-1,2)]],
+    [(829098186070000,0,0),(12505122724600000,0,1),(19744049077060000,0,2),(12589487714760000,0,3),(1855520447000000,1,1),(14760959063400000,1,2),(12003438616400000,1,3),(1280934524870000,2,2),(7809389518040000,2,3),(452835104920000,3,3)]⟩
+
+lemma checkO0 : boxO0.OK dataO := by decide +kernel
+
 private lemma rowO (a b c d e f u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ ‖c‖ - ‖d‖) (g1 : 0 ≤ ‖d‖ - ‖e‖)
     (g2 : 0 ≤ ‖e‖ - ‖f‖) (g3 : 0 ≤ 2 * ‖f‖ - ‖c‖) (hu : ‖u‖ ≤ 11 * ‖c‖ / 25)
     (h6 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (fuse (oneEdge (dist a b) 9 81 (by norm_num))
-              (oneEdge (dist a c) 12 108 (by norm_num)))
-            (oneEdge (dist a d) 13 117 (by norm_num)))
-          (fuse (fuse (oneEdge (dist a e) 13 135 (by norm_num))
-              (oneEdge (dist a f) 13 144 (by norm_num)))
-            (oneEdge (dist a u) 6 72 (by norm_num))))
-        (fuse (fuse (fuse (oneEdge (dist b c) 13 108 (by norm_num))
-              (oneEdge (dist b d) 12 117 (by norm_num)))
-            (oneEdge (dist b e) 13 135 (by norm_num)))
-          (fuse (oneEdge (dist b f) 13 144 (by norm_num))
-            (oneEdge (dist b u) 6 72 (by norm_num)))))
-      (fuse (fuse (fuse (fuse (oneEdge (dist c d) 19 156 (by norm_num))
-              (oneEdge (dist c e) 18 180 (by norm_num)))
-            (oneEdge (dist c f) 18 192 (by norm_num)))
-          (fuse (oneEdge (dist c u) 8 96 (by norm_num))
-            (oneEdge (dist d e) 18 195 (by norm_num))))
-        (fuse (fuse (fuse (oneEdge (dist d f) 18 208 (by norm_num))
-              (oneEdge (dist d u) 8 104 (by norm_num)))
-            (oneEdge (dist e f) 18 240 (by norm_num)))
-          (fuse (oneEdge (dist e u) 8 120 (by norm_num))
-            (oneEdge (dist f u) 8 128 (by norm_num))))))
-  refine exclude hc
-    (164989 * ‖a‖ / 2500 + 164989 * ‖b‖ / 2500 + 164989 * ‖c‖ / 2500 +
-      164989 * ‖d‖ / 2500 + 164989 * ‖e‖ / 2500 + 164989 * ‖f‖ / 2500)
-    (738 * ‖a‖ ^ 2 + 738 * ‖b‖ ^ 2 + 984 * ‖c‖ ^ 2 + 1066 * ‖d‖ ^ 2 + 1230 * ‖e‖ ^ 2 +
-      1312 * ‖f‖ ^ 2 + 656 * ‖u‖ ^ 2)
-    (176/7) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread7 a b c d e f u 9 9 12 13 15 16 8
-  · rw [hra, hrb]
-    linear_combination
-      (115456/7) * radiusSquare (norm_nonneg u) hu +
-        (11844259801/6250000) * mul_nonneg g0 g0 +
-        (62525613623/2187500) * mul_nonneg g0 g1 +
-        (141028921979/3125000) * mul_nonneg g0 g2 +
-        (314737192869/10937500) * mul_nonneg g0 g3 +
-        (1855520447/437500) * mul_nonneg g1 g1 +
-        (73804795317/2187500) * mul_nonneg g1 g2 +
-        (4286942363/156250) * mul_nonneg g1 g3 +
-        (18299064641/6250000) * mul_nonneg g2 g2 +
-        (195234737951/10937500) * mul_nonneg g2 g3 +
-        (11320877623/10937500) * mul_nonneg g3 g3
-  · exact mixO a b c d e f u s t h6
+  let P : ℕ → E := fun idx => [a,b,c,d,e,f,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataO.trips := by
+    apply in_book (i:=6) (n:=6); exact h6
+  have bill : 0 ≤ val dataO.fees F := by
+    norm_num [dataO,F,List.getD]
+  refine reject P F okO checkO0 bad bill ?_
+  simp only [Fits,dataO,boxO0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1,g2,g3]
+def dataP : Data :=
+  ⟨book 7 7 [(4,[0,6,2,4,5,3,1]),(11,[0,6,4,3,2,5,1]),(4,[1,3,5,2,6,4,0]),(1,[1,4,2,3,5,6,0]),(10,[1,6,5,4,3,2,0]),(8,[2,4,6,1,5,3,0]),(2,[2,5,3,4,0,6,1]),(10,[2,5,6,3,0,4,1]),(2,[3,2,1,5,4,6,0]),(4,[3,5,6,1,4,2,0]),(14,[3,6,2,4,5,0,1]),(7,[4,3,1,2,6,5,0]),(4,[4,5,2,3,0,6,1]),(3,[4,6,2,0,5,3,1]),(6,[4,6,3,5,2,1,0]),(7,[5,1,4,3,6,2,0]),(7,[5,2,0,6,4,3,1]),(2,[5,3,2,6,4,1,0]),(3,[5,6,1,3,2,4,0]),(3,[6,2,3,1,5,4,0]),(7,[6,3,2,1,4,5,0]),(9,[6,5,3,0,4,2,1])],
+    [[(42,0),(42,1),(57,2),(64,3),(71,4),(78,5),(85,6),(40,7)]], 278, 33,
+    [(128,0),(128,1),(128,2),(128,3),(128,4),(128,5),(128,6)], [(20118,0),(20118,1),(27303,2),(30656,3),(34009,4),(37362,5),(40715,6),(19160,7)], [(-128,2),(-128,3),(-128,4),(-128,5),(-128,6)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 20000000 in
-private lemma mixP (a b c d e f g u : E) (s t : ℝ)
-    (h7 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0)]) :
-    119992 * ‖a‖ / 625 + 119992 * ‖b‖ / 625 + 119992 * ‖c‖ / 625 +
-      119992 * ‖d‖ / 625 + 119992 * ‖e‖ / 625 + 119992 * ‖f‖ / 625 +
-      119992 * ‖g‖ / 625 <
-    (((((22 * dist a b + 31 * dist a c) +
-            (31 * dist a d + 31 * dist a e)) +
-          ((31 * dist a f + 31 * dist a g) + 15 * dist a u)) +
-        (((31 * dist b c + 31 * dist b d) +
-            (31 * dist b e + 31 * dist b f)) +
-          ((31 * dist b g + 15 * dist b u) + 43 * dist c d))) +
-      ((((43 * dist c e + 44 * dist c f) +
-            (44 * dist c g + 20 * dist c u)) +
-          ((44 * dist d e + 43 * dist d f) + 44 * dist d g)) +
-        (((20 * dist d u + 44 * dist e f) +
-            (43 * dist e g + 20 * dist e u)) +
-          ((44 * dist f g + 19 * dist f u) + 19 * dist g u)))) := by
-  let f7 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h7 [(a, s), (g, 0), (c, 0), (e, 0), (f, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 6, 2, 4, 5, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p2 := h7 [(a, s), (g, 0), (e, 0), (d, 0), (c, 0), (f, 0), (b, t)]
-    ((show List.Perm ([0, 6, 4, 3, 2, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p3 := h7 [(b, t), (d, 0), (f, 0), (c, 0), (g, 0), (e, 0), (a, s)]
-    ((show List.Perm ([1, 3, 5, 2, 6, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p4 := h7 [(b, t), (e, 0), (c, 0), (d, 0), (f, 0), (g, 0), (a, s)]
-    ((show List.Perm ([1, 4, 2, 3, 5, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p5 := h7 [(b, t), (g, 0), (f, 0), (e, 0), (d, 0), (c, 0), (a, s)]
-    ((show List.Perm ([1, 6, 5, 4, 3, 2, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p6 := h7 [(c, 0), (e, 0), (g, 0), (b, t), (f, 0), (d, 0), (a, s)]
-    ((show List.Perm ([2, 4, 6, 1, 5, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p7 := h7 [(c, 0), (f, 0), (d, 0), (e, 0), (a, s), (g, 0), (b, t)]
-    ((show List.Perm ([2, 5, 3, 4, 0, 6, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p8 := h7 [(c, 0), (f, 0), (g, 0), (d, 0), (a, s), (e, 0), (b, t)]
-    ((show List.Perm ([2, 5, 6, 3, 0, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p9 := h7 [(d, 0), (c, 0), (b, t), (f, 0), (e, 0), (g, 0), (a, s)]
-    ((show List.Perm ([3, 2, 1, 5, 4, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p10 := h7 [(d, 0), (f, 0), (g, 0), (b, t), (e, 0), (c, 0), (a, s)]
-    ((show List.Perm ([3, 5, 6, 1, 4, 2, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p11 := h7 [(d, 0), (g, 0), (c, 0), (e, 0), (f, 0), (a, s), (b, t)]
-    ((show List.Perm ([3, 6, 2, 4, 5, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p12 := h7 [(e, 0), (d, 0), (b, t), (c, 0), (g, 0), (f, 0), (a, s)]
-    ((show List.Perm ([4, 3, 1, 2, 6, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p13 := h7 [(e, 0), (f, 0), (c, 0), (d, 0), (a, s), (g, 0), (b, t)]
-    ((show List.Perm ([4, 5, 2, 3, 0, 6, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p14 := h7 [(e, 0), (g, 0), (c, 0), (a, s), (f, 0), (d, 0), (b, t)]
-    ((show List.Perm ([4, 6, 2, 0, 5, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p15 := h7 [(e, 0), (g, 0), (d, 0), (f, 0), (c, 0), (b, t), (a, s)]
-    ((show List.Perm ([4, 6, 3, 5, 2, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p16 := h7 [(f, 0), (b, t), (e, 0), (d, 0), (g, 0), (c, 0), (a, s)]
-    ((show List.Perm ([5, 1, 4, 3, 6, 2, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p17 := h7 [(f, 0), (c, 0), (a, s), (g, 0), (e, 0), (d, 0), (b, t)]
-    ((show List.Perm ([5, 2, 0, 6, 4, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p18 := h7 [(f, 0), (d, 0), (c, 0), (g, 0), (e, 0), (b, t), (a, s)]
-    ((show List.Perm ([5, 3, 2, 6, 4, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p19 := h7 [(f, 0), (g, 0), (b, t), (d, 0), (c, 0), (e, 0), (a, s)]
-    ((show List.Perm ([5, 6, 1, 3, 2, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p20 := h7 [(g, 0), (c, 0), (d, 0), (b, t), (f, 0), (e, 0), (a, s)]
-    ((show List.Perm ([6, 2, 3, 1, 5, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p21 := h7 [(g, 0), (d, 0), (c, 0), (b, t), (e, 0), (f, 0), (a, s)]
-    ((show List.Perm ([6, 3, 2, 1, 4, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  have p22 := h7 [(g, 0), (f, 0), (d, 0), (a, s), (e, 0), (c, 0), (b, t)]
-    ((show List.Perm ([6, 5, 3, 0, 4, 2, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6] by decide).map f7)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 ⊢
-  linear_combination
-    4 * p1 + 11 * p2 + 4 * p3 + 1 * p4 + 10 * p5 + 8 * p6 + 2 * p7 + 10 * p8 + 2 * p9 +
-      4 * p10 + 14 * p11 + 7 * p12 + 4 * p13 + 3 * p14 + 6 * p15 + 7 * p16 + 7 * p17 +
-      2 * p18 + 3 * p19 + 3 * p20 + 7 * p21 + 9 * p22
+lemma okP : dataP.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 15000000 in
+def boxP0 : Cert :=
+  ⟨20, 49, [(20,2),(20,2),(20,2),(20,3),(20,4),(20,5),(20,6),(9,2)],
+    [[(1,2),(-1,3)],[(1,3),(-1,4)],[(1,4),(-1,5)],[(1,5),(-1,6)],[(25,6),(-11,2)]],
+    [(141403007069619200,0,0),(14562688036979148800,0,1),(25971597339819059200,0,2),(34509533922658969600,0,3),(1607059911419955200,0,4),(101489365370700800,1,1),(16379979264503654400,1,2),(29686007078265907200,1,3),(1604842486881126400,1,4),(131711594594124800,2,2),(18337542233872844800,2,3),(1341627542342297600,2,4),(232069694739891200,3,3),(817415077803468800,3,4),(644101865292800,4,4)]⟩
+
+lemma checkP0 : boxP0.OK dataP := by decide +kernel
+
 private lemma rowP (a b c d e f g u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ ‖c‖ - ‖d‖) (g1 : 0 ≤ ‖d‖ - ‖e‖)
     (g2 : 0 ≤ ‖e‖ - ‖f‖) (g3 : 0 ≤ ‖f‖ - ‖g‖) (g4 : 0 ≤ 25 * ‖g‖ - 11 * ‖c‖)
     (hu : ‖u‖ ≤ 9 * ‖c‖ / 20)
     (h7 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (fuse (oneEdge (dist a b) 22 1764 (by norm_num))
-              (oneEdge (dist a c) 31 2394 (by norm_num)))
-            (fuse (oneEdge (dist a d) 31 2688 (by norm_num))
-              (oneEdge (dist a e) 31 2982 (by norm_num))))
-          (fuse (fuse (oneEdge (dist a f) 31 3276 (by norm_num))
-              (oneEdge (dist a g) 31 3570 (by norm_num)))
-            (oneEdge (dist a u) 15 1680 (by norm_num))))
-        (fuse (fuse (fuse (oneEdge (dist b c) 31 2394 (by norm_num))
-              (oneEdge (dist b d) 31 2688 (by norm_num)))
-            (fuse (oneEdge (dist b e) 31 2982 (by norm_num))
-              (oneEdge (dist b f) 31 3276 (by norm_num))))
-          (fuse (fuse (oneEdge (dist b g) 31 3570 (by norm_num))
-              (oneEdge (dist b u) 15 1680 (by norm_num)))
-            (oneEdge (dist c d) 43 3648 (by norm_num)))))
-      (fuse (fuse (fuse (fuse (oneEdge (dist c e) 43 4047 (by norm_num))
-              (oneEdge (dist c f) 44 4446 (by norm_num)))
-            (fuse (oneEdge (dist c g) 44 4845 (by norm_num))
-              (oneEdge (dist c u) 20 2280 (by norm_num))))
-          (fuse (fuse (oneEdge (dist d e) 44 4544 (by norm_num))
-              (oneEdge (dist d f) 43 4992 (by norm_num)))
-            (oneEdge (dist d g) 44 5440 (by norm_num))))
-        (fuse (fuse (fuse (oneEdge (dist d u) 20 2560 (by norm_num))
-              (oneEdge (dist e f) 44 5538 (by norm_num)))
-            (fuse (oneEdge (dist e g) 43 6035 (by norm_num))
-              (oneEdge (dist e u) 20 2840 (by norm_num))))
-          (fuse (fuse (oneEdge (dist f g) 44 6630 (by norm_num))
-              (oneEdge (dist f u) 19 3120 (by norm_num)))
-            (oneEdge (dist g u) 19 3400 (by norm_num))))))
-  refine exclude hc
-    (119992 * ‖a‖ / 625 + 119992 * ‖b‖ / 625 + 119992 * ‖c‖ / 625 +
-      119992 * ‖d‖ / 625 + 119992 * ‖e‖ / 625 + 119992 * ‖f‖ / 625 +
-      119992 * ‖g‖ / 625)
-    (20118 * ‖a‖ ^ 2 + 20118 * ‖b‖ ^ 2 + 27303 * ‖c‖ ^ 2 + 30656 * ‖d‖ ^ 2 +
-      34009 * ‖e‖ ^ 2 + 37362 * ‖f‖ ^ 2 + 40715 * ‖g‖ ^ 2 + 19160 * ‖u‖ ^ 2)
-    (278/33) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread8 a b c d e f g u 42 42 57 64 71 78 85 40
-  · rw [hra, hrb]
-    linear_combination
-      (5326480/33) * radiusSquare (norm_nonneg u) hu +
-        (5523554963657/2526562500) * mul_nonneg g0 g0 +
-        (284427500722249/1263281250) * mul_nonneg g0 g1 +
-        (507257760543341/1263281250) * mul_nonneg g0 g2 +
-        (674014334426933/1263281250) * mul_nonneg g0 g3 +
-        (31387888894921/1263281250) * mul_nonneg g0 g4 +
-        (3964428334793/2526562500) * mul_nonneg g1 g1 +
-        (106640490003279/421093750) * mul_nonneg g1 g2 +
-        (193268275249127/421093750) * mul_nonneg g1 g3 +
-        (31344579821897/1263281250) * mul_nonneg g1 g4 +
-        (5144984163833/2526562500) * mul_nonneg g2 g2 +
-        (358155121755329/1263281250) * mul_nonneg g2 g3 +
-        (26203662936373/1263281250) * mul_nonneg g2 g4 +
-        (9065222450777/2526562500) * mul_nonneg g3 g3 +
-        (15965138238349/1263281250) * mul_nonneg g3 g4 +
-        (25160229113/2526562500) * mul_nonneg g4 g4
-  · exact mixP a b c d e f g u s t h7
+  let P : ℕ → E := fun idx => [a,b,c,d,e,f,g,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataP.trips := by
+    apply in_book (i:=7) (n:=7); exact h7
+  have bill : 0 ≤ val dataP.fees F := by
+    norm_num [dataP,F,List.getD]
+  refine reject P F okP checkP0 bad bill ?_
+  simp only [Fits,dataP,boxP0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1,g2,g3,g4]
+def dataQ : Data :=
+  ⟨book 8 8 [(6,[0,2,4,6,7,5,3,1]),(5,[0,3,4,7,2,5,6,1]),(7,[1,2,6,5,7,3,4,0]),(3,[1,6,4,2,7,5,3,0]),(1,[1,7,6,4,3,2,5,0]),(7,[2,1,6,7,5,4,3,0]),(4,[2,3,6,0,4,7,5,1]),(4,[2,6,3,5,7,1,4,0]),(3,[3,2,6,5,4,7,1,0]),(4,[3,7,2,6,0,5,4,1]),(8,[3,7,6,4,0,2,5,1]),(1,[4,1,2,5,7,6,3,0]),(7,[4,1,3,6,5,2,7,0]),(2,[4,2,3,5,6,0,7,1]),(2,[4,3,6,7,2,0,5,1]),(3,[4,6,7,3,2,5,0,1]),(3,[5,1,3,4,2,7,6,0]),(8,[5,3,6,4,7,2,1,0]),(4,[5,4,7,0,3,2,6,1]),(6,[6,0,2,5,4,3,7,1]),(7,[6,2,4,7,1,3,5,0]),(1,[6,5,1,4,7,3,2,0]),(1,[6,7,2,3,5,4,0,1]),(3,[7,0,3,2,6,4,5,1]),(7,[7,0,5,6,3,2,4,1]),(4,[7,3,2,4,5,1,6,0]),(1,[7,4,3,5,2,6,0,1])],
+    [[(34,0),(34,1),(45,2),(50,3),(55,4),(60,5),(65,6),(67,7),(31,8)]], 341, 35,
+    [(112,0),(112,1),(112,2),(112,3),(112,4),(112,5),(112,6),(112,7)], [(14994,0),(14994,1),(19845,2),(22050,3),(24255,4),(26460,5),(28665,6),(29547,7),(13671,8)], [(-112,2),(-112,3),(-112,4),(-112,5),(-112,6),(-112,7)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 20000000 in
-private lemma mixQ (a b c d e f g h u : E) (s t : ℝ)
-    (h8 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0), (h, 0)]) :
-    104993 * ‖a‖ / 625 + 104993 * ‖b‖ / 625 + 104993 * ‖c‖ / 625 +
-      104993 * ‖d‖ / 625 + 104993 * ‖e‖ / 625 + 104993 * ‖f‖ / 625 +
-      104993 * ‖g‖ / 625 + 104993 * ‖h‖ / 625 <
-    ((((((16 * dist a b + 23 * dist a c) + 23 * dist a d) +
-            (24 * dist a e + 24 * dist a f)) +
-          ((24 * dist a g + 23 * dist a h) +
-            (11 * dist a u + 23 * dist b c))) +
-        ((((23 * dist b d + 24 * dist b e) + 25 * dist b f) +
-            (23 * dist b g + 23 * dist b h)) +
-          ((11 * dist b u + 33 * dist c d) +
-            (32 * dist c e + 32 * dist c f)))) +
-      (((((33 * dist c g + 33 * dist c h) + 15 * dist c u) +
-            (32 * dist d e + 32 * dist d f)) +
-          ((33 * dist d g + 33 * dist d h) +
-            (15 * dist d u + 32 * dist e f))) +
-        ((((32 * dist e g + 33 * dist e h) + 15 * dist e u) +
-            (32 * dist f g + 32 * dist f h)) +
-          ((15 * dist f u + 32 * dist g h) +
-            (15 * dist g u + 15 * dist h u))))) := by
-  let f8 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0), (h, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h8 [(a, s), (c, 0), (e, 0), (g, 0), (h, 0), (f, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 2, 4, 6, 7, 5, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p2 := h8 [(a, s), (d, 0), (e, 0), (h, 0), (c, 0), (f, 0), (g, 0), (b, t)]
-    ((show List.Perm ([0, 3, 4, 7, 2, 5, 6, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p3 := h8 [(b, t), (c, 0), (g, 0), (f, 0), (h, 0), (d, 0), (e, 0), (a, s)]
-    ((show List.Perm ([1, 2, 6, 5, 7, 3, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p4 := h8 [(b, t), (g, 0), (e, 0), (c, 0), (h, 0), (f, 0), (d, 0), (a, s)]
-    ((show List.Perm ([1, 6, 4, 2, 7, 5, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p5 := h8 [(b, t), (h, 0), (g, 0), (e, 0), (d, 0), (c, 0), (f, 0), (a, s)]
-    ((show List.Perm ([1, 7, 6, 4, 3, 2, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p6 := h8 [(c, 0), (b, t), (g, 0), (h, 0), (f, 0), (e, 0), (d, 0), (a, s)]
-    ((show List.Perm ([2, 1, 6, 7, 5, 4, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p7 := h8 [(c, 0), (d, 0), (g, 0), (a, s), (e, 0), (h, 0), (f, 0), (b, t)]
-    ((show List.Perm ([2, 3, 6, 0, 4, 7, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p8 := h8 [(c, 0), (g, 0), (d, 0), (f, 0), (h, 0), (b, t), (e, 0), (a, s)]
-    ((show List.Perm ([2, 6, 3, 5, 7, 1, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p9 := h8 [(d, 0), (c, 0), (g, 0), (f, 0), (e, 0), (h, 0), (b, t), (a, s)]
-    ((show List.Perm ([3, 2, 6, 5, 4, 7, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p10 := h8 [(d, 0), (h, 0), (c, 0), (g, 0), (a, s), (f, 0), (e, 0), (b, t)]
-    ((show List.Perm ([3, 7, 2, 6, 0, 5, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p11 := h8 [(d, 0), (h, 0), (g, 0), (e, 0), (a, s), (c, 0), (f, 0), (b, t)]
-    ((show List.Perm ([3, 7, 6, 4, 0, 2, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p12 := h8 [(e, 0), (b, t), (c, 0), (f, 0), (h, 0), (g, 0), (d, 0), (a, s)]
-    ((show List.Perm ([4, 1, 2, 5, 7, 6, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p13 := h8 [(e, 0), (b, t), (d, 0), (g, 0), (f, 0), (c, 0), (h, 0), (a, s)]
-    ((show List.Perm ([4, 1, 3, 6, 5, 2, 7, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p14 := h8 [(e, 0), (c, 0), (d, 0), (f, 0), (g, 0), (a, s), (h, 0), (b, t)]
-    ((show List.Perm ([4, 2, 3, 5, 6, 0, 7, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p15 := h8 [(e, 0), (d, 0), (g, 0), (h, 0), (c, 0), (a, s), (f, 0), (b, t)]
-    ((show List.Perm ([4, 3, 6, 7, 2, 0, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p16 := h8 [(e, 0), (g, 0), (h, 0), (d, 0), (c, 0), (f, 0), (a, s), (b, t)]
-    ((show List.Perm ([4, 6, 7, 3, 2, 5, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p17 := h8 [(f, 0), (b, t), (d, 0), (e, 0), (c, 0), (h, 0), (g, 0), (a, s)]
-    ((show List.Perm ([5, 1, 3, 4, 2, 7, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p18 := h8 [(f, 0), (d, 0), (g, 0), (e, 0), (h, 0), (c, 0), (b, t), (a, s)]
-    ((show List.Perm ([5, 3, 6, 4, 7, 2, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p19 := h8 [(f, 0), (e, 0), (h, 0), (a, s), (d, 0), (c, 0), (g, 0), (b, t)]
-    ((show List.Perm ([5, 4, 7, 0, 3, 2, 6, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p20 := h8 [(g, 0), (a, s), (c, 0), (f, 0), (e, 0), (d, 0), (h, 0), (b, t)]
-    ((show List.Perm ([6, 0, 2, 5, 4, 3, 7, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p21 := h8 [(g, 0), (c, 0), (e, 0), (h, 0), (b, t), (d, 0), (f, 0), (a, s)]
-    ((show List.Perm ([6, 2, 4, 7, 1, 3, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p22 := h8 [(g, 0), (f, 0), (b, t), (e, 0), (h, 0), (d, 0), (c, 0), (a, s)]
-    ((show List.Perm ([6, 5, 1, 4, 7, 3, 2, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p23 := h8 [(g, 0), (h, 0), (c, 0), (d, 0), (f, 0), (e, 0), (a, s), (b, t)]
-    ((show List.Perm ([6, 7, 2, 3, 5, 4, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p24 := h8 [(h, 0), (a, s), (d, 0), (c, 0), (g, 0), (e, 0), (f, 0), (b, t)]
-    ((show List.Perm ([7, 0, 3, 2, 6, 4, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p25 := h8 [(h, 0), (a, s), (f, 0), (g, 0), (d, 0), (c, 0), (e, 0), (b, t)]
-    ((show List.Perm ([7, 0, 5, 6, 3, 2, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p26 := h8 [(h, 0), (d, 0), (c, 0), (e, 0), (f, 0), (b, t), (g, 0), (a, s)]
-    ((show List.Perm ([7, 3, 2, 4, 5, 1, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  have p27 := h8 [(h, 0), (e, 0), (d, 0), (f, 0), (c, 0), (g, 0), (a, s), (b, t)]
-    ((show List.Perm ([7, 4, 3, 5, 2, 6, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7] by decide).map f8)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 ⊢
-  linear_combination
-    6 * p1 + 5 * p2 + 7 * p3 + 3 * p4 + 1 * p5 + 7 * p6 + 4 * p7 + 4 * p8 + 3 * p9 + 4 * p10 +
-      8 * p11 + 1 * p12 + 7 * p13 + 2 * p14 + 2 * p15 + 3 * p16 + 3 * p17 + 8 * p18 +
-      4 * p19 + 6 * p20 + 7 * p21 + 1 * p22 + 1 * p23 + 3 * p24 + 7 * p25 + 4 * p26 +
-      1 * p27
+lemma okQ : dataQ.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 15000000 in
+def boxQ0 : Cert :=
+  ⟨2, 121, [(2,2),(2,2),(2,2),(2,3),(2,4),(2,5),(2,6),(2,7),(1,2)],
+    [[(1,2),(-1,3)],[(1,3),(-1,4)],[(1,4),(-1,5)],[(1,5),(-1,6)],[(1,6),(-1,7)],[(20,7),(-9,2)]],
+    [(3346362641664000,0,0),(323826427452057600,0,1),(581409253620787200,0,2),(779441203789516800,0,3),(917922277958246400,0,4),(51629150086348800,0,5),(4363126162088960,1,1),(361919241196298240,1,2),(655561354068418560,1,3),(889652590940538880,1,4),(54996173870632960,1,5),(5046974385904640,2,2),(399346224347320320,2,3),(729047623922831360,2,4),(51746433654917120,2,5),(5397907313111040,3,3),(436107376905123840,3,4),(41879929439201280,3,5),(5415924943708160,4,4),(25396661223485440,4,5),(156667185194240,5,5)]⟩
+
+lemma checkQ0 : boxQ0.OK dataQ := by decide +kernel
+
 private lemma rowQ (a b c d e f g h u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ ‖c‖ - ‖d‖) (g1 : 0 ≤ ‖d‖ - ‖e‖)
     (g2 : 0 ≤ ‖e‖ - ‖f‖) (g3 : 0 ≤ ‖f‖ - ‖g‖) (g4 : 0 ≤ ‖g‖ - ‖h‖)
     (g5 : 0 ≤ 20 * ‖h‖ - 9 * ‖c‖) (hu : ‖u‖ ≤ ‖c‖ / 2)
     (h8 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0), (h, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (fuse (fuse (oneEdge (dist a b) 16 1156 (by norm_num))
-                (oneEdge (dist a c) 23 1530 (by norm_num)))
-              (oneEdge (dist a d) 23 1700 (by norm_num)))
-            (fuse (oneEdge (dist a e) 24 1870 (by norm_num))
-              (oneEdge (dist a f) 24 2040 (by norm_num))))
-          (fuse (fuse (oneEdge (dist a g) 24 2210 (by norm_num))
-              (oneEdge (dist a h) 23 2278 (by norm_num)))
-            (fuse (oneEdge (dist a u) 11 1054 (by norm_num))
-              (oneEdge (dist b c) 23 1530 (by norm_num)))))
-        (fuse (fuse (fuse (fuse (oneEdge (dist b d) 23 1700 (by norm_num))
-                (oneEdge (dist b e) 24 1870 (by norm_num)))
-              (oneEdge (dist b f) 25 2040 (by norm_num)))
-            (fuse (oneEdge (dist b g) 23 2210 (by norm_num))
-              (oneEdge (dist b h) 23 2278 (by norm_num))))
-          (fuse (fuse (oneEdge (dist b u) 11 1054 (by norm_num))
-              (oneEdge (dist c d) 33 2250 (by norm_num)))
-            (fuse (oneEdge (dist c e) 32 2475 (by norm_num))
-              (oneEdge (dist c f) 32 2700 (by norm_num))))))
-      (fuse (fuse (fuse (fuse (fuse (oneEdge (dist c g) 33 2925 (by norm_num))
-                (oneEdge (dist c h) 33 3015 (by norm_num)))
-              (oneEdge (dist c u) 15 1395 (by norm_num)))
-            (fuse (oneEdge (dist d e) 32 2750 (by norm_num))
-              (oneEdge (dist d f) 32 3000 (by norm_num))))
-          (fuse (fuse (oneEdge (dist d g) 33 3250 (by norm_num))
-              (oneEdge (dist d h) 33 3350 (by norm_num)))
-            (fuse (oneEdge (dist d u) 15 1550 (by norm_num))
-              (oneEdge (dist e f) 32 3300 (by norm_num)))))
-        (fuse (fuse (fuse (fuse (oneEdge (dist e g) 32 3575 (by norm_num))
-                (oneEdge (dist e h) 33 3685 (by norm_num)))
-              (oneEdge (dist e u) 15 1705 (by norm_num)))
-            (fuse (oneEdge (dist f g) 32 3900 (by norm_num))
-              (oneEdge (dist f h) 32 4020 (by norm_num))))
-          (fuse (fuse (oneEdge (dist f u) 15 1860 (by norm_num))
-              (oneEdge (dist g h) 32 4355 (by norm_num)))
-            (fuse (oneEdge (dist g u) 15 2015 (by norm_num))
-              (oneEdge (dist h u) 15 2077 (by norm_num)))))))
-  refine exclude hc
-    (104993 * ‖a‖ / 625 + 104993 * ‖b‖ / 625 + 104993 * ‖c‖ / 625 +
-      104993 * ‖d‖ / 625 + 104993 * ‖e‖ / 625 + 104993 * ‖f‖ / 625 +
-      104993 * ‖g‖ / 625 + 104993 * ‖h‖ / 625)
-    (14994 * ‖a‖ ^ 2 + 14994 * ‖b‖ ^ 2 + 19845 * ‖c‖ ^ 2 + 22050 * ‖d‖ ^ 2 +
-      24255 * ‖e‖ ^ 2 + 26460 * ‖f‖ ^ 2 + 28665 * ‖g‖ ^ 2 + 29547 * ‖h‖ ^ 2 +
-      13671 * ‖u‖ ^ 2)
-    (341/35) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread9 a b c d e f g h u 34 34 45 50 55 60 65 67 31
-  · rw [hra, hrb]
-    linear_combination
-      (665973/5) * radiusSquare (norm_nonneg u) hu +
-        (3734779734/1890625) * mul_nonneg g0 g0 +
-        (1807067117478/9453125) * mul_nonneg g0 g1 +
-        (3244471281366/9453125) * mul_nonneg g0 g2 +
-        (4349560289004/9453125) * mul_nonneg g0 g3 +
-        (5122334140392/9453125) * mul_nonneg g0 g4 +
-        (288109096464/9453125) * mul_nonneg g0 g5 +
-        (121739011219/47265625) * mul_nonneg g1 g1 +
-        (10098193113736/47265625) * mul_nonneg g1 g2 +
-        (18291332423784/47265625) * mul_nonneg g1 g3 +
-        (24822895952582/47265625) * mul_nonneg g1 g4 +
-        (1534491458444/47265625) * mul_nonneg g1 g5 +
-        (140819597821/47265625) * mul_nonneg g2 g2 +
-        (11142472777548/47265625) * mul_nonneg g2 g3 +
-        (20341730578204/47265625) * mul_nonneg g2 g4 +
-        (1443817903318/47265625) * mul_nonneg g2 g5 +
-        (150611253156/47265625) * mul_nonneg g3 g3 +
-        (12168174578826/47265625) * mul_nonneg g3 g4 +
-        (1168524816942/47265625) * mul_nonneg g3 g5 +
-        (151113977224/47265625) * mul_nonneg g4 g4 +
-        (708612199316/47265625) * mul_nonneg g4 g5 +
-        (17485176919/189062500) * mul_nonneg g5 g5
-  · exact mixQ a b c d e f g h u s t h8
+  let P : ℕ → E := fun idx => [a,b,c,d,e,f,g,h,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataQ.trips := by
+    apply in_book (i:=8) (n:=8); exact h8
+  have bill : 0 ≤ val dataQ.fees F := by
+    norm_num [dataQ,F,List.getD]
+  refine reject P F okQ checkQ0 bad bill ?_
+  simp only [Fits,dataQ,boxQ0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1,g2,g3,g4,g5]
+def dataR : Data :=
+  ⟨book 9 9 [(2,[0,3,7,2,8,5,6,4,1]),(4,[0,4,6,3,5,2,8,7,1]),(5,[0,6,2,5,4,7,8,3,1]),(3,[1,3,8,2,7,6,4,5,0]),(3,[1,4,2,6,5,7,3,8,0]),(5,[1,7,2,3,4,8,5,6,0]),(2,[2,1,4,5,8,7,6,3,0]),(3,[2,4,5,3,7,1,8,6,0]),(5,[2,5,4,7,3,6,0,8,1]),(4,[2,6,4,3,5,8,1,7,0]),(2,[3,2,7,0,4,8,6,5,1]),(2,[3,4,2,8,0,5,6,7,1]),(9,[3,5,8,7,4,6,1,2,0]),(1,[3,6,2,8,5,4,1,7,0]),(10,[4,2,7,5,1,6,3,8,0]),(3,[4,3,2,5,7,6,8,1,0]),(1,[4,8,2,6,5,3,7,0,1]),(6,[5,1,8,4,2,6,3,7,0]),(6,[5,2,8,6,7,4,1,3,0]),(3,[5,7,3,2,6,4,8,0,1]),(7,[6,7,2,8,3,5,4,0,1]),(1,[6,7,4,8,3,2,5,0,1]),(6,[6,8,4,3,7,5,0,2,1]),(1,[6,8,5,1,2,3,7,4,0]),(3,[7,1,2,5,6,4,8,3,0]),(1,[7,5,3,4,8,2,1,6,0]),(3,[7,5,8,4,2,6,0,3,1]),(8,[7,8,6,5,0,2,3,4,1]),(1,[8,1,3,7,2,6,5,4,0]),(1,[8,2,5,1,4,3,7,6,0]),(3,[8,2,6,3,0,4,7,5,1]),(5,[8,5,6,7,0,4,2,3,1]),(2,[8,6,2,7,4,3,5,0,1]),(3,[8,7,0,3,2,5,4,6,1])],
+    [[(21,0),(21,1),(28,2),(28,3),(30,4),(32,5),(32,6),(32,7),(32,8),(15,9)]], 343, 9,
+    [(124,0),(124,1),(124,2),(124,3),(124,4),(124,5),(124,6),(124,7),(124,8)], [(5691,0),(5691,1),(7588,2),(7588,3),(8130,4),(8672,5),(8672,6),(8672,7),(8672,8),(4065,9)], [(-124,2),(-124,3),(-124,4),(-124,5),(-124,6),(-124,7),(-124,8)]⟩
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 20000000 in
-private lemma mixR (a b c d e f g h i u : E) (s t : ℝ)
-    (h9 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0), (h, 0), (i, 0)]) :
-    464969 * ‖a‖ / 2500 + 464969 * ‖b‖ / 2500 + 464969 * ‖c‖ / 2500 +
-      464969 * ‖d‖ / 2500 + 464969 * ‖e‖ / 2500 + 464969 * ‖f‖ / 2500 +
-      464969 * ‖g‖ / 2500 + 464969 * ‖h‖ / 2500 + 464969 * ‖i‖ / 2500 <
-    ((((((17 * dist a b + 23 * dist a c) + 22 * dist a d) +
-            ((23 * dist a e + 22 * dist a f) + 23 * dist a g)) +
-          (((22 * dist a h + 23 * dist a i) + 11 * dist a u) +
-            ((22 * dist b c + 23 * dist b d) + 23 * dist b e))) +
-        ((((23 * dist b f + 23 * dist b g) + 22 * dist b h) +
-            ((22 * dist b i + 11 * dist b u) + 31 * dist c d)) +
-          (((32 * dist c e + 31 * dist c f) + 32 * dist c g) +
-            (32 * dist c h + 31 * dist c i)))) +
-      (((((14 * dist c u + 32 * dist d e) + 31 * dist d f) +
-            ((31 * dist d g + 32 * dist d h) + 32 * dist d i)) +
-          (((14 * dist d u + 30 * dist e f) + 31 * dist e g) +
-            (32 * dist e h + 31 * dist e i))) +
-        ((((14 * dist e u + 32 * dist f g) + 32 * dist f h) +
-            ((32 * dist f i + 15 * dist f u) + 30 * dist g h)) +
-          (((31 * dist g i + 15 * dist g u) + 31 * dist h i) +
-            (15 * dist h u + 15 * dist i u))))) := by
-  let f9 : ℕ → E × ℝ := fun j =>
-    ([(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0), (h, 0), (i, 0)] : List (E × ℝ)).getD j (a, 0)
-  have p1 := h9 [(a, s), (d, 0), (h, 0), (c, 0), (i, 0), (f, 0), (g, 0), (e, 0), (b, t)]
-    ((show List.Perm ([0, 3, 7, 2, 8, 5, 6, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p2 := h9 [(a, s), (e, 0), (g, 0), (d, 0), (f, 0), (c, 0), (i, 0), (h, 0), (b, t)]
-    ((show List.Perm ([0, 4, 6, 3, 5, 2, 8, 7, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p3 := h9 [(a, s), (g, 0), (c, 0), (f, 0), (e, 0), (h, 0), (i, 0), (d, 0), (b, t)]
-    ((show List.Perm ([0, 6, 2, 5, 4, 7, 8, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p4 := h9 [(b, t), (d, 0), (i, 0), (c, 0), (h, 0), (g, 0), (e, 0), (f, 0), (a, s)]
-    ((show List.Perm ([1, 3, 8, 2, 7, 6, 4, 5, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p5 := h9 [(b, t), (e, 0), (c, 0), (g, 0), (f, 0), (h, 0), (d, 0), (i, 0), (a, s)]
-    ((show List.Perm ([1, 4, 2, 6, 5, 7, 3, 8, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p6 := h9 [(b, t), (h, 0), (c, 0), (d, 0), (e, 0), (i, 0), (f, 0), (g, 0), (a, s)]
-    ((show List.Perm ([1, 7, 2, 3, 4, 8, 5, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p7 := h9 [(c, 0), (b, t), (e, 0), (f, 0), (i, 0), (h, 0), (g, 0), (d, 0), (a, s)]
-    ((show List.Perm ([2, 1, 4, 5, 8, 7, 6, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p8 := h9 [(c, 0), (e, 0), (f, 0), (d, 0), (h, 0), (b, t), (i, 0), (g, 0), (a, s)]
-    ((show List.Perm ([2, 4, 5, 3, 7, 1, 8, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p9 := h9 [(c, 0), (f, 0), (e, 0), (h, 0), (d, 0), (g, 0), (a, s), (i, 0), (b, t)]
-    ((show List.Perm ([2, 5, 4, 7, 3, 6, 0, 8, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p10 := h9 [(c, 0), (g, 0), (e, 0), (d, 0), (f, 0), (i, 0), (b, t), (h, 0), (a, s)]
-    ((show List.Perm ([2, 6, 4, 3, 5, 8, 1, 7, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p11 := h9 [(d, 0), (c, 0), (h, 0), (a, s), (e, 0), (i, 0), (g, 0), (f, 0), (b, t)]
-    ((show List.Perm ([3, 2, 7, 0, 4, 8, 6, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p12 := h9 [(d, 0), (e, 0), (c, 0), (i, 0), (a, s), (f, 0), (g, 0), (h, 0), (b, t)]
-    ((show List.Perm ([3, 4, 2, 8, 0, 5, 6, 7, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p13 := h9 [(d, 0), (f, 0), (i, 0), (h, 0), (e, 0), (g, 0), (b, t), (c, 0), (a, s)]
-    ((show List.Perm ([3, 5, 8, 7, 4, 6, 1, 2, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p14 := h9 [(d, 0), (g, 0), (c, 0), (i, 0), (f, 0), (e, 0), (b, t), (h, 0), (a, s)]
-    ((show List.Perm ([3, 6, 2, 8, 5, 4, 1, 7, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p15 := h9 [(e, 0), (c, 0), (h, 0), (f, 0), (b, t), (g, 0), (d, 0), (i, 0), (a, s)]
-    ((show List.Perm ([4, 2, 7, 5, 1, 6, 3, 8, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p16 := h9 [(e, 0), (d, 0), (c, 0), (f, 0), (h, 0), (g, 0), (i, 0), (b, t), (a, s)]
-    ((show List.Perm ([4, 3, 2, 5, 7, 6, 8, 1, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p17 := h9 [(e, 0), (i, 0), (c, 0), (g, 0), (f, 0), (d, 0), (h, 0), (a, s), (b, t)]
-    ((show List.Perm ([4, 8, 2, 6, 5, 3, 7, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p18 := h9 [(f, 0), (b, t), (i, 0), (e, 0), (c, 0), (g, 0), (d, 0), (h, 0), (a, s)]
-    ((show List.Perm ([5, 1, 8, 4, 2, 6, 3, 7, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p19 := h9 [(f, 0), (c, 0), (i, 0), (g, 0), (h, 0), (e, 0), (b, t), (d, 0), (a, s)]
-    ((show List.Perm ([5, 2, 8, 6, 7, 4, 1, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p20 := h9 [(f, 0), (h, 0), (d, 0), (c, 0), (g, 0), (e, 0), (i, 0), (a, s), (b, t)]
-    ((show List.Perm ([5, 7, 3, 2, 6, 4, 8, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p21 := h9 [(g, 0), (h, 0), (c, 0), (i, 0), (d, 0), (f, 0), (e, 0), (a, s), (b, t)]
-    ((show List.Perm ([6, 7, 2, 8, 3, 5, 4, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p22 := h9 [(g, 0), (h, 0), (e, 0), (i, 0), (d, 0), (c, 0), (f, 0), (a, s), (b, t)]
-    ((show List.Perm ([6, 7, 4, 8, 3, 2, 5, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p23 := h9 [(g, 0), (i, 0), (e, 0), (d, 0), (h, 0), (f, 0), (a, s), (c, 0), (b, t)]
-    ((show List.Perm ([6, 8, 4, 3, 7, 5, 0, 2, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p24 := h9 [(g, 0), (i, 0), (f, 0), (b, t), (c, 0), (d, 0), (h, 0), (e, 0), (a, s)]
-    ((show List.Perm ([6, 8, 5, 1, 2, 3, 7, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p25 := h9 [(h, 0), (b, t), (c, 0), (f, 0), (g, 0), (e, 0), (i, 0), (d, 0), (a, s)]
-    ((show List.Perm ([7, 1, 2, 5, 6, 4, 8, 3, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p26 := h9 [(h, 0), (f, 0), (d, 0), (e, 0), (i, 0), (c, 0), (b, t), (g, 0), (a, s)]
-    ((show List.Perm ([7, 5, 3, 4, 8, 2, 1, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p27 := h9 [(h, 0), (f, 0), (i, 0), (e, 0), (c, 0), (g, 0), (a, s), (d, 0), (b, t)]
-    ((show List.Perm ([7, 5, 8, 4, 2, 6, 0, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p28 := h9 [(h, 0), (i, 0), (g, 0), (f, 0), (a, s), (c, 0), (d, 0), (e, 0), (b, t)]
-    ((show List.Perm ([7, 8, 6, 5, 0, 2, 3, 4, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p29 := h9 [(i, 0), (b, t), (d, 0), (h, 0), (c, 0), (g, 0), (f, 0), (e, 0), (a, s)]
-    ((show List.Perm ([8, 1, 3, 7, 2, 6, 5, 4, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p30 := h9 [(i, 0), (c, 0), (f, 0), (b, t), (e, 0), (d, 0), (h, 0), (g, 0), (a, s)]
-    ((show List.Perm ([8, 2, 5, 1, 4, 3, 7, 6, 0] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p31 := h9 [(i, 0), (c, 0), (g, 0), (d, 0), (a, s), (e, 0), (h, 0), (f, 0), (b, t)]
-    ((show List.Perm ([8, 2, 6, 3, 0, 4, 7, 5, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p32 := h9 [(i, 0), (f, 0), (g, 0), (h, 0), (a, s), (e, 0), (c, 0), (d, 0), (b, t)]
-    ((show List.Perm ([8, 5, 6, 7, 0, 4, 2, 3, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p33 := h9 [(i, 0), (g, 0), (c, 0), (h, 0), (e, 0), (d, 0), (f, 0), (a, s), (b, t)]
-    ((show List.Perm ([8, 6, 2, 7, 4, 3, 5, 0, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  have p34 := h9 [(i, 0), (h, 0), (a, s), (d, 0), (c, 0), (f, 0), (e, 0), (g, 0), (b, t)]
-    ((show List.Perm ([8, 7, 0, 3, 2, 5, 4, 6, 1] : List ℕ) [0, 1, 2, 3, 4, 5, 6, 7, 8] by decide).map f9)
-  simp only [radii, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    lastFee, route, dist_comm]
-    at p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 ⊢
-  linear_combination
-    2 * p1 + 4 * p2 + 5 * p3 + 3 * p4 + 3 * p5 + 5 * p6 + 2 * p7 + 3 * p8 + 5 * p9 + 4 * p10 +
-      2 * p11 + 2 * p12 + 9 * p13 + 1 * p14 + 10 * p15 + 3 * p16 + 1 * p17 + 6 * p18 +
-      6 * p19 + 3 * p20 + 7 * p21 + 1 * p22 + 6 * p23 + 1 * p24 + 3 * p25 + 1 * p26 +
-      3 * p27 + 8 * p28 + 1 * p29 + 1 * p30 + 3 * p31 + 5 * p32 + 2 * p33 + 3 * p34
+lemma okR : dataR.OK := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 15000000 in
+def boxR0 : Cert :=
+  ⟨1, 1, [(1,2),(1,2),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,8)],
+    [[(1,2),(-1,3)],[(1,3),(-1,4)],[(1,4),(-1,5)],[(1,5),(-1,6)],[(1,6),(-1,7)],[(1,7),(-1,8)],[(2,8),(-1,2)]],
+    [(12004501047296,0,0),(250646168935808,0,1),(440102135777024,0,2),(592376902618240,0,3),(744651669459456,0,4),(896926436300672,0,5),(385171101570944,0,6),(9505516506896,1,1),(270731497091776,1,2),(485270761169760,1,3),(699810025247744,1,4),(914349289325728,1,5),(425014776701856,1,6),(13499229203264,2,2),(303802219721280,2,3),(580605981036032,2,4),(857409742350784,2,5),(427677251832768,2,6),(23985639136400,3,3),(387039536824320,3,4),(726107795375840,3,5),(393158526963680,3,6),(96736546306304,4,4),(594805848400896,4,5),(358639802094592,4,6),(231751950712976,5,5),(324121077225504,5,6),(2685838089104,6,6)]⟩
+
+lemma checkR0 : boxR0.OK dataR := by decide +kernel
+
 private lemma rowR (a b c d e f g h i u : E) (s t : ℝ)
     (hra : ‖a‖ = ‖c‖) (hrb : ‖b‖ = ‖c‖) (g0 : 0 ≤ ‖c‖ - ‖d‖) (g1 : 0 ≤ ‖d‖ - ‖e‖)
     (g2 : 0 ≤ ‖e‖ - ‖f‖) (g3 : 0 ≤ ‖f‖ - ‖g‖) (g4 : 0 ≤ ‖g‖ - ‖h‖) (g5 : 0 ≤ ‖h‖ - ‖i‖)
     (g6 : 0 ≤ 2 * ‖i‖ - ‖c‖) (hu : ‖u‖ ≤ ‖i‖)
     (h9 : Over u [(a, s), (b, t), (c, 0), (d, 0), (e, 0), (f, 0), (g, 0), (h, 0), (i, 0)]) : False := by
-  have hc :=
-    (fuse (fuse (fuse (fuse (fuse (fuse (oneEdge (dist a b) 17 441 (by norm_num))
-                (oneEdge (dist a c) 23 588 (by norm_num)))
-              (oneEdge (dist a d) 22 588 (by norm_num)))
-            (fuse (fuse (oneEdge (dist a e) 23 630 (by norm_num))
-                (oneEdge (dist a f) 22 672 (by norm_num)))
-              (oneEdge (dist a g) 23 672 (by norm_num))))
-          (fuse (fuse (fuse (oneEdge (dist a h) 22 672 (by norm_num))
-                (oneEdge (dist a i) 23 672 (by norm_num)))
-              (oneEdge (dist a u) 11 315 (by norm_num)))
-            (fuse (fuse (oneEdge (dist b c) 22 588 (by norm_num))
-                (oneEdge (dist b d) 23 588 (by norm_num)))
-              (oneEdge (dist b e) 23 630 (by norm_num)))))
-        (fuse (fuse (fuse (fuse (oneEdge (dist b f) 23 672 (by norm_num))
-                (oneEdge (dist b g) 23 672 (by norm_num)))
-              (oneEdge (dist b h) 22 672 (by norm_num)))
-            (fuse (fuse (oneEdge (dist b i) 22 672 (by norm_num))
-                (oneEdge (dist b u) 11 315 (by norm_num)))
-              (oneEdge (dist c d) 31 784 (by norm_num))))
-          (fuse (fuse (fuse (oneEdge (dist c e) 32 840 (by norm_num))
-                (oneEdge (dist c f) 31 896 (by norm_num)))
-              (oneEdge (dist c g) 32 896 (by norm_num)))
-            (fuse (oneEdge (dist c h) 32 896 (by norm_num))
-              (oneEdge (dist c i) 31 896 (by norm_num))))))
-      (fuse (fuse (fuse (fuse (fuse (oneEdge (dist c u) 14 420 (by norm_num))
-                (oneEdge (dist d e) 32 840 (by norm_num)))
-              (oneEdge (dist d f) 31 896 (by norm_num)))
-            (fuse (fuse (oneEdge (dist d g) 31 896 (by norm_num))
-                (oneEdge (dist d h) 32 896 (by norm_num)))
-              (oneEdge (dist d i) 32 896 (by norm_num))))
-          (fuse (fuse (fuse (oneEdge (dist d u) 14 420 (by norm_num))
-                (oneEdge (dist e f) 30 960 (by norm_num)))
-              (oneEdge (dist e g) 31 960 (by norm_num)))
-            (fuse (oneEdge (dist e h) 32 960 (by norm_num))
-              (oneEdge (dist e i) 31 960 (by norm_num)))))
-        (fuse (fuse (fuse (fuse (oneEdge (dist e u) 14 450 (by norm_num))
-                (oneEdge (dist f g) 32 1024 (by norm_num)))
-              (oneEdge (dist f h) 32 1024 (by norm_num)))
-            (fuse (fuse (oneEdge (dist f i) 32 1024 (by norm_num))
-                (oneEdge (dist f u) 15 480 (by norm_num)))
-              (oneEdge (dist g h) 30 1024 (by norm_num))))
-          (fuse (fuse (fuse (oneEdge (dist g i) 31 1024 (by norm_num))
-                (oneEdge (dist g u) 15 480 (by norm_num)))
-              (oneEdge (dist h i) 31 1024 (by norm_num)))
-            (fuse (oneEdge (dist h u) 15 480 (by norm_num))
-              (oneEdge (dist i u) 15 480 (by norm_num)))))))
-  refine exclude hc
-    (464969 * ‖a‖ / 2500 + 464969 * ‖b‖ / 2500 + 464969 * ‖c‖ / 2500 +
-      464969 * ‖d‖ / 2500 + 464969 * ‖e‖ / 2500 + 464969 * ‖f‖ / 2500 +
-      464969 * ‖g‖ / 2500 + 464969 * ‖h‖ / 2500 + 464969 * ‖i‖ / 2500)
-    (5691 * ‖a‖ ^ 2 + 5691 * ‖b‖ ^ 2 + 7588 * ‖c‖ ^ 2 + 7588 * ‖d‖ ^ 2 +
-      8130 * ‖e‖ ^ 2 + 8672 * ‖f‖ ^ 2 + 8672 * ‖g‖ ^ 2 + 8672 * ‖h‖ ^ 2 +
-      8672 * ‖i‖ ^ 2 + 4065 * ‖u‖ ^ 2)
-    (343/9) (by norm_num) ?_ ?_ (by positivity) ?_
-  · linear_combination spread10 a b c d e f g h i u 21 21 28 28 30 32 32 32 32 15
-  · rw [hra, hrb]
-    linear_combination
-      (464765/3) * radiusSquare (norm_nonneg u) hu +
-        (46892582216/3515625) * mul_nonneg g0 g0 +
-        (1958173194811/7031250) * mul_nonneg g0 g1 +
-        (1719148967879/3515625) * mul_nonneg g0 g2 +
-        (925588910341/1406250) * mul_nonneg g0 g3 +
-        (323199509314/390625) * mul_nonneg g0 g4 +
-        (7007237783599/7031250) * mul_nonneg g0 g5 +
-        (3009149231023/7031250) * mul_nonneg g0 g6 +
-        (594094781681/56250000) * mul_nonneg g1 g1 +
-        (4230179642059/14062500) * mul_nonneg g1 g2 +
-        (1010980752437/1875000) * mul_nonneg g1 g3 +
-        (2733632911124/3515625) * mul_nonneg g1 g4 +
-        (28573415291429/28125000) * mul_nonneg g1 g5 +
-        (1475745752437/3125000) * mul_nonneg g1 g6 +
-        (210925456301/14062500) * mul_nonneg g2 g2 +
-        (316460645543/937500) * mul_nonneg g2 g3 +
-        (2267992113422/3515625) * mul_nonneg g2 g4 +
-        (13397027224231/14062500) * mul_nonneg g2 g5 +
-        (2227485686629/4687500) * mul_nonneg g2 g6 +
-        (59964097841/2250000) * mul_nonneg g3 g3 +
-        (33597182016/78125) * mul_nonneg g3 g4 +
-        (4538173721099/5625000) * mul_nonneg g3 g5 +
-        (2457240793523/5625000) * mul_nonneg g3 g6 +
-        (377877134009/3515625) * mul_nonneg g4 g4 +
-        (774486781772/1171875) * mul_nonneg g4 g5 +
-        (1400936726932/3515625) * mul_nonneg g4 g6 +
-        (14484496919561/56250000) * mul_nonneg g5 g5 +
-        (1125420407033/3125000) * mul_nonneg g5 g6 +
-        (167864880569/56250000) * mul_nonneg g6 g6
-  · exact mixR a b c d e f g h i u s t h9
+  let P : ℕ → E := fun idx => [a,b,c,d,e,f,g,h,i,u].getD idx 0
+  let F : ℕ → ℝ := fun i => ([s,t] : List ℝ).getD i 0
+  have bad : denies P F dataR.trips := by
+    apply in_book (i:=9) (n:=9); exact h9
+  have bill : 0 ≤ val dataR.fees F := by
+    norm_num [dataR,F,List.getD]
+  refine reject P F okR checkR0 bad bill ?_
+  simp only [Fits,dataR,boxR0,List.forall_mem_cons,List.forall_mem_nil,and_true]
+  norm_num [Cert.image,radiiAt,P,List.getD]
+  all_goals repeat' apply And.intro
+  all_goals linarith only [hra,hrb,hu,g0,g1,g2,g3,g4,g5,g6]
+
+end
+end Estimate
+
+open Estimate (rowA rowB rowC rowD rowE rowF rowG rowH rowI rowJ rowK rowL rowM rowN rowO rowP rowQ rowR)
+
 
 /- If a list is a counterexample, each available block has an incoming
 point for which every order fails. No relation between the different
@@ -1944,7 +1200,6 @@ incoming points is needed apart from their individual radius bounds. -/
 private def Denied (l : List E) (r : E) : Prop :=
   ∃ u : E, ‖u‖ ≤ ‖r‖ ∧ Fails u l
 
-set_option maxHeartbeats 2000000 in
 private lemma smallFourth (a b c d e : E)
     (hab : ‖b‖ ≤ ‖a‖) (hbc : ‖c‖ ≤ ‖b‖) (hde : ‖e‖ ≤ ‖d‖)
     (hd : 25 * ‖d‖ ≤ 9 * ‖c‖)
@@ -1989,7 +1244,6 @@ private lemma smallFourth (a b c d e : E)
   exact rowH x y c d v _ _ hx hy (by linarith only [hG]) (sub_nonneg.mpr hd)
     (hv.trans hde) (moveTwo mx my h4 both)
 
-set_option maxHeartbeats 3000000 in
 private lemma largeFourth (x y c d e f g h i : E)
     (hxy : ‖y‖ ≤ ‖x‖) (hyc : ‖c‖ ≤ ‖y‖) (hcd : ‖d‖ ≤ ‖c‖)
     (hde : ‖e‖ ≤ ‖d‖) (hef : ‖f‖ ≤ ‖e‖) (hfg : ‖g‖ ≤ ‖f‖)
@@ -2193,7 +1447,6 @@ private lemma denial {l : List E} (hs : l.Pairwise (fun a b => ‖b‖ ≤ ‖a�
   unfold pathBudget at bad hc
   linarith only [bad, hc, hr, hd]
 
-set_option maxHeartbeats 1500000 in
 private lemma longerPath (l : List E) (hl : 3 ≤ l.length)
     (hs : l.Pairwise (fun a b => ‖b‖ ≤ ‖a‖))
     (ih : ∀ t : List E, t.length < l.length →
@@ -2576,7 +1829,6 @@ private lemma starValue (p : Fin n → EuclideanSpace ℝ (Fin d)) {v : Fin n} {
     unfold major minor
     ring
 
-set_option maxHeartbeats 1500000 in
 private lemma starData (p : Fin n → EuclideanSpace ℝ (Fin d)) (ht : RootedTree r t)
     (v : Fin n) :
     ∃ s : Plan n, Good r t v s ∧ dist (p v) (p s.lo) ≤ dist (p v) (p s.hi) ∧
@@ -2879,7 +2131,6 @@ private lemma childRoles (h : ∀ v, Good r t v (F v)) (k : Fin n → Bool)
     · exact Or.inr ⟨by simp [hv], he⟩
     · exact Or.inl he
 
-set_option maxHeartbeats 1500000 in
 private lemma rebuildTree (ht : RootedTree r t) (h : ∀ v, Good r t v (F v))
     (hs : Safe t F k q) : RootedTree r (rebuild r t F k q) := by
   let u := rebuild r t F k q
@@ -2962,7 +2213,6 @@ private lemma otherChild (h : ∀ v, Good r t v (F v))
   · refine Or.inr ⟨t x, ha, hb, ?_⟩
     exact (backEdge h k q ha).symm.trans ((congrArg (rebuild r t F k q) hb.symm).trans he)
 
-set_option maxHeartbeats 1500000 in
 private lemma rebuildDegree (h : ∀ v, Good r t v (F v)) (hs : Safe t F k q)
     (v : Fin n) : treeDegree r (rebuild r t F k q) v ≤ 3 := by
   let S := children r (rebuild r t F k q) v
@@ -3031,7 +2281,6 @@ private lemma routeSlack {E : Type} [NormedAddCommGroup E] [InnerProductSpace �
     unfold radii at hb
     linarith only [ht, hb]
 
-set_option maxHeartbeats 900000 in
 private lemma rebuildLocal (p : Fin n → EuclideanSpace ℝ (Fin d))
     (h : ∀ v, Good r t v (F v)) (k : Fin n → Bool) (q : Fin n → Fin n) (v : Fin n) :
     (∑ x ∈ children r t v, dist (p (rebuild r t F k q x)) (p x)) ≤
@@ -3217,7 +2466,6 @@ private lemma splitDirect (p : Fin n → EuclideanSpace ℝ (Fin d)) (k : Bool)
   rw [price, if_pos hv, splitQ, if_pos hf]
   exact twoRadii p v (F v) k
 
-set_option maxHeartbeats 1200000 in
 private lemma threePrices (p : Fin n → EuclideanSpace ℝ (Fin d))
     (h : ∀ v, Good r t v (F v)) (v : Fin n)
     (hs : dist (p v) (p (F v).lo) ≤ dist (p v) (p (F v).hi)) :
@@ -3329,7 +2577,6 @@ private lemma earnedNonneg {B : Fin n → ℝ} (hB : ∀ v, 0 ≤ B v)
   · exact le_rfl
   · exact hB v
 
-set_option maxHeartbeats 900000 in
 private lemma tradeValue (hm : Function.Involutive m) (hx : m x = x) (hne : x ≠ y)
     (B : Fin n → ℝ) :
     (∑ w, reward B (trade m x y) w) = (∑ w, reward B m w) + (B x + 1) +
@@ -3379,7 +2626,6 @@ private lemma bestPair (t : Fin n → Fin n) (F : Fin n → Plan n)
   rw [if_neg hy] at hh
   exact ⟨hy, by linarith only [hh]⟩
 
-set_option maxHeartbeats 1800000 in
 private lemma captureHalf (p : Fin n → EuclideanSpace ℝ (Fin d))
     (h : ∀ v, Good r t v (F v)) :
     ∃ m : Fin n → Fin n, Pairing t F m ∧
@@ -3456,10 +2702,14 @@ section PairGeometry
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-set_option maxHeartbeats 1200000 in
 private lemma perimeterSquare (a b z : E) :
     (dist a b + dist a z + dist b z) ^ 2 ≤ 9 * (‖a‖ ^ 2 + ‖b‖ ^ 2 + ‖z‖ ^ 2) := by
-  linear_combination 3 * spread4 a b z 0 1 1 1 0 +
+  have h : dist a b ^ 2 + dist a z ^ 2 + dist b z ^ 2 ≤
+      3 * (‖a‖ ^ 2 + ‖b‖ ^ 2 + ‖z‖ ^ 2) := by
+    have e := sq_nonneg ‖a + b + z‖
+    simp only [norm_add_sq_real,inner_add_left,dist_eq_norm,norm_sub_sq_real] at e ⊢
+    linear_combination e
+  linear_combination 3 * h +
     sq_nonneg (dist a b - dist a z) + sq_nonneg (dist a b - dist b z) +
     sq_nonneg (dist a z - dist b z)
 
@@ -3474,7 +2724,6 @@ private lemma throughCenter (p a b : E) :
   rw [dist_comm p a]
   exact dist_triangle a p b
 
-set_option maxHeartbeats 800000 in
 private lemma pairSquares (a b c d : ℝ) (ha : 0 ≤ a) (hc : 0 ≤ c)
     (hab : a ≤ b) (hcd : c ≤ d) (hxy : c + d ≤ a + b)
     (hd : b - a ≤ (a + b) / 4) :
@@ -3485,7 +2734,6 @@ private lemma pairSquares (a b c d : ℝ) (ha : 0 ≤ a) (hc : 0 ≤ c)
   have h4 := mul_nonneg h3 (sub_nonneg.mpr hcd)
   linear_combination (1/2) * h1 + (1/4) * h2 + h4 + (23/800) * sq_nonneg (a + b)
 
-set_option maxHeartbeats 1200000 in
 private lemma crossBound (p q a b z : E) (R : ℝ) (hr : 0 ≤ R)
     (hs : dist p a ^ 2 + dist p b ^ 2 + dist q z ^ 2 ≤ R ^ 2) :
     dist a b + dist z a + dist z b ≤ 3 * R + 2 * dist p q := by
@@ -3506,7 +2754,6 @@ private lemma crossBound (p q a b z : E) (R : ℝ) (hr : 0 ≤ R)
   rw [dist_comm z a, dist_comm z b]
   linarith only [hh, h, shiftDistance a z p q, shiftDistance b z p q]
 
-set_option maxHeartbeats 1800000 in
 private lemma threeWays (p q a b c d : E) (Z : ℝ)
     (hab : dist p a ≤ dist p b) (hcd : dist q c ≤ dist q d)
     (hxy : dist q c + dist q d ≤ dist p a + dist p b)
@@ -3634,7 +2881,6 @@ private lemma hooks {a : Fin n → Action} {p : Fin n → EuclideanSpace ℝ (Fi
     | joinHi => rfl
     | joinLo => rfl
 
-set_option maxHeartbeats 1000000 in
 private lemma pairSafe {a : Fin n → Action} {p : Fin n → EuclideanSpace ℝ (Fin d)}
     (h : ∀ v, Good r t v (F v)) (hm : Pairing t F m)
     (hf : ∀ v, m v = v → a v = .keep)
@@ -3738,7 +2984,6 @@ private noncomputable def allowance (p : Fin n → EuclideanSpace ℝ (Fin d))
     (t m : Fin n → Fin n) (F : Fin n → Plan n) (v : Fin n) : ℝ :=
   3 / 2 * major p v (F v) - earned (fun x => major p x (F x)) m v / 20 + toll p t F v
 
-set_option maxHeartbeats 1300000 in
 private lemma pricePair (p : Fin n → EuclideanSpace ℝ (Fin d))
     (ord : ∀ v, dist (p v) (p (F v).lo) ≤ dist (p v) (p (F v).hi))
     (hm : Pairing t F m) (a : Fin n → Action) (hf : ∀ v, m v = v → a v = .keep)
@@ -3781,7 +3026,6 @@ private lemma sumMate (hm : Function.Involutive m) (f : Fin n → ℝ) :
   · exact fun _ _ _ _ e => hm.injective e
   · exact fun v _ => ⟨m v, Finset.mem_univ _, hm v⟩
 
-set_option maxHeartbeats 1600000 in
 private lemma pairedTotal (p : Fin n → EuclideanSpace ℝ (Fin d)) (ht : RootedTree r t)
     (h : ∀ v, Good r t v (F v))
     (ord : ∀ v, dist (p v) (p (F v).lo) ≤ dist (p v) (p (F v).hi))
@@ -3801,7 +3045,6 @@ private lemma pairedTotal (p : Fin n → EuclideanSpace ℝ (Fin d)) (ht : Roote
 /- The path construction saves on the minor edges. The other four
 constructions save on the major edges. Use the paired one twice. -/
 
-set_option maxHeartbeats 2500000 in
 private lemma transformTree (p : Fin n → EuclideanSpace ℝ (Fin d)) (ht : RootedTree r t) :
     HasTree p r (1499999 / 1000000 * treeLength p r t) := by
   choose F h ord ho using fun v => starData p ht v
@@ -3855,4 +3098,3 @@ theorem OMA.solution : type_of% @OMA.S_e_deg3_emst_ratio.main := by
   intro v hv
   have hm : v ∈ trees := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩
   exact hc.trans (mul_le_mul_of_nonneg_left (hmin v hm) (by norm_num))
-

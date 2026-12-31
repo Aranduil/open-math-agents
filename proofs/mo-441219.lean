@@ -18,7 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_441219.main := by
     change x^2+y^2 < 1
     have ax : x ≤ 1/4 := by linarith
     have ay : y ≤ 1/4 := by linarith
-    nlinarith [mul_nonneg (sub_nonneg.mpr ax) (show 0 ≤ 1/4+x by linarith), mul_nonneg (sub_nonneg.mpr ay) (show 0 ≤ 1/4+y by linarith)]
+    nlinarith
   have hh := H r hr hi (by rw [hm]; positivity) (by rw [hm]; linarith)
   simp [mass, boundary, Real.sqrt_sq_eq_abs, abs_of_pos hr, abs_of_nonneg (le_of_lt hr)] at hh
   exact (not_lt_of_ge (le_abs_self _)) hh

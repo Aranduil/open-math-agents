@@ -1,29 +1,30 @@
 import OMAStatements.S_oeis_a269608
 
+-- Adapted from the upstream proof of A269608.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0c91e7185931c16e49abacae3dcb5d9a59479efd/proofs/oeis-a269608.lean
 open PowerSeries Finset
 open OMA.S_oeis_a269608
 
-private abbrev R (x y : ℕ) := y + 2 ≤ x ∨ x + 2 ≤ y
+abbrev R (x y : ℕ) := y + 2 ≤ x ∨ x + 2 ≤ y
 
-theorem V (k : ℕ) (I) (e : I = range (k + 2)) : (∑ x ∈ I, ∑ y ∈ I, if R x y then 1 else 0 : ℚ) = k ^ 2 + k := by
-  have h x : (∑ y ∈ I, if R x y then 1 else 0 : ℚ) = k + 2 - (if x ≤ k then 1 else 0) - (if x ≤ k + 1 then 1 else 0) - if 0 < x ∧ x ≤ k + 2 then 1 else 0 := by
-    rw [sum_congr rfl fun y _ => (show _ = 1 - (if y = x + 1 then 1 else 0 : ℚ) - (if y = x then 1 else 0) - if y = x - 1 then if 0 < x then 1 else 0 else 0 by grind)]
-    simp [e, sum_sub_distrib, -sum_boole]
-    grind
-  simp only [h]
-  rw [e, sum_range_succ, sum_range_succ', sum_eq_card_nsmul (b := (k - 1 : ℚ))] <;> simp <;> grind
+lemma V (k : ℕ) : (∑ x ∈ range (k+2), ∑ y ∈ range (k+2), if R x y then 1 else 0 : ℚ) = k ^ 2 + k := by
+  induction k with
+  | zero => norm_num [sum_range_succ,R,-sum_boole]
+  | succ k ih =>
+    simp only [sum_range_succ _ (k+2),sum_add_distrib,ih]
+    rw [sum_range_succ _ (k+1),sum_range_succ _ (k+1)]
+    rw [sum_eq_card_nsmul (b := (1 : ℚ)),sum_eq_card_nsmul (b := (1 : ℚ))] <;> simp [R] <;> grind
 
-private theorem D (k) : (a (k + 1) : ℚ) = (k + 1) * (k ^ 4 + 9 * k ^ 3 + 28 * k ^ 2 + 29 * k + 10) := by
-  let F m (v : Fin (k + 2)) l : ℚ := ∑ x : Fin m → Fin (k + 2), if (l ++ reps (Fin.cons v x : Fin (m + 1) → _)).IsChain fun p c : Fin (k + 2) => R p c then 1 else 0
+lemma D (k) : (a (k + 1) : ℚ) = (k + 1) * (k ^ 4 + 9 * k ^ 3 + 28 * k ^ 2 + 29 * k + 10) := by
+  let F m (v : Fin (k + 2)) l : ℚ := ∑ x : Fin m → Fin (k + 2), if (l ++ reps (Fin.cons v x : Fin (m + 1) → _)).IsChain fun p c : Fin (k+2) => R p c then 1 else 0
   have P m v l : F (m + 1) v l = ∑ y, F m y l - F m v l + F m v (l ++ [v]) := by
-    have J (x : Fin (m + 1) → _) : reps (Fin.cons v x : Fin (m + 2) → _) = if v = x 0 then v :: reps x else reps x := by
+    have J x : reps (Fin.cons v x : Fin (m + 2) → _) = if v = x 0 then v :: reps x else reps x := by
       simp [reps, List.finRange_succ, List.filterMap_map, List.filterMap_cons]
       split_ifs <;> simp_all
     change ∑ _, _ = _
     rw [← (Fin.consEquiv _).sum_comp, Fintype.sum_prod_type, ← add_sum_erase _ _ (mem_univ v), ← add_sum_erase _ (F m · l) (mem_univ v), add_comm, add_sub_cancel_left]
     congr 1
-    · apply sum_congr rfl
-      intro y h
+    · refine sum_congr rfl fun y h => ?_
       simp [F, Fin.consEquiv, J, (ne_of_mem_erase h).symm]
     simp [F, Fin.consEquiv, J]
   have T m l : ∑ v, F (m + 1) v l = (k + 1) * ∑ v, F m v l + ∑ v, F m v (l ++ [v]) := by
@@ -33,7 +34,7 @@ private theorem D (k) : (a (k + 1) : ℚ) = (k + 1) * (k ^ 4 + 9 * k ^ 3 + 28 * 
     simp [F, ite_and, mul_sum, -sum_boole]
     split_ifs <;> simp
   have Z v : F 0 v [] = 1 ∧ ∀ r, F 0 v [r] = 1 := by simp [F, reps]
-  have V := V k _ rfl
+  have V := V k
   simp only [sum_range] at V
   have : a (k + 1) = ∑ v, F 4 v [] := by
     rw [a, card_filter]
@@ -49,12 +50,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269608.main := by
   · have D := D
     generalize a = f at *
     ring_nf
-    ext n
-    obtain h | ⟨n,rfl⟩ := (lt_or_ge n 7).imp_right Nat.exists_eq_add_of_le'
-    on_goal 1 => interval_cases n
-    all_goals
-      simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',D]
-      try ring
+    ext (_ | _ | _ | _ | _ | _ | _ | n) <;>
+      simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',D] <;> ring
   obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' h
   qify
   simp [D]

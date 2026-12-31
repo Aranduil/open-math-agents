@@ -2,7 +2,15 @@ import OMAReductions.R_wp_hodge_conjecture_R1_H3_R1_H2_R2_H1_R1_H1_R2_H1_R1_H1_R
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Topology.Algebra.MvPolynomial
 
+-- Credit: @BAIPIAOKER for the previous solution on main.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/26568690ecad94311bf89972ba6a7a138811f4ef/proofs/wp-hodge-conjecture.R1.H3.R1.H2.R2.H1.R1.H1.R2.H1.R1.H1.R1.H2.lean
+-- Credit: @William7743 for the reduction and grid methods.
+-- Credit: @drdedge for the finite difference proof in #405118.
+
 /-
+This version uses growth at zero parameters to bound all roots before
+applying the product estimate. It shares a finite polynomial model across
+all simple fibers, then absorbs the quadratic term uniformly.
 Grid and root labels are independent of both the number of terms and the coefficients.
 The grid method and target come from @William7743 (desk note #3333917, renumbered #3334159).
 The multiset estimate GridLift.avoid is imported from the ancestor reduction #400549.
@@ -45,8 +53,7 @@ lemma rules (P : MvPolynomial (Option (Fin k)) ℂ) :
   | C a =>
     refine ⟨{C a}, by simp, ?_⟩
     intro Q hQ d w m read
-    rw [Finset.mem_singleton] at hQ
-    subst Q
+    obtain rfl := Finset.mem_singleton.mp hQ
     exact ⟨0,0,by simp⟩
   | add P T ih jh =>
     obtain ⟨S,hs,s⟩ := ih
@@ -107,15 +114,9 @@ lemma bundle (C : Fin m → (Fin m → ℂ) →L[ℂ] (Fin m → ℂ) →L[ℂ] 
   let A : (Fin m → ℂ) →ₗ[ℂ] (Fin m → ℂ) →L[ℂ] (Fin m → ℂ) :=
     { toFun := fun x => ContinuousLinearMap.pi fun i => C i x
       map_add' := by
-        intro x y
-        ext1 v
-        funext i
-        simp
+        intros; ext; simp
       map_smul' := by
-        intro c x
-        ext1 v
-        funext i
-        simp }
+        intros; ext; simp }
   exact ⟨LinearMap.toContinuousLinearMap A, fun x y i => rfl⟩
 
 lemma eliminate {a b z t u v w f : ℂ} (ha : a ≠ 0)
@@ -242,26 +243,18 @@ lemma simultaneous
     rw [eventually_all]
     intro b
     have h : Continuous fun u => ‖B b‖ * ‖Y ((d b,w b) + u) - Y (d b,w b)‖ :=
-      continuous_const.mul ((cont.comp (continuous_const.add continuous_id)).sub
-        continuous_const).norm
+      by fun_prop
     exact h.continuousAt.eventually (gt_mem_nhds (by simp))
   obtain ⟨δ,hd,hδ⟩ := Metric.eventually_nhds_iff.mp tiny
-  let M := δ⁻¹ + 1 + ‖d‖ + 2 * ‖L‖ + ‖B‖
-  have idp : 0 < δ⁻¹ := by positivity
-  have lb : 1 ≤ M := by unfold M; linarith [norm_nonneg d,norm_nonneg L,norm_nonneg B]
-  have rad : M⁻¹ < δ := by
-    apply (inv_lt_comm₀ (by linarith : 0 < M) hd).mpr
-    unfold M
-    linarith [norm_nonneg d,norm_nonneg L,norm_nonneg B]
-  have budget (b) : ‖d b‖ ≤ M ∧ 2 * ‖L b‖ ≤ M ∧ ‖B b‖ ≤ M := by
-    unfold M
-    constructor
-    · linarith [norm_le_pi_norm d b,norm_nonneg L,norm_nonneg B]
-    constructor
-    · linarith [norm_le_pi_norm L b,norm_nonneg d,norm_nonneg B]
-    · linarith [norm_le_pi_norm B b,norm_nonneg L,norm_nonneg d]
-  refine ⟨M,m,L,B,p,lb,fun b => ⟨(budget b).1,?_,(budget b).2.2⟩,?_⟩
-  · linarith [(budget b).2.1,norm_nonneg (L b)]
+  obtain ⟨M,hM⟩ := exists_gt (max (max 1 δ⁻¹) (max ‖d‖ (max (2*‖L‖) ‖B‖)))
+  simp only [max_lt_iff] at hM
+  obtain ⟨⟨lb,rad⟩,db,lb',bb⟩ := hM
+  have rad := (inv_lt_comm₀ (zero_lt_one.trans lb) hd).mpr rad
+  have doubled (b) := (mul_le_mul_of_nonneg_left (norm_le_pi_norm L b)
+    (by norm_num : (0:ℝ) ≤ 2)).trans lb'.le
+  refine ⟨M,m,L,B,p,lb.le,fun b => ⟨(norm_le_pi_norm d b).trans db.le,
+    ?_,(norm_le_pi_norm B b).trans bb.le⟩,?_⟩
+  · linarith [doubled b,norm_nonneg (L b)]
   intro b z t ht hz root
   let y := Y (z,w b+t) - Y (d b,w b)
   have h : y = L b t + B b y y := by
@@ -274,13 +267,9 @@ lemma simultaneous
     rw [dist_zero_right,Prod.norm_def]
     exact lt_of_le_of_lt (max_le hz ht) rad
   have small : ‖B b‖ * ‖y‖ ≤ 1/2 := by
-    have hv : (d b,w b) + (z-d b,t) = (z,w b+t) :=
-      Prod.ext (add_sub_cancel _ _) rfl
-    have h' := hδ near b
-    rw [hv] at h'
-    exact h'.le
+    simpa only [Prod.mk_add_mk,add_sub_cancel,y] using (hδ near b).le
   refine ⟨y,(small_estimate (L b) (B b) t y h small).trans
-    (mul_le_mul_of_nonneg_right (budget b).2.1 (norm_nonneg _)),h,?_⟩
+    (mul_le_mul_of_nonneg_right (doubled b) (norm_nonneg _)),h,?_⟩
   intro l
   simp [y,proj]
 
@@ -302,15 +291,11 @@ lemma centers (q : Fin m → Fin (D+1)) (c : Fin m → ℂ) :
           ∃ i, ‖z - a i‖ ≤ δ := by
   let Q : ℂ[X] := ∑ r, C (c r) * X ^ (q r).val
   let P : ℂ[X] := X^(D+1) - Q
-  have low : Q.natDegree ≤ D := by
-    apply natDegree_sum_le_of_forall_le
-    intro r _
-    exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.le_of_lt_succ (q r).isLt)
+  have low : Q.natDegree ≤ D := natDegree_sum_le_of_forall_le _ _
+    (fun r _ => (natDegree_C_mul_X_pow_le _ _).trans (Nat.le_of_lt_succ (q r).isLt))
   have lt : Q.natDegree < (X^(D+1) : ℂ[X]).natDegree := by
-    rw [natDegree_X_pow]
-    exact Nat.lt_succ_of_le low
-  have mon : P.Monic := monic_X_pow_sub (by
-    simpa only [degree_X_pow] using degree_lt_degree lt)
+    rw [natDegree_X_pow]; omega
+  have mon : P.Monic := (monic_X_pow _).sub_of_left (degree_lt_degree lt)
   have card : P.roots.card = D+1 := by
     rw [← (IsAlgClosed.splits P).natDegree_eq_card_roots]
     exact (natDegree_sub_eq_left_of_natDegree_lt lt).trans (natDegree_X_pow _)
@@ -345,15 +330,6 @@ lemma upper_sum (q : Fin m → Fin (D+1)) (c : Fin m → ℂ) (z : ℂ)
     ((pow_le_pow_left₀ (norm_nonneg _) bound _).trans
       (pow_le_pow_right₀ r (Nat.le_of_lt_succ (q i).isLt))) (norm_nonneg _)
 
-lemma root_bound (q : Fin m → Fin (D+1)) (c : Fin m → ℂ) (z : ℂ)
-    (h : z^(D+1) = ∑ i, c i * z ^ (q i).val)
-    (R : ℝ) (r : 1 ≤ R) (bound : (∑ i, ‖c i‖) ≤ R) : ‖z‖ ≤ R := by
-  by_contra! high
-  have pos : 0 < ‖z‖ := by linarith
-  have e := upper_sum q c z ‖z‖ (r.trans high.le) le_rfl
-  rw [← h,norm_pow,pow_succ'] at e
-  exact (bound.trans_lt high).not_ge (le_of_mul_le_mul_right e (pow_pos pos _))
-
 lemma nearby (q : Fin m → Fin (D+1)) (c : (Fin k → ℂ) → Fin m → ℂ)
     (cont : Continuous c) (u : Fin k → ℂ) :
     ∃ a : Fin (D+1) → ℂ,
@@ -365,23 +341,26 @@ lemma nearby (q : Fin m → Fin (D+1)) (c : (Fin k → ℂ) → Fin m → ℂ)
   obtain ⟨a,ha,find⟩ := centers q (c u)
   refine ⟨a,ha,?_⟩
   intro δ pos
-  let R := (∑ i, ‖c u i‖) + 1
+  let R := 2 + ∑ i, ‖c u i‖
   have r : 1 ≤ R := by
-    exact le_add_of_nonneg_left (Finset.sum_nonneg fun i _ => norm_nonneg _)
-  have cc (i) : Continuous fun t => c (u+t) i :=
-    (continuous_apply i).comp (cont.comp (continuous_const.add continuous_id))
-  have upper : ∀ᶠ t in 𝓝 (0 : Fin k → ℂ), (∑ i, ‖c (u+t) i‖) < R := by
-    have h : Continuous fun t => ∑ i, ‖c (u+t) i‖ :=
-      continuous_finsetSum _ fun i _ => (cc i).norm
+    unfold R
+    linarith [Finset.sum_nonneg (s:=Finset.univ) (fun i _ => norm_nonneg (c u i))]
+  have upper : ∀ᶠ t in 𝓝 (0 : Fin k → ℂ), 1 + (∑ i, ‖c (u+t) i‖) < R := by
+    have h : Continuous fun t => 1 + ∑ i, ‖c (u+t) i‖ :=
+      by fun_prop
     exact h.continuousAt.eventually (gt_mem_nhds (by simp [R]))
   have small : ∀ᶠ t in 𝓝 (0 : Fin k → ℂ),
       (∑ i, ‖c (u+t) i - c u i‖) * R^D < δ^(D+1) := by
     have h : Continuous fun t => (∑ i, ‖c (u+t) i - c u i‖) * R^D :=
-      (continuous_finsetSum _ fun i _ => ((cc i).sub continuous_const).norm).mul continuous_const
+      by fun_prop
     exact h.continuousAt.eventually (gt_mem_nhds (by simpa using pow_pos pos (D+1)))
   filter_upwards [upper,small] with t bound close
   intro z hz
-  have rz := root_bound q _ z hz R r bound.le
+  have rz : ‖z‖ ≤ R := by
+    have h := OMA.R_wp_hodge_conjecture_R1_H3_R1_H2_R2_H1_R1_H1_R2_H1_R1_H1_R1.growth
+      (q:=q) (p:=fun _ _ => 0) (fun i => by simp)
+      (c (u+t)) (0 : Fin 0 → ℂ) z (by simpa using hz)
+    exact (by simpa only [norm_zero,add_zero,mul_one] using h : ‖z‖ ≤ 1 + ∑ i, ‖c (u+t) i‖).trans bound.le
   apply find z δ pos
   rw [hz, ← Finset.sum_sub_distrib]
   simp_rw [← sub_mul]
@@ -441,9 +420,7 @@ theorem OMA.solution : OMA.R_wp_hodge_conjecture_R1_H3_R1_H2_R2_H1_R1_H1_R2_H1_R
   intro m q p b simple
   let c := fun (l : Fin (n+1)) (w : Fin k → ℂ) i => b l i * ∏ t, w t ^ p i t
   let G := fun (g : Fin k → Fin 32) t => ((g t).val : ℂ)
-  have cont (l) : Continuous (c l) := by
-    exact continuous_pi fun i => continuous_const.mul
-      (continuous_finsetProd _ fun t _ => (continuous_apply t).pow _)
+  have cont (l) : Continuous (c l) := by unfold c; fun_prop
   choose a root near using fun g l => nearby q (c l) (cont l) (G g)
   choose P val deriv using fun l => realize q p (b l)
   let d := fun j l => a (e.symm j).1 l ((e.symm j).2 l)
@@ -477,10 +454,7 @@ theorem OMA.solution : OMA.R_wp_hodge_conjecture_R1_H3_R1_H2_R2_H1_R1_H1_R2_H1_R
   intro w z eq g t ht
   have shifted : G g + t = w := add_sub_cancel _ _
   have close : dist t 0 < δ := by rw [dist_zero_right]; exact ht.trans_lt radius
-  have hit (l) : ∃ i, ‖z l - a g l i‖ ≤ M⁻¹ := by
-    apply roots close g l
-    rw [shifted]
-    exact eq l
+  have hit (l) := roots close g l (z l) (by rw [shifted]; exact eq l)
   choose i hi using hit
   let j := e (g,i)
   have dz : ‖z - d j‖ ≤ M⁻¹ := by

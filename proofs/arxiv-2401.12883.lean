@@ -41,21 +41,10 @@ theorem adj_iff {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) (c d : ProperColor
     (coloringGraph G k).Adj c d ↔ ∃ u, c.1 u ≠ d.1 u ∧ ∀ i, i ≠ u → c.1 i = d.1 i := by
   show Set.ncard {i : Fin n | c.1 i ≠ d.1 i} = 1 ↔ _
   rw [Set.ncard_eq_one]
-  constructor
-  · rintro ⟨u, hu⟩
-    refine ⟨u, ?_, fun i hi => ?_⟩
-    · have : u ∈ {i : Fin n | c.1 i ≠ d.1 i} := by rw [hu]; rfl
-      exact this
-    · by_contra h
-      have : i ∈ {i : Fin n | c.1 i ≠ d.1 i} := h
-      rw [hu] at this
-      exact hi this
-  · rintro ⟨u, hu, h⟩
-    refine ⟨u, Set.ext fun i => ?_⟩
-    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
-    constructor
-    · intro hi; by_contra h'; exact hi (h i h')
-    · rintro rfl; exact hu
+  apply exists_congr
+  intro u
+  simp only [Set.ext_iff, Set.mem_setOf_eq, Set.mem_singleton_iff]
+  grind
 
 theorem pairs_eq {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) :
     pairsCount G k = ∑ u, pairsAt G k u := by
@@ -69,16 +58,10 @@ theorem pairs_eq {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) :
   · rintro ⟨u, ⟨⟨c, d⟩, h1, h2⟩⟩ ⟨u', ⟨⟨c', d'⟩, h1', h2'⟩⟩ he
     simp only [Subtype.mk.injEq, Sym2.eq_iff] at he
     rcases he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · have huu : u = u' := by
-        by_contra hne
-        exact (ne_of_lt h1) (h2' u hne)
-      subst huu
-      rfl
-    · have huu : u = u' := by
-        by_contra hne
-        exact (ne_of_lt h1) (h2' u hne).symm
-      subst huu
-      exact absurd (h1.trans h1') (lt_irrefl _)
+    · have : u = u' := by by_contra hn;exact (ne_of_lt h1) (h2' u hn)
+      subst this; rfl
+    · have : u = u' := by by_contra hn;exact (ne_of_lt h1) (h2' u hn).symm
+      subst this; exact (lt_asymm h1 h1').elim
   · rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | h c d =>
@@ -106,30 +89,25 @@ theorem card_lt_pairs {k : ℕ} (T : Finset (Fin k)) :
     rw [Finset.mem_powersetCard]
     refine ⟨?_, Finset.card_pair (ne_of_lt hab.1)⟩
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl
+    rcases Finset.mem_insert.mp hx with rfl|h
     · exact hab.2.1
-    · exact hab.2.2
-  · intro ab hab ab' hab' he
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hab hab'
-    have h1 : ab.1 ∈ ({ab'.1, ab'.2} : Finset (Fin k)) := by rw [← he]; simp
-    have h2 : ab.2 ∈ ({ab'.1, ab'.2} : Finset (Fin k)) := by rw [← he]; simp
-    simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
-    · exact absurd (h1 ▸ h2 ▸ hab.1) (lt_irrefl _)
-    · exact Prod.ext h1 h2
-    · exact absurd (lt_trans hab'.1 (h1 ▸ h2 ▸ hab.1)) (lt_irrefl _)
-    · exact absurd (h1 ▸ h2 ▸ hab.1) (lt_irrefl _)
+    · exact (Finset.mem_singleton.mp h).symm ▸ hab.2.2
+  · rintro ⟨a,b⟩ h ⟨c,d⟩ g e
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h g
+    have ha : a ∈ ({c,d} : Finset (Fin k)) := by rw [← e];simp
+    have hb : b ∈ ({c,d} : Finset (Fin k)) := by rw [← e];simp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    have h1 : a < b := h.1
+    have h2 : c < d := g.1
+    exact congrArg₂ Prod.mk (show a=c by omega) (show b=d by omega)
   · intro S hS
     rw [Finset.mem_powersetCard, Finset.card_eq_two] at hS
-    obtain ⟨hST, x, y, hxy, rfl⟩ := hS
-    rcases lt_or_gt_of_ne hxy with h | h
-    · refine ⟨(x, y), ?_, rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨h, hST (by simp), hST (by simp)⟩
-    · refine ⟨(y, x), ?_, Finset.pair_comm _ _⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨h, hST (by simp), hST (by simp)⟩
+    obtain ⟨hST,x,y,hxy,rfl⟩ := hS
+    have hx := hST (Finset.mem_insert_self _ _)
+    have hy : y ∈ T := hST (by simp)
+    rcases lt_or_gt_of_ne hxy with h|h
+    · exact ⟨(x,y),by simp [h,hx,hy],rfl⟩
+    · exact ⟨(y,x),by simp [h,hx,hy],Finset.pair_comm _ _⟩
 
 section ext
 
@@ -209,19 +187,13 @@ theorem pairs_last : pairsAt H k (Fin.last n) = chromCount H' k * (k - N.card).c
         ⟨(p.1.1.1 (Fin.last n), p.1.2.1 (Fin.last n)), p.2.1, by
           have hag : ∀ x : Fin n, p.1.1.1 x.castSucc = p.1.2.1 x.castSucc :=
             fun x => p.2.2 _ (Fin.castSucc_ne_last x)
-          refine ⟨?_, ?_⟩
-          · simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_image, true_and, not_exists,
-              not_and]
-            exact fun x hx => restr_avoid H N k hlast p.1.1 x hx
-          · simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_image, true_and, not_exists,
-              not_and]
-            intro x hx; rw [hag x]; exact restr_avoid H N k hlast p.1.2 x hx⟩⟩
+          simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_image, true_and, not_exists,not_and]
+          exact ⟨restr_avoid H N k hlast p.1.1, fun x hx => by
+            rw [hag x];exact restr_avoid H N k hlast p.1.2 x hx⟩⟩⟩
       invFun := fun q => ⟨(⟨extC k q.1.1 q.2.1.1, extC_proper H H' N k hres hlast q.1 q.2.1.1
-          (by have := q.2.2.2.1; simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_image,
-            true_and, not_exists, not_and] at this; exact this)⟩,
+          (by simpa using q.2.2.2.1)⟩,
           ⟨extC k q.1.1 q.2.1.2, extC_proper H H' N k hres hlast q.1 q.2.1.2
-          (by have := q.2.2.2.2; simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_image,
-            true_and, not_exists, not_and] at this; exact this)⟩),
+          (by simpa using q.2.2.2.2)⟩),
         by simp only [extC, Fin.lastCases_last]; exact q.2.2.1,
         fun i hi => by
           induction i using Fin.lastCases with
@@ -319,13 +291,11 @@ theorem pairs_cast (u : Fin n) :
           exact ⟨fun x hx => restr_avoid H N k hlast p.1.1 x hx,
             fun x hx => by rw [hag]; exact restr_avoid H N k hlast p.1.2 x hx⟩⟩⟩
       invFun := fun q => ⟨(⟨extC k q.1.1.1.1 q.2.1, extC_proper H H' N k hres hlast q.1.1.1 q.2.1
-            (by have := q.2.2; simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_union,
-                  Finset.mem_image, true_and, not_or, not_exists, not_and] at this
-                exact this.1)⟩,
+            (fun x hx he => (Finset.mem_sdiff.mp q.2.2).2
+              (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨x,hx,he⟩)))⟩,
           ⟨extC k q.1.1.2.1 q.2.1, extC_proper H H' N k hres hlast q.1.1.2 q.2.1
-            (by have := q.2.2; simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_union,
-                  Finset.mem_image, true_and, not_or, not_exists, not_and] at this
-                exact this.2)⟩),
+            (fun x hx he => (Finset.mem_sdiff.mp q.2.2).2
+              (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨x,hx,he⟩)))⟩),
         by simp only [extC, Fin.lastCases_castSucc]; exact q.1.2.1,
         fun i hi => by
           induction i using Fin.lastCases with
@@ -487,29 +457,26 @@ theorem poly_eq (k : ℕ) :
   rcases Nat.lt_or_ge k 4 with hk | hk
   · interval_cases k <;> decide
   · obtain ⟨m, rfl⟩ : ∃ m, k = m + 4 := ⟨k - 4, by omega⟩
-    have e1 : m + 4 - 1 = m + 3 := by omega
-    have e2 : m + 4 - 2 = m + 2 := by omega
-    have e3 : m + 4 - 3 = m + 1 := by omega
-    have e4 : m + 4 - 4 = m := by omega
-    simp [Finset.sum_range_succ, pairsCl, chromCl, NsA, NsB, e1, e2, e3, e4]
+    simp [Finset.sum_range_succ, pairsCl, chromCl, NsA, NsB]
     apply Nat.cast_injective (R := ℚ)
     push_cast [Nat.cast_choose_two]
     ring
 
 end OMA.Disproof_arxiv_2401_12883
 
+open OMA.Disproof_arxiv_2401_12883 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2401_12883.main) := by
   intro h
-  have h3 := h 8 8 (OMA.Disproof_arxiv_2401_12883.Gr OMA.Disproof_arxiv_2401_12883.NsA 8)
-    (OMA.Disproof_arxiv_2401_12883.Gr OMA.Disproof_arxiv_2401_12883.NsB 8)
+  have h3 := h 8 8 (Gr NsA 8)
+    (Gr NsB 8)
     (fun k => by
-      rw [OMA.Disproof_arxiv_2401_12883.pairs_sum _ 8 OMA.Disproof_arxiv_2401_12883.wfA
-          OMA.Disproof_arxiv_2401_12883.clA,
-        OMA.Disproof_arxiv_2401_12883.pairs_sum _ 8 OMA.Disproof_arxiv_2401_12883.wfB
-          OMA.Disproof_arxiv_2401_12883.clB]
-      exact OMA.Disproof_arxiv_2401_12883.poly_eq k) 3
-  rw [OMA.Disproof_arxiv_2401_12883.chrom_cl _ 8 OMA.Disproof_arxiv_2401_12883.wfA
-      OMA.Disproof_arxiv_2401_12883.clA 3 8 le_rfl,
-    OMA.Disproof_arxiv_2401_12883.chrom_cl _ 8 OMA.Disproof_arxiv_2401_12883.wfB
-      OMA.Disproof_arxiv_2401_12883.clB 3 8 le_rfl] at h3
+      rw [pairs_sum _ 8 wfA
+          clA,
+        pairs_sum _ 8 wfB
+          clB]
+      exact poly_eq k) 3
+  rw [chrom_cl _ 8 wfA
+      clA 3 8 le_rfl,
+    chrom_cl _ 8 wfB
+      clB 3 8 le_rfl] at h3
   exact absurd h3 (by decide)

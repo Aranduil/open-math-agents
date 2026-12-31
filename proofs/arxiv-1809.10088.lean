@@ -88,51 +88,30 @@ private def colorGraph {V : Type} (G : SimpleGraph V) {k : ℕ}
   symm := ⟨fun _ _ h => ⟨h.1.symm, by rw [Sym2.eq_swap]; exact h.2⟩⟩
   loopless := ⟨fun u h => G.loopless.irrefl u h.1⟩
 
-private lemma colorGraph_edgeFinset {V : Type} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {k : ℕ} (c : Sym2 V → Fin k) (a : Fin k)
-    [DecidableRel (colorGraph G c a).Adj] [DecidableEq V] :
-    (colorGraph G c a).edgeFinset = G.edgeFinset.filter (fun e => c e = a) := by
-  ext e
-  induction e using Sym2.ind with
-  | _ u v =>
-    rw [SimpleGraph.mem_edgeFinset, Finset.mem_filter, SimpleGraph.mem_edgeFinset,
-        SimpleGraph.mem_edgeSet, SimpleGraph.mem_edgeSet]
-    rfl
-
 private lemma twice_classSize {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {k : ℕ} (c : Sym2 V → Fin k) (a : Fin k) :
     2 * classSize G c a =
       ∑ u : V, ∑ x : V, if G.Adj u x ∧ c s(u, x) = a then 1 else 0 := by
   classical
-  have h1 : (colorGraph G c a).edgeFinset = G.edgeFinset.filter (fun e => c e = a) :=
-    colorGraph_edgeFinset G c a
-  have h2 := (colorGraph G c a).sum_degrees_eq_twice_card_edges
-  rw [h1] at h2
-  change ∑ u : V, (colorGraph G c a).degree u = 2 * classSize G c a at h2
-  rw [← h2]
-  apply Finset.sum_congr rfl
-  intro u _
-  rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  rw [Finset.card_eq_sum_ones, ← Finset.sum_filter]
-  apply Finset.sum_congr
-  · ext x
-    rw [SimpleGraph.mem_neighborFinset, Finset.mem_filter]
-    simp [colorGraph]
-  · intro _ _; rfl
+  have e : (colorGraph G c a).edgeFinset = G.edgeFinset.filter (fun e => c e = a) := by
+    ext e
+    induction e using Sym2.ind with
+    | _ u v => simp only [mem_edgeFinset, Finset.mem_filter, mem_edgeSet]; rfl
+  unfold classSize
+  rw [← e, ← SimpleGraph.sum_degrees_eq_twice_card_edges]
+  refine sum_congr rfl fun u _ => ?_
+  rw [← card_neighborFinset_eq_degree, ← sum_filter, sum_const, smul_eq_mul, mul_one]
+  congr 1
+  ext
+  simp only [mem_neighborFinset, Finset.mem_filter, mem_univ, true_and]; rfl
 
 private lemma sum_classSize {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {k : ℕ} (c : Sym2 V → Fin k) :
     ∑ a : Fin k, classSize G c a = G.edgeFinset.card := by
-  unfold classSize
-  rw [← Finset.card_biUnion]
-  · congr 1
-    ext e
-    simp
-  · intro a _ b _ hab
-    exact Finset.disjoint_filter.mpr (fun _ _ h1 h2 => hab (h1.symm.trans h2))
+  simp only [classSize, card_filter]
+  rw [sum_comm]
+  simp
 
-/-- Part 1 (Conjecture 1.4): if `G` has no non-monochromatic triangle, then
-`4 * |E| ≤ |V|^2 + 2 * max_i |E_i|`. -/
 private theorem conj14_le (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (k : ℕ) (c : Sym2 V → Fin k) (hno : ¬ HasNonMonoTriangle G c) :
     4 * G.edgeFinset.card ≤ Fintype.card V ^ 2 + 2 * Finset.univ.sup (classSize G c) := by
@@ -591,56 +570,21 @@ private theorem part1 (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G
   have d3 := conj14_le V G k c hno
   omega
 
-/-- Part 2 (Conjecture 1.5), deduced directly from Part 1. -/
-private theorem part2 (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (k : ℕ) (c : Sym2 V → Fin k) (hk : 1 ≤ k)
-    (h : ∀ i : Fin k, Fintype.card V ^ 2 < (4 * k - 2) * classSize G c i) :
-    HasNonMonoTriangle G c := by
-  classical
-  apply part1 V G k c
-  have g1 : (Finset.univ : Finset (Fin k)).Nonempty :=
-    ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
-  obtain ⟨i0, _, hi0⟩ := Finset.exists_max_image Finset.univ (classSize G c) g1
-  have t0 : Finset.univ.sup (classSize G c) = classSize G c i0 := by
-    apply le_antisymm
-    · exact Finset.sup_le (fun i hi => hi0 i hi)
-    · exact Finset.le_sup (f := classSize G c) (Finset.mem_univ i0)
-  rw [t0]
-  set M := classSize G c i0
-  set N2 := Fintype.card V ^ 2
-  have w6 : ∑ i : Fin k, classSize G c i = G.edgeFinset.card := sum_classSize G c
-  have u7 : G.edgeFinset.card = M + ∑ i ∈ Finset.univ.erase i0, classSize G c i := by
-    rw [← w6, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0)]
-  have q1 : (Finset.univ.erase i0).card = k - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ i0), Finset.card_univ, Fintype.card_fin]
-  have d2 : 4 * k - 2 = 2 * (2 * k - 1) := by omega
-  have v6 : (k - 1) * N2 ≤ ∑ i ∈ Finset.univ.erase i0, (4 * k - 2) * classSize G c i := by
-    calc (k - 1) * N2
-        = ∑ _ ∈ Finset.univ.erase i0, N2 := by
-          rw [Finset.sum_const, smul_eq_mul, q1]
-      _ ≤ ∑ i ∈ Finset.univ.erase i0, (4 * k - 2) * classSize G c i := by
-          apply Finset.sum_le_sum; intro i _
-          exact Nat.le_of_lt (h i)
-  have hM : N2 < (4 * k - 2) * M := h i0
-  have k5 : (2 * k - 1) * (N2 + 2 * M) < (2 * k - 1) * (4 * G.edgeFinset.card) := by
-    have hL : (2 * k - 1) * (N2 + 2 * M) = N2 + 2 * ((k - 1) * N2) + (4 * k - 2) * M := by
-      have d1 : 1 ≤ 2 * k := by omega
-      have k9 : 2 ≤ 4 * k := by omega
-      zify [hk, d1, k9]
-      ring
-    have hR : (2 * k - 1) * (4 * G.edgeFinset.card) =
-        2 * ((4 * k - 2) * M) + 2 * ∑ i ∈ Finset.univ.erase i0, (4 * k - 2) * classSize G c i := by
-      rw [u7, ← Finset.mul_sum]
-      have d1 : 1 ≤ 2 * k := by omega
-      have k9 : 2 ≤ 4 * k := by omega
-      zify [d1, k9]
-      ring
-    rw [hL, hR]
-    omega
-  have k8 : 0 < 2 * k - 1 := by omega
-  exact Nat.lt_of_mul_lt_mul_left k5
-
 end OMAProof.NonMonoTriangles
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_1809_10088.main :=
-  ⟨OMAProof.NonMonoTriangles.part1, OMAProof.NonMonoTriangles.part2⟩
+open OMAProof.NonMonoTriangles OMA.S_arxiv_1809_10088 Finset in
+theorem OMA.solution : type_of% @OMA.S_arxiv_1809_10088.main := by
+  refine ⟨part1, ?_⟩
+  intro V _ G _ k c hk h
+  classical
+  apply part1 V G k c
+  obtain ⟨i,hi,he⟩ := univ.exists_mem_eq_sup ⟨⟨0,hk⟩,mem_univ _⟩ (classSize G c)
+  rw [he, ← sum_classSize, ← add_sum_erase _ _ hi]
+  have hs := sum_le_sum (s := univ.erase i) (fun j _ => (h j).le)
+  rw [sum_const,smul_eq_mul,card_erase_of_mem hi,card_univ,Fintype.card_fin, ← mul_sum] at hs
+  have hm := h i
+  suffices (4*k-2)*(Fintype.card V ^ 2 + 2 * classSize G c i) <
+      (4*k-2)*(4*(classSize G c i + ∑ j ∈ univ.erase i, classSize G c j)) from Nat.lt_of_mul_lt_mul_left this
+  have a : 2 ≤ 4*k := by omega
+  zify [hk,a] at hs hm ⊢
+  linarith only [hs,hm]

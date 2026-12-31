@@ -38,10 +38,7 @@ private theorem upper_eq {n : ℕ} (p : Placement n) : upper p =
   rw [Finset.sum_add_distrib]
   linarith
 
-private theorem centered (a b c : ℤ) : |a-b| ≤ |a-c|+|b-c| := by
-  calc |a-b| = |(a-c)+(c-b)| := by congr 1; ring
-       _ ≤ |a-c|+|c-b| := abs_add_le _ _
-       _ = _ := by rw [abs_sub_comm c b]
+private theorem centered (a b c : ℤ) : |a-b| ≤ |a-c|+|b-c| := by grind
 
 private theorem score_le {n : ℕ} (p : Placement n) : score n p ≤ upper p := by
   unfold score upper
@@ -74,8 +71,7 @@ private theorem corner_min (k : ℕ) (p : Placement (k+1)) :
   have hinj : Function.Injective f := by
     intro a b h; apply p.injective; apply Fin.ext
     dsimp [f] at h; omega
-  have hz : (0 : Fin ((k+1)+1)) ≠ Fin.last (k+1) := by
-    intro h; have := congrArg Fin.val h; simp at this
+  have hz : (0 : Fin ((k+1)+1)) ≠ Fin.last (k+1) := by simp
   have bound := @four_abs (f (false,0)) (f (true,0))
     (f (false,Fin.last (k+1))) (f (true,Fin.last (k+1)))
     (hinj.ne (by simp)) (hinj.ne (by simp [hz])) (hinj.ne (by simp))
@@ -94,7 +90,7 @@ private def halves (m : ℕ) : (Bool × Fin m) ≃ (Fin m ⊕ Fin m) where
   invFun x := match x with
     | Sum.inr j => (true,j)
     | Sum.inl j => (false,j.rev)
-  left_inv := by rintro ⟨r,j⟩; cases r <;> simp
+  left_inv := by grind
   right_inv := by rintro (j|j) <;> simp
 
 private def order (k : ℕ) : Equiv.Perm (Fin ((k+1)+1)) :=
@@ -146,10 +142,8 @@ open OMA.S_oeis_a384616 Finset
 private theorem exact_cross (x y c : ℤ) (h : (x ≤ c ∧ c ≤ y) ∨ (y ≤ c ∧ c ≤ x)) :
     |x-y| = |x-c|+|y-c| := by
   rcases h with ⟨hx,hy⟩ | ⟨hy,hx⟩
-  · rw [abs_of_nonpos (by omega : x-y ≤ 0),abs_of_nonpos (by omega : x-c ≤ 0),
-        abs_of_nonneg (by omega : 0 ≤ y-c)]; omega
-  · rw [abs_of_nonneg (by omega : 0 ≤ x-y),abs_of_nonneg (by omega : 0 ≤ x-c),
-        abs_of_nonpos (by omega : y-c ≤ 0)]; omega
+  · grind
+  · grind
 
 private theorem opt_rung (k : ℕ) (j : Fin ((k+1)+1)) :
     |label (optimal k) false j - label (optimal k) true j| = colDist (optimal k) j := by
@@ -180,10 +174,8 @@ private theorem opt_rail (k : ℕ) (r : Bool) (j : Fin (k+1)) :
 
 private theorem opt_corners (k : ℕ) :
     colDist (optimal k) 0 + colDist (optimal k) (Fin.last (k+1)) = 4 := by
-  have h₀ : (0 : Fin ((k+1)+1)) ≠ 1 := by
-    intro e; have hh := congrArg Fin.val e; simp at hh
-  have h₁ : (0 : Fin ((k+1)+1)) ≠ Fin.last (k+1) := by
-    intro e; have := congrArg Fin.val e; simp at this
+  have h₀ : (0 : Fin ((k+1)+1)) ≠ 1 := by simp
+  have h₁ : (0 : Fin ((k+1)+1)) ≠ Fin.last (k+1) := by simp
   rw [opt_col,opt_col]
   simp [order,Equiv.swap_apply_of_ne_of_ne h₀ h₁]
 
@@ -192,7 +184,7 @@ private theorem optimal_score (k : ℕ) : score (k+1) (optimal k) = 3*((k:ℤ)+2
     unfold score upper
     simp only [opt_rung, opt_rail, colDist]
     apply congrArg (_ + ·)
-    apply Finset.sum_congr rfl; intro j _; ring
+    grind
   rw [he,upper_eq,opt_total]
   linarith [opt_corners k]
 

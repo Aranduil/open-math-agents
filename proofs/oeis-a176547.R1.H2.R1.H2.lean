@@ -20,43 +20,17 @@ theorem OMA.solution : OMA.R_oeis_a176547_R1_H2_R1.H2 := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num at hpPrime
-  · exfalso
-    exact npd (n := mersenne 37) (d := 223) (h := hpMersenne)
-  · exfalso
-    exact npd (n := mersenne 73) (d := 439) (h := hpMersenne)
-  · exfalso
-    exact npd (n := mersenne 109) (d := 745988807) (h := hpMersenne)
-  · norm_num at hpPrime
-  · exfalso
-    exact npd (n := mersenne 181) (d := 43441) (h := hpMersenne)
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · exfalso
-    exact npd (n := mersenne 397) (d := 2383) (h := hpMersenne)
-  · exfalso
-    exact npd (n := mersenne 433) (d := 22086765417396827057) (h := hpMersenne)
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · exfalso
-    exact npd (n := mersenne 541) (d := 4312790327) (h := hpMersenne)
-  · exfalso
-    exact npd (n := mersenne 577) (d := 3463) (h := hpMersenne)
-  · exfalso
-    exact npd (n := mersenne 613) (d := 44599476833089207) (h := hpMersenne)
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · exfalso
-    exact npd (n := mersenne 757) (d := 9815263) (h := hpMersenne)
-  · norm_num at hpPrime
-  · exfalso
-    exact npd (n := mersenne 829) (d := 72953) (h := hpMersenne)
-  · norm_num at hpPrime
-  · norm_num at hpPrime
-  · exfalso
-    exact npd (n := mersenne 937) (d := 28111) (h := hpMersenne)
-  · norm_num at hpPrime
+  all_goals first
+  | (norm_num at hpPrime; done)
+  | (exfalso; exact npd (n := mersenne 37) (d := 223) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 73) (d := 439) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 109) (d := 745988807) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 181) (d := 43441) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 397) (d := 2383) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 433) (d := 22086765417396827057) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 541) (d := 4312790327) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 577) (d := 3463) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 613) (d := 44599476833089207) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 757) (d := 9815263) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 829) (d := 72953) (h := hpMersenne))
+  | (exfalso; exact npd (n := mersenne 937) (d := 28111) (h := hpMersenne))

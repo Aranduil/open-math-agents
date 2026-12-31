@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a355148
 
+-- Credit: @Qwert-ly
+
 /-!
 # Infinitely many terms with exactly two unordered decompositions
 
@@ -548,197 +550,77 @@ end Pal355148
 
 namespace Pal355148
 
-/-- If two natural numbers have the same quotient on division by `H`, then their
-difference is less than `H`. -/
-private lemma PFac_sub_lt_of_div_eq {H y y' : ℕ} (hH : 0 < H)
-    (hd : y / H = y' / H) : y - y' < H := by
-  have hy : y = y / H * H + y % H := (Nat.div_add_mod' y H).symm
-  have hy' : y' = y' / H * H + y' % H := (Nat.div_add_mod' y' H).symm
-  have hq : y' / H * H = y / H * H := by rw [hd]
-  rw [hy, hy', hq]
-  calc y / H * H + y % H - (y / H * H + y' % H)
-      = y % H - y' % H := Nat.add_sub_add_left _ _ _
-    _ ≤ y % H := Nat.sub_le _ _
-    _ < H := Nat.mod_lt y hH
-
-/-- The one-sided form of `same_cofactor`: under the additional assumption
-`y' ≤ y`. -/
-private lemma PFac_same_cofactor_le {A M H a c c' y y' : ℕ}
-    (hM : 0 < M) (hH : 0 < H) (hA : M * H ≤ 2 * A)
+-- Compare the truncated difference in either direction. Divisibility
+-- forces it to vanish even when the multiplier a is zero.
+private lemma cofactor_le {A M H a c c' y y' : ℕ}
+    (hH : 0 < H) (hA : M * H ≤ 2 * A)
     (hc : Nat.Coprime M A) (ha : 2 * a < M * M)
     (hy : a * y = A * c) (hy' : a * y' = A * c')
-    (hd : y / H = y' / H) (hm : y % M = y' % M)
-    (hle : y' ≤ y) : c = c' := by
-  have hApos : 0 < A := by
-    have h1 : 0 < M * H := Nat.mul_pos hM hH
-    have h2 : 0 < 2 * A := lt_of_lt_of_le h1 hA
+    (hd : y / H = y' / H) (hm : y % M = y' % M) : c ≤ c' := by
+  have close : y-y' < H := by
+    have e := Nat.div_add_mod' y H
+    rw [hd] at e
+    have := Nat.div_add_mod' y' H
+    have := Nat.mod_lt y hH
     omega
-  have hsub : y - y' < H := PFac_sub_lt_of_div_eq hH hd
-  have hMdy : M ∣ y - y' := by
-    have hmodeq : y' ≡ y [MOD M] := hm.symm
-    exact hmodeq.dvd'
-  have hc'c : c' ≤ c := by
-    apply Nat.le_of_mul_le_mul_left (c := A)
-    · rw [← hy, ← hy']
-      exact Nat.mul_le_mul_left a hle
-    · exact hApos
-  have hdiff : A * (c - c') = a * (y - y') := by
-    rw [Nat.mul_sub_left_distrib, Nat.mul_sub_left_distrib, ← hy, ← hy']
-  rcases Nat.eq_zero_or_pos a with ha0 | hapos
-  · have hc0 : c = 0 := by
-      have h : A * c = 0 := by rw [← hy, ha0, zero_mul]
-      rcases Nat.mul_eq_zero.mp h with h | h
-      · omega
-      · exact h
-    have hc'0 : c' = 0 := by
-      have h : A * c' = 0 := by rw [← hy', ha0, zero_mul]
-      rcases Nat.mul_eq_zero.mp h with h | h
-      · omega
-      · exact h
-    rw [hc0, hc'0]
-  · have haH : a * H < M * A := by
-      have h1 : (2 * a) * H < M * M * H := Nat.mul_lt_mul_of_pos_right ha hH
-      have h2 : M * (M * H) ≤ M * (2 * A) := Nat.mul_le_mul_left M hA
-      have h1' : 2 * (a * H) < M * (M * H) := by
-        calc 2 * (a * H) = (2 * a) * H := by ring
-          _ < M * M * H := h1
-          _ = M * (M * H) := by ring
-      have h2' : M * (M * H) ≤ 2 * (M * A) := by
-        calc M * (M * H) ≤ M * (2 * A) := h2
-          _ = 2 * (M * A) := by ring
-      exact Nat.lt_of_mul_lt_mul_left (lt_of_lt_of_le h1' h2')
-    have hlt1 : A * (c - c') < a * H := by
-      rw [hdiff]
-      exact Nat.mul_lt_mul_of_pos_left hsub hapos
-    have hlt2 : A * (c - c') < M * A := lt_of_lt_of_le hlt1 (le_of_lt haH)
-    have hlt3 : A * (c - c') < A * M := by
-      rwa [Nat.mul_comm M A] at hlt2
-    have hltM : c - c' < M := Nat.lt_of_mul_lt_mul_left hlt3
-    have hMcc : M ∣ c - c' := by
-      apply hc.dvd_of_dvd_mul_left
-      rw [hdiff]
-      exact dvd_mul_of_dvd_right hMdy a
-    have hzero : c - c' = 0 := Nat.eq_zero_of_dvd_of_lt hMcc hltM
-    exact le_antisymm (Nat.le_of_sub_eq_zero hzero) hc'c
+  have eq : A*(c-c') = a*(y-y') := by
+    rw [Nat.mul_sub_left_distrib,Nat.mul_sub_left_distrib,hy,hy']
+  have div : M ∣ c-c' := by
+    apply hc.dvd_of_dvd_mul_left
+    rw [eq]
+    exact dvd_mul_of_dvd_right (show y' ≡ y [MOD M] from hm.symm).dvd' a
+  have strict : a*H < A*M := by
+    nlinarith only [Nat.mul_lt_mul_of_pos_right ha hH,Nat.mul_le_mul_left M hA]
+  have small : c-c' < M := Nat.lt_of_mul_lt_mul_left (show A*(c-c') < A*M by
+    rw [eq]
+    exact lt_of_le_of_lt (Nat.mul_le_mul_left _ close.le) strict)
+  exact Nat.le_of_sub_eq_zero (Nat.eq_zero_of_dvd_of_lt div small)
+
+-- Reduce each ratio separately. Its denominator divides the gcd of
+-- the opposite factor and q, so the two numerators have product at most A.
+private lemma split_ratio {A q x y : ℕ} (hA : 0 < A) (hq : 0 < q) (hp : x*y = A*q) :
+    ∃ a c : ℕ, 0 < a ∧ 0 < c ∧ Nat.Coprime a c ∧ a ∣ A ∧ c ∣ q ∧
+      c*x = a*q ∧ a*y = A*c ∧ x = a*Nat.gcd x q ∧ c ∣ Nat.gcd y q := by
+  let g := Nat.gcd x q
+  have hg : 0 < g := Nat.gcd_pos_of_pos_right x hq
+  have hx : 0 < x := Nat.pos_of_mul_pos_right (hp.symm ▸ Nat.mul_pos hA hq)
+  let a := x/g
+  let c := q/g
+  have ax : g*a = x := Nat.mul_div_cancel' (Nat.gcd_dvd_left x q)
+  have cq : g*c = q := Nat.mul_div_cancel' (Nat.gcd_dvd_right x q)
+  have cop : Nat.Coprime a c := Nat.coprime_div_gcd_div_gcd hg
+  have core : a*y = A*c := by
+    apply Nat.mul_left_cancel hg
+    rw [← mul_assoc,ax,hp,mul_left_comm g A,cq]
+  have cd : c ∣ q := ⟨g,by rw [mul_comm,cq]⟩
+  refine ⟨a,c,Nat.pos_of_mul_pos_left (ax.symm ▸ hx),Nat.pos_of_mul_pos_left (cq.symm ▸ hq),
+    cop,cop.dvd_of_dvd_mul_right ⟨y,core.symm⟩,cd,?_,core,?_,?_⟩
+  · rw [← ax,← cq]; ring
+  · rw [mul_comm]; exact ax.symm
+  · exact Nat.dvd_gcd (cop.symm.dvd_of_dvd_mul_left ⟨A,core.trans (mul_comm A c)⟩) cd
 
 theorem orient_pair {A q X Y : ℕ} (hA : 0 < A) (hq : 0 < q) (hp : X * Y = A * q) :
     ∃ x y a c : ℕ, ((x = X ∧ y = Y) ∨ (x = Y ∧ y = X)) ∧
       0 < a ∧ 0 < c ∧ Nat.Coprime a c ∧ a ∣ A ∧ c ∣ q ∧
       a * a ≤ A ∧ c * x = a * q ∧ a * y = A * c := by
-  set g := Nat.gcd X q with hg
-  set a := X / g with ha
-  set c := q / g with hc
-  have hgX : g ∣ X := by rw [hg]; exact Nat.gcd_dvd_left X q
-  have hgq : g ∣ q := by rw [hg]; exact Nat.gcd_dvd_right X q
-  have hgpos : 0 < g := by rw [hg]; exact Nat.gcd_pos_of_pos_right X hq
-  have hXa : X = g * a := by
-    rw [ha]
-    exact (Nat.mul_div_cancel' hgX).symm
-  have hqc : q = g * c := by
-    rw [hc]
-    exact (Nat.mul_div_cancel' hgq).symm
-  have hcop : Nat.Coprime a c := by
-    rw [ha, hc, hg]
-    exact Nat.coprime_div_gcd_div_gcd (by rw [← hg]; exact hgpos)
-  have hXY : X * Y ≠ 0 := by
-    rw [hp]
-    exact mul_ne_zero (ne_of_gt hA) (ne_of_gt hq)
-  have hXpos : 0 < X :=
-    Nat.pos_of_ne_zero (fun h => hXY (by rw [h]; exact zero_mul Y))
-  have hapos : 0 < a := by
-    rw [ha]
-    exact Nat.div_pos (Nat.le_of_dvd hXpos hgX) hgpos
-  have hcpos : 0 < c := by
-    rw [hc]
-    exact Nat.div_pos (Nat.le_of_dvd hq hgq) hgpos
-  have hcore : a * Y = A * c := by
-    have h2 : g * (a * Y) = g * (A * c) := by
-      calc g * (a * Y) = g * a * Y := by ring
-        _ = X * Y := by rw [← hXa]
-        _ = A * q := hp
-        _ = A * (g * c) := by rw [← hqc]
-        _ = g * (A * c) := by ring
-    exact Nat.mul_left_cancel hgpos h2
-  have haA : a ∣ A := by
-    apply hcop.dvd_of_dvd_mul_right
-    exact ⟨Y, hcore.symm⟩
-  set v := A / a with hv
-  have hAv : A = a * v := by
-    rw [hv]
-    exact (Nat.mul_div_cancel' haA).symm
-  have hYv : Y = c * v := by
-    have h : a * Y = a * (c * v) := by
-      rw [hcore, hAv]
-      ring
-    exact Nat.mul_left_cancel hapos h
-  have hvpos : 0 < v := by
-    rw [hv]
-    exact Nat.div_pos (Nat.le_of_dvd hA haA) hapos
-  by_cases hcase : a * a ≤ A
-  · refine ⟨X, Y, a, c, Or.inl ⟨rfl, rfl⟩, hapos, hcpos, hcop, haA, ?_,
-      hcase, ?_, hcore⟩
-    · exact ⟨g, by rw [hqc]; ring⟩
-    · rw [hXa, hqc]
-      ring
-  · have hgt : A < a * a := Nat.lt_of_not_le hcase
-    have hvlt : v < a := by
-      have h : a * v < a * a := by
-        rw [← hAv]
-        exact hgt
-      exact Nat.lt_of_mul_lt_mul_left h
-    have hvv : v * v ≤ A :=
-      le_of_lt (by
-        calc v * v < a * v := Nat.mul_lt_mul_of_pos_right hvlt hvpos
-          _ = A := hAv.symm)
-    set d := Nat.gcd v g with hdg
-    set a2 := v / d with ha2
-    set c2 := g / d with hc2
-    have hdpos : 0 < d := by
-      rw [hdg]
-      exact Nat.gcd_pos_of_pos_right v hgpos
-    have hdv : d ∣ v := by rw [hdg]; exact Nat.gcd_dvd_left v g
-    have hdgd : d ∣ g := by rw [hdg]; exact Nat.gcd_dvd_right v g
-    have hvd : v = d * a2 := by
-      rw [ha2]
-      exact (Nat.mul_div_cancel' hdv).symm
-    have hgd : g = d * c2 := by
-      rw [hc2]
-      exact (Nat.mul_div_cancel' hdgd).symm
-    have hcop2 : Nat.Coprime a2 c2 := by
-      rw [ha2, hc2, hdg]
-      exact Nat.coprime_div_gcd_div_gcd (by rw [← hdg]; exact hdpos)
-    have ha2pos : 0 < a2 := by
-      rw [ha2]
-      exact Nat.div_pos (Nat.le_of_dvd hvpos hdv) hdpos
-    have hc2pos : 0 < c2 := by
-      rw [hc2]
-      exact Nat.div_pos (Nat.le_of_dvd hgpos hdgd) hdpos
-    have ha2A : a2 ∣ A := by
-      refine ⟨a * d, ?_⟩
-      rw [hAv, hvd]
-      ring
-    have hc2q : c2 ∣ q := by
-      refine ⟨d * c, ?_⟩
-      rw [hqc, hgd]
-      ring
-    have ha2sq : a2 * a2 ≤ A := by
-      have hle1 : a2 ≤ v := by rw [ha2]; exact Nat.div_le_self v d
-      exact le_trans (Nat.mul_le_mul hle1 hle1) hvv
-    refine ⟨Y, X, a2, c2, Or.inr ⟨rfl, rfl⟩, ha2pos, hc2pos, hcop2, ha2A, hc2q,
-      ha2sq, ?_, ?_⟩
-    · rw [hYv, hqc, hvd, hgd]
-      ring
-    · rw [hXa, hAv, hvd, hgd]
-      ring
+  obtain ⟨a,c,ha,hc,r,u,v,e,d,_,div⟩ := split_ratio hA hq hp
+  obtain ⟨b,k,hb,hk,s,w,z,m,n,f,_⟩ := split_ratio hA hq ((mul_comm Y X).trans hp)
+  have prod : a*b ≤ A := by
+    apply Nat.le_of_mul_le_mul_right _ hc
+    rw [← d,f,mul_assoc]
+    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _
+      (Nat.le_of_dvd (Nat.gcd_pos_of_pos_right Y hq) div))
+  rcases le_total a b with ab | ba
+  · exact ⟨X,Y,a,c,.inl ⟨rfl,rfl⟩,ha,hc,r,u,v,(Nat.mul_le_mul_left a ab).trans prod,e,d⟩
+  exact ⟨Y,X,b,k,.inr ⟨rfl,rfl⟩,hb,hk,s,w,z,(Nat.mul_le_mul_right b ba).trans prod,m,n⟩
 
 theorem same_cofactor {A M H a c c' y y' : ℕ}
-    (hM : 0 < M) (hH : 0 < H) (hA : M * H ≤ 2 * A)
+    (hH : 0 < H) (hA : M * H ≤ 2 * A)
     (hc : Nat.Coprime M A) (ha : 2 * a < M * M)
     (hy : a * y = A * c) (hy' : a * y' = A * c')
     (hd : y / H = y' / H) (hm : y % M = y' % M) : c = c' := by
-  rcases le_total y' y with hle | hle
-  · exact PFac_same_cofactor_le hM hH hA hc ha hy hy' hd hm hle
-  · exact (PFac_same_cofactor_le hM hH hA hc ha hy' hy hd.symm hm.symm hle).symm
+  exact le_antisymm (cofactor_le hH hA hc ha hy hy' hd hm)
+    (cofactor_le hH hA hc ha hy' hy hd.symm hm.symm)
 
 end Pal355148
 
@@ -1993,7 +1875,6 @@ def prefixTree : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
       outOfWindow (k+1) (10*x+i) (10*y+j) ||
         prefixTree t (k+1) (10*x+i) (10*y+j) (r+m*i) (s+m*j)
 
-set_option maxHeartbeats 1200000 in
 theorem initial_cert : prefixTree 9 1 3 3 3 3 = true := by
   decide +kernel
 
@@ -2010,7 +1891,6 @@ def testFour (u : ℕ) : Bool :=
   let t := 396007*u+300330*v
   decide (c+1100000 < t) || decide (t+1100000 < c) || (u == 330 && v == 9090)
 
-set_option maxHeartbeats 3200000 in
 theorem four_cert : (List.range 10000).all testFour = true := by
   decide +kernel
 
@@ -2584,21 +2464,12 @@ private def PBits_mk {L : ℕ} (B : Finset (Fin L)) (b : ↥B → Bool) (o : ↥
 private lemma PBits_OP_mk {L : ℕ} (B : Finset (Fin L)) (b : ↥B → Bool)
     (o : ↥(Bᶜ) → Bool) : PBits_OP B (PBits_mk B b o) = o := by
   funext j
-  have hj : j.1 ∉ B := by
-    have h := j.2
-    rwa [Finset.mem_compl] at h
-  simp only [PBits_OP, PBits_mk, dif_neg hj]
-
-private lemma PBits_BP_mk {L : ℕ} (B : Finset (Fin L)) (b : ↥B → Bool)
-    (o : ↥(Bᶜ) → Bool) : (fun x : ↥B => PBits_mk B b o x.1) = b := by
-  funext x
-  simp only [PBits_mk, dif_pos x.2]
+  simp only [PBits_OP,PBits_mk,dif_neg (Finset.mem_compl.mp j.2)]
 
 /-- Agreement of two strings away from the block `B`, read off from equal restrictions. -/
 private lemma PBits_OP_eq_apply {L : ℕ} {B : Finset (Fin L)} {p q : Fin L → Bool}
     (h : PBits_OP B p = PBits_OP B q) {j : Fin L} (hj : j ∉ B) : p j = q j := by
-  have hc := congrFun h ⟨j, by rwa [Finset.mem_compl]⟩
-  simpa only [PBits_OP] using hc
+  exact congrFun h ⟨j,Finset.mem_compl.mpr hj⟩
 
 /-- The fibre of `PBits_OP` over `o` is equivalent to functions on the block `B`. -/
 private def PBits_fiberEquiv {L : ℕ} (B : Finset (Fin L)) (o : ↥(Bᶜ) → Bool) :
@@ -2608,17 +2479,13 @@ private def PBits_fiberEquiv {L : ℕ} (B : Finset (Fin L)) (o : ↥(Bᶜ) → B
   left_inv p := by
     apply Subtype.ext
     funext j
-    show PBits_mk B (fun x => p.1 x.1) o j = p.1 j
     by_cases hj : j ∈ B
-    · simp only [PBits_mk, dif_pos hj]
-    · have hpo : PBits_OP B p.1 = o := p.2
-      have hval := congrFun hpo ⟨j, by rw [Finset.mem_compl]; exact hj⟩
-      simp only [PBits_OP] at hval
-      simp only [PBits_mk, dif_neg hj]
-      rw [← hval]
+    · simp [PBits_mk,hj]
+    simp only [PBits_mk,dif_neg hj]
+    exact (congrFun p.property ⟨j,Finset.mem_compl.mpr hj⟩).symm
   right_inv b := by
-    funext x
-    simp only [PBits_mk, dif_pos x.2]
+    funext j
+    simp [PBits_mk,j.property]
 
 private lemma PBits_full_fiber_card {L : ℕ} (B : Finset (Fin L)) (o : ↥(Bᶜ) → Bool) :
     (Finset.univ.filter (fun p : Fin L → Bool => PBits_OP B p = o)).card = 2 ^ B.card := by
@@ -2638,85 +2505,26 @@ private theorem PBits_fiber_count {L : ℕ} (B : Finset (Fin L)) (F : Finset (Fi
     F.card * 2 ^ B.card ≤
       (Finset.univ.filter (fun p => PBits_OP B p ∈ F.image (PBits_OP B))).card *
         (2 ^ B.card - 1) := by
-  set S' := F.image (PBits_OP B) with hS'
-  set F' := Finset.univ.filter (fun p => PBits_OP B p ∈ S') with hF'
-  set C := 2 ^ B.card with hC
-  have hFsum : F.card = ∑ o ∈ S', (F.filter (fun p => PBits_OP B p = o)).card :=
-    Finset.card_eq_sum_card_fiberwise (fun p hp =>
-      Finset.mem_image.mpr ⟨p, hp, rfl⟩)
-  have hF'sum : F'.card = ∑ o ∈ S', (Finset.univ.filter (fun p => PBits_OP B p = o)).card := by
-    have hsum := Finset.card_eq_sum_card_fiberwise (s := F') (t := S') (f := PBits_OP B)
-      (fun p hp => by
-        have hp' : PBits_OP B p ∈ S' := (Finset.mem_filter.mp hp).2
-        exact hp')
-    rw [hsum]
-    apply Finset.sum_congr rfl
-    intro o ho
-    have hfib : F'.filter (fun p => PBits_OP B p = o) =
-        Finset.univ.filter (fun p => PBits_OP B p = o) := by
-      ext p
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · exact fun h => h.2
-      · intro h
-        simp only [hF', Finset.mem_filter, Finset.mem_univ, true_and]
-        rw [h]; exact ⟨ho, rfl⟩
-    rw [hfib]
-  have hF'fiber : ∀ o ∈ S',
-      (Finset.univ.filter (fun p => PBits_OP B p = o)).card = C := by
-    intro o ho
-    rw [PBits_full_fiber_card B o, hC]
-  have hF'card : F'.card = S'.card * C := by
-    rw [hF'sum]
-    rw [Finset.sum_congr rfl hF'fiber]
-    rw [Finset.sum_const, nsmul_eq_mul]; simp
-  have hfiber_le : ∀ o ∈ S', (F.filter (fun p => PBits_OP B p = o)).card ≤ C - 1 := by
-    intro o ho
-    have hne := hproper o ho
-    have hsub : F.filter (fun p => PBits_OP B p = o) ⊆
-        Finset.univ.filter (fun p => PBits_OP B p = o) := by
-      intro p hp
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact (Finset.mem_filter.mp hp).2
-    have hssub : F.filter (fun p => PBits_OP B p = o) ⊂
-        Finset.univ.filter (fun p => PBits_OP B p = o) :=
-      Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩
-    have hlt : (F.filter (fun p => PBits_OP B p = o)).card <
-        (Finset.univ.filter (fun p => PBits_OP B p = o)).card :=
-      Finset.card_lt_card hssub
-    rw [hF'fiber o ho] at hlt
-    omega
-  have hFbound : F.card ≤ S'.card * (C - 1) := by
-    rw [hFsum]
-    calc ∑ o ∈ S', (F.filter (fun p => PBits_OP B p = o)).card
-        ≤ ∑ _o ∈ S', (C - 1) := Finset.sum_le_sum hfiber_le
-      _ = S'.card * (C - 1) := by rw [Finset.sum_const, nsmul_eq_mul]; simp
-  have hmain : F.card * C ≤ F'.card * (C - 1) := by
-    have h1 : F.card * C ≤ (S'.card * (C - 1)) * C := Nat.mul_le_mul_right C hFbound
-    calc F.card * C ≤ (S'.card * (C - 1)) * C := h1
-      _ = (C - 1) * (S'.card * C) := by ring
-      _ = (C - 1) * F'.card := by rw [hF'card]
-      _ = F'.card * (C - 1) := by ring
-  exact hmain
+  rw [card_eq_sum_card_image (PBits_OP B) F,
+    ← sum_card_fiberwise_eq_card_filter, sum_mul, sum_mul]
+  apply sum_le_sum
+  intro o ho
+  have h := card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+    ⟨filter_subset_filter _ (subset_univ _),hproper o ho⟩)
+  rw [PBits_full_fiber_card] at h ⊢
+  rw [Nat.mul_comm]
+  exact Nat.mul_le_mul_left _ (by omega)
 
 /-! ### Arithmetic helpers for the induction step -/
 
 /-- Replace the block size `C` by a larger `D` in the fibre counting inequality. -/
 private lemma PBits_ratio {A B C D : ℕ} (hC : 0 < C) (hCD : C ≤ D)
     (h : A * C ≤ B * (C - 1)) : A * D ≤ B * (D - 1) := by
-  have hAB : A ≤ B := by
-    have hBC : A * C ≤ B * C :=
-      le_trans h (Nat.mul_le_mul_left B (Nat.sub_le C 1))
-    exact Nat.le_of_mul_le_mul_right hBC hC
-  have hsplit : C + (D - C) = D := Nat.add_sub_of_le hCD
-  calc A * D = A * (C + (D - C)) := by rw [hsplit]
-    _ = A * C + A * (D - C) := by rw [Nat.mul_add]
-    _ ≤ B * (C - 1) + B * (D - C) :=
-        Nat.add_le_add h (Nat.mul_le_mul_right (D - C) hAB)
-    _ = B * ((C - 1) + (D - C)) := by rw [Nat.mul_add]
-    _ = B * (D - 1) := by
-        have hsub : (C - 1) + (D - C) = D - 1 := by omega
-        rw [hsub]
+  have hAB := Nat.le_of_mul_le_mul_right
+    (h.trans (Nat.mul_le_mul_left B (Nat.sub_le _ 1))) hC
+  have e : A * D = A * C + A * (D-C) := by rw [← Nat.mul_add,Nat.add_sub_of_le hCD]
+  rw [e,show D-1 = (C-1)+(D-C) by omega,Nat.mul_add B]
+  exact Nat.add_le_add h (Nat.mul_le_mul_right _ hAB)
 
 /-- Multiplying the one-step loss through the induction hypothesis. -/
 private lemma PBits_step_arith {E F A B C : ℕ} (t : ℕ)
@@ -2743,195 +2551,72 @@ private theorem PBits_aux {L M K : ℕ} (hK : 0 < K) (S : Finset ℕ) (hs : S.ca
         (∀ j : Fin L, j.val < i → p j = q j) →
         (∀ u ∈ S, ∀ j : Fin L, j.val = i + u → p j = f u ∧ q j = g u) → False) →
       F.card * (2 ^ K) ^ t ≤ 2 ^ L * (2 ^ K - 1) ^ t := by
+  classical
   intro t
   induction t with
   | zero =>
-      intro G _ _ F f g _
-      have hcard : F.card ≤ 2 ^ L := by
-        have hle := Finset.card_le_univ F
-        simpa [Fintype.card_fun] using hle
-      simpa using hcard
+    intro G _ _ F f g _
+    simpa [Fintype.card_fun] using card_le_univ F
   | succ t ih =>
-      intro G hG hGadm F f g hbad
-      have hGpos : 0 < G.card :=
-        Nat.lt_of_lt_of_le (Nat.mul_pos (Nat.succ_pos t) (Nat.mul_pos hK hK)) hG
-      have hGne : G.Nonempty := Finset.card_pos.mp hGpos
-      obtain ⟨i, hiG, hile⟩ :
-          ∃ i ∈ G, ∀ j ∈ G, j ≤ i :=
-        ⟨G.max' hGne, Finset.max'_mem G hGne, fun j hj => Finset.le_max' G j hj⟩
-      have hiadm : i + M < L := hGadm i hiG
-      by_cases hSempty : S = ∅
-      · have hFempty : F = ∅ := by
-          apply Finset.eq_empty_iff_forall_notMem.mpr
-          intro p hp
-          exact hbad i hiG p hp p hp (fun j _ => rfl) (by rw [hSempty]; simp)
-        rw [hFempty]
-        simp
-      · have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hSempty
-        classical
-        let gfun : ↥S → Fin L := fun u => ⟨i + u.1, by have := hS u.1 u.2; omega⟩
-        let B : Finset (Fin L) := S.attach.image gfun
-        have hBleS : B.card ≤ S.card := by
-          have hle := Finset.card_image_le (s := S.attach) (f := gfun)
-          simpa [B] using hle
-        have hBle : B.card ≤ K := le_trans hBleS hs
-        let Dset : Finset ℕ := (S ×ˢ S).image (fun r : ℕ × ℕ => i + r.2 - r.1)
-        have hDcard : Dset.card ≤ K * K := by
-          calc Dset.card ≤ (S ×ˢ S).card := by
-                have hle := Finset.card_image_le (s := S ×ˢ S)
-                  (f := fun r : ℕ × ℕ => i + r.2 - r.1)
-                simpa [Dset] using hle
-            _ = S.card * S.card := Finset.card_product S S
-            _ ≤ K * K := Nat.mul_le_mul hs hs
-        have hiD : i ∈ Dset := by
-          obtain ⟨u, huS⟩ := hSne
-          refine Finset.mem_image.mpr ⟨(u, u), ?_, ?_⟩
-          · exact Finset.mem_product.mpr ⟨huS, huS⟩
-          · show i + u - u = i
-            omega
-        let G' : Finset ℕ := G \ Dset
-        have hG'card : t * (K * K) ≤ G'.card := by
-          have hsplit := Finset.card_sdiff_add_card_inter G Dset
-          have hinter : (G ∩ Dset).card ≤ K * K :=
-            le_trans (Finset.card_le_card (Finset.inter_subset_right)) hDcard
-          have h1 : (t + 1) * (K * K) ≤ G'.card + (G ∩ Dset).card := by
-            rw [hsplit]
-            exact hG
-          have h2 : (t + 1) * (K * K) ≤ G'.card + K * K :=
-            le_trans h1 (Nat.add_le_add_left hinter G'.card)
-          have hrew : (t + 1) * (K * K) = t * (K * K) + K * K := by ring
-          rw [hrew] at h2
-          exact Nat.le_of_add_le_add_right h2
-        have hG'adm : ∀ i' ∈ G', i' + M < L := by
-          intro i' hi'
-          exact hGadm i' (Finset.mem_sdiff.mp hi').1
-        let F' : Finset (Fin L → Bool) :=
-          Finset.univ.filter (fun p => PBits_OP B p ∈ F.image (PBits_OP B))
-        -- Every fibre over the image is proper, because it cannot contain both patterns.
-        have hproper : ∀ o : ↥(Bᶜ) → Bool, o ∈ F.image (PBits_OP B) →
-            F.filter (fun p => PBits_OP B p = o) ≠
-              Finset.univ.filter (fun p => PBits_OP B p = o) := by
-          intro o ho heq
-          have hexists : ∀ (h : ℕ → Bool), ∃ p : Fin L → Bool,
-              PBits_OP B p = o ∧
-                ∀ u ∈ S, ∀ j : Fin L, j.val = i + u → p j = h u := by
-            intro h
-            classical
-            let b : ↥B → Bool := fun x =>
-              if hx : ∃ u : ↥S, gfun u = (x.1 : Fin L) then
-                h (Classical.choose hx).1
-              else false
-            refine ⟨PBits_mk B b o, PBits_OP_mk B b o, ?_⟩
-            intro u hu j hj
-            have hg : gfun ⟨u, hu⟩ = j := by
-              apply Fin.ext
-              show i + u = j.val
-              exact hj.symm
-            have hjB : j ∈ B := by
-              refine Finset.mem_image.mpr ⟨⟨u, hu⟩, ?_⟩
-              exact ⟨by simp, hg⟩
-            have hx0 : ∃ u' : ↥S, gfun u' = (j : Fin L) := ⟨⟨u, hu⟩, hg⟩
-            have hchoose := Classical.choose_spec hx0
-            have huv : (Classical.choose hx0).1 = u := by
-              have hval := congrArg Fin.val hchoose
-              simp only [gfun] at hval
-              omega
-            show PBits_mk B b o j = h u
-            simp only [PBits_mk, dif_pos hjB]
-            show b ⟨j, hjB⟩ = h u
-            simp only [b]
-            change (if hx : ∃ u' : ↥S, gfun u' = j then
-              h (Classical.choose hx).1 else false) = h u
-            rw [dif_pos hx0, huv]
-          obtain ⟨pf, hpfOP, hpfpat⟩ := hexists f
-          obtain ⟨pg, hpgOP, hpgpat⟩ := hexists g
-          have hpfF : pf ∈ F := by
-            have hmem : pf ∈ Finset.univ.filter (fun p => PBits_OP B p = o) := by
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-              exact hpfOP
-            rw [← heq] at hmem
-            exact (Finset.mem_filter.mp hmem).1
-          have hpgF : pg ∈ F := by
-            have hmem : pg ∈ Finset.univ.filter (fun p => PBits_OP B p = o) := by
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-              exact hpgOP
-            rw [← heq] at hmem
-            exact (Finset.mem_filter.mp hmem).1
-          have hpre : ∀ j : Fin L, j.val < i → pf j = pg j := by
-            intro j hj
-            have hjB : j ∉ B := by
-              intro hjBin
-              obtain ⟨x, _hxS, hxg⟩ := Finset.mem_image.mp hjBin
-              have hval := congrArg Fin.val hxg
-              simp only [gfun] at hval
-              have := hS x.1 x.2
-              omega
-            have heq' : PBits_OP B pf = PBits_OP B pg := by rw [hpfOP, hpgOP]
-            exact PBits_OP_eq_apply heq' hjB
-          have hslot : ∀ u ∈ S, ∀ j : Fin L, j.val = i + u →
-              pf j = f u ∧ pg j = g u := by
-            intro u hu j hj
-            exact ⟨hpfpat u hu j hj, hpgpat u hu j hj⟩
-          exact hbad i hiG pf hpfF pg hpgF hpre hslot
-        have hmulC : F.card * 2 ^ B.card ≤ F'.card * (2 ^ B.card - 1) := by
-          have hfc := PBits_fiber_count B F hproper
-          simpa [F'] using hfc
-        have hCB : 2 ^ B.card ≤ 2 ^ K := Nat.pow_le_pow_right (by norm_num) hBle
-        have hCpos : 0 < 2 ^ B.card := Nat.pow_pos (by norm_num)
-        have hmul : F.card * 2 ^ K ≤ F'.card * (2 ^ K - 1) :=
-          PBits_ratio hCpos hCB hmulC
-        -- Transfer the bad-pair condition to the enlarged family.
-        have hbad' : ∀ i' ∈ G', ∀ p ∈ F', ∀ q ∈ F',
-            (∀ j : Fin L, j.val < i' → p j = q j) →
-            (∀ u ∈ S, ∀ j : Fin L, j.val = i' + u →
-              p j = f u ∧ q j = g u) → False := by
-          intro i' hi' p hp' q hq' hpre' hslot'
-          have hi'G : i' ∈ G := (Finset.mem_sdiff.mp hi').1
-          have hi'notD : i' ∉ Dset := (Finset.mem_sdiff.mp hi').2
-          have hi'lt : i' < i := by
-            have hle' : i' ≤ i := hile i' hi'G
-            rcases lt_or_eq_of_le hle' with hlt | heq
-            · exact hlt
-            · exact absurd (heq ▸ hiD) hi'notD
-          have hprefix_notB : ∀ j : Fin L, j.val < i' → j ∉ B := by
-            intro j hj hjB
-            obtain ⟨x, _hxS, hxg⟩ := Finset.mem_image.mp hjB
-            have hval := congrArg Fin.val hxg
-            simp only [gfun] at hval
-            have := hS x.1 x.2
-            omega
-          have hslot_notB : ∀ u ∈ S, ∀ j : Fin L, j.val = i' + u → j ∉ B := by
-            intro u hu j hj hjB
-            obtain ⟨x, _hxS, hxg⟩ := Finset.mem_image.mp hjB
-            have hval := congrArg Fin.val hxg
-            simp only [gfun] at hval
-            apply hi'notD
-            refine Finset.mem_image.mpr ⟨(u, x.1), ?_, ?_⟩
-            · exact Finset.mem_product.mpr ⟨hu, x.2⟩
-            · show i + x.1 - u = i'
-              omega
-          have hp'img : PBits_OP B p ∈ F.image (PBits_OP B) :=
-            (Finset.mem_filter.mp hp').2
-          obtain ⟨p0, hp0F, hp0eq⟩ := Finset.mem_image.mp hp'img
-          have hq'img : PBits_OP B q ∈ F.image (PBits_OP B) :=
-            (Finset.mem_filter.mp hq').2
-          obtain ⟨q0, hq0F, hq0eq⟩ := Finset.mem_image.mp hq'img
-          have hpre0 : ∀ j : Fin L, j.val < i' → p0 j = q0 j := by
-            intro j hj
-            have hjB := hprefix_notB j hj
-            rw [PBits_OP_eq_apply hp0eq hjB, PBits_OP_eq_apply hq0eq hjB]
-            exact hpre' j hj
-          have hslot0 : ∀ u ∈ S, ∀ j : Fin L, j.val = i' + u →
-              p0 j = f u ∧ q0 j = g u := by
-            intro u hu j hj
-            have hjB := hslot_notB u hu j hj
-            have hp_eq : p0 j = p j := PBits_OP_eq_apply hp0eq hjB
-            have hq_eq : q0 j = q j := PBits_OP_eq_apply hq0eq hjB
-            obtain ⟨h1, h2⟩ := hslot' u hu j hj
-            exact ⟨by rw [hp_eq, h1], by rw [hq_eq, h2]⟩
-          exact hbad i' hi'G p0 hp0F q0 hq0F hpre0 hslot0
-        have ihapp := ih G' hG'card hG'adm F' f g hbad'
-        exact PBits_step_arith t hmul ihapp
+    intro G hG adm F f g bad
+    rw [Nat.succ_mul] at hG
+    obtain ⟨i,hi,last⟩ := G.exists_max_image id
+      (card_pos.mp (by have := Nat.mul_pos hK hK; omega))
+    have hiL := adm i hi
+    let shift (u : ↥S) : Fin L := ⟨i + u.val,by have := hS _ u.property; omega⟩
+    let B := S.attach.image shift
+    have size : B.card ≤ K :=
+      (card_image_le.trans (by rw [card_attach]; exact hs))
+    have early (j : Fin L) (hj : j.val < i) : j ∉ B := by
+      intro h
+      obtain ⟨u,_,rfl⟩ := mem_image.mp h
+      exact hj.not_ge (Nat.le_add_right _ _)
+    let fill := univ.filter fun p => PBits_OP B p ∈ F.image (PBits_OP B)
+    -- Each fibre misses a word. Read the relative coordinate by subtracting i.
+    have loss : F.card * 2^K ≤ fill.card * (2^K-1) := by
+      refine PBits_ratio (by positivity : 0 < 2^B.card)
+        (Nat.pow_le_pow_right (by decide) size) (PBits_fiber_count B F ?_)
+      intro o _ full
+      let put (h : ℕ → Bool) := PBits_mk B (fun x => h (x.val.val-i)) o
+      have filled (h : ℕ → Bool) : put h ∈ F := by
+        have mem : put h ∈ univ.filter (fun p => PBits_OP B p = o) :=
+          mem_filter.mpr ⟨mem_univ _,PBits_OP_mk _ _ _⟩
+        rw [← full] at mem
+        exact (mem_filter.mp mem).1
+      refine bad i hi _ (filled f) _ (filled g) ?_ ?_
+      · intro j hj
+        simp only [put,PBits_mk,dif_neg (early j hj)]
+      intro u hu j hj
+      have hjB : j ∈ B :=
+        mem_image.mpr ⟨⟨u,hu⟩,mem_attach _ _,Fin.ext hj.symm⟩
+      simp only [put,PBits_mk,dif_pos hjB,hj,Nat.add_sub_cancel_left,and_self]
+    -- Every earlier block that meets B has start i + v - u.
+    let D := (S ×ˢ S).image fun r => i + r.2 - r.1
+    have hd : D.card ≤ K*K :=
+      card_image_le.trans (by rw [card_product]; exact Nat.mul_le_mul hs hs)
+    have enough : t*(K*K) ≤ (G \ D).card := by
+      apply le_trans _ (le_card_sdiff D G)
+      omega
+    refine PBits_step_arith t loss
+      (ih _ enough (fun j hj => adm j (mem_sdiff.mp hj).1) fill f g ?_)
+    intro k hk p hp q hq before slots
+    obtain ⟨hkG,hkD⟩ := mem_sdiff.mp hk
+    obtain ⟨p',hp',ep⟩ := mem_image.mp (mem_filter.mp hp).2
+    obtain ⟨q',hq',eq⟩ := mem_image.mp (mem_filter.mp hq).2
+    refine bad k hkG p' hp' q' hq' ?_ ?_
+    · intro j hj
+      have hjB := early j (hj.trans_le (last k hkG))
+      rw [PBits_OP_eq_apply ep hjB,PBits_OP_eq_apply eq hjB]
+      exact before j hj
+    intro u hu j hj
+    have out : j ∉ B := by
+      intro h
+      obtain ⟨v,_,rfl⟩ := mem_image.mp h
+      apply hkD
+      exact mem_image.mpr ⟨(u,v.val),mem_product.mpr ⟨hu,v.property⟩,
+        show i+v.val-u = k by rw [show i+v.val=k+u from hj,Nat.add_sub_cancel]⟩
+    rw [PBits_OP_eq_apply ep out,PBits_OP_eq_apply eq out]
+    exact slots u hu j hj
 
 /-! ### The main inequality -/
 
@@ -2942,17 +2627,12 @@ theorem few_bits {L M K t : ℕ} (hK : 0 < K) (S : Finset ℕ) (hs : S.card ≤ 
       (∀ j : Fin L, j.val < i → p j = q j) →
       (∀ u ∈ S, ∀ j : Fin L, j.val = i + u → p j = f u ∧ q j = g u) → False) :
     F.card * (2^K)^t ≤ 2^L * (2^K - 1)^t := by
-  let G : Finset ℕ := Finset.range (L - M)
-  have hGcard : t * (K * K) ≤ G.card := by
-    have hc : G.card = L - M := by simp [G]
-    rw [hc]
-    omega
-  have hGadm : ∀ i ∈ G, i + M < L := by
+  have adm : ∀ i ∈ range (L-M), i+M < L := by
     intro i hi
-    have hi' : i < L - M := Finset.mem_range.mp hi
+    rw [mem_range] at hi
     omega
-  exact PBits_aux hK S hs hS t G hGcard hGadm F f g
-    (fun i hi p hp q hq hpre hslot => hbad i (hGadm i hi) p hp q hq hpre hslot)
+  exact PBits_aux hK S hs hS t _ (by rw [card_range];omega) adm F f g
+    (fun i hi => hbad i (adm i hi))
 
 end Pal355148
 
@@ -2964,15 +2644,10 @@ theorem fiber_le_nat {X Y : Type} [Fintype Y] [DecidableEq Y] (F : Finset X)
     (f : X → Y) (C D : ℕ) (h : ∀ y : Y, (F.filter (fun x => f x = y)).card * C ≤ D) :
     F.card * C ≤ Fintype.card Y * D := by
   classical
-  have hcard : F.card = ∑ y : Y, (F.filter (fun x => f x = y)).card := by
-    rw [Finset.card_eq_sum_card_fiberwise (s := F) (t := Finset.univ) (f := f)]
-    simp
-  calc
-    F.card * C = (∑ y : Y, (F.filter (fun x => f x = y)).card) * C := by rw [hcard]
-    _ = ∑ y : Y, (F.filter (fun x => f x = y)).card * C := by rw [Finset.sum_mul]
-    _ ≤ ∑ _y : Y, D := Finset.sum_le_sum (fun y _ => h y)
-    _ = Fintype.card Y * D := by
-      rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
+  rw [Finset.card_eq_sum_card_fiberwise (s:=F) (t:=Finset.univ) (f:=f)
+    (fun _ _ => Finset.mem_univ _),Finset.sum_mul,← Finset.card_univ]
+  simpa only [Finset.sum_const,smul_eq_mul] using
+    (Finset.sum_le_sum (s:=Finset.univ) fun y _ => h y)
 
 /-- Abstract single-index union bound: if the whole index set `I` controls each
 fiber count (`4 * |I| * |S i| ≤ |F|`), then the union of the `S i` occupies at
@@ -2981,27 +2656,12 @@ private theorem PUnion_card_biUnion_bound {ι X : Type} [DecidableEq ι] [Decida
     (F : Finset X) (I : Finset ι) (S : ι → Finset X)
     (h : ∀ i ∈ I, 4 * I.card * (S i).card ≤ F.card) :
     4 * (I.biUnion S).card ≤ F.card := by
-  classical
-  by_cases hI : I.card = 0
-  · have hIempty : I = ∅ := Finset.card_eq_zero.mp hI
-    simp [hIempty]
-  · have hIpos : 0 < I.card := Nat.pos_of_ne_zero hI
-    have hle : (I.biUnion S).card ≤ ∑ i ∈ I, (S i).card := Finset.card_biUnion_le
-    have hsum : 4 * (∑ i ∈ I, (S i).card) ≤ F.card := by
-      have hraw : ∑ i ∈ I, 4 * I.card * (S i).card ≤ I.card * F.card := by
-        have h₁ : ∑ i ∈ I, 4 * I.card * (S i).card ≤ ∑ i ∈ I, F.card :=
-          Finset.sum_le_sum h
-        rwa [Finset.sum_const, smul_eq_mul] at h₁
-      rw [← Finset.mul_sum] at hraw
-      have hmul : I.card * (4 * ∑ i ∈ I, (S i).card) ≤ I.card * F.card := by
-        calc
-          I.card * (4 * ∑ i ∈ I, (S i).card)
-              = (4 * I.card) * (∑ i ∈ I, (S i).card) := by ring
-          _ ≤ I.card * F.card := hraw
-      exact Nat.le_of_mul_le_mul_left hmul hIpos
-    calc
-      4 * (I.biUnion S).card ≤ 4 * (∑ i ∈ I, (S i).card) := Nat.mul_le_mul_left 4 hle
-      _ ≤ F.card := hsum
+  by_cases hI : I = ∅
+  · simp [hI]
+  have raw := Finset.sum_le_sum h
+  rw [← Finset.mul_sum,Finset.sum_const,smul_eq_mul,mul_comm 4, mul_assoc] at raw
+  exact (Nat.mul_le_mul_left 4 Finset.card_biUnion_le).trans
+    (Nat.le_of_mul_le_mul_left raw (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hI)))
 
 /-- Avoiding a finite family of bad predicates when each event
 occupying at most a `1/(4 * cardinality of the index set)` fraction of `F`,
@@ -3019,7 +2679,6 @@ theorem exists_avoiding {X : Type} (F : Finset X) (hf : 0 < F.card) (T U : Finse
   let SB : ℕ → Finset X := fun a => F.filter (fun x => badB a x)
   let UA : Finset X := (T.product U).biUnion SA
   let UB : Finset X := V.biUnion SB
-  let bad : Finset X := UA ∪ UB
   have hUA : 4 * UA.card ≤ F.card := by
     apply PUnion_card_biUnion_bound (F := F) (I := T.product U) (S := SA)
     intro p hp
@@ -3027,33 +2686,13 @@ theorem exists_avoiding {X : Type} (F : Finset X) (hf : 0 < F.card) (T U : Finse
     dsimp only [SA]
     rw [Finset.product_eq_sprod, Finset.card_product]
     exact h1 p.1 hp1 p.2 hp2
-  have hUB : 4 * UB.card ≤ F.card := by
-    apply PUnion_card_biUnion_bound (F := F) (I := V) (S := SB)
-    intro a ha
-    dsimp only [SB]
-    exact h2 a ha
-  have hbadle : bad.card ≤ UA.card + UB.card := by
-    dsimp only [bad]
-    exact Finset.card_union_le UA UB
-  have hbad2 : 2 * bad.card ≤ F.card := by omega
-  obtain ⟨x, hxF, hxbad⟩ : ∃ x ∈ F, x ∉ bad := by
-    by_contra hcon
-    push Not at hcon
-    have hsub : F.card ≤ bad.card := Finset.card_le_card hcon
-    omega
-  refine ⟨x, hxF, ?_, ?_⟩
-  · intro a ha c hc hbadA
-    apply hxbad
-    dsimp only [bad, UA, SA]
-    exact Finset.mem_union.mpr
-      (Or.inl (Finset.mem_biUnion.mpr
-        ⟨(a, c), Finset.mem_product.mpr ⟨ha, hc⟩, Finset.mem_filter.mpr ⟨hxF, hbadA⟩⟩))
-  · intro a ha hbadB
-    apply hxbad
-    dsimp only [bad, UB, SB]
-    exact Finset.mem_union.mpr
-      (Or.inr (Finset.mem_biUnion.mpr
-        ⟨a, ha, Finset.mem_filter.mpr ⟨hxF, hbadB⟩⟩))
+  have hUB := PUnion_card_biUnion_bound F V SB h2
+  have hs := Finset.card_union_le UA UB
+  change 4 * UB.card ≤ F.card at hUB
+  obtain ⟨x,hx,out⟩ := Finset.exists_mem_notMem_of_card_lt_card
+    (show (UA ∪ UB).card < F.card by omega)
+  simp [UA,UB,SA,SB,hx] at out
+  exact ⟨x,hx,out⟩
 
 end Pal355148
 
@@ -3552,7 +3191,7 @@ theorem fixed_den {n j x y X Y a c e : ℕ} {s t : Word10}
   let k := 4*j+10
   have hk : k ≤ width n := by unfold k width;omega
   have hy := (encoded_prefixes p q hj he).2
-  refine same_cofactor (M:=10^k) (H:=10^(width n-k)) (by positivity) (by positivity)
+  refine same_cofactor (M:=10^k) (H:=10^(width n-k)) (by positivity)
     ?_ ((b_coprime n).pow_right k).symm ?_ h1 h2 hy (pal10_suffix p.py q.py hk hy)
   · rw [← pow_add,Nat.add_sub_of_le hk]
     exact (b_bounds n).2.1

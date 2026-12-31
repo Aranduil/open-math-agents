@@ -93,37 +93,18 @@ private theorem stable_floor (x : ℝ) : ∃ ε : ℝ, 0 < ε ∧ ∀ δ : ℝ, 
   · exact Int.floor_eq_iff.mpr ⟨by linarith [Int.floor_le x], by linarith⟩
   · exact Int.floor_eq_iff.mpr ⟨by linarith [Int.floor_le (3 * x)], by linarith⟩
 
-private theorem stable_block (N : ℕ) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ i ≤ N, ∀ δ : ℝ, 0 ≤ δ → δ < ε →
-      ⌊(i : ℝ) / √3 + δ⌋ = ⌊(i : ℝ) / √3⌋ ∧
-      ⌊3 * ((i : ℝ) / √3 + δ)⌋ = ⌊3 * ((i : ℝ) / √3)⌋ := by
-  induction N with
-  | zero =>
-    obtain ⟨ε, he, h⟩ := stable_floor ((0 : ℝ) / √3)
-    refine ⟨ε, he, ?_⟩
-    intro i hi
-    obtain rfl : i = 0 := by omega
-    simpa using h
-  | succ N ih =>
-    obtain ⟨ε, he, h⟩ := ih
-    obtain ⟨η, hη, h'⟩ := stable_floor (((N + 1 : ℕ) : ℝ) / √3)
-    refine ⟨min ε η, lt_min he hη, ?_⟩
-    intro i hi δ hδ hsmall
-    rcases show i ≤ N ∨ i = N + 1 by omega with hle | rfl
-    · exact h i hle δ hδ (hsmall.trans_le (min_le_left _ _))
-    · exact h' δ hδ (hsmall.trans_le (min_le_right _ _))
-
 private theorem repeat_block (N : ℕ) :
     ∃ q : ℕ, q % 3 ≠ 0 ∧ ∀ i, 2 ≤ i → i ≤ N → (P (q + i) ↔ P i) := by
-  obtain ⟨ε, he, h⟩ := stable_block N
-  obtain ⟨q, b, hq, hδ, hsmall⟩ := near_return ε he
+  -- Choose one tolerance, the smallest among the finitely many indices.
+  choose ε he h using stable_floor
+  obtain ⟨j, _, hj⟩ := Finset.exists_min_image (Finset.range (N+1))
+    (fun i => ε ((i : ℝ) / √3)) (by simp)
+  obtain ⟨q, b, hq, hδ, hsmall⟩ := near_return _ (he ((j : ℝ) / √3))
   refine ⟨q, hq, ?_⟩
   intro i h₂ hN
   let x : ℝ := (i : ℝ) / √3
   let δ : ℝ := (q : ℝ) / √3 - b
-  obtain ⟨h₁, h₃⟩ := h i hN δ hδ hsmall
-  change ⌊x + δ⌋ = ⌊x⌋ at h₁
-  change ⌊3 * (x + δ)⌋ = ⌊3 * x⌋ at h₃
+  obtain ⟨h₁, h₃⟩ := h x δ hδ (hsmall.trans_le (hj i (by simp [hN])))
   have hsum : ((q + i : ℕ) : ℝ) / √3 = (x + δ) + (b : ℤ) := by
     push_cast
     dsimp [x, δ]

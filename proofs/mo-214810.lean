@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_214810
-import Mathlib
 
-namespace OMA.H214810
 open OMA.S_mo_214810 Set MeasureTheory
 
 lemma piece_sub (P : Partition) (c : Bool) : P.piece c ⊆ unitSphere := by
@@ -10,7 +8,7 @@ lemma piece_sub (P : Partition) (c : Bool) : P.piece c ⊆ unitSphere := by
   · exact subset_union_left
   · exact subset_union_right
 
-theorem X : type_of% @OMA.S_mo_214810.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_214810.main := by
   intro X b k s hpar
   obtain ⟨_, f, _, _, hne⟩ := hpar
   apply hne
@@ -24,6 +22,3 @@ theorem X : type_of% @OMA.S_mo_214810.main := by
     · exact Measure.addHaar_sphere volume _ _
   simp only
   rw [h0 false, h0 true]
-end OMA.H214810
-
-theorem OMA.solution : type_of% @OMA.S_mo_214810.main := OMA.H214810.X

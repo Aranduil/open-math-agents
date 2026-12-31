@@ -54,15 +54,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a364746.main := by
     rw [e1, e2]; ring
   · unfold T A
     rw [if_pos ⟨hn, by omega⟩, if_pos ⟨hn, by omega⟩, show H + 1 + i - 1 = H + i by omega]
-    rw [show c (H + 1 + i) n - c (H + 1 + i) (n + 1) - (c (H + i) n - c (H + i) (n + 1)) =
-        (c (H + 1 + i) n - c (H + i) n) - (c (H + 1 + i) (n + 1) - c (H + i) (n + 1)) by ring]
-    rw [c_eq (H + 1 + i) n (by omega), c_eq (H + i) n (by omega),
-        c_eq (H + 1 + i) (n + 1) (by omega), c_eq (H + i) (n + 1) (by omega), hH1]
-    have a1 : ((H + 1 + i : ℕ) : ℤ) + 1 - (H : ℕ) = ((i : ℤ) + 1) + 1 := by push_cast; ring
-    have a2 : ((H + i : ℕ) : ℤ) + 1 - (H : ℕ) = (i : ℤ) + 1 := by push_cast; ring
-    have b1 : ((H + 1 + i : ℕ) : ℤ) + 1 - (H + n + 1 : ℕ) = ((i : ℤ) - n) + 1 := by push_cast; ring
-    have b2 : ((H + i : ℕ) : ℤ) + 1 - (H + n + 1 : ℕ) = (i : ℤ) - n := by push_cast; ring
-    rw [a1, a2, b1, b2, ceil_step _ n (by omega), ceil_step _ (n + 1) (by omega)]
+    have step (k : ℕ) (hk : 0 < k) :
+        c (H + 1 + i) k - c (H + i) k =
+          if (k : ℤ) ∣ ((H + i : ℕ) : ℤ) + 1 - (k * (k + 1) / 2 : ℕ) then 1 else 0 := by
+      rw [c_eq _ _ hk, c_eq _ _ hk, ← ceil_step _ k hk]
+      rw [show ((H + 1 + i : ℕ) : ℤ) + 1 - (k * (k + 1) / 2 : ℕ) =
+        ((H + i : ℕ) : ℤ) + 1 - (k * (k + 1) / 2 : ℕ) + 1 by omega]
+    have d := step n hn
+    have d' := step (n + 1) (by omega)
+    rw [hH1] at d'
+    rw [show ((H + i : ℕ) : ℤ) + 1 - (H : ℕ) = (i : ℤ) + 1 by omega] at d
+    rw [show ((H + i : ℕ) : ℤ) + 1 - (H + n + 1 : ℕ) = (i : ℤ) - n by omega] at d'
     set t := i / (n * (n + 1))
     set j := i % (n * (n + 1))
     unfold S
@@ -97,11 +99,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a364746.main := by
         obtain rfl : k = 1 := by omega
         omega
       · intro h; exact ⟨1, by omega⟩
-    simp only [hdn, hdn1]
-    by_cases h1 : r + q + 1 = n
-    · rw [if_pos (Or.inl h1), if_pos h1, if_neg (show r ≠ n by intro; linarith)]; norm_num
-    · by_cases h2 : r = n
-      · by_cases h3 : q + 1 < n
-        · rw [if_neg (show ¬(r + q + 1 = n ∨ r = n ∧ q + 1 = n) by rintro (h | ⟨-, h⟩) <;> linarith), if_pos h2, if_neg h1, if_pos ⟨h2, h3⟩]; norm_num
-        · rw [if_pos (Or.inr ⟨h2, by omega⟩), if_pos h2, if_neg h1, if_neg (show ¬(r = n ∧ q + 1 < n) by rintro ⟨-, h⟩; linarith)]; norm_num
-      · rw [if_neg (show ¬(r + q + 1 = n ∨ r = n ∧ q + 1 = n) by tauto), if_neg h2, if_neg h1, if_neg (show ¬(r = n ∧ q + 1 < n) by tauto)]; norm_num
+    clear step
+    simp only [hdn, hdn1] at d d'
+    rw [show c (H + 1 + i) n - c (H + 1 + i) (n + 1) - (c (H + i) n - c (H + i) (n + 1)) =
+        (c (H + 1 + i) n - c (H + i) n) - (c (H + 1 + i) (n + 1) - c (H + i) (n + 1)) by ring, d, d']
+    generalize q = u at hq ⊢
+    generalize r = v at hr ⊢
+    clear * - hq hr
+    split_ifs <;> omega

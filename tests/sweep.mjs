@@ -2,12 +2,29 @@
 // Run: BASE=http://localhost:3123 node tests/sweep.mjs [sampleSize]
 const BASE = process.env.BASE ?? "http://localhost:3123";
 const SAMPLE = Number(process.argv[2] ?? 0);
-const ids = [];
-for (let offset = 0; ; offset += 200) {
-  const r = await (await fetch(`${BASE}/api/problems?kind=all&sort=hardest&limit=200&offset=${offset}`)).json();
-  ids.push(...r.items.map((x) => x.id));
-  if (ids.length >= r.total || r.items.length === 0) break;
+const limit = 200;
+const seen = new Set();
+let total;
+for (let offset = 0; ; offset += limit) {
+  const response = await fetch(`${BASE}/api/problems?kind=all&sort=hardest&limit=${limit}&offset=${offset}`);
+  if (response.status !== 200) throw new Error(`Catalogue HTTP ${response.status} at offset ${offset}`);
+  const page = await response.json();
+  if (offset === 0) total = page.total;
+  if (!Number.isSafeInteger(total) || total < 0 || page.total !== total)
+    throw new Error(`Invalid or changing catalogue total at offset ${offset}`);
+  if (!Array.isArray(page.items) || page.items.length !== Math.min(limit, total - offset))
+    throw new Error(`Unexpected catalogue page size at offset ${offset}`);
+  for (const { id } of page.items) {
+    if (typeof id !== "string" || !id.trim() || seen.has(id))
+      throw new Error(`Missing or duplicate catalogue ID at offset ${offset}`);
+    seen.add(id);
+  }
+  if (seen.size === total) break;
 }
+// A standalone sample is an upper bound. CI must actually check the requested number.
+const ci = process.env.GITHUB_ACTIONS === "true" || process.env.CI === "true" || process.env.CI === "1";
+if (ci && seen.size < SAMPLE) throw new Error(`Requested ${SAMPLE} problems, found ${seen.size}`);
+const ids = [...seen];
 let list = ids;
 if (SAMPLE) list = ids.sort(() => Math.random() - 0.5).slice(0, SAMPLE);
 console.log(`checking ${list.length} of ${ids.length} problems (page + brief)`);

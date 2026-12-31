@@ -83,13 +83,8 @@ private theorem colTotal_exchange (A : Matrix (Fin n) (Fin n) ℕ)
         (if c = k then (A i j : ℤ) - A i k else 0) := by
   unfold colTotal
   rw [sum_change_one (fun r => (A r c : ℤ)) _ i]
-  · by_cases hcj : c = j
-    · subst c
-      simp [exchange, exchangeColumns, hjk, Equiv.swap_apply_left]
-    · by_cases hck : c = k
-      · subst c
-        simp [exchange, exchangeColumns, Ne.symm hjk, Equiv.swap_apply_right]
-      · simp [exchange, exchangeColumns, hcj, hck, Equiv.swap_apply_of_ne_of_ne]
+  · by_cases hcj : c = j <;> by_cases hck : c = k <;>
+      simp_all [exchange, exchangeColumns, Equiv.swap_apply_def]
   · intro r hr
     simp [exchange, exchangeColumns, hr]
 
@@ -105,17 +100,15 @@ private theorem totalScore_exchange (A : Matrix (Fin n) (Fin n) ℕ) (i j k : Fi
 
 private theorem entry_lt_of_rowTotal_lt {A : Matrix (Fin n) (Fin n) ℕ} (hA : Optimal n A)
     {j k : Fin n} (h : rowTotal A j < rowTotal A k) (i : Fin n) : A i j < A i k := by
-  have hjk : j ≠ k := fun e => (ne_of_lt h) (congrArg (rowTotal A) e)
-  have hAij : A i j ≠ A i k := by
-    intro e
-    have he : (i, j) = (i, k) := hA.1.2 e
-    exact hjk (congrArg Prod.snd he)
+  have hjk := ne_of_apply_ne (rowTotal A) h.ne
+  have hAij : A i j ≠ A i k := fun e => hjk (congrArg Prod.snd
+    (show (i, j) = (i, k) from hA.1.2 e))
   have hs := optimal_totalScore hA (admissible_exchange hA.1 i j k)
   rw [totalScore_exchange A i j k hjk] at hs
+  apply lt_of_le_of_ne _ hAij
   by_contra! hki
-  have hki' : (A i k : ℤ) < A i j := by exact_mod_cast lt_of_le_of_ne hki hAij.symm
-  have hp := mul_pos (sub_pos.mpr hki') (sub_pos.mpr h)
-  linarith
+  exact (not_lt_of_ge hs) (lt_add_of_pos_right _ (mul_pos
+    (sub_pos.mpr (by exact_mod_cast hki)) (sub_pos.mpr h)))
 
 private theorem admissible_transpose {A : Matrix (Fin n) (Fin n) ℕ}
     (hA : Admissible n A) : Admissible n A.transpose :=
@@ -153,10 +146,8 @@ private theorem rowTotal_lt_of_colTotal_lt {A : Matrix (Fin n) (Fin n) ℕ}
 private theorem colTotal_eq_of_rowTotal_eq {A : Matrix (Fin n) (Fin n) ℕ}
     (hA : Optimal n A) {j k : Fin n} (h : rowTotal A j = rowTotal A k) :
     colTotal A j = colTotal A k := by
-  rcases lt_trichotomy (colTotal A j) (colTotal A k) with hlt | heq | hgt
-  · exact ((ne_of_lt (rowTotal_lt_of_colTotal_lt hA hlt)) h).elim
-  · exact heq
-  · exact ((ne_of_lt (rowTotal_lt_of_colTotal_lt hA hgt)) h.symm).elim
+  exact le_antisymm (le_of_not_gt (fun e => h.symm.not_lt (rowTotal_lt_of_colTotal_lt hA e)))
+    (le_of_not_gt (fun e => h.not_lt (rowTotal_lt_of_colTotal_lt hA e)))
 
 /-- Breaking only the column-total tie would leave another optimizer with
 strictly ordered column totals and equal row totals. -/
@@ -173,13 +164,10 @@ private theorem rowTotal_injective {A : Matrix (Fin n) (Fin n) ℕ} (hA : Optima
     have hs := optimal_totalScore hA hD
     rw [← hBscore, totalScore_eq, totalScore_eq] at hs
     exact_mod_cast hs
-  have hBtie : rowTotal B j = rowTotal B k := by
-    simpa only [B, rowTotal_exchange] using ht
   have hAcol := colTotal_eq_of_rowTotal_eq hA ht
-  have hBcol := colTotal_eq_of_rowTotal_eq hBoptimal hBtie
-  change colTotal (exchange A j j k) j = colTotal (exchange A j j k) k at hBcol
-  simp only [colTotal_exchange _ _ _ _ _ hjk, if_true, if_neg hjk,
-    if_neg (Ne.symm hjk), add_zero] at hBcol
+  have hBcol := colTotal_eq_of_rowTotal_eq hBoptimal (by simpa only [B,rowTotal_exchange] using ht :
+    rowTotal B j = rowTotal B k)
+  simp [B, colTotal_exchange _ _ _ _ _ hjk, hjk, Ne.symm hjk] at hBcol
   have hentry : (A j j : ℤ) = A j k := by linarith
   have he : (j, j) = (j, k) := hA.1.2 (by exact_mod_cast hentry)
   exact hjk (congrArg Prod.snd he)
@@ -193,10 +181,10 @@ private theorem diagonal_lt_of_rowTotal_lt {A : Matrix (Fin n) (Fin n) ℕ}
 private theorem rowTotal_lt_of_diagonal_lt {A : Matrix (Fin n) (Fin n) ℕ}
     (hA : Optimal n A) {j k : Fin n} (h : A j j < A k k) :
     rowTotal A j < rowTotal A k := by
-  rcases lt_trichotomy (rowTotal A j) (rowTotal A k) with hlt | heq | hgt
-  · exact hlt
-  · exact ((ne_of_lt h) (congrArg (fun i => A i i) (rowTotal_injective hA heq))).elim
-  · exact ((not_lt_of_gt (diagonal_lt_of_rowTotal_lt hA hgt)) h).elim
+  by_contra! e
+  rcases e.eq_or_lt with he | hl
+  · exact h.ne (by rw [rowTotal_injective hA he])
+  · exact h.not_gt (diagonal_lt_of_rowTotal_lt hA hl)
 
 end OMA.A368539
 

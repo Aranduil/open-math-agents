@@ -78,82 +78,24 @@ theorem gq (Q M S G : ℚ⟦X⟧) (hQ : Q ^ 2 = 1 - 2 * X - 3 * X ^ 2) (hM : (1 
   have := (mul_eq_zero.mp h).resolve_left h4
   linear_combination this
 
-theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (OfNat.ofNat n : ℚ⟦X⟧) = 0 := by
-  rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
-  exact Derivation.map_natCast _ n
-
 theorem ode (Q G : ℚ⟦X⟧) (hQ : Q ^ 2 = 1 - 2 * X - 3 * X ^ 2) (hQ0 : coeff 0 Q = 1)
     (hG : X * (1 + X) * G = 1 - Q) :
     (X - X ^ 2 - 5 * X ^ 3 - 3 * X ^ 4) * derivative ℚ G + (1 + X - 3 * X ^ 2 - 3 * X ^ 3) * G =
       1 + 3 * X := by
-  have d2 : derivative ℚ (2 : ℚ⟦X⟧) = 0 := dnum 2
-  have d3 : derivative ℚ (3 : ℚ⟦X⟧) = 0 := dnum 3
-  have hd : (1 + 2 * X) * G + X * (1 + X) * derivative ℚ G = - derivative ℚ Q := by
-    have h0 := congrArg (derivative ℚ) hG
-    simp only [Derivation.leibniz, smul_eq_mul, map_add, map_sub, Derivation.map_one_eq_zero,
-      derivative_X] at h0
-    linear_combination h0
-  have hQd : 2 * Q * derivative ℚ Q = -2 - 6 * X := by
-    have hQQ : Q * Q = 1 - 2 * X - 3 * (X * X) := by linear_combination hQ
-    have h0 := congrArg (derivative ℚ) hQQ
-    simp only [Derivation.leibniz, smul_eq_mul, map_sub, Derivation.map_one_eq_zero,
-      derivative_X, d2, d3] at h0
-    linear_combination h0
-  have h : (2 * Q) * ((X - X ^ 2 - 5 * X ^ 3 - 3 * X ^ 4) * derivative ℚ G +
-      (1 + X - 3 * X ^ 2 - 3 * X ^ 3) * G - (1 + 3 * X)) = 0 := by
-    linear_combination 2 * Q * (1 - 3 * X) * (1 + X) * hd + 2 * Q * (1 + 3 * X) * hG -
-      2 * (1 + 3 * X) * hQ - (1 - 2 * X - 3 * X ^ 2) * hQd
-  have h2 : (2 : ℚ⟦X⟧) * Q ≠ 0 := by
-    intro h0
-    have := congrArg (coeff 0) h0
-    rw [coeff_zero_eq_constantCoeff_apply, map_mul, cnum 2, ← coeff_zero_eq_constantCoeff_apply,
-      hQ0] at this
-    norm_num at this
-  have := (mul_eq_zero.mp h).resolve_left h2
-  linear_combination this
-
-theorem coeffXd (G : ℚ⟦X⟧) (k : ℕ) : coeff k (X * derivative ℚ G) = (k : ℚ) * coeff k G := by
-  cases k with
-  | zero => simp
-  | succ k =>
-    rw [coeff_succ_X_mul, coeff_derivative]
-    push_cast
-    ring
-
-theorem rec (Q G : ℚ⟦X⟧) (hQ : Q ^ 2 = 1 - 2 * X - 3 * X ^ 2) (hQ0 : coeff 0 Q = 1)
-    (hG : X * (1 + X) * G = 1 - Q) (m : ℕ) :
-    ((m : ℚ) + 4) * coeff (m + 3) G + (-(m : ℚ) - 1) * coeff (m + 2) G +
-      (-5 * (m : ℚ) - 8) * coeff (m + 1) G + (-3 * (m : ℚ) - 3) * coeff m G = 0 := by
-  have h := ode Q G hQ hQ0 hG
-  set H := X * derivative ℚ G with hH
-  have hC : H - X ^ 1 * H - C 5 * (X ^ 2 * H) - C 3 * (X ^ 3 * H) + G + X ^ 1 * G -
-      C 3 * (X ^ 2 * G) - C 3 * (X ^ 3 * G) = 1 + C 3 * X := by
-    simp only [map_ofNat]
-    linear_combination h
-  have hc := congrArg (coeff (m + 3)) hC
-  have e1 : ∀ F : ℚ⟦X⟧, coeff (m + 3) (X ^ 1 * F) = coeff (m + 2) F := fun F =>
-    coeff_X_pow_mul F 1 (m + 2)
-  have e2 : ∀ F : ℚ⟦X⟧, coeff (m + 3) (X ^ 2 * F) = coeff (m + 1) F := fun F =>
-    coeff_X_pow_mul F 2 (m + 1)
-  have e3 : ∀ F : ℚ⟦X⟧, coeff (m + 3) (X ^ 3 * F) = coeff m F := fun F =>
-    coeff_X_pow_mul F 3 m
-  have r1 : coeff (m + 3) (1 + C 3 * X : ℚ⟦X⟧) = 0 := by
-    rw [map_add, coeff_C_mul, coeff_X, coeff_one]
-    simp
-  simp only [map_add, map_sub, coeff_C_mul, e1, e2, e3, r1, hH, coeffXd] at hc
-  push_cast at hc
-  linear_combination hc
+  have u := congrArg (derivative ℚ) hQ
+  have v := congrArg (derivative ℚ) hG
+  simp [←map_ofNat C] at u v
+  simp only [map_ofNat] at u v
+  apply mul_left_cancel₀ (a := (2 : ℚ⟦X⟧)) (by intro z;simpa [←map_ofNat C] using congrArg constantCoeff z)
+  linear_combination 2*(1-2*X-3*X^2)*v - Q*u + 2*derivative ℚ Q*hQ + 2*(1+3*X)*hG
 
 end A124791Aux
 
+open PowerSeries A124791Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a124791.main := by
   intro Q M S hQ hQ0 hM hS n hn
-  have h1 := A124791Aux.gf_rel M S
-  have h2 := A124791Aux.gq Q M S _ hQ hM hS h1
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  have r := A124791Aux.rec Q _ hQ hQ0 h2 m
-  simp only [PowerSeries.coeff_mk] at r
-  rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
-    show m + 3 - 3 = m by omega]
-  push_cast
-  linear_combination r
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h := congrArg (coeff (m+3)) (ode Q _ hQ hQ0 (gq Q M S _ hQ hM hS (gf_rel M S)))
+  cases m <;>
+    simp [←map_ofNat C,add_mul,sub_mul,pow_succ,mul_assoc,coeff_derivative,coeff_X,coeff_one] at h <;>
+    simp <;> linear_combination h

@@ -1,9 +1,9 @@
 import OMAReductions.R_Erdos969_erdos_969_variants_evelyn_linfoot_R1_H1_R1
 import Mathlib
+set_option maxRecDepth 100000 in
+section
 /-
 Step Erdos969.erdos_969.variants.evelyn_linfoot.R1.H1.R1.H1: hypothesis H1 of reduction
-Erdos969.erdos_969.variants.evelyn_linfoot.R1.H1.R1 (credit: @marcusbuffett).
-Credit: @Albin0903
 
 The existence of a nonreal critical-strip zero is certified here by the Hardy Z sign change,
 which is the content of the merged proof of Erdos969.erdos_969.variants.evelyn_linfoot.R1.H1.
@@ -1617,74 +1617,6 @@ open Finset
 
 /-! ### Certified `exp` on `[-1, 1]` -/
 
-/-- Rational Taylor partial sum of `exp`. -/
-def expSum (n : ℕ) (q : ℚ) : ℚ :=
-  ∑ i ∈ Finset.range n, q ^ i / i.factorial
-
-/-- Rational Lagrange remainder bound, matching `Real.exp_bound`. -/
-def expRem (n : ℕ) (q : ℚ) : ℚ :=
-  |q| ^ n * ((n + 1) / (n.factorial * n))
-
-private lemma expSum_cast (n : ℕ) (q : ℚ) :
-    ((expSum n q : ℚ) : ℝ) = ∑ i ∈ Finset.range n, (q : ℝ) ^ i / i.factorial := by
-  unfold expSum
-  push_cast
-  rfl
-
-private lemma expRem_cast (n : ℕ) (q : ℚ) :
-    ((expRem n q : ℚ) : ℝ) = |(q : ℝ)| ^ n * ((n + 1) / (n.factorial * n)) := by
-  unfold expRem
-  push_cast
-  rfl
-
-/-- Taylor lower bound for `exp` at a rational point. -/
-theorem exp_lower {n : ℕ} (hn : 0 < n) {q : ℚ} (hq : |q| ≤ 1) :
-    ((expSum n q - expRem n q : ℚ) : ℝ) ≤ Real.exp q := by
-  have hq' : |(q : ℝ)| ≤ 1 := by exact_mod_cast hq
-  have h := Real.exp_bound hq' hn
-  have h1 := (abs_sub_le_iff.mp h).1
-  have h2 := (abs_sub_le_iff.mp h).2
-  push_cast
-  rw [expSum_cast, expRem_cast]
-  have hsucc : (n.succ : ℝ) = (n : ℝ) + 1 := by push_cast; ring
-  rw [hsucc] at h1 h2
-  linarith
-
-/-- Taylor upper bound for `exp` at a rational point. -/
-theorem exp_upper {n : ℕ} (hn : 0 < n) {q : ℚ} (hq : |q| ≤ 1) :
-    Real.exp q ≤ ((expSum n q + expRem n q : ℚ) : ℝ) := by
-  have hq' : |(q : ℝ)| ≤ 1 := by exact_mod_cast hq
-  have h := Real.exp_bound hq' hn
-  have h1 := (abs_sub_le_iff.mp h).1
-  have h2 := (abs_sub_le_iff.mp h).2
-  push_cast
-  rw [expSum_cast, expRem_cast]
-  have hsucc : (n.succ : ℝ) = (n : ℝ) + 1 := by push_cast; ring
-  rw [hsucc] at h1 h2
-  linarith
-
-/-- Certified `exp` on an interval inside `[-1, 1]`: Taylor at the two
-endpoints plus monotonicity.  The `max` in `hi` only discharges the
-`lo ≤ hi` obligation; soundness never routes through it. -/
-def exp1 (n : ℕ) (x : Interval) : Interval :=
-  { lo := expSum n x.lo - expRem n x.lo,
-    hi := max (expSum n x.hi + expRem n x.hi) (expSum n x.lo - expRem n x.lo),
-    le := le_max_right _ _ }
-
-theorem contains_exp1 {n : ℕ} (hn : 0 < n) {x : Interval} {t : ℝ}
-    (hx : x.contains t) (hlo : -1 ≤ x.lo) (hhi : x.hi ≤ 1) :
-    (exp1 n x).contains (Real.exp t) := by
-  have hqlo : |x.lo| ≤ 1 := abs_le.mpr ⟨hlo, x.le.trans hhi⟩
-  have hqhi : |x.hi| ≤ 1 := abs_le.mpr ⟨hlo.trans x.le, hhi⟩
-  refine ⟨?_, ?_⟩
-  · exact (exp_lower hn hqlo).trans (Real.exp_le_exp.mpr hx.1)
-  · have h2 : Real.exp t ≤ ((expSum n x.hi + expRem n x.hi : ℚ) : ℝ) :=
-      (Real.exp_le_exp.mpr hx.2).trans (exp_upper hn hqhi)
-    refine h2.trans ?_
-    change ((expSum n x.hi + expRem n x.hi : ℚ) : ℝ) ≤ ((exp1 n x).hi : ℝ)
-    rw [exp1, Rat.cast_max]
-    exact le_max_left _ _
-
 /-! ### Range extension by halving and squaring -/
 
 /-- Exact halving (tighter than routing through `mul`). -/
@@ -1696,14 +1628,6 @@ theorem contains_halve {x : Interval} {t : ℝ} (hx : x.contains t) :
     x.halve.contains (t / 2) := by
   obtain ⟨h1, h2⟩ := hx
   refine ⟨?_, ?_⟩ <;> simp only [halve] <;> push_cast <;> linarith
-
-/-- Certified `exp` on an interval inside `[-2^k, 2^k]`: halve `k` times
-into `[-1, 1]`, take `exp1`, square back up (`exp t = exp(t/2)²`). -/
-def expI (n : ℕ) : ℕ → Interval → Interval
-  | 0, x => exp1 n x
-  | k + 1, x =>
-    let y := expI n k x.halve
-    y.mul y
 
 /-! ### Certified `log` on `(0, 2)` -/
 
@@ -1826,13 +1750,6 @@ theorem contains_logQ {n k : ℕ} {q : ℚ} (h0 : 0 < q / 2 ^ k) (h2 : q / 2 ^ k
 These are the end-to-end proof that the pipeline computes: the same
 machinery, pointed at `DH`'s Dirichlet terms, is what will discharge the
 hypotheses of `davenport_heilbronn_of_certified_disk`. -/
-
-theorem exp_one_gt : (2.71828 : ℝ) < Real.exp 1 := by
-  obtain ⟨h1, -⟩ := contains_exp1 (n := 10) (by norm_num) (x := Interval.exact 1)
-    (Interval.contains_exact 1) (by norm_num [Interval.exact]) (by norm_num [Interval.exact])
-  push_cast at h1
-  refine lt_of_lt_of_le ?_ h1
-  norm_num [exp1, Interval.exact, expSum, expRem, Finset.sum_range_succ, Nat.factorial]
 
 end ZetaLean.Interval
 
@@ -2033,76 +1950,7 @@ theorem normBound_halveC (x : ComplexInterval) :
     max_div_div_right (by norm_num : (0 : ℚ) ≤ 2)]
   ring
 
-/-- Certified `exp` on a box with `normBound ≤ 2^k`: halve `k` times into
-the domain of `expSmall`, square back up (`exp z = exp(z/2)²`). -/
-def expC (n : ℕ) : ℕ → ComplexInterval → ComplexInterval
-  | 0, x => expSmall n x
-  | k + 1, x =>
-    let y := expC n k (halveC x)
-    y.mul y
-
-theorem contains_expC (n : ℕ) (hn : 0 < n) :
-    ∀ (k : ℕ) (x : ComplexInterval) (z : ℂ), x.contains z →
-      normBound x ≤ 2 ^ k → (expC n k x).contains (Complex.exp z)
-  | 0, x, z, hx, hb => by
-    exact contains_expSmall hn hx (by simpa using hb)
-  | k + 1, x, z, hx, hb => by
-    have hy : (expC n k (halveC x)).contains (Complex.exp (z / 2)) := by
-      refine contains_expC n hn k (halveC x) (z / 2) (contains_halveC hx) ?_
-      rw [normBound_halveC]
-      rw [pow_succ] at hb
-      linarith
-    have h := contains_mul hy hy
-    rwa [show Complex.exp (z / 2) * Complex.exp (z / 2) = Complex.exp z by
-      rw [← Complex.exp_add]; ring_nf] at h
-
 /-! ### The Dirichlet term `m^{-s}` -/
-
-/-- The enclosure of `m^{-s}`: `logQ` for `log m`, a corner product with the
-exact rectangle for `-s`, and `expC` on the result.  `kL` steers the log
-reduction (`m / 2^kL ∈ (0, 2)`), `kE` the exp range reduction
-(`normBound ≤ 2^kE`); both side conditions are hypotheses of the containment
-theorem, decidable by `norm_num` at any concrete call site. -/
-def dirichletTerm (n kL kE : ℕ) (m : ℕ) (sre sim : ℚ) : ComplexInterval :=
-  expC n kE ((exact (-sre) (-sim)).mul
-    { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 })
-
-/-- **The oracle gap, closed for individual terms**: the box computed by
-`dirichletTerm` provably contains `(m : ℂ) ^ (-s)`.  Every arithmetic step
-is kernel-reducible rational interval arithmetic; the analytic inputs are
-Mathlib's `Complex.exp_bound`, the `log` series bound, and the `cpow`
-definition, no step is an oracle claim. -/
-theorem contains_dirichletTerm {n kL kE : ℕ} (hn : 0 < n) {m : ℕ} (hm : 0 < m)
-    {sre sim : ℚ}
-    (h0 : 0 < (m : ℚ) / 2 ^ kL) (h2 : (m : ℚ) / 2 ^ kL < 2)
-    (hb : normBound ((exact (-sre) (-sim)).mul
-      { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 }) ≤ 2 ^ kE) :
-    (dirichletTerm n kL kE m sre sim).contains
-      ((m : ℂ) ^ (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ))) := by
-  -- the log box contains `log m`, viewed in `ℂ`
-  have hlogQ := Interval.contains_logQ (n := n) (k := kL) (q := (m : ℚ)) h0 h2
-  rw [show (((m : ℚ) : ℝ)) = ((m : ℕ) : ℝ) by push_cast; rfl] at hlogQ
-  have hL : ({ re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 } :
-      ComplexInterval).contains ((Real.log m : ℝ) : ℂ) := by
-    constructor
-    · rw [Complex.ofReal_re]; exact hlogQ
-    · rw [Complex.ofReal_im]; norm_num [Interval.contains, Interval.exact]
-  -- the exact rectangle contains `-s`
-  have hs : (exact (-sre) (-sim)).contains (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ)) := by
-    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
-      norm_num [exact, Interval.exact, Interval.contains, Complex.neg_re, Complex.neg_im]
-  -- multiply and exponentiate
-  have hexp := contains_expC n hn kE _ _ (contains_mul hs hL) hb
-  -- bridge to `cpow`
-  have hm0 : ((m : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  rw [show ((m : ℂ) ^ (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ))) =
-      Complex.exp (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ) * ((Real.log m : ℝ) : ℂ)) by
-    rw [Complex.cpow_def_of_ne_zero hm0,
-      show Complex.log ((m : ℕ) : ℂ) = ((Real.log m : ℝ) : ℂ) by
-        rw [show ((m : ℕ) : ℂ) = (((m : ℕ) : ℝ) : ℂ) by push_cast; rfl,
-          Complex.ofReal_log (by positivity : (0 : ℝ) ≤ ((m : ℕ) : ℝ))]
-    , mul_comm]]
-  exact hexp
 
 /-! ### Outward rounding
 
@@ -2183,12 +2031,6 @@ The square-contour boundary segments range over sets of `s`, so the
 enclosure must accept a rectangle for `s`, not only an exact point.  Same
 pipeline; only the `-s` factor changes from an exact rectangle to `S.neg`. -/
 
-/-- The enclosure of `m^{-s}` for every `s` in the box `S`, computed with
-outward rounding to `p` bits (`expCr`) so endpoints stay `p`-bit dyadics
-instead of doubling digits at every squaring. -/
-def dirichletTermBox (n p kL kE : ℕ) (m : ℕ) (S : ComplexInterval) : ComplexInterval :=
-  expCr n p kE (S.neg.mul { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 })
-
 /-! ### Separating the two Taylor orders
 
 `dirichletTermBox` uses one order `n` for both series it runs: the logarithm
@@ -2251,18 +2093,6 @@ theorem contains_dirichletTermBox2 {nLog nExp p kL kE : ℕ} (hnL : 0 < nLog)
 pipeline certifies trigonometric digits with no trigonometric code.  `cos 2`
 routes through one halving-and-squaring step, exercising `expC`'s recursion
 end-to-end. -/
-
-/-- `1^{-s} = 1` runs the whole `dirichletTerm` pipeline and lands on the
-exact value, so the enclosure must contain `1`. -/
-example : (dirichletTerm 8 0 1 1 (1 / 2) 1).contains 1 := by
-  have h := contains_dirichletTerm (n := 8) (kL := 0) (kE := 1)
-    (by norm_num) (by norm_num : 0 < 1) (sre := 1 / 2) (sim := 1)
-    (by norm_num) (by norm_num)
-    (by norm_num [normBound, mul, exact, Interval.logQ, Interval.log2I,
-      Interval.log1, Interval.exact, Interval.mul, Interval.add, Interval.neg,
-      Interval.sub, Interval.logSum, Interval.logRem, Finset.sum_range_succ])
-  rwa [show ((1 : ℕ) : ℂ) ^ (-(⟨((1 / 2 : ℚ) : ℝ), ((1 : ℚ) : ℝ)⟩ : ℂ)) = 1 by
-    rw [Nat.cast_one, Complex.one_cpow]] at h
 
 end ComplexInterval
 
@@ -2409,7 +2239,6 @@ open Complex ZetaLean ZetaLean.ComplexInterval
 namespace HardyFirstZero
 
 /- Term boxes `m^(-s)` at `s = 1/2 + i · 1413/100`, `1 ≤ m ≤ 30`. -/
-set_option maxRecDepth 100000 in
 def tA : ℕ → ComplexInterval
   | 1 => lit ((79228162514192 * 1000000000000000 + 279999479885307) / (79228162514264 * 1000000000000000 + 337593543950336) : ℚ) ((79228162514336 * 1000000000000000 + 395187608080645) / (79228162514264 * 1000000000000000 + 337593543950336) : ℚ)
       (-127271725469605983 / (49517601571415 * 100000000000000 + 21099596496896) : ℚ) (127271725469605983 / (49517601571415 * 100000000000000 + 21099596496896) : ℚ) (by norm_num) (by norm_num)
@@ -2473,367 +2302,306 @@ def tA : ℕ → ComplexInterval
       ((29096975891874 * 100000000000000 + 46226696481233) / (19807040628566 * 1000000000000000 + 84398385987584) : ℚ) ((11638790363672 * 1000000000000000 + 308667189496331) / (79228162514264 * 1000000000000000 + 337593543950336) : ℚ) (by norm_num) (by norm_num)
   | _ => ComplexInterval.exact 0 0
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_1 :
     dirichletTermBox2 40 24 96 1 8 1 (ptBox (1413 / 100 : ℚ)) = tA 1 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_1 :
     (tA 1).contains (((1 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_1]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_2 :
     dirichletTermBox2 40 24 96 2 8 2 (ptBox (1413 / 100 : ℚ)) = tA 2 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_2 :
     (tA 2).contains (((2 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_2]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_3 :
     dirichletTermBox2 40 24 96 2 8 3 (ptBox (1413 / 100 : ℚ)) = tA 3 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_3 :
     (tA 3).contains (((3 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_3]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_4 :
     dirichletTermBox2 40 24 96 3 8 4 (ptBox (1413 / 100 : ℚ)) = tA 4 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_4 :
     (tA 4).contains (((4 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_4]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_5 :
     dirichletTermBox2 40 24 96 3 8 5 (ptBox (1413 / 100 : ℚ)) = tA 5 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_5 :
     (tA 5).contains (((5 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_5]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_6 :
     dirichletTermBox2 40 24 96 3 8 6 (ptBox (1413 / 100 : ℚ)) = tA 6 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_6 :
     (tA 6).contains (((6 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_6]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_7 :
     dirichletTermBox2 40 24 96 3 8 7 (ptBox (1413 / 100 : ℚ)) = tA 7 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_7 :
     (tA 7).contains (((7 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_7]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_8 :
     dirichletTermBox2 40 24 96 4 8 8 (ptBox (1413 / 100 : ℚ)) = tA 8 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_8 :
     (tA 8).contains (((8 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_8]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_9 :
     dirichletTermBox2 40 24 96 4 8 9 (ptBox (1413 / 100 : ℚ)) = tA 9 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_9 :
     (tA 9).contains (((9 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_9]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_10 :
     dirichletTermBox2 40 24 96 4 8 10 (ptBox (1413 / 100 : ℚ)) = tA 10 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_10 :
     (tA 10).contains (((10 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_10]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_11 :
     dirichletTermBox2 40 24 96 4 8 11 (ptBox (1413 / 100 : ℚ)) = tA 11 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_11 :
     (tA 11).contains (((11 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_11]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_12 :
     dirichletTermBox2 40 24 96 4 8 12 (ptBox (1413 / 100 : ℚ)) = tA 12 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_12 :
     (tA 12).contains (((12 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_12]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_13 :
     dirichletTermBox2 40 24 96 4 8 13 (ptBox (1413 / 100 : ℚ)) = tA 13 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_13 :
     (tA 13).contains (((13 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_13]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_14 :
     dirichletTermBox2 40 24 96 4 8 14 (ptBox (1413 / 100 : ℚ)) = tA 14 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_14 :
     (tA 14).contains (((14 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_14]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_15 :
     dirichletTermBox2 40 24 96 4 8 15 (ptBox (1413 / 100 : ℚ)) = tA 15 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_15 :
     (tA 15).contains (((15 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_15]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_16 :
     dirichletTermBox2 40 24 96 5 8 16 (ptBox (1413 / 100 : ℚ)) = tA 16 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_16 :
     (tA 16).contains (((16 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_16]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_17 :
     dirichletTermBox2 40 24 96 5 8 17 (ptBox (1413 / 100 : ℚ)) = tA 17 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_17 :
     (tA 17).contains (((17 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_17]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_18 :
     dirichletTermBox2 40 24 96 5 8 18 (ptBox (1413 / 100 : ℚ)) = tA 18 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_18 :
     (tA 18).contains (((18 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_18]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_19 :
     dirichletTermBox2 40 24 96 5 8 19 (ptBox (1413 / 100 : ℚ)) = tA 19 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_19 :
     (tA 19).contains (((19 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_19]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_20 :
     dirichletTermBox2 40 24 96 5 8 20 (ptBox (1413 / 100 : ℚ)) = tA 20 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_20 :
     (tA 20).contains (((20 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_20]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_21 :
     dirichletTermBox2 40 24 96 5 8 21 (ptBox (1413 / 100 : ℚ)) = tA 21 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_21 :
     (tA 21).contains (((21 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_21]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_22 :
     dirichletTermBox2 40 24 96 5 8 22 (ptBox (1413 / 100 : ℚ)) = tA 22 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_22 :
     (tA 22).contains (((22 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_22]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_23 :
     dirichletTermBox2 40 24 96 5 8 23 (ptBox (1413 / 100 : ℚ)) = tA 23 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_23 :
     (tA 23).contains (((23 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_23]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_24 :
     dirichletTermBox2 40 24 96 5 8 24 (ptBox (1413 / 100 : ℚ)) = tA 24 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_24 :
     (tA 24).contains (((24 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_24]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_25 :
     dirichletTermBox2 40 24 96 5 8 25 (ptBox (1413 / 100 : ℚ)) = tA 25 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_25 :
     (tA 25).contains (((25 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_25]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_26 :
     dirichletTermBox2 40 24 96 5 8 26 (ptBox (1413 / 100 : ℚ)) = tA 26 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_26 :
     (tA 26).contains (((26 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_26]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_27 :
     dirichletTermBox2 40 24 96 5 8 27 (ptBox (1413 / 100 : ℚ)) = tA 27 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_27 :
     (tA 27).contains (((27 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_27]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_28 :
     dirichletTermBox2 40 24 96 5 8 28 (ptBox (1413 / 100 : ℚ)) = tA 28 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_28 :
     (tA 28).contains (((28 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_28]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_29 :
     dirichletTermBox2 40 24 96 5 8 29 (ptBox (1413 / 100 : ℚ)) = tA 29 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_29 :
     (tA 29).contains (((29 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_29]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_eq_30 :
     dirichletTermBox2 40 24 96 5 8 30 (ptBox (1413 / 100 : ℚ)) = tA 30 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tA_mem_30 :
     (tA 30).contains (((30 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   rw [← tA_eq_30]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tA_mem : ∀ m < 31,
     (tA m).contains ((m : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   intro m hm
@@ -2872,15 +2640,12 @@ theorem tA_mem : ∀ m < 31,
   · exact tA_mem_30
 
 /- `c_30(s)` at `s = 1/2 + i · 1413/100`, exactly. -/
-set_option maxRecDepth 100000 in
 def cA : ComplexInterval := ComplexInterval.exact (613663909 / 1439329680 : ℚ) (-16642146167 / 7996276000 : ℚ)
 
 /- The remainder bound at `t = 1413/100`, rounded up. -/
-set_option maxRecDepth 100000 in
 def epsA : ℚ := (1091 / 5000000 : ℚ)
 
 /- Term boxes `m^(-s)` at `s = 1/2 + i · 707/50`, `1 ≤ m ≤ 30`. -/
-set_option maxRecDepth 100000 in
 def tB : ℕ → ComplexInterval
   | 1 => lit ((19807040628548 * 1000000000000000 + 69999869962033) / (19807040628566 * 1000000000000000 + 84398385987584) : ℚ) ((19807040628584 * 1000000000000000 + 98796902029455) / (19807040628566 * 1000000000000000 + 84398385987584) : ℚ)
       (-509447189848613879 / (19807040628566 * 1000000000000000 + 84398385987584) : ℚ) (509447189848613879 / (19807040628566 * 1000000000000000 + 84398385987584) : ℚ) (by norm_num) (by norm_num)
@@ -2944,367 +2709,306 @@ def tB : ℕ → ComplexInterval
       ((59620701023817 * 100000000000000 + 63385956261599) / (39614081257132 * 1000000000000000 + 168796771975168) : ℚ) ((59620701058412 * 100000000000000 + 39484579370171) / (39614081257132 * 1000000000000000 + 168796771975168) : ℚ) (by norm_num) (by norm_num)
   | _ => ComplexInterval.exact 0 0
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_1 :
     dirichletTermBox2 40 24 96 1 8 1 (ptBox (707 / 50 : ℚ)) = tB 1 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_1 :
     (tB 1).contains (((1 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_1]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_2 :
     dirichletTermBox2 40 24 96 2 8 2 (ptBox (707 / 50 : ℚ)) = tB 2 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_2 :
     (tB 2).contains (((2 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_2]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_3 :
     dirichletTermBox2 40 24 96 2 8 3 (ptBox (707 / 50 : ℚ)) = tB 3 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_3 :
     (tB 3).contains (((3 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_3]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_4 :
     dirichletTermBox2 40 24 96 3 8 4 (ptBox (707 / 50 : ℚ)) = tB 4 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_4 :
     (tB 4).contains (((4 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_4]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_5 :
     dirichletTermBox2 40 24 96 3 8 5 (ptBox (707 / 50 : ℚ)) = tB 5 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_5 :
     (tB 5).contains (((5 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_5]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_6 :
     dirichletTermBox2 40 24 96 3 8 6 (ptBox (707 / 50 : ℚ)) = tB 6 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_6 :
     (tB 6).contains (((6 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_6]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_7 :
     dirichletTermBox2 40 24 96 3 8 7 (ptBox (707 / 50 : ℚ)) = tB 7 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_7 :
     (tB 7).contains (((7 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_7]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_8 :
     dirichletTermBox2 40 24 96 4 8 8 (ptBox (707 / 50 : ℚ)) = tB 8 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_8 :
     (tB 8).contains (((8 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_8]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_9 :
     dirichletTermBox2 40 24 96 4 8 9 (ptBox (707 / 50 : ℚ)) = tB 9 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_9 :
     (tB 9).contains (((9 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_9]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_10 :
     dirichletTermBox2 40 24 96 4 8 10 (ptBox (707 / 50 : ℚ)) = tB 10 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_10 :
     (tB 10).contains (((10 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_10]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_11 :
     dirichletTermBox2 40 24 96 4 8 11 (ptBox (707 / 50 : ℚ)) = tB 11 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_11 :
     (tB 11).contains (((11 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_11]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_12 :
     dirichletTermBox2 40 24 96 4 8 12 (ptBox (707 / 50 : ℚ)) = tB 12 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_12 :
     (tB 12).contains (((12 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_12]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_13 :
     dirichletTermBox2 40 24 96 4 8 13 (ptBox (707 / 50 : ℚ)) = tB 13 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_13 :
     (tB 13).contains (((13 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_13]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_14 :
     dirichletTermBox2 40 24 96 4 8 14 (ptBox (707 / 50 : ℚ)) = tB 14 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_14 :
     (tB 14).contains (((14 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_14]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_15 :
     dirichletTermBox2 40 24 96 4 8 15 (ptBox (707 / 50 : ℚ)) = tB 15 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_15 :
     (tB 15).contains (((15 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_15]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_16 :
     dirichletTermBox2 40 24 96 5 8 16 (ptBox (707 / 50 : ℚ)) = tB 16 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_16 :
     (tB 16).contains (((16 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_16]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_17 :
     dirichletTermBox2 40 24 96 5 8 17 (ptBox (707 / 50 : ℚ)) = tB 17 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_17 :
     (tB 17).contains (((17 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_17]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_18 :
     dirichletTermBox2 40 24 96 5 8 18 (ptBox (707 / 50 : ℚ)) = tB 18 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_18 :
     (tB 18).contains (((18 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_18]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_19 :
     dirichletTermBox2 40 24 96 5 8 19 (ptBox (707 / 50 : ℚ)) = tB 19 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_19 :
     (tB 19).contains (((19 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_19]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_20 :
     dirichletTermBox2 40 24 96 5 8 20 (ptBox (707 / 50 : ℚ)) = tB 20 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_20 :
     (tB 20).contains (((20 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_20]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_21 :
     dirichletTermBox2 40 24 96 5 8 21 (ptBox (707 / 50 : ℚ)) = tB 21 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_21 :
     (tB 21).contains (((21 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_21]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_22 :
     dirichletTermBox2 40 24 96 5 8 22 (ptBox (707 / 50 : ℚ)) = tB 22 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_22 :
     (tB 22).contains (((22 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_22]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_23 :
     dirichletTermBox2 40 24 96 5 8 23 (ptBox (707 / 50 : ℚ)) = tB 23 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_23 :
     (tB 23).contains (((23 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_23]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_24 :
     dirichletTermBox2 40 24 96 5 8 24 (ptBox (707 / 50 : ℚ)) = tB 24 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_24 :
     (tB 24).contains (((24 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_24]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_25 :
     dirichletTermBox2 40 24 96 5 8 25 (ptBox (707 / 50 : ℚ)) = tB 25 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_25 :
     (tB 25).contains (((25 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_25]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_26 :
     dirichletTermBox2 40 24 96 5 8 26 (ptBox (707 / 50 : ℚ)) = tB 26 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_26 :
     (tB 26).contains (((26 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_26]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_27 :
     dirichletTermBox2 40 24 96 5 8 27 (ptBox (707 / 50 : ℚ)) = tB 27 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_27 :
     (tB 27).contains (((27 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_27]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_28 :
     dirichletTermBox2 40 24 96 5 8 28 (ptBox (707 / 50 : ℚ)) = tB 28 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_28 :
     (tB 28).contains (((28 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_28]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_29 :
     dirichletTermBox2 40 24 96 5 8 29 (ptBox (707 / 50 : ℚ)) = tB 29 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_29 :
     (tB 29).contains (((29 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_29]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_eq_30 :
     dirichletTermBox2 40 24 96 5 8 30 (ptBox (707 / 50 : ℚ)) = tB 30 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tB_mem_30 :
     (tB 30).contains (((30 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   rw [← tB_eq_30]
   exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
     (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem tB_mem : ∀ m < 31,
     (tB m).contains ((m : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   intro m hm
@@ -3343,11 +3047,9 @@ theorem tB_mem : ∀ m < 31,
   · exact tB_mem_30
 
 /- `c_30(s)` at `s = 1/2 + i · 707/50`, exactly. -/
-set_option maxRecDepth 100000 in
 def cB : ComplexInterval := ComplexInterval.exact (76835557 / 180170640 : ℚ) (-9367582441 / 4504266000 : ℚ)
 
 /- The remainder bound at `t = 707/50`, rounded up. -/
-set_option maxRecDepth 100000 in
 def epsB : ℚ := (547 / 2500000 : ℚ)
 
 end HardyFirstZero
@@ -3373,14 +3075,11 @@ open scoped ComplexConjugate
 namespace HardyFirstZero
 
 /- The rectangle for the order-4 main term at `t = 1413/100`. -/
-set_option maxRecDepth 100000 in
 def MA : ComplexInterval := (sumBoxes tA 30).add ((tA 30).mul cA)
 
 /- The rectangle for the order-4 main term at `t = 707/50`. -/
-set_option maxRecDepth 100000 in
 def MB : ComplexInterval := (sumBoxes tB 30).add ((tB 30).mul cB)
 
-set_option maxRecDepth 100000 in
 lemma cA_mem : cA.contains (((30 : ℕ) : ℂ) / (sOf ((1413 / 100 : ℚ) : ℝ) - 1) + 1 / 2
     + sOf ((1413 / 100 : ℚ) : ℝ) / (12 * ((30 : ℕ) : ℂ))) := by
   have h := contains_exact (613663909 / 1439329680 : ℚ) (-16642146167 / 7996276000 : ℚ)
@@ -3389,7 +3088,6 @@ lemma cA_mem : cA.contains (((30 : ℕ) : ℂ) / (sOf ((1413 / 100 : ℚ) : ℝ)
   apply Complex.ext <;>
     simp [sOf, Complex.div_re, Complex.div_im, Complex.normSq] <;> norm_num
 
-set_option maxRecDepth 100000 in
 lemma cB_mem : cB.contains (((30 : ℕ) : ℂ) / (sOf ((707 / 50 : ℚ) : ℝ) - 1) + 1 / 2
     + sOf ((707 / 50 : ℚ) : ℝ) / (12 * ((30 : ℕ) : ℂ))) := by
   have h := contains_exact (76835557 / 180170640 : ℚ) (-9367582441 / 4504266000 : ℚ)
@@ -3399,7 +3097,6 @@ lemma cB_mem : cB.contains (((30 : ℕ) : ℂ) / (sOf ((707 / 50 : ℚ) : ℝ) -
     simp [sOf, Complex.div_re, Complex.div_im, Complex.normSq] <;> norm_num
 
 /- `ζ(1/2 + 14.13i)` lies in `MA` inflated by `epsA`. -/
-set_option maxRecDepth 100000 in
 theorem zetaA_mem : (MA.inflate epsA).contains (riemannZeta (sOf ((1413 / 100 : ℚ) : ℝ))) := by
   set s := sOf ((1413 / 100 : ℚ) : ℝ)
   have hM : MA.contains (∑ i ∈ range 30, (i : ℂ) ^ (-s) + ((30 : ℕ) : ℂ) ^ (1 - s) / (s - 1)
@@ -3412,7 +3109,6 @@ theorem zetaA_mem : (MA.inflate epsA).contains (riemannZeta (sOf ((1413 / 100 : 
   norm_num
 
 /- `ζ(1/2 + 14.14i)` lies in `MB` inflated by `epsB`. -/
-set_option maxRecDepth 100000 in
 theorem zetaB_mem : (MB.inflate epsB).contains (riemannZeta (sOf ((707 / 50 : ℚ) : ℝ))) := by
   set s := sOf ((707 / 50 : ℚ) : ℝ)
   have hM : MB.contains (∑ i ∈ range 30, (i : ℂ) ^ (-s) + ((30 : ℕ) : ℂ) ^ (1 - s) / (s - 1)
@@ -3425,14 +3121,12 @@ theorem zetaB_mem : (MB.inflate epsB).contains (riemannZeta (sOf ((707 / 50 : �
   norm_num
 
 /- The interval product decides the sign: its upper end is negative. -/
-set_option maxRecDepth 100000 in
 theorem product_hi_neg :
     (((MA.inflate epsA).re.mul (MB.inflate epsB).re).add
       ((MA.inflate epsA).im.mul (MB.inflate epsB).im)).hi < 0 := by
   decide +kernel
 
 /- **`hX` at the planned endpoints**: `Re(ζ(1/2 + 14.13i) · conj ζ(1/2 + 14.14i)) < 0`. -/
-set_option maxRecDepth 100000 in
 theorem zeta_product_re_neg :
     (riemannZeta (sOf (1413 / 100)) * conj (riemannZeta (sOf (707 / 50)))).re < 0 := by
   have ha : ((1413 / 100 : ℚ) : ℝ) = 1413 / 100 := by norm_num
@@ -3454,7 +3148,6 @@ theorem zeta_product_re_neg :
   exact lt_of_le_of_lt hc.2 hneg
 
 /- `ζ` has a zero `1/2 + it` with `14.13 < t < 14.14`. No minimality is asserted. -/
-set_option maxRecDepth 100000 in
 theorem first_zero_on_line :
     ∃ t ∈ Set.Ioo (1413 / 100 : ℝ) (707 / 50), riemannZeta (1 / 2 + t * I) = 0 :=
   first_zero_on_line_of_zeta_product zeta_product_re_neg

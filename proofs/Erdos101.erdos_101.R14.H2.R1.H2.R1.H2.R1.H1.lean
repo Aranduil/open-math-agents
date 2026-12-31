@@ -1,30 +1,20 @@
 import OMAReductions.R_Erdos101_erdos_101_R14_H2_R1_H2_R1_H2_R1
 
--- Reused by lts-wiki: OMA.R_Erdos101_erdos_101_R14_H2_R1_H2_R1_H2_R1.H1 states the same proposition as OMA.R_Erdos101_erdos_101_R23_H2_R1_H2_R1.H1,
--- solved in proofs/Erdos101.erdos_101.R23.H2.R1.H2.R1.H1.lean (LTS b87f826). Not compiled here: LTS CI decides.
+-- Shorter proof of the same statement (the earlier body was a copy of the proof named in the Source line).
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/b87f826fcf41e5c5c866ec0e496c01ebfed17fda/proofs/Erdos101.erdos_101.R23.H2.R1.H2.R1.H1.lean (via LTS Wiki)
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R14_H2_R1_H2_R1_H2_R1.H1 := by
   intro c M I w hc hM hI hw hsum
   classical
-  set P : (ℝ × ℝ) × (ℝ × ℝ) → Prop := fun i => (c / 2) * (M : ℝ) ≤ (w i : ℝ) with hP
-  have hMr : (0:ℝ) < M := by exact_mod_cast hM
-  have split := Finset.sum_filter_add_sum_filter_not I P (fun i => (w i : ℝ))
-  have h1 : ∑ i ∈ I.filter P, (w i : ℝ) ≤ ∑ i ∈ I.filter P, (M : ℝ) := by
-    apply Finset.sum_le_sum
-    intro i hi
-    exact_mod_cast hw i (Finset.mem_filter.mp hi).1
-  have h2 : ∑ i ∈ I.filter (fun i => ¬ P i), (w i : ℝ) ≤ ∑ i ∈ I.filter (fun i => ¬ P i), (c / 2) * (M : ℝ) := by
-    apply Finset.sum_le_sum
-    intro i hi
-    have := (Finset.mem_filter.mp hi).2
-    simp only [hP] at this
-    linarith
-  rw [Finset.sum_const, nsmul_eq_mul] at h1 h2
-  have h3 : ((I.filter (fun i => ¬ P i)).card : ℝ) ≤ I.card := by
-    exact_mod_cast Finset.card_filter_le I _
-  have h4 : ((I.filter (fun i => ¬ P i)).card : ℝ) * ((c / 2) * (M : ℝ)) ≤ (M:ℝ)^2 * ((c / 2) * (M : ℝ)) := by
-    apply mul_le_mul_of_nonneg_right (h3.trans hI); positivity
-  have key : c * (M:ℝ)^3 / 2 ≤ ((I.filter P).card : ℝ) * M := by nlinarith
-  have : (c / 2) * (M : ℝ) ^ 2 * M ≤ ((I.filter P).card : ℝ) * M := by nlinarith
-  exact le_of_mul_le_mul_right this hMr
+  have e := Finset.sum_filter_add_sum_filter_not I (fun i => c / 2 * (M : ℝ) ≤ w i)
+    fun i => (w i : ℝ)
+  have u := Finset.sum_le_card_nsmul (I.filter fun i => c / 2 * (M : ℝ) ≤ w i)
+    (fun i => (w i : ℝ)) M fun i hi => Nat.cast_le.2 (hw i (Finset.mem_of_mem_filter i hi))
+  have l := Finset.sum_le_card_nsmul (I.filter fun i => ¬ c / 2 * (M : ℝ) ≤ w i)
+    (fun i => (w i : ℝ)) _ fun i hi => (not_le.1 (Finset.mem_filter.1 hi).2).le
+  have k : ((I.filter fun i => ¬ c / 2 * (M : ℝ) ≤ w i).card : ℝ) ≤ M ^ 2 :=
+    (Nat.cast_le.2 (Finset.card_filter_le _ _)).trans hI
+  rw [nsmul_eq_mul] at u l
+  exact le_of_mul_le_mul_right (by
+    nlinarith [mul_le_mul_of_nonneg_right k (by positivity : 0 ≤ c / 2 * (M : ℝ))])
+    (Nat.cast_pos.2 hM)

@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos782_erdos_782_parts_ii_R2_H2_R1
 import Mathlib
+open Finset
 
 -- Step Erdos782.erdos_782.parts.ii.R2.H2.R1.H2: every colouring of the subsets of a large finite set has a
 -- monochromatic Boolean subspace of dimension d (a base and d disjoint nonempty blocks).
@@ -19,32 +20,32 @@ theorem OMA.solution : OMA.R_Erdos782_erdos_782_parts_ii_R2_H2_R1.H2 := by
   intro k d
   obtain ⟨n, hn⟩ := Combinatorics.Subspace.exists_mono_in_high_dimension_fin Bool (Fin k) (Fin d)
   refine ⟨n, fun color => ?_⟩
-  obtain ⟨l, j, hj⟩ := hn fun x => color (Finset.univ.filter fun i => x i = true)
-  refine ⟨Finset.univ.filter fun i => l.idxFun i = Sum.inl true,
-    fun e => Finset.univ.filter fun i => l.idxFun i = Sum.inr e, j, ?_, ?_, ?_, ?_⟩
+  obtain ⟨l, j, hj⟩ := hn fun x => color (univ.filter fun i => x i = true)
+  refine ⟨univ.filter fun i => l.idxFun i = Sum.inl true,
+    fun e => univ.filter fun i => l.idxFun i = Sum.inr e, j, ?_, ?_, ?_, ?_⟩
   · intro e
     obtain ⟨i, hi⟩ := l.proper e
     exact ⟨i, by simp [hi]⟩
   · intro e
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro i h1 h2
-    rw [Finset.mem_filter] at h1 h2
+    rw [mem_filter] at h1 h2
     rw [h1.2] at h2
     exact absurd h2.2 (by simp)
   · intro e e' hne
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro i h1 h2
-    rw [Finset.mem_filter] at h1 h2
+    rw [mem_filter] at h1 h2
     rw [h1.2] at h2
     exact hne (Sum.inr.inj h2.2)
   · intro s
-    have key : (Finset.univ.filter fun i => l (fun e => decide (e ∈ s)) i = true) =
-        (Finset.univ.filter fun i => l.idxFun i = Sum.inl true) ∪
-          s.biUnion fun e => Finset.univ.filter fun i => l.idxFun i = Sum.inr e := by
+    have key : (univ.filter fun i => l (fun e => decide (e ∈ s)) i = true) =
+        (univ.filter fun i => l.idxFun i = Sum.inl true) ∪
+          s.biUnion fun e => univ.filter fun i => l.idxFun i = Sum.inr e := by
       ext i
-      rw [Finset.mem_filter, Finset.mem_union, Finset.mem_filter, Finset.mem_biUnion,
+      rw [mem_filter, mem_union, mem_filter, mem_biUnion,
         Combinatorics.Subspace.apply_def]
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       rcases h : l.idxFun i with a | e
       · cases a <;> simp
       · simp

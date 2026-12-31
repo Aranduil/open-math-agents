@@ -51,7 +51,7 @@ lemma lat_peel (c : ℕ) (hc : 1 ≤ c) (cs : List ℕ) (N : ℕ) (w : List ℕ 
     apply Finset.sum_congr rfl
     intro y hy
     simp only [Finset.mem_range] at hy
-    have : N - c * (y + 1) = N - c - c * y := by rw [Nat.mul_succ]; omega
+    have : N - c * (y + 1) = N - c - c * y := by grind
     rw [this]
     rfl
   · have : N / c = 0 := Nat.div_eq_of_lt (by omega)
@@ -117,8 +117,7 @@ lemma lwS_peel (c : ℕ) (hc : 1 ≤ c) (cs : List ℕ) (i N : ℕ) :
     lw (i+1) (c :: cs) N = lw i cs N + (if c ≤ N then lw (i+1) (c :: cs) (N - c) else 0) := by
   unfold lw
   rw [lat_peel c hc]
-  have e0 : lat cs N (fun l => wi (i+1) (0 :: l)) = lat cs N (wi i) := by
-    apply lat_cong; intro l _; simp [wi]
+  have e0 : lat cs N (fun l => wi (i+1) (0 :: l)) = lat cs N (wi i) := by rfl
   rw [e0]
   congr 2
 
@@ -145,8 +144,7 @@ lemma lat_lin (cs : List ℕ) (N : ℕ) (α β γ δ : ℤ) :
 
 lemma mkZ : mk (fun _ : ℕ => (0:ℤ)) = 0 := by ext n; simp [coeff_mk]
 
-lemma mkLc0 : mk (lc []) = 1 := by
-  ext n; simp only [coeff_mk, lc, lat_nil, coeff_one]
+lemma mkLc0 : mk (lc []) = 1 := by aesop
 
 def tri (n : ℕ) (g : ℕ → ℕ → ℕ → ℤ) : ℤ :=
   ∑ k ∈ Finset.Icc 1 (n / 3), ∑ i ∈ (Finset.Icc k ((n - k) / 2)).filter (fun i => n - i - k < i + k),
@@ -161,27 +159,11 @@ lemma tri_eq (N : ℕ) (g : ℕ → ℕ → ℕ → ℤ) :
   simp only [Finset.sum_sigma', ← Finset.sum_filter]
   refine Finset.sum_bij' (fun x _ => (⟨N+3-2*x.2-x.1, ⟨x.1 - 1 - (N+3-2*x.2-x.1), x.2 - x.1⟩⟩ : (_ : ℕ) × (_ : ℕ) × ℕ))
     (fun y _ => (⟨y.1+y.2.1+1, y.1+y.2.1+y.2.2+1⟩ : (_ : ℕ) × ℕ)) ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨k, i⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter, Finset.mem_range] at hx ⊢
-    omega
-  · rintro ⟨e, f, d⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter, Finset.mem_range] at hx ⊢
-    omega
-  · rintro ⟨k, i⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter, Finset.mem_range] at hx
-    simp only [Sigma.mk.injEq, heq_eq_eq]
-    omega
-  · rintro ⟨e, f, d⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter, Finset.mem_range] at hx
-    simp only [Sigma.mk.injEq, heq_eq_eq]
-    omega
-  · rintro ⟨k, i⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter, Finset.mem_range] at hx
-    simp only [List.getD_cons_zero, List.getD_cons_succ]
-    have h1 : k = (N + 3 - 2 * i - k) + (k - 1 - (N + 3 - 2 * i - k)) + 1 := by omega
-    have h2 : i = (N + 3 - 2 * i - k) + (k - 1 - (N + 3 - 2 * i - k)) + (i - k) + 1 := by omega
-    have h3 : N + 3 - i - k = 2 * (N + 3 - 2 * i - k) + (k - 1 - (N + 3 - 2 * i - k)) + (i - k) + 1 := by omega
-    rw [← h1, ← h2, ← h3]
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 lemma rel_c_2 : mk (lc [2]) = mk (lc []) + X^2 * mk (lc [2]) := ps_peel _ _ _ 2 (fun N => lc_peel 2 (by norm_num) [] N)
 
 lemma rel_c_3_2 : mk (lc [3, 2]) = mk (lc [2]) + X^3 * mk (lc [3, 2]) := ps_peel _ _ _ 3 (fun N => lc_peel 3 (by norm_num) [2] N)

@@ -7,7 +7,7 @@ A282912: the x-axis of Rule 526. The region behind the moving front repeats ever
 start from finite checks on whole grids stored as numbers, so no pattern is tabulated. The recurrence
 follows by induction from its first values, and the generating function from the recurrence.
 
-It replaces a longer proof of the same statement in this repository. Apache License 2.0.
+Adapted from the existing grid proof in this repository. Apache License 2.0.
 -/
 
 open OMA.S_oeis_a282912 PowerSeries
@@ -33,8 +33,8 @@ private theorem G_eq (t : ℕ) (x y : ℤ) (h : x.natAbs + y.natAbs + t < 100) :
     omega
   | succ t ih =>
     obtain ⟨m, hm⟩ : ∃ m : ℕ, x + 256 * y + 32896 = m + 256 := ⟨(x + 256 * y + 32640).toNat, by omega⟩
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega),
-      hm, show x + 1 + 256 * y + 32896 = (m + 257 : ℕ) by push_cast; omega,
+    simp (disch := omega) only [next,ih]
+    rw [hm, show x + 1 + 256 * y + 32896 = (m + 257 : ℕ) by push_cast; omega,
       show x - 1 + 256 * y + 32896 = (m + 255 : ℕ) by push_cast; omega,
       show x + 256 * (y + 1) + 32896 = (m + 512 : ℕ) by push_cast; omega,
       show x + 256 * (y - 1) + 32896 = (m : ℕ) by omega,
@@ -52,7 +52,7 @@ private theorem outside (t : ℕ) (x y : ℤ) (h : t < x + y.natAbs) : cell 526 
   induction t generalizing x y with
   | zero => simp [cell]; omega
   | succ t ih =>
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    simp (disch := omega) only [next,ih]
     rfl
 
 private theorem sym (t : ℕ) (x y : ℤ) : cell 526 t x y = cell 526 t y x ∧ cell 526 t (-x) y = cell 526 t x y := by
@@ -81,15 +81,14 @@ private theorem cone (t : ℕ) (ht : 11 ≤ t) (x y : ℤ) (h : t + y.natAbs ≤
   | base =>
     by_cases o : (11 : ℤ) < x + y.natAbs
     · rw [outside _ _ _ (by omega), outside _ _ _ (by omega)]
-    rw [G_eq _ _ _ (by omega), G_eq _ _ _ (by omega)]
+    simp (disch := omega) only [G_eq]
     have := (by decide +kernel : ∀ x ∈ Finset.Icc (1 : ℤ) 11, ∀ y ∈ Finset.Icc (-5 : ℤ) 5, 11 + y.natAbs ≤ x + 10 →
       (G 19).testBit (x + 8 + 256 * y + 32896).toNat = (G 11).testBit (x + 256 * y + 32896).toNat)
     exact this x (by simp; omega) y (by simp; omega) (by omega)
   | succ t ht ih =>
     rw [show t + 1 + 8 = t + 8 + 1 by omega]
     generalize t + 8 = u at ih ⊢
-    simp only [next, show x + 8 + 1 = x + 1 + 8 by ring, show x + 8 - 1 = x - 1 + 8 by ring]
-    rw [ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    simp (disch := omega) only [next, show x + 8 + 1 = x + 1 + 8 by ring, show x + 8 - 1 = x - 1 + 8 by ring,ih]
 
 /-- Behind the edge the strip y ≤ 2 no longer changes, and row 2 does not see the row above it. -/
 private theorem still (t : ℕ) (ht : 11 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x + 5 ≤ t) :
@@ -105,7 +104,7 @@ private theorem still (t : ℕ) (ht : 11 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x
         u.toNat + ((G t).testBit (x + 256 * (2 - 1) + 32896).toNat).toNat)) = (G (t + 1)).testBit (x + 256 * 2 + 32896).toNat))
       t (by simp; omega) x (by simp; omega) hk
     refine ⟨fun y h0 h1 => ?_, ?_⟩
-    · rw [G_eq _ _ _ (by omega), G_eq _ _ _ (by omega)]
+    · simp (disch := omega) only [G_eq]
       exact this.1 y (by simp; omega)
     · repeat rw [G_eq _ _ _ (by omega)]
       exact this.2
@@ -121,8 +120,8 @@ private theorem still (t : ℕ) (ht : 11 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x
       have q := q s (by omega) (by omega)
       rw [add_right_comm]
       generalize e : cell 526 (s + 1) x y = r
-      rw [next, q x y (by omega) h1 (by omega) (by omega), q (x + 1) y (by omega) h1 (by omega) (by omega),
-        q (x - 1) y (by omega) h1 (by omega) (by omega), q x (y - 1) (by omega) (by omega) (by omega) (by omega)]
+      rw [next]
+      simp (disch := omega) only [q]
       rcases h1.eq_or_lt with rfl | h1
       · by_cases g : 2 < x
         · exact ((ih s (by omega) (by omega) x hx (by omega)).2 g _).trans e
@@ -133,16 +132,17 @@ private theorem still (t : ℕ) (ht : 11 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x
       push_cast at k
       have q := q s (by omega) (by omega)
       have i := (ih s (by omega) (by omega) x hx (by omega)).2 g
-      rw [next (s + 1), q x 2 (by omega) (by omega) (by omega) (by omega), q (x + 1) 2 (by omega) (by omega) (by omega) (by omega),
-        q (x - 1) 2 (by omega) (by omega) (by omega) (by omega), q x (2 - 1) (by omega) (by omega) (by omega) (by omega), i, i]
+      rw [next (s + 1)]
+      simp (disch := omega) only [q]
+      rw [i,i]
   · obtain ⟨s, rfl⟩ : ∃ s, t = s + 8 := ⟨t - 8, by omega⟩
     obtain ⟨z, rfl⟩ : ∃ z, x = z + 8 := ⟨x - 8, by ring⟩
     obtain ⟨i, j⟩ := ih s (by omega) (by omega) z (by omega) (by push_cast at hk; omega)
     push_cast at hk k
     refine ⟨fun y h0 h1 => ?_, fun _ => ?_⟩
     · rw [add_right_comm, cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega), i y h0 h1]
-    · rw [add_right_comm s, add_right_comm z, add_sub_right_comm, cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega),
-        cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega)]
+    · rw [add_right_comm s, add_right_comm z, add_sub_right_comm]
+      simp (disch := omega) only [cone]
       exact j (by omega)
 
 /-- The digit sum computed on the grid. -/

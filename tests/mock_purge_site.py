@@ -4,7 +4,8 @@ purge_candidates / purge_confirm, lib/mainpurge.ts). State in the directory $MOC
 n-th purge_candidates call, n from 1; none: no candidates and the cursor at 0), cands_status (purge_candidates answers
 that HTTP status), cands_delay (purge_candidates answers after that many seconds), confirm_status (purge_confirm answers
 that HTTP status). Each purge_candidates body is logged to candidates.log, each purge_confirm body to confirm.log (JSON
-lines); main_state answers 503 (no sync: the purge alone); claim answers no files."""
+lines). main_state refuses sync without retries (400) unless main_state_status sets 503 for a retry test.
+Each reply status is logged to main_state.log. claim answers no files."""
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -31,7 +32,10 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(self.rfile.read(n) or b"{}")
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         a = b.get("action"); b.pop("oidc", None)
-        if a == "main_state": return self.send(503, {"ok": False, "error": "unavailable"})
+        if a == "main_state":
+            st = int(read("main_state_status", "400"))
+            log("main_state.log", st)
+            return self.send(st, {"ok": False, "error": "unavailable" if st == 503 else "bad_request"})
         if a == "claim": return self.send(200, {"live": True, "files": []})
         if a == "purge_candidates":
             log("candidates.log", b)

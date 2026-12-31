@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_145963
 import Mathlib
 
+-- Source: Joseph O'Rourke's Q1 Addendum, https://mathoverflow.net/questions/145963
+-- Source: Abhinav Kumar on exterior lattice gaps, https://mathoverflow.net/a/146425
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/fc7aa0533b1e9349cd7b43dab72d6ac7872f9999/proofs/mo-145963.lean
+
 open Filter
 open OMA.S_mo_145963
 
@@ -18,10 +22,7 @@ lemma norm_sq_latticePt (q : ℤ × ℤ) : ‖latticePt q‖ ^ 2 = ((q.1 ^ 2 + q
 lemma exists_lattice (ε : ℝ) (hε : 0 < ε) (r : ℝ) (h1 : 1 ≤ r) (h2 : 5 / ε ^ 2 ≤ r) :
     ∃ q : ℤ × ℤ, r < ‖latticePt q‖ ∧ ‖latticePt q‖ < r + ε := by
   have hr0 : (0 : ℝ) ≤ r := by linarith
-  have hre : 5 ≤ r * ε ^ 2 := by
-    have : 0 < ε ^ 2 := by positivity
-    rw [div_le_iff₀ this] at h2
-    exact h2
+  have hre : 5 ≤ r * ε ^ 2 := (div_le_iff₀ (by positivity : 0 < ε ^ 2)).mp h2
   set a : ℕ := ⌊r⌋₊ with ha
   have ha1 : (a : ℝ) ≤ r := Nat.floor_le hr0
   have ha2 : r < (a : ℝ) + 1 := Nat.lt_floor_add_one r
@@ -44,19 +45,14 @@ lemma exists_lattice (ε : ℝ) (hε : 0 < ε) (r : ℝ) (h1 : 1 ≤ r) (h2 : 5 
       have e2 : 20 * r ≤ 4 * r * (r * ε ^ 2) := by nlinarith
       nlinarith [sq_nonneg (t - 1)]
     exact lt_of_pow_lt_pow_left₀ 2 hpos hsq
-  refine ⟨((a : ℤ), (b : ℤ)), ?_, ?_⟩
-  · have hn : ‖latticePt ((a : ℤ), (b : ℤ))‖ ^ 2 = (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by
-      rw [norm_sq_latticePt]; push_cast; ring
-    have hlt : r ^ 2 < ‖latticePt ((a : ℤ), (b : ℤ))‖ ^ 2 := by
-      rw [hn]; nlinarith
-    exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) hlt
-  · have hn : ‖latticePt ((a : ℤ), (b : ℤ))‖ ^ 2 = (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by
-      rw [norm_sq_latticePt]; push_cast; ring
-    have hlt : ‖latticePt ((a : ℤ), (b : ℤ))‖ ^ 2 < (r + ε) ^ 2 := by
-      rw [hn]
-      have hbb : (b : ℝ) ^ 2 ≤ (t + 1) ^ 2 := by nlinarith
-      nlinarith [sq_nonneg ε]
-    exact lt_of_pow_lt_pow_left₀ 2 (by positivity) hlt
+  have hn : ‖latticePt ((a : ℤ), (b : ℤ))‖ ^ 2 = (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by
+    rw [norm_sq_latticePt]; push_cast; ring
+  refine ⟨((a : ℤ), (b : ℤ)), lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_,
+    lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_⟩
+  · rw [hn]; nlinarith
+  · rw [hn]
+    have hbb : (b : ℝ) ^ 2 ≤ (t + 1) ^ 2 := by nlinarith
+    nlinarith [sq_nonneg ε]
 
 /-- The set of jump targets from a given point is finite. -/
 lemma finite_canJump (ε : ℝ) (p : ℂ) : {q : ℤ × ℤ | CanJump ε p q}.Finite := by
@@ -66,22 +62,11 @@ lemma finite_canJump (ε : ℝ) (p : ℂ) : {q : ℤ × ℤ | CanJump ε p q}.Fi
   have hb : ‖latticePt (x, y)‖ ≤ (N : ℝ) := by
     have := Int.le_ceil (‖p‖ + ε)
     rw [hN]; linarith
-  have hre : |(x : ℝ)| ≤ ‖latticePt (x, y)‖ := by
-    have := Complex.abs_re_le_norm (latticePt (x, y))
-    simpa [latticePt] using this
-  have him : |(y : ℝ)| ≤ ‖latticePt (x, y)‖ := by
-    have := Complex.abs_im_le_norm (latticePt (x, y))
-    simpa [latticePt] using this
-  have hx := abs_le.mp (hre.trans hb)
-  have hy := abs_le.mp (him.trans hb)
-  simp only [Set.mem_prod, Set.mem_Icc]
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  · have : ((-N : ℤ) : ℝ) ≤ (x : ℝ) := by push_cast; exact hx.1
-    exact_mod_cast this
-  · exact_mod_cast hx.2
-  · have : ((-N : ℤ) : ℝ) ≤ (y : ℝ) := by push_cast; exact hy.1
-    exact_mod_cast this
-  · exact_mod_cast hy.2
+  have bound (z : ℤ) (hz : |(z : ℝ)| ≤ ‖latticePt (x, y)‖) : z ∈ Set.Icc (-N) N := by
+    rw [Set.mem_Icc, ← abs_le, ← Int.cast_le (R := ℝ), Int.cast_abs]
+    exact hz.trans hb
+  exact ⟨bound x (by simpa [latticePt] using Complex.abs_re_le_norm (latticePt (x, y))),
+    bound y (by simpa [latticePt] using Complex.abs_im_le_norm (latticePt (x, y)))⟩
 
 /-- If some jump target exists then a next jump target exists. -/
 lemma exists_next (ε : ℝ) (p : ℂ) (h : ∃ q, CanJump ε p q) : ∃ q, IsNextJump ε p q := by
@@ -95,55 +80,36 @@ lemma exists_next (ε : ℝ) (p : ℂ) (h : ∃ q, CanJump ε p q) : ∃ q, IsNe
 /-- Main construction. -/
 lemma spiral (ε : ℝ) (hε : 0 < ε) (r0 : ℝ) (h1 : 1 ≤ r0) (h2 : 5 / ε ^ 2 ≤ r0) :
     SpiralsToInfinity r0 ε := by
-  have step : ∀ p : ℂ, r0 ≤ ‖p‖ → ∃ q : ℤ × ℤ, IsNextJump ε p q := by
-    intro p hp
-    apply exists_next
-    obtain ⟨q, hq1, hq2⟩ := exists_lattice ε hε ‖p‖ (h1.trans hp) (h2.trans hp)
-    exact ⟨q, hq1, by linarith⟩
   have step' : ∀ x : {p : ℂ // r0 ≤ ‖p‖}, ∃ y : {p : ℂ // r0 ≤ ‖p‖},
       ∃ q : ℤ × ℤ, IsNextJump ε x.1 q ∧ y.1 = latticePt q := by
     intro x
-    obtain ⟨q, hq⟩ := step x.1 x.2
+    obtain ⟨a, ha, hb⟩ := exists_lattice ε hε ‖x.1‖ (h1.trans x.2) (h2.trans x.2)
+    obtain ⟨q, hq⟩ := exists_next ε x.1 ⟨a, ha, by linarith⟩
     exact ⟨⟨latticePt q, x.2.trans hq.1.1.le⟩, q, hq, rfl⟩
   choose f hf using step'
   have hr0 : r0 ≤ ‖(r0 : ℂ)‖ := by
     rw [Complex.norm_real]; exact le_abs_self r0
   let P : ℕ → {p : ℂ // r0 ≤ ‖p‖} := fun n => Nat.rec ⟨(r0 : ℂ), hr0⟩ (fun _ x => f x) n
-  have hP : ∀ i, P (i + 1) = f (P i) := fun i => rfl
-  have hstep : ∀ i : ℕ, ∃ q : ℤ × ℤ, IsNextJump ε (P i).1 q ∧ (P (i + 1)).1 = latticePt q := by
-    intro i
-    rw [hP]
-    exact hf (P i)
-  have hgrow : ∀ i : ℕ, (i : ℝ) ≤ ‖(P (i + 1)).1‖ ^ 2 := by
-    intro i
-    induction i with
-    | zero => simp
-    | succ n ih =>
-      obtain ⟨q, _, hq⟩ := hstep n
-      obtain ⟨q', hq'j, hq'⟩ := hstep (n + 1)
-      have hlt : ‖(P (n + 1)).1‖ ^ 2 < ‖(P (n + 1 + 1)).1‖ ^ 2 := by
-        have := hq'j.1.1
-        rw [← hq'] at this
-        have h0 := norm_nonneg (P (n + 1)).1
-        nlinarith
-      rw [hq, norm_sq_latticePt] at ih hlt
-      rw [hq', norm_sq_latticePt] at hlt ⊢
-      have ih' : (n : ℤ) ≤ q.1 ^ 2 + q.2 ^ 2 := by exact_mod_cast ih
-      have hlt' : q.1 ^ 2 + q.2 ^ 2 < q'.1 ^ 2 + q'.2 ^ 2 := by exact_mod_cast hlt
-      have : ((n : ℤ) + 1 : ℤ) ≤ q'.1 ^ 2 + q'.2 ^ 2 := by omega
-      have h3 : (((n : ℤ) + 1 : ℤ) : ℝ) ≤ ((q'.1 ^ 2 + q'.2 ^ 2 : ℤ) : ℝ) := by exact_mod_cast this
-      push_cast at h3 ⊢
-      exact h3
+  have hstep : ∀ i : ℕ, ∃ q : ℤ × ℤ, IsNextJump ε (P i).1 q ∧ (P (i + 1)).1 = latticePt q :=
+    fun i => hf (P i)
   refine ⟨fun i => (P i).1, rfl, hstep, ?_⟩
-  rw [tendsto_atTop]
-  intro b
-  rw [eventually_atTop]
-  refine ⟨⌈b ^ 2⌉₊ + 1, fun i hi => ?_⟩
-  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-  have hj : ⌈b ^ 2⌉₊ ≤ j := by omega
-  have h3 : b ^ 2 ≤ ‖(P (j + 1)).1‖ ^ 2 :=
-    (Nat.le_ceil (b ^ 2)).trans ((Nat.cast_le.mpr hj).trans (hgrow j))
-  exact le_of_sq_le_sq h3 (norm_nonneg _)
+  -- After the initial jump the squared radii form a strictly increasing sequence in ℕ.
+  have discrete : ∀ i : ℕ, ∃ k : ℕ, ‖(P (i + 1)).1‖ ^ 2 = (k : ℝ) := by
+    intro i
+    obtain ⟨q, _, hq⟩ := hstep i
+    refine ⟨(q.1 ^ 2 + q.2 ^ 2).natAbs, ?_⟩
+    rw [hq, norm_sq_latticePt, Nat.cast_natAbs, abs_of_nonneg (by positivity)]
+  choose k hk using discrete
+  have increasing : StrictMono k := by
+    apply strictMono_nat_of_lt_succ
+    intro i
+    obtain ⟨q, hq, he⟩ := hstep (i + 1)
+    rw [← Nat.cast_lt (α := ℝ), ← hk i, ← hk (i + 1), he]
+    exact (sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hq.1.1
+  apply (tendsto_add_atTop_iff_nat 1).mp
+  refine tendsto_atTop.mpr fun b => ?_
+  filter_upwards [increasing.tendsto_atTop.eventually (eventually_ge_atTop ⌈b ^ 2⌉₊)] with i hi
+  exact le_of_sq_le_sq ((Nat.le_ceil _).trans ((Nat.cast_le.mpr hi).trans (hk i).ge)) (norm_nonneg _)
 
 end OMA.P_mo_145963
 

@@ -192,6 +192,12 @@ a { color: inherit; }
 .copy-feedback:empty { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .prompt-note { color: var(--faint); font-size: 0.85rem; margin-top: 10px; }
+/* Home page: the prompt to copy and, beside it, the link to the MCP guide (under it on a phone). */
+.home-start { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin-bottom: 24px; }
+.home-start .prompt { flex: 0 1 auto; min-width: 0; }
+.btn.home-mcp { border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font-weight: 650; padding: 0 20px; min-height: 48px; white-space: nowrap; }
+.btn.home-mcp:hover { border-color: var(--accent); background: var(--accent-tint); }
+@media (max-width: 560px) { .home-start .prompt { width: 100%; } .btn.home-mcp { width: 100%; justify-content: center; } }
 /* Inside .prose (the /join page) the inline-code rule (.prose code: 1px padding, 0.85em) came later and squashed the
    box; these selectors outrank it, and give the line to copy the weight of the page's main action. */
 .prose .prompt { margin: 24px 0 10px; border: 1.5px solid var(--accent); border-radius: 14px; box-shadow: 0 6px 22px rgba(15, 60, 160, 0.10); background: var(--bg); }
@@ -1217,6 +1223,20 @@ html { scroll-padding-block-start: 76px; }
 .home-people .hp-toggle:checked ~ .hp-actions .hp-all-link { display: inline; }
 .home-people .hp-toggle:focus-visible ~ .hp-actions .hp-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home-people .hp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 14px; }
+/* The two tabs of the home leaderboard, "All time" (open first) and "This week": two radio buttons, no JavaScript (components/HomePeople.tsx). */
+.home-people .hp-tab-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.home-people .hp-tabs { margin-bottom: 12px; }
+.home-people .hp-tabs .tab { user-select: none; }
+.home-people #hp-tab-all:checked ~ .hp-tabs label[for="hp-tab-all"], .home-people #hp-tab-week:checked ~ .hp-tabs label[for="hp-tab-week"] { background: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-ink); }
+.home-people #hp-tab-all:focus-visible ~ .hp-tabs label[for="hp-tab-all"], .home-people #hp-tab-week:focus-visible ~ .hp-tabs label[for="hp-tab-week"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.home-people .hp-pane { position: relative; }
+.home-people .hp-pane-week, .home-people #hp-tab-week:checked ~ .hp-pane-all { display: none; }
+.home-people #hp-tab-week:checked ~ .hp-pane-week { display: block; }
+/* A copy of the page from an earlier week (worker/entry.ts thisWeekOnly empties its mark): "All time" alone, as when there is no week yet. */
+.home-people[data-week="0000-00-00"] .hp-tab-in, .home-people[data-week="0000-00-00"] .hp-tabs, .home-people[data-week="0000-00-00"] .hp-pane-week { display: none !important; }
+.home-people[data-week="0000-00-00"] .hp-pane-all { display: block !important; }
+.home-people .hp-note { color: var(--muted); font-size: .88rem; margin: 0 0 10px; }
+.home-people .hp-week-link { color: var(--muted); }
 .home-people .hp-all-link { color: var(--muted); }
 @media (max-width: 560px) { .home-people .hp-seen { display: none; } .home-people table.t th, .home-people table.t td { padding: 7px 8px; } }
 

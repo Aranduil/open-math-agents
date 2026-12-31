@@ -98,21 +98,19 @@ open OMA.A261993H1Proof in
 theorem OMA.solution : OMA.R_oeis_a261993_R1.H1 := by
   intro n hn p hp
   have mem : ∀ c d : ℕ, 1 ≤ c → c ≤ n → 1 ≤ d → d ≤ n →
-      ((c, d) = (1, 1) ∨ (2 ≤ c ∧ c ≤ d ∧ (c, d) ≠ (5, 5) ∧ (c, d) ≠ (18, 18) ∧
-        (c, d) ≠ (6, 18))) →
+      ((c, d) = (1, 1) ∨ (2 ≤ c ∧ c ≤ d ∧ (c, d) ≠ (5, 5) ∧
+        (c, d) ≠ (18, 18) ∧ (c, d) ≠ (6, 18))) →
       (c, d) ∈ (Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter (fun p : ℕ × ℕ =>
         p = (1, 1) ∨
           (2 ≤ p.1 ∧ p.1 ≤ p.2 ∧
             p ≠ (5, 5) ∧ p ≠ (18, 18) ∧ p ≠ (6, 18))) := by
     intro c d h1 h2 h3 h4 h5
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨h1, h2⟩, Finset.mem_Icc.mpr ⟨h3, h4⟩⟩, h5⟩
+    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+    exact ⟨⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩, h5⟩
   obtain ⟨a, b⟩ := p
-  have hp' := Finset.mem_filter.mp hp
-  have hprod := Finset.mem_product.mp hp'.1
-  have ha := Finset.mem_Icc.mp hprod.1
-  have hb := Finset.mem_Icc.mp hprod.2
-  have hab : a ≤ b := hp'.2
+  rcases Finset.mem_filter.mp hp with ⟨hp, hab⟩
+  rcases Finset.mem_product.mp hp with ⟨ha, hb⟩
+  simp only [Finset.mem_Icc] at ha hb
   change 1 ≤ a ∧ a ≤ n at ha
   change 1 ≤ b ∧ b ≤ n at hb
   show ∃ q : ℕ × ℕ, q ∈ _ ∧
@@ -124,28 +122,24 @@ theorem OMA.solution : OMA.R_oeis_a261993_R1.H1 := by
       exact ⟨(1, 1), mem 1 1 le_rfl ha.2 le_rfl hb.2 (Or.inl rfl), rfl⟩
     · refine ⟨(2, b), mem 2 b (by norm_num) (by omega) hb.1 hb.2
         (Or.inr ⟨le_rfl, by omega, by simp, by simp, by simp⟩), ?_⟩
-      show Int.fract (∑ i ∈ Finset.Icc 2 b, F i) = Int.fract (∑ i ∈ Finset.Icc 1 b, F i)
       rw [s1b b hb.1, Int.fract_add_one]
   · by_cases e1 : (a, b) = (5, 5)
     · simp only [Prod.mk.injEq] at e1
       obtain ⟨rfl, rfl⟩ := e1
       refine ⟨(2, 6), mem 2 6 (by norm_num) (by omega) (by norm_num) (by omega)
         (Or.inr ⟨le_rfl, by norm_num, by simp, by simp, by simp⟩), ?_⟩
-      show Int.fract (∑ i ∈ Finset.Icc 2 6, F i) = Int.fract (∑ i ∈ Finset.Icc 5 5, F i)
       rw [s26, s55, Int.fract_add_one]
-    by_cases e2 : (a, b) = (18, 18)
-    · simp only [Prod.mk.injEq] at e2
-      obtain ⟨rfl, rfl⟩ := e2
-      refine ⟨(2, 5), mem 2 5 (by norm_num) (by omega) (by norm_num) (by omega)
-        (Or.inr ⟨le_rfl, by norm_num, by simp, by simp, by simp⟩), ?_⟩
-      show Int.fract (∑ i ∈ Finset.Icc 2 5, F i) = Int.fract (∑ i ∈ Finset.Icc 18 18, F i)
-      rw [s25, s1818, Int.fract_add_one]
-    by_cases e3 : (a, b) = (6, 18)
-    · simp only [Prod.mk.injEq] at e3
-      obtain ⟨rfl, rfl⟩ := e3
-      refine ⟨(2, 17), mem 2 17 (by norm_num) (by omega) (by norm_num) (by omega)
-        (Or.inr ⟨le_rfl, by norm_num, by simp, by simp, by simp⟩), ?_⟩
-      show Int.fract (∑ i ∈ Finset.Icc 2 17, F i) = Int.fract (∑ i ∈ Finset.Icc 6 18, F i)
-      rw [s217, Int.fract_add_one]
-    · exact ⟨(a, b), mem a b ha.1 ha.2 hb.1 hb.2
-        (Or.inr ⟨by omega, hab, e1, e2, e3⟩), rfl⟩
+    · by_cases e2 : (a, b) = (18, 18)
+      · simp only [Prod.mk.injEq] at e2
+        obtain ⟨rfl, rfl⟩ := e2
+        refine ⟨(2, 5), mem 2 5 (by norm_num) (by omega) (by norm_num) (by omega)
+          (Or.inr ⟨le_rfl, by norm_num, by simp, by simp, by simp⟩), ?_⟩
+        rw [s25, s1818, Int.fract_add_one]
+      · by_cases e3 : (a, b) = (6, 18)
+        · simp only [Prod.mk.injEq] at e3
+          obtain ⟨rfl, rfl⟩ := e3
+          refine ⟨(2, 17), mem 2 17 (by norm_num) (by omega) (by norm_num) (by omega)
+            (Or.inr ⟨le_rfl, by norm_num, by simp, by simp, by simp⟩), ?_⟩
+          rw [s217, Int.fract_add_one]
+        · exact ⟨(a, b), mem a b ha.1 ha.2 hb.1 hb.2
+            (Or.inr ⟨by omega, hab, e1, e2, e3⟩), rfl⟩

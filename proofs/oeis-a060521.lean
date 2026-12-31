@@ -131,7 +131,7 @@ theorem valid_snoc {L : ℕ} (w : Fin (L + 2) → B3) (x : B3) :
     · intro h
       refine ⟨fun j => ?_, ?_⟩
       · have := h (Fin.castSucc j)
-        rwa [Fin.snoc_castSucc] at this
+        simp_all
       · have := h (Fin.last _)
         rwa [Fin.snoc_last] at this
     · rintro ⟨h1, h2⟩ j
@@ -152,7 +152,7 @@ theorem valid_snoc {L : ℕ} (w : Fin (L + 2) → B3) (x : B3) :
       refine ⟨fun i j k hij hjk => ?_, ?_⟩
       · have := h (Fin.castSucc i) (Fin.castSucc j) (Fin.castSucc k) (by simpa using hij)
           (by simpa using hjk)
-        simpa only [Fin.snoc_castSucc] using this
+        simp_all
       · have := h ⟨L, by omega⟩ ⟨L + 1, by omega⟩ ⟨L + 1 + 1, by omega⟩ rfl rfl
         rwa [snoc_val w x ⟨L, by omega⟩ ⟨L, by omega⟩ rfl,
           snoc_val w x ⟨L + 1, by omega⟩ ⟨L + 1, by omega⟩ rfl,
@@ -173,10 +173,10 @@ theorem valid_snoc {L : ℕ} (w : Fin (L + 2) → B3) (x : B3) :
   · rintro ⟨h1, h2⟩
     obtain ⟨a1, a2⟩ := key1.1 h1
     obtain ⟨b1, b2⟩ := key2.1 h2
-    exact ⟨⟨a1, b1⟩, hC.2 ⟨a2, b2⟩⟩
+    tauto
   · rintro ⟨⟨a1, b1⟩, hc⟩
     obtain ⟨a2, b2⟩ := hC.1 hc
-    exact ⟨key1.2 ⟨a1, a2⟩, key2.2 ⟨b1, b2⟩⟩
+    tauto
 
 theorem pull (L : ℕ) (f : St → ℕ) : S (L + 1) f = S L (T f) := by
   have he : S (L + 1) f = ∑ p : B3 × (Fin (L + 2) → B3),
@@ -188,8 +188,8 @@ theorem pull (L : ℕ) (f : St → ℕ) : S (L + 1) f = S L (T f) := by
   refine Finset.sum_congr rfl (fun w _ => ?_)
   simp only [valid_snoc, info_snoc, T, sum8_eq]
   by_cases hw : VW w
-  · simp only [hw, true_and, ↓reduceIte]
-  · simp only [hw, false_and, ↓reduceIte, Finset.sum_const_zero]
+  · grind
+  · simp_all
 
 theorem iter (k : ℕ) : ∀ L, S (L + k) (fun _ => 1) = S L (E k) := by
   induction k with
@@ -217,34 +217,18 @@ theorem rec_S (L : ℕ) : S L (E 4) + S L (E 0) = 2 * S L (E 3) + 5 * S L (E 2) 
   by_cases hw : VW w
   · simp only [hw, ↓reduceIte]
     exact ident _ (good_info hw)
-  · simp only [hw, ↓reduceIte, mul_zero, add_zero]
-
-theorem vw1 (w : Fin 1 → B3) : VW w ↔ CO (w 0) = true := by
-  constructor
-  · exact fun h => h.1 0
-  · intro h
-    refine ⟨fun j => ?_, fun i j k hij hjk => ?_⟩
-    · rwa [Subsingleton.elim j 0]
-    · have := k.isLt
-      exact absurd this (by omega)
+  · grind
 
 theorem a1 : a060521 1 = 6 := by
   rw [a_eq]
   refine Eq.trans ?_ ((Equiv.sum_comp (Equiv.funUnique (Fin 1) B3)
     (fun c => if CO c = true then 1 else 0)).trans ?_)
-  · refine Fintype.sum_congr _ _ (fun w => ?_)
-    show (if VW w then 1 else 0) = if CO (w 0) = true then 1 else 0
-    by_cases hw : VW w
-    · rw [if_pos hw, if_pos ((vw1 w).1 hw)]
-    · rw [if_neg hw, if_neg (fun h => hw ((vw1 w).2 h))]
+  · rfl
   · rw [← sum8_eq]
     rfl
 
 theorem vw2 (w : Fin (0 + 2) → B3) : VW w ↔ good (info w) = true := by
-  have h3 : ∀ i j k : Fin (0 + 2), j.val = i.val + 1 → k.val = j.val + 1 → False := by
-    intro i j k hij hjk
-    have := k.isLt
-    omega
+  have h3 : ∀ i j k : Fin (0 + 2), j.val = i.val + 1 → k.val = j.val + 1 → False := by simp
   simp only [good, info, Bool.and_eq_true]
   constructor
   · rintro ⟨h, -⟩

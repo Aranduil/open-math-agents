@@ -1,0 +1,3 @@
+import OMAReductions.R_Green7_green_7_variants_positive_density_R1_H2_R2
+
+theorem OMA.solution : OMA.R_Green7_green_7_variants_positive_density_R1_H2_R2.H1 := OMA.R_Green7_green_7_variants_positive_density_R1_H2_R2.bounded

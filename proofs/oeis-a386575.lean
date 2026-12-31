@@ -72,13 +72,8 @@ private theorem runs_of_family {n : ℕ} : HasSeparableFamily n → HasDistinctR
   classical
   rintro ⟨S, hzero, hsums, hdisjoint, w, hw, hmem, hchain⟩
   let label (x : ℕ) : ℕ := if h : ∃ p, x ∈ S p then Classical.choose h else 0
-  have hlabel (x : ℕ) (hx : x ∈ w) : x ∈ S (label x) := by
-    have he := (hmem x).mp hx
-    simpa only [label, dif_pos he] using Classical.choose_spec he
-  have hpositive (x : ℕ) (hx : x ∈ w) : 0 < x := by
-    apply Nat.pos_of_ne_zero
-    rintro rfl
-    exact hzero (label 0) (hlabel 0 hx)
+  have hlabel (x : ℕ) (hx : x ∈ w) : x ∈ S (label x) := by grind
+  have hpositive (x : ℕ) (hx : x ∈ w) : 0 < x := by grind
   have hlabels : w.IsChain (fun x y => label x ≠ label y) := by
     refine chain_on hchain ?_
     intro x hx y hy hxy he
@@ -86,10 +81,7 @@ private theorem runs_of_family {n : ℕ} : HasSeparableFamily n → HasDistinctR
     rw [he]
     exact hlabel y hy
   let bs := w.map (fun x => List.replicate x (label x))
-  have hbs : [] ∉ bs := by
-    intro hm
-    obtain ⟨x, hx, he⟩ := List.mem_map.mp hm
-    exact replicate_nonempty (hpositive x hx) he
+  have hbs : [] ∉ bs := by aesop
   have hinner (b : List ℕ) (hb : b ∈ bs) :
       b.IsChain (fun x y => (x == y) = true) := by
     obtain ⟨x, _, rfl⟩ := List.mem_map.mp hb
@@ -120,18 +112,16 @@ private theorem runs_of_family {n : ℕ} : HasSeparableFamily n → HasDistinctR
         exact Finset.disjoint_left.mp (hdisjoint (label x) p h) (hlabel x hwx) hx
     have hs := List.sum_toFinset id (hw.filter (fun x => label x == p))
     rw [hfilter] at hs
-    simpa using hs.symm.trans (hsums p)
+    simp_all
   · rw [List.splitBy_flatten hbs hinner houter]
-    simpa [bs, List.map_map, Function.comp_def] using hw
+    grind
 
 private theorem family_of_runs {n : ℕ} : HasDistinctRunPerm n → HasSeparableFamily n := by
   classical
   rintro ⟨l, hl, hn⟩
   let bs := l.splitBy (fun x y => x == y)
   let S (p : ℕ) := ((bs.filter (fun b => b.headD 0 == p)).map List.length).toFinset
-  have hs (p d : ℕ) : d ∈ S p ↔ ∃ b ∈ bs, b.headD 0 = p ∧ b.length = d := by
-    simp only [S, List.mem_toFinset, List.mem_map, List.mem_filter, beq_iff_eq]
-    aesop
+  have hs (p d : ℕ) : d ∈ S p ↔ ∃ b ∈ bs, b.headD 0 = p ∧ b.length = d := by aesop
   have hcount (p : ℕ) : l.count p = n.factorization p := by
     rw [← Multiset.coe_count, hl, Multiset.coe_count, Nat.primeFactorsList_count_eq]
   have hinner (b : List ℕ) (hb : b ∈ bs) :
@@ -139,9 +129,7 @@ private theorem family_of_runs {n : ℕ} : HasDistinctRunPerm n → HasSeparable
   have hunique {a b : List ℕ} (ha : a ∈ bs) (hb : b ∈ bs) (he : a.length = b.length) :
       a = b := List.inj_on_of_nodup_map hn ha hb he
   refine ⟨S, ?_, ?_, ?_, bs.map List.length, hn, ?_, ?_⟩
-  · intro p hp
-    obtain ⟨b, hb, _, he⟩ := (hs p 0).mp hp
-    exact (List.ne_nil_of_mem_splitBy hb) (List.length_eq_zero_iff.mp he)
+  · aesop
   · intro p
     have hsub : (bs.filter (fun b => b.headD 0 == p)).Sublist bs := List.filter_sublist
     have hn' : ((bs.filter (fun b => b.headD 0 == p)).map List.length).Nodup :=
@@ -156,15 +144,8 @@ private theorem family_of_runs {n : ℕ} : HasDistinctRunPerm n → HasSeparable
     obtain ⟨a, ha, hap, hal⟩ := (hs p d).mp hd
     obtain ⟨b, hb, hbq, hbl⟩ := (hs q d).mp hd'
     have he := hunique ha hb (hal.trans hbl.symm)
-    exact hpq (hap.symm.trans (he ▸ hbq))
-  · intro d
-    constructor
-    · intro hd
-      obtain ⟨b, hb, he⟩ := List.mem_map.mp hd
-      exact ⟨b.headD 0, (hs _ _).mpr ⟨b, hb, rfl, he⟩⟩
-    · rintro ⟨p, hp⟩
-      obtain ⟨b, hb, _, he⟩ := (hs p d).mp hp
-      exact List.mem_map.mpr ⟨b, hb, he⟩
+    grind
+  · simp_all
   · rw [List.isChain_map]
     refine chain_on (List.isChain_getLast_head_splitBy (fun x y => x == y) l) ?_
     intro a ha b hb h p hp hq

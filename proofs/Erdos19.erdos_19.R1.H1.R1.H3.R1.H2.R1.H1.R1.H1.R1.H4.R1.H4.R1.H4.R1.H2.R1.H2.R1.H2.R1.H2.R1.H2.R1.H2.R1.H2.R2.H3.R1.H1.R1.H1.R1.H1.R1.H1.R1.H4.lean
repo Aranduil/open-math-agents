@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R2_H3_R1_H1_R1_H1_R1_H1_R1_H1_R1
+set_option maxHeartbeats 10000000 in
+section
+set_option maxRecDepth 16000 in
+section
 
 /-! Verify a bounded group of outside-star outside-star colorings. -/
 
@@ -30,8 +34,6 @@ private def tree4356 (α : Type) (reject color : Nat → α)
     share 0x426387456631a585a27935792a0a87427649893a274981031014650 (packedPaletteRows 0 0x0),
     reject 1]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify4356 : Classical.choose (branch_form_goal 1 4 [52, 140, 4356]) :=
   from_hybrid_multiple_tree 1 4 [52, 140, 4356] tree4356 (by decide +kernel)
 
@@ -51,8 +53,6 @@ private def tree4672 (α : Type) (reject color : Nat → α)
     share 0x3255853966741643a794a27837893aa7046586a2495481021102630 (packedPaletteRows 0 0x0),
     share 0x342a974585486a3561860253956a7337961a2843917981024702150 (packedPaletteRows 0 0x0)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify4672 : Classical.choose (branch_form_goal 1 4 [52, 140, 4672]) :=
   from_hybrid_multiple_tree 1 4 [52, 140, 4672] tree4672 (by decide +kernel)
 
@@ -61,20 +61,11 @@ private def tree6160 (α : Type) (reject color : Nat → α)
   branch [
     ]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify6160 : Classical.choose (branch_form_goal 1 4 [52, 140, 6160]) :=
   from_hybrid_multiple_tree 1 4 [52, 140, 6160] tree6160 (by decide +kernel)
 
-private def tree6272 (α : Type) (reject color : Nat → α)
-    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
-  branch [
-    ]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify6272 : Classical.choose (branch_form_goal 1 4 [52, 140, 6272]) :=
-  from_hybrid_multiple_tree 1 4 [52, 140, 6272] tree6272 (by decide +kernel)
+  from_hybrid_multiple_tree 1 4 [52, 140, 6272] tree6160 (by decide +kernel)
 
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R2_H3_R1_H1_R1_H1_R1_H1_R1_H1_R1.H4 := by
   apply (Classical.choose_spec (cover_form_goal 1 4 [52, 140] [4356, 4672, 6160, 6272])).mpr

@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a120123_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 150000000 in
+section
+set_option maxRecDepth 30000 in
+section
 
 /-! A certified branch and bound search over digit multisets. -/
 
@@ -73,8 +77,6 @@ private def phiFast (s : ℕ) : ℕ :=
   (phiTable.getD (s / 32) 0) /
     1024 ^ (s % 32) % 1024
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 100000000 in
 private theorem phi_block (q : ℕ) (hq : q ≤ 23) :
     (List.range 32).all
       (fun r =>
@@ -382,50 +384,36 @@ private def checkLength (len : ℕ) : Bool :=
 
 /-! The finite certificate is split into individual digit lengths. -/
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 150000000 in
 private theorem checked₁ (len : ℕ)
     (hl : 7 ≤ len) (hu : len ≤ 12) :
     checkLength len = true := by
   interval_cases len <;> decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 150000000 in
 private theorem checked₂ (len : ℕ)
     (hl : 13 ≤ len) (hu : len ≤ 18) :
     checkLength len = true := by
   interval_cases len <;> decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 150000000 in
 private theorem checked₃ (len : ℕ)
     (hl : 19 ≤ len) (hu : len ≤ 24) :
     checkLength len = true := by
   interval_cases len <;> decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 150000000 in
 private theorem checked₄ (len : ℕ)
     (hl : 25 ≤ len) (hu : len ≤ 30) :
     checkLength len = true := by
   interval_cases len <;> decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 150000000 in
 private theorem checked₅ (len : ℕ)
     (hl : 31 ≤ len) (hu : len ≤ 40) :
     checkLength len = true := by
   interval_cases len <;> decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 150000000 in
 private theorem checked₆ (len : ℕ)
     (hl : 41 ≤ len) (hu : len ≤ 60) :
     checkLength len = true := by
   interval_cases len <;> decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 150000000 in
 private theorem checked₇ (len : ℕ)
     (hl : 61 ≤ len) (hu : len ≤ 84) :
     checkLength len = true := by
@@ -489,10 +477,7 @@ theorem long_bound
     have hhi :=
       Nat.digits_lt_base
         (by decide : 1 < 10) hmem
-    have hne : b ≠ 0 := by
-      intro h
-      subst b
-      exact hz hmem
+    have hne : b ≠ 0 := by grind
     omega
   have hm10 : m % 10 ≠ 0 := by
     intro h
@@ -504,38 +489,24 @@ theorem long_bound
     (fun b hmem => (hb b hmem).1)
   have h5 : 5 ∉ l :=
     no_five l m he (by omega) hm10
-  have hne : l ≠ [] := by
-    intro h
-    simp [h] at hll
+  have hne : l ≠ [] := by grind
   obtain ⟨a, ha, hmin⟩ := min_digit l hne
   have ha1 := (hb a ha).1
   have ha9 := (hb a ha).2
-  have ha5 : a ≠ 5 := by
-    intro h
-    subst a
-    exact h5 ha
+  have ha5 : a ≠ 5 := by grind
   have hlo : a * repunit l.length ≤ m := by
     have h := repunit_le a l hmin
     simpa only [l, Nat.ofDigits_digits] using h
   let t := l.erase a
   have hp : l.Perm (a :: t) :=
     List.perm_cons_erase ha
-  have hlen : l.length = t.length + 1 := by
-    simpa only [List.length_cons] using hp.length_eq
+  have hlen : l.length = t.length + 1 := by grind
   have hprod : l.prod = a * t.prod := by
     simpa only [List.prod_cons] using hp.prod_eq
   have hsum : l.sum = a + t.sum := by
     simpa only [List.sum_cons] using hp.sum_eq
   have hbt : ∀ b ∈ t,
-      a ≤ b ∧ b ≤ 9 ∧ b ≠ 5 := by
-    intro b hmem
-    have hmem' : b ∈ l :=
-      hp.mem_iff.mpr
-        (List.mem_cons_of_mem a hmem)
-    refine ⟨hmin b hmem', (hb b hmem').2, ?_⟩
-    intro h
-    subst b
-    exact h5 hmem'
+      a ≤ b ∧ b ≤ 9 ∧ b ≠ 5 := by grind
   have hrun : run l.length a = true := by
     have hc :
         (List.range 9).all
@@ -554,12 +525,10 @@ theorem long_bound
         (a * repunit l.length)
         9 a t.length a a = true := by
     unfold run at hrun
-    have hlen' : l.length - 1 = t.length := by
-      omega
+    have hlen' : l.length - 1 = t.length := by grind
     simpa only [hlen'] using hrun
   have hfix :
-      m = (a * t.prod) * (a + t.sum).totient := by
-    simpa only [hprod, hsum] using he
+      m = (a * t.prod) * (a + t.sum).totient := by grind
   have hleaf :=
     scan_sound (l.length + 9)
       l.length (a * repunit l.length)
@@ -568,9 +537,7 @@ theorem long_bound
   have hleaf' :
       leafCheck l.length
         (a * repunit l.length)
-        l.prod l.sum = true := by
-    rw [hprod, hsum]
-    exact hleaf
+        l.prod l.sum = true := by grind
   have hsbound : l.sum ≤ 756 := by
     have h :=
       (digitBounds 9 l
@@ -597,8 +564,7 @@ theorem long_bound
         10 ^ l.length ≤ m ∨
         m ≤ 139968 ∨
         m % 10 = 0 ∨
-        m % 9 ≠ l.sum % 9) := by
-    omega
+        m % 9 ≠ l.sum % 9) := by grind
   rw [if_neg hskip,
     decimalDigits_eq _ _ hup] at hleaf'
   have hbad := of_decide_eq_true hleaf'

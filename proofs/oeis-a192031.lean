@@ -13,11 +13,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192031.main := by
     simp (disch := omega) only [show ∀ j ≤ 11, 6 + (11 + r) + 4 * q - j = 6 + (11 + r - j) + 4 * q by omega, g]
     interval_cases r <;> simp [row] <;> ring
   refine ⟨?_, fun n hn => by linarith [r0 n (by omega)]⟩
-  rw [show ((1-X)^3 * (1+X)^2 * (1+X^2)^3 : ℚ⟦X⟧) = 1 - X^1 + X^2 - X^3 - C 2 * X^4 + C 2 * X^5 - C 2 * X^6 + C 2 * X^7 + X^8 - X^9 + X^10 - X^11 by simp only [map_ofNat]; ring]
-  ext n
-  simp only [mul_sub, mul_add, mul_one, ← mul_assoc, map_sub, map_add,
-    ← map_ofNat (C : ℚ →+* _), coeff_mul_C, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
-  rcases Nat.lt_or_ge n 17 with h | h
-  · interval_cases n <;> simp [a, row] <;> norm_num
-  · simp (disch := omega) only [if_pos, if_neg]
-    linarith [r0 n h]
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|m) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;>
+      try (norm_num [a,row]; done)
+  have h := r0 (m+17) (by omega)
+  simp at h
+  linarith

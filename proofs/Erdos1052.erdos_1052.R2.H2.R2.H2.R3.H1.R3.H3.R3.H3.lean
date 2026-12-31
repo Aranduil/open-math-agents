@@ -34,22 +34,18 @@ theorem U_split {p e m : ℕ} (hp : p.Prime) (hm : m ≠ 0) (hpm : ¬ p ∣ m) :
       have hpk : ¬ p ∣ k := fun h => hp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hc hpd h)
       have hcop : (p ^ e).Coprime k :=
         Nat.Coprime.pow_left e ((Nat.Prime.coprime_iff_not_dvd hp).2 hpk)
-      have hdvd : p ^ e ∣ d := hcop.dvd_of_dvd_mul_right (Dvd.intro m hk)
-      obtain ⟨d', rfl⟩ := hdvd
+      obtain ⟨d', rfl⟩ := hcop.dvd_of_dvd_mul_right (Dvd.intro m hk)
       refine ⟨d', mem_U.2 ⟨hm, k, ?_, ?_⟩, rfl⟩
-      · have h1 : p ^ e * m = p ^ e * (d' * k) := by rw [hk, mul_assoc]
-        exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hpe) h1
+      · exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hpe) (by rw [hk, mul_assoc])
       · exact Nat.Coprime.coprime_mul_left hc
     · left
       have hcop : d.Coprime (p ^ e) :=
         Nat.Coprime.pow_right e ((Nat.Prime.coprime_iff_not_dvd hp).2 hpd).symm
-      have hdm : d ∣ m := hcop.dvd_of_dvd_mul_left (Dvd.intro k hk.symm)
-      obtain ⟨k', rfl⟩ := hdm
+      obtain ⟨k', rfl⟩ := hcop.dvd_of_dvd_mul_left (Dvd.intro k hk.symm)
       refine mem_U.2 ⟨hm, k', rfl, ?_⟩
       have hd0 : d ≠ 0 := by rintro rfl; simp at hm
       have h1 : d * k = d * (p ^ e * k') := by rw [← hk]; ring
-      have hk' : k = p ^ e * k' := Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hd0) h1
-      rw [hk'] at hc
+      rw [Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hd0) h1] at hc
       exact Nat.Coprime.coprime_mul_left_right hc
   · rintro (h | ⟨d', h, rfl⟩)
     · obtain ⟨_, k, rfl, hc⟩ := mem_U.1 h
@@ -66,9 +62,8 @@ theorem U_split {p e m : ℕ} (hp : p.Prime) (hm : m ≠ 0) (hpm : ¬ p ∣ m) :
 theorem S_split {p e m : ℕ} (hp : p.Prime) (he : 1 ≤ e) (hm : m ≠ 0) (hpm : ¬ p ∣ m) :
     S (p ^ e * m) = (1 + p ^ e) * S m := by
   have hpe : p ^ e ≠ 0 := pow_ne_zero _ hp.ne_zero
-  have hinj : Set.InjOn (fun d => p ^ e * d) (U m : Set ℕ) := by
-    intro a _ b _ h
-    exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hpe) h
+  have hinj : Set.InjOn (fun d => p ^ e * d) (U m : Set ℕ) :=
+    fun a _ b _ h => Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hpe) h
   have hdisj : Disjoint (U m) ((U m).image (fun d => p ^ e * d)) := by
     rw [Finset.disjoint_left]
     intro d hd hd'
@@ -85,7 +80,6 @@ theorem S_one : S 1 = 1 := by
 
 theorem S_of_perfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) : S n = 2 * n := by
   obtain ⟨hs, hn⟩ := h
-  have hmem : n ∈ U n := mem_U.2 ⟨hn.ne', 1, (mul_one n).symm, Nat.coprime_one_right n⟩
   have heq : Erdos1052.properUnitaryDivisors n = (U n).erase n := by
     ext d
     simp only [Erdos1052.properUnitaryDivisors, U, Finset.mem_filter, Finset.mem_Ico,
@@ -96,7 +90,7 @@ theorem S_of_perfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) : S n = 2 * n 
     · rintro ⟨h1, ⟨h3, _⟩, h4⟩
       exact ⟨⟨Nat.pos_of_dvd_of_pos h3 hn, lt_of_le_of_ne (Nat.le_of_dvd hn h3) h1⟩, h3, h4⟩
   unfold S
-  rw [← Finset.sum_erase_add _ _ hmem, ← heq, hs]
+  rw [← Finset.sum_erase_add _ _ (mem_U.2 ⟨hn.ne', 1, (mul_one n).symm, Nat.coprime_one_right n⟩), ← heq, hs]
   ring
 
 theorem exists_split {m : ℕ} (hm : 1 < m) :
@@ -111,8 +105,7 @@ theorem S_even {m : ℕ} (hm : 1 < m) (hodd : ¬ 2 ∣ m) : 2 ∣ S m := by
   obtain ⟨p, e, m', hp, he, hm', hpm', rfl⟩ := exists_split hm
   rw [S_split hp he hm' hpm']
   have hp2 : ¬ 2 ∣ p ^ e := fun h => hodd (Dvd.dvd.mul_right h m')
-  have h2 : 2 ∣ 1 + p ^ e := by omega
-  exact Dvd.dvd.mul_right h2 _
+  exact Dvd.dvd.mul_right (by omega : 2 ∣ 1 + p ^ e) _
 
 theorem main_statement : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
     1 ≤ n.factorization 2 ∧ 2 ^ n.factorization 2 + 1 ∣ n / 2 ^ n.factorization 2 := by
@@ -141,25 +134,18 @@ theorem main_statement : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
       rw [ht, hs] at hS
       exact hodd ⟨s * t, by nlinarith⟩
   refine ⟨ha, ?_⟩
-  have hm0 : n / 2 ^ n.factorization 2 ≠ 0 := (Nat.ordCompl_pos 2 hn0).ne'
-  have hm2 : ¬ 2 ∣ n / 2 ^ n.factorization 2 := Nat.not_dvd_ordCompl Nat.prime_two hn0
   have hsplit : 2 ^ n.factorization 2 * (n / 2 ^ n.factorization 2) = n :=
     Nat.ordProj_mul_ordCompl_eq_self n 2
   have hS' : S (2 ^ n.factorization 2 * (n / 2 ^ n.factorization 2)) = 2 * n := by
-    rw [hsplit]
-    exact hS
-  rw [S_split Nat.prime_two ha hm0 hm2] at hS'
+    rwa [hsplit]
+  rw [S_split Nat.prime_two ha (Nat.ordCompl_pos 2 hn0).ne' (Nat.not_dvd_ordCompl Nat.prime_two hn0)] at hS'
   have hd1 : 2 ^ n.factorization 2 + 1 ∣
       2 ^ (n.factorization 2 + 1) * (n / 2 ^ n.factorization 2) := by
     refine ⟨S (n / 2 ^ n.factorization 2), ?_⟩
     rw [show 2 ^ (n.factorization 2 + 1) * (n / 2 ^ n.factorization 2)
       = 2 * (2 ^ n.factorization 2 * (n / 2 ^ n.factorization 2)) by ring, hsplit, ← hS']
     ring
-  have hodd : Odd (2 ^ n.factorization 2 + 1) :=
-    Even.add_one ((Nat.even_pow).2 ⟨even_two, by omega⟩)
-  have hc : (2 ^ n.factorization 2 + 1).Coprime (2 ^ (n.factorization 2 + 1)) :=
-    Nat.Coprime.pow_right _ (Nat.coprime_two_right.2 hodd)
-  exact hc.dvd_of_dvd_mul_left hd1
+  exact (Nat.Coprime.pow_right _ (Nat.coprime_two_right.2 (Nat.even_pow.2 ⟨even_two, by omega⟩).add_one)).dvd_of_dvd_mul_left hd1
 
 end UP1052
 

@@ -81,9 +81,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a284484.main := by
     ring
   refine ⟨?_, closed, hrec⟩
   obtain ⟨h0, h1, h2⟩ := a012
-  ext n
-  rw [show ((1 - X) * (1 - 10 * X) * (1 + 10 * X) : PowerSeries ℚ) = 1 - X - C 100 * X ^ 2 + C 100 * X ^ 3 by simp only [map_ofNat]; ring,
-    show (1 - X + 11 * X ^ 2 + 1000 * X ^ 3 - 11000 * X ^ 4 + 10000 * X ^ 5 : PowerSeries ℚ) = 1 - X + C 11 * X ^ 2 + C 1000 * X ^ 3 - C 11000 * X ^ 4 + C 10000 * X ^ 5 by simp only [map_ofNat]]
-  simp [mul_sub, mul_add, ← mul_assoc, mul_comm _ (C _), coeff_mul_X_pow', coeff_one, coeff_X]
-  rcases n with _ | _ | _ | _ | _ | _ | n <;> simp [closed, h0, h1, h2] <;> norm_num
-  ring
+  ring_nf
+  ext (_|_|_|_|_|_|m) <;>
+    simp (disch := omega) [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',closed,h0,h1,h2,pow_add] <;>
+    norm_num <;> ring

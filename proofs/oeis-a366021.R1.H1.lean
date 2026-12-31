@@ -51,7 +51,7 @@ private theorem agrees (n : ℕ) (hn : n ≤ initialTerms.length) :
       exact next_of_certificate (initial_certificates ⟨n, h⟩)
     rw [OMA.R_oeis_a366021_R1.pre_succ, hp, ha, List.take_succ_eq_append_getElem h]
 
-private theorem term_at (n : ℕ) (h : n < initialTerms.length) : a n = initialTerms[n] := by
+private theorem term_at (n : ℕ) (h : n < initialTerms.length := by decide) : a n = initialTerms[n] := by
   unfold a
   rw [agrees n h.le]
   exact next_of_certificate (initial_certificates ⟨n, h⟩)
@@ -59,13 +59,4 @@ private theorem term_at (n : ℕ) (h : n < initialTerms.length) : a n = initialT
 theorem OMA.solution : OMA.R_oeis_a366021_R1.H1 := by
   intro m hm₀ hm₁₀
   interval_cases m
-  · exact ⟨0, term_at 0 (by decide)⟩
-  · exact ⟨1, term_at 1 (by decide)⟩
-  · exact ⟨9, term_at 9 (by decide)⟩
-  · exact ⟨2, term_at 2 (by decide)⟩
-  · exact ⟨35, term_at 35 (by decide)⟩
-  · exact ⟨3, term_at 3 (by decide)⟩
-  · exact ⟨52, term_at 52 (by decide)⟩
-  · exact ⟨4, term_at 4 (by decide)⟩
-  · exact ⟨7, term_at 7 (by decide)⟩
-  · exact ⟨5, term_at 5 (by decide)⟩
+  exacts [⟨0, term_at 0⟩, ⟨1, term_at 1⟩, ⟨9, term_at 9⟩, ⟨2, term_at 2⟩, ⟨35, term_at 35⟩, ⟨3, term_at 3⟩, ⟨52, term_at 52⟩, ⟨4, term_at 4⟩, ⟨7, term_at 7⟩, ⟨5, term_at 5⟩]

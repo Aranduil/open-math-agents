@@ -23,12 +23,12 @@ lemma Z3 (t j : ℕ) :
 lemma Z4 (n t : ℕ) :
     (∑ k ∈ Icc 1 n, Z1 t k * (k * ∑ j ∈ Icc k n, R n j)) =
       Z2 n (t + 1) := by
-  simp_rw [← Nat.mul_assoc, Finset.mul_sum]
-  have swap := Finset.sum_Ico_Ico_comm 1 (n + 1) (fun k j => Z1 t k * k * R n j)
-  simp only [Finset.Ico_add_one_right_eq_Icc] at swap
+  simp_rw [← Nat.mul_assoc, mul_sum]
+  have swap := sum_Ico_Ico_comm 1 (n + 1) (fun k j => Z1 t k * k * R n j)
+  simp only [Ico_add_one_right_eq_Icc] at swap
   rw [swap]
   unfold Z2
-  simp_rw [← Finset.sum_mul, Z3]
+  simp_rw [← sum_mul, Z3]
 lemma Z5 (n t : ℕ) :
     Z2 (n + 2) t = Z2 (n + 1) (t + 1) + Z1 t (n + 2) * R (n + 2) (n + 2) := by
   rw [Z2, sum_Icc_succ_top (by omega : 1 ≤ (n + 1) + 1), ← Z4]
@@ -49,18 +49,7 @@ lemma Z7 (n t : ℕ) :
     rw [Z5, ih, sum_Icc_succ_top (by omega : 1 ≤ n + 1 + 1)]
     simp only [Nat.sub_self, Nat.add_zero]
     congr 1
-    apply sum_congr rfl
-    intro k hk
-    have hu := (mem_Icc.mp hk).2
-    rw [show t + 1 + (n + 1 - k) = t + (n + 1 + 1 - k) by omega]
-lemma Z8 (n : ℕ) :
-    R (n + 2) (n + 2) =
-      ∑ k ∈ Icc 1 (n + 1), Nat.stirlingSecond (n + 2) k * R k k := by
-  rw [Z6, Z7]
-  apply sum_congr rfl
-  intro k hk
-  have hu := (mem_Icc.mp hk).2
-  simp [Z1, show 1 + (n + 1 - k) + k = n + 2 by omega]
+    exact sum_congr rfl fun k hk => by grind
 lemma Z9 (n : ℕ) :
     a (n + 2) = ∑ k ∈ Icc 1 (n + 1), Nat.stirlingSecond (n + 2) k * a k := by
   rw [a, Fin.sum_univ_eq_sum_range (fun k : ℕ => if k = 0 then 0 else Nat.stirlingSecond (n + 2) k * a k),
@@ -76,8 +65,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a005121.main := by
     | 0 => omega
     | 1 => simp [a, R]
     | k + 2 =>
-      rw [Z9, Z8]
-      apply sum_congr rfl
-      intro j hj
+      rw [Z9, Z6, Z7]
+      refine sum_congr rfl fun j hj => ?_
       obtain ⟨hl,hu⟩ := mem_Icc.mp hj
-      rw [ih j (by omega) hl]
+      simp [Z1, ih j (by omega) hl, show 1 + (k + 1 - j) + j = k + 2 by omega]

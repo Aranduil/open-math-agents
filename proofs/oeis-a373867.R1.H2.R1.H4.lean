@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a373867_R1_H2_R1
+open List (all_eq_true any_eq_true mem_range range)
+open Nat (mod_lt)
 
 /-!
 # Square tests in two strips for Leyland numbers
@@ -7,7 +9,6 @@ For each candidate pair the checker finds a nonsquare residue modulo a prime.
 Power residues are computed using Fermat's theorem. Every residue mask is
 checked on all residues of its prime, including zero. The necessary ratio
 bound proved in H3 turns the two finite rectangles into infinite strips.
-Credit @Oceanswave
 -/
 namespace LeylandSieve
 private def residue (p x k : ℕ) : ℕ := (x%p)^((k-1)%(p-1)+1)%p
@@ -38,7 +39,7 @@ private def valid (t : ℕ × ℕ) : Prop :=
 private theorem veto_sound {x y : ℕ} (hx : 0<x) (hy : 0<y) {t : ℕ × ℕ} (v : valid t)
     (h : veto x y t=true) (z : ℕ) : x^y+y^x≠z^2 := by
   intro eq
-  have m := v.2 ⟨z%t.1,Nat.mod_lt _ v.1.pos⟩
+  have m := v.2 ⟨z%t.1,mod_lt _ v.1.pos⟩
   unfold veto at h
   rw [residue_spec v.1 hy,residue_spec v.1 hx,←Nat.add_mod,eq,Nat.pow_mod z 2 t.1,m] at h
   contradiction
@@ -78,20 +79,20 @@ private theorem tables_valid : ∀ t ∈ tables, valid t := by
   all_goals unfold valid <;> decide +kernel
 
 private def check (o k : ℕ) : Bool := tables.any (veto (2*(k+1)) o)
-private def row (o : ℕ) : Bool := (List.range (2*o-1)).all (check o)
+private def row (o : ℕ) : Bool := (range (2*o-1)).all (check o)
 private theorem sound {o e : ℕ} (ho : 0<o) (he : 1<e) (ev : Even e) (small : e<4*o)
     (checked : row o=true) (z : ℕ) : e^o+o^e≠z^2 := by
   obtain ⟨j,eq⟩ := ev
   have count : j-1<2*o-1 := by omega
-  have ent := List.all_eq_true.mp checked (j-1) (List.mem_range.mpr count)
+  have ent := all_eq_true.1 checked (j-1) (mem_range.2 count)
   have yes : tables.any (veto e o)=true := by
     change tables.any (veto (2*(j-1+1)) o)=true at ent
     rwa [show 2*(j-1+1)=e by omega] at ent
-  obtain ⟨t,mem,v⟩ := List.any_eq_true.mp yes
+  obtain ⟨t,mem,v⟩ := any_eq_true.1 yes
   exact veto_sound (by omega) ho (tables_valid t mem) v z
 
 private def squareRow (r : ℕ) : Bool :=
-  (List.range (2*(2*r)^2-1)).all (fun j => tables.any (veto (2*j+3) ((2*r)^2)))
+  (range (2*(2*r)^2-1)).all (fun j => tables.any (veto (2*j+3) ((2*r)^2)))
 
 private theorem square_sound {o e : ℕ} (he : 1<e) (ho : 1<o) (ev : Even e) (od : Odd o)
     (h : IsSquare e) (small : o<4*e)
@@ -99,8 +100,8 @@ private theorem square_sound {o e : ℕ} (he : 1<e) (ho : 1<o) (ev : Even e) (od
   obtain ⟨b,hb⟩ := h
   have eb : Even b := by
     by_contra! odd
-    have a := (Nat.not_even_iff_odd.mp odd).mul (Nat.not_even_iff_odd.mp odd)
-    exact (Nat.not_even_iff_odd.mpr (hb ▸ a)) ev
+    have a := (Nat.not_even_iff_odd.1 odd).mul (Nat.not_even_iff_odd.1 odd)
+    exact (Nat.not_even_iff_odd.2 (hb ▸ a)) ev
   obtain ⟨r,hr⟩ := eb
   have eq : e=(2*r)^2 := by rw [hb,hr];ring
   have rp : 0<r := by by_contra! no; have := Nat.eq_zero_of_le_zero no; simp [this] at eq;omega
@@ -111,44 +112,45 @@ private theorem square_sound {o e : ℕ} (he : 1<e) (ho : 1<o) (ev : Even e) (od
   obtain ⟨i,hi⟩ := od
   have row := data r rp rl
   have mem : i-1<2*(2*r)^2-1 := by omega
-  have v := List.all_eq_true.mp row (i-1) (List.mem_range.mpr mem)
+  have v := all_eq_true.1 row (i-1) (mem_range.2 mem)
   change tables.any (veto (2*(i-1)+3) ((2*r)^2))=true at v
   rw [show 2*(i-1)+3=o by omega,←eq] at v
-  obtain ⟨t,ht,hit⟩ := List.any_eq_true.mp v
+  obtain ⟨t,ht,hit⟩ := any_eq_true.1 v
   exact fun h => veto_sound (by omega) (by omega) (tables_valid t ht) hit z (show o^e+e^o=z^2 by rwa [add_comm])
 
-private theorem block0 : ((List.range 16).all (fun k => row (2*(16*0+k)+3)))=true := by decide +kernel
-private theorem block1 : ((List.range 16).all (fun k => row (2*(16*1+k)+3)))=true := by decide +kernel
-private theorem block2 : ((List.range 16).all (fun k => row (2*(16*2+k)+3)))=true := by decide +kernel
-private theorem block3 : ((List.range 16).all (fun k => row (2*(16*3+k)+3)))=true := by decide +kernel
-private theorem block4 : ((List.range 16).all (fun k => row (2*(16*4+k)+3)))=true := by decide +kernel
-private theorem block5 : ((List.range 16).all (fun k => row (2*(16*5+k)+3)))=true := by decide +kernel
-private theorem block6 : ((List.range 16).all (fun k => row (2*(16*6+k)+3)))=true := by decide +kernel
-private theorem block7 : ((List.range 16).all (fun k => row (2*(16*7+k)+3)))=true := by decide +kernel
-private theorem block8 : ((List.range 16).all (fun k => row (2*(16*8+k)+3)))=true := by decide +kernel
-private theorem block9 : ((List.range 16).all (fun k => row (2*(16*9+k)+3)))=true := by decide +kernel
-private theorem block10 : ((List.range 16).all (fun k => row (2*(16*10+k)+3)))=true := by decide +kernel
-private theorem block11 : ((List.range 16).all (fun k => row (2*(16*11+k)+3)))=true := by decide +kernel
-private theorem block12 : ((List.range 16).all (fun k => row (2*(16*12+k)+3)))=true := by decide +kernel
-private theorem block13 : ((List.range 16).all (fun k => row (2*(16*13+k)+3)))=true := by decide +kernel
-private theorem block14 : ((List.range 16).all (fun k => row (2*(16*14+k)+3)))=true := by decide +kernel
-private theorem block15 : ((List.range 16).all (fun k => row (2*(16*15+k)+3)))=true := by decide +kernel
-private theorem block16 : ((List.range 16).all (fun k => row (2*(16*16+k)+3)))=true := by decide +kernel
-private theorem block17 : ((List.range 16).all (fun k => row (2*(16*17+k)+3)))=true := by decide +kernel
-private theorem block18 : ((List.range 16).all (fun k => row (2*(16*18+k)+3)))=true := by decide +kernel
-private theorem block19 : ((List.range 16).all (fun k => row (2*(16*19+k)+3)))=true := by decide +kernel
-private theorem block20 : ((List.range 16).all (fun k => row (2*(16*20+k)+3)))=true := by decide +kernel
-private theorem block21 : ((List.range 16).all (fun k => row (2*(16*21+k)+3)))=true := by decide +kernel
-private theorem block22 : ((List.range 16).all (fun k => row (2*(16*22+k)+3)))=true := by decide +kernel
-private theorem block23 : ((List.range 16).all (fun k => row (2*(16*23+k)+3)))=true := by decide +kernel
-private theorem block24 : ((List.range 16).all (fun k => row (2*(16*24+k)+3)))=true := by decide +kernel
-private theorem block25 : ((List.range 16).all (fun k => row (2*(16*25+k)+3)))=true := by decide +kernel
-private theorem block26 : ((List.range 16).all (fun k => row (2*(16*26+k)+3)))=true := by decide +kernel
-private theorem block27 : ((List.range 16).all (fun k => row (2*(16*27+k)+3)))=true := by decide +kernel
-private theorem block28 : ((List.range 16).all (fun k => row (2*(16*28+k)+3)))=true := by decide +kernel
-private theorem block29 : ((List.range 16).all (fun k => row (2*(16*29+k)+3)))=true := by decide +kernel
-private theorem block30 : ((List.range 16).all (fun k => row (2*(16*30+k)+3)))=true := by decide +kernel
-private theorem block31 : ((List.range 16).all (fun k => row (2*(16*31+k)+3)))=true := by decide +kernel
+def blk (n : ℕ) : Bool := (range 16).all (fun k => row (2*(16*n+k)+3))
+private theorem block0 : blk 0=true := by decide +kernel
+private theorem block1 : blk 1=true := by decide +kernel
+private theorem block2 : blk 2=true := by decide +kernel
+private theorem block3 : blk 3=true := by decide +kernel
+private theorem block4 : blk 4=true := by decide +kernel
+private theorem block5 : blk 5=true := by decide +kernel
+private theorem block6 : blk 6=true := by decide +kernel
+private theorem block7 : blk 7=true := by decide +kernel
+private theorem block8 : blk 8=true := by decide +kernel
+private theorem block9 : blk 9=true := by decide +kernel
+private theorem block10 : blk 10=true := by decide +kernel
+private theorem block11 : blk 11=true := by decide +kernel
+private theorem block12 : blk 12=true := by decide +kernel
+private theorem block13 : blk 13=true := by decide +kernel
+private theorem block14 : blk 14=true := by decide +kernel
+private theorem block15 : blk 15=true := by decide +kernel
+private theorem block16 : blk 16=true := by decide +kernel
+private theorem block17 : blk 17=true := by decide +kernel
+private theorem block18 : blk 18=true := by decide +kernel
+private theorem block19 : blk 19=true := by decide +kernel
+private theorem block20 : blk 20=true := by decide +kernel
+private theorem block21 : blk 21=true := by decide +kernel
+private theorem block22 : blk 22=true := by decide +kernel
+private theorem block23 : blk 23=true := by decide +kernel
+private theorem block24 : blk 24=true := by decide +kernel
+private theorem block25 : blk 25=true := by decide +kernel
+private theorem block26 : blk 26=true := by decide +kernel
+private theorem block27 : blk 27=true := by decide +kernel
+private theorem block28 : blk 28=true := by decide +kernel
+private theorem block29 : blk 29=true := by decide +kernel
+private theorem block30 : blk 30=true := by decide +kernel
+private theorem block31 : blk 31=true := by decide +kernel
 private theorem row_data {o : ℕ} (ho : 1<o) (odd : Odd o) (le : o≤1025) : row o=true := by
   obtain ⟨i,hi⟩ := odd
   let j := i-1
@@ -157,46 +159,17 @@ private theorem row_data {o : ℕ} (ho : 1<o) (odd : Odd o) (le : o≤1025) : ro
   have c := Nat.mod_add_div j 16
   have e : o=2*(16*(j/16)+j%16)+3 := by dsimp [j] at *;omega
   rw [e]
-  have k : j%16 ∈ List.range 16 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  interval_cases j/16
-  · exact List.all_eq_true.mp block0 _ k
-  · exact List.all_eq_true.mp block1 _ k
-  · exact List.all_eq_true.mp block2 _ k
-  · exact List.all_eq_true.mp block3 _ k
-  · exact List.all_eq_true.mp block4 _ k
-  · exact List.all_eq_true.mp block5 _ k
-  · exact List.all_eq_true.mp block6 _ k
-  · exact List.all_eq_true.mp block7 _ k
-  · exact List.all_eq_true.mp block8 _ k
-  · exact List.all_eq_true.mp block9 _ k
-  · exact List.all_eq_true.mp block10 _ k
-  · exact List.all_eq_true.mp block11 _ k
-  · exact List.all_eq_true.mp block12 _ k
-  · exact List.all_eq_true.mp block13 _ k
-  · exact List.all_eq_true.mp block14 _ k
-  · exact List.all_eq_true.mp block15 _ k
-  · exact List.all_eq_true.mp block16 _ k
-  · exact List.all_eq_true.mp block17 _ k
-  · exact List.all_eq_true.mp block18 _ k
-  · exact List.all_eq_true.mp block19 _ k
-  · exact List.all_eq_true.mp block20 _ k
-  · exact List.all_eq_true.mp block21 _ k
-  · exact List.all_eq_true.mp block22 _ k
-  · exact List.all_eq_true.mp block23 _ k
-  · exact List.all_eq_true.mp block24 _ k
-  · exact List.all_eq_true.mp block25 _ k
-  · exact List.all_eq_true.mp block26 _ k
-  · exact List.all_eq_true.mp block27 _ k
-  · exact List.all_eq_true.mp block28 _ k
-  · exact List.all_eq_true.mp block29 _ k
-  · exact List.all_eq_true.mp block30 _ k
-  · exact List.all_eq_true.mp block31 _ k
-private theorem smallSquares : ((List.range 16).all (fun i => squareRow (i+1)))=true := by decide +kernel
+  have k : j%16 ∈ range 16 := mem_range.2 (mod_lt _ (by decide))
+  have t : blk (j/16)=true := by
+    interval_cases j/16
+    exacts [block0, block1, block2, block3, block4, block5, block6, block7, block8, block9, block10, block11, block12, block13, block14, block15, block16, block17, block18, block19, block20, block21, block22, block23, block24, block25, block26, block27, block28, block29, block30, block31]
+  exact all_eq_true.1 t _ k
+private theorem smallSquares : ((range 16).all (fun i => squareRow (i+1)))=true := by decide +kernel
 private def evenRow (e : ℕ) : Bool :=
-  (List.range (2*e-513)).all (fun j => tables.any (veto e (2*j+1027)))
+  (range (2*e-513)).all (fun j => tables.any (veto e (2*j+1027)))
 
 private def evenBlock (b : ℕ) : Bool :=
-  (List.range 16).all (fun k => evenRow (2*(16*b+k+1)))
+  (range 16).all (fun k => evenRow (2*(16*b+k+1)))
 
 private theorem evenBlock0 : evenBlock 0=true := by decide +kernel
 private theorem evenBlock1 : evenBlock 1=true := by decide +kernel
@@ -239,45 +212,14 @@ private theorem even_checked {e o : ℕ} (he : 1<e) (ev : Even e) (odd : Odd o) 
   have bound : j/16<32 := by omega
   have table : evenBlock (j/16)=true := by
     interval_cases j/16
-    · exact evenBlock0
-    · exact evenBlock1
-    · exact evenBlock2
-    · exact evenBlock3
-    · exact evenBlock4
-    · exact evenBlock5
-    · exact evenBlock6
-    · exact evenBlock7
-    · exact evenBlock8
-    · exact evenBlock9
-    · exact evenBlock10
-    · exact evenBlock11
-    · exact evenBlock12
-    · exact evenBlock13
-    · exact evenBlock14
-    · exact evenBlock15
-    · exact evenBlock16
-    · exact evenBlock17
-    · exact evenBlock18
-    · exact evenBlock19
-    · exact evenBlock20
-    · exact evenBlock21
-    · exact evenBlock22
-    · exact evenBlock23
-    · exact evenBlock24
-    · exact evenBlock25
-    · exact evenBlock26
-    · exact evenBlock27
-    · exact evenBlock28
-    · exact evenBlock29
-    · exact evenBlock30
-    · exact evenBlock31
-  have row := List.all_eq_true.mp table (j%16) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
+    exacts [evenBlock0, evenBlock1, evenBlock2, evenBlock3, evenBlock4, evenBlock5, evenBlock6, evenBlock7, evenBlock8, evenBlock9, evenBlock10, evenBlock11, evenBlock12, evenBlock13, evenBlock14, evenBlock15, evenBlock16, evenBlock17, evenBlock18, evenBlock19, evenBlock20, evenBlock21, evenBlock22, evenBlock23, evenBlock24, evenBlock25, evenBlock26, evenBlock27, evenBlock28, evenBlock29, evenBlock30, evenBlock31]
+  have row := all_eq_true.1 table (j%16) (mem_range.2 (mod_lt _ (by decide)))
   change evenRow (2*(16*(j/16)+j%16+1))=true at row
   rw [show 2*(16*(j/16)+j%16+1)=e by dsimp [j];omega] at row
-  have hit := List.all_eq_true.mp row (t-513) (List.mem_range.mpr (by omega))
+  have hit := all_eq_true.1 row (t-513) (mem_range.2 (by omega))
   change tables.any (veto e (2*(t-513)+1027))=true at hit
   rw [show 2*(t-513)+1027=o by omega] at hit
-  obtain ⟨c,hc,v⟩ := List.any_eq_true.mp hit
+  obtain ⟨c,hc,v⟩ := any_eq_true.1 hit
   exact veto_sound (by omega) (by omega) (tables_valid c hc) v z
 
 end LeylandSieve
@@ -288,7 +230,7 @@ private theorem LeylandSieve.finite_tests : OMA.R_oeis_a373867_R1_H2_R1.H4 := by
   · exact LeylandSieve.sound (by omega) he ev within (LeylandSieve.row_data ho od small) z
   · apply LeylandSieve.square_sound he ho ev od s within _ es z
     intro r hr le
-    have en := List.all_eq_true.mp LeylandSieve.smallSquares (r-1) (List.mem_range.mpr (by omega))
+    have en := all_eq_true.1 LeylandSieve.smallSquares (r-1) (mem_range.2 (by omega))
     simpa only [Nat.sub_add_cancel (by omega : 1≤r)] using en
   · exact LeylandSieve.even_checked he ev od es hi within z
 

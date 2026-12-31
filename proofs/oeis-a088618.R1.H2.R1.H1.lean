@@ -18,11 +18,11 @@ private lemma sInf_cands_0 : sInf (cands []) = 1 := by
     subst this
     exact absurd hmem.1 (by decide)
 
-private lemma not_prime_cat (L : List ℕ) (v : ℕ) (hv : catList L = v) (hnp : ¬ v.Prime) :
+private lemma not_prime_cat (L : List ℕ) (v : ℕ) (hv : catList L = v := by decide) (hnp : ¬ v.Prime := by norm_num) :
     ¬ (catList L).Prime := by
   rwa [hv]
 
-private lemma prime_cat (L : List ℕ) (v : ℕ) (hv : catList L = v) (hp : v.Prime) :
+private lemma prime_cat (L : List ℕ) (v : ℕ) (hv : catList L = v := by decide) (hp : v.Prime := by norm_num) :
     (catList L).Prime := by
   rwa [hv]
 
@@ -32,13 +32,13 @@ private lemma sInf_cands_1 : sInf (cands [1]) = 5 := by
     intro j hj
     have hj0 : j = 0 := by simp at hj; omega
     subst hj0
-    exact not_prime_cat [1, 5] 15 (by decide) (by norm_num)
+    exact not_prime_cat [1, 5] 15
   · intro x hx hmem
     rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4) with rfl | rfl | rfl | rfl | rfl
     · exact absurd hmem.1 (by decide)
     · exact hmem.2.1 (by simp)
     · exact absurd hmem.1 (by decide)
-    · exact hmem.2.2 0 (by simp) (prime_cat [1, 3] 13 (by decide) (by norm_num))
+    · exact hmem.2.2 0 (by simp) (prime_cat [1, 3] 13)
     · exact absurd hmem.1 (by decide)
 
 private lemma sInf_cands_2 : sInf (cands [1, 5]) = 13 := by
@@ -47,8 +47,8 @@ private lemma sInf_cands_2 : sInf (cands [1, 5]) = 13 := by
     intro j hj
     have hcases : j = 0 ∨ j = 1 := by simp at hj; omega
     rcases hcases with rfl | rfl
-    · exact not_prime_cat [1, 5, 13] 1513 (by decide) (by norm_num)
-    · exact not_prime_cat [5, 13] 513 (by decide) (by norm_num)
+    · exact not_prime_cat [1, 5, 13] 1513
+    · exact not_prime_cat [5, 13] 513
   · intro x hx hmem
     rcases (by omega :
         x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 ∨ x = 6 ∨
@@ -57,15 +57,15 @@ private lemma sInf_cands_2 : sInf (cands [1, 5]) = 13 := by
     · exact absurd hmem.1 (by decide)
     · exact hmem.2.1 (by simp)
     · exact absurd hmem.1 (by decide)
-    · exact hmem.2.2 1 (by simp) (prime_cat [5, 3] 53 (by decide) (by norm_num))
+    · exact hmem.2.2 1 (by simp) (prime_cat [5, 3] 53)
     · exact absurd hmem.1 (by decide)
     · exact hmem.2.1 (by simp)
     · exact absurd hmem.1 (by decide)
-    · exact hmem.2.2 0 (by simp) (prime_cat [1, 5, 7] 157 (by decide) (by norm_num))
+    · exact hmem.2.2 0 (by simp) (prime_cat [1, 5, 7] 157)
     · exact absurd hmem.1 (by decide)
-    · exact hmem.2.2 1 (by simp) (prime_cat [5, 9] 59 (by decide) (by norm_num))
+    · exact hmem.2.2 1 (by simp) (prime_cat [5, 9] 59)
     · exact absurd hmem.1 (by decide)
-    · exact hmem.2.2 0 (by simp) (prime_cat [1, 5, 11] 1511 (by decide) (by norm_num))
+    · exact hmem.2.2 0 (by simp) (prime_cat [1, 5, 11] 1511)
     · exact absurd hmem.1 (by decide)
 
 private lemma sInf_cands_3 : sInf (cands [1, 5, 13]) = 3 := by
@@ -74,9 +74,9 @@ private lemma sInf_cands_3 : sInf (cands [1, 5, 13]) = 3 := by
     intro j hj
     have hcases : j = 0 ∨ j = 1 ∨ j = 2 := by simp at hj; omega
     rcases hcases with rfl | rfl | rfl
-    · exact not_prime_cat [1, 5, 13, 3] 15133 (by decide) (by norm_num)
-    · exact not_prime_cat [5, 13, 3] 5133 (by decide) (by norm_num)
-    · exact not_prime_cat [13, 3] 133 (by decide) (by norm_num)
+    · exact not_prime_cat [1, 5, 13, 3] 15133
+    · exact not_prime_cat [5, 13, 3] 5133
+    · exact not_prime_cat [13, 3] 133
   · intro x hx hmem
     rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2) with rfl | rfl | rfl
     · exact absurd hmem.1 (by decide)

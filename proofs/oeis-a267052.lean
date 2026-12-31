@@ -52,9 +52,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267052.main := by
   have hr : ∀ k, g (k + 4) = 2 * g (k + 3) + g (k + 2) - 2 * g (k + 1) := fun k => by subst hg; exact rq k
   obtain ⟨h0, h1, h2, h3⟩ : g 0 = 1 ∧ g 1 = 3 ∧ g 2 = 7 ∧ g 3 = 11 := by
     subst hg; refine ⟨by decide +kernel, ?_, ?_, ?_⟩ <;> norm_num [cf]
-  have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
-  ext k
-  rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 + X) * (1 - 2 * X)) = g - 2 * (g * X) - g * X ^ 2 + 2 * (g * X ^ 3) by intro; ring]
-  rcases k with _|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X, h0, h1, h2, h3, hr, -coeff_zero_eq_constantCoeff] <;> norm_num
-  ring
+  ring_nf
+  ext (_|_|_|_|k) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,h0,h1,h2,h3,hr] <;>
+    norm_num <;> ring

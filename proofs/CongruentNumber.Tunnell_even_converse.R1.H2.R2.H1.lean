@@ -1,6 +1,8 @@
 import OMAReductions.R_CongruentNumber_Tunnell_even_converse_R1_H2_R2
 import Mathlib
 
+-- Credit: @Qwert-ly
+
 namespace OMA.CNW
 
 lemma card_split {β : Type*} [DecidableEq β] (T : Finset β) (P : β → Prop) [DecidablePred P]
@@ -26,70 +28,28 @@ lemma le_sq (x : ℤ) : x ≤ x ^ 2 ∧ -x ≤ x ^ 2 := by
   · constructor <;> nlinarith
 
 lemma sq_mod8 (y : ℤ) : y ^ 2 % 8 = 0 ∨ y ^ 2 % 8 = 1 ∨ y ^ 2 % 8 = 4 := by
-  have : y % 8 = 0 ∨ y % 8 = 1 ∨ y % 8 = 2 ∨ y % 8 = 3 ∨ y % 8 = 4 ∨ y % 8 = 5 ∨
-      y % 8 = 6 ∨ y % 8 = 7 := by omega
-  rcases this with h | h | h | h | h | h | h | h <;> simp [pow_two, Int.mul_emod, h]
+  rw [pow_two, Int.mul_emod]
+  have h := Int.emod_nonneg y (by decide : (8 : ℤ) ≠ 0)
+  have h' := Int.emod_lt_of_pos y (by decide : (0 : ℤ) < 8)
+  interval_cases (y % 8) <;> norm_num
 
 lemma uniq (p : ℕ) (hp : p.Prime) (a b c d : ℤ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
     (hd : 0 < d) (h1 : a ^ 2 + b ^ 2 = p) (h2 : c ^ 2 + d ^ 2 = p) :
     (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
-  have hpz : Prime (p:ℤ) := Nat.prime_iff_prime_int.mp hp
-  have hp1 : (2:ℤ) ≤ p := by exact_mod_cast hp.two_le
+  -- A positive dot product divisible by p is at least p. Equality in
+  -- the squared distance bound then forces the two points to coincide.
+  have align (u v : ℤ) (hu : 0 < u) (hv : 0 < v) (norm : u^2 + v^2 = p)
+      (dvd : (p : ℤ) ∣ a*u + b*v) : a = u ∧ b = v := by
+    have lower := Int.le_of_dvd (show 0 < a*u + b*v by positivity) dvd
+    constructor
+    · by_contra h
+      nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr h), sq_nonneg (b-v)]
+    · by_contra h
+      nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr h), sq_nonneg (a-u)]
   have hdiv : (p:ℤ) ∣ (a*c+b*d) * (a*d+b*c) :=
     ⟨a*b + c*d, by linear_combination (c*d) * h1 + (a*b) * h2⟩
-  rcases hpz.dvd_or_dvd hdiv with ⟨m, hm⟩ | ⟨m, hm⟩
-  · have hsq : (a*c+b*d)^2 + (a*d-b*c)^2 = (p:ℤ)^2 := by
-      linear_combination (a^2+b^2) * h2 + (p:ℤ) * h1
-    have hm1 : m = 1 := by
-      have hpos : 0 < a*c+b*d := by positivity
-      have : 0 < m := by
-        by_contra hneg; push Not at hneg; nlinarith
-      by_contra hne
-      have : 2 ≤ m := by omega
-      have h3 : 2 * (p:ℤ) ≤ a*c+b*d := by rw [hm]; nlinarith
-      have h4 := mul_le_mul h3 h3 (by positivity) (by positivity)
-      nlinarith [sq_nonneg (a*d-b*c)]
-    subst hm1
-    have h0 : (a*d-b*c)^2 = 0 := by nlinarith
-    have had : a*d = b*c := by
-      have := pow_eq_zero_iff (n := 2) (a := a*d-b*c) two_ne_zero |>.mp h0
-      linarith
-    have hbd : b ^ 2 = d ^ 2 := by
-      have : b^2 * (p:ℤ) = d^2 * p := by
-        linear_combination (-(b^2)) * h2 + d^2 * h1 - (a*d + b*c) * had
-      exact mul_right_cancel₀ (by positivity) this
-    have hbd' : b = d := (sq_eq_sq₀ hb.le hd.le).mp hbd
-    subst hbd'
-    have : a ^ 2 = c ^ 2 := by linarith
-    left; constructor
-    · exact (sq_eq_sq₀ ha.le hc.le).mp this
-    · rfl
-  · have hsq : (a*d+b*c)^2 + (a*c-b*d)^2 = (p:ℤ)^2 := by
-      linear_combination (a^2+b^2) * h2 + (p:ℤ) * h1
-    have hm1 : m = 1 := by
-      have hpos : 0 < a*d+b*c := by positivity
-      have : 0 < m := by
-        by_contra hneg; push Not at hneg; nlinarith
-      by_contra hne
-      have : 2 ≤ m := by omega
-      have h3 : 2 * (p:ℤ) ≤ a*d+b*c := by rw [hm]; nlinarith
-      have h4 := mul_le_mul h3 h3 (by positivity) (by positivity)
-      nlinarith [sq_nonneg (a*c-b*d)]
-    subst hm1
-    have h0 : (a*c-b*d)^2 = 0 := by nlinarith
-    have had : a*c = b*d := by
-      have := pow_eq_zero_iff (n := 2) (a := a*c-b*d) two_ne_zero |>.mp h0
-      linarith
-    have hbd : b ^ 2 = c ^ 2 := by
-      have : b^2 * (p:ℤ) = c^2 * p := by
-        linear_combination (-(b^2)) * h2 + c^2 * h1 - (a*c + b*d) * had
-      exact mul_right_cancel₀ (by positivity) this
-    have hbd' : b = c := (sq_eq_sq₀ hb.le hc.le).mp hbd
-    subst hbd'
-    have : a ^ 2 = d ^ 2 := by linarith
-    right; constructor
-    · exact (sq_eq_sq₀ ha.le hd.le).mp this
-    · rfl
+  exact ((Nat.prime_iff_prime_int.mp hp).dvd_or_dvd hdiv).imp
+    (align c d hc hd h2) (align d c hd hc (by rwa [add_comm]))
 
 lemma not_sq (p : ℕ) (hp : p.Prime) (b : ℕ) (h : b ^ 2 = p) : False := by
   rcases Nat.Prime.eq_one_or_self_of_dvd hp b ⟨b, by rw [← h]; ring⟩ with h1 | h1
@@ -144,8 +104,7 @@ lemma count (p : ℕ) (hp : p.Prime) (h8 : p % 8 = 5) (j : ℤ) (hj : 0 ≤ j)
   have e1 : T.card = 2 * T1.card := by
     apply card_split T _ (fun v => (v.1, -v.2.1, v.2.2)) (by intro v; simp)
     · intro v hv
-      rw [hT] at hv ⊢
-      simp only [neg_sq]; exact hv
+      simpa [hT] using hv
     · intro v hv
       have := hy v hv
       simp only
@@ -154,10 +113,7 @@ lemma count (p : ℕ) (hp : p.Prime) (h8 : p % 8 = 5) (j : ℤ) (hj : 0 ≤ j)
   have e2 : T1.card = 2 * T2.card := by
     apply card_split T1 _ (fun v => (-v.1, v.2.1, v.2.2)) (by intro v; simp)
     · intro v hv
-      rw [hT1, Finset.mem_filter] at hv ⊢
-      refine ⟨?_, hv.2⟩
-      rw [hT] at hv ⊢
-      simp only [neg_sq]; exact hv.1
+      simpa [T1, hT] using hv
     · intro v hv
       rw [hT1, Finset.mem_filter] at hv
       have := hx v hv.1
@@ -168,10 +124,7 @@ lemma count (p : ℕ) (hp : p.Prime) (h8 : p % 8 = 5) (j : ℤ) (hj : 0 ≤ j)
   have e4 : T3.card = 2 * (T3.filter (fun v => 0 < v.2.2)).card := by
     apply card_split T3 _ (fun v => (v.1, v.2.1, -v.2.2)) (by intro v; simp)
     · intro v hv
-      rw [hT3, hT2, hT1, Finset.mem_filter, Finset.mem_filter, Finset.mem_filter] at hv ⊢
-      refine ⟨⟨⟨?_, hv.1.1.2⟩, hv.1.2⟩, by simpa using hv.2⟩
-      rw [hT] at hv ⊢
-      simp only [neg_sq]; exact hv.1.1.1
+      simpa [T3, T2, T1, hT] using hv
     · intro v hv
       rw [hT3, Finset.mem_filter] at hv
       have := hv.2

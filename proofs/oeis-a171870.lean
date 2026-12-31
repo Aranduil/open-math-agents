@@ -1,9 +1,8 @@
 import OMAStatements.S_oeis_a171870
-import Mathlib
-
-namespace OMA.S_oeis_a171870
-
-open Polynomial
+import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Tactic.Ring
+import Mathlib.Data.Nat.Factorization.Basic
+open Polynomial OMA.S_oeis_a171870
 
 def oddPart (m : ℕ) : ℕ := m / 2 ^ m.factorization 2
 
@@ -28,18 +27,12 @@ lemma reach (t : ℕ) : ∀ m, 0 < m → (collatzStep^[t]) m = 1 → ∃ j, oddT
   | zero => intro m _ h; subst h; exact ⟨0, by simp [oddPart, oddTerm]⟩
   | succ t ih =>
     intro m hm h
-    rw [Function.iterate_succ_apply] at h
-    by_cases h2 : 2 ∣ m
-    · have hs : collatzStep m = m / 2 := if_pos h2
-      rw [hs] at h
-      obtain ⟨j, hj⟩ := ih (m / 2) (by omega) h
-      exact ⟨j, by rwa [oddPart_half hm h2] at hj⟩
-    · have hs : collatzStep m = 3 * m + 1 := if_neg h2
-      rw [hs] at h
-      obtain ⟨j, hj⟩ := ih _ (by omega) h
-      refine ⟨j + 1, ?_⟩
-      rw [oddPart_odd h2, shift]
-      exact hj
+    rw [Function.iterate_succ_apply,collatzStep] at h
+    split at h
+    next he => rw [←oddPart_half hm he]; exact ih _ (by omega) h
+    next he =>
+      obtain ⟨j,hj⟩ := ih _ (by omega) h
+      exact ⟨j+1,by rw [oddPart_odd he,shift]; exact hj⟩
 
 lemma evalNum (n j : ℕ) :
     (numerator n j).eval 3 = 2 ^ totalHalvings n j * (oddTerm n j : ℤ) := by
@@ -50,11 +43,10 @@ lemma evalNum (n j : ℕ) :
       Finset.sum_range_succ, pow_add, oddTerm]
     have hd : 2 ^ halvings (oddTerm n j) ∣ 3 * oddTerm n j + 1 :=
       Nat.ordProj_dvd _ _
-    have := Nat.div_mul_cancel hd
-    simp only [totalHalvings] at *
-    have h2 : ((3 * oddTerm n j + 1) / 2 ^ halvings (oddTerm n j) : ℕ) * (2 : ℤ) ^ halvings (oddTerm n j)
-        = 3 * oddTerm n j + 1 := by exact_mod_cast this
-    linear_combination -(2 : ℤ) ^ (∑ i ∈ Finset.range j, halvings (oddTerm n i)) * h2
+    have e : (2:ℤ)^halvings (oddTerm n j) * ↑((3*oddTerm n j+1)/2^halvings (oddTerm n j):ℕ)
+        = 3*oddTerm n j+1 := by exact_mod_cast Nat.mul_div_cancel' hd
+    rw [mul_assoc,e]
+    ring
 
 lemma numForm (n p : ℕ) : numerator n p = C (n : ℤ) * X ^ p +
     ∑ j ∈ Finset.range p, C (2 ^ totalHalvings n j) * X ^ (p - 1 - j) := by
@@ -62,28 +54,21 @@ lemma numForm (n p : ℕ) : numerator n p = C (n : ℤ) * X ^ p +
   | zero => simp [numerator]
   | succ p ih =>
     rw [numerator, ih, Finset.sum_range_succ, mul_add, Finset.mul_sum]
-    have : ∀ j ∈ Finset.range p, X * (C ((2 : ℤ) ^ totalHalvings n j) * X ^ (p - 1 - j)) =
-        C (2 ^ totalHalvings n j) * X ^ (p + 1 - 1 - j) := by
-      intro j hj
-      rw [Finset.mem_range] at hj
-      have : p + 1 - 1 - j = (p - 1 - j) + 1 := by omega
-      rw [this, pow_succ]; ring
-    rw [Finset.sum_congr rfl this]
-    simp only [Nat.add_sub_cancel, Nat.sub_self, pow_zero, mul_one, pow_succ]
+    simp only [Nat.add_sub_cancel,Nat.sub_self,pow_zero,mul_one,←add_assoc]
+    congr 2
+    · rw [pow_succ];ring
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have := Finset.mem_range.mp hi
+    rw [show p-i=p-1-i+1 by omega,pow_succ]
     ring
 
-end OMA.S_oeis_a171870
-
-open Polynomial OMA.S_oeis_a171870 in
+-- Starting at 3n+1 gives a positive hitting time even when n=1.
 theorem OMA.solution : type_of% @OMA.S_oeis_a171870.main := by
-  intro hc n hn
-  have hn2 : ¬ 2 ∣ n := by rintro ⟨k, rfl⟩; obtain ⟨r, hr⟩ := hn; omega
-  obtain ⟨t, ht⟩ := hc n hn.pos
-  obtain ⟨j, hj⟩ := reach t n hn.pos ht
-  rw [oddPart_odd hn2] at hj
-  have h4 : Nat.factorization 4 2 = 2 := by
-    rw [show (4 : ℕ) = 2 ^ 2 by norm_num, Nat.Prime.factorization_pow Nat.prime_two]; simp
-  have hex : ∃ p, 0 < p ∧ oddTerm n p = 1 := ⟨j + 1, by omega, by simp [oddTerm, hj, halvings, h4]⟩
+  intro hc n _
+  obtain ⟨t,h⟩ := hc (3*n+1) (by omega)
+  obtain ⟨j,hj⟩ := reach t _ (by omega) h
+  have hex : ∃ p, 0 < p ∧ oddTerm n p = 1 :=
+    ⟨j+1,by omega,by rw [shift]; exact hj⟩
   classical
   refine ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2,
     fun k hk hkp h => Nat.find_min hex hkp ⟨hk, h⟩, ?_, ?_⟩

@@ -17,8 +17,7 @@ lemma ni (g : ℕ → ℕ) (hg : StrictMono g) {Q : ℕ → Prop}
     ⟨fun k => by obtain ⟨y, hy, e⟩ := (hQ (g x)).1 k; exact hg.injective e ▸ hy,
      fun k => (hQ (g x)).2 ⟨x, k, rfl⟩⟩
   have hq : (setOf Q).Infinite :=
-    Set.infinite_of_injective_forall_mem (hg.injective.comp (Nat.nth_injective dinf))
-      fun x => (h (Nat.nth Digits01 x)).2 (Nat.nth_mem_of_infinite dinf x)
+    (dinf.image hg.injective.injOn).mono (by rintro _ ⟨x, hx, rfl⟩; exact (h x).2 hx)
   rw [← Nat.nth_comp_of_strictMono (p := Q) hg
     (fun k hk => by obtain ⟨x, _, e⟩ := (hQ k).1 hk; exact ⟨x, e.symm⟩) fun hf => absurd hf hq]
   simp only [h]
@@ -60,8 +59,6 @@ end OMA.P_oeis_a003278
 open OMA.P_oeis_a003278 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a003278.main := by
   intro i
-  have h1 : Nat.nth Generated i = 3 * Nat.nth Digits01 i + 1 :=
-    ni (fun d => 3 * d + 1) (by intro a b h; show 3 * a + 1 < 3 * b + 1; omega) gi i
-  have h2 : Nat.nth gap i = 6 * Nat.nth Digits01 i + 1 :=
-    ni (fun d => 6 * d + 1) (by intro a b h; show 6 * a + 1 < 6 * b + 1; omega) qi i
+  have := ni (fun d => 3 * d + 1) (by intro a b h; dsimp; omega) gi i
+  have := ni (fun d => 6 * d + 1) (by intro a b h; dsimp; omega) qi i
   constructor <;> omega

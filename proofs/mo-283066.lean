@@ -31,8 +31,7 @@ theorem key (X Y Z W n : ℕ) (hW : 0 < W) (hZ : 0 < Z) (hWX : W < X) (hZY : Z <
   rcases le_total X Y with h | h
   · exact key' X Y Z W n hW hWX hZY hXY h
   · have := key' Y X W Z n hZ hZY hWX (by rw [Nat.mul_comm]; exact hXY) h
-    calc X * Y * (Z * W) = Y * X * (W * Z) := by ring
-      _ ≤ largest n := this
+    grind
 
 theorem upper (n u : ℕ) (h : HasTwoFactorPairs n u) : u ≤ largest n := by
   obtain ⟨a, b, c, d, ha, hb, hc, hd, han, hbn, hcn, hdn, hab, hcd, hne1, hne2⟩ := h
@@ -44,30 +43,21 @@ theorem upper (n u : ℕ) (h : HasTwoFactorPairs n u) : u ≤ largest n := by
   have hy0 : 0 < y := Nat.pos_of_mul_pos_left ha
   have hz0 : 0 < z := Nat.pos_of_mul_pos_right hb
   have hw0 : 0 < w := Nat.pos_of_mul_pos_left hb
-  have hd' : d = y * w := by
-    have e : x * z * d = x * z * (y * w) := by rw [hcd, ← hab]; ring
-    exact Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hx0 hz0) e
+  have hd' : d = y * w := by nlinarith
   subst hd'
-  have hyz : y ≠ z := by
-    rintro rfl
-    exact hne1 (by rw [Prod.mk.injEq]; constructor <;> ring)
-  have hxw : x ≠ w := by
-    rintro rfl
-    exact hne2 (by rw [Prod.mk.injEq]; constructor <;> ring)
+  have hyz : y ≠ z := by grind
+  have hxw : x ≠ w := by grind
   rw [← hab]
   rcases lt_or_gt_of_ne hyz with hyz' | hyz' <;> rcases lt_or_gt_of_ne hxw with hxw' | hxw'
   · -- y < z, x < w: X = w, Y = z, product w * z = b
     have := key w z y x n hx0 hy0 hxw' hyz' (by rw [Nat.mul_comm]; exact hbn)
-    calc x * y * (z * w) = w * z * (y * x) := by ring
-      _ ≤ largest n := this
+    grind
   · -- y < z, w < x: X = x, Y = z, product x * z = c
     have := key x z y w n hw0 hy0 hxw' hyz' hcn
-    calc x * y * (z * w) = x * z * (y * w) := by ring
-      _ ≤ largest n := this
+    omega
   · -- z < y, x < w: X = w, Y = y, product w * y = d
     have := key w y z x n hx0 hz0 hxw' hyz' (by rw [Nat.mul_comm]; exact hdn)
-    calc x * y * (z * w) = w * y * (z * x) := by ring
-      _ ≤ largest n := this
+    grind
   · -- z < y, w < x: X = x, Y = y, product x * y = a
     exact key x y z w n hw0 hz0 hxw' hyz' han
 
@@ -99,12 +89,8 @@ theorem attained (n : ℕ) : largest n ∈ insert 0 {u | HasTwoFactorPairs n u} 
     · nlinarith
     · simp [score]; ring
     · simp [score]; ring
-    · intro h
-      rw [Prod.mk.injEq] at h
-      nlinarith [h.1]
-    · intro h
-      rw [Prod.mk.injEq] at h
-      nlinarith [h.1]
+    · simp
+    · simp
 
 end OMA.P_mo_283066
 

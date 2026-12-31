@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8_H1_R1_H3_R1
+set_option maxHeartbeats 65000000 in
+section
+set_option maxRecDepth 28000 in
+section
 
 /-! Verify the palettes for the final three blocks. -/
 
@@ -50,8 +54,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 0 []
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 642, 2312, 3088] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 642, 2312, 3088] tables steps (by decide +kernel)
 
@@ -62,14 +64,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_642_2312_3104
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 642, 2312, 3104] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 642, 2312, 3104] tables steps (by decide +kernel)
 
@@ -80,14 +76,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_642_2312_3136
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 642, 2312, 3136] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 642, 2312, 3136] tables steps (by decide +kernel)
 
@@ -98,14 +88,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_642_2320_3136
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 642, 2320, 3136] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 642, 2320, 3136] tables steps (by decide +kernel)
 
@@ -125,8 +109,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 18 [(48,12,0xa0030030030062ff2ff01401f01f01f01f020020004005003020006001020003006001001001a8000300a2ff2ff01401701701f01f017017615636001a800062ff2ff014017017),(48,12,0x600001f01f00600000001f01f00800000000001fa8300302000400c000000000003001004a7f00700300400c2ff2ff01f01f01f01f020020004003003020006003003020a84003),(9,5,0xffffffffff)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 1168] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 1168] tables steps (by decide +kernel)
 
@@ -147,8 +129,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 17 [(48,12,0x6a8300100100400c000000000003001004007aa00010060010010040050050030069410102ff2ff0cf0cf60d0010010040cf60d0cf00100100100300100a0cf2ff01460d017017),(40,12,0x6000a9f000000008000000001001004006000000000003009004008000000001002aa0001004008000000000009001001)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 1184] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 1184] tables steps (by decide +kernel)
 
@@ -168,8 +148,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 17 [(24,12,0x102ff2ff0d70d760d0070050040d70d76d500500100100194200a0d72ff01460d017017),(24,12,0x6a7f00300100400c000000000001001001006001001004001001001006003001004941),(24,4,0x714800334600134328000131),(16,12,0xaa3000000008000000000006000000000)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 1216] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 1216] tables steps (by decide +kernel)
 
@@ -187,8 +165,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 9 [(23,12,0xaa3000006000a9f000006000000003002006000000001002006941)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 2192] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 2192] tables steps (by decide +kernel)
 
@@ -199,14 +175,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_784_2208
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(10,12,0x6a7f60d)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 2208] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 2208] tables steps (by decide +kernel)
 
@@ -217,14 +190,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_784_2240
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(10,12,0x6a8360d)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 2240] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 2240] tables steps (by decide +kernel)
 
@@ -235,14 +205,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_784_2592
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 5 [(5,12,0xa9f000000)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 2592] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 2592] tables steps (by decide +kernel)
 
@@ -253,14 +220,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_784_3080
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 3080] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 3080] tables steps (by decide +kernel)
 
@@ -271,14 +232,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_784_3104
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 3104] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 3104] tables steps (by decide +kernel)
 
@@ -289,14 +244,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_784_3200
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 784, 3200] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 784, 3200] tables steps (by decide +kernel)
 
@@ -315,8 +264,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 18 [(48,12,0x400100294100c2ff2ff0c701f01f01f01f00102000400100102000600102000100600300100100100100a2ff2ff01401701701f01f0170170cf0f00050050060c72ff014017017),(34,6,0x1f7df7df7df7c601f7c60007df2000007c1085804300000141)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 1184] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 1184] tables steps (by decide +kernel)
 
@@ -338,8 +285,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 17 [(48,12,0x6003003004a7f00300300400900500900601000000000000300300300600300300494100c2ff2ff0c761d0c70039620040c70c76d500300100300394200a0c72ff0140c7017017),(40,12,0xaa3000000008000000961006000000000003003004008000000003003004006000000aa400900400b002008000000000003007003)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 1216] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 1216] tables steps (by decide +kernel)
 
@@ -350,14 +295,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_800_2192
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(12,12,0xaa30000060c7000004941)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 2192] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 2192] tables steps (by decide +kernel)
 
@@ -375,8 +317,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 9 [(24,12,0x60000009610060c70000000010020060c70000c7003002008)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 2208] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 2208] tables steps (by decide +kernel)
 
@@ -387,14 +327,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_800_2240
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(12,12,0x9610060c70000040c7)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 2240] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 2240] tables steps (by decide +kernel)
 
@@ -405,14 +342,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_800_2576
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 5 [(5,12,0x961)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 2576] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 2576] tables steps (by decide +kernel)
 
@@ -423,14 +357,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_800_3080
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 3080] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 3080] tables steps (by decide +kernel)
 
@@ -441,14 +369,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_800_3088
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 3088] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 3088] tables steps (by decide +kernel)
 
@@ -459,14 +381,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_800_3200
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 800, 3200] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 800, 3200] tables steps (by decide +kernel)
 
@@ -485,8 +401,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 18 [(24,12,0x100294100c2ff2ff0d761d01701701f01f0170176d56f60010010062ff2ff014017017),(24,6,0x7df18001f7c800001f1420e010c000001044),(11,5,0x3fffffffffcc0)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 1216] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 1216] tables steps (by decide +kernel)
 
@@ -497,14 +411,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_832_2192
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(12,12,0xa9f0000066cd000004941)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 2192] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 2192] tables steps (by decide +kernel)
 
@@ -521,8 +432,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(16,12,0x9610066cd000004000000001002006)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 2208] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 2208] tables steps (by decide +kernel)
 
@@ -539,8 +448,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 9 [(20,12,0x60000009610066cd6cd6cd0006cd001002008)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 2240] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 2240] tables steps (by decide +kernel)
 
@@ -551,14 +458,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_832_2576
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_800_2576 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 5 [(5,12,0x961)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 2576] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 2576] tables steps (by decide +kernel)
 
@@ -569,14 +471,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_832_3080
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 3080] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 3080] tables steps (by decide +kernel)
 
@@ -587,14 +483,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_832_3088
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 3088] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 3088] tables steps (by decide +kernel)
 
@@ -605,14 +495,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_832_3200
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 832, 3200] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 832, 3200] tables steps (by decide +kernel)
 
@@ -623,14 +507,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1288_2192
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(15,12,0x4aa3002a9f002000000004000000004)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1288, 2192] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1288, 2192] tables steps (by decide +kernel)
 
@@ -641,14 +522,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1288_2208
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(10,12,0x3700003700403700201fa7f017)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1288, 2208] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1288, 2208] tables steps (by decide +kernel)
 
@@ -659,14 +537,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1288_2240
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(9,6,0x37df7dc47df5d7)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1288, 2240] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1288, 2240] tables steps (by decide +kernel)
 
@@ -677,14 +552,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1288_2816
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 4 [(4,12,0xb07017017017)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1288, 2816] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1288, 2816] tables steps (by decide +kernel)
 
@@ -702,8 +574,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 9 [(24,12,0x6aa363d004a9f63d004000000003002006000000001002006941)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1296, 2192] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1296, 2192] tables steps (by decide +kernel)
 
@@ -714,14 +584,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1296_2208
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(10,12,0x63d00063d00463d00201fa7f61d)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1296, 2208] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1296, 2208] tables steps (by decide +kernel)
 
@@ -732,14 +599,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1296_2240
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(9,12,0x63d00063d00401f01fa8361d)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1296, 2240] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1296, 2240] tables steps (by decide +kernel)
 
@@ -750,14 +614,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1296_2816
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 4 [(4,12,0xb0701f01f01f)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1296, 2816] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1296, 2816] tables steps (by decide +kernel)
 
@@ -774,8 +635,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(15,12,0x40000020f70000040d7001002004941)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1312, 2192] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1312, 2192] tables steps (by decide +kernel)
 
@@ -793,8 +652,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 9 [(23,8,0xf70000f700000600f7041fd7f700010206d7d703021f08)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1312, 2208] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1312, 2208] tables steps (by decide +kernel)
 
@@ -805,14 +662,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1312_2240
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(11,8,0xf700f7041f1fd71f04d7)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1312, 2240] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1312, 2240] tables steps (by decide +kernel)
 
@@ -823,14 +677,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1312_2816
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_1296_2816 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 4 [(4,12,0xb0701f01f01f)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1312, 2816] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1312, 2816] tables steps (by decide +kernel)
 
@@ -847,8 +696,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(15,12,0x46fd0000040000026dd001002004941)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1344, 2192] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1344, 2192] tables steps (by decide +kernel)
 
@@ -865,8 +712,6 @@ private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 7 [(18,11,0x26fd0000100fedd002008020000020080f806)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1344, 2208] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1344, 2208] tables steps (by decide +kernel)
 
@@ -877,14 +722,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1344_2240
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 9 [(16,11,0xdfbbf4006fddfa0000301f03fb776eedddba07c0f808)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1344, 2240] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1344, 2240] tables steps (by decide +kernel)
 
@@ -895,14 +737,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_1344_2816
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_1296_2816 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 4 [(4,12,0xb0701f01f01f)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 1344, 2816] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 1344, 2816] tables steps (by decide +kernel)
 
@@ -913,14 +750,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_2336
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 3 [(4,2,0x2)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 2336] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 2336] tables steps (by decide +kernel)
 
@@ -931,14 +765,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_2368
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_2192_2336 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 3 [(4,2,0x2)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 2368] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 2368] tables steps (by decide +kernel)
 
@@ -949,14 +778,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_2592
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 3 [(3,12,0xa9f000)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 2592] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 2592] tables steps (by decide +kernel)
 
@@ -967,14 +793,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_2624
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 3 [(3,12,0xaa3000)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 2624] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 2624] tables steps (by decide +kernel)
 
@@ -985,14 +808,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_2816
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 3 [(3,0,0x0)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 2816] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 2816] tables steps (by decide +kernel)
 
@@ -1003,14 +823,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_3080
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 3080] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 3080] tables steps (by decide +kernel)
 
@@ -1021,14 +835,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_3104
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 3104] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 3104] tables steps (by decide +kernel)
 
@@ -1039,14 +847,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_3136
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 3136] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 3136] tables steps (by decide +kernel)
 
@@ -1057,14 +859,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2192_3328
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2192, 3328] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2192, 3328] tables steps (by decide +kernel)
 
@@ -1075,14 +871,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_2312
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 4 [(5,5,0x5f)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 2312] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 2312] tables steps (by decide +kernel)
 
@@ -1093,14 +886,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_2320
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_2192_2336 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 3 [(4,2,0x2)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 2320] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 2320] tables steps (by decide +kernel)
 
@@ -1111,14 +899,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_2624
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_2192_2816 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 3 [(3,0,0x0)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 2624] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 2624] tables steps (by decide +kernel)
 
@@ -1129,14 +912,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_2816
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_2192_2816 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 3 [(3,0,0x0)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 2816] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 2816] tables steps (by decide +kernel)
 
@@ -1147,14 +925,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_3080
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 3080] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 3080] tables steps (by decide +kernel)
 
@@ -1165,14 +937,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_3088
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 3088] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 3088] tables steps (by decide +kernel)
 
@@ -1183,14 +949,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_3136
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 3136] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 3136] tables steps (by decide +kernel)
 
@@ -1201,14 +961,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2208_3328
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2208, 3328] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2208, 3328] tables steps (by decide +kernel)
 
@@ -1219,14 +973,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2240_2312
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 4 [(4,5,0x3ff)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2240, 2312] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2240, 2312] tables steps (by decide +kernel)
 
@@ -1237,14 +988,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2240_2320
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 3 [(3,5,0x1f)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2240, 2320] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2240, 2320] tables steps (by decide +kernel)
 
@@ -1255,14 +1003,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2240_2816
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_648_2192_2816 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 3 [(3,0,0x0)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2240, 2816] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2240, 2816] tables steps (by decide +kernel)
 
@@ -1273,14 +1016,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2240_3080
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2240, 3080] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2240, 3080] tables steps (by decide +kernel)
 
@@ -1291,14 +1028,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2240_3088
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2240, 3088] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2240, 3088] tables steps (by decide +kernel)
 
@@ -1309,14 +1040,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2240_3104
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2240, 3104] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2240, 3104] tables steps (by decide +kernel)
 
@@ -1327,14 +1052,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2240_3328
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2240, 3328] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2240, 3328] tables steps (by decide +kernel)
 
@@ -1345,14 +1064,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2312_3088
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2312, 3088] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2312, 3088] tables steps (by decide +kernel)
 
@@ -1363,14 +1076,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2312_3104
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2312, 3104] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2312, 3104] tables steps (by decide +kernel)
 
@@ -1381,14 +1088,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2312_3136
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2312, 3136] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2312, 3136] tables steps (by decide +kernel)
 
@@ -1399,14 +1100,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2312_3200
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2312, 3200] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2312, 3200] tables steps (by decide +kernel)
 
@@ -1417,14 +1112,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2320_3104
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2320, 3104] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2320, 3104] tables steps (by decide +kernel)
 
@@ -1435,14 +1124,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2320_3136
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2320, 3136] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2320, 3136] tables steps (by decide +kernel)
 
@@ -1453,14 +1136,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2320_3200
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2320, 3200] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2320, 3200] tables steps (by decide +kernel)
 
@@ -1471,14 +1148,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2336_3136
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2336, 3136] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2336, 3136] tables steps (by decide +kernel)
 
@@ -1489,14 +1160,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2336_3200
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2336, 3200] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2336, 3200] tables steps (by decide +kernel)
 
@@ -1507,14 +1172,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_648_2368_3200
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 648, 2368, 3200] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 648, 2368, 3200] tables steps (by decide +kernel)
 
@@ -1525,14 +1184,11 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_2184_2336_2576
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
 private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
   E19InsideLowCompact.decode 1 [(1,0,0x0)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 2184, 2336, 2576] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 2184, 2336, 2576] tables steps (by decide +kernel)
 
@@ -1543,14 +1199,9 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_2184_2368_2576
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables)
+export E19InsideTwoLowPart_42_84_2184_2336_2576 (steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 1 [(1,0,0x0)]
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 2184, 2368, 2576] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 2184, 2368, 2576] tables steps (by decide +kernel)
 
@@ -1561,14 +1212,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_2184_2576_3328
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 2184, 2576, 3328] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 2184, 2576, 3328] tables steps (by decide +kernel)
 
@@ -1579,14 +1224,8 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_2184_2592_3328
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 2184, 2592, 3328] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 2184, 2592, 3328] tables steps (by decide +kernel)
 
@@ -1597,22 +1236,14 @@ section
 /- Check one normalized low-mask-first terminal. -/
 
 namespace E19InsideTwoLowPart_42_84_2184_2624_3328
+export E19InsideTwoLowPart_42_84_642_2312_3088 (tables steps)
 
-private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
-  ]
-private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
-  E19InsideLowCompact.decode 0 []
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 84, 2184, 2624, 3328] :=
   OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 84, 2184, 2624, 3328] tables steps (by decide +kernel)
 
 end E19InsideTwoLowPart_42_84_2184_2624_3328
 end
 
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 65000000 in
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8_H1_R1_H3_R1.H4 := by
   refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_84_642_2312_3088.tail ?_
   refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_84_642_2312_3104.tail ?_

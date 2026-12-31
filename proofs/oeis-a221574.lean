@@ -21,6 +21,6 @@ open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a221574.main := by
   constructor
   · rintro (_|_|_|_|_|k) h <;> simp [p] at * <;> ring
-  · rw [show (1 - X : ℚ⟦X⟧) ^ 4 = 1 - 4 • X + 6 • X ^ 2 - 4 • X ^ 3 + X ^ 4 by ring,
-      show (X : ℚ⟦X⟧) * (2 + X) * (1 + X ^ 2) = 2 • X + X ^ 2 + 2 • X ^ 3 + X ^ 4 by ring]
-    ext (_|_|_|_|_|k) <;> simp [-nsmul_eq_mul, mul_sub, mul_add, mul_smul_comm, coeff_mul_X_pow', coeff_X, p] <;> ring
+  · ext (_ | _ | _ | _ | _ | n) <;>
+      simp [mul_sub, mul_add, ← mul_assoc, pow_succ, coeff_X, p,
+        ← map_ofNat (C : ℚ →+* _)] <;> ring

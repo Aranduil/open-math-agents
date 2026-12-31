@@ -284,16 +284,8 @@ lemma a_three : a 3 = 4 := by
 theorem recurrence : ∀ n : ℕ, 7 < n →
     (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - a (n - 3) - a (n - 4) := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-  rw [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega,
-    show m + 8 - 3 = m + 5 by omega, show m + 8 - 4 = m + 4 by omega,
-    a_lucas (m + 8) (by omega), a_lucas (m + 7) (by omega), a_lucas (m + 6) (by omega),
-    a_lucas (m + 5) (by omega), a_lucas (m + 4) (by omega)]
-  simp only [show m + 8 - 3 = m + 5 by omega, show m + 8 - 1 = m + 7 by omega,
-    show m + 7 - 3 = m + 4 by omega, show m + 7 - 1 = m + 6 by omega,
-    show m + 6 - 3 = m + 3 by omega, show m + 6 - 1 = m + 5 by omega,
-    show m + 5 - 3 = m + 2 by omega, show m + 5 - 1 = m + 4 by omega,
-    show m + 4 - 3 = m + 1 by omega, show m + 4 - 1 = m + 3 by omega]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 8 ≤ n from hn)
+  simp (disch := omega) only [a_lucas, Nat.reduceSubDiff]
   have f3 : Nat.fib (m + 3) = Nat.fib (m + 1) + Nat.fib (m + 2) := Nat.fib_add_two
   have f7 : Nat.fib (m + 7) = Nat.fib (m + 5) + Nat.fib (m + 6) := Nat.fib_add_two
   rcases Nat.even_or_odd m with ⟨r, hr⟩ | ⟨r, hr⟩
@@ -305,42 +297,24 @@ lemma coeff_gf (n : ℕ) : coeff n gf = if n < 2 then 0 else (a n : ℚ) := by s
 /-- Wu's g.f.: x^2(x^5 - x^4 - 3x^3 - 2x^2 + 2x + 2)/((x - 1)(x + 1)(x^2 + x - 1)), in Q[[x]]. -/
 theorem gf_eq : gf = X ^ 2 * (X ^ 5 - X ^ 4 - 3 * X ^ 3 - 2 * X ^ 2 + 2 * X + 2) *
     ((X - 1) * (X + 1) * (X ^ 2 + X - 1))⁻¹ := by
-  set D : ℚ⟦X⟧ := (X - 1) * (X + 1) * (X ^ 2 + X - 1) with hD
-  have hden : constantCoeff D ≠ 0 := by rw [hD]; simp
-  have key : gf * D = X ^ 2 * (X ^ 5 - X ^ 4 - 3 * X ^ 3 - 2 * X ^ 2 + 2 * X + 2) := by
-    have e : gf * D = gf - gf * X ^ 1 - C 2 * (gf * X ^ 2) + gf * X ^ 3 + gf * X ^ 4 := by
-      rw [hD]; simp only [map_ofNat]; ring
-    have en : (X : ℚ⟦X⟧) ^ 2 * (X ^ 5 - X ^ 4 - 3 * X ^ 3 - 2 * X ^ 2 + 2 * X + 2) =
-        C 2 * X ^ 2 + C 2 * X ^ 3 - C 2 * X ^ 4 - C 3 * X ^ 5 - X ^ 6 + X ^ 7 := by
-      simp only [map_ofNat]; ring
-    rw [e, en]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_X_pow', coeff_gf, coeff_C_mul, coeff_C, coeff_X_pow]
-    have h2 := a_two
-    have h3 := a_three
-    have h4 : (a 4 : ℤ) = 6 := by rw [a_lucas 4 le_rfl]; decide
-    have h5 : (a 5 : ℤ) = 9 := by rw [a_lucas 5 (by norm_num)]; decide
-    have h6 : (a 6 : ℤ) = 14 := by rw [a_lucas 6 (by norm_num)]; decide
-    have h7 : (a 7 : ℤ) = 23 := by rw [a_lucas 7 (by norm_num)]; decide
-    have h4' : (a 4 : ℚ) = 6 := by exact_mod_cast h4
-    have h5' : (a 5 : ℚ) = 9 := by exact_mod_cast h5
-    have h6' : (a 6 : ℚ) = 14 := by exact_mod_cast h6
-    have h7' : (a 7 : ℚ) = 23 := by exact_mod_cast h7
-    rcases Nat.lt_or_ge n 8 with hn | hn
-    · interval_cases n <;> simp [h2, h3, h4', h5', h6', h7'] <;> norm_num
-    · have hr := recurrence n (by omega)
-      have hq : (a n : ℚ) = a (n - 1) + 2 * a (n - 2) - a (n - 3) - a (n - 4) := by
-        exact_mod_cast hr
-      simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
-        show 4 ≤ n by omega, if_true, show ¬ (n < 2) by omega, show ¬ (n - 1 < 2) by omega,
-        show ¬ (n - 2 < 2) by omega, show ¬ (n - 3 < 2) by omega, show ¬ (n - 4 < 2) by omega,
-        if_false, show 5 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega,
-        show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega, show n - 4 ≠ 0 by omega,
-        show n - 5 ≠ 0 by omega, show n ≠ 6 by omega, show n ≠ 7 by omega]
-      linarith
-  calc gf = gf * (D * D⁻¹) := by rw [PowerSeries.mul_inv_cancel _ hden, mul_one]
-    _ = (gf * D) * D⁻¹ := (mul_assoc gf _ _).symm
-    _ = _ := by rw [key]
+  apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).mpr
+  rw [show ((X-1)*(X+1)*(X^2+X-1) : ℚ⟦X⟧) = 1-X-2*X^2+X^3+X^4 by ring,
+      show (X^2*(X^5-X^4-3*X^3-2*X^2+2*X+2) : ℚ⟦X⟧) =
+        2*X^2+2*X^3-2*X^4-3*X^5-X^6+X^7 by ring]
+  have h4 : (a 4 : ℤ) = 6 := by rw [a_lucas 4 le_rfl]; decide
+  have h5 : (a 5 : ℤ) = 9 := by rw [a_lucas 5 (by norm_num)]; decide
+  have h6 : (a 6 : ℤ) = 14 := by rw [a_lucas 6 (by norm_num)]; decide
+  have h7 : (a 7 : ℤ) = 23 := by rw [a_lucas 7 (by norm_num)]; decide
+  qify at h4 h5 h6 h7
+  have hz : constantCoeff gf = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [coeff_gf]
+  ext (_|_|_|_|_|_|_|_|m) <;>
+    simp (disch := omega) [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_X,
+      ← map_ofNat (C : ℚ →+* _), coeff_gf, hz, a_two, a_three, h4, h5, h6, h7]
+  all_goals try norm_num
+  have h := recurrence (m+8) (by omega)
+  qify at h
+  simp only [Nat.reduceSubDiff] at h
+  linear_combination h
 
 /-- Controls from the entry: a(2..10) = 2, 4, 6, 9, 14, 23, 36, 59, 94. -/
 example : a 2 = 2 ∧ a 3 = 4 ∧ (a 4 : ℤ) = 6 ∧ (a 5 : ℤ) = 9 ∧ (a 6 : ℤ) = 14 ∧ (a 7 : ℤ) = 23 ∧
@@ -348,14 +322,8 @@ example : a 2 = 2 ∧ a 3 = 4 ∧ (a 4 : ℤ) = 6 ∧ (a 5 : ℤ) = 9 ∧ (a 6 :
   refine ⟨a_two, a_three, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     rw [a_lucas _ (by norm_num)] <;> decide
 
-/-- Both of Wu's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 7 < n → (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - a (n - 3) - a (n - 4)) ∧
-    gf = X ^ 2 * (X ^ 5 - X ^ 4 - 3 * X ^ 3 - 2 * X ^ 2 + 2 * X + 2) *
-      ((X - 1) * (X + 1) * (X ^ 2 + X - 1))⁻¹ :=
-  ⟨recurrence, gf_eq⟩
-
 end OMA.S_oeis_a024849
 
+open OMA.S_oeis_a024849 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a024849.main :=
-  OMA.S_oeis_a024849.conjecture
+  ⟨recurrence, gf_eq⟩

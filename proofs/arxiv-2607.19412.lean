@@ -1,4 +1,6 @@
 import OMAStatements.S_arxiv_2607_19412
+set_option maxRecDepth 10000 in
+section
 
 /-!
 Proof of Theorem 1 and Proposition 4 of arXiv 2607.19412 (Arnav Krishnan).
@@ -58,25 +60,16 @@ theorem adj_rot (n k : ℕ) (j : ZMod n) (a b : Bool × ZMod n) :
   obtain ⟨a1, a2⟩ := a
   obtain ⟨b1, b2⟩ := b
   simp only [petersen, SimpleGraph.fromRel_adj, ne_eq, Prod.mk.injEq, add_left_inj]
-  constructor
-  · rintro ⟨h1, h2⟩
+  constructor <;> (
+    rintro ⟨h1, h2⟩
     refine ⟨h1, ?_⟩
     rcases h2 with (⟨x, y, z⟩ | ⟨x, y, z⟩ | ⟨x, y, z⟩) | (⟨x, y, z⟩ | ⟨x, y, z⟩ | ⟨x, y, z⟩)
-    · exact Or.inl (Or.inl ⟨x, y, by linear_combination z⟩)
-    · exact Or.inl (Or.inr (Or.inl ⟨x, y, by linear_combination z⟩))
-    · exact Or.inl (Or.inr (Or.inr ⟨x, y, by linear_combination z⟩))
-    · exact Or.inr (Or.inl ⟨x, y, by linear_combination z⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨x, y, by linear_combination z⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨x, y, by linear_combination z⟩))
-  · rintro ⟨h1, h2⟩
-    refine ⟨h1, ?_⟩
-    rcases h2 with (⟨x, y, z⟩ | ⟨x, y, z⟩ | ⟨x, y, z⟩) | (⟨x, y, z⟩ | ⟨x, y, z⟩ | ⟨x, y, z⟩)
-    · exact Or.inl (Or.inl ⟨x, y, by linear_combination z⟩)
-    · exact Or.inl (Or.inr (Or.inl ⟨x, y, by linear_combination z⟩))
-    · exact Or.inl (Or.inr (Or.inr ⟨x, y, by linear_combination z⟩))
-    · exact Or.inr (Or.inl ⟨x, y, by linear_combination z⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨x, y, by linear_combination z⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨x, y, by linear_combination z⟩))
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
+    · exact Or.inr (Or.inr (Or.inr ⟨x, y, by linear_combination z⟩)))
 
 /-- Translation of all indices by `j`, an automorphism of `P(n, k)`. -/
 def rot (n : ℕ) (j : ZMod n) : (Bool × ZMod n) ≃ (Bool × ZMod n) :=
@@ -95,12 +88,12 @@ theorem outer_nbr {n k : ℕ} {i : ZMod n} {x : Bool × ZMod n}
   simp only [petersen, SimpleGraph.fromRel_adj, ne_eq, Prod.mk.injEq] at h
   obtain ⟨-, h⟩ := h
   rcases h with (⟨-, y, z⟩ | ⟨-, y, z⟩ | ⟨x, -, -⟩) | (⟨x, -, z⟩ | ⟨-, y, -⟩ | ⟨-, y, -⟩)
-  · subst y z; exact Or.inl rfl
-  · subst y z; exact Or.inr (Or.inl rfl)
-  · exact absurd x (by simp)
-  · subst x; right; right; simp only [Prod.mk.injEq, true_and]; rw [z]; ring
-  · exact absurd y (by simp)
-  · exact absurd y (by simp)
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 theorem inner_nbr {n k : ℕ} {i : ZMod n} {x : Bool × ZMod n}
     (h : (petersen n k).Adj (true, i) x) :
@@ -109,12 +102,12 @@ theorem inner_nbr {n k : ℕ} {i : ZMod n} {x : Bool × ZMod n}
   simp only [petersen, SimpleGraph.fromRel_adj, ne_eq, Prod.mk.injEq] at h
   obtain ⟨-, h⟩ := h
   rcases h with (⟨x, -, -⟩ | ⟨x, -, -⟩ | ⟨-, y, z⟩) | (⟨-, y, -⟩ | ⟨x, -, z⟩ | ⟨x, -, z⟩)
-  · exact absurd x (by simp)
-  · exact absurd x (by simp)
-  · subst y z; exact Or.inl rfl
-  · exact absurd y (by simp)
-  · subst x z; exact Or.inr (Or.inl rfl)
-  · subst x; right; right; simp only [Prod.mk.injEq, true_and]; rw [z]; ring
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 theorem adj_outer_succ (n k : ℕ) (hn : 2 ≤ n) (i : ZMod n) :
     (petersen n k).Adj (false, i) (false, i + 1) := by
@@ -143,7 +136,7 @@ theorem mem_outerSet {n m : ℕ} {i : ℕ} (hi : i < m) :
   simp only [outerSet, Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio]
   exact ⟨i, hi, rfl⟩
 
-theorem card_outerSet {n m : ℕ} (hm : m ≤ n) : (outerSet n m).card = m := by
+theorem card_outerSet {n m : ℕ} (hm : m ≤ n := by norm_num) : (outerSet n m).card = m := by
   unfold outerSet
   rw [Finset.card_image_of_injOn, Finset.card_range]
   intro i hi j hj hij
@@ -238,8 +231,7 @@ theorem step_eight (n : ℕ) (hn : 9 ≤ n) :
     rcases inner_nbr hx with rfl | rfl | rfl
     · exact absurd rfl hne
     · exact hb 4 (by norm_num)
-    · have e2 : ((4 : ℕ) : ZMod n) - ((3 : ℕ) : ZMod n) = ((1 : ℕ) : ZMod n) := by
-        push_cast; ring
+    · have e2 : ((4 : ℕ) : ZMod n) - ((3 : ℕ) : ZMod n) = ((1 : ℕ) : ZMod n) := by grind
       rw [e2]; exact hv 1 le_rfl (by norm_num)
   have e : ((7 : ℕ) : ZMod n) + 1 = ((8 : ℕ) : ZMod n) := by push_cast; ring
   rw [← e]
@@ -306,13 +298,13 @@ theorem step_seven :
   rcases inner_nbr hx with rfl | rfl | rfl
   · have e : (7 : ZMod 12) + ((3 : ℕ) : ZMod 12) = 10 := by decide
     rw [e]; exact hv10
-  · exact absurd (by decide) hne
+  · grind
   · have e : (7 : ZMod 12) - ((3 : ℕ) : ZMod 12) = ((4 : ℕ) : ZMod 12) := by decide
     rw [e]; exact hv 4 (by norm_num) (by norm_num)
 
 theorem upper_seven : zeroForcingNumber (petersen 12 3) ≤ 7 := by
   apply Nat.sInf_le
-  exact ⟨outerSet 12 7, card_outerSet (by norm_num),
+  exact ⟨outerSet 12 7, card_outerSet,
     outerSet_zf 12 3 7 (by norm_num) (by norm_num) step_seven⟩
 
 end OMA.ZeroForcingP123
@@ -354,9 +346,6 @@ theorem enc_lt : ∀ v : Bool × ZMod 12, enc v < 24 := by decide
 
 theorem nbrs_lt : ∀ a : Bool × ZMod 12, ∀ c ∈ nbrs (enc a), c < 24 := by decide
 
-theorem enc_inj {a b : Bool × ZMod 12} (h : enc a = enc b) : a = b := by
-  revert a b; decide
-
 /-- `F` (a bit mask) is a fort: every vertex outside `F` with a neighbour in `F` has a second
 one. -/
 def isFortB (F : ℕ) : Bool :=
@@ -390,13 +379,9 @@ theorem cover_complete : ∀ (k : ℕ) (L : List ℕ) (T : Finset ℕ), (∀ x �
       simp only [cover, List.any_eq_true, Bool.and_eq_true]
       refine ⟨x, by simp [verts, hT x hx], hFx, ?_⟩
       apply ih _ (T.erase x)
-      · intro y hy; exact hT y (Finset.mem_of_mem_erase hy)
-      · intro G hG
-        simp only [List.mem_filter, Bool.not_eq_true'] at hG
-        obtain ⟨z, hz, hGz⟩ := hL G (by simp [hG.1])
-        refine ⟨z, Finset.mem_erase.2 ⟨?_, hz⟩, hGz⟩
-        rintro rfl; rw [hG.2] at hGz; exact Bool.false_ne_true hGz
-      · rw [Finset.card_erase_of_mem hx]; omega
+      · grind
+      · grind
+      · grind
 
 theorem fort_avoid {F : ℕ} (hF : isFortB F = true) {S : Set (Bool × ZMod 12)}
     (hS : ∀ v ∈ S, F.testBit (enc v) = false) {y : Bool × ZMod 12}
@@ -409,9 +394,9 @@ theorem fort_avoid {F : ℕ} (hF : isFortB F = true) {S : Set (Bool × ZMod 12)}
     simp only [isFortB, verts, List.all_eq_true, List.mem_range, Bool.or_eq_true,
       Bool.not_eq_true', List.any_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq] at hF
     rcases hF (enc u) (enc_lt u) with h | h
-    · rw [ihu] at h; exact Bool.false_ne_true h
+    · grind
     · rcases h (enc w) ((adj_iff u w).1 hadj) with h' | ⟨c, hc, hcw, hFc⟩
-      · rw [hw] at h'; exact absurd h' (by simp)
+      · grind
       · have hdc : enc (dec c) = c := enc_dec c (nbrs_lt u c hc)
         have hadj' : (petersen 12 3).Adj u (dec c) := (adj_iff u (dec c)).2 (by rw [hdc]; exact hc)
         have hne : dec c ≠ w := by rintro rfl; exact hcw hdc.symm
@@ -510,7 +495,6 @@ theorem forts_ok : forts.all isFortB = true := by decide +kernel
 
 theorem forts_nonempty : forts.all (fun F => verts.any F.testBit) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
 theorem cases_cover :
     cases.all (fun p => !cover 3 (forts.filter fun F => p.all fun c => !F.testBit c)) = true := by
   decide +kernel
@@ -579,7 +563,7 @@ theorem lower_seven (S : Finset (Bool × ZMod 12))
     intro c hc
     rw [List.mem_toFinset] at hc
     rcases hpc c hc with rfl | ⟨hcn, hcw⟩
-    · exact Finset.mem_image_of_mem _ hu'
+    · grind
     · have hdc : enc (dec c) = c := enc_dec c (nbrs_lt _ c hcn)
       have hy : G.Adj (f u) (dec c) := (adj_iff _ _).2 (by rw [hdc]; exact hcn)
       have hne : dec c ≠ f w := by rintro h; rw [h] at hdc; exact hcw hdc.symm
@@ -611,8 +595,7 @@ theorem lower_seven (S : Finset (Bool × ZMod 12))
       rw [Bool.not_eq_false] at hb
       have hvR : enc v ∈ R := Finset.mem_image_of_mem _ hv
       by_cases hvp : enc v ∈ p
-      · have := hFp (enc v) hvp
-        rw [hb] at this; exact absurd this (by simp)
+      · grind
       · have := hmiss (enc v) (Finset.mem_sdiff.2 ⟨hvR, by rwa [List.mem_toFinset]⟩)
         rw [hb] at this; exact absurd this (by simp)
     have := fort_avoid hFort hav (hS' (dec c))
@@ -621,7 +604,7 @@ theorem lower_seven (S : Finset (Bool × ZMod 12))
 
 theorem eq_seven : zeroForcingNumber (petersen 12 3) = 7 := by
   apply le_antisymm upper_seven
-  refine le_csInf ⟨7, outerSet 12 7, card_outerSet (by norm_num),
+  refine le_csInf ⟨7, outerSet 12 7, card_outerSet,
     outerSet_zf 12 3 7 (by norm_num) (by norm_num) step_seven⟩ ?_
   rintro k ⟨S, rfl, hS⟩
   exact lower_seven S hS

@@ -53,19 +53,15 @@ private lemma fractional (k : ℕ) :
       refine ⟨by linarith,by linarith,z-1,?_⟩
       rw [heq] at hz
       push_cast; linarith
-    rw [hh]
-    refine ⟨by linarith,?_⟩
-    unfold limitTerm
-    rw [mul_pow,heq]; ring
+    rw [hh, limitTerm, mul_pow, heq]
+    exact ⟨by linarith, by ring⟩
   · have heq : ψ^(k+1)= -r^(k+1) := by rw [hp,ho.neg_pow]
     have hh : Int.fract (φ^(k+1)) = r^(k+1) := by
       refine Int.fract_eq_iff.mpr ⟨hpos.le,hlt,z,?_⟩
       rw [heq] at hz
       linarith
-    rw [hh]
-    refine ⟨hpos,?_⟩
-    unfold limitTerm
-    rw [mul_pow,heq]; ring
+    rw [hh, limitTerm, mul_pow, heq]
+    exact ⟨hpos, by ring⟩
 
 private noncomputable def term (n k : ℕ) : ℝ := (remainder n k:ℝ)/n.fib
 
@@ -75,8 +71,7 @@ private lemma term_limit (k : ℕ) :
   have h := gap_ratio (k+1)
   have hne : φ^(k+1) ≠ (⌊φ^(k+1)⌋:ℤ) := by
     intro h
-    have hz : Int.fract (φ^(k+1))=0 := by unfold Int.fract; rw [← h]; ring
-    exact (fractional k).1.ne' hz
+    exact (fractional k).1.ne' (sub_eq_zero.mpr h)
   have hf := (continuousAt_fract hne).tendsto.comp h
   rw [← (fractional k).2]
   apply (hf.div h (pow_ne_zero _ goldenRatio_ne_zero)).congr'
@@ -85,25 +80,21 @@ private lemma term_limit (k : ℕ) :
   simp only [Pi.div_apply,Function.comp_apply,term,remainder,Nat.add_sub_cancel,if_pos hn,Int.fract_div_natCast_eq_div_natCast_mod]
   field_simp
 
-private lemma fib_bounds (m : ℕ) :
-    ((m+1).fib:ℝ) ≤ φ^(m+1) ∧ φ^(m+1) ≤ φ^2*((m+1).fib:ℝ) := by
-  induction m using Nat.twoStepInduction with
-  | zero => simp only [zero_add,Nat.fib_one,Nat.cast_one,pow_one,mul_one,goldenRatio_sq]; constructor <;> linarith [one_lt_goldenRatio]
-  | one => norm_num [goldenRatio_sq]; linarith [goldenRatio_pos]
-  | more m h0 h1 =>
-    have hpow := goldenRatio_pow_sub_goldenRatio_pow (m+1)
-    rw [show m+2+1=(m+1)+2 by omega,Nat.fib_add_two,Nat.cast_add]
-    constructor <;> nlinarith only [h0.1,h0.2,h1.1,h1.2,hpow]
+private lemma fib_bounds (m : ℕ) (hm : 0 < m) :
+    (m.fib : ℝ) ≤ φ^m ∧ φ^m ≤ φ^2 * m.fib := by
+  obtain _ | m := m
+  · omega
+  rw [← goldenRatio_mul_fib_succ_add_fib, goldenRatio_sq]
+  have h : (m.fib : ℝ) ≤ (m+1).fib := by exact_mod_cast Nat.fib_le_fib_succ
+  constructor <;> nlinarith [one_lt_goldenRatio, Nat.cast_nonneg (α := ℝ) m.fib]
 
 private lemma term_bound (n k : ℕ) : ‖term n k‖ ≤ φ^2 * r^(k+1) := by
   by_cases h : 3 ≤ n-(k+1)
   · let m := n-(k+1)
     have he : n=m+(k+1) := by dsimp [m]; omega
     have hm : 0 < m := by dsimp [m]; omega
-    have hm' := fib_bounds (m-1)
-    rw [Nat.sub_add_cancel hm] at hm'
-    have hn' := fib_bounds (n-1)
-    rw [Nat.sub_add_cancel (by omega : 1 ≤ n)] at hn'
+    have hm' := fib_bounds m hm
+    have hn' := fib_bounds n (by omega)
     have hmf : 0 < m.fib := Nat.fib_pos.mpr hm
     have hp : (0:ℝ)<n.fib := by exact_mod_cast (Nat.fib_pos.mpr (by omega : 0<n))
     have hle : ((remainder n k):ℝ) ≤ m.fib := by
@@ -157,10 +148,8 @@ private theorem sum_limitTerms : (∑' k, limitTerm k) = 2/Real.sqrt 5 := by
 private theorem normalized : Tendsto (fun n : ℕ => (a n:ℝ)/n.fib) atTop (𝓝 (2/Real.sqrt 5)) := by
   have hbound : Summable (fun k : ℕ => φ^2*r^(k+1)) := by
     have hh : |r| < 1 := by simpa only [abs_of_pos rp] using r₁
-    have h₁ : Summable (fun k : ℕ => r^k) := summable_geometric_of_abs_lt_one hh
-    have h₂ : Summable (fun k : ℕ => r^k*r) := h₁.mul_right r
-    have h₃ : Summable (fun k : ℕ => φ^2*(r^k*r)) := h₂.mul_left (φ^2)
-    exact h₃.congr (fun k => by rw [pow_succ r k])
+    simpa only [pow_succ r] using
+      ((summable_geometric_of_abs_lt_one hh).mul_right r).mul_left (φ^2)
   have h := tendsto_tsum_of_dominated_convergence hbound term_limit (Eventually.of_forall term_bound)
   simpa only [sum_identity,sum_limitTerms] using h
 
