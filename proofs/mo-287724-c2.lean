@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_287724_c2
 
+-- Credit: @bigdegenenergy and Claude Opus 5.5
+-- Source: https://mathoverflow.net/questions/287724
+
 open OMA.S_mo_287724_c2
 open Polynomial
 
@@ -12,7 +15,7 @@ private theorem av_map {ι : Type*} [Fintype ι] (L : ℝ[X] →ₗ[ℝ] ℝ[X])
 
 private theorem av_const {ι : Type*} [Fintype ι] [Nonempty ι] (p : ℝ[X]) :
     av (fun _ : ι => p) = p := by
-  simp [av, nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+  simp [av, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
     Fintype.card_ne_zero]
 
 private noncomputable def bp (m : ℕ) (p : ℝ[X]) : ℝ[X] →ₗ[ℝ] ℝ[X] :=
@@ -33,16 +36,13 @@ private theorem factor_rows {n : ℕ} (hn : 0 < n)
   suffices X - C a ∣ A.charpoly from this
   apply dvd_iff_isRoot.mpr
   rw [IsRoot, Matrix.eval_charpoly]
-  have hz (v : Fin n → ℝ) (hv : v = fun _ => 1) :
-      (Matrix.scalar (Fin n) a - A).mulVec v = 0 := by
-    subst v
-    rw [Matrix.sub_mulVec]
-    funext i
-    have hA : A.mulVec (fun _ => 1) i = a := by
-      simpa [Matrix.mulVec, dotProduct] using h i
-    simp [hA, Matrix.scalar_apply, Matrix.mulVec_diagonal]
-  exact Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors
-    (hz _ rfl) (i := ⟨0, hn⟩) (by simp)
+  refine Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors
+    (v := fun _ => 1) ?_ (i := ⟨0, hn⟩) (by simp)
+  rw [Matrix.sub_mulVec]
+  funext i
+  have hA : A.mulVec (fun _ => 1) i = a := by
+    simpa [Matrix.mulVec, dotProduct] using h i
+  simp [hA, Matrix.scalar_apply]
 
 private theorem av_fin_succ {α : Type*} [Fintype α] (d : ℕ)
     (f : (Fin (d + 1) → α) → ℝ[X]) :
@@ -86,11 +86,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_287724_c2.main := by
       simp [S, Fin.sum_univ_succ, charP,
         av_const, mulX, hp]
     | succ k ih =>
-      let Q : (Fin (k + 1) → P) → ℝ[X] :=
-        fun t => Classical.choose (factor_rows hn (S t) _ (rowS t))
-      have hQ (t : Fin (k + 1) → P) :
-          (S t).charpoly = mulX ((k + 1 : ℕ) : ℝ) (Q t) :=
-        Classical.choose_spec (factor_rows hn (S t) _ (rowS t))
+      choose Q hQ using fun t : Fin (k + 1) → P => factor_rows hn (S t) _ (rowS t)
+      change ∀ t, (S t).charpoly = mulX ((k + 1 : ℕ) : ℝ) (Q t) at hQ
       have hmean : av Q = (fun q => boxplus (n - 1) q p)^[k] p := by
         simp_rw [hQ] at ih
         rw [av_map] at ih
@@ -103,10 +100,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_287724_c2.main := by
           change (∑ i : Fin (k + 2), permConjugate ((Fin.cons s t : Fin (k + 2) → P) i) M) = _
           rw [Fin.sum_univ_succ, Fin.cons_zero, add_comm]
           simp only [Fin.cons_succ, S]
-        have hc : ((k + 2 : ℕ) : ℝ) = ((k + 1 : ℕ) : ℝ) + 1 :=
-          Nat.cast_succ (k + 1)
         simp_rw [split]
-        rw [bp_apply, hc]
+        rw [bp_apply, Nat.cast_succ (k + 1)]
         exact pair (S t) M ((k + 1 : ℕ) : ℝ) 1 (Q t) p (symS t) hM
           (rowS t) hrow (hQ t) hp
       simp_rw [inner]
