@@ -23,9 +23,7 @@ private lemma planarDual_eq {e f : PlanarEdge} : planarDual e = planarDual f ↔
   planarEquiv.injective.eq_iff
 
 private lemma vertex_bijective : Function.Bijective dualVertex := by
-  have h : dualVertex = ⇑(shiftSite (fun b ↦ if b then 1 else 0) 0) := by
-    funext v
-    simp [dualVertex, shiftSite]
+  have h : dualVertex = ⇑(shiftSite (fun b ↦ if b then 1 else 0) 0) := by decide
   rw [h]
   exact Equiv.bijective _
 
@@ -66,14 +64,8 @@ private lemma side_dual (e : PlanarEdge) (q : Plane) :
   change (p = q ∨ p = q + step (!d)) ↔
     (q + (1, 1) = p + step d ∨ q + (1, 1) = (p + step d) + step (!d))
   constructor
-  · intro h
-    rcases h with (h | h)
-    · exact Or.inr (by rw [h]; exact h2)
-    · exact Or.inl (by rw [h]; exact h1)
-  · intro h
-    rcases h with (h | h)
-    · exact Or.inr ((add_right_cancel (h1.symm.trans h)).symm)
-    · exact Or.inl ((add_right_cancel (add_right_cancel (h2.symm.trans h))).symm)
+  · grind
+  · grind
 
 private lemma reverse_vertex_edge (v : Vertex) (e : Edge) :
     vertexEdge v e ↔ faceCell (dualEdge e) (dualVertex v) := by
@@ -99,10 +91,8 @@ private lemma reverse_face_cell (f : Face) (c : Cell) :
 
 private lemma step_ne_zero (d : Bool) : step d ≠ 0 := by
   cases d
-  · intro h
-    exact one_ne_zero (congrArg Prod.fst h : (1 : Coordinate) = 0)
-  · intro h
-    exact one_ne_zero (congrArg Prod.snd h : (1 : Coordinate) = 0)
+  · tauto
+  · tauto
 
 private lemma side_inj {A : Type} [AddGroup A] (x s : A) (hs : s ≠ 0) :
     Function.Injective (fun b : Bool ↦ x + if b then s else 0) := by
@@ -180,7 +170,7 @@ private lemma counts :
     (Nat.card Flag : ℚ) / Nat.card Vertex = 10 ∧ (Nat.card Flag : ℚ) / Nat.card Cell = 10 ∧
     (Nat.card Flag : ℚ) / Nat.card Vertex < 12 := by
   have hc : Nat.card Coordinate = 3 := Nat.card_zmod 3
-  have hb : Nat.card Bool = 2 := by simp [Nat.card_eq_fintype_card]
+  have hb : Nat.card Bool = 2 := by simp
   norm_num [Nat.card_prod, Nat.card_sum, hc, hb]
 
 end CubicDirectionalSplit

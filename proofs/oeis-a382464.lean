@@ -15,14 +15,14 @@ lemma chain_iff_infix {R : ℕ → ℕ → Prop} {L : List ℕ} :
   rw [List.isChain_iff_forall_rel_of_append_cons_cons]
   constructor
   · rintro h x y ⟨s, t, hst⟩
-    exact h (l₁ := s) (l₂ := t) (by rw [← hst]; simp)
+    grind
   · intro h x y l₁ l₂ hl
     exact h x y ⟨l₁, l₂, by rw [hl]; simp⟩
 
 lemma fd_spec {m : ℕ} (hm : m ≠ 0) : firstDigit m ∈ Nat.digits 10 m ∧ firstDigit m ≠ 0 := by
   have hlast := Nat.getLast_digit_ne_zero 10 hm
   rcases List.eq_nil_or_concat (Nat.digits 10 m) with h | ⟨L, x, h⟩
-  · exact absurd h (Nat.digits_ne_nil_iff_ne_zero.mpr hm)
+  · grind
   · have hfx : firstDigit m = x := by simp [firstDigit, h]
     refine ⟨by rw [hfx, h]; simp, ?_⟩
     rw [hfx]
@@ -76,15 +76,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a382464.main := by
     | zero => right; rfl
     | succ n ih => left; exact (hpick n ih).1
   have hch (n : ℕ) := hpick n (hprev n)
-  have hinj : Function.Injective a := fun i j eq => by
-    have hne : ∀ {x y}, x < y → a x ≠ a y := fun h e =>
-      (hch _).2.1 (by rw [hused]; exact Finset.mem_image.2 ⟨_, Finset.mem_range.2 h, e⟩)
-    rcases lt_trichotomy i j with h | h | h
-    · exact (hne h eq).elim
-    · exact h
-    · exact (hne h eq.symm).elim
-  have hfree : ∀ {m}, (¬ ∃ n, a n = m) → ∀ n, m ∉ (state n).1 := fun hm n h => by
-    rw [hused] at h; obtain ⟨i, _, hi⟩ := Finset.mem_image.1 h; exact hm ⟨i, hi⟩
+  have hinj : Function.Injective a := fun i j eq => by grind
+  have hfree : ∀ {m}, (¬ ∃ n, a n = m) → ∀ n, m ∉ (state n).1 := fun hm n h => by grind
   have hrange : ∀ m, (∃ n, a n = m) ↔ admissible m := by
     refine fun m => ⟨fun ⟨n, h⟩ => h ▸ (hch n).1, fun hm => ?_⟩
     by_contra h

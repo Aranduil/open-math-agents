@@ -16,10 +16,7 @@ noncomputable def M (r : ℝ) (hr : 0 < r) : MBool where
   μ b := if b then r else 0
   additive x y h := by
     cases x <;> cases y <;> simp_all
-  pos x hx := by
-    cases x
-    · exact absurd rfl hx
-    · simpa using hr
+  pos x hx := by simp_all
 
 lemma no_maps (A : MBool) (h : ∀ (r : ℝ) (hr : 0 < r), Nonempty (A ⟶ M r hr)) : False := by
   set c := A.μ (symmDiff (⊤ : A) ⊥)
@@ -27,9 +24,7 @@ lemma no_maps (A : MBool) (h : ∀ (r : ℝ) (hr : 0 < r), Nonempty (A ⟶ M r h
   obtain ⟨f⟩ := h (|c| + 1) hpos
   have h1 := f.nonexp ⊤ ⊥
   rw [map_top, map_bot] at h1
-  have h2 : (M (|c| + 1) hpos).d ⊤ ⊥ = |c| + 1 := by
-    show (if symmDiff (true : Bool) false then |c| + 1 else 0) = |c| + 1
-    rfl
+  have h2 : (M (|c| + 1) hpos).d ⊤ ⊥ = |c| + 1 := by rfl
   rw [h2] at h1
   have : A.d ⊤ ⊥ = c := rfl
   rw [this] at h1

@@ -20,16 +20,8 @@ theorem coeff_mulX (φ : MvPowerSeries (Fin 3) ℚ) (s : Fin 3) (e : Fin 3 →�
     coeff e (φ * X s) = if e s = 0 then 0 else coeff (e - Finsupp.single s 1) φ := by
   rw [X_def, coeff_mul_monomial, mul_one]
   by_cases h : e s = 0
-  · rw [if_pos h, if_neg]
-    intro hle
-    have := hle s
-    simp [h] at this
-  · rw [if_neg h, if_pos]
-    intro t
-    rw [Finsupp.single_apply]
-    split_ifs with ht
-    · subst ht; omega
-    · exact Nat.zero_le _
+  · simp_all
+  · simp_all
 
 theorem c_rec (i j k : ℕ) :
     c i j k = (if i = 0 ∧ j = 0 ∧ k = 0 then 1 else 0) +
@@ -44,14 +36,7 @@ theorem c_rec (i j k : ℕ) :
     ext t; fin_cases t <;> simp [idx]
   have s2 : idx i j k - Finsupp.single 2 1 = idx i j (k - 1) := by
     ext t; fin_cases t <;> simp [idx]
-  have hz : (idx i j k = 0) ↔ (i = 0 ∧ j = 0 ∧ k = 0) := by
-    constructor
-    · intro h
-      refine ⟨?_, ?_, ?_⟩
-      · rw [← e0, h]; rfl
-      · rw [← e1, h]; rfl
-      · rw [← e2, h]; rfl
-    · rintro ⟨rfl, rfl, rfl⟩; simp [idx]
+  have hz : (idx i j k = 0) ↔ (i = 0 ∧ j = 0 ∧ k = 0) := by grind
   unfold c
   conv_lhs => rw [G_eq]
   simp only [map_add, coeff_one]
@@ -61,12 +46,12 @@ theorem c_rec (i j k : ℕ) :
   simp only [idx] at hz
   by_cases h : i = 0 ∧ j = 0 ∧ k = 0
   · rw [if_pos (hz.mpr h), if_pos h]
-  · rw [if_neg (fun h' => h (hz.mp h')), if_neg h]
+  · grind
 
 noncomputable def f (i j k : ℕ) : ℚ :=
   ((i + j + k).factorial : ℚ) / ((i.factorial : ℚ) * j.factorial * k.factorial) * 2 ^ j * 3 ^ k
 
-theorem fne (n : ℕ) : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+theorem fne (n : ℕ) : (n.factorial : ℚ) ≠ 0 := by positivity
 
 theorem L0 (i j k : ℕ) : ((i + j + k : ℕ) + 1 : ℚ) * f i j k = ((i : ℚ) + 1) * f (i + 1) j k := by
   unfold f
@@ -129,15 +114,9 @@ theorem c_eq : ∀ N i j k, i + j + k = N → c i j k = f i j k := by
     · have r0 : (if i = 0 then 0 else c (i - 1) j k) = (if i = 0 then 0 else f (i - 1) j k) := by
         split_ifs with h
         · rfl
-        · exact ih (i - 1 + j + k) (by omega) _ _ _ rfl
-      have r1 : (if j = 0 then 0 else c i (j - 1) k) = (if j = 0 then 0 else f i (j - 1) k) := by
-        split_ifs with h
-        · rfl
-        · exact ih (i + (j - 1) + k) (by omega) _ _ _ rfl
-      have r2 : (if k = 0 then 0 else c i j (k - 1)) = (if k = 0 then 0 else f i j (k - 1)) := by
-        split_ifs with h
-        · rfl
-        · exact ih (i + j + (k - 1)) (by omega) _ _ _ rfl
+        · grind
+      have r1 : (if j = 0 then 0 else c i (j - 1) k) = (if j = 0 then 0 else f i (j - 1) k) := by grind
+      have r2 : (if k = 0 then 0 else c i j (k - 1)) = (if k = 0 then 0 else f i j (k - 1)) := by grind
       rw [c_rec, r0, r1, r2, if_neg (by omega), zero_add]
       have t0 := T0 i j k (by omega)
       have t1 := T1 i j k (by omega)
