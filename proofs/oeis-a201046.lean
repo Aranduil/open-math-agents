@@ -1,4 +1,7 @@
 import OMAStatements.S_oeis_a201046
+open Fin (tail)
+open Nat (cast_zero)
+open Finset (Icc mem_Icc mem_filter mem_range mem_union range sum_congr sum_nbij' sum_range_one sum_union)
 
 namespace OMA.S_oeis_a201046
 
@@ -20,28 +23,28 @@ lemma card_piFinset_cons {α : Type*} [DecidableEq α] (s : Finset α) {L : ℕ}
       ∑ v ∈ s, ((Fintype.piFinset fun _ : Fin L => s).filter (fun y => P (Fin.cons v y))).card := by
   rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin (L + 1) → α => x 0) (t := s)
     (fun x hx => by
-      simp only [Finset.mem_coe, Finset.mem_filter, Fintype.mem_piFinset] at hx
+      simp only [Finset.mem_coe, mem_filter, Fintype.mem_piFinset] at hx
       exact hx.1 0)]
-  refine Finset.sum_congr rfl (fun v hv => ?_)
+  refine sum_congr rfl (fun v hv => ?_)
   symm
   apply Finset.card_bij (fun y _ => (Fin.cons v y : Fin (L + 1) → α))
   · intro y hy
-    simp only [Finset.mem_filter, Fintype.mem_piFinset] at hy ⊢
+    simp only [mem_filter, Fintype.mem_piFinset] at hy ⊢
     refine ⟨⟨fun i => ?_, hy.2⟩, by simp⟩
     refine Fin.cases ?_ (fun j => ?_) i
     · simpa using hv
     · simpa using hy.1 j
   · intro y₁ _ y₂ _ e
-    simpa using congrArg Fin.tail e
+    simpa using congrArg tail e
   · intro x hx
-    simp only [Finset.mem_filter, Fintype.mem_piFinset] at hx
+    simp only [mem_filter, Fintype.mem_piFinset] at hx
     obtain ⟨⟨hmem, hp⟩, h0⟩ := hx
-    refine ⟨Fin.tail x, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Fintype.mem_piFinset]
+    refine ⟨tail x, ?_, ?_⟩
+    · simp only [mem_filter, Fintype.mem_piFinset]
       refine ⟨fun i => hmem i.succ, ?_⟩
       rw [← h0, Fin.cons_self_tail]
       exact hp
-    · show Fin.cons v (Fin.tail x) = x
+    · show Fin.cons v (tail x) = x
       rw [← h0, Fin.cons_self_tail]
 
 lemma chain_cons {α : Type*} (R : α → α → Prop) {L : ℕ} (v : α) (y : Fin (L + 1) → α) :
@@ -72,13 +75,13 @@ lemma cnt_from {α : Type*} [DecidableEq α] (s : Finset α) (R : α → α → 
     simp
   | L + 1, v => by
     rw [chainCnt, Finset.sum_filter, card_piFinset_cons]
-    refine Finset.sum_congr rfl (fun w _ => ?_)
+    refine sum_congr rfl (fun w _ => ?_)
     simp only [chain_cons, Fin.cons_zero]
     by_cases hw : R v w
     · rw [if_pos hw, ← cnt_from s R L w]
       congr 1
       ext z
-      simp only [Finset.mem_filter, hw, true_and]
+      simp only [mem_filter, hw, true_and]
     · rw [if_neg hw, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro z _ hz
       exact hw hz.1
@@ -88,7 +91,7 @@ theorem card_chain {α : Type*} [DecidableEq α] (s : Finset α) (R : α → α 
     (L : ℕ) : ((Fintype.piFinset fun _ : Fin (L + 1) => s).filter
       (fun x => ∀ i : Fin L, R (x i.castSucc) (x i.succ))).card = ∑ v ∈ s, chainCnt s R L v := by
   rw [card_piFinset_cons]
-  exact Finset.sum_congr rfl (fun v _ => cnt_from s R L v)
+  exact sum_congr rfl (fun v _ => cnt_from s R L v)
 
 end ChainCount
 
@@ -103,17 +106,17 @@ instance : DecidableRel (Rd n) := fun v w => by unfold Rd; infer_instance
 
 /-- The continuations from x and from -x are equally many (reflection). -/
 lemma cnt_neg : ∀ (L : ℕ) (x : ℤ),
-    chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L (-x) = chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L x
+    chainCnt (Icc (-(n : ℤ)) n) (Rd n) L (-x) = chainCnt (Icc (-(n : ℤ)) n) (Rd n) L x
   | 0, x => rfl
   | L + 1, x => by
     rw [chainCnt, chainCnt]
-    apply Finset.sum_nbij' (fun w : ℤ => -w) (fun w : ℤ => -w)
+    apply sum_nbij' (fun w : ℤ => -w) (fun w : ℤ => -w)
     · intro w hw
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hw ⊢
+      simp only [mem_filter, mem_Icc] at hw ⊢
       unfold Rd at hw ⊢
       omega
     · intro w hw
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hw ⊢
+      simp only [mem_filter, mem_Icc] at hw ⊢
       unfold Rd at hw ⊢
       omega
     · intro w _
@@ -124,116 +127,116 @@ lemma cnt_neg : ∀ (L : ℕ) (x : ℤ),
       exact (cnt_neg L w).symm
 
 lemma filter_Rd (x : ℤ) (h0 : 0 ≤ x) :
-    (Finset.Icc (-(n : ℤ)) n).filter (Rd n x ·) = Finset.Icc (x - n) n := by
+    (Icc (-(n : ℤ)) n).filter (Rd n x ·) = Icc (x - n) n := by
   ext w
-  simp only [Finset.mem_filter, Finset.mem_Icc]
+  simp only [mem_filter, mem_Icc]
   unfold Rd
   omega
 
 /-- A sum over Icc 0 n as a sum over range. -/
 lemma sum_Icc_zero (g : ℤ → ℚ) :
-    ∑ w ∈ Finset.Icc (0 : ℤ) n, g w = ∑ u ∈ Finset.range (n + 1), g u := by
-  apply Finset.sum_nbij' (fun w : ℤ => w.toNat) (fun u : ℕ => (u : ℤ))
+    ∑ w ∈ Icc (0 : ℤ) n, g w = ∑ u ∈ range (n + 1), g u := by
+  apply sum_nbij' (fun w : ℤ => w.toNat) (fun u : ℕ => (u : ℤ))
   · intro w hw
-    simp only [Finset.mem_Icc] at hw
-    simp only [Finset.mem_range]
+    simp only [mem_Icc] at hw
+    simp only [mem_range]
     omega
   · intro u hu
-    simp only [Finset.mem_range] at hu
-    simp only [Finset.mem_Icc]
+    simp only [mem_range] at hu
+    simp only [mem_Icc]
     omega
   · intro w hw
-    simp only [Finset.mem_Icc] at hw
+    simp only [mem_Icc] at hw
     simp only [Int.toNat_of_nonneg hw.1]
   · intro u _
     simp
   · intro w hw
-    simp only [Finset.mem_Icc] at hw
+    simp only [mem_Icc] at hw
     simp only [Int.toNat_of_nonneg hw.1]
 
 /-- A sum over Icc (x - n) (-1) as a sum over range. -/
 lemma sum_Icc_neg (g : ℤ → ℚ) (x : ℤ) (hx : x ≤ n) :
-    ∑ w ∈ Finset.Icc (x - n) (-1), g w = ∑ u ∈ Finset.range (n - x).toNat, g (-(u + 1 : ℤ)) := by
-  apply Finset.sum_nbij' (fun w : ℤ => (-w - 1).toNat) (fun u : ℕ => -((u : ℤ) + 1))
+    ∑ w ∈ Icc (x - n) (-1), g w = ∑ u ∈ range (n - x).toNat, g (-(u + 1 : ℤ)) := by
+  apply sum_nbij' (fun w : ℤ => (-w - 1).toNat) (fun u : ℕ => -((u : ℤ) + 1))
   · intro w hw
-    simp only [Finset.mem_Icc] at hw
-    simp only [Finset.mem_range]
+    simp only [mem_Icc] at hw
+    simp only [mem_range]
     omega
   · intro u hu
-    simp only [Finset.mem_range] at hu
-    simp only [Finset.mem_Icc]
+    simp only [mem_range] at hu
+    simp only [mem_Icc]
     omega
   · intro w hw
-    simp only [Finset.mem_Icc] at hw
+    simp only [mem_Icc] at hw
     omega
   · intro u _
     omega
   · intro w hw
-    simp only [Finset.mem_Icc] at hw
+    simp only [mem_Icc] at hw
     congr 1
     omega
 
 /-- The split of the continuations of 0 ≤ x ≤ n into entries ≥ 0 and entries < 0. -/
 lemma cnt_split (L : ℕ) (x : ℤ) (h0 : 0 ≤ x) (hx : x ≤ n) (g : ℤ → ℚ)
-    (hg : ∀ w : ℤ, |w| ≤ n → (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w : ℚ) = g |w|) :
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) (L + 1) x : ℚ) =
-      ∑ u ∈ Finset.range (n + 1), g u + ∑ u ∈ Finset.range (n - x).toNat, g (u + 1 : ℤ) := by
+    (hg : ∀ w : ℤ, |w| ≤ n → (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L w : ℚ) = g |w|) :
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) (L + 1) x : ℚ) =
+      ∑ u ∈ range (n + 1), g u + ∑ u ∈ range (n - x).toNat, g (u + 1 : ℤ) := by
   rw [chainCnt, filter_Rd n x h0]
   push_cast
-  have hsplit : Finset.Icc (x - n) n = Finset.Icc (x - n) (-1) ∪ Finset.Icc 0 (n : ℤ) := by
+  have hsplit : Icc (x - n) n = Icc (x - n) (-1) ∪ Icc 0 (n : ℤ) := by
     ext w
-    simp only [Finset.mem_union, Finset.mem_Icc]
+    simp only [mem_union, mem_Icc]
     omega
-  have hdisj : Disjoint (Finset.Icc (x - n) (-1)) (Finset.Icc 0 (n : ℤ)) := by
+  have hdisj : Disjoint (Icc (x - n) (-1)) (Icc 0 (n : ℤ)) := by
     rw [Finset.disjoint_left]
     intro w h1 h2
-    simp only [Finset.mem_Icc] at h1 h2
+    simp only [mem_Icc] at h1 h2
     omega
-  rw [hsplit, Finset.sum_union hdisj, add_comm]
+  rw [hsplit, sum_union hdisj, add_comm]
   congr 1
-  · rw [sum_Icc_zero n (fun w => (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w : ℚ))]
-    refine Finset.sum_congr rfl (fun u hu => ?_)
-    rw [Finset.mem_range] at hu
+  · rw [sum_Icc_zero n (fun w => (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L w : ℚ))]
+    refine sum_congr rfl (fun u hu => ?_)
+    rw [mem_range] at hu
     rw [hg u (by rw [abs_of_nonneg (by positivity)]; omega), abs_of_nonneg (by positivity)]
-  · rw [sum_Icc_neg n (fun w => (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w : ℚ)) x hx]
-    refine Finset.sum_congr rfl (fun u hu => ?_)
-    rw [Finset.mem_range] at hu
+  · rw [sum_Icc_neg n (fun w => (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L w : ℚ)) x hx]
+    refine sum_congr rfl (fun u hu => ?_)
+    rw [mem_range] at hu
     rw [hg _ (by rw [abs_le]; constructor <;> omega),
       abs_of_neg (by omega : -((u : ℤ) + 1) < 0), neg_neg]
 
 /-- The total over -n..n from the values on 0..n. -/
 lemma total_split (L : ℕ) (g : ℤ → ℚ)
-    (hg : ∀ w : ℤ, |w| ≤ n → (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w : ℚ) = g |w|) :
-    (∑ v ∈ Finset.Icc (-(n : ℤ)) n, (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L v : ℚ)) =
-      2 * ∑ u ∈ Finset.range (n + 1), g u - g 0 := by
-  have hsplit : Finset.Icc (-(n : ℤ)) n = Finset.Icc (-(n : ℤ)) (-1) ∪ Finset.Icc 0 (n : ℤ) := by
+    (hg : ∀ w : ℤ, |w| ≤ n → (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L w : ℚ) = g |w|) :
+    (∑ v ∈ Icc (-(n : ℤ)) n, (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L v : ℚ)) =
+      2 * ∑ u ∈ range (n + 1), g u - g 0 := by
+  have hsplit : Icc (-(n : ℤ)) n = Icc (-(n : ℤ)) (-1) ∪ Icc 0 (n : ℤ) := by
     ext w
-    simp only [Finset.mem_union, Finset.mem_Icc]
+    simp only [mem_union, mem_Icc]
     omega
-  have hdisj : Disjoint (Finset.Icc (-(n : ℤ)) (-1)) (Finset.Icc 0 (n : ℤ)) := by
+  have hdisj : Disjoint (Icc (-(n : ℤ)) (-1)) (Icc 0 (n : ℤ)) := by
     rw [Finset.disjoint_left]
     intro w h1 h2
-    simp only [Finset.mem_Icc] at h1 h2
+    simp only [mem_Icc] at h1 h2
     omega
-  have hunion : ∑ v ∈ Finset.Icc (-(n : ℤ)) n, (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) =
-      ∑ v ∈ Finset.Icc (-(n : ℤ)) (-1), (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) +
-        ∑ v ∈ Finset.Icc 0 (n : ℤ), (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) := by
-    rw [← Finset.sum_union hdisj, ← hsplit]
-  have hpos : ∑ v ∈ Finset.Icc 0 (n : ℤ), (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) =
-      ∑ u ∈ Finset.range (n + 1), g u := by
-    rw [sum_Icc_zero n (fun w => (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w : ℚ))]
-    refine Finset.sum_congr rfl (fun u hu => ?_)
-    rw [Finset.mem_range] at hu
+  have hunion : ∑ v ∈ Icc (-(n : ℤ)) n, (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) =
+      ∑ v ∈ Icc (-(n : ℤ)) (-1), (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) +
+        ∑ v ∈ Icc 0 (n : ℤ), (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) := by
+    rw [← sum_union hdisj, ← hsplit]
+  have hpos : ∑ v ∈ Icc 0 (n : ℤ), (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) =
+      ∑ u ∈ range (n + 1), g u := by
+    rw [sum_Icc_zero n (fun w => (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L w : ℚ))]
+    refine sum_congr rfl (fun u hu => ?_)
+    rw [mem_range] at hu
     rw [hg u (by rw [abs_of_nonneg (by positivity)]; omega), abs_of_nonneg (by positivity)]
   have hneg :
-      ∑ v ∈ Finset.Icc (-(n : ℤ)) (-1), (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) =
-        ∑ u ∈ Finset.range (n + 1), g u - g 0 := by
-    have he : Finset.Icc (-(n : ℤ)) (-1) = Finset.Icc (0 - (n : ℤ)) (-1) := by rw [zero_sub]
+      ∑ v ∈ Icc (-(n : ℤ)) (-1), (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L v : ℚ) =
+        ∑ u ∈ range (n + 1), g u - g 0 := by
+    have he : Icc (-(n : ℤ)) (-1) = Icc (0 - (n : ℤ)) (-1) := by rw [zero_sub]
     rw [he, sum_Icc_neg n _ 0 (by positivity), show ((n : ℤ) - 0).toNat = n by simp,
       Finset.sum_range_succ' (fun u : ℕ => g u)]
-    simp only [Nat.cast_zero, add_sub_cancel_right]
-    refine Finset.sum_congr rfl (fun u hu => ?_)
-    rw [Finset.mem_range] at hu
+    simp only [cast_zero, add_sub_cancel_right]
+    refine sum_congr rfl (fun u hu => ?_)
+    rw [mem_range] at hu
     rw [hg _ (by rw [abs_le]; constructor <;> omega), abs_of_neg (by omega)]
     push_cast
     ring_nf
@@ -241,14 +244,14 @@ lemma total_split (L : ℕ) (g : ℤ → ℚ)
   ring
 
 lemma cnt_abs (L : ℕ) (w : ℤ) :
-    chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w =
-      chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L |w| := by
+    chainCnt (Icc (-(n : ℤ)) n) (Rd n) L w =
+      chainCnt (Icc (-(n : ℤ)) n) (Rd n) L |w| := by
   rcases abs_choice w with h | h <;> rw [h]
   exact (cnt_neg n L w).symm
 
 omit n in
-lemma sum_shift (g S : ℚ → ℚ) (hS : ∀ m : ℕ, ∑ u ∈ Finset.range (m + 1), g (u : ℚ) = S m) (M : ℕ) :
-    ∑ u ∈ Finset.range M, g ((u : ℚ) + 1) = S M - g 0 := by
+lemma sum_shift (g S : ℚ → ℚ) (hS : ∀ m : ℕ, ∑ u ∈ range (m + 1), g (u : ℚ) = S m) (M : ℕ) :
+    ∑ u ∈ range M, g ((u : ℚ) + 1) = S M - g 0 := by
   have e := hS M
   rw [Finset.sum_range_succ'] at e
   push_cast at e
@@ -258,11 +261,11 @@ lemma sum_shift (g S : ℚ → ℚ) (hS : ∀ m : ℕ, ∑ u ∈ Finset.range (m
 antiderivative of g, the continuations of length L + 1 from w are S(n) + S(n - |w|) - g(0). -/
 lemma level_step (L : ℕ) (g g' S : ℚ → ℚ)
     (hg : ∀ w : ℤ, |w| ≤ n →
-      (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w : ℚ) = g ((|w| : ℤ) : ℚ))
-    (hS : ∀ m : ℕ, ∑ u ∈ Finset.range (m + 1), g (u : ℚ) = S m)
+      (chainCnt (Icc (-(n : ℤ)) n) (Rd n) L w : ℚ) = g ((|w| : ℤ) : ℚ))
+    (hS : ∀ m : ℕ, ∑ u ∈ range (m + 1), g (u : ℚ) = S m)
     (hg' : ∀ x : ℚ, g' x = S n + S (n - x) - g 0) :
     ∀ w : ℤ, |w| ≤ n →
-      (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) (L + 1) w : ℚ) = g' ((|w| : ℤ) : ℚ) := by
+      (chainCnt (Icc (-(n : ℤ)) n) (Rd n) (L + 1) w : ℚ) = g' ((|w| : ℤ) : ℚ) := by
   intro w hw
   rw [cnt_abs n (L + 1) w, cnt_split n L |w| (abs_nonneg w) hw (fun x : ℤ => g (x : ℚ)) hg]
   simp only [Int.cast_natCast, Int.cast_add, Int.cast_one]
@@ -282,13 +285,13 @@ def g0 (_N _X : ℚ) : ℚ := 1
 /-- The sum of g0 N u over u = 0..M. -/
 def S0 (_N M : ℚ) : ℚ := M + 1
 
-lemma sum0 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g0 n (u : ℚ) = S0 n m := by
+lemma sum0 (n m : ℕ) : ∑ u ∈ range (m + 1), g0 n (u : ℚ) = S0 n m := by
   induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g0, S0]
+  | zero => simp only [zero_add, sum_range_one, cast_zero, g0, S0]
   | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g0, S0]; push_cast; ring
 
 lemma hg0 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 0 w : ℚ) = g0 n ((|w| : ℤ) : ℚ) :=
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) 0 w : ℚ) = g0 n ((|w| : ℤ) : ℚ) :=
   fun w _ => by simp [chainCnt, g0]
 
 /-- Continuations of length 1 from an entry of absolute value X. -/
@@ -297,13 +300,13 @@ def g1 (N X : ℚ) : ℚ := 2 * N - X + 1
 /-- The sum of g1 N u over u = 0..M. -/
 def S1 (N M : ℚ) : ℚ := 2 * N * M - 1 / 2 * M ^ 2 + 2 * N + 1 / 2 * M + 1
 
-lemma sum1 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g1 n (u : ℚ) = S1 n m := by
+lemma sum1 (n m : ℕ) : ∑ u ∈ range (m + 1), g1 n (u : ℚ) = S1 n m := by
   induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g1, S1]; ring
+  | zero => simp only [zero_add, sum_range_one, cast_zero, g1, S1]; ring
   | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g1, S1]; push_cast; ring
 
 lemma hg1 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 1 w : ℚ) = g1 n ((|w| : ℤ) : ℚ) :=
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) 1 w : ℚ) = g1 n ((|w| : ℤ) : ℚ) :=
   level_step n 0 (g0 n) (g1 n) (S0 n) (hg0 n) (sum0 n)
     (fun x => by simp only [g0, g1, S0]; ring)
 
@@ -314,13 +317,13 @@ def g2 (N X : ℚ) : ℚ := 3 * N ^ 2 - N * X - 1 / 2 * X ^ 2 + 3 * N - 1 / 2 * 
 def S2 (N M : ℚ) : ℚ := 3 * N ^ 2 * M - 1 / 2 * N * M ^ 2 - 1 / 6 * M ^ 3 + 3 * N ^ 2
     + 5 / 2 * N * M - 1 / 2 * M ^ 2 + 3 * N + 2 / 3 * M + 1
 
-lemma sum2 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g2 n (u : ℚ) = S2 n m := by
+lemma sum2 (n m : ℕ) : ∑ u ∈ range (m + 1), g2 n (u : ℚ) = S2 n m := by
   induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g2, S2]; ring
+  | zero => simp only [zero_add, sum_range_one, cast_zero, g2, S2]; ring
   | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g2, S2]; push_cast; ring
 
 lemma hg2 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 2 w : ℚ) = g2 n ((|w| : ℤ) : ℚ) :=
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) 2 w : ℚ) = g2 n ((|w| : ℤ) : ℚ) :=
   level_step n 1 (g1 n) (g2 n) (S1 n) (hg1 n) (sum1 n)
     (fun x => by simp only [g1, g2, S1]; ring)
 
@@ -333,13 +336,13 @@ def S3 (N M : ℚ) : ℚ := 14 / 3 * N ^ 3 * M - 3 / 4 * N ^ 2 * M ^ 2 - 1 / 3 *
     + 1 / 24 * M ^ 4 + 14 / 3 * N ^ 3 + 25 / 4 * N ^ 2 * M - 5 / 4 * N * M ^ 2 - 1 / 12 * M ^ 3
     + 7 * N ^ 2 + 41 / 12 * N * M - 13 / 24 * M ^ 2 + 13 / 3 * N + 7 / 12 * M + 1
 
-lemma sum3 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g3 n (u : ℚ) = S3 n m := by
+lemma sum3 (n m : ℕ) : ∑ u ∈ range (m + 1), g3 n (u : ℚ) = S3 n m := by
   induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g3, S3]; ring
+  | zero => simp only [zero_add, sum_range_one, cast_zero, g3, S3]; ring
   | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g3, S3]; push_cast; ring
 
 lemma hg3 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 3 w : ℚ) = g3 n ((|w| : ℤ) : ℚ) :=
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) 3 w : ℚ) = g3 n ((|w| : ℤ) : ℚ) :=
   level_step n 2 (g2 n) (g3 n) (S2 n) (hg2 n) (sum2 n)
     (fun x => by simp only [g2, g3, S2]; ring)
 
@@ -356,13 +359,13 @@ def S4 (N M : ℚ) : ℚ := 29 / 4 * N ^ 4 * M - 7 / 6 * N ^ 3 * M ^ 2 - 1 / 2 *
     + 43 / 4 * N ^ 2 * M - 15 / 8 * N * M ^ 2 - 1 / 8 * M ^ 3 + 51 / 4 * N ^ 2 + 49 / 12 * N * M
     - 13 / 24 * M ^ 2 + 11 / 2 * N + 37 / 60 * M + 1
 
-lemma sum4 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g4 n (u : ℚ) = S4 n m := by
+lemma sum4 (n m : ℕ) : ∑ u ∈ range (m + 1), g4 n (u : ℚ) = S4 n m := by
   induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g4, S4]; ring
+  | zero => simp only [zero_add, sum_range_one, cast_zero, g4, S4]; ring
   | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g4, S4]; push_cast; ring
 
 lemma hg4 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 4 w : ℚ) = g4 n ((|w| : ℤ) : ℚ) :=
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) 4 w : ℚ) = g4 n ((|w| : ℤ) : ℚ) :=
   level_step n 3 (g3 n) (g4 n) (S3 n) (hg3 n) (sum3 n)
     (fun x => by simp only [g3, g4, S3]; ring)
 
@@ -382,13 +385,13 @@ def S5 (N M : ℚ) : ℚ := 169 / 15 * N ^ 5 * M - 29 / 16 * N ^ 4 * M ^ 2 - 7 /
     + 255 / 16 * N ^ 2 * M - 41 / 16 * N * M ^ 2 - 5 / 48 * M ^ 3 + 119 / 6 * N ^ 2
     + 437 / 90 * N * M - 197 / 360 * M ^ 2 + 101 / 15 * N + 3 / 5 * M + 1
 
-lemma sum5 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g5 n (u : ℚ) = S5 n m := by
+lemma sum5 (n m : ℕ) : ∑ u ∈ range (m + 1), g5 n (u : ℚ) = S5 n m := by
   induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g5, S5]; ring
+  | zero => simp only [zero_add, sum_range_one, cast_zero, g5, S5]; ring
   | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g5, S5]; push_cast; ring
 
 lemma hg5 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 5 w : ℚ) = g5 n ((|w| : ℤ) : ℚ) :=
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) 5 w : ℚ) = g5 n ((|w| : ℤ) : ℚ) :=
   level_step n 4 (g4 n) (g5 n) (S4 n) (hg4 n) (sum4 n)
     (fun x => by simp only [g4, g5, S4]; ring)
 
@@ -413,18 +416,18 @@ def S6 (N M : ℚ) : ℚ := 2101 / 120 * N ^ 6 * M - 169 / 60 * N ^ 5 * M ^ 2
     - 41 / 360 * M ^ 3 + 569 / 20 * N ^ 2 + 401 / 72 * N * M - 197 / 360 * M ^ 2 + 119 / 15 * N
     + 17 / 28 * M + 1
 
-lemma sum6 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g6 n (u : ℚ) = S6 n m := by
+lemma sum6 (n m : ℕ) : ∑ u ∈ range (m + 1), g6 n (u : ℚ) = S6 n m := by
   induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g6, S6]; ring
+  | zero => simp only [zero_add, sum_range_one, cast_zero, g6, S6]; ring
   | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g6, S6]; push_cast; ring
 
 lemma hg6 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 6 w : ℚ) = g6 n ((|w| : ℤ) : ℚ) :=
+    (chainCnt (Icc (-(n : ℤ)) n) (Rd n) 6 w : ℚ) = g6 n ((|w| : ℤ) : ℚ) :=
   level_step n 5 (g5 n) (g6 n) (S5 n) (hg5 n) (sum5 n)
     (fun x => by simp only [g5, g6, S5]; ring)
 
 theorem a_eq (n : ℕ) :
-    a n = ∑ v ∈ Finset.Icc (-(n : ℤ)) n, chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 6 v :=
+    a n = ∑ v ∈ Icc (-(n : ℤ)) n, chainCnt (Icc (-(n : ℤ)) n) (Rd n) 6 v :=
   card_chain _ (Rd n) 6
 
 /-- Hardin's polynomial, for every n. -/
@@ -468,9 +471,9 @@ theorem recurrence (n : ℕ) (hn : 8 < n) :
   ring
 
 /-- Barker's g.f., as A(x) (1 - x)^8 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
+theorem gf : mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
     X * (577 + 13365 * X + 54657 * X ^ 2 + 54531 * X ^ 3 + 13449 * X ^ 4 + 541 * X ^ 5 + 9 * X ^ 6 - X ^ 7) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
+  set A : ℤ⟦X⟧ := mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 8 =
       A - C 8 * (A * X ^ 1) + C 28 * (A * X ^ 2) - C 56 * (A * X ^ 3) + C 70 * (A * X ^ 4)
         - C 56 * (A * X ^ 5) + C 28 * (A * X ^ 6) - C 8 * (A * X ^ 7) + A * X ^ 8 := by
@@ -505,7 +508,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
+    mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
       X * (577 + 13365 * X + 54657 * X ^ 2 + 54531 * X ^ 3 + 13449 * X ^ 4 + 541 * X ^ 5 + 9 * X ^ 6 - X ^ 7) ∧
     (∀ n : ℕ, 8 < n →
       (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8)) :=

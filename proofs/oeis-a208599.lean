@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a208599
 import Mathlib.SetTheory.Cardinal.Finite
+open Finset (card_bij card_empty card_univ mem_filter mem_sigma mem_univ range sum_congr univ)
 
 namespace OMA.S_oeis_a208599_Proof
 
@@ -47,15 +48,15 @@ private lemma burnside_five (n : ℕ) :
     exact Nat.card_eq_fintype_card
   rw [hcardQ]
   have hpart : Fintype.card (BalancedWord n) =
-      ∑ q : Q, (Finset.univ.filter fun w : BalancedWord n => Quotient.mk r w = q).card := by
-    rw [← Finset.card_univ]
-    exact Finset.card_eq_sum_card_fiberwise (fun w _ => Finset.mem_univ (Quotient.mk r w))
+      ∑ q : Q, (univ.filter fun w : BalancedWord n => Quotient.mk r w = q).card := by
+    rw [← card_univ]
+    exact Finset.card_eq_sum_card_fiberwise (fun w _ => mem_univ (Quotient.mk r w))
   have hfib0 :
-      (Finset.univ.filter fun w : BalancedWord n => Quotient.mk r w = q0).card = 1 := by
-    have hset : (Finset.univ.filter fun w : BalancedWord n => Quotient.mk r w = q0) =
+      (univ.filter fun w : BalancedWord n => Quotient.mk r w = q0).card = 1 := by
+    have hset : (univ.filter fun w : BalancedWord n => Quotient.mk r w = q0) =
         {constWord n} := by
       ext w
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      simp only [mem_filter, mem_univ, true_and, Finset.mem_singleton]
       constructor
       · intro h
         have hrel : r.r w (constWord n) := Quotient.exact h
@@ -68,17 +69,17 @@ private lemma burnside_five (n : ℕ) :
         rfl
     rw [hset, Finset.card_singleton]
   have hfib_ne : ∀ q : Q, q ≠ q0 →
-      (Finset.univ.filter fun w : BalancedWord n => Quotient.mk r w = q).card = 5 := by
+      (univ.filter fun w : BalancedWord n => Quotient.mk r w = q).card = 5 := by
     intro q hq
     obtain ⟨w, rfl⟩ := Quotient.exists_rep q
     have hw0 : w ≠ constWord n := fun heq => hq (by rw [heq])
     have hbij :
-        (Finset.univ.filter fun u : BalancedWord n => Quotient.mk r u = Quotient.mk r w).card =
-        (Finset.univ : Finset (Fin 5)).card := by
+        (univ.filter fun u : BalancedWord n => Quotient.mk r u = Quotient.mk r w).card =
+        (univ : Finset (Fin 5)).card := by
       symm
-      refine Finset.card_bij (fun g _ => g +ᵥ w)
+      refine card_bij (fun g _ => g +ᵥ w)
         (fun g _ => by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [mem_filter, mem_univ, true_and]
           exact Quotient.sound ⟨g, rfl⟩)
         (fun g1 _ g2 _ h => by
           by_contra hne
@@ -88,35 +89,35 @@ private lemma burnside_five (n : ℕ) :
             rwa [show -g2 + g1 = g1 - g2 by abel] at h1
           exact hw0 (fixed_imp_const n w (g1 - g2) (sub_ne_zero.2 hne) hsub))
         (fun u hu => by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+          simp only [mem_filter, mem_univ, true_and] at hu
           obtain ⟨g, hg⟩ := Quotient.exact hu
-          exact ⟨g, Finset.mem_univ g, hg⟩)
+          exact ⟨g, mem_univ g, hg⟩)
     rw [hbij, Finset.card_fin]
-  rw [hpart, ← Finset.add_sum_erase _ _ (Finset.mem_univ q0), hfib0]
+  rw [hpart, ← Finset.add_sum_erase _ _ (mem_univ q0), hfib0]
   have hsum :
-      (∑ q ∈ Finset.univ.erase q0,
-        (Finset.univ.filter fun w : BalancedWord n => Quotient.mk r w = q).card) =
-      ∑ _q ∈ Finset.univ.erase q0, 5 := by
-    refine Finset.sum_congr rfl fun q hq => hfib_ne q (Finset.mem_erase.1 hq).1
-  rw [hsum, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ q0),
-      Finset.card_univ, smul_eq_mul]
+      (∑ q ∈ univ.erase q0,
+        (univ.filter fun w : BalancedWord n => Quotient.mk r w = q).card) =
+      ∑ _q ∈ univ.erase q0, 5 := by
+    refine sum_congr rfl fun q hq => hfib_ne q (Finset.mem_erase.1 hq).1
+  rw [hsum, Finset.sum_const, Finset.card_erase_of_mem (mem_univ q0),
+      card_univ, smul_eq_mul]
   have hpos : 1 ≤ Fintype.card Q := Fintype.card_pos_iff.2 ⟨q0⟩
   omega
 
 private noncomputable def S (n : ℕ) : PowerSeries ℤ :=
-  ∑ k ∈ Finset.range (2 * n + 1), X ^ k
+  ∑ k ∈ range (2 * n + 1), X ^ k
 
 private lemma coeff_mul_S (n : ℕ) (F : PowerSeries ℤ) (m : ℕ) :
-    PowerSeries.coeff m (F * S n) =
-      ∑ k ∈ Finset.range (2 * n + 1), if k ≤ m then PowerSeries.coeff (m - k) F else 0 := by
+    coeff m (F * S n) =
+      ∑ k ∈ range (2 * n + 1), if k ≤ m then coeff (m - k) F else 0 := by
   unfold S
   rw [Finset.mul_sum, map_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [PowerSeries.coeff_mul_X_pow']
+  refine sum_congr rfl fun k _ => ?_
+  rw [coeff_mul_X_pow']
 
 private lemma coeff_S_pow (n r m : ℕ) :
-    PowerSeries.coeff m (S n ^ r) =
-      (((Finset.univ : Finset (Fin r → Fin (2 * n + 1))).filter
+    coeff m (S n ^ r) =
+      (((univ : Finset (Fin r → Fin (2 * n + 1))).filter
         (fun w => ∑ i, (w i).val = m)).card : ℤ) := by
   induction r generalizing m with
   | zero =>
@@ -125,51 +126,51 @@ private lemma coeff_S_pow (n r m : ℕ) :
     · subst hm
       simp
     · simp only [hm, ↓reduceIte]
-      have hemp : ((Finset.univ : Finset (Fin 0 → Fin (2 * n + 1))).filter
+      have hemp : ((univ : Finset (Fin 0 → Fin (2 * n + 1))).filter
           (fun w => ∑ i, (w i).val = m)) = ∅ := by
         ext w
         simp [hm, eq_comm]
-      rw [hemp, Finset.card_empty]
+      rw [hemp, card_empty]
       rfl
   | succ r ih =>
     rw [pow_succ, coeff_mul_S]
     have hstep :
-        (∑ k ∈ Finset.range (2 * n + 1),
-          if k ≤ m then PowerSeries.coeff (m - k) (S n ^ r) else 0) =
+        (∑ k ∈ range (2 * n + 1),
+          if k ≤ m then coeff (m - k) (S n ^ r) else 0) =
         ∑ a : Fin (2 * n + 1),
-          (((Finset.univ : Finset (Fin r → Fin (2 * n + 1))).filter
+          (((univ : Finset (Fin r → Fin (2 * n + 1))).filter
             (fun w => ∑ i, (w i).val + a.val = m)).card : ℤ) := by
       rw [Fin.sum_univ_eq_sum_range (fun k =>
-        (((Finset.univ : Finset (Fin r → Fin (2 * n + 1))).filter
+        (((univ : Finset (Fin r → Fin (2 * n + 1))).filter
           (fun w => ∑ i, (w i).val + k = m)).card : ℤ))]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine sum_congr rfl fun k _ => ?_
       by_cases hkm : k ≤ m
       · simp only [hkm, ↓reduceIte, ih (m - k)]
         congr 2
         ext w
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         omega
       · simp only [hkm, ↓reduceIte]
-        have hemp : ((Finset.univ : Finset (Fin r → Fin (2 * n + 1))).filter
+        have hemp : ((univ : Finset (Fin r → Fin (2 * n + 1))).filter
             (fun w => ∑ i, (w i).val + k = m)) = ∅ := by
           ext w
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+          simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false]
           omega
-        rw [hemp, Finset.card_empty]
+        rw [hemp, card_empty]
         rfl
     rw [hstep, ← Nat.cast_sum]
     congr 1
     have hbij :
-        ((Finset.univ : Finset (Fin (r + 1) → Fin (2 * n + 1))).filter
+        ((univ : Finset (Fin (r + 1) → Fin (2 * n + 1))).filter
           (fun w => ∑ i, (w i).val = m)).card =
         ∑ a : Fin (2 * n + 1),
-          ((Finset.univ : Finset (Fin r → Fin (2 * n + 1))).filter
+          ((univ : Finset (Fin r → Fin (2 * n + 1))).filter
             (fun w => ∑ i, (w i).val + a.val = m)).card := by
       rw [← Finset.card_sigma]
-      refine Finset.card_bij
+      refine card_bij
         (fun w _ => ⟨w 0, fun i => w i.succ⟩)
         (fun w hw => by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sigma] at hw ⊢
+          simp only [mem_filter, mem_univ, true_and, mem_sigma] at hw ⊢
           rw [Fin.sum_univ_succ] at hw
           omega)
         (fun w1 _ w2 _ h => by
@@ -177,9 +178,9 @@ private lemma coeff_S_pow (n r m : ℕ) :
           funext i
           refine Fin.cases h.1 (fun k => congrFun h.2 k) i)
         (fun p hp => by
-          simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_filter, true_and] at hp
+          simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp
           refine ⟨Fin.cons p.1 p.2, ?_, ?_⟩
-          · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          · simp only [mem_filter, mem_univ, true_and]
             rw [Fin.sum_univ_succ]
             simp only [Fin.cons_zero, Fin.cons_succ]
             omega
@@ -189,7 +190,7 @@ private lemma coeff_S_pow (n r m : ℕ) :
 private lemma S_mul_one_sub_X (n : ℕ) :
     S n * (1 - X : PowerSeries ℤ) = 1 - X ^ (2 * n + 1) := by
   unfold S
-  have h : ∀ N : ℕ, (∑ k ∈ Finset.range N, (X : PowerSeries ℤ) ^ k) * (1 - X) = 1 - X ^ N := by
+  have h : ∀ N : ℕ, (∑ k ∈ range N, (X : PowerSeries ℤ) ^ k) * (1 - X) = 1 - X ^ N := by
     intro N
     induction N with
     | zero => simp
@@ -199,20 +200,20 @@ private lemma S_mul_one_sub_X (n : ℕ) :
   exact h (2 * n + 1)
 
 private noncomputable def binomSeries (d : ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun m => ((m + d).choose d : ℤ)
+  mk fun m => ((m + d).choose d : ℤ)
 
 private lemma binomSeries_mul_one_sub_X (d : ℕ) :
     binomSeries (d + 1) * (1 - X : PowerSeries ℤ) = binomSeries d := by
   ext m
-  have hL : PowerSeries.coeff m (binomSeries (d + 1) * (1 - X : PowerSeries ℤ)) =
-      PowerSeries.coeff m (binomSeries (d + 1)) -
-        PowerSeries.coeff m (binomSeries (d + 1) * X ^ 1) := by
+  have hL : coeff m (binomSeries (d + 1) * (1 - X : PowerSeries ℤ)) =
+      coeff m (binomSeries (d + 1)) -
+        coeff m (binomSeries (d + 1) * X ^ 1) := by
     have hring : binomSeries (d + 1) * (1 - X : PowerSeries ℤ) =
         binomSeries (d + 1) - binomSeries (d + 1) * X ^ 1 := by ring
     rw [hring, map_sub]
-  rw [hL, PowerSeries.coeff_mul_X_pow']
+  rw [hL, coeff_mul_X_pow']
   unfold binomSeries
-  simp only [PowerSeries.coeff_mk]
+  simp only [coeff_mk]
   cases m with
   | zero => simp
   | succ m =>
@@ -230,9 +231,9 @@ private lemma binomSeries4_mul :
     ext m
     have hring : binomSeries 0 * (1 - X : PowerSeries ℤ) =
         binomSeries 0 - binomSeries 0 * X ^ 1 := by ring
-    rw [hring, map_sub, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_one]
+    rw [hring, map_sub, coeff_mul_X_pow', PowerSeries.coeff_one]
     unfold binomSeries
-    simp only [PowerSeries.coeff_mk, Nat.choose_zero_right]
+    simp only [coeff_mk, Nat.choose_zero_right]
     cases m with
     | zero => simp
     | succ m => simp
@@ -253,7 +254,7 @@ private lemma card_balancedWord_eq (n : ℕ) (hn : 1 ≤ n) :
     (Fintype.card (BalancedWord n) : ℤ) =
       ((5 * n + 4).choose 4 : ℤ) - 5 * ((3 * n + 3).choose 4 : ℤ) +
         10 * ((n + 2).choose 4 : ℤ) := by
-  have hcard : (Fintype.card (BalancedWord n) : ℤ) = PowerSeries.coeff (5 * n) (S n ^ 5) := by
+  have hcard : (Fintype.card (BalancedWord n) : ℤ) = coeff (5 * n) (S n ^ 5) := by
     rw [coeff_S_pow n 5 (5 * n)]
     congr 1
     unfold BalancedWord
@@ -292,19 +293,19 @@ private lemma card_balancedWord_eq (n : ℕ) (hn : 1 ≤ n) :
             X ^ (10 * n + 5)) * binomSeries 4 := by rw [h2, h3, h4, h5]
       _ = _ := by ring
   rw [hexp]
-  simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow']
+  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow']
   simp only [show 2 * n + 1 ≤ 5 * n by omega,
     show ¬ (6 * n + 3 ≤ 5 * n) by omega,
     show ¬ (8 * n + 4 ≤ 5 * n) by omega,
     show ¬ (10 * n + 5 ≤ 5 * n) by omega,
     ↓reduceIte, mul_zero, sub_zero, add_zero]
   by_cases hn2 : 2 ≤ n
-  · simp only [show 4 * n + 2 ≤ 5 * n by omega, ↓reduceIte, binomSeries, PowerSeries.coeff_mk,
+  · simp only [show 4 * n + 2 ≤ 5 * n by omega, ↓reduceIte, binomSeries, coeff_mk,
       show 5 * n - (2 * n + 1) + 4 = 3 * n + 3 by omega,
       show 5 * n - (4 * n + 2) + 4 = n + 2 by omega]
   · have hn1 : n = 1 := by omega
     subst hn1
-    simp [binomSeries, PowerSeries.coeff_mk]
+    simp [binomSeries, coeff_mk]
 
 private lemma necklaceCount_poly (n : ℕ) (hn : 1 ≤ n) :
     (necklaceCount n : ℚ) =
@@ -321,7 +322,7 @@ private lemma necklaceCount_poly (n : ℕ) (hn : 1 ≤ n) :
   linarith
 
 private theorem main_proved :
-    (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (necklaceCount n : ℚ))) *
+    (mk (fun n => if n = 0 then (0 : ℚ) else (necklaceCount n : ℚ))) *
         (1 - X)^5 = X * (11 + 22*X + 16*X^2 - 4*X^3 + X^4) ∧
     ∀ n : ℕ, 5 < n → (necklaceCount n : ℚ) =
       5*(necklaceCount (n-1) : ℚ) - 10*(necklaceCount (n-2) : ℚ) +
@@ -340,7 +341,7 @@ private theorem main_proved :
     ring
   constructor
   · set F : PowerSeries ℚ :=
-      PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (necklaceCount n : ℚ))
+      mk (fun n => if n = 0 then (0 : ℚ) else (necklaceCount n : ℚ))
     have hD : (1 - X : PowerSeries ℚ) ^ 5 =
         1 - 5 * X + 10 * X ^ 2 - 10 * X ^ 3 + 5 * X ^ 4 - X ^ 5 := by ring
     have hR : X * (11 + 22 * X + 16 * X ^ 2 - 4 * X ^ 3 + X ^ 4 : PowerSeries ℚ) =
@@ -348,13 +349,13 @@ private theorem main_proved :
       simp only [Algebra.smul_def, map_ofNat]
       ring
     ext n
-    have hL : PowerSeries.coeff n (F * (1 - X) ^ 5) =
-        PowerSeries.coeff n F
-        - 5 * PowerSeries.coeff n (F * X ^ 1)
-        + 10 * PowerSeries.coeff n (F * X ^ 2)
-        - 10 * PowerSeries.coeff n (F * X ^ 3)
-        + 5 * PowerSeries.coeff n (F * X ^ 4)
-        - PowerSeries.coeff n (F * X ^ 5) := by
+    have hL : coeff n (F * (1 - X) ^ 5) =
+        coeff n F
+        - 5 * coeff n (F * X ^ 1)
+        + 10 * coeff n (F * X ^ 2)
+        - 10 * coeff n (F * X ^ 3)
+        + 5 * coeff n (F * X ^ 4)
+        - coeff n (F * X ^ 5) := by
       rw [hD]
       have hring : F * (1 - 5 * X + 10 * X ^ 2 - 10 * X ^ 3 + 5 * X ^ 4 - X ^ 5) =
           F - (5 : ℚ) • (F * X ^ 1) + (10 : ℚ) • (F * X ^ 2) - (10 : ℚ) • (F * X ^ 3) +
@@ -365,7 +366,7 @@ private theorem main_proved :
       simp only [map_sub, map_add, map_smul, smul_eq_mul]
     rw [hL, hR]
     simp only [map_sub, map_add, map_smul, smul_eq_mul,
-      PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
+      coeff_mul_X_pow', coeff_X, coeff_X_pow]
     match n with
     | 0 => simp [F]
     | 1 => norm_num [F, necklaceCount_poly 1 (by omega)]
@@ -381,7 +382,7 @@ private theorem main_proved :
         necklaceCount_poly 3 (by omega), necklaceCount_poly 4 (by omega),
         necklaceCount_poly 5 (by omega)]
     | m + 6 =>
-      simp only [F, PowerSeries.coeff_mk,
+      simp only [F, coeff_mk,
         show 1 ≤ m + 6 by omega, show 2 ≤ m + 6 by omega, show 3 ≤ m + 6 by omega,
         show 4 ≤ m + 6 by omega, show 5 ≤ m + 6 by omega,
         show m + 6 ≠ 1 by omega, show m + 6 ≠ 2 by omega, show m + 6 ≠ 3 by omega,
