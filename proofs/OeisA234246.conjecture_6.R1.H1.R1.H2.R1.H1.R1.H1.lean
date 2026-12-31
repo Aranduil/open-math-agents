@@ -1,161 +1,191 @@
 import OMAReductions.R_OeisA234246_conjecture_6_R1_H1_R1_H2_R1_H1_R1
 
-open Nat
+private def noDivAux (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d =>
+    if n < d * d then true
+    else if n % d == 0 then false
+    else noDivAux n fuel (d + 1)
 
-private lemma prime_of_lt_169 (p : ℕ) (h2 : 2 ≤ p) (hlt : p < 169)
-    (d2 : p = 2 ∨ ¬ 2 ∣ p) (d3 : p = 3 ∨ ¬ 3 ∣ p) (d5 : p = 5 ∨ ¬ 5 ∣ p)
-    (d7 : p = 7 ∨ ¬ 7 ∣ p) (d11 : p = 11 ∨ ¬ 11 ∣ p) : p.Prime := by
-  by_contra hnp
-  have hmin := Nat.minFac_sq_le_self (by omega : 0 < p) hnp
-  have hmp : p.minFac.Prime := Nat.minFac_prime (by omega)
-  have hmd : p.minFac ∣ p := Nat.minFac_dvd p
-  have hle : p.minFac ≤ 12 := by
-    by_contra hgt
-    have h13 : 13 ≤ p.minFac := by omega
-    have hsq : 169 ≤ p.minFac ^ 2 := by
-      rw [sq]
-      exact Nat.mul_le_mul h13 h13
-    omega
-  have h2m : 2 ≤ p.minFac := hmp.two_le
-  have hcase : p.minFac = 2 ∨ p.minFac = 3 ∨ p.minFac = 5 ∨ p.minFac = 7 ∨ p.minFac = 11 := by
-    have : p.minFac ∈ [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
+private lemma noDivAux_no_dvd (n : ℕ) : ∀ fuel d, 1 ≤ d → noDivAux n fuel d = true →
+    ∀ k, d ≤ k → k < d + fuel → k * k ≤ n → ¬ k ∣ n
+  | 0, d, _, _, k, hdk, hklt, _ => by omega
+  | fuel + 1, d, hd, hnd, k, hdk, hklt, hksq => by
+    unfold noDivAux at hnd
+    by_cases hgt : n < d * d
+    · have : d * d ≤ k * k := Nat.mul_le_mul hdk hdk
       omega
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at this
-    rcases this with h | h | h | h | h | h | h | h | h | h | h
-    · left; exact h
-    · right; left; exact h
-    · rw [h] at hmp; exact absurd hmp (by decide)
-    · right; right; left; exact h
-    · rw [h] at hmp; exact absurd hmp (by decide)
-    · right; right; right; left; exact h
-    · rw [h] at hmp; exact absurd hmp (by decide)
-    · rw [h] at hmp; exact absurd hmp (by decide)
-    · rw [h] at hmp; exact absurd hmp (by decide)
-    · right; right; right; right; exact h
-    · rw [h] at hmp; exact absurd hmp (by decide)
-  rcases hcase with hm | hm | hm | hm | hm
-  · rw [hm] at hmd; rcases d2 with rfl | h <;> [exact hnp (by decide); exact h hmd]
-  · rw [hm] at hmd; rcases d3 with rfl | h <;> [exact hnp (by decide); exact h hmd]
-  · rw [hm] at hmd; rcases d5 with rfl | h <;> [exact hnp (by decide); exact h hmd]
-  · rw [hm] at hmd; rcases d7 with rfl | h <;> [exact hnp (by decide); exact h hmd]
-  · rw [hm] at hmd; rcases d11 with rfl | h <;> [exact hnp (by decide); exact h hmd]
+    · simp only [hgt, ↓reduceIte] at hnd
+      by_cases hdvd : (n % d == 0) = true
+      · simp only [hdvd] at hnd; exact Bool.noConfusion hnd
+      · simp only [hdvd, ↓reduceIte] at hnd
+        by_cases hkeq : k = d
+        · subst hkeq
+          intro h; exact hdvd (by simp [Nat.mod_eq_zero_of_dvd h])
+        · exact noDivAux_no_dvd n fuel (d + 1) (by omega) hnd k (by omega) (by omega) hksq
 
-private lemma tot_p (p : ℕ) (hp : p.Prime) : p.totient = p - 1 :=
-  Nat.totient_prime hp
+private lemma isPrimeBool_sound (n : ℕ) (h2 : 2 ≤ n) (hnd : noDivAux n n 2 = true) : n.Prime := by
+  rw [Nat.prime_def_lt']
+  refine ⟨h2, fun m hm2 hmlt hdvd => ?_⟩
+  by_cases hsq : m * m ≤ n
+  · exact noDivAux_no_dvd n n 2 (by omega) hnd m hm2 (by omega) hsq hdvd
+  · obtain ⟨q, hq⟩ := hdvd
+    have hq2 : 2 ≤ q := by
+      by_contra hlt; have : q ≤ 1 := by omega
+      interval_cases q <;> omega
+    have hqsq : q * q ≤ n := by
+      have hqm : q ≤ m := by
+        by_contra h; push Not at h
+        have := Nat.mul_le_mul (le_of_lt h) (le_of_lt h)
+        nlinarith
+      nlinarith
+    exact noDivAux_no_dvd n n 2 (by omega) hnd q hq2 (by nlinarith) hqsq ⟨m, by linarith⟩
 
-private lemma tot_pp (p k : ℕ) (hp : p.Prime) (hk : 0 < k) :
-    (p ^ k).totient = p ^ (k - 1) * (p - 1) :=
-  Nat.totient_prime_pow hp hk
+private def prodPow : List (ℕ × ℕ) → ℕ
+  | [] => 1
+  | (p, e) :: rest => p ^ e * prodPow rest
 
-private lemma tot_pq (a b : ℕ) (h : Nat.Coprime a b) :
-    (a * b).totient = a.totient * b.totient :=
-  Nat.totient_mul h
+private def prodTot : List (ℕ × ℕ) → ℕ
+  | [] => 1
+  | (p, e) :: rest => (p - 1) * p ^ (e - 1) * prodTot rest
 
-private theorem memCheck : ∀ k : ℕ, k < 75 →
-    (8 + 2 * k ∈ ([10, 12, 18, 24, 26, 34, 50, 60, 66, 68, 88, 120, 122, 128, 140, 142] : List ℕ)) ∨ (8 + 2 * k ∈ ([8, 14, 16, 20, 22, 28, 30, 32, 36, 38, 40, 42, 44, 46, 48, 52, 54, 56, 58, 62, 64, 70, 72, 74, 76, 78, 80, 82, 84, 86, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 124, 126, 130, 132, 134, 136, 138, 144, 146, 148, 150, 152, 154, 156] : List ℕ)) := by
-  have h : (List.range 75).all (fun k =>
-      decide (8 + 2 * k ∈ ([10, 12, 18, 24, 26, 34, 50, 60, 66, 68, 88, 120, 122, 128, 140, 142] : List ℕ)) ||
-      decide (8 + 2 * k ∈ ([8, 14, 16, 20, 22, 28, 30, 32, 36, 38, 40, 42, 44, 46, 48, 52, 54, 56, 58, 62, 64, 70, 72, 74, 76, 78, 80, 82, 84, 86, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 124, 126, 130, 132, 134, 136, 138, 144, 146, 148, 150, 152, 154, 156] : List ℕ))) = true := by decide +kernel
-  intro k hk
-  have hk' := List.all_eq_true.mp h k (List.mem_range.mpr hk)
-  simpa only [Bool.or_eq_true, decide_eq_true_eq] using hk'
+private def pfOk (prev : ℕ) : List (ℕ × ℕ) → Bool
+  | [] => true
+  | (p, e) :: rest =>
+    (decide (prev < p) && decide (1 ≤ e) && noDivAux p p 2) && pfOk p rest
+
+private lemma pfOk_mono {a b : ℕ} (hab : a ≤ b) : ∀ pf, pfOk b pf = true → pfOk a pf = true
+  | [], _ => rfl
+  | (p, e) :: rest, h => by
+    simp only [pfOk, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+    exact ⟨⟨⟨by omega, h.1.1.2⟩, h.1.2⟩, h.2⟩
+
+private lemma coprime_of_pfOk {p : ℕ} (hp : p.Prime) : ∀ pf, pfOk p pf = true →
+    Nat.Coprime p (prodPow pf)
+  | [], _ => by simp [prodPow]
+  | (q, f) :: rest, h => by
+    simp only [pfOk, Bool.and_eq_true, decide_eq_true_eq] at h
+    have hpq : p < q := h.1.1.1
+    have hq : q.Prime := isPrimeBool_sound q (by have := hp.two_le; omega) h.1.2
+    have hcpq : Nat.Coprime p q := (Nat.coprime_primes hp hq).mpr (by omega)
+    have hrest : Nat.Coprime p (prodPow rest) :=
+      coprime_of_pfOk hp rest (pfOk_mono (by omega) rest h.2)
+    simpa [prodPow] using (hcpq.pow_right f).mul_right hrest
+
+private lemma totient_of_pfOk_ge1 : ∀ prev, 1 ≤ prev → ∀ pf, pfOk prev pf = true →
+    Nat.totient (prodPow pf) = prodTot pf
+  | _, _, [], _ => by simp [prodPow, prodTot]
+  | prev, hprev, (p, e) :: rest, h => by
+    simp only [pfOk, Bool.and_eq_true, decide_eq_true_eq] at h
+    have h1 : 1 ≤ e := h.1.1.2
+    have hp2 : 2 ≤ p := by have := h.1.1.1; omega
+    have hp : p.Prime := isPrimeBool_sound p hp2 h.1.2
+    have hcop : Nat.Coprime (p ^ e) (prodPow rest) :=
+      (coprime_of_pfOk hp rest h.2).pow_left e
+    rw [prodPow, Nat.totient_mul hcop, Nat.totient_prime_pow hp (by omega),
+        totient_of_pfOk_ge1 p (by omega) rest h.2, prodTot, mul_comm (p ^ (e - 1)) (p - 1)]
+
+private def rowOk (r : ℕ × ℕ × ℕ × List (ℕ × ℕ)) : Bool :=
+  let n := r.1; let v := r.2.1; let m := r.2.2.1; let pf := r.2.2.2
+  decide (v % 2 = 1) && decide (v < n) && decide (2 ≤ n - v) &&
+  decide (prodPow pf = v) && decide ((v - prodTot pf) + 1 + m * (m + 1) = n) &&
+  noDivAux (n - v) (n - v) 2 && pfOk 1 pf
+
+private def exclList : List ℕ :=
+  ([10, 12, 24, 26, 34, 50, 60, 68, 128, 142, 186, 312] : List ℕ) ++
+    [18, 66, 88, 120, 122, 140, 200, 204, 206, 264, 272, 294, 302,
+     326, 394, 660, 666, 680, 866, 1062, 1322, 1622, 1748, 2222]
+
+private def witnesses : List (ℕ × ℕ × ℕ × List (ℕ × ℕ)) := [
+  (8, 3, 2, [(3, 1)]),
+  (14, 3, 3, [(3, 1)]),
+  (16, 9, 3, [(3, 2)]),
+  (20, 15, 3, [(3, 1), (5, 1)]),
+  (22, 3, 4, [(3, 1)]),
+  (28, 15, 4, [(3, 1), (5, 1)]),
+  (30, 27, 4, [(3, 3)]),
+  (32, 3, 5, [(3, 1)]),
+  (36, 25, 5, [(5, 2)]),
+  (38, 15, 5, [(3, 1), (5, 1)]),
+  (40, 21, 5, [(3, 1), (7, 1)]),
+  (42, 35, 5, [(5, 1), (7, 1)]),
+  (44, 33, 5, [(3, 1), (11, 1)]),
+  (46, 39, 5, [(3, 1), (13, 1)]),
+  (48, 25, 6, [(5, 2)]),
+  (52, 45, 5, [(3, 2), (5, 1)]),
+  (54, 35, 6, [(5, 1), (7, 1)]),
+  (56, 33, 6, [(3, 1), (11, 1)]),
+  (58, 39, 6, [(3, 1), (13, 1)]),
+  (62, 51, 6, [(3, 1), (17, 1)]),
+  (64, 45, 6, [(3, 2), (5, 1)]),
+  (70, 63, 6, [(3, 2), (7, 1)]),
+  (72, 55, 7, [(5, 1), (11, 1)]),
+  (74, 3, 8, [(3, 1)]),
+  (76, 9, 8, [(3, 2)]),
+  (78, 75, 6, [(3, 1), (5, 2)]),
+  (80, 49, 8, [(7, 2)]),
+  (82, 69, 7, [(3, 1), (23, 1)]),
+  (84, 81, 7, [(3, 4)]),
+  (86, 33, 8, [(3, 1), (11, 1)]),
+  (90, 77, 8, [(7, 1), (11, 1)]),
+  (92, 75, 7, [(3, 1), (5, 2)]),
+  (94, 57, 8, [(3, 1), (19, 1)]),
+  (96, 25, 9, [(5, 2)]),
+  (98, 69, 8, [(3, 1), (23, 1)]),
+  (100, 63, 8, [(3, 2), (7, 1)]),
+  (102, 35, 9, [(5, 1), (7, 1)]),
+  (104, 87, 8, [(3, 1), (29, 1)]),
+  (106, 93, 8, [(3, 1), (31, 1)]),
+  (108, 65, 9, [(5, 1), (13, 1)]),
+  (110, 51, 9, [(3, 1), (17, 1)]),
+  (112, 99, 8, [(3, 2), (11, 1)]),
+  (114, 95, 9, [(5, 1), (19, 1)]),
+  (116, 69, 9, [(3, 1), (23, 1)]),
+  (118, 81, 9, [(3, 4)]),
+  (124, 93, 9, [(3, 1), (31, 1)]),
+  (126, 55, 10, [(5, 1), (11, 1)]),
+  (130, 99, 9, [(3, 2), (11, 1)]),
+  (132, 85, 10, [(5, 1), (17, 1)]),
+  (134, 123, 9, [(3, 1), (41, 1)]),
+  (136, 117, 9, [(3, 2), (13, 1)]),
+  (138, 115, 10, [(5, 1), (23, 1)]),
+  (144, 35, 11, [(5, 1), (7, 1)]),
+  (146, 75, 10, [(3, 1), (5, 2)]),
+  (148, 105, 9, [(3, 1), (5, 1), (7, 1)]),
+  (150, 77, 11, [(7, 1), (11, 1)]),
+  (152, 51, 11, [(3, 1), (17, 1)]),
+  (154, 135, 9, [(3, 3), (5, 1)]),
+  (156, 95, 11, [(5, 1), (19, 1)])
+]
+
+private def covered : Bool :=
+  (List.range 150).all fun i =>
+    let n := 8 + i
+    if n % 2 == 0 && !exclList.contains n then witnesses.any (fun r => r.1 == n) else true
+
+private lemma all_ok : witnesses.all rowOk = true := by decide +kernel
+private lemma cov_ok : covered = true := by decide +kernel
 
 theorem OMA.solution : OMA.R_OeisA234246_conjecture_6_R1_H1_R1_H2_R1_H1_R1.H1 := by
-  intro n hlo hhi heven hexcl
-  have hphi3 : (3 : ℕ).totient = 2 := by rw [tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi5 : (5 : ℕ).totient = 4 := by rw [tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi9 : (9 : ℕ).totient = 6 := by rw [show (9 : ℕ) = 3 ^ 2 from rfl, tot_pp 3 2 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega)]; rfl
-  have hphi15 : (15 : ℕ).totient = 8 := by rw [show (15 : ℕ) = 3 * 5 from rfl, tot_pq 3 5 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi21 : (21 : ℕ).totient = 12 := by rw [show (21 : ℕ) = 3 * 7 from rfl, tot_pq 3 7 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 7 (prime_of_lt_169 7 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi25 : (25 : ℕ).totient = 20 := by rw [show (25 : ℕ) = 5 ^ 2 from rfl, tot_pp 5 2 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega)]; rfl
-  have hphi27 : (27 : ℕ).totient = 18 := by rw [show (27 : ℕ) = 3 ^ 3 from rfl, tot_pp 3 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega)]; rfl
-  have hphi33 : (33 : ℕ).totient = 20 := by rw [show (33 : ℕ) = 3 * 11 from rfl, tot_pq 3 11 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 11 (prime_of_lt_169 11 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi35 : (35 : ℕ).totient = 24 := by rw [show (35 : ℕ) = 5 * 7 from rfl, tot_pq 5 7 (by decide), tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 7 (prime_of_lt_169 7 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi39 : (39 : ℕ).totient = 24 := by rw [show (39 : ℕ) = 3 * 13 from rfl, tot_pq 3 13 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 13 (prime_of_lt_169 13 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi45 : (45 : ℕ).totient = 24 := by rw [show (45 : ℕ) = 9 * 5 from rfl, tot_pq 9 5 (by decide), show (9 : ℕ) = 3 ^ 2 from rfl, tot_pp 3 2 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega), tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]; rfl
-  have hphi49 : (49 : ℕ).totient = 42 := by rw [show (49 : ℕ) = 7 ^ 2 from rfl, tot_pp 7 2 (prime_of_lt_169 7 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega)]; rfl
-  have hphi51 : (51 : ℕ).totient = 32 := by rw [show (51 : ℕ) = 3 * 17 from rfl, tot_pq 3 17 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 17 (prime_of_lt_169 17 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi55 : (55 : ℕ).totient = 40 := by rw [show (55 : ℕ) = 5 * 11 from rfl, tot_pq 5 11 (by decide), tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 11 (prime_of_lt_169 11 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi57 : (57 : ℕ).totient = 36 := by rw [show (57 : ℕ) = 3 * 19 from rfl, tot_pq 3 19 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 19 (prime_of_lt_169 19 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi65 : (65 : ℕ).totient = 48 := by rw [show (65 : ℕ) = 5 * 13 from rfl, tot_pq 5 13 (by decide), tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 13 (prime_of_lt_169 13 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi69 : (69 : ℕ).totient = 44 := by rw [show (69 : ℕ) = 3 * 23 from rfl, tot_pq 3 23 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 23 (prime_of_lt_169 23 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi77 : (77 : ℕ).totient = 60 := by rw [show (77 : ℕ) = 7 * 11 from rfl, tot_pq 7 11 (by decide), tot_p 7 (prime_of_lt_169 7 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 11 (prime_of_lt_169 11 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi81 : (81 : ℕ).totient = 54 := by rw [show (81 : ℕ) = 3 ^ 4 from rfl, tot_pp 3 4 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega)]; rfl
-  have hphi85 : (85 : ℕ).totient = 64 := by rw [show (85 : ℕ) = 5 * 17 from rfl, tot_pq 5 17 (by decide), tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 17 (prime_of_lt_169 17 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi93 : (93 : ℕ).totient = 60 := by rw [show (93 : ℕ) = 3 * 31 from rfl, tot_pq 3 31 (by decide), tot_p 3 (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 31 (prime_of_lt_169 31 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi95 : (95 : ℕ).totient = 72 := by rw [show (95 : ℕ) = 5 * 19 from rfl, tot_pq 5 19 (by decide), tot_p 5 (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), tot_p 19 (prime_of_lt_169 19 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))]
-  have hphi121 : (121 : ℕ).totient = 110 := by rw [show (121 : ℕ) = 11 ^ 2 from rfl, tot_pp 11 2 (prime_of_lt_169 11 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega)]; rfl
-  have hmem : n ∈ ([8, 14, 16, 20, 22, 28, 30, 32, 36, 38, 40, 42, 44, 46, 48, 52, 54, 56, 58, 62, 64, 70, 72, 74, 76, 78, 80, 82, 84, 86, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 124, 126, 130, 132, 134, 136, 138, 144, 146, 148, 150, 152, 154, 156] : List ℕ) := by
-    rcases heven with ⟨j, rfl⟩
-    have hk : j - 4 < 75 := by omega
-    have heq : 8 + 2 * (j - 4) = j + j := by omega
-    rcases memCheck (j - 4) hk with h | h
-    · rw [heq] at h
-      exfalso
-      apply hexcl
-      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h ⊢
-      tauto
-    · rwa [heq] at h
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-  rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨3, 2, ⟨1, rfl⟩, by omega, (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨3, 3, ⟨1, rfl⟩, by omega, (prime_of_lt_169 11 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨9, 3, ⟨4, rfl⟩, by omega, (prime_of_lt_169 7 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi9]⟩
-  · exact ⟨15, 3, ⟨7, rfl⟩, by omega, (prime_of_lt_169 5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi15]⟩
-  · exact ⟨3, 4, ⟨1, rfl⟩, by omega, (prime_of_lt_169 19 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨15, 4, ⟨7, rfl⟩, by omega, (prime_of_lt_169 13 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi15]⟩
-  · exact ⟨27, 4, ⟨13, rfl⟩, by omega, (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi27]⟩
-  · exact ⟨3, 5, ⟨1, rfl⟩, by omega, (prime_of_lt_169 29 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨25, 5, ⟨12, rfl⟩, by omega, (prime_of_lt_169 11 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi25]⟩
-  · exact ⟨15, 5, ⟨7, rfl⟩, by omega, (prime_of_lt_169 23 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi15]⟩
-  · exact ⟨27, 5, ⟨13, rfl⟩, by omega, (prime_of_lt_169 13 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi27]⟩
-  · exact ⟨35, 5, ⟨17, rfl⟩, by omega, (prime_of_lt_169 7 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi35]⟩
-  · exact ⟨3, 6, ⟨1, rfl⟩, by omega, (prime_of_lt_169 41 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨9, 6, ⟨4, rfl⟩, by omega, (prime_of_lt_169 37 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi9]⟩
-  · exact ⟨25, 6, ⟨12, rfl⟩, by omega, (prime_of_lt_169 23 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi25]⟩
-  · exact ⟨21, 6, ⟨10, rfl⟩, by omega, (prime_of_lt_169 31 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi21]⟩
-  · exact ⟨35, 6, ⟨17, rfl⟩, by omega, (prime_of_lt_169 19 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi35]⟩
-  · exact ⟨33, 6, ⟨16, rfl⟩, by omega, (prime_of_lt_169 23 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi33]⟩
-  · exact ⟨5, 7, ⟨2, rfl⟩, by omega, (prime_of_lt_169 53 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi5]⟩
-  · exact ⟨25, 7, ⟨12, rfl⟩, by omega, (prime_of_lt_169 37 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi25]⟩
-  · exact ⟨45, 6, ⟨22, rfl⟩, by omega, (prime_of_lt_169 19 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi45]⟩
-  · exact ⟨33, 7, ⟨16, rfl⟩, by omega, (prime_of_lt_169 37 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi33]⟩
-  · exact ⟨55, 7, ⟨27, rfl⟩, by omega, (prime_of_lt_169 17 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi55]⟩
-  · exact ⟨3, 8, ⟨1, rfl⟩, by omega, (prime_of_lt_169 71 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨9, 8, ⟨4, rfl⟩, by omega, (prime_of_lt_169 67 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi9]⟩
-  · exact ⟨25, 8, ⟨12, rfl⟩, by omega, (prime_of_lt_169 53 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi25]⟩
-  · exact ⟨49, 8, ⟨24, rfl⟩, by omega, (prime_of_lt_169 31 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi49]⟩
-  · exact ⟨21, 8, ⟨10, rfl⟩, by omega, (prime_of_lt_169 61 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi21]⟩
-  · exact ⟨81, 7, ⟨40, rfl⟩, by omega, (prime_of_lt_169 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi81]⟩
-  · exact ⟨33, 8, ⟨16, rfl⟩, by omega, (prime_of_lt_169 53 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi33]⟩
-  · exact ⟨77, 8, ⟨38, rfl⟩, by omega, (prime_of_lt_169 13 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi77]⟩
-  · exact ⟨3, 9, ⟨1, rfl⟩, by omega, (prime_of_lt_169 89 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨57, 8, ⟨28, rfl⟩, by omega, (prime_of_lt_169 37 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi57]⟩
-  · exact ⟨25, 9, ⟨12, rfl⟩, by omega, (prime_of_lt_169 71 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi25]⟩
-  · exact ⟨15, 9, ⟨7, rfl⟩, by omega, (prime_of_lt_169 83 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi15]⟩
-  · exact ⟨27, 9, ⟨13, rfl⟩, by omega, (prime_of_lt_169 73 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi27]⟩
-  · exact ⟨35, 9, ⟨17, rfl⟩, by omega, (prime_of_lt_169 67 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi35]⟩
-  · exact ⟨33, 9, ⟨16, rfl⟩, by omega, (prime_of_lt_169 71 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi33]⟩
-  · exact ⟨39, 9, ⟨19, rfl⟩, by omega, (prime_of_lt_169 67 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi39]⟩
-  · exact ⟨65, 9, ⟨32, rfl⟩, by omega, (prime_of_lt_169 43 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi65]⟩
-  · exact ⟨51, 9, ⟨25, rfl⟩, by omega, (prime_of_lt_169 59 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi51]⟩
-  · exact ⟨3, 10, ⟨1, rfl⟩, by omega, (prime_of_lt_169 109 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨95, 9, ⟨47, rfl⟩, by omega, (prime_of_lt_169 19 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi95]⟩
-  · exact ⟨69, 9, ⟨34, rfl⟩, by omega, (prime_of_lt_169 47 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi69]⟩
-  · exact ⟨81, 9, ⟨40, rfl⟩, by omega, (prime_of_lt_169 37 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi81]⟩
-  · exact ⟨93, 9, ⟨46, rfl⟩, by omega, (prime_of_lt_169 31 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi93]⟩
-  · exact ⟨55, 10, ⟨27, rfl⟩, by omega, (prime_of_lt_169 71 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi55]⟩
-  · exact ⟨51, 10, ⟨25, rfl⟩, by omega, (prime_of_lt_169 79 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi51]⟩
-  · exact ⟨85, 10, ⟨42, rfl⟩, by omega, (prime_of_lt_169 47 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi85]⟩
-  · exact ⟨3, 11, ⟨1, rfl⟩, by omega, (prime_of_lt_169 131 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi3]⟩
-  · exact ⟨9, 11, ⟨4, rfl⟩, by omega, (prime_of_lt_169 127 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi9]⟩
-  · exact ⟨25, 11, ⟨12, rfl⟩, by omega, (prime_of_lt_169 113 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi25]⟩
-  · exact ⟨121, 11, ⟨60, rfl⟩, by omega, (prime_of_lt_169 23 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi121]⟩
-  · exact ⟨33, 11, ⟨16, rfl⟩, by omega, (prime_of_lt_169 113 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi33]⟩
-  · exact ⟨39, 11, ⟨19, rfl⟩, by omega, (prime_of_lt_169 109 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi39]⟩
-  · exact ⟨77, 11, ⟨38, rfl⟩, by omega, (prime_of_lt_169 73 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi77]⟩
-  · exact ⟨51, 11, ⟨25, rfl⟩, by omega, (prime_of_lt_169 101 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi51]⟩
-  · exact ⟨45, 11, ⟨22, rfl⟩, by omega, (prime_of_lt_169 109 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi45]⟩
-  · exact ⟨95, 11, ⟨47, rfl⟩, by omega, (prime_of_lt_169 61 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)), by rw [hphi95]⟩
-
+  intro n hlo hhi heven hne
+  have hi : n - 8 ∈ List.range 150 := List.mem_range.mpr (by omega)
+  have hcov := List.all_eq_true.mp cov_ok (n - 8) hi
+  have hadd : 8 + (n - 8) = n := by omega
+  have hmod2 : n % 2 = 0 := by obtain ⟨k, hk⟩ := heven; omega
+  have hnc : exclList.contains n = false := by
+    cases hc : exclList.contains n with
+    | false => rfl
+    | true => exact absurd (List.contains_iff_mem.mp hc) hne
+  simp only [hadd, hmod2, beq_self_eq_true, hnc, Bool.not_false, Bool.and_self,
+    ↓reduceIte, List.any_eq_true] at hcov
+  obtain ⟨r, hrmem, hrn⟩ := hcov
+  have hreq : r.1 = n := eq_of_beq hrn
+  have hok := List.all_eq_true.mp all_ok r hrmem
+  simp only [rowOk, Bool.and_eq_true, decide_eq_true_eq] at hok
+  rcases hok with ⟨⟨⟨⟨⟨⟨hodd, hlt⟩, hdiff2⟩, hpfv⟩, heq⟩, hnd⟩, hpf⟩
+  have htot : r.2.1.totient = prodTot r.2.2.2 := by
+    rw [← hpfv]; exact totient_of_pfOk_ge1 1 le_rfl r.2.2.2 hpf
+  refine ⟨r.2.1, r.2.2.1, ?_, by rw [← hreq]; exact hlt, ?_, ?_⟩
+  · exact Nat.odd_iff.mpr hodd
+  · rw [← hreq]; exact isPrimeBool_sound (r.1 - r.2.1) hdiff2 hnd
+  · rw [htot, ← hreq]; exact heq
