@@ -60,8 +60,7 @@ private lemma step_r1 (a b c d e : ℕ) :
     step (st (a + 1) (b + 2) c d e) = some (st a b c d e) := by
   have heq : st (a + 1) (b + 2) c d e = 18 * st a b c d e := by unfold st; ring
   simp only [step, program, List.findSome?_cons, heq, mul_one]
-  have hmod : (18 * st a b c d e) % 18 = 0 := Nat.mul_mod_right 18 _
-  simp [hmod, Nat.mul_div_cancel_left _ (by decide : 0 < 18)]
+  simp [Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 18)]
 
 -- Rule 2: (4, 15) on st a 1 (c+1) d e -> st (a+2) 0 c d e
 private lemma step_r2 (a c d e : ℕ) :
@@ -71,8 +70,7 @@ private lemma step_r2 (a c d e : ℕ) :
     exact mod_ne_zero_of_not_dvd (fun h => st_not_dvd_nine_of_b1 (dvd_trans (by decide : 9 ∣ 18) h))
   have heq : st a 1 (c + 1) d e * 4 = 15 * st (a + 2) 0 c d e := by unfold st; ring
   simp only [step, program, List.findSome?_cons, h18, ↓reduceIte, heq]
-  have hmod : (15 * st (a + 2) 0 c d e) % 15 = 0 := Nat.mul_mod_right 15 _
-  simp [hmod, Nat.mul_div_cancel_left _ (by decide : 0 < 15)]
+  simp [Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 15)]
 
 -- Rule 3: (21, 2) on st (a+1) 0 c d e -> st a 1 c (d+1) e
 private lemma step_r3_b0 (a c d e : ℕ) :
@@ -84,8 +82,7 @@ private lemma step_r3_b0 (a c d e : ℕ) :
     mod_ne_zero_of_not_dvd (not_dvd_of_prime_not_dvd_mul Nat.prime_three (by decide) (by decide) st_not_dvd_three)
   have heq : st (a + 1) 0 c d e * 21 = 2 * st a 1 c (d + 1) e := by unfold st; ring
   simp only [step, program, List.findSome?_cons, h18, h15, ↓reduceIte, heq]
-  have hmod : (2 * st a 1 c (d + 1) e) % 2 = 0 := Nat.mul_mod_right 2 _
-  simp [hmod, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
+  simp [Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
 
 -- Rule 3: (21, 2) on st (a+1) 1 0 d e -> st a 2 0 (d+1) e
 private lemma step_r3_b1_c0 (a d e : ℕ) :
@@ -97,8 +94,7 @@ private lemma step_r3_b1_c0 (a d e : ℕ) :
     mod_ne_zero_of_not_dvd (not_dvd_of_prime_not_dvd_mul (by decide : Nat.Prime 5) (by decide) (by decide) st_not_dvd_five)
   have heq : st (a + 1) 1 0 d e * 21 = 2 * st a 2 0 (d + 1) e := by unfold st; ring
   simp only [step, program, List.findSome?_cons, h18, h15, ↓reduceIte, heq]
-  have hmod : (2 * st a 2 0 (d + 1) e) % 2 = 0 := Nat.mul_mod_right 2 _
-  simp [hmod, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
+  simp [Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
 
 -- Rule 4: (121, 3) on st 0 (b+1) 0 d e -> st 0 b 0 d (e+2)
 private lemma step_r4 (b d e : ℕ) :
@@ -112,8 +108,7 @@ private lemma step_r4 (b d e : ℕ) :
     mod_ne_zero_of_not_dvd (not_dvd_of_prime_not_dvd_mul Nat.prime_two dvd_rfl (by decide) st_not_dvd_two)
   have heq : st 0 (b + 1) 0 d e * 121 = 3 * st 0 b 0 d (e + 2) := by unfold st; ring
   simp only [step, program, List.findSome?_cons, h18, h15, h2, ↓reduceIte, heq]
-  have hmod : (3 * st 0 b 0 d (e + 2)) % 3 = 0 := Nat.mul_mod_right 3 _
-  simp [hmod, Nat.mul_div_cancel_left _ (by decide : 0 < 3)]
+  simp [Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 3)]
 
 -- Rule 5: (5, 7) on st 0 0 c (d+1) e -> st 0 0 (c+1) d e
 private lemma step_r5 (c d e : ℕ) :
@@ -129,8 +124,7 @@ private lemma step_r5 (c d e : ℕ) :
     mod_ne_zero_of_not_dvd (not_dvd_of_prime_not_dvd_mul Nat.prime_three dvd_rfl (by decide) st_not_dvd_three)
   have heq : st 0 0 c (d + 1) e * 5 = 7 * st 0 0 (c + 1) d e := by unfold st; ring
   simp only [step, program, List.findSome?_cons, h18, h15, h2, h3, ↓reduceIte, heq]
-  have hmod : (7 * st 0 0 (c + 1) d e) % 7 = 0 := Nat.mul_mod_right 7 _
-  simp [hmod, Nat.mul_div_cancel_left _ (by decide : 0 < 7)]
+  simp [Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 7)]
 
 -- Rule 6: (2, 11) on st 0 0 c 0 (e+1) -> st 1 0 c 0 e
 private lemma step_r6 (c e : ℕ) :
@@ -148,8 +142,7 @@ private lemma step_r6 (c e : ℕ) :
     mod_ne_zero_of_not_dvd (not_dvd_of_prime_not_dvd_mul (by decide : Nat.Prime 7) dvd_rfl (by decide) st_not_dvd_seven)
   have heq : st 0 0 c 0 (e + 1) * 2 = 11 * st 1 0 c 0 e := by unfold st; ring
   simp only [step, program, List.findSome?_cons, h18, h15, h2, h3, h7, ↓reduceIte, heq]
-  have hmod : (11 * st 1 0 c 0 e) % 11 = 0 := Nat.mul_mod_right 11 _
-  simp [hmod, Nat.mul_div_cancel_left _ (by decide : 0 < 11)]
+  simp [Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 11)]
 
 private lemma iter_add {α : Type*} (f : α → α) (m n : ℕ) (x : α) :
     f^[m + n] x = f^[m] (f^[n] x) :=
@@ -204,71 +197,45 @@ private lemma phase4 (d : ℕ) : ∀ c e,
 private lemma st_00c0e (c e : ℕ) : st 0 0 c 0 e = 5 ^ c * 11 ^ e := by
   unfold st; ring
 
+-- A single rule for all residues. After the factors of 5 are consumed,
+-- write c+1 = 3*q+r. Triples of twos produce pairs of sevens, and each
+-- remaining two produces one seven and two elevens.
+private lemma residue (r d e : ℕ) (h : r ≤ 2) :
+    G^[2*r] (some (st r 0 0 d e)) = some (st 0 0 0 (d+r) (e+2*r)) := by
+  rcases r with _ | _ | _ | r
+  · rfl
+  · change G^[2] _ = _
+    simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, G, Option.bind_some]
+    rw [step_r3_b0, Option.bind_some, step_r4]
+  · change G^[4] _ = _
+    simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, G, Option.bind_some]
+    rw [step_r3_b0, Option.bind_some, step_r3_b1_c0, Option.bind_some,
+        step_r4, Option.bind_some, step_r4]
+  · omega
+
+private lemma orbit (c q r e : ℕ) (eq : 1+c = r+3*q) (h : r ≤ 2) :
+    ∃ m > 0, G^[m] (some (5^c * 11^(e+1))) =
+      some (5^(c+2*q+r) * 11^(e+2*r)) := by
+  refine ⟨(c+2*q+r) + 2*r + 3*q + 2*c + 1, Nat.succ_pos _, ?_⟩
+  have enter : G (some (st 0 0 c 0 (e+1))) = some (st 1 0 c 0 e) := step_r6 c e
+  have take := phase1 c 0 0 e
+  simp only [zero_add] at take
+  rw [eq] at take
+  rw [← st_00c0e, ← st_00c0e, Function.iterate_succ_apply, enter,
+    iter_add, iter_add, iter_add, take, phase2, residue _ _ _ h, phase4, zero_add]
+
 end OMA.P_fractran_23_no47_R1_H1
 
 open OMA.P_fractran_23_no47_R1_H1 in
 theorem OMA.solution : OMA.R_fractran_23_no47_R1.H1 := by
   intro k e
-  refine ⟨?_, ?_, ?_⟩
-  · -- c = 3 * k
-    refine ⟨(5 * k + 1) + 2 + 3 * k + 2 * (3 * k) + 1, by omega, ?_⟩
-    rw [← st_00c0e, ← st_00c0e]
-    rw [iter_add, iter_add, iter_add, iter_add]
-    have h0 : G^[1] (some (st 0 0 (3 * k) 0 (e + 1))) = some (st 1 0 (3 * k) 0 e) := by
-      simp only [Function.iterate_one, G, Option.bind_some, step_r6]
-    rw [h0]
-    have h1 := phase1 (3 * k) 0 0 e
-    simp only [zero_add] at h1
-    rw [h1]
-    have h2 := phase2 k 1 (3 * k) e
-    rw [h2]
-    have h3 : G^[2] (some (st 1 0 0 (3 * k + 2 * k) e)) =
-        some (st 0 0 0 (5 * k + 1) (e + 2)) := by
-      have hd : 3 * k + 2 * k = 5 * k := by omega
-      rw [hd]
-      simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, G, Option.bind_some]
-      rw [step_r3_b0, Option.bind_some, step_r4]
-    rw [h3]
-    have h4 := phase4 (5 * k + 1) 0 (e + 2)
-    simp only [zero_add] at h4
-    exact h4
-  · -- c = 3 * k + 1
-    refine ⟨(5 * k + 3) + 4 + 3 * k + 2 * (3 * k + 1) + 1, by omega, ?_⟩
-    rw [← st_00c0e, ← st_00c0e]
-    rw [iter_add, iter_add, iter_add, iter_add]
-    have h0 : G^[1] (some (st 0 0 (3 * k + 1) 0 (e + 1))) = some (st 1 0 (3 * k + 1) 0 e) := by
-      simp only [Function.iterate_one, G, Option.bind_some, step_r6]
-    rw [h0]
-    have h1 := phase1 (3 * k + 1) 0 0 e
-    simp only [zero_add] at h1
-    rw [h1]
-    have h2 := phase2 k 2 (3 * k + 1) e
-    rw [show 1 + (3 * k + 1) = 2 + 3 * k by omega, h2]
-    have h3 : G^[4] (some (st 2 0 0 (3 * k + 1 + 2 * k) e)) =
-        some (st 0 0 0 (5 * k + 3) (e + 4)) := by
-      have hd : 3 * k + 1 + 2 * k = 5 * k + 1 := by omega
-      rw [hd]
-      simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, G, Option.bind_some]
-      rw [step_r3_b0, Option.bind_some, step_r3_b1_c0, Option.bind_some,
-          step_r4, Option.bind_some, step_r4]
-    rw [h3]
-    have h4 := phase4 (5 * k + 3) 0 (e + 4)
-    simp only [zero_add] at h4
-    exact h4
-  · -- c = 3 * k + 2
-    refine ⟨(5 * k + 4) + 3 * (k + 1) + 2 * (3 * k + 2) + 1, by omega, ?_⟩
-    rw [← st_00c0e, ← st_00c0e]
-    rw [iter_add, iter_add, iter_add]
-    have h0 : G^[1] (some (st 0 0 (3 * k + 2) 0 (e + 1))) = some (st 1 0 (3 * k + 2) 0 e) := by
-      simp only [Function.iterate_one, G, Option.bind_some, step_r6]
-    rw [h0]
-    have h1 := phase1 (3 * k + 2) 0 0 e
-    simp only [zero_add] at h1
-    rw [h1]
-    have h2 := phase2 (k + 1) 0 (3 * k + 2) e
-    rw [show 1 + (3 * k + 2) = 0 + 3 * (k + 1) by omega, h2]
-    have hd : 3 * k + 2 + 2 * (k + 1) = 5 * k + 4 := by omega
-    rw [hd]
-    have h4 := phase4 (5 * k + 4) 0 e
-    simp only [zero_add] at h4
-    exact h4
+  refine ⟨?_,?_,?_⟩
+  · have a := orbit (3*k) k 1 e (by omega) (by decide)
+    rw [show 3*k+2*k+1 = 5*k+1 by omega] at a
+    exact a
+  · have a := orbit (3*k+1) k 2 e (by omega) (by decide)
+    rw [show 3*k+1+2*k+2 = 5*k+3 by omega] at a
+    exact a
+  · have a := orbit (3*k+2) (k+1) 0 e (by omega) (by decide)
+    rw [show 3*k+2+2*(k+1)+0 = 5*k+4 by omega] at a
+    exact a
