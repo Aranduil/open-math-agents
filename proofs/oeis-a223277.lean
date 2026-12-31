@@ -65,17 +65,9 @@ lemma a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 20 × Fin 20 × Fin 20, if r.1 
     ext f
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
-    · rintro ⟨⟨h1, h2, _⟩, h4⟩
-      exact ⟨⟨h1, h2⟩, h4⟩
-    · rintro ⟨⟨h1, h2⟩, h4⟩
-      refine ⟨⟨h1, h2, fun i hi => ?_⟩, h4⟩
-      have : i = 0 := Fin.ext hi
-      rw [this, h4, hr]
-  · rw [Finset.card_eq_zero]
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨_, _, h3⟩, h4⟩
-    exact hr (h4 ▸ h3 0 rfl)
+    · tauto
+    · aesop
+  · aesop
 
 lemma W_zero (r : Fin 20 × Fin 20 × Fin 20) : W 0 r = if hrow r then 1 else 0 := by
   unfold W
@@ -103,10 +95,7 @@ lemma W_zero (r : Fin 20 × Fin 20 × Fin 20) : W 0 r = if hrow r then 1 else 0 
 def consEmb (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) :
     (Fin (n + 1) → Fin 20 × Fin 20 × Fin 20) ↪ (Fin (n + 2) → Fin 20 × Fin 20 × Fin 20) where
   toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
+  inj' g g' h := by simp_all
 
 lemma consEmb_apply (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) (g : Fin (n + 1) → Fin 20 × Fin 20 × Fin 20) :
     consEmb n r g = Fin.cons r g := rfl
@@ -126,7 +115,7 @@ lemma W_succ (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) :
           rw [← h0]; exact (Fin.cons_self_tail f).symm
         rw [hf, valid_cons] at hv
         exact ⟨⟨hv.1, hv.2.1⟩, hv.2.2⟩
-      · rw [← h0]; exact Fin.cons_self_tail f
+      · aesop
     · rintro ⟨g, ⟨⟨h1, h2⟩, hg⟩, rfl⟩
       exact ⟨(valid_cons r g).2 ⟨h1, h2, hg⟩, by simp⟩
   unfold W
@@ -140,13 +129,8 @@ lemma W_succ (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) :
     constructor
     · rintro ⟨⟨_, hg⟩, h0⟩
       exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨⟨hrs.1, h0 ▸ hrs.2⟩, hg⟩, h0⟩
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨⟨h1, h2⟩, _⟩, h0⟩
-    exact hrs ⟨h1, h0 ▸ h2⟩
+    · grind
+  · aesop
 
 /-- The adjacency as one bit mask: y is adjacent to x when bit 20 x + y of `MASK` is set. -/
 def MASK : ℕ := 847302299628059881512209833736598988471232463773564974877329715162886529365716318232546312462895219986638180485889523750
@@ -178,7 +162,7 @@ lemma W_invalid (n : ℕ) (r : Fin 20 × Fin 20 × Fin 20) (h : hrowB r = false)
   rintro ⟨⟨h1, _⟩, h0⟩
   have h2 := (hrow_iff r).1 (h0 ▸ h1 0)
   rw [h] at h2
-  exact Bool.false_ne_true h2
+  grind
 
 lemma W_zeroB (r : Fin 20 × Fin 20 × Fin 20) : W 0 r = if hrowB r = true then 1 else 0 := by
   rw [W_zero]
@@ -213,8 +197,7 @@ lemma succ_eq (r : Fin 20 × Fin 20 × Fin 20) (hr : hrowB r = true) (g : Fin 20
     intro s
     by_cases hs : hrowB s = true
     · simp [hrow_iff, ok_iff, hr, hs]
-    · have h0 : g s = 0 := hg s (by simpa using hs)
-      simp [h0]
+    · grind
   rw [Finset.sum_congr rfl (fun s _ => e1 s)]
   simp only [Fintype.sum_prod_type, succSum, cond_split]
   simp only [Bool.and_eq_true, ite_and, Finset.sum_ite_irrel, Finset.sum_const_zero]

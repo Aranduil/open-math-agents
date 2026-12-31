@@ -26,9 +26,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a285354.main) := by
         interval_cases i <;> norm_num [P, A285351, h0, h1, h2, h3] at hP <;> omega
       · rintro rfl
         norm_num [P, A285351, h2]
-    rw [hf, Finset.card_singleton]
+    grind
   have hv := Nat.nth_count hp
   rw [hc] at hv
   have H := h 2 (by decide)
   rw [show a 2 = 4 from hv] at H
-  norm_num [Set.mem_insert_iff, Set.mem_singleton_iff] at H
+  grind

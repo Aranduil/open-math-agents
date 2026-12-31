@@ -84,7 +84,7 @@ lemma nest_formula (j : ℕ) : ∀ y : ℚ, (j : ℚ) + 1 ≤ y →
   | succ j ih =>
     intro y hy
     have hjq : (0 : ℚ) ≤ j := Nat.cast_nonneg j
-    have hypos : 0 < y := by push_cast at hy; linarith
+    have hypos : 0 < y := by grind
     have hy' : (j : ℚ) + 1 ≤ ((j : ℚ) + 3) - ((j : ℚ) + 4) / y := by
       have h1 : ((j : ℚ) + 4) / y ≤ 2 := by
         rw [div_le_iff₀ hypos]
@@ -129,7 +129,7 @@ lemma pow_dvd_fact (p e : ℕ) (hp : 0 < p) : p ^ e ∣ (e * p)! := by
   | succ e ih =>
     have h1 : (e * p)! * p ! ∣ ((e + 1) * p)! := by
       have := Nat.factorial_mul_factorial_dvd_factorial_add (e * p) p
-      rwa [show e * p + p = (e + 1) * p by ring] at this
+      grind
     rw [pow_succ]
     exact dvd_trans (Nat.mul_dvd_mul ih (Nat.dvd_factorial hp le_rfl)) h1
 
@@ -145,22 +145,16 @@ lemma pow_big (p : ℕ) (hp : 3 ≤ p) : ∀ e, 6 ≤ e → (e * p + 3) ^ 2 ≤ 
     have h2 : 9 ≤ p * p := Nat.mul_le_mul hp hp
     have h3 : 3 * p ≤ p * p := Nat.mul_le_mul_right p hp
     have h6 : p ^ 6 = (p * p) * (p * p) * (p * p) := by ring
-    have h7 : 81 * (p * p) ≤ (p * p) * (p * p) * (p * p) := by
-      have := Nat.mul_le_mul (Nat.mul_le_mul h2 h2) (le_refl (p * p))
-      linarith
+    have h7 : 81 * (p * p) ≤ (p * p) * (p * p) * (p * p) := by nlinarith
     have h8 : (6 * p + 3) ^ 2 = 36 * (p * p) + 36 * p + 9 := by ring
     rw [h6, h8]
     linarith
   | succ e he ih =>
-    have h6 : 6 * p ≤ e * p + 3 := by
-      have := Nat.mul_le_mul_right p he
-      omega
+    have h6 : 6 * p ≤ e * p + 3 := by nlinarith
     have ha : (6 * p) * (e * p + 3) ≤ (e * p + 3) * (e * p + 3) := Nat.mul_le_mul_right _ h6
     have hb : (6 * p) * (6 * p) ≤ (e * p + 3) * (e * p + 3) := Nat.mul_le_mul h6 h6
     have hc : ((e + 1) * p + 3) ^ 2 ≤ 3 * (e * p + 3) ^ 2 := by nlinarith
-    have hd : 3 * (e * p + 3) ^ 2 ≤ p ^ e * p := by
-      have := Nat.mul_le_mul ih hp
-      linarith
+    have hd : 3 * (e * p + 3) ^ 2 ≤ p ^ e * p := by nlinarith
     rw [pow_succ]
     exact le_trans hc hd
 
@@ -181,9 +175,7 @@ lemma pow_cases (p e : ℕ) (hp : p.Prime) (hodd : p % 2 = 1) (he : 3 ≤ e) :
           rw [h9] at hp
           norm_num at hp
         have h2 : 11 * p ≤ p * p := Nat.mul_le_mul_right p hp11
-        have h3 : 11 * (p * p) ≤ p * p * p := by
-          have := Nat.mul_le_mul_left (p * p) hp11
-          linarith
+        have h3 : 11 * (p * p) ≤ p * p * p := by nlinarith
         have e1 : p ^ 3 = p * p * p := by ring
         have e2 : (3 * p + 3) ^ 2 = 9 * (p * p) + 18 * p + 9 := by ring
         rw [e1, e2]
@@ -206,18 +198,12 @@ lemma pow_cases (p e : ℕ) (hp : p.Prime) (hodd : p % 2 = 1) (he : 3 ≤ e) :
         have h2 : 5 * p ≤ p * p := Nat.mul_le_mul_right p hp5
         have h25 : 25 ≤ p * p := Nat.mul_le_mul hp5 hp5
         have h3 : 25 * (p * p) ≤ p * p * (p * p) := Nat.mul_le_mul_right (p * p) h25
-        have h4 : 5 * (p * p * (p * p)) ≤ p * p * (p * p) * p := by
-          have := Nat.mul_le_mul_left (p * p * (p * p)) hp5
-          linarith
+        have h4 : 5 * (p * p * (p * p)) ≤ p * p * (p * p) * p := by nlinarith
         have e1 : p ^ 5 = p * p * (p * p) * p := by ring
         have e2 : (5 * p + 3) ^ 2 = 25 * (p * p) + 30 * p + 9 := by ring
         rw [e1, e2]
         linarith
   · exact Or.inr (pow_big p hp3 e he6)
-
-lemma N_lt (j : ℕ) : (j * j + 7 * j + 9) < (j + 5) ^ 2 := by
-  have : (j + 5) ^ 2 = j * j + 10 * j + 25 := by ring
-  omega
 
 lemma N_odd (j : ℕ) : (j * j + 7 * j + 9) % 2 = 1 := by
   have h : j * j % 2 = j % 2 := by
@@ -239,9 +225,7 @@ lemma ep_le (p e j : ℕ) (hp : p.Prime) (he : 3 ≤ e) (hd : p ^ e ∣ (j * j +
   have hle : p ^ e ≤ (j * j + 7 * j + 9) := Nat.le_of_dvd (by positivity) hd
   rcases pow_cases p e hp hodd he with h | h
   · omega
-  · have hlt : (e * p + 3) ^ 2 < (j + 5) ^ 2 := lt_of_le_of_lt (le_trans h hle) (N_lt j)
-    have : e * p + 3 < j + 5 := lt_of_pow_lt_pow_left₀ 2 (Nat.zero_le _) hlt
-    omega
+  · nlinarith
 
 lemma nd2 (j : ℕ) (hj : 20 ≤ j) : ¬ (j + 2) ∣ (j * j + 7 * j + 9) := by
   intro hd
@@ -272,9 +256,7 @@ lemma uniq (p q j : ℕ) (hp : p.Prime) (hq : q.Prime) (hj : 20 ≤ j) (hdp : p 
   have hcop : Nat.Coprime (p ^ 2) (q ^ 2) := Nat.Coprime.pow 2 2 ((Nat.coprime_primes hp hq).mpr hne)
   have hd := hcop.mul_dvd_of_dvd_of_dvd hdp hdq
   have hle : p ^ 2 * q ^ 2 ≤ (j * j + 7 * j + 9) := Nat.le_of_dvd (by positivity) hd
-  have hlt : (p * q) ^ 2 < (j + 5) ^ 2 := by
-    rw [mul_pow]
-    exact lt_of_le_of_lt hle (N_lt j)
+  have hlt : (p * q) ^ 2 < (j + 5) ^ 2 := by grind
   have h1 : p * q < j + 5 := lt_of_pow_lt_pow_left₀ 2 (Nat.zero_le _) hlt
   have h2 : (j + 2) * (j + 2) ≤ (2 * p) * (2 * q) := Nat.mul_le_mul h2p h2q
   nlinarith
@@ -304,17 +286,8 @@ lemma key (j : ℕ) : ∃ q, (q = 1 ∨ q.Prime ∨ q = 9) ∧
     apply Nat.mul_dvd_mul_left
     apply Dvd.dvd.mul_left
     have hcd : c ∣ (j * j + 7 * j + 9) := ⟨p, by rw [hc]; ring⟩
-    have hc5 : c < j + 5 := by
-      by_contra hcon
-      have h1 : (j + 5) * (j + 5) ≤ p * c := Nat.mul_le_mul hpj (by omega)
-      have h2 := N_lt j
-      have h3 : (j + 5) ^ 2 = (j + 5) * (j + 5) := by ring
-      omega
-    have hc0 : 0 < c := by
-      rcases Nat.eq_zero_or_pos c with h | h
-      · rw [h, mul_zero] at hc
-        omega
-      · exact h
+    have hc5 : c < j + 5 := by nlinarith
+    have hc0 : 0 < c := by grind
     have hc2 : c ≠ j + 2 := fun h => nd2 j hj (h ▸ hcd)
     have hc3 : c ≠ j + 3 := fun h => nd3 j hj (h ▸ hcd)
     have hc4 : c ≠ j + 4 := fun h => nd4 j hj (h ▸ hcd)
@@ -351,7 +324,7 @@ lemma key (j : ℕ) : ∃ q, (q = 1 ∨ q.Prime ∨ q = 9) ∧
             (dvd_trans (pow_dvd_fact p e hp.pos) (Nat.factorial_dvd_factorial (ep_le p e j hp he hd hj))) _
       have e : q * ((j + 3) * (j + 1)!) = (j + 3) * (q * (j + 1)!) := by ring
       rw [e]
-      exact Dvd.dvd.mul_left hmain _
+      grind
     · push Not at hq
       refine ⟨1, Or.inl rfl, ?_⟩
       rw [one_mul]
@@ -387,12 +360,8 @@ theorem result (n : ℕ) (hn : 3 ≤ n) (hne : a n ≠ 9) : a n = 1 ∨ (a n).Pr
     rw [e1, e2, neg_div_neg_eq]
   -- the numerator in terms of the left factorial
   obtain ⟨h1, h2⟩ := two_r j
-  have hr0 : 0 ≤ r j := by
-    have : (0 : ℤ) ≤ ((j : ℤ) + 1) * lf j := by positivity
-    omega
-  have hr1 : 0 ≤ r (j + 1) := by
-    have : (0 : ℤ) ≤ ((j : ℤ) + 2) * lf (j + 1) := by positivity
-    omega
+  have hr0 : 0 ≤ r j := by grind
+  have hr1 : 0 ≤ r (j + 1) := by grind
   have hnum : 2 * ((3 : ℤ) * r (j + 1) + ((j : ℤ) + 3) * r j) + (((j + 3) * (j + 1)! : ℕ) : ℤ)
       = (((j * j + 7 * j + 9) : ℕ) : ℤ) * (lf (j + 1) : ℕ) := by
     have e1 : (lf (j + 1) : ℤ) = lf j + j ! := by rw [lf_succ]; push_cast; ring
@@ -408,18 +377,14 @@ theorem result (n : ℕ) (hn : 3 ≤ n) (hne : a n ≠ 9) : a n = 1 ∨ (a n).Pr
   -- reduce the fraction
   have hNpos : 0 < (j * j + 7 * j + 9) := by positivity
   obtain ⟨g, A', D, hg, hcop, hA', hD⟩ := Nat.exists_coprime' (Nat.gcd_pos_of_pos_right A hNpos)
-  have hDpos : 0 < D := by
-    rcases Nat.eq_zero_or_pos D with h | h
-    · rw [h, zero_mul] at hD
-      omega
-    · exact h
+  have hDpos : 0 < D := by grind
   have hden : a (j + 3) = D := by
     unfold a
     rw [show j + 3 - 2 = j + 1 by omega, hval, hA', hD]
     have hgq : (g : ℚ) ≠ 0 := by exact_mod_cast hg.ne'
     have e : (((A' * g : ℕ) : ℤ) : ℚ) / ((D * g : ℕ) : ℚ) = ((A' : ℤ) : ℚ) / ((D : ℤ) : ℚ) := by
       push_cast
-      rw [mul_div_mul_right _ _ hgq]
+      grind
     rw [e]
     have := Rat.den_div_eq_of_coprime (a := (A' : ℤ)) (b := (D : ℤ)) (by exact_mod_cast hDpos)
       (by simpa using hcop)
@@ -429,9 +394,7 @@ theorem result (n : ℕ) (hn : 3 ≤ n) (hne : a n ≠ 9) : a n = 1 ∨ (a n).Pr
   obtain ⟨q, hq, hqdvd⟩ := key j
   have h2q : D * g ∣ 2 * q * A' * g := by
     rw [← hD]
-    have e1 : 2 * q * A' * g + q * ((j + 3) * (j + 1)!) = (j * j + 7 * j + 9) * (q * lf (j + 1)) := by
-      rw [show 2 * q * A' * g = q * (2 * A) by rw [hA']; ring, ← mul_add, hnumN]
-      ring
+    have e1 : 2 * q * A' * g + q * ((j + 3) * (j + 1)!) = (j * j + 7 * j + 9) * (q * lf (j + 1)) := by grind
     have h3 : (j * j + 7 * j + 9) ∣ 2 * q * A' * g + q * ((j + 3) * (j + 1)!) := ⟨_, e1⟩
     exact (Nat.dvd_add_left hqdvd).mp h3
   have h3 : D ∣ 2 * q * A' := Nat.dvd_of_mul_dvd_mul_right hg h2q
@@ -440,10 +403,10 @@ theorem result (n : ℕ) (hn : 3 ≤ n) (hne : a n ≠ 9) : a n = 1 ∨ (a n).Pr
     rw [Nat.coprime_two_right]
     have : ¬ 2 ∣ D := by
       intro h
-      have h5 : 2 ∣ (j * j + 7 * j + 9) := by rw [hD]; exact Dvd.dvd.mul_right h g
+      have h5 : 2 ∣ (j * j + 7 * j + 9) := by grind
       have := N_odd j
       omega
-    exact Nat.odd_iff.mpr (by omega)
+    grind
   have h5 : D ∣ q := hDodd.dvd_of_dvd_mul_left h4
   rcases hq with rfl | hq | rfl
   · exact Or.inl (Nat.dvd_one.mp h5)
