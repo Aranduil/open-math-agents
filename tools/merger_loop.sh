@@ -1884,7 +1884,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # until the flag is resolved or a proof of that id reaches main; then verdict_one.sh decides it as usual.
   local FH FHMSG; FH=$( { head -c 200 "$ROOT/flaghold/$PR.$SHA" 2>/dev/null || true; } | tr -cd "A-Za-z0-9_.'-")
   if [ -n "$FH" ]; then
-    if declare -F flagged_hold >/dev/null && FHMSG=$(flagged_hold "$FH" "$ROOT/base" "$B"); then
+    if declare -F flagged_hold >/dev/null && FHMSG=$(flagged_hold "$FH" "repo=${REPO:-}" "pr=$PR" "head=$SHA" "$ROOT/base" "$B"); then
       echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $FHMSG, no verdict yet" >> "$ROOT/vlog.txt"
       # the dispatcher skips this head's runs while nothing it depends on changes (tools/flagged_hold.sh)
       if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FH" || true; fi

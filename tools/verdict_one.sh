@@ -1359,7 +1359,7 @@ fi
 # artifact's; the review files are read from main (tools/flagged_hold.sh), never from the pull request. Statements,
 # reductions and shorter replacements of a proof on main are not affected.
 if [[ $FPATH =~ ^proofs/ && $MODE == new ]] && source "$(dirname "${BASH_SOURCE[0]}")/flagged_hold.sh" &&
-   FLAG_HELD=$(flagged_hold "$PID" ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base); then
+   FLAG_HELD=$(flagged_hold "$PID" "repo=$REPO" "pr=$PR" "head=$HEAD_SHA" "path=$FPATH" ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base); then
   prepath_disarm
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true

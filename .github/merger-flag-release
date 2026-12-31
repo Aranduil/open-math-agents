@@ -1,0 +1,15 @@
+# Proofs of flagged statements released for their ordinary review, one pull request per row (tools/flagged_hold.sh,
+# flaghold_released_set). Default: no row, nothing released. A row is exactly five fields separated by ONE space:
+#
+#   <owner/name> <pull request number> <40-hex head commit> proofs/<id>.lean <40-hex blob of the statement file on main>
+#
+# - <owner/name> is this repository as the merger names it (github.repository); a row of any other name voids the list.
+# - The head is the pull request's head commit when it was chosen: a later push is held again.
+# - The statement file is statements/<id>.lean (reductions/<x.Rn>.lean for a step proof <x.Rn>.H1-4); its blob is
+#   `git rev-parse origin/main:statements/<id>.lean` when the row is written. A statement changed or removed since
+#   then releases nothing for that row.
+# - A pull request number may appear once and a proof path once: one pull request per statement, the oldest.
+# - Lines starting with "#" and empty lines are ignored. ANY other line that is not an exact row (a tab, two spaces, a
+#   trailing space, a carriage return, a comment after a row), a repeated number or a repeated path voids the WHOLE
+#   list: nothing is released until it is fixed. tests/test_merger_flag_hold.sh checks this file.
+# - Only the copy committed on main counts, as a regular file. Removing a row brings its hold back.
