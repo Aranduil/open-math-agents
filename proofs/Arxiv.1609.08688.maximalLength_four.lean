@@ -31,10 +31,9 @@ lemma OMA.sep : ∀ a b, lt₂ (val a) (val b) → color (val a) ≠ color (val 
 
 theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_four := by
   refine IsGreatest.csSup_eq ⟨⟨[![1,1,1], ![1,2,2], ![2,1,3], ![2,2,4],
-    ![3,3,1], ![3,4,2], ![4,3,3], ![4,4,4]], by simp [Set.range_subset_iff, Fin.forall_fin_succ],
+    ![3,3,1], ![3,4,2], ![4,3,3], ![4,4,4]], by simp [Set.range_subset_iff]; decide,
     by unfold IsIncreasing₂ lt₂; decide, rfl⟩, ?_⟩
   rintro _ ⟨s, r, h, rfl⟩
-  let box a (ha : a ∈ s) (i) : Set.Icc (1 : ℕ) 4 := ⟨a i, r a ha ⟨i, rfl⟩⟩
-  have d : (s.map color).Nodup := pairwise_map.2 <|
-    Pairwise.imp_of_mem (fun ha hb => sep (box _ ha) (box _ hb)) h
-  simpa using d.length_le_card
+  let b a ha i : Set.Icc 1 4 := ⟨a i, r a ha ⟨i, rfl⟩⟩
+  simpa using List.Nodup.length_le_card (pairwise_map.2 <|
+    Pairwise.imp_of_mem (fun ha hb => sep (b _ ha) (b _ hb)) h)
