@@ -1,298 +1,178 @@
 import OMAStatements.S_oeis_a301933
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.Expand
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 -- Problem: A301933: G.f. A(x) satisfies: A(x) = x*(1 + 4*A(x)*A'(x)) / (1 + A(x)*A'(x)).
 -- Upstream: statements/oeis-a301933.lean (declaration OMA.S_oeis_a301933.main)
 -- Credit: @sun-jiao (statement and characteristic-two approach noted by @anmolspace)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+-- Source: https://oeis.org/A301933 (Paul D. Hanna)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/13953 (@luciusacarr)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/329023 (@bobcy2015)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a301933.lean
+-- Changes by @StarrySky123123: replace the coefficient recursion by a
+-- contraction, with existence and uniqueness over any commutative ring.
 
-section OeisA301933Proof
+namespace Differential
+open PowerSeries OMA.S_oeis_a301933
+noncomputable section
 
-open PowerSeries Nat Finset Int
+variable {R : Type*} [CommRing R]
+def step (A : PowerSeries R) := X + (4*X-A)*A*derivative R A
 
-private def qTerm (f : ℕ → ℤ) (m : ℕ) : ℤ :=
-  ∑ i ∈ range (m + 1),
-    if i = 0 then 0 else f i * (f (m - i + 1) * ((m - i + 1 : ℕ) : ℤ))
+lemma preserves {A : PowerSeries R} (ha : X ∣ A) : X ∣ step A :=
+  dvd_add dvd_rfl (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right ha _) _)
 
-private def nextCoeff (f : ℕ → ℤ) (n : ℕ) : ℤ :=
-  if n = 0 then 0
-  else if n = 1 then 1
-  else
-    4 * qTerm f (n - 1) -
-      ∑ r ∈ range (n + 1), if r = 0 ∨ r = n then 0 else f r * qTerm f (n - r)
+lemma gain {A B : PowerSeries R} (ha : X ∣ A) (hb : X ∣ B) {n : ℕ}
+    (d : X^(n+1) ∣ A-B) : X^(n+2) ∣ step A - step B := by
+  have u : X ∣ 4*X-A := dvd_sub (dvd_mul_left _ _) ha
+  have v : X^n ∣ derivative R (A-B) := by
+    apply X_pow_dvd_iff.mpr
+    intro i hi
+    rw [coeff_derivative,X_pow_dvd_iff.mp d (i+1) (by omega),zero_mul]
+  have e : step A - step B = (A-B)*(4*X-A-B)*derivative R B +
+      derivative R (A-B)*((4*X-A)*A) := by
+    rw [step,step,map_sub]
+    ring
+  rw [e]
+  apply dvd_add
+  · rw [pow_succ]
+    exact dvd_mul_of_dvd_left (mul_dvd_mul d (dvd_sub u hb)) _
+  · rw [pow_add,pow_two]
+    exact mul_dvd_mul v (mul_dvd_mul u ha)
 
-private def seqUpTo : ℕ → (ℕ → ℤ)
-  | 0 => fun _ => 0
-  | N + 1 =>
-    let prev := seqUpTo N
-    fun k => if k = N + 1 then nextCoeff prev (N + 1) else prev k
-
-private def aSeq (n : ℕ) : ℤ := seqUpTo n n
-
-private lemma seqUpTo_stable {k N : ℕ} (h : k ≤ N) : seqUpTo N k = aSeq k := by
-  induction N with
-  | zero =>
-    have hk : k = 0 := eq_zero_of_le_zero h
-    subst hk
-    rfl
-  | succ N ih =>
-    by_cases hk : k = N + 1
-    · subst hk
-      rfl
-    · have hle : k ≤ N := by omega
-      simp [seqUpTo, hk, ih hle]
-
-private lemma qTerm_congr {f g : ℕ → ℤ} {m : ℕ} (h : ∀ j ≤ m, f j = g j) :
-    qTerm f m = qTerm g m := by
-  unfold qTerm
-  refine sum_congr rfl fun i hi => ?_
-  rw [mem_range] at hi
-  split_ifs with hi0
-  · rfl
-  · have h1 : i ≤ m := by omega
-    have h2 : m - i + 1 ≤ m := by omega
-    rw [h i h1, h (m - i + 1) h2]
-
-private lemma aSeq_zero : aSeq 0 = 0 := rfl
-
-private lemma aSeq_one : aSeq 1 = 1 := rfl
-
-private lemma aSeq_ge_two {n : ℕ} (hn : 2 ≤ n) :
-    aSeq n =
-      4 * qTerm aSeq (n - 1) -
-        ∑ r ∈ range (n + 1),
-          if r = 0 ∨ r = n then 0 else aSeq r * qTerm aSeq (n - r) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hm1 : 1 ≤ m := by omega
-  have hstep : aSeq (m + 1) = nextCoeff (seqUpTo m) (m + 1) := by
-    simp [aSeq, seqUpTo]
-  rw [hstep]
-  unfold nextCoeff
-  have hne0 : m + 1 ≠ 0 := by omega
-  have hne1 : m + 1 ≠ 1 := by omega
-  rw [if_neg hne0, if_neg hne1]
-  have hq : qTerm (seqUpTo m) m = qTerm aSeq m :=
-    qTerm_congr fun j hj => seqUpTo_stable hj
-  have hsum :
-      (∑ r ∈ range (m + 2),
-        if r = 0 ∨ r = m + 1 then 0 else seqUpTo m r * qTerm (seqUpTo m) (m + 1 - r)) =
-      ∑ r ∈ range (m + 2),
-        if r = 0 ∨ r = m + 1 then 0 else aSeq r * qTerm aSeq (m + 1 - r) := by
-    refine sum_congr rfl fun r hr => ?_
-    rw [mem_range] at hr
-    split_ifs with hr0
-    · rfl
-    · push Not at hr0
-      have hrle : r ≤ m := by omega
-      have hsub : m + 1 - r ≤ m := by omega
-      rw [seqUpTo_stable hrle, qTerm_congr fun j hj => seqUpTo_stable (le_trans hj hsub)]
-  simpa [hq] using congrArg (4 * qTerm aSeq m - ·) hsum
-
-private lemma qTerm_zero (f : ℕ → ℤ) : qTerm f 0 = 0 := by
-  simp [qTerm]
-
-private lemma coeff_mul_deriv_aSeq (m : ℕ) :
-    coeff m (mk aSeq * derivative ℤ (mk aSeq)) =
-      qTerm aSeq m := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  unfold qTerm
-  refine sum_congr rfl fun i _ => ?_
-  rw [coeff_mk, coeff_derivative, coeff_mk]
-  split_ifs with hi0
-  · subst hi0
-    simp [aSeq_zero]
-  · rfl
-
-private lemma exists_defines : ∃ A : ℤ⟦X⟧, OMA.S_oeis_a301933.Defines A := by
-  let A : ℤ⟦X⟧ := mk aSeq
-  refine ⟨A, ?_, ?_, ?_⟩
-  · simp [A, aSeq_zero]
-  · simp [A, aSeq_one]
-  · ext n
-    have hmul :
-        coeff n (A * (A * derivative ℤ A)) =
-          ∑ r ∈ range (n + 1),
-            if r = 0 ∨ r = n then 0 else aSeq r * qTerm aSeq (n - r) := by
-      rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-      refine Finset.sum_congr rfl fun r _ => ?_
-      rw [coeff_mk, coeff_mul_deriv_aSeq]
-      split_ifs with hr
-      · rcases hr with rfl | rfl
-        · simp [aSeq_zero]
-        · simp [qTerm_zero]
-      · rfl
-    have hlhs :
-        coeff n (A * (1 + A * derivative ℤ A)) =
-          aSeq n +
-            ∑ r ∈ range (n + 1),
-              if r = 0 ∨ r = n then 0 else aSeq r * qTerm aSeq (n - r) := by
-      rw [mul_add, mul_one, map_add, coeff_mk, hmul]
-    rw [hlhs]
-    rcases n with _ | _ | k
-    · simp [aSeq_zero, coeff_zero_eq_constantCoeff]
-    · have hsum1 :
-          (∑ r ∈ range 2,
-            if r = 0 ∨ r = 1 then 0 else aSeq r * qTerm aSeq (1 - r)) = 0 := by
-        simp [sum_range_succ]
-      have hA0 : constantCoeff A = 0 := by simp [A, aSeq_zero]
-      simp [aSeq_one, coeff_succ_X_mul, hsum1, hA0]
-    · have hn2 : 2 ≤ k + 2 := by omega
-      have ha := aSeq_ge_two hn2
-      rw [coeff_succ_X_mul, map_add, coeff_one,
-        if_neg (succ_ne_zero k), zero_add]
-      have h4 :
-          coeff (k + 1) (4 * A * derivative ℤ A) =
-            4 * qTerm aSeq (k + 1) := by
-        rw [mul_assoc]
-        change coeff (k + 1)
-            (C (4 : ℤ) * (A * derivative ℤ A)) = _
-        rw [coeff_C_mul, coeff_mul_deriv_aSeq]
-      rw [h4]
-      change aSeq (k + 2) +
-          (∑ r ∈ range (k + 2 + 1),
-            if r = 0 ∨ r = k + 2 then 0 else aSeq r * qTerm aSeq (k + 2 - r)) =
-        4 * qTerm aSeq (k + 2 - 1)
-      linarith
-
-private lemma zmod2_add_self (x : ZMod 2) : x + x = 0 := by
-  fin_cases x <;> decide
-
-private lemma ps_zmod2_add_self (f : (ZMod 2)⟦X⟧) : f + f = 0 := by
+theorem unique {A B : PowerSeries R} (ha : X ∣ A) (hb : X ∣ B)
+    (f : step A = A) (g : step B = B) : A=B := by
+  have h (n : ℕ) : X^(n+1) ∣ A-B := by
+    induction n with
+    | zero => rw [pow_one];exact dvd_sub ha hb
+    | succ n ih => simpa only [f,g] using gain ha hb ih
   ext n
-  simpa using zmod2_add_self (coeff n f)
+  have := X_pow_dvd_iff.mp (h n) n (by omega)
+  rwa [map_sub,sub_eq_zero] at this
 
-private lemma zmod2_frobenius_id (x : ZMod 2) : frobenius (ZMod 2) 2 x = x := by
-  rw [frobenius_def]
-  fin_cases x <;> rfl
-
-private lemma map_deriv_zmod2 (A : ℤ⟦X⟧) :
-    map (Int.castRingHom (ZMod 2)) (derivative ℤ A) =
-      derivative (ZMod 2) (map (Int.castRingHom (ZMod 2)) A) := by
+theorem build : ∃ A : PowerSeries R, X ∣ A ∧ step A = A := by
+  let t := fun n : ℕ => step^[n] (0:PowerSeries R)
+  have it (n : ℕ) : t (n+1) = step (t n) := Function.iterate_succ_apply' _ _ _
+  have z (n : ℕ) : X ∣ t n := by
+    induction n with
+    | zero => exact dvd_zero _
+    | succ n ih => rw [it]; exact preserves ih
+  have same (n k : ℕ) : X^(n+1) ∣ t n - t (n+k) := by
+    induction n with
+    | zero => rw [pow_one];exact dvd_sub (z _) (z _)
+    | succ n ih =>
+      rw [show n+1+k=n+k+1 by omega,it n,it (n+k)]
+      exact gain (z _) (z _) ih
+  let A := mk (fun n => coeff n (t n))
+  have close (n : ℕ) : X^(n+1) ∣ A-t n := by
+    apply X_pow_dvd_iff.mpr
+    intro i hi
+    rw [map_sub,coeff_mk]
+    have e := X_pow_dvd_iff.mp (same i (n-i)) i (by omega)
+    rwa [Nat.add_sub_of_le (show i ≤ n by omega),map_sub] at e
+  have a : X ∣ A := X_dvd_iff.mpr (by simp [A,t])
+  refine ⟨A,a,?_⟩
   ext n
-  simp [coeff_derivative]
+  have b := X_pow_dvd_iff.mp (gain a (z n) (close n)) n (by omega)
+  have c := X_pow_dvd_iff.mp (close (n+1)) n (by omega)
+  rw [map_sub,sub_eq_zero] at b
+  rw [it,map_sub,sub_eq_zero] at c
+  exact b.trans c.symm
 
-private lemma deriv_deriv_zmod2 (Y : (ZMod 2)⟦X⟧) :
-    derivative (ZMod 2) (derivative (ZMod 2) Y) = 0 := by
+theorem existsSeries : ∃ A, Defines A := by
+  obtain ⟨A,h,e⟩ := build (R:=ℤ)
+  have z := X_dvd_iff.mp h
+  unfold step at e
+  refine ⟨A,z,?_,?_⟩
+  · have d : X^2 ∣ (4*X-A)*A*derivative ℤ A := by
+      rw [pow_two]
+      exact dvd_mul_of_dvd_left (mul_dvd_mul (dvd_sub (dvd_mul_left _ _) h) h) _
+    have b := congrArg (coeff 1) e
+    rw [map_add,coeff_X,X_pow_dvd_iff.mp d _ (by decide)] at b
+    simpa using b.symm
+  · linear_combination -e
+
+private abbrev S := PowerSeries (ZMod 2)
+
+private lemma second (Y : S) : derivative (ZMod 2) (derivative (ZMod 2) Y) = 0 := by
   ext n
   rw [coeff_derivative, coeff_derivative, map_zero, mul_assoc]
   push_cast
   have hz : (((n : ZMod 2) + 1 + 1) * ((n : ZMod 2) + 1)) = 0 := by
-    generalize (n : ZMod 2) = x
-    fin_cases x <;> decide
-  rw [hz, mul_zero]
+    exact (by decide : ∀ x : ZMod 2, (x+1+1)*(x+1)=0) _
+  rw [hz,mul_zero]
 
-private lemma deriv_mul_zmod2 (f g : (ZMod 2)⟦X⟧) :
-    derivative (ZMod 2) (f * g) =
-      f * derivative (ZMod 2) g + g * derivative (ZMod 2) f := by
-  rw [(derivative (ZMod 2)).leibniz f g]
-  simp [smul_eq_mul]
+-- In characteristic two A² = A - X characterizes the desired support
+-- in positive degrees, by halving an even degree at each step.
+theorem support {A : S} (h : A^2 = A-X) (n : ℕ) (p : 0<n) :
+    coeff n A = 1 ↔ ∃ k : ℕ, n=2^k := by
+  have sq : expand 2 (by decide) A = A^2 := by
+    simpa only [ZMod.frobenius_zmod,MvPowerSeries.map_id,RingHom.id_apply,expand] using
+      (MvPowerSeries.map_frobenius_expand (σ:=Unit) (R:=ZMod 2) 2 (by decide) (f:=A))
+  have t : A=expand 2 (by decide) A + X := (sub_eq_iff_eq_add.mp (sq.trans h).symm)
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    have e := congrArg (coeff n) t
+    rw [map_add,coeff_expand,coeff_X] at e
+    by_cases l : n=1
+    · subst n; exact iff_of_true (by simpa using e) ⟨0,rfl⟩
+    rw [if_neg l,add_zero] at e
+    by_cases d : 2 ∣ n
+    · rw [if_pos d] at e
+      rw [e]
+      have t₁ := ih (n/2) (by omega) (by omega)
+      refine t₁.trans ?_
+      constructor
+      · rintro ⟨k,w⟩; exact ⟨k+1,by rw [pow_succ]; omega⟩
+      · rintro ⟨_|k,w⟩
+        · simp [l] at w
+        rw [pow_succ] at w; exact ⟨k,by omega⟩
+    · rw [if_neg d] at e
+      rw [e]
+      constructor
+      · intro z; contradiction
+      rintro ⟨_|k,w⟩
+      · simp [l] at w
+      rw [pow_succ] at w
+      omega
 
-private lemma coeff_sq_zmod2 (Y : (ZMod 2)⟦X⟧) (n : ℕ) :
-    coeff n (Y ^ 2) = if 2 ∣ n then coeff (n / 2) Y else 0 := by
-  have hsq :
-      Y ^ 2 =
-        map (frobenius (ZMod 2) 2) (expand 2 two_ne_zero Y) :=
-    (MvPowerSeries.map_frobenius_expand 2 two_ne_zero (f := Y)).symm
-  rw [hsq, coeff_map, coeff_expand, zmod2_frobenius_id]
+end
+end Differential
 
-private lemma coeff_mod2_iff_pow_two (Y : (ZMod 2)⟦X⟧)
-    (hY1 : coeff 1 Y = 1) (hYeq : Y = X + Y ^ 2) :
-    ∀ n : ℕ, 0 < n → (coeff n Y = 1 ↔ ∃ k : ℕ, n = 2 ^ k) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro hn
-    by_cases hn1 : n = 1
-    · subst hn1
-      simp only [hY1, true_iff]
-      exact ⟨0, rfl⟩
-    · have hstep : coeff n Y = coeff n (Y ^ 2) := by
-        have hc := congrArg (coeff n) hYeq
-        simpa [coeff_X, hn1] using hc
-      rw [hstep, coeff_sq_zmod2]
-      split_ifs with hdvd
-      · obtain ⟨m, rfl⟩ := hdvd
-        have hm0 : 0 < m := by omega
-        have hmlt : m < 2 * m := by omega
-        rw [Nat.mul_div_cancel_left m (by norm_num : 0 < 2), ih m hmlt hm0]
-        constructor
-        · rintro ⟨k, rfl⟩
-          exact ⟨k + 1, by ring⟩
-        · rintro ⟨k, hk⟩
-          rcases k with _ | k
-          · omega
-          · exact ⟨k, Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) (by simpa [pow_succ'] using hk)⟩
-      · constructor
-        · intro h01
-          exact absurd h01 zero_ne_one
-        · rintro ⟨k, rfl⟩
-          rcases k with _ | k
-          · exact False.elim (hn1 rfl)
-          · exact False.elim (hdvd ⟨2 ^ k, by ring⟩)
-
-end OeisA301933Proof
-
-open PowerSeries in
-
+open PowerSeries Differential in
 theorem OMA.solution : type_of% @OMA.S_oeis_a301933.main := by
-  refine ⟨exists_defines, ?_⟩
-  intro A hA n hn
-  let Y : (ZMod 2)⟦X⟧ := map (Int.castRingHom (ZMod 2)) A
-  have hY1 : coeff 1 Y = 1 := by
-    simp [Y, hA.2.1]
-  have h4 : (map (Int.castRingHom (ZMod 2))) (4 : ℤ⟦X⟧) = 0 := by
-    ext m
-    change (Int.castRingHom (ZMod 2)) (coeff m (C (4 : ℤ))) = 0
-    rw [PowerSeries.coeff_C]
-    split_ifs
-    · decide
-    · simp
-  have hYrel : Y * (1 + Y * derivative (ZMod 2) Y) = X := by
-    have hm := congrArg (map (Int.castRingHom (ZMod 2))) hA.2.2
-    rw [map_mul, map_add, map_one, map_mul, map_deriv_zmod2,
-      map_mul, map_X, map_add, map_one, map_mul, map_mul, h4,
-      zero_mul, zero_mul, add_zero, mul_one] at hm
-    exact hm
-  have hdYY : derivative (ZMod 2) (Y * Y) = 0 := by
-    rw [deriv_mul_zmod2, ps_zmod2_add_self]
-  have hdterm :
-      derivative (ZMod 2) (Y * (Y * derivative (ZMod 2) Y)) = 0 := by
-    rw [← mul_assoc, deriv_mul_zmod2, deriv_deriv_zmod2, hdYY, mul_zero, mul_zero, add_zero]
-  have hdY : derivative (ZMod 2) Y = 1 := by
-    have hd := congrArg (derivative (ZMod 2)) hYrel
-    have hlhs :
-        derivative (ZMod 2) (Y * (1 + Y * derivative (ZMod 2) Y)) =
-          derivative (ZMod 2) Y := by
-      rw [mul_add, mul_one, map_add, hdterm, add_zero]
-    rw [hlhs, derivative_X] at hd
-    exact hd
-  have hYeq : Y = X + Y ^ 2 := by
-    have h1 : Y + Y ^ 2 = X := by
-      simpa [hdY, mul_add, sq] using hYrel
-    calc
-      Y = Y + (Y ^ 2 + Y ^ 2) := by rw [ps_zmod2_add_self, add_zero]
-      _ = (Y + Y ^ 2) + Y ^ 2 := by ring
-      _ = X + Y ^ 2 := by rw [h1]
-  have hmapQ :
-      map (Int.castRingHom (ZMod 2)) (A * derivative ℤ A) = Y := by
-    rw [map_mul, map_deriv_zmod2]
-    change Y * derivative (ZMod 2) Y = Y
-    rw [hdY, mul_one]
-  have hYpow := coeff_mod2_iff_pow_two Y hY1 hYeq n hn
-  have hAodd : Odd (coeff (R := ℤ) n A) ↔ ∃ k : ℕ, n = 2 ^ k := by
-    rw [← ZMod.intCast_eq_one_iff_odd]
-    have hc : ((coeff (R := ℤ) n A : ZMod 2)) = coeff (R := ZMod 2) n Y := by
-      simp [Y]
-    rw [hc]
-    exact hYpow
-  have hQodd :
-      Odd (coeff (R := ℤ) n (A * derivative ℤ A)) ↔ ∃ k : ℕ, n = 2 ^ k := by
-    rw [← ZMod.intCast_eq_one_iff_odd]
-    have hc :
-        ((coeff (R := ℤ) n (A * derivative ℤ A) : ZMod 2)) =
-          coeff (R := ZMod 2) n Y := by
-      have hm := congrArg (coeff (R := ZMod 2) n) hmapQ
-      rwa [PowerSeries.coeff_map] at hm
-    rw [hc]
-    exact hYpow
-  exact ⟨hAodd, hQodd⟩
+  refine ⟨existsSeries,?_⟩
+  intro A h n hn
+  let f := PowerSeries.map (Int.castRingHom (ZMod 2))
+  let Y := f A
+  let D := derivative (ZMod 2)
+  have der : f (derivative ℤ A) = D Y := by
+    ext i
+    simp [f,D,Y,coeff_derivative]
+  have two : (2:S) = 0 := by
+    rw [← map_ofNat (C (R:=ZMod 2)), show (2:ZMod 2)=0 by decide, map_zero]
+  have a : Y+Y^2*D Y=X := by
+    have b := congrArg f h.2.2
+    have four : (4:S)=0 := by linear_combination 2*two
+    rw [map_mul,map_add,map_one,map_mul,der,map_mul,PowerSeries.map_X,map_add,
+      map_one,map_mul,map_mul,map_ofNat,four,zero_mul,zero_mul,add_zero,mul_one] at b
+    simpa only [Y,pow_two,mul_add,mul_one,mul_assoc] using b
+  have d : D Y=1 := by
+    have b := congrArg D a
+    dsimp only [D] at b ⊢
+    rw [map_add,pow_two,Derivation.leibniz,Derivation.leibniz,second,
+      derivative_X] at b
+    simp only [smul_eq_mul] at b
+    linear_combination b - Y*(derivative (ZMod 2) Y)^2*two
+  have p : Y^2 = Y-X := by
+    rw [d,mul_one] at a
+    linear_combination -a + Y^2*two
+  rw [← ZMod.intCast_eq_one_iff_odd,← ZMod.intCast_eq_one_iff_odd,← support p n hn]
+  have eq : f (A*derivative ℤ A)=Y := by rw [map_mul,der,d,mul_one]
+  have v := congrArg (coeff n) eq
+  rw [coeff_map, Int.coe_castRingHom] at v
+  change ((coeff n (A * derivative ℤ A):ℤ):ZMod 2) = coeff n Y at v
+  rw [v]
+  simp [Y,f]
