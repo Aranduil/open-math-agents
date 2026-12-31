@@ -8,236 +8,75 @@ import Mathlib
 -- https://github.com/Magicalliuning/math-research-supplements/tree/cbbea7a52e3ebb43e63e49f148900bf05dda63c6/increments/half
 
 /-! Dyadic norm-one units. The two generators are from yuka30240,
-Left to Solve #3296440. We prove independence using only integer traces. -/
+Left to Solve #3296440. Independence follows from algebraic integrality. -/
 namespace HalfUnits
 open Real
-noncomputable section
+
+theorem s17 : (√17)^2 = 17 := sq_sqrt (by norm_num)
 
 def logs : AddSubgroup ℝ where
-  carrier := {r | ∃ (n : ℕ) (a b : ℤ),
-    exp r * 2^n = a + b * √17 ∧ exp (-r) * 2^n = a - b * √17}
-  zero_mem' := ⟨0,1,0,by norm_num,by norm_num⟩
-  neg_mem' := by
-    rintro r ⟨n,a,b,h,k⟩
-    exact ⟨n,a,-b, by rw [k]; push_cast; ring,by rw [neg_neg,h]; push_cast; ring⟩
+  carrier := {r | ∃ (n : ℕ) (a b : ℤ), cosh r * 2^n = a ∧ sinh r * 2^n = b * √17}
+  zero_mem' := ⟨0,1,0,by simp,by simp⟩
+  neg_mem' := fun ⟨n,a,b,h,k⟩ => ⟨n,a,-b,by simpa,by simp [k]⟩
   add_mem' := by
     rintro r t ⟨n,a,b,h,k⟩ ⟨m,c,d,l,p⟩
-    have hs : (√17)^2 = 17 := sq_sqrt (by norm_num)
-    refine ⟨n+m,a*c+17*b*d,a*d+b*c,?_,?_⟩
-    · rw [exp_add,pow_add,mul_mul_mul_comm,h,l]
-      push_cast
-      linear_combination (b:ℝ)*d*hs
-    · rw [neg_add,exp_add,pow_add,mul_mul_mul_comm,k,p]
-      push_cast
-      linear_combination (b:ℝ)*d*hs
-
-def small := (9+√17)/8
-def large := 33+8*√17
-
-theorem small_gt : 1 < small := by
-  unfold small
-  linarith [sqrt_nonneg 17]
-theorem large_gt : 1 < large := by
-  unfold large
-  linarith [sqrt_nonneg 17]
-
-private lemma conj_small : small⁻¹ = (9-√17)/8 := by
-  apply inv_eq_of_mul_eq_one_right
-  unfold small
-  nlinarith [sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)]
-
-private lemma conj_large : large⁻¹ = 33-8*√17 := by
-  apply inv_eq_of_mul_eq_one_right
-  unfold large
-  nlinarith [sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)]
-
-theorem small_mem : log small ∈ logs := by
-  have hp : 0 < small := lt_trans zero_lt_one small_gt
-  refine ⟨3,9,1,?_,?_⟩
-  · rw [exp_log hp]; unfold small; push_cast; ring
-  · rw [exp_neg,exp_log hp,conj_small]; push_cast; ring
-
-theorem large_mem : log large ∈ logs := by
-  have hp : 0 < large := lt_trans zero_lt_one large_gt
-  refine ⟨0,33,8,?_,?_⟩
-  · rw [exp_log hp]; unfold large; push_cast; ring
-  · rw [exp_neg,exp_log hp,conj_large]; push_cast; ring
-
-def tr (u : ℝ) (n : ℕ) : ℝ := u^n + u⁻¹^n
-
-theorem recurrence {u : ℝ} (hu : u ≠ 0) (n : ℕ) :
-    tr u (n+2) = (u+u⁻¹) * tr u (n+1) - tr u n := by
-  unfold tr
-  rw [pow_succ u (n+1),pow_succ u⁻¹ (n+1),pow_succ u n,pow_succ u⁻¹ n]
-  linear_combination -(u^n + u⁻¹^n) * (mul_inv_cancel₀ hu)
-
-private theorem large_trace (n : ℕ) : ∃ z : ℤ, tr large n = z := by
-  induction n using Nat.twoStepInduction with
-  | zero => exact ⟨2,by simp [tr];norm_num⟩
-  | one => exact ⟨66,by simp only [tr,pow_one,conj_large];unfold large;push_cast;ring⟩
-  | more n ih jh =>
-    obtain ⟨a,ha⟩ := ih
-    obtain ⟨b,hb⟩ := jh
-    have he : large + large⁻¹ = 66 := by rw [conj_large]; unfold large; ring
-    refine ⟨66*b-a,?_⟩
-    rw [recurrence (ne_of_gt (lt_trans zero_lt_one large_gt)),ha,hb,he]
-    push_cast
-    ring
-
-private theorem small_trace (n : ℕ) : ∃ z : ℤ, tr small n * 4^n = z ∧ (0 < n → z%2 = 1) := by
-  induction n using Nat.twoStepInduction with
-  | zero => exact ⟨2,by norm_num [tr],by omega⟩
-  | one => exact ⟨9,by simp only [tr,pow_one,conj_small];unfold small;push_cast;ring,by decide⟩
-  | more n ih jh =>
-    obtain ⟨a,ha,_⟩ := ih
-    obtain ⟨b,hb,hb'⟩ := jh
-    have he : small + small⁻¹ = 9/4 := by rw [conj_small]; unfold small; ring
-    refine ⟨9*b-16*a,?_,by have := hb' (by omega);omega⟩
-    rw [recurrence (ne_of_gt (lt_trans zero_lt_one small_gt)),he]
-    push_cast
-    rw [← ha, ← hb]
-    ring
-
-end
-end HalfUnits
-
-namespace HalfUnits
-open Real
-noncomputable section
-
-theorem independent (m n : ℕ) (hn : 0 < n) : large^m ≠ small^n := by
-  intro he
-  obtain ⟨a,ha⟩ := large_trace m
-  obtain ⟨b,hb,hp⟩ := small_trace n
-  have ht : tr large m = tr small n := by
-    unfold tr
-    rw [inv_pow, inv_pow, he]
-  rw [← ht,ha] at hb
-  have h : a * (4:ℤ)^n = b := by exact_mod_cast hb
-  obtain ⟨r,hr⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  have h2 : 2 ∣ b := by
-    rw [← h,hr,pow_succ]
-    exact ⟨2*a*4^r,by ring⟩
-  exact (by have := hp hn;omega)
+    refine ⟨n+m,a*c+17*b*d,a*d+b*c,?_,?_⟩ <;> simp only [cosh_add,sinh_add,pow_add] <;> push_cast
+    · linear_combination cosh t*2^m*h+a*l+sinh t*2^m*k+b*√17*p+b*d*s17
+    · linear_combination cosh t*2^m*k+b*√17*l+sinh t*2^m*h+a*p
 
 theorem logs_dense : Dense (logs : Set ℝ) := by
-  by_contra hn
-  obtain ⟨c,hc⟩ := (AddSubgroup.dense_or_cyclic logs).resolve_left hn
-  rw [← AddSubgroup.zmultiples_eq_closure] at hc
-  have hs := small_mem
-  have hl := large_mem
-  rw [hc] at hs hl
-  obtain ⟨m,hm⟩ := hs
-  obtain ⟨n,hn⟩ := hl
-  simp only [zsmul_eq_mul] at hm hn
-  have hp := Real.log_pos small_gt
-  have hq := Real.log_pos large_gt
-  have hn0 : n ≠ 0 := by
-    intro he
-    rw [he, Int.cast_zero, zero_mul] at hn
-    exact hq.ne hn
-  apply independent m.natAbs n.natAbs (Int.natAbs_pos.mpr hn0)
-  apply Real.log_injOn_pos
-  · exact pow_pos (zero_lt_one.trans large_gt) _
-  · exact pow_pos (zero_lt_one.trans small_gt) _
-  have absCast (x : ℤ) : (x.natAbs:ℝ) = |(x:ℝ)| := by rw [← Int.cast_natCast,Int.natCast_natAbs,Int.cast_abs]
-  rw [Real.log_pow, Real.log_pow, absCast, absCast]
-  calc
-    _ = |(m:ℝ) * Real.log large| := by rw [abs_mul,abs_of_pos hq]
-    _ = |(n:ℝ) * Real.log small| := by rw [← hn,← hm];ring_nf
-    _ = _ := by rw [abs_mul,abs_of_pos hp]
-
-end
-end HalfUnits
-
-/-! Arbitrarily small positive split coordinates on 17u²-4v²=16.
-This proves the arithmetic step. The coordinates refer to no graph here. -/
-namespace HalfUnits
-open Real
-
-theorem negative_norm (L : ℝ) (hL : 0 < L) :
-    ∃ (n : ℕ) (A B : ℤ),
-      0 < (A:ℝ) ∧ 0 < (B:ℝ) ∧ L * A < 2^n ∧
-      17*(B:ℝ)^2 = ((2:ℝ)^n)^2 + (A:ℝ)^2 := by
-  let p := 4 + √17
-  have hp : 0 < p := by unfold p; positivity
-  have hs : (√17)^2 = 17 := sq_sqrt (by norm_num)
-  have hpinv : p⁻¹ = √17 - 4 := by
-    apply inv_eq_of_mul_eq_one_right
-    unfold p
-    linarith only [hs]
-  have hz : 0 < log (1+1/L) := log_pos (by linarith [one_div_pos.mpr hL])
-  obtain ⟨r,hr,hlo,hhi⟩ := logs_dense.exists_between
-    (show -log p < log (1+1/L) - log p by linarith)
-  obtain ⟨n,a,b,h,k⟩ := hr
-  let A : ℤ := 4*a+17*b
-  let B : ℤ := a+4*b
-  let u : ℝ := 2^n
-  let t := r+log p
-  have ht : 0 < t := by unfold t; linarith
-  have hu : 0 < u := by unfold u; positivity
-  have hlt : exp t < 1+1/L := by
-    rw [← log_lt_log_iff (exp_pos _) (by positivity),log_exp]
-    unfold t
-    linarith
-  have ha : exp t * u = A + B*√17 := by
-    unfold t u
-    rw [exp_add,exp_log hp,mul_right_comm,h]
-    unfold A B p
-    push_cast
-    linear_combination (b:ℝ)*hs
-  have hb : exp (-t) * u = B*√17 - A := by
-    unfold t u
-    rw [neg_add,exp_add,exp_neg (log p),exp_log hp,hpinv,mul_right_comm,k]
-    unfold A B
-    push_cast
-    linear_combination -(b:ℝ)*hs
-  have hA : 0 < (A:ℝ) := by
-    linarith only [ha,hb,mul_lt_mul_of_pos_right (exp_lt_exp.mpr
-      (show -t < t by linarith)) hu]
-  have hb' : 0 < (B:ℝ) * √17 := by
-    linarith only [hA,hb,mul_pos (exp_pos (-t)) hu]
-  have hB := pos_of_mul_pos_left hb' (sqrt_nonneg 17)
-  have norm : (B*√17 : ℝ)^2 = u^2+(A:ℝ)^2 := by
-    have hm : (exp t*u)*(exp (-t)*u) = u^2 := by
-      rw [mul_mul_mul_comm,← exp_add,add_neg_cancel,exp_zero,one_mul,sq]
-    rw [ha,hb] at hm
-    linarith only [hm]
-  have hu' : u ≤ B*√17 := by nlinarith only [norm,hu,hb',sq_nonneg (A:ℝ)]
-  refine ⟨n,A,B,hA,hB,?_,?_⟩
-  · have hsmall : (A:ℝ) < u/L := by
-      linarith only [ha,hu',mul_lt_mul_of_pos_right hlt hu,
-        show (1/L)*u = u/L by ring]
-    rw [mul_comm]
-    exact (lt_div_iff₀ hL).mp hsmall
-  · rw [mul_pow,hs,mul_comm] at norm
-    exact norm
+  have hc : √(1+(√17/8)^2) = 9/8 := by
+    rw [sqrt_eq_iff_mul_self_eq] <;> norm_num [← sq, div_pow]
+  refine (dense_addSubgroupClosure_pair_iff.mpr fun ⟨r,h⟩ => ?_).mono
+    ((AddSubgroup.closure_le logs).mpr (Set.pair_subset
+      (a := arsinh (√17/8)) (b := 2 * arsinh 4)
+      ⟨3,9,1,by rw [cosh_arsinh,hc]; norm_num,by rw [sinh_arsinh]; push_cast; ring⟩
+      ⟨0,33,8,by norm_num [cosh_two_mul,cosh_arsinh,sinh_arsinh],by norm_num [sinh_two_mul,cosh_arsinh,sinh_arsinh]⟩))
+  have q4 : 0 < arsinh 4 := arsinh_pos_iff.mpr four_pos
+  have q8 : 0 < arsinh (√17/8) := arsinh_pos_iff.mpr (by positivity)
+  have : 0 ≤ r := by exact_mod_cast h ▸ (div_pos q8 (mul_pos two_pos q4)).le
+  rw [Rat.cast_def] at h
+  lift r.num to ℕ using Rat.num_nonneg.mpr this with m
+  rw [div_eq_div_iff (by positivity) (by positivity)] at h
+  have he : r.den * arsinh (√17/8) = (2*m : ℕ) * arsinh 4 := by push_cast at h ⊢; linarith
+  have K (c : ℤ) (x : ℝ) (h : exp (r.den * x) = (c+√17)^(2*m)) : IsIntegral ℤ (exp x) :=
+    .of_pow r.pos (by
+      rw [← exp_nat_mul,h]
+      exact ((isIntegral_intCast c).add (.of_pow two_pos (by norm_num; exact isIntegral_natCast 17))).pow _)
+  have e : exp (arsinh (√17/8)) + exp (-arsinh (√17/8)) = 9/4 := by
+    rw [← arsinh_neg,exp_arsinh,exp_arsinh,neg_sq,hc]; ring
+  obtain ⟨k,hk⟩ := ((K 4 (arsinh (√17/8)) (by rw [he,exp_nat_mul,exp_arsinh]; norm_num)).add
+    (K (-4) (-arsinh (√17/8)) (by rw [mul_neg,he,← mul_neg,← arsinh_neg,exp_nat_mul,exp_arsinh]; norm_num))).exists_int_iff_exists_rat.mp ⟨9/4,by simpa using e⟩
+  rw [e] at hk
+  have : 4*k = 9 := by rify; linarith
+  omega
 
 theorem small_points : ∀ M : ℕ, ∃ h x y : ℕ, 0 < y ∧ M*y < 2^h ∧ x < 2^h ∧
     17*x^2 = 16*(2^h)^2 + 4*y^2 := by
   intro M
-  obtain ⟨n,A,B,hA,hB,hs,hn⟩ := negative_norm (8*(M+1)) (by positivity)
-  have ai : 0 < A := by exact_mod_cast hA
-  have bi : 0 < B := by exact_mod_cast hB
-  have ae : (A.toNat:ℝ) = A := by rw [← Int.cast_natCast,Int.toNat_of_nonneg ai.le]
-  have be : (B.toNat:ℝ) = B := by rw [← Int.cast_natCast,Int.toNat_of_nonneg bi.le]
-  have h8 : 8*(A:ℝ) < 2^n := by nlinarith [show 0 ≤ (M:ℝ)*A by positivity]
-  have hsq := mul_self_lt_mul_self (by positivity) h8
-  have h4 : 4*(B:ℝ) < 2^n := by
-    by_contra! h
-    have hh := mul_self_le_mul_self (show (0:ℝ) ≤ 2^n by positivity) h
-    nlinarith only [hn,hsq,hh,sq_nonneg (A:ℝ)]
-  refine ⟨n,4*B.toNat,2*A.toNat,by omega,?_,?_,?_⟩
-  · have ht : (M:ℝ) * (2*A.toNat) < 2^n := by
-      rw [ae]
-      nlinarith [show 0 ≤ (M:ℝ)*A by positivity]
-    exact_mod_cast ht
-  · rw [← be] at h4
-    exact_mod_cast h4
-  · have he : 17*(4*(B.toNat:ℝ))^2 = 16*(2^n)^2 + 4*(2*(A.toNat:ℝ))^2 := by
-      rw [be,ae]
-      linarith only [hn]
-    exact_mod_cast he
+  obtain ⟨r,⟨n,a,b,h,k⟩,h1,h2⟩ := logs_dense.exists_between
+    (show -arsinh 4 < arsinh (1/(2*M+4)) - arsinh 4 by norm_num; positivity)
+  set t := r+arsinh 4 with ht
+  have hA : sinh t * 2^n = (4*a+17*b : ℤ) := by
+    rw [ht,sinh_add,sinh_arsinh,cosh_arsinh]; norm_num; linear_combination √17*k+4*h+b*s17
+  have hB : cosh t * 2^n = (a+4*b : ℤ) * √17 := by
+    rw [ht,cosh_add,sinh_arsinh,cosh_arsinh]; norm_num; linear_combination √17*h+4*k
+  have sp : (0:ℝ) < (4*a+17*b : ℤ) := hA ▸ mul_pos (sinh_pos_iff.mpr (by linarith)) (by positivity)
+  have cp : (0:ℝ) < (a+4*b : ℤ) := pos_of_mul_pos_left (hB ▸ mul_pos (cosh_pos t) (by positivity)) (sqrt_nonneg 17)
+  have sl := sinh_lt_sinh.mpr (show t < arsinh (1/(2*M+4)) by linarith)
+  rw [sinh_arsinh,lt_div_iff₀ (by positivity)] at sl
+  lift 4*a+17*b to ℕ using by exact_mod_cast sp.le with A
+  lift a+4*b to ℕ using by exact_mod_cast cp.le with B
+  push_cast at *
+  have hl : (A:ℝ)*(2*M+4) < 2^n := by
+    rw [← hA,mul_right_comm]; exact mul_lt_of_lt_one_left (by positivity) sl
+  have hn : 17*(B:ℝ)^2 = (2^n)^2 + (A:ℝ)^2 := by
+    linear_combination (2^n)^2*cosh_sq t-(cosh t*2^n+B*√17)*hB+(sinh t*2^n+A)*hA-(B:ℝ)^2*s17
+  have hM : 0 ≤ (M:ℝ)*A := by positivity
+  refine ⟨n,4*B,2*A,by exact_mod_cast (by positivity : (0:ℝ) < 2*A),?_,?_,?_⟩
+  · exact_mod_cast (by nlinarith : (M:ℝ)*(2*A) < 2^n)
+  · exact_mod_cast (lt_of_pow_lt_pow_left₀ 2 (by positivity) (by nlinarith) : (4:ℝ)*B < 2^n)
+  · exact_mod_cast (by linear_combination 16*hn : 17*(4*(B:ℝ))^2 = 16*(2^n)^2 + 4*(2*(A:ℝ))^2)
 
 end HalfUnits
 
