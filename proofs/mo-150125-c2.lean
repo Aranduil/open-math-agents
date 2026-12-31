@@ -5,265 +5,125 @@ open OMA.S_mo_150125_c2
 open scoped Manifold ContDiff
 
 /-- reflection in the horizontal axis -/
-noncomputable def rho : Plane ≃ᵢ Plane where
-  toFun p := !₂[p 0, - p 1]
-  invFun p := !₂[p 0, - p 1]
-  left_inv p := by ext i; fin_cases i <;> simp
-  right_inv p := by ext i; fin_cases i <;> simp
-  isometry_toFun := by
-    refine Isometry.of_dist_eq fun p q => ?_
-    rw [EuclideanSpace.dist_eq, EuclideanSpace.dist_eq]
-    simp only [Fin.sum_univ_two, Real.dist_eq, sq_abs, Matrix.cons_val_zero, Matrix.cons_val_one]
-    congr 1
-    ring
+noncomputable def rho : Plane ≃ₗᵢ[ℝ] Plane := .piLpCongrRight 2 ![.refl ℝ ℝ, .neg ℝ]
 
-lemma rho_apply (p : Plane) : rho p = !₂[p 0, - p 1] := rfl
+/-- positions on an axis; the punctures are at `pt n (4 * k + 2)` -/
+noncomputable def pt (n m : ℕ) : ℝ := (m - 2 * n) / (2 * n)
 
-lemma rho_rho (p : Plane) : rho (rho p) = p := rho.toEquiv.left_inv p
+lemma pt_mono {n : ℕ} (hn : 2 ≤ n) : StrictMono (pt n) := fun x y h => by
+  have : (0 : ℝ) < n := by positivity
+  unfold pt; gcongr
 
-lemma mem_ball_iff (p : Plane) : p ∈ Metric.ball (0 : Plane) 1 ↔ p 0 ^ 2 + p 1 ^ 2 < 1 := by
-  rw [mem_ball_zero_iff, EuclideanSpace.norm_eq, Real.sqrt_lt' one_pos]
-  simp [Fin.sum_univ_two]
-
-/-- the positions of the punctures -/
-noncomputable def pt (n k : ℕ) : ℝ := (2 * k + 1 - n) / n
-
-lemma pt_inj {n : ℕ} (hn : 2 ≤ n) {j k : ℕ} (h : pt n j = pt n k) : j = k := by
-  have hn' : (n : ℝ) ≠ 0 := by positivity
-  unfold pt at h
-  field_simp at h
-  have : (j : ℝ) = k := by linarith
-  exact_mod_cast this
-
-lemma pt_sq {n k : ℕ} (hn : 2 ≤ n) (hk : k < n) : pt n k ^ 2 < 1 := by
-  have hn' : (0 : ℝ) < n := by positivity
-  have hk' : (k : ℝ) + 1 ≤ n := by exact_mod_cast hk
-  have hk0 : (0 : ℝ) ≤ k := by positivity
-  unfold pt
-  rw [sq_lt_one_iff_abs_lt_one, abs_lt]
-  constructor
-  · rw [lt_div_iff₀ hn']; linarith
-  · rw [div_lt_iff₀ hn']; linarith
-
-lemma pt_neg {n k : ℕ} (hn : 2 ≤ n) (hk : k < n) : pt n (n - 1 - k) = - pt n k := by
-  have hn' : (n : ℝ) ≠ 0 := by positivity
-  have : ((n - 1 - k : ℕ) : ℝ) = n - 1 - k := by
-    rw [Nat.sub_sub, Nat.cast_sub (by omega)]; push_cast; ring
-  unfold pt
-  rw [this]
-  field_simp
-  ring
-
-noncomputable def SA (n : ℕ) : Finset Plane := (Finset.range n).image fun k => !₂[pt n k, 0]
-noncomputable def SB (n : ℕ) : Finset Plane := (Finset.range n).image fun k => !₂[0, pt n k]
-
-lemma mem_SA {n : ℕ} {p : Plane} : p ∈ SA n ↔ ∃ k < n, p 0 = pt n k ∧ p 1 = 0 := by
-  simp only [SA, Finset.mem_image, Finset.mem_range]
-  constructor
-  · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, by simp, by simp⟩
-  · rintro ⟨k, hk, h0, h1⟩
-    refine ⟨k, hk, ?_⟩
-    ext i; fin_cases i <;> simp [h0, h1]
-
-lemma mem_SB {n : ℕ} {p : Plane} : p ∈ SB n ↔ ∃ k < n, p 0 = 0 ∧ p 1 = pt n k := by
-  simp only [SB, Finset.mem_image, Finset.mem_range]
-  constructor
-  · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, by simp, by simp⟩
-  · rintro ⟨k, hk, h0, h1⟩
-    refine ⟨k, hk, ?_⟩
-    ext i; fin_cases i <;> simp [h0, h1]
+noncomputable def S (n : ℕ) (i : Fin 2) : Finset Plane :=
+  (Finset.range n).image fun k => PiLp.single 2 i (pt n (4 * k + 2))
 
 def disc (S : Finset Plane) : TopologicalSpace.Opens Plane :=
   ⟨Metric.ball 0 1 \ (S : Set Plane), Metric.isOpen_ball.sdiff S.finite_toSet.isClosed⟩
 
-lemma mem_disc {S : Finset Plane} {p : Plane} :
-    p ∈ disc S ↔ p 0 ^ 2 + p 1 ^ 2 < 1 ∧ p ∉ S := by
-  rw [← mem_ball_iff]; rfl
+lemma pt_eq {n a b : ℕ} (hn : 2 ≤ n) {i : Fin 2}
+    (h : (PiLp.single 2 i (pt n a) : Plane) = PiLp.single 2 i (pt n b)) : a = b :=
+  (pt_mono hn).injective (by simpa using congr($h i))
 
-lemma punctured_A {n : ℕ} (hn : 2 ≤ n) : IsPuncturedDisc n (disc (SA n) : Set Plane) := by
-  refine ⟨SA n, ?_, ?_, ⟨Homeomorph.refl _⟩⟩
-  · intro p hp
-    obtain ⟨k, hk, h0, h1⟩ := mem_SA.1 hp
-    rw [mem_ball_iff, h0, h1]
-    simpa using pt_sq hn hk
-  · rw [SA, Finset.card_image_of_injective, Finset.card_range]
+lemma mem_ball_pt {n m : ℕ} (i : Fin 2) (h0 : 0 < m) (h : m < 4 * n) :
+    (PiLp.single 2 i (pt n m) : Plane) ∈ Metric.ball 0 1 := by
+  have h1 : (0 : ℝ) < m := by exact_mod_cast h0
+  have h2 : (m : ℝ) < 4 * n := by exact_mod_cast h
+  have h3 : (0 : ℝ) < 2 * n := by linarith
+  rw [mem_ball_zero_iff, PiLp.norm_single, Real.norm_eq_abs, pt, abs_div, abs_of_pos h3, div_lt_one h3, abs_lt]
+  constructor <;> linarith
+
+lemma punctured {n : ℕ} (hn : 2 ≤ n) (i : Fin 2) : IsPuncturedDisc n (disc (S n i) : Set Plane) := by
+  refine ⟨S n i, fun p hp => ?_, ?_, ⟨Homeomorph.refl _⟩⟩
+  · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hp
+    rw [Finset.mem_range] at hk
+    exact mem_ball_pt i (by omega) (by omega)
+  · rw [S, Finset.card_image_of_injective, Finset.card_range]
     intro j k h
-    exact pt_inj hn (by simpa using congrArg (fun p : Plane => p 0) h)
+    have := pt_eq hn h
+    omega
 
-lemma punctured_B {n : ℕ} (hn : 2 ≤ n) : IsPuncturedDisc n (disc (SB n) : Set Plane) := by
-  refine ⟨SB n, ?_, ?_, ⟨Homeomorph.refl _⟩⟩
-  · intro p hp
-    obtain ⟨k, hk, h0, h1⟩ := mem_SB.1 hp
-    rw [mem_ball_iff, h0, h1]
-    simpa using pt_sq hn hk
-  · rw [SB, Finset.card_image_of_injective, Finset.card_range]
-    intro j k h
-    exact pt_inj hn (by simpa using congrArg (fun p : Plane => p 1) h)
+lemma fixed (p : Plane) : rho p = p ↔ p 1 = 0 := by
+  simp [rho, PiLp.ext_iff, Fin.forall_fin_two, CharZero.neg_eq_self_iff]
 
-lemma image_eq {S : Finset Plane} (h : ∀ p ∈ S, rho p ∈ S) :
-    rho '' (disc S : Set Plane) = disc S := by
-  have key : ∀ p ∈ disc S, rho p ∈ disc S := by
+lemma image_eq {n : ℕ} (i : Fin 2) : rho '' (disc (S n i) : Set Plane) = disc (S n i) := by
+  have inv : ∀ p, rho (rho p) = p := fun p => by ext j; fin_cases j <;> simp [rho]
+  have hS : ∀ p ∈ S n i, rho p ∈ S n i := by
     intro p hp
-    rw [mem_disc] at hp ⊢
-    refine ⟨by simpa [rho_apply] using hp.1, fun hq => hp.2 ?_⟩
-    simpa [rho_rho] using h _ hq
-  ext p
-  constructor
-  · rintro ⟨q, hq, rfl⟩; exact key q hq
-  · intro hp; exact ⟨rho p, key p hp, rho_rho p⟩
-
-lemma rho_SA {n : ℕ} : ∀ p ∈ SA n, rho p ∈ SA n := by
-  intro p hp
-  obtain ⟨k, hk, h0, h1⟩ := mem_SA.1 hp
-  exact mem_SA.2 ⟨k, hk, by simp [rho_apply, h0], by simp [rho_apply, h1]⟩
-
-lemma rho_SB {n : ℕ} (hn : 2 ≤ n) : ∀ p ∈ SB n, rho p ∈ SB n := by
-  intro p hp
-  obtain ⟨k, hk, h0, h1⟩ := mem_SB.1 hp
-  exact mem_SB.2 ⟨n - 1 - k, by omega, by simp [rho_apply, h0],
-    by simp [rho_apply, h1, pt_neg hn hk]⟩
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hp
+    rw [Finset.mem_range] at hk
+    fin_cases i
+    · rwa [(fixed _).2 (by simp)]
+    · refine Finset.mem_image.2 ⟨n - 1 - k, Finset.mem_range.2 (by omega), ?_⟩
+      have : pt n (4 * (n - 1 - k) + 2) = - pt n (4 * k + 2) := by
+        rw [show 4 * (n - 1 - k) + 2 = 4 * n - (4 * k + 2) by omega]
+        unfold pt; rw [Nat.cast_sub (by omega)]; push_cast; ring
+      ext j; fin_cases j <;> simp [rho, this]
+  have key : ∀ p ∈ disc (S n i), rho p ∈ disc (S n i) := fun p hp =>
+    ⟨by simpa using hp.1, fun h => hp.2 (by simpa [inv] using hS _ h)⟩
+  exact (Set.image_subset_iff.2 key).antisymm fun p hp => ⟨rho p, key p hp, inv p⟩
 
 /-- Two points of the axis in `A` on different sides of a puncture cannot be mapped to points of the
 axis whose joining segment lies in `B`. -/
-lemma no_cross {n : ℕ} (g : disc (SB n) → disc (SA n)) (hg : Continuous g)
-    (hfix : ∀ b : disc (SB n), (b : Plane) 1 = 0 → (g b : Plane) 1 = 0)
-    (b c : disc (SB n)) (hb : (b : Plane) 1 = 0) (hc : (c : Plane) 1 = 0)
-    (hsign : 0 ≤ (b : Plane) 0 * (c : Plane) 0)
-    (k : ℕ) (hk : k < n) (h1 : (g b : Plane) 0 < pt n k) (h2 : pt n k < (g c : Plane) 0) :
+lemma no_cross {n : ℕ} (g : disc (S n 1) → disc (S n 0)) (hg : Continuous g)
+    (hfix : ∀ b : disc (S n 1), b.1 1 = 0 → (g b).1 1 = 0)
+    (b c : disc (S n 1)) (hb : b.1 1 = 0) (hc : c.1 1 = 0) (hsign : 0 ≤ b.1 0 * c.1 0)
+    (k : ℕ) (hk : k < n) (h1 : (g b).1 0 < pt n (4 * k + 2)) (h2 : pt n (4 * k + 2) < (g c).1 0) :
     False := by
-  have hbB := mem_disc.1 b.2
-  have hcB := mem_disc.1 c.2
-  rw [hb] at hbB
-  rw [hc] at hcB
-  set s := (b : Plane) 0 with hs
-  set t := (c : Plane) 0 with ht
-  have hs1 : |s| < 1 := (sq_lt_one_iff_abs_lt_one s).1 (by linarith [hbB.1])
-  have ht1 : |t| < 1 := (sq_lt_one_iff_abs_lt_one t).1 (by linarith [hcB.1])
-  rw [abs_lt] at hs1 ht1
-  have hmem : ∀ u : Set.uIcc s t, (!₂[(u : ℝ), 0] : Plane) ∈ disc (SB n) := by
-    rintro ⟨u, hu⟩
-    have hu' := Set.mem_uIcc.1 hu
-    rw [mem_disc]
-    refine ⟨?_, fun hS => ?_⟩
-    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-      have : u ^ 2 < 1 := by
-        rw [sq_lt_one_iff_abs_lt_one, abs_lt]
-        rcases hu' with h | h <;> constructor <;> linarith [h.1, h.2, hs1.1, hs1.2, ht1.1, ht1.2]
-      linarith
-    · obtain ⟨j, hj, e0, e1⟩ := mem_SB.1 hS
-      have e0 : u = 0 := by simpa using e0
-      have e2 : (0 : ℝ) = pt n j := by simpa using e1
-      subst e0
-      have : s = 0 ∨ t = 0 := by
-        by_contra hcon
-        push Not at hcon
-        rcases hu' with h | h
-        · have := lt_of_le_of_ne h.1 hcon.1
-          have := lt_of_le_of_ne h.2 (Ne.symm hcon.2)
-          nlinarith
-        · have := lt_of_le_of_ne h.1 hcon.2
-          have := lt_of_le_of_ne h.2 (Ne.symm hcon.1)
-          nlinarith
-      rcases this with h | h
-      · exact hbB.2 (mem_SB.2 ⟨j, hj, h, by rw [hb, e2]⟩)
-      · exact hcB.2 (mem_SB.2 ⟨j, hj, h, by rw [hc, e2]⟩)
-  let γ : Set.uIcc s t → disc (SB n) := fun u => ⟨!₂[(u : ℝ), 0], hmem u⟩
-  have hγ : Continuous γ := by
-    refine Continuous.subtype_mk ?_ _
-    fun_prop
-  have hh : Continuous fun u => (g (γ u) : Plane) 0 := by
-    have : Continuous fun u => (g (γ u) : Plane) := continuous_subtype_val.comp (hg.comp hγ)
-    fun_prop
-  have hpre : PreconnectedSpace (Set.uIcc s t) :=
-    Subtype.preconnectedSpace isPreconnected_uIcc
-  have es : γ ⟨s, Set.left_mem_uIcc⟩ = b := by
-    apply Subtype.ext; ext i; fin_cases i <;> simp [γ, hs, hb]
-  have et : γ ⟨t, Set.right_mem_uIcc⟩ = c := by
-    apply Subtype.ext; ext i; fin_cases i <;> simp [γ, ht, hc]
-  obtain ⟨u, hu⟩ := mem_range_of_exists_le_of_exists_ge (c := pt n k) hh
-    ⟨⟨s, Set.left_mem_uIcc⟩, by rw [es]; exact h1.le⟩
-    ⟨⟨t, Set.right_mem_uIcc⟩, by rw [et]; exact h2.le⟩
-  exact (mem_disc.1 (g (γ u)).2).2 (mem_SA.2 ⟨k, hk, hu, hfix _ (by simp [γ])⟩)
-
-lemma point_mem {n : ℕ} (hn : 2 ≤ n) (m : ℕ) (hm : 0 < m) (hm' : m < 4 * n)
-    (hodd : ∀ k : ℕ, m ≠ 4 * k + 2) :
-    (!₂[((m : ℝ) / 2 - n) / n, 0] : Plane) ∈ disc (SA n) := by
-  have hn' : (0 : ℝ) < n := by positivity
-  have h1 : (0 : ℝ) < m := by exact_mod_cast hm
-  have h2 : (m : ℝ) < 4 * n := by exact_mod_cast hm'
-  rw [mem_disc]
-  constructor
-  · simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    have : (((m : ℝ) / 2 - n) / n) ^ 2 < 1 := by
-      rw [sq_lt_one_iff_abs_lt_one, abs_lt]
-      constructor
-      · rw [lt_div_iff₀ hn']; linarith
-      · rw [div_lt_iff₀ hn']; linarith
-    linarith
-  · intro h
-    obtain ⟨k, -, h0, -⟩ := mem_SA.1 h
-    have h0 : ((m : ℝ) / 2 - n) / n = pt n k := by simpa using h0
-    unfold pt at h0
-    rw [div_left_inj' hn'.ne'] at h0
-    apply hodd k
-    have : (m : ℝ) = 4 * k + 2 := by linarith
-    exact_mod_cast this
+  have hline : ∀ p ∈ segment ℝ b.1 c.1, p 1 = 0 := by
+    rintro p ⟨u, v, -, -, -, rfl⟩
+    simp [hb, hc]
+  have hseg : segment ℝ b.1 c.1 ⊆ disc (S n 1) := by
+    intro p hp
+    refine ⟨(convex_ball 0 1).segment_subset b.2.1 c.2.1 hp, fun hS => ?_⟩
+    have h0 : p = 0 := by
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hS
+      have := hline _ hp
+      simp at this
+      simp [this]
+    have key : ∀ q : disc (S n 1), q.1 1 = 0 → q.1 0 ≠ 0 := fun q h1 h2 => q.2.2 (by
+      rw [show q.1 = p by rw [h0]; ext i; fin_cases i <;> simp [h1, h2]]; exact hS)
+    obtain ⟨u, v, hu, hv, huv, h⟩ := hp
+    have e := congr($h 0)
+    simp [h0] at e
+    have := convex_Ioi (0 : ℝ) (mul_self_pos.2 (key b hb))
+      (hsign.lt_of_ne' (mul_ne_zero (key b hb) (key c hc))) hu hv huv
+    simp at this
+    nlinarith [congrArg (b.1 0 * ·) e]
+  have := Subtype.preconnectedSpace (convex_segment (𝕜 := ℝ) b.1 c.1).isPreconnected
+  obtain ⟨d, hd⟩ := intermediate_value_univ (X := segment ℝ b.1 c.1) ⟨_, left_mem_segment ℝ _ _⟩
+    ⟨_, right_mem_segment ℝ _ _⟩ (f := fun p => (g (Set.inclusion hseg p)).1 0) (by fun_prop)
+    ⟨h1.le, h2.le⟩
+  exact (g (Set.inclusion hseg d)).2.2 (Finset.mem_image.2 ⟨k, Finset.mem_range.2 hk, by
+    ext i; fin_cases i <;> simp [← hd, hfix (Set.inclusion hseg d) (hline _ d.2)]⟩)
 
 lemma main_aux (n : ℕ) (hn : 2 ≤ n) : ¬ Question n := by
   intro H
-  obtain ⟨f, hf⟩ := H (disc (SA n)) (disc (SB n)) (punctured_A hn) (punctured_B hn)
-  have hf := hf rho (image_eq rho_SA) (image_eq (rho_SB hn))
-  have hn' : (0 : ℝ) < n := by positivity
-  have fixed : ∀ p : Plane, p 1 = 0 → rho p = p := by
-    intro p hp; ext i; fin_cases i <;> simp [rho_apply, hp]
-  have fixed' : ∀ p : Plane, rho p = p → p 1 = 0 := by
-    intro p hp
-    have := congrArg (fun p : Plane => p 1) hp
-    simp only [rho_apply, PiLp.toLp_apply, Matrix.cons_val_one] at this
-    simp at this
-    linarith
-  have hF : ∀ a : disc (SA n), (a : Plane) 1 = 0 → (f a : Plane) 1 = 0 := fun a ha =>
-    fixed' _ (hf a a (fixed _ ha).symm).symm
-  have hG : ∀ b : disc (SB n), (b : Plane) 1 = 0 → (f.symm b : Plane) 1 = 0 := by
+  obtain ⟨f, hf⟩ := H (disc (S n 0)) (disc (S n 1)) (punctured hn 0) (punctured hn 1)
+  replace hf := hf rho.toIsometryEquiv (image_eq 0) (image_eq 1)
+  have hF : ∀ a : disc (S n 0), a.1 1 = 0 → (f a).1 1 = 0 := fun a ha =>
+    (fixed _).1 (hf a a ((fixed _).2 ha).symm).symm
+  have hG : ∀ b : disc (S n 1), b.1 1 = 0 → (f.symm b).1 1 = 0 := by
     intro b hb
-    have hm : rho (f.symm b) ∈ disc (SA n) := by
-      have : rho (f.symm b) ∈ (disc (SA n) : Set Plane) := by
-        rw [← image_eq (rho_SA (n := n))]; exact ⟨_, (f.symm b).2, rfl⟩
-      exact this
-    have h := hf (f.symm b) ⟨_, hm⟩ rfl
-    rw [f.apply_symm_apply, fixed _ hb] at h
-    have h2 : (⟨_, hm⟩ : disc (SA n)) = f.symm b := by
-      apply f.injective
-      exact (Subtype.ext h : f ⟨_, hm⟩ = b).trans (f.apply_symm_apply b).symm
-    exact fixed' _ (congrArg Subtype.val h2)
-  let a : disc (SA n) := ⟨_, point_mem hn 1 (by omega) (by omega) (by omega)⟩
-  let b : disc (SA n) := ⟨_, point_mem hn 4 (by omega) (by omega) (by omega)⟩
-  let c : disc (SA n) := ⟨_, point_mem hn 7 (by omega) (by omega) (by omega)⟩
-  have a1 : (a : Plane) 1 = 0 := by simp [a]
-  have b1 : (b : Plane) 1 = 0 := by simp [b]
-  have c1 : (c : Plane) 1 = 0 := by simp [c]
-  have hab : (a : Plane) 0 < pt n 0 := by
-    simp only [a, pt, Matrix.cons_val_zero]
-    gcongr; norm_num
-  have hb0 : pt n 0 < (b : Plane) 0 := by
-    simp only [b, pt, Matrix.cons_val_zero]
-    gcongr; norm_num
-  have hb1 : (b : Plane) 0 < pt n 1 := by
-    simp only [b, pt, Matrix.cons_val_zero]
-    gcongr; norm_num
-  have hc1 : pt n 1 < (c : Plane) 0 := by
-    simp only [c, pt, Matrix.cons_val_zero]
-    gcongr; norm_num
-  have cross := fun (x y : disc (SA n)) (hx : (x : Plane) 1 = 0) (hy : (y : Plane) 1 = 0)
-      (hs : 0 ≤ (f x : Plane) 0 * (f y : Plane) 0) (k : ℕ) (hk : k < n)
-      (h1 : (x : Plane) 0 < pt n k) (h2 : pt n k < (y : Plane) 0) =>
-    no_cross f.symm f.symm.continuous hG (f x) (f y) (hF x hx) (hF y hy) hs k hk
-      (by rwa [f.symm_apply_apply]) (by rwa [f.symm_apply_apply])
-  have n1 := lt_of_not_ge fun h => cross a b a1 b1 h 0 (by omega) hab hb0
-  have n2 := lt_of_not_ge fun h => cross b c b1 c1 h 1 (by omega) hb1 hc1
-  have n3 := lt_of_not_ge fun h => cross a c a1 c1 h 0 (by omega) hab (hb0.trans (hb1.trans hc1))
-  have := mul_pos_of_neg_of_neg n1 n2
-  nlinarith [mul_neg_of_pos_of_neg this n3, sq_nonneg ((f a : Plane) 0 * (f b : Plane) 0 * (f c : Plane) 0)]
+    have hm : rho (f.symm b).1 ∈ disc (S n 0) := (image_eq 0).subset ⟨_, (f.symm b).2, rfl⟩
+    have h : f ⟨_, hm⟩ = b := Subtype.ext ((hf (f.symm b) ⟨_, hm⟩ rfl).trans
+      (by rw [f.apply_symm_apply]; exact (fixed _).2 hb))
+    exact (fixed _).1 (congrArg Subtype.val (f.injective (h.trans (f.apply_symm_apply b).symm)))
+  -- three test points on the axis, in different gaps between the punctures
+  have ht : ∀ i < 3, (PiLp.single 2 0 (pt n (3 * i + 1)) : Plane) ∈ disc (S n 0) := by
+    refine fun i hi => ⟨mem_ball_pt 0 (by omega) (by omega), fun h => ?_⟩
+    obtain ⟨k, -, h⟩ := Finset.mem_image.1 h
+    have := pt_eq hn h
+    omega
+  have cross : ∀ i j (hi : i < 3) (hj : j < 3), i < j →
+      (f ⟨_, ht i hi⟩).1 0 * (f ⟨_, ht j hj⟩).1 0 < 0 := fun i j hi hj h =>
+    lt_of_not_ge fun hs => no_cross f.symm f.symm.continuous hG _ _ (hF _ (by simp)) (hF _ (by simp)) hs
+      i (by omega) (by simpa using pt_mono hn (by omega : 3 * i + 1 < 4 * i + 2))
+      (by simpa using pt_mono hn (by omega : 4 * i + 2 < 3 * j + 1))
+  have n1 := cross 0 1 (by omega) (by omega) (by omega)
+  have n2 := cross 1 2 (by omega) (by omega) (by omega)
+  have n3 := cross 0 2 (by omega) (by omega) (by omega)
+  nlinarith [mul_neg_of_pos_of_neg (mul_pos_of_neg_of_neg n1 n2) n3, sq_nonneg
+    ((f ⟨_, ht 0 (by omega)⟩).1 0 * (f ⟨_, ht 1 (by omega)⟩).1 0 * (f ⟨_, ht 2 (by omega)⟩).1 0)]
 
 end OMA.P_mo_150125_c2
 
