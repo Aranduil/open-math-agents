@@ -4,19 +4,11 @@ namespace OMA.S_oeis_a287551
 
 open Filter Topology
 
-
-
-
-
 /-! ### One pass -/
 
 /-- A word is closed when the pass over it followed by any word is the pass over it followed by
 the pass over that word. -/
 def Closed (u : List ℕ) : Prop := ∀ y, step (u ++ y) = step u ++ step y
-
-lemma closed_append {u v : List ℕ} (hu : Closed u) (hv : Closed v) : Closed (u ++ v) := by
-  intro y
-  rw [List.append_assoc, hu (v ++ y), hv y, hu v, List.append_assoc]
 
 /-! ### Tokens -/
 
@@ -80,7 +72,7 @@ lemma tau_valid (s : List ℕ) : Valid (tau s) := by
 lemma valid_cons {k : ℕ} {s : List ℕ} (h : Valid (k :: s)) : k ≤ 5 ∧ Valid s :=
   ⟨h k (by simp), fun x hx => h x (by simp [hx])⟩
 
-lemma valid_single {x : ℕ} (hx : x ≤ 5) : Valid [x] := by
+lemma valid_single {x : ℕ} (hx : x ≤ 5 := by norm_num) : Valid [x] := by
   intro y hy
   simp at hy
   omega
@@ -144,7 +136,7 @@ lemma iter_eq (n : ℕ) : iter n = flat (tau^[n] [0]) := by
   | zero => rfl
   | succ n ih =>
     rw [show iter (n + 1) = step (iter n) from rfl, ih,
-      step_flat _ (tauIter_valid n _ (valid_single (by norm_num))),
+      step_flat _ (tauIter_valid n _ (valid_single)),
       ← Function.iterate_succ_apply' tau n]
 
 /-- Iterate n + 2 is iterate n followed by the word of tau^n(T2). -/
@@ -163,7 +155,7 @@ lemma iter_length_lin (n : ℕ) : n + 2 ≤ (iter n).length ∧ n + 3 ≤ (iter 
     obtain ⟨h0, h1⟩ := ih
     refine ⟨h1, ?_⟩
     rw [show n + 1 + 1 = n + 2 from rfl, iter_two, List.length_append]
-    have h2 := flat_length_ge (tau^[n] [2]) (tauIter_valid _ _ (valid_single (by norm_num)))
+    have h2 := flat_length_ge (tau^[n] [2]) (tauIter_valid _ _ (valid_single))
     have h3 := List.length_pos_of_ne_nil (tauIter_ne_nil n [2] (by simp))
     omega
 
@@ -256,7 +248,7 @@ lemma g_append (u v : List ℕ) : g (u ++ v) = g u + g v := by
   unfold g
   rw [flat_append, gL_append]
 
-lemma g_eq (s : List ℕ) (z o : ℕ) (hz : (flat s).count 0 = z) (ho : (flat s).count 1 = o) :
+lemma g_eq (s : List ℕ) (z o : ℕ) (hz : (flat s).count 0 = z) (ho : (flat s).count 1 = o := by decide +kernel) :
     g s = z - cc * o := by
   unfold g gL
   rw [hz, ho]
@@ -274,45 +266,45 @@ lemma R_tok (k : ℕ) (hk : k ≤ 5) : R [k] = 0 := by
   have hf := phi_sq
   unfold R
   interval_cases k
-  · rw [g_eq _ 21 10 (by decide +kernel) (by decide +kernel),
-      g_eq _ 13 6 (by decide +kernel) (by decide +kernel),
-      g_eq _ 5 2 (by decide +kernel) (by decide +kernel),
-      g_eq _ 3 1 (by decide +kernel) (by decide +kernel)]
+  · rw [g_eq _ 21 10 (by decide +kernel),
+      g_eq _ 13 6 (by decide +kernel),
+      g_eq _ 5 2 (by decide +kernel),
+      g_eq _ 3 1 (by decide +kernel)]
     unfold cc psi
     push_cast
     linear_combination (-70 / 11 : ℝ) * hf
-  · rw [g_eq _ 34 15 (by decide +kernel) (by decide +kernel),
-      g_eq _ 21 10 (by decide +kernel) (by decide +kernel),
-      g_eq _ 8 4 (by decide +kernel) (by decide +kernel),
-      g_eq _ 5 2 (by decide +kernel) (by decide +kernel)]
+  · rw [g_eq _ 34 15 (by decide +kernel),
+      g_eq _ 21 10 (by decide +kernel),
+      g_eq _ 8 4 (by decide +kernel),
+      g_eq _ 5 2 (by decide +kernel)]
     unfold cc psi
     push_cast
     linear_combination (-120 / 11 : ℝ) * hf
-  · rw [g_eq _ 34 15 (by decide +kernel) (by decide +kernel),
-      g_eq _ 21 9 (by decide +kernel) (by decide +kernel),
-      g_eq _ 8 4 (by decide +kernel) (by decide +kernel),
-      g_eq _ 5 3 (by decide +kernel) (by decide +kernel)]
+  · rw [g_eq _ 34 15 (by decide +kernel),
+      g_eq _ 21 9 (by decide +kernel),
+      g_eq _ 8 4 (by decide +kernel),
+      g_eq _ 5 3 (by decide +kernel)]
     unfold cc psi
     push_cast
     linear_combination (-120 / 11 : ℝ) * hf
-  · rw [g_eq _ 55 25 (by decide +kernel) (by decide +kernel),
-      g_eq _ 34 15 (by decide +kernel) (by decide +kernel),
-      g_eq _ 13 6 (by decide +kernel) (by decide +kernel),
-      g_eq _ 8 4 (by decide +kernel) (by decide +kernel)]
+  · rw [g_eq _ 55 25 (by decide +kernel),
+      g_eq _ 34 15 (by decide +kernel),
+      g_eq _ 13 6 (by decide +kernel),
+      g_eq _ 8 4 (by decide +kernel)]
     unfold cc psi
     push_cast
     linear_combination (-190 / 11 : ℝ) * hf
-  · rw [g_eq _ 68 31 (by decide +kernel) (by decide +kernel),
-      g_eq _ 42 19 (by decide +kernel) (by decide +kernel),
-      g_eq _ 16 7 (by decide +kernel) (by decide +kernel),
-      g_eq _ 10 5 (by decide +kernel) (by decide +kernel)]
+  · rw [g_eq _ 68 31 (by decide +kernel),
+      g_eq _ 42 19 (by decide +kernel),
+      g_eq _ 16 7 (by decide +kernel),
+      g_eq _ 10 5 (by decide +kernel)]
     unfold cc psi
     push_cast
     linear_combination (-240 / 11 : ℝ) * hf
-  · rw [g_eq _ 89 41 (by decide +kernel) (by decide +kernel),
-      g_eq _ 55 25 (by decide +kernel) (by decide +kernel),
-      g_eq _ 21 9 (by decide +kernel) (by decide +kernel),
-      g_eq _ 13 6 (by decide +kernel) (by decide +kernel)]
+  · rw [g_eq _ 89 41 (by decide +kernel),
+      g_eq _ 55 25 (by decide +kernel),
+      g_eq _ 21 9 (by decide +kernel),
+      g_eq _ 13 6 (by decide +kernel)]
     unfold cc psi
     push_cast
     linear_combination (-310 / 11 : ℝ) * hf
@@ -344,35 +336,35 @@ lemma u_one (J : ℕ) : g (tau^[J] [1]) = u 0 (J + 1) := by
 noncomputable def v (j : ℕ) : ℝ := u 0 (j + 1) - psi * u 0 j
 
 lemma v_rec (j : ℕ) : v (j + 4) = -v (j + 1) := by
-  have h := R_zero (tau^[j] [0]) (tauIter_valid j _ (valid_single (by norm_num)))
+  have h := R_zero (tau^[j] [0]) (tauIter_valid j _ (valid_single))
   unfold R at h
   rw [u_shift, u_shift, u_shift, u_shift] at h
   unfold v
   rw [show j + 4 + 1 = j + 5 from rfl, show j + 1 + 1 = j + 2 from rfl]
   linarith
 
-lemma u0_val (j z o : ℕ) (hz : (flat (tau^[j] [0])).count 0 = z)
-    (ho : (flat (tau^[j] [0])).count 1 = o) : u 0 j = z - cc * o :=
+lemma u0_val (j z o : ℕ) (hz : (flat (tau^[j] [0])).count 0 = z := by decide)
+    (ho : (flat (tau^[j] [0])).count 1 = o := by decide) : u 0 j = z - cc * o :=
   g_eq _ z o hz ho
 
 lemma v_base : |v 1| ≤ 1.1 ∧ |v 2| ≤ 1.1 ∧ |v 3| ≤ 1.1 := by
   have hf := phi_sq
   obtain ⟨hp1, hp2⟩ := phi_bounds
   have e1 : v 1 = (4 + 5 * phi) / 11 := by
-    rw [show v 1 = u 0 2 - psi * u 0 1 from rfl, u0_val 2 5 2 (by decide) (by decide),
-      u0_val 1 3 1 (by decide) (by decide)]
+    rw [show v 1 = u 0 2 - psi * u 0 1 from rfl, u0_val 2 5 2,
+      u0_val 1 3 1]
     unfold cc psi
     push_cast
     linear_combination (-10 / 11 : ℝ) * hf
   have e2 : v 2 = (-3 - phi) / 11 := by
-    rw [show v 2 = u 0 3 - psi * u 0 2 from rfl, u0_val 3 8 4 (by decide) (by decide),
-      u0_val 2 5 2 (by decide) (by decide)]
+    rw [show v 2 = u 0 3 - psi * u 0 2 from rfl, u0_val 3 8 4,
+      u0_val 2 5 2]
     unfold cc psi
     push_cast
     linear_combination (-20 / 11 : ℝ) * hf
   have e3 : v 3 = (-1 - 4 * phi) / 11 := by
-    rw [show v 3 = u 0 4 - psi * u 0 3 from rfl, u0_val 4 13 6 (by decide) (by decide),
-      u0_val 3 8 4 (by decide) (by decide)]
+    rw [show v 3 = u 0 4 - psi * u 0 3 from rfl, u0_val 4 13 6,
+      u0_val 3 8 4]
     unfold cc psi
     push_cast
     linear_combination (-40 / 11 : ℝ) * hf
@@ -394,11 +386,11 @@ lemma a_bound (j : ℕ) : |u 0 j| ≤ 2.9 := by
   obtain ⟨hp1, hp2⟩ := phi_bounds
   obtain ⟨hc1, hc2⟩ := cc_bounds
   rcases j with _ | j
-  · rw [u0_val 0 2 0 (by decide) (by decide)]
+  · rw [u0_val 0 2 0]
     norm_num
   · induction j with
     | zero =>
-      rw [u0_val 1 3 1 (by decide) (by decide), abs_le]
+      rw [u0_val 1 3 1, abs_le]
       push_cast
       constructor <;> linarith
     | succ j ih =>
@@ -561,7 +553,7 @@ lemma Phi_iter (J : ℕ) : Phi (tau^[J] [0]) = phi ^ J := by
   induction J with
   | zero => simp [Phi, wt]
   | succ J ih =>
-    rw [Function.iterate_succ_apply', Phi_tau _ (tauIter_valid J _ (valid_single (by norm_num))),
+    rw [Function.iterate_succ_apply', Phi_tau _ (tauIter_valid J _ (valid_single)),
       ih, pow_succ]
     ring
 
@@ -700,7 +692,7 @@ lemma level (N : ℕ) (hN : 1436 < N) :
   · rw [D_eq (Nat.find hex) N hk, e]
     rw [e'] at hmin
     rw [List.take_append, List.take_of_length_le hmin.le, gL_append]
-    obtain ⟨i, hi⟩ := flat_split (tau^[J] [2]) (tauIter_valid J _ (valid_single (by norm_num)))
+    obtain ⟨i, hi⟩ := flat_split (tau^[J] [2]) (tauIter_valid J _ (valid_single))
       (N - (iter J).length)
     have hpre := prefix_bound J 2 (by norm_num) i
     have hA := a_bound J
@@ -779,8 +771,7 @@ lemma ones_infinite : (setOf (fun i => W i = 1)).Infinite := by
   rw [hZ] at h2
   generalize ho : (O (B + 1) : ℝ) = z at h2
   have hz0 : 0 ≤ z := by rw [← ho]; exact Nat.cast_nonneg _
-  have hz' : ((B + 1 + (5 * O (B + 1) + 1500) : ℕ) : ℝ) = (B : ℝ) + 1 + (5 * z + 1500) := by
-    rw [← ho]; push_cast; ring
+  have hz' : ((B + 1 + (5 * O (B + 1) + 1500) : ℕ) : ℝ) = (B : ℝ) + 1 + (5 * z + 1500) := by grind
   rw [hz'] at h2
   have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
   have hP := mul_le_mul_of_nonneg_right hc2 hz0
@@ -836,20 +827,11 @@ lemma chk_spec : ∀ (L : List ℕ) (t o : ℕ), chk L t o = true →
         simpa [chk] using h
       rcases i with _ | i
       · simpa using h'.1
-      · have := ih (t + 1) (o + 1) h'.2 i (by simp at hi; omega) (by simpa using hx)
-        have e : ((1 :: l).take (i + 1 + 1)).count 1 = (l.take (i + 1)).count 1 + 1 := by
-          simp [List.take_succ_cons]
-        rw [e]
-        constructor <;> omega
+      · grind
     · have h' : chk l (t + 1) o = true := by simpa [chk, h1] using h
       rcases i with _ | i
-      · simp at hx
-        exact absurd hx h1
-      · have := ih (t + 1) o h' i (by simp at hi; omega) (by simpa using hx)
-        have e : ((x :: l).take (i + 1 + 1)).count 1 = (l.take (i + 1)).count 1 := by
-          simp [List.take_succ_cons, h1]
-        rw [e]
-        constructor <;> omega
+      · grind
+      · grind
 
 lemma chk_word : chk (V 6) 0 0 = true := by decide +kernel
 
@@ -936,18 +918,10 @@ theorem conjecture : ∃ m : ℝ, (3.19 ≤ m ∧ m < 3.20) ∧
   have hdev := a_dev n hn
   rw [Real.norm_eq_abs]
   apply Real.abs_le_sqrt
-  have e : (a n : ℝ) / n - m1 = D (a n) / n := by
-    have : (a n : ℝ) = m1 * n + D (a n) := by linarith
-    rw [this]
-    field_simp
-    ring
-  have key : ((a n : ℝ) / n - m1) ^ 2 = D (a n) ^ 2 / n ^ 2 := by
-    rw [e]
-    field_simp
+  have e : (a n : ℝ) / n - m1 = D (a n) / n := by grind
+  have key : ((a n : ℝ) / n - m1) ^ 2 = D (a n) ^ 2 / n ^ 2 := by grind
   rw [key, div_le_div_iff₀ (by positivity) hnpos]
-  have hD5 : D (a n) ^ 2 ≤ 8000 * (5 * n) := by
-    have : (8000 : ℝ) * (a n) ≤ 8000 * (5 * n) := by linarith
-    linarith
+  have hD5 : D (a n) ^ 2 ≤ 8000 * (5 * n) := by grind
   nlinarith [hD5, hnpos]
 
 end OMA.S_oeis_a287551

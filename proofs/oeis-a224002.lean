@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a224002
 import Mathlib
+set_option maxRecDepth 100000 in
+section
 
 /-!
 # OEIS A224002: proof of Barker's g.f. and recurrence
@@ -58,8 +60,8 @@ theorem list_sum_filter (l : List ℕ) (w : ℕ → ℕ) (d : ℕ) (hd : w d = 0
   | nil => rfl
   | cons t l ih =>
     by_cases h : t = d
-    · subst h; simp [List.filter_cons, hd, ih]
-    · simp [List.filter_cons, h, ih]
+    · grind
+    · grind
 
 theorem sum_range_list (N : ℕ) (g : ℕ → ℕ) : ∑ k ∈ range N, g k = ((List.range N).map g).sum := by
   induction N with
@@ -151,15 +153,6 @@ theorem rec_lift (w : ℕ → ℕ) (hw : w d = 0) (P Q : List (ℕ × ℕ)) (m0 
     exact ih q hq
 end
 
-theorem lin_sum (V : ℕ → ℕ → ℕ) (ι : ℕ → ℕ) (N : ℕ) (P : List (ℕ × ℕ)) (m : ℕ) :
-    (P.map fun p => p.1 * ∑ k ∈ range N, V (m + p.2) (ι k)).sum
-      = ∑ k ∈ range N, lin V P m (ι k) := by
-  induction P with
-  | nil => simp [lin]
-  | cons p P ih =>
-    simp only [lin, List.map_cons, List.sum_cons] at ih ⊢
-    rw [ih, Finset.sum_add_distrib, Finset.mul_sum]
-
 end A224002E
 
 namespace A224002P
@@ -189,10 +182,8 @@ def dec (s : ℕ) : St :=
       ⟨s / 729 % 3, Nat.mod_lt _ (by norm_num)⟩, decC s)
   else none
 
-set_option maxRecDepth 100000 in
 theorem dec_enc : ∀ t : St, dec (enc t) = t := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem enc_lt : ∀ t : Fin 3 × Fin 3 × Fin 3 × Col, enc (some t) < 2187 := by decide +kernel
 
 theorem dec_zero : dec 0 = some (0, 0, 0, (0, 0, 0, 0)) := by decide
@@ -269,20 +260,20 @@ theorem pad_at {L : ℕ} (x : Fin L → Clm) (j : Fin L) (m : ℕ) (h : m = j.va
   rw [dif_pos ⟨by omega, by have := j.isLt; omega⟩]
   exact congrArg x (Fin.ext (by show j.val + 3 - 3 = j.val; omega))
 
-theorem pad_nat {L : ℕ} (x : Fin L → Clm) (k : ℕ) (hk : k < L) : pad x (k + 3) = x ⟨k, hk⟩ :=
+theorem pad_nat {L : ℕ} (x : Fin L → Clm) (k : ℕ) (hk : k < L := by omega) : pad x (k + 3) = x ⟨k, hk⟩ :=
   pad_at x ⟨k, hk⟩ (k + 3) rfl
 
-theorem pad_low {L : ℕ} (x : Fin L → Clm) (m : ℕ) (h : m < 3) : pad x m = fun _ => 0 := by
+theorem pad_low {L : ℕ} (x : Fin L → Clm) (m : ℕ) (h : m < 3 := by norm_num) : pad x m = fun _ => 0 := by
   unfold pad
   rw [dif_neg (by omega)]
 
-theorem pad_init {L : ℕ} (x : Fin (L + 1) → Clm) (m : ℕ) (h : m < L + 3) :
+theorem pad_init {L : ℕ} (x : Fin (L + 1) → Clm) (m : ℕ) (h : m < L + 3 := by omega) :
     pad (Fin.init x) m = pad x m := by
   unfold pad
   by_cases h3 : 3 ≤ m
   · rw [dif_pos ⟨h3, h⟩, dif_pos ⟨h3, by omega⟩]
     rfl
-  · rw [dif_neg (by omega), dif_neg (by omega)]
+  · grind
 
 /-- The local form of the array conditions: every column, with the three (padded) columns before
 it, satisfies `Win`. -/
@@ -294,17 +285,16 @@ theorem GoodP_snoc {L : ℕ} (x : Fin (L + 1) → Clm) :
   constructor
   · intro H
     refine ⟨fun k hk => ?_, H L (by omega)⟩
-    rw [pad_init x k (by omega), pad_init x (k + 1) (by omega), pad_init x (k + 2) (by omega),
-      pad_init x (k + 3) (by omega)]
+    rw [pad_init x k, pad_init x (k + 1), pad_init x (k + 2),
+      pad_init x (k + 3)]
     exact H k (by omega)
   · rintro ⟨H, Hl⟩ k hk
     by_cases hkL : k < L
     · have h := H k hkL
-      rw [pad_init x k (by omega), pad_init x (k + 1) (by omega), pad_init x (k + 2) (by omega),
-        pad_init x (k + 3) (by omega)] at h
+      rw [pad_init x k, pad_init x (k + 1), pad_init x (k + 2),
+        pad_init x (k + 3)] at h
       exact h
-    · obtain rfl : k = L := by omega
-      exact Hl
+    · grind
 
 /-! Unimodal antidiagonals: the definition of the statement against "no cell is smaller than
 both an earlier and a later cell of its antidiagonal". -/
@@ -318,8 +308,8 @@ theorem uni_iff_nv {L : ℕ} (x : Fin L → Clm) : AntidiagonalsUnimodal x ↔ N
   · rintro H j1 j2 j3 i1 i2 i3 h12 h23 hlt1 hlt2 ⟨ha, hb⟩
     obtain ⟨m, hm⟩ := H ((i2 : ℕ) + j2)
     by_cases hc : (j2 : ℕ) ≤ m
-    · exact absurd ((hm j1 j2 i1 i2 h12 rfl hlt1.le).1 hc) (not_le.mpr ha)
-    · exact absurd ((hm j2 j3 i2 i3 rfl h23.symm hlt2.le).2 (by omega)) (not_le.mpr hb)
+    · grind
+    · grind
   · intro H d
     by_cases hS : ∃ (j : Fin L) (i : Fin 4), (i : ℕ) + j = d
     · obtain ⟨j0, i0, h0⟩ := hS
@@ -332,38 +322,14 @@ theorem uni_iff_nv {L : ℕ} (x : Fin L → Clm) : AntidiagonalsUnimodal x ↔ N
       refine ⟨(jm : ℕ), fun j j' i i' h h' hjj => ⟨fun hle => ?_, fun hge => ?_⟩⟩
       · by_contra hcon
         rw [not_le] at hcon
-        have hne1 : (j : ℕ) ≠ j' := by
-          intro heq
-          have hj : j = j' := Fin.ext heq
-          have hi : i = i' := Fin.ext (by omega)
-          subst hj
-          subst hi
-          exact lt_irrefl _ hcon
-        have hne2 : (j' : ℕ) ≠ jm := by
-          intro heq
-          have hj : j' = jm := Fin.ext heq
-          have hi : i' = im := Fin.ext (by omega)
-          subst hj
-          subst hi
-          exact absurd (hmax' j i h) (not_le.mpr hcon)
+        have hne1 : (j : ℕ) ≠ j' := by grind
+        have hne2 : (j' : ℕ) ≠ jm := by grind
         exact H j j' jm i i' im (by omega) (by omega) (by omega) (by omega)
           ⟨hcon, lt_of_lt_of_le hcon (hmax' j i h)⟩
       · by_contra hcon
         rw [not_le] at hcon
-        have hne1 : (j : ℕ) ≠ j' := by
-          intro heq
-          have hj : j = j' := Fin.ext heq
-          have hi : i = i' := Fin.ext (by omega)
-          subst hj
-          subst hi
-          exact lt_irrefl _ hcon
-        have hne2 : (jm : ℕ) ≠ j := by
-          intro heq
-          have hj : jm = j := Fin.ext heq
-          have hi : im = i := Fin.ext (by omega)
-          subst hj
-          subst hi
-          exact absurd (hmax' j' i' h') (not_le.mpr hcon)
+        have hne1 : (j : ℕ) ≠ j' := by grind
+        have hne2 : (jm : ℕ) ≠ j := by grind
         exact H jm j j' im i i' (by omega) (by omega) (by omega) (by omega)
           ⟨lt_of_lt_of_le hcon (hmax' j' i' h'), hcon⟩
     · exact ⟨0, fun j j' i i' h _ _ => absurd ⟨j, i, h⟩ hS⟩
@@ -376,13 +342,13 @@ theorem good_iff {L : ℕ} (x : Fin L → Clm) :
   · rintro ⟨hA, hN⟩ k hk
     have hd : pad x (k + 3) = x ⟨k, hk⟩ := pad_nat x k hk
     have hc : ∀ h1 : 1 ≤ k, pad x (k + 2) = x ⟨k - 1, by omega⟩ := fun h1 => by
-      have h := pad_nat x (k - 1) (by omega)
+      have h := pad_nat x (k - 1)
       rwa [show k - 1 + 3 = k + 2 by omega] at h
     have hb : ∀ h2 : 2 ≤ k, pad x (k + 1) = x ⟨k - 2, by omega⟩ := fun h2 => by
-      have h := pad_nat x (k - 2) (by omega)
+      have h := pad_nat x (k - 2)
       rwa [show k - 2 + 3 = k + 1 by omega] at h
     have ha : ∀ h3 : 3 ≤ k, pad x k = x ⟨k - 3, by omega⟩ := fun h3 => by
-      have h := pad_nat x (k - 3) (by omega)
+      have h := pad_nat x (k - 3)
       rwa [show k - 3 + 3 = k by omega] at h
     have hblk : ∀ i i' : Fin 4, ((i' : ℕ) = i ∨ (i' : ℕ) = i + 1) →
         pad x (k + 2) i ≤ pad x (k + 3) i' := by
@@ -420,14 +386,8 @@ theorem good_iff {L : ℕ} (x : Fin L → Clm) :
         exact Fin.not_lt_zero _ h
     have t4 : ¬ (pad x (k + 2) 1 < pad x k 3 ∧ pad x (k + 2) 1 < pad x (k + 3) 0) := by
       by_cases h3 : 3 ≤ k
-      · rw [hc (by omega), ha h3, hd]
-        exact hN ⟨k - 3, by omega⟩ ⟨k - 1, by omega⟩ ⟨k, hk⟩ 3 1 0
-          (by show 3 + (k - 3) = 1 + (k - 1); omega)
-          (by show 1 + (k - 1) = 0 + k; omega)
-          (by show k - 3 < k - 1; omega) (by show k - 1 < k; omega)
-      · rintro ⟨h, -⟩
-        rw [pad_low x k (by omega)] at h
-        exact Fin.not_lt_zero _ h
+      · grind
+      · grind
     rw [win_iff]
     exact ⟨⟨hblk 0 0 (Or.inl rfl), hblk 1 1 (Or.inl rfl), hblk 2 2 (Or.inl rfl), hblk 3 3 (Or.inl rfl)⟩,
       ⟨hblk 0 1 (Or.inr rfl), hblk 1 2 (Or.inr rfl), hblk 2 3 (Or.inr rfl)⟩,
@@ -442,28 +402,18 @@ theorem good_iff {L : ℕ} (x : Fin L → Clm) :
       · have hb := i.isLt
         have hcs : (i : ℕ) = 0 ∨ (i : ℕ) = 1 ∨ (i : ℕ) = 2 ∨ (i : ℕ) = 3 := by omega
         rcases hcs with h | h | h | h
-        · obtain rfl : i = 0 := Fin.ext h
-          exact h00
-        · obtain rfl : i = 1 := Fin.ext h
-          exact h11
-        · obtain rfl : i = 2 := Fin.ext h
-          exact h22
-        · obtain rfl : i = 3 := Fin.ext h
-          exact h33
+        · grind
+        · grind
+        · grind
+        · grind
       · have hb := i.isLt
         have hb' := i'.isLt
         have hcs : ((i : ℕ) = 0 ∧ (i' : ℕ) = 1) ∨ ((i : ℕ) = 1 ∧ (i' : ℕ) = 2) ∨
             ((i : ℕ) = 2 ∧ (i' : ℕ) = 3) := by omega
         rcases hcs with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
-        · obtain rfl : i = 0 := Fin.ext h
-          obtain rfl : i' = 1 := Fin.ext h'
-          exact h01
-        · obtain rfl : i = 1 := Fin.ext h
-          obtain rfl : i' = 2 := Fin.ext h'
-          exact h12
-        · obtain rfl : i = 2 := Fin.ext h
-          obtain rfl : i' = 3 := Fin.ext h'
-          exact h23
+        · grind
+        · grind
+        · grind
     · intro j1 j2 j3 i1 i2 i3 e12 e23 l12 l23
       have hw := (win_iff _ _ _ _).mp (H j3 j3.isLt)
       rw [pad_at x j3 ((j3 : ℕ) + 3) rfl] at hw
@@ -521,7 +471,7 @@ theorem semS_succ {n : ℕ} (x : Fin (n + 2) → Clm) :
   have hl : x (Fin.last _) = pad x (n + 4) := (pad_at x (Fin.last _) (n + 4) rfl).symm
   have hsn := GoodP_snoc x
   unfold semS
-  rw [pad_init x (n + 1) (by omega), pad_init x (n + 2) (by omega), pad_init x (n + 3) (by omega), hl]
+  rw [pad_init x (n + 1), pad_init x (n + 2), pad_init x (n + 3), hl]
   by_cases hy : GoodP (Fin.init x)
   · rw [if_pos hy]
     simp only [step]
@@ -549,9 +499,9 @@ theorem semS_zero (x : Fin 1 → Clm) : semS x = step (some (0, 0, 0, (0, 0, 0, 
     ⟨fun H => H 0 (by norm_num), fun H k hk => by
       obtain rfl : k = 0 := by omega
       exact H⟩
-  rw [pad_low x 0 (by norm_num), pad_low x 1 (by norm_num), pad_low x 2 (by norm_num), h0] at hg
+  rw [pad_low x 0, pad_low x 1, pad_low x 2, h0] at hg
   show (if GoodP x then some ((pad x 1) 3, (pad x 2) 2, (pad x 2) 3, tup (pad x 3)) else none) = _
-  rw [pad_low x 1 (by norm_num), pad_low x 2 (by norm_num), h0]
+  rw [pad_low x 1, pad_low x 2, h0]
   simp only [step]
   by_cases h1 : GoodP x
   · rw [if_pos h1]
@@ -587,7 +537,7 @@ theorem a_eq (n : ℕ) : a (n + 1) = (W f 81)^[n + 1] acc 0 := by
   rw [acc_sem]
   try congr 1
 
-theorem a_it (k : ℕ) (hk : 1 ≤ k) : (W f 81)^[k] acc 0 = a k := by
+theorem a_it (k : ℕ) (hk : 1 ≤ k := by omega) : (W f 81)^[k] acc 0 = a k := by
   obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by omega⟩
   exact (a_eq n).symm
 
@@ -604,32 +554,25 @@ def Tv : ℕ → ℕ
 
 def T (j s : ℕ) : ℕ := pk B (Tv j) s
 
-
-set_option maxRecDepth 100000 in
 theorem hD : ∀ p ∈ D, ((List.range 81).map (f p.1)).filter (fun t => t != 2187) = p.2 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hcl : ∀ p ∈ D, ∀ t ∈ p.2, t ∈ D.map Prod.fst := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hfd : ∀ k < 81, f 2187 k = 2187 := by decide +kernel
 
 theorem hacc : acc 2187 = 0 := by decide
 
-set_option maxRecDepth 100000 in
 theorem h0mem : 0 ∈ D.map Prod.fst := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hT0 : ∀ p ∈ D, acc p.1 = T 0 p.1 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hT : ∀ j < 14, ∀ p ∈ D, (p.2.map (T j)).sum = T (j + 1) p.1 := by decide +kernel
 
 theorem V_eq : ∀ j ≤ 14, ∀ p ∈ D, (W f 81)^[j] acc p.1 = T j p.1 :=
   iter_table f 81 2187 D hD hcl hfd acc hacc T hT0 14 hT
 
-theorem a_T (k : ℕ) (hk1 : 1 ≤ k) (hk : k ≤ 14) : a k = T k 0 := by
+theorem a_T (k : ℕ) (hk1 : 1 ≤ k := by norm_num) (hk : k ≤ 14 := by norm_num) : a k = T k 0 := by
   obtain ⟨q, hq, hq0⟩ := List.mem_map.mp h0mem
   have h := V_eq k hk q hq
   rw [hq0] at h
@@ -637,66 +580,65 @@ theorem a_T (k : ℕ) (hk1 : 1 ≤ k) (hk : k ≤ 14) : a k = T k 0 := by
   exact h
 
 theorem hv1 : a 1 = 81 := by
-  rw [a_T 1 (by norm_num) (by norm_num)]
+  rw [a_T 1]
   decide +kernel
 
 theorem hv2 : a 2 = 793 := by
-  rw [a_T 2 (by norm_num) (by norm_num)]
+  rw [a_T 2]
   decide +kernel
 
 theorem hv3 : a 3 = 2980 := by
-  rw [a_T 3 (by norm_num) (by norm_num)]
+  rw [a_T 3]
   decide +kernel
 
 theorem hv4 : a 4 = 7927 := by
-  rw [a_T 4 (by norm_num) (by norm_num)]
+  rw [a_T 4]
   decide +kernel
 
 theorem hv5 : a 5 = 17929 := by
-  rw [a_T 5 (by norm_num) (by norm_num)]
+  rw [a_T 5]
   decide +kernel
 
 theorem hv6 : a 6 = 36845 := by
-  rw [a_T 6 (by norm_num) (by norm_num)]
+  rw [a_T 6]
   decide +kernel
 
 theorem hv7 : a 7 = 71061 := by
-  rw [a_T 7 (by norm_num) (by norm_num)]
+  rw [a_T 7]
   decide +kernel
 
 theorem hv8 : a 8 = 130767 := by
-  rw [a_T 8 (by norm_num) (by norm_num)]
+  rw [a_T 8]
   decide +kernel
 
 theorem hv9 : a 9 = 231730 := by
-  rw [a_T 9 (by norm_num) (by norm_num)]
+  rw [a_T 9]
   decide +kernel
 
 theorem hv10 : a 10 = 397675 := by
-  rw [a_T 10 (by norm_num) (by norm_num)]
+  rw [a_T 10]
   decide +kernel
 
 theorem hv11 : a 11 = 663404 := by
-  rw [a_T 11 (by norm_num) (by norm_num)]
+  rw [a_T 11]
   decide +kernel
 
 theorem hv12 : a 12 = 1078800 := by
-  rw [a_T 12 (by norm_num) (by norm_num)]
+  rw [a_T 12]
   decide +kernel
 
 theorem hv13 : a 13 = 1713877 := by
-  rw [a_T 13 (by norm_num) (by norm_num)]
+  rw [a_T 13]
   decide +kernel
 
 theorem hv14 : a 14 = 2665051 := by
-  rw [a_T 14 (by norm_num) (by norm_num)]
+  rw [a_T 14]
   decide +kernel
-
 
 def P : List (ℕ × ℕ) := [(1, 9), (36, 7), (126, 5), (84, 3), (9, 1)]
 def Q : List (ℕ × ℕ) := [(9, 8), (84, 6), (126, 4), (36, 2), (1, 0)]
 
-theorem lin_T (L : List (ℕ × ℕ)) (hL : ∀ q ∈ L, 5 + q.2 ≤ 14) (p : ℕ × List ℕ) (hp : p ∈ D) :
+theorem lin_T (L : List (ℕ × ℕ)) (p : ℕ × List ℕ) (hp : p ∈ D) (hL : ∀ q ∈ L, 5 + q.2 ≤ 14 := by decide) :
     lin (fun j => (W f 81)^[j] acc) L 5 p.1 = (L.map fun q => q.1 * T (5 + q.2) p.1).sum := by
   unfold lin
   congr 1
@@ -705,11 +647,10 @@ theorem lin_T (L : List (ℕ × ℕ)) (hL : ∀ q ∈ L, 5 + q.2 ≤ 14) (p : �
   dsimp only
   rw [V_eq _ (hL q hq) p hp]
 
-set_option maxRecDepth 100000 in
 theorem base : ∀ p ∈ D,
     lin (fun j => (W f 81)^[j] acc) P 5 p.1 = lin (fun j => (W f 81)^[j] acc) Q 5 p.1 := by
   intro p hp
-  rw [lin_T P (by decide) p hp, lin_T Q (by decide) p hp]
+  rw [lin_T P p hp, lin_T Q p hp]
   revert p
   decide +kernel
 
@@ -726,10 +667,10 @@ theorem arec (m : ℕ) :
       = 9 * a (m + 13) + 84 * a (m + 11) + 126 * a (m + 9) + 36 * a (m + 7) + a (m + 5) := by
   have h := urec (m + 5) (by omega)
   simp only [lin, P, Q, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] at h
-  rw [a_it (m + 5 + 9) (by omega), a_it (m + 5 + 7) (by omega), a_it (m + 5 + 5) (by omega),
-    a_it (m + 5 + 3) (by omega), a_it (m + 5 + 1) (by omega), a_it (m + 5 + 8) (by omega),
-    a_it (m + 5 + 6) (by omega), a_it (m + 5 + 4) (by omega), a_it (m + 5 + 2) (by omega),
-    a_it (m + 5 + 0) (by omega)] at h
+  rw [a_it (m + 5 + 9), a_it (m + 5 + 7), a_it (m + 5 + 5),
+    a_it (m + 5 + 3), a_it (m + 5 + 1), a_it (m + 5 + 8),
+    a_it (m + 5 + 6), a_it (m + 5 + 4), a_it (m + 5 + 2),
+    a_it (m + 5 + 0)] at h
   simp only [Nat.add_assoc, Nat.reduceAdd] at h
   omega
 
@@ -746,7 +687,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a224002.main := by
     simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow]
     simp only [coeff_mul_X_pow', hFs, coeff_mk]
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 12 ∨ n = 13 ∨ 14 ≤ n by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | hbig
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
+    · grind
     · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
     · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
     · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]

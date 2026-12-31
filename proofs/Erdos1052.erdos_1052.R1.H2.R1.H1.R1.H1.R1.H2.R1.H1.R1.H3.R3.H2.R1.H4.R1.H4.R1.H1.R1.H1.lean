@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H4_R1_H4_R1_H1_R1
+set_option maxRecDepth 32768 in
+section
 
 /-! The odd quotient of the binary exponent in the 47 branch is prime. -/
 
@@ -162,7 +164,6 @@ theorem part_mod {d : ℕ} (od : Odd d) : part d ≡ d [MOD 257] := by
     have : part (t+2) ≡ t+2 [MOD 257] := cancel.symm.trans back
     exact this
 
-set_option maxRecDepth 4096 in
 theorem coprime_parts {p q u : ℕ} (odd : Odd u) (pu : p∣u) (qu : q∣u)
     (cp : p.Coprime q) : (part p).Coprime (part q) := by
   apply Nat.coprime_of_dvd
@@ -382,7 +383,6 @@ theorem no_even_mersenne {n : ℕ} (h : Even n) (large : 4 ≤ n) : ¬(2^n-1).Pr
   norm_num at lb
   omega
 
-
 theorem tail_forces_leaf {t : ℕ} {K : ℚ} {S : Finset ℕ} (ht : 16 ≤ t) (even : Even t) (k4 : 4 ≤ K)
     (pr : ∀p∈S,p.Prime ∧ p≠2 ∧ p≠3)
     (child : ∀c, c.Prime → c≠2 → c≠3 → ∀p∈S,c∣p+1 → c∈S)
@@ -519,9 +519,7 @@ theorem prime_power {R : Finset ℕ} {u n G b : ℕ} (odd : Odd u) (two : 2≤u)
   have both := (coprime_parts odd pu qu cop).mul_dvd_of_dvd_of_dvd
     (divides_part odd pu) (divides_part odd qu)
   obtain ⟨F,rest⟩ := both
-  have triple : part p*(part q*F)*(∏p∈R,(p+1))=2^n*G*(∏p∈R,p) := by
-    rw [←mul_assoc,←rest]
-    exact eq
+  have triple : part p*(part q*F)*(∏p∈R,(p+1))=2^n*G*(∏p∈R,p) := by grind
   obtain ⟨X,sub,i,k,g,h,_,gh,_,_,_,oh,bx,cy⟩ := OMA.OddPool.allocate oddG pr triple
   have hg : g∣G := ⟨h,gh.symm⟩
   have hh : h∣G := ⟨g,gh.symm.trans (mul_comm g h)⟩
@@ -564,7 +562,6 @@ theorem classify {R : Finset ℕ} {u n G b : ℕ} (odd : Odd u) (two : 2≤u)
   of_prime_power (prime_power odd two oddG large (fun p m => ⟨(pr p m).1,(pr p m).2.1⟩) eq full)
     (fun _ d2 du lt => proper_leaf odd d2 du lt scale oddG large pr eq full)
 
-
 end OMA.QIndex
 
 namespace Thirteen43SmallSource
@@ -585,131 +582,99 @@ private lemma from_entry {p d : ℕ} (cert : entry p d) (prime : p.Prime) (index
   · rcases (Nat.dvd_prime index).mp dv with eq|eq <;> omega
 
 private def row0 : List ℕ := [0,0,0,5,2,0,2,3,2,3,2,0,2,3,2,3,2,0,2,3,2,3,2,5,2,5,2,3,2,0,2,3]
-set_option maxRecDepth 8192 in
 private theorem block0 : ∀r : Fin 32, entry (0+r.val) (row0[r.val]!) := by decide +kernel
 
 private def row1 : List ℕ := [2,3,2,5,2,3,2,3,2,7,2,3,2,3,2,13,2,7,2,3,2,5,2,5,2,3,2,11,2,3,2,3]
-set_option maxRecDepth 8192 in
 private theorem block1 : ∀r : Fin 32, entry (32+r.val) (row1[r.val]!) := by decide +kernel
 
 private def row2 : List ℕ := [2,5,2,3,2,3,2,0,2,3,2,3,2,7,2,3,2,3,2,5,2,5,2,3,2,23,2,7,2,3,2,5]
-set_option maxRecDepth 8192 in
 private theorem block2 : ∀r : Fin 32, entry (64+r.val) (row2[r.val]!) := by decide +kernel
 
 private def row3 : List ℕ := [2,3,2,3,2,0,2,3,2,3,2,0,2,3,2,3,2,5,2,5,2,3,2,7,2,11,2,3,2,5,2,3]
-set_option maxRecDepth 8192 in
 private theorem block3 : ∀r : Fin 32, entry (96+r.val) (row3[r.val]!) := by decide +kernel
 
 private def row4 : List ℕ := [2,3,2,0,2,7,2,3,2,0,2,3,2,3,2,11,2,5,2,3,2,0,2,3,2,3,2,5,2,3,2,3]
-set_option maxRecDepth 8192 in
 private theorem block4 : ∀r : Fin 32, entry (128+r.val) (row4[r.val]!) := by decide +kernel
 
 private def row5 : List ℕ := [2,7,2,3,2,3,2,7,2,13,2,3,2,5,2,5,2,3,2,0,2,3,2,3,2,5,2,11,2,3,2,11]
-set_option maxRecDepth 8192 in
 private theorem block5 : ∀r : Fin 32, entry (160+r.val) (row5[r.val]!) := by decide +kernel
 
 private def row6 : List ℕ := [2,3,2,3,2,19,2,3,2,3,2,7,2,5,2,3,2,11,2,3,2,3,2,5,2,7,2,3,2,13,2,3]
-set_option maxRecDepth 8192 in
 private theorem block6 : ∀r : Fin 32, entry (192+r.val) (row6[r.val]!) := by decide +kernel
 
 private def row7 : List ℕ := [2,3,2,23,2,3,2,3,2,5,2,5,2,3,2,0,2,3,2,3,2,5,2,13,2,3,2,7,2,11,2,3]
-set_option maxRecDepth 8192 in
 private theorem block7 : ∀r : Fin 32, entry (224+r.val) (row7[r.val]!) := by decide +kernel
 
 private def row8 : List ℕ := [2,11,2,7,2,3,2,5,2,5,2,3,2,0,2,3,2,3,2,5,2,3,2,3,2,13,2,3,2,3,2,7]
-set_option maxRecDepth 8192 in
 private theorem block8 : ∀r : Fin 32, entry (256+r.val) (row8[r.val]!) := by decide +kernel
 
 private def row9 : List ℕ := [2,17,2,3,2,5,2,5,2,3,2,13,2,7,2,3,2,5,2,3,2,3,2,19,2,3,2,3,2,43,2,11]
-set_option maxRecDepth 8192 in
 private theorem block9 : ∀r : Fin 32, entry (288+r.val) (row9[r.val]!) := by decide +kernel
 
 private def row10 : List ℕ := [2,3,2,17,2,5,2,3,2,7,2,3,2,3,2,5,2,3,2,3,2,11,2,7,2,3,2,0,2,3,2,3]
-set_option maxRecDepth 8192 in
 private theorem block10 : ∀r : Fin 32, entry (320+r.val) (row10[r.val]!) := by decide +kernel
 
 private def row11 : List ℕ := [2,5,2,5,2,3,2,13,2,19,2,3,2,5,2,3,2,3,2,7,2,3,2,3,2,13,2,3,2,3,2,5]
-set_option maxRecDepth 8192 in
 private theorem block11 : ∀r : Fin 32, entry (352+r.val) (row11[r.val]!) := by decide +kernel
 
 private def row12 : List ℕ := [2,5,2,3,2,11,2,17,2,3,2,5,2,3,2,3,2,0,2,13,2,3,2,11,2,3,2,3,2,7,2,5]
-set_option maxRecDepth 8192 in
 private theorem block12 : ∀r : Fin 32, entry (384+r.val) (row12[r.val]!) := by decide +kernel
 
 private def row13 : List ℕ := [2,3,2,7,2,3,2,3,2,5,2,7,2,3,2,0,2,3,2,3,2,19,2,3,2,3,2,5,2,5,2,3]
-set_option maxRecDepth 8192 in
 private theorem block13 : ∀r : Fin 32, entry (416+r.val) (row13[r.val]!) := by decide +kernel
 
 private def row14 : List ℕ := [2,0,2,11,2,3,2,5,2,3,2,3,2,7,2,3,2,3,2,37,2,7,2,3,2,11,2,5,2,3,2,0]
-set_option maxRecDepth 8192 in
 private theorem block14 : ∀r : Fin 32, entry (448+r.val) (row14[r.val]!) := by decide +kernel
 
 private def row15 : List ℕ := [2,13,2,3,2,5,2,3,2,3,2,0,2,17,2,3,2,7,2,3,2,3,2,5,2,5,2,3,2,0,2,7]
-set_option maxRecDepth 8192 in
 private theorem block15 : ∀r : Fin 32, entry (480+r.val) (row15[r.val]!) := by decide +kernel
 
 private def row16 : List ℕ := [2,3,2,5,2,11,2,3,2,11,2,3,2,3,2,17,2,23,2,3,2,13,2,5,2,3,2,7,2,3,2,3]
-set_option maxRecDepth 8192 in
 private theorem block16 : ∀r : Fin 32, entry (512+r.val) (row16[r.val]!) := by decide +kernel
 
 private def row17 : List ℕ := [2,5,2,3,2,3,2,19,2,7,2,3,2,0,2,13,2,3,2,5,2,5,2,3,2,29,2,3,2,3,2,5]
-set_option maxRecDepth 8192 in
 private theorem block17 : ∀r : Fin 32, entry (544+r.val) (row17[r.val]!) := by decide +kernel
 
 private def row18 : List ℕ := [2,3,2,3,2,7,2,11,2,3,2,7,2,19,2,3,2,5,2,5,2,3,2,0,2,3,2,3,2,5,2,3]
-set_option maxRecDepth 8192 in
 private theorem block18 : ∀r : Fin 32, entry (576+r.val) (row18[r.val]!) := by decide +kernel
 
 private def row19 : List ℕ := [2,3,2,13,2,3,2,3,2,0,2,3,2,3,2,7,2,5,2,3,2,17,2,3,2,3,2,5,2,7,2,3]
-set_option maxRecDepth 8192 in
 private theorem block19 : ∀r : Fin 32, entry (608+r.val) (row19[r.val]!) := by decide +kernel
 
 private def row20 : List ℕ := [2,23,2,3,2,3,2,31,2,11,2,3,2,5,2,5,2,3,2,0,2,3,2,3,2,5,2,23,2,3,2,11]
-set_option maxRecDepth 8192 in
 private theorem block20 : ∀r : Fin 32, entry (640+r.val) (row20[r.val]!) := by decide +kernel
 
 private def row21 : List ℕ := [2,3,2,3,2,0,2,7,2,3,2,5,2,5,2,3,2,13,2,3,2,3,2,5,2,17,2,3,2,71,2,19]
-set_option maxRecDepth 8192 in
 private theorem block21 : ∀r : Fin 32, entry (672+r.val) (row21[r.val]!) := by decide +kernel
 
 private def row22 : List ℕ := [2,3,2,7,2,3,2,3,2,23,2,5,2,3,2,11,2,7,2,3,2,5,2,3,2,3,2,17,2,3,2,3]
-set_option maxRecDepth 8192 in
 private theorem block22 : ∀r : Fin 32, entry (704+r.val) (row22[r.val]!) := by decide +kernel
 
 private def row23 : List ℕ := [2,11,2,3,2,3,2,5,2,5,2,3,2,7,2,3,2,3,2,5,2,3,2,3,2,0,2,7,2,3,2,13]
-set_option maxRecDepth 8192 in
 private theorem block23 : ∀r : Fin 32, entry (736+r.val) (row23[r.val]!) := by decide +kernel
 
 private def row24 : List ℕ := [2,3,2,3,2,5,2,5,2,3,2,19,2,11,2,3,2,5,2,3,2,3,2,7,2,13,2,3,2,7,2,17]
-set_option maxRecDepth 8192 in
 private theorem block24 : ∀r : Fin 32, entry (768+r.val) (row24[r.val]!) := by decide +kernel
 
 private def row25 : List ℕ := [2,3,2,11,2,5,2,3,2,0,2,3,2,3,2,5,2,19,2,3,2,0,2,3,2,3,2,13,2,3,2,3]
-set_option maxRecDepth 8192 in
 private theorem block25 : ∀r : Fin 32, entry (800+r.val) (row25[r.val]!) := by decide +kernel
 
 private def row26 : List ℕ := [2,7,2,5,2,3,2,7,2,29,2,3,2,5,2,7,2,3,2,23,2,3,2,3,2,0,2,3,2,3,2,5]
-set_option maxRecDepth 8192 in
 private theorem block26 : ∀r : Fin 32, entry (832+r.val) (row26[r.val]!) := by decide +kernel
 
 private def row27 : List ℕ := [2,5,2,3,2,11,2,13,2,3,2,5,2,3,2,3,2,7,2,3,2,3,2,47,2,7,2,3,2,19,2,5]
-set_option maxRecDepth 8192 in
 private theorem block27 : ∀r : Fin 32, entry (864+r.val) (row27[r.val]!) := by decide +kernel
 
 private def row28 : List ℕ := [2,3,2,29,2,17,2,3,2,5,2,3,2,3,2,37,2,11,2,3,2,7,2,3,2,3,2,13,2,5,2,3]
-set_option maxRecDepth 8192 in
 private theorem block28 : ∀r : Fin 32, entry (896+r.val) (row28[r.val]!) := by decide +kernel
 
 private def row29 : List ℕ := [2,0,2,7,2,3,2,5,2,3,2,3,2,0,2,23,2,3,2,0,2,13,2,3,2,5,2,5,2,3,2,7]
-set_option maxRecDepth 8192 in
 private theorem block29 : ∀r : Fin 32, entry (928+r.val) (row29[r.val]!) := by decide +kernel
 
 private def row30 : List ℕ := [2,31,2,3,2,5,2,3,2,3,2,17,2,7,2,3,2,0,2,11,2,3,2,5,2,5,2,3,2,23,2,3]
-set_option maxRecDepth 8192 in
 private theorem block30 : ∀r : Fin 32, entry (960+r.val) (row30[r.val]!) := by decide +kernel
 
 private def row31 : List ℕ := [2,3,2,5,2,3,2,3,2,7,2,17,2,3,2,19,2,3,2,3,2,5,2,5,2,3,2,31,2,3,2,3]
-set_option maxRecDepth 8192 in
 private theorem block31 : ∀r : Fin 32, entry (992+r.val) (row31[r.val]!) := by decide +kernel
 
 private theorem blocks (b r : Fin 32) : ∃d, entry (32*b.val+r.val) d := by
@@ -747,7 +712,6 @@ private theorem blocks (b r : Fin 32) : ∃d, entry (32*b.val+r.val) d := by
   · exact ⟨_,block30 r⟩
   · exact ⟨_,block31 r⟩
 
-
 private theorem small_pair (p : Fin 1024) (prime : p.val.Prime) (index : (8*p.val+1).Prime) : picked p.val := by
   let b : Fin 32 := ⟨p.val/32,by have := p.isLt; omega⟩
   let r : Fin 32 := ⟨p.val%32,by omega⟩
@@ -756,141 +720,107 @@ private theorem small_pair (p : Fin 1024) (prime : p.val.Prime) (index : (8*p.va
   rw [eq] at tab
   exact from_entry tab prime index
 
-set_option maxRecDepth 32768 in
-private theorem composite {n : ℕ} (d : ℕ) (lo : 1 < d) (hi : d < 2^n-1)
-    (part : d∣2^n-1) : ¬(2^n-1).Prime := by
+private theorem composite {n : ℕ} (d : ℕ) (lo : 1 < d := by decide) (hi : d < 2^n-1 := by decide +kernel)
+    (part : d∣2^n-1 := by decide +kernel) : ¬(2^n-1).Prime := by
   intro hp
   rcases (Nat.dvd_prime hp).mp part with one|all <;> omega
 
-set_option maxRecDepth 32768 in
 private theorem reject5 : ¬(2^41-1 : ℕ).Prime :=
-  composite (n:=41) 13367 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=41) 13367
 
-set_option maxRecDepth 32768 in
 private theorem reject17 : ¬(2^137-1 : ℕ).Prime :=
-  composite (n:=137) 32032215596496435569 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=137) 32032215596496435569
 
-set_option maxRecDepth 32768 in
 private theorem reject29 : ¬(2^233-1 : ℕ).Prime :=
-  composite (n:=233) 1399 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=233) 1399
 
-set_option maxRecDepth 32768 in
 private theorem reject71 : ¬(2^569-1 : ℕ).Prime :=
-  composite (n:=569) 15854617 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=569) 15854617
 
-set_option maxRecDepth 32768 in
 private theorem reject101 : ¬(2^809-1 : ℕ).Prime :=
-  composite (n:=809) 4148386731260605647525186547488842396461625774241327567978137 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=809) 4148386731260605647525186547488842396461625774241327567978137
 
-set_option maxRecDepth 32768 in
 private theorem reject107 : ¬(2^857-1 : ℕ).Prime :=
-  composite (n:=857) 6857 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=857) 6857
 
-set_option maxRecDepth 32768 in
 private theorem reject131 : ¬(2^1049-1 : ℕ).Prime :=
-  composite (n:=1049) 33569 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=1049) 33569
 
-set_option maxRecDepth 32768 in
 private theorem reject137 : ¬(2^1097-1 : ℕ).Prime :=
-  composite (n:=1097) 980719 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=1097) 980719
 
-set_option maxRecDepth 32768 in
 private theorem reject149 : ¬(2^1193-1 : ℕ).Prime :=
-  composite (n:=1193) 121687 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=1193) 121687
 
-set_option maxRecDepth 32768 in
 private theorem reject179 : ¬(2^1433-1 : ℕ).Prime :=
-  composite (n:=1433) 20063 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=1433) 20063
 
-set_option maxRecDepth 32768 in
 private theorem reject239 : ¬(2^1913-1 : ℕ).Prime :=
-  composite (n:=1913) 6301423 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=1913) 6301423
 
-set_option maxRecDepth 32768 in
 private theorem reject269 : ¬(2^2153-1 : ℕ).Prime :=
-  composite (n:=2153) 66074717928721 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=2153) 66074717928721
 
-set_option maxRecDepth 32768 in
 private theorem reject347 : ¬(2^2777-1 : ℕ).Prime :=
-  composite (n:=2777) 413561875799 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=2777) 413561875799
 
-set_option maxRecDepth 32768 in
 private theorem reject401 : ¬(2^3209-1 : ℕ).Prime :=
-  composite (n:=3209) 314661421704271 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=3209) 314661421704271
 
-set_option maxRecDepth 32768 in
 private theorem reject431 : ¬(2^3449-1 : ℕ).Prime :=
-  composite (n:=3449) 565822247 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=3449) 565822247
 
-set_option maxRecDepth 32768 in
 private theorem reject449 : ¬(2^3593-1 : ℕ).Prime :=
-  composite (n:=3593) 21559 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=3593) 21559
 
-set_option maxRecDepth 32768 in
 private theorem reject479 : ¬(2^3833-1 : ℕ).Prime :=
-  composite (n:=3833) 14193959303 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=3833) 14193959303
 
-set_option maxRecDepth 32768 in
 private theorem reject491 : ¬(2^3929-1 : ℕ).Prime :=
-  composite (n:=3929) 160020313 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=3929) 160020313
 
-set_option maxRecDepth 32768 in
 private theorem reject509 : ¬(2^4073-1 : ℕ).Prime :=
-  composite (n:=4073) 5669617 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=4073) 5669617
 
-set_option maxRecDepth 32768 in
 private theorem reject557 : ¬(2^4457-1 : ℕ).Prime :=
-  composite (n:=4457) 1631263 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=4457) 1631263
 
-set_option maxRecDepth 32768 in
 private theorem reject599 : ¬(2^4793-1 : ℕ).Prime :=
-  composite (n:=4793) 67103 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=4793) 67103
 
-set_option maxRecDepth 32768 in
 private theorem reject617 : ¬(2^4937-1 : ℕ).Prime :=
-  composite (n:=4937) 224209400033890009931837488284049711636925260561 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=4937) 224209400033890009931837488284049711636925260561
 
-set_option maxRecDepth 32768 in
 private theorem reject659 : ¬(2^5273-1 : ℕ).Prime :=
-  composite (n:=5273) 38134337 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=5273) 38134337
 
-set_option maxRecDepth 32768 in
 private theorem reject677 : ¬(2^5417-1 : ℕ).Prime :=
-  composite (n:=5417) 433361 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=5417) 433361
 
-set_option maxRecDepth 32768 in
 private theorem reject761 : ¬(2^6089-1 : ℕ).Prime :=
-  composite (n:=6089) 52969672361 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=6089) 52969672361
 
-set_option maxRecDepth 32768 in
 private theorem reject809 : ¬(2^6473-1 : ℕ).Prime :=
-  composite (n:=6473) 2796337 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=6473) 2796337
 
-set_option maxRecDepth 32768 in
 private theorem reject821 : ¬(2^6569-1 : ℕ).Prime :=
-  composite (n:=6569) 6621553 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=6569) 6621553
 
-set_option maxRecDepth 32768 in
 private theorem reject857 : ¬(2^6857-1 : ℕ).Prime :=
-  composite (n:=6857) 1567422963895137373273 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=6857) 1567422963895137373273
 
-set_option maxRecDepth 32768 in
 private theorem reject929 : ¬(2^7433-1 : ℕ).Prime :=
-  composite (n:=7433) 1735955307676370227033 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=7433) 1735955307676370227033
 
-set_option maxRecDepth 32768 in
 private theorem reject941 : ¬(2^7529-1 : ℕ).Prime :=
-  composite (n:=7529) 105407 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=7529) 105407
 
-set_option maxRecDepth 32768 in
 private theorem reject947 : ¬(2^7577-1 : ℕ).Prime :=
-  composite (n:=7577) 757126627374005209 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=7577) 757126627374005209
 
-set_option maxRecDepth 32768 in
 private theorem reject977 : ¬(2^7817-1 : ℕ).Prime :=
-  composite (n:=7817) 85164882170233 (by decide) (by decide +kernel) (by decide +kernel)
+  composite (n:=7817) 85164882170233
 
-set_option maxRecDepth 32768 in
 theorem small_mersenne {p : ℕ} (prime : p.Prime) (lt : p < 1024)
     (mers : (2^(8*p+1)-1).Prime) : p=2 ∨ p=11 := by
   have index : (8*p+1).Prime := Nat.Prime.of_mersenne mers
@@ -964,14 +894,11 @@ theorem small_mersenne {p : ℕ} (prime : p.Prime) (lt : p < 1024)
   · rw [show 8*977+1=7817 by decide] at mers
     exact (reject977 mers).elim
 
-
-
 end MersenneSieve
 end Thirteen43SmallSource
 
 namespace OMA.QIndex
 open Finset
-
 
 end OMA.QIndex
 
@@ -1005,8 +932,7 @@ theorem raw {a u n q : ℕ} {R : Finset ℕ}
       2^(a+1)*(3^5*257*37*31*q)*(∏ p∈R,p)) :
     part u * (∏ p∈R,(p+1)) = 2^n * pool q * (∏ p∈R,p) := by
   have full : 2^a+1 = 257 * part u := index ▸ (part_exact hu).symm
-  have powers : (2:ℕ)^(a+1) = 2^n*2^(shift q+1) := by
-    rw [← pow_add]; congr 1; omega
+  have powers : (2:ℕ)^(a+1) = 2^n*2^(shift q+1) := by grind
   rw [full, powers] at bal
   apply Nat.eq_of_mul_eq_mul_left (show 0 < 257*(2^27*(q+1)) by positivity)
   calc
@@ -1098,8 +1024,7 @@ theorem phase {q u n d i g : ℕ} {S R : Finset ℕ}
   constructor
   · have lo : (2:ℚ)^(8*d) < (2:ℚ)^i*(257*(g:ℚ)) := by linarith only [lhs,comp']
     exact_mod_cast lo
-  · have hi : 16*((2:ℚ)^i*(257*(g:ℚ))) < 17*(2:ℚ)^(8*d) := by
-      linarith only [rhs,comp',large]
+  · have hi : 16*((2:ℚ)^i*(257*(g:ℚ))) < 17*(2:ℚ)^(8*d) := by grind
     exact_mod_cast hi
 
 /-- A divisor of the odd index automatically has the required parity for the corridor. -/
@@ -1170,17 +1095,13 @@ theorem dyadic_gap {D i : ℕ} {S : Finset ℕ}
     simp only [mass, prod_singleton] at incl
     linarith only [small,incl,inv]
   let β (p : ℕ) : ℚ := if p ≤ 256 then 1 else ((p : ℚ)+1)/((p : ℚ)-1)
-  have onS : ∀ p ∈ S, β p = ((p : ℚ)+1)/((p : ℚ)-1) := by
-    intro p hp
-    simp only [β,if_neg (Nat.not_le.mpr (large p hp))]
+  have onS : ∀ p ∈ S, β p = ((p : ℚ)+1)/((p : ℚ)-1) := by grind
   have supplier : ∀ c : ℕ, c.Prime → c ∣ 2^i → c ∈ ({2} : Finset ℕ) := by
     intro c cp dvd
     exact mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq cp Nat.prime_two).mp
       (cp.dvd_of_dvd_pow dvd))
   have global : (2^0+1) * D * (∏ p ∈ S, (p+1)) =
-      2^(0+1) * 2^i * (∏ p ∈ S,p) := by
-    norm_num
-    linear_combination 2 * bal
+      2^(0+1) * 2^i * (∏ p ∈ S,p) := by grind
   obtain ⟨L, sub, leaves, bound⟩ := master_gen pr supplier (by positivity) global β
     (fun p hp => by rw [onS p hp]; exact ⟨one_add_le_B (pr p hp).1.two_le,le_rfl⟩)
     (fun _ _ c hc _ _ ne => False.elim (ne (onS c hc)))
@@ -1197,10 +1118,7 @@ theorem dyadic_gap {D i : ℕ} {S : Finset ℕ}
     (by norm_num [β])
   have limit : (∏ q ∈ L, β q) ≤ 2048/2047 := by simpa [β] using cap
   have positive : (0 : ℚ) < 2^i := by positivity
-  have ratio : (1 : ℚ) ≤ ((D : ℚ) / 2^i) * (∏ q ∈ L, β q) := by
-    push_cast at bound
-    norm_num at bound
-    linarith only [bound]
+  have ratio : (1 : ℚ) ≤ ((D : ℚ) / 2^i) * (∏ q ∈ L, β q) := by grind
   have val : ((2 : ℚ)^i) ≤ (D : ℚ) * (∏ q ∈ L, β q) := by
     rw [div_mul_eq_mul_div] at ratio
     simpa using (le_div_iff₀ positive).mp ratio
@@ -1292,10 +1210,7 @@ theorem bill {t i g G b : ℕ}
     (lo : 2^t < 2^i * (257 * g))
     (hi : 16 * (2^i * (257 * g)) < 17 * 2^t) :
     (g = 1 ∧ i + 8 = t) ∨ (g = G ∧ i + b = t) := by
-  have pos : 0 < 257 * g := by
-    by_contra! z
-    have eq : 257 * g = 0 := by omega
-    simp [eq] at lo
+  have pos : 0 < 257 * g := by grind
   let d := Nat.log 2 (257 * g)
   have low : 2^d ≤ 257 * g := Nat.pow_log_le_self 2 pos.ne'
   have high : 257 * g < 2^(d+1) := Nat.lt_pow_succ_log_self (by decide) _
@@ -1319,10 +1234,8 @@ theorem bill {t i g G b : ℕ}
     apply Nat.lt_of_mul_lt_mul_left (a := 2^i)
     simpa only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using hi
   rcases endpoints scale divides localBound with ⟨eg, ed⟩ | ⟨eg, ed⟩
-  · change d = 8 at ed
-    exact Or.inl ⟨eg, by omega⟩
-  · change d = b at ed
-    exact Or.inr ⟨eg, by omega⟩
+  · grind
+  · grind
 
 end OMA.ElevenDivisorPhase
 
@@ -1552,10 +1465,7 @@ theorem root_bound {t : ℕ} {S : Finset ℕ} (ht : 16≤t) (residue : t%12=4)
   obtain ⟨g,hg⟩ := exists_child (∅ : Finset ℕ)
   let R := S.filter (fun q => g q∉S)
   have rs : R⊆S := fun _ m => (mem_filter.mp m).1
-  have inside {p : ℕ} (m : p∈S) (n : g p≠1) : g p∈S := by
-    obtain ⟨prime,no2,_⟩ := (hg p).2.2.1 n
-    have c3 : g p≠3 := fun eq => no3 p m (eq ▸ (hg p).1)
-    exact child _ prime no2 c3 p m (hg p).1
+  have inside {p : ℕ} (m : p∈S) (n : g p≠1) : g p∈S := by grind
   have cp {p : ℕ} (m : p∈S) (im : g p∈S) : 2*g p ≤ p+1 :=
     two_mul_le (pr _ im).1 (pr _ im).2.1 (pr _ m).1 (pr _ m).2.1 (hg p).1
   have bound : mass S ≤ ∏q∈R,modified T q :=  by
@@ -1564,8 +1474,7 @@ theorem root_bound {t : ℕ} {S : Finset ℕ} (ht : 16≤t) (residue : t%12=4)
       have pp := (pr _ im).1.two_le
       have h := cp m im
       omega
-    · intro p m q mq im id
-      exact unique _ (pr _ im).1 (pr _ im).2.1 (pr _ im).2.2 p m q mq (hg p).1 (id ▸ (hg q).1)
+    · grind
     · intro p m; exact terminal (pr _ m).1.two_le
     · intro p m im; exact edge big block (pr p m).1 (pr p m).2.1 (pr (g p) im).1 (pr (g p) im).2.1 (hg p).1
   have shape {q : ℕ} (m : q∈R) : ∃k : ℕ, q+1=2^k := by
@@ -1624,10 +1533,7 @@ theorem rest_bound {t : ℕ} {R S : Finset ℕ} (ht : 16≤t) (residue : t%12=4)
   let tail := U.erase (2^(t+7)-1)
   let N := 2^(t+9)-1
   have hs : tail⊆R := (erase_subset ..).trans (erase_subset ..)
-  have bigN : 4≤N := by
-    have pw := Nat.pow_le_pow_right (by decide : 0<2) (show 3≤t+9 by omega)
-    norm_num at pw
-    dsimp [N];omega
+  have bigN : 4≤N := by grind
   have index {q : ℕ} (m : q∈tail) : N≤q := by
     obtain ⟨other,inU⟩ := mem_erase.mp m
     obtain ⟨first,inR⟩ := mem_erase.mp inU
@@ -1666,9 +1572,7 @@ theorem rest_bound {t : ℕ} {R S : Finset ℕ} (ht : 16≤t) (residue : t%12=4)
     apply le_trans _ (one_add_le_B _)
     · have v : 0≤1/((2^(t+7)-1:ℕ):ℚ) := by positivity
       linarith
-    · have pw := Nat.pow_le_pow_right (by decide : 0<2) (show 2≤t+7 by omega)
-      norm_num at pw
-      omega
+    · grind
   have nonneg : 0≤∏q∈tail,B q := by
     apply prod_nonneg
     intro p m
@@ -1783,10 +1687,7 @@ theorem root_function {S : Finset ℕ} (pr : ∀p∈S,p.Prime ∧ p≠2 ∧ p≠
   obtain ⟨g,hg⟩ := exists_child (∅ : Finset ℕ)
   let R := S.filter (fun q => g q∉S)
   have rs : R⊆S := fun _ m => (mem_filter.mp m).1
-  have inside {p : ℕ} (m : p∈S) (n : g p≠1) : g p∈S := by
-    obtain ⟨prime,no2,_⟩ := (hg p).2.2.1 n
-    have c3 : g p≠3 := fun eq => no3 p m (eq ▸ (hg p).1)
-    exact child _ prime no2 c3 p m (hg p).1
+  have inside {p : ℕ} (m : p∈S) (n : g p≠1) : g p∈S := by grind
   have cp {p : ℕ} (m : p∈S) (im : g p∈S) : 2*g p ≤ p+1 :=
     two_mul_le (pr _ im).1 (pr _ im).2.1 (pr _ m).1 (pr _ m).2.1 (hg p).1
   have bound : mass S ≤ ∏q∈R,f q :=  by
@@ -1795,10 +1696,9 @@ theorem root_function {S : Finset ℕ} (pr : ∀p∈S,p.Prime ∧ p≠2 ∧ p≠
       have pp := (pr _ im).1.two_le
       have h := cp m im
       omega
-    · intro p m q mq im id
-      exact unique _ (pr _ im).1 (pr _ im).2.1 (pr _ im).2.2 p m q mq (hg p).1 (id ▸ (hg q).1)
-    · intro p m; exact stop p m
-    · intro p m im; exact step p m (g p) im (hg p).1
+    · grind
+    · grind
+    · grind
   have shape {q : ℕ} (m : q∈R) : ∃k : ℕ, q+1=2^k := by
     have gone := (mem_filter.mp m).2
     have origin : g q=1 := by by_contra n; exact gone (inside (rs m) n)
@@ -2030,10 +1930,7 @@ theorem missing_second_parent {t : ℕ} {K : ℚ} {S : Finset ℕ} (ht : 16≤t)
   have ma : a∈S := by dsimp [a,T];simpa only [pow_add,show (2:ℕ)^1=2 by decide,mul_comm 2] using first
   have md : d∈S := by dsimp [d,T];simpa only [pow_add,show (2:ℕ)^3=8 by decide,mul_comm 8] using twin
   let C : Finset ℕ := {a,b,c,d}
-  have sub : C⊆S := by
-    intro p pm
-    simp only [C,mem_insert,mem_singleton] at pm
-    rcases pm with rfl|rfl|rfl|rfl <;> assumption
+  have sub : C⊆S := by grind
   have low := (sum_below C).trans (mass_mono sub)
   have ab : a<b := by dsimp [a,b];omega
   have bc : b<c := by dsimp [b,c];omega
@@ -2096,9 +1993,9 @@ theorem mod_thirty {p : ℕ} (min : 5<p) (prime : p.Prime) (rem3 : p%3=2)
   have table : ∀r : Fin 30,r.val%2=1 → r.val%3=2 → r.val%5=1 → r.val=11 := by decide +kernel
   let r : Fin 30 := ⟨p%30,Nat.mod_lt _ (by decide)⟩
   apply table r
-  · simpa only [r,Nat.mod_mod_of_dvd _ (by decide : 2∣30)] using odd
-  · simpa only [r,Nat.mod_mod_of_dvd _ (by decide : 3∣30)] using rem3
-  · simpa only [r,Nat.mod_mod_of_dvd _ (by decide : 5∣30)] using rem5
+  · grind
+  · grind
+  · grind
 
 end OMA.QSquare
 
@@ -2172,8 +2069,6 @@ private theorem scalar {S : Finset ℕ} {D N : ℕ} (pos : ∀p∈S,0<p)
     field_simp
   rw [simplify]
   exact_mod_cast eq
-
-
 
 theorem pure_data {u d F : ℕ} {S : Finset ℕ} (proper : d<u)
     (pr : ∀p∈S,p.Prime ∧ p≠2 ∧ p≠3)
@@ -2269,7 +2164,7 @@ theorem square_path {R : Finset ℕ} {p n G b : ℕ} (odd : Odd (p^2)) (min : 5<
     have cap := source_cap (fun q m => ⟨(pr q (sub m)).1,(pr q (sub m)).2.1⟩)
       (show 0<part d by omega) bx before
     omega
-  · exact noC (mem_sdiff.mpr ⟨bad,before⟩)
+  · grind
 
 end OMA.QSquare
 
@@ -2278,11 +2173,7 @@ that vertex from dividing the square-index seed. -/
 namespace OMA.QSquare
 open Finset OMA.QIndex
 
-
-
 end OMA.QSquare
-
-
 
 namespace OMA.QSquare.OddSteps
 open Finset OMA.QSquare
@@ -2306,8 +2197,8 @@ theorem heights {p q : ℕ} (pp : p.Prime) (p2 : p≠2) (pc : p%3=1) (pq : q.Pri
   have smod : s%3=2 := by simpa using eq3.symm
   obtain ⟨k,ek⟩ := esm
   rcases (show s=2 ∨ s=8 ∨ 14 ≤ s by omega) with e2|e8|eh
-  · left;rw [e,e2,mul_comm]
-  · right;left;rw [e,e8,mul_comm]
+  · grind
+  · grind
   · right;right;rw [e,mul_comm 14 q];exact Nat.mul_le_mul_left q eh
 
 theorem no_large_doubling {t : ℕ} (low : 16≤t) (residue : t%12=4) :
@@ -2389,7 +2280,7 @@ private theorem deduction_pos (T r : ℕ) : 0≤deduction T r := by
 theorem reduced_le (T r : ℕ) : reduced T r≤B r := sub_le_self _ (div_nonneg (deduction_pos T r) (by positivity))
 
 private theorem rate {T q : ℕ} {c l h : ℚ} (hT : 0<(T:ℚ)) (hq : 0<(q:ℚ)) (positive : 0≤c)
-    (bound : (q:ℚ)≤l*T) (enough : c*l≤h) : c/T≤h/q := by
+    (bound : (q:ℚ)≤l*T) (enough : c*l≤h := by norm_num) : c/T≤h/q := by
   rw [div_le_div_iff₀ hT hq]
   have cost := mul_le_mul_of_nonneg_left bound positive
   have allowed := mul_le_mul_of_nonneg_right enough hT.le
@@ -2402,11 +2293,11 @@ theorem terminal {T r : ℕ} (big : 16≤T) (p : 2≤r) : 1+1/(r:ℚ) ≤ reduce
   have h : deduction T r/T ≤ (1:ℚ)/r := by
     unfold deduction
     split
-    · exact rate ht hr (by norm_num) (height 4 (by omega)) (by norm_num)
+    · exact rate ht hr (by norm_num) (height 4 (by omega))
     · split
-      · exact rate ht hr (by norm_num) (height 16 (by omega)) (by norm_num)
+      · exact rate ht hr (by norm_num) (height 16 (by omega))
       · split
-        · exact rate ht hr (by norm_num) (height 32 (by omega)) (by norm_num)
+        · exact rate ht hr (by norm_num) (height 32 (by omega))
         · rw [zero_div];positivity
   unfold reduced
   linarith [stop_room p]
@@ -2468,7 +2359,7 @@ theorem edge {T p q : ℕ} (big : 16≤T) (pp : p.Prime) (p2 : p≠2) (pc : p%3=
     · have ep : p=32*T-25 := by omega
       apply pay (g8 (by omega))
       rw [rb,ep,re]
-      exact rate ht qr (by norm_num) (height 4 (by omega)) (by norm_num)
+      exact rate ht qr (by norm_num) (height 4 (by omega))
     · exact spend rb (by norm_num) (height 4 (by omega)) (by norm_num) (g14 fourteen)
   by_cases c : q=8*T-1
   · rw [←c] at rc
@@ -2486,7 +2377,7 @@ theorem edge {T p q : ℕ} (big : 16≤T) (pp : p.Prime) (p2 : p≠2) (pc : p%3=
   by_cases e : q=32*T-25
   · rw [←e] at re
     rcases cases with twice|eight|fourteen
-    · exact (stopE ((show p=64*T-51 by omega) ▸ pp)).elim
+    · grind
     · exact spend re (by norm_num) (height 32 (by omega)) (by norm_num) (g8 (by omega))
     · exact spend re (by norm_num) (height 32 (by omega)) (by norm_num) (g14 fourteen)
   apply carry
@@ -2505,10 +2396,7 @@ theorem roots_from_nine {t : ℕ} {L : Finset ℕ} (ht : 16≤t) (r12 : t%12=4) 
     (off1 : 2^(t+1)-1∉L) (off3 : 2^(t+3)-1∉L) :
     (∏q∈L,B q)≤512*(2:ℚ)^t/(512*2^t-4) := by
   let N := 2^(t+9)-1
-  have bigN : 4≤N := by
-    have v := Nat.pow_le_pow_right (by decide : 0<2) (show 3≤t+9 by omega)
-    norm_num at v
-    dsimp [N];omega
+  have bigN : 4≤N := by grind
   have index {q : ℕ} (m : q∈L) : N≤q := by
     obtain ⟨k,eq⟩ := shapes q m
     have range : t<k := by
@@ -2694,8 +2582,7 @@ theorem prime_index {R : Finset ℕ} {u n G b : ℕ} (odd : Odd u) (two : 2≤u)
     have min : 5<p := by
       by_contra! small
       rcases Thirteen43SmallSource.MersenneSieve.small_mersenne pp (by omega) mers with two|eleven
-      · subst p
-        exact (by decide : ¬Odd (2^2 : ℕ)) odd
+      · grind
       · omega
     obtain ⟨mod30,_⟩ := square_path odd min pp rem scale oddG large pr eq full
     exact (normalized_square_impossible odd min mod30 scale oddG large pr eq full).elim
@@ -2720,7 +2607,6 @@ theorem prime_quotient {a q : ℕ} {R : Finset ℕ}
     full hq hu shift small whole
   rw [show a/8=u by omega]
   exact QSquare.OddSteps.prime_index hu (by omega) shift pools.1 pools.2 pr whole allocation
-
 
 end OMA.ElevenQIndices
 

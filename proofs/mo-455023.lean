@@ -73,11 +73,7 @@ lemma F_lipschitz : LipschitzOnWith 1 F (Set.Ici 0) := by
   have hprod : 1 ≤ (1 + a) * (1 + b) := by nlinarith
   rw [Real.dist_eq, Real.dist_eq]
   dsimp [F]
-  have hsub : a / (1 + a) - b / (1 + b) = (a - b) / ((1 + a) * (1 + b)) := by
-    rw [eq_div_iff (mul_ne_zero ha1.ne' hb1.ne'), sub_mul]
-    rw [← mul_assoc, div_mul_cancel₀ _ ha1.ne', mul_comm (1 + a) (1 + b),
-        ← mul_assoc, div_mul_cancel₀ _ hb1.ne']
-    ring
+  have hsub : a / (1 + a) - b / (1 + b) = (a - b) / ((1 + a) * (1 + b)) := by grind
   rw [hsub, abs_div, abs_of_pos (mul_pos ha1 hb1)]
   exact div_le_self (abs_nonneg (a - b)) hprod
 
@@ -122,9 +118,7 @@ lemma integrable_stepFun (c1 c2 : ℝ) : MeasureTheory.Integrable (stepFun c1 c2
 noncomputable def u : EuclideanSpace ℝ (Fin 1) → ℝ := stepFun 10 1 ∘ e1
 
 lemma u_nonneg (x : EuclideanSpace ℝ (Fin 1)) : 0 ≤ u x := by
-  apply add_nonneg
-  · exact Set.indicator_nonneg (fun _ _ => by norm_num) (e1 x)
-  · exact Set.indicator_nonneg (fun _ _ => by norm_num) (e1 x)
+  apply add_nonneg <;> exact Set.indicator_nonneg (fun _ _ => by norm_num) (e1 x)
 
 lemma u_integrable : MeasureTheory.Integrable u :=
   e1.measurePreserving.integrable_comp_of_integrable (integrable_stepFun 10 1)
@@ -136,11 +130,6 @@ lemma Fu_eq : F ∘ u = stepFun (10 / 11) (1 / 2) ∘ e1 := by
 lemma Fu_integrable : MeasureTheory.Integrable (F ∘ u) := by
   rw [Fu_eq]
   exact e1.measurePreserving.integrable_comp_of_integrable (integrable_stepFun (10 / 11) (1 / 2))
-
-lemma indicator_const_mul_exp (s : Set ℝ) (c t : ℝ) :
-    (s.indicator (fun _ => c) t : ℂ) * Complex.exp (-Complex.I * (t : ℂ)) =
-      s.indicator (fun x : ℝ => (c : ℂ) * Complex.exp (-Complex.I * (x : ℂ))) t := by
-  by_cases ht : t ∈ s <;> simp [ht]
 
 lemma integrable_indicator_Icc_exp (a b c : ℝ) :
     MeasureTheory.Integrable
