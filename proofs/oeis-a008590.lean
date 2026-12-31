@@ -72,8 +72,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008590.main := by
         omega
       · rw [h, gcd_self]
         omega
-  have hT3 : ((Icc 1 2).filter (fun k => Nat.gcd k 2 ≠ 1)).filter
-      (fun k => k = 2 ∨ 2 * k = 2) = {2} := by decide
   have hodd : ∀ (f : ℕ → ℕ) (m : ℕ), m % 2 = 1 → 2 ≤ m →
       (Even (∑ k ∈ (Icc 1 m).filter (fun k => Nat.gcd k m ≠ 1), f (Nat.gcd k m)) ↔
         Even (f m)) := by
@@ -85,13 +83,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008590.main := by
     intro f j hj
     rw [key f (2 * j), hT2 j hj, sum_pair (by omega : j ≠ 2 * j),
       gcd_mul_left_right, gcd_self]
-  have htwo : ∀ (f : ℕ → ℕ),
-      (Even (∑ k ∈ (Icc 1 2).filter (fun k => Nat.gcd k 2 ≠ 1), f (Nat.gcd k 2)) ↔
-        Even (f 2)) := by
-    intro f
-    rw [key f 2, hT3, sum_singleton, gcd_self]
-  have hf1 : ∀ n i : ℕ, n = 2 * i → 1 ≤ i → (properDivisors n).sup id = i := by
-    intro n i hn hi
+  have hf1 : ∀ i : ℕ, 1 ≤ i → (properDivisors (2 * i)).sup id = i := by
+    intro i hi
     apply le_antisymm
     · apply Finset.sup_le
       intro d hd
@@ -107,24 +100,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008590.main := by
       rw [mem_properDivisors]
       exact ⟨⟨2, by omega⟩, by omega⟩
   have hmin2 : ∀ n : ℕ, 2 ∣ n → minFac n = 2 := fun n h => (minFac_eq_two_iff n).mpr h
-  have hminodd : ∀ n : ℕ, n % 2 = 1 → ¬ Even (minFac n) := by
-    intro n hn he
-    have h2 : 2 ∣ minFac n := even_iff_two_dvd.mp he
-    have h3 : 2 ∣ n := dvd_trans h2 (minFac_dvd n)
-    omega
+  have hminodd : ∀ n : ℕ, n % 2 = 1 → ¬ Even (minFac n) := fun n hn he =>
+    by have h3 := dvd_trans (even_iff_two_dvd.mp he) (minFac_dvd n); omega
   intro m hm
   rcases even_or_odd' m with ⟨j, hj | hj⟩
   · by_cases hj1 : j = 1
     · have hm2 : m = 2 := by omega
       subst hm2
-      have h1 : Even (S1 2) ↔ Even ((properDivisors 2).sup id) :=
-        htwo (fun g => (properDivisors g).sup id)
-      rw [h1, hf1 2 1 rfl le_rfl]
-      constructor
-      · rintro ⟨h, -⟩
-        exact absurd h not_even_one
-      · intro h
-        omega
+      decide
     · have hj2 : 2 ≤ j := by omega
       subst hj
       have h1 : Even (S1 (2 * j)) ↔
@@ -132,29 +115,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008590.main := by
         heven (fun g => (properDivisors g).sup id) j hj2
       have h2 : Even (S2 (2 * j)) ↔ Even (minFac j + minFac (2 * j)) :=
         heven (fun g => minFac g) j hj2
-      rw [h1, h2, hmin2 (2 * j) (dvd_mul_right 2 j), hf1 (2 * j) j rfl (by omega)]
+      rw [h1, h2, hmin2 (2 * j) (dvd_mul_right 2 j), hf1 j (by omega)]
       rcases even_or_odd' j with ⟨i, hi | hi⟩
       · subst hi
-        rw [hmin2 (2 * i) (dvd_mul_right 2 i), hf1 (2 * i) i rfl (by omega)]
-        constructor
-        · rintro ⟨⟨r, hr⟩, -⟩
-          omega
-        · intro h
-          obtain ⟨c, hc⟩ := h
-          exact ⟨⟨3 * c, by omega⟩, ⟨2, rfl⟩⟩
+        rw [hmin2 (2 * i) (dvd_mul_right 2 i), hf1 i (by omega)]
+        exact ⟨fun ⟨⟨r, hr⟩, _⟩ => by omega, fun ⟨c, hc⟩ => ⟨⟨3 * c, by omega⟩, ⟨2, rfl⟩⟩⟩
       · subst hi
         have hno := hminodd (2 * i + 1) (by omega)
-        constructor
-        · rintro ⟨-, h⟩
-          rw [even_add] at h
-          exact absurd (h.mpr ⟨1, rfl⟩) hno
-        · intro h
-          omega
+        exact ⟨fun ⟨_, h⟩ => absurd ((even_add.mp h).mpr ⟨1, rfl⟩) hno, fun h => by omega⟩
   · have hmod : m % 2 = 1 := by omega
     have h2 : Even (S2 m) ↔ Even (minFac m) := hodd (fun g => minFac g) m hmod hm
     rw [h2]
-    constructor
-    · rintro ⟨-, h⟩
-      exact absurd h (hminodd m hmod)
-    · intro h
-      omega
+    exact ⟨fun ⟨_, h⟩ => absurd h (hminodd m hmod), fun h => by omega⟩
