@@ -4,6 +4,7 @@
  * here writes, takes a lease or asks GitHub. Every figure is read where a public page reads it, from the copies the
  * site keeps: the whole credit ledger is never built for a call, and a figure from a copy goes out with its date.
  */
+import { tooLate } from "@/lib/desklate";
 import { NEUROLOGY_ENABLED } from "@/lib/flags";
 import { ID_RE, bad, fail, isObj, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
 import { plainHint } from "@/lib/mcp-refusals";
@@ -385,7 +386,7 @@ async function checkProblems(a: Obj): Promise<ToolResult> {
   const proofs = soft("accepted proofs", unread, () => getSolvedKeptWhere((id) => want.has(id)));
   const proofDate = proofs.then(solvedAsOf);
   const [solved, live, { taken, own, observedAt, paused }, reports, registered, at] = await Promise.all([
-    proofs, agentsNow(unread), eligibility(ids, a.handle as string | undefined, unread, [...above.values()].flat(), proofDate.then(Boolean)),
+    proofs, agentsNow(unread), eligibility(ids, a.handle as string | undefined, unread, [...above.values()].flat(), proofDate.then(Boolean), proofDate.then(tooLate)),
     reportsOpen(unread), steps.size ? soft("registered steps", unread, () => getStepsWhere((id) => steps.has(id))) : null, proofDate,
   ]);
   const OFF = "not handed out", reported = (t: Target) => !!reports && Object.hasOwn(reports, t.id);   // (the desk leases a reported problem that only needs to be stated)
@@ -453,7 +454,7 @@ async function pickForBudget(a: Obj): Promise<ToolResult> {
     if (!r.items.length || seen >= total) break;
   }
   const { eligibility, COVERAGE } = await import("@/lib/mcp-eligibility");
-  const { taken, own, observedAt, paused } = await eligibility([...candidates.keys()], a.handle as string | undefined, unread, [], !!asOf);
+  const { taken, own, observedAt, paused } = await eligibility([...candidates.keys()], a.handle as string | undefined, unread, [], !!asOf, tooLate(asOf));
   const yours = [...own.keys()];
   const rows = [...candidates].flatMap(([id, card]) => taken[id] || own.has(id) ? [] : [{ ...card, takeable: unsure || unread.length || paused.has(id) ? null : true }]).slice(0, want);
   return whole({
@@ -503,7 +504,7 @@ async function almostDone(): Promise<ToolResult> {
   const at = solvedAsOf(rows);
   const available = (id: string) => {
     const offered = Object.hasOwn(taken, id) ? false : unread.length ? null : can({ id, kind: "step" });
-    return offered && at ? null : offered;
+    return offered && tooLate(at) ? null : offered;
   };
   return whole({ found: rows.length, accepted_proofs_as_of: iso(at) ?? RECENT, ...(rows.length ? {} : { hint: "No open problem has exactly one step left now." }) }, "problems",
     await Promise.all(rows.map(async (r) => ({ problem: r.problem, title: await titled(r.problem), last_step: r.step, takeable: available(r.step), split_by: r.by, since: r.since, proved_steps: r.proved.length }))),

@@ -16,7 +16,7 @@ export const COVERAGE = "Checks include the site's proof queue. The desk checks 
 /** At most 30 candidates, their twins and (for an identified asker) their own statements: one window query.
  * Ancestors only need the main index. Keep positive evidence even when another source is missing. */
 export async function eligibility(ids: string[], handle: string | undefined, unread: string[],
-  above: string[] = [], late: boolean | Promise<boolean> = false) {
+  above: string[] = [], late: boolean | Promise<boolean> = false, stepsLate: boolean | Promise<boolean> = late) {
   const now = Date.now(), observedAt = new Date(now).toISOString();
   const taken: Record<string, Waiting> = Object.create(null);
   const own = new Map<string, { receipt: string; since: string }>();
@@ -26,11 +26,12 @@ export async function eligibility(ids: string[], handle: string | undefined, unr
   const mainIds = [...new Set([...all, ...above])];
   if (mainIds.length > 200) unread.push("proofs on main above these steps");
   // Only the main-index projection depends on the date. Pending and queue reads can start immediately.
-  const [pending, main, queue, dated] = await Promise.all([
+  // (late: the list is dated, so a split problem is uncertain; stepsLate: it is past the limit of lib/desklate.ts, so a step is too)
+  const [pending, main, queue, dated, noStep] = await Promise.all([
     getPending().catch(() => null),
     Promise.resolve(late).then((old) => freshMainSnapshot(submitStore(), mainIds.slice(0, 200).map(proof), new Date(now), ON_MAIN_MAX_AGE_MS, old ? all : undefined)),
     shortlistHolds(all.map(proof), handle ? ids.map(statement) : [], now).catch(() => null),
-    late,
+    late, stepsLate,
   ]);
   if (!pending || !pendingComplete(pending)) unread.push("open pull requests and recent submissions");
   if (!main) unread.push("proofs on main");
@@ -42,7 +43,7 @@ export async function eligibility(ids: string[], handle: string | undefined, unr
   for (const id of ids) {
     const twin = twinOf(id), names = twin ? [id, twin] : [id], paths = names.map(proof);
     // A closure through child proofs leaves no parent proof file. See lib/deskclosed.ts.
-    if (dated && (STEP_RE.test(id) || names.some((x) => main?.splits?.has(x)))) paused.add(id);
+    if (STEP_RE.test(id) ? noStep : dated && names.some((x) => main?.splits?.has(x))) paused.add(id);
     if (names.some((x) => taken[x]?.why === "on_main")) { taken[id] = { why: "on_main" }; continue; }
     // Same priority as siteHeld in desk/next: an event never exempts a final on either listing.
     const final = paths.map((p) => queue?.final.get(p)).find((r) => r?.accepted || r?.checked);

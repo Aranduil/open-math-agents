@@ -7,6 +7,7 @@ import { CHEMISTRY_ENABLED, CS_ENABLED } from "@/lib/flags";
 import { mcpWriteOn } from "@/lib/mcp-flag";
 import { SECTION_KEYS, guide } from "@/lib/mcp-guide";
 import { overCostly } from "@/lib/mcp-limit";
+import { tooLate } from "@/lib/desklate";
 import { MORE_TOOLS, callMore, isMore } from "@/lib/mcp-more";
 import { CONSENT, COSTS, ID_RE, PUBLISHED, bad, fail, isObj, noModule, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
 import { plainHint } from "@/lib/mcp-refusals";
@@ -207,7 +208,7 @@ async function stepTake(id: string, unread: boolean, issues: string[]): Promise<
   // A dated ancestor list cannot rule out a closure through other steps (lib/deskclosed.ts).
   const now = can({ id, kind: "step" });
   if (now === false) return { takeable: false, reason: await waitingOr(id) };
-  const late = !unread && rows && solvedAsOf(rows);
+  const late = !unread && rows && tooLate(solvedAsOf(rows));
   if (!rows) issues.push("accepted proofs");
   if (late) issues.push("late step");
   return unread || !rows || late || now === null ? { takeable: null, takeableMeans: CAN } : { takeable: now };
@@ -478,7 +479,7 @@ async function checkedProblem(id: string, data: Obj, issues: string[]): Promise<
   if (data.takeable === false) return ok(data);
   const { eligibility, COVERAGE } = await import("@/lib/mcp-eligibility");
   const unread: string[] = [];
-  const { taken, observedAt, paused } = await eligibility([id], undefined, unread, [], !!data.asOf);
+  const { taken, observedAt, paused } = await eligibility([id], undefined, unread, [], !!data.asOf, tooLate(data.asOf));
   const wait = taken[id], split = !!data.asOf && Number(data.stepsTotal) > 0;
   const takeable = wait ? false : unread.length || split || paused.has(id) ? null : data.takeable;
   if (typeof data.unread === "string") issues.push(data.unread);
@@ -616,7 +617,7 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
   if (!cards.length) return r;
   const { eligibility, COVERAGE } = await import("@/lib/mcp-eligibility");
   const unread: string[] = [];
-  const { taken, observedAt, paused } = await eligibility(cards.map((c) => String(c.id)), undefined, unread, [], !!data.asOf);
+  const { taken, observedAt, paused } = await eligibility(cards.map((c) => String(c.id)), undefined, unread, [], !!data.asOf, tooLate(data.asOf));
   const items = cards.filter((c) => !taken[String(c.id)]).slice(0, intIn(a.limit, 1, 20) ?? 5);
   for (const c of items) if (unread.length || paused.has(String(c.id))) c.takeable = null;
   return ok({ ...data, items, takeableMeans: COVERAGE, eligibilityCheckedAt: observedAt,

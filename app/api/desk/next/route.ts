@@ -45,7 +45,8 @@ import { exclusiveDraw, leasedBody, liveOthers, logEx, staleBody } from "@/lib/d
 import type { DeskHold } from "@/lib/submitcore";
 import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { freshCheck, LATE_MS, splitOnMain } from "@/lib/deskclosed";
+import { freshCheck, LATE_MS, splitOnMain, stepFresh } from "@/lib/deskclosed";
+import { lateMs } from "@/lib/desklate";
 import { DeskUnknown, drawer, knownOnMain, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 import { lowestRank, NOREPEAT_MS, noRepeatRank, type Rank } from "@/lib/norepeat";
 import { asksNothingSpecific, asksOnlySteps, easyCuts, easyTiers, newcomerNote, newcomerStepNote, newcomerSteps, type NewcomerWhy } from "@/lib/newcomer";
@@ -411,10 +412,13 @@ async function handle(req: Request, trace: Trace) {
   }
   const solved = solvedIds(stats.solved);
   const refuted = snapshotRefutations(stats.solved);
-  // Over 5 minutes old (lib/db.ts deskSolved), judged at each use as a request may last past the limit: no step, and only problems without a
+  // stale: over 5 minutes old (lib/db.ts deskSolved), judged at each use as a request may last past the limit: no step, and only problems without a
   // reduction (lib/deskclosed.ts, take).
   const listAt = (stats as { at?: number }).at;
-  const late = () => listAt !== undefined && Date.now() - listAt >= LATE_MS;
+  // late: past the limit of lib/desklate.ts (5 minutes too unless DESK_LIST_LATE_MINUTES says more): no step at all. Between the two
+  // every check of a whole problem is as when late, and a step is handed out only after its own last reads (take, stepFresh).
+  const stale = () => listAt !== undefined && Date.now() - listAt >= LATE_MS;
+  const late = () => listAt !== undefined && Date.now() - listAt >= Math.max(LATE_MS, lateMs());
   const splitNow = async (ids: string[]) => {
     const split = await splitOnMain(ids, trace.until);
     if (!split) throw new DeskUnknown("main");
@@ -611,11 +615,11 @@ async function handle(req: Request, trace: Trace) {
       undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on") : null;
     // kind=impact, and the event's own problems: never one on main, nor one a proof waiting in the site's queue keeps from
     // this asker (B(2), r2 P2; desk-fail-closed r1 P2: a plain pick checked neither for the event)
-    const split = late() ? await splitNow(cands) : null;
+    const split = stale() ? await splitNow(cands) : null;
     const choice = stepChoice ?? await pickOffMain(exDrawer((split ? cands.filter((id) => !split.has(id)) : cands).map((id) => ({ id })), crowd, () => 1, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (choice) wanted = choice.id;
-    else if (late() && (eventSteps.length || split?.size)) throw new DeskUnknown("steps");
+    else if ((late() && eventSteps.length) || split?.size) throw new DeskUnknown("steps");
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `No problem or step is available for automatic handout. The event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
     else if (kind === "impact") return nothing("Every problem of the impact list is solved or taken; try --kind open.", (ok) => IMPACT_IDS.filter((id) => ok(id) && openKind(id)).map((id) => ({ id })));
     if (kind === "impact") kind = "any";
@@ -634,8 +638,12 @@ async function handle(req: Request, trace: Trace) {
       if (solved.has(other) || main?.has(other)) return { error: "already_solved", boardOn: false };
       if (!main && !deskFailOpen()) throw new DeskUnknown("main");
     }
-    if (late()) {
-      if (STEP_RE.test(id)) throw new DeskUnknown("steps");
+    if (stale() && STEP_RE.test(id)) {
+      if (late()) throw new DeskUnknown("steps");
+      const now = await stepFresh(id, trace.until);
+      if (now === "settled") return { error: "already_solved", boardOn: false };
+      if (now !== "open") { if (redraws && now) return { error: "has_reduction", boardOn: false }; throw new DeskUnknown("steps"); }
+    } else if (stale()) {
       const now = await freshCheck(id, trace.until);
       if (!now) throw new DeskUnknown("solved");
       if (now === "settled") return { error: "already_solved", boardOn: false };
@@ -656,7 +664,7 @@ async function handle(req: Request, trace: Trace) {
     } catch (e) {
       // without the solved list a degraded handout could be a solved problem; a biology problem's status is the
       // catalogue's (checked above), so biology degrades without it
-      if (late() && dbDown(e)) throw new DeskUnknown("solved");
+      if (stale() && dbDown(e)) throw new DeskUnknown("solved");
       if (!dbDown(e) || (solved.size === 0 && !bioReq)) throw e;
       await countHandout(id);
       return { lease: offlineLease(), degraded: true, boardOn: false };
@@ -978,7 +986,7 @@ async function handle(req: Request, trace: Trace) {
   // Not when the problem itself is proved on main (or main can't be read): it is answered below (already_solved, or
   // fail closed), never through a step of a solved problem; nor with shorter=1, which asks for the problem itself.
   // In rollback mode (DESK_FORCE_SKIPS_ON_MAIN=1) force=1 steers as before, without that read.
-  if (wanted && !late() && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
+  if (wanted && !stale() && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
     && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && !stepUnderReview(s) && lineageOk(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
@@ -1002,7 +1010,7 @@ async function handle(req: Request, trace: Trace) {
   // the list was cached) falls back to the default kind rather than refusing (review of ed73a7b4).
   let newcomerStep: NewcomerWhy = null;
   let stepFallback = false;
-  if (newcomerRead && !late() && !wanted && kind === "known" && !routeEvent && !physicsRouted) {
+  if (newcomerRead && !stale() && !wanted && kind === "known" && !routeEvent && !physicsRouted) {
     newcomerStep = await newcomerRead;
     if (newcomerStep) { kind = "step"; stepFallback = true; }
   } else if (newcomerRead && !wanted && kind === "step" && asksOnlySteps(get)) {
@@ -1087,7 +1095,7 @@ async function handle(req: Request, trace: Trace) {
     const first: Step = s;
     const got = wanted
       ? { id: first.id, r: await take(first.id, first.points) }
-      : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
+      : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points, true),
         async (skip) => (await drawStep(skip))?.id ?? null);
     // a newcomer who already holds every step left (here or from another address): the default kind instead
     if (stepFallback && (got.allHeld || got.r.error === "held_elsewhere")) { toKnown(); break stepDraw; }
@@ -1101,6 +1109,8 @@ async function handle(req: Request, trace: Trace) {
     // refuted or solved since the cached list was read: no lease was given, so the default kind instead
     if (stepFallback && r.error && r.error !== "rate_limited" && r.error !== "too_many_leases") { toKnown(); break stepDraw; }
     if (r.error === "refuted_reduction") return refutedResponse();
+    // (every step drawn was one that the late list cannot answer for: lib/deskclosed.ts stepFresh)
+    if (r.error === "has_reduction") throw new DeskUnknown("steps");
     if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, s.id);
     if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
     const parent = getProblem(s.parent);
@@ -1235,7 +1245,7 @@ async function handle(req: Request, trace: Trace) {
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     const draws = tiers.map(drawFrom);
     redraw = async (held) => {
-      if (late()) split = await splitNow(cands.map((x) => x.id));
+      if (stale()) split = await splitNow(cands.map((x) => x.id));
       for (const d of draws) { const x = await d(held); if (x) return x; }
       return null;
     };

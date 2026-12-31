@@ -181,6 +181,11 @@ export default defineConfig({
       // is recorded, never by itself. Whoever asks for one by name gets it. Leases, pull requests, checks, points and credit do not depend on it.
       // Owner, 31 Dec 2026: off again, the desk hands out every open problem; the readings go on beside it.
       DESK_PAUSE_UNREAD: bindings.text("0"),
+      // How old the solved list may be before the desk and the MCP hand out no step at all (lib/desklate.ts): minutes, 5 to 720; absent: 5.
+      // From 5 minutes on a whole problem is checked as before and a split one stays paused; between 5 minutes and this limit a step is
+      // handed out only after its own last reads (lib/deskclosed.ts stepFresh). Owner, 31 Dec 2026: 480 while the list is renewed only
+      // every few hours (its renewal runs out of memory). To go back to 5 minutes: remove this line.
+      DESK_LIST_LATE_MINUTES: bindings.text("480"),
       // A lease on a statement that is flagged in review, doubted or not yet read against its source says so in the desk's
       // answer and on every beat, as statementNotice (lib/handoutstop.ts, 27 Dec 2026, owner's call). Only a notice: what is
       // handed out, leases, checks, points and credit do not change. "1" on; "0" or absent: no field. Declared because the
