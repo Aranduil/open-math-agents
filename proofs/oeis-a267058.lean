@@ -10,6 +10,9 @@ def blocks (w : List Bool) : ℕ → List Bool → List Bool
   | 0, tail => tail
   | k + 1, tail => w ++ blocks w k tail
 
+def W0 : List Bool := [false, false, false, false, false, false, false, false]
+def W1 : List Bool := [true, true, true, true, true, true, true, true]
+
 lemma blocks_append (w : List Bool) (k : ℕ) (u v : List Bool) :
     blocks w k u ++ v = blocks w k (u ++ v) := by
   induction k with
@@ -17,70 +20,70 @@ lemma blocks_append (w : List Bool) (k : ℕ) (u v : List Bool) :
   | succ k ih => simp only [blocks, List.append_assoc, ih]
 
 def word0 (k : ℕ) : List Bool :=
-  [true, false, false, false, false, false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] k []
+  [true, false, false, false, false, false, false, false, false] ++ blocks W0 k []
 
 def word1 (k : ℕ) : List Bool :=
-  [false, false, false, true, true, true, true, true, true, true, true] ++ blocks [true, true, true, true, true, true, true, true] k []
+  [false, false, false, true, true, true, true, true, true, true, true] ++ blocks W1 k []
 
 def word2 (k : ℕ) : List Bool :=
-  [true, false, true, false, false, false, false, false, false, false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] k []
+  [true, false, true, false, false, false, false, false, false, false, false, false, false] ++ blocks W0 k []
 
 def word3 (k : ℕ) : List Bool :=
-  [false, false, true, false, false, true, true, true, true, true, true, true, true, true, true] ++ blocks [true, true, true, true, true, true, true, true] k []
+  [false, false, true, false, false, true, true, true, true, true, true, true, true, true, true] ++ blocks W1 k []
 
 lemma align1 (k : ℕ) (tail : List Bool) :
-    blocks [false, false, false, false, false, false, false, false] (k + 1) tail =
-      [false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] k ([false, false, false, false] ++ tail) := by
+    blocks W0 (k + 1) tail =
+      [false, false, false, false] ++ blocks W0 k ([false, false, false, false] ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [false, false, false, false, false, false, false, false] ++ rest) ih
+    exact congrArg (fun rest => W0 ++ rest) ih
 
 lemma align2 (k : ℕ) (tail : List Bool) :
-    blocks [true, true, true, true, true, true, true, true] (k + 1) tail =
-      [true, true] ++ blocks [true, true, true, true, true, true, true, true] k ([true, true, true, true, true, true] ++ tail) := by
+    blocks W1 (k + 1) tail =
+      [true, true] ++ blocks W1 k ([true, true, true, true, true, true] ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [true, true, true, true, true, true, true, true] ++ rest) ih
+    exact congrArg (fun rest => W1 ++ rest) ih
 
 lemma scanBlock1 (k : ℕ) (tail : List Bool) :
-    scan false false (blocks [false, false, false, false, false, false, false, false] k tail) =
-      blocks [true, true, true, true, true, true, true, true] k (scan false false tail) := by
+    scan false false (blocks W0 k tail) =
+      blocks W1 k (scan false false tail) := by
   induction k with
   | zero => rfl
-  | succ k ih => exact congrArg (fun rest => [true, true, true, true, true, true, true, true] ++ rest) ih
+  | succ k ih => exact congrArg (fun rest => W1 ++ rest) ih
 
 lemma align3 (k : ℕ) (tail : List Bool) :
-    blocks [true, true, true, true, true, true, true, true] (k + 1) tail =
-      [true, true, true, true] ++ blocks [true, true, true, true, true, true, true, true] k ([true, true, true, true] ++ tail) := by
+    blocks W1 (k + 1) tail =
+      [true, true, true, true] ++ blocks W1 k ([true, true, true, true] ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [true, true, true, true, true, true, true, true] ++ rest) ih
+    exact congrArg (fun rest => W1 ++ rest) ih
 
 lemma align4 (k : ℕ) (tail : List Bool) :
-    blocks [false, false, false, false, false, false, false, false] (k + 1) tail =
-      [false, false] ++ blocks [false, false, false, false, false, false, false, false] k ([false, false, false, false, false, false] ++ tail) := by
+    blocks W0 (k + 1) tail =
+      [false, false] ++ blocks W0 k ([false, false, false, false, false, false] ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [false, false, false, false, false, false, false, false] ++ rest) ih
+    exact congrArg (fun rest => W0 ++ rest) ih
 
 lemma scanBlock2 (k : ℕ) (tail : List Bool) :
-    scan true true (blocks [true, true, true, true, true, true, true, true] k tail) =
-      blocks [false, false, false, false, false, false, false, false] k (scan true true tail) := by
+    scan true true (blocks W1 k tail) =
+      blocks W0 k (scan true true tail) := by
   induction k with
   | zero => rfl
-  | succ k ih => exact congrArg (fun rest => [false, false, false, false, false, false, false, false] ++ rest) ih
+  | succ k ih => exact congrArg (fun rest => W0 ++ rest) ih
 
 lemma align5 (k : ℕ) (tail : List Bool) :
-    blocks [false, false, false, false, false, false, false, false] (k + 2) tail =
-      [false, false, false, false, false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] k ([false, false, false, false, false, false, false, false] ++ tail) := by
+    blocks W0 (k + 2) tail =
+      W0 ++ blocks W0 k (W0 ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [false, false, false, false, false, false, false, false] ++ rest) ih
+    exact congrArg (fun rest => W0 ++ rest) ih
 
 lemma phase0 (k : ℕ) :
     scan false false ((word0 k) ++ [false, false]) =
@@ -89,7 +92,7 @@ lemma phase0 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word0, word1, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan false false ([true, false, false, false, false, false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] (k + 1) ([false, false])) = [false, false, false, true, true, true, true, true, true, true, true] ++ blocks [true, true, true, true, true, true, true, true] (k + 1) []
+    change scan false false ([true, false, false, false, false, false, false, false, false] ++ blocks W0 (k + 1) ([false, false])) = [false, false, false, true, true, true, true, true, true, true, true] ++ blocks W1 (k + 1) []
     conv => lhs; rw [align1]
     conv => rhs; rw [align2]
     simp only [List.cons_append, List.nil_append, scan, scanBlock1]
@@ -102,7 +105,7 @@ lemma phase1 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word1, word2, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan true true ([false, false, false, true, true, true, true, true, true, true, true] ++ blocks [true, true, true, true, true, true, true, true] (k + 1) ([true, true])) = [true, false, true, false, false, false, false, false, false, false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] (k + 1) []
+    change scan true true ([false, false, false, true, true, true, true, true, true, true, true] ++ blocks W1 (k + 1) ([true, true])) = [true, false, true, false, false, false, false, false, false, false, false, false, false] ++ blocks W0 (k + 1) []
     conv => lhs; rw [align3]
     conv => rhs; rw [align4]
     simp only [List.cons_append, List.nil_append, scan, scanBlock2]
@@ -115,7 +118,7 @@ lemma phase2 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word2, word3, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan false false ([true, false, true, false, false, false, false, false, false, false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] (k + 1) ([false, false])) = [false, false, true, false, false, true, true, true, true, true, true, true, true, true, true] ++ blocks [true, true, true, true, true, true, true, true] (k + 1) []
+    change scan false false ([true, false, true, false, false, false, false, false, false, false, false, false, false] ++ blocks W0 (k + 1) ([false, false])) = [false, false, true, false, false, true, true, true, true, true, true, true, true, true, true] ++ blocks W1 (k + 1) []
     conv => lhs; rw [align1]
     conv => rhs; rw [align2]
     simp only [List.cons_append, List.nil_append, scan, scanBlock1]
@@ -128,7 +131,7 @@ lemma phase3 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word3, word0, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan true true ([false, false, true, false, false, true, true, true, true, true, true, true, true, true, true] ++ blocks [true, true, true, true, true, true, true, true] (k + 1) ([true, true])) = [true, false, false, false, false, false, false, false, false] ++ blocks [false, false, false, false, false, false, false, false] (k + 2) []
+    change scan true true ([false, false, true, false, false, true, true, true, true, true, true, true, true, true, true] ++ blocks W1 (k + 1) ([true, true])) = [true, false, false, false, false, false, false, false, false] ++ blocks W0 (k + 2) []
     conv => lhs; rw [align2]
     conv => rhs; rw [align5]
     simp only [List.cons_append, List.nil_append, scan, scanBlock2]
@@ -168,28 +171,28 @@ lemma encode_append (u v : List Bool) : encode (u ++ v) = encode u * magnitude v
   ring
 
 lemma run00000000 (k : ℕ) (tail : List Bool) :
-    magnitude (blocks [false, false, false, false, false, false, false, false] k tail) = (256 : ℚ) ^ k * magnitude tail ∧
-    encode (blocks [false, false, false, false, false, false, false, false] k tail) =
+    magnitude (blocks W0 k tail) = (256 : ℚ) ^ k * magnitude tail ∧
+    encode (blocks W0 k tail) =
       0 * ((256 : ℚ) ^ k - 1) * magnitude tail + encode tail := by
   induction k with
   | zero => simp [blocks]
   | succ k ih =>
     rw [blocks, magnitude_append, encode_append, ih.1, ih.2, pow_succ]
-    have hm : magnitude [false, false, false, false, false, false, false, false] = 256 := by decide
-    have he : encode [false, false, false, false, false, false, false, false] = 0 := by decide
+    have hm : magnitude W0 = 256 := by decide
+    have he : encode W0 = 0 := by decide
     rw [hm, he]
     constructor <;> ring
 
 lemma run11111111 (k : ℕ) (tail : List Bool) :
-    magnitude (blocks [true, true, true, true, true, true, true, true] k tail) = (256 : ℚ) ^ k * magnitude tail ∧
-    encode (blocks [true, true, true, true, true, true, true, true] k tail) =
+    magnitude (blocks W1 k tail) = (256 : ℚ) ^ k * magnitude tail ∧
+    encode (blocks W1 k tail) =
       1 * ((256 : ℚ) ^ k - 1) * magnitude tail + encode tail := by
   induction k with
   | zero => simp [blocks]
   | succ k ih =>
     rw [blocks, magnitude_append, encode_append, ih.1, ih.2, pow_succ]
-    have hm : magnitude [true, true, true, true, true, true, true, true] = 256 := by decide
-    have he : encode [true, true, true, true, true, true, true, true] = 255 := by decide
+    have hm : magnitude W1 = 256 := by decide
+    have he : encode W1 = 255 := by decide
     rw [hm, he]
     constructor <;> ring
 
