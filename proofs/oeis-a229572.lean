@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a229572
 
+-- Source: https://oeis.org/A229572 (R. H. Hardin, Colin Barker, Stefano Spezia)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/39101 (@Volkopat)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a229572.lean
+-- Retain the two-row normalization and transfer argument from the existing proof.
+-- Count the suffix by the original edge sum, and read the EGF coefficients in place.
+
 namespace OMA.P_oeis_a229572
 
 open OMA.S_oeis_a229572 PowerSeries Finset
@@ -10,27 +16,28 @@ def J (x y : R) : ℕ :=
   (if x 0 = y 0 then 1 else 0) + (if x 1 = y 1 then 1 else 0) +
   (if x 0 = y 1 then 1 else 0) + (if x 1 = y 0 then 1 else 0)
 
+-- Charge the suffix its internal mistakes and the four edges entering it.
 def tail : (n : ℕ) → R → (Fin n → R) → ℕ
   | 0,_,_ => 0
-  | n+1,x,f => J x (f 0) + H (f 0) + tail n (f 0) (Fin.tail f)
+  | n+1,x,f => J x (f 0) + mistakes (n+1) f
 
 lemma splitRow (n : ℕ) (x : R) (f : Fin n → R) :
     mistakes (n+1) (Fin.cons x f) = H x + tail n x f := by
-  induction n generalizing x with
+  cases n with
   | zero =>
     change (∑ r : Fin 1, H ((Fin.cons x f : Fin 1 → R) r)) + (∑ r : Fin 0, _) = _
     simp [tail]
-  | succ n ih =>
-    obtain ⟨⟨y,g⟩,rfl⟩ := (Fin.consEquiv fun _ => R).surjective f
-    change mistakes (n+2) (Fin.cons x (Fin.cons y g)) = H x + tail (n+1) x (Fin.cons y g)
-    rw [tail,Fin.cons_zero,Fin.tail_cons,add_assoc (J x y),← ih y g]
-    let f := (Fin.cons y g : Fin (n+1) → R)
+  | succ n =>
     let z := (Fin.cons x f : Fin (n+2) → R)
     change (∑ r, H (z r)) + (∑ r : Fin (n+1), J (z r.castSucc) (z r.succ)) =
-      H x + (J x y + ((∑ r, H (f r)) + ∑ r : Fin n, J (f r.castSucc) (f r.succ)))
+      H x + (J x (f 0) + ((∑ r, H (f r)) + ∑ r : Fin n, J (f r.castSucc) (f r.succ)))
     rw [Fin.sum_univ_succ,Fin.sum_univ_succ (f := fun r : Fin (n+1) => J (z r.castSucc) (z r.succ))]
-    change (H x + ∑ r, H (f r)) + (J x y + ∑ r : Fin n, J (f r.castSucc) (f r.succ)) = _
+    change (H x + ∑ r, H (f r)) + (J x (f 0) + ∑ r : Fin n, J (f r.castSucc) (f r.succ)) = _
     ac_rfl
+
+lemma step (n : ℕ) (x y : R) (f : Fin n → R) :
+    tail (n+1) x (Fin.cons y f) = J x y + H y + tail n y f := by
+  rw [tail,Fin.cons_zero,splitRow,add_assoc]
 
 def color {n : ℕ} (f : Fin n → R) (i : Fin (2 * n)) : Fin 4 :=
   f ⟨i.val / 2,by omega⟩ ⟨i.val % 2,by omega⟩
@@ -89,7 +96,7 @@ lemma wt (n : ℕ) (x : R) (e : ℕ) : W n x e = V n x e := by
     refine sum_congr rfl fun y _ => ?_
     change (∑ f : Fin n → R, if tail (n+1) x (Fin.cons y f) = e then 1 else 0) = _
     rw [atErr_eq,← ih,W,card_filter]
-    simp only [tail,Fin.cons_zero,Fin.tail_cons]
+    simp only [step]
     split
     · exact sum_congr rfl fun g _ => if_congr (by omega) rfl rfl
     · exact sum_eq_zero fun g _ => if_neg (by omega)
@@ -107,7 +114,7 @@ lemma count (n : ℕ) : a (n+2) = start n := by
     isRowMajor (n+2) (Fin.cons x (Fin.cons y g)) then 1 else 0) = _
   have hm (g : Fin n → R) : mistakes (n+2) (Fin.cons x (Fin.cons y g)) =
       D x y + tail n y g := by
-    rw [splitRow,tail,Fin.cons_zero,Fin.tail_cons,D]
+    rw [splitRow,step,D]
     omega
   simp only [hm]
   split
@@ -177,28 +184,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a229572.main := by
     rw [a_closed_m]
     push_cast
     ring
-  · ext n
-    have hR : (2 + C (1 / 2 : ℚ) * (3 * X + rescale 2 (exp ℚ) * (7 * X - 4)) : PowerSeries ℚ) =
-        C 2 + C (3 / 2 : ℚ) * X + C (7 / 2 : ℚ) * (X * rescale 2 (exp ℚ)) - C 2 * rescale 2 (exp ℚ) := by
-      rw [← map_ofNat C 3,← map_ofNat C 7,← map_ofNat C 4,← map_ofNat C 2]
-      have e (r : ℚ) : (C (1/2) * C r : ℚ⟦X⟧) = C (r/2) := by rw [← map_mul]; congr 1; ring
-      have h4 := e 4
-      rw [show (4:ℚ)/2 = 2 by norm_num] at h4
-      linear_combination X * e 3 + X * rescale 2 (exp ℚ) * e 7 - rescale 2 (exp ℚ) * h4
-
-    rw [hR]
-    simp only [coeff_mk, map_add, map_sub, coeff_C_mul, coeff_C, coeff_X]
-    rcases n with _ | _ | m
-    · simp [a_zero, coeff_rescale, coeff_exp]
-    · simp [a_val_1, coeff_succ_X_mul, coeff_rescale, coeff_exp]
+  · rw [mul_sub (rescale 2 (exp ℚ)), ← mul_assoc (rescale 2 (exp ℚ))]
+    have h0 : constantCoeff (rescale 2 (exp ℚ)) = 1 := by
+      rw [← coeff_zero_eq_constantCoeff_apply,coeff_rescale,coeff_exp]
       norm_num
-    · have ha : (a (m + 2) : ℚ) = (7 * (m : ℚ) + 6) * 2 ^ m := by
-        have h := a_closed_m m; exact_mod_cast h
-      simp only [Nat.succ_ne_zero, ↓reduceIte, coeff_succ_X_mul, coeff_rescale, coeff_exp, Algebra.algebraMap_self, RingHom.id_apply]
-      have hne : m + 1 + 1 ≠ 1 := by omega
-      rw [if_neg hne, show m + 1 + 1 = m + 2 by omega, ha, Nat.factorial_succ (m + 1)]
-      have hfac1 : ((m + 1).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hfac2 : ((m + 2 : ℕ) : ℚ) ≠ 0 := by positivity
+    ext (_|_|m) <;>
+      simp [a_zero,a_val_1,a_closed_m,coeff_succ_mul_X,h0,coeff_mul_C,
+        ← map_ofNat (C : ℚ →+* _),coeff_rescale,coeff_exp] <;> try norm_num
+    · rw [Nat.factorial_succ (m+1)]
+      have h : ((m+1).factorial : ℚ) ≠ 0 := by positivity
       push_cast
       field_simp
       ring
