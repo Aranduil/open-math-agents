@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a399492_R1_H1_R1
 
 -- Step oeis-a399492.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a399492.R1.H1.R1
 -- Credit: @Falcury
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/404205
 -- H1 := ∀ i j : ℕ, i < j → a (i + 1) - a i = a (j + 1) - a j →     a (i + 2) - a (i + 1) < a (j + 2) - a (j + 1)
 
 -- Source: https://oeis.org/A399492 (Paul Agyemang)
@@ -73,41 +74,21 @@ lemma step (n : ℕ) : gap (n+1)=1+(pairs (n+1) (gap n)).card := by
   omega
 
 
-/-- Every intervening occurrence contributes a distinct new adjacent pair.
-Other new witnesses may span several gaps. -/
-lemma increment {i j : ℕ} (h : i ≤ j) (same : gap i = gap j) :
-    gap (i+1) + ((Ioc i j).filter fun r => gap r = gap j).card ≤ gap (j+1) := by
-  let S := (Ioc i j).filter fun r => gap r = gap j
-  let f := fun r : ℕ => (r,r+1)
-  have old : pairs (i+1) (gap j) ⊆ pairs (j+1) (gap j) := by
-    apply filter_subset_filter
-    exact product_subset_product (range_mono (by omega)) (range_mono (by omega))
-  have fresh : S.image f ⊆ pairs (j+1) (gap j) := by
-    intro z hz
-    obtain ⟨r, hr, rfl⟩ := mem_image.mp hz
-    obtain ⟨hr, e⟩ := mem_filter.mp hr
-    have := (mem_Ioc.mp hr).2
-    exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_range.mpr (by dsimp [f]; omega),
-      mem_range.mpr (by dsimp [f]; omega)⟩, Nat.lt_succ_self r, e⟩
-  have dis : Disjoint (pairs (i+1) (gap j)) (S.image f) := by
-    refine disjoint_left.mpr ?_
-    intro z hz he
-    obtain ⟨r, hr, rfl⟩ := mem_image.mp he
-    have hri := (mem_Ioc.mp (mem_filter.mp hr).1).1
-    have hlt : r+1 < i+1+1 := mem_range.mp (mem_product.mp (mem_filter.mp hz).1).2
-    omega
-  have hc := card_le_card (union_subset old fresh)
-  have hf : Function.Injective f := fun _ _ e => congrArg Prod.fst e
-  rw [card_union_of_disjoint dis, card_image_of_injective S hf] at hc
-  change gap (i+1) + S.card ≤ gap (j+1)
-  rw [step i, step j, same, add_assoc]
-  exact Nat.add_le_add_left hc 1
-
 end EchoIncrement
 
 open EchoIncrement in
 theorem OMA.solution : OMA.R_oeis_a399492_R1_H1_R1.H1 := by
-  intro i j h e
-  have p : 0 < ((Ioc i j).filter fun r => gap r = gap j).card :=
-    card_pos.mpr ⟨j, mem_filter.mpr ⟨mem_Ioc.mpr ⟨h, le_rfl⟩, rfl⟩⟩
-  exact lt_of_lt_of_le (Nat.lt_add_of_pos_right p) (increment h.le e)
+  intro i j hij same
+  change gap (i + 1) < gap (j + 1)
+  change gap i = gap j at same
+  rw [step i, step j, ← same]
+  apply Nat.add_lt_add_left
+  apply Finset.card_lt_card
+  have subset : pairs (i + 1) (gap i) ⊆ pairs (j + 1) (gap i) :=
+    filter_subset_filter _ (product_subset_product (range_mono (by omega)) (range_mono (by omega)))
+  -- The later adjacent pair lies outside the earlier index square.
+  apply (Finset.ssubset_iff_of_subset subset).mpr
+  refine ⟨(j, j + 1), ?_, ?_⟩
+  · exact mem_filter.mpr ⟨by simp, Nat.lt_succ_self j, same.symm⟩
+  · simp [pairs]
+    omega
