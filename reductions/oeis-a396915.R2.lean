@@ -63,10 +63,10 @@ private theorem derivative {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hne : p �
     simp
   have ha : (p*q).factorization p = 1 := by
     simp [Nat.factorization_mul hp.ne_zero hq.ne_zero, hp.factorization, hq.factorization,
-      hne, Ne.symm hne]
+      hne]
   have hb : (p*q).factorization q = 1 := by
     simp [Nat.factorization_mul hp.ne_zero hq.ne_zero, hp.factorization, hq.factorization,
-      hne, Ne.symm hne]
+      Ne.symm hne]
   have hd : p*q / p = q := Nat.mul_div_cancel_left q hp.pos
   have he : p*q / q = p := Nat.mul_div_cancel p hq.pos
   simp [arithDeriv, hf, Finset.sum_insert, hne, ha, hb, hd, he, Nat.add_comm]
@@ -110,7 +110,10 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a396915.main := by
       rw [← hx, ← hu]
       calc
         _ = (x*u)^2 + 4*y^2*v^2 + 2*(x^2*v^2 + y^2*u^2) := by ring
-        _ = _ := by rw [hdet]; ring
+        _ = 1 + 4*y*v*(x*u) + 2*(x^2*v^2 + y^2*u^2) := by
+          rw [hdet]
+          ring
+        _ = _ := by ring
     nlinarith only [hid]
 
 end OMA.R_oeis_a396915_R2
