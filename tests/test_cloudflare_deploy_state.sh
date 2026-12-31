@@ -25,6 +25,7 @@ set -euo pipefail
 case "$2" in
   'repos/fixture/repo/deployments?environment=cloudflare-production&per_page=1') cat latest.json ;;
   'repos/fixture/repo/deployments/123/statuses?per_page=1') cat status.txt ;;
+  'repos/fixture/repo/contents/.github/workflows/deploy-cloudflare.yml?ref='*) echo 0123456789abcdef0123456789abcdef01234567 ;;
   --method)
     case "$4" in
       repos/fixture/repo/deployments)
@@ -69,3 +70,14 @@ check true
 bash "$script" begin
 DEPLOYMENT_ID=123 SMOKE_OUTCOME=success bash "$script" finish
 check false
+
+# A queued run reads a newer main than its own commit, and after the short read the checkout is a shallow partial clone
+# that does not hold that commit: Git must not fetch it by itself (its whole history: the deploy of 31 Dec 2026 stayed
+# there for an hour). The workflow's file is asked from GitHub's API, and the changed workflow deploys.
+git config protocol.ext.allow always
+git config remote.origin.url "ext::touch $fixture/fetched"
+git config remote.origin.promisor true
+git config remote.origin.partialclonefilter blob:none
+GITHUB_WORKFLOW_SHA=89abcdef0123456789abcdef0123456789abcdef
+check true
+[[ ! -e $fixture/fetched ]]

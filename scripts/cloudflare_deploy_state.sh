@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Only what the checkout already holds is read here. After the short read (.github/read_tree.sh sparse: a shallow partial
+# clone) Git would otherwise fetch what it lacks by itself: asked for the workflow of this run's own, older commit, it
+# went for that commit's whole history, and the deploy of 31 Dec 2026 13:44 UTC stayed in "Check deployed inputs" until
+# its time ran out. With this, such a lookup fails at once and the workflow's file is asked from GitHub's API (below).
+export GIT_NO_LAZY_FETCH=1
+
 deployments="repos/$GITHUB_REPOSITORY/deployments"
 environment=cloudflare-production
 
