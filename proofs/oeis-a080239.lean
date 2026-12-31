@@ -1,28 +1,36 @@
 import OMAStatements.S_oeis_a080239
 
-open Nat Finset
+-- Credit: @YevhenDiachenko0 (original proof), @hb6026-blip (product shift).
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/1766c459142ecfafaaf2ca916ca61a74f65544d1/proofs/oeis-a080239.lean
+-- Gary Detlefs's formula, OEIS A080239. Moving both Fibonacci indices
+-- forward by two adds F(n+4) to the product in every residue class.
+open Nat Finset OMA.S_oeis_a080239
 
-open OMA.S_oeis_a080239 in
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a080239.main := by
-  have st (N : ℕ) : a (N+4) = a N + fib (N+4) := by
-    unfold a
-    rw [show (N+4)/4 = N/4+1 by omega, sum_range_succ']
-    congr 1
-    apply sum_congr rfl; intros; congr 1; omega
-  have K (m : ℕ) : a (4*m) = fib (2*m+2) * fib (2*m) ∧
-      a (4*m+1) = fib (2*m+2) * fib (2*m+1) ∧ a (4*m+2) = fib (2*m+2) ^ 2 ∧
-      a (4*m+3) + 1 = fib (2*m+4) * fib (2*m+1) := by
-    induction m with
-    | zero => decide
-    | succ m ih =>
-      have := st (4*m); have := st (4*m+1); have := st (4*m+2); have := st (4*m+3)
-      have := fib_two_mul_add_two (2*m+1); have := fib_two_mul_add_one (2*m+2)
-      have := fib_two_mul_add_two (2*m+2); have := fib_two_mul_add_one (2*m+3)
-      simp only [mul_add, mul_one, add_assoc, reduceAdd, fib_add_two, ← mul_assoc, reduceMul] at *
-
-      and_intros <;> linarith
-  intro n _
-  obtain ⟨m, r, hr, rfl⟩ : ∃ m r, r < 4 ∧ n = 4*m+r := ⟨n/4, n%4, by omega⟩
-  have ⟨_, _, _, _⟩ := K m
-  rw [show p (4*m+r) = 2*m+2+2*(r/3) by unfold p; omega]
-  interval_cases r <;> simp [q, pow_two, add_assoc, *] <;> omega
+  intro n hn
+  clear hn
+  suffices a n + (if n%4=3 then 1 else 0) = fib (p n) * fib (p n-q n) by
+    rw [← this, Nat.add_sub_cancel]
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases b : n < 4
+    · interval_cases n <;> decide
+    obtain ⟨n, rfl⟩ : ∃ m, n = m + 4 := ⟨n-4, by omega⟩
+    have s : a (n+4) = a n + fib (n+4) := by
+      unfold a
+      rw [show (n+4)/4 = n/4+1 by omega, sum_range_succ']
+      congr 1
+      apply sum_congr rfl
+      intros
+      congr 1
+      omega
+    have e : p n+1+(p n-q n)+1 = n+4 := by
+      unfold p q
+      split <;> omega
+    have r : (n+4)%4 = n%4 := by omega
+    rw [s, add_right_comm, r, ih n (by omega),
+      show p (n+4) - q (n+4) = p n - q n + 2 by unfold p q; rw [r]; split <;> omega,
+      show p (n+4) = p n + 2 by unfold p; omega, ← e, fib_add]
+    simp only [add_assoc, reduceAdd, fib_add_two]
+    ring
