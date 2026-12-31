@@ -603,7 +603,7 @@ jobs:
         id: rewrites
         run: node --no-warnings --test tests/rewrites.test.mjs
       - name: Search-engine helpers (sitemap index and children, JSON-LD, problem descriptions)
-        run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs tests/find.test.mjs tests/plain-title.test.mjs tests/title-signs.test.mjs tests/explain.test.mjs tests/firstauthors.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs tests/find.test.mjs tests/plain-title.test.mjs tests/title-signs.test.mjs tests/explain.test.mjs scripts/explain_cached.test.mjs tests/firstauthors.test.mjs
       - name: Light and dark (the script in the page head, the remembered choice, the colours)
         run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs tests/mobile.test.mjs tests/home-categories.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)

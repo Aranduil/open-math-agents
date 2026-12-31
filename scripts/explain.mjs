@@ -7,6 +7,7 @@
 // {"v": 1, "e": {"<id>": entry}}. A page reads one shard through the ASSETS binding (lib/explain.ts): no database, no GitHub,
 // nothing in the Worker's memory. Every file read has an entry, with or without a text, so a page can tell "the author wrote
 // nothing" from "not read yet".
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -176,18 +177,27 @@ export function explainReduction(src) {
 
 /** Every *.lean of proofs/ and reductions/ of the checkout, as shards. */
 export function build(root, out) {
+  return assemble(root, out,
+    (dir) => (fs.existsSync(path.join(root, dir)) ? fs.readdirSync(path.join(root, dir)) : null),
+    (dir, f, read) => read(fs.readFileSync(path.join(root, dir, f), "utf8")));
+}
+
+/** The shards, from whatever gives the two folders: names(dir) is a folder's file names (null: no such folder), and entry(dir, f, read)
+ * what `read` says of the file f (an error: not read). build() takes both from the checkout; scripts/explain_cached.mjs takes the names
+ * from Git and each file's answer from the last deploys, by the id of its contents, so one loop writes the same bytes either way. */
+export function assemble(root, out, names, entry) {
   // A text that must not be shown (an insult, someone's private data): its id in content/explain_hidden.json, then a deploy.
   const list = path.join(root, "content", "explain_hidden.json"), hidden = new Set(fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, "utf8")) : []);
   const shards = Array.from({ length: SHARDS }, () => ({}));
   const count = { proofs: 0, text: 0, notes: 0, origin: 0, hidden: 0, none: 0, reductions: 0, hypotheses: 0, failed: 0, bytes: 0 };
   for (const [dir, read] of [["proofs", explainProof], ["reductions", explainReduction]]) {
-    const at = path.join(root, dir);
-    if (!fs.existsSync(at)) continue;
-    for (const f of fs.readdirSync(at).sort()) {
+    const here = names(dir);
+    if (!here) continue;
+    for (const f of here.sort()) {
       if (!f.endsWith(".lean")) continue;
       const id = f.slice(0, -5);
       let all;
-      try { all = read(fs.readFileSync(path.join(at, f), "utf8")); } catch { count.failed++; continue; }   // (its page says "not read yet")
+      try { all = entry(dir, f, read); } catch { count.failed++; continue; }   // (its page says "not read yet")
       const e = !hidden.has(id) ? all : dir === "proofs" ? { l: all.l, r: all.r, u: all.u, z: 1 } : {};
       if (dir === "proofs") { count.proofs++; count[e.t && !e.o ? "text" : e.n ? "notes" : e.o ? "origin" : e.z ? "hidden" : "none"]++; }
       else { count.reductions++; count.hypotheses += Object.keys(e.h ?? {}).length; if (!Object.keys(e).length) continue; }
@@ -204,8 +214,18 @@ export function build(root, out) {
   return count;
 }
 
+/** One number for all the shards of a folder: two builds wrote the same bytes when they print the same one. */
+export function digest(out) {
+  const h = createHash("sha256");
+  for (const f of fs.readdirSync(out).sort()) h.update(`${f}\0`).update(fs.readFileSync(path.join(out, f))).update("\0");
+  return h.digest("hex");
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   if (process.env.NEXT_PUBLIC_EXPLAIN !== "1") console.log("explain: off (NEXT_PUBLIC_EXPLAIN)");
-  else console.log("explain:", JSON.stringify(build(root, path.join(root, "public", "explain"))));
+  else {
+    console.log("explain:", JSON.stringify(build(root, path.join(root, "public", "explain"))));
+    console.log("explain digest:", digest(path.join(root, "public", "explain")));
+  }
 }

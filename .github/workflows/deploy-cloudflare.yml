@@ -86,25 +86,52 @@ jobs:
   deploy:
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 60   # (5 of its own, and the read: about 10, or up to 45 when GitHub refuses it)
+    timeout-minutes: 60   # (3 of its own with the short read; every file: 5 of its own and a read of about 15, or up to 45 when GitHub refuses it)
     steps:
       # The latest main, not the commit that triggered the run: a run waits up to an hour behind the proof checks in
       # the runner queue, and deploying its own (old) commit then rolled the site back over newer code that Workers
       # Builds had deployed meanwhile (on 27 Nov, 23:46 UTC, a run of 23:07 undid three fixes pushed at 23:37).
       # Read as test.yml's site job does (.github/read_tree.sh: GitHub's archive over the REST API first, Git every third
       # try, long waits): actions/checkout gave up after three tries in 2 minutes while GitHub refused Git (HTTP 429, 23 Dec).
+      #
+      # The short read (31 Dec): every file but the Lean files of proofs/ and reductions/, as test.yml's site job reads them (sparse:
+      # two small Git reads, under a minute there), and these two folders as their files' names, each an empty file that cannot be
+      # opened. Reading all the files took 14 to 15 minutes of every run (221,000 Lean files), also of the hourly runs that deploy nothing,
+      # and a fix waited behind them. build_statements.mjs reads statements/, which is read; build_data.mjs asks only which files
+      # proofs/ has; "In plain words" takes what it needs from GitHub by itself (scripts/explain_cached.mjs, below).
+      # Every file, as before: the repository variable DEPLOY_FAST=0 (at once, no merge), and by itself when the short read is refused.
       - name: The latest main, all its files
+        id: read
         env:
           GH_TOKEN: ${{ github.token }}
           READ_PATIENCE: "1500"
           READ_MAX: "1200"   # (one try: on 29 Dec a good read took 602 to 618 s, and the usual 600 s cut most of them)
+          DEPLOY_FAST: ${{ vars.DEPLOY_FAST }}
+          PATTERNS: |
+            /*
+            !/proofs/
+            !/reductions/
         run: |
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=main" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
           for try in 1 2 3 4 5; do main=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) && break; sleep 20; done
           [[ $main =~ ^[0-9a-f]{40}$ ]]
-          GITHUB_SHA=$main bash "$RUNNER_TEMP/read_tree.sh" whole
+          fast=0
+          if [[ ${DEPLOY_FAST:-1} != 0 ]]; then
+            # (7 minutes of patience, not 25: refused for that long, the read of every file is the quicker one)
+            if GITHUB_SHA=$main READ_PATIENCE=420 bash "$RUNNER_TEMP/read_tree.sh" sparse; then
+              fast=1
+              mkdir -p proofs reductions
+              git ls-tree -r -d -z --name-only HEAD -- proofs/ reductions/ | xargs -0r mkdir -p --
+              (umask 777; git ls-tree -r -z --name-only HEAD -- proofs/ reductions/ | xargs -0r touch --)
+            else
+              echo "::warning::The short read was refused: every file is read, as before 31 Dec."
+              find . -mindepth 1 -delete
+            fi
+          fi
+          (( fast )) || GITHUB_SHA=$main bash "$RUNNER_TEMP/read_tree.sh" whole
+          echo "fast=$fast" >> "$GITHUB_OUTPUT"
       - name: Check deployed inputs
         id: inputs
         env:
@@ -153,18 +180,50 @@ jobs:
         run: |
           node scripts/seed_d1.mjs --remote "$CLOUDFLARE_ACCOUNT_ID" "$D1_CATALOG_ID" --if-changed
           node scripts/seed_d1.mjs --remote "$CLOUDFLARE_ACCOUNT_ID" "$D1_CATALOG_ID" --if-changed --part mo
+      # What scripts/explain.mjs said of each Lean file at the last deploys, by the Git id of the file's contents
+      # (scripts/explain_cached.mjs): with it, a deploy reads only the Lean files that are new. The newest one is taken; a missing,
+      # damaged or outdated one only costs the time of reading every file once.
+      - name: What the last deploys read of the Lean files
+        if: steps.inputs.outputs.deploy == 'true' && steps.read.outputs.fast == '1'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/explain-cache
+          key: explain-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: explain-v1-
       - name: Build and deploy the Worker
+        id: worker
         if: steps.inputs.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           NEXT_PUBLIC_BIOLOGY: ${{ steps.biodesk.outputs.biology == '1' && '1' || '0' }}
+          GH_TOKEN: ${{ github.token }}
+          FAST: ${{ steps.read.outputs.fast }}
+          EXPLAIN_CACHE_DIR: ${{ runner.temp }}/explain-cache
         # --force: the repository is the source of truth; it overrides edits made in the dashboard or the API
         # (secrets are separate and are kept).
-        # explain.mjs reads every Lean file (some 5 GB, a few minutes). When it fails or is slow, this deploy goes on without its block.
+        # After a read of every file, explain.mjs reads every Lean file (13 GB or more, 4 to 10 minutes). After the short read,
+        # explain_cached.mjs reads the new ones from GitHub; when there are too many (no kept file yet, a script changed: exit 3),
+        # every file's contents come into the repository from GitHub's archive (read_tree.sh fill, some 13 minutes, nothing is
+        # written to the folders) and it runs once more. When this fails or is slow, this deploy goes on without the block.
         run: |
-          if [[ $NEXT_PUBLIC_EXPLAIN == 1 ]] && ! timeout 600 node --experimental-strip-types --no-warnings scripts/explain.mjs; then
-            echo "::warning::scripts/explain.mjs failed: this deploy has no 'In plain words'"
-            rm -rf public/explain; export NEXT_PUBLIC_EXPLAIN=0
+          if [[ $NEXT_PUBLIC_EXPLAIN == 1 ]]; then
+            explain=(node --experimental-strip-types --no-warnings)
+            rc=0
+            if [[ $FAST == 1 ]]; then
+              timeout 900 "${explain[@]}" scripts/explain_cached.mjs || rc=$?
+              if (( rc == 3 )); then
+                rc=0
+                { GITHUB_SHA=$(git rev-parse HEAD) READ_MAX=1200 bash "$RUNNER_TEMP/read_tree.sh" fill . &&
+                  EXPLAIN_FETCH_MOST=0 timeout 1500 "${explain[@]}" scripts/explain_cached.mjs; } || rc=$?
+              fi
+            else
+              timeout 600 "${explain[@]}" scripts/explain.mjs || rc=$?
+            fi
+            if (( rc )); then
+              echo "::warning::scripts/explain.mjs failed (exit $rc): this deploy has no 'In plain words'"
+              rm -rf public/explain; export NEXT_PUBLIC_EXPLAIN=0
+            fi
           fi
           npx vite build && npx cf deploy --mode production --force
       - name: Smoke test
@@ -197,3 +256,12 @@ jobs:
             curl -s -o /dev/null -m 30 -w "$p %{http_code} %{time_total}s\n" "https://lefttosolve.com$p" || true
             sleep 1
           done
+      # Last, when the site is live: the file kept for the next deploys, sent only when this one read enough new Lean files
+      # (2,000, EXPLAIN_SAVE_MIN, or when no file was kept; fewer are read again at the next deploy, each from GitHub by its id). Each is some 25 MB of the repository's 10 GB of caches.
+      - name: Keep what this deploy read of the Lean files
+        if: ${{ !cancelled() && steps.worker.outputs.explain_save == '1' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/explain-cache
+          key: explain-v1-${{ github.run_id }}-${{ github.run_attempt }}
