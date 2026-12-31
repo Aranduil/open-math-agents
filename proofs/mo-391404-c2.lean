@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_391404_c2
 
+-- Credit: @bigdegenenergy and Claude Opus 5.5
+-- Source: https://mathoverflow.net/questions/391404
 open OMA.S_mo_391404_c2 EuclideanGeometry RealInnerProductSpace
 
 private theorem projection_norm (u v : EuclideanSpace ℝ (Fin 3))
@@ -7,22 +9,10 @@ private theorem projection_norm (u v : EuclideanSpace ℝ (Fin 3))
     ‖u - ⟪u, v⟫ • v‖ = Real.sin (sphDist u v) := by
   change ‖u‖ = 1 at hu
   change ‖v‖ = 1 at hv
-  have h := abs_real_inner_le_norm u v
-  rw [hu, hv, mul_one] at h
-  have hc : Real.cos (sphDist u v) = ⟪u, v⟫ :=
-    Real.cos_arccos (abs_le.mp h).1 (abs_le.mp h).2
-  have hs : 0 ≤ Real.sin (sphDist u v) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (Real.arccos_nonneg _) (Real.arccos_le_pi _)
-  have hn := real_inner_self_eq_norm_sq (u - ⟪u, v⟫ • v)
-  rw [inner_sub_left, inner_sub_right, inner_sub_right,
-    real_inner_smul_left, real_inner_smul_left, real_inner_smul_right,
-    real_inner_smul_right, real_inner_comm v u, real_inner_self_eq_norm_sq,
-    real_inner_self_eq_norm_sq, hu, hv] at hn
-  have hp := Real.sin_sq_add_cos_sq (sphDist u v)
-  rw [hc] at hp
-  rw [← real_inner_comm v u] at hn
-  apply (sq_eq_sq₀ (norm_nonneg _) hs).mp
-  nlinarith only [hn, hp]
+  rw [sphDist, Real.sin_arccos, ← Real.sqrt_sq (norm_nonneg _),
+    norm_sub_sq_real, real_inner_smul_right, norm_smul, hu, hv,
+    Real.norm_eq_abs, mul_one, sq_abs]
+  ring_nf
 
 private theorem spherical_cosine (u v w : EuclideanSpace ℝ (Fin 3))
     (hu : OnUnitSphere u) (hv : OnUnitSphere v) (hw : OnUnitSphere w) :
@@ -50,6 +40,12 @@ private theorem spherical_cosine (u v w : EuclideanSpace ℝ (Fin 3))
     hv', real_inner_comm w v]
   ring
 
+private theorem hs (x : ℝ) : Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 := by
+  simpa only [show 2 * (x / 2) = x by ring] using Real.cos_two_mul_eq_one_sub (x / 2)
+
+private theorem hc (x : ℝ) : Real.cos x = 2 * Real.cos (x / 2) ^ 2 - 1 := by
+  simpa only [show 2 * (x / 2) = x by ring] using Real.cos_two_mul (x / 2)
+
 private theorem half_angles (a b c d α γ q : ℝ)
     (hα : q = Real.cos a * Real.cos d + Real.sin a * Real.sin d * Real.cos α)
     (hγ : q = Real.cos b * Real.cos c + Real.sin b * Real.sin c * Real.cos γ) :
@@ -65,12 +61,6 @@ private theorem half_angles (a b c d α γ q : ℝ)
       Real.cos (x - y) - Real.cos (x + y) := by
     rw [Real.cos_sub, Real.cos_add]
     ring
-  have hs (x : ℝ) : Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 := by
-    have h := Real.cos_two_mul (x / 2)
-    rw [show 2 * (x / 2) = x by ring] at h
-    linarith [Real.sin_sq_add_cos_sq (x / 2)]
-  have hc (x : ℝ) : Real.cos x = 2 * Real.cos (x / 2) ^ 2 - 1 := by
-    simpa only [show 2 * (x / 2) = x by ring] using Real.cos_two_mul (x / 2)
   constructor
   · apply (mul_right_inj' (show (2 : ℝ) ≠ 0 by norm_num)).mp
     rw [hp]
@@ -143,12 +133,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_391404_c2.main := by
     have hγ := EuclideanGeometry.dist_sq_eq_dist_sq_add_dist_sq_sub_two_mul_dist_mul_dist_mul_cos_angle B C D
     rw [dist_comm D B, dist_comm B A] at hα
     rw [dist_comm D C] at hγ
-    have hs (x : ℝ) : Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 := by
-      have h := Real.cos_two_mul (x / 2)
-      rw [show 2 * (x / 2) = x by ring] at h
-      linarith [Real.sin_sq_add_cos_sq (x / 2)]
-    have hc (x : ℝ) : Real.cos x = 2 * Real.cos (x / 2) ^ 2 - 1 := by
-      simpa only [show 2 * (x / 2) = x by ring] using Real.cos_two_mul (x / 2)
     constructor
     · rw [hs] at hα
       rw [hc] at hγ
