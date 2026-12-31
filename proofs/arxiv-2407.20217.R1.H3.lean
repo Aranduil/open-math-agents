@@ -2,6 +2,8 @@ import OMAReductions.R_arxiv_2407_20217_R1
 
 -- Credit: @longvvy
 
+section
+
 open OMA.S_arxiv_2407_20217
 open Finset Relation
 open scoped Classical
@@ -15,24 +17,13 @@ private def Uniform {V I : Type} (F : I → V × V) (A : I → Prop) : Prop :=
 private theorem uniform_iff {V I : Type} (F : I → V × V) (A : I → Prop) :
     Uniform F A ↔
       ∀ a b, ReflTransGen (fun u v => ∃ i, A i ∧ Endpoints (F i) u v) a b := by
-  constructor
-  · intro h a b
-    let P := ReflTransGen (fun u v => ∃ i, A i ∧ Endpoints (F i) u v) a
-    have hp : ∀ i, A i → (P (F i).1 ↔ P (F i).2) := by
-      intro i hi
-      exact ⟨fun t => t.tail ⟨i, hi, Or.inl rfl⟩, fun t => t.tail ⟨i, hi, Or.inr rfl⟩⟩
-    exact (h P hp a b).mp .refl
-  · intro h P hp a b
-    induction h a b with
-    | refl => rfl
-    | tail _ step ih =>
-      obtain ⟨i, hi, e⟩ := step
-      have he := hp i hi
-      rcases e with e | e
-      · rw [e] at he
-        exact ih.trans he
-      · rw [e] at he
-        exact ih.trans he.symm
+  refine ⟨fun h a b => (h (ReflTransGen _ a) ?_ a b).mp .refl, fun h P hp a b => ?_⟩
+  · exact fun i hi => ⟨fun t => t.tail ⟨i, hi, Or.inl rfl⟩, fun t => t.tail ⟨i, hi, Or.inr rfl⟩⟩
+  induction h a b with
+  | refl => rfl
+  | tail _ step ih =>
+    obtain ⟨i, hi, e | e⟩ := step <;> have he := hp i hi <;> rw [e] at he
+    exacts [ih.trans he, ih.trans he.symm]
 
 private def Base (S : Finset PetersenEdge) : Prop :=
   ∀ a b, ReflTransGen (fun u v => ∃ i ∉ S, Endpoints (petersenEdge i) u v) a b
@@ -63,57 +54,21 @@ private theorem base_empty : Base ∅ := by
     · exact hz.trans (spoke z)
   exact fun a b => (allV a).symm.trans (allV b)
 
-private theorem vertex_card : Fintype.card PetersenVertex = 10 := by
-  simp [PetersenVertex, Fintype.card_prod, ZMod.card]
-
-private theorem edge_card : Fintype.card PetersenEdge = 15 := by
-  simp [PetersenEdge, Fintype.card_prod, ZMod.card]
-
-/-- Starting with a nonempty set of vertices, spend one unused edge for each
-new vertex. Edges already used have both ends in the growing set. -/
-private theorem grow {S : Finset PetersenEdge} (h : Base S)
-    (R : Finset PetersenEdge) (U : Finset PetersenVertex) (hu : U.Nonempty)
-    (spent : ∀ e ∉ S, e ∉ R → (petersenEdge e).1 ∈ U ∧ (petersenEdge e).2 ∈ U) :
-    10 ≤ U.card + R.card := by
-  induction R using Finset.strongInductionOn generalizing U with
-  | _ R ih =>
-    by_cases full : U = univ
-    · rw [full, card_univ, vertex_card]
-      omega
-    have cross : ∃ e ∉ S, ¬ ((petersenEdge e).1 ∈ U ↔ (petersenEdge e).2 ∈ U) := by
-      by_contra! no
-      obtain ⟨a, ha⟩ := hu
-      apply full
-      exact eq_univ_of_forall fun b => ((base_iff S).mp h (· ∈ U) no a b).mp ha
-    obtain ⟨e, he, hc⟩ := cross
-    have hr : e ∈ R := by
-      by_contra hn
-      obtain ⟨hl, ht⟩ := spent e he hn
-      exact hc (iff_of_true hl ht)
-    have add : ∃ v ∉ U, (petersenEdge e).1 ∈ insert v U ∧ (petersenEdge e).2 ∈ insert v U := by
-      by_cases hl : (petersenEdge e).1 ∈ U
-      · exact ⟨_, fun ht => hc (iff_of_true hl ht), mem_insert_of_mem hl, mem_insert_self ..⟩
-      · have ht : (petersenEdge e).2 ∈ U := by
-          by_contra hn
-          exact hc (iff_of_false hl hn)
-        exact ⟨_, hl, mem_insert_self .., mem_insert_of_mem ht⟩
-    obtain ⟨v, hv, both⟩ := add
-    have step := ih (R.erase e) (erase_ssubset hr) (insert v U) (insert_nonempty ..) (by
-      intro i hi hn
-      by_cases eq : i = e
-      · subst i
-        exact both
-      obtain ⟨hl, ht⟩ := spent i hi (fun hi' => hn (mem_erase.mpr ⟨eq, hi'⟩))
-      exact ⟨mem_insert_of_mem hl, mem_insert_of_mem ht⟩)
-    rw [card_insert_of_notMem hv, card_erase_of_mem hr] at step
-    have := card_pos.mpr (show R.Nonempty from ⟨e, hr⟩)
-    omega
-
+/-- The surviving edges span a connected graph on ten vertices, so at least nine survive. -/
 private theorem base_bound {S : Finset PetersenEdge} (h : Base S) : S.card < 7 := by
-  have b := grow h Sᶜ {(false, 0)} (singleton_nonempty _) (by
-    intro i hi hn
-    exact (hn (mem_compl.mpr hi)).elim)
-  rw [card_singleton, card_compl, edge_card] at b
+  let E := Sᶜ.image fun i => s((petersenEdge i).1, (petersenEdge i).2)
+  let G := SimpleGraph.fromEdgeSet (E : Set (Sym2 PetersenVertex))
+  have c : G.Connected := ⟨fun a b => ((base_iff S).1 h (G.Reachable a) (fun i hi => by
+    have r : G.Reachable (petersenEdge i).1 (petersenEdge i).2 := by
+      obtain e | ne := eq_or_ne (petersenEdge i).1 (petersenEdge i).2
+      · rw [e]
+      exact SimpleGraph.Adj.reachable ⟨mem_image.2 ⟨i, mem_compl.2 hi, rfl⟩, ne⟩
+    exact ⟨fun t => t.trans r, fun t => t.trans r.symm⟩) a b).1 .rfl⟩
+  have := c.card_vert_le_card_edgeSet_add_one
+  have : Nat.card G.edgeSet ≤ E.card :=
+    (Nat.card_mono E.finite_toSet (by simp [G])).trans_eq (Nat.card_eq_finsetCard E)
+  have : E.card ≤ Sᶜ.card := card_image_le
+  simp [card_compl, ZMod.card] at *
   omega
 
 variable {x : PetersenEdge → ℕ}
@@ -126,12 +81,7 @@ private def hit (D : Finset (NewEdge x)) : Finset PetersenEdge :=
 
 private theorem mem_hit {D : Finset (NewEdge x)} {e : PetersenEdge} :
     e ∈ hit D ↔ ∃ j : Fin (x e), (⟨e, j⟩ : NewEdge x) ∈ D := by
-  constructor
-  · intro h
-    obtain ⟨⟨f, j⟩, hj, rfl⟩ := mem_image.mp h
-    exact ⟨j, hj⟩
-  · rintro ⟨j, hj⟩
-    exact mem_image.mpr ⟨⟨e, j⟩, hj, rfl⟩
+  simp [hit, Sigma.exists]
 
 private def Before (D : Finset (NewEdge x)) (e : PetersenEdge) (r : ℕ) : Prop :=
   ∃ j : Fin (x e), (⟨e, j⟩ : NewEdge x) ∈ D ∧ j.val < r
@@ -151,24 +101,14 @@ private def extend (D : Finset (NewEdge x)) (P : PetersenVertex → Prop) : RawV
 private theorem color_step {D : Finset (NewEdge x)} (P : PetersenVertex → Prop)
     (e : PetersenEdge) (j : Fin (x e)) (hj : (⟨e, j⟩ : NewEdge x) ∉ D) :
     color D P e j.val ↔ color D P e (j.val + 1) := by
-  have different (i : Fin (x e)) (hi : (⟨e, i⟩ : NewEdge x) ∈ D) : i.val ≠ j.val := by
-    intro eq
-    have hij : i = j := Fin.ext eq
-    exact hj (hij ▸ hi)
-  have left : Before D e j.val ↔ Before D e (j.val + 1) := by
-    constructor
-    · rintro ⟨i, hi, hlt⟩
-      exact ⟨i, hi, by omega⟩
-    · rintro ⟨i, hi, hlt⟩
-      have := different i hi
-      exact ⟨i, hi, by omega⟩
-  have right : After D e j.val ↔ After D e (j.val + 1) := by
-    constructor
-    · rintro ⟨i, hi, hle⟩
-      have := different i hi
-      exact ⟨i, hi, by omega⟩
-    · rintro ⟨i, hi, hle⟩
-      exact ⟨i, hi, by omega⟩
+  have key (i : Fin (x e)) (hi : (⟨e, i⟩ : NewEdge x) ∈ D) :
+      i.val < j.val ↔ i.val < j.val + 1 := by
+    have : i.val ≠ j.val := fun h => hj (Fin.ext h ▸ hi)
+    omega
+  have left : Before D e j.val ↔ Before D e (j.val + 1) :=
+    exists_congr fun i => and_congr_right (key i)
+  have right : After D e j.val ↔ After D e (j.val + 1) :=
+    exists_congr fun i => and_congr_right fun hi => by have := key i hi; omega
   simp only [color, left, right]
 
 private theorem extend_pos {D : Finset (NewEdge x)} {P : PetersenVertex → Prop}
@@ -185,8 +125,7 @@ private theorem extend_pos {D : Finset (NewEdge x)} {P : PetersenVertex → Prop
       rintro ⟨i, _, hi⟩
       omega
     have eq : Before D e (r + 1) ↔ e ∈ hit D := by
-      rw [hend, mem_hit]
-      exact ⟨fun ⟨j, hj, _⟩ => ⟨j, hj⟩, fun ⟨j, hj⟩ => ⟨j, hj, j.isLt⟩⟩
+      simp [Before, hend, mem_hit]
     by_cases he : e ∈ hit D
     · simp [chainVertex, hint, extend, color, no, eq, he]
     · simpa [chainVertex, hint, extend, color, no, eq, he] using (hp e he).symm
@@ -203,29 +142,17 @@ private def Valid (D : Finset (NewEdge x)) : Prop :=
 
 private theorem necessary {D : Finset (NewEdge x)} (h : Uniform (chain x) (· ∉ D)) :
     Valid D := by
-  constructor
-  · have impossible (e : PetersenEdge) (a b : Fin (x e))
-        (ha : (⟨e, a⟩ : NewEdge x) ∈ D) (hb : (⟨e, b⟩ : NewEdge x) ∈ D)
-        (lt : a.val < b.val) : False := by
-      let P : PetersenVertex → Prop := fun _ => False
-      have hp : ∀ f ∉ hit D, P (petersenEdge f).1 ↔ P (petersenEdge f).2 := fun _ _ => Iff.rfl
-      have left : Before D e (a.val + 1) := ⟨a, ha, Nat.lt_succ_self _⟩
-      have right : After D e (a.val + 1) := ⟨b, hb, lt⟩
-      have t : color D P e (a.val + 1) := by
-        rw [color, if_pos left]
-        exact Or.inl right
-      exact (h _ (extend_agrees hp) _ (.inl (false, 0))).mp
-        ((extend_pos hp e _ a.isLt).mpr t)
-    rintro ⟨e, a⟩ ha ⟨f, b⟩ hb ef
-    change e = f at ef
-    subst f
-    rcases lt_trichotomy a.val b.val with lt | eq | gt
-    · exact (impossible e a b ha hb lt).elim
-    · rw [Fin.ext eq]
-    · exact (impossible e b a hb ha gt).elim
-  · rw [base_iff]
-    intro P hp a b
-    exact h _ (extend_agrees hp) (.inl a) (.inl b)
+  refine ⟨?_, (base_iff _).2 fun P hp a b => h _ (extend_agrees hp) (.inl a) (.inl b)⟩
+  rintro ⟨e, a⟩ ha ⟨_, b⟩ hb rfl
+  have key (a b : Fin (x e)) (ha : (⟨e, a⟩ : NewEdge x) ∈ D)
+      (hb : (⟨e, b⟩ : NewEdge x) ∈ D) : ¬ a < b := by
+    intro lt
+    have t : color D (fun _ => False) e (a.val + 1) := by
+      rw [color, if_pos]
+      exacts [.inl ⟨b, hb, lt⟩, ⟨a, ha, Nat.lt_succ_self _⟩]
+    exact (h _ (extend_agrees (P := fun _ => False) fun _ _ => Iff.rfl) _ (.inl (false, 0))).mp
+      ((extend_pos (fun _ _ => Iff.rfl) e _ a.isLt).mpr t)
+  exact congrArg _ (le_antisymm (not_lt.1 (key b a hb ha)) (not_lt.1 (key a b ha hb)))
 
 /-- A predicate is constant on any uninterrupted interval of a chain. -/
 private theorem interval {D : Finset (NewEdge x)} {Q : RawVertex x → Prop}
@@ -239,10 +166,6 @@ private theorem interval {D : Finset (NewEdge x)} {Q : RawVertex x → Prop}
     have prev := ih (by omega) (fun j lo hi => clear j lo (by omega))
     exact prev.trans (hq ⟨e, ⟨b, hb⟩⟩ (clear ⟨b, hb⟩ hab (Nat.lt_succ_self _)))
 
-private theorem start_pos (x : PetersenEdge → ℕ) (e : PetersenEdge) :
-    chainVertex x e 0 = .inl (petersenEdge e).1 := by
-  simp [chainVertex]
-
 private theorem end_pos (pos : ∀ e, 0 < x e) (e : PetersenEdge) :
     chainVertex x e (x e) = .inl (petersenEdge e).2 := by
   simp [chainVertex, (pos e).ne']
@@ -252,7 +175,7 @@ private theorem sufficient (pos : ∀ e, 0 < x e) {D : Finset (NewEdge x)}
   intro Q hq
   have intact (e : PetersenEdge) (he : e ∉ hit D) :
       Q (.inl (petersenEdge e).1) ↔ Q (.inl (petersenEdge e).2) := by
-    rw [← start_pos x e, ← end_pos pos e]
+    rw [← end_pos pos e]
     exact interval hq e 0 (x e) (Nat.zero_le _) le_rfl
       (fun j _ _ hj => he (mem_hit.mpr ⟨j, hj⟩))
   have base := (base_iff _).mp h.2 (fun v => Q (.inl v)) intact
@@ -269,63 +192,41 @@ private theorem sufficient (pos : ∀ e, 0 < x e) {D : Finset (NewEdge x)}
       refine interval hq e _ _ (by omega) le_rfl ?_
       intro k hk _ hd
       have eq : (⟨e, j⟩ : NewEdge x) = ⟨e, k⟩ := h.1 hj hd rfl
-      have same : j = k := eq_of_heq (Sigma.mk.inj eq).2
+      cases eq
       omega
     · refine ⟨(petersenEdge e).1, ?_⟩
-      rw [← start_pos x e]
       exact (interval hq e 0 _ (Nat.zero_le _) (by omega)
         (fun j _ lt hj => left ⟨j, hj, lt⟩)).symm
-  intro v w
-  obtain ⟨a, ha⟩ := attached v
-  obtain ⟨b, hb⟩ := attached w
-  exact ha.trans ((base a b).trans hb.symm)
+  choose f hf using attached
+  exact fun v w => (hf v).trans ((base _ _).trans (hf w).symm)
 
 variable {n m : ℕ}
 
 private def network (v : RawVertex x ≃ Fin n) (l : NewEdge x ≃ Fin m) : MultiGraph n m :=
   fun i => (v (chain x (l.symm i)).1, v (chain x (l.symm i)).2)
 
-private def kept (l : NewEdge x ≃ Fin m) : Finset (NewEdge x) ≃ Finset (Fin m) where
-  toFun D := (l.finsetCongr D)ᶜ
-  invFun T := l.finsetCongr.symm Tᶜ
-  left_inv D := by simp only [compl_compl, Equiv.symm_apply_apply]
-  right_inv T := by simp only [Equiv.apply_symm_apply, compl_compl]
+private def kept (l : NewEdge x ≃ Fin m) : Finset (NewEdge x) ≃ Finset (Fin m) :=
+  l.finsetCongr.trans (compl_involutive.toPerm _)
 
 private theorem kept_mem (l : NewEdge x ≃ Fin m) (D : Finset (NewEdge x)) (i : Fin m) :
     i ∈ kept l D ↔ l.symm i ∉ D := by
-  change i ∈ (l.finsetCongr D)ᶜ ↔ _
-  rw [mem_compl, Equiv.finsetCongr_apply, mem_map_equiv]
+  simp [kept]
 
 private theorem connected_iff (pos : ∀ e, 0 < x e)
     (v : RawVertex x ≃ Fin n) (l : NewEdge x ≃ Fin m) (D : Finset (NewEdge x)) :
     ConnectedWith (network v l) (kept l D) ↔ Valid D := by
   rw [ConnectedWith, ← uniform_iff]
-  constructor
-  · intro h
-    apply necessary
-    intro Q hq a b
-    have agree (i : Fin m) (hi : i ∈ kept l D) :
-        Q (v.symm (network v l i).1) ↔ Q (v.symm (network v l i).2) := by
-      simpa only [network, Equiv.symm_apply_apply] using hq (l.symm i) ((kept_mem l D i).mp hi)
-    simpa only [Equiv.symm_apply_apply] using h (fun a => Q (v.symm a)) agree (v a) (v b)
-  · intro h P hp a b
-    have agree (i : NewEdge x) (hi : i ∉ D) : P (v (chain x i).1) ↔ P (v (chain x i).2) := by
-      have mem : l i ∈ kept l D := by simpa only [kept_mem, Equiv.symm_apply_apply] using hi
-      simpa only [network, Equiv.symm_apply_apply] using hp (l i) mem
-    simpa only [Equiv.apply_symm_apply] using
-      sufficient pos h (fun a => P (v a)) agree (v.symm a) (v.symm b)
+  refine ⟨fun h => necessary fun Q hq a b => ?_, fun h P hp a b => ?_⟩
+  · simpa using h (Q ∘ v.symm)
+      (fun i hi => by simpa [network] using hq _ ((kept_mem l D i).1 hi)) (v a) (v b)
+  · simpa using sufficient pos h (P ∘ v)
+      (fun i hi => by simpa [network] using hp (l i) (by simpa [kept_mem] using hi))
+      (v.symm a) (v.symm b)
 
 private theorem full_connected (pos : ∀ e, 0 < x e)
     (v : RawVertex x ≃ Fin n) (l : NewEdge x ≃ Fin m) :
     ConnectedWith (network v l) univ := by
-  have h : Valid (∅ : Finset (NewEdge x)) := by
-    refine ⟨by simp, ?_⟩
-    simpa only [hit, image_empty] using base_empty
-  have empty : kept l ∅ = univ := by
-    ext i
-    simp [kept_mem]
-  rw [← empty]
-  exact (connected_iff pos v l ∅).mpr h
+  simpa [kept] using (connected_iff pos v l ∅).2 ⟨by simp, by simpa [hit] using base_empty⟩
 
 /-- Turn one choice of a position on each chain in S into a deletion set. -/
 private def cuts (S : Finset PetersenEdge) (f : ∀ e ∈ S, Fin (x e)) : Finset (NewEdge x) :=
@@ -334,15 +235,12 @@ private def cuts (S : Finset PetersenEdge) (f : ∀ e ∈ S, Fin (x e)) : Finset
 private theorem mem_cuts {S : Finset PetersenEdge} {f : ∀ e ∈ S, Fin (x e)}
     {e : PetersenEdge} {j : Fin (x e)} :
     (⟨e, j⟩ : NewEdge x) ∈ cuts S f ↔ ∃ he : e ∈ S, f e he = j := by
+  simp only [cuts, mem_image, mem_attach, true_and, Subtype.exists]
   constructor
-  · intro h
-    obtain ⟨⟨i, hi⟩, _, eq⟩ := mem_image.mp h
-    change (⟨i, f i hi⟩ : NewEdge x) = ⟨e, j⟩ at eq
-    have same : i = e := (Sigma.mk.inj eq).1
-    subst i
-    exact ⟨hi, eq_of_heq (Sigma.mk.inj eq).2⟩
+  · rintro ⟨i, hi, ⟨⟩⟩
+    exact ⟨hi, rfl⟩
   · rintro ⟨he, rfl⟩
-    exact mem_image.mpr ⟨⟨e, he⟩, mem_attach _ _, rfl⟩
+    exact ⟨e, he, rfl⟩
 
 private theorem hit_cuts (S : Finset PetersenEdge) (f : ∀ e ∈ S, Fin (x e)) :
     hit (cuts S f) = S := by
@@ -414,12 +312,8 @@ private theorem sum_deletions (pos : ∀ e, 0 < x e)
   · intro D hd
     have hv : Valid D := (mem_filter.mp hd).2
     have same : (hit D).card = D.card := card_image_of_injOn hv.1
-    have size : (kept l D).card = m - D.card := by
-      change (l.finsetCongr D)ᶜ.card = _
-      rw [card_compl, Equiv.finsetCongr_apply, card_map, Fintype.card_fin]
-    have le : D.card ≤ m := by
-      have bound := card_le_univ D
-      rwa [Fintype.card_congr l, Fintype.card_fin] at bound
+    have size : (kept l D).card = m - D.card := by simp [kept, card_compl]
+    have le : D.card ≤ m := by simpa [Fintype.card_congr l] using card_le_univ D
     rw [size, same, Nat.sub_sub_self le]
 
 private theorem sum_by_hit (x : PetersenEdge → ℕ) (w : ℕ → ℝ) :
@@ -461,13 +355,9 @@ private theorem sum_by_size (x : PetersenEdge → ℕ) (w : ℕ → ℝ) :
 
 private theorem raw_count (pos : ∀ e, 0 < x e) (total : (∑ e, x e) = n + 5) :
     Fintype.card (RawVertex x) = n := by
-  have split : (∑ e, (x e - 1)) + 15 = n + 5 := by
-    calc
-      _ = ∑ e, ((x e - 1) + 1) := by
-        rw [sum_add_distrib, sum_const, card_univ, edge_card, smul_eq_mul, mul_one]
-      _ = ∑ e, x e := sum_congr rfl (fun e _ => Nat.sub_add_cancel (pos e))
-      _ = n + 5 := total
-  simp only [RawVertex, Fintype.card_sum, vertex_card, Fintype.card_sigma, Fintype.card_fin]
+  have split : ∑ e, (x e - 1 + 1) = n + 5 :=
+    total ▸ sum_congr rfl fun e _ => Nat.sub_add_cancel (pos e)
+  simp [sum_add_distrib, ZMod.card] at split ⊢
   omega
 
 private theorem law (pos : ∀ e, 0 < x e)
@@ -484,21 +374,12 @@ end ChainReliability
 open ChainReliability
 
 theorem OMA.solution : OMA.R_arxiv_2407_20217_R1.H3 := by
-  unfold OMA.R_arxiv_2407_20217_R1.H3
-  intro C n x pos total
-  have edges : Fintype.card (NewEdge x) = n + 5 := by
-    simpa only [NewEdge, Fintype.card_sigma, Fintype.card_fin] using total
+  intro n x pos total
+  have edges : Fintype.card (NewEdge x) = n + 5 := by simpa using total
   let v := Fintype.equivFinOfCardEq (raw_count pos total)
   let l := Fintype.equivFinOfCardEq edges
-  refine ⟨network v l, full_connected pos v l, ?_⟩
-  intro p
-  rw [law pos v l]
-  refine sum_congr rfl ?_
-  intro k _
-  have count : (∑ S ∈ ((univ : Finset PetersenEdge).powersetCard k).filter Base,
-      ∏ e ∈ S, x e) = C petersenEdge x k := by
-    dsimp only [C]
-    refine sum_congr ?_ (fun _ _ => rfl)
-    ext S
-    simp only [mem_filter, Base]
-  rw [count]
+  refine ⟨network v l, full_connected pos v l, fun p => ?_⟩
+  convert law pos v l p
+  rfl
+
+end
