@@ -1,0 +1,42 @@
+import OMAReductions.R_arxiv_2603_00007_R1_H1_R1_H1_R1_H1_R1
+
+/-!
+Bisect H1 at d = 75.
+-/
+
+namespace OMA.R_arxiv_2603_00007_R1_H1_R1_H1_R1_H1_R1_H1_R1
+
+open scoped BigOperators
+open Set OMA.S_arxiv_2603_00007 OMA.R_arxiv_2603_00007_R1
+
+def H1 : Prop :=
+  ∀ d : ℕ, d ≤ 75 → (hd : d = 3 ∨ d = 4) → ∀ K : Set (Space d),
+    IsCompact K → Convex ℝ K → (interior K).Nonempty → (∀ x ∈ K, -x ∈ K) →
+    (∀ i : Fin d, successiveMin K (lattice (LinearEquiv.refl ℝ (Space d))) i ≤ 1) →
+    Int.floor (2 / successiveMin K (lattice (LinearEquiv.refl ℝ (Space d)))
+        ⟨d - 1, by omega⟩ + 1) <
+      Int.floor (2 / successiveMin K (lattice (LinearEquiv.refl ℝ (Space d)))
+        ⟨0, by omega⟩ + 1) →
+    ((K ∩ lattice (LinearEquiv.refl ℝ (Space d))).ncard : ℤ) ≤
+      ∏ i : Fin d,
+        Int.floor (2 / successiveMin K (lattice (LinearEquiv.refl ℝ (Space d))) i + 1)
+
+def H2 : Prop :=
+  ∀ d : ℕ, 75 < d → d ≤ 150 → (hd : d = 3 ∨ d = 4) → ∀ K : Set (Space d),
+    IsCompact K → Convex ℝ K → (interior K).Nonempty → (∀ x ∈ K, -x ∈ K) →
+    (∀ i : Fin d, successiveMin K (lattice (LinearEquiv.refl ℝ (Space d))) i ≤ 1) →
+    Int.floor (2 / successiveMin K (lattice (LinearEquiv.refl ℝ (Space d)))
+        ⟨d - 1, by omega⟩ + 1) <
+      Int.floor (2 / successiveMin K (lattice (LinearEquiv.refl ℝ (Space d)))
+        ⟨0, by omega⟩ + 1) →
+    ((K ∩ lattice (LinearEquiv.refl ℝ (Space d))).ncard : ℤ) ≤
+      ∏ i : Fin d,
+        Int.floor (2 / successiveMin K (lattice (LinearEquiv.refl ℝ (Space d))) i + 1)
+
+theorem main : H1 → H2 → OMA.R_arxiv_2603_00007_R1_H1_R1_H1_R1_H1_R1.H1 := by
+  intro h1 h2 d hhi
+  by_cases h : d ≤ 75
+  · exact h1 d h
+  · exact h2 d (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_arxiv_2603_00007_R1_H1_R1_H1_R1_H1_R1_H1_R1
