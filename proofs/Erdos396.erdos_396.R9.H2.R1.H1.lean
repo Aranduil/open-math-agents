@@ -5,7 +5,6 @@ namespace OMA.P_Erdos396_erdos_396_R9_H2_R1_H1
 open Finset
 open scoped BigOperators Classical
 
-
 private lemma div_sq_step (T j : ℕ) (hj : 0 < j) :
     T / (j + 1) + T / (j + 1) ^ 2 ≤ T / j := by
   rw [Nat.le_div_iff_mul_le hj]
@@ -19,7 +18,7 @@ private lemma div_sq_step (T j : ℕ) (hj : 0 < j) :
   nlinarith
 
 private lemma div_sq_telescope (T B l : ℕ) (hB : 0 < B) :
-    (∑ j ∈ Finset.range l, T / (B + j + 1) ^ 2) + T / (B + l) ≤ T / B := by
+    (∑ j ∈ range l, T / (B + j + 1) ^ 2) + T / (B + l) ≤ T / B := by
   induction l with
   | zero => simp
   | succ l ih =>
@@ -38,23 +37,23 @@ private theorem h1_81420 :
   let S := Nat.sqrt (M * T)
   let P := (Finset.Ioc B S).filter Nat.Prime
   let hit : ℕ → ℕ → Finset ℕ := fun i p =>
-    (Finset.range T).filter (fun t => p ^ 2 ∣ M * (t + 1) - 1 - i)
-  let bad : Finset ℕ := (Finset.range (k + 1)).biUnion (fun i => P.biUnion (hit i))
+    (range T).filter (fun t => p ^ 2 ∣ M * (t + 1) - 1 - i)
+  let bad : Finset ℕ := (range (k + 1)).biUnion (fun i => P.biUnion (hit i))
   refine ⟨bad, ?_, ?_⟩
   · -- Bound card of each hit i p by T / p^2 + 1
-    have hhit_le : ∀ i ∈ Finset.range (k + 1), ∀ p ∈ P, (hit i p).card ≤ T / p ^ 2 + 1 := by
+    have hhit_le : ∀ i ∈ range (k + 1), ∀ p ∈ P, (hit i p).card ≤ T / p ^ 2 + 1 := by
       intro i hi p hpP
-      have hi_le : i ≤ k := by have := Finset.mem_range.mp hi; omega
-      have hp_pr : p.Prime := (Finset.mem_filter.mp hpP).2
-      have hp_gtB : B < p := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hpP).1).1
+      have hi_le : i ≤ k := by have := mem_range.1 hi; omega
+      have hp_pr : p.Prime := (mem_filter.1 hpP).2
+      have hp_gtB : B < p := (mem_Ioc.1 (mem_filter.1 hpP).1).1
       have hp_ndvdM : ¬ p ∣ M := fun hd => by linarith [hMprim p hp_pr hd]
-      have hcop : Nat.Coprime (p ^ 2) M := (hp_pr.coprime_iff_not_dvd.mpr hp_ndvdM).pow_left 2
+      have hcop : Nat.Coprime (p ^ 2) M := (hp_pr.coprime_iff_not_dvd.2 hp_ndvdM).pow_left 2
       have hp2_pos : 0 < p ^ 2 := pow_pos hp_pr.pos 2
       -- Map t ↦ t / p^2 injects hit i p into range (T / p^2 + 1)
       have hinj : Set.InjOn (fun t => t / p ^ 2) (hit i p : Set ℕ) := by
         intro t1 ht1 t2 ht2 hdiv
-        have hd1 : p ^ 2 ∣ M * (t1 + 1) - 1 - i := (Finset.mem_filter.mp ht1).2
-        have hd2 : p ^ 2 ∣ M * (t2 + 1) - 1 - i := (Finset.mem_filter.mp ht2).2
+        have hd1 : p ^ 2 ∣ M * (t1 + 1) - 1 - i := (mem_filter.1 ht1).2
+        have hd2 : p ^ 2 ∣ M * (t2 + 1) - 1 - i := (mem_filter.1 ht2).2
         have hpos1 : 1 + i ≤ M * (t1 + 1) := by nlinarith
         have hpos2 : 1 + i ≤ M * (t2 + 1) := by nlinarith
         have hmod : t1 % p ^ 2 = t2 % p ^ 2 := by
@@ -75,44 +74,44 @@ private theorem h1_81420 :
         have he2 := Nat.div_add_mod t2 (p ^ 2)
         dsimp only at hdiv
         rw [← he1, ← he2, hdiv, hmod]
-      have hmaps : Set.MapsTo (fun t => t / p ^ 2) (hit i p : Set ℕ) (Finset.range (T / p ^ 2 + 1) : Set ℕ) := by
+      have hmaps : Set.MapsTo (fun t => t / p ^ 2) (hit i p : Set ℕ) (range (T / p ^ 2 + 1) : Set ℕ) := by
         intro t ht
-        have htT : t < T := Finset.mem_range.mp (Finset.mem_filter.mp ht).1
-        exact Finset.mem_coe.mpr (Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right htT.le)))
-      have hle := Finset.card_le_card_of_injOn (fun t => t / p ^ 2) hmaps hinj
+        have htT : t < T := mem_range.1 (mem_filter.1 ht).1
+        exact mem_coe.2 (mem_range.2 (Nat.lt_succ_of_le (Nat.div_le_div_right htT.le)))
+      have hle := card_le_card_of_injOn (fun t => t / p ^ 2) hmaps hinj
       simpa using hle
-    have hP_sum : ∀ i ∈ Finset.range (k + 1), (P.biUnion (hit i)).card ≤ T / B + S + 1 := by
+    have hP_sum : ∀ i ∈ range (k + 1), (P.biUnion (hit i)).card ≤ T / B + S + 1 := by
       intro i hi
       calc (P.biUnion (hit i)).card
-          ≤ ∑ p ∈ P, (hit i p).card := Finset.card_biUnion_le
-        _ ≤ ∑ p ∈ P, (T / p ^ 2 + 1) := Finset.sum_le_sum (fun p hp => hhit_le i hi p hp)
+          ≤ ∑ p ∈ P, (hit i p).card := card_biUnion_le
+        _ ≤ ∑ p ∈ P, (T / p ^ 2 + 1) := sum_le_sum (fun p hp => hhit_le i hi p hp)
         _ ≤ ∑ p ∈ Finset.Ioc B S, (T / p ^ 2 + 1) :=
-            Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+            sum_le_sum_of_subset (filter_subset _ _)
         _ = (∑ p ∈ Finset.Ioc B S, T / p ^ 2) + (Finset.Ioc B S).card := by
-            rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one]
+            rw [sum_add_distrib, sum_const, smul_eq_mul, mul_one]
         _ ≤ T / B + S + 1 := by
             have hcard : (Finset.Ioc B S).card ≤ S := by simp [Nat.card_Ioc]
             have hsum_div : ∑ p ∈ Finset.Ioc B S, T / p ^ 2 ≤ T / B := by
               by_cases hBS : S ≤ B
               · rw [Finset.Ioc_eq_empty (by omega)]; simp
-              · have heq : Finset.Ioc B S = (Finset.range (S - B)).image (fun j => B + j + 1) := by
+              · have heq : Finset.Ioc B S = (range (S - B)).image (fun j => B + j + 1) := by
                   ext p
-                  simp only [Finset.mem_Ioc, Finset.mem_image, Finset.mem_range]
+                  simp only [mem_Ioc, mem_image, mem_range]
                   constructor
                   · rintro ⟨h1, h2⟩; exact ⟨p - B - 1, by omega, by omega⟩
                   · rintro ⟨j, hj, rfl⟩; omega
-                rw [heq, Finset.sum_image (fun a _ b _ h => by omega)]
+                rw [heq, sum_image (fun a _ b _ h => by omega)]
                 have htel := div_sq_telescope T B (S - B) (by omega)
                 exact (Nat.le_add_right _ _).trans htel
             omega
     calc bad.card
-        ≤ ∑ i ∈ Finset.range (k + 1), (P.biUnion (hit i)).card := Finset.card_biUnion_le
-      _ ≤ ∑ _i ∈ Finset.range (k + 1), (T / B + S + 1) := Finset.sum_le_sum hP_sum
-      _ = (k + 1) * (T / B + S + 1) := by rw [Finset.sum_const, Finset.card_range, smul_eq_mul]
+        ≤ ∑ i ∈ range (k + 1), (P.biUnion (hit i)).card := card_biUnion_le
+      _ ≤ ∑ _i ∈ range (k + 1), (T / B + S + 1) := sum_le_sum hP_sum
+      _ = (k + 1) * (T / B + S + 1) := by rw [sum_const, card_range, smul_eq_mul]
   · intro t ht i hi p hp hBp hdvd
-    refine Finset.mem_biUnion.mpr ⟨i, Finset.mem_range.mpr (by omega),
-      Finset.mem_biUnion.mpr ⟨p, ?_, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ht, hdvd⟩⟩⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hBp, ?_⟩, hp⟩
+    refine mem_biUnion.2 ⟨i, mem_range.2 (by omega),
+      mem_biUnion.2 ⟨p, ?_, mem_filter.2 ⟨mem_range.2 ht, hdvd⟩⟩⟩
+    refine mem_filter.2 ⟨mem_Ioc.2 ⟨hBp, ?_⟩, hp⟩
     have hM1 : M ≤ M * (t + 1) := Nat.le_mul_of_pos_right M (by omega)
     have hpos : 0 < M * (t + 1) - 1 - i := by omega
     have hp2_le : p ^ 2 ≤ M * (t + 1) - 1 - i := Nat.le_of_dvd hpos hdvd
@@ -120,7 +119,7 @@ private theorem h1_81420 :
       have h1 : M * (t + 1) ≤ M * T := Nat.mul_le_mul_left M (by omega)
       have h2 : p ^ 2 ≤ M * T := by omega
       simpa [sq] using h2
-    exact Nat.le_sqrt.mpr hleMT
+    exact Nat.le_sqrt.2 hleMT
 
 end OMA.P_Erdos396_erdos_396_R9_H2_R1_H1
 

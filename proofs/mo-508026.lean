@@ -1,24 +1,25 @@
 import OMAStatements.S_mo_508026
+open Complex
 
 open OMA.S_mo_508026 Set Topology Filter
 open scoped OnePoint
 
 theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
   classical
-  let toRad (z : LogShell) : Radius := ⟨Real.exp (2*z.val.1.re),
-    Real.exp_pos _, by linarith [z.property, Real.exp_pos (2*z.val.2.re)]⟩
+  let toRad (z : LogShell) : Radius := ⟨Real.exp (2*z.1.1.re),
+    Real.exp_pos _, by linarith [z.2, Real.exp_pos (2*z.1.2.re)]⟩
   let chart : LogShell ≃ₜ G := {
-    toFun := fun z => (toRad z,z.val.1.im,z.val.2.im)
+    toFun := fun z => (toRad z,z.1.1.im,z.1.2.im)
     invFun := fun x => ⟨(⟨Real.log (x.1:ℝ)/2,x.2.1⟩,⟨Real.log (1-(x.1:ℝ))/2,x.2.2⟩), by
       change Real.exp (2*(Real.log (x.1:ℝ)/2)) +
         Real.exp (2*(Real.log (1-(x.1:ℝ))/2)) = 1
       rw [show 2*(Real.log (x.1:ℝ)/2) = Real.log (x.1:ℝ) by ring,
         show 2*(Real.log (1-(x.1:ℝ))/2) = Real.log (1-(x.1:ℝ)) by ring,
-        Real.exp_log x.1.property.1, Real.exp_log (by linarith [x.1.property.2])]
+        Real.exp_log x.1.2.1, Real.exp_log (by linarith [x.1.2.2])]
       ring⟩
     left_inv := by
       intro z
-      have h : 1-Real.exp (2*z.val.1.re) = Real.exp (2*z.val.2.re) := by linarith [z.property]
+      have h : 1-Real.exp (2*z.1.1.re) = Real.exp (2*z.1.2.re) := by linarith [z.2]
       apply Subtype.ext
       apply Prod.ext
       · apply Complex.ext <;> simp [toRad]
@@ -28,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
       apply Prod.ext
       · apply Subtype.ext
         change Real.exp (2*(Real.log (x.1:ℝ)/2)) = _
-        rw [show 2*(Real.log (x.1:ℝ)/2) = Real.log (x.1:ℝ) by ring, Real.exp_log x.1.property.1]
+        rw [show 2*(Real.log (x.1:ℝ)/2) = Real.log (x.1:ℝ) by ring, Real.exp_log x.1.2.1]
       · rfl
     continuous_toFun := by dsimp [toRad]; fun_prop
     continuous_invFun := by
@@ -36,30 +37,30 @@ theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
       apply Continuous.prodMk
       · have hu : Continuous (fun x : G => (x.1 : ℝ)) :=
           continuous_subtype_val.comp continuous_fst
-        have hl := hu.log (fun x => x.1.property.1.ne')
-        exact Complex.equivRealProdCLM.symm.continuous.comp
+        have hl := hu.log (fun x => x.1.2.1.ne')
+        exact equivRealProdCLM.symm.continuous.comp
           ((hl.div_const 2).prodMk (continuous_fst.comp continuous_snd))
       · have hu : Continuous (fun x : G => 1 - (x.1 : ℝ)) :=
           continuous_const.sub (continuous_subtype_val.comp continuous_fst)
-        have hl := hu.log (fun x => by linarith [x.1.property.2])
-        exact Complex.equivRealProdCLM.symm.continuous.comp
+        have hl := hu.log (fun x => by linarith [x.1.2.2])
+        exact equivRealProdCLM.symm.continuous.comp
           ((hl.div_const 2).prodMk (continuous_snd.comp continuous_snd)) }
   refine ⟨⟨chart, ?_⟩, ?_⟩
   · intro x p q
-    have h : 1-Real.exp (2*x.val.1.re) = Real.exp (2*x.val.2.re) := by linarith [x.property]
-    rw [Complex.exp_eq_exp_iff_exists_int]
-    change _ ↔ (Real.exp (2*x.val.1.re))^p = (1-Real.exp (2*x.val.1.re))^q ∧ _
+    have h : 1-Real.exp (2*x.1.1.re) = Real.exp (2*x.1.2.re) := by linarith [x.2]
+    rw [exp_eq_exp_iff_exists_int]
+    change _ ↔ (Real.exp (2*x.1.1.re))^p = (1-Real.exp (2*x.1.1.re))^q ∧ _
     rw [h, ← Real.exp_mul, ← Real.exp_mul, Real.exp_injective.eq_iff]
-    change _ ↔ (2*x.val.1.re)*p = (2*x.val.2.re)*q ∧
-      ∃ j : ℤ, p*x.val.1.im-q*x.val.2.im = 2*Real.pi*j
+    change _ ↔ (2*x.1.1.re)*p = (2*x.1.2.re)*q ∧
+      ∃ j : ℤ, p*x.1.1.im-q*x.1.2.im = 2*Real.pi*j
     constructor
     · rintro ⟨j,hj⟩
-      have hr := congrArg Complex.re hj
-      have hi := congrArg Complex.im hj
-      simp [Complex.mul_re, Complex.mul_im] at hr hi
+      have hr := congrArg re hj
+      have hi := congrArg im hj
+      simp [mul_re, mul_im] at hr hi
       exact ⟨by linarith, j, by linarith⟩
     · rintro ⟨hr,j,hj⟩
-      refine ⟨j, Complex.ext ?_ ?_⟩ <;> simp [Complex.mul_re,Complex.mul_im] <;> linarith
+      refine ⟨j, Complex.ext ?_ ?_⟩ <;> simp [mul_re,mul_im] <;> linarith
   let d := (Real.sigmoid_strictMono.orderIso Real.sigmoid).trans
     (OrderIso.setCongr _ _ Real.range_sigmoid)
   let e : G ≃ₜ ℝ × ℝ × ℝ := d.toHomeomorph.symm.prodCongr (Homeomorph.refl _)
@@ -70,16 +71,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
     have lines (x : X) : ∃ (f : ℝ → X) (g : X → ℝ), Continuous f ∧ Continuous g ∧
         g ∘ f = id ∧ f (g x) = x := by
       by_cases h : q = 0
-      · let f (t : ℝ) : X := ⟨(x.val.1, x.val.2.1, t), by
-          exact ⟨x.property.1, by simpa [h] using x.property.2⟩⟩
-        refine ⟨f, fun y => y.val.2.2, ?_, by fun_prop, rfl, rfl⟩
+      · let f (t : ℝ) : X := ⟨(x.1.1, x.1.2.1, t), by
+          exact ⟨x.2.1, by simpa [h] using x.2.2⟩⟩
+        refine ⟨f, fun y => y.1.2.2, ?_, by fun_prop, rfl, rfl⟩
         dsimp [f]; fun_prop
-      · let v (t : ℝ) := x.val.2.2 + (p/q) * (t-x.val.2.1)
-        have phase (t : ℝ) : p*t-q*v t = p*x.val.2.1-q*x.val.2.2 := by
+      · let v (t : ℝ) := x.1.2.2 + (p/q) * (t-x.1.2.1)
+        have phase (t : ℝ) : p*t-q*v t = p*x.1.2.1-q*x.1.2.2 := by
           dsimp [v]; field_simp; ring
-        let f (t : ℝ) : X := ⟨(x.val.1,t,v t), x.property.1,
-          by obtain ⟨j,hj⟩ := x.property.2; exact ⟨j,(phase t).trans hj⟩⟩
-        refine ⟨f, fun y => y.val.2.1, ?_, by fun_prop, rfl, ?_⟩
+        let f (t : ℝ) : X := ⟨(x.1.1,t,v t), x.2.1,
+          by obtain ⟨j,hj⟩ := x.2.2; exact ⟨j,(phase t).trans hj⟩⟩
+        refine ⟨f, fun y => y.1.2.1, ?_, by fun_prop, rfl, ?_⟩
         · dsimp [f,v]; fun_prop
         · apply Subtype.ext
           simp [f,v]
@@ -93,7 +94,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
         have hp := isProperMap_of_comp_of_t2 hf hg (hgf ▸ isProperMap_id)
         have hc : Continuous (OnePoint.map f) := OnePoint.continuous_map hf (by
           simpa only [coclosedCompact_eq_cocompact] using
-            (isProperMap_iff_tendsto_cocompact.mp hp).2)
+            (isProperMap_iff_tendsto_cocompact.1 hp).2)
         refine ⟨range (OnePoint.map f), subset_univ _, ⟨∞,rfl⟩,
           ⟨((g x : ℝ) : OnePoint ℝ), ?_⟩, isPreconnected_range hc⟩
         rw [OnePoint.map_some, hx]
@@ -103,13 +104,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
     ext x
     simp [K]
   · intro hprod hn
-    apply eq_empty_iff_forall_notMem.mpr
+    apply eq_empty_iff_forall_notMem.2
     intro x hx
-    have l1 := Real.log_neg x.1.property.1 x.1.property.2
-    have l2 := Real.log_neg (show 0 < 1-(x.1:ℝ) by linarith [x.1.property.2])
-      (show 1-(x.1:ℝ) < 1 by linarith [x.1.property.1])
+    have l1 := Real.log_neg x.1.2.1 x.1.2.2
+    have l2 := Real.log_neg (show 0 < 1-(x.1:ℝ) by linarith [x.1.2.2])
+      (show 1-(x.1:ℝ) < 1 by linarith [x.1.2.1])
     have he := congrArg Real.log hx.1
-    rw [Real.log_rpow x.1.property.1, Real.log_rpow (by linarith [x.1.property.2])] at he
+    rw [Real.log_rpow x.1.2.1, Real.log_rpow (by linarith [x.1.2.2])] at he
     have ep : p = q * (Real.log (1-(x.1:ℝ)) / Real.log (x.1:ℝ)) := by
       field_simp [ne_of_lt l1]
       exact he
@@ -129,8 +130,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
       have hm : StrictMono fun s : Radius => F s := by
         intro s t h
         have hst : (s:ℝ) < t := h
-        exact sub_lt_sub (Real.rpow_lt_rpow s.property.1.le hst ha)
-          (Real.rpow_lt_rpow (by linarith [t.property.2]) (by linarith) hb)
+        exact sub_lt_sub (Real.rpow_lt_rpow s.2.1.le hst ha)
+          (Real.rpow_lt_rpow (by linarith [t.2.2]) (by linarith) hb)
       refine ⟨⟨r,hr⟩, fun s => ?_⟩
       change F r = 0 at he
       constructor
@@ -138,13 +139,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_508026.main := by
         apply hm.injective
         change F s = F r
         rw [he]
-        exact sub_eq_zero.mpr hs
+        exact sub_eq_zero.2 hs
       · rintro rfl
-        exact sub_eq_zero.mp he
-    rcases mul_pos_iff.mp hpq with ⟨hp,hq⟩ | ⟨hp,hq⟩
+        exact sub_eq_zero.1 he
+    rcases mul_pos_iff.1 hpq with ⟨hp,hq⟩ | ⟨hp,hq⟩
     · obtain ⟨r,hr⟩ := radial p q hp hq
       exact ⟨r,fun x => and_congr_left' (hr x.1)⟩
-    · obtain ⟨r,hr⟩ := radial (-p) (-q) (neg_pos.mpr hp) (neg_pos.mpr hq)
+    · obtain ⟨r,hr⟩ := radial (-p) (-q) (neg_pos.2 hp) (neg_pos.2 hq)
       refine ⟨r,fun x => and_congr_left' ?_⟩
-      simpa [Real.rpow_neg x.1.property.1.le,
-        Real.rpow_neg (show 0 ≤ 1-(x.1:ℝ) by linarith [x.1.property.2])] using hr x.1
+      simpa [Real.rpow_neg x.1.2.1.le,
+        Real.rpow_neg (show 0 ≤ 1-(x.1:ℝ) by linarith [x.1.2.2])] using hr x.1

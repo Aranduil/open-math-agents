@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos104_erdos_104_R1
+open Finset
 
 /-!
 # Step H2 of the reduction Erdos104.erdos_104.R1
@@ -30,7 +31,7 @@ theorem exists_two_candidates (u v : ℝ²) (r t : ℝ) :
   classical
   by_cases h : ∃ p q : ℝ², p ≠ q ∧ dist p u = r ∧ dist p v = t ∧ dist q u = r ∧ dist q v = t
   · obtain ⟨p, q, hpq, hpu, hpv, hqu, hqv⟩ := h
-    refine ⟨{p, q}, Finset.card_le_two, fun huv c hcu hcv => ?_⟩
+    refine ⟨{p, q}, card_le_two, fun huv c hcu hcv => ?_⟩
     rcases eq_of_dist_eq_of_dist_eq_of_finrank_eq_two finrank_euclideanSpace_fin huv hpq
       hpu hqu hcu hpv hqv hcv with hc | hc
     · simp [hc]
@@ -49,35 +50,35 @@ theorem sum_sq_degree_le (P : Finset ℝ²) (d : ℝ) :
   have hexp : ∀ a : ℝ², (P.filter fun b => dist a b = d).card ^ 2 =
       ∑ b ∈ P, ∑ c ∈ P, if dist a b = d ∧ dist a c = d then 1 else 0 := by
     intro a
-    rw [Finset.card_filter, sq, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ => ?_
+    rw [card_filter, sq, sum_mul_sum]
+    refine sum_congr rfl fun b _ => sum_congr rfl fun c _ => ?_
     by_cases h1 : dist a b = d <;> by_cases h2 : dist a c = d <;> simp [h1, h2]
   have hswap : ∑ a ∈ P, (P.filter fun b => dist a b = d).card ^ 2 =
       ∑ b ∈ P, ∑ c ∈ P, (P.filter fun a => dist a b = d ∧ dist a c = d).card := by
-    simp_rw [hexp, Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_comm]
+    simp_rw [hexp, card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun b _ => ?_
+    rw [sum_comm]
   have hinner : ∀ b c : ℝ², (P.filter fun a => dist a b = d ∧ dist a c = d).card ≤
       (if b = c then P.card else 0) + 2 := by
     intro b c
     by_cases hbc : b = c
     · rw [if_pos hbc]
-      exact (Finset.card_filter_le _ _).trans (Nat.le_add_right _ _)
+      exact (card_filter_le _ _).trans (Nat.le_add_right _ _)
     · rw [if_neg hbc, zero_add]
       obtain ⟨F, hF2, hF⟩ := exists_two_candidates b c d d
-      refine (Finset.card_le_card fun a ha => ?_).trans hF2
-      obtain ⟨_, hab, hac⟩ := Finset.mem_filter.mp ha
+      refine (card_le_card fun a ha => ?_).trans hF2
+      obtain ⟨_, hab, hac⟩ := mem_filter.1 ha
       exact hF hbc a hab hac
   calc
     _ = ∑ b ∈ P, ∑ c ∈ P, (P.filter fun a => dist a b = d ∧ dist a c = d).card := hswap
     _ ≤ ∑ b ∈ P, ∑ c ∈ P, ((if b = c then P.card else 0) + 2) :=
-      Finset.sum_le_sum fun b _ => Finset.sum_le_sum fun c _ => hinner b c
+      sum_le_sum fun b _ => sum_le_sum fun c _ => hinner b c
     _ = ∑ _b ∈ P, (P.card + P.card * 2) := by
-      refine Finset.sum_congr rfl fun b hb => ?_
-      rw [Finset.sum_add_distrib, Finset.sum_ite_eq, if_pos hb, Finset.sum_const, smul_eq_mul]
+      refine sum_congr rfl fun b hb => ?_
+      rw [sum_add_distrib, sum_ite_eq, if_pos hb, sum_const, smul_eq_mul]
     _ = 3 * P.card ^ 2 := by
-      rw [Finset.sum_const, smul_eq_mul]
+      rw [sum_const, smul_eq_mul]
       ring
 
 /-- Cauchy-Schwarz turns the second moment bound into a bound on the number of ordered pairs. -/
@@ -100,30 +101,30 @@ theorem chord_circles_ncard_le (P : Finset ℝ²) (d : ℝ) :
   choose F hF2 hF using hcand
   set E : Finset (ℝ² × ℝ²) := (P ×ˢ P).filter fun x => dist x.1 x.2 = d with hEdef
   have hEcard : E.card = ∑ a ∈ P, (P.filter fun b => dist a b = d).card := by
-    rw [hEdef, Finset.card_filter, Finset.sum_product]
-    simp only [Finset.card_filter]
+    rw [hEdef, card_filter, sum_product]
+    simp only [card_filter]
   have hmaps : ∀ s ∈ {s : Sphere ℝ² | s.radius = 1 ∧
       ∃ a ∈ P, ∃ b ∈ P, a ≠ b ∧ dist a b = d ∧ a ∈ s ∧ b ∈ s},
       s.center ∈ (↑(E.biUnion F) : Set ℝ²) := by
     rintro s ⟨hs1, a, ha, b, hb, hab, hd, has, hbs⟩
-    rw [Finset.mem_coe, Finset.mem_biUnion]
-    refine ⟨(a, b), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ha, hb⟩, hd⟩, ?_⟩
+    rw [mem_coe, mem_biUnion]
+    refine ⟨(a, b), mem_filter.2 ⟨mem_product.2 ⟨ha, hb⟩, hd⟩, ?_⟩
     refine hF (a, b) hab s.center ?_ ?_
     · rw [dist_comm, ← hs1]
-      exact mem_sphere.mp has
+      exact mem_sphere.1 has
     · rw [dist_comm, ← hs1]
-      exact mem_sphere.mp hbs
+      exact mem_sphere.1 hbs
   have hinj : Set.InjOn Sphere.center {s : Sphere ℝ² | s.radius = 1 ∧
       ∃ a ∈ P, ∃ b ∈ P, a ≠ b ∧ dist a b = d ∧ a ∈ s ∧ b ∈ s} := by
     intro s hs t ht hst
     exact Sphere.ext hst (hs.1.trans ht.1.symm)
   calc
     _ ≤ (↑(E.biUnion F) : Set ℝ²).ncard :=
-      Set.ncard_le_ncard_of_injOn _ hmaps hinj (Finset.finite_toSet _)
+      Set.ncard_le_ncard_of_injOn _ hmaps hinj (finite_toSet _)
     _ = (E.biUnion F).card := Set.ncard_coe_finset _
-    _ ≤ ∑ x ∈ E, (F x).card := Finset.card_biUnion_le
-    _ ≤ ∑ _x ∈ E, 2 := Finset.sum_le_sum fun x _ => hF2 x
-    _ = 2 * E.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+    _ ≤ ∑ x ∈ E, (F x).card := card_biUnion_le
+    _ ≤ ∑ _x ∈ E, 2 := sum_le_sum fun x _ => hF2 x
+    _ = 2 * E.card := by rw [sum_const, smul_eq_mul, mul_comm]
     _ = _ := by rw [hEcard]
 
 end OMA.Helpers
@@ -137,9 +138,9 @@ theorem OMA.solution : OMA.R_Erdos104_erdos_104_R1.H2 := by
     (Nat.mul_le_mul_left 3 (Nat.pow_le_pow_left hP 3))
   set S := ∑ a ∈ P, (P.filter fun b => dist a b = d).card
   have hXr : ({s : Sphere ℝ² | s.radius = 1 ∧
-      ∃ a ∈ P, ∃ b ∈ P, a ≠ b ∧ dist a b = d ∧ a ∈ s ∧ b ∈ s}.ncard : ℝ) ≤ 2 * (S : ℝ) := by
-    exact_mod_cast hX
-  have hSr : (S : ℝ) ^ 2 ≤ 3 * (n : ℝ) ^ 3 := by exact_mod_cast hS
+      ∃ a ∈ P, ∃ b ∈ P, a ≠ b ∧ dist a b = d ∧ a ∈ s ∧ b ∈ s}.ncard : ℝ) ≤ 2 * (S : ℝ) :=
+    mod_cast hX
+  have hSr : (S : ℝ) ^ 2 ≤ 3 * (n : ℝ) ^ 3 := mod_cast hS
   have hε2 : 0 < ε ^ 2 := by positivity
   have hn' : 12 / ε ^ 2 ≤ (n : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hn)
   have h12 : 12 ≤ ε ^ 2 * (n : ℝ) := by
@@ -154,5 +155,5 @@ theorem OMA.solution : OMA.R_Erdos104_erdos_104_R1.H2 := by
       _ ≤ (ε ^ 2 * (n : ℝ)) * (n : ℝ) ^ 3 := mul_le_mul_of_nonneg_right h12 hn0
       _ = (ε * (n : ℝ) ^ 2) ^ 2 := by ring
   have hle : 2 * (S : ℝ) ≤ ε * (n : ℝ) ^ 2 :=
-    (sq_le_sq₀ (by positivity) (by positivity)).mp hsq
+    (sq_le_sq₀ (by positivity) (by positivity)).1 hsq
   linarith

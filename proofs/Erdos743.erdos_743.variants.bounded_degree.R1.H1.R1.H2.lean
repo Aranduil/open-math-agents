@@ -23,8 +23,8 @@ lemma exists_parent (hc : G.Connected) (ρ v : V) (hv : v ≠ ρ) :
   | cons h q =>
     refine ⟨_, h, ?_⟩
     obtain ⟨q', hq'⟩ := hc.exists_walk_length_eq_dist _ ρ
-    have h1 := SimpleGraph.dist_le q
-    have h2 := SimpleGraph.dist_le (Walk.cons h q')
+    have h1 := dist_le q
+    have h2 := dist_le (Walk.cons h q')
     simp only [Walk.length_cons] at hp h2
     omega
 
@@ -62,19 +62,19 @@ lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ 
       · simpa using hw
       · exact hall t (by omega)
     apply hno
-    refine ⟨fun t => par^[t.val] w, ?_, ?_, ?_⟩
+    refine ⟨fun t => par^[t.1] w, ?_, ?_, ?_⟩
     · intro a b hab
-      have ha := depth w a.val (fun t ht => hn t (by omega))
-      have hb := depth w b.val (fun t ht => hn t (by omega))
+      have ha := depth w a.1 (fun t ht => hn t (by omega))
+      have hb := depth w b.1 (fun t ht => hn t (by omega))
       simp only at hab
       rw [hab] at ha
       exact Fin.ext (by omega)
     · intro j
       simp only [Fin.val_castSucc, Fin.val_succ]
       rw [Function.iterate_succ_apply']
-      exact (hp _ (neρ _ (hn j.val (by omega)))).1
+      exact (hp _ (neρ _ (hn j.1 (by omega)))).1
     · intro t
-      exact hn t.val (by omega)
+      exact hn t.1 (by omega)
   -- children of a degree-two vertex are unique
   have child : ∀ y, y ∉ X → ∀ w w', w ≠ ρ → w' ≠ ρ → par w = y → par w' = y → w = w' := by
     intro y hy w w' hw hw' h1 h2
@@ -83,7 +83,7 @@ lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ 
     have hparent := hp y (neρ _ hy)
     rw [h1] at hw₁
     rw [h2] at hw₂
-    obtain ⟨a, b, _, hset⟩ := Finset.card_eq_two.mp
+    obtain ⟨a, b, _, hset⟩ := card_eq_two.1
       ((card_neighborFinset_eq_degree G y).trans (hX y hy))
     have two (v : V) (h : G.Adj y v) : v = a ∨ v = b := by
       simpa [hset] using (mem_neighborFinset G y v).2 h
@@ -118,31 +118,31 @@ lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ 
       exact this ⟨hle, hx⟩
   have maps : ∀ w ∈ univ \ X, φ w ∈ (range 11) ×ˢ S := by
     intro w hw
-    have h : w ∉ X := (Finset.mem_sdiff.mp hw).2
-    simp only [φ, h, dite_false, Finset.mem_product, Finset.mem_range]
+    have h : w ∉ X := (mem_sdiff.1 hw).2
+    simp only [φ, h, dite_false, mem_product, mem_range]
     refine ⟨by have := (Nat.find_spec (C w h)).1; omega, ?_⟩
-    simp only [S, Finset.mem_filter, Finset.mem_sdiff, Finset.mem_univ, true_and]
+    simp only [S, mem_filter, mem_sdiff, mem_univ, true_and]
     refine ⟨good w h _ le_rfl, ?_⟩
     have := (Nat.find_spec (C w h)).2
     rwa [Function.iterate_succ_apply'] at this
   have inj : Set.InjOn φ ↑(univ \ X) := by
     intro w hw w' hw' he
-    have h : w ∉ X := (Finset.mem_sdiff.mp hw).2
-    have h' : w' ∉ X := (Finset.mem_sdiff.mp hw').2
+    have h : w ∉ X := (mem_sdiff.1 hw).2
+    have h' : w' ∉ X := (mem_sdiff.1 hw').2
     simp only [φ, h, h', dite_false, Prod.mk.injEq] at he
     obtain ⟨e1, e2⟩ := he
     apply chain (Nat.find (C w h)) w w' (good w h) (fun i hi => good w' h' i (e1 ▸ hi))
     rw [e2, e1]
-  have hcard := Finset.card_le_card_of_injOn φ maps inj
-  rw [Finset.card_product, Finset.card_range] at hcard
+  have hcard := card_le_card_of_injOn φ maps inj
+  rw [card_product, card_range] at hcard
   have hS : S.card ≤ ∑ x ∈ X, G.degree x := by
     have hsub : S ⊆ X.biUnion (fun x => G.neighborFinset x) := by
       intro c hc
-      simp only [S, Finset.mem_filter, Finset.mem_sdiff, Finset.mem_univ, true_and] at hc
-      rw [Finset.mem_biUnion]
+      simp only [S, mem_filter, mem_sdiff, mem_univ, true_and] at hc
+      rw [mem_biUnion]
       exact ⟨par c, hc.2, by rw [mem_neighborFinset]; exact (hp c (neρ c hc.1)).1.symm⟩
-    refine (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans ?_)
-    exact le_of_eq (Finset.sum_congr rfl (fun x _ => card_neighborFinset_eq_degree G x))
+    refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
+    exact le_of_eq (sum_congr rfl (fun x _ => card_neighborFinset_eq_degree G x))
   omega
 
 end OMA.Erdos743BarePaths
@@ -167,30 +167,30 @@ theorem OMA.solution : OMA.R_Erdos743_erdos_743_variants_bounded_degree_R1_H1_R1
       obtain ⟨g, hg1, hg2⟩ := ih (by omega)
       let U := (range j).biUnion (fun i => univ.image (g i))
       have hU : U.card ≤ 12 * j := by
-        refine Finset.card_biUnion_le.trans ?_
+        refine card_biUnion_le.trans ?_
         calc ∑ i ∈ range j, (univ.image (g i)).card ≤ ∑ i ∈ range j, 12 := by
-              apply Finset.sum_le_sum; intro i _
-              exact (Finset.card_image_le).trans (by simp)
+              apply sum_le_sum; intro i _
+              exact (card_image_le).trans (by simp)
           _ = 12 * j := by simp [mul_comm]
       let T := (insert ρ U).filter (fun v => G.degree v = 2)
       let X := B ∪ T
       have hT2 : T.card ≤ 12 * j + 1 :=
-        (Finset.card_filter_le _ _).trans ((Finset.card_insert_le _ _).trans (by omega))
+        (card_filter_le _ _).trans ((card_insert_le _ _).trans (by omega))
       have hXsum : ∑ x ∈ X, G.degree x ≤ 4 * r + 2 * (12 * j + 1) := by
-        have h1 := Finset.sum_union_inter (s₁ := B) (s₂ := T) (f := fun x => G.degree x)
+        have h1 := sum_union_inter (s₁ := B) (s₂ := T) (f := fun x => G.degree x)
         have h2 : ∑ x ∈ T, G.degree x = 2 * T.card := by
-          rw [Finset.sum_congr rfl (fun x hx => (Finset.mem_filter.mp hx).2),
-            Finset.sum_const, smul_eq_mul, mul_comm]
+          rw [sum_congr rfl (fun x hx => (mem_filter.1 hx).2),
+            sum_const, smul_eq_mul, mul_comm]
         change ∑ x ∈ B ∪ T, G.degree x ≤ _
         omega
       have hXc : X.card ≤ 2 * r + (12 * j + 1) :=
-        (Finset.card_union_le _ _).trans (by omega)
+        (card_union_le _ _).trans (by omega)
       have hcompl : (univ \ X).card = k - X.card := by
-        rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin]
+        rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
       have hρX : ρ ∈ X := by simp [X, B, T, em']
       have hdegX : ∀ v, v ∉ X → G.degree v = 2 := by
         intro v hv
-        simpa [X, B, T] using (fun h => hv (Finset.mem_union_left T h) : v ∉ B)
+        simpa [X, B, T] using (fun h => hv (mem_union_left T h) : v ∉ B)
       have hUX : ∀ v ∈ U, G.degree v = 2 → v ∈ X := by
         intro v hv hd
         simp [X, T, hv, hd]
@@ -209,7 +209,7 @@ theorem OMA.solution : OMA.R_Erdos743_erdos_743_variants_bounded_degree_R1_H1_R1
           apply hpX t
           rw [he]
           apply hUX
-          · exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_range.mpr hi, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
+          · exact mem_biUnion.2 ⟨i, mem_range.2 hi, mem_image_of_mem _ (mem_univ _)⟩
           · exact (hg1 i hi).2.2 t'
         intro i hi i' hi' hne t t'
         beta_reduce
@@ -223,15 +223,15 @@ theorem OMA.solution : OMA.R_Erdos743_erdos_743_variants_bounded_degree_R1_H1_R1
           · rw [if_neg h1, if_neg h2]
             exact hg2 i (by omega) i' (by omega) hne t t'
   obtain ⟨g, hg1, hg2⟩ := step r le_rfl
-  refine ⟨fun x => g x.1.val x.2, ?_, ?_, ?_⟩
+  refine ⟨fun x => g x.1.1 x.2, ?_, ?_, ?_⟩
   · rintro ⟨i, t⟩ ⟨i', t'⟩ he
     simp only at he
-    by_cases hii : i.val = i'.val
+    by_cases hii : i.1 = i'.1
     · have hi : i = i' := Fin.ext hii
       subst hi
-      rw [(hg1 i.val i.isLt).1 he]
-    · exact absurd he (hg2 i.val i.isLt i'.val i'.isLt hii t t')
+      rw [(hg1 i.1 i.isLt).1 he]
+    · exact absurd he (hg2 i.1 i.isLt i'.1 i'.isLt hii t t')
   · intro i j
-    exact (hg1 i.val i.isLt).2.1 j
+    exact (hg1 i.1 i.isLt).2.1 j
   · intro i j
-    exact (hg1 i.val i.isLt).2.2 j
+    exact (hg1 i.1 i.isLt).2.2 j
