@@ -66,7 +66,8 @@ TIMES = 3           # rounds that may take a pull request without a verdict befo
 DAY = 86400
 WEEK = 7 * DAY      # how long one stays set aside after its last try
 LINES = 2000        # of the 111 files with more that reached Lean on a runner by 23 Dec, 110 ran out of memory
-RETRIES = 30        # then one place in so many of a round, and one at least, goes to those whose week is over
+RETRIES = 8         # then one place in so many of a round, and one at least, goes to those whose week is over (30 until
+                    # 31 Dec: 8 places of 240, when 1,765 large ones waited and a round had 96 to check; now one a job)
 OWN = 500           # merged files the checks of one pull request may read
 ALL = 3000          # and those of one round: above it, the pull request that asks for the most is left out
 ROUND_BYTES = 80_000_000   # and those of one round together: above it, the largest is left out
