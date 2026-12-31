@@ -1,259 +1,129 @@
 import OMAStatements.S_oeis_a201812
+import Mathlib
 
-/-!
-Proof of Barker's conjectures for A201812 (arrays of 4 integers in -n..n with sum zero and equal
-numbers of elements greater than zero and less than zero).
+open OMA.S_oeis_a201812 PowerSeries Finset
 
-Since the number of positive entries minus the number of negative entries is the sum of the
-signs, an array qualifies exactly when both its sum and its sign sum vanish (`balance`), so `a n`
-is a fourfold sum over `[-n, n]^4` of that indicator (`a_eq_sum`). Splitting each coordinate
-range into `0`, the positive values `k + 1` and the negative values `-(k + 1)` (`k < n`, `split`)
-gives 81 sign patterns. The 62 patterns with unequal numbers of positive and negative entries
-contribute nothing, the zero array contributes 1, each of the 12 patterns with one positive and
-one negative entry contributes `n` (`two_sum`), and each of the 6 patterns with two positive and
-two negative entries contributes `T n`, the number of `(a, b, c, d)` in `[0, n)^4` with
-`a + b = c + d` (`T1`, `T2`, `T3`). Fixing `a` and `c`, the pairs `(b, d)` number `n - |a - c|`
-(`D_eq`), and summing (`S_add_U`, `U_formula`) gives `3 T(n) = 2 n^3 + n` (`T_formula`). Hence
-  a(n) = 1 + 12 n + 6 T(n) = 4 n^3 + 14 n + 1   for every n (`a_formula`).
-The recurrence and the generating function follow by comparing coefficients: the fourth
-difference of a cubic polynomial vanishes.
--/
+def T : ℕ → ℕ → ℕ → ℕ
+  | 0, a, b => if a = 0 ∧ b = 0 then 1 else 0
+  | k + 1, a, b => T k a b + (if b = 0 then 0 else T k a (b - 1)) + if a = 0 then 0 else T k (a - 1) b
 
-namespace OMA.Helpers
+def N (n : ℕ) : ℕ → ℤ → ℕ
+  | 0, s => if s = 0 then 1 else 0
+  | r + 1, s => ∑ i ∈ range n, N n r (s - (i + 1))
 
-open OMA.S_oeis_a201812 Finset
+theorem L (g : ℤ → ℕ) (a : ℕ) : ∀ b : ℕ, ∑ s ∈ Icc (-a : ℤ) b, g s = g 0 + ∑ i ∈ range a, g (-(i + 1)) + ∑ i ∈ range b, g (i + 1)
+  | 0 => by
+    induction a with
+    | zero => simp
+    | succ a h =>
+      rw [show Icc (-(a + 1 : ℕ) : ℤ) (0 : ℕ) = insert (-(a + 1 : ℕ) : ℤ) (Icc (-a : ℤ) (0 : ℕ)) by grind, sum_insert (by simp), h, sum_range_succ]
+      grind
+  | b + 1 => by
+    rw [show Icc (-a : ℤ) (b + 1 : ℕ) = insert ((b + 1 : ℕ) : ℤ) (Icc (-a : ℤ) b) by grind, sum_insert (by simp), L, sum_range_succ]
+    grind
 
-/-- The summand: a 4-tuple is counted when its sum and its sign sum both vanish. -/
-def F (x0 x1 x2 x3 : ℤ) : ℕ :=
-  if x0 + x1 + x2 + x3 = 0 ∧ x0.sign + x1.sign + x2.sign + x3.sign = 0 then 1 else 0
+theorem K {n : ℕ} : ∀ k a b (s : ℤ), (∑ x ∈ Fintype.piFinset fun _ : Fin k => Icc (-n : ℤ) n, if (∑ i, if 0 < x i then 1 else 0) = a ∧ (∑ i, if x i < 0 then 1 else 0) = b ∧ ∑ i, x i = s then 1 else 0) = T k a b * N n (a + b) (s + b * (n + 1))
+  | 0, a, b, s => by
+    simp only [T, sum_of_isEmpty, Fintype.piFinset_of_isEmpty, univ_unique, sum_singleton]
+    split_ifs <;> simp_all [N] <;> grind
+  | k + 1, a, b, s => by
+    have e := filter_piFinset_eq_map_consEquiv (fun _ : Fin (k + 1) => Icc (-n : ℤ) n) fun _ => True
+    simp only [filter_true] at e
+    rw [e, sum_map, sum_product, L, T, add_mul, add_mul]
+    simp only [Equiv.coe_toEmbedding, Fin.consEquiv_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+    congr 1
+    congr 1
+    · rw [← K]
+      simp
+      rfl
+    · obtain _ | b := b
+      · rw [if_pos rfl, zero_mul]
+        exact sum_eq_zero fun i _ => sum_eq_zero fun y _ => by grind
+      · simp only [b.succ_ne_zero, if_false, ← add_assoc, N]
+        rw [← sum_range_reflect, mul_sum]
+        refine sum_congr rfl fun i h => ?_
+        convert K k a b (s - i + n) using 1
+        · congr! 2
+          grind
+        · congr 2
+          push_cast
+          ring
+    · obtain _ | a := a
+      · rw [if_pos rfl, zero_mul]
+        exact sum_eq_zero fun i _ => sum_eq_zero fun y _ => by grind
+      · simp only [a.succ_ne_zero, if_false, add_right_comm a, N]
+        rw [mul_sum]
+        refine sum_congr rfl fun i h => ?_
+        convert K k a b (s - (i + 1)) using 1
+        · congr! 2
+          grind
+        · congr 2
+          ring
 
-theorem sign_eq (x : ℤ) : (x.sign : ℤ) = (if 0 < x then 1 else 0) - (if x < 0 then 1 else 0) := by
-  rcases lt_trichotomy x 0 with h | h | h
-  · simp [h, Int.sign_eq_neg_one_of_neg h, not_lt.mpr h.le]
-  · simp [h]
-  · simp [h, Int.sign_eq_one_of_pos h, not_lt.mpr h.le]
+def E : ℕ → ℤ → ℚ
+  | 0, s => if s = 0 then 1 else 0
+  | r + 1, s => if 0 < s then (s.toNat - 1).choose r else 0
 
-theorem balance (f : Fin 4 → ℤ) :
-    (univ.filter fun i => 0 < f i).card = (univ.filter fun i => f i < 0).card ↔
-      (f 0).sign + (f 1).sign + (f 2).sign + (f 3).sign = 0 := by
-  have h1 : (((univ.filter fun i => 0 < f i).card : ℕ) : ℤ) = ∑ i, if 0 < f i then 1 else 0 := by
-    rw [natCast_card_filter]
-  have h2 : (((univ.filter fun i => f i < 0).card : ℕ) : ℤ) = ∑ i, if f i < 0 then 1 else 0 := by
-    rw [natCast_card_filter]
-  have h3 : (f 0).sign + (f 1).sign + (f 2).sign + (f 3).sign = ∑ i, (f i).sign := by
-    rw [Fin.sum_univ_four]
-  rw [h3, sum_congr rfl (fun i _ => sign_eq (f i)), sum_sub_distrib, ← h1, ← h2]
-  omega
-
-theorem a_eq_prod (n : ℕ) : a n = ∑ x ∈ Icc (-(n : ℤ)) n ×ˢ Icc (-(n : ℤ)) n ×ˢ
-    Icc (-(n : ℤ)) n ×ˢ Icc (-(n : ℤ)) n, F x.1 x.2.1 x.2.2.1 x.2.2.2 := by
-  unfold a
-  rw [card_filter]
-  refine sum_nbij' (fun f => (f 0, f 1, f 2, f 3)) (fun x => ![x.1, x.2.1, x.2.2.1, x.2.2.2])
-    ?_ ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [Fintype.mem_piFinset] at hf
-    simp only [mem_product]
-    exact ⟨hf 0, hf 1, hf 2, hf 3⟩
-  · intro x hx
-    simp only [mem_product] at hx
-    simp only [Fintype.mem_piFinset]
-    intro i
-    fin_cases i
-    · exact hx.1
-    · exact hx.2.1
-    · exact hx.2.2.1
-    · exact hx.2.2.2
-  · intro f _
-    funext i
-    fin_cases i <;> rfl
-  · intro x _
-    rfl
-  · intro f _
-    simp only [F, Fin.sum_univ_four, balance f]
-
-theorem a_eq_sum (n : ℕ) : a n = ∑ x0 ∈ Icc (-(n : ℤ)) n, ∑ x1 ∈ Icc (-(n : ℤ)) n,
-    ∑ x2 ∈ Icc (-(n : ℤ)) n, ∑ x3 ∈ Icc (-(n : ℤ)) n, F x0 x1 x2 x3 := by
-  rw [a_eq_prod]
-  simp only [sum_product]
-
-theorem split (n : ℕ) (g : ℤ → ℕ) :
-    ∑ x ∈ Icc (-(n : ℤ)) n, g x =
-      g 0 + ∑ k ∈ range n, g ((k : ℤ) + 1) + ∑ k ∈ range n, g (-((k : ℤ) + 1)) := by
+theorem t (r s) (n : ℕ) : ∑ i ∈ range n, E r (s - (i + 1)) = E (r + 1) s - E (r + 1) (s - n) := by
   induction n with
   | zero => simp
-  | succ m ih =>
-    have hI : Icc (-((m + 1 : ℕ) : ℤ)) ((m + 1 : ℕ) : ℤ) =
-        insert ((m : ℤ) + 1) (insert (-((m : ℤ) + 1)) (Icc (-(m : ℤ)) m)) := by
-      ext x
-      simp only [mem_Icc, mem_insert]
-      push_cast
-      omega
-    rw [hI, sum_insert (by simp only [mem_insert, mem_Icc]; omega),
-      sum_insert (by simp only [mem_Icc]; omega), ih, sum_range_succ, sum_range_succ]
+  | succ n h =>
+    rw [sum_range_succ, h]
+    obtain _ | r := r
+    · simp only [E, Nat.choose_zero_right]
+      grind
+    · rcases h : (s - n).toNat with _ | _ | k <;> simp [E, show (s - (n + 1)).toNat = (s - n).toNat - 1 by grind, h, Nat.choose_succ_succ'] <;> grind
+
+theorem M {n : ℕ} : ∀ r s, (N n r s : ℚ) = ∑ i ∈ range (r + 1), (r.choose i : ℚ) * ((-1) ^ i * E r (s - i * n))
+  | 0, s => by simp [N, E]
+  | r + 1, s => by
+    rw [sum_choose_succ_mul fun i _ => ((-1) ^ i * E (r + 1) (s - i * n) : ℚ), N]
+    push_cast
+    simp only [M r]
+    rw [sum_comm, ← sum_add_distrib]
+    refine sum_congr rfl fun i _ => ?_
+    have := t r (s - i * n) n
+    rw [← mul_sum, ← mul_sum, show s - (i + 1) * n = s - i * n - n by ring]
+    simp only [sub_right_comm, this]
     ring
 
-theorem c_pn (x k : ℕ) : ((x : ℤ) + 1 + -((k : ℤ) + 1) = 0) ↔ x = k := by omega
-theorem c_np (x k : ℕ) : (-((x : ℤ) + 1) + ((k : ℤ) + 1) = 0) ↔ x = k := by omega
-theorem c_ppnn (a b c d : ℕ) :
-    ((a : ℤ) + 1 + ((b : ℤ) + 1) + -((c : ℤ) + 1) + -((d : ℤ) + 1) = 0) ↔ a + b = c + d := by
-  omega
-theorem c_nnpp (a b c d : ℕ) :
-    (-((a : ℤ) + 1) + -((b : ℤ) + 1) + ((c : ℤ) + 1) + ((d : ℤ) + 1) = 0) ↔ a + b = c + d := by
-  omega
-theorem c_pnpn (a b c d : ℕ) :
-    ((a : ℤ) + 1 + -((b : ℤ) + 1) + ((c : ℤ) + 1) + -((d : ℤ) + 1) = 0) ↔ a + c = b + d := by
-  omega
-theorem c_npnp (a b c d : ℕ) :
-    (-((a : ℤ) + 1) + ((b : ℤ) + 1) + -((c : ℤ) + 1) + ((d : ℤ) + 1) = 0) ↔ a + c = b + d := by
-  omega
-theorem c_pnnp (a b c d : ℕ) :
-    ((a : ℤ) + 1 + -((b : ℤ) + 1) + -((c : ℤ) + 1) + ((d : ℤ) + 1) = 0) ↔ a + d = b + c := by
-  omega
-theorem c_nppn (a b c d : ℕ) :
-    (-((a : ℤ) + 1) + ((b : ℤ) + 1) + ((c : ℤ) + 1) + -((d : ℤ) + 1) = 0) ↔ a + d = b + c := by
-  omega
+theorem y {r : ℕ} {u : ℤ} (h : 0 < u) : E (r + 1) u = (∏ i ∈ range r, (u - 1 - i : ℚ)) / r.factorial := by
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, u = m + 1 := ⟨(u - 1).toNat, by grind⟩
+  simp [E, Nat.cast_choose_eq_descPochhammer_div, descPochhammer_eval_eq_prod_range]
 
-theorem two_sum (n : ℕ) : ∑ x ∈ range n, ∑ k ∈ range n, (if x = k then 1 else 0) = n := by
-  have h : ∀ x ∈ range n, ∑ k ∈ range n, (if x = k then 1 else 0) = 1 := by
-    intro x hx
-    rw [sum_ite_eq, if_pos hx]
-  rw [sum_congr rfl h]
-  simp
+theorem z {r : ℕ} {u : ℤ} (h : u ≤ r) : E (r + 1) u = 0 := by
+  simp [E]
+  exact fun _ => Nat.choose_eq_zero_of_lt (by grind)
 
-/-- The number of 4-tuples `(a, b, c, d)` in `[0, n)` with `a + b = c + d`. -/
-def T (n : ℕ) : ℕ := ∑ a ∈ range n, ∑ b ∈ range n, ∑ c ∈ range n, ∑ d ∈ range n,
-  if a + b = c + d then 1 else 0
-
-theorem T1 (n : ℕ) : ∑ a ∈ range n, ∑ b ∈ range n, ∑ c ∈ range n, ∑ d ∈ range n,
-    (if a + b = c + d then 1 else 0) = T n := rfl
-
-theorem T2 (n : ℕ) : ∑ a ∈ range n, ∑ b ∈ range n, ∑ c ∈ range n, ∑ d ∈ range n,
-    (if a + c = b + d then 1 else 0) = T n := by
-  unfold T
-  refine sum_congr rfl (fun a _ => ?_)
-  exact sum_comm
-
-theorem T3 (n : ℕ) : ∑ a ∈ range n, ∑ b ∈ range n, ∑ c ∈ range n, ∑ d ∈ range n,
-    (if a + d = b + c then 1 else 0) = T n := by
-  unfold T
-  refine sum_congr rfl (fun a _ => ?_)
-  have h : ∀ b, ∑ c ∈ range n, ∑ d ∈ range n, (if a + d = b + c then 1 else 0) =
-      ∑ d ∈ range n, ∑ c ∈ range n, (if a + d = b + c then 1 else 0) := fun b => sum_comm
-  rw [sum_congr rfl (fun b _ => h b)]
-  exact sum_comm
-
-theorem two_e (n e : ℕ) :
-    ∑ b ∈ range n, ∑ d ∈ range n, (if d = b + e then 1 else 0) = n - e := by
-  simp only [sum_ite_eq', mem_range]
-  rw [sum_boole]
-  have : (range n).filter (fun b => b + e < n) = range (n - e) := by
-    ext b
-    simp only [mem_filter, mem_range]
-    omega
-  rw [this, card_range]
-  simp
-
-/-- The distance `|a - c|` of two naturals, written with truncated subtraction. -/
-def gd (a c : ℕ) : ℕ := (a - c) + (c - a)
-
-theorem D_eq (n a c : ℕ) :
-    ∑ b ∈ range n, ∑ d ∈ range n, (if a + b = c + d then 1 else 0) = n - gd a c := by
-  unfold gd
-  by_cases h : c ≤ a
-  · have e : ∀ b d : ℕ, (a + b = c + d) ↔ (d = b + (a - c)) := fun b d => by omega
-    simp only [e, two_e]
-    omega
-  · have e : ∀ b d : ℕ, (a + b = c + d) ↔ (b = d + (c - a)) := fun b d => by omega
-    simp only [e]
-    rw [sum_comm, two_e]
-    omega
-
-theorem T_eq (n : ℕ) : T n = ∑ a ∈ range n, ∑ c ∈ range n, (n - gd a c) := by
-  unfold T
-  refine sum_congr rfl (fun a _ => ?_)
-  rw [sum_comm]
-  exact sum_congr rfl (fun c _ => D_eq n a c)
-
-theorem S_add_U (n : ℕ) : ∑ a ∈ range n, ∑ c ∈ range n, (n - gd a c) +
-    ∑ a ∈ range n, ∑ c ∈ range n, gd a c = n ^ 3 := by
-  rw [← sum_add_distrib]
-  have h : ∀ a ∈ range n, ∑ c ∈ range n, (n - gd a c) + ∑ c ∈ range n, gd a c =
-      ∑ c ∈ range n, n := by
-    intro a ha
-    rw [← sum_add_distrib]
-    refine sum_congr rfl (fun c hc => ?_)
-    simp only [mem_range] at ha hc
-    unfold gd
-    omega
-  rw [sum_congr rfl h]
-  simp only [sum_const, card_range, smul_eq_mul]
+theorem W {n : ℕ} : (N n 0 0 : ℚ) = 1 ∧ (N n 2 (n + 1) : ℚ) = n ∧ (N n 4 (2 * (n + 1)) : ℚ) = (2 * n ^ 3 + n) / 3 := by
+  refine ⟨by simp [N], ?_⟩
+  simp only [M, sum_range_succ]
+  simp (disch := grind) [z, y, prod_range_succ, Nat.factorial, Nat.choose]
   ring
 
-theorem gauss_rev (n : ℕ) : 2 * ∑ a ∈ range n, (n - a) = n ^ 2 + n := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    rw [sum_range_succ, sum_congr rfl (fun a ha => show m + 1 - a = (m - a) + 1 by
-      simp only [mem_range] at ha; omega), sum_add_distrib]
-    simp only [sum_const, card_range, smul_eq_mul, mul_one, Nat.add_sub_cancel_left]
-    rw [mul_add, mul_add, ih]
+theorem A n : (a n : ℚ) = 1 + 12 * n + 6 * ((2 * n ^ 3 + n) / 3) := by
+  trans ((∑ j ∈ range 5, T 4 j j * N n (j + j) (0 + j * (n + 1)) : ℕ) : ℚ)
+  · rw [a, card_eq_sum_card_fiberwise (f := fun x => #{i | x i < 0}) (t := range 5) fun x _ => by simpa using Nat.lt_succ_of_le (card_le_univ {i | x i < 0})]
+    congr 1
+    refine sum_congr rfl fun j _ => ?_
+    simp only [← K, filter_filter, card_filter]
+    congr! 2
+    grind
+  · simp [sum_range_succ, W, T]
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a201812.main := by
+  have b n : a (n + 5) + 6 * a (n + 3) + a (n + 1) = 4 * a (n + 4) + 4 * a (n + 2) := by
+    qify
+    simp only [A]
+    push_cast
     ring
-
-theorem U_formula (n : ℕ) : 3 * (∑ a ∈ range n, ∑ c ∈ range n, gd a c) + n = n ^ 3 := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    have h1 : ∑ a ∈ range (m + 1), ∑ c ∈ range (m + 1), gd a c =
-        ∑ a ∈ range m, ∑ c ∈ range m, gd a c + 2 * ∑ a ∈ range m, (m - a) := by
-      simp only [sum_range_succ]
-      rw [sum_add_distrib]
-      have e1 : ∑ a ∈ range m, gd a m = ∑ a ∈ range m, (m - a) :=
-        sum_congr rfl (fun a ha => by simp only [mem_range] at ha; unfold gd; omega)
-      have e2 : ∑ c ∈ range m, gd m c = ∑ c ∈ range m, (m - c) :=
-        sum_congr rfl (fun c hc => by simp only [mem_range] at hc; unfold gd; omega)
-      have e3 : gd m m = 0 := by unfold gd; omega
-      rw [e1, e2, e3]
-      ring
-    rw [h1]
-    nlinarith [ih, gauss_rev m]
-
-theorem T_formula (n : ℕ) : 3 * T n = 2 * n ^ 3 + n := by
-  have h1 := S_add_U n
-  have h2 := U_formula n
-  rw [T_eq]
-  omega
-
-theorem a_formula (n : ℕ) : (a n : ℤ) = 4 * n ^ 3 + 14 * n + 1 := by
-  rw [a_eq_sum]
-  simp only [split]
-  simp only [sum_add_distrib]
-  simp only [F, Int.sign_zero, Int.sign_natCast_add_one, Int.sign_neg, add_zero, zero_add,
-    Int.reduceAdd, Int.reduceNeg, Int.reduceEq, and_false, and_true, if_false, sum_const_zero]
-  simp only [c_pn, c_np, c_ppnn, c_nnpp, c_pnpn, c_npnp, c_pnnp, c_nppn, two_sum, T1, T2, T3,
-    ite_true]
-  have hT := T_formula n
-  have hT' : (3 : ℤ) * T n = 2 * n ^ 3 + n := by exact_mod_cast hT
-  push_cast
-  linarith
-
-theorem recurrence (n : ℕ) (hn : n > 4) :
-    (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
-  obtain ⟨q,rfl⟩ : ∃ q, n=q+5 := ⟨n-5,by omega⟩
-  simp (disch := omega) [a_formula]
-  ring
-
-open PowerSeries in
-set_option maxHeartbeats 1200000 in
-theorem gen_fun :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) * (1 - X) ^ 4 =
-      X * (19 - 15 * X + 21 * X ^ 2 - X ^ 3) := by
-  ext (_|_|_|_|_|m) <;>
-    simp [a_formula,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
-      coeff_succ_mul_X,coeff_mul_C,coeff_X,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
-  ring
-
-end OMA.Helpers
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a201812.main :=
-  ⟨OMA.Helpers.gen_fun, OMA.Helpers.recurrence⟩
+  have v : a 1 = 19 ∧ a 2 = 61 ∧ a 3 = 151 ∧ a 4 = 313 := by
+    qify
+    simp only [A]
+    norm_num
+  generalize @a = a at *
+  constructor
+  · ext (_ | _ | _ | _ | _ | n) <;> simp [v, pow_succ, mul_add, mul_sub, ← mul_assoc, coeff_X, -eq_intCast, ← map_ofNat C] <;> grind
+  · intro n h
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
+    grind
