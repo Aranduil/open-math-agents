@@ -1,7 +1,8 @@
 import OMAReductions.R_wp_hodge_conjecture_R2_H3_R3_H1_R1_H2_R1_H1_R1_H1_R1
 import Mathlib
 
--- Step wp-hodge-conjecture.R2.H3.R3.H1.R1.H2.R1.H1.R1.H1.R1.H3
+-- Credit: @drdedge
+-- Earlier solution on this step by @charlesbreeze in #415402. Original credits follow.
 -- Credit: @charlesbreeze
 -- Credit: @Hennyrick for the statement and @matthewalbert-tech for R2.
 -- Source: https://en.wikipedia.org/wiki/Hodge_conjecture
@@ -14,306 +15,249 @@ import Mathlib
 -- Credit: GPT-6 for the elimination strategy, integration, repairs and independent verification.
 -- Credit: @drdedge for the adaptive tests reduction and the exact H3 statement.
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/414402
+/-!
+# From a single rank deficit to a moment certificate
 
-open OMA.S_wp_hodge_conjecture MvPolynomial Module Set
-open scoped BigOperators
+Every tuple of j+3 linear readings satisfies a nontrivial homogeneous
+relation on the lifts. Each such relation still holds on the common
+zero locus of their degree-t equations. Eliminate one row at a time
+using a direction avoided by those readings. Once j+2 rows suffice,
+apply the ancestor's power-of-the-irrelevant-ideal lemma and take the
+homogeneous component tested by the moments.
 
-open OMA.R_wp_hodge_conjecture_R2_H3_R3
-namespace OMA.Elim
-variable {N : ℕ}
-private noncomputable def lin (a w : Fin (N + 1) → ℂ) : ℂ := ∑ r, a r * w r
-variable (S : Set (Fin (N + 1) → ℂ))
+The dual separation argument follows @drdedge's proof for the earlier
+carrier step.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/413947
+-/
+open OMA.S_wp_hodge_conjecture OMA.R_wp_hodge_conjecture_R2_H3_R3
+open MvPolynomial Module
 
--- Insert one coordinate at a time while keeping the number of forms fixed.
-private lemma selectForms (j : ℕ)
- (hrel : ∀ (A : Fin (j+2) → Fin (N+1) → ℂ) (r : Fin (N+1)), ∃ v : Fin (j+2) → ℂ, ∀ w ∈ S, (∀ i, lin (A i) w = v i * w r) → w r = 0) :
- ∃ (A : Fin (j+2) → Fin (N+1) → ℂ), ∀ w ∈ S, (∀ i, lin (A i) w = 0) → w = 0 := by
-  have hfin : ∀ T : Finset (Fin (N + 1)),
-      ∃ A : Fin (j + 2) → Fin (N + 1) → ℂ,
-        ∀ w ∈ S, (∀ i, lin (A i) w = 0) → ∀ r ∈ T, w r = 0 := by
-    intro T
-    refine Finset.induction_on T ?_ ?_
-    · refine ⟨fun _ _ => 0, ?_⟩
-      intro w _ _ r hr
-      simp at hr
-    · intro r T _ ih
-      rcases ih with ⟨A, hA⟩
-      rcases hrel A r with ⟨v, hv⟩
-      let A' : Fin (j + 2) → Fin (N + 1) → ℂ :=
-        fun i s => A i s - if s = r then v i else 0
-      refine ⟨A', ?_⟩
-      intro w hw h0 s hs
-      have hlin : ∀ i, lin (A' i) w = lin (A i) w - v i * w r := by
-        intro i
-        simp [lin, A', sub_mul, Finset.sum_sub_distrib, ite_mul]
-      have hrelw : ∀ i, lin (A i) w = v i * w r := by
-        intro i
-        have hi := h0 i
-        rw [hlin i] at hi
-        exact sub_eq_zero.mp hi
-      have hwr : w r = 0 := hv w hw hrelw
-      have hA0 : ∀ i, lin (A i) w = 0 := by
-        intro i
-        rw [hrelw i, hwr, mul_zero]
-      rcases Finset.mem_insert.mp hs with rfl | hsT
-      · exact hwr
-      · exact hA w hw hA0 s hsT
-  rcases hfin Finset.univ with ⟨A, hA⟩
-  refine ⟨A, ?_⟩
-  intro w hw h0
-  funext r
-  exact hA w hw h0 r (Finset.mem_univ r)
+namespace DegreeTests
 
-private noncomputable def linearForm {N j : ℕ} (A : Fin (j + 2) → Fin (N + 1) → ℂ)
-    (a : Fin (j + 2)) : MvPolynomial (Fin (N + 1)) ℂ :=
-  ∑ r : Fin (N + 1), C (A a r) * X r
-
-private lemma eval_linearForm {N j : ℕ} (A : Fin (j + 2) → Fin (N + 1) → ℂ)
-    (a : Fin (j + 2)) (w : Fin (N + 1) → ℂ) :
-    eval w (linearForm A a) = ∑ r : Fin (N + 1), A a r * w r := by
-  simp [linearForm, map_sum, eval_C, eval_X]
-
-private lemma isHomogeneous_linearForm {N j : ℕ} (A : Fin (j + 2) → Fin (N + 1) → ℂ)
-    (a : Fin (j + 2)) :
-    (linearForm A a).IsHomogeneous 1 := by
-  exact isHomogeneous_linForm _
-
-private lemma homogeneousComponent_mul_eq_sum
-    {N t n : ℕ} {p : MvPolynomial (Fin (N + 1)) ℂ} (hp : p.IsHomogeneous t)
-    (g : MvPolynomial (Fin (N + 1)) ℂ) :
-    homogeneousComponent n (g * p) =
-      ∑ d ∈ Finset.range (g.totalDegree + 1),
-        if d + t = n then homogeneousComponent d g * p else 0 := by
-  conv_lhs => rw [← sum_homogeneousComponent g]
-  rw [Finset.sum_mul, map_sum]
-  refine Finset.sum_congr rfl fun d _ => ?_
-  have hdp : (homogeneousComponent d g * p).IsHomogeneous (d + t) :=
-    (homogeneousComponent_isHomogeneous d g).mul hp
-  rw [homogeneousComponent_of_mem (show _ ∈ homogeneousSubmodule _ _ (d + t) from hdp)]
-  simp only [eq_comm (a := n)]
-
--- Take a common power in the ideal and keep only its homogeneous component.
-private lemma finish (N j : ℕ) (K : Set (HSpace N)) (A : Fin (j + 2) → Fin (N + 1) → ℂ)
-    (kill : ∀ w : Fin (N + 1) → ℂ,
-      (∀ p : MvPolynomial (Fin (N + 1)) ℂ, (∃ t, p.IsHomogeneous t) →
-        (∀ z : Fin (N + 1) → ℂ, z ≠ 0 → projPt z ∈ K → eval z p = 0) → eval w p = 0) →
-      (∀ a, (∑ r, A a r * w r) = 0) → w = 0) :
-    ∃ q : ℕ, ∀ (ι : Type) [Fintype ι] (z : ι → Fin (N + 1) → ℂ) (c : ι → ℂ),
-      (∀ i, z i ≠ 0 ∧ projPt (z i) ∈ K) →
-      (∀ a (f : MvPolynomial (Fin (N + 1)) ℂ), f.IsHomogeneous q →
-        ∑ i, c i * ((∑ r, A a r * z i r) * eval (z i) f) = 0) →
-      ∀ r, ∑ i, c i * (z i r) ^ (q + 1) = 0 := by
-  let S_K : Set (MvPolynomial (Fin (N + 1)) ℂ) :=
-    {p | (∃ t, p.IsHomogeneous t) ∧
-      ∀ z : Fin (N + 1) → ℂ, z ≠ 0 → projPt z ∈ K → eval z p = 0}
-  let S_A : Set (MvPolynomial (Fin (N + 1)) ℂ) :=
-    Set.range (linearForm A)
-  let I : Ideal (MvPolynomial (Fin (N + 1)) ℂ) := Ideal.span (S_K ∪ S_A)
-  have isolated : ∀ w : Fin (N+1) → ℂ, (∀ p ∈ S_K ∪ S_A, eval w p = 0) → w = 0 := by
-    intro w hw
-    refine kill w (fun p hp hk => hw p (Or.inl ⟨hp,hk⟩)) ?_
-    intro a
-    exact (eval_linearForm A a w).symm.trans (hw _ (Or.inr ⟨a,rfl⟩))
-  obtain ⟨q, hq⟩ := power_of_only_zero _ isolated
-  have hX_mem (r : Fin (N+1)) : X r ^ (q+1) ∈ I := by
-    rw [pow_succ]
-    exact I.mul_mem_right _ (hq (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range_self r)) _))
-  refine ⟨q, fun ι _ z c hz hA r => ?_⟩
-  have hind : ∀ p ∈ I, ∀ g : MvPolynomial (Fin (N + 1)) ℂ,
-      ∑ i : ι, c i * eval (z i) (homogeneousComponent (q + 1) (g * p)) = 0 := by
-    intro p hp
-    refine Submodule.span_induction
-      (p := fun p _ => ∀ g : MvPolynomial (Fin (N + 1)) ℂ,
-        ∑ i : ι, c i * eval (z i) (homogeneousComponent (q + 1) (g * p)) = 0)
-      ?_ ?_ ?_ ?_ hp
-    ·
-      rintro p (⟨⟨t, hpt⟩, hpk⟩ | ⟨a, rfl⟩) g
-      · rw [homogeneousComponent_mul_eq_sum hpt g]
-        refine Finset.sum_eq_zero fun i _ => ?_
-        have hpi : eval (z i) p = 0 := hpk (z i) (hz i).1 (hz i).2
-        have heval : eval (z i)
-            (∑ d ∈ Finset.range (g.totalDegree + 1),
-              if d + t = q + 1 then homogeneousComponent d g * p else 0) = 0 := by
-          rw [map_sum]
-          refine Finset.sum_eq_zero fun d _ => ?_
-          split_ifs
-          · simp [map_mul, hpi]
-          · simp
-        simp [heval]
-      ·
-        rw [homogeneousComponent_mul_eq_sum (isHomogeneous_linearForm A a) g]
-        have hswap :
-            ∑ i : ι, c i * eval (z i)
-              (∑ d ∈ Finset.range (g.totalDegree + 1),
-                if d + 1 = q + 1 then homogeneousComponent d g * linearForm A a else 0) =
-            ∑ d ∈ Finset.range (g.totalDegree + 1),
-              ∑ i : ι, c i * eval (z i)
-                (if d + 1 = q + 1 then homogeneousComponent d g * linearForm A a else 0) := by
-          simp_rw [map_sum, Finset.mul_sum]
-          exact Finset.sum_comm
-        rw [hswap]
-        refine Finset.sum_eq_zero fun d _ => ?_
-        by_cases hd : d + 1 = q + 1
-        · simp only [if_pos hd, map_mul, eval_linearForm]
-          have hdq : d = q := Nat.succ.inj hd
-          rw [hdq]
-          convert hA a (homogeneousComponent q g) (homogeneousComponent_isHomogeneous q g) using 1
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [mul_comm (eval (z i) (homogeneousComponent q g))]
-        · simp only [if_neg hd, map_zero, mul_zero, Finset.sum_const_zero]
-    ·
-      intro g
-      simp
-    ·
-      intro p₁ p₂ _ _ hp₁ hp₂ g
-      simp only [mul_add, map_add, Finset.sum_add_distrib, hp₁ g, hp₂ g, add_zero]
-    ·
-      intro h p _ hp g
-      simpa [smul_eq_mul, mul_assoc] using hp (g * h)
-
-  have hXr_hom : ((X r : MvPolynomial (Fin (N + 1)) ℂ) ^ (q + 1)).IsHomogeneous (q + 1) := by
-    simpa using (isHomogeneous_X ℂ r).pow (q + 1)
-  have hspec := hind ((X r) ^ (q + 1)) (hX_mem r) 1
-  rw [one_mul, homogeneousComponent_of_mem (show _ ∈ homogeneousSubmodule _ _ (q+1) from hXr_hom)] at hspec
-  simpa [map_pow, eval_X] using hspec
-
--- A full span of evaluation functionals would give an independent sample.
-private lemma relation {N j t : ℕ} (K : Set (HSpace N))
- (hK : ∀ z : Fin (finrank ℂ (homogeneousSubmodule (Fin (j+3)) ℂ t)) → Fin (N+1) → ℂ,
-    (∀ i, z i ≠ 0 ∧ projPt (z i) ∈ K) →
-    ∃ d : Fin (finrank ℂ (homogeneousSubmodule (Fin (j+3)) ℂ t)) → ℂ, d ≠ 0 ∧
-    ∀ q : MvPolynomial (Fin (N+1)) ℂ, q.IsHomogeneous t → ∑ i, d i * eval (z i) q = 0)
- (g : Fin (j+3) → MvPolynomial (Fin (N+1)) ℂ) (hg : ∀ i, (g i).IsHomogeneous 1) :
- ∃ P : MvPolynomial (Fin (j+3)) ℂ, P ≠ 0 ∧ P.IsHomogeneous t ∧
- ∀ z : Fin (N+1) → ℂ, z ≠ 0 → projPt z ∈ K → eval z (aeval g P) = 0 := by
+lemma separate {E : Type} [AddCommGroup E] [Module ℂ E] [FiniteDimensional ℂ E]
+    {S : Type} (u : S → Dual ℂ E)
+    (h : ∀ x : Fin (finrank ℂ E) → S, ∃ d : Fin (finrank ℂ E) → ℂ,
+      d ≠ 0 ∧ ∀ p : E, ∑ i, d i * u (x i) p = 0) :
+    ∃ p : E, p ≠ 0 ∧ ∀ s, u s p = 0 := by
   classical
-  let V := homogeneousSubmodule (Fin (j + 3)) ℂ t
-  have : FiniteDimensional ℂ V := Module.Finite.of_fg (homogeneousSubmodule_fg _ _ _)
-  let m := finrank ℂ V
-  let φ : (Fin (N + 1) → ℂ) → Module.Dual ℂ V := fun z =>
-    { toFun := fun P => eval z (aeval g P.1)
-      map_add' := fun P Q => by simp
-      map_smul' := fun c P => by simp [MvPolynomial.smul_eq_C_mul] }
-  let S : Set (Module.Dual ℂ V) :=
-    { f | ∃ z : Fin (N + 1) → ℂ, z ≠ 0 ∧ projPt z ∈ K ∧ f = φ z }
-  let W : Submodule ℂ (Module.Dual ℂ V) := Submodule.span ℂ S
-  have hW_ne_top : W ≠ ⊤ := by
-    intro htop
-    obtain ⟨B, hBS, hspan, hli⟩ := exists_linearIndependent ℂ S
-    have hB_span : Submodule.span ℂ B = ⊤ := by rw [hspan]; exact htop
-    let b := Basis.mk hli (by rw [Subtype.range_coe_subtype, Set.ofPred_mem_eq]; exact le_of_eq hB_span.symm)
-    have hcard : Nat.card B = m := by
-      rw [← Module.finrank_eq_nat_card_basis b, Subspace.dual_finrank_eq]
-    have : Finite B := hli.finite
-    let e : Fin m ≃ B := (Finite.equivFinOfCardEq hcard).symm
-    have hchoose : ∀ i : Fin m, ∃ z : Fin (N + 1) → ℂ,
-        z ≠ 0 ∧ projPt z ∈ K ∧ (e i : Module.Dual ℂ V) = φ z :=
-      fun i => hBS (e i).2
-    choose z hz0 hzK hzeq using hchoose
-    obtain ⟨d, hd0, hdeval⟩ := hK z (fun i => ⟨hz0 i, hzK i⟩)
-    have hsum_zero : ∑ i : Fin m, d i • (e i : Module.Dual ℂ V) = 0 := by
-      apply LinearMap.ext
-      intro P
-      simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
-      have hP : (aeval g P.1).IsHomogeneous t := by
-        simpa only [one_mul] using (show P.1.IsHomogeneous t from P.2).aeval g hg
-      simp_rw [hzeq]
-      exact hdeval (aeval g P.1) hP
-    have hli' : LinearIndependent ℂ (fun i : Fin m => (e i : Module.Dual ℂ V)) :=
-      hli.comp e e.injective
-    have hd_all : ∀ i, d i = 0 := fun i =>
-      (Fintype.linearIndependent_iff.mp hli' d hsum_zero) i
-    exact hd0 (funext hd_all)
-  have hlt : finrank ℂ W < finrank ℂ V := by
-    have := Submodule.finrank_lt hW_ne_top
-    rwa [Subspace.dual_finrank_eq] at this
-  let ev : V →ₗ[ℂ] Module.Dual ℂ W :=
-    { toFun := fun P =>
-        { toFun := fun f => f.1 P
-          map_add' := fun f g => by simp
-          map_smul' := fun c f => by simp }
-      map_add' := fun P Q => by ext f; simp
-      map_smul' := fun c P => by ext f; simp }
-  have hker : LinearMap.ker ev ≠ ⊥ := by
-    intro hbot
-    have hinj : Function.Injective ev := LinearMap.ker_eq_bot.mp hbot
-    have hle := LinearMap.finrank_le_finrank_of_injective hinj
-    rw [Subspace.dual_finrank_eq] at hle
-    omega
-  obtain ⟨P, hPker, hPne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  refine ⟨P.1, fun h => hPne (Subtype.ext h), P.2, fun z hz0 hzK => ?_⟩
-  have hmem : φ z ∈ W := Submodule.subset_span ⟨z, hz0, hzK, rfl⟩
-  have h0 : ev P ⟨φ z, hmem⟩ = 0 := by rw [LinearMap.mem_ker.mp hPker]; rfl
-  exact h0
+  by_contra! hn
+  have full : ⊤ ≤ Submodule.span ℂ (Set.range u) := by
+    intro v _
+    by_contra hv
+    obtain ⟨L,nz,ker⟩ := Submodule.exists_le_ker_of_notMem hv
+    obtain ⟨p,rfl⟩ := (Module.evalEquiv ℂ E).surjective L
+    obtain ⟨s,hs⟩ := hn p (by intro hp; apply nz; change v p = 0; rw [hp,map_zero])
+    exact hs (LinearMap.mem_ker.mp (ker (Submodule.subset_span (Set.mem_range_self s))))
+  obtain ⟨b,hb,eq,li⟩ := exists_linearIndependent ℂ (Set.range u)
+  let : Finite b := li.finite
+  let := Fintype.ofFinite b
+  let basis := Basis.mk li (by rw [Subtype.range_coe,eq]; exact full)
+  have card : Fintype.card b = finrank ℂ E := by
+    rw [← finrank_eq_card_basis basis, Subspace.dual_finrank_eq]
+  let e := (Fintype.equivFinOfCardEq card).symm
+  choose x hx using fun i => hb (e i).property
+  obtain ⟨d,nd,hd⟩ := h x
+  apply nd
+  exact _root_.funext (Fintype.linearIndependent_iff.mp (li.comp e e.injective) d (by
+    apply LinearMap.ext
+    intro p
+    simp only [Function.comp_apply,LinearMap.sum_apply,LinearMap.smul_apply,smul_eq_mul,
+      LinearMap.zero_apply]
+    simpa only [hx] using hd p))
 
--- A nonzero relation cannot vanish on every direction whose last entry is one.
-private lemma relsep {N j t : ℕ} (K : Set (HSpace N))
- (hK : ∀ z : Fin (finrank ℂ (homogeneousSubmodule (Fin (j+3)) ℂ t)) → Fin (N+1) → ℂ,
-    (∀ i, z i ≠ 0 ∧ projPt (z i) ∈ K) →
-    ∃ d : Fin (finrank ℂ (homogeneousSubmodule (Fin (j+3)) ℂ t)) → ℂ, d ≠ 0 ∧
-    ∀ q : MvPolynomial (Fin (N+1)) ℂ, q.IsHomogeneous t → ∑ i, d i * eval (z i) q = 0)
- (A : Fin (j+2) → Fin (N+1) → ℂ) (r : Fin (N+1)) :
- ∃ v : Fin (j+2) → ℂ, ∀ w : Fin (N+1) → ℂ,
- (∀ p : MvPolynomial (Fin (N+1)) ℂ, (∃ t, p.IsHomogeneous t) →
-  (∀ z : Fin (N+1) → ℂ, z ≠ 0 → projPt z ∈ K → eval z p = 0) → eval w p = 0) →
- (∀ i, lin (A i) w = v i * w r) → w r = 0 := by
-  let g : Fin (j + 3) → MvPolynomial (Fin (N + 1)) ℂ :=
-    Fin.snoc (fun i : Fin (j + 2) => ∑ s, C (A i s) * X s) (X r)
-  have hg : ∀ i, (g i).IsHomogeneous 1 := by
+variable {N a t : ℕ}
+noncomputable def row (l : Fin (N+1) → ℂ) : MvPolynomial (Fin (N+1)) ℂ :=
+  ∑ i, C (l i) * X i
+
+noncomputable def read (L : Fin a → Fin (N+1) → ℂ) (z : Fin (N+1) → ℂ) :=
+  fun i => ∑ r, L i r * z r
+
+lemma compose (L : Fin a → Fin (N+1) → ℂ) (p : MvPolynomial (Fin a) ℂ)
+    (hp : p.IsHomogeneous t) :
+    ∃ P : MvPolynomial (Fin (N+1)) ℂ, P.IsHomogeneous t ∧
+      ∀ x, eval x P = eval (read L x) p := by
+  let g := fun i => row (L i)
+  refine ⟨bind₁ g p,?_,?_⟩
+  · have hg : ∀ i, (g i).IsHomogeneous 1 := fun i => isHomogeneous_linForm (L i)
+    have h := hp.eval₂ C g (fun c => isHomogeneous_C _ c) hg
+    rw [one_mul] at h
+    exact h
+  · intro x
+    unfold read
+    simpa only [aeval_eq_eval,g,row,eval_linForm] using aeval_bind₁ x g p
+
+lemma relation (S : Set (Fin (N+1) → ℂ)) (L : Fin a → Fin (N+1) → ℂ)
+    (h : ∀ z : Fin (finrank ℂ (homogeneousSubmodule (Fin a) ℂ t)) → Fin (N+1) → ℂ,
+      (∀ i, z i ∈ S) → ∃ d : Fin (finrank ℂ (homogeneousSubmodule (Fin a) ℂ t)) → ℂ, d ≠ 0 ∧
+        ∀ q : MvPolynomial (Fin (N+1)) ℂ, q.IsHomogeneous t → ∑ i, d i * eval (z i) q = 0) :
+    ∃ p : MvPolynomial (Fin a) ℂ, p ≠ 0 ∧ p.IsHomogeneous t ∧
+      ∀ s ∈ S, eval (read L s) p = 0 := by
+  let E := homogeneousSubmodule (Fin a) ℂ t
+  have : Module.Finite ℂ E := Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg _ _ _)
+  let u : S → Dual ℂ E := fun z => (aeval (read L z.val)).toLinearMap.comp E.subtype
+  have ue (s : S) (p : E) : u s p = eval (read L s.val) p.val := by
+    change aeval _ p.val = _
+    rw [aeval_eq_eval]
+  obtain ⟨p,np,hp⟩ := separate u (by
+    intro x
+    obtain ⟨d,nd,hd⟩ := h (fun i => (x i).val) (fun i => (x i).property)
+    refine ⟨d,nd,fun p => ?_⟩
+    obtain ⟨q,hq,eq⟩ := compose L p.val (show IsHomogeneous _ t from p.property)
+    simpa only [eq,ue] using hd q hq)
+  refine ⟨p.val,fun e => np (Subtype.ext e),p.property,fun s hs => ?_⟩
+  exact (ue ⟨s,hs⟩ p).symm.trans (hp _)
+
+lemma avoids {p : MvPolynomial (Fin (a+1)) ℂ} (np : p ≠ 0) (hp : p.IsHomogeneous t) :
+    ∃ v : Fin (a+1) → ℂ, v 0 = 1 ∧ eval v p ≠ 0 := by
+  have h : ∃ w, eval w (p * X 0) ≠ 0 := by
+    by_contra! hn
+    exact mul_ne_zero np (X_ne_zero 0)
+      ((hp.mul (isHomogeneous_X ℂ 0)).eq_zero_of_forall_eval_eq_zero hn)
+  obtain ⟨w,hw⟩ := h
+  rw [map_mul,eval_X] at hw
+  have w0 := right_ne_zero_of_mul hw
+  refine ⟨(w 0)⁻¹ • w,inv_mul_cancel₀ w0,?_⟩
+  rw [eval_smul hp]
+  exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero w0)) (left_ne_zero_of_mul hw)
+
+def detects (B : Set (Fin (N+1) → ℂ)) {n : ℕ} (M : Fin n → Fin (N+1) → ℂ) : Prop :=
+  ∀ x ∈ B, (∀ i, read M x i = 0) → x = 0
+
+lemma shrink {B : Set (Fin (N+1) → ℂ)}
+    (h : ∀ L : Fin (a+1) → Fin (N+1) → ℂ,
+        ∃ v : Fin (a+1) → ℂ, v 0 = 1 ∧
+          ∀ x ∈ B, ∀ c : ℂ, read L x = c • v → c = 0)
+    {k : ℕ} (M : Fin (a+k) → Fin (N+1) → ℂ) (hm : detects B M) :
+    ∃ A : Fin a → Fin (N+1) → ℂ, detects B A := by
+  induction k with
+  | zero => exact ⟨M,hm⟩
+  | succ k ih =>
+    let e : Fin a → Fin (a+k) := Fin.castLE (Nat.le_add_right a k)
+    let L : Fin (a+1) → Fin (N+1) → ℂ :=
+      Fin.cons (M 0) fun i => M (e i).succ
+    obtain ⟨v,v0,hv⟩ := h L
+    let w : Fin (a+k) → ℂ := fun i => if hi : i.val < a then
+      v (⟨i.val,hi⟩ : Fin a).succ else 0
+    have we (i : Fin a) : w (e i) = v i.succ := by
+      simp [w,e,i.isLt]
+      rfl
+    let P : Fin (a+k) → Fin (N+1) → ℂ := fun i r => M i.succ r - w i * M 0 r
+    apply ih P
+    intro x hx hxP
+    have eq (i : Fin (a+k)) : read M x i.succ = w i * read M x 0 := by
+      apply sub_eq_zero.mp
+      simpa only [read,P,sub_mul,mul_assoc,Finset.sum_sub_distrib,Finset.mul_sum] using hxP i
+    have zero : read M x 0 = 0 := by
+      apply hv x hx
+      funext i
+      cases i using Fin.cases with
+      | zero => simp [L,read,v0]
+      | succ i =>
+        have leq : read L x i.succ = read M x (e i).succ := by simp [L,read]
+        rw [leq,eq,we,mul_comm]
+        rfl
+    apply hm x hx
     intro i
-    refine Fin.lastCases ?_ ?_ i
-    · simpa [g, Fin.snoc_last] using isHomogeneous_X ℂ r
-    · intro k
-      simpa [g, Fin.snoc_castSucc] using isHomogeneous_linForm (A k)
-  rcases relation (j := j) (t := t) K hK g hg with ⟨P, hP0, hPhom, hPK⟩
-  have hPX0 : P * X (Fin.last (j + 2)) ≠ 0 :=
-    mul_ne_zero hP0 (X_ne_zero (Fin.last (j + 2)))
-  have hu : ∃ u : Fin (j + 3) → ℂ, eval u (P * X (Fin.last (j + 2))) ≠ 0 := by
-    by_contra h
-    push Not at h
-    apply hPX0
-    apply MvPolynomial.funext
+    cases i using Fin.cases with
+    | zero => exact zero
+    | succ i => rw [eq,zero,mul_zero]
+
+lemma coordinates (B : Set (Fin (N+1) → ℂ)) (a : ℕ) :
+    ∃ M : Fin (a+(N+1)) → Fin (N+1) → ℂ, detects B M := by
+  let M : Fin (a+(N+1)) → Fin (N+1) → ℂ := fun i r => if i.val = r.val then 1 else 0
+  refine ⟨M,fun x _ hx => ?_⟩
+  funext r
+  simpa [read,M,Fin.val_inj] using hx (Fin.castLE (Nat.le_add_left (N+1) a) r)
+
+lemma component_span (D : Set (MvPolynomial (Fin (N+1)) ℂ)) (q : ℕ)
+    (L : MvPolynomial (Fin (N+1)) ℂ →ₗ[ℂ] ℂ)
+    (h : ∀ p ∈ D, ∀ (u : MvPolynomial (Fin (N+1)) ℂ) (k : ℕ), u.IsHomogeneous k →
+      L (homogeneousComponent q (u * p)) = 0)
+    {f : MvPolynomial (Fin (N+1)) ℂ} (hf : f ∈ Ideal.span D) (hdeg : f.IsHomogeneous q) :
+    L f = 0 := by
+  suffices ∀ u, L (homogeneousComponent q (u * f)) = 0 by
+    simpa only [one_mul, homogeneousComponent_eq_self hdeg] using this 1
+  clear hdeg
+  induction hf using Submodule.span_induction with
+  | mem p hp =>
     intro u
-    simpa using h u
-  rcases hu with ⟨u, hu⟩
-  rw [map_mul, eval_X] at hu
-  have hPu : eval u P ≠ 0 := left_ne_zero_of_mul hu
-  have hulast : u (Fin.last (j + 2)) ≠ 0 := right_ne_zero_of_mul hu
-  refine ⟨fun i => u i.castSucc / u (Fin.last (j + 2)), ?_⟩
-  intro w hw hlin
-  have hQ0 : eval w (aeval g P) = 0 :=
-    hw (aeval g P) ⟨_, hPhom.aeval g hg⟩ hPK
-  have heval : eval w (aeval g P) = eval (fun i => eval w (g i)) P := by
-    rw [aeval_def, eval_eval₂]
-    have hcomp :
-        (eval w).comp (algebraMap ℂ (MvPolynomial (Fin (N + 1)) ℂ)) = RingHom.id ℂ := by
-      ext x
-      simp
-    rw [hcomp, eval₂_id]
-  by_contra hwr
-  have hpt : (fun i => eval w (g i)) = (w r / u (Fin.last (j + 2))) • u := by
-    funext i
-    refine Fin.lastCases ?_ ?_ i
-    · simp only [g, Fin.snoc_last, eval_X, Pi.smul_apply, smul_eq_mul]
-      exact (div_mul_cancel₀ (w r) hulast).symm
-    · intro k
-      simp only [g, Fin.snoc_castSucc, eval_linForm, Pi.smul_apply, smul_eq_mul]
-      have hk : lin (A k) w = u k.castSucc / u (Fin.last (j + 2)) * w r := hlin k
-      rw [lin] at hk
-      rw [hk]
-      ring
-  rw [heval, hpt, eval_smul hPhom] at hQ0
-  exact mul_ne_zero (pow_ne_zero t (div_ne_zero hwr hulast)) hPu hQ0
+    rw [← sum_homogeneousComponent u, Finset.sum_mul, map_sum, map_sum]
+    exact Finset.sum_eq_zero fun i _ => h p hp _ i (homogeneousComponent_mem i u)
+  | zero => simp
+  | add x y _ _ hx hy =>
+    intro u
+    rw [mul_add,map_add,map_add,hx,hy,add_zero]
+  | smul a x _ hx =>
+    intro u
+    rw [smul_eq_mul, ← mul_assoc, hx]
 
-end OMA.Elim
-
-open OMA.Elim
+lemma moments (S : Set (Fin (N+1) → ℂ)) (A : Fin a → Fin (N+1) → ℂ)
+    (D : Set (MvPolynomial (Fin (N+1)) ℂ))
+    (hD : ∀ p ∈ D, p.IsHomogeneous t ∧ ∀ x ∈ S, eval x p = 0)
+    {q : ℕ} (hq : Ideal.span (Set.range (X : Fin (N+1) → MvPolynomial (Fin (N+1)) ℂ)) ^ q ≤
+      Ideal.span (D ∪ Set.range (fun i => row (A i))))
+    {ι : Type} [Fintype ι] (z : ι → Fin (N+1) → ℂ) (c : ι → ℂ)
+    (hz : ∀ i, z i ∈ S)
+    (ha : ∀ b (f : MvPolynomial (Fin (N+1)) ℂ), f.IsHomogeneous q →
+      ∑ i, c i * ((∑ r, A b r * z i r) * eval (z i) f) = 0)
+    (r : Fin (N+1)) : ∑ i, c i * (z i r) ^ (q+1) = 0 := by
+  let L : MvPolynomial (Fin (N+1)) ℂ →ₗ[ℂ] ℂ := ∑ i, c i • (aeval (z i)).toLinearMap
+  have le (f) : L f = ∑ i, c i * eval (z i) f := by
+    simp only [L,LinearMap.sum_apply,LinearMap.smul_apply,smul_eq_mul,AlgHom.toLinearMap_apply,
+      aeval_eq_eval]
+  have mem : X r ^ (q+1) ∈ Ideal.span (D ∪ Set.range (fun i => row (A i))) := by
+    rw [pow_succ']
+    exact Ideal.mul_mem_left _ _ (hq (Ideal.pow_mem_pow
+      (Ideal.subset_span (Set.mem_range_self r)) q))
+  suffices L (X r ^ (q+1)) = 0 by simpa only [le,map_pow,eval_X] using this
+  refine component_span _ _ _ ?_ mem (isHomogeneous_X_pow r (q+1))
+  rintro p (hp | ⟨b,rfl⟩) u k hu
+  · obtain ⟨ht,hp⟩ := hD p hp
+    rw [homogeneousComponent_of_mem (hu.mul ht)]
+    split
+    · rw [le]
+      apply Finset.sum_eq_zero
+      intro i _
+      rw [map_mul,hp _ (hz i),mul_zero,mul_zero]
+    · exact map_zero _
+  · have hb : (row (A b)).IsHomogeneous 1 := isHomogeneous_linForm _
+    rw [homogeneousComponent_of_mem (hu.mul hb)]
+    split
+    · have e : k = q := by omega
+      subst k
+      rw [le,mul_comm u]
+      simpa only [map_mul,row,eval_linForm] using ha b u hu
+    · exact map_zero _
+end DegreeTests
+open DegreeTests
 
 theorem OMA.solution : OMA.R_wp_hodge_conjecture_R2_H3_R3_H1_R1_H2_R1_H1_R1_H1_R1.H3 := by
-  intro N j t K _ _ hK
-  let S : Set (Fin (N + 1) → ℂ) := { w | ∀ p : MvPolynomial (Fin (N + 1)) ℂ,
-    (∃ d, p.IsHomogeneous d) →
-    (∀ z : Fin (N + 1) → ℂ, z ≠ 0 → projPt z ∈ K → eval z p = 0) → eval w p = 0 }
-  obtain ⟨A, hA⟩ := selectForms S j (relsep (j := j) (t := t) K hK)
-  obtain ⟨q, hq⟩ := finish N j K A hA
-  exact ⟨q, A, hq⟩
+  classical
+  intro N j t K _ _ h
+  let S := {z : Fin (N+1) → ℂ | z ≠ 0 ∧ projPt z ∈ K}
+  let D := {p : MvPolynomial (Fin (N+1)) ℂ | p.IsHomogeneous t ∧ ∀ x ∈ S, eval x p = 0}
+  let B := {x : Fin (N+1) → ℂ | ∀ p ∈ D, eval x p = 0}
+  have avoid : ∀ L : Fin (j+3) → Fin (N+1) → ℂ, ∃ v : Fin (j+3) → ℂ, v 0 = 1 ∧
+      ∀ x ∈ B, ∀ c : ℂ, read L x = c • v → c = 0 := by
+    intro L
+    obtain ⟨p,np,hp,van⟩ := relation (t := t) S L h
+    obtain ⟨v,v0,hv⟩ := avoids np hp
+    obtain ⟨P,hP,eq⟩ := compose L p hp
+    have mem : P ∈ D := ⟨hP,fun x hx => (eq x).trans (van x hx)⟩
+    refine ⟨v,v0,fun x hx c he => ?_⟩
+    have e := hx P mem
+    rw [eq,he,eval_smul hp] at e
+    by_contra hc
+    exact mul_ne_zero (pow_ne_zero _ hc) hv e
+  obtain ⟨M,hm⟩ := coordinates B (j+2)
+  obtain ⟨A,hA⟩ := shrink (a := j+2) (k := N+1) avoid M hm
+  let J := D ∪ Set.range (fun i => row (A i))
+  have only : ∀ x : Fin (N+1) → ℂ, (∀ p ∈ J, eval x p = 0) → x = 0 := by
+    intro x hx
+    apply hA x (fun p hp => hx p (Or.inl hp))
+    intro i
+    exact (eval_linForm (A i) x).symm.trans (hx _ (Or.inr (Set.mem_range_self i)))
+  obtain ⟨q,hq⟩ := power_of_only_zero J only
+  refine ⟨q,A,?_⟩
+  intro ι _ z c hz ha r
+  exact moments (t := t) S A D (fun _ hp => hp) hq z c hz ha r
