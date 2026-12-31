@@ -85,39 +85,25 @@ lemma interior_bands (f : ℝ → ℝ) (hc : ContinuousOn f (Set.Icc 0 1))
     (hB : ∀ y ∈ Set.Icc (0 : ℝ) 1, f y ≤ 1) (x : ℝ)
     (hx : x ∈ Set.Ioc (1/4 : ℝ) (2/5) ∨ x ∈ Set.Ico (3/7 : ℝ) (5/11)) : f x ≠ x := by
   have mid := minkSep_half hL hS hB
-  have left {a b : ℝ} (h : MinkSep f a b) (ha : a ∈ Set.Icc 0 1) (hb : b ≤ 1) :=
-    minkSep_left hL mid ha hb h
-  have refl {a b : ℝ} (h : MinkSep f a b) := minkSep_reflect hS h
-  have s13 : MinkSep f (1/3) (1/4) := by
-    convert left mid (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s23 : MinkSep f (2/3) (3/4) := by
-    convert refl s13 using 1 <;> norm_num
-  have s25 : MinkSep f (2/5) (3/8) := by
-    convert left s23 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s35 : MinkSep f (3/5) (5/8) := by
-    convert refl s25 using 1 <;> norm_num
-  have s38 : MinkSep f (3/8) (5/16) := by
-    convert left s35 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s14 : MinkSep f (1/4) (1/8) := by
-    convert left s13 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s34 : MinkSep f (3/4) (7/8) := by
-    convert refl s14 using 1 <;> norm_num
-  have s37 : MinkSep f (3/7) (7/16) := by
-    convert left s34 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s27 : MinkSep f (2/7) (3/16) := by
-    convert left s25 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s29 : MinkSep f (2/9) (3/32) := by
-    convert left s27 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s79 : MinkSep f (7/9) (29/32) := by
-    convert refl s29 using 1 <;> norm_num
-  have s716 : MinkSep f (7/16) (29/64) := by
-    convert left s79 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s15 : MinkSep f (1/5) (1/16) := by
-    convert left s14 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
-  have s45 : MinkSep f (4/5) (15/16) := by
-    convert refl s15 using 1 <;> norm_num
-  have s49 : MinkSep f (4/9) (15/32) := by
-    convert left s45 (by norm_num [Set.mem_Icc]) (by norm_num) using 1 <;> norm_num
+  have L {a b c d : ℝ} (h : MinkSep f a b) (e : 0 ≤ a ∧ a ≤ 1 ∧ b ≤ 1 ∧ c = a/(1+a) ∧ d = b/2) : MinkSep f c d := by
+    obtain ⟨h0, h1, hb, rfl, rfl⟩ := e; exact minkSep_left hL mid ⟨h0, h1⟩ hb h
+  have R {a b c d : ℝ} (h : MinkSep f a b) (e : c = 1 - a ∧ d = 1 - b) : MinkSep f c d := by
+    obtain ⟨rfl, rfl⟩ := e; exact minkSep_reflect hS h
+  have s13 : MinkSep f (1/3) (1/4) := L mid (by norm_num)
+  have s23 : MinkSep f (2/3) (3/4) := R s13 (by norm_num)
+  have s25 : MinkSep f (2/5) (3/8) := L s23 (by norm_num)
+  have s35 : MinkSep f (3/5) (5/8) := R s25 (by norm_num)
+  have s38 : MinkSep f (3/8) (5/16) := L s35 (by norm_num)
+  have s14 : MinkSep f (1/4) (1/8) := L s13 (by norm_num)
+  have s34 : MinkSep f (3/4) (7/8) := R s14 (by norm_num)
+  have s37 : MinkSep f (3/7) (7/16) := L s34 (by norm_num)
+  have s27 : MinkSep f (2/7) (3/16) := L s25 (by norm_num)
+  have s29 : MinkSep f (2/9) (3/32) := L s27 (by norm_num)
+  have s79 : MinkSep f (7/9) (29/32) := R s29 (by norm_num)
+  have s716 : MinkSep f (7/16) (29/64) := L s79 (by norm_num)
+  have s15 : MinkSep f (1/5) (1/16) := L s14 (by norm_num)
+  have s45 : MinkSep f (4/5) (15/16) := R s15 (by norm_num)
+  have s49 : MinkSep f (4/9) (15/32) := L s45 (by norm_num)
   rcases hx with ⟨lo,hi⟩ | ⟨lo,hi⟩
   · have mem : x ∈ Set.Icc (0:ℝ) 1 := ⟨by linarith, by linarith⟩
     apply ne_of_lt

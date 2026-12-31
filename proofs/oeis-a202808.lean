@@ -52,24 +52,26 @@ private theorem initial_eq (k : Fin 14) : v k.val = initial k := by
     conv_lhs => rw [ih]
     exact funext fun i => (initial_step k i).symm
 
+private theorem ev (k : Fin 14) : a (k+1) = initial k 0 := (value k).trans (congrFun (initial_eq k) 0)
+
 private theorem differences (n : ℕ) :
     v (n+13) = (13:ℕ) • v (n+12) - (78:ℕ) • v (n+11) + (286:ℕ) • v (n+10) - (715:ℕ) • v (n+9) + (1287:ℕ) • v (n+8) - (1716:ℕ) • v (n+7) + (1716:ℕ) • v (n+6) - (1287:ℕ) • v (n+5) + (715:ℕ) • v (n+4) - (286:ℕ) • v (n+3) + (78:ℕ) • v (n+2) - (13:ℕ) • v (n+1) + v n := by
   induction n with
   | zero =>
-    have e0 : v 0 = initial 0 := initial_eq 0
-    have e1 : v 1 = initial 1 := initial_eq 1
-    have e2 : v 2 = initial 2 := initial_eq 2
-    have e3 : v 3 = initial 3 := initial_eq 3
-    have e4 : v 4 = initial 4 := initial_eq 4
-    have e5 : v 5 = initial 5 := initial_eq 5
-    have e6 : v 6 = initial 6 := initial_eq 6
-    have e7 : v 7 = initial 7 := initial_eq 7
-    have e8 : v 8 = initial 8 := initial_eq 8
-    have e9 : v 9 = initial 9 := initial_eq 9
-    have e10 : v 10 = initial 10 := initial_eq 10
-    have e11 : v 11 = initial 11 := initial_eq 11
-    have e12 : v 12 = initial 12 := initial_eq 12
-    have e13 : v 13 = initial 13 := initial_eq 13
+    have e0 : v 0 = _ := initial_eq 0
+    have e1 : v 1 = _ := initial_eq 1
+    have e2 : v 2 = _ := initial_eq 2
+    have e3 : v 3 = _ := initial_eq 3
+    have e4 : v 4 = _ := initial_eq 4
+    have e5 : v 5 = _ := initial_eq 5
+    have e6 : v 6 = _ := initial_eq 6
+    have e7 : v 7 = _ := initial_eq 7
+    have e8 : v 8 = _ := initial_eq 8
+    have e9 : v 9 = _ := initial_eq 9
+    have e10 : v 10 = _ := initial_eq 10
+    have e11 : v 11 = _ := initial_eq 11
+    have e12 : v 12 = _ := initial_eq 12
+    have e13 : v 13 = _ := initial_eq 13
     simp only [Nat.zero_add,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13]
     exact funext ((by decide +kernel) : ∀ i : Row, _)
   | succ n ih =>
@@ -95,19 +97,19 @@ private theorem generating : (((1-X)^13 : ℤ⟦X⟧) * mk a = X * (1 - 3*X + 69
     simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
     omega
   · have e0 : a 0 = 0 := rfl
-    have e1 : a 1 = 1 := (value 0).trans (congrFun (initial_eq 0) 0)
-    have e2 : a 2 = 10 := (value 1).trans (congrFun (initial_eq 1) 0)
-    have e3 : a 3 = 121 := (value 2).trans (congrFun (initial_eq 2) 0)
-    have e4 : a 4 = 1177 := (value 3).trans (congrFun (initial_eq 3) 0)
-    have e5 : a 5 = 8232 := (value 4).trans (congrFun (initial_eq 4) 0)
-    have e6 : a 6 = 43483 := (value 5).trans (congrFun (initial_eq 5) 0)
-    have e7 : a 7 = 185051 := (value 6).trans (congrFun (initial_eq 6) 0)
-    have e8 : a 8 = 666610 := (value 7).trans (congrFun (initial_eq 7) 0)
-    have e9 : a 9 = 2105474 := (value 8).trans (congrFun (initial_eq 8) 0)
-    have e10 : a 10 = 5980085 := (value 9).trans (congrFun (initial_eq 9) 0)
-    have e11 : a 11 = 15560519 := (value 10).trans (congrFun (initial_eq 10) 0)
-    have e12 : a 12 = 37618385 := (value 11).trans (congrFun (initial_eq 11) 0)
-    have e13 : a 13 = 85418437 := (value 12).trans (congrFun (initial_eq 12) 0)
+    have e1 : a 1 = 1 := ev 0
+    have e2 : a 2 = 10 := ev 1
+    have e3 : a 3 = 121 := ev 2
+    have e4 : a 4 = 1177 := ev 3
+    have e5 : a 5 = 8232 := ev 4
+    have e6 : a 6 = 43483 := ev 5
+    have e7 : a 7 = 185051 := ev 6
+    have e8 : a 8 = 666610 := ev 7
+    have e9 : a 9 = 2105474 := ev 8
+    have e10 : a 10 = 5980085 := ev 9
+    have e11 : a 11 = 15560519 := ev 10
+    have e12 : a 12 = 37618385 := ev 11
+    have e13 : a 13 = 85418437 := ev 12
     interval_cases n <;> norm_num [e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13]
 
 theorem result : type_of% @OMA.S_oeis_a202808.main := ⟨recurrence, generating⟩

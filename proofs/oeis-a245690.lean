@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a245690
 import Mathlib
 
 open OMA.S_oeis_a245690
--- Shortened by @RodimusGPT: numeric side conditions became autoParams.
 
 theorem OMA.prim : primorial 238 = 4445236185272185438169240794291312557432222642727183809026451438704160103479600800432029464270 := by
   decide +kernel
@@ -37,82 +36,8 @@ theorem OMA.L1 (n p m : ℕ) (hp : lpnd n = p) (h1 : p < m) (h2 : m ≤ p + 5) (
   rw [h]
   omega
 
-
-theorem OMA.dvd2 {n p a b : ℕ} (hmin : ∀ q, q.Prime → q < p → q ∣ n)
-    (ha : a.Prime := by norm_num) (hb : b.Prime := by norm_num)
-    (hap : a < p := by norm_num) (hbp : b < p := by norm_num)
-    (hc : Nat.Coprime a b := by norm_num) : a * b ∣ n :=
-  Nat.Coprime.mul_dvd_of_dvd_of_dvd hc (hmin a ha hap) (hmin b hb hbp)
-
-theorem OMA.dvd3 {n p a b c : ℕ} (hmin : ∀ q, q.Prime → q < p → q ∣ n)
-    (ha : a.Prime := by norm_num) (hb : b.Prime := by norm_num) (hcc : c.Prime := by norm_num)
-    (hap : a < p := by norm_num) (hbp : b < p := by norm_num) (hcp : c < p := by norm_num)
-    (hcab : Nat.Coprime (a * b) c := by norm_num) (hc : Nat.Coprime a b := by norm_num) :
-    a * b * c ∣ n :=
-  Nat.Coprime.mul_dvd_of_dvd_of_dvd hcab
-    (Nat.Coprime.mul_dvd_of_dvd_of_dvd hc (hmin a ha hap) (hmin b hb hbp)) (hmin c hcc hcp)
-
-theorem OMA.L2 (n p m : ℕ) (hp : lpnd n = p) (hm : m ∣ n)
-    (h1 : p < m := by norm_num) (h2 : m ≤ p + 5 := by norm_num) (h3 : 6 ≤ p := by norm_num) :
-    a n ≠ 6 :=
-  OMA.L1 n p m hp h1 h2 h3 hm
-
-theorem OMA.small (n p : ℕ) (hp : lpnd n = p) (hpr : p.Prime) (h7 : 7 ≤ p) (h239 : p < 239)
-    (hmin : ∀ q, q.Prime → q < p → q ∣ n) : a n ≠ 6 := by
-  have hcases : p = 7 ∨ p = 11 ∨ p = 13 ∨ p = 17 ∨ p = 19 ∨ p = 23 ∨ p = 29 ∨ p = 31 ∨ p = 37 ∨ p = 41 ∨ p = 43 ∨ p = 47 ∨ p = 53 ∨ p = 59 ∨ p = 61 ∨ p = 67 ∨ p = 71 ∨ p = 73 ∨ p = 79 ∨ p = 83 ∨ p = 89 ∨ p = 97 ∨ p = 101 ∨ p = 103 ∨ p = 107 ∨ p = 109 ∨ p = 113 ∨ p = 127 ∨ p = 131 ∨ p = 137 ∨ p = 139 ∨ p = 149 ∨ p = 151 ∨ p = 157 ∨ p = 163 ∨ p = 167 ∨ p = 173 ∨ p = 179 ∨ p = 181 ∨ p = 191 ∨ p = 193 ∨ p = 197 ∨ p = 199 ∨ p = 211 ∨ p = 223 ∨ p = 227 ∨ p = 229 ∨ p = 233 := by
-    interval_cases p <;> first | omega | exact absurd hpr (by norm_num)
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact OMA.L2 n 7 (2 * 5) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 11 (2 * 7) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 13 (2 * 7) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 17 (3 * 7) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 19 (3 * 7) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 23 (2 * 13) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 29 (2 * 3 * 5) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 31 (3 * 11) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 37 (2 * 19) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 41 (2 * 3 * 7) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 43 (2 * 23) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 47 (3 * 17) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 53 (5 * 11) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 59 (2 * 31) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 61 (2 * 31) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 67 (3 * 23) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 71 (2 * 37) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 73 (2 * 37) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 79 (2 * 41) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 83 (5 * 17) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 89 (7 * 13) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 97 (2 * 3 * 17) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 101 (2 * 3 * 17) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 103 (3 * 5 * 7) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 107 (2 * 5 * 11) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 109 (2 * 5 * 11) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 113 (2 * 3 * 19) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 127 (3 * 43) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 131 (7 * 19) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 137 (2 * 3 * 23) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 139 (3 * 47) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 149 (2 * 7 * 11) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 151 (2 * 7 * 11) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 157 (2 * 79) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 163 (3 * 5 * 11) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 167 (2 * 5 * 17) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 173 (2 * 3 * 29) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 179 (2 * 7 * 13) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 181 (2 * 7 * 13) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 191 (2 * 97) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 193 (2 * 97) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 197 (3 * 67) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 199 (3 * 67) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 211 (3 * 71) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 223 (2 * 113) hp (OMA.dvd2 hmin)
-  · exact OMA.L2 n 227 (2 * 5 * 23) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 229 (2 * 5 * 23) hp (OMA.dvd3 hmin)
-  · exact OMA.L2 n 233 (5 * 47) hp (OMA.dvd2 hmin)
-
-theorem OMA.prim_dvd (n p : ℕ) (h : 239 ≤ p) (hmin : ∀ q, q.Prime → q < p → q ∣ n) :
-    primorial 238 ∣ n := by
+theorem OMA.prim_dvd (n p k : ℕ) (h : k < p) (hmin : ∀ q, q.Prime → q < p → q ∣ n) :
+    primorial k ∣ n := by
   unfold primorial
   apply Finset.prod_primes_dvd
   · intro q hq
@@ -121,6 +46,13 @@ theorem OMA.prim_dvd (n p : ℕ) (h : 239 ≤ p) (hmin : ∀ q, q.Prime → q < 
     have h1 := Finset.mem_filter.mp hq
     have h2 := Finset.mem_range.mp h1.1
     exact hmin q h1.2 (by omega)
+
+theorem OMA.small (n p : ℕ) (hp : lpnd n = p) (hpr : p.Prime) (h7 : 7 ≤ p) (h239 : p < 239)
+    (hmin : ∀ q, q.Prime → q < p → q ∣ n) : a n ≠ 6 := by
+  obtain ⟨k, _, hk, hd⟩ := (by decide +kernel : ∀ p < 239, 7 ≤ p → p.Prime →
+    ∃ k < 6, 0 < k ∧ p + k ∣ primorial (p - 1)) p h239 h7 hpr
+  exact OMA.L1 n p (p + k) hp (by omega) (by omega) (by omega)
+    (dvd_trans hd (OMA.prim_dvd n p (p - 1) (by omega) hmin))
 
 theorem OMA.d245 (d : ℕ) (h1 : 239 < d) (h2 : d ≤ 2 * 3 * 41) (h3 : d % 239 = 6) : d = 245 := by
   omega
@@ -141,10 +73,12 @@ theorem OMA.lower (n : ℕ) (hn : 3 ≤ n) (ha : a n = 6) : 7 * primorial 238 �
     omega
   rcases Nat.lt_or_ge p 239 with h239 | h239
   · exact absurd ha (OMA.small n p hp hpr h7 h239 hmin)
-  have hQ : primorial 238 ∣ n := OMA.prim_dvd n p h239 hmin
+  have hQ : primorial 238 ∣ n := OMA.prim_dvd n p 238 (by omega) hmin
   rcases Nat.eq_or_lt_of_le h239 with h | h
   · subst h
-    have h246 : 2 * 3 * 41 ∣ n := OMA.dvd3 hmin
+    have h246 : 2 * 3 * 41 ∣ n := Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num)
+      (Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) (hmin 2 (by norm_num) (by norm_num))
+        (hmin 3 (by norm_num) (by norm_num))) (hmin 41 (by norm_num) (by norm_num))
     obtain ⟨s1, s2, s3⟩ := OMA.sdiv_spec n (2 * 3 * 41) (by rw [hp]; norm_num) h246
     rw [hp] at s1
     unfold a at ha

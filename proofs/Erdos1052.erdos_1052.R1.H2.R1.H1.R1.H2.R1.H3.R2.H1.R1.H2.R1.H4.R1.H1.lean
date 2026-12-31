@@ -58,40 +58,18 @@ private theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
     exact hall q hx (by simpa only [Nat.mod_eq_of_lt (power_lt _), Nat.mod_eq_of_lt hp] using hmod)
 
 set_option maxRecDepth 20000 in
-private theorem prime_5274851268762851 : Nat.Prime 5274851268762851 := by
-  refine prime_of_cert 5274851268762851 2 [2, 5, 5, 3041, 49891, 695347] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+private theorem prime_5274851268762851 : Nat.Prime 5274851268762851 :=
+  prime_of_cert _ 2 [2, 5, 5, 3041, 49891, 695347] (by decide) (by norm_num)
 
 set_option maxRecDepth 20000 in
 private theorem prime_1738237141161127077554921 :
-    Nat.Prime 1738237141161127077554921 := by
-  refine prime_of_cert 1738237141161127077554921 3
-    [2, 2, 2, 5, 379, 21737, 5274851268762851] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_5274851268762851
+    Nat.Prime 1738237141161127077554921 :=
+  prime_of_cert _ 3 [2, 2, 2, 5, 379, 21737, 5274851268762851] (by decide) (by simp [prime_5274851268762851] <;> norm_num)
 
 set_option maxRecDepth 20000 in
 private theorem prime_20858845693933524930659053 :
-    Nat.Prime 20858845693933524930659053 := by
-  refine prime_of_cert 20858845693933524930659053 2
-    [2, 2, 3, 1738237141161127077554921] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact prime_1738237141161127077554921
+    Nat.Prime 20858845693933524930659053 :=
+  prime_of_cert _ 2 [2, 2, 3, 1738237141161127077554921] (by decide) (by simp [prime_1738237141161127077554921] <;> norm_num)
 
 set_option maxRecDepth 20000 in
 theorem prime_1367005311397627489855671697409 :

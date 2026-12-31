@@ -6,7 +6,6 @@ import OMAStatements.S_oeis_a074726
    primality is independently certified below by the Lucas criterion. -/
 
 namespace Fib372
--- Shortened by @RodimusGPT: certificate and sigma-stage side conditions became autoParams.
 
 def kk0 : ℕ := 3088157796873773547669117729957481127725608822261078393326139444385132283
 def kk1 : ℕ := 1277682166683398240657475270979512258057761200769995197900761044429099
@@ -81,13 +80,6 @@ private theorem prime_from_certificate {p : ℕ} (a : ℕ) (l : List ℕ)
     rw [ZMod.val_natCast, ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt hr, Nat.mod_eq_of_lt hp1] at hz
     exact hpart q hmem hz
 
-private theorem cert {p : ℕ} (a : ℕ) (l : List ℕ) (hp : ∀ r ∈ l, r.Prime)
-    (hpart : ∀ r ∈ l, mpow p a 64 ((p - 1) / r) ≠ 1)
-    (hlim : p - 1 < 2 ^ 64 := by decide) (hp1 : 1 < p := by decide)
-    (hprod : l.prod = p - 1 := by decide) (hfull : mpow p a 64 (p - 1) = 1 := by rfl) :
-    p.Prime :=
-  prime_from_certificate a l hlim hp1 hprod hp hfull hpart
-
 private theorem prime_557 : Nat.Prime 557 := by norm_num
 
 private theorem prime_2 : Nat.Prime 2 := by norm_num
@@ -95,10 +87,8 @@ private theorem prime_2 : Nat.Prime 2 := by norm_num
 private theorem prime_151 : Nat.Prime 151 := by norm_num
 
 set_option maxRecDepth 2000 in
-private theorem prime_2417 : Nat.Prime 2417 := by
-  refine cert 3 [2, 2, 2, 2, 151] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_151
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_2417 : Nat.Prime 2417 :=
+  prime_from_certificate 3 [2, 2, 2, 2, 151] (by decide) (by decide) (by decide) (by simp [prime_2, prime_151]) (by rfl) (by decide)
 
 private theorem prime_3 : Nat.Prime 3 := by norm_num
 
@@ -107,10 +97,8 @@ private theorem prime_7 : Nat.Prime 7 := by norm_num
 private theorem prime_31 : Nat.Prime 31 := by norm_num
 
 set_option maxRecDepth 2000 in
-private theorem prime_63799 : Nat.Prime 63799 := by
-  refine cert 6 [2, 3, 7, 7, 7, 31] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_7 | exact prime_31
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_63799 : Nat.Prime 63799 :=
+  prime_from_certificate 6 [2, 3, 7, 7, 7, 31] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_7, prime_31]) (by rfl) (by decide)
 
 private theorem prime_11 : Nat.Prime 11 := by norm_num
 
@@ -119,54 +107,40 @@ private theorem prime_19 : Nat.Prime 19 := by norm_num
 private theorem prime_29 : Nat.Prime 29 := by norm_num
 
 set_option maxRecDepth 2000 in
-private theorem prime_1103 : Nat.Prime 1103 := by
-  refine cert 5 [2, 19, 29] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_19 | exact prime_29
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_1103 : Nat.Prime 1103 :=
+  prime_from_certificate 5 [2, 19, 29] (by decide) (by decide) (by decide) (by simp [prime_2, prime_19, prime_29]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_2207 : Nat.Prime 2207 := by
-  refine cert 5 [2, 1103] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_1103
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_2207 : Nat.Prime 2207 :=
+  prime_from_certificate 5 [2, 1103] (by decide) (by decide) (by decide) (by simp [prime_2, prime_1103]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_3010349 : Nat.Prime 3010349 := by
-  refine cert 2 [2, 2, 11, 31, 2207] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_11 | exact prime_31 | exact prime_2207
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_3010349 : Nat.Prime 3010349 :=
+  prime_from_certificate 2 [2, 2, 11, 31, 2207] (by decide) (by decide) (by decide) (by simp [prime_2, prime_11, prime_31, prime_2207]) (by rfl) (by decide)
 
 private theorem prime_97 : Nat.Prime 97 := by norm_num
 
 private theorem prime_113 : Nat.Prime 113 := by norm_num
 
 set_option maxRecDepth 2000 in
-private theorem prime_7459 : Nat.Prime 7459 := by
-  refine cert 2 [2, 3, 11, 113] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_11 | exact prime_113
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_7459 : Nat.Prime 7459 :=
+  prime_from_certificate 2 [2, 3, 11, 113] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_11, prime_113]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_15917507 : Nat.Prime 15917507 := by
-  refine cert 2 [2, 11, 97, 7459] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_11 | exact prime_97 | exact prime_7459
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_15917507 : Nat.Prime 15917507 :=
+  prime_from_certificate 2 [2, 11, 97, 7459] (by decide) (by decide) (by decide) (by simp [prime_2, prime_11, prime_97, prime_7459]) (by rfl) (by decide)
 
 private theorem prime_13 : Nat.Prime 13 := by norm_num
 
 private theorem prime_131 : Nat.Prime 131 := by norm_num
 
 set_option maxRecDepth 2000 in
-private theorem prime_1049 : Nat.Prime 1049 := by
-  refine cert 3 [2, 2, 2, 131] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_131
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_1049 : Nat.Prime 1049 :=
+  prime_from_certificate 3 [2, 2, 2, 131] (by decide) (by decide) (by decide) (by simp [prime_2, prime_131]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_35510749 : Nat.Prime 35510749 := by
-  refine cert 6 [2, 2, 3, 7, 13, 31, 1049] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_7 | exact prime_13 | exact prime_31 | exact prime_1049
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_35510749 : Nat.Prime 35510749 :=
+  prime_from_certificate 6 [2, 2, 3, 7, 13, 31, 1049] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_7, prime_13, prime_31, prime_1049]) (by rfl) (by decide)
 
 private theorem prime_5 : Nat.Prime 5 := by norm_num
 
@@ -175,16 +149,12 @@ private theorem prime_47 : Nat.Prime 47 := by norm_num
 private theorem prime_61 : Nat.Prime 61 := by norm_num
 
 set_option maxRecDepth 2000 in
-private theorem prime_3020733700601 : Nat.Prime 3020733700601 := by
-  refine cert 13 [2, 2, 2, 5, 5, 7, 11, 31, 47, 61, 2207] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_5 | exact prime_7 | exact prime_11 | exact prime_31 | exact prime_47 | exact prime_61 | exact prime_2207
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_3020733700601 : Nat.Prime 3020733700601 :=
+  prime_from_certificate 13 [2, 2, 2, 5, 5, 7, 11, 31, 47, 61, 2207] (by decide) (by decide) (by decide) (by simp [prime_2, prime_5, prime_7, prime_11, prime_31, prime_47, prime_61, prime_2207]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_4531100550901 : Nat.Prime 4531100550901 := by
-  refine cert 2 [2, 2, 3, 5, 5, 7, 11, 31, 47, 61, 2207] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_7 | exact prime_11 | exact prime_31 | exact prime_47 | exact prime_61 | exact prime_2207
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_4531100550901 : Nat.Prime 4531100550901 :=
+  prime_from_certificate 2 [2, 2, 3, 5, 5, 7, 11, 31, 47, 61, 2207] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_5, prime_7, prime_11, prime_31, prime_47, prime_61, prime_2207]) (by rfl) (by decide)
 
 private theorem prime_277 : Nat.Prime 277 := by norm_num
 
@@ -193,40 +163,28 @@ private theorem prime_17 : Nat.Prime 17 := by norm_num
 private theorem prime_53 : Nat.Prime 53 := by norm_num
 
 set_option maxRecDepth 2000 in
-private theorem prime_6361 : Nat.Prime 6361 := by
-  refine cert 19 [2, 2, 2, 3, 5, 53] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_53
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_6361 : Nat.Prime 6361 :=
+  prime_from_certificate 19 [2, 2, 2, 3, 5, 53] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_5, prime_53]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_8713 : Nat.Prime 8713 := by
-  refine cert 5 [2, 2, 2, 3, 3, 11, 11] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_11
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_8713 : Nat.Prime 8713 :=
+  prime_from_certificate 5 [2, 2, 2, 3, 3, 11, 11] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_11]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_557633 : Nat.Prime 557633 := by
-  refine cert 3 [2, 2, 2, 2, 2, 2, 8713] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_8713
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_557633 : Nat.Prime 557633 :=
+  prime_from_certificate 3 [2, 2, 2, 2, 2, 2, 8713] (by decide) (by decide) (by decide) (by simp [prime_2, prime_8713]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_361804558327 : Nat.Prime 361804558327 := by
-  refine cert 6 [2, 3, 17, 6361, 557633] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_17 | exact prime_6361 | exact prime_557633
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_361804558327 : Nat.Prime 361804558327 :=
+  prime_from_certificate 6 [2, 3, 17, 6361, 557633] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_17, prime_6361, prime_557633]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_10854136749811 : Nat.Prime 10854136749811 := by
-  refine cert 3 [2, 3, 5, 361804558327] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_361804558327
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_10854136749811 : Nat.Prime 10854136749811 :=
+  prime_from_certificate 3 [2, 3, 5, 361804558327] (by decide) (by decide) (by decide) (by simp [prime_2, prime_3, prime_5, prime_361804558327]) (by rfl) (by decide)
 
 set_option maxRecDepth 2000 in
-private theorem prime_859886421593527043 : Nat.Prime kk10 := by
-  refine cert 6 [2, 11, 13, 277, 10854136749811] ?_ ?_
-  · intro r hr; fin_cases hr <;> first | exact prime_2 | exact prime_11 | exact prime_13 | exact prime_277 | exact prime_10854136749811
-  · intro r hr; fin_cases hr <;> decide
+private theorem prime_859886421593527043 : Nat.Prime kk10 :=
+  prime_from_certificate 6 [2, 11, 13, 277, 10854136749811] (by decide) (by decide) (by decide) (by simp [prime_2, prime_11, prime_13, prime_277, prime_10854136749811]) (by rfl) (by decide)
 
 
 private theorem sum_dvd_block {m c : ℕ} (hm : m ≠ 0) (hc : c ≠ 0) :
