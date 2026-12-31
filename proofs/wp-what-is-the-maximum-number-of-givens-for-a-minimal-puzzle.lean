@@ -1,469 +1,342 @@
 import OMAStatements.S_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle
+import Mathlib
 
-namespace OMA.P_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle
+/-! A minimal Sudoku with forty givens, found by the plus1 program (dobrichev, enjoysudoku forum,
+High clue tamagotchis thread, March 2014). Uniqueness is certified by a search tree whose branch
+cells were chosen by minimum remaining values; a Boolean checker, proved sound below, replays it.
+For each removed clue a second completion is given explicitly. Boards are encoded as natural
+numbers, four bits per cell, holding the digit plus one. -/
+
+namespace OMA.S_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle
+namespace Cert
+
+def nib (N i : Nat) : Nat := (N >>> (4 * i)) % 16
+
+def boardOf (N : Nat) : Board := fun i => ⟨(nib N i.val + 8) % 9, Nat.mod_lt _ (by decide)⟩
+
+/-- A partial board: `0` is an empty cell, `v + 1` is the digit `v`. -/
+def agreeP (g : Fin 81 → Nat) (b : Board) : Prop := ∀ i, g i ≠ 0 → (b i).val + 1 = g i
+
+def conflict (g : Fin 81 → Nat) (k : Cell) (d : Digit) : Bool :=
+  (List.finRange 81).any fun j => peer k j && g j == d.val + 1
+
+/-- Replay one subtree of the preorder stream: `0` is a full board, `k + 1` branches on cell `k`
+over the digits not excluded by a peer, each surviving digit followed by its subtree. -/
+def loopD (rec : List Nat → (Fin 81 → Nat) → Option (List Nat)) (g : Fin 81 → Nat) (k : Cell) :
+    List (Fin 9) → List Nat → Option (List Nat)
+  | [], r => some r
+  | d :: ds, r =>
+    if conflict g k d then loopD rec g k ds r else
+      match rec r (Function.update g k (d.val + 1)) with
+      | some r' => loopD rec g k ds r'
+      | none => none
+
+def chkL (b0 : Board) : Nat → List Nat → (Fin 81 → Nat) → Option (List Nat)
+  | 0, _, _ => none
+  | _ + 1, [], _ => none
+  | _ + 1, 0 :: r, g =>
+    if (List.finRange 81).all (fun i => g i == (b0 i).val + 1) then some r else none
+  | f + 1, (k + 1) :: r, g =>
+    if h : k < 81 then
+      if g ⟨k, h⟩ == 0 then loopD (chkL b0 f) g ⟨k, h⟩ (List.finRange 9) r else none
+    else none
+
+theorem loopD_sound (b0 : Board) (rec : List Nat → (Fin 81 → Nat) → Option (List Nat))
+    (hrec : ∀ s g r, rec s g = some r → ∀ b : Board, valid b → agreeP g b → b = b0)
+    (g : Fin 81 → Nat) (k : Cell) :
+    ∀ (ds : List (Fin 9)) (r r' : List Nat), loopD rec g k ds r = some r' →
+      ∀ b : Board, valid b → agreeP g b → b k ∈ ds → b = b0 := by
+  intro ds
+  induction ds with
+  | nil => intro _ _ _ _ _ _ h; simp at h
+  | cons d ds ih =>
+    intro r r' h b hv hb hmem
+    unfold loopD at h
+    by_cases hc : conflict g k d = true
+    · rw [if_pos hc] at h
+      rcases List.mem_cons.mp hmem with he | he
+      · exfalso
+        obtain ⟨j, _, hj⟩ := List.any_eq_true.mp hc
+        simp only [Bool.and_eq_true, beq_iff_eq] at hj
+        have hbj := hb j (by omega)
+        exact hv k j hj.1 (Fin.ext (by rw [he]; omega))
+      · exact ih r r' h b hv hb he
+    · rw [if_neg hc] at h
+      split at h
+      · rename_i r2 hr2
+        rcases List.mem_cons.mp hmem with he | he
+        · refine hrec _ _ _ hr2 b hv ?_
+          intro i hi
+          by_cases hik : i = k
+          · subst hik; simp [he]
+          · rw [Function.update_of_ne hik] at hi ⊢
+            exact hb i hi
+        · exact ih r2 r' h b hv hb he
+      · cases h
+
+theorem chkL_sound (b0 : Board) : ∀ (f : Nat) (s : List Nat) (g : Fin 81 → Nat) (r : List Nat),
+    chkL b0 f s g = some r → ∀ b : Board, valid b → agreeP g b → b = b0 := by
+  intro f
+  induction f with
+  | zero => intro s g r h; simp [chkL] at h
+  | succ f ih =>
+    intro s g r h b hv hb
+    match s, h with
+    | [], h => simp [chkL] at h
+    | 0 :: s', h =>
+      simp only [chkL] at h
+      split at h
+      · rename_i hall
+        funext i
+        have hi := List.all_eq_true.mp hall i (List.mem_finRange i)
+        have he : g i = (b0 i).val + 1 := beq_iff_eq.mp hi
+        have h2 := hb i (by omega)
+        exact Fin.ext (by omega)
+      · cases h
+    | (k + 1) :: s', h =>
+      simp only [chkL] at h
+      split at h
+      · rename_i hk
+        split at h
+        · exact loopD_sound b0 (chkL b0 f) ih g ⟨k, hk⟩ _ _ _ h b hv hb (List.mem_finRange _)
+        · cases h
+      · cases h
+
+/-- Cell `t` of unit `u`: rows `0..8`, columns `9..17`, boxes `18..26`. -/
+def cellOf (u t : Nat) : Nat :=
+  if u < 9 then 9 * u + t
+  else if u < 18 then 9 * t + (u - 9)
+  else ((u - 18) / 3 * 3 + t / 3) * 9 + (u - 18) % 3 * 3 + t % 3
+
+def validB (b : Board) : Bool :=
+  (List.range 27).all fun u => (List.range 9).all fun t => (List.range 9).all fun s =>
+    t == s || (if h : cellOf u t < 81 ∧ cellOf u s < 81 then
+      decide (b ⟨cellOf u t, h.1⟩ ≠ b ⟨cellOf u s, h.2⟩) else false)
+
+theorem peer_unit (i j : Cell) (h : peer i j = true) :
+    ∃ u t s, u < 27 ∧ t < 9 ∧ s < 9 ∧ t ≠ s ∧ cellOf u t = i.val ∧ cellOf u s = j.val := by
+  have hi := i.isLt
+  have hj := j.isLt
+  simp only [peer, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at h
+  obtain ⟨hne, (hr | hc) | ⟨hb1, hb2⟩⟩ := h
+  · refine ⟨i.val / 9, i.val % 9, j.val % 9, by omega, by omega, by omega, ?_, ?_, ?_⟩
+    · intro e; exact hne (Fin.ext (by omega))
+    · simp only [cellOf]; split <;> omega
+    · simp only [cellOf]; split <;> omega
+  · refine ⟨9 + i.val % 9, i.val / 9, j.val / 9, by omega, by omega, by omega, ?_, ?_, ?_⟩
+    · intro e; exact hne (Fin.ext (by omega))
+    · simp only [cellOf]; split <;> [omega; (split <;> omega)]
+    · simp only [cellOf]; split <;> [omega; (split <;> omega)]
+  · refine ⟨18 + i.val / 27 * 3 + i.val % 9 / 3, i.val / 9 % 3 * 3 + i.val % 3,
+      j.val / 9 % 3 * 3 + j.val % 3, by omega, by omega, by omega, ?_, ?_, ?_⟩
+    · intro e; exact hne (Fin.ext (by omega))
+    · simp only [cellOf]; split <;> [omega; (split <;> omega)]
+    · simp only [cellOf]; split <;> [omega; (split <;> omega)]
+
+theorem validB_sound (b : Board) (h : validB b = true) : valid b := by
+  intro i j hp
+  obtain ⟨u, t, s, hu, ht, hs, hts, hti, hsj⟩ := peer_unit i j hp
+  have h1 := List.all_eq_true.mp h u (List.mem_range.mpr hu)
+  have h2 := List.all_eq_true.mp h1 t (List.mem_range.mpr ht)
+  have h3 := List.all_eq_true.mp h2 s (List.mem_range.mpr hs)
+  have hts' : (t == s) = false := by simpa using hts
+  rw [hts', Bool.false_or] at h3
+  have hc : cellOf u t < 81 ∧ cellOf u s < 81 := ⟨hti ▸ i.isLt, hsj ▸ j.isLt⟩
+  rw [dif_pos hc] at h3
+  have hne := of_decide_eq_true h3
+  have ei : (⟨cellOf u t, hc.1⟩ : Cell) = i := Fin.ext hti
+  have ej : (⟨cellOf u s, hc.2⟩ : Cell) = j := Fin.ext hsj
+  rwa [ei, ej] at hne
+
+def agreesB (gs : List Clue) (b : Board) : Bool := gs.all fun c => decide (b c.1 = c.2)
+
+theorem agreesB_sound (gs : List Clue) (b : Board) (h : agreesB gs b = true) : agrees gs b := by
+  intro c hc
+  exact of_decide_eq_true (List.all_eq_true.mp h c hc)
+
+def diffB (x y : Board) : Bool := (List.finRange 81).any fun i => decide (x i ≠ y i)
+
+theorem diffB_sound (x y : Board) (h : diffB x y = true) : x ≠ y := by
+  intro hxy
+  obtain ⟨i, _, hi⟩ := List.any_eq_true.mp h
+  exact of_decide_eq_true hi (by rw [hxy])
+
+
+def puz : Nat := 10865322641937538205148209426598992711246684457605608990421907020910377902950150320308444679110656
+
+def solN : Nat := 10865330861826216767390366871900444028530058477098282691974003633533224358100283248935380437862005
+
+def givens40 : List Clue := [(10, 0), (11, 1), (13, 2), (14, 3), (15, 4), (16, 5), (17, 6), (19, 2), (20, 3), (21, 4), (23, 5), (24, 0), (25, 7), (26, 1), (29, 0), (31, 4), (32, 7), (33, 1), (35, 5), (38, 7), (39, 5), (44, 0), (46, 1), (50, 6), (52, 4), (56, 2), (57, 6), (59, 4), (61, 1), (62, 7), (64, 7), (67, 5), (69, 6), (72, 1), (74, 6), (76, 7), (77, 2), (78, 5), (79, 0), (80, 4)]
+
+def cert : List Nat := [10, 13, 23, 19, 76, 31, 49, 67, 4, 74, 66, 3, 48, 50, 54, 46, 52, 1, 2, 29, 28, 35, 37, 38, 43, 44, 56, 61, 7, 8, 9, 59, 5, 6, 41, 42, 55, 64, 69, 71, 72, 0, 2, 28, 29, 38, 13, 19, 23, 2, 3, 1, 48, 66, 4, 6, 5, 42, 69, 59, 41, 50, 61, 56, 55, 64, 28, 31, 29, 35, 37, 38, 43, 7, 8, 71, 6, 5, 28, 29, 31, 35, 37, 38, 42, 41, 46, 50, 59, 38, 37, 41, 42, 31, 35, 43, 44, 46, 50, 49, 54, 52, 59, 55, 61, 7, 8, 9, 56, 64, 71, 29, 38, 3, 1, 66, 48, 56, 74]
+
+def g0 : Fin 81 → Nat := fun i => nib puz i.val
+
+def b0 : Board := boardOf solN
+
+def g0_from : ∀ i : Fin 81, g0 i ≠ 0 → ∃ c ∈ givens40, c.1 = i ∧ c.2.val + 1 = g0 i := by
+  decide +kernel
+
+theorem agree0 (b : Board) (h : agrees givens40 b) : agreeP g0 b := by
+  intro i hi
+  obtain ⟨c, hc, h1, h2⟩ := g0_from i hi
+  have hb := h c hc
+  rw [h1] at hb
+  rw [hb, h2]
+
+def cert_ok : (chkL b0 200 cert g0).isSome = true := by decide +kernel
+
+def b0_valid : validB b0 = true := by decide +kernel
+
+def b0_agrees : agreesB givens40 b0 = true := by decide +kernel
+
+def okAlt (c : Clue) (N : Nat) : Bool :=
+  validB (boardOf N) && agreesB (givens40.erase c) (boardOf N) && diffB (boardOf N) b0
+
+theorem of_okAlt (c : Clue) (N : Nat) (h : okAlt c N = true) :
+    ∃ x y : Board, x ≠ y ∧ solves (givens40.erase c) x ∧ solves (givens40.erase c) y := by
+  simp only [okAlt, Bool.and_eq_true] at h
+  obtain ⟨⟨hv, ha⟩, hd⟩ := h
+  refine ⟨boardOf N, b0, diffB_sound _ _ hd, ⟨validB_sound _ hv, agreesB_sound _ _ ha⟩,
+    ⟨validB_sound _ b0_valid, ?_⟩⟩
+  intro c' hc'
+  exact agreesB_sound _ _ b0_agrees c' (List.mem_of_mem_erase hc')
+
+def ok0 : okAlt (10, 0) 10865341007220178818692880852988421191416609896747501206875513674997881824961286108801501682435605 = true := by decide +kernel
+
+def ok1 : okAlt (11, 1) 10865330861826163855037268987888623904781519832535667787834401394990466489200197514368672855458405 = true := by decide +kernel
+
+def ok2 : okAlt (13, 2) 10865341007191038792691240605803576213357139021211235219925620596785796872979551459191793729504630 = true := by decide +kernel
+
+def ok3 : okAlt (14, 3) 10865341007191038792691240605803543303868592866618772296882432284410449157684135844507719752058230 = true := by decide +kernel
+
+def ok4 : okAlt (15, 4) 10865330861981569570387245381250869061790610642370971955587955165427332803267844965397531230082680 = true := by decide +kernel
+
+def ok5 : okAlt (16, 5) 10865341007191038792691240605803576213175101538236022939965778209850883257910798953093297379349880 = true := by decide +kernel
+
+def ok6 : okAlt (17, 6) 10865330861806729370086929764868117490176493907100158284991615329020465386680316670431716718024280 = true := by decide +kernel
+
+def ok7 : okAlt (19, 2) 10865330861826163855037268987891783273532748907225367064619199672913774168170273428979858525333080 = true := by decide +kernel
+
+def ok8 : okAlt (20, 3) 10865330861806729368241493342648423535992042887313026270441574985595819194535589790502048946554230 = true := by decide +kernel
+
+def ok9 : okAlt (21, 4) 10865330861826216767390366871900444028530058477098282691974003633533224435452646238058762780956280 = true := by decide +kernel
+
+def ok10 : okAlt (23, 5) 10865341007191038792691240605803576213175101538236022939965778209850898113177047937975973065135480 = true := by decide +kernel
+
+def ok11 : okAlt (24, 0) 10865330861806729370086929764868150400555205460888990470875421322123791892345586403084808560806230 = true := by decide +kernel
+
+def ok12 : okAlt (25, 7) 10865341007220178826074626541867368141777454327447825329902227508573077852282859835536764818298230 = true := by decide +kernel
+
+def ok13 : okAlt (26, 1) 10865330861826216767390366871897284659778829402408582746166849399833197753133068998687819359029605 = true := by decide +kernel
+
+def ok14 : okAlt (29, 0) 10865330861797076726625235246957784133795800668612245475442042786556140825551349370319388087059830 = true := by decide +kernel
+
+def ok15 : okAlt (31, 4) 10865330861826216767390366871900444028530058489065058811889143578844108931529957929706204867757655 = true := by decide +kernel
+
+def ok16 : okAlt (32, 7) 10865330861806729370086929764868117490176493907100157615969598326240696294155768666252436605900405 = true := by decide +kernel
+
+def ok17 : okAlt (33, 1) 10865330861806736928994515176869354740890395271791459526756043764034775730932694388382137410815605 = true := by decide +kernel
+
+def ok18 : okAlt (35, 5) 10865330861806729370086929764868130654501694562991868949047483612266193500578726354428943346534005 = true := by decide +kernel
+
+def ok19 : okAlt (38, 7) 10865330861826216767390366871900443926187799465984653728278514038205559708498243880188423529727605 = true := by decide +kernel
+
+def ok20 : okAlt (39, 5) 10865330861981577129294830793252106312523338705427835434507929526119567334719933741750439732479605 = true := by decide +kernel
+
+def ok21 : okAlt (44, 0) 10865330861826216767390366871900430864506154314421669055391588139422447054036805727289060316616280 = true := by decide +kernel
+
+def ok22 : okAlt (46, 1) 10865330861797023821653883051824838557997794919173359303163279791043089605914993761450659558139480 = true := by decide +kernel
+
+def ok23 : okAlt (50, 6) 10865330861797076734006980935836658672618161811129377837927479883750866649585681553586356552341080 = true := by decide +kernel
+
+def ok24 : okAlt (52, 4) 10865341007220178826074626541867330295172248224850930117734563893003598451916148821768404633851480 = true := by decide +kernel
+
+def ok25 : okAlt (56, 2) 10865330861983512235581359493535441018911381717240718023299168444870456586540910495545115979908455 = true := by decide +kernel
+
+def ok26 : okAlt (57, 6) 10865330861797076734006980974658981882354109614406699863159284823207394257231497766403765003515480 = true := by decide +kernel
+
+def ok27 : okAlt (59, 4) 10865341007191069146863733168798055651100790815502327492642296231895389099133496063171092176901480 = true := by decide +kernel
+
+def ok28 : okAlt (61, 1) 10865330861793191366601654709211232213090112164772181772829449168366445307939395522839492414613080 = true := by decide +kernel
+
+def ok29 : okAlt (62, 7) 10865330861981569570385443197244821309581055945887742027207800541444233780520088581642161485874805 = true := by decide +kernel
+
+def ok30 : okAlt (64, 7) 10865341007191038792365575354823624413540032573812700725195581038136147659167629404396706194724230 = true := by decide +kernel
+
+def ok31 : okAlt (67, 5) 10865330861826157483722298850619821139563181971073450172693435694520200676035782916766207225988455 = true := by decide +kernel
+
+def ok32 : okAlt (69, 6) 10865330861988854578733091865266810462211716205000288911661704720800200482561239955626820473292405 = true := by decide +kernel
+
+def ok33 : okAlt (72, 1) 10865326788748910541602229800849141043061395191353119443875325917782896986775679332414696390297205 = true := by decide +kernel
+
+def ok34 : okAlt (74, 6) 10865331100521882846784517999451629511029208727066873902427354390480003708802156164425550657587030 = true := by decide +kernel
+
+def ok35 : okAlt (76, 7) 10865371562730683809982534632488902353847517310415385600929282558369010481065449780257155132691830 = true := by decide +kernel
+
+def ok36 : okAlt (77, 2) 10868457672263970589786617263770594999039126644882849920903233830334107357693932141226660282336630 = true := by decide +kernel
+
+def ok37 : okAlt (78, 5) 10890361936002698850402043207130707951574469543282820472483526537510531871098897133804441911264630 = true := by decide +kernel
+
+def ok38 : okAlt (79, 0) 11265822319918490364342822550630545979428846935370950154271038316329599830161288896107219902432855 = true := by decide +kernel
+
+def ok39 : okAlt (80, 4) 8729353979287530876318764678561307203229311828672262999686389139547096318942696311751960195179880 = true := by decide +kernel
+
+theorem givens_len : givens40.length = 40 := by decide
+
+def givens_nodup : (givens40.map Prod.fst).Nodup := by decide +kernel
+
+end Cert
+end OMA.S_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle
 
 open OMA.S_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle
-
-private def givens40 : List Clue :=
-  [(10, 0), (11, 1), (13, 2), (14, 3), (15, 4), (16, 5), (17, 6), (19, 2), (20, 3), (21, 4), (23, 5), (24, 0), (25, 7), (26, 1), (29, 0), (31, 4), (32, 7), (33, 1), (35, 5), (38, 7), (39, 5), (44, 0), (46, 1), (50, 6), (52, 4), (56, 2), (57, 6), (59, 4), (61, 1), (62, 7), (64, 7), (67, 5), (69, 6), (72, 1), (74, 6), (76, 7), (77, 2), (78, 5), (79, 0), (80, 4)]
-
-private def boardOfList (xs : List Digit) : Board :=
-  fun i => xs.getD i.val 0
-
-private def b0List : List Digit :=
-  [4, 6, 5, 7, 1, 0, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 8, 1, 3, 6, 0, 5, 1, 8, 0, 3, 6, 7, 4, 2, 3, 5, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]
-
-private def b0 : Board := boardOfList b0List
-
-private def altLists : List (Clue × List Digit) :=
-  [
-    ((10, 0), [4, 0, 5, 7, 6, 1, 2, 3, 8, 7, 8, 1, 0, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 3, 6, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 1, 8, 3, 6, 0, 5, 1, 8, 3, 0, 6, 7, 4, 2, 0, 5, 2, 6, 3, 4, 8, 1, 7, 8, 7, 4, 1, 5, 0, 6, 2, 3, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((11, 1), [4, 5, 1, 7, 6, 0, 2, 3, 8, 7, 0, 8, 1, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 3, 6, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 1, 8, 3, 6, 0, 8, 1, 5, 0, 3, 6, 7, 4, 2, 5, 3, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 8, 5, 1, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((13, 2), [5, 6, 4, 7, 0, 1, 2, 8, 3, 7, 0, 1, 2, 8, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 8, 0, 3, 4, 7, 1, 6, 5, 6, 4, 7, 5, 1, 8, 3, 2, 0, 3, 1, 5, 0, 2, 6, 7, 4, 8, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 3, 2, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((14, 3), [5, 6, 4, 7, 0, 1, 3, 2, 8, 7, 0, 1, 3, 2, 8, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 6, 4, 7, 5, 1, 3, 2, 8, 0, 2, 1, 5, 0, 8, 6, 7, 4, 3, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 3, 2, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((15, 4), [7, 6, 5, 0, 1, 8, 4, 3, 2, 4, 0, 1, 7, 2, 3, 8, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 3, 0, 8, 4, 7, 1, 6, 5, 6, 4, 7, 5, 3, 1, 2, 8, 0, 5, 1, 8, 2, 0, 6, 7, 4, 3, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 1, 5, 0, 6, 2, 8, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((16, 5), [7, 6, 4, 0, 1, 8, 2, 5, 3, 5, 0, 1, 7, 2, 3, 4, 8, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 6, 4, 7, 5, 8, 1, 3, 2, 0, 2, 1, 5, 3, 0, 6, 7, 4, 8, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 3, 2, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((17, 6), [7, 4, 5, 0, 1, 8, 2, 3, 6, 6, 0, 1, 7, 2, 3, 4, 5, 8, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 3, 0, 8, 4, 7, 1, 6, 5, 4, 6, 7, 5, 3, 1, 8, 2, 0, 5, 1, 8, 2, 0, 6, 7, 4, 3, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 1, 5, 0, 6, 8, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((19, 2), [7, 4, 5, 1, 6, 0, 2, 3, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 2, 6, 3, 4, 8, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 4, 2, 7, 5, 1, 8, 3, 6, 0, 5, 1, 8, 0, 3, 6, 7, 4, 2, 3, 5, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 8, 5, 1, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((20, 3), [5, 6, 4, 7, 0, 1, 8, 2, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 3, 2, 8, 4, 6, 5, 0, 7, 1, 8, 3, 0, 2, 4, 7, 1, 6, 5, 6, 4, 7, 5, 1, 8, 2, 3, 0, 2, 1, 5, 0, 3, 6, 7, 4, 8, 0, 5, 2, 6, 8, 4, 3, 1, 7, 4, 7, 3, 1, 5, 0, 6, 8, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((21, 4), [7, 6, 5, 4, 1, 0, 2, 3, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 4, 2, 3, 8, 6, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 8, 1, 3, 6, 0, 5, 1, 8, 0, 3, 6, 7, 4, 2, 3, 5, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((23, 5), [7, 6, 4, 0, 1, 5, 2, 8, 3, 8, 0, 1, 7, 2, 3, 4, 5, 6, 5, 2, 3, 4, 6, 8, 0, 7, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 6, 4, 7, 5, 8, 1, 3, 2, 0, 2, 1, 5, 3, 0, 6, 7, 4, 8, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 3, 2, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((24, 0), [5, 4, 8, 7, 6, 1, 0, 2, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 6, 2, 3, 4, 0, 5, 8, 7, 1, 8, 3, 0, 2, 4, 7, 1, 6, 5, 4, 6, 7, 5, 1, 8, 2, 3, 0, 2, 1, 5, 0, 3, 6, 7, 4, 8, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 1, 5, 0, 6, 8, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((25, 7), [5, 6, 4, 0, 1, 8, 3, 7, 2, 8, 0, 1, 7, 2, 3, 4, 5, 6, 7, 2, 3, 4, 6, 5, 0, 8, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 6, 4, 7, 5, 8, 1, 2, 3, 0, 2, 1, 5, 3, 0, 6, 7, 4, 8, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 2, 3, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((26, 1), [4, 5, 8, 7, 6, 0, 2, 3, 1, 7, 0, 1, 8, 2, 3, 4, 5, 6, 6, 2, 3, 4, 1, 5, 0, 7, 8, 3, 6, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 8, 1, 3, 6, 0, 8, 1, 5, 0, 3, 6, 7, 4, 2, 5, 3, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((29, 0), [5, 6, 4, 7, 1, 0, 2, 8, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 3, 8, 0, 4, 7, 1, 6, 5, 6, 4, 7, 5, 8, 1, 3, 2, 0, 0, 1, 5, 2, 3, 6, 7, 4, 8, 3, 5, 2, 6, 0, 4, 8, 1, 7, 4, 7, 0, 1, 5, 8, 6, 3, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((31, 4), [6, 4, 5, 7, 1, 0, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 4, 3, 0, 2, 8, 7, 1, 6, 5, 2, 6, 7, 5, 4, 1, 3, 8, 0, 5, 1, 8, 0, 3, 6, 7, 4, 2, 3, 5, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((32, 7), [4, 6, 5, 0, 1, 7, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 3, 0, 7, 4, 8, 1, 6, 5, 6, 4, 7, 5, 3, 1, 8, 2, 0, 5, 1, 8, 2, 0, 6, 7, 4, 3, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 1, 5, 0, 6, 8, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((33, 1), [4, 6, 5, 7, 1, 0, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 3, 0, 1, 4, 7, 8, 6, 5, 6, 4, 7, 5, 3, 8, 1, 2, 0, 5, 1, 8, 2, 0, 6, 7, 4, 3, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 0, 5, 1, 6, 8, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((35, 5), [4, 6, 5, 7, 0, 1, 8, 2, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 5, 3, 0, 2, 4, 7, 1, 6, 8, 6, 4, 7, 5, 1, 8, 2, 3, 0, 2, 1, 8, 0, 3, 6, 7, 4, 5, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 1, 5, 0, 6, 8, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((38, 7), [4, 6, 5, 7, 1, 0, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 2, 4, 8, 5, 3, 1, 7, 6, 0, 5, 1, 7, 0, 8, 6, 3, 4, 2, 3, 5, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((39, 5), [4, 6, 5, 7, 1, 0, 8, 3, 2, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 5, 4, 7, 1, 3, 8, 2, 6, 0, 2, 1, 8, 5, 0, 6, 7, 4, 3, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 0, 5, 1, 6, 2, 8, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((44, 0), [7, 4, 5, 0, 6, 1, 2, 3, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 2, 3, 0, 8, 4, 7, 1, 6, 5, 4, 6, 7, 5, 1, 0, 3, 8, 2, 5, 1, 8, 2, 3, 6, 7, 4, 0, 3, 5, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((46, 1), [7, 4, 5, 1, 6, 0, 3, 2, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 3, 6, 0, 2, 4, 7, 1, 8, 5, 4, 1, 7, 5, 3, 8, 2, 6, 0, 2, 5, 8, 0, 1, 6, 7, 4, 3, 5, 3, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 8, 5, 1, 6, 3, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((50, 6), [7, 4, 5, 0, 1, 6, 3, 2, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 2, 3, 0, 8, 4, 7, 1, 6, 5, 4, 6, 7, 5, 3, 1, 2, 8, 0, 5, 1, 8, 2, 6, 0, 7, 4, 3, 3, 5, 2, 6, 0, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 3, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((52, 4), [7, 4, 5, 0, 6, 1, 2, 3, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 2, 6, 7, 5, 1, 8, 3, 4, 0, 5, 1, 4, 3, 0, 6, 7, 8, 2, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 2, 3, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((56, 2), [6, 5, 4, 7, 0, 1, 8, 2, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 3, 6, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 1, 8, 3, 6, 0, 5, 1, 8, 0, 3, 6, 7, 4, 2, 0, 3, 5, 6, 8, 4, 2, 1, 7, 4, 7, 2, 1, 5, 0, 6, 3, 8, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((57, 6), [7, 4, 5, 6, 1, 0, 3, 2, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 2, 3, 0, 8, 4, 7, 1, 6, 5, 4, 6, 7, 5, 3, 1, 2, 8, 0, 5, 1, 8, 2, 0, 6, 7, 4, 3, 3, 5, 2, 0, 6, 4, 8, 1, 7, 0, 7, 4, 1, 5, 8, 6, 3, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((59, 4), [7, 5, 4, 0, 6, 1, 2, 8, 3, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 2, 8, 0, 3, 4, 7, 1, 6, 5, 4, 6, 7, 5, 1, 8, 3, 2, 0, 3, 1, 5, 2, 0, 6, 7, 4, 8, 5, 4, 2, 6, 3, 0, 8, 1, 7, 0, 7, 8, 1, 5, 4, 6, 3, 2, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((61, 1), [7, 4, 5, 1, 6, 0, 2, 3, 8, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 2, 3, 0, 8, 4, 7, 1, 6, 5, 4, 6, 7, 5, 3, 1, 8, 2, 0, 5, 1, 8, 2, 0, 6, 7, 4, 3, 0, 5, 2, 6, 1, 4, 3, 8, 7, 3, 7, 4, 0, 5, 8, 6, 1, 2, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((62, 7), [4, 6, 5, 7, 0, 1, 8, 3, 2, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 1, 8, 3, 6, 0, 5, 1, 8, 0, 3, 6, 2, 4, 7, 0, 5, 2, 6, 8, 4, 7, 1, 3, 3, 7, 4, 1, 5, 0, 6, 2, 8, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((64, 7), [5, 7, 4, 0, 6, 1, 2, 8, 3, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 2, 8, 0, 3, 4, 7, 1, 6, 5, 4, 6, 7, 5, 1, 8, 3, 2, 0, 3, 1, 5, 2, 0, 6, 7, 4, 8, 0, 5, 2, 6, 3, 4, 8, 1, 7, 7, 4, 8, 1, 5, 0, 6, 3, 2, 1, 3, 6, 8, 7, 2, 5, 0, 4]),
-    ((67, 5), [6, 5, 4, 7, 0, 1, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 3, 6, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 1, 8, 3, 6, 0, 5, 1, 8, 0, 3, 6, 7, 4, 2, 0, 3, 2, 6, 5, 4, 8, 1, 7, 4, 7, 5, 1, 8, 0, 6, 2, 3, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((69, 6), [4, 6, 5, 7, 0, 1, 8, 2, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 1, 8, 6, 3, 0, 5, 1, 8, 0, 3, 6, 7, 4, 2, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 1, 5, 0, 2, 6, 8, 1, 8, 6, 3, 7, 2, 5, 0, 4]),
-    ((72, 1), [4, 6, 5, 7, 1, 0, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 6, 3, 0, 2, 4, 7, 1, 8, 5, 2, 4, 7, 5, 8, 1, 3, 6, 0, 5, 1, 8, 3, 0, 6, 7, 4, 2, 0, 5, 2, 6, 3, 4, 8, 1, 7, 1, 7, 4, 0, 5, 8, 6, 2, 3, 3, 8, 6, 1, 7, 2, 5, 0, 4]),
-    ((74, 6), [5, 4, 6, 7, 0, 1, 8, 2, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 6, 8, 0, 2, 4, 7, 1, 3, 5, 4, 3, 7, 5, 1, 8, 2, 6, 0, 2, 1, 5, 0, 3, 6, 7, 4, 8, 0, 5, 2, 6, 8, 4, 3, 1, 7, 3, 7, 4, 1, 5, 0, 6, 8, 2, 1, 6, 8, 3, 7, 2, 5, 0, 4]),
-    ((76, 7), [5, 6, 4, 0, 7, 1, 2, 8, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 6, 4, 7, 5, 1, 8, 3, 2, 0, 2, 1, 5, 3, 0, 6, 7, 4, 8, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 3, 2, 1, 3, 6, 7, 8, 2, 5, 0, 4]),
-    ((77, 2), [5, 6, 4, 7, 0, 1, 2, 3, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 8, 0, 3, 4, 7, 1, 6, 5, 6, 4, 7, 5, 1, 2, 3, 8, 0, 3, 1, 5, 0, 8, 6, 7, 4, 2, 0, 5, 2, 6, 3, 4, 8, 1, 7, 4, 7, 8, 1, 5, 0, 6, 2, 3, 1, 3, 6, 2, 7, 8, 5, 0, 4]),
-    ((78, 5), [5, 6, 4, 7, 0, 1, 2, 8, 3, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 6, 4, 7, 5, 1, 8, 3, 2, 0, 2, 1, 5, 0, 3, 6, 7, 4, 8, 0, 3, 2, 6, 8, 4, 5, 1, 7, 4, 7, 8, 1, 5, 0, 6, 3, 2, 1, 5, 6, 3, 7, 2, 8, 0, 4]),
-    ((79, 0), [6, 4, 5, 7, 1, 0, 3, 2, 8, 7, 0, 1, 8, 2, 3, 4, 5, 6, 8, 2, 3, 4, 6, 5, 0, 7, 1, 2, 6, 0, 3, 4, 7, 1, 8, 5, 4, 3, 7, 5, 8, 1, 2, 6, 0, 5, 1, 8, 2, 0, 6, 7, 4, 3, 0, 5, 2, 6, 3, 4, 8, 1, 7, 3, 7, 4, 1, 5, 8, 6, 0, 2, 1, 8, 6, 0, 7, 2, 5, 3, 4]),
-    ((80, 4), [7, 5, 4, 1, 6, 0, 3, 8, 2, 8, 0, 1, 7, 2, 3, 4, 5, 6, 6, 2, 3, 4, 8, 5, 0, 7, 1, 3, 8, 0, 2, 4, 7, 1, 6, 5, 4, 6, 7, 5, 1, 8, 2, 3, 0, 2, 1, 5, 0, 3, 6, 7, 4, 8, 5, 3, 2, 6, 0, 4, 8, 1, 7, 0, 7, 8, 3, 5, 1, 6, 2, 4, 1, 4, 6, 8, 7, 2, 5, 0, 3])
-  ]
-
-private def rowCell (r c : Fin 9) : Cell := ⟨r.val * 9 + c.val, by omega⟩
-private def colCell (c r : Fin 9) : Cell := ⟨r.val * 9 + c.val, by omega⟩
-private def boxCell (bx k : Fin 9) : Cell :=
-  ⟨(bx.val / 3 * 3 + k.val / 3) * 9 + (bx.val % 3 * 3 + k.val % 3), by omega⟩
-
-private def checkHouse (vals : List Digit) : Bool :=
-  (List.finRange 9).all fun d => vals.contains d
-
-private def checkValid (xs : List Digit) : Bool :=
-  let b := boardOfList xs
-  (List.finRange 9).all (fun r => checkHouse ((List.finRange 9).map fun c => b (rowCell r c))) &&
-  (List.finRange 9).all (fun c => checkHouse ((List.finRange 9).map fun r => b (colCell c r))) &&
-  (List.finRange 9).all (fun bx => checkHouse ((List.finRange 9).map fun k => b (boxCell bx k)))
-
-private lemma surj_of_checkHouse (f : Fin 9 → Digit)
-    (h : checkHouse ((List.finRange 9).map f) = true) : Function.Surjective f := by
-  intro d
-  have h1 : ((List.finRange 9).map f).contains d = true := by
-    have := List.all_eq_true.mp h d (List.mem_finRange d)
-    exact this
-  have h2 : d ∈ (List.finRange 9).map f := List.contains_iff_mem.mp h1
-  rcases List.mem_map.mp h2 with ⟨k, _, hk⟩
-  exact ⟨k, hk⟩
-
-private lemma valid_of_checkValid (xs : List Digit) (h : checkValid xs = true) :
-    valid (boardOfList xs) := by
-  unfold checkValid at h
-  simp only [Bool.and_eq_true] at h
-  rcases h with ⟨⟨hrow, hcol⟩, hbox⟩
-  intro i j hp
-  unfold peer at hp
-  simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, decide_eq_true_eq] at hp
-  rcases hp with ⟨hne, hrc | hbx⟩
-  · rcases hrc with hr | hc
-    · have hsurj := surj_of_checkHouse (fun c => boardOfList xs (rowCell ⟨i.val / 9, by omega⟩ c))
-        (List.all_eq_true.mp hrow ⟨i.val / 9, by omega⟩ (List.mem_finRange _))
-      have hinj := Finite.injective_iff_surjective.mpr hsurj
-      have hi : rowCell ⟨i.val / 9, by omega⟩ ⟨i.val % 9, by omega⟩ = i := by
-        ext; simp [rowCell]; omega
-      have hj : rowCell ⟨i.val / 9, by omega⟩ ⟨j.val % 9, by omega⟩ = j := by
-        ext; simp [rowCell]; omega
-      intro heq
-      have heq' : boardOfList xs (rowCell ⟨i.val / 9, by omega⟩ ⟨i.val % 9, by omega⟩) =
-          boardOfList xs (rowCell ⟨i.val / 9, by omega⟩ ⟨j.val % 9, by omega⟩) := by
-        rw [hi, hj]; exact heq
-      have hc_eq := hinj heq'
-      apply hne
-      ext
-      have hmod : i.val % 9 = j.val % 9 := congrArg Fin.val hc_eq
-      omega
-    · have hsurj := surj_of_checkHouse (fun r => boardOfList xs (colCell ⟨i.val % 9, by omega⟩ r))
-        (List.all_eq_true.mp hcol ⟨i.val % 9, by omega⟩ (List.mem_finRange _))
-      have hinj := Finite.injective_iff_surjective.mpr hsurj
-      have hi : colCell ⟨i.val % 9, by omega⟩ ⟨i.val / 9, by omega⟩ = i := by
-        ext; simp [colCell]; omega
-      have hj : colCell ⟨i.val % 9, by omega⟩ ⟨j.val / 9, by omega⟩ = j := by
-        ext; simp [colCell]; omega
-      intro heq
-      have heq' : boardOfList xs (colCell ⟨i.val % 9, by omega⟩ ⟨i.val / 9, by omega⟩) =
-          boardOfList xs (colCell ⟨i.val % 9, by omega⟩ ⟨j.val / 9, by omega⟩) := by
-        rw [hi, hj]; exact heq
-      have hr_eq := hinj heq'
-      apply hne
-      ext
-      have hdiv : i.val / 9 = j.val / 9 := congrArg Fin.val hr_eq
-      omega
-  · rcases hbx with ⟨hbr, hbc⟩
-    let bx : Fin 9 := ⟨i.val / 27 * 3 + i.val % 9 / 3, by omega⟩
-    have hsurj := surj_of_checkHouse (fun k => boardOfList xs (boxCell bx k))
-      (List.all_eq_true.mp hbox bx (List.mem_finRange _))
-    have hinj := Finite.injective_iff_surjective.mpr hsurj
-    let ki : Fin 9 := ⟨(i.val / 9 % 3) * 3 + i.val % 3, by omega⟩
-    let kj : Fin 9 := ⟨(j.val / 9 % 3) * 3 + j.val % 3, by omega⟩
-    have hi : boxCell bx ki = i := by
-      ext; simp [boxCell, bx, ki]; omega
-    have hj : boxCell bx kj = j := by
-      ext; simp [boxCell, bx, kj]; omega
-    intro heq
-    have heq' : boardOfList xs (boxCell bx ki) = boardOfList xs (boxCell bx kj) := by
-      rw [hi, hj]; exact heq
-    have hk_eq := hinj heq'
-    apply hne
-    ext
-    have hkval : ki.val = kj.val := congrArg Fin.val hk_eq
-    simp [ki, kj] at hkval
-    omega
-
-private def checkAgrees (gs : List Clue) (xs : List Digit) : Bool :=
-  gs.all fun c => boardOfList xs c.1 == c.2
-
-private lemma agrees_of_checkAgrees (gs : List Clue) (xs : List Digit)
-    (h : checkAgrees gs xs = true) : agrees gs (boardOfList xs) := by
-  intro c hc
-  have := List.all_eq_true.mp h c hc
-  exact beq_iff_eq.mp this
-
-private def checkAllAlts : Bool :=
-  altLists.all fun (c, xs) =>
-    checkValid xs && checkAgrees (givens40.erase c) xs && (boardOfList xs c.1 != b0 c.1)
-
-private inductive Cert
-  | done : Cert
-  | contra (cell : Cell) (wits : List (Digit × Cell)) : Cert
-  | force (cell : Cell) (d : Digit) (wits : List (Digit × Cell)) (next : Cert) : Cert
-  | branch (cell : Cell) (d1 d2 : Digit) (wits : List (Digit × Cell)) (c1 c2 : Cert) : Cert
-
-private def checkWits (known : Cell → Option Digit) (cell : Cell)
-    (wits : List (Digit × Cell)) (skip : List Digit) : Bool :=
-  (List.finRange 9).all fun d =>
-    skip.contains d ||
-      wits.any fun (dd, p) => (dd == d) && peer cell p && (known p == some d)
-
-private def checkCert (known : Cell → Option Digit) : Cert → Bool
-  | .done => (List.finRange 81).all fun i => known i == some (b0 i)
-  | .contra cell wits => checkWits known cell wits []
-  | .force cell d wits next =>
-      checkWits known cell wits [d] &&
-      checkCert (fun i => if i == cell then some d else known i) next
-  | .branch cell d1 d2 wits c1 c2 =>
-      checkWits known cell wits [d1, d2] &&
-      checkCert (fun i => if i == cell then some d1 else known i) c1 &&
-      checkCert (fun i => if i == cell then some d2 else known i) c2
-
-private lemma mem_skip_of_checkWits (known : Cell → Option Digit) (b : Board)
-    (hval : valid b) (hkn : ∀ i d, known i = some d → b i = d)
-    (cell : Cell) (wits : List (Digit × Cell)) (skip : List Digit)
-    (hw : checkWits known cell wits skip = true) : b cell ∈ skip := by
-  have h1 := List.all_eq_true.mp hw (b cell) (List.mem_finRange _)
-  simp only [Bool.or_eq_true] at h1
-  rcases h1 with hskip | hany
-  · exact List.contains_iff_mem.mp hskip
-  · rcases List.any_eq_true.mp hany with ⟨⟨dd, p⟩, _, hcond⟩
-    simp only [Bool.and_eq_true, beq_iff_eq] at hcond
-    rcases hcond with ⟨⟨_, hpeer⟩, hkp⟩
-    have hbp : b p = b cell := hkn p (b cell) hkp
-    exact False.elim (hval cell p hpeer hbp.symm)
-
-private lemma cert_sound (b : Board) (hval : valid b) :
-    ∀ (cert : Cert) (known : Cell → Option Digit),
-      (∀ i d, known i = some d → b i = d) →
-      checkCert known cert = true →
-      b = b0
-  | .done, known, hkn, hchk => by
-      funext i
-      have h1 := List.all_eq_true.mp hchk i (List.mem_finRange i)
-      exact hkn i (b0 i) (beq_iff_eq.mp h1)
-  | .contra cell wits, known, hkn, hchk => by
-      have hmem := mem_skip_of_checkWits known b hval hkn cell wits [] hchk
-      exact False.elim (by simp at hmem)
-  | .force cell d wits next, known, hkn, hchk => by
-      simp only [checkCert, Bool.and_eq_true] at hchk
-      have hmem := mem_skip_of_checkWits known b hval hkn cell wits [d] hchk.1
-      have hbd : b cell = d := by simpa using hmem
-      refine cert_sound b hval next (fun i => if i == cell then some d else known i) ?_ hchk.2
-      intro i d' hi
-      by_cases hic : i = cell
-      · subst hic
-        simp at hi
-        exact hbd.trans hi
-      · simp [hic] at hi
-        exact hkn i d' hi
-  | .branch cell d1 d2 wits c1 c2, known, hkn, hchk => by
-      simp only [checkCert, Bool.and_eq_true] at hchk
-      have hmem := mem_skip_of_checkWits known b hval hkn cell wits [d1, d2] hchk.1.1
-      have hbd : b cell = d1 ∨ b cell = d2 := by simpa using hmem
-      rcases hbd with h1 | h2
-      · refine cert_sound b hval c1 (fun i => if i == cell then some d1 else known i) ?_ hchk.1.2
-        intro i d' hi
-        by_cases hic : i = cell
-        · subst hic; simp at hi; exact h1.trans hi
-        · simp [hic] at hi; exact hkn i d' hi
-      · refine cert_sound b hval c2 (fun i => if i == cell then some d2 else known i) ?_ hchk.2
-        intro i d' hi
-        by_cases hic : i = cell
-        · subst hic; simp at hi; exact h2.trans hi
-        · simp [hic] at hi; exact hkn i d' hi
-
-private def initKnown (gs : List Clue) : Cell → Option Digit :=
-  fun i => (gs.find? fun c => c.1 == i).map Prod.snd
-
-private lemma initKnown_sound (gs : List Clue) (b : Board) (ha : agrees gs b) :
-    ∀ i d, initKnown gs i = some d → b i = d := by
-  intro i d h
-  unfold initKnown at h
-  cases hf : gs.find? (fun c => c.1 == i) with
-  | none => simp [hf] at h
-  | some c =>
-    simp [hf] at h
-    have hmem : c ∈ gs := List.mem_of_find?_eq_some hf
-    have hbeq : (c.1 == i) = true := List.find?_some (p := fun x : Clue => x.1 == i) hf
-    have heq : c.1 = i := beq_iff_eq.mp hbeq
-    rw [← heq, ← h]
-    exact ha c hmem
-
-private def uniqCert : Cert :=
-  .branch 9 7 8 [(0, 10), (1, 11), (2, 13), (3, 14), (4, 15), (5, 16), (6, 17)]
-    (
-      .force 12 8 [(0, 10), (1, 11), (2, 13), (3, 14), (4, 15), (5, 16), (6, 17), (7, 9)] $
-      .force 22 6 [(0, 24), (1, 26), (2, 13), (3, 14), (4, 21), (5, 23), (7, 25), (8, 12)] $
-      .force 18 8 [(0, 10), (1, 11), (2, 19), (3, 20), (4, 21), (5, 23), (6, 22), (7, 9)] $
-      .force 75 3 [(0, 79), (1, 72), (2, 77), (4, 21), (5, 39), (6, 57), (7, 76), (8, 12)] $
-      .force 30 2 [(0, 29), (1, 33), (3, 75), (4, 21), (5, 35), (6, 50), (7, 32), (8, 12)] $
-      .force 48 0 [(1, 46), (2, 30), (3, 75), (4, 21), (5, 39), (6, 50), (7, 32), (8, 12)] $
-      .force 66 1 [(0, 48), (2, 30), (3, 75), (4, 21), (5, 39), (6, 57), (7, 64), (8, 12)] $
-      .force 3 7 [(0, 48), (1, 66), (2, 13), (3, 14), (4, 21), (5, 23), (6, 22), (8, 12)] $
-      .force 73 8 [(0, 10), (1, 46), (2, 19), (3, 75), (4, 80), (5, 78), (6, 74), (7, 64)] $
-      .force 65 4 [(0, 29), (1, 11), (2, 56), (3, 20), (5, 67), (6, 69), (7, 38), (8, 73)] $
-      .force 2 5 [(0, 10), (1, 11), (2, 19), (3, 20), (4, 65), (6, 74), (7, 3), (8, 18)] $
-      .force 47 8 [(0, 29), (1, 11), (2, 56), (3, 20), (4, 52), (5, 2), (6, 50), (7, 38)] $
-      .force 49 3 [(0, 48), (1, 46), (2, 13), (4, 31), (5, 39), (6, 22), (7, 32), (8, 47)] $
-      .force 53 2 [(0, 44), (1, 26), (3, 49), (4, 52), (5, 35), (6, 17), (7, 62), (8, 47)] $
-      .force 45 5 [(0, 29), (1, 46), (2, 53), (3, 49), (4, 52), (6, 50), (7, 9), (8, 18)] $
-      .force 51 7 [(0, 24), (1, 33), (2, 53), (3, 49), (4, 15), (5, 35), (6, 50), (8, 47)] $
-      .branch 0 4 6 [(0, 10), (1, 11), (2, 19), (3, 20), (5, 2), (7, 3), (8, 18)]
-        (
-          .force 1 6 [(0, 10), (1, 11), (2, 19), (3, 20), (4, 0), (5, 2), (7, 3), (8, 18)] $
-          .force 28 3 [(0, 10), (1, 33), (2, 19), (4, 31), (5, 35), (6, 1), (7, 32), (8, 47)] $
-          .force 27 6 [(0, 29), (1, 33), (2, 30), (3, 28), (4, 0), (5, 35), (7, 9), (8, 18)] $
-          .force 34 8 [(0, 29), (1, 33), (2, 30), (3, 28), (4, 31), (5, 16), (6, 27), (7, 25)] $
-          .force 36 2 [(0, 29), (1, 46), (3, 28), (4, 0), (5, 39), (6, 27), (7, 9), (8, 18)] $
-          .force 37 4 [(0, 10), (1, 46), (2, 19), (3, 28), (5, 39), (6, 1), (7, 38), (8, 47)] $
-          .force 42 3 [(0, 24), (1, 33), (2, 36), (4, 15), (5, 35), (6, 69), (7, 38), (8, 34)] $
-          .force 43 6 [(0, 44), (1, 33), (2, 36), (3, 42), (4, 37), (5, 16), (7, 25), (8, 34)] $
-          .force 55 5 [(0, 10), (1, 46), (2, 19), (3, 28), (4, 37), (6, 1), (7, 62), (8, 73)] $
-          .force 60 8 [(0, 24), (1, 33), (2, 56), (3, 42), (4, 15), (5, 55), (6, 57), (7, 51)] $
-          .force 6 2 [(0, 24), (1, 26), (3, 42), (4, 0), (5, 2), (6, 1), (7, 3), (8, 60)] $
-          .force 7 3 [(0, 24), (1, 26), (2, 6), (4, 0), (5, 2), (6, 1), (7, 3), (8, 34)] $
-          .force 8 8 [(0, 24), (1, 26), (2, 6), (3, 7), (4, 0), (5, 2), (6, 1), (7, 3)] $
-          .force 58 0 [(1, 61), (2, 13), (3, 49), (4, 31), (5, 55), (6, 22), (7, 62), (8, 60)] $
-          .force 4 1 [(0, 58), (2, 6), (3, 7), (4, 0), (5, 2), (6, 1), (7, 3), (8, 8)] $
-          .force 5 0 [(1, 4), (2, 6), (3, 7), (4, 0), (5, 2), (6, 1), (7, 3), (8, 8)] $
-          .force 40 8 [(0, 44), (1, 4), (2, 13), (3, 42), (4, 31), (5, 39), (6, 22), (7, 32)] $
-          .force 41 1 [(0, 5), (2, 30), (3, 14), (4, 31), (5, 23), (6, 43), (7, 32), (8, 40)] $
-          .force 54 3 [(0, 58), (1, 61), (2, 36), (4, 0), (5, 45), (6, 27), (7, 9), (8, 18)] $
-          .force 63 0 [(1, 66), (2, 36), (3, 54), (4, 0), (5, 45), (6, 27), (7, 9), (8, 18)] $
-          .force 68 8 [(0, 5), (1, 41), (2, 77), (3, 14), (4, 59), (5, 23), (6, 50), (7, 32)] $
-          .force 70 2 [(0, 63), (1, 61), (3, 7), (4, 52), (5, 16), (6, 43), (7, 25), (8, 34)] $
-          .force 71 3 [(0, 44), (1, 26), (2, 53), (4, 65), (5, 35), (6, 17), (7, 62), (8, 8)] $
-          .done
-        )
-        (
-          .force 1 4 [(0, 10), (1, 11), (2, 19), (3, 20), (5, 2), (6, 0), (7, 3), (8, 18)] $
-          .force 27 3 [(0, 29), (1, 33), (2, 30), (4, 31), (5, 35), (6, 0), (7, 9), (8, 18)] $
-          .force 28 6 [(0, 10), (1, 33), (2, 19), (3, 27), (4, 1), (5, 35), (7, 32), (8, 47)] $
-          .force 34 8 [(0, 29), (1, 33), (2, 30), (3, 27), (4, 31), (5, 16), (6, 28), (7, 25)] $
-          .contra 37 [(0, 10), (1, 46), (2, 19), (3, 27), (4, 1), (5, 39), (6, 28), (7, 38), (8, 47)]
-        )
-    )
-    (
-      .force 12 7 [(0, 10), (1, 11), (2, 13), (3, 14), (4, 15), (5, 16), (6, 17), (8, 9)] $
-      .force 18 6 [(0, 10), (1, 11), (2, 19), (3, 20), (4, 21), (5, 23), (7, 25), (8, 9)] $
-      .force 22 8 [(0, 24), (1, 26), (2, 13), (3, 14), (4, 21), (5, 23), (6, 18), (7, 12)] $
-      .branch 1 4 5 [(0, 10), (1, 11), (2, 19), (3, 20), (6, 18), (7, 64), (8, 9)]
-        (
-          .force 2 5 [(0, 10), (1, 11), (2, 19), (3, 20), (4, 1), (6, 18), (7, 38), (8, 9)] $
-          .force 0 7 [(0, 10), (1, 11), (2, 19), (3, 20), (4, 1), (5, 2), (6, 18), (8, 9)] $
-          .force 47 8 [(0, 29), (1, 11), (2, 56), (3, 20), (4, 52), (5, 2), (6, 50), (7, 38)] $
-          .force 65 4 [(0, 29), (1, 11), (2, 56), (3, 20), (5, 2), (6, 69), (7, 38), (8, 47)] $
-          .branch 3 0 1 [(2, 13), (3, 14), (4, 1), (5, 2), (6, 57), (7, 0), (8, 22)]
-            (
-              .force 5 1 [(0, 3), (2, 13), (3, 14), (4, 1), (5, 2), (6, 50), (7, 0), (8, 22)] $
-              .force 4 6 [(0, 3), (1, 5), (2, 13), (3, 14), (4, 1), (5, 2), (7, 0), (8, 22)] $
-              .force 41 8 [(0, 44), (1, 5), (2, 77), (3, 14), (4, 31), (5, 23), (6, 50), (7, 32)] $
-              .force 68 0 [(1, 5), (2, 77), (3, 14), (4, 59), (5, 23), (6, 50), (7, 32), (8, 41)] $
-              .force 58 3 [(0, 68), (1, 61), (2, 13), (4, 31), (5, 67), (6, 4), (7, 62), (8, 22)] $
-              .force 40 1 [(0, 44), (2, 13), (3, 58), (4, 31), (5, 39), (6, 4), (7, 32), (8, 22)] $
-              .force 49 0 [(1, 40), (2, 13), (3, 58), (4, 31), (5, 39), (6, 4), (7, 32), (8, 22)] $
-              .force 60 8 [(0, 24), (1, 33), (2, 56), (3, 58), (4, 15), (5, 78), (6, 57), (7, 62)] $
-              .force 55 5 [(0, 10), (1, 46), (2, 19), (3, 58), (4, 1), (6, 57), (7, 62), (8, 60)] $
-              .force 54 0 [(1, 61), (2, 56), (3, 58), (4, 59), (5, 55), (6, 18), (7, 0), (8, 9)] $
-              .force 63 3 [(0, 54), (1, 72), (2, 56), (4, 65), (5, 55), (6, 18), (7, 0), (8, 9)] $
-              .force 27 2 [(0, 29), (1, 33), (3, 63), (4, 31), (5, 35), (6, 18), (7, 0), (8, 9)] $
-              .force 30 3 [(0, 3), (1, 33), (2, 27), (4, 21), (5, 35), (6, 50), (7, 12), (8, 41)] $
-              .force 28 6 [(0, 10), (1, 33), (2, 19), (3, 30), (4, 1), (5, 35), (7, 32), (8, 47)] $
-              .force 34 8 [(0, 29), (1, 33), (2, 27), (3, 30), (4, 31), (5, 16), (6, 28), (7, 25)] $
-              .force 36 4 [(0, 29), (1, 40), (2, 27), (3, 63), (5, 39), (6, 18), (7, 0), (8, 9)] $
-              .force 37 3 [(0, 10), (1, 40), (2, 19), (4, 1), (5, 39), (6, 28), (7, 38), (8, 41)] $
-              .force 42 2 [(0, 24), (1, 33), (3, 37), (4, 15), (5, 35), (6, 69), (7, 38), (8, 34)] $
-              .force 6 3 [(0, 3), (1, 5), (2, 42), (4, 1), (5, 2), (6, 4), (7, 0), (8, 60)] $
-              .force 7 2 [(0, 3), (1, 5), (3, 6), (4, 1), (5, 2), (6, 4), (7, 0), (8, 34)] $
-              .force 8 8 [(0, 3), (1, 5), (2, 7), (3, 6), (4, 1), (5, 2), (6, 4), (7, 0)] $
-              .force 43 6 [(0, 44), (1, 33), (2, 7), (3, 37), (4, 36), (5, 16), (7, 25), (8, 34)] $
-              .force 45 5 [(0, 29), (1, 46), (2, 27), (3, 37), (4, 36), (6, 18), (7, 0), (8, 9)] $
-              .force 48 2 [(0, 3), (1, 40), (3, 30), (4, 21), (5, 39), (6, 50), (7, 12), (8, 41)] $
-              .force 51 7 [(0, 24), (1, 33), (2, 42), (3, 6), (4, 15), (5, 35), (6, 43), (8, 34)] $
-              .force 53 3 [(0, 44), (1, 26), (2, 42), (4, 52), (5, 35), (6, 17), (7, 51), (8, 8)] $
-              .contra 70 [(0, 68), (1, 61), (2, 7), (3, 63), (4, 52), (5, 16), (6, 43), (7, 25), (8, 34)]
-            )
-            (
-              .force 5 0 [(1, 3), (2, 13), (3, 14), (4, 1), (5, 2), (6, 50), (7, 0), (8, 22)] $
-              .force 4 6 [(0, 5), (1, 3), (2, 13), (3, 14), (4, 1), (5, 2), (7, 0), (8, 22)] $
-              .branch 27 2 3 [(0, 29), (1, 33), (4, 31), (5, 35), (6, 18), (7, 0), (8, 9)]
-                (
-                  .branch 28 3 6 [(0, 10), (1, 33), (2, 19), (4, 1), (5, 35), (7, 32), (8, 47)]
-                    (
-                      .force 30 8 [(0, 29), (1, 3), (2, 27), (3, 28), (4, 21), (5, 35), (6, 50), (7, 12)] $
-                      .force 34 6 [(0, 29), (1, 33), (2, 27), (3, 28), (4, 31), (5, 16), (7, 25), (8, 30)] $
-                      .force 36 4 [(0, 29), (1, 46), (2, 27), (3, 28), (5, 39), (6, 18), (7, 0), (8, 9)] $
-                      .force 37 6 [(0, 10), (1, 46), (2, 19), (3, 28), (4, 1), (5, 39), (7, 38), (8, 47)] $
-                      .force 41 1 [(0, 5), (2, 77), (3, 14), (4, 31), (5, 23), (6, 37), (7, 32), (8, 30)] $
-                      .force 40 3 [(0, 44), (1, 41), (2, 13), (4, 31), (5, 39), (6, 4), (7, 32), (8, 22)] $
-                      .force 45 5 [(0, 29), (1, 46), (2, 27), (3, 28), (4, 36), (6, 18), (7, 0), (8, 9)] $
-                      .force 49 0 [(1, 41), (2, 13), (3, 40), (4, 31), (5, 39), (6, 4), (7, 32), (8, 22)] $
-                      .force 48 2 [(0, 49), (1, 3), (3, 40), (4, 21), (5, 39), (6, 50), (7, 12), (8, 30)] $
-                      .force 53 3 [(0, 44), (1, 26), (2, 48), (4, 52), (5, 35), (6, 17), (7, 62), (8, 47)] $
-                      .force 51 7 [(0, 24), (1, 33), (2, 48), (3, 53), (4, 15), (5, 35), (6, 34), (8, 47)] $
-                      .contra 58 [(0, 49), (1, 61), (2, 13), (3, 40), (4, 31), (5, 67), (6, 4), (7, 62), (8, 22)]
-                    )
-                    (
-                      .force 37 3 [(0, 10), (1, 46), (2, 19), (4, 1), (5, 39), (6, 28), (7, 38), (8, 47)] $
-                      .force 36 4 [(0, 29), (1, 46), (2, 27), (3, 37), (5, 39), (6, 18), (7, 0), (8, 9)] $
-                      .force 40 1 [(0, 44), (2, 13), (3, 37), (4, 31), (5, 39), (6, 4), (7, 32), (8, 22)] $
-                      .force 41 8 [(0, 5), (1, 40), (2, 77), (3, 14), (4, 31), (5, 23), (6, 50), (7, 32)] $
-                      .force 30 3 [(0, 29), (1, 3), (2, 27), (4, 21), (5, 35), (6, 28), (7, 12), (8, 41)] $
-                      .force 34 8 [(0, 29), (1, 33), (2, 27), (3, 30), (4, 31), (5, 16), (6, 28), (7, 25)] $
-                      .force 42 2 [(0, 24), (1, 33), (3, 37), (4, 15), (5, 35), (6, 69), (7, 38), (8, 34)] $
-                      .force 43 6 [(0, 44), (1, 33), (2, 42), (3, 37), (4, 36), (5, 16), (7, 25), (8, 34)] $
-                      .force 45 5 [(0, 29), (1, 46), (2, 27), (3, 37), (4, 36), (6, 18), (7, 0), (8, 9)] $
-                      .force 49 0 [(1, 40), (2, 13), (3, 30), (4, 31), (5, 39), (6, 4), (7, 32), (8, 22)] $
-                      .force 48 2 [(0, 49), (1, 3), (3, 30), (4, 21), (5, 39), (6, 50), (7, 12), (8, 41)] $
-                      .force 53 3 [(0, 44), (1, 26), (2, 42), (4, 52), (5, 35), (6, 17), (7, 62), (8, 34)] $
-                      .force 51 7 [(0, 24), (1, 33), (2, 42), (3, 53), (4, 15), (5, 35), (6, 43), (8, 34)] $
-                      .force 58 3 [(0, 49), (1, 40), (2, 13), (4, 31), (5, 67), (6, 4), (7, 62), (8, 22)] $
-                      .force 54 0 [(1, 61), (2, 27), (3, 58), (4, 36), (5, 45), (6, 18), (7, 0), (8, 9)] $
-                      .force 60 8 [(0, 24), (1, 33), (2, 42), (3, 58), (4, 15), (5, 78), (6, 57), (7, 51)] $
-                      .force 6 3 [(0, 5), (1, 3), (2, 42), (4, 1), (5, 2), (6, 4), (7, 0), (8, 60)] $
-                      .force 7 2 [(0, 5), (1, 3), (3, 6), (4, 1), (5, 2), (6, 4), (7, 0), (8, 34)] $
-                      .force 8 8 [(0, 5), (1, 3), (2, 7), (3, 6), (4, 1), (5, 2), (6, 4), (7, 0)] $
-                      .force 55 5 [(0, 10), (1, 46), (2, 19), (3, 37), (4, 1), (6, 28), (7, 62), (8, 60)] $
-                      .force 63 3 [(0, 54), (1, 72), (2, 27), (4, 36), (5, 45), (6, 18), (7, 0), (8, 9)] $
-                      .force 68 1 [(0, 5), (2, 77), (3, 14), (4, 59), (5, 23), (6, 50), (7, 32), (8, 41)] $
-                      .contra 70 [(0, 79), (1, 61), (2, 7), (3, 63), (4, 52), (5, 16), (6, 43), (7, 25), (8, 34)]
-                    )
-                )
-                (
-                  .force 28 6 [(0, 10), (1, 33), (2, 19), (3, 27), (4, 1), (5, 35), (7, 32), (8, 47)] $
-                  .contra 37 [(0, 10), (1, 46), (2, 19), (3, 27), (4, 1), (5, 39), (6, 28), (7, 38), (8, 47)]
-                )
-            )
-        )
-        (
-          .force 2 4 [(0, 10), (1, 11), (2, 19), (3, 20), (5, 1), (6, 18), (7, 38), (8, 9)] $
-          .force 0 7 [(0, 10), (1, 11), (2, 19), (3, 20), (4, 2), (5, 1), (6, 18), (8, 9)] $
-          .force 65 8 [(0, 29), (1, 11), (2, 56), (3, 20), (4, 2), (5, 67), (6, 69), (7, 38)] $
-          .force 47 5 [(0, 29), (1, 11), (2, 56), (3, 20), (4, 2), (6, 50), (7, 38), (8, 65)] $
-          .force 55 3 [(0, 10), (1, 46), (2, 19), (4, 59), (5, 1), (6, 57), (7, 62), (8, 65)] $
-          .force 58 0 [(1, 61), (2, 13), (3, 55), (4, 31), (5, 67), (6, 57), (7, 62), (8, 22)] $
-          .force 49 3 [(0, 58), (1, 46), (2, 13), (4, 31), (5, 39), (6, 50), (7, 32), (8, 22)] $
-          .force 40 1 [(0, 44), (2, 13), (3, 49), (4, 31), (5, 39), (6, 50), (7, 32), (8, 22)] $
-          .force 4 6 [(0, 58), (1, 40), (2, 13), (3, 14), (4, 2), (5, 1), (7, 0), (8, 22)] $
-          .force 41 8 [(0, 44), (1, 40), (2, 77), (3, 14), (4, 31), (5, 23), (6, 50), (7, 32)] $
-          .force 30 2 [(0, 29), (1, 33), (3, 49), (4, 21), (5, 35), (6, 50), (7, 12), (8, 41)] $
-          .force 27 3 [(0, 29), (1, 33), (2, 30), (4, 31), (5, 35), (6, 18), (7, 0), (8, 9)] $
-          .force 45 2 [(0, 29), (1, 46), (3, 27), (4, 52), (5, 47), (6, 18), (7, 0), (8, 9)] $
-          .force 36 4 [(0, 29), (1, 40), (2, 45), (3, 27), (5, 39), (6, 18), (7, 0), (8, 9)] $
-          .force 37 6 [(0, 10), (1, 40), (2, 19), (3, 27), (4, 36), (5, 1), (7, 38), (8, 41)] $
-          .force 28 8 [(0, 10), (1, 33), (2, 19), (3, 27), (4, 31), (5, 1), (6, 37), (7, 32)] $
-          .force 34 6 [(0, 29), (1, 33), (2, 30), (3, 27), (4, 31), (5, 16), (7, 25), (8, 28)] $
-          .force 48 0 [(1, 40), (2, 30), (3, 49), (4, 21), (5, 39), (6, 50), (7, 12), (8, 41)] $
-          .force 3 1 [(0, 48), (2, 13), (3, 14), (4, 2), (5, 1), (6, 4), (7, 0), (8, 22)] $
-          .force 5 0 [(1, 3), (2, 13), (3, 14), (4, 2), (5, 1), (6, 4), (7, 0), (8, 22)] $
-          .force 53 8 [(0, 44), (1, 26), (2, 45), (3, 49), (4, 52), (5, 35), (6, 17), (7, 62)] $
-          .force 51 7 [(0, 24), (1, 33), (2, 45), (3, 49), (4, 15), (5, 35), (6, 34), (8, 53)] $
-          .force 54 5 [(0, 58), (1, 61), (2, 45), (3, 27), (4, 36), (6, 18), (7, 0), (8, 9)] $
-          .force 60 8 [(0, 24), (1, 33), (2, 56), (3, 55), (4, 15), (5, 54), (6, 57), (7, 51)] $
-          .force 63 0 [(1, 72), (2, 45), (3, 27), (4, 36), (5, 54), (6, 18), (7, 0), (8, 9)] $
-          .force 66 3 [(0, 48), (1, 3), (2, 30), (4, 21), (5, 39), (6, 57), (7, 12), (8, 65)] $
-          .force 68 1 [(0, 5), (2, 77), (3, 14), (4, 59), (5, 23), (6, 50), (7, 32), (8, 41)] $
-          .force 70 2 [(0, 63), (1, 61), (3, 66), (4, 52), (5, 16), (6, 34), (7, 25), (8, 60)] $
-          .force 43 3 [(0, 44), (1, 33), (2, 70), (4, 36), (5, 16), (6, 34), (7, 25), (8, 41)] $
-          .force 7 8 [(0, 5), (1, 3), (2, 70), (3, 43), (4, 2), (5, 1), (6, 4), (7, 0)] $
-          .force 42 2 [(0, 24), (1, 33), (3, 43), (4, 15), (5, 35), (6, 34), (7, 38), (8, 41)] $
-          .force 6 3 [(0, 5), (1, 3), (2, 42), (4, 2), (5, 1), (6, 4), (7, 0), (8, 7)] $
-          .force 8 2 [(0, 5), (1, 3), (3, 6), (4, 2), (5, 1), (6, 4), (7, 0), (8, 7)] $
-          .contra 71 [(0, 44), (1, 26), (2, 8), (3, 66), (4, 80), (5, 35), (6, 17), (7, 62), (8, 53)]
-        )
-    )
-
-private lemma h_b0_valid : checkValid b0List = true := by decide
-private lemma h_b0_agrees : checkAgrees givens40 b0List = true := by decide
-private lemma h_all_alts : checkAllAlts = true := by decide
-private lemma h_alt_keys : altLists.map Prod.fst = givens40 := by decide
-private lemma h_uniq : checkCert (initKnown givens40) uniqCert = true := by decide
-
-end OMA.P_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle
-
+open OMA.S_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle.Cert in
 theorem OMA.solution :
     type_of% @OMA.S_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle.main := by
-  open OMA.S_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle
-    OMA.P_wp_what_is_the_maximum_number_of_givens_for_a_minimal_puzzle in
-  refine ⟨givens40, ?_, ?_, ?_, ?_⟩
-  · decide
-  · decide
-  · refine ⟨b0, ⟨valid_of_checkValid b0List h_b0_valid, agrees_of_checkAgrees givens40 b0List h_b0_agrees⟩, ?_⟩
-    intro b ⟨hval, ha⟩
-    exact cert_sound b hval uniqCert (initKnown givens40) (initKnown_sound givens40 b ha) h_uniq
-  · intro c hc
-    have hmem : c ∈ altLists.map Prod.fst := by rw [h_alt_keys]; exact hc
-    rcases List.mem_map.mp hmem with ⟨⟨c', xs⟩, hpair, rfl⟩
-    have hall := List.all_eq_true.mp h_all_alts (c', xs) hpair
-    simp only [Bool.and_eq_true, bne_iff_ne] at hall
-    refine ⟨b0, boardOfList xs, ?_, ?_, ?_⟩
-    · intro heq
-      exact hall.2 (congrFun heq.symm c'.1)
-    · refine ⟨valid_of_checkValid b0List h_b0_valid, ?_⟩
-      intro x hx
-      exact agrees_of_checkAgrees givens40 b0List h_b0_agrees x (List.mem_of_mem_erase hx)
-    · exact ⟨valid_of_checkValid xs hall.1.1, agrees_of_checkAgrees (givens40.erase c') xs hall.1.2⟩
+  refine ⟨givens40, givens_len, givens_nodup, ⟨b0, ⟨validB_sound _ b0_valid,
+    agreesB_sound _ _ b0_agrees⟩, fun b hb => ?_⟩, ?_⟩
+  · obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp cert_ok
+    exact chkL_sound b0 200 cert g0 r hr b hb.1 (agree0 b hb.2)
+  intro c hc
+  simp only [givens40, List.mem_cons, List.not_mem_nil, or_false] at hc
+  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact of_okAlt _ _ ok0
+  · exact of_okAlt _ _ ok1
+  · exact of_okAlt _ _ ok2
+  · exact of_okAlt _ _ ok3
+  · exact of_okAlt _ _ ok4
+  · exact of_okAlt _ _ ok5
+  · exact of_okAlt _ _ ok6
+  · exact of_okAlt _ _ ok7
+  · exact of_okAlt _ _ ok8
+  · exact of_okAlt _ _ ok9
+  · exact of_okAlt _ _ ok10
+  · exact of_okAlt _ _ ok11
+  · exact of_okAlt _ _ ok12
+  · exact of_okAlt _ _ ok13
+  · exact of_okAlt _ _ ok14
+  · exact of_okAlt _ _ ok15
+  · exact of_okAlt _ _ ok16
+  · exact of_okAlt _ _ ok17
+  · exact of_okAlt _ _ ok18
+  · exact of_okAlt _ _ ok19
+  · exact of_okAlt _ _ ok20
+  · exact of_okAlt _ _ ok21
+  · exact of_okAlt _ _ ok22
+  · exact of_okAlt _ _ ok23
+  · exact of_okAlt _ _ ok24
+  · exact of_okAlt _ _ ok25
+  · exact of_okAlt _ _ ok26
+  · exact of_okAlt _ _ ok27
+  · exact of_okAlt _ _ ok28
+  · exact of_okAlt _ _ ok29
+  · exact of_okAlt _ _ ok30
+  · exact of_okAlt _ _ ok31
+  · exact of_okAlt _ _ ok32
+  · exact of_okAlt _ _ ok33
+  · exact of_okAlt _ _ ok34
+  · exact of_okAlt _ _ ok35
+  · exact of_okAlt _ _ ok36
+  · exact of_okAlt _ _ ok37
+  · exact of_okAlt _ _ ok38
+  · exact of_okAlt _ _ ok39
