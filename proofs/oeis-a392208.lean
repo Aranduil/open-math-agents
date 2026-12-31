@@ -1,303 +1,156 @@
 import OMAStatements.S_oeis_a392208
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.Exp
+import Mathlib.RingTheory.PowerSeries.Derivative
+import Mathlib.Data.Nat.ModEq
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
-namespace OMA.P_oeis_a392208
+-- Credit: @StarrySky123123
+-- Source: https://oeis.org/A392208 (Paul D. Hanna, equations 1 and 2)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/28921 (@Volkopat)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/250998 (@keeperxy)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a392208.lean
+-- We use the same initial differentiation. The auxiliary inverse U
+-- closes the system under differentiation and gives a two-index recurrence.
 
-open Finset PowerSeries
+namespace DerivativeCycle
+open PowerSeries Function
+noncomputable section
+abbrev S := PowerSeries ℚ
 
-private def hmul {R : Type*} [CommRing R] (f g : ℕ → R) (n : ℕ) : R :=
-  ∑ k ∈ range (n + 1), (n.choose k : R) * f k * g (n - k)
-
-private noncomputable def egf (f : ℕ → ℤ) : PowerSeries ℚ :=
-  PowerSeries.mk fun n => (f n : ℚ) / (n.factorial : ℚ)
-
-private lemma egf_inj {f g : ℕ → ℤ} (h : egf f = egf g) : f = g := by
-  ext n
-  have hn := congr_arg (coeff n) h
-  simp only [egf, coeff_mk] at hn
-  have hq : (f n : ℚ) = (g n : ℚ) :=
-    mul_right_cancel₀ (by positivity : ((n.factorial : ℚ)⁻¹) ≠ 0) (by simpa [div_eq_mul_inv] using hn)
-  exact_mod_cast hq
-
-private lemma egf_deriv (f : ℕ → ℤ) : derivative ℚ (egf f) = egf (fun n => f (n + 1)) := by
-  ext n
-  simp only [egf, coeff_derivative, coeff_mk, Nat.factorial_succ]
-  push_cast
-  have h1 : ((n : ℚ) + 1) ≠ 0 := by positivity
-  field_simp [h1]
-
-private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
-  ext n
-  rw [coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ (f := fun i j => coeff i (egf f) * coeff j (egf g))]
-  simp only [egf, coeff_mk, hmul, Int.cast_sum, Int.cast_mul, Int.cast_natCast, sum_div]
-  refine sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  have hch : (n.choose k : ℚ) * (k.factorial : ℚ) * ((n - k).factorial : ℚ) = (n.factorial : ℚ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkn
-  have hk0 : (k.factorial : ℚ) ≠ 0 := by positivity
-  have hnk0 : ((n - k).factorial : ℚ) ≠ 0 := by positivity
-  have hn0 : (n.factorial : ℚ) ≠ 0 := by positivity
-  field_simp [hk0, hnk0, hn0]
-  grind
-
-private lemma hmul_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (f g : ℕ → R) (n : ℕ) :
-    φ (hmul f g n) = hmul (φ ∘ f) (φ ∘ g) n := by
-  simp [hmul, map_sum, map_mul, map_natCast]
-
-private lemma hmul_map_fun {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (f g : ℕ → R) :
-    φ ∘ hmul f g = hmul (φ ∘ f) (φ ∘ g) :=
-  funext (hmul_map φ f g)
-
-private lemma hmul_self_zmod2 (f : ℕ → ZMod 2) (n : ℕ) :
-    hmul f f n = if n = 0 then f 0 ^ 2 else 0 := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [hmul, sq]
-  · rw [if_neg hn.ne']
-    unfold hmul
-    let S1 := (range (n + 1)).filter fun k => 2 * k < n
-    let S2 := (range (n + 1)).filter fun k => n < 2 * k
-    let S0 := (range (n + 1)).filter fun k => 2 * k = n
-    have hpart : ∑ k ∈ range (n + 1), (n.choose k : ZMod 2) * f k * f (n - k) =
-        (∑ k ∈ S1, (n.choose k : ZMod 2) * f k * f (n - k)) +
-        (∑ k ∈ S2, (n.choose k : ZMod 2) * f k * f (n - k)) +
-        (∑ k ∈ S0, (n.choose k : ZMod 2) * f k * f (n - k)) := by
-      have hu : range (n + 1) = S1 ∪ S2 ∪ S0 := by grind
-      have hd12 : Disjoint S1 S2 := disjoint_left.mpr fun k h1 h2 => by grind
-      have hd120 : Disjoint (S1 ∪ S2) S0 := disjoint_left.mpr fun k h1 h2 => by grind
-      rw [hu, sum_union hd120, sum_union hd12]
-    have h12 : ∑ k ∈ S1, (n.choose k : ZMod 2) * f k * f (n - k) =
-        ∑ k ∈ S2, (n.choose k : ZMod 2) * f k * f (n - k) := by
-      refine sum_bij (fun k _ => n - k) ?_ ?_ ?_ ?_
-      · grind
-      · grind
-      · intro k hk
-        simp only [S2, mem_filter, mem_range] at hk
-        exact ⟨n - k, by simp only [S1, mem_filter, mem_range]; omega, by omega⟩
-      · intro k hk
-        simp only [S1, mem_filter, mem_range] at hk
-        rw [Nat.choose_symm (by omega), show n - (n - k) = k by omega]; ring
-    have h0 : ∑ k ∈ S0, (n.choose k : ZMod 2) * f k * f (n - k) = 0 := by
-      refine sum_eq_zero fun k hk => ?_
-      simp only [S0, mem_filter, mem_range] at hk
-      have h2k : n = 2 * k := hk.2.symm
-      obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-      have hch : (2 * (m + 1)).choose (m + 1) = 2 * (2 * m + 1).choose m := by
-        rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, Nat.choose_succ_succ,
-          show (2 * m + 1).choose (m + 1) = (2 * m + 1).choose m by
-            rw [← Nat.choose_symm (by omega)]; congr 1; omega]
-        ring
-      have hev : (n.choose (m + 1) : ZMod 2) = 0 := by aesop
-      grind
-    rw [hpart, h12, h0, add_zero]
-    have : ∀ x : ZMod 2, x + x = 0 := by decide
-    exact this _
-
-private lemma hmul_delta_left {R : Type*} [CommRing R] (f : ℕ → R) (n : ℕ) :
-    hmul (fun k => if k = 0 then (1 : R) else 0) f n = f n := by
-  unfold hmul
-  rw [sum_eq_single 0]
-  · simp
-  · intro k _ hk; simp [hk]
-  · simp
-
-private def target (n : ℕ) : ZMod 2 := if n % 3 = 0 then 0 else 1
-
-private lemma target_recurrence (n : ℕ) :
-    target (n + 2) = target (n + 1) +
-      hmul (hmul target (fun k => target (k + 1))) (fun k => target (k + 2)) n := by
-  let poly : Polynomial (ZMod 2) := Polynomial.X ^ 2 + Polynomial.X + 1
-  let F4 := AdjoinRoot poly
-  let ω : F4 := AdjoinRoot.root poly
-  have hpoly_deg : poly.natDegree = 2 := by
-    have h1 : (Polynomial.X + 1 : Polynomial (ZMod 2)).natDegree ≤ 1 :=
-      (Polynomial.natDegree_add_le _ _).trans (by simp)
-    have h2 : poly = Polynomial.X ^ 2 + (Polynomial.X + 1) := by simp [poly, add_assoc]
-    rw [h2, Polynomial.natDegree_add_eq_left_of_natDegree_lt
-      (lt_of_le_of_lt h1 (by simp)), Polynomial.natDegree_X_pow]
-  have : Nontrivial F4 := by
-    apply Ideal.Quotient.nontrivial_iff.mpr
-    intro htop
-    rw [Ideal.eq_top_iff_one, Ideal.mem_span_singleton] at htop
-    rcases htop with ⟨q, hq⟩
-    have hne : poly ≠ 0 := by grind
-    have hq0 : q ≠ 0 := by rintro rfl; simp at hq
-    have hdeg := congr_arg Polynomial.natDegree hq
-    rw [Polynomial.natDegree_one, Polynomial.natDegree_mul hne hq0, hpoly_deg] at hdeg
-    omega
-  have hω : ω ^ 2 + ω + 1 = 0 := by
-    have h := AdjoinRoot.eval₂_root poly
-    simpa [poly, ω] using h
-  have hω3 : ω ^ 3 = 1 := by linear_combination (ω - 1) * hω
-  have h2F4 : ∀ x : F4, x + x = 0 := fun x => by
-    have h2 : (2 : F4) = 0 := by
-      rw [← map_ofNat (AdjoinRoot.of poly) 2, show (2 : ZMod 2) = 0 by decide, map_zero]
-    linear_combination x * h2
-  have hpow_exp : ∀ α β : F4, ∀ m : ℕ, hmul (fun k => α ^ k) (fun k => β ^ k) m = (α + β) ^ m := by
-    intro α β m
-    rw [add_pow, hmul]
-    refine sum_congr rfl fun k _ => by ring
-  have htarget_eq : ∀ k : ℕ, AdjoinRoot.of poly (target k) = ω ^ k + (ω ^ 2) ^ k := by
-    intro k
-    have hmod : ω ^ k = ω ^ (k % 3) := by
-      conv_lhs => rw [← Nat.div_add_mod k 3, pow_add, pow_mul, hω3, one_pow, one_mul]
-    have hmod2 : (ω ^ 2) ^ k = (ω ^ 2) ^ (k % 3) := by
-      rw [← pow_mul, mul_comm 2 k, pow_mul, hmod, ← pow_mul, mul_comm (k % 3) 2, pow_mul]
-    rw [hmod, hmod2]
-    unfold target
-    have hr : k % 3 < 3 := Nat.mod_lt k (by norm_num)
-    interval_cases h : k % 3
-    · simp [h2F4]
-    · simp only [show (1 : ℕ) ≠ 0 by decide, ite_false, map_one, pow_one]
-      linear_combination h2F4 1 - hω
-    · simp only [show (2 : ℕ) ≠ 0 by decide, ite_false, map_one]
-      linear_combination h2F4 1 - hω - ω * hω3
-  let c0 : ℕ → F4 := fun k => AdjoinRoot.of poly (target k)
-  let c1 : ℕ → F4 := fun k => AdjoinRoot.of poly (target (k + 1))
-  let c2 : ℕ → F4 := fun k => AdjoinRoot.of poly (target (k + 2))
-  have hc01 : ∀ m : ℕ, hmul c0 c1 m = (1 : F4) - (0 : F4) ^ m := by
-    intro m
-    have hexp : hmul c0 c1 m =
-        ω * hmul (fun k => ω ^ k) (fun k => ω ^ k) m +
-        ω ^ 2 * hmul (fun k => ω ^ k) (fun k => (ω ^ 2) ^ k) m +
-        ω * hmul (fun k => (ω ^ 2) ^ k) (fun k => ω ^ k) m +
-        ω ^ 2 * hmul (fun k => (ω ^ 2) ^ k) (fun k => (ω ^ 2) ^ k) m := by
-      simp only [hmul, c0, c1, htarget_eq]
-      rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
-      refine sum_congr rfl fun k _ => ?_
-      rw [pow_succ _ (m - k), pow_succ _ (m - k)]; ring
-    rw [hexp, hpow_exp, hpow_exp, hpow_exp, hpow_exp, h2F4 ω, h2F4 (ω ^ 2),
-      show ω + ω ^ 2 = 1 by linear_combination hω - h2F4 1,
-      show ω ^ 2 + ω = 1 by linear_combination hω - h2F4 1, one_pow]
-    linear_combination (1 + (0 : F4) ^ m) * (hω - h2F4 1) + h2F4 ((0 : F4) ^ m)
-  have hc012 : hmul (hmul c0 c1) c2 n = c1 n + c2 n := by
-    have hfun : hmul c0 c1 = fun m => (1 : F4) - (0 : F4) ^ m := funext hc01
-    rw [hfun]
-    have hω4 : (ω ^ 2) ^ 2 = ω := by linear_combination ω * hω3
-    have hexp : hmul (fun m => (1 : F4) - (0 : F4) ^ m) c2 n =
-        ω ^ 2 * hmul (fun k => (1 : F4) ^ k) (fun k => ω ^ k) n +
-        ω * hmul (fun k => (1 : F4) ^ k) (fun k => (ω ^ 2) ^ k) n -
-        ω ^ 2 * hmul (fun k => (0 : F4) ^ k) (fun k => ω ^ k) n -
-        ω * hmul (fun k => (0 : F4) ^ k) (fun k => (ω ^ 2) ^ k) n := by
-      simp only [hmul, c2, htarget_eq, one_pow]
-      rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_sub_distrib]
-      refine sum_congr rfl fun k _ => ?_
-      rw [pow_add _ (n - k) 2, pow_add _ (n - k) 2, hω4]; ring
-    rw [hexp, hpow_exp, hpow_exp, hpow_exp, hpow_exp, zero_add, zero_add,
-      show (1 : F4) + ω = ω ^ 2 by linear_combination hω - h2F4 (ω ^ 2),
-      show (1 : F4) + ω ^ 2 = ω by linear_combination hω - h2F4 ω]
-    simp only [c1, c2, htarget_eq]
-    rw [pow_succ _ n, pow_succ _ n, pow_add _ n 2, pow_add _ n 2, hω4]
-    linear_combination -h2F4 (ω ^ 2 * ω ^ n + ω * (ω ^ 2) ^ n)
-  apply RingHom.injective (AdjoinRoot.of poly)
-  rw [map_add, hmul_map, hmul_map_fun]
-  change c2 n = c1 n + hmul (hmul c0 c1) c2 n
-  rw [hc012]
-  linear_combination -h2F4 (c1 n)
-
-private lemma prove_a392208 : type_of% @OMA.S_oeis_a392208.main := by
-  intro a A hA ha0 hEq
-  have hAegf : A = egf a := hA
-  set B : PowerSeries ℚ := A * (derivative ℚ A) ^ 3
-  have hB0 : constantCoeff B = 0 := by
-    simp [B, hAegf, egf, ha0]
-  have hsub : HasSubst B := HasSubst.of_constantCoeff_zero hB0
-  have ha1 : a 1 = 1 := by
-    have h0 := congr_arg constantCoeff hEq
-    have hcs : constantCoeff (subst B (exp ℚ)) = 1 := by
-      have h := PowerSeries.constantCoeff_subst hsub (exp ℚ)
-      change constantCoeff (subst B (exp ℚ)) = _ at h
-      rw [h, finsum_eq_single _ 0]
-      · simp
-      · simp_all
-    rw [hcs, hAegf, egf_deriv] at h0
-    simp only [egf, constantCoeff_mk, Nat.factorial_zero, Nat.cast_one, div_one] at h0
-    exact_mod_cast h0
-  have hode : derivative ℚ (derivative ℚ A) =
-      (((derivative ℚ A * derivative ℚ A) * (derivative ℚ A * derivative ℚ A)) * derivative ℚ A) +
-      (3 : PowerSeries ℚ) * ((A * ((derivative ℚ A * derivative ℚ A) * derivative ℚ A)) *
-        derivative ℚ (derivative ℚ A)) := by
-    have hd := congr_arg (derivative ℚ) hEq
-    rw [derivative_subst hsub, derivative_exp, ← hEq] at hd
-    have hdB : derivative ℚ B =
-        (derivative ℚ A) ^ 4 + 3 * A * (derivative ℚ A) ^ 2 * derivative ℚ (derivative ℚ A) := by
+private theorem system (A : S) (zero : constantCoeff A=0)
+    (eq : derivative ℚ A = subst (A*(derivative ℚ A)^3) (exp ℚ)) :
+    ∃ B U : S, derivative ℚ A = B ∧ constantCoeff B=1 ∧ constantCoeff U=1 ∧
+      derivative ℚ B=B^5*U ∧ derivative ℚ U=3*B^4*U^3 := by
+  let B := derivative ℚ A
+  let V := 1-3*A*B^3
+  let U := V⁻¹
+  have z : constantCoeff (A*B^3)=0 := by simp [zero]
+  have hs := HasSubst.of_constantCoeff_zero' z
+  have hV : constantCoeff V=1 := by simp [V,zero]
+  have inv : (1-3*A*B^3)*U=1 := PowerSeries.mul_inv_cancel _ (by rw [hV]; decide)
+  have cB : constantCoeff B=1 := by
+    rw [show B = subst (A*B^3) (exp ℚ) from eq]
+    have h := PowerSeries.constantCoeff_subst hs (exp ℚ)
+    change constantCoeff (subst (A*B^3) (exp ℚ)) = _ at h
+    rw [h,finsum_eq_single _ 0]
+    · simp
+    · intro n hn
+      change coeff n (exp ℚ) • constantCoeff ((A*B^3)^n) = 0
+      rw [map_pow,z,zero_pow hn,smul_zero]
+  have dB : derivative ℚ B=B^5*U := by
+    have d := congrArg (derivative ℚ) eq
+    rw [derivative_subst hs,derivative_exp,← eq] at d
+    change derivative ℚ B=B*derivative ℚ (A*B^3) at d
+    have dT : derivative ℚ (A*B^3) = B^4 + 3*A*B^2*derivative ℚ B := by
       simp only [B, Derivation.leibniz, derivative_pow, smul_eq_mul]
       ring
-    rw [hdB] at hd
-    linear_combination hd
-  have hrecZ : ∀ n : ℕ, a (n + 2) =
-      hmul (hmul (hmul (fun k => a (k + 1)) (fun k => a (k + 1)))
-        (hmul (fun k => a (k + 1)) (fun k => a (k + 1)))) (fun k => a (k + 1)) n +
-      3 * hmul (hmul a (hmul (hmul (fun k => a (k + 1)) (fun k => a (k + 1)))
-        (fun k => a (k + 1)))) (fun k => a (k + 2)) n := by
-    have hegf : egf (fun n => a (n + 2)) =
-        egf (fun n =>
-          hmul (hmul (hmul (fun k => a (k + 1)) (fun k => a (k + 1)))
-            (hmul (fun k => a (k + 1)) (fun k => a (k + 1)))) (fun k => a (k + 1)) n +
-          3 * hmul (hmul a (hmul (hmul (fun k => a (k + 1)) (fun k => a (k + 1)))
-            (fun k => a (k + 1)))) (fun k => a (k + 2)) n) := by
-      rw [hAegf, egf_deriv, egf_deriv] at hode
-      simp only [egf_mul] at hode
-      ext n
-      have hn := congr_arg (coeff n) hode
-      rw [map_add, ← map_ofNat C 3, coeff_C_mul] at hn
-      simp only [egf, coeff_mk] at hn ⊢
-      rw [hn]; push_cast; ring
-    exact congr_fun (egf_inj hegf)
-  let b : ℕ → ZMod 2 := fun n => (a n : ZMod 2)
-  have hrec2 : ∀ n : ℕ, b (n + 2) =
-      b (n + 1) + hmul (hmul b (fun k => b (k + 1))) (fun k => b (k + 2)) n := by
-    intro n
-    have h := congr_arg (Int.castRingHom (ZMod 2)) (hrecZ n)
-    simp only [map_add, map_mul, map_ofNat, hmul_map, hmul_map_fun] at h
-    have hsq : hmul (fun k => b (k + 1)) (fun k => b (k + 1)) =
-        fun k => if k = 0 then (1 : ZMod 2) else 0 := by
-      ext k; rw [hmul_self_zmod2]; simp [b, ha1]
-    have hsq2 : hmul (fun k => if k = 0 then (1 : ZMod 2) else 0)
-        (fun k => if k = 0 then (1 : ZMod 2) else 0) =
-        fun k => if k = 0 then (1 : ZMod 2) else 0 := by
-      ext k; rw [hmul_delta_left]
-    have h3 : (3 : ZMod 2) = 1 := by decide
-    change b (n + 2) = _ at h
-    rw [show (Int.castRingHom (ZMod 2) ∘ fun k => a (k + 1)) = fun k => b (k + 1) from rfl,
-      show (Int.castRingHom (ZMod 2) ∘ fun k => a (k + 2)) = fun k => b (k + 2) from rfl,
-      show (Int.castRingHom (ZMod 2) ∘ a) = b from rfl, hsq, hsq2, h3, one_mul] at h
-    have hd1 : hmul (fun k => if k = 0 then (1 : ZMod 2) else 0) (fun k => b (k + 1)) =
-        fun k => b (k + 1) := funext (hmul_delta_left _)
-    rw [hd1] at h
-    exact h
-  have hmatch : ∀ n : ℕ, b n = target n := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      match n with
-      | 0 => simp [b, ha0, target]
-      | 1 => simp [b, ha1, target]
-      | m + 2 =>
-        rw [hrec2 m, target_recurrence m, ih (m + 1) (by omega)]
-        congr 1
-        unfold hmul
-        refine sum_congr rfl fun k hk => ?_
-        have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
-        rcases Nat.eq_zero_or_pos k with rfl | hkpos
-        · simp [b, ha0, target]
-        · dsimp only
-          rw [ih (m - k + 2) (by omega)]
-          congr 2
-          refine sum_congr rfl fun j hj => ?_
-          have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
-          grind
-  intro n _
-  have hbn := hmatch n
-  have hev : Even (a n) ↔ b n = 0 := by
-    rw [even_iff_two_dvd]
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd (a n) 2).symm
-  rw [hev, hbn]
-  unfold target
-  constructor
-  · grind
-  · grind
+    rw [dT] at d
+    linear_combination U*d - derivative ℚ B * inv
+  refine ⟨B,U,rfl,cB,by rw [show U = V⁻¹ from rfl,constantCoeff_inv,hV,inv_one],dB,?_⟩
+  have d3 : derivative ℚ (3:S) = 0 := by rw [← map_ofNat (C (R:=ℚ)),derivative_C]
+  have dV : derivative ℚ V= -(3*B^4+9*A*B^7*U) := by
+    unfold V
+    rw [map_sub,derivative_one,Derivation.leibniz,Derivation.leibniz,derivative_pow,d3,dB]
+    simp only [smul_eq_mul]
+    dsimp only [B]
+    norm_num
+    ring
+  change derivative ℚ V⁻¹ = _
+  rw [derivative_inv',dV]
+  change -U^2 * _ = _
+  linear_combination -3*B^4*U^2*inv
 
-end OMA.P_oeis_a392208
+def jet : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 1
+  | n+1, i, j => i*jet n (i+4) (j+1) + 3*j*jet n (i+4) (j+2)
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a392208.main :=
-  OMA.P_oeis_a392208.prove_a392208
+private lemma iterSum (k m n : ℕ) (x y : S) :
+    (derivative ℚ)^[k] (m • x + n • y) =
+    m • (derivative ℚ)^[k] x + n • (derivative ℚ)^[k] y := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [iterate_succ_apply',ih,map_add,map_nsmul,map_nsmul,
+      iterate_succ_apply',iterate_succ_apply']
+
+theorem coefficient (a : ℕ → ℤ) (A : S)
+    (ha : A = mk (fun n => (a n:ℚ) / (n.factorial:ℚ))) (z : a 0=0)
+    (h : derivative ℚ A = subst (A*(derivative ℚ A)^3) (exp ℚ)) (n : ℕ) :
+    a (n+1) = jet n 1 0 := by
+  obtain ⟨B,U,db,b,u,db',du⟩ := system A (by simp [ha,z]) h
+  have shift (i j : ℕ) :
+      derivative ℚ (B^i*U^j) =
+      i • (B^(i+4)*U^(j+1)) + (3*j) • (B^(i+4)*U^(j+2)) := by
+    rw [Derivation.leibniz,derivative_pow,derivative_pow,db',du]
+    cases i <;> cases j <;>
+      simp only [smul_eq_mul,nsmul_eq_mul,Nat.succ_sub_one,Nat.cast_mul,Nat.cast_ofNat,
+        Nat.cast_zero,Nat.cast_succ,pow_succ] <;> ring
+  have trace (k i j : ℕ) :
+      constantCoeff ((derivative ℚ)^[k] (B^i * U^j)) = (jet k i j : ℚ) := by
+    induction k generalizing i j with
+    | zero => simp [b,u,jet]
+    | succ k ih =>
+      rw [iterate_succ_apply,shift,iterSum,map_add,map_nsmul,map_nsmul,ih,ih,jet]
+      simp [nsmul_eq_mul]
+  have t := trace n 1 0
+  rw [pow_one,pow_zero,mul_one,← db,← iterate_succ_apply,
+    constantCoeff_iterate_derivative,ha,coeff_mk] at t
+  have r : (a (n+1):ℚ) = (jet n 1 0:ℚ) := by
+    rwa [mul_div_cancel₀ _ (by positivity)] at t
+  exact_mod_cast r
+
+private lemma reduce (n i j u v : ℕ) (hi : i ≡ u [MOD 8]) (hj : j ≡ v [MOD 8]) :
+    jet n i j ≡ jet n u v [MOD 8] := by
+  induction n generalizing i j u v with
+  | zero => rfl
+  | succ n ih =>
+    rw [jet,jet]
+    exact (hi.mul (ih _ _ _ _ (hi.add_right 4) (hj.add_right 1))).add
+      ((hj.mul_left 3).mul (ih _ _ _ _ (hi.add_right 4) (hj.add_right 2)))
+
+private theorem cycle (n i j : ℕ) (h : i%4=1) :
+    jet (n+12) i j ≡ jet n i j [MOD 8] := by
+  have seed : ∀ u v : Fin 8, u.val%4=1 → jet 12 u.val v.val % 8 = 1 := by
+    decide +kernel
+  induction n generalizing i j with
+  | zero =>
+    have e := reduce 12 i j (i%8) (j%8) (by simp [Nat.ModEq]) (by simp [Nat.ModEq])
+    exact e.trans (seed ⟨i%8,by omega⟩ ⟨j%8,by omega⟩ (by dsimp; omega))
+  | succ n ih =>
+    rw [Nat.succ_add,jet,jet]
+    exact ((ih _ _ (by omega)).mul_left i).add ((ih _ _ (by omega)).mul_left (3*j))
+
+theorem period (n : ℕ) : jet n 1 0 % 8 = jet (n%12) 1 0 % 8 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases lt : n<12
+    · rw [Nat.mod_eq_of_lt lt]
+    obtain ⟨k,rfl⟩ : ∃ k, n=k+12 := ⟨n-12,by omega⟩
+    exact (cycle k 1 0 rfl).trans ((ih k (by omega)).trans (by rw [Nat.add_mod_right]))
+
+theorem optimal :
+    IsLeast {p : ℕ | 0<p ∧ ∀ n, jet (n+p) 1 0 % 8 = jet n 1 0 % 8} 12 := by
+  refine ⟨⟨by decide,fun n => cycle n 1 0 rfl⟩,?_⟩
+  intro p hp
+  by_contra! l
+  have q : ∀ j : Fin 12, 0<j.val → ∃ k : Fin 12,
+      jet ((k.val+j.val)%12) 1 0 % 8 ≠ jet k.val 1 0 % 8 := by decide +kernel
+  obtain ⟨k,hk⟩ := q ⟨p,l⟩ hp.1
+  exact hk ((period (k.val+p)).symm.trans (hp.2 k.val))
+
+end
+end DerivativeCycle
+
+open DerivativeCycle in
+theorem OMA.solution : type_of% @OMA.S_oeis_a392208.main := by
+  intro a A h z e n hn
+  obtain ⟨k,rfl⟩ : ∃ k, n=k+1 := ⟨n-1,by omega⟩
+  rw [coefficient a A h z e,Int.even_coe_nat,Nat.even_iff]
+  have r := period k
+  have t : ∀ i : Fin 12, jet i.val 1 0 % 8 % 2 = 0 ↔ 3 ∣ i.val+1 := by decide +kernel
+  have b := t ⟨k%12,by omega⟩
+  dsimp only at b
+  rw [←r,Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 8)] at b
+  exact b.trans (by omega)
