@@ -41,9 +41,7 @@ private theorem stores_push {L q : ℕ} {f : Coloring L q} {pos : ℕ} {s : Stat
   intro r j hj
   unfold push
   split
-  · rename_i hr
-    have h : v = j := Fin.ext (by omega)
-    rw [h]
+  · grind
   · rename_i hr
     exact hs ⟨r.val - 1, by omega⟩ j (by dsimp; omega)
 
@@ -52,10 +50,7 @@ private theorem gridTest_spec {L q : ℕ} (allow : Vertex L → Fin q → Bool)
     gridTest allow v.val s (f v) = true ↔
       allow v (f v) = true ∧
         ∀ u : Vertex L, earlierNeighbor L u.val v.val → f u ≠ f v := by
-  have hL : 0 < L := by
-    apply Nat.pos_of_ne_zero
-    intro h
-    simpa [h] using v.isLt
+  have hL : 0 < L := by grind
   have hleft :
       (if v.val % L ≠ 0 then
         if h : 0 < L then decide (s ⟨0, h⟩ ≠ f v) else false
@@ -72,9 +67,7 @@ private theorem gridTest_spec {L q : ℕ} (allow : Vertex L → Fin q → Bool)
       have hstore := hs ⟨0, hL⟩ u (by simpa using hu)
       rw [hstore]
       constructor
-      · intro h w _ hw
-        have he : w = u := Fin.ext (by omega)
-        simpa [he] using h
+      · grind
       · intro h
         exact h u hm hu
     · simp [hm]
@@ -89,27 +82,16 @@ private theorem gridTest_spec {L q : ℕ} (allow : Vertex L → Fin q → Bool)
       have hstore := hs ⟨L - 1, by omega⟩ u (by dsimp; omega)
       rw [hstore]
       constructor
-      · intro h w hw
-        have he : w = u := Fin.ext (by have := hw.2; omega)
-        simpa [he] using h
+      · grind
       · intro h
         exact h u ⟨hL, hu⟩
-    · rw [dif_neg (fun h => hv h.2)]
-      simp only [true_iff]
-      intro u he
-      have := he.2
-      omega
+    · grind
   unfold gridTest
   rw [dif_pos v.isLt]
   simp only [Bool.and_eq_true, hleft, habove, earlierNeighbor]
   constructor
-  · rintro ⟨⟨ha, hl⟩, ht⟩
-    refine ⟨ha, fun u hu => ?_⟩
-    rcases hu with hu | hu
-    · exact hl u hu.1 hu.2
-    · exact ht u hu
-  · rintro ⟨ha, h⟩
-    exact ⟨⟨ha, fun u h₁ h₂ => h u (Or.inl ⟨h₁, h₂⟩)⟩, fun u hu => h u (Or.inr hu)⟩
+  · grind
+  · grind
 
 private theorem accepts_grid {L q : ℕ} (allow : Vertex L → Fin q → Bool)
     (f : Coloring L q) (n pos : ℕ) (hp : pos + n = L * L)
@@ -138,14 +120,8 @@ private theorem accepts_grid {L q : ℕ} (allow : Vertex L → Fin q → Bool)
         (Fin.tail (fun j : Fin (n + 1) => f ⟨pos + j.val, by omega⟩))) = true ↔ _
     rw [Bool.and_eq_true, gridTest_spec allow f v s hs, htail, hnext]
     constructor
-    · rintro ⟨hv, ht⟩ w hw
-      by_cases he : w.val = pos
-      · have h : w = v := Fin.ext he
-        rw [h]
-        exact hv
-      · exact ht w (by omega)
-    · intro h
-      exact ⟨h v (by rfl), fun w hw => h w (by omega)⟩
+    · grind
+    · grind
 
 private theorem accepts_full {L q : ℕ} (allow : Vertex L → Fin q → Bool)
     (f : Coloring L q) (s : State L q) :
@@ -153,10 +129,7 @@ private theorem accepts_full {L q : ℕ} (allow : Vertex L → Fin q → Bool)
       Proper f ∧ ∀ v, allow v (f v) = true := by
   have h := accepts_grid allow f (L * L) 0 (Nat.zero_add _) s
     (by intro r j hj; omega)
-  have hinput : (fun j : Vertex L => f ⟨0 + j.val, by simp⟩) = f := by
-    funext j
-    apply congrArg f
-    exact Fin.ext (Nat.zero_add _)
+  have hinput : (fun j : Vertex L => f ⟨0 + j.val, by simp⟩) = f := by simp
   rw [hinput] at h
   rw [h]
   constructor
@@ -166,9 +139,8 @@ private theorem accepts_full {L q : ℕ} (allow : Vertex L → Fin q → Bool)
     change earlierNeighbor L u.val v.val ∨ earlierNeighbor L v.val u.val at huv
     rcases huv with huv | huv
     · exact (h v (Nat.zero_le _)).2 u huv
-    · exact ((h u (Nat.zero_le _)).2 v huv).symm
-  · rintro ⟨hf, ha⟩ v _
-    exact ⟨ha v, fun u hu => hf u v (Or.inl hu)⟩
+    · grind
+  · tauto
 
 open scoped Classical in
 private theorem gridCount_spec (L q : ℕ) (allow : Vertex L → Fin q → Bool) :
@@ -244,7 +216,7 @@ private theorem allPairProbabilities_spec (L q : ℕ) :
     apply Vector.ext
     intro j hj
     simp only [Vector.getElem_map, Vector.getElem_ofFn, agreementProbability]
-    exact congrArg (fun n : ℕ => (n : ℚ) / totalColorings L q) (hn ⟨i, hi⟩ ⟨j, hj⟩)
+    tauto
 
 private def window {L : ℕ} (k : Vertex L) : Finset (Vertex L) :=
   Finset.univ.filter fun v => v.val ≤ k.val ∧ k.val ≤ v.val + L
@@ -264,14 +236,11 @@ private theorem window_size {L : ℕ} (k : Vertex L) : (window k).card ≤ L + 1
   · intro u hu v hv he
     have hu' := (mem_window u k).mp hu
     have hv' := (mem_window v k).mp hv
-    exact Fin.ext (by dsimp at he; omega)
+    grind
 
 private theorem earlierNeighbor_order {L : ℕ} {u v : Vertex L}
     (h : earlierNeighbor L u.val v.val) : u.val ≤ v.val ∧ v.val ≤ u.val + L := by
-  have hL : 0 < L := by
-    apply Nat.pos_of_ne_zero
-    intro h
-    simpa [h] using v.isLt
+  have hL : 0 < L := by grind
   rcases h with ⟨_, he⟩ | ⟨_, he⟩ <;> omega
 
 private theorem path_family (L : ℕ) :
@@ -297,8 +266,7 @@ private theorem path_family (L : ℕ) :
       · exact Or.inl rfl
       rcases hc with h | hc
       · exact Or.inl h
-      exact Or.inr ⟨ha.1.trans (show a.val ≤ b.val from hab),
-        (show b.val ≤ c.val from hbc).trans hc.2⟩
+      grind
   · intro i k
     exact (Finset.card_insert_le i (window k)).trans (Nat.add_le_add_right (window_size k) 1)
   · intro u v

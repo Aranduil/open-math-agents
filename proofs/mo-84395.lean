@@ -1,72 +1,64 @@
 import OMAStatements.S_mo_84395
-import Mathlib
 
-namespace OMA.P84395
+namespace OMA.P_mo_84395
+
 open OMA.S_mo_84395
 
-def Lgen : ℕ → OMA.S_mo_84395.Complex
-  | 1 => {{0}}
-  | 2 => {{0, 1}}
-  | 3 => {{0, 2}, {1}}
-  | 4 => {{0, 3}, {1, 2}, {1, 3}}
-  | 5 => {{0, 1}, {0, 4}, {1, 3}, {2, 3}, {2, 4}}
-  | _ => ∅
+-- The ten facets of the six-vertex triangulation of the real projective plane.
+private def facets : S_mo_84395.Complex :=
+  {{0, 1, 2}, {0, 1, 3}, {0, 2, 4}, {0, 3, 5}, {0, 4, 5},
+   {1, 2, 5}, {1, 3, 4}, {1, 4, 5}, {2, 3, 4}, {2, 3, 5}}
 
-def Kx : OMA.S_mo_84395.Complex := {(∅ : Face), {0}, {1}, {2}, {3}, {4}, {5}, {0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 3}, {2, 4}, {2, 5}, {3, 4}, {3, 5}, {4, 5}, {0, 1, 2}, {0, 1, 5}, {0, 2, 3}, {0, 3, 4}, {0, 4, 5}, {1, 2, 4}, {1, 3, 4}, {1, 3, 5}, {2, 3, 5}, {2, 4, 5}}
+private def attachingFacets (i : ℕ) : S_mo_84395.Complex := facets.filter (fun t => i ∈ t)
 
-lemma stage_eq : stage Lgen 5 = Kx := by decide +kernel
+private def K : S_mo_84395.Complex := stage attachingFacets 5
 
-def zc (e : Face) : ℤ :=
-  if e = {0, 1} then 1 else if e = {0, 5} then -1 else if e = {1, 2} then 1 else
-  if e = {1, 3} then 1 else if e = {1, 4} then -1 else if e = {2, 3} then 1 else
-  if e = {2, 4} then 1 else if e = {2, 5} then -1 else if e = {3, 4} then 1 else
-  if e = {3, 5} then 1 else if e = {4, 5} then 1 else 0
+-- The oriented edge cycle 0 → 5 → 1 → 0.
+private def z (s : Face) : ℤ :=
+  if s = {0, 5} then 1 else if s ∈ ({{0, 1}, {1, 5}} : S_mo_84395.Complex) then -1 else 0
 
-def wc (e : Face) : ℤ :=
-  if e = {0, 1} ∨ e = {0, 2} ∨ e = {1, 5} ∨ e = {2, 3} ∨ e = {3, 5} then 1 else 0
+private def c (s : Face) : ℤ :=
+  if s ∈ ({{1, 2, 5}, {1, 3, 4}, {1, 4, 5}, {2, 3, 5}} : S_mo_84395.Complex) then 1
+  else if s ∈ facets then -1 else 0
 
-def delta (e t : Face) : ℤ :=
-  (if incidence e t = 1 then 1 else 0) - (if incidence e t = -1 then 1 else 0)
+private theorem cycle : ∀ s ∈ K, s.card = 1 → boundary K z s = 0 := by
+  decide
 
-def coef (K : OMA.S_mo_84395.Complex) (t : Face) : ℤ :=
-  ∑ e ∈ K.filter (fun e => e.card = 2), wc e * delta e t
+private theorem twice_boundary : ∀ s ∈ K, s.card = 2 → boundary K c s = 2 * z s := by
+  decide
 
-lemma boundary_eq (K : OMA.S_mo_84395.Complex) (b : Face → ℤ) (e : Face) :
-    boundary K b e = ∑ t ∈ K, b t * delta e t := by
-  unfold boundary delta
-  rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  split_ifs <;> ring
+private theorem boundary_eq (b : Face → ℤ) (s : Face) (P N : S_mo_84395.Complex)
+    (hp : K.filter (fun t => incidence s t = 1) = P)
+    (hn : K.filter (fun t => incidence s t = -1) = N) :
+    boundary K b s = (∑ t ∈ P, b t) - ∑ t ∈ N, b t := by
+  rw [boundary, hp, hn]
 
-lemma pairing (K : OMA.S_mo_84395.Complex) (b : Face → ℤ) :
-    ∑ e ∈ K.filter (fun e => e.card = 2), wc e * boundary K b e = ∑ t ∈ K, b t * coef K t := by
-  simp_rw [boundary_eq, Finset.mul_sum, coef, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun e _ => ?_
-  ring
+-- The sum of the boundary coefficients on 01, 02, 13, 24 and 34 is even,
+-- since each triangle meets this set of edges in zero or two edges.
+private theorem not_boundary (b : Face → ℤ)
+    (hb : ∀ s ∈ K, s.card = 2 → boundary K b s = z s) : False := by
+  have h01 := hb {0, 1} (by decide) (by decide)
+  have h02 := hb {0, 2} (by decide) (by decide)
+  have h13 := hb {1, 3} (by decide) (by decide)
+  have h24 := hb {2, 4} (by decide) (by decide)
+  have h34 := hb {3, 4} (by decide) (by decide)
+  rw [boundary_eq b {0, 1} {{0, 1, 2}, {0, 1, 3}} ∅ (by decide) (by decide),
+    Finset.sum_pair (by decide), Finset.sum_empty, sub_zero, show z {0, 1} = -1 by decide] at h01
+  rw [boundary_eq b {0, 2} {{0, 2, 4}} {{0, 1, 2}} (by decide) (by decide),
+    Finset.sum_singleton, Finset.sum_singleton, show z {0, 2} = 0 by decide] at h02
+  rw [boundary_eq b {1, 3} {{0, 1, 3}, {1, 3, 4}} ∅ (by decide) (by decide),
+    Finset.sum_pair (by decide), Finset.sum_empty, sub_zero, show z {1, 3} = 0 by decide] at h13
+  rw [boundary_eq b {2, 4} {{0, 2, 4}} {{2, 3, 4}} (by decide) (by decide),
+    Finset.sum_singleton, Finset.sum_singleton, show z {2, 4} = 0 by decide] at h24
+  rw [boundary_eq b {3, 4} {{1, 3, 4}, {2, 3, 4}} ∅ (by decide) (by decide),
+    Finset.sum_pair (by decide), Finset.sum_empty, sub_zero, show z {3, 4} = 0 by decide] at h34
+  omega
 
-lemma coef_even : ∀ t ∈ Kx, (2 : ℤ) ∣ coef Kx t := by decide +kernel
+end OMA.P_mo_84395
 
-lemma z_odd : ¬ (2 : ℤ) ∣ ∑ e ∈ Kx.filter (fun e => e.card = 2), wc e * zc e := by decide +kernel
-
-lemma z_cycle : ∀ s ∈ Kx, s.card = 1 → boundary Kx zc s = 0 := by decide +kernel
-
-lemma z_torsion : ∀ s ∈ Kx, s.card = 1 + 1 → boundary Kx (fun _ => 1) s = ((2 : ℕ) : ℤ) * zc s := by
-  decide +kernel
-
-end OMA.P84395
-
-open OMA.P84395 OMA.S_mo_84395 in
+open OMA.P_mo_84395 in
 theorem OMA.solution : type_of% @OMA.S_mo_84395.main := by
   intro h
-  have hT := h Lgen 5
-  rw [stage_eq] at hT
-  obtain ⟨b, hb⟩ := hT 1 zc (Or.inr z_cycle) 2 (by norm_num) ⟨fun _ => 1, z_torsion⟩
-  apply z_odd
-  have : ∑ e ∈ Kx.filter (fun e => e.card = 2), wc e * zc e =
-      ∑ e ∈ Kx.filter (fun e => e.card = 2), wc e * boundary Kx b e := by
-    refine Finset.sum_congr rfl fun e he => ?_
-    rw [Finset.mem_filter] at he
-    rw [hb e he.1 he.2]
-  rw [this, pairing]
-  exact Finset.dvd_sum fun t ht => dvd_mul_of_dvd_right (coef_even t ht) _
+  have ht : OMA.S_mo_84395.TorsionFreeHomology K := h attachingFacets 5
+  obtain ⟨b, hb⟩ := ht 1 z (Or.inr cycle) 2 (by decide) ⟨c, twice_boundary⟩
+  exact not_boundary b hb

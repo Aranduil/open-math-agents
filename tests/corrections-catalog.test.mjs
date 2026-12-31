@@ -62,6 +62,9 @@ test("cards and pages inherit external prizes and curated utility without alteri
 test("offered catalogue search excludes earlier editions while ordinary search keeps them", async () => {
   const offered = await search({ offered: true });
   assert.deepEqual(offered.items.map(p => p.id).sort(), ["award-c3", "ComplexityTheory.P_ne_NP-c3", "unmarked-c2"].sort());
+  assert.deepEqual(await search({ offered: true, limit: 2 }), { total: 3, items: offered.items.slice(0, 2) });
+  assert.deepEqual(await search({ offered: true, limit: 2 }, "hasMore"), { hasMore: true, items: offered.items.slice(0, 2) });
+  assert.deepEqual(await search({ offered: true, offset: 1, limit: 2 }, "hasMore"), { hasMore: false, items: offered.items.slice(1) });
   assert.equal((await search({})).items.length, ids.length);
   assert.equal(statementCorrections.parent("unmarked-c2"), undefined);
   assert.equal(statementCorrections.newest("unmarked"), "unmarked");

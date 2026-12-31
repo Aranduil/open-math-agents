@@ -33,6 +33,24 @@ lemma zmod2_eq_of_add_eq_zero {R : Type*} [Ring R] [Algebra (ZMod 2) R] {x y : R
     _ = y := by rw [h, zero_add]
 
 
+private lemma aeval_polyA_pow {L : Type*} [Field L] [Algebra (ZMod 2) L]
+    {e r k m : ℕ} {y : L} (hy : y ^ m = y ^ (2 ^ e * r * k) + 1) :
+    aeval (y ^ (2 ^ e * r)) (PolyA e r k m) = 0 := by
+  let q := 2 ^ e * r
+  have hz_eq : (y ^ q) ^ m = ((y ^ q) ^ k + 1) ^ q := by
+    calc (y ^ q) ^ m = (y ^ m) ^ q := by rw [← pow_mul, mul_comm, pow_mul]
+      _ = (y ^ (q * k) + 1) ^ q := by rw [hy]
+      _ = ((y ^ q) ^ k + 1) ^ q := by simp only [pow_mul]
+  simp only [PolyA, map_add, map_pow, aeval_X, map_one]
+  rw [hz_eq]
+  exact zmod2_add_self (((y ^ q) ^ k + 1) ^ q)
+private lemma one_le_natDegree_of_not_isUnit {P : Polynomial (ZMod 2)} (h0 : P ≠ 0)
+    (hnu : ¬ IsUnit P) : 1 ≤ P.natDegree := by
+  by_contra h
+  have hP0 : P.natDegree = 0 := by omega
+  have hPC := eq_C_of_natDegree_eq_zero hP0
+  exact hnu (hPC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr (fun hc => h0 (by rw [hPC, hc, map_zero]))))
+
 lemma coeff_comp_X_pow (P : Polynomial (ZMod 2)) {p : ℕ} (hp : 0 < p) (n : ℕ) :
     (P.comp (X ^ p)).coeff n = if p ∣ n then P.coeff (n / p) else 0 := by
   induction P using Polynomial.induction_on' with
@@ -54,9 +72,6 @@ lemma coeff_comp_X_pow (P : Polynomial (ZMod 2)) {p : ℕ} (hp : 0 < p) (n : ℕ
 lemma natDegree_polyA {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m) :
     (PolyA e r k m).natDegree = m ∧ (PolyA e r k m).Monic := by
   unfold PolyA
-  have hq_pos : 0 < 2 ^ e * r := by
-    obtain ⟨r', rfl⟩ := hr
-    simp
   have hdeg_tail : ((X ^ k + 1 : Polynomial (ZMod 2)) ^ (2 ^ e * r)).natDegree < m := by
     have h1 : (X ^ k + 1 : Polynomial (ZMod 2)).natDegree ≤ k := by
       refine le_trans (natDegree_add_le _ _) ?_
@@ -75,10 +90,6 @@ lemma natDegree_polyA {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r 
 lemma natDegree_polyB {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m) :
     (PolyB e r k m).natDegree = m ∧ (PolyB e r k m).Monic := by
   unfold PolyB
-  have hq_pos : 0 < 2 ^ e * r * k := by
-    obtain ⟨r', rfl⟩ := hr
-    obtain ⟨k', rfl⟩ := hk
-    simp
   have hdeg_tail : (X ^ (2 ^ e * r * k) + 1 : Polynomial (ZMod 2)).natDegree < m := by
     refine lt_of_le_of_lt (natDegree_add_le _ _) ?_
     simp only [natDegree_X_pow, natDegree_one]
@@ -97,29 +108,19 @@ lemma exists_irred_factor_lt_deg {P : Polynomial (ZMod 2)} (hdeg : 2 ≤ P.natDe
   have hP0 : P ≠ 0 := by grind
   have hPnunit : ¬ IsUnit P := by
     intro hu
-    have := Polynomial.natDegree_eq_zero_of_isUnit hu
+    have := natDegree_eq_zero_of_isUnit hu
     omega
   rw [irreducible_iff] at hred
   push Not at hred
   obtain ⟨a, b, hPab, ha_nu, hb_nu⟩ := hred hPnunit
   have ha0 : a ≠ 0 := fun h => hP0 (by rw [hPab, h, zero_mul])
   have hb0 : b ≠ 0 := fun h => hP0 (by rw [hPab, h, mul_zero])
-  have hb_deg : 1 ≤ b.natDegree := by
-    by_contra h0
-    have hb_eq0 : b.natDegree = 0 := by omega
-    have hbC := Polynomial.eq_C_of_natDegree_eq_zero hb_eq0
-    have hc0 : b.coeff 0 ≠ 0 := fun h => hb0 (by rw [hbC, h, map_zero])
-    exact hb_nu (hbC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
+  have hb_deg : 1 ≤ b.natDegree := one_le_natDegree_of_not_isUnit hb0 hb_nu
   have hdeg_sum : P.natDegree = a.natDegree + b.natDegree := by
     rw [hPab, natDegree_mul ha0 hb0]
   obtain ⟨f, hf_irred, hfa⟩ := WfDvdMonoid.exists_irreducible_factor ha_nu ha0
-  have hf_deg1 : 1 ≤ f.natDegree := by
-    by_contra h0
-    have hf_eq0 : f.natDegree = 0 := by omega
-    have hfC := Polynomial.eq_C_of_natDegree_eq_zero hf_eq0
-    have hc0 : f.coeff 0 ≠ 0 := fun h => hf_irred.ne_zero (by rw [hfC, h, map_zero])
-    exact hf_irred.not_isUnit (hfC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
-  have hf_le_a : f.natDegree ≤ a.natDegree := Polynomial.natDegree_le_of_dvd hfa ha0
+  have hf_deg1 : 1 ≤ f.natDegree := one_le_natDegree_of_not_isUnit hf_irred.ne_zero hf_irred.not_isUnit
+  have hf_le_a : f.natDegree ≤ a.natDegree := natDegree_le_of_dvd hfa ha0
   refine ⟨f, hf_irred, dvd_trans hfa ⟨b, hPab⟩, hf_deg1, by omega⟩
 
 lemma poly_dvd_of_aeval_zero {L : Type*} [Field L] [Algebra (ZMod 2) L]
@@ -179,15 +180,7 @@ lemma part_i {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m)
     exact zmod2_eq_of_add_eq_zero h0
   let q := 2 ^ e * r
   let z : L := y ^ q
-  have hzA : aeval z (PolyA e r k m) = 0 := by
-    have hz_eq : z ^ m = (z ^ k + 1) ^ q := by
-      calc z ^ m = (y ^ q) ^ m := rfl
-        _ = (y ^ m) ^ q := by rw [← pow_mul, mul_comm, pow_mul]
-        _ = (y ^ (q * k) + 1) ^ q := by rw [hy_eq]
-        _ = (z ^ k + 1) ^ q := by simp only [z, pow_mul]
-    simp only [PolyA, map_add, map_pow, aeval_X, map_one]
-    rw [hz_eq]
-    exact zmod2_add_self _
+  have hzA : aeval z (PolyA e r k m) = 0 := aeval_polyA_pow hy_eq
   -- Pigeonhole: maps (Fin m → ZMod 2) → L has domain size 2^m > 2^(f.natDegree) = card L
   have hcardL : Nat.card L = 2 ^ f.natDegree := card_adjoinRoot_zmod2 hf_irred
   have : Module.Finite (ZMod 2) L := (AdjoinRoot.powerBasis hf_irred.ne_zero).finite
@@ -231,7 +224,7 @@ lemma part_i {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m)
       simp only [evalVec, sub_mul, Finset.sum_sub_distrib]
     rw [heq', heq, sub_self]
   have hAdvdP : PolyA e r k m ∣ P := poly_dvd_of_aeval_zero hA hzA hP_eval
-  have hle_deg := Polynomial.natDegree_le_of_dvd hAdvdP hP_ne0
+  have hle_deg := natDegree_le_of_dvd hAdvdP hP_ne0
   omega
 
 lemma part_ii_c {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m)
@@ -252,7 +245,7 @@ lemma part_ii_c {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < 
   have hf_deg : (X ^ m' + X ^ s + 1 : Polynomial (ZMod 2)).natDegree = m' := by grind [add_assoc, natDegree_add_eq_left_of_natDegree_lt, natDegree_X_pow, natDegree_one]
   have hf_nu : ¬ IsUnit (X ^ m' + X ^ s + 1 : Polynomial (ZMod 2)) := by
     intro hu
-    have := Polynomial.natDegree_eq_zero_of_isUnit hu
+    have := natDegree_eq_zero_of_isUnit hu
     omega
   rw [sq] at hBsq
   rcases hB.isUnit_or_isUnit hBsq with hu | hu <;> exact hf_nu hu
@@ -293,15 +286,7 @@ lemma part_ii_a {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < 
     rw [h0, zero_pow (by omega : m ≠ 0), zero_pow (by omega : q * k ≠ 0), zero_add] at hy_eq
     grind
   let z : L := y ^ q
-  have hzA : aeval z (PolyA e r k m) = 0 := by
-    have hz_eq : z ^ m = (z ^ k + 1) ^ q := by
-      calc z ^ m = (y ^ q) ^ m := rfl
-        _ = (y ^ m) ^ q := by rw [← pow_mul, mul_comm, pow_mul]
-        _ = (y ^ (q * k) + 1) ^ q := by rw [hy_eq]
-        _ = (z ^ k + 1) ^ q := by simp only [z, pow_mul]
-    simp only [PolyA, map_add, map_pow, aeval_X, map_one]
-    rw [hz_eq]
-    exact zmod2_add_self _
+  have hzA : aeval z (PolyA e r k m) = 0 := aeval_polyA_pow hy_eq
   -- Express y as a polynomial in z over ZMod 2!
   have htot_pos : 0 < Nat.totient m := Nat.totient_pos.mpr (by omega)
   let a := q ^ (Nat.totient m - 1)
@@ -343,78 +328,48 @@ lemma part_ii_a {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < 
       _ = (((z ^ k + 1) ^ b) ^ (2 ^ m - 2) * (z ^ k + 1) ^ b) * y := by rw [hinv_eq]
       _ = (z ^ k + 1) ^ b * y * ((z ^ k + 1) ^ b) ^ (2 ^ m - 2) := by ring
   -- Since A is reducible of degree m, it factors as A = g1 * g2 with 1 ≤ deg g1, deg g2 < m
-  have hAnu : ¬ IsUnit (PolyA e r k m) := by
-    intro hu; have := Polynomial.natDegree_eq_zero_of_isUnit hu; omega
-  rw [irreducible_iff] at hAn
-  push Not at hAn
-  obtain ⟨g₁, g₂, hAg, hg1_nu, hg2_nu⟩ := hAn hAnu
-  have hg1_0 : g₁ ≠ 0 := fun h => hmonA.ne_zero (by rw [hAg, h, zero_mul])
-  have hg2_0 : g₂ ≠ 0 := fun h => hmonA.ne_zero (by rw [hAg, h, mul_zero])
-  have hdeg_g1 : 1 ≤ g₁.natDegree := by
-    by_contra h0
-    have hC := Polynomial.eq_C_of_natDegree_eq_zero (by omega : g₁.natDegree = 0)
-    have hc0 : g₁.coeff 0 ≠ 0 := fun h => hg1_0 (by rw [hC, h, map_zero])
-    exact hg1_nu (hC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
-  have hdeg_g2 : 1 ≤ g₂.natDegree := by
-    by_contra h0
-    have hC := Polynomial.eq_C_of_natDegree_eq_zero (by omega : g₂.natDegree = 0)
-    have hc0 : g₂.coeff 0 ≠ 0 := fun h => hg2_0 (by rw [hC, h, map_zero])
-    exact hg2_nu (hC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
-  have hsum_deg : g₁.natDegree + g₂.natDegree = m := by
-    rw [← natDegree_mul hg1_0 hg2_0, ← hAg, hdegA]
-  have hprod0 : aeval z g₁ * aeval z g₂ = 0 := by grind
+  obtain ⟨f, hf_irred, hf_dvd, hf_deg1, hf_lt⟩ :=
+    exists_irred_factor_lt_deg (by omega : 2 ≤ (PolyA e r k m).natDegree) hAn
+  obtain ⟨hh, hAg⟩ := hf_dvd
+  have hf0 : f ≠ 0 := hf_irred.ne_zero
+  have hh0 : hh ≠ 0 := fun h => hmonA.ne_zero (by rw [hAg, h, mul_zero])
+  have hprod0 : aeval z f * aeval z hh = 0 := by
+    rw [← map_mul, ← hAg]; exact hzA
   obtain ⟨g, hgz, hg0, hg_lt⟩ : ∃ g : Polynomial (ZMod 2), aeval z g = 0 ∧ g ≠ 0 ∧ g.natDegree < m := by
     rcases mul_eq_zero.mp hprod0 with h1 | h2
-    · grind
-    · grind
+    · exact ⟨f, h1, hf0, by omega⟩
+    · refine ⟨hh, h2, hh0, ?_⟩
+      have hmul : (PolyA e r k m).natDegree = f.natDegree + hh.natDegree := by
+        rw [hAg, natDegree_mul hf0 hh0]
+      omega
   -- Every element of L is aeval z Q for some Q with deg Q < g.natDegree!
   -- Normalize g to be monic (over ZMod 2, every nonzero polynomial is ALREADY monic!)
   have hg_monic : g.Monic := by
-    have hlc : g.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hg0
-    have h1 : g.leadingCoeff = 1 := by
-      have h01 : g.leadingCoeff = 0 ∨ g.leadingCoeff = 1 := by
-        generalize g.leadingCoeff = c
-        fin_cases c
-        · exact Or.inl rfl
-        · exact Or.inr rfl
-      grind
-    exact h1
+    generalize hc : g.leadingCoeff = c at *
+    fin_cases c
+    · exact absurd hc (leadingCoeff_ne_zero.mpr hg0)
+    · exact hc
   let evalLow : (Fin g.natDegree → ZMod 2) → L := fun c => ∑ i : Fin g.natDegree, algebraMap (ZMod 2) L (c i) * z ^ i.1
   have hsurj : Function.Surjective evalLow := by
     intro w
     obtain ⟨P, rfl⟩ := AdjoinRoot.mk_surjective w
     let Q := (P.comp R) %ₘ g
     have hQ_eval : aeval z Q = AdjoinRoot.mk (PolyB e r k m) P := by
-      have hdiv := Polynomial.modByMonic_add_div (P.comp R) g
+      have hdiv := modByMonic_add_div (P.comp R) g
       have hev := congrArg (aeval z) hdiv
       rw [map_add, map_mul, hgz, zero_mul, add_zero] at hev
       rw [hev, aeval_comp, ← hy_poly]
       exact AdjoinRoot.aeval_eq P
-    have hQ_deg : ∀ j : ℕ, g.natDegree ≤ j → Q.coeff j = 0 := by
-      intro j hj
-      by_cases hQ0 : Q = 0
+    have hQ_sum : Q = ∑ i : Fin g.natDegree, C (Q.coeff i.1) * X ^ i.1 := by
+      rcases eq_or_ne Q 0 with hQ0 | hQ0
       · simp [hQ0]
       · have hlt : Q.natDegree < g.natDegree := by
-          have := Polynomial.degree_modByMonic_lt (P.comp R) hg_monic
-          rwa [Polynomial.degree_eq_natDegree hQ0, Polynomial.degree_eq_natDegree hg0,
-            Nat.cast_lt] at this
-        exact coeff_eq_zero_of_natDegree_lt (by omega)
+          have := degree_modByMonic_lt (P.comp R) hg_monic
+          rwa [degree_eq_natDegree hQ0, degree_eq_natDegree hg0, Nat.cast_lt] at this
+        nth_rewrite 1 [as_sum_range_C_mul_X_pow' Q hlt]
+        exact (Fin.sum_univ_eq_sum_range (fun i => C (Q.coeff i) * X ^ i) g.natDegree).symm
     refine ⟨fun i => Q.coeff i.1, ?_⟩
     rw [← hQ_eval]
-    have hQ_sum : Q = ∑ i : Fin g.natDegree, C (Q.coeff i.1) * X ^ i.1 := by
-      ext j
-      rw [finsetSum_coeff]
-      simp only [coeff_C_mul, coeff_X_pow]
-      by_cases hj : j < g.natDegree
-      · rw [Finset.sum_eq_single ⟨j, hj⟩]
-        · simp
-        · intro i _ hij; have : j ≠ i.1 := fun h => hij (Fin.ext h.symm); simp [this]
-        · intro hnot; exact absurd (Finset.mem_univ _) hnot
-      · rw [hQ_deg j (by omega)]
-        symm
-        refine Finset.sum_eq_zero fun i _ => ?_
-        have : j ≠ i.1 := by omega
-        simp [this]
     conv_rhs => rw [hQ_sum]
     simp [evalLow]
   have hcard_le := Fintype.card_le_of_surjective evalLow hsurj
@@ -459,24 +414,24 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
   have hB_comp : PolyB e r k m = Cpoly.comp (X ^ p) := by simp_all [PolyB, Cpoly, pow_mul]
   have hC_irred : Irreducible Cpoly := by
     have hCnu : ¬ IsUnit Cpoly := by
-      intro hu; have := Polynomial.natDegree_eq_zero_of_isUnit hu; omega
+      intro hu; have := natDegree_eq_zero_of_isUnit hu; omega
     refine ⟨hCnu, fun a b hab => ?_⟩
     have hBfac : PolyB e r k m = a.comp (X ^ p) * b.comp (X ^ p) := by aesop
     rcases hB.isUnit_or_isUnit hBfac with hua | hub
     · left
       have ha0 : a ≠ 0 := fun h => hC_deg.2.ne_zero (by rw [hab, h, zero_mul])
-      have hdeg0 : (a.comp (X ^ p)).natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hua
+      have hdeg0 : (a.comp (X ^ p)).natDegree = 0 := natDegree_eq_zero_of_isUnit hua
       rw [natDegree_comp, natDegree_X_pow] at hdeg0
       have ha_deg0 : a.natDegree = 0 := by aesop
-      have haC := Polynomial.eq_C_of_natDegree_eq_zero ha_deg0
+      have haC := eq_C_of_natDegree_eq_zero ha_deg0
       have hc0 : a.coeff 0 ≠ 0 := fun h => ha0 (by rw [haC, h, map_zero])
       exact haC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0)
     · right
       have hb0 : b ≠ 0 := fun h => hC_deg.2.ne_zero (by rw [hab, h, mul_zero])
-      have hdeg0 : (b.comp (X ^ p)).natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hub
+      have hdeg0 : (b.comp (X ^ p)).natDegree = 0 := natDegree_eq_zero_of_isUnit hub
       rw [natDegree_comp, natDegree_X_pow] at hdeg0
       have hb_deg0 : b.natDegree = 0 := by aesop
-      have hbC := Polynomial.eq_C_of_natDegree_eq_zero hb_deg0
+      have hbC := eq_C_of_natDegree_eq_zero hb_deg0
       have hc0 : b.coeff 0 ≠ 0 := fun h => hb0 (by rw [hbC, h, map_zero])
       exact hbC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0)
   -- Suffices to show orderOf (2 : ZMod p) ∣ d
@@ -538,7 +493,7 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
   obtain ⟨G0, hG0⟩ := AdjoinRoot.mk_surjective γ₀
   let G : Polynomial (ZMod 2) := G0 %ₘ Cpoly
   have hG_mk : AdjoinRoot.mk Cpoly G = γ₀ := by
-    have hdiv := Polynomial.modByMonic_add_div G0 Cpoly
+    have hdiv := modByMonic_add_div G0 Cpoly
     have hmk := congrArg (AdjoinRoot.mk Cpoly) hdiv
     rw [map_add, map_mul, AdjoinRoot.mk_self, zero_mul, add_zero, hG0] at hmk
     omega
@@ -546,8 +501,8 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
     by_cases hG_zero : G = 0
     · exact Or.inl hG_zero
     · right
-      have hlt := Polynomial.degree_modByMonic_lt G0 hC_deg.2
-      rwa [Polynomial.degree_eq_natDegree hG_zero, Polynomial.degree_eq_natDegree hC_deg.2.ne_zero,
+      have hlt := degree_modByMonic_lt G0 hC_deg.2
+      rwa [degree_eq_natDegree hG_zero, degree_eq_natDegree hC_deg.2.ne_zero,
         hC_deg.1, Nat.cast_lt] at hlt
   have hC_dvd_Gp : Cpoly ∣ G ^ p + X := by
     have hmk0 : AdjoinRoot.mk Cpoly (G ^ p + X) = 0 := by
@@ -571,7 +526,7 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
   let R : Polynomial (ZMod 2) := ∑ j ∈ Finset.range p, (Q j).comp (X ^ p) * X ^ j
   have hQ_eval : ∀ j : ℕ, aeval (y ^ p) (Q j) = γ ^ (p - 1 - j) := by
     intro j
-    have hdiv := Polynomial.modByMonic_add_div (G ^ (p - 1 - j)) Cpoly
+    have hdiv := modByMonic_add_div (G ^ (p - 1 - j)) Cpoly
     have hev := congrArg (aeval (y ^ p)) hdiv
     rw [map_add, map_mul, hyC, zero_mul, add_zero] at hev
     grind
@@ -614,7 +569,7 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
         exact lt_of_lt_of_le (by omega : 1 < p) (Nat.le_mul_of_pos_right p hd_pos)
       omega
     have hBdvdS : PolyB e r k m ∣ S := poly_dvd_of_aeval_zero hB hyB hS_eval
-    have hle := Polynomial.natDegree_le_of_dvd hBdvdS hS_ne0
+    have hle := natDegree_le_of_dvd hBdvdS hS_ne0
     omega
   · -- Case aeval y R = 0: coeff (p - 1) of R is 1 (so R ≠ 0), and deg R < p * d = m!
     have hR_coeff : R.coeff (p - 1) = 1 := by
@@ -622,8 +577,8 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
       rw [Finset.sum_eq_single (p - 1)]
       · have hQp1 : Q (p - 1) = 1 := by
           simp only [Q, Nat.sub_self, pow_zero]
-          exact Polynomial.modByMonic_eq_self_iff hC_deg.2 |>.mpr (by
-            rw [Polynomial.degree_one, Polynomial.degree_eq_natDegree hC_deg.2.ne_zero, hC_deg.1]
+          exact modByMonic_eq_self_iff hC_deg.2 |>.mpr (by
+            rw [degree_one, degree_eq_natDegree hC_deg.2.ne_zero, hC_deg.1]
             exact_mod_cast (by omega : 0 < d))
         rw [hQp1, one_comp, one_mul, coeff_X_pow]
         simp
@@ -644,8 +599,8 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
         by_cases hQj0 : Q j = 0
         · rw [hQj0, zero_comp, zero_mul, natDegree_zero]; omega
         · have hQlt : (Q j).natDegree < d := by
-            have := Polynomial.degree_modByMonic_lt (G ^ (p - 1 - j)) hC_deg.2
-            rwa [Polynomial.degree_eq_natDegree hQj0, Polynomial.degree_eq_natDegree hC_deg.2.ne_zero,
+            have := degree_modByMonic_lt (G ^ (p - 1 - j)) hC_deg.2
+            rwa [degree_eq_natDegree hQj0, degree_eq_natDegree hC_deg.2.ne_zero,
               hC_deg.1, Nat.cast_lt] at this
           have h1 : (Q j).natDegree * p ≤ (d - 1) * p := Nat.mul_le_mul_right p (by omega)
           have h2 : (d - 1) * p + p = d * p := by
@@ -665,7 +620,7 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
       have hlc : R.coeff R.natDegree ≠ 0 := leadingCoeff_ne_zero.mpr hR_ne0
       grind
     have hBdvdR : PolyB e r k m ∣ R := poly_dvd_of_aeval_zero hB hyB hR0
-    have hle := Polynomial.natDegree_le_of_dvd hBdvdR hR_ne0
+    have hle := natDegree_le_of_dvd hBdvdR hR_ne0
     omega
 
 lemma part_ii_converse {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m)
@@ -699,11 +654,11 @@ lemma part_ii_converse {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r
   obtain ⟨W, hW⟩ := hdvd
   intro hAirred
   rcases hAirred.isUnit_or_isUnit hW with huv | hWu
-  · have := Polynomial.natDegree_eq_zero_of_isUnit huv
+  · have := natDegree_eq_zero_of_isUnit huv
     omega
   · have hW0 : W ≠ 0 := hWu.ne_zero
     have huv0 : u + v ≠ 0 := fun h => by grind
-    have hWdeg := Polynomial.natDegree_eq_zero_of_isUnit hWu
+    have hWdeg := natDegree_eq_zero_of_isUnit hWu
     have hsum : (PolyA e r k m).natDegree = (u + v).natDegree + W.natDegree := by
       rw [hW, natDegree_mul huv0 hW0]
     omega

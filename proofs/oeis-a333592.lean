@@ -1,1258 +1,390 @@
 import OMAStatements.S_oeis_a333592
 
-/-!
-# Cubic supercongruence for A333592
+/-! The original proof specializes A003162, based on Wentao Li's
+LeanOeisProofs/NewFormalization/A003161.lean at
+41f7b2ba762827a74f1651e76a2ad6d77be6a021, with a binomial helper
+from Epoch Research's A141057 (Claude Opus 4.8, adapted by Wentao Li).
+This version uses the shifted-binomial recurrence and summation by
+parts directly. For the scaling step pair reciprocal factors by
+reflection before expanding. This avoids a separate central term
+and a general binomial congruence.
 
-This specializes the shifted-square and half-central towers formalized for
-A003162, based on Wentao Li's LeanOeisProofs/NewFormalization/A003161.lean,
-commit41f7b2ba762827a74f1651e76a2ad6d77be6a021. The reused Epoch Research
-binomial-helper provenance is retained verbatim below. The new specialization
-splits off the last square and transfers the exact tower to A333592.
--/
-namespace B02R2Ballot
+The elementary rational divisibility lemmas come from the approach
+of A333564, based on A119259 and A375180.R1.H4. The unit permutation
+follows A333715. -/
+
+namespace Square333592
 open Finset
-
-def halfCentral (n : ℕ) : ℤ := (2*n+1).choose n
-
-def shiftedSquares (n : ℕ) : ℤ := ∑ j ∈ range (n+1), ((n+j).choose j : ℤ)^2
-
-theorem central_eq_two_half (n : ℕ) :
-    ((2*n+2).choose (n+1) : ℤ)=2*halfCentral n := by
-  rw [show 2*n+2=(2*n+1)+1 by omega, Nat.choose_succ_succ,
-    Nat.choose_symm_half, Nat.cast_add]
-  simp [halfCentral, two_mul]
-end B02R2Ballot
-
-section
-/-!
-# Shared prime-power congruence interface
-
-The tower quantifies over all positive multipliers and levels. Cancellation of two
-uses only the prime bound. This continues the b01 conditional-transfer interface.
-Lean development: Wentao Li, with AI assistance.
--/
-
-namespace B02R2A003161
-
-/-- Cubic supercongruences for a sequence at every prime-power level. -/
-def CubicTower (f : ℕ → ℤ) : Prop :=
-  ∀ (n k p : ℕ), 0 < n → 0 < k → p.Prime → 5 ≤ p →
-    f (n * p ^ k) ≡ f (n * p ^ (k - 1)) [ZMOD (p : ℤ) ^ (3 * k)]
-
-/-- Cancel two modulo a power of a prime at least five. -/
-theorem cancel_two {p e : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {a b : ℤ}
-    (h : 2 * a ≡ 2 * b [ZMOD (p : ℤ) ^ e]) :
-    a ≡ b [ZMOD (p : ℤ) ^ e] := by
-  have hcop : (p ^ e).Coprime 2 :=
-    (Nat.coprime_of_lt_prime (by decide : 2 ≠ 0) (by omega : 2 < p) hp).pow_left e
-  rw [Int.modEq_iff_dvd] at h ⊢
-  rw [← mul_sub] at h
-  apply Int.dvd_of_dvd_mul_right_of_gcd_one h
-  rw [← Nat.cast_pow]
-  exact_mod_cast hcop
-
-
-end B02R2A003161
-end
-
-section
-/-!
-## Binomial scaling helper from Epoch Research
-
-Adapted from `kazan` and its supporting lemmas in Epoch Research's A141057 solution:
-https://github.com/epoch-research/LeanOpenProblems-results/blob/fd09021e79869476ef83cda231312f1a2a89c8d7/runs/oeis-full-50usd-ant-j0j0g4uzligm1k41/oeis_a141057_supercongruence_conjecture/Submission/Spec.lean
-
-The original source identifies the run as Claude Opus 4.8. Compatibility changes
-and integration: Wentao Li. The source supplies this shared helper, while the
-A003161 and A003162 target proofs are developed here.
--/
-
-namespace B02R2EpochKazan
-
-open Nat Finset
-
-lemma isUnit_unit_mul {M:Type*}[CommMonoid M](u:Mˣ)(x:M): IsUnit ((u:M)*x) ↔ IsUnit x := by
-  constructor
-  · intro h; have hx : x = (↑u⁻¹) * ((u:M)*x) := by rw [← mul_assoc]; simp
-    rw [hx]; exact (u⁻¹).isUnit.mul h
-  · exact fun h => u.isUnit.mul h
-
-lemma US_zero (m : ℕ) [NeZero m] (u : (ZMod m)ˣ) (c : ZMod m) (g : ZMod m → ZMod m)
-    (hg : ∀ x : ZMod m, IsUnit x → g ((u:ZMod m) * x) = c * g x)
-    (hc : IsUnit (c - 1)) :
-    ∑ x : ZMod m, (if IsUnit x then g x else 0) = 0 := by
-  set F : ZMod m → ZMod m := fun x => if IsUnit x then g x else 0 with hF
-  have htoperm : ∀ x, (MulAction.toPerm u) x = (u:ZMod m) * x := fun x => rfl
-  have hreind : ∑ x : ZMod m, F ((u:ZMod m) * x) = ∑ x : ZMod m, F x := by
-    have h := Equiv.sum_comp (MulAction.toPerm u) F
-    simpa only [htoperm] using h
-  have hterm : ∀ x : ZMod m, F ((u:ZMod m) * x) = c * F x := by
-    intro x
-    by_cases hx : IsUnit x
-    · have hux : IsUnit ((u:ZMod m) * x) := u.isUnit.mul hx
-      simp only [hF, hx, hux, ite_true]
-      exact hg x hx
-    · have hux : ¬ IsUnit ((u:ZMod m)*x) := fun h => hx ((isUnit_unit_mul u x).mp h)
-      simp only [hF, hx, hux, ite_false, mul_zero]
-  have e1 : ∑ x, F ((u:ZMod m)*x) = ∑ x, c * F x := Finset.sum_congr rfl (fun x _ => hterm x)
-  have heq : ∑ x, c * F x = ∑ x, F x := by rw [← e1, hreind]
-  rw [← Finset.mul_sum] at heq
-  have key : (c - 1) * (∑ x, F x) = 0 := by linear_combination heq
-  rcases hc with ⟨w, hw⟩
-  have hw2 : (w:ZMod m) * (∑ x, F x) = 0 := by rw [hw]; exact key
-  have h2 := congrArg (fun t => (↑w⁻¹ : ZMod m) * t) hw2
-  simp only [mul_zero, ← mul_assoc, Units.inv_mul, one_mul] at h2
-  exact h2
-
-lemma zmod_mul_inv (m:ℕ)(u:(ZMod m)ˣ)(x:ZMod m)(hx:IsUnit x):
-    ((u:ZMod m)*x)⁻¹ = (u:ZMod m)⁻¹ * x⁻¹ := by
-  obtain ⟨v, rfl⟩ := hx
-  rw [← Units.val_mul u v, ZMod.inv_coe_unit (u*v), ZMod.inv_coe_unit u, ZMod.inv_coe_unit v,
-      mul_inv_rev, Units.val_mul]
-  ring
-
-lemma US_inv (m:ℕ)[NeZero m](hu2:IsUnit (2:ZMod m)) :
-    ∑ x:ZMod m, (if IsUnit x then x⁻¹ else 0) = 0 := by
-  set u := hu2.unit with hu
-  have huv : (u:ZMod m) = 2 := hu2.unit_spec
-  have hmul : (u:ZMod m)⁻¹ * (u:ZMod m) = 1 := by rw [ZMod.inv_coe_unit]; exact u.inv_mul
-  have hinvunit : IsUnit ((u:ZMod m)⁻¹) := by rw [ZMod.inv_coe_unit]; exact (u⁻¹).isUnit
-  apply US_zero m u ((u:ZMod m)⁻¹) (fun x => x⁻¹)
-  · intro x hx; exact zmod_mul_inv m u x hx
-  · have hfac : (u:ZMod m)⁻¹ - 1 = (u:ZMod m)⁻¹ * (1 - (u:ZMod m)) := by
-      rw [mul_sub, mul_one, hmul]
-    rw [hfac]
-    refine hinvunit.mul ?_
-    rw [huv, show (1:ZMod m) - 2 = -1 by ring]; exact isUnit_one.neg
-
-lemma US_inv2 (m:ℕ)[NeZero m](hu2:IsUnit (2:ZMod m))(hu3:IsUnit (3:ZMod m)) :
-    ∑ x:ZMod m, (if IsUnit x then x⁻¹*x⁻¹ else 0) = 0 := by
-  set u := hu2.unit with hu
-  have huv : (u:ZMod m) = 2 := hu2.unit_spec
-  have hmul : (u:ZMod m)⁻¹ * (u:ZMod m) = 1 := by rw [ZMod.inv_coe_unit]; exact u.inv_mul
-  have hinvunit : IsUnit ((u:ZMod m)⁻¹) := by rw [ZMod.inv_coe_unit]; exact (u⁻¹).isUnit
-  apply US_zero m u ((u:ZMod m)⁻¹*(u:ZMod m)⁻¹) (fun x => x⁻¹*x⁻¹)
-  · intro x hx; rw [zmod_mul_inv m u x hx]; ring
-  · have hfac : (u:ZMod m)⁻¹*(u:ZMod m)⁻¹ - 1
-        = ((u:ZMod m)⁻¹ - 1) * ((u:ZMod m)⁻¹ + 1) := by ring
-    rw [hfac]
-    refine IsUnit.mul ?_ ?_
-    · have h1 : (u:ZMod m)⁻¹ - 1 = (u:ZMod m)⁻¹ * (1 - (u:ZMod m)) := by
-        rw [mul_sub, mul_one, hmul]
-      rw [h1]; refine hinvunit.mul ?_
-      rw [huv, show (1:ZMod m) - 2 = -1 by ring]; exact isUnit_one.neg
-    · have h1 : (u:ZMod m)⁻¹ + 1 = (u:ZMod m)⁻¹ * (1 + (u:ZMod m)) := by
-        rw [mul_add, mul_one, hmul]
-      rw [h1]; refine hinvunit.mul ?_
-      rw [huv, show (1:ZMod m) + 2 = 3 by ring]; exact hu3
-
-lemma sum_block {R : Type*} [AddCommMonoid R] (L n : ℕ) (F : ℕ → R) :
-    ∑ a ∈ Finset.range (L * n), F a
-      = ∑ c ∈ Finset.range L, ∑ r ∈ Finset.range n, F (c * n + r) := by
-  rw [← Finset.sum_product']
-  apply Finset.sum_nbij' (fun a => (a / n, a % n)) (fun x => x.1 * n + x.2)
-  · intro a ha
-    simp only [Finset.mem_range] at ha
-    have hn : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at ha)
-    simp only [Finset.mem_product, Finset.mem_range]
-    exact ⟨Nat.div_lt_of_lt_mul (by rwa [mul_comm] at ha), Nat.mod_lt _ hn⟩
-  · intro x hx
-    simp only [Finset.mem_product, Finset.mem_range] at hx
-    simp only [Finset.mem_range]
-    calc x.1 * n + x.2 < x.1 * n + n := by omega
-      _ = (x.1 + 1) * n := by ring
-      _ ≤ L * n := Nat.mul_le_mul_right n hx.1
-  · intro a ha; exact Nat.div_add_mod' a n
-  · intro x hx
-    simp only [Finset.mem_product, Finset.mem_range] at hx
-    have hn : 0 < n := by omega
-    have h1 : (x.1 * n + x.2) / n = x.1 := by
-      rw [add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt hx.2, zero_add]
-    have h2 : (x.1 * n + x.2) % n = x.2 := by
-      rw [add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hx.2]
-    exact Prod.ext h1 h2
-  · intro a ha; exact congrArg F (Nat.div_add_mod' a n).symm
-
-lemma sum_zmod_eq_sum_range (n:ℕ)[NeZero n](H:ZMod n → ZMod n):
-    ∑ x : ZMod n, H x = ∑ r ∈ Finset.range n, H (r:ZMod n) := by
-  apply Finset.sum_nbij' (fun x => ZMod.val x) (fun r => (r:ZMod n))
-  · intro x _; simp only [Finset.mem_range]; exact ZMod.val_lt x
-  · intro r _; exact Finset.mem_univ _
-  · intro x _; exact ZMod.natCast_zmod_val x
-  · intro r hr; simp only [Finset.mem_range] at hr; exact ZMod.val_natCast_of_lt hr
-  · intro x _; rw [ZMod.natCast_zmod_val]
-
-lemma RED (p s N : ℕ) [NeZero (p^s)] (hp : p.Prime) (hs : 1 ≤ s) (hdvd : p^s ∣ N)
-    (g : ZMod (p^s) → ZMod (p^s)) :
-    ∑ a ∈ (Finset.range N).filter (fun a => ¬ p ∣ a), g (a : ZMod (p^s))
-      = ((N/p^s : ℕ) : ZMod (p^s)) * ∑ x : ZMod (p^s), (if IsUnit x then g x else 0) := by
-  have hmpos : 0 < p^s := Nat.pos_of_ne_zero (NeZero.ne (p^s))
-  have hpm : p ∣ p^s := dvd_pow_self p (by omega)
-  obtain ⟨q, hq⟩ := hdvd
-  rw [Finset.sum_filter, hq, mul_comm (p^s) q, sum_block q (p^s)]
-  have hNdiv : (q * p^s) / p^s = q := Nat.mul_div_cancel q hmpos
-  rw [hNdiv]
-  have hinner : ∀ c, ∑ r ∈ Finset.range (p^s),
-        (if ¬p∣(c*(p^s)+r) then g ((c*(p^s)+r : ℕ):ZMod (p^s)) else 0)
-      = ∑ x : ZMod (p^s), (if IsUnit x then g x else 0) := by
-    intro c
-    rw [sum_zmod_eq_sum_range (p^s) (fun x => if IsUnit x then g x else 0)]
-    apply Finset.sum_congr rfl
-    intro r hr
-    simp only [Finset.mem_range] at hr
-    have hcast : ((c*(p^s)+r : ℕ) : ZMod (p^s)) = (r:ZMod (p^s)) := by
-      have hz : ((p^s : ℕ) : ZMod (p^s)) = 0 := ZMod.natCast_self _
-      rw [Nat.cast_add, Nat.cast_mul, hz, mul_zero, zero_add]
-    have hdiv : (p ∣ (c*(p^s)+r)) ↔ (p ∣ r) := Nat.dvd_add_right (hpm.mul_left c)
-    have hunit : IsUnit ((r:ZMod (p^s))) ↔ ¬ p ∣ r := by
-      rw [ZMod.isUnit_iff_coprime, Nat.coprime_pow_right_iff (by omega), Nat.coprime_comm]
-      exact hp.coprime_iff_not_dvd
-    rw [hcast, if_congr (not_congr hdiv) rfl rfl, if_congr hunit.symm rfl rfl]
-  rw [Finset.sum_congr rfl (fun c _ => hinner c), Finset.sum_const, Finset.card_range,
-      nsmul_eq_mul]
-
-noncomputable def gg (p M : ℕ) : ℕ := ∏ j ∈ (Finset.Icc 1 (M * p)).filter (fun j => ¬ p ∣ j), j
-
-lemma prod_Icc_id_eq_fac : ∀ n : ℕ, ∏ j ∈ Finset.Icc 1 n, j = n ! := by
-  intro n; induction n with
-  | zero => simp
-  | succ k ih => rw [Finset.prod_Icc_succ_top (by omega), ih, Nat.factorial_succ, mul_comm]
-
-lemma fac_split (p M : ℕ) (hp : 0 < p) : (M * p)! = gg p M * p ^ M * M ! := by
-  unfold gg
-  have hsplit : (M * p)! = (∏ j ∈ Finset.Icc 1 (M * p), j) := (prod_Icc_id_eq_fac _).symm
-  rw [hsplit, ← Finset.prod_filter_mul_prod_filter_not (Finset.Icc 1 (M * p)) (fun j => ¬ p ∣ j)]
-  have hdvd : (∏ j ∈ (Finset.Icc 1 (M * p)).filter (fun j => ¬ ¬ p ∣ j), j) = p ^ M * M ! := by
-    have himg : (Finset.Icc 1 (M * p)).filter (fun j => ¬ ¬ p ∣ j)
-        = (Finset.Icc 1 M).image (fun i => p * i) := by
-      ext j
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image, not_not]
-      constructor
-      · rintro ⟨⟨h1, h2⟩, hd⟩
-        obtain ⟨i, rfl⟩ := hd
-        refine ⟨i, ⟨?_, ?_⟩, by ring⟩
-        · rcases Nat.eq_zero_or_pos i with h | h
-          · simp [h] at h1
-          · exact h
-        · refine Nat.le_of_mul_le_mul_right ?_ hp
-          rw [mul_comm i p]; exact h2
-      · rintro ⟨i, ⟨h1, h2⟩, rfl⟩
-        exact ⟨⟨by nlinarith, by rw [mul_comm]; exact Nat.mul_le_mul_right p h2⟩, ⟨i, rfl⟩⟩
-    rw [himg, Finset.prod_image (by intro a _ b _ h; exact Nat.eq_of_mul_eq_mul_left hp h)]
-    rw [Finset.prod_mul_distrib, Finset.prod_const, prod_Icc_id_eq_fac]
-    congr 1
-    rw [Nat.card_Icc]; simp
-  rw [hdvd]; ring
-
--- F3: the gg ratio identity
-lemma F3 (p A B : ℕ) (hp : 0 < p) (hBA : B ≤ A) :
-    Nat.choose (A*p) (B*p) * gg p B * gg p (A-B) = Nat.choose A B * gg p A := by
-  set L := A - B with hL
-  have hAL : A = B + L := by omega
-  have hLp : A*p - B*p = L*p := by rw [hL, Nat.sub_mul]
-  -- (Ap)! identity
-  have h1 : Nat.choose (A*p) (B*p) * (B*p)! * (A*p - B*p)! = (A*p)! :=
-    Nat.choose_mul_factorial_mul_factorial (Nat.mul_le_mul_right p hBA)
-  rw [hLp] at h1
-  -- A! identity
-  have h2 : Nat.choose A B * B ! * (A-B)! = A ! :=
-    Nat.choose_mul_factorial_mul_factorial hBA
-  rw [← hL] at h2
-  -- expand factorials
-  rw [fac_split p B hp, fac_split p L hp, fac_split p A hp] at h1
-  -- h1 : choose(Ap)(Bp) * (gg B * p^B * B!) * (gg L * p^L * L!) = gg A * p^A * A!
-  -- substitute A! = choose A B * B! * L!
-  rw [← h2] at h1
-  -- p^A = p^B * p^L  (A = B+L)
-  have hpow : p^A = p^B * p^L := by rw [hAL, pow_add]
-  rw [hpow] at h1
-  -- now cancel by casting to ℤ
-  have hKn : 0 < p^B * p^L * (B ! * L !) := by positivity
-  have hK : (0:ℤ) < ((p^B * p^L * (B ! * L !) : ℕ):ℤ) := by exact_mod_cast hKn
-  have h1z : ((Nat.choose (A*p) (B*p) * gg p B * gg p L : ℕ):ℤ)
-        * ((p^B * p^L * (B ! * L !) : ℕ):ℤ)
-      = ((Nat.choose A B * gg p A : ℕ):ℤ) * ((p^B * p^L * (B ! * L !) : ℕ):ℤ) := by
-    have h1z' := congrArg (Nat.cast : ℕ → ℤ) h1
-    push_cast at h1z' ⊢
-    linear_combination h1z'
-  have := mul_right_cancel₀ (ne_of_gt hK) h1z
-  exact_mod_cast this
-
-lemma gg_add (p B L : ℕ) :
-    gg p (B + L) = gg p B * ∏ a ∈ (Finset.Icc 1 (L * p)).filter (fun a => ¬ p ∣ a), (B * p + a) := by
-  unfold gg
-  have hexp : (B+L)*p = B*p + L*p := by ring
-  have e1 : Finset.Icc 1 (B*p) = Finset.Ioc 0 (B*p) := by
-    ext x; simp only [Finset.mem_Icc, Finset.mem_Ioc]; omega
-  have e2 : Finset.Icc 1 ((B+L)*p) = Finset.Ioc 0 ((B+L)*p) := by
-    ext x; simp only [Finset.mem_Icc, Finset.mem_Ioc]; omega
-  have hsplit : Finset.Icc 1 ((B+L)*p) = Finset.Icc 1 (B*p) ∪ Finset.Ioc (B*p) ((B+L)*p) := by
-    rw [e1, e2, Finset.Ioc_union_Ioc_eq_Ioc (Nat.zero_le _) (by nlinarith)]
-  have hdisj : Disjoint (Finset.Icc 1 (B*p)) (Finset.Ioc (B*p) ((B+L)*p)) := by
-    rw [Finset.disjoint_left]; intro a ha hb
-    simp only [Finset.mem_Icc, Finset.mem_Ioc] at ha hb; omega
-  rw [hsplit, Finset.filter_union, Finset.prod_union (Finset.disjoint_filter_filter hdisj)]
-  congr 1
-  refine Finset.prod_nbij' (fun j => j - B*p) (fun a => B*p + a) ?_ ?_ ?_ ?_ ?_
-  · intro j hj
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc] at hj ⊢
-    refine ⟨⟨by omega, by omega⟩, ?_⟩
-    intro hd; apply hj.2
-    have hje : B*p + (j - B*p) = j := by omega
-    rw [← hje]; exact (dvd_mul_left p B).add hd
-  · intro a ha
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc] at ha ⊢
-    refine ⟨⟨by omega, by omega⟩, ?_⟩
-    intro hd; exact ha.2 ((Nat.dvd_add_right (dvd_mul_left p B)).mp hd)
-  · intro j hj; simp only [Finset.mem_filter, Finset.mem_Ioc] at hj; omega
-  · intro a ha; omega
-  · intro j hj; simp only [Finset.mem_filter, Finset.mem_Ioc] at hj; omega
-
-lemma isUnit_two_zmod (p s:ℕ)[NeZero (p^s)](hp:p.Prime)(hp5:5≤p) : IsUnit (2:ZMod (p^s)) := by
-  have h2 : ((2:ℕ):ZMod (p^s)) = 2 := by norm_num
-  rw [← h2, ZMod.isUnit_iff_coprime]
-  exact ((Nat.coprime_primes Nat.prime_two hp).mpr (by omega)).pow_right s
-
-lemma isUnit_three_zmod (p s:ℕ)[NeZero (p^s)](hp:p.Prime)(hp5:5≤p) : IsUnit (3:ZMod (p^s)) := by
-  have h3 : ((3:ℕ):ZMod (p^s)) = 3 := by norm_num
-  rw [← h3, ZMod.isUnit_iff_coprime]
-  exact ((Nat.coprime_primes Nat.prime_three hp).mpr (by omega)).pow_right s
-
-lemma sumAinv (p s N : ℕ) [NeZero (p^s)] (hp : p.Prime) (hp5:5≤p) (hs : 1 ≤ s) (hdvd : p^s ∣ N) :
-    ∑ a ∈ (Finset.range N).filter (fun a => ¬ p ∣ a), ((a : ZMod (p^s)))⁻¹ = 0 := by
-  rw [RED p s N hp hs hdvd (fun x => x⁻¹), US_inv (p^s) (isUnit_two_zmod p s hp hp5), mul_zero]
-
-lemma sumAinv2 (p s N : ℕ) [NeZero (p^s)] (hp : p.Prime) (hp5:5≤p) (hs : 1 ≤ s) (hdvd : p^s ∣ N) :
-    ∑ a ∈ (Finset.range N).filter (fun a => ¬ p ∣ a), ((a : ZMod (p^s)))⁻¹ * ((a : ZMod (p^s)))⁻¹ = 0 := by
-  rw [RED p s N hp hs hdvd (fun x => x⁻¹*x⁻¹),
-      US_inv2 (p^s) (isUnit_two_zmod p s hp hp5) (isUnit_three_zmod p s hp hp5), mul_zero]
-
--- generalized product inverse for two units
-lemma zmod_mul_inv' (m:ℕ)(a b:ZMod m)(ha:IsUnit a)(hb:IsUnit b): (a*b)⁻¹ = a⁻¹*b⁻¹ := by
-  obtain ⟨u,rfl⟩ := ha; obtain ⟨v,rfl⟩ := hb
-  rw [← Units.val_mul, ZMod.inv_coe_unit (u*v), ZMod.inv_coe_unit u, ZMod.inv_coe_unit v,
-      mul_inv_rev, Units.val_mul]; ring
-
--- product of inverses = inverse of product, for units
-lemma prod_zmod_inv (m:ℕ)(t:Finset ℕ)(f:ℕ→ZMod m)(hf:∀a∈t, IsUnit (f a)):
-    (∏ a ∈ t, f a)⁻¹ = ∏ a ∈ t, (f a)⁻¹ := by
-  classical
-  induction t using Finset.induction with
-  | empty => simp
-  | insert a₀ s ha₀ ih =>
-    rw [Finset.prod_insert ha₀, Finset.prod_insert ha₀,
-        zmod_mul_inv' m _ _ (hf a₀ (Finset.mem_insert_self _ _))
-          (Finset.prod_induction f IsUnit (fun _ _ => IsUnit.mul) isUnit_one
-            (fun a ha => hf a (Finset.mem_insert_of_mem ha))),
-        ih (fun a ha => hf a (Finset.mem_insert_of_mem ha))]
-
--- key2: (∑ x)^2 = ∑ x^2 + 2 * ∑_{pairs} ∏ x
-lemma key2 {R:Type*}[CommRing R](s:Finset ℕ)(x:ℕ→R):
-    (∑ a ∈ s, x a)^2 = ∑ a ∈ s, (x a)^2 + 2 * ∑ t ∈ s.powersetCard 2, ∏ a ∈ t, x a := by
-  classical
-  induction s using Finset.induction with
-  | empty => rw [show (∅:Finset ℕ).powersetCard 2 = ∅ by rw [Finset.powersetCard_eq_empty]; norm_num]; simp
-  | insert a₀ s ha₀ ih =>
-    have hinj : ∀ c ∈ s.powersetCard 1, ∀ d ∈ s.powersetCard 1,
-        insert a₀ c = insert a₀ d → c = d := by
-      intro c hc d hd hcd
-      have hc' : a₀ ∉ c := fun h => ha₀ ((Finset.mem_powersetCard.mp hc).1 h)
-      have hd' : a₀ ∉ d := fun h => ha₀ ((Finset.mem_powersetCard.mp hd).1 h)
-      rw [← Finset.erase_insert hc', ← Finset.erase_insert hd', hcd]
-    have hdisj : Disjoint (s.powersetCard 2) ((s.powersetCard 1).image (insert a₀)) := by
-      rw [Finset.disjoint_left]; intro c hc hc2
-      simp only [Finset.mem_image] at hc2
-      obtain ⟨d, hd, rfl⟩ := hc2
-      have hsub := (Finset.mem_powersetCard.mp hc).1
-      exact ha₀ (hsub (Finset.mem_insert_self _ _))
-    rw [Finset.sum_insert ha₀, Finset.sum_insert ha₀,
-        Finset.powersetCard_succ_insert ha₀, Finset.sum_union hdisj, Finset.sum_image hinj]
-    have h1 : ∀ c ∈ s.powersetCard 1, ∏ a ∈ insert a₀ c, x a = x a₀ * ∏ a ∈ c, x a := by
-      intro c hc
-      have : a₀ ∉ c := fun h => ha₀ ((Finset.mem_powersetCard.mp hc).1 h)
-      rw [Finset.prod_insert this]
-    rw [Finset.sum_congr rfl h1, ← Finset.mul_sum]
-    have hpc1 : ∑ c ∈ s.powersetCard 1, ∏ a ∈ c, x a = ∑ c ∈ s, x c := by
-      rw [Finset.powersetCard_one, Finset.sum_map]
-      apply Finset.sum_congr rfl; intro c _; simp
-    rw [hpc1]
-    linear_combination ih
-
-lemma zmod_unit_mul_inv (m:ℕ)(b:ZMod m)(hb:IsUnit b): b*b⁻¹=1 := by
-  obtain ⟨u,rfl⟩ := hb; rw [ZMod.inv_coe_unit]; exact u.mul_inv
-
-lemma prod_compl_eq (m:ℕ)(𝒜 t:Finset ℕ)(f:ℕ→ZMod m)(ht:t⊆𝒜)
-    (hunit:∀a∈t, IsUnit (f a)) :
-    ∏ a ∈ 𝒜 \ t, f a = (∏ a ∈ 𝒜, f a) * (∏ a ∈ t, f a)⁻¹ := by
-  have hB : IsUnit (∏ a ∈ t, f a) :=
-    Finset.prod_induction f IsUnit (fun _ _ => IsUnit.mul) isUnit_one hunit
-  have hkey := Finset.prod_sdiff ht (f := f)
-  calc ∏ a ∈ 𝒜 \ t, f a
-      = (∏ a ∈ 𝒜 \ t, f a) * ((∏ a ∈ t, f a) * (∏ a ∈ t, f a)⁻¹) := by
-        rw [zmod_unit_mul_inv m _ hB, mul_one]
-    _ = (∏ a ∈ 𝒜, f a) * (∏ a ∈ t, f a)⁻¹ := by rw [← mul_assoc, hkey]
-
--- FACT-T2 : p^s ∣ e2
-lemma dvd_e2 (p s L : ℕ) [NeZero (p^s)] (hp : p.Prime) (hp5 : 5 ≤ p) (hs : 1 ≤ s) (hdvd : p^s ∣ L*p) :
-    (p:ℤ)^s ∣ ∑ t ∈ ((Finset.range (L*p)).filter (fun a => ¬ p ∣ a)).powersetCard 2,
-        ∏ a ∈ ((Finset.range (L*p)).filter (fun a => ¬ p ∣ a)) \ t, (a:ℤ) := by
-  set 𝒜 := (Finset.range (L*p)).filter (fun a => ¬ p ∣ a) with h𝒜
-  have hunitA : ∀ a ∈ 𝒜, IsUnit ((a:ZMod (p^s))) := by
-    intro a ha
-    rw [h𝒜, Finset.mem_filter, Finset.mem_range] at ha
-    rw [ZMod.isUnit_iff_coprime, Nat.coprime_pow_right_iff (by omega), Nat.coprime_comm]
-    exact hp.coprime_iff_not_dvd.mpr ha.2
-  rw [show ((p:ℤ)^s) = ((p^s:ℕ):ℤ) by push_cast; ring,
-      ← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  push_cast
-  -- reduce each term
-  set D₀ := ∏ a ∈ 𝒜, ((a:ZMod (p^s))) with hD₀
-  have hstep : ∀ t ∈ 𝒜.powersetCard 2, ∏ a ∈ 𝒜 \ t, ((a:ZMod (p^s)))
-      = D₀ * ∏ a ∈ t, ((a:ZMod (p^s)))⁻¹ := by
-    intro t ht
-    have hts : t ⊆ 𝒜 := (Finset.mem_powersetCard.mp ht).1
-    rw [prod_compl_eq (p^s) 𝒜 t _ hts (fun a ha => hunitA a (hts ha)),
-        prod_zmod_inv (p^s) t _ (fun a ha => hunitA a (hts ha))]
-  rw [Finset.sum_congr rfl hstep, ← Finset.mul_sum]
-  -- now show ∑_t ∏_{a∈t}(↑a)⁻¹ = 0
-  have hdoubling : (2:ZMod (p^s)) * ∑ t ∈ 𝒜.powersetCard 2, ∏ a ∈ t, ((a:ZMod (p^s)))⁻¹ = 0 := by
-    have hk := key2 𝒜 (fun a => ((a:ZMod (p^s)))⁻¹)
-    have hS1 : ∑ a ∈ 𝒜, ((a:ZMod (p^s)))⁻¹ = 0 := sumAinv p s (L*p) hp hp5 hs hdvd
-    have hS2 : ∑ a ∈ 𝒜, (((a:ZMod (p^s)))⁻¹)^2 = 0 := by
-      have := sumAinv2 p s (L*p) hp hp5 hs hdvd
-      rw [← this]; apply Finset.sum_congr rfl; intro a _; rw [sq]
-    rw [hS1, hS2] at hk
-    linear_combination -hk
-  have h2u : IsUnit (2:ZMod (p^s)) := isUnit_two_zmod p s hp hp5
-  rcases h2u with ⟨w, hw⟩
-  have : (w:ZMod (p^s)) * ∑ t ∈ 𝒜.powersetCard 2, ∏ a ∈ t, ((a:ZMod (p^s)))⁻¹ = 0 := by
-    rw [hw]; exact hdoubling
-  have h3 := congrArg (fun z => (↑w⁻¹:ZMod (p^s)) * z) this
-  simp only [mul_zero, ← mul_assoc, Units.inv_mul, one_mul] at h3
-  rw [h3, mul_zero]
-
-lemma neg_zmod_inv (m:ℕ)(y:ZMod m)(hy:IsUnit y): (-y)⁻¹ = -(y⁻¹) := by
-  have h1 : (-y) * (-(y⁻¹)) = 1 := by rw [neg_mul_neg]; exact zmod_unit_mul_inv m y hy
-  have hu : IsUnit (-y) := hy.neg
-  calc (-y)⁻¹ = (-y)⁻¹ * ((-y)*(-(y⁻¹))) := by rw [h1, mul_one]
-    _ = ((-y)⁻¹ * (-y)) * (-(y⁻¹)) := by ring
-    _ = 1 * (-(y⁻¹)) := by rw [mul_comm ((-y)⁻¹) (-y), zmod_unit_mul_inv m _ hu]
-    _ = -(y⁻¹) := by rw [one_mul]
-
-lemma dvd_T1 (p s L : ℕ) [NeZero (p^s)] (hp : p.Prime) (hp5 : 5 ≤ p) (hs : 1 ≤ s) (hdvd : p^s ∣ L*p) :
-    (p:ℤ)^(2*s) ∣ ∑ c ∈ ((Finset.range (L*p)).filter (fun a => ¬ p ∣ a)),
-        ∏ a ∈ ((Finset.range (L*p)).filter (fun a => ¬ p ∣ a)).erase c, (a:ℤ) := by
-  set 𝒜 := (Finset.range (L*p)).filter (fun a => ¬ p ∣ a) with h𝒜
-  set Lp := L*p with hLp
-  have hmem : ∀ c, c ∈ 𝒜 ↔ (c < Lp ∧ ¬ p ∣ c) := by
-    intro c; rw [h𝒜, Finset.mem_filter, Finset.mem_range]
-  have hpLp : p ∣ Lp := dvd_mul_left p L
-  have hge1 : ∀ c ∈ 𝒜, 1 ≤ c := by
-    intro c hc; rw [hmem] at hc
-    rcases Nat.eq_zero_or_pos c with h|h
-    · exact absurd (h ▸ dvd_zero p) hc.2
-    · exact h
-  have hunitA : ∀ a ∈ 𝒜, IsUnit ((a:ZMod (p^s))) := by
-    intro a ha
-    rw [ZMod.isUnit_iff_coprime, Nat.coprime_pow_right_iff (by omega), Nat.coprime_comm]
-    exact hp.coprime_iff_not_dvd.mpr ((hmem a).mp ha).2
-  have hσmem : ∀ c ∈ 𝒜, Lp - c ∈ 𝒜 := by
-    intro c hc
-    have hc1 := hge1 c hc
-    rw [hmem] at hc ⊢
-    refine ⟨by omega, ?_⟩
-    intro hd
-    have hcle : c ≤ Lp := by omega
-    have hdc : p ∣ c := by
-      have := Nat.dvd_sub hpLp hd
-      rwa [Nat.sub_sub_self hcle] at this
-    exact hc.2 hdc
-  have hσne : ∀ c ∈ 𝒜, Lp - c ≠ c := by
-    intro c hc heq
-    have hc1 := hge1 c hc
-    rw [hmem] at hc
-    have h2c : 2 * c = Lp := by omega
-    have hpc : p ∣ 2 * c := h2c ▸ hpLp
-    rcases (hp.dvd_mul.mp hpc) with h | h
-    · rw [Nat.prime_dvd_prime_iff_eq hp Nat.prime_two] at h; omega
-    · exact hc.2 h
-  have hset : ∀ c, (𝒜.erase c).erase (Lp-c) = 𝒜 \ {c, Lp - c} := by
-    intro c; ext x
-    simp only [Finset.mem_erase, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]
-    tauto
-  have hset2 : ∀ c, (𝒜.erase (Lp-c)).erase c = 𝒜 \ {c, Lp - c} := by
-    intro c; ext x
-    simp only [Finset.mem_erase, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]
-    tauto
-  set T1 := ∑ c ∈ 𝒜, ∏ a ∈ 𝒜.erase c, (a:ℤ) with hT1
-  set U := ∑ c ∈ 𝒜, ∏ a ∈ 𝒜 \ {c, Lp - c}, (a:ℤ) with hU
-  have hsplit : ∀ c ∈ 𝒜, ∏ a ∈ 𝒜.erase c, (a:ℤ)
-      = ((Lp - c : ℕ):ℤ) * ∏ a ∈ 𝒜 \ {c, Lp - c}, (a:ℤ) := by
-    intro c hc
-    have hσc : Lp - c ∈ 𝒜.erase c := Finset.mem_erase.mpr ⟨hσne c hc, hσmem c hc⟩
-    rw [← Finset.mul_prod_erase (𝒜.erase c) (fun a => (a:ℤ)) hσc, hset c]
-  have hsplit2 : ∀ c ∈ 𝒜, ∏ a ∈ 𝒜.erase (Lp-c), (a:ℤ)
-      = (c:ℤ) * ∏ a ∈ 𝒜 \ {c, Lp - c}, (a:ℤ) := by
-    intro c hc
-    have hcmem : c ∈ 𝒜.erase (Lp-c) := Finset.mem_erase.mpr ⟨(hσne c hc).symm, hc⟩
-    rw [← Finset.mul_prod_erase (𝒜.erase (Lp-c)) (fun a => (a:ℤ)) hcmem, hset2 c]
-  have hrei : ∑ c ∈ 𝒜, ∏ a ∈ 𝒜.erase (Lp - c), (a:ℤ) = T1 := by
-    rw [hT1]
-    refine Finset.sum_nbij' (fun c => Lp - c) (fun c => Lp - c) hσmem hσmem ?_ ?_ ?_
-    · intro c hc; have := hge1 c hc; rw [hmem] at hc; omega
-    · intro c hc; have := hge1 c hc; rw [hmem] at hc; omega
-    · intro c hc; rfl
-  have h2T1 : 2 * T1 = (Lp:ℤ) * U := by
-    have hsum : 2 * T1 = ∑ c ∈ 𝒜, (∏ a ∈ 𝒜.erase c, (a:ℤ) + ∏ a ∈ 𝒜.erase (Lp-c), (a:ℤ)) := by
-      rw [Finset.sum_add_distrib, ← hT1, hrei]; ring
-    rw [hsum, hU, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro c hc
-    rw [hsplit c hc, hsplit2 c hc, ← add_mul]
-    have hc1 := hge1 c hc
-    have hcle : c ≤ Lp := by rw [hmem] at hc; omega
-    have hcast : ((Lp - c : ℕ):ℤ) + (c:ℤ) = (Lp:ℤ) := by
-      rw [← Nat.cast_add]; congr 1; omega
-    rw [hcast]
-  -- p^s ∣ U
-  have hpU : (p:ℤ)^s ∣ U := by
-    rw [show ((p:ℤ)^s)=((p^s:ℕ):ℤ) by push_cast;ring, ← ZMod.intCast_zmod_eq_zero_iff_dvd, hU]
-    push_cast
-    set D₀ := ∏ a ∈ 𝒜, ((a:ZMod (p^s))) with hD₀
-    have hLpzero : ((Lp:ℕ):ZMod (p^s)) = 0 := by
-      rw [ZMod.natCast_eq_zero_iff]; exact hdvd
-    have hstepU : ∀ c ∈ 𝒜, ∏ a ∈ 𝒜 \ {c, Lp - c}, ((a:ZMod (p^s)))
-        = - (D₀ * (((c:ZMod (p^s)))⁻¹ * ((c:ZMod (p^s)))⁻¹)) := by
-      intro c hc
-      have hpair : ({c, Lp - c} : Finset ℕ) ⊆ 𝒜 := by
-        intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl; exacts [hc, hσmem c hc]
-      have hunits : ∀ a ∈ ({c, Lp-c}:Finset ℕ), IsUnit ((a:ZMod (p^s))) :=
-        fun a ha => hunitA a (hpair ha)
-      rw [prod_compl_eq (p^s) 𝒜 _ (fun a => (a:ZMod (p^s))) hpair hunits,
-          Finset.prod_pair (hσne c hc).symm]
-      have hcle : c ≤ Lp := by have := hge1 c hc; rw [hmem] at hc; omega
-      have hnegc : ((Lp - c : ℕ):ZMod (p^s)) = -((c:ZMod (p^s))) := by
-        rw [Nat.cast_sub hcle, hLpzero, zero_sub]
-      rw [hnegc, zmod_mul_inv' (p^s) _ _ (hunitA c hc) ((hunitA c hc).neg),
-          neg_zmod_inv (p^s) _ (hunitA c hc)]
-      ring
-    rw [Finset.sum_congr rfl hstepU, Finset.sum_neg_distrib, ← Finset.mul_sum]
-    have : ∑ c ∈ 𝒜, ((c:ZMod (p^s)))⁻¹ * ((c:ZMod (p^s)))⁻¹ = 0 :=
-      sumAinv2 p s Lp hp hp5 hs hdvd
-    rw [this, mul_zero, neg_zero]
-  -- combine
-  have hpLpZ : (p:ℤ)^s ∣ (Lp:ℤ) := by
-    rw [show ((p:ℤ)^s)=((p^s:ℕ):ℤ) by push_cast;ring]; exact_mod_cast hdvd
-  have hpow2 : (p:ℤ)^(2*s) ∣ 2 * T1 := by
-    rw [h2T1, two_mul, pow_add]
-    exact mul_dvd_mul hpLpZ hpU
-  -- divide out the 2
-  have hcop : Nat.Coprime (p^(2*s)) 2 :=
-    Nat.Coprime.pow_left _ ((Nat.coprime_primes hp Nat.prime_two).mpr (by omega))
-  have hcopZ : IsCoprime ((p:ℤ)^(2*s)) (2:ℤ) := by
-    have := (Nat.isCoprime_iff_coprime).mpr hcop
-    push_cast at this; exact this
-  exact hcopZ.dvd_of_dvd_mul_left hpow2
-lemma prod_const_add_expand (s:Finset ℕ)(y:ℤ):
-    ∏ a ∈ s, (y + (a:ℤ))
-      = ∑ k ∈ Finset.range (s.card+1), y^k * ∑ t ∈ s.powersetCard k, ∏ a ∈ s\t, (a:ℤ) := by
-  rw [Finset.prod_add (fun _ : ℕ => y) (fun a : ℕ => (a:ℤ)) s, Finset.sum_powerset]
-  apply Finset.sum_congr rfl
-  intro k hk
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro t ht
-  rw [Finset.prod_const, (Finset.mem_powersetCard.mp ht).2]
-
-end B02R2EpochKazan
-end
-
-section
-/-!
-# Refined valuation bound for the reused binomial helper
-
-This refinement follows the credited Epoch binomial proof above, retaining the
-separate valuations of B and L. Valuation refinement and target integration:
-Wentao Li, with AI assistance. See the accompanying SOURCE.md for provenance.
--/
-
-namespace B02R2RefinedKazan
-
-open Nat Finset B02R2EpochKazan
-
-theorem dvd_Delta_refined (p L B : ℕ) (hp:p.Prime)(hp5:5≤p)
-    (hLB : padicValNat p L ≤ padicValNat p B) :
-    (p:ℤ)^(3 + padicValNat p B + 2 * padicValNat p L) ∣
-      (∏ a ∈ (Finset.range (L*p)).filter (fun a => ¬ p ∣ a), ((B*p:ℤ) + (a:ℤ))
-       - ∏ a ∈ (Finset.range (L*p)).filter (fun a => ¬ p ∣ a), (a:ℤ)) := by
-  have : Fact p.Prime := ⟨hp⟩
-  rcases Nat.eq_zero_or_pos B with hB0 | hBpos
-  · subst hB0; simp
-  set 𝒜 := (Finset.range (L*p)).filter (fun a => ¬ p ∣ a) with h𝒜
-  set vB := padicValNat p B with hvB
-  set vL := padicValNat p L with hvL
-  set s := vL + 1 with hs
-  have : NeZero (p^s) := ⟨pow_ne_zero s hp.pos.ne'⟩
-  have hdvdLp : p^s ∣ L*p := by
-    rcases Nat.eq_zero_or_pos L with hL0|hLpos
-    · subst hL0; simp
-    · have hval : padicValNat p (L*p) = s := by
-        rw [padicValNat.mul (by omega) (by omega), hs, hvL, padicValNat.self hp.one_lt]
-      rw [← hval]; exact pow_padicValNat_dvd
-  have hpB : (p:ℤ)^vB ∣ (B:ℤ) := by rw [hvB]; exact_mod_cast pow_padicValNat_dvd
-  have hpBP : (p:ℤ)^(vB+1) ∣ (B*p:ℤ) := by
-    rw [pow_succ]; exact mul_dvd_mul hpB (dvd_refl _)
-  have hpBP3 : (p:ℤ)^(3*(vB+1)) ∣ (B*p:ℤ)^3 := by
-    rw [mul_comm 3 (vB+1), pow_mul]; exact pow_dvd_pow_of_dvd hpBP 3
-  have hpc1eq : (∑ t ∈ 𝒜.powersetCard 1, ∏ a ∈ 𝒜\t, (a:ℤ))
-      = ∑ c ∈ 𝒜, ∏ a ∈ 𝒜.erase c, (a:ℤ) := by
-    rw [Finset.powersetCard_one, Finset.sum_map]
-    apply Finset.sum_congr rfl; intro c _; rw [Finset.erase_eq]; rfl
-  have hpF1 : (p:ℤ)^(2*s) ∣ (∑ t ∈ 𝒜.powersetCard 1, ∏ a ∈ 𝒜\t, (a:ℤ)) := by
-    rw [hpc1eq]; exact dvd_T1 p s L hp hp5 (by omega) hdvdLp
-  have hpF2 : (p:ℤ)^s ∣ (∑ t ∈ 𝒜.powersetCard 2, ∏ a ∈ 𝒜\t, (a:ℤ)) :=
-    dvd_e2 p s L hp hp5 (by omega) hdvdLp
-  rw [prod_const_add_expand 𝒜 (B*p:ℤ), Finset.sum_range_succ']
-  have hF0 : (B*p:ℤ)^0 * (∑ t ∈ 𝒜.powersetCard 0, ∏ a ∈ 𝒜\t, (a:ℤ)) = ∏ a ∈ 𝒜, (a:ℤ) := by
-    rw [pow_zero, one_mul]; simp [Finset.powersetCard_zero]
-  rw [hF0, add_sub_cancel_right]
-  apply Finset.dvd_sum
-  intro k _
-  have hmul : ∀ (A C : ℕ) (x y : ℤ), (p:ℤ)^A ∣ x → (p:ℤ)^C ∣ y →
-      (3+vB+2*vL) ≤ A + C → (p:ℤ)^(3+vB+2*vL) ∣ x * y := by
-    intro A C x y hx hy hle
-    have h1 : (p:ℤ)^(A+C) ∣ x*y := by rw [pow_add]; exact mul_dvd_mul hx hy
-    exact dvd_trans (pow_dvd_pow (p:ℤ) hle) h1
-  obtain _ | _ | k := k
-  · rw [show (0:ℕ)+1 = 1 by rfl, pow_one]
-    exact hmul (vB+1) (2*s) _ _ hpBP hpF1 (by omega)
-  · rw [show (1:ℕ)+1 = 2 by rfl]
-    refine hmul (2*(vB+1)) s _ _ ?_ hpF2 (by omega)
-    rw [mul_comm 2 (vB+1), pow_mul]; exact pow_dvd_pow_of_dvd hpBP 2
-  · refine hmul (3*(vB+1)) 0 _ _ ?_ (one_dvd _) (by omega)
-    exact dvd_trans hpBP3 (pow_dvd_pow _ (by omega))
-
-theorem kazan_asymmetric (p A B : ℕ) (hp:p.Prime)(hp5:5≤p)(hBA:B≤A)
-    (hLB : padicValNat p (A - B) ≤ padicValNat p B) :
-    (p:ℤ)^(padicValNat p (A.choose B) + (3 + padicValNat p B + 2 * padicValNat p (A-B)))
-      ∣ ((A*p).choose (B*p) : ℤ) - (A.choose B : ℤ) := by
-  have : Fact p.Prime := ⟨hp⟩
-  set L := A - B with hL
-  have hAe : A = B + L := by omega
-  set 𝒜 := (Finset.range (L*p)).filter (fun a => ¬ p ∣ a) with h𝒜
-  have hpLp : p ∣ L*p := dvd_mul_left p L
-  have hIR : (Finset.Icc 1 (L*p)).filter (fun a => ¬p∣a) = 𝒜 := by
-    rw [h𝒜]; ext x
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_range]
-    constructor
-    · rintro ⟨⟨h1,h2⟩,hd⟩
-      refine ⟨?_,hd⟩
-      rcases lt_or_eq_of_le h2 with h|h
-      · exact h
-      · exact absurd (h ▸ hpLp) hd
-    · rintro ⟨h1,hd⟩
-      refine ⟨⟨?_,by omega⟩,hd⟩
-      rcases Nat.eq_zero_or_pos x with h|h
-      · exact absurd (h ▸ dvd_zero p) hd
-      · exact h
-  -- ℕ identities
-  have hF3 := F3 p A B hp.pos hBA
-  have hF2 := gg_add p B L
-  rw [← hAe] at hF2
-  -- gg L = ∏_𝒜 (nat)
-  have hggL : gg p L = ∏ a ∈ 𝒜, a := by unfold gg; rw [hIR]
-  have hggP : (∏ a ∈ (Finset.Icc 1 (L*p)).filter (fun a=>¬p∣a), (B*p+a))
-      = ∏ a ∈ 𝒜, (B*p + a) := by rw [hIR]
-  rw [← hL] at hF3
-  -- cancel gg B in ℤ
-  set c := ((A*p).choose (B*p) : ℤ) with hc
-  set d := (A.choose B : ℤ) with hd
-  set D₀ := ∏ a ∈ 𝒜, (a:ℤ) with hD₀
-  set P := ∏ a ∈ 𝒜, ((B:ℤ)*p + (a:ℤ)) with hP
-  have hggBpos : 0 < gg p B := by
-    rw [gg]; apply Finset.prod_pos; intro i hi
-    rw [Finset.mem_filter, Finset.mem_Icc] at hi; omega
-  -- from F3 & F2 : c * ggL = d * P'  (cancel ggB)
-  have hcD0 : c * D₀ = d * P := by
-    have hF3z : c * (gg p B : ℤ) * (gg p L : ℤ) = d * (gg p A : ℤ) := by
-      rw [hc, hd]; exact_mod_cast hF3
-    have hF2z : (gg p A : ℤ) = (gg p B : ℤ) * P := by
-      have h2 : (gg p A : ℤ) = (gg p B : ℤ) * ∏ a ∈ 𝒜, ((B*p + a : ℕ):ℤ) := by
-        rw [hIR] at hF2; exact_mod_cast hF2
-      rw [h2, hP]; push_cast; rfl
-    rw [hF2z] at hF3z
-    have hggLz : (gg p L : ℤ) = D₀ := by rw [hggL, hD₀]; push_cast; rfl
-    rw [hggLz] at hF3z
-    -- hF3z : c * ggB * D₀ = d * (ggB * P)
-    have hggBne : (gg p B : ℤ) ≠ 0 := by exact_mod_cast hggBpos.ne'
-    have hcancel : (gg p B : ℤ) * (c * D₀) = (gg p B : ℤ) * (d * P) := by
-      ring_nf; ring_nf at hF3z; linarith [hF3z]
-    exact mul_left_cancel₀ hggBne hcancel
-  -- Δ divisibility
-  have hΔ : (p:ℤ)^(3 + padicValNat p B + 2 * padicValNat p L) ∣ (P - D₀) := by
-    have := dvd_Delta_refined p L B hp hp5 hLB
-    rw [← h𝒜] at this
-    -- this : ... ∣ (∏_𝒜 (B*p+a) - ∏_𝒜 a) = P - D₀
-    exact this
-  -- p^vd ∣ d
-  have hvd : (p:ℤ)^(padicValNat p (A.choose B)) ∣ d := by
-    rw [hd]; exact_mod_cast pow_padicValNat_dvd
-  -- (c-d)*D₀ = d*(P-D₀)
-  have hkey : (c - d) * D₀ = d * (P - D₀) := by
-    have := hcD0; ring_nf; ring_nf at this; linarith [this]
-  -- p^N ∣ d*(P-D₀)
-  have hNdvd : (p:ℤ)^(padicValNat p (A.choose B) + (3 + padicValNat p B + 2 * padicValNat p L))
-      ∣ d * (P - D₀) := by rw [pow_add]; exact mul_dvd_mul hvd hΔ
-  rw [← hkey] at hNdvd
-  -- cancel D₀ (coprime to p)
-  have hcopD0 : IsCoprime ((p:ℤ)^(padicValNat p (A.choose B) + (3 + padicValNat p B + 2 * padicValNat p L))) D₀ := by
-    apply IsCoprime.pow_left
-    rw [hD₀]
-    apply IsCoprime.prod_right
-    intro a ha
-    rw [h𝒜, Finset.mem_filter, Finset.mem_range] at ha
-    exact Nat.isCoprime_iff_coprime.mpr (hp.coprime_iff_not_dvd.mpr ha.2)
-  have := hcopD0.dvd_of_dvd_mul_right hNdvd
-  rw [hL] at this ⊢
-  exact this
-
-
-
-/-- Symmetry puts the larger valuation in the expansion parameter. -/
-theorem kazan_refined (p A B : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (hBA : B ≤ A) :
-    (p : ℤ) ^ (padicValNat p (A.choose B) +
-      (3 + max (padicValNat p B) (padicValNat p (A - B)) +
-        2 * min (padicValNat p B) (padicValNat p (A - B)))) ∣
-      ((A * p).choose (B * p) : ℤ) - (A.choose B : ℤ) := by
-  by_cases h : padicValNat p (A - B) ≤ padicValNat p B
-  · simpa only [max_eq_left h, min_eq_right h] using kazan_asymmetric p A B hp hp5 hBA h
-  · have hh := kazan_asymmetric p A (A - B) hp hp5 (Nat.sub_le _ _)
-      (by rw [Nat.sub_sub_self hBA]; omega)
-    have hs : A.choose (A - B) = A.choose B := Nat.choose_symm hBA
-    have hsp : (A * p).choose ((A - B) * p) = (A * p).choose (B * p) := by
-      rw [Nat.sub_mul, Nat.choose_symm (Nat.mul_le_mul_right p hBA)]
-    rw [Nat.sub_sub_self hBA, hs, hsp] at hh
-    simpa only [max_eq_right (by omega : padicValNat p B ≤ padicValNat p (A - B)),
-      min_eq_left (by omega : padicValNat p B ≤ padicValNat p (A - B))] using hh
-
-
-end B02R2RefinedKazan
-
-namespace B02R2EpochKazan
-
-/-- The symmetric (min-exponent) form of the Kazandzidis bound, from the asymmetric form. -/
-lemma kazan (p A B : ℕ) (hp:p.Prime)(hp5:5≤p)(hBA:B≤A) :
-    (p:ℤ)^(padicValNat p (A.choose B) + (3 + 3*min (padicValNat p B) (padicValNat p (A-B))))
-      ∣ ((A*p).choose (B*p) : ℤ) - (A.choose B : ℤ) := by
-  have h := B02R2RefinedKazan.kazan_refined p A B hp hp5 hBA
-  have hle : padicValNat p (A.choose B) + (3 + 3*min (padicValNat p B) (padicValNat p (A-B))) ≤
-      padicValNat p (A.choose B) +
-        (3 + max (padicValNat p B) (padicValNat p (A-B)) +
-          2 * min (padicValNat p B) (padicValNat p (A-B))) := by
-    have := Nat.le_max_left (padicValNat p B) (padicValNat p (A-B)); omega
-  exact dvd_trans (pow_dvd_pow (p:ℤ) hle) h
-
-end B02R2EpochKazan
-end
-
-section
-/-!
-# Unit-index cancellation for the shifted-square sum
-
-This develops the elementary inverse-square and summation-by-parts part of the
-Coster route for A003161/A003162. It reuses the credited inverse-square helper in
-the Epoch helper section above. New Lean development: Wentao Li, with AI assistance.
--/
-
-namespace B02R2ShiftedUnits
-
-open Finset B02R2EpochKazan
-
-/-- An integer representative of an inverse modulo a prime power. -/
-def invLift (p R j : ℕ) : ℤ := ((j : ZMod (p ^ R))⁻¹).val
-
-/-- The inverse representative satisfies its defining congruence. -/
-theorem invLift_spec (p R j : ℕ) (hp : p.Prime) (hj : ¬p ∣ j) :
-    (p : ℤ) ^ R ∣ (j : ℤ) * invLift p R j - 1 := by
-  have : NeZero (p ^ R) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  have hu : IsUnit (j : ZMod (p ^ R)) := by
-    rw [ZMod.isUnit_iff_coprime]
-    exact (hp.coprime_iff_not_dvd.mpr hj).symm.pow_right R
-  rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  simp only [Int.cast_sub, Int.cast_mul, Int.cast_natCast, Int.cast_one, invLift,
-    ZMod.natCast_zmod_val, zmod_unit_mul_inv _ _ hu, sub_self]
-
-/-- Reducing an inverse representative to a smaller modulus preserves the inverse. -/
-theorem invLift_cast (p R s j : ℕ) (hp : p.Prime) (hsR : s ≤ R) (hj : ¬p ∣ j) :
-    (invLift p R j : ZMod (p ^ s)) = (j : ZMod (p ^ s))⁻¹ := by
-  have hu : IsUnit (j : ZMod (p ^ s)) := by
-    rw [ZMod.isUnit_iff_coprime]
-    exact (hp.coprime_iff_not_dvd.mpr hj).symm.pow_right s
-  have hd := dvd_trans (pow_dvd_pow (p : ℤ) hsR) (invLift_spec p R j hp hj)
-  rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd] at hd
-  simp only [Int.cast_sub, Int.cast_mul, Int.cast_natCast, Int.cast_one,
-    sub_eq_zero] at hd
-  obtain ⟨u, hu⟩ := hu
-  have hh := congrArg (fun x : ZMod (p ^ s) => (↑u⁻¹ : ZMod (p ^ s)) * x) hd
-  rw [← hu, ← mul_assoc, Units.inv_mul, one_mul, mul_one] at hh
-  rw [hh, ← hu, ZMod.inv_coe_unit]
-
-/-- Inverse-square weights, with zero weight at indices divisible by the prime. -/
-def inverseSquare (p R j : ℕ) : ℤ := if p ∣ j then 0 else invLift p R j ^ 2
-
-/-- Each complete prime-power block has a divisible inverse-square sum. -/
-theorem inverseSquare_prefix_dvd (p R s L : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hsR : s ≤ R) (hL : p ^ s ∣ L) :
-    (p : ℤ) ^ s ∣ ∑ j ∈ range L, inverseSquare p R j := by
-  rcases s with _ | s
-  · simp
-  have : NeZero (p ^ (s + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  push_cast
-  have hh := sumAinv2 p (s + 1) L hp hp5 (by omega) hL
-  rw [sum_filter] at hh
-  convert hh using 1
-  apply sum_congr rfl
-  intro j _hj
-  by_cases hj : p ∣ j
-  · simp [inverseSquare, hj]
-  · simp [inverseSquare, hj, invLift_cast p R (s + 1) j hp hsR hj, sq]
-
-/-- Shifted binomial coefficients appearing in the square sum. -/
-def shiftedBinomial (N j : ℕ) : ℕ := (N + j - 1).choose j
-
-/-- Prefix products used as weights in summation by parts. -/
-def prefixBinomial (N j : ℕ) : ℕ := (N + j).choose j
-
-/-- The adjacent-binomial identity with natural subtraction made explicit. -/
-theorem shifted_mul (N j : ℕ) (hj : 0 < j) :
-    shiftedBinomial N j * j = N * prefixBinomial N (j - 1) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
-  simpa [shiftedBinomial, prefixBinomial, Nat.succ_eq_add_one, Nat.add_sub_cancel,
-    Nat.add_sub_cancel_right, mul_comm] using Nat.choose_succ_right_eq (N + k) k
-
-/-- The valuation bound for each shifted coefficient. -/
-theorem shifted_dvd (p r N j : ℕ) (hp : p.Prime) (hN : 0 < N) (hj : 0 < j)
-    (hNr : p ^ r ∣ N) : p ^ (r - padicValNat p j) ∣ shiftedBinomial N j := by
-  have : Fact p.Prime := ⟨hp⟩
-  have hb : shiftedBinomial N j ≠ 0 := Nat.choose_ne_zero (by omega)
-  have hd : prefixBinomial N (j - 1) ≠ 0 := Nat.choose_ne_zero (by omega)
-  have hh := congrArg (padicValNat p) (shifted_mul N j hj)
-  rw [padicValNat.mul hb hj.ne', padicValNat.mul hN.ne' hd] at hh
-  have hnval := (padicValNat_dvd_iff_le hN.ne').mp hNr
-  apply (padicValNat_dvd_iff_le hb).mpr
-  omega
-
-/-- Successive prefix products differ by the shifted coefficient. -/
-theorem prefix_step (N j : ℕ) (hj : 0 < j) :
-    prefixBinomial N j = prefixBinomial N (j - 1) + shiftedBinomial N j := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
-  simp only [prefixBinomial, shiftedBinomial, Nat.succ_eq_add_one, Nat.add_sub_cancel]
-  exact Nat.choose_succ_succ (N + k) k
-
-/-- Squared prefix products are the integer weights for inverse-square cancellation. -/
-def squareWeight (N j : ℕ) : ℤ := (prefixBinomial N (j - 1) : ℤ) ^ 2
-
-/-- A weight jump retains the needed prime-power divisibility. -/
-theorem squareWeight_step_dvd (p r N j : ℕ) (hp : p.Prime) (hN : 0 < N)
-    (hNr : p ^ r ∣ N) :
-    (p : ℤ) ^ (r - padicValNat p j) ∣ squareWeight N (j + 1) - squareWeight N j := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp [squareWeight]
-  have hh : (p : ℤ) ^ (r - padicValNat p j) ∣ (shiftedBinomial N j : ℤ) := by
-    exact_mod_cast shifted_dvd p r N j hp hN hj hNr
-  have heq : squareWeight N (j + 1) - squareWeight N j =
-      (shiftedBinomial N j : ℤ) *
-        ((prefixBinomial N j : ℤ) + (prefixBinomial N (j - 1) : ℤ)) := by
-    simp only [squareWeight, Nat.add_sub_cancel, prefix_step N j hj, Nat.cast_add]
-    ring
-  rw [heq]
-  exact dvd_mul_of_dvd_left hh _
-
-/-- Summation by parts gives the extra factor missing from termwise estimates. -/
-theorem weighted_inverseSquare_dvd (p R r N : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hrR : r ≤ R) (hN : 0 < N) (hNr : p ^ r ∣ N) :
-    (p : ℤ) ^ r ∣ ∑ j ∈ range N, squareWeight N j * inverseSquare p R j := by
-  have hparts := sum_range_by_parts (squareWeight N) (inverseSquare p R) N
-  simp only [smul_eq_mul] at hparts
-  rw [hparts]
-  apply dvd_sub
-  · exact dvd_mul_of_dvd_right (inverseSquare_prefix_dvd p R r N hp hp5 hrR hNr) _
-  · apply dvd_sum
-    intro j _hj
-    let s := min r (padicValNat p j)
-    have hsR : s ≤ R := le_trans (min_le_left _ _) hrR
-    have hsval : s ≤ padicValNat p j := min_le_right _ _
-    have hsr : s ≤ r := min_le_left _ _
-    have hjpow : p ^ s ∣ j := dvd_trans (pow_dvd_pow p hsval) pow_padicValNat_dvd
-    have hg : (p : ℤ) ^ s ∣ ∑ k ∈ range (j + 1), inverseSquare p R k := by
-      by_cases hs : s = 0
-      · simp [hs]
-      have hpj : p ∣ j := dvd_trans (dvd_pow_self p hs) hjpow
-      rw [sum_range_succ, show inverseSquare p R j = 0 by simp [inverseSquare, hpj], add_zero]
-      exact inverseSquare_prefix_dvd p R s j hp hp5 hsR hjpow
-    have hw := squareWeight_step_dvd p r N j hp hN hNr
-    have he : r - s = r - padicValNat p j := by dsimp [s]; omega
-    rw [← he] at hw
-    have hh := mul_dvd_mul hw hg
-    rw [← pow_add, Nat.sub_add_cancel hsr] at hh
-    exact hh
-
-/-- At unit indices the square is the product of its integer weight and inverse square. -/
-theorem shifted_unit_cast (p R N j : ℕ) (hp : p.Prime) (hj : ¬p ∣ j) :
-    (shiftedBinomial N j : ZMod (p ^ R)) ^ 2 =
-      (N : ZMod (p ^ R)) ^ 2 * (squareWeight N j : ZMod (p ^ R)) *
-        (inverseSquare p R j : ZMod (p ^ R)) := by
-  have hjpos : 0 < j := Nat.pos_of_ne_zero (by rintro rfl; exact hj (dvd_zero _))
-  have hu : IsUnit (j : ZMod (p ^ R)) := by
-    rw [ZMod.isUnit_iff_coprime]
-    exact (hp.coprime_iff_not_dvd.mpr hj).symm.pow_right R
-  have hh : (shiftedBinomial N j : ZMod (p ^ R)) * j =
-      (N : ZMod (p ^ R)) * prefixBinomial N (j - 1) := by
-    simpa only [Nat.cast_mul] using congrArg (fun x : ℕ => (x : ZMod (p ^ R)))
-      (shifted_mul N j hjpos)
-  have hc : (shiftedBinomial N j : ZMod (p ^ R)) =
-      (N : ZMod (p ^ R)) * prefixBinomial N (j - 1) * (j : ZMod (p ^ R))⁻¹ := by
-    calc
-      (shiftedBinomial N j : ZMod (p ^ R)) =
-          (shiftedBinomial N j : ZMod (p ^ R)) * ((j : ZMod (p ^ R)) * (j : ZMod (p ^ R))⁻¹) := by
-            rw [zmod_unit_mul_inv _ _ hu, mul_one]
-      _ = _ := by rw [← mul_assoc, hh]
-  rw [hc]
-  simp only [squareWeight, inverseSquare, hj, ↓reduceIte, Int.cast_pow, Int.cast_natCast,
-    invLift_cast p R R j hp le_rfl hj]
-  ring
-
-/-- The complete sum over indices prime to `p` vanishes to cubic order. -/
-theorem shifted_units_dvd (p r N : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hN : 0 < N) (hNr : p ^ r ∣ N) :
-    (p : ℤ) ^ (3 * r) ∣
-      ∑ j ∈ (range N).filter (fun j => ¬p ∣ j), (shiftedBinomial N j : ℤ) ^ 2 := by
-  have hw := weighted_inverseSquare_dvd p (3 * r) r N hp hp5 (by omega) hN hNr
-  have hn : (p : ℤ) ^ r ∣ (N : ℤ) := by exact_mod_cast hNr
-  have hn2 : (p : ℤ) ^ (2 * r) ∣ (N : ℤ) ^ 2 := by
-    rw [Nat.mul_comm 2 r, pow_mul]
-    exact pow_dvd_pow_of_dvd hn 2
-  have hh : (p : ℤ) ^ (3 * r) ∣
-      (N : ℤ) ^ 2 * ∑ j ∈ range N, squareWeight N j * inverseSquare p (3 * r) j := by
-    have hh := mul_dvd_mul hn2 hw
-    rw [← pow_add, show 2 * r + r = 3 * r by omega] at hh
-    exact hh
-  rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd] at hh ⊢
-  push_cast at hh ⊢
-  rw [sum_filter]
-  calc
-    (∑ j ∈ range N, if ¬p ∣ j then (shiftedBinomial N j : ZMod (p ^ (3 * r))) ^ 2 else 0) =
-        ∑ j ∈ range N, (N : ZMod (p ^ (3 * r))) ^ 2 *
-          (squareWeight N j : ZMod (p ^ (3 * r))) * (inverseSquare p (3 * r) j : ZMod (p ^ (3 * r))) := by
-      apply sum_congr rfl
-      intro j _hj
-      by_cases hj : p ∣ j
-      · simp [inverseSquare, hj]
-      · simpa only [hj, not_false_eq_true, ↓reduceIte] using shifted_unit_cast p (3 * r) N j hp hj
-    _ = (N : ZMod (p ^ (3 * r))) ^ 2 *
-        ∑ j ∈ range N, (squareWeight N j : ZMod (p ^ (3 * r))) *
-          (inverseSquare p (3 * r) j : ZMod (p ^ (3 * r))) := by rw [mul_sum]; simp only [mul_assoc]
-    _ = 0 := hh
-
-
-end B02R2ShiftedUnits
-end
-
-section
-/-!
-# Scaling the shifted-binomial squares
-
-This specializes the refined binomial congruence to the shifted coefficients.
-The arithmetic is part of the known Coster route. The imported general helper's
-public proof provenance is documented in the Epoch helper section above and the valuation refinement section above.
-New Lean development: Wentao Li, with AI assistance.
--/
-
-namespace B02R2ShiftedScaling
-
-open B02R2ShiftedUnits B02R2RefinedKazan
-
-/-- Relate a shifted coefficient to the adjacent unshifted coefficient. -/
-theorem shifted_upper_mul (N j : ℕ) (hN : 0 < N) :
-    (N + j) * shiftedBinomial N j = N * (N + j).choose N := by
-  have hh := Nat.choose_mul_succ_eq (N + j - 1) j
-  rw [show N + j - 1 + 1 = N + j by omega, show N + j - j = N by omega] at hh
-  have hs : (N + j).choose j = (N + j).choose N := Nat.choose_symm_add.symm
-  rw [hs] at hh
-  simpa only [shiftedBinomial, mul_comm] using hh
-
-/-- The same adjacent identity after cancelling the common scale factor. -/
-theorem shifted_scaled_upper_mul (p N j : ℕ) (hp : 0 < p) (hN : 0 < N) :
-    (N + j) * shiftedBinomial (N * p) (j * p) = N * ((N + j) * p).choose (N * p) := by
-  have hh := shifted_upper_mul (N * p) (j * p) (Nat.mul_pos hN hp)
-  rw [← Nat.add_mul] at hh
-  apply Nat.eq_of_mul_eq_mul_left hp
-  calc
-    p * ((N + j) * shiftedBinomial (N * p) (j * p)) =
-        ((N + j) * p) * shiftedBinomial (N * p) (j * p) := by ring
-    _ = (N * p) * ((N + j) * p).choose (N * p) := hh
-    _ = p * (N * ((N + j) * p).choose (N * p)) := by ring
-
-/-- The shifted coefficient inherits a relative congruence from the binomial helper. -/
-theorem shifted_scale_dvd (p N j : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (hN : 0 < N) :
-    (p : ℤ) ^ (padicValNat p (shiftedBinomial N j) +
-      (3 + max (padicValNat p N) (padicValNat p j) +
-        2 * min (padicValNat p N) (padicValNat p j))) ∣
-      (shiftedBinomial (N * p) (j * p) : ℤ) - (shiftedBinomial N j : ℤ) := by
-  have : Fact p.Prime := ⟨hp⟩
-  let D : ℤ := (shiftedBinomial (N * p) (j * p) : ℤ) - (shiftedBinomial N j : ℤ)
-  change _ ∣ D
-  by_cases hD : D = 0
-  · rw [hD]; exact dvd_zero _
-  have hb : shiftedBinomial N j ≠ 0 := Nat.choose_ne_zero (by omega)
-  have hc : (N + j).choose N ≠ 0 := Nat.choose_ne_zero (by omega)
-  have hA : N + j ≠ 0 := by omega
-  have hval := congrArg (padicValNat p) (shifted_upper_mul N j hN)
-  rw [padicValNat.mul hA hb, padicValNat.mul hN.ne' hc] at hval
-  have hk := kazan_refined p (N + j) N hp hp5 (by omega)
-  rw [Nat.add_sub_cancel_left] at hk
-  have hn : (p : ℤ) ^ padicValNat p N ∣ (N : ℤ) := by
-    exact_mod_cast pow_padicValNat_dvd
-  have hprod := mul_dvd_mul hn hk
-  rw [← pow_add] at hprod
-  have hsmall : ((N + j : ℕ) : ℤ) * (shiftedBinomial N j : ℤ) =
-      (N : ℤ) * ((N + j).choose N : ℤ) := by
-    exact_mod_cast shifted_upper_mul N j hN
-  have hlarge : ((N + j : ℕ) : ℤ) * (shiftedBinomial (N * p) (j * p) : ℤ) =
-      (N : ℤ) * (((N + j) * p).choose (N * p) : ℤ) := by
-    exact_mod_cast shifted_scaled_upper_mul p N j hp.pos hN
-  have heq : ((N + j : ℕ) : ℤ) * D =
-      (N : ℤ) * ((((N + j) * p).choose (N * p) : ℤ) - ((N + j).choose N : ℤ)) := by
-    change ((N + j : ℕ) : ℤ) *
-      ((shiftedBinomial (N * p) (j * p) : ℤ) - (shiftedBinomial N j : ℤ)) = _
-    rw [mul_sub, hlarge, hsmall, mul_sub]
-  rw [← heq] at hprod
-  have hAN : ((N + j : ℕ) : ℤ) ≠ 0 := by exact_mod_cast hA
-  have hv := (padicValInt_dvd_iff _ _).mp hprod
-  rcases hv with hz | hv
-  · exact False.elim ((mul_ne_zero hAN hD) hz)
-  · rw [padicValInt.mul hAN hD, padicValInt.of_nat] at hv
-    apply (padicValInt_dvd_iff _ _).mpr
-    right
+variable {p : ℕ} [hp : Fact p.Prime]
+/-- `D p e x` : the rational `x` lies in `p^e * ℤ_(p)`. -/
+private def D (p e : ℕ) (x : ℚ) : Prop :=
+  ∃ a : ℤ, ∃ b : ℕ, ¬ p ∣ b ∧ x * (b : ℚ) = (p : ℚ) ^ e * (a : ℚ)
+
+private lemma D.zero (e : ℕ) : D p e 0 := ⟨0, 1, hp.out.not_dvd_one, by simp⟩
+
+omit hp in
+private lemma D.neg {e : ℕ} {x : ℚ} (hx : D p e x) : D p e (-x) := by
+  obtain ⟨a, b, hb, h⟩ := hx
+  exact ⟨-a, b, hb, by push_cast; linear_combination -h⟩
+
+private lemma D.add {e : ℕ} {x y : ℚ} (hx : D p e x) (hy : D p e y) : D p e (x + y) := by
+  obtain ⟨a, b, hb, h⟩ := hx
+  obtain ⟨a', b', hb', h'⟩ := hy
+  refine ⟨a * b' + a' * b, b * b', ?_, ?_⟩
+  · intro hd
+    rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
+    · exact hb h1
+    · exact hb' h1
+  · push_cast
+    linear_combination (b' : ℚ) * h + (b : ℚ) * h'
+
+private lemma D.sub {e : ℕ} {x y : ℚ} (hx : D p e x) (hy : D p e y) : D p e (x - y) := by
+  rw [sub_eq_add_neg]; exact hx.add hy.neg
+
+private lemma D.mul {e f : ℕ} {x y : ℚ} (hx : D p e x) (hy : D p f y) : D p (e + f) (x * y) := by
+  obtain ⟨a, b, hb, h⟩ := hx
+  obtain ⟨a', b', hb', h'⟩ := hy
+  refine ⟨a * a', b * b', ?_, ?_⟩
+  · intro hd
+    rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
+    · exact hb h1
+    · exact hb' h1
+  · push_cast
+    rw [pow_add]
+    linear_combination (y * (b' : ℚ)) * h + ((p : ℚ) ^ e * (a : ℚ)) * h'
+
+omit hp in
+private lemma D.le {e f : ℕ} {x : ℚ} (hx : D p e x) (hfe : f ≤ e) : D p f x := by
+  obtain ⟨a, b, hb, h⟩ := hx
+  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hfe
+  exact ⟨(p : ℤ) ^ c * a, b, hb, by push_cast; rw [h, pow_add]; ring⟩
+
+private lemma D.nat (n : ℕ) : D p 0 (n : ℚ) := ⟨(n : ℤ), 1, hp.out.not_dvd_one, by simp⟩
+
+private lemma D.one : D p 0 (1 : ℚ) := ⟨1, 1, hp.out.not_dvd_one, by simp⟩
+
+private lemma D.ppow (e : ℕ) : D p e ((p : ℚ) ^ e) := ⟨1, 1, hp.out.not_dvd_one, by simp⟩
+
+private lemma D.mul0 {e : ℕ} {x y : ℚ} (hx : D p e x) (hy : D p 0 y) : D p e (x * y) :=
+  (hx.mul hy).le (by omega)
+
+private lemma D.mul0' {e : ℕ} {x y : ℚ} (hy : D p 0 y) (hx : D p e x) : D p e (y * x) :=
+  (hy.mul hx).le (by omega)
+
+omit hp in
+private lemma D.inv {u : ℕ} (hu : ¬ p ∣ u) : D p 0 ((u : ℚ)⁻¹) := by
+  have hu0 : (u : ℚ) ≠ 0 := by
+    intro h
+    apply hu
+    have h0 : u = 0 := by exact_mod_cast h
+    rw [h0]; exact dvd_zero p
+  exact ⟨1, u, hu, by rw [inv_mul_cancel₀ hu0]; simp⟩
+
+private lemma D.sum {ι : Type*} {e : ℕ} (s : Finset ι) (f : ι → ℚ) (h : ∀ i ∈ s, D p e (f i)) :
+    D p e (∑ i ∈ s, f i) :=
+  Finset.sum_induction f (D p e) (fun _ _ ha hb => ha.add hb) (D.zero e) h
+
+private lemma D.pow {e : ℕ} {x : ℚ} (hx : D p e x) (n : ℕ) : D p (e * n) (x ^ n) := by
+  induction n with
+  | zero => simpa using (D.one (p := p))
+  | succ n ih => rw [pow_succ, Nat.mul_succ]; exact ih.mul hx
+
+private lemma D.ucancel {e u : ℕ} {x : ℚ} (hu : ¬ p ∣ u) (h : D p e ((u : ℚ) * x)) : D p e x := by
+  obtain ⟨a, b, hb, h⟩ := h
+  refine ⟨a, u * b, ?_, by push_cast; linear_combination h⟩
+  intro hd
+  rcases (Nat.Prime.dvd_mul hp.out).mp hd with h1 | h1
+  · exact hu h1
+  · exact hb h1
+
+private lemma D.dvd {e : ℕ} {z : ℤ} (h : D p e (z : ℚ)) : (p : ℤ) ^ e ∣ z := by
+  obtain ⟨a, b, hb, h⟩ := h
+  have h2 : z * (b : ℤ) = (p : ℤ) ^ e * a := by exact_mod_cast h
+  have hc : IsCoprime ((p : ℤ) ^ e) (b : ℤ) := by
+    have h3 : Nat.Coprime (p ^ e) b :=
+      Nat.Coprime.pow_left e ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr hb)
+    have h4 := Nat.isCoprime_iff_coprime.mpr h3
+    simpa using h4
+  exact hc.dvd_of_dvd_mul_right ⟨a, h2⟩
+
+private lemma multiplier {p M : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hm : M ≠ 0) :
+    ∃ c, M.Coprime c ∧ ¬ p ∣ c^2-1 := by
+  have := Fact.mk hp
+  obtain ⟨u,hu⟩ : p^padicValNat p M ∣ M := pow_padicValNat_dvd
+  have co : p.Coprime u := by
+    rw [hp.coprime_iff_not_dvd]
+    rintro ⟨z,hz⟩
+    have := (padicValNat_dvd_iff_le hm).mp (show p^(padicValNat p M + 1) ∣ M from
+      ⟨z,by rw [pow_succ, mul_assoc, ← hz, ← hu]⟩)
     omega
+  obtain ⟨c,hc,hd⟩ := Nat.chineseRemainder co 2 1
+  have h : c.Coprime p := by
+    rw [Nat.coprime_iff_gcd_eq_one, hc.gcd_eq]
+    exact (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide : 0 < 2) (by omega))).symm
+  have h' : c.Coprime u := by rw [Nat.coprime_iff_gcd_eq_one, hd.gcd_eq, Nat.gcd_one_left]
+  refine ⟨c,by rw [hu, Nat.coprime_comm, Nat.coprime_mul_iff_right]; exact ⟨h.pow_right _,h'⟩, ?_⟩
+  have cp : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; simp at h; omega)
+  have v := (hc.pow 2).sub (one_le_pow₀ cp) (by decide : 1 ≤ 2^2) (Nat.ModEq.refl 1)
+  exact fun x => Nat.not_dvd_of_pos_of_lt (by decide : 0 < 2^2-1) (by omega)
+    ((v.dvd_iff (dvd_refl p)).mp x)
 
-/-- Squaring gives cubic precision at every index, including unequal valuations. -/
-theorem shifted_square_scale_dvd (p r N j : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hN : 0 < N) (hNr : p ^ r ∣ N) :
-    (p : ℤ) ^ (3 * (r + 1)) ∣
-      (shiftedBinomial (N * p) (j * p) : ℤ) ^ 2 - (shiftedBinomial N j : ℤ) ^ 2 := by
-  have : Fact p.Prime := ⟨hp⟩
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp [shiftedBinomial]
-  let b := padicValNat p (shiftedBinomial N j)
-  let E := 3 + max (padicValNat p N) (padicValNat p j) +
-    2 * min (padicValNat p N) (padicValNat p j)
-  have hD : (p : ℤ) ^ (b + E) ∣
-      (shiftedBinomial (N * p) (j * p) : ℤ) - (shiftedBinomial N j : ℤ) :=
-    shifted_scale_dvd p N j hp hp5 hN
-  have hb : (p : ℤ) ^ b ∣ (shiftedBinomial N j : ℤ) := by
-    exact_mod_cast pow_padicValNat_dvd
-  have hD' := dvd_trans (pow_dvd_pow (p : ℤ) (Nat.le_add_right b E)) hD
-  have hsum : (p : ℤ) ^ b ∣
-      (shiftedBinomial (N * p) (j * p) : ℤ) + (shiftedBinomial N j : ℤ) := by
-    have hh := hD'.add (dvd_mul_of_dvd_right hb 2)
-    have heq : ((shiftedBinomial (N * p) (j * p) : ℤ) - (shiftedBinomial N j : ℤ)) +
-        2 * (shiftedBinomial N j : ℤ) =
-        (shiftedBinomial (N * p) (j * p) : ℤ) + (shiftedBinomial N j : ℤ) := by ring
-    rwa [heq] at hh
-  have hmul := mul_dvd_mul hD hsum
-  rw [← pow_add] at hmul
-  have hbne : shiftedBinomial N j ≠ 0 := Nat.choose_ne_zero (by omega)
-  have hbval := (padicValNat_dvd_iff_le hbne).mp (shifted_dvd p r N j hp hN hj hNr)
-  have hnval := (padicValNat_dvd_iff_le hN.ne').mp hNr
-  have he : 3 * (r + 1) ≤ b + E + b := by dsimp [b, E]; omega
-  have hd := dvd_trans (pow_dvd_pow (p : ℤ) he) hmul
-  have heq : ((shiftedBinomial (N * p) (j * p) : ℤ) - (shiftedBinomial N j : ℤ)) *
-      ((shiftedBinomial (N * p) (j * p) : ℤ) + (shiftedBinomial N j : ℤ)) =
-      (shiftedBinomial (N * p) (j * p) : ℤ) ^ 2 - (shiftedBinomial N j : ℤ) ^ 2 := by ring
-  rwa [heq] at hd
+/-- Unit indices up to and including L. -/
+private def U (p L : ℕ) := (range (L+1)).filter fun i => ¬p ∣ i
+private lemma memU {p L i : ℕ} : i ∈ U p L ↔ i ≤ L ∧ ¬p ∣ i := by simp [U]
 
+private def S (p L : ℕ) := ∑ i ∈ U p L, ((i:ℚ)⁻¹)^2
+private def R (p L : ℕ) (x : ℚ) := ∏ i ∈ U p L, (1+x/i)
 
-end B02R2ShiftedScaling
-end
+private lemma D.of_dvd {t n : ℕ} (h : p^t ∣ n) : D p t (n:ℚ) := by
+  obtain ⟨k,rfl⟩ := h
+  exact ⟨k,1,hp.out.not_dvd_one,by simp⟩
 
-section
-/-!
-# Shifted-square supercongruence
+omit hp in
+private lemma nz {p i : ℕ} (h : ¬p ∣ i) : (i:ℚ) ≠ 0 :=
+  Nat.cast_ne_zero.mpr fun e => h (e ▸ dvd_zero _)
 
-The sum is split into indices divisible by the prime and indices prime to it.
-The imported scaling and cancellation lemmas supply cubic precision for both parts.
-This is formalization of the known Coster congruence needed for A003161/A003162.
-New Lean development: Wentao Li, with AI assistance.
--/
+omit hp in
+private lemma D.eq {p e : ℕ} {x y : ℚ} (h : D p e x) (z : x = y) : D p e y := z ▸ h
 
-namespace B02R2ShiftedCongruence
+/-- Multiplying the units by c permutes them modulo L and multiplies
+the sum of inverse squares by c⁻² modulo the p-part of L. -/
+private lemma Sdiv (h5 : 5 ≤ p) {t L : ℕ} (hl : p^t ∣ L) :
+    D p t (S p L) := by
+  by_cases l : L = 0
+  · simpa [S,U,l,filter_singleton] using D.zero (p:=p) t
+  by_cases b : t=0
+  · subst t
+    exact D.sum _ _ fun i hi => ((D.inv (memU.mp hi).2).pow 2).le (by omega)
+  have hd := (dvd_pow_self p b).trans hl
+  obtain ⟨c,co,hc⟩ := multiplier hp.out h5 l
+  let f i := c*i%L
+  have h (i : ℕ) (hi : i ∈ U p L) : i < L ∧ ¬p ∣ f i := by
+    obtain ⟨a,u⟩ := memU.mp hi
+    refine ⟨lt_of_le_of_ne a (by rintro rfl; exact u hd),fun v => ?_⟩
+    exact u ((co.of_dvd_left hd).dvd_of_dvd_mul_left
+      (((Nat.mod_modEq (c*i) L).dvd_iff hd).mp v))
+  have inj : Set.InjOn f ↑(U p L) := by
+    intro i hi j hj e
+    exact (Nat.ModEq.cancel_left_of_coprime co (show c*i ≡ c*j [MOD L] from e)).eq_of_lt_of_lt
+      (h i hi).1 (h j hj).1
+  have perm : (U p L).image f = U p L := eq_of_subset_of_card_le
+    (image_subset_iff.mpr fun i hi => memU.mpr ⟨(Nat.mod_lt _ (Nat.pos_of_ne_zero l)).le,(h i hi).2⟩)
+    (card_image_of_injOn inj).ge
+  have term (i : ℕ) (hi : i ∈ U p L) :
+      D p t ((c:ℚ)^2*((f i:ℚ)⁻¹)^2-((i:ℚ)⁻¹)^2) := by
+    have u := (memU.mp hi).2
+    have v := (h i hi).2
+    have e : f i ^ 2 ≡ (c*i)^2 [MOD L] := (Nat.mod_modEq _ _).pow 2
+    obtain ⟨w,hw⟩ := (e.of_dvd hl).dvd
+    refine ⟨w,(i*f i)^2,fun a => (hp.out.dvd_mul.mp (hp.out.dvd_of_dvd_pow a)).elim u v,?_⟩
+    have e' := congrArg (Int.cast : ℤ → ℚ) hw
+    have ni := nz u
+    have nj := nz v
+    push_cast at e' ⊢
+    field_simp
+    linear_combination e'
+  have r := D.sum _ _ term
+  rw [sum_sub_distrib,← Finset.mul_sum,← sum_image (f:=fun i : ℕ => ((i:ℚ)⁻¹)^2) inj,perm,← sub_one_mul] at r
+  apply D.ucancel hc
+  rw [Nat.cast_sub (by by_contra! a; exact hc (by simp [Nat.sub_eq_zero_of_le a.le])),
+    Nat.cast_pow,Nat.cast_one]
+  exact r
 
-open Finset B02R2ShiftedUnits B02R2ShiftedScaling B02R2Ballot
+private lemma linear_prod {ι : Type*} [DecidableEq ι] {s : ℕ} (I : Finset ι)
+    (a : ι → ℚ) (x : ℚ) (hx : D p s x) (h : ∀ i ∈ I, D p 0 (a i)) :
+    D p (s+s) ((∏ i ∈ I, (1+x*a i)) - 1 - x*(∑ i ∈ I, a i)) := by
+  induction I using Finset.induction_on with
+  | empty => simpa using D.zero (p:=p) (s+s)
+  | @insert i I hi ih =>
+    have u := h i (mem_insert_self i I)
+    have v : ∀ j ∈ I, D p 0 (a j) := fun j hj => h j (mem_insert_of_mem hj)
+    rw [prod_insert hi,sum_insert hi]
+    exact (((ih v).mul0 (D.one.add ((hx.le (Nat.zero_le _)).mul0 u))).add
+      ((hx.mul hx).mul0 (u.mul0 (D.sum _ _ v)))).eq (by ring)
 
-/-- The shifted-square sum indexed by its positive length. -/
-def shiftedSum (N : ℕ) : ℤ := ∑ j ∈ range N, (shiftedBinomial N j : ℤ) ^ 2
-
-/-- Reindex the summands whose indices are divisible by the prime. -/
-theorem sum_multiples (p N : ℕ) (hp : 0 < p) (f : ℕ → ℤ) :
-    ∑ j ∈ (range (N * p)).filter (fun j => p ∣ j), f j =
-      ∑ j ∈ range N, f (j * p) := by
-  have hset : (range (N * p)).filter (fun j => p ∣ j) = (range N).image (fun j => j * p) := by
-    ext j
-    simp only [mem_filter, mem_range, mem_image]
-    constructor
-    · rintro ⟨hj, ⟨k, rfl⟩⟩
-      refine ⟨k, ?_, by ring⟩
-      exact (Nat.mul_lt_mul_left hp).mp (by simpa only [mul_comm] using hj)
-    · rintro ⟨k, hk, rfl⟩
-      exact ⟨Nat.mul_lt_mul_of_pos_right hk hp, dvd_mul_left p k⟩
-  rw [hset, sum_image]
-  intro a _ha b _hb hab
-  exact Nat.eq_of_mul_eq_mul_right hp hab
-
-/-- Cubic precision survives one scaling step for the complete shifted-square sum. -/
-theorem shiftedSum_step_dvd (p r N : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p)
-    (hN : 0 < N) (hNr : p ^ r ∣ N) :
-    (p : ℤ) ^ (3 * (r + 1)) ∣ shiftedSum (N * p) - shiftedSum N := by
-  have hon : (p : ℤ) ^ (3 * (r + 1)) ∣
-      (∑ j ∈ (range (N * p)).filter (fun j => p ∣ j), (shiftedBinomial (N * p) j : ℤ) ^ 2) -
-        shiftedSum N := by
-    rw [sum_multiples p N hp.pos, shiftedSum, ← sum_sub_distrib]
-    apply dvd_sum
-    intro j _hj
-    exact shifted_square_scale_dvd p r N j hp hp5 hN hNr
-  have hNp : p ^ (r + 1) ∣ N * p := by
-    rw [pow_succ]
-    exact mul_dvd_mul hNr (dvd_refl _)
-  have hoff := shifted_units_dvd p (r + 1) (N * p) hp hp5 (Nat.mul_pos hN hp.pos) hNp
-  have hsplit : shiftedSum (N * p) =
-      (∑ j ∈ (range (N * p)).filter (fun j => p ∣ j), (shiftedBinomial (N * p) j : ℤ) ^ 2) +
-      ∑ j ∈ (range (N * p)).filter (fun j => ¬p ∣ j), (shiftedBinomial (N * p) j : ℤ) ^ 2 := by
-    exact (sum_filter_add_sum_filter_not (range (N * p)) (fun j => p ∣ j) _).symm
-  rw [hsplit]
-  have hh := hon.add hoff
-  have heq :
-      ((∑ j ∈ (range (N * p)).filter (fun j => p ∣ j), (shiftedBinomial (N * p) j : ℤ) ^ 2) - shiftedSum N) +
-          (∑ j ∈ (range (N * p)).filter (fun j => ¬p ∣ j), (shiftedBinomial (N * p) j : ℤ) ^ 2) =
-      ((∑ j ∈ (range (N * p)).filter (fun j => p ∣ j), (shiftedBinomial (N * p) j : ℤ) ^ 2) +
-          (∑ j ∈ (range (N * p)).filter (fun j => ¬p ∣ j), (shiftedBinomial (N * p) j : ℤ) ^ 2)) - shiftedSum N := by
+/-- Reflecting i to L-i before expanding pairs the factors exactly.
+The first-order term is x(L+x) times a sum divisible by p^t. -/
+private lemma R2 (h5 : 5 ≤ p) {r t L : ℕ} (ht : 0 < t) (tr : t ≤ r)
+    (hL : p^t ∣ L) {x : ℚ} (hx : D p r x) :
+    D p (r+2*t) (R p L x ^ 2 - 1) := by
+  have d := (dvd_pow_self p ht.ne').trans hL
+  let I := U p L
+  have step (i : ℕ) (hi : i ∈ I) : L-i ∈ I ∧ L-(L-i)=i := by
+    obtain ⟨a,b⟩ := memU.mp hi
+    exact ⟨memU.mpr ⟨Nat.sub_le _ _, (Nat.dvd_sub_iff_right a d).not.mpr b⟩, by omega⟩
+  let a (i : ℕ) := (i:ℚ)⁻¹*((L-i:ℕ):ℚ)⁻¹
+  have da : ∀ i ∈ I, D p 0 (a i) := fun i hi =>
+    (D.inv (memU.mp hi).2).mul0 (D.inv (memU.mp (step i hi).1).2)
+  have ds : D p t (∑ i ∈ I, a i) := by
+    have e (i : ℕ) (hi : i ∈ I) : D p t (a i + ((i:ℚ)⁻¹)^2) := by
+      obtain ⟨u,v⟩ := memU.mp hi
+      have l := nz v
+      have b := nz (memU.mp (step i hi).1).2
+      refine ((D.of_dvd hL).mul0 ((da i hi).mul0 (D.inv v))).eq ?_
+      unfold a
+      field_simp
+      rw [Nat.cast_sub u]
+      ring
+    have q := D.sum I _ e
+    rw [sum_add_distrib] at q
+    exact (q.sub (Sdiv h5 hL)).eq (by unfold S I; ring)
+  have hR : R p L x = ∏ i ∈ I, (1+x/((L-i:ℕ):ℚ)) := by
+    symm
+    exact prod_nbij' (fun i => L-i) (fun i => L-i) (fun i h => (step i h).1)
+      (fun i h => (step i h).1) (fun i h => (step i h).2) (fun i h => (step i h).2) (fun _ _ => rfl)
+  let y := x*(L+x)
+  have dy : D p (r+t) y := hx.mul ((D.of_dvd hL).add (hx.le tr))
+  have eq : R p L x ^ 2 = ∏ i ∈ I, (1+y*a i) := by
+    rw [sq]
+    conv_lhs => rhs; rw [hR]
+    rw [R,← prod_mul_distrib]
+    refine prod_congr rfl fun i hi => ?_
+    obtain ⟨u,v⟩ := memU.mp hi
+    have l := nz v
+    have b := nz (memU.mp (step i hi).1).2
+    unfold y a
+    field_simp
+    rw [Nat.cast_sub u]
     ring
-  rwa [heq] at hh
+  rw [eq]
+  exact (((linear_prod I a y dy da).le (by omega : r+2*t ≤ r+t+(r+t))).add
+    ((dy.mul ds).le (by omega))).eq (by ring)
 
-/-- Match the shifted-square definition used by the normalization files. -/
-theorem shiftedSum_eq_shiftedSquares (N : ℕ) (hN : 0 < N) :
-    shiftedSum N = shiftedSquares (N - 1) := by
-  simp only [shiftedSum, shiftedSquares, Nat.sub_add_cancel (by omega : 1 ≤ N)]
-  apply sum_congr rfl
-  intro j _hj
-  congr 2
-  unfold shiftedBinomial
+private def T (N j : ℕ) : ℕ := (N+j-1).choose j
+private def B (N j : ℕ) : ℕ := (N+j).choose j
+
+private lemma shift (N j : ℕ) : T N (j+1) * (j+1) = N*B N j := by
+  simpa [T,B,Nat.add_sub_cancel,mul_comm] using Nat.choose_succ_right_eq (N+j) j
+
+private lemma step (N j : ℕ) : B N (j+1) = B N j + T N (j+1) := by
+  simp only [B,T]
+  exact Nat.choose_succ_succ (N+j) j
+
+private lemma top (N j : ℕ) : T N j * (N+j) = N*B N j := by
+  cases j with
+  | zero => simp [T,B]
+  | succ j => rw [step,mul_add,shift]; ring
+
+private lemma Bprod (N j : ℕ) : (B N j:ℚ) =
+    ∏ i ∈ range (j+1), (1+(N:ℚ)/i) := by
+  induction j with
+  | zero => simp [B]
+  | succ j ih =>
+    rw [prod_range_succ,← ih,step,Nat.cast_add]
+    have h : ((T N (j+1):ℕ):ℚ)*((j+1:ℕ):ℚ) = (N:ℚ)*B N j := by
+      exact_mod_cast shift N j
+    field_simp
+    linear_combination h
+
+private lemma multiples (j : ℕ) :
+    (range (j*p+1)).filter (p ∣ ·) = (range (j+1)).image (· * p) := by
+  ext i
+  simp only [mem_filter,mem_image,mem_range,Nat.lt_succ_iff]
+  constructor
+  · rintro ⟨v,k,rfl⟩
+    rw [mul_comm p k] at *
+    exact ⟨k,Nat.le_of_mul_le_mul_right v hp.out.pos,rfl⟩
+  · rintro ⟨k,h,rfl⟩
+    exact ⟨Nat.mul_le_mul_right _ h,dvd_mul_left _ _⟩
+
+private lemma mul_inj (s : Finset ℕ) : Set.InjOn (· * p) ↑s :=
+  fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_right hp.out.pos h
+
+private lemma scale_B (N j : ℕ) :
+    (B (N*p) (j*p):ℚ) = (B N j:ℚ)*R p (j*p) (↑(N*p:ℕ)) := by
+  rw [Bprod,Bprod,← prod_filter_mul_prod_filter_not _ (fun i => p ∣ i),
+    multiples,prod_image (mul_inj _)]
   congr 1
+  refine prod_congr rfl fun i _ => ?_
+  have u : (p:ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
+  push_cast
+  rw [mul_div_mul_right _ _ u]
+
+private lemma scaled {N : ℕ} (hN : 0 < N) (j : ℕ) :
+    (T (N*p) (j*p) : ℚ) = (T N j:ℚ)*R p (j*p) (↑(N*p:ℕ)) := by
+  have u := congrArg (Nat.cast : ℕ → ℚ) (top (N*p) (j*p))
+  have v := congrArg (Nat.cast : ℕ → ℚ) (top N j)
+  rw [Nat.cast_mul, Nat.cast_mul (N*p),scale_B] at u
+  have pos := hp.out.pos
+  apply mul_left_cancel₀ (show (p:ℚ)*(N+j) ≠ 0 by positivity)
+  push_cast at u v ⊢
+  linear_combination u - (p:ℚ)*R p (j*p) ((N:ℚ)*p)*v
+
+private lemma td {r N j : ℕ} (hN : 0 < N) (d : p^r ∣ N) (hj : 0 < j) :
+    D p (r-padicValNat p j) (T N j : ℚ) := by
+  apply D.of_dvd
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
+  have a : T N (k+1) ≠ 0 := Nat.choose_ne_zero (by omega)
+  have b : B N k ≠ 0 := Nat.choose_ne_zero (by omega)
+  have h := congrArg (padicValNat p) (shift N k)
+  rw [padicValNat.mul a hj.ne',padicValNat.mul hN.ne' b] at h
+  have := (padicValNat_dvd_iff_le hN.ne').mp d
+  apply (padicValNat_dvd_iff_le a).mpr
   omega
 
-/-- The full shifted-square tower, with the exact quantifiers required by both targets. -/
-theorem shiftedSquares_tower (n k p : ℕ) (hn : 0 < n) (hk : 0 < k)
-    (hp : p.Prime) (hp5 : 5 ≤ p) :
-    shiftedSquares (n * p ^ k - 1) ≡ shiftedSquares (n * p ^ (k - 1) - 1)
-      [ZMOD (p : ℤ) ^ (3 * k)] := by
-  let M := n * p ^ (k - 1)
-  have hM : 0 < M := Nat.mul_pos hn (pow_pos hp.pos _)
-  have hh := shiftedSum_step_dvd p (k - 1) M hp hp5 hM (dvd_mul_left _ _)
-  rw [Nat.sub_add_cancel hk] at hh
-  have hindex : n * p ^ k = M * p := by
-    dsimp [M]
-    rw [Nat.mul_assoc, ← pow_succ, Nat.sub_add_cancel hk]
-  rw [shiftedSum_eq_shiftedSquares (M * p) (Nat.mul_pos hM hp.pos),
-    shiftedSum_eq_shiftedSquares M hM] at hh
-  rw [hindex, Int.modEq_iff_dvd]
-  simpa only [neg_sub] using (dvd_neg.mpr hh)
+private lemma scale_sq (h5 : 5 ≤ p) (r N j : ℕ) (hN : 0 < N) (d : p^r ∣ N) :
+    D p (3*(r+1)) ((T (N*p) (j*p):ℚ)^2-(T N j:ℚ)^2) := by
+  by_cases hj : j=0
+  · simpa [T,hj] using D.zero (p:=p) (3*(r+1))
+  let t := min r (padicValNat p j) + 1
+  have dj : p^t ∣ j*p := by
+    rw [show t = _+1 from rfl,pow_succ]
+    exact mul_dvd_mul ((pow_dvd_pow p (min_le_right _ _)).trans pow_padicValNat_dvd) (dvd_refl p)
+  have dn : p^(r+1) ∣ N*p := by rw [pow_succ]; exact mul_dvd_mul d (dvd_refl p)
+  have h := ((td hN d (Nat.pos_of_ne_zero hj)).pow 2).mul
+    (R2 h5 (by unfold t; omega : 0 < t) (by unfold t; omega) dj (D.of_dvd dn))
+  rw [scaled hN]
+  exact (h.le (by unfold t; omega)).eq (by ring)
 
+/-- Summation by parts. Every jump of the squared prefix has
+divisibility complementary to that of the partial reciprocal sum. -/
+private lemma unit_sq (h5 : 5 ≤ p) {N r : ℕ} (hN : 0 < N) (d : p^r ∣ N) :
+    D p (3*r) (∑ i ∈ U p N, (T N i:ℚ)^2) := by
+  have nn := (D.of_dvd d).pow 2
+  have aux (m : ℕ) : D p (3*r) ((∑ i ∈ U p m, (T N i:ℚ)^2)
+      - (N:ℚ)^2*(B N m:ℚ)^2*S p m) := by
+    induction m with
+    | zero => simpa [U,S,filter_singleton] using D.zero (p:=p) (3*r)
+    | succ m ih =>
+      have a := td hN d (show 0 < m+1 by omega)
+      have b := Sdiv h5 (show p^padicValNat p (m+1) ∣ m+1 from pow_padicValNat_dvd)
+      have c := (nn.mul (a.mul b)).mul0
+        ((D.nat (B N (m+1))).add (D.nat (B N m)))
+      have e : (B N (m+1):ℚ) = B N m + (T N (m+1):ℚ) := by
+        rw [step,Nat.cast_add]
+      refine (ih.sub (c.le (by omega))).eq ?_
+      simp only [S,U,sum_filter,sum_range_succ,e]
+      by_cases qd : p ∣ m+1
+      · simp only [qd,not_true_eq_false,if_false]; ring
+      · simp only [qd,not_false_eq_true,if_true]
+        have q : (T N (m+1):ℚ) = (N:ℚ)*B N m/((m+1:ℕ):ℚ) := by
+          rw [eq_div_iff (by positivity)]
+          exact_mod_cast shift N m
+        rw [q]
+        ring
+  have h := (nn.mul0 (((D.nat (B N N)).pow 2).le (by omega))).mul (Sdiv h5 d)
+  exact ((aux N).add (h.le (by omega))).eq (by ring)
 
-end B02R2ShiftedCongruence
-end
+private lemma adjacent (h5 : 5 ≤ p) (r N : ℕ) (hN : 0 < N) (d : p^r ∣ N) :
+    (p:ℤ)^(3*(r+1)) ∣ OMA.S_oeis_a333592.a (N*p) - OMA.S_oeis_a333592.a N := by
+  apply D.dvd
+  simp only [OMA.S_oeis_a333592.a,Int.cast_sub,Int.cast_sum,Nat.cast_pow]
+  let f (j : ℕ) := (T (N*p) j:ℚ)^2
+  change D p _ ((∑ i ∈ range (N*p+1), f i) - ∑ j ∈ range (N+1), (T N j:ℚ)^2)
+  have h := D.sum (range (N+1)) _ (fun j _ => scale_sq h5 r N j hN d)
+  have t := unit_sq h5 (Nat.mul_pos hN hp.out.pos)
+    (show p^(r+1) ∣ N*p by rw [pow_succ]; exact mul_dvd_mul d (dvd_refl p))
+  rw [← sum_filter_add_sum_filter_not _ (fun i => p ∣ i) f,multiples,sum_image (mul_inj _),add_sub_right_comm]
+  rw [sum_sub_distrib] at h
+  exact h.add t
 
-section
-/-!
-# Central-binomial arithmetic input for A003161/A003162
+end Square333592
 
-This specializes the public Epoch `kazan` helper. The mathematical congruence is
-classical (Jacobsthal–Kazandzidis). See the Epoch helper section above for the reused Lean proof's
-exact provenance. Target specialization: Wentao Li, with AI assistance.
--/
-
-namespace B02R2Central
-
-open B02R2Ballot B02R2A003161
-
-/-- The central binomial coefficient at a positive index is twice `halfCentral`. -/
-theorem central_eq_two_half_pos (N : ℕ) (hN : 0 < N) :
-    ((2 * N).choose N : ℤ) = 2 * halfCentral (N - 1) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
-  simpa [Nat.succ_eq_add_one, Nat.mul_add] using central_eq_two_half n
-
-/-- Central-binomial coefficients satisfy the full cubic prime-power tower. -/
-theorem centralBinomial_tower : CubicTower (fun N => ((2 * N).choose N : ℤ)) := by
-  intro n k p hn hk hp hp5
-  have : Fact p.Prime := ⟨hp⟩
-  let M := n * p ^ (k - 1)
-  have hM : 0 < M := Nat.mul_pos hn (pow_pos hp.pos _)
-  have hval : k - 1 ≤ padicValNat p M := by
-    apply (padicValNat_dvd_iff_le hM.ne').mp
-    exact dvd_mul_left _ _
-  have hstep := B02R2EpochKazan.kazan p (2 * M) M hp hp5 (by omega)
-  rw [show 2 * M - M = M by omega, min_self] at hstep
-  have hpow : 3 * k ≤ padicValNat p ((2 * M).choose M) +
-      (3 + 3 * padicValNat p M) := by omega
-  have hdiv := dvd_trans (pow_dvd_pow (p : ℤ) hpow) hstep
-  have hindex : n * p ^ k = M * p := by
-    dsimp [M]
-    rw [Nat.mul_assoc, ← pow_succ, Nat.sub_add_cancel hk]
-  change ((2 * (n * p ^ k)).choose (n * p ^ k) : ℤ) ≡ ((2 * M).choose M : ℤ)
-    [ZMOD (p : ℤ) ^ (3 * k)]
-  rw [hindex, ← Nat.mul_assoc]
-  rw [Int.modEq_iff_dvd]
-  simpa only [neg_sub] using (dvd_neg.mpr hdiv)
-
-/-- The half-central-binomial input of the joint reduction is unconditional. -/
-theorem halfCentral_tower : CubicTower (fun N => halfCentral (N - 1)) := by
-  intro n k p hn hk hp hp5
-  apply cancel_two hp hp5
-  rw [← central_eq_two_half_pos _ (Nat.mul_pos hn (pow_pos hp.pos _)),
-    ← central_eq_two_half_pos _ (Nat.mul_pos hn (pow_pos hp.pos _))]
-  exact centralBinomial_tower n k p hn hk hp hp5
-
-
-end B02R2Central
-end
-
-
-namespace A333592Proof
-open Finset B02R2Ballot
-
-theorem normalization (N : ℕ) (hN : 0 < N) :
-    OMA.S_oeis_a333592.a N=shiftedSquares (N-1)+halfCentral (N-1)^2 := by
-  unfold OMA.S_oeis_a333592.a
-  push_cast
-  rw [sum_range_succ]
-  have hterm : ((N+N-1).choose N : ℤ)=halfCentral (N-1) := by
-    obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
-    simp only [halfCentral, Nat.succ_sub_one,
-      show n.succ+n.succ-1=2*n+1 by omega, Nat.choose_symm_half]
-  have hs := B02R2ShiftedCongruence.shiftedSum_eq_shiftedSquares N hN
-  rw [hterm]
-  congr 1
-
-end A333592Proof
-
+open Square333592 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a333592.main := by
-  intro p hp hp5 n r hn hr
-  rw [A333592Proof.normalization _ (Nat.mul_pos hn (pow_pos hp.pos _)),
-    A333592Proof.normalization _ (Nat.mul_pos hn (pow_pos hp.pos _))]
-  have hs := B02R2ShiftedCongruence.shiftedSquares_tower n r p hn hr hp hp5
-  have hc := B02R2Central.halfCentral_tower n r p hn hr hp hp5
-  have h := hs.add (hc.pow 2)
-  rw [Int.modEq_iff_dvd] at h
-  simpa only [neg_sub] using dvd_neg.mpr h
-
+  rintro p hp h5 n (_|s) hn hr
+  · omega
+  have := Fact.mk hp
+  have h := hp.pos
+  rw [Nat.add_sub_cancel,pow_succ,← mul_assoc]
+  exact adjacent h5 s _ (by positivity) (dvd_mul_left _ _)

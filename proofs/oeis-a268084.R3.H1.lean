@@ -25,35 +25,26 @@ def wit (a b : ℕ) : List Bool := replicate a false ++ true :: replicate b fals
 lemma abSq_wit {a b : ℕ} {u : List Bool} (hu : u ∈ abSq (wit a b)) :
     ∃ l, 1 ≤ l ∧ (2 * l ≤ a ∨ 2 * l ≤ b) ∧ u = replicate (2 * l) false := by
   obtain ⟨⟨s, t, hst⟩, l, hl, hlen, hp⟩ := hu
-  have hcw : (wit a b).count true = 1 := by simp [wit, count_replicate]
-  have hcu : u.count true = 0 := by
-    have h1 : u.count true = (u.take l).count true + (u.drop l).count true := by
-      rw [← count_append, take_append_drop]
-    have h2 := hp.count_eq true
-    have h3 : (wit a b).count true = s.count true + u.count true + t.count true := by
-      rw [← hst, count_append, count_append]
-    omega
-  have hnot : true ∉ u := count_eq_zero.mp hcu
-  have hrep : u = replicate (2 * l) false := by
-    rw [eq_replicate_iff]
-    refine ⟨hlen, λ x hx ↦ ?_⟩
-    cases x
-    · rfl
-    · exact absurd hx hnot
-  refine ⟨l, hl, ?_, hrep⟩
+  have hnot : true ∉ u := by
+    have c := congrArg (count true) hst
+    have d := congrArg (count true) (take_append_drop l u)
+    have := hp.count_eq true
+    simp [wit, count_replicate] at c
+    rw [count_append] at d
+    exact count_eq_zero.mp (by omega)
+  refine ⟨l, hl, ?_, eq_replicate_iff.mpr ⟨hlen, λ x hx ↦ ?_⟩⟩
+  rotate_left
+  · cases x <;> grind
   have hwl : s.length + u.length + t.length = a + (b + 1) := by
     simpa [wit, add_assoc] using congrArg length hst
   by_contra hcon
   have h1 : s.length ≤ a := by omega
   have h2 : a - s.length < u.length := by omega
-  have e1 : (s ++ u ++ t)[a]? = u[a - s.length]? := by
-    rw [append_assoc, getElem?_append_right h1, getElem?_append_left h2]
-  have e2 : (wit a b)[a]? = some true := by
-    unfold wit
-    rw [getElem?_append_right (by simp)]
-    simp
-  rw [hst, e2] at e1
-  exact hnot (mem_of_getElem? e1.symm)
+  have e := congrArg (λ v : List Bool ↦ v[a]?) hst
+  rw [append_assoc, getElem?_append_right h1, getElem?_append_left h2, wit,
+    getElem?_append_right (by simp)] at e
+  simp at e
+  exact hnot (mem_of_getElem? e)
 
 end OMA.SqWord
 
@@ -68,7 +59,7 @@ theorem OMA.solution : OMA.R_oeis_a268084_R3.H1 := by
       ↑((Icc 1 (n / 4)).image (λ l ↦ replicate (2 * l) false)) := by
     intro u hu
     obtain ⟨l, hl, hb, rfl⟩ := abSq_wit hu
-    exact mem_image.mpr ⟨l, mem_Icc.mpr ⟨hl, by omega⟩, rfl⟩
+    exact mem_image.2 ⟨l, mem_Icc.2 ⟨hl, by omega⟩, rfl⟩
   have hfin : (abSq w).Finite := (Finset.finite_toSet _).subset hsub
   have hD : numDistinct w ≤ n / 4 := by
     unfold numDistinct

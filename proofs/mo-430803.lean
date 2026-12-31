@@ -5,6 +5,8 @@ import OMAStatements.S_mo_430803
 
 Source: https://mathoverflow.net/questions/430803
 Credit: @thomasharvey94
+Source: https://github.com/lefttosolve2/open-math-agents/blob/767afb02de7714a93b1f35be8d0a614004646331/proofs/mo-430803.lean
+Source: E. J. McShane, Extension of range of functions, https://doi.org/10.1090/S0002-9904-1934-05978-0
 -/
 
 open scoped NNReal
@@ -84,16 +86,17 @@ theorem const_fit {n k : ℕ} (X : Fin n → Point k)
   have h' := congrFun (congrFun (reproduce X h) (some j)) none
   simpa [Matrix.mul_apply,augmented,Matrix.one_apply] using h'
 
-theorem lin_add {n : ℕ} (w u v : Fin n → ℝ) :
-    lin w (fun i => u i + v i) = lin w u + lin w v := by
-  simp [lin,mul_add,Finset.sum_add_distrib]
+theorem lin_sub {n : ℕ} (w u v : Fin n → ℝ) :
+    lin w (fun i => u i - v i) = lin w u - lin w v := by
+  simp [lin,mul_sub,Finset.sum_sub_distrib]
 
 theorem lin_scale {n : ℕ} (w v : Fin n → ℝ) (c : ℝ) :
     lin w (fun i => c*v i) = c*lin w v := by
   simp [lin,Finset.mul_sum,mul_left_comm]
 
 theorem lin_approx {n : ℕ} (w u v : Fin n → ℝ) {d : ℝ} (hb : ∀ i, |u i-v i| ≤ d) :
-    |lin w u-lin w v| ≤ d*∑ i, |w i| := by
+    |lin w u| - |lin w v| ≤ d*∑ i, |w i| := by
+  refine (abs_sub_abs_le_abs_sub _ _).trans ?_
   rw [lin,lin,← Finset.sum_sub_distrib,Finset.mul_sum]
   calc
     _ ≤ ∑ i, |w i*u i-w i*v i| := Finset.abs_sum_le_sum_abs _ _
@@ -171,25 +174,14 @@ theorem realize {n : ℕ} (X : Fin n → E) (v : Fin n → ℝ)
   simpa [← hef (show X i ∈ range X from ⟨i,rfl⟩),he] using hb (X i)
 
 end OMA.S_mo_430803
-
-namespace OMA.S_mo_430803
-
-theorem lp_iff {n k : ℕ} (X : Fin n → Point k)
-    (hX : IsUnit ((augmented X).transpose * augmented X).det)
-    (j : Fin k) (c : ℝ) (r : ℝ≥0) (ε : ℝ) (hε : 0 ≤ ε) :
-    (∀ f : Point k → ℝ, ContDiff ℝ 1 f →
-      (∀ x l, |partialAt f x l-c| ≤ r) →
-      |lin (regression X (some j)) (f ∘ X)-c| ≤ r+ε) ↔
-    (∀ v : Fin n → ℝ, (∀ i l, |v i-v l| ≤ dist (X i) (X l)) →
-      (r:ℝ)*|lin (regression X (some j)) v| ≤ r+ε) := by
+open OMA.S_mo_430803 in
+theorem OMA.solution : type_of% @OMA.S_mo_430803.main := by
+  intro n k X hX j c r ε hε
   let w := regression X (some j)
-  change (∀ f : Point k → ℝ, ContDiff ℝ 1 f →
-    (∀ x l, |partialAt f x l-c| ≤ r) → |lin w (f ∘ X)-c| ≤ r+ε) ↔ _
-  have aff (g : Point k → ℝ) :
-      lin w (fun i => c*trend (X i)+(r:ℝ)*g (X i)) =
-        c+(r:ℝ)*lin w (g ∘ X) := by
-    rw [lin_add,lin_scale,lin_scale,trend_fit X hX j,mul_one]
-    rfl
+  -- Removing the trend from the observations subtracts c from the fitted slope.
+  have residual (f : Point k → ℝ) :
+      lin w (f ∘ X) - c = lin w (fun i => f (X i) - c * trend (X i)) := by
+    rw [lin_sub, lin_scale, trend_fit X hX j, mul_one] <;> rfl
   constructor
   · intro valid v hv
     change (r:ℝ)*|lin w v| ≤ r+ε
@@ -207,49 +199,34 @@ theorem lp_iff {n k : ℕ} (X : Fin n → Point k)
         rw [partial_affine c r (hg.differentiable (by simp)),add_sub_cancel_left,abs_mul,
           abs_of_nonneg r.coe_nonneg]
         simpa using mul_le_mul_of_nonneg_left (partials_of_lipschitz hgl x l) r.coe_nonneg)
-    change |lin w (fun i => c*trend (X i)+(r:ℝ)*g (X i))-c| ≤ _ at hb
-    rw [aff,add_sub_cancel_left,abs_mul,abs_of_nonneg r.coe_nonneg] at hb
+    rw [residual] at hb
+    simp only [add_sub_cancel_left] at hb
+    rw [lin_scale, abs_mul, abs_of_nonneg r.coe_nonneg] at hb
+    change (r:ℝ) * |lin w (g ∘ X)| ≤ r + ε at hb
     have he := lin_approx w v (g ∘ X) (fun i => by simpa [Function.comp_apply,abs_sub_comm] using hclose i)
-    have he' : |lin w v| ≤ |lin w (g ∘ X)|+d*A := by
-      have t := abs_add_le (lin w v-lin w (g ∘ X)) (lin w (g ∘ X))
-      rw [sub_add_cancel] at t
-      linarith
-    have bound := mul_le_mul_of_nonneg_left he' r.coe_nonneg
-    nlinarith
+    nlinarith [mul_le_mul_of_nonneg_left he r.coe_nonneg]
   · intro valid f hf hp
     let F (x : Point k) := f x-c*trend x
     have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
     have hF : LipschitzWith r F := lipschitz_of_partials
       (hfd.sub (trend.differentiable.const_mul c)) r
       (fun x l => (partial_residual c hfd x l).symm ▸ hp x l)
+    rw [residual]
+    change |lin w (F ∘ X)| ≤ r + ε
     by_cases hr : (r:ℝ) = 0
-    · have hc (x : Point k) : F x = F 0 := by
-        have ht := hF.dist_le_mul x 0
-        rw [hr,zero_mul,dist_le_zero] at ht
-        exact ht
-      have he : (f ∘ X) = (fun i => c*trend (X i)+F 0) := by
+    · have hconst : F ∘ X = fun _ => F 0 := by
         funext i
-        have := hc (X i)
-        dsimp [F] at this ⊢
-        linarith
-      rw [he,lin_add,lin_scale,trend_fit X hX j,mul_one,lin,← Finset.sum_mul,
-        const_fit X hX j,zero_mul,add_zero,sub_self,abs_zero,hr,zero_add]
-      exact hε
+        have h := hF.dist_le_mul (X i) 0
+        rwa [hr, zero_mul, dist_le_zero] at h
+      rw [hconst, lin, ← Finset.sum_mul, const_fit X hX j, zero_mul, abs_zero]
+      exact add_nonneg r.coe_nonneg hε
     · let g (x : Point k) := F x / (r:ℝ)
       have hv (i l : Fin n) : |g (X i)-g (X l)| ≤ dist (X i) (X l) := by
         have h := hF.dist_le_mul (X i) (X l)
         rw [Real.dist_eq] at h
         simpa [g,← sub_div,abs_div,abs_of_nonneg r.coe_nonneg,div_le_iff₀
           (lt_of_le_of_ne r.coe_nonneg (Ne.symm hr)),mul_comm] using h
-      have he : (f ∘ X) = (fun i => c*trend (X i)+(r:ℝ)*g (X i)) := by
-        funext i
-        dsimp [g,F]
-        field_simp
-        ring
-      rw [he,aff,add_sub_cancel_left,abs_mul,abs_of_nonneg r.coe_nonneg]
+      have he : F ∘ X = fun i => (r:ℝ) * g (X i) :=
+        funext fun i => (mul_div_cancel₀ _ hr).symm
+      rw [he, lin_scale, abs_mul, abs_of_nonneg r.coe_nonneg]
       exact valid (g ∘ X) hv
-
-
-end OMA.S_mo_430803
-
-theorem OMA.solution : type_of% @OMA.S_mo_430803.main := @OMA.S_mo_430803.lp_iff

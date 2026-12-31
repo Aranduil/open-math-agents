@@ -162,16 +162,15 @@ private def cls (p : Option Row) (r : Row) : Fin 4 :=
 private def T : Fin 4 → Fin 4 → ℕ :=
   ![![0, 0, 0, 0], ![3, 4, 0, 2], ![0, 2, 0, 1], ![12, 6, 4, 5]]
 
-private abbrev e : Fin (3 ^ 3) → Row := finFunctionFinEquiv.symm
-
-private theorem hTM : ∀ (b1 b2 : Bool) (r : Fin (3 ^ 3)) (j : Fin 4),
-    (horiz (e r) 1 → b1 = true) → (b2 = true ↔ horiz (e r) 2) →
-    (Finset.univ.filter fun c : Fin (3 ^ 3) => (b1 = true ∨ dnOK (some (e c)) (e r) 1) ∧
-      (b2 = true ∨ dnOK (some (e c)) (e r) 2) ∧ cls (some (e r)) (e c) = j).card =
+set_option maxHeartbeats 5000000 in
+private theorem hTM : ∀ (b1 b2 : Bool) (r : Row) (j : Fin 4),
+    (horiz r 1 → b1 = true) → (b2 = true ↔ horiz r 2) →
+    (Finset.univ.filter fun c : Row => (b1 = true ∨ dnOK (some c) r 1) ∧
+      (b2 = true ∨ dnOK (some c) r 2) ∧ cls (some r) c = j).card =
       T (clsM b1 b2) j := by
   decide +kernel
 
-private theorem hKM : ∀ j, (Finset.univ.filter fun r : Fin (3 ^ 3) => cls none (e r) = j).card =
+private theorem hKM : ∀ j, (Finset.univ.filter fun r : Row => cls none r = j).card =
     ![18, 6, 0, 3] j := by
   decide +kernel
 
@@ -188,26 +187,18 @@ private theorem good_some (p : Option Row) (r c : Row) :
   tauto
 
 private theorem sat_two (p : Option Row) (r : Row) : sat p r 2 ↔ horiz r 2 := by
-  unfold sat
-  cases p with
-  | none => simp [upOK]
-  | some q =>
-    simp only [upOK, or_iff_left_iff_imp]
-    rintro ⟨j', hj, -⟩
-    have := j'.isLt
-    simp at hj
-    omega
+  cases p <;> simp [sat,upOK,Fin.exists_fin_succ]
 
 private theorem hT (p : Option Row) (r : Row) (j : Fin 4) :
     (Finset.univ.filter fun c => good p r (some c) ∧ cls (some r) c = j).card = T (cls p r) j := by
   by_cases h0 : sat p r 0
-  · have := hTM (decide (sat p r 1)) (decide (sat p r 2)) (finFunctionFinEquiv r) j
-      (by simp only [e, Equiv.symm_apply_apply, decide_eq_true_eq]; intro h; exact Or.inl h)
-      (by simp only [e, Equiv.symm_apply_apply, decide_eq_true_eq]; exact sat_two p r)
+  · have := hTM (decide (sat p r 1)) (decide (sat p r 2)) r j
+      (by simp only [decide_eq_true_eq]; intro h; exact Or.inl h)
+      (by simp only [decide_eq_true_eq]; exact sat_two p r)
     rw [cls, if_pos h0, ← this]
-    apply Finset.card_equiv finFunctionFinEquiv
-    intro c
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, e, Equiv.symm_apply_apply,
+    congr 1
+    ext c
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and,
       decide_eq_true_eq, good_some, h0, and_assoc]
   · have hn : ∀ c, ¬ good p r (some c) := fun c h => h0 ((good_some p r c).1 h).1
     rw [cls, if_neg h0]
@@ -239,14 +230,8 @@ private theorem wf_succ (m : ℕ) (k : Fin 4) : wf (m + 1) k = ∑ i, T k i * wf
   fin_cases k <;> simp [wf, w, T, Fin.sum_univ_four]
 
 private theorem G_zero' (p : Option Row) (r : Row) : G 0 p r = wf 0 (cls p r) := by
-  have hg : good p r none ↔ sat p r 0 ∧ sat p r 1 ∧ sat p r 2 := by
-    unfold good sat
-    rw [forall3]
-    simp only [dnOK, or_false]
   rw [G_zero]
-  unfold cls clsM
-  by_cases h0 : sat p r 0 <;> by_cases h1 : sat p r 1 <;> by_cases h2 : sat p r 2 <;>
-    simp [hg, h0, h1, h2, wf, w]
+  exact (by decide +kernel : ∀ p r, (if good p r none then 1 else 0) = wf 0 (cls p r)) p r
 
 private theorem G_eq (m : ℕ) : ∀ p r, G m p r = wf m (cls p r) := by
   induction m with
@@ -265,13 +250,7 @@ private theorem a_succ (n : ℕ) : a (n + 1) = 6 * (w n).1 + 3 * (w n).2.2 := by
   have := lump (cls none) (fun _ => True) (wf n)
   simp only [if_true, true_and] at this
   rw [this]
-  have hK : ∀ j, (Finset.univ.filter fun r : Row => cls none r = j).card = ![18, 6, 0, 3] j := by
-    intro j
-    rw [← hKM j]
-    apply Finset.card_equiv finFunctionFinEquiv
-    intro c
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, e, Equiv.symm_apply_apply]
-  simp only [hK, Fin.sum_univ_four]
+  simp only [hKM, Fin.sum_univ_four]
   simp [wf]
 
 private theorem a1 : a 1 = 3 := (a_succ 0).trans rfl
@@ -286,19 +265,11 @@ private theorem a_rec (m : ℕ) : a (m + 4) + 4 * a (m + 2) = 9 * a (m + 3) := b
 private theorem gf :
     (1 - 9 * X + 4 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (3 * X : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 9 * X + 4 * X ^ 2) * s =
-      s - (s * C (9 : ℤ)) * X ^ 1 + (s * C (4 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (3 * X : PowerSeries ℤ) = C (3 : ℤ) * X ^ 1 := by
-    simp only [pow_one, map_ofNat]
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  match n with
-  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
-  | m + 4 => have := a_rec m; simp; omega
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [-eq_intCast,Nat.add_assoc,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',coeff_X_pow_mul',a1,a2,a3] <;> try norm_num
+  have := a_rec m
+  omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   3 / Real.sqrt 65 * (((9 + Real.sqrt 65) / 2) ^ n - ((9 - Real.sqrt 65) / 2) ^ n)

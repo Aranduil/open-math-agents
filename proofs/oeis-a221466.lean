@@ -4,11 +4,10 @@ open Finset
 -- Problem: A221466: Number of 0..n arrays of length 7 with each element unequal to at least one neighbor, starting with 0.
 -- Upstream: formal-conjectures statements/oeis-a221466.lean:0 (declaration OMA.S_oeis_a221466.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 -- Proof idea: sum out x6, x5, ..., x1 in turn. Each sum has the form (if P and (w <> y or y <> x) then (if y = x then A else B) else 0),
 -- which lemma K evaluates in one step; the constants are the values at x = y and x <> y.
 
-namespace R06A221466
+open PowerSeries
 
 open OMA.S_oeis_a221466
 
@@ -33,7 +32,7 @@ theorem K (n w y : ℕ) (hy : y ≤ n) (P : Prop) [Decidable P] (A B : ℕ) :
     split_ifs <;> omega
   · simp [hP]
 
-theorem a_cf (n : ℕ) : a n = n ^ 6 + 4 * n ^ 5 + 3 * n ^ 4 := by
+theorem formula (n : ℕ) : a n = n ^ 6 + 4 * n ^ 5 + 3 * n ^ 4 := by
   unfold a
   rw [card_filter]
   simp only [sum_product]
@@ -60,52 +59,17 @@ theorem a_cf (n : ℕ) : a n = n ^ 6 + 4 * n ^ 5 + 3 * n ^ 4 := by
   rw [if_pos trivial, if_pos (rfl : (0 : ℕ) = 0)]
   ring
 
-theorem a_z (n : ℕ) : (a n : ℤ) = (n : ℤ) ^ 6 + 4 * (n : ℤ) ^ 5 + 3 * (n : ℤ) ^ 4 := by
-  rw [a_cf n]
-  push_cast
-  ring
 
-end R06A221466
-
-open OMA.S_oeis_a221466 R06A221466 in
+set_option maxHeartbeats 1500000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a221466.main := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    simp (disch := omega) only [a_z, Nat.cast_sub]
-    push_cast
+  have e := formula
+  generalize a = f at *
+  constructor
+  · intro n h
+    obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' h
+    simp [e]
     ring
-  · obtain ⟨A, hA⟩ : ∃ A : PowerSeries ℚ, A = PowerSeries.mk (fun n => (a n : ℚ)) :=
-      ⟨_, rfl⟩
-    rw [← hA]
-    have cA : ∀ n, PowerSeries.coeff n A =
-        (n : ℚ) ^ 6 + 4 * (n : ℚ) ^ 5 + 3 * (n : ℚ) ^ 4 := by
-      intro n
-      rw [hA, PowerSeries.coeff_mk]
-      exact_mod_cast a_z n
-    have e : A * (1 - PowerSeries.X) ^ 7 =
-        A - A * PowerSeries.X ^ 1 * PowerSeries.C (7 : ℚ) +
-          A * PowerSeries.X ^ 2 * PowerSeries.C (21 : ℚ) -
-          A * PowerSeries.X ^ 3 * PowerSeries.C (35 : ℚ) +
-          A * PowerSeries.X ^ 4 * PowerSeries.C (35 : ℚ) -
-          A * PowerSeries.X ^ 5 * PowerSeries.C (21 : ℚ) +
-          A * PowerSeries.X ^ 6 * PowerSeries.C (7 : ℚ) - A * PowerSeries.X ^ 7 := by
-      simp only [map_ofNat]
-      ring
-    have e2 : (8 * PowerSeries.X * (1 + 23 * PowerSeries.X + 54 * PowerSeries.X ^ 2 +
-        14 * PowerSeries.X ^ 3 - 2 * PowerSeries.X ^ 4) : PowerSeries ℚ) =
-        PowerSeries.X ^ 1 * PowerSeries.C (8 : ℚ) + PowerSeries.X ^ 2 * PowerSeries.C (184 : ℚ) +
-          PowerSeries.X ^ 3 * PowerSeries.C (432 : ℚ) +
-          PowerSeries.X ^ 4 * PowerSeries.C (112 : ℚ) -
-          PowerSeries.X ^ 5 * PowerSeries.C (16 : ℚ) := by
-      simp only [map_ofNat]
-      ring
-    rw [e, e2]
-    ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_X_pow]
-    rcases Nat.lt_or_ge m 8 with hm | hm
-    · interval_cases m <;> norm_num [cA]
-    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hm
-      simp (disch := omega) only [if_pos, if_neg, cA, Nat.cast_sub]
-      push_cast
-      ring
+  
+  ring_nf
+  ext (_|_|_|_|_|_|_|n) <;>
+    simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',e] <;> ring

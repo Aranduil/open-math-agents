@@ -1,18 +1,8 @@
 import OMAStatements.S_mo_414073
-import Mathlib
-
-namespace MO414073
-open OMA.S_mo_414073
-
-/-- the nilpotent `E₁₂` -/
 def E : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 0, 0]
-
-/-- the line `-1 + t E₁₂` through `-1` -/
 noncomputable def L (t : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := -1 + t • E
-
 lemma det_L (t : ℂ) : (L t).det = 1 := by
   simp [L, E, Matrix.det_fin_two, Matrix.one_fin_two]
-
 lemma exp_of_sq_zero (X : Matrix (Fin 2) (Fin 2) ℂ) (h : X * X = 0) :
     NormedSpace.exp X = 1 + X := by
   rw [congrFun (NormedSpace.exp_eq_tsum ℂ) X]
@@ -21,7 +11,6 @@ lemma exp_of_sq_zero (X : Matrix (Fin 2) (Fin 2) ℂ) (h : X * X = 0) :
     have : 2 ≤ n := by simp at hn; omega
     rw [pow_eq_zero_of_le this h2, smul_zero])]
   simp [Finset.sum_range_succ]
-
 lemma not_exp_L {t : ℂ} (ht : t ≠ 0) :
     ¬ ∃ X : Matrix (Fin 2) (Fin 2) ℂ, X.trace = 0 ∧ NormedSpace.exp X = L t := by
   rintro ⟨X, htr, hX⟩
@@ -45,7 +34,6 @@ lemma not_exp_L {t : ℂ} (ht : t ≠ 0) :
   have : (1 + X) 0 0 = L t 0 0 := by rw [hX]
   simp [L, E, h00] at this
   norm_num at this
-
 lemma exp_neg_one : ∃ X : Matrix (Fin 2) (Fin 2) ℂ, X.trace = 0 ∧ NormedSpace.exp X = L 0 := by
   refine ⟨Matrix.diagonal ![↑Real.pi * Complex.I, -(↑Real.pi * Complex.I)], ?_, ?_⟩
   · simp
@@ -58,15 +46,9 @@ lemma exp_neg_one : ∃ X : Matrix (Fin 2) (Fin 2) ℂ, X.trace = 0 ∧ NormedSp
       intro v i; exact Pi.coe_exp v i
     ext i j
     fin_cases i <;> fin_cases j <;> simp [L, hpi, h1, h2, Matrix.diagonal]
-
-theorem disproof : ¬ (∀ n : ℕ, 2 ≤ n →
-    ∃ S : Set (MvPolynomial (Fin n × Fin n) ℂ),
-      ∀ A : Matrix (Fin n) (Fin n) ℂ, A.det = 1 →
-        ((¬ ∃ X : Matrix (Fin n) (Fin n) ℂ, X.trace = 0 ∧ NormedSpace.exp X = A) ↔
-          ∀ p ∈ S, MvPolynomial.eval (fun ij : Fin n × Fin n => A ij.1 ij.2) p = 0)) := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_414073.main) := by
   intro h
   obtain ⟨S, hS⟩ := h 2 le_rfl
-  -- `-1 = L 0` is in the image, so some `p ∈ S` does not vanish at it
   have hneg : ¬ ∀ p ∈ S, MvPolynomial.eval (fun ij : Fin 2 × Fin 2 => L 0 ij.1 ij.2) p = 0 := by
     rw [← hS _ (det_L 0)]
     exact not_not.mpr exp_neg_one
@@ -83,7 +65,3 @@ theorem disproof : ¬ (∀ n : ℕ, 2 ≤ n →
     Continuous.ext_on (dense_compl_singleton 0) hcont continuous_const (fun t ht =>
       (hS _ (det_L t)).mp (not_exp_L ht) p hp)
   exact congrFun hzero 0
-
-end MO414073
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_414073.main) := MO414073.disproof

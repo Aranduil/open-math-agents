@@ -3,32 +3,29 @@ import Mathlib
 
 open CategoryTheory
 
-namespace OMA.P_mo_436400
+namespace OMA_Helpers
 
-theorem aux {C D : Type} [Groupoid C] [Groupoid D] (F : C ⥤ D) {x : D} {P Qa Qb : C}
-    (ha : P ⟶ Qa) (hb : P ⟶ Qb) (βa : F.obj Qa ⟶ x) (βb : F.obj Qb ⟶ x) :
-    F.map ha ≫ βa = F.map hb ≫ βb ↔
-      ∃! f : Qa ⟶ Qb, ha ≫ f = hb ∧ F.map f ≫ βb = βa := by
+theorem key {C D : Type} [Groupoid.{0} C] [Groupoid.{0} D] (F : C ⥤ D) (x : D)
+    {P Y Z : C} (u : P ⟶ Y) (v : P ⟶ Z) (g : F.obj Y ⟶ x) (k : F.obj Z ⟶ x) :
+    F.map u ≫ g = F.map v ≫ k ↔ ∃! f : Y ⟶ Z, u ≫ f = v ∧ F.map f ≫ k = g := by
   constructor
-  · intro hab
-    refine ⟨Groupoid.inv ha ≫ hb, ⟨?_, ?_⟩, ?_⟩
-    · rw [← Category.assoc, Groupoid.comp_inv, Category.id_comp]
-    · rw [F.map_comp, Category.assoc, ← hab, ← Category.assoc, ← F.map_comp,
+  · intro h
+    refine ⟨Groupoid.inv u ≫ v, ⟨by simp, ?_⟩, ?_⟩
+    · rw [F.map_comp, Category.assoc, ← h, ← Category.assoc, ← F.map_comp,
         Groupoid.inv_comp, F.map_id, Category.id_comp]
-    · rintro g ⟨hg, _⟩
-      rw [← hg, ← Category.assoc, Groupoid.inv_comp, Category.id_comp]
+    · rintro f ⟨h1, _⟩
+      rw [← h1, ← Category.assoc, Groupoid.inv_comp, Category.id_comp]
   · rintro ⟨f, ⟨h1, h2⟩, _⟩
-    rw [← h1, F.map_comp, Category.assoc, h2]
+    rw [← h1, ← h2, F.map_comp, Category.assoc]
 
-end OMA.P_mo_436400
+end OMA_Helpers
 
-/-- Surjectivity via the identity lift; in a groupoid the comparison arrow is forced to be a.hom⁻¹ ≫ b.hom. -/
 theorem OMA.solution : type_of% @OMA.S_mo_436400.main := by
   intro C D _ _ F x P
   constructor
-  · intro φ
-    refine ⟨StructuredArrow.mk (Y := CostructuredArrow.mk φ) (𝟙 P), ?_⟩
-    show F.map (𝟙 P) ≫ φ = φ
+  · intro g
+    refine ⟨StructuredArrow.mk (Y := CostructuredArrow.mk g) (𝟙 P), ?_⟩
+    change F.map (𝟙 P) ≫ g = g
     simp
   · intro a b
-    exact OMA.P_mo_436400.aux F a.hom b.hom a.right.hom b.right.hom
+    exact OMA_Helpers.key F x a.hom b.hom a.right.hom b.right.hom

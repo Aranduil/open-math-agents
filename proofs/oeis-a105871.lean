@@ -77,12 +77,6 @@ lemma fall_pos (x : ℚ) (m : ℕ) (hm : (m : ℚ) ≤ x) : 0 < fall x m := by
     rw [fall]
     exact mul_pos (ih (by linarith)) (by linarith)
 
-lemma D_pos (n k : ℚ) (hn : 12 ≤ n) (_hk : 0 ≤ k) (hkn : 3*k ≤ n) :
-    0 < D n k := by
-  unfold D
-  exact mul_pos (fall_pos _ 12 (by norm_num; linarith))
-    (fall_pos _ 6 (by norm_num; linarith))
-
 def rowRatio (n k : ℚ) : ℕ → ℚ
   | 0 => 1
   | i+1 => rowRatio n k i * back (n-i) k
@@ -140,6 +134,7 @@ lemma termNum_div_D (n k : ℚ) (i : ℕ) (hi : i ≤ 6)
     field_simp
   exact cancel _ _ _ _ _ ht.ne' hu.ne' ht'.ne' hu'.ne'
 
+
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 lemma left_cert (n k : ℚ) (hn : 12 ≤ n) (hk : 0 ≤ k) (hkn : 3*k ≤ n) :
@@ -178,39 +173,7 @@ lemma cert_rows (n k : ℚ) (hn : 12 ≤ n) (hk : 0 ≤ k) (hkn : 3*k ≤ n) :
       p6 n * rowRatio n k 6 := by
   rw [left_cert n k hn hk hkn, poly_cert]
   simp only [add_div, mul_div_assoc]
-  rw [termNum_div_D n k 0 (by omega) hn hk hkn,
-    termNum_div_D n k 1 (by omega) hn hk hkn,
-    termNum_div_D n k 2 (by omega) hn hk hkn,
-    termNum_div_D n k 3 (by omega) hn hk hkn,
-    termNum_div_D n k 4 (by omega) hn hk hkn,
-    termNum_div_D n k 5 (by omega) hn hk hkn,
-    termNum_div_D n k 6 (by omega) hn hk hkn]
-
-lemma certQ (n k : ℚ) (hn : 12 ≤ n) (hk : 0 ≤ k) (hkn : 3*k ≤ n) :
-    right n k * R n (k+1) - R n k =
-      p0 n + p1 n * back n k +
-      p2 n * back n k * back (n-1) k +
-      p3 n * back n k * back (n-1) k * back (n-2) k +
-      p4 n * back n k * back (n-1) k * back (n-2) k * back (n-3) k +
-      p5 n * back n k * back (n-1) k * back (n-2) k * back (n-3) k * back (n-4) k +
-      p6 n * back n k * back (n-1) k * back (n-2) k * back (n-3) k * back (n-4) k * back (n-5) k := by
-  rw [cert_rows n k hn hk hkn]
-  norm_num only [rowRatio]
-  ring
-
-lemma cert (n k : ℕ) (hn : 12 ≤ n) (hk : 3*k ≤ n) :
-    right n k * R n ((k : ℚ)+1) - R n k =
-      p0 n + p1 n * back n k +
-      p2 n * back n k * back ((n : ℚ)-1) k +
-      p3 n * back n k * back ((n : ℚ)-1) k * back ((n : ℚ)-2) k +
-      p4 n * back n k * back ((n : ℚ)-1) k * back ((n : ℚ)-2) k * back ((n : ℚ)-3) k +
-      p5 n * back n k * back ((n : ℚ)-1) k * back ((n : ℚ)-2) k * back ((n : ℚ)-3) k * back ((n : ℚ)-4) k +
-      p6 n * back n k * back ((n : ℚ)-1) k * back ((n : ℚ)-2) k * back ((n : ℚ)-3) k * back ((n : ℚ)-4) k * back ((n : ℚ)-5) k := by
-  exact certQ n k (by exact_mod_cast hn) (by positivity) (by exact_mod_cast hk)
-
-end OMA.T105871
-
-namespace OMA.T105871
+  simp (disch := omega) only [fun i hi => termNum_div_D n k i hi hn hk hkn]
 
 noncomputable def F (n k : ℕ) : ℚ :=
   ((2*n-3*k).choose n : ℚ) * ((n-k).choose k : ℚ)
@@ -238,8 +201,8 @@ lemma F_factorial (n k : ℕ) (hk : 3*k ≤ n) :
   rw [show 2*n-3*k-n = n-3*k by omega, show n-k-k = n-2*k by omega]
   ring
 
-lemma repr (n : ℕ) :
-    (OMA.S_oeis_a105871.a n : ℚ) = ∑ k ∈ Finset.range (n+1), F n k := by
+lemma repr (N n : ℕ) (hn : n ≤ N) :
+    (OMA.S_oeis_a105871.a n : ℚ) = ∑ k ∈ Finset.range (N+1), F n k := by
   unfold OMA.S_oeis_a105871.a
   push_cast
   change (∑ k ∈ Finset.range (n/2+1), F n k) = _
@@ -325,153 +288,50 @@ lemma rightF (n k : ℕ) : F n (k+1) = F n k * right n k := by
       simp
     · have hcases : n=3*k ∨ n=3*k+1 ∨ n=3*k+2 := by omega
       have hr : right (n:ℚ) k = 0 := by
-        rcases hcases with h | h | h
-        · have he : (n:ℚ)-3*k=0 := by exact_mod_cast (show (n:ℤ)-3*k=0 by omega)
-          simp [right,he]
-        · have he : (n:ℚ)-3*k=1 := by exact_mod_cast (show (n:ℤ)-3*k=1 by omega)
-          simp [right,he]
-        · have he : (n:ℚ)-3*k=2 := by exact_mod_cast (show (n:ℤ)-3*k=2 by omega)
-          simp [right,he]
+        rcases hcases with rfl|rfl|rfl <;> unfold right <;> push_cast <;> ring_nf
       rw [hr,mul_zero]
 
-end OMA.T105871
-
-namespace OMA.T105871
-
-open scoped BigOperators
-
-lemma sum_extend_zero (t : ℕ → ℕ → ℚ)
-    (hz : ∀ m k : ℕ, m < k → t m k = 0)
-    (m N : ℕ) (hm : m ≤ N) :
-    (∑ k ∈ Finset.range (N + 1), t m k) =
-      ∑ k ∈ Finset.range (m + 1), t m k := by
-  symm
-  apply Finset.sum_subset (Finset.range_mono (by omega))
-  intro k hk hkm
-  apply hz
-  simp only [Finset.mem_range, not_lt] at hkm
-  omega
-
-lemma sum_certificate7 (t : ℕ → ℕ → ℚ)
-    (hz : ∀ m k : ℕ, m < k → t m k = 0)
-    (n : ℕ) (c0 c1 c2 c3 c4 c5 c6 : ℚ) (G : ℕ → ℚ)
-    (hG0 : G 0 = 0) (hG1 : G (n + 1) = 0)
-    (hcert : ∀ k : ℕ, k ≤ n →
-      c0 * t n k +
-      c1 * t (n - 1) k +
-      c2 * t (n - 2) k +
-      c3 * t (n - 3) k +
-      c4 * t (n - 4) k +
-      c5 * t (n - 5) k +
-      c6 * t (n - 6) k = G (k + 1) - G k) :
-    c0 * (∑ k ∈ Finset.range (n + 1), t n k) +
-      c1 * (∑ k ∈ Finset.range (n - 1 + 1), t (n - 1) k) +
-      c2 * (∑ k ∈ Finset.range (n - 2 + 1), t (n - 2) k) +
-      c3 * (∑ k ∈ Finset.range (n - 3 + 1), t (n - 3) k) +
-      c4 * (∑ k ∈ Finset.range (n - 4 + 1), t (n - 4) k) +
-      c5 * (∑ k ∈ Finset.range (n - 5 + 1), t (n - 5) k) +
-      c6 * (∑ k ∈ Finset.range (n - 6 + 1), t (n - 6) k) = 0 := by
-  rw [← sum_extend_zero t hz (n - 1) n (by omega),
-    ← sum_extend_zero t hz (n - 2) n (by omega),
-    ← sum_extend_zero t hz (n - 3) n (by omega),
-    ← sum_extend_zero t hz (n - 4) n (by omega),
-    ← sum_extend_zero t hz (n - 5) n (by omega),
-    ← sum_extend_zero t hz (n - 6) n (by omega)]
-  simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-  calc
-    (∑ k ∈ Finset.range (n + 1), (c0 * t n k +
-      c1 * t (n - 1) k +
-      c2 * t (n - 2) k +
-      c3 * t (n - 3) k +
-      c4 * t (n - 4) k +
-      c5 * t (n - 5) k +
-      c6 * t (n - 6) k)) =
-        ∑ k ∈ Finset.range (n + 1), (G (k + 1) - G k) := by
-      apply Finset.sum_congr rfl
-      intro k hk
-      exact hcert k (by simpa only [Finset.mem_range, Nat.lt_succ_iff] using hk)
-    _ = 0 := by rw [Finset.sum_range_sub, hG0, hG1, sub_self]
-
-end OMA.T105871
-
-namespace OMA.T105871
-
 lemma back_iter (n k j : ℕ) (hj : j ≤ n) :
-    F (n - j) k = F n k *
-      ∏ i ∈ Finset.range j, back ((n : ℚ) - i) k := by
+    F (n - j) k = F n k * rowRatio n k j := by
   induction j with
-  | zero => simp
+  | zero => simp [rowRatio]
   | succ j ih =>
-    have hjn : j ≤ n := by omega
     have h := backF (n - j) k (by omega)
-    rw [Nat.sub_sub] at h
-    rw [h, ih hjn, Finset.prod_range_succ, Nat.cast_sub hjn]
-    ring
+    rw [Nat.sub_sub, ih (by omega), Nat.cast_sub (by omega : j ≤ n), mul_assoc] at h
+    rw [rowRatio]
+    exact h
 
 end OMA.T105871
+open OMA.T105871
 
-namespace OMA.T105871
-
-lemma large_recurrence (n : ℕ) (hn : 12 ≤ n) :
-    p0 n * (OMA.S_oeis_a105871.a n : ℚ) +
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a105871.main := by
+  intro n h6
+  by_cases hn : n < 12
+  · interval_cases n <;> decide +kernel
+  replace hn := le_of_not_gt hn
+  suffices h : p0 n * (OMA.S_oeis_a105871.a n : ℚ) +
       p1 n * (OMA.S_oeis_a105871.a (n - 1) : ℚ) +
       p2 n * (OMA.S_oeis_a105871.a (n - 2) : ℚ) +
       p3 n * (OMA.S_oeis_a105871.a (n - 3) : ℚ) +
       p4 n * (OMA.S_oeis_a105871.a (n - 4) : ℚ) +
       p5 n * (OMA.S_oeis_a105871.a (n - 5) : ℚ) +
-      p6 n * (OMA.S_oeis_a105871.a (n - 6) : ℚ) = 0 := by
-  rw [repr n, repr (n - 1), repr (n - 2), repr (n - 3), repr (n - 4), repr (n - 5), repr (n - 6)]
-  apply sum_certificate7 F (fun m k h => F_zero_of_lt m k (by omega)) n
-    (p0 n) (p1 n) (p2 n) (p3 n) (p4 n) (p5 n) (p6 n) (fun k => F n k * R n k)
-  · simp [R]
-  · rw [F_zero_of_lt n (n+1) (by omega), zero_mul]
-  intro k hk
-  by_cases hk3 : 3*k ≤ n
-  · have hc := certQ (n:ℚ) (k:ℚ) (by exact_mod_cast hn) (by positivity)
-      (by exact_mod_cast hk3)
-    have h1 := back_iter n k 1 (by omega)
-    have h2 := back_iter n k 2 (by omega)
-    have h3 := back_iter n k 3 (by omega)
-    have h4 := back_iter n k 4 (by omega)
-    have h5 := back_iter n k 5 (by omega)
-    have h6 := back_iter n k 6 (by omega)
-    norm_num only [Finset.prod_range_succ, Finset.prod_range_zero, Nat.cast_zero,
-      Nat.cast_one, sub_zero, one_mul] at h1 h2 h3 h4 h5 h6
-    rw [h1, h2, h3, h4, h5, h6, rightF]
-    push_cast
-    linear_combination -(F n k)*hc
-  · have hzero : ∀ j : ℕ, F (n-j) k = 0 := by
-      intro j
-      exact F_zero_of_lt (n-j) k (by omega)
-    have h0 : F n k = 0 := F_zero_of_lt n k (by omega)
-    have hnext : F n (k+1) = 0 := F_zero_of_lt n (k+1) (by omega)
-    simp only [hzero, h0, hnext, mul_zero, zero_mul, add_zero, sub_zero]
-
-end OMA.T105871
-
-namespace OMA.T105871
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-lemma small_cases (n : ℕ) (h6 : 6 ≤ n) (h12 : n < 12) :
-    (15 * (n : ℤ) ^ 3 - 65 * (n : ℤ) ^ 2 + 50 * (n : ℤ)) * OMA.S_oeis_a105871.a n
-      + (-63 * (n : ℤ) ^ 3 + 252 * (n : ℤ) ^ 2 - 129 * (n : ℤ) - 60) * OMA.S_oeis_a105871.a (n - 1)
-      + (-9 * (n : ℤ) ^ 3 + 321 * (n : ℤ) ^ 2 - 1338 * (n : ℤ) + 1332) * OMA.S_oeis_a105871.a (n - 2)
-      + (3 * (n : ℤ) ^ 3 - 259 * (n : ℤ) ^ 2 + 1279 * (n : ℤ) - 1575) * OMA.S_oeis_a105871.a (n - 3)
-      + (-63 * (n : ℤ) ^ 3 + 630 * (n : ℤ) ^ 2 - 2019 * (n : ℤ) + 2082) * OMA.S_oeis_a105871.a (n - 4)
-      + (-9 * (n : ℤ) ^ 3 + 51 * (n : ℤ) ^ 2 - 51 * (n : ℤ) - 63) * OMA.S_oeis_a105871.a (n - 5)
-      + (-12 * (n : ℤ) ^ 3 + 130 * (n : ℤ) ^ 2 - 454 * (n : ℤ) + 504) * OMA.S_oeis_a105871.a (n - 6) = 0 := by
-  interval_cases n <;> norm_num [OMA.S_oeis_a105871.a, Finset.sum_range_succ,
-    Nat.choose_eq_factorial_div_factorial, Nat.choose_eq_zero_of_lt]
-
-end OMA.T105871
-
-open OMA.T105871
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a105871.main := by
-  intro n hn
-  by_cases h12 : n < 12
-  · exact small_cases n hn h12
-  · have h := large_recurrence n (by omega)
+      p6 n * (OMA.S_oeis_a105871.a (n - 6) : ℚ) = 0 by
     unfold p0 p1 p2 p3 p4 p5 p6 at h
     exact_mod_cast h
+  simp (disch := omega) only [OMA.T105871.repr n, Finset.mul_sum, ← Finset.sum_add_distrib]
+  let G := fun k => F n k * R n k
+  have hz : (∑ k ∈ Finset.range (n+1), (G (k+1)-G k)) = 0 := by
+    rw [Finset.sum_range_sub]
+    simp [G, F_zero_of_lt n (n+1) (by omega), R]
+  refine Eq.trans (Finset.sum_congr rfl ?_) hz
+  intro k _
+  dsimp only [G]
+  by_cases hk : 3*k ≤ n
+  · have hc := cert_rows (n:ℚ) k (by exact_mod_cast hn) (by positivity) (by exact_mod_cast hk)
+    simp (disch := omega) only [back_iter n k, rightF n k]
+    push_cast
+    rw [show rowRatio n k 0 = 1 by rw [rowRatio]] at hc
+    linear_combination -(F n k)*hc
+  · simp (disch := omega) only [F_zero_of_lt, mul_zero, zero_mul, add_zero, sub_zero]

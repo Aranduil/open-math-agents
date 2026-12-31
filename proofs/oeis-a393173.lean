@@ -2,150 +2,121 @@ import OMAStatements.S_oeis_a393173
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
 
--- Source: https://oeis.org/A393173 (Paul D. Hanna)
--- Source: https://github.com/lefttosolve2/open-math-agents/pull/26685
--- Source: https://github.com/lefttosolve2/open-math-agents/pull/128779
-
-namespace Dyadic393
 open PowerSeries
-noncomputable section
-abbrev PS := PowerSeries ℤ
-def test (A : PS) (n : ℕ) := Ring.inverse (A - ((n^2 : ℕ) : PS) * X)
+abbrev S := PowerSeries (ZMod 2)
 
-variable {A : PS} (h0 : constantCoeff A = 1)
-    (hz : ∀ n : ℕ, 1 ≤ n → coeff n (test A n) = 0)
-
-include h0 hz in
-/-- In characteristic dividing four the two inverse series have complementary
-supports, apart from their constant coefficients. This determines a quadratic
-identity for the original series. -/
-theorem quadratic (R : Type) [CommRing R] (h4 : (4:R) = 0) :
-    let F := PowerSeries.map (Int.castRingHom R) A
-    F^2 - 2*X*F - F + X = 0 := by
-  let f := PowerSeries.map (Int.castRingHom R)
-  let F := f A
-  let B := f (test A 0)
-  let D := f (test A 1)
-  have unit (n : ℕ) : (F - ((n^2:ℕ) : PowerSeries R) * X) * f (test A n) = 1 := by
-    have u : IsUnit (A - ((n^2:ℕ) : PS) * X) := by
-      rw [isUnit_iff_constantCoeff]; simp [h0]
-    have q := congrArg f (Ring.mul_inverse_cancel _ u)
-    rw [map_mul,map_sub,map_mul,map_natCast,map_one,show f X = X by simp [f]] at q
-    exact q
-  have b : F*B = 1 := by simpa [B] using unit 0
-  have d : (F-X)*D = 1 := by simpa [D] using unit 1
-  have ueq {U V W : PowerSeries R} (a : U*V=1) (e : U*W=1) : V=W := by
-    calc
-      V = V*(U*W) := by rw [e,mul_one]
-      _ = U*V*W := by ring
-      _ = W := by rw [a,one_mul]
-  have four : (4:PowerSeries R) = 0 := by rw [← map_ofNat (C (R:=R)),h4,map_zero]
-  have z (n : ℕ) (hn : 1 ≤ n) : coeff n (f (test A n)) = 0 := by
-    simp [f,coeff_map,hz n hn]
-  have be (n : ℕ) (hn : n%2 = 0) : coeff n B = coeff n (1 : PowerSeries R) := by
-    by_cases e : n = 0
-    · subst n
-      have a : constantCoeff F = 1 := by
-        rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff, h0, map_one]
-      have l := congrArg constantCoeff b
-      simpa [coeff_zero_eq_constantCoeff,a] using l
-    obtain ⟨m,rfl⟩ : ∃ m, n = 2*m := ⟨n/2,by omega⟩
-    have h := unit (2*m)
-    rw [Nat.cast_pow, Nat.cast_mul,Nat.cast_ofNat,mul_pow,show (2:PowerSeries R)^2 = 4 by ring,
-      four,zero_mul,zero_mul,sub_zero] at h
-    rw [ueq b h,z _ (by omega),coeff_one,if_neg e]
-  have od (n : ℕ) (hn : n%2 = 1) : coeff n D = 0 := by
-    obtain ⟨m,rfl⟩ : ∃ m, n = 2*m+1 := ⟨n/2,by omega⟩
-    have h := unit (2*m+1)
-    have sq : (((2*m+1)^2:ℕ):PowerSeries R) = 1 := by
-      push_cast
-      rw [show (2*(m:PowerSeries R)+1)^2=4*((m:PowerSeries R)^2+m)+1 by ring,four,zero_mul,zero_add]
-    rw [sq,one_mul] at h
-    rw [ueq d h,z _ (by omega)]
-  have rel : D - B = X * (B*D) := by linear_combination B*d - D*b
-  have key : B + X*D = 1 := by
-    ext n
-    cases n with
-    | zero => simp only [map_add,coeff_zero_X_mul,add_zero,be 0 rfl]
-    | succ n =>
-      rw [map_add,coeff_succ_X_mul]
-      by_cases he : n%2=1
-      · rw [od n he,add_zero,be _ (by omega)]
-      have prod : coeff n ((B-1)*D) = 0 := by
-        rw [coeff_mul]
-        apply Finset.sum_eq_zero
-        rintro ⟨i,j⟩ hij
-        have h : i+j=n := by simpa using hij
-        change coeff i (B-1) * coeff j D = 0
-        by_cases hi : i%2=0
-        · rw [map_sub,be i hi,sub_self,zero_mul]
-        · rw [od _ (by omega),mul_zero]
-      rw [sub_mul,one_mul,map_sub,sub_eq_zero] at prod
-      have h := congrArg (coeff (n+1)) rel
-      rw [map_sub, od _ (by omega),coeff_succ_X_mul,prod] at h
-      rw [← h, coeff_one,if_neg (by omega)]
-      ring
-  have v : F*(1-X*D) = 1 := by rw [show 1-X*D=B by linear_combination -key,b]
-  change F^2 - 2*X*F - F + X = 0
-  linear_combination (F-X)*v + F*X*d
-
-private theorem sqCoeff (F : PowerSeries (ZMod 2)) (n : ℕ) :
-    coeff n (F^2) = if 2 ∣ n then coeff (n/2) F else 0 := by
-  have h : expand 2 (by decide) F = F^2 := by
+-- In characteristic two A² = A - X characterizes the desired support
+-- in positive degrees, by halving an even degree at each step.
+theorem support {A : S} (h : A^2 = A-X) (n : ℕ) (p : 0<n) :
+    coeff n A = 1 ↔ ∃ k : ℕ, n=2^k := by
+  have sq : expand 2 (by decide) A = A^2 := by
     simpa only [ZMod.frobenius_zmod,MvPowerSeries.map_id,RingHom.id_apply,expand] using
-      (MvPowerSeries.map_frobenius_expand (σ:=Unit) (R:=ZMod 2) 2 (by decide) (f:=F))
-  rw [←h,coeff_expand]
-
-include h0 hz in
-theorem parity (n : ℕ) (hn : 1 ≤ n) : Odd (coeff n A) ↔ ∃ k : ℕ, n = 2^k := by
-  let F := PowerSeries.map (Int.castRingHom (ZMod 2)) A
-  have h : F^2 - 2*X*F - F + X = 0 := quadratic h0 hz (ZMod 2) (by decide)
-  have h2 : (2:PowerSeries (ZMod 2)) = 0 := by
-    rw [←map_ofNat (C (R:=ZMod 2)),show (2:ZMod 2)=0 by decide,map_zero]
-  rw [h2,zero_mul,zero_mul,sub_zero] at h
-  have eq : F = F^2+X := by linear_combination -h
-  have iffcast : Odd (coeff n A) ↔ coeff n F = 1 := by
-    rw [show coeff n F = ((coeff n A:ℤ):ZMod 2) from coeff_map _ _ _]
-    rcases Int.even_or_odd (coeff n A) with he|ho
-    · obtain ⟨t,ht⟩ := he
-      rw [ht]
-      simp [← two_mul, show (2:ZMod 2)=0 by decide]
-    · refine iff_of_true ho ?_
-      obtain ⟨t,ht⟩ := ho
-      rw [ht];push_cast;rw [show (2:ZMod 2)=0 by decide,zero_mul,zero_add]
-  rw [iffcast]
-  clear iffcast
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    have e := congrArg (coeff n) eq
-    rw [map_add, sqCoeff,coeff_X] at e
-    by_cases h1 : n = 1
-    · exact iff_of_true (by simpa [h1] using e) ⟨0,by simpa⟩
-    by_cases he : 2 ∣ n
-    · rw [if_pos he,if_neg h1,add_zero] at e
+      (MvPowerSeries.map_frobenius_expand (σ:=Unit) (R:=ZMod 2) 2 (by decide) (f:=A))
+  have t : A=expand 2 (by decide) A + X := (sub_eq_iff_eq_add.mp (sq.trans h).symm)
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    have e := congrArg (coeff n) t
+    rw [map_add,coeff_expand,coeff_X] at e
+    by_cases l : n=1
+    · subst n; exact iff_of_true (by simpa using e) ⟨0,rfl⟩
+    rw [if_neg l,add_zero] at e
+    by_cases d : 2 ∣ n
+    · rw [if_pos d] at e
       rw [e]
-      refine Iff.trans (ih (n/2) (by omega) (by omega)) ?_
+      have t₁ := ih (n/2) (by omega) (by omega)
+      refine t₁.trans ?_
       constructor
-      · rintro ⟨k,hk⟩
-        exact ⟨k+1, by rw [pow_succ]; omega⟩
-      · rintro ⟨_|k,hk⟩
-        · simp [h1] at hk
-        · rw [pow_succ] at hk
-          exact ⟨k,by omega⟩
-    · rw [if_neg he,if_neg h1,add_zero] at e
+      · rintro ⟨k,w⟩; exact ⟨k+1,by rw [pow_succ]; omega⟩
+      · rintro ⟨_|k,w⟩
+        · simp [l] at w
+        rw [pow_succ] at w; exact ⟨k,by omega⟩
+    · rw [if_neg d] at e
       rw [e]
-      refine iff_of_false zero_ne_one ?_
-      rintro ⟨_|k,hk⟩
-      · simp [h1] at hk
-      · rw [pow_succ] at hk; omega
-
-end
-end Dyadic393
+      constructor
+      · intro z; contradiction
+      rintro ⟨_|k,w⟩
+      · simp [l] at w
+      rw [pow_succ] at w
+      omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a393173.main := by
-  intro A h0 hz n hn
-  exact Dyadic393.parity h0 hz n hn
+  intro F c z
+  let φ := map (Int.castRingHom (ZMod 2))
+  let A : S := φ F
+  let B := Ring.inverse A
+  let D := Ring.inverse (A-X)
+  have c0 : constantCoeff A = 1 := by
+    rw [← coeff_zero_eq_constantCoeff_apply,coeff_map,coeff_zero_eq_constantCoeff,c,map_one]
+  have u : IsUnit A := isUnit_iff_constantCoeff.mpr (by simp [c0])
+  have v : IsUnit (A-X) := isUnit_iff_constantCoeff.mpr (by simp [c0])
+  have b : A * B = 1 := Ring.mul_inverse_cancel _ u
+  have d : (A-X)*D = 1 := Ring.mul_inverse_cancel _ v
+  have zero (n : ℕ) (l : 0<n) : coeff n (if Even n then B else D)=0 := by
+    have unit : IsUnit (F-((n^2:ℕ):PowerSeries ℤ)*X) :=
+      isUnit_iff_constantCoeff.mpr (by simp [c])
+    let g := Ring.inverse (F-((n^2:ℕ):PowerSeries ℤ)*X)
+    have y := congrArg φ (Ring.mul_inverse_cancel _ unit)
+    rw [map_mul,map_sub,map_mul,map_natCast,Nat.cast_pow,map_X,map_one] at y
+    have eq : (if Even n then B else D)=φ g := by
+      rcases Nat.even_or_odd n with i|i
+      · rw [if_pos i]
+        have t := congrArg (C (R:=ZMod 2)) i.natCast_zmod_two
+        rw [map_natCast,map_zero] at t
+        rw [t,zero_pow (by decide : 2≠0),zero_mul,sub_zero] at y
+        exact u.mul_left_cancel (b.trans y.symm)
+      · rw [if_neg (Nat.not_even_iff_odd.mpr i)]
+        have t := congrArg (C (R:=ZMod 2)) i.natCast_zmod_two
+        rw [map_natCast,map_one] at t
+        rw [t,one_pow,one_mul] at y
+        exact v.mul_left_cancel (d.trans y.symm)
+    rw [eq,coeff_map,z n l,map_zero]
+  have b0 : coeff 0 B = 1 := by
+    have h := congrArg constantCoeff b
+    simpa [c0,coeff_zero_eq_constantCoeff] using h
+  -- B is one plus an odd series, D is even. Thus the even part
+  -- of B*D is D, and the resolvent identity gives B = 1 + X*D.
+  have even (n : ℕ) (p : Even n) : coeff n (B*D) = coeff n D := by
+    rw [coeff_mul,Finset.sum_eq_single (0,n)]
+    · simp [b0]
+    · rintro ⟨i,j⟩ m ne
+      simp only [Finset.mem_antidiagonal] at m
+      simp only [ne_eq, Prod.mk.injEq] at ne
+      by_cases t : Even i
+      · have q := zero i (by omega)
+        rw [if_pos t] at q
+        simp [q]
+      · have r : ¬Even j := by simp only [Nat.even_iff] at p t ⊢; omega
+        have q := zero j (by simp only [Nat.even_iff] at r; omega)
+        rw [if_neg r] at q
+        simp [q]
+    · simp
+  have id : B + X*D = 1 := by
+    have eq : B + X*(B*D) = D := by
+      calc
+        _ = B*((A-X)*D) + X*(B*D) := by rw [d,mul_one]
+        _ = A*B*D := by ring
+        _ = D := by rw [b,one_mul]
+    ext (_|n)
+    · simpa using b0
+    rw [map_add,coeff_succ_X_mul,coeff_one]
+    have h := zero (n+1) (by omega)
+    by_cases e : Even n
+    · rw [if_neg (by simp only [Nat.even_iff] at e ⊢; omega)] at h
+      have q := congrArg (coeff (n+1)) eq
+      rwa [map_add,coeff_succ_X_mul,even n e,h] at q
+    · rw [if_pos (by simp only [Nat.even_iff] at e ⊢; omega)] at h
+      have q := zero n (by simp only [Nat.even_iff] at e; omega)
+      rw [if_neg e] at q
+      simp [q,h]
+  have two : (2:S)=0 := by
+    rw [← map_ofNat (C (R:=ZMod 2)),show (2:ZMod 2)=0 by decide,map_zero]
+  have t : A^2 = A-X := by
+    calc
+      _ = A*(A-X) + A*X := by ring
+      _ = A*(A-X)*(B+X*D) + A*X := by rw [id,mul_one]
+      _ = (A-X)*(A*B) + A*X*((A-X)*D) + A*X := by ring
+      _ = A-X := by rw [b,d,mul_one,mul_one,add_assoc,← two_mul,two,zero_mul,add_zero]
+  intro n p
+  rw [← ZMod.intCast_eq_one_iff_odd, ← support t n p]
+  simp [A,φ]

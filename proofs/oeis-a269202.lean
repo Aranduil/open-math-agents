@@ -1,96 +1,85 @@
 import OMAStatements.S_oeis_a269202
-import Mathlib
-/-! Transfer-matrix count over columns with a budget for the one allowed pair; a decided 5-row table gives the recurrence, hence the generating function and the closed form. -/
+
+-- Adapted from the original pair-count proof and the weight method for A269290
+-- based on @lettucrisp's transfer matrices. Cap the number of pairs at two.
 open OMA.S_oeis_a269202 Finset PowerSeries
 
-abbrev B := Fin 2
-abbrev K := B → Fin 4
-def H (d e : Fin 4) : ℕ := if d.1 + e.1 = 3 then 1 else 0
-def D (p q : K) : ℕ := ∑ r, H (p r) (q r) + H (p 0) (q 1) + H (p 1) (q 0)
-def G {n : ℕ} (x : Fin (n+1) → K) : ℕ := ∑ i : Fin n, D (x i.castSucc) (x i.succ)
+abbrev R := Fin 2 → Fin 4
+def t (x y : Fin 4) : ℕ := if x.val + y.val = 3 then 1 else 0
+def cost (r s : R) := t (r 0) (s 0) + t (r 1) (s 1) + t (r 0) (s 1) + t (r 1) (s 0)
+def G (n : ℕ) (x : Fin (n+1) → R) := pairsTotallingThree n (Function.swap x)
+lemma add (m) (r : R) (x : Fin (m+1) → R) :
+    G (m+1) (Fin.cons r x) = cost r (x 0) + G m x := by
+  simp only [G,pairsTotallingThree,Function.swap,card_filter,Fintype.sum_prod_type,Fin.sum_univ_succ,
+    Fin.sum_univ_zero,Fin.cons_zero,Fin.cons_succ,Fin.castSucc_zero,← Fin.succ_castSucc,
+    Fin.succ_zero_eq_one,cost,t]
+  omega
 
-theorem O (m : ℕ) (x : B → Fin (m+1) → Fin 4) : pairsTotallingThree m x = G fun i r => x r i := by
-  simp only [pairsTotallingThree, G, D, H, sum_add_distrib, card_filter, Fintype.sum_prod_type]
-  rw [sum_comm]
+def count (n : ℕ) (f : R → ℕ → ℕ) :=
+  ∑ x : Fin (n+1) → R, f (x 0) (min 2 (G n x))
 
-abbrev W (n : ℕ) (b : B) (p : K) := {x : Fin (n+1) → K // x 0 = p ∧ G x ≤ b}
-abbrev N (b : B) (p : K) := {q : K // D p q ≤ b}
-def L (b : B) (p q : K) : B := ⟨b - D p q, by omega⟩
+def cap (f : ℕ → ℕ) (k : ℕ) := if k=0 then f 0 else if k=1 then f 1 else f 2
 
-theorem A {n : ℕ} (x : Fin (n+2) → K) : G x = D (x 0) (x 1) + G (Fin.tail x) := Fin.sum_univ_succ _
+def P (f : R → ℕ → ℕ) (s : R) (d : ℕ) := ∑ r, cap (f r) (cost r s+d)
 
-def E (n : ℕ) (b : B) (p : K) : W (n+1) b p ≃ Σ q : N b p, W n (L b p q) q where
-  toFun z := by
-    have h := z.2.2
-    rw [A, z.2.1] at h
-    exact ⟨⟨z.1 1, by omega⟩, Fin.tail z.1, rfl, by change _ ≤ b.1 - D p (z.1 1); omega⟩
-  invFun := fun ⟨⟨q, hq⟩, y, e, h⟩ => ⟨Fin.cons p y, rfl, by
-    subst e; rw [A]; change _ ≤ b.1 - D p (y 0) at h; show D p (y 0) + G y ≤ b; omega⟩
-  left_inv := fun ⟨x, e, _⟩ => by subst e; exact Subtype.ext (Fin.cons_self_tail x)
-  right_inv := fun ⟨_, _, e, _⟩ => Sigma.subtype_ext (Subtype.ext e) rfl
+lemma step (n) (f) : count (n+1) f = count n (P f) := by
+  unfold count
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => sum_congr rfl fun r _ => ?_
+  change f r (min 2 (G (n+1) (Fin.cons r x))) = cap (f r) _
+  rw [add,cap]
+  split_ifs <;> congr 1 <;> omega
 
-def S (m : ℕ) : {x : B → Fin (m+1) → Fin 4 // pairsTotallingThree m x ≤ 1} ≃ Σ p, W m 1 p where
-  toFun z := ⟨(z.1 · 0), (fun i r => z.1 r i), rfl, O m z.1 ▸ z.2⟩
-  invFun z := ⟨fun r i => z.2.1 i r, by rw [O]; exact z.2.2.2⟩
-  left_inv _ := rfl
-  right_inv := fun ⟨_, _, e, _⟩ => by subst e; rfl
+lemma single (f) : count 0 f = ∑ r, f r 0 := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [G,pairsTotallingThree,Function.swap,Fin.sum_univ_one]
 
-def F (f : B → K → ℕ) (b : B) (p : K) := ∑ q : N b p, f (L b p q) q
-def c : ℕ → B → K → ℕ
-  | 0, _, _ => 1
-  | n+1, b, p => F (c n) b p
+def B (_ : R) (d : ℕ) : ℕ := if d ≤ 1 then 1 else 0
 
-theorem P (n : ℕ) (b : B) (p : K) : Fintype.card (W n b p) = c n b p := by
-  induction n generalizing b p with
-  | zero => exact Fintype.card_eq_one_iff.2 ⟨⟨fun _ => p, rfl, by simp [G]⟩, fun ⟨x, e, _⟩ => Subtype.ext (funext fun i => Fin.fin_one_eq_zero i ▸ e)⟩
-  | succ n ih => exact (Fintype.card_congr (E n b p)).trans (Fintype.card_sigma.trans (Fintype.sum_congr _ _ fun _ => ih _ _))
+lemma total (n : ℕ) : a (n+1) = count n B := by
+  rw [a,card_filter]
+  rw [← (Equiv.piComm (fun (_ : Fin (n+1)) (_ : Fin 2) => Fin 4)).sum_comp]
+  change (∑ x : Fin (n+1) → R, if G n x ≤ 1 then 1 else 0) = _
+  unfold count B G
+  exact sum_congr rfl fun x _ => if_congr (by omega) rfl rfl
 
-theorem Q (n : ℕ) : a (n+1) = ∑ p, c n 1 p :=
-  (Fintype.card_subtype _).symm.trans ((Fintype.card_congr (S n)).trans (Fintype.card_sigma.trans (Fintype.sum_congr _ _ (P n 1))))
+lemma recA (k : ℕ) : a (k+5)+13*a (k+3)+60*a (k+2)+36*a (k+1) = 10*a (k+4) := by
+  have h : ∀ u : R, ∀ d < 3, (P (P (P (P B)))) u d+13*(P (P B)) u d+60*(P B) u d+36*B u d = 10*(P (P (P B))) u d := by decide +kernel
+  simp only [total,step]
+  simp only [count,mul_sum,← sum_add_distrib]
+  exact sum_congr rfl fun x _ => h _ _ (by omega)
 
-def T (k : Fin 5) (b : B) (p : K) : ℕ :=
-  ![![![1,1],![1,1]], ![![9,4],![9,12]], ![![51,26],![99,74]], ![![309,154],![741,554]], ![![1851,926],![5547,3822]]] k b (if p 0 = p 1 then 0 else 1)
+lemma v0 : a 0 = 0 := rfl
+lemma v1 : a 1 = 16 := by simp only [total,step,single]; decide +kernel
+lemma v2 : a 2 = 180 := by simp only [total,step,single]; decide +kernel
+lemma v3 : a 3 = 1284 := by simp only [total,step,single]; decide +kernel
+lemma v4 : a 4 = 9612 := by simp only [total,step,single]; decide +kernel
 
-theorem U : ∀ k : Fin 4, ∀ b p, T k.succ b p = F (T k.castSucc) b p := by decide +kernel
+def F (n : ℕ) : ℚ := (6*(-678*(-1)^n+335*6^n)+56*(144*(-1)^n+25*6^n)*n)/1029
 
-theorem Y : c 0 = T 0 ∧ c 1 = T 1 ∧ c 2 = T 2 ∧ c 3 = T 3 ∧ c 4 = T 4 := by
-  have h (k : Fin 5) : c k = T k := by
-    induction k using Fin.induction with
-    | zero => exact funext₂ (by decide +kernel)
-    | succ k ih => funext b p; rw [U, ← ih]; rfl
-  exact ⟨h 0, h 1, h 2, h 3, h 4⟩
-
-theorem V (n : ℕ) (b : B) (p : K) :
-    c (n+4) b p + 36*c n b p + 60*c (n+1) b p + 13*c (n+2) b p = 10*c (n+3) b p := by
-  induction n generalizing b p with
-  | zero => simp only [zero_add, Y]; revert b p; decide +kernel
-  | succ n ih =>
-    show F _ b p + 36*F _ b p + 60*F _ b p + 13*F _ b p = 10*F _ b p
-    simp only [F, mul_sum, ← sum_add_distrib, ih]
-
-theorem Z : a 1 = 16 ∧ a 2 = 180 ∧ a 3 = 1284 ∧ a 4 = 9612 := by
-  rw [Q, Q, Q, Q]; simp only [Y]; decide +kernel
-
-theorem R (m : ℕ) : (a (m+5) : ℚ) = 10*a (m+4) - 13*a (m+3) - 60*a (m+2) - 36*a (m+1) := by
-  simp only [eq_sub_iff_add_eq]; norm_cast; simp only [Q, mul_sum, ← sum_add_distrib, V]
+lemma closed (m : ℕ) : (a (m+1) : ℚ) = F (m+1) := by
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    rcases m with _|_|_|_|k
+    · norm_num [v0,v1,v2,v3,v4,F]
+    · norm_num [v0,v1,v2,v3,v4,F]
+    · norm_num [v0,v1,v2,v3,v4,F]
+    · norm_num [v0,v1,v2,v3,v4,F]
+    have e := congrArg (Nat.cast : ℕ → ℚ) (recA k)
+    push_cast at e
+    rw [ih k (by omega),ih (k+1) (by omega),ih (k+2) (by omega),ih (k+3) (by omega)] at e
+    simp only [F,Nat.add_assoc,Nat.reduceAdd] at e ⊢
+    push_cast at *
+    simp only [pow_add] at e ⊢
+    linear_combination e
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a269202.main := by
-  refine ⟨fun n h => ?_, ?_, fun n h => ?_⟩
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    exact_mod_cast R m
-  · set s := PowerSeries.mk fun n => (a n : ℚ)
-    suffices h : s - 10 • (s*X^1) + 13 • (s*X^2) + 60 • (s*X^3) + 36 • (s*X^4) = 16 • X^1 + 20 • X^2 - 308 • X^3 + 72 • X^4 by linear_combination h
-    ext n
-    simp only [map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_X_pow, s, coeff_mk]
-    by_cases h : n ≤ 4
-    · interval_cases n <;> norm_num [Z, a.eq_1]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_le.1 h)
-    simp +arith
-    linarith only [R m]
-  · induction n using Nat.strong_induction_on with | _ n ih
-    by_cases s : n ≤ 4
-    · interval_cases n <;> norm_num [Z]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_le.1 s)
-    rw [R, ih, ih, ih, ih]
-    · push_cast; ring
-    all_goals omega
+  refine ⟨?_,?_,?_⟩
+  · rintro (_|_|_|_|_|k) h <;> first | omega | (have := recA k; simp [Nat.add_assoc]; omega)
+  · ring_nf
+    ext (_|_|_|_|_|k) <;> simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,v0,v1,v2,v3,v4] <;> try norm_num
+    have e := congrArg (Nat.cast : ℕ → ℚ) (recA k)
+    push_cast at e
+    linarith
+  · rintro (_|k) h <;> first | omega | exact closed k

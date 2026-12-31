@@ -12,6 +12,10 @@ modulo 10. The same argument applies to the logarithmic derivative using
 the integral series (DB)/B. Six initial ordinary coefficients determine
 the two residue cycles.
 -/
+-- Source: https://oeis.org/A357398
+-- Source: https://oeis.org/A357397
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/515b0d1a03f00bf578cb30b077893210844a2697/proofs/oeis-a357398.lean
+
 namespace HannaImplicit
 
 open OMA.S_oeis_a357398 PowerSeries
@@ -141,21 +145,22 @@ theorem coeff_D (n : ℕ) (f : PowerSeries ℤ) :
     simp only [coeff_derivative,Nat.cast_succ]
     ring
 
-private theorem residue_stencil (z a b c d e f : ZMod 10) :
-    ((z+0)*((z+0)*((z+0)*((z+0)*((z+0)*a+(z+1)*b)+(z+1)*((z+1)*b+(z+2)*c))+(z+1)*((z+1)*((z+1)*b+(z+2)*c)+(z+2)*((z+2)*c+(z+3)*d)))+(z+1)*((z+1)*((z+1)*((z+1)*b+(z+2)*c)+(z+2)*((z+2)*c+(z+3)*d))+(z+2)*((z+2)*((z+2)*c+(z+3)*d)+(z+3)*((z+3)*d+(z+4)*e))))+(z+1)*((z+1)*((z+1)*((z+1)*((z+1)*b+(z+2)*c)+(z+2)*((z+2)*c+(z+3)*d))+(z+2)*((z+2)*((z+2)*c+(z+3)*d)+(z+3)*((z+3)*d+(z+4)*e)))+(z+2)*((z+2)*((z+2)*((z+2)*c+(z+3)*d)+(z+3)*((z+3)*d+(z+4)*e))+(z+3)*((z+3)*((z+3)*d+(z+4)*e)+(z+4)*((z+4)*e+(z+5)*f))))) = z*a+(z+1)*b := by
+-- The fifth iterate depends only on the six successive coefficients.
+-- Collect their multipliers in ZMod 10 after expanding the operator,
+-- without duplicating the expansion of the whole stencil in a lemma.
+theorem coeff_D5_mod (n : ℕ) (s : PowerSeries ℤ) :
+    ((coeff n (D (D (D (D (D s))))) : ℤ) : ZMod 10) = ((coeff n (D s) : ℤ) : ZMod 10) := by
+  simp only [coeff_D,Int.cast_add,Int.cast_mul,Int.cast_natCast,Int.cast_one,Nat.cast_add,Nat.cast_one]
   have h0 : ∀ z : ZMod 10, z^5 - z = 0 := by decide
   have h1 : ∀ z : ZMod 10, 5*z^5 + 15*z^4 + 20*z^3 + 15*z^2 + 5*z = 0 := by decide
   have h2 : ∀ z : ZMod 10, 10*z^5 + 60*z^4 + 145*z^3 + 180*z^2 + 115*z + 30 = 0 := by decide
   have h3 : ∀ z : ZMod 10, 10*z^5 + 90*z^4 + 315*z^3 + 540*z^2 + 455*z + 150 = 0 := by decide
   have h4 : ∀ z : ZMod 10, 5*z^5 + 60*z^4 + 275*z^3 + 600*z^2 + 620*z + 240 = 0 := by decide
   have h5 : ∀ z : ZMod 10, z^5 + 15*z^4 + 85*z^3 + 225*z^2 + 274*z + 120 = 0 := by decide
-  linear_combination (norm := ring) a * (h0 z) + b * (h1 z) + c * (h2 z) + d * (h3 z) + e * (h4 z) + f * (h5 z)
-
-theorem coeff_D5_mod (n : ℕ) (s : PowerSeries ℤ) :
-    ((coeff n (D (D (D (D (D s))))) : ℤ) : ZMod 10) = ((coeff n (D s) : ℤ) : ZMod 10) := by
-  simp only [coeff_D,Int.cast_add,Int.cast_mul,Int.cast_natCast,Int.cast_one,Nat.cast_add,Nat.cast_one]
-  convert residue_stencil (n:ZMod 10) ((coeff n s : ℤ) : ZMod 10) ((coeff (n+1) s : ℤ) : ZMod 10) ((coeff (n+2) s : ℤ) : ZMod 10)
-    ((coeff (n+3) s : ℤ) : ZMod 10) ((coeff (n+4) s : ℤ) : ZMod 10) ((coeff (n+5) s : ℤ) : ZMod 10) using 1; ring
+  let a (j : ℕ) : ZMod 10 := ((coeff (n+j) s : ℤ) : ZMod 10)
+  linear_combination (norm := (dsimp only [a]; ring))
+    a 0 * (h0 n) + a 1 * (h1 n) + a 2 * (h2 n) +
+    a 3 * (h3 n) + a 4 * (h4 n) + a 5 * (h5 n)
 
 theorem iter_period (s : PowerSeries ℤ) (k n : ℕ) :
     ((coeff n (D^[k+5] s) : ℤ) : ZMod 10) = ((coeff n (D^[k+1] s) : ℤ) : ZMod 10) := by
@@ -360,42 +365,17 @@ theorem seeds (T B I : PowerSeries ℤ) (ht : (1+X)*T=1) (ht0 : constantCoeff T=
     (∀ n, 1 ≤ n → n ≤ 4 → coeff 0 (D^[n] B) ≡ aResidue n [ZMOD 10]) ∧
     (∀ n, 2 ≤ n → n ≤ 5 → coeff 0 (D^[n-1] (D B*I)) ≡ lResidue n [ZMOD 10]) := by
   obtain ⟨hB,hI⟩ := dbseed T B I ht ht0 hb hi
-  have b0 : coeff 0 B = 1 := congrArg (fun u : Jet => u.1) hB
-  have b1 : coeff 1 B = 1 := congrArg (fun u : Jet => u.2.1) hB
-  have b2 : coeff 2 B = 1 := congrArg (fun u : Jet => u.2.2.1) hB
-  have b3 : coeff 3 B = 5 := congrArg (fun u : Jet => u.2.2.2.1) hB
-  have b4 : coeff 4 B = 37 := congrArg (fun u : Jet => u.2.2.2.2.1) hB
-  have b5 : coeff 5 B = 367 := congrArg (fun u : Jet => u.2.2.2.2.2) hB
-  have c0 : coeff 0 (D B*I) = 1 := by
-    have h := congrArg (fun u : Jet => u.1) (jet_jm (D B) I)
-    rw [hI] at h
-    norm_num [jet,jm,coeff_D,b0,b1,b2,b3,b4,b5] at h ⊢
-    exact h
-  have c1 : coeff 1 (D B*I) = 2 := by
-    have h := congrArg (fun u : Jet => u.2.1) (jet_jm (D B) I)
-    rw [hI] at h
-    norm_num [jet,jm,coeff_D,b0,b1,b2,b3,b4,b5] at h ⊢
-    exact h
-  have c2 : coeff 2 (D B*I) = 14 := by
-    have h := congrArg (fun u : Jet => u.2.2.1) (jet_jm (D B) I)
-    rw [hI] at h
-    norm_num [jet,jm,coeff_D,b0,b1,b2,b3,b4,b5] at h ⊢
-    exact h
-  have c3 : coeff 3 (D B*I) = 142 := by
-    have h := congrArg (fun u : Jet => u.2.2.2.1) (jet_jm (D B) I)
-    rw [hI] at h
-    norm_num [jet,jm,coeff_D,b0,b1,b2,b3,b4,b5] at h ⊢
-    exact h
-  have c4 : coeff 4 (D B*I) = 1780 := by
-    have h := congrArg (fun u : Jet => u.2.2.2.2.1) (jet_jm (D B) I)
-    rw [hI] at h
-    norm_num [jet,jm,coeff_D,b0,b1,b2,b3,b4,b5] at h ⊢
-    exact h
+  simp only [jet, Prod.mk.injEq] at hB hI
+  obtain ⟨b0,b1,b2,b3,b4,b5⟩ := hB
+  obtain ⟨i0,i1,i2,i3,i4,_⟩ := hI
   constructor
   · intro n h1 h2
-    interval_cases n <;> norm_num [Function.iterate_succ_apply', coeff_D, aResidue, Int.ModEq, b0, b1, b2, b3, b4]
+    interval_cases n <;> norm_num [Function.iterate_succ_apply', coeff_D, aResidue,
+      Int.ModEq, b0, b1, b2, b3, b4]
   · intro n h1 h2
-    interval_cases n <;> norm_num [Function.iterate_succ_apply', coeff_D, lResidue, Int.ModEq, c0, c1, c2, c3, c4]
+    interval_cases n <;> norm_num [Function.iterate_succ_apply', coeff_D, lResidue,
+      Int.ModEq, coeff_mul, Finset.Nat.antidiagonal_succ, b0, b1, b2, b3, b4, b5,
+      i0, i1, i2, i3, i4]
 end HannaSeeds
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a357398.main :=

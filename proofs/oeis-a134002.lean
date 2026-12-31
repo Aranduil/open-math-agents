@@ -52,39 +52,30 @@ private lemma prime_mod_four_ne_three_of_dvd {n p : ℕ} (hp : p.Prime)
   have hsum : (n : ZMod p) ^ 2 + ((n + 5 : ℕ) : ZMod p) ^ 2 = 0 := by
     have h0 : ((n ^ 2 + (n + 5) ^ 2 : ℕ) : ZMod p) = 0 :=
       (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
-    simpa [Nat.cast_add, Nat.cast_pow] using h0
+    grind
   have hsq : IsSquare (-1 : ZMod p) := by
     refine ⟨((n + 5 : ℕ) : ZMod p) * (n : ZMod p)⁻¹, ?_⟩
     have h1 : ((n + 5 : ℕ) : ZMod p) ^ 2 = -((n : ZMod p) ^ 2) :=
       eq_neg_of_add_eq_zero_right hsum
-    calc
-      (-1 : ZMod p) = -((n : ZMod p) ^ 2) * ((n : ZMod p)⁻¹) ^ 2 := by
-        rw [neg_mul, ← mul_pow, mul_inv_cancel₀ hnz, one_pow]
-      _ = ((n + 5 : ℕ) : ZMod p) ^ 2 * ((n : ZMod p)⁻¹) ^ 2 := by rw [← h1]
-      _ = (((n + 5 : ℕ) : ZMod p) * (n : ZMod p)⁻¹) *
-            (((n + 5 : ℕ) : ZMod p) * (n : ZMod p)⁻¹) := by ring
+    grind
   exact ZMod.exists_sq_eq_neg_one_iff.mp hsq
 
-private lemma sum_sq_odd (n : ℕ) : (n ^ 2 + (n + 5) ^ 2) % 2 = 1 := by
-  have h : n ^ 2 + (n + 5) ^ 2 = 2 * (n ^ 2 + 5 * n + 12) + 1 := by ring
-  omega
+private lemma sum_sq_odd (n : ℕ) : (n ^ 2 + (n + 5) ^ 2) % 2 = 1 := by grind
 
 private lemma not_five_dvd_sum_sq {n : ℕ} (h5 : ¬ 5 ∣ n) : ¬ 5 ∣ n ^ 2 + (n + 5) ^ 2 := by
   intro hdvd
   have hmod : (n ^ 2 + (n + 5) ^ 2) % 5 = 0 := Nat.mod_eq_zero_of_dvd hdvd
   have h1 : n ^ 2 + (n + 5) ^ 2 = 2 * n ^ 2 + 10 * n + 25 := by ring
   rw [h1] at hmod
-  have hr : n % 5 = 1 ∨ n % 5 = 2 ∨ n % 5 = 3 ∨ n % 5 = 4 := by
-    have : n % 5 ≠ 0 := fun h0 => h5 (Nat.dvd_of_mod_eq_zero h0)
-    omega
+  have hr : n % 5 = 1 ∨ n % 5 = 2 ∨ n % 5 = 3 ∨ n % 5 = 4 := by omega
   have hsq : (2 * n ^ 2 + 10 * n + 25) % 5 = (2 * (n % 5) ^ 2) % 5 := by
     have hq : n = 5 * (n / 5) + n % 5 := (Nat.div_add_mod n 5).symm
     have heq : 2 * n ^ 2 + 10 * n + 25 =
         2 * (n % 5) ^ 2 + 5 * (10 * (n / 5) ^ 2 + 4 * (n / 5) * (n % 5) + 2 * n + 5) := by
       nlinarith
-    rw [heq, Nat.add_mul_mod_self_left]
+    omega
   rw [hsq] at hmod
-  rcases hr with h | h | h | h <;> rw [h] at hmod <;> norm_num at hmod
+  grind
 
 private lemma odd_of_sq_add_sq_eq_two_mul_odd {A B N : ℕ}
     (hN : N % 2 = 1) (heq : A ^ 2 + B ^ 2 = 2 * N) :
@@ -174,13 +165,9 @@ private lemma main_proved : ∀ n : ℕ, 0 < n →
         · exact hq_ne5 rfl
         · norm_num at hq
       obtain ⟨m, hm_eq⟩ := hq2
-      have hm_pos : 0 < m := by
-        by_contra h0
-        have hm0 : m = 0 := by omega
-        rw [hm0, mul_zero] at hm_eq
-        omega
+      have hm_pos : 0 < m := by grind
       have hm_odd : m % 2 = 1 := by
-        have : (q ^ 2 * m) % 2 = 1 := by rw [← hm_eq]; exact hN_odd
+        have : (q ^ 2 * m) % 2 = 1 := by omega
         have h1 : m % 2 < 2 := Nat.mod_lt _ (by decide)
         by_contra hme
         have hm0 : m % 2 = 0 := by omega
@@ -189,15 +176,10 @@ private lemma main_proved : ∀ n : ℕ, 0 < n →
         omega
       obtain ⟨r, s, hrs⟩ := exists_sum_two_sq_of_prime_dvd hm_pos
         (fun p hp hpm => hprime_sq p hp (dvd_trans hpm ⟨q ^ 2, by linarith⟩))
-      have hrne : r ≠ s := by
-        rintro rfl
-        have : m = 2 * r ^ 2 := by linarith
-        omega
+      have hrne : r ≠ s := by grind
       set A := q * Int.natAbs ((s : ℤ) - (r : ℤ))
       set B := q * (r + s)
-      have hdiff_pos : 1 ≤ Int.natAbs ((s : ℤ) - (r : ℤ)) := by
-        have : ((s : ℤ) - (r : ℤ)) ≠ 0 := by omega
-        exact Int.natAbs_pos.mpr this
+      have hdiff_pos : 1 ≤ Int.natAbs ((s : ℤ) - (r : ℤ)) := by omega
       have hsum_pos : 1 ≤ r + s := by omega
       have hA7 : 7 ≤ A := by
         have : q ≤ A := Nat.le_mul_of_pos_right q hdiff_pos
@@ -334,21 +316,7 @@ private lemma main_proved : ∀ n : ℕ, 0 < n →
             have hE1 : (X1 + Y1) ^ 2 = X1 ^ 2 + Y1 ^ 2 + 2 * (X1 * Y1) := by ring
             have hE2 : (X2 + Y2) ^ 2 = X2 ^ 2 + Y2 ^ 2 + 2 * (X2 * Y2) := by ring
             omega
-          have hX12 : (X1 = X2 ∧ Y1 = Y2) ∨ (X1 = Y2 ∧ Y1 = X2) := by
-            have hS : (X1 : ℤ) + Y1 = (X2 : ℤ) + Y2 := by exact_mod_cast hB_eq
-            have hP : (X1 : ℤ) * Y1 = (X2 : ℤ) * Y2 := by exact_mod_cast hprod_eq
-            have hfac : ((X1 : ℤ) - X2) * ((X1 : ℤ) - Y2) = 0 := by
-              have h1 : (X1 : ℤ) ^ 2 - (X2 + Y2 : ℤ) * X1 + (X2 : ℤ) * Y2 =
-                  (X1 : ℤ) ^ 2 - (X1 + Y1 : ℤ) * X1 + (X1 : ℤ) * Y1 := by
-                rw [hS, hP]
-              linear_combination h1
-            rcases mul_eq_zero.mp hfac with h1 | h2
-            · left
-              have hx : X1 = X2 := by omega
-              exact ⟨hx, by omega⟩
-            · right
-              have hx : X1 = Y2 := by omega
-              exact ⟨hx, by omega⟩
+          have hX12 : (X1 = X2 ∧ Y1 = Y2) ∨ (X1 = Y2 ∧ Y1 = X2) := by omega
           rcases hX12 with ⟨hx, _⟩ | ⟨_, hy⟩
           · have hsq : ((X1 : ℤ)) ^ 2 = ((X2 : ℤ)) ^ 2 := by exact_mod_cast congrArg (· ^ 2) hx
             dsimp only [X1, X2] at hsq

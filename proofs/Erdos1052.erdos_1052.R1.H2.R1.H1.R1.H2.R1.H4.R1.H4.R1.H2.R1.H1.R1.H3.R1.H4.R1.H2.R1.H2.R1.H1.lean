@@ -42,32 +42,30 @@ private lemma powMod_eq (b m : ℕ) : ∀ k e, e < 2 ^ k → powMod b m k e = b 
     · rw [Nat.mul_mod (b ^ (e / 2) % m * _) b, ← Nat.mul_mod (b ^ (e / 2)), ← Nat.mul_mod,
           ← pow_add, ← pow_succ, show e / 2 + e / 2 + 1 = e by omega]
 
-private lemma zmod_pow_eq_one {q a e : ℕ} (hq : 1 < q) (h : powMod a q 55 e = 1) (he : e < 2 ^ 55) :
-    (a : ZMod q) ^ e = 1 := by
-  have h1 : a ^ e % q = 1 % q := by
-    rw [← powMod_eq a q 55 e he, h, Nat.mod_eq_of_lt hq]
-  haveI : NeZero q := ⟨by omega⟩
-  rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff']
-  exact h1
+-- shorter proof of `prime_q` adapted from merged proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H1.R2.H3.R5.H4.R2.H2.R1.H1.lean
+private lemma zmod_pow_eq_one_iff {q a e : ℕ} (hq : 1 < q) (he : e < 2 ^ 55) :
+    (a : ZMod q) ^ e = 1 ↔ powMod a q 55 e = 1 := by
+  have : NeZero q := ⟨by omega⟩
+  rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff',
+    ← powMod_eq a q 55 e he, Nat.mod_eq_of_lt hq]
 
-private lemma zmod_pow_ne_one {q a e : ℕ} (hq : 1 < q) (h : powMod a q 55 e ≠ 1) (he : e < 2 ^ 55) :
-    (a : ZMod q) ^ e ≠ 1 := by
-  haveI : NeZero q := ⟨by omega⟩
-  intro heq
-  rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff'] at heq
-  rw [← powMod_eq a q 55 e he, Nat.mod_eq_of_lt hq] at heq
-  exact h heq
-
+-- adapted from `prime_q` in Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H1.R1.H3.R1.H4.R1.H2.R1.H2.R1.H1.lean
 private lemma prime_q : Nat.Prime 9509784532697089 := by
-  refine lucas_primality 9509784532697089 (31 : ZMod 9509784532697089)
-    (zmod_pow_eq_one (by decide) (by decide +kernel) (by decide)) (fun r hr hd => ?_)
-  have e : 9509784532697089 - 1 = [2 ^ 14, 3 ^ 5, 191 ^ 1, 631 ^ 1, 19819 ^ 1].prod := by norm_num
-  rw [e] at hd
-  obtain ⟨x, hx, hrx⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
-  · rw [(Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)]
-    exact zmod_pow_ne_one (by decide) (by decide +kernel) (by decide)
+  refine lucas_primality 9509784532697089 (31 : ZMod 9509784532697089) ?_ (fun r hr hd => ?_)
+  · exact (zmod_pow_eq_one_iff (a := 31) (by decide) (by decide)).mpr (by decide +kernel)
+  · have hfac : 9509784532697089 - 1 = [2 ^ 14, 3 ^ 5, 191 ^ 1, 631 ^ 1, 19819 ^ 1].prod := by
+      norm_num
+    rw [hfac] at hd
+    obtain ⟨x, hx, hrx⟩ := (Prime.dvd_prod_iff hr.prime).mp hd
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl <;>
+      rw [(Nat.prime_dvd_prime_iff_eq hr (by norm_num)).mp (hr.dvd_of_dvd_pow hrx)] <;>
+      exact fun h =>
+        (by decide +kernel : ¬ powMod 31 9509784532697089 55 _ = 1)
+          ((zmod_pow_eq_one_iff (a := 31) (by decide) (by decide)).mp h)
+
+-- adapted from `ud_pow_add_one_dvd` in Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H1.R2.H3.R5.H4.R2.H2.R1.lean
+-- adapted from `ledger5_kill` in Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H1.R2.H3.R5.H4.R2.H2.R1.lean
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H1_R1_H3_R1_H4_R1_H2_R1_H2_R1.H1 := by
   refine ⟨0, ?_⟩

@@ -20,14 +20,14 @@ lemma reciprocal (T U R : ℚ⟦X⟧) (i : T*U = 1) (s : T^2 = R) :
 theorem OMA.solution : type_of% @OMA.S_oeis_a032123.main := by
   intro T W G s a t b g _ n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
+  rw [coeff_zero_eq_constantCoeff_apply] at a b
   let U := T⁻¹
   let V := W⁻¹
-  have i : T*U = 1 := PowerSeries.mul_inv_cancel _ (by simpa using a.trans_ne one_ne_zero)
-  have j : W*V = 1 := PowerSeries.mul_inv_cancel _ (by simpa using b.trans_ne one_ne_zero)
+  have i : T*U = 1 := PowerSeries.mul_inv_cancel _ (by simp [a])
+  have j : W*V = 1 := PowerSeries.mul_inv_cancel _ (by simp [b])
   have e : U+V = 2*G := by
     apply mul_left_cancel₀ (show T*W ≠ 0 by
       intro z
-      simp [coeff_zero_eq_constantCoeff] at a b
       simpa [a,b] using congrArg constantCoeff z)
     linear_combination W*i + T*j - g
   have h := reciprocal T U _ i s
@@ -37,16 +37,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a032123.main := by
   have q : (1-4*X)*(1-4*X^2)*(1-2*X+4*X^2)*(2*D (D (U+V))) +
       (-4-16*X+96*X^2-128*X^3+160*X^4)*(2*D (U+V)) +
       (-4+40*X-32*X^2+32*X^3)*(2*(U+V)) = 0 := by
-    have d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
-      rw [← map_ofNat C n, derivative_C]
-    simp [d] at h l m p ⊢
+    simp [← map_ofNat C] at h l m p ⊢
+    simp only [map_ofNat] at h l m p ⊢
     linear_combination (1-2*X+4*X^2)*((1-4*X^2)*m+(1-4*X)*p) +
       (2-20*X+16*X^2-16*X^3)*h + (-4-4*X+8*X^2)*l
   have c := congrArg (coeff (k+3)) q
-  have z : constantCoeff (D (D G)) = coeff 2 G * 2 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_derivative, coeff_derivative]
-    norm_num
   rcases k with _|_|k <;>
-    simp [e,z, ← map_ofNat (C : ℚ →+* ℚ⟦X⟧), add_mul, sub_mul, pow_succ,
+    simp [e, -coeff_zero_eq_constantCoeff, coeff_zero_X_mul, ← map_ofNat C, add_mul, sub_mul, pow_succ,
       mul_assoc, coeff_succ_X_mul, coeff_derivative] at c ⊢ <;>
     linear_combination c/4

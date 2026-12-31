@@ -5,12 +5,13 @@ import Mathlib
 open Finset Real
 
 lemma step (u : ℝ) (h : 0 < u) : log (u + 1) ≤ log u + 1 / u ∧ log u + 1 / (u + 1) ≤ log (u + 1) := by
-  have a := log_le_sub_one_of_pos (show 0 < (u + 1) / u by positivity)
-  have b := one_sub_inv_le_log_of_pos (show 0 < (u + 1) / u by positivity)
+  have p : 0 < (u + 1) / u := by positivity
+  have a := log_le_sub_one_of_pos p
+  have b := one_sub_inv_le_log_of_pos p
   rw [log_div (by positivity) h.ne'] at a b
-  have : (u + 1) / u - 1 = 1 / u := by field_simp; ring
-  have : 1 - ((u + 1) / u)⁻¹ = 1 / (u + 1) := by field_simp; ring
-  constructor <;> linarith
+  rw [inv_div] at b
+  field_simp at a b
+  constructor <;> field_simp <;> linarith
 
 lemma sums (n : ℕ) (hn : 1 ≤ n) : ∑ k ∈ Icc 1 n, log k / k ≤ log n ^ 2 / 2 + (1 - 1 / (n : ℝ)) / 2 ∧ log (n + 1) + 3 / 10 ≤ ∑ k ∈ Icc 1 n, 1 / (k : ℝ) := by
   induction n, hn using Nat.le_induction with
@@ -27,8 +28,7 @@ lemma sums (n : ℕ) (hn : 1 ≤ n) : ∑ k ∈ Icc 1 n, log k / k ≤ log n ^ 2
     have f : 1 / (m : ℝ) ≤ 2 * (1 / (m + 1)) := by field_simp; linarith
     have g : 0 < 1 / ((m : ℝ) + 1) := by positivity
     rw [div_eq_mul_one_div (log _)]
-    generalize 1 / (m : ℝ) = p at *
-    generalize 1 / ((m : ℝ) + 1) = q at *
+    generalize 1 / (m : ℝ) = p, 1 / ((m : ℝ) + 1) = q at *
     linarith [mul_nonneg (sub_nonneg.2 a.2) (show 0 ≤ log (m + 1) - p / 2 by linarith), mul_nonneg (sub_nonneg.2 a.1) (show 0 ≤ log (m + 1) - log m by linarith)]
 
 theorem OMA.solution : OMA.R_mo_107534_R1.H2 := by
@@ -52,17 +52,15 @@ theorem OMA.solution : OMA.R_mo_107534_R1.H2 := by
   have a1 : ((n : ℝ) + 1) ^ x * (n + 1) ≤ 1 := by
     rw [← rpow_add_one (by positivity)]
     exact rpow_le_one_of_one_le_of_nonpos (by linarith) (by linarith)
-  have w k (hk : k ∈ Icc 1 n) : 0 < (k : ℝ) ∧ 0 ≤ log k ∧ log k ≤ log (n + 1) := by
-    have := mem_Icc.1 hk
-    have : (1 : ℝ) ≤ k ∧ (k : ℝ) ≤ n := by exact_mod_cast this
-    exact ⟨by linarith, log_nonneg this.1, by gcongr <;> linarith⟩
   have P1 : 1 ≤ ∑ k ∈ Icc 1 n, (k : ℝ) ^ x := by
-    simpa using single_le_sum (f := fun k : ℕ => (k : ℝ) ^ x) (fun k _ => by positivity) (mem_Icc.2 ⟨le_rfl, show 1 ≤ n by omega⟩)
+    simpa using single_le_sum (f := λ k : ℕ ↦ (k : ℝ) ^ x) (λ _ _ ↦ by positivity) (mem_Icc.2 ⟨le_rfl, show 1 ≤ n by omega⟩)
   have RQ : ∑ k ∈ Icc 1 n, (k : ℝ) ^ x * log k ^ 2 ≤ log (n + 1) * ∑ k ∈ Icc 1 n, (k : ℝ) ^ x * log k := by
     rw [mul_sum]
-    refine sum_le_sum fun k h => ?_
-    obtain ⟨_, a, b⟩ := w k h
-    nlinarith [mul_le_mul_of_nonneg_left b (show 0 ≤ (k : ℝ) ^ x * log k by positivity)]
+    refine sum_le_sum λ k h ↦ ?_
+    have i : (1 : ℝ) ≤ k ∧ (k : ℝ) ≤ n := by exact_mod_cast mem_Icc.1 h
+    have a := log_nonneg i.1
+    rw [sq, ← mul_assoc, mul_comm (log (n + 1))]
+    gcongr <;> linarith
   have QP : ∑ k ∈ Icc 1 n, (k : ℝ) ^ x * log k ≤ (log (n + 1) / 2 - 1 / 20) * ∑ k ∈ Icc 1 n, (k : ℝ) ^ x := by
     have ln := log_nonneg (show 1 ≤ (n : ℝ) by linarith)
     have B : 0 ≤ (log (n + 1) / 2 - 1 / 20) * (∑ k ∈ Icc 1 n, 1 / (k : ℝ)) - ∑ k ∈ Icc 1 n, log k / k := by
@@ -72,13 +70,15 @@ theorem OMA.solution : OMA.R_mo_107534_R1.H2 := by
     have := mul_nonneg (exp_pos ((x + 1) * c)).le B
     rw [mul_sum, ← sum_sub_distrib, mul_sum] at this
     rw [← sub_nonneg, mul_sum, ← sum_sub_distrib]
-    refine this.trans (sum_le_sum fun k h => ?_)
-    have p := (w k h).1
+    refine this.trans (sum_le_sum λ k h ↦ ?_)
+    have p : (0 : ℝ) < k := by exact_mod_cast (show 0 < k from (mem_Icc.1 h).1)
     rw [show (k : ℝ) ^ x = exp ((x + 1) * log k) / k by rw [mul_comm, ← rpow_def_of_pos p, rpow_add_one p.ne']; field_simp]
     have : 0 ≤ (exp ((x + 1) * c) - exp ((x + 1) * log k)) * (log k - c) := by
+      rw [mul_nonneg_iff]
+      simp only [sub_nonneg, sub_nonpos, exp_le_exp]
       rcases le_total c (log k) with h | h
-      · exact mul_nonneg (sub_nonneg.2 (exp_le_exp.2 (by nlinarith))) (by linarith)
-      · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (exp_le_exp.2 (by nlinarith))) (by linarith)
+      · exact .inl ⟨by nlinarith, h⟩
+      · exact .inr ⟨by nlinarith, h⟩
     field_simp
     linarith
   generalize ∑ k ∈ Icc 1 n, (k : ℝ) ^ x = P, ∑ k ∈ Icc 1 n, (k : ℝ) ^ x * log k = Q, ∑ k ∈ Icc 1 n, (k : ℝ) ^ x * log k ^ 2 = R, ((n : ℝ) + 1) ^ x = a, log (n + 1) = l at *

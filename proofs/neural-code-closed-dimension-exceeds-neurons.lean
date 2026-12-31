@@ -1,9 +1,11 @@
 import OMAStatements.S_neural_code_closed_dimension_exceeds_neurons
 import Mathlib
 
+-- Credit: @Qwert-ly
+
 namespace BinaryPetal
 
-open Set
+open Set Filter Topology
 open OMA.S_neural_code_closed_dimension_exceeds_neurons
 noncomputable section
 
@@ -62,21 +64,16 @@ private lemma propagate (h : Convex ℝ A) (hx : x ∈ A) (hz : z ∈ A)
   obtain ⟨u, hu, hu', hyu⟩ := hy
   let w := step x z t
   have hw : w ∈ A := step_mem h hx hz ht ht'.le
-  have hr : w + (y - x) ∈ reach A w := by
-    refine ⟨(1 - t) * u, mul_pos (sub_pos.mpr ht') hu,
-      (mul_le_of_le_one_left hu.le (by linarith)).trans hu', ?_⟩
-    rw [show step w (w + (y - x)) ((1 - t) * u) = step (step x y u) z t by
-      unfold w step; module]
-    exact step_mem h hyu hz ht ht'.le
-  have hm := reach_convex h hw hr (reach_self A w hx)
-    (show (0 : ℝ) ≤ 1 / 2 by norm_num) (show (0 : ℝ) ≤ 1 / 2 by norm_num)
-    (by norm_num)
-  obtain ⟨v, hv, hv', hm'⟩ := hm
-  refine ⟨v / 2, by linarith, by linarith, ?_⟩
-  change step w y (v / 2) ∈ A
-  rw [show step w y (v / 2) = step w ((1 / 2 : ℝ) • (w + (y - x)) +
-      (1 / 2 : ℝ) • x) v by unfold step; module]
-  exact hm'
+  -- Average a step parallel to xy with a step back to x.
+  let v := (1 - t) * u
+  have hv : 0 < v := mul_pos (sub_pos.mpr ht') hu
+  have hv' : v ≤ 1 := (mul_le_of_le_one_left hu.le (by linarith : 1 - t ≤ 1)).trans hu'
+  refine ⟨v / 2, half_pos hv, by linarith, ?_⟩
+  have mid := h.midpoint_mem (step_mem h hyu hz ht ht'.le) (step_mem h hw hx hv.le hv')
+  convert mid using 1
+  simp only [midpoint_eq_smul_add, invOf_eq_inv]
+  unfold w v step
+  module
 
 -- If every point before the endpoint permits a further step, the endpoint belongs.
 private lemma advance (h : IsClosed A) (hx : x ∈ A)
@@ -92,26 +89,18 @@ private lemma advance (h : IsClosed A) (hx : x ∈ A)
     exact (step_one x y) ▸ (show step x y 1 ∈ A from hb)
   obtain ⟨u, hu, hu', huA⟩ := go t ht h1 hb
   have hlt : t < t + u * (1-t) := lt_add_of_pos_right _ (mul_pos hu (sub_pos.mpr h1))
-  exfalso
-  apply (not_le.mpr hlt)
-  change id (t + u * (1-t)) ≤ id t
-  apply hmax
-  refine ⟨⟨ht.trans hlt.le, by nlinarith⟩, ?_⟩
-  change step x y (t + u * (1-t)) ∈ A
-  rw [show step x y (t + u * (1-t)) = step (step x y t) y u by unfold step; module]
-  exact huA
+  exact (hlt.not_ge (hmax (a := t + u * (1-t)) (by
+    refine ⟨⟨ht.trans hlt.le, by nlinarith⟩, ?_⟩
+    change step x y (t + u * (1-t)) ∈ A
+    rwa [show step x y (t + u * (1-t)) = step (step x y t) y u by unfold step; module]))).elim
 
 private lemma short_outside (h : Convex ℝ A) (hx : x ∈ A)
     (hy : y ∈ A) (hc : IsClosed B) (hout : x ∉ B) : y ∈ reach (A ∩ Bᶜ) x := by
   have cont : Continuous (step x y) := by unfold step; fun_prop
-  have hopen := hc.isOpen_compl.preimage cont
-  have hzero : (0 : ℝ) ∈ step x y ⁻¹' Bᶜ := by simpa using hout
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hopen 0 hzero
-  obtain ⟨t, ht, htr⟩ := exists_between (lt_min hr zero_lt_one)
-  have ht' := (lt_of_lt_of_le htr (min_le_right _ _)).le
-  refine ⟨t, ht, ht', step_mem h hx hy ht.le ht', hball ?_⟩
-  rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos ht]
-  exact htr.trans_le (min_le_left _ _)
+  have near : ∀ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0), step x y t ∈ Bᶜ :=
+    mem_nhdsWithin_of_mem_nhds ((hc.isOpen_compl.preimage cont).mem_nhds (by simpa using hout))
+  obtain ⟨t, hb, ht, ht'⟩ := (near.and (Ioo_mem_nhdsGT zero_lt_one)).exists
+  exact ⟨t, ht, ht'.le, step_mem h hx hy ht.le ht'.le, hb⟩
 
 -- A Radon point can be obtained even after any one point is omitted.
 private lemma radon_target {I : Type} {p : I → E} (dep : ¬ AffineIndependent ℝ p)
@@ -217,15 +206,12 @@ private lemma box_ok (k : Posn) (b : Bool) :
         convex_halfSpace_le (EuclideanSpace.proj j).isLinear 1)
 
 private lemma level_ok (a : ℝ) : IsClosed (level a) ∧ Convex ℝ (level a) := by
-  constructor
-  · apply isClosed_le continuous_const
-    exact continuous_finsetSum _ fun j _ => (EuclideanSpace.proj j).continuous
-  · apply convex_halfSpace_ge
-    constructor
-    · intro x y
-      simp [PiLp.add_apply, Finset.sum_add_distrib]
-    · intro c x
-      simp [PiLp.smul_apply, Finset.mul_sum]
+  let L : Space 16 →L[ℝ] ℝ := ∑ j : Coord, EuclideanSpace.proj j
+  have e : level a = {x | a ≤ L x} := by
+    ext x
+    simp [level,L,ContinuousLinearMap.sum_apply]
+  rw [e]
+  exact ⟨isClosed_le continuous_const L.continuous,convex_halfSpace_ge L.isLinear a⟩
 
 private lemma model_ok (a : Neuron) : IsClosed (model a) ∧ Convex ℝ (model a) := by
   rcases a with _ | (_ | ⟨k,b⟩)
@@ -252,17 +238,10 @@ private lemma model_pair (i j : Coord) (h : i ≠ j) :
   rintro x ⟨hi,hj⟩
   apply in_core.mpr
   intro l
-  have bound (a : Coord) (ha : x ∈ petal model a) (hne : l ≠ a) : x l ≤ 1 := by
-    by_contra hlt
-    apply hne
-    apply bits.injective
-    funext k
-    by_contra hk
-    exact hlt ((in_box.mp (mem_iInter.mp ha k) l).2 hk)
-  refine ⟨(in_box.mp (mem_iInter.mp hi 0) l).1, ?_⟩
-  rcases eq_or_ne l i with rfl | hli
-  · exact bound j hj h
-  · exact bound i hi hli
+  obtain ⟨k, hk⟩ := Function.ne_iff.mp (bits.injective.ne h)
+  have a := in_box.mp (mem_iInter.mp hi k) l
+  have b := in_box.mp (mem_iInter.mp hj k) l
+  exact ⟨a.1, (ne_or_eq (bits l k) (bits i k)).elim a.2 fun e => b.2 (e.symm ▸ hk)⟩
 
 private lemma model_start (i : Coord) :
     petal model i ∩ (model gate)ᶜ ⊆ core model := by
@@ -337,37 +316,28 @@ private lemma labels {X Y : Type} {U : Fin 10 → Set X} {V : Fin 10 → Set Y}
   obtain ⟨y, hy⟩ := h σ ⟨x,hx⟩
   exact ⟨y, fun a => (hx _).trans (hy _).symm⟩
 
-private lemma same_petal {X Y : Type} {U : Neuron → Set X} {V : Neuron → Set Y}
-    {x : X} {y : Y} (h : ∀ a, x ∈ U a ↔ y ∈ V a) (i : Coord) :
-    x ∈ petal U i ↔ y ∈ petal V i := by
-  simp only [petal, mem_iInter, h]
-
-private lemma same_core {X Y : Type} {U : Neuron → Set X} {V : Neuron → Set Y}
+private lemma transfer {X Y : Type} {U : Neuron → Set X} {V : Neuron → Set Y}
     {x : X} {y : Y} (h : ∀ a, x ∈ U a ↔ y ∈ V a) :
-    x ∈ core U ↔ y ∈ core V := by
-  simp only [core, mem_iInter, h]
+    (∀ i, x ∈ petal U i ↔ y ∈ petal V i) ∧ (x ∈ core U ↔ y ∈ core V) := by
+  simp only [petal, core, mem_iInter, h, iff_self, implies_true, and_self]
 
 private theorem dimension_bound {d : ℕ} (realized : ClosedConvexRealizable code d) :
     16 ≤ d + 1 := by
   obtain ⟨U, hU, hcode⟩ := realized
   let V := fun a => U (number a)
-  have fwd : ∀ x : Space 16, ∃ y : Space d, ∀ a, x ∈ model a ↔ y ∈ V a := by
-    intro x
-    obtain ⟨y, hy⟩ := labels (U := fun i => model (number.symm i)) (V := U)
+  have fwd (x : Space 16) : ∃ y, ∀ a, x ∈ model a ↔ y ∈ V a := by
+    simpa [V] using labels (U := fun i => model (number.symm i)) (V := U)
       (fun σ h => (hcode σ).mp ((code_spec σ).mpr h)) x
-    exact ⟨y, by simpa [V] using hy⟩
-  have bwd : ∀ y : Space d, ∃ x : Space 16, ∀ a, y ∈ V a ↔ x ∈ model a := by
-    intro y
-    obtain ⟨x, hx⟩ := labels (U := U) (V := fun i => model (number.symm i))
+  have bwd (y : Space d) : ∃ x, ∀ a, y ∈ V a ↔ x ∈ model a := by
+    simpa [V] using labels (U := U) (V := fun i => model (number.symm i))
       (fun σ h => (code_spec σ).mp ((hcode σ).mpr h)) y
-    exact ⟨x, by simpa [V] using hx⟩
   obtain ⟨o, ho⟩ := fwd 0
-  have hoK := (same_core ho).mp model_origin.1
+  have hoK := ((transfer ho).2).mp model_origin.1
   have hog : o ∉ V gate := fun h => model_origin.2 ((ho gate).mpr h)
   have tips : ∀ i, ∃ y, y ∈ petal V i ∩ V barrier := by
     intro i
     obtain ⟨y, hy⟩ := fwd (EuclideanSpace.single i 17)
-    exact ⟨y, (same_petal hy i).mp (model_tip i).1, (hy barrier).mp (model_tip i).2⟩
+    exact ⟨y, ((transfer hy).1 i).mp (model_tip i).1, (hy barrier).mp (model_tip i).2⟩
   choose p hp using tips
   have hP : ∀ i, Convex ℝ (petal V i) := fun i =>
     convex_iInter fun k => (hU (number (test k (bits i k)))).2
@@ -378,35 +348,33 @@ private theorem dimension_bound {d : ℕ} (realized : ClosedConvexRealizable cod
   have pair : ∀ i j, i ≠ j → petal V i ∩ petal V j ⊆ core V := by
     rintro i j hij y ⟨hi,hj⟩
     obtain ⟨x, hx⟩ := bwd y
-    exact (same_core hx).mpr (model_pair i j hij
-      ⟨(same_petal hx i).mp hi, (same_petal hx j).mp hj⟩)
+    exact ((transfer hx).2).mpr (model_pair i j hij
+      ⟨((transfer hx).1 i).mp hi, ((transfer hx).1 j).mp hj⟩)
   have start : ∀ i, p i ∈ reach (core V) o := by
     intro i
     refine reach_mono ?_ o (short_outside (hP i) (core_sub V i hoK) (hp i).1
       (hU (number gate)).1 hog)
     rintro y ⟨hi,hg⟩
     obtain ⟨x, hx⟩ := bwd y
-    exact (same_core hx).mpr (model_start i
-      ⟨(same_petal hx i).mp hi, fun h => hg ((hx gate).mpr h)⟩)
+    exact ((transfer hx).2).mpr (model_start i
+      ⟨((transfer hx).1 i).mp hi, fun h => hg ((hx gate).mpr h)⟩)
   have dis : ∀ y ∈ core V, y ∉ V barrier := by
     intro y hy h
     obtain ⟨x, hx⟩ := bwd y
-    exact model_disjoint x ((same_core hx).mp hy) ((hx barrier).mp h)
+    exact model_disjoint x (((transfer hx).2).mp hy) ((hx barrier).mp h)
   have ind := petals_independent hP hK hcl (core_sub V) pair hoK (fun i => (hp i).1)
     start (hU (number barrier)).2 (fun i => (hp i).2) dis
   have bound := ind.card_le_finrank_succ.trans
     (Nat.add_le_add_right (Submodule.finrank_le _) 1)
   simpa [Coord, Space, finrank_euclideanSpace_fin] using bound
 
-theorem result : ∃ (n d : ℕ) (C : Finset (Finset (Fin n))),
-    ∅ ∈ C ∧ n < d ∧ ClosedConvexRealizable C d ∧ ¬ ClosedConvexRealizable C n := by
+end
+end BinaryPetal
+
+open BinaryPetal
+
+theorem OMA.solution : type_of% @OMA.S_neural_code_closed_dimension_exceeds_neurons.main := by
   refine ⟨10, 16, code, code_zero, by decide, code_realized, ?_⟩
   intro h
   have bad := dimension_bound h
   norm_num at bad
-
-end
-end BinaryPetal
-
-theorem OMA.solution : type_of% @OMA.S_neural_code_closed_dimension_exceeds_neurons.main :=
-  BinaryPetal.result

@@ -37,14 +37,15 @@ lemma weighted (n k : ℕ) :
     rfl
 
 lemma count_rows (n : ℕ) : a n = 2 + 4 * 2 ^ n + 6 * 3 ^ n + 8 * 4 ^ n + 5 * 5 ^ n := by
-  have h := congrArg (fun m => (m.map (· ^ n)).sum) (show univ.val.map d =
-    {1,1,2,2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,5} by decide +kernel)
-  simp only [Multiset.map_map, Function.comp_def, sum_map_val, Multiset.insert_eq_cons,
-    Multiset.map_cons, Multiset.sum_cons, Multiset.map_singleton, Multiset.sum_singleton, one_pow] at h
   rw [a, Nat.card_eq_fintype_card, Fintype.card_subtype, card_eq_sum_ones, sum_filter]
   have e := weighted n 0
   simp only [pow_zero, add_zero] at e
-  rw [e, h]
+  -- Classify the possible first rows by their degrees.
+  have hd : ∀ t ∈ univ, d t ∈ ({1,2,3,4,5} : Finset ℕ) := by decide
+  have hc : ∀ j ∈ ({1,2,3,4,5} : Finset ℕ), #{t | d t = j} = if j = 5 then 5 else 2*j := by
+    decide +kernel
+  rw [e, ← sum_fiberwise_of_maps_to' hd (· ^ n)]
+  simp (disch := decide) [hc, smul_eq_mul]
   ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a183644.main := by

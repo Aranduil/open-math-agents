@@ -21,10 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2606_21997.main := by
       · simp only; nlinarith [pow_pos hs 3]
     obtain ⟨a, ha, hga⟩ := intermediate_value_Icc hs.le hc hmem
     simp only at hga
-    have ha0 : 0 < a := by
-      rcases ha.1.lt_or_eq with h | h
-      · exact h
-      · subst h; simp at hga; linarith
+    have ha0 : 0 < a := by grind
     refine ⟨a, ⟨ha0, hga⟩, ?_⟩
     rintro b ⟨_, hb⟩
     rcases lt_trichotomy b a with h | h | h
@@ -38,13 +35,11 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2606_21997.main := by
         -((u - a) ^ 2 * (1 + ((u + a) ^ 2 + 2 * a ^ 2) / 3)) := by ring
     have hq : 0 < 1 + ((u + a) ^ 2 + 2 * a ^ 2) / 3 := by positivity
     refine ⟨?_, ?_⟩
-    · have : 0 ≤ (u - a) ^ 2 * (1 + ((u + a) ^ 2 + 2 * a ^ 2) / 3) := by positivity
-      linarith
+    · nlinarith
     · intro heq
       have h0 : (u - a) ^ 2 * (1 + ((u + a) ^ 2 + 2 * a ^ 2) / 3) = 0 := by linarith
       rcases mul_eq_zero.mp h0 with h | h
-      · have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h
-        linarith
+      · grind
       · linarith
   · intro M
     set R : ℝ := 2 * |M| + 1 with hR
@@ -56,7 +51,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2606_21997.main := by
       have := gmono a R hlt
       linarith
     have hM : M ≤ |M| := le_abs_self M
-    have hR1 : 1 ≤ R := by have := abs_nonneg M; linarith
+    have hR1 : 1 ≤ R := by grind
     have ha1 : 1 ≤ a := le_trans hR1 hRa
     have hsq : a ≤ a ^ 2 := by nlinarith
     have hpos : 0 < 1 / (2 * (1 + a ^ 2)) := by positivity

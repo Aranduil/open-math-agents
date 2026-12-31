@@ -1,15 +1,12 @@
 import OMAReductions.R_opg_quartic_rationally_derived_polynomials_R1_H2_R1_H2_R1
+open ZMod
 
 /-! A denominator divisible by three would force an infinite descent in the ellipse. -/
 
 namespace QuarticDescent
 
 private lemma dropThree (x : ℤ) (h : 3 * (x : ZMod 9) = 0) : 3 ∣ x := by
-  have hd : (9 : ℤ) ∣ 3*x := by
-    rw [← show ((9 : ℕ) : ℤ) = 9 by norm_num, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast
-    exact h
-  obtain ⟨k,hk⟩ := hd
+  obtain ⟨k,hk⟩ : (9 : ℤ) ∣ 3*x := (intCast_zmod_eq_zero_iff_dvd (3*x) 9).1 (by push_cast; exact h)
   exact ⟨k, by omega⟩
 
 private lemma descent (A d : ℤ) (ha : ¬ 3 ∣ A) (hd : 3 ∣ d)
@@ -18,14 +15,11 @@ private lemma descent (A d : ℤ) (ha : ¬ 3 ∣ A) (hd : 3 ∣ d)
     (prod : A*(e:ℤ)^3 = |x*y*(x+y)| * d^3) : False := by
   induction e using Nat.strong_induction_on generalizing x y with
   | h e ih =>
-    have p : Prime (3 : ℤ) := by norm_num
+    have p := Int.prime_three
     have dv : (3 : ℤ) ∣ A*(e:ℤ)^3 := by rw [prod]; exact dvd_mul_of_dvd_right (dvd_pow hd (by decide)) _
-    have de : 3 ∣ e := by
-      exact_mod_cast p.dvd_of_dvd_pow ((p.dvd_mul.mp dv).resolve_left ha)
-    obtain ⟨f,rfl⟩ := de
+    obtain ⟨f,rfl⟩ : 3 ∣ e := by exact_mod_cast p.dvd_of_dvd_pow ((p.dvd_mul.1 dv).resolve_left ha)
     have eq := congrArg (fun z : ℤ => (z : ZMod 9)) ell
-    simp only [Int.cast_add,Int.cast_pow,Int.cast_mul,Int.cast_ofNat,Int.cast_natCast,
-      Nat.cast_mul,Nat.cast_ofNat] at eq
+    push_cast at eq
     have rule : ∀ u v w : ZMod 9, u^2 + u*v + v^2 = 3*(3*w)^2 →
         3*u = 0 ∧ 3*v = 0 := by decide +kernel
     obtain ⟨hx,hy⟩ := rule x y f eq
@@ -43,15 +37,15 @@ end QuarticDescent
 theorem OMA.solution : OMA.R_opg_quartic_rationally_derived_polynomials_R1_H2_R1_H2_R1.H1 := by
   rintro ⟨d,hd,_,_,a,b,c,_,_,_,_,_,_,_,sphere,prim,e,x,y,he,_,ell,_,prod⟩
   have hs := congrArg (fun z : ℕ => (z : ZMod 3)) sphere
-  simp only [Nat.cast_add,Nat.cast_pow,Nat.cast_mul,Nat.cast_ofNat] at hs
+  push_cast at hs
   have rule : ∀ u v w t : ZMod 3, u^2+v^2+w^2 = 3*t^2 →
       2*u*v*w = 0 → u = 0 ∧ v = 0 ∧ w = 0 := by decide +kernel
   have unit : ¬ 3 ∣ 2*a*b*c := by
     intro h
-    rw [← ZMod.natCast_eq_zero_iff] at h
+    rw [← natCast_eq_zero_iff] at h
     push_cast at h
     obtain ⟨ha,hb,hc⟩ := rule a b c d hs h
-    rw [ZMod.natCast_eq_zero_iff] at ha hb hc
+    rw [natCast_eq_zero_iff] at ha hb hc
     have bad := Nat.dvd_gcd (Nat.dvd_gcd ha hb) (Nat.dvd_gcd hc hd)
     rw [prim] at bad
     omega

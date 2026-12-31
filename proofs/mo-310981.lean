@@ -22,8 +22,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
       constructor <;> field_simp [hn] <;> unfold cross <;> ring
     · rintro ⟨h₁,h₂⟩
       constructor <;> apply (eq_div_iff hn).mpr <;> unfold cross
-      · linear_combination (r.2-p.2) * h₁ - (q.2-p.2) * h₂
-      · linear_combination (q.1-p.1) * h₂ - (r.1-p.1) * h₁
+      · grind
+      · grind
   have e (w : Point → ℝ) (p q r o : Point) (t : ℝ) :
       powerDistance w (line o (outerNormal p q) t) r -
         powerDistance w (line o (outerNormal p q) t) p =
@@ -37,14 +37,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
       ∃ t, z = line o (outerNormal p q) t := by
     have hbar : (q.1-p.1)*(z.1-o.1) = -(q.2-p.2)*(z.2-o.2) := by
       unfold powerDistance at h₁ h₂
-      linear_combination (h₂ - h₁) / 2
+      grind
     by_cases hy : q.2 = p.2
     · have hx : p.1 - q.1 ≠ 0 := by
         intro hx
         exact hpq (Prod.ext (sub_eq_zero.mp hx) hy.symm)
-      have hz : z.1 = o.1 := by
-        rw [hy, sub_self, neg_zero, zero_mul] at hbar
-        exact sub_eq_zero.mp ((mul_eq_zero.mp hbar).resolve_left (fun h ↦ hx (sub_eq_zero.mpr (sub_eq_zero.mp h).symm)))
+      have hz : z.1 = o.1 := by grind
       refine ⟨(z.2-o.2)/(p.1-q.1), ?_⟩
       apply Prod.ext
       · simpa [line, outerNormal, hy] using hz
@@ -73,7 +71,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
       have H := hz.2 r hr
       rw [← sub_nonneg, e, ← hw, sub_self, zero_add] at H
       change 0 ≤ t
-      linarith only [nonneg_of_mul_nonneg_left H hc]
+      simp_all
     · rintro ⟨t, ht, rfl⟩
       have ht' : 0 ≤ t := ht
       constructor

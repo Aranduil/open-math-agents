@@ -1,487 +1,72 @@
 import OMAStatements.S_oeis_a284934
 
-namespace OMA.S_oeis_a284934
+-- Adapted from @ceejcake's proof of A284934 and the discrepancy
+-- argument used for A286489. A replacement preserves its first letter.
 
-open Filter Topology
+open OMA.S_oeis_a284934 Filter Real
 
-/-! ### Thue-Morse -/
+theorem T m : tm (2 * m) = tm m ∧ tm (2 * m + 1) = 1 - tm m ∧ tm m < 2 := by
+  cases m <;> simp [tm, mul_add] <;> grind
 
-lemma tm_even (m : ℕ) : tm (2 * m) = tm m := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · rfl
-  · unfold tm
-    rw [Nat.digits_def' (by norm_num) (by omega)]
-    simp
+def d : ℕ → ℤ
+  | 0 => 0
+  | n + 1 => d n + if tm n = tm (n + 1) then 2 else -1
 
-lemma tm_odd (m : ℕ) : tm (2 * m + 1) = 1 - tm m := by
-  unfold tm
-  rw [Nat.digits_def' (by norm_num) (by omega)]
-  have h1 : (2 * m + 1) % 2 = 1 := by omega
-  have h2 : (2 * m + 1) / 2 = m := by omega
-  rw [h1, h2, List.count_cons_self]
-  omega
+theorem E : ∀ m, d (2 * m) = -d m ∧ d (2 * m + 1) = -1 - d m
+  | 0 => by simp [d, tm]
+  | m + 1 => by grind [d, T m, T (m + 1), E m]
 
-lemma tm_le (n : ℕ) : tm n ≤ 1 := by
-  unfold tm
-  omega
+theorem B n : d n ^ 2 ≤ 2 * n := by
+  induction n using Nat.evenOddRec <;> simp [d.eq_1, E] <;> nlinarith
 
-/-! ### Letter changes and factors of length 2 -/
+abbrev C := Nat.count (w · = 1)
 
-/-- The number of j < n with t(j) ≠ t(j+1). -/
-def ch (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j ≠ tm (j + 1) then 1 else 0
+private lemma letter k : w k = tm (pos k) := by unfold w; split <;> grind
 
-lemma ch_succ (n : ℕ) : ch (n + 1) = ch n + if tm n ≠ tm (n + 1) then 1 else 0 :=
-  Finset.sum_range_succ _ _
+-- Track the discrepancy at the input cursor. Two consecutive zeroes
+-- cannot begin at the cursor because the preceding 1001 would be skipped.
+set_option maxHeartbeats 800000 in
+private theorem K : ∀ k, 6 * C k - 4 * k = d (pos k) - 3*tm (pos k) ∧ pos k ≤ 4*k ∧
+    (tm (pos k) = 0 → tm (pos k+1) = 1)
+  | 0 => by simp [pos,d,tm]
+  | k+1 => by
+    rw [C,Nat.count_succ,letter,pos]
+    have := K k
+    generalize pos k = p at *
+    obtain ⟨m,rfl|rfl⟩ := Nat.even_or_odd' p <;>
+      split_ifs <;> grind [d,T m,T (m+1),T (m+2)]
 
-lemma ch_le (n : ℕ) : ch n ≤ n := by
-  induction n with
-  | zero => simp [ch]
-  | succ n ih => rw [ch_succ]; split_ifs <;> omega
+private theorem H (k) : w k = 1 ∨ w (k+1) = 1 := by
+  rw [letter,letter,pos]
+  grind [K k,T (pos k)]
 
-lemma ch_two_mul (m : ℕ) : (ch (2 * m) : ℤ) = 2 * m - ch m := by
-  induction m with
-  | zero => simp [ch]
-  | succ m ih =>
-    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, ch_succ, ch_succ, ch_succ m]
-    have e1 : tm (2 * m + 1) = 1 - tm m := tm_odd m
-    have e2 : tm (2 * m + 1 + 1) = tm (m + 1) := by
-      rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, tm_even]
-    have e0 : tm (2 * m) = tm m := tm_even m
-    rw [e0, e1, e2]
-    have := tm_le m
-    have := tm_le (m + 1)
-    push_cast
-    split_ifs <;> omega
-
-lemma ch_two_mul_add_one (m : ℕ) : (ch (2 * m + 1) : ℤ) = 2 * m + 1 - ch m := by
-  rw [ch_succ, tm_even, tm_odd]
-  have := tm_le m
+theorem OMA.solution : type_of% @OMA.S_oeis_a284934.main := by
+  have h k : (3 * C k - 2 * k : ℤ) ^ 2 ≤ 16 * k + 72 := by
+    have hz := (T (pos k)).2.2
+    have he := (K k).1
+    have hb := (K k).2.1
+    have hu : (3*(tm (pos k):ℤ))^2 ≤ 9 := by nlinarith
+    nlinarith [B (pos k),sq_nonneg (d (pos k) + 3*(tm (pos k):ℤ)),
+      congrArg (fun z : ℤ => z^2) he]
+  have I : (setOf (w · = 1)).Infinite := fun f => by
+    obtain ⟨b, l⟩ : ∃ b, ∀ m, C m ≤ b := ⟨_, Nat.count_le_card f⟩
+    have := h (9 * b + 99)
+    have := l (9 * b + 99)
+    zify at *
+    nlinarith
+  have c n : C (a (n + 1)) = n + 1 := Nat.count_nth_succ_of_infinite I n
+  constructor
+  · intro n hn
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    have := Nat.nth_strictMono I n.lt_succ_self
+    have := @Nat.le_nth_of_lt_nth_succ (w · = 1) n
+    have := H (Nat.nth (w · = 1) n + 1)
+    simp only [a, Nat.add_sub_cancel]
+    grind
+  refine tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm' (Filter.eventually_atTop.2 ⟨1, fun | n + 1, _ => abs_le_sqrt ?_⟩) (sqrt_zero ▸ (tendsto_const_div_atTop_nhds_zero_nat 999).sqrt))
+  have := h (a (n + 1))
+  rify [c] at this
+  have : (a (n + 1) : ℝ) ≤ 99 * (n + 1) := by nlinarith
+  field_simp
   push_cast
-  rw [ch_two_mul]
-  split_ifs <;> omega
-
-/-- E(n) = 3 ch(n) - 2n. -/
-def E (n : ℕ) : ℤ := 3 * (ch n : ℤ) - 2 * n
-
-lemma E_bound (n : ℕ) : |E n| ≤ Nat.log 2 n + 1 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases Nat.lt_or_ge n 2 with h | h
-    · interval_cases n
-      · simp [E, ch]
-      · simp [E, ch, tm]
-    · obtain ⟨m, hm | hm⟩ : ∃ m, n = 2 * m ∨ n = 2 * m + 1 := ⟨n / 2, by omega⟩
-      · have hlog : Nat.log 2 n = Nat.log 2 m + 1 := by
-          rw [Nat.log_of_one_lt_of_le (by norm_num) h, show n / 2 = m by omega]
-        have hE : E n = -E m := by
-          unfold E
-          rw [hm, ch_two_mul]
-          push_cast
-          ring
-        rw [hE, abs_neg, hlog]
-        have := ih m (by omega)
-        push_cast
-        linarith
-      · have hlog : Nat.log 2 n = Nat.log 2 m + 1 := by
-          rw [Nat.log_of_one_lt_of_le (by norm_num) h, show n / 2 = m by omega]
-        have hE : E n = 1 - E m := by
-          unfold E
-          rw [hm, ch_two_mul_add_one]
-          push_cast
-          ring
-        rw [hE, hlog]
-        have := ih m (by omega)
-        push_cast
-        have := abs_sub (1 : ℤ) (E m)
-        have : |(1 : ℤ)| = 1 := by norm_num
-        linarith
-
-/-! ### Generic limit lemma -/
-
-lemma tendsto_log_div (K C : ℝ) :
-    Tendsto (fun n : ℕ => (K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) atTop (𝓝 0) := by
-  have h := (Real.tendsto_pow_log_div_mul_add_atTop (1 / 8) (-1) 1 (by norm_num)).comp
-    (tendsto_atTop_add_const_right _ 8 (tendsto_natCast_atTop_atTop.const_mul_atTop
-      (by norm_num : (0 : ℝ) < 8)))
-  have := (h.const_mul (K / Real.log 2)).add (tendsto_const_div_atTop_nhds_zero_nat C)
-  rw [mul_zero, zero_add] at this
-  refine this.congr fun n => ?_
-  have e : (1 : ℝ) / 8 * (8 * n + 8) + -1 = n := by ring
-  simp only [Function.comp_apply, pow_one, Real.logb, e]
-  ring
-
-lemma lim_of_bound {f : ℕ → ℕ} {p q K C : ℝ} (hq : 0 < q)
-    (h : ∀ n : ℕ, 1 ≤ n → |q * (f n : ℝ) - p * n| ≤ K * Real.logb 2 (8 * n + 8) + C) :
-    Tendsto (fun n : ℕ => (f n : ℝ) / n) atTop (𝓝 (p / q)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hb : ∀ᶠ n : ℕ in atTop, ‖(f n : ℝ) / n - p / q‖ ≤
-      (1 / q) * ((K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) := by
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
-    rw [Real.norm_eq_abs, show (f n : ℝ) / n - p / q = (q * f n - p * n) / (q * n) by
-      field_simp, abs_div, abs_of_pos (by positivity : (0 : ℝ) < q * n),
-      div_le_iff₀ (by positivity)]
-    exact (h n hn).trans_eq (by field_simp)
-  have hlim := (tendsto_log_div K C).const_mul (1 / q)
-  rw [mul_zero] at hlim
-  exact squeeze_zero' (Eventually.of_forall fun n => norm_nonneg _) hb hlim
-
-/-! ### The factor 10 -/
-
-/-- The number of j < n with t(j) t(j+1) = 10. -/
-def c10 (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j = 1 ∧ tm (j + 1) = 0 then 1 else 0
-
-lemma c10_succ (n : ℕ) : c10 (n + 1) = c10 n + if tm n = 1 ∧ tm (n + 1) = 0 then 1 else 0 :=
-  Finset.sum_range_succ _ _
-
-lemma two_c10 (n : ℕ) : 2 * c10 n + tm n = ch n := by
-  induction n with
-  | zero => simp [c10, ch, tm]
-  | succ n ih =>
-    rw [c10_succ, ch_succ]
-    have := tm_le n
-    have := tm_le (n + 1)
-    split_ifs <;> omega
-
-/-- |6 c10(m) - 2m| <= log2 m + 4 and 2 c10(m) <= m. -/
-lemma c10_bound (m : ℕ) : |6 * (c10 m : ℤ) - 2 * m| ≤ Nat.log 2 m + 4 ∧ 2 * c10 m ≤ m := by
-  have h2 := two_c10 m
-  have hE := E_bound m
-  have := tm_le m
-  have := ch_le m
-  unfold E at hE
-  rw [abs_le] at hE ⊢
-  refine ⟨⟨by omega, by omega⟩, by omega⟩
-
-/-! ### The scan -/
-
-lemma match_even (i : ℕ) :
-    (tm (2 * i) = 1 ∧ tm (2 * i + 1) = 0 ∧ tm (2 * i + 2) = 0 ∧ tm (2 * i + 3) = 1) ↔
-      (tm i = 1 ∧ tm (i + 1) = 0) := by
-  rw [tm_even, tm_odd, show 2 * i + 2 = 2 * (i + 1) by ring, tm_even,
-    show 2 * i + 3 = 2 * (i + 1) + 1 by ring, tm_odd]
-  have := tm_le i
-  have := tm_le (i + 1)
-  omega
-
-lemma no_match_odd (i : ℕ) :
-    ¬ (tm (2 * i + 1) = 1 ∧ tm (2 * i + 1 + 1) = 0 ∧ tm (2 * i + 1 + 2) = 0 ∧
-      tm (2 * i + 1 + 3) = 1) := by
-  have e1 : tm (2 * i + 1 + 1) = tm (i + 1) := by
-    rw [show 2 * i + 1 + 1 = 2 * (i + 1) by ring, tm_even]
-  have e2 : tm (2 * i + 1 + 2) = 1 - tm (i + 1) := by
-    rw [show 2 * i + 1 + 2 = 2 * (i + 1) + 1 by ring, tm_odd]
-  rw [e1, e2]
-  have := tm_le (i + 1)
-  omega
-
-lemma pos_succ (k : ℕ) : pos (k + 1) =
-    if tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 0 ∧ tm (pos k + 3) = 1
-      then pos k + 4 else pos k + 1 := rfl
-
-/-- Z(k): the number of letters 1 among the first k output letters. -/
-noncomputable def Z (k : ℕ) : ℕ := Nat.count (fun j => w j = 1) k
-
-lemma Z_succ (k : ℕ) : Z (k + 1) = Z k + if w k = 1 then 1 else 0 := by
-  unfold Z
-  rw [Nat.count_succ]
-
-/-- The scan invariant: matches start only at even positions 2i, where t(i) t(i+1) = 10. -/
-lemma inv (k : ℕ) : ∃ i,
-    (pos k = 2 * i ∧ (k : ℤ) = 2 * i - 3 * c10 i ∧ (Z k : ℤ) = i - c10 i) ∨
-    (pos k = 2 * i + 1 ∧ (k : ℤ) = 2 * i + 1 - 3 * c10 i ∧
-      (Z k : ℤ) = i + tm i - c10 i ∧
-      ¬ (tm i = 1 ∧ tm (i + 1) = 0)) := by
-  induction k with
-  | zero => exact ⟨0, Or.inl ⟨rfl, by simp [c10], by simp [Z, c10]⟩⟩
-  | succ k ih =>
-    obtain ⟨i, ⟨hp, hk, hz⟩ | ⟨hp, hk, hz, hn⟩⟩ := ih
-    · by_cases hP : tm i = 1 ∧ tm (i + 1) = 0
-      · have hm : tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 0 ∧
-            tm (pos k + 3) = 1 := by rw [hp]; exact (match_even i).mpr hP
-        have hc : c10 (i + 2) = c10 i + 1 := by
-          rw [c10_succ, c10_succ, if_pos hP, if_neg (by omega)]
-        refine ⟨i + 2, Or.inl ⟨?_, ?_, ?_⟩⟩
-        · rw [pos_succ, if_pos hm, hp]; ring
-        · rw [hc]; push_cast; linarith
-        · have hw : w k = 1 := by unfold w; rw [if_pos hm]
-          rw [Z_succ, hw, if_pos rfl, hc]
-          push_cast
-          linarith
-      · have hm : ¬ (tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 0 ∧
-            tm (pos k + 3) = 1) := by rw [hp]; exact fun h => hP ((match_even i).mp h)
-        refine ⟨i, Or.inr ⟨?_, ?_, ?_, hP⟩⟩
-        · rw [pos_succ, if_neg hm, hp]
-        · push_cast; linarith
-        · have hw : w k = tm i := by unfold w; rw [if_neg hm, hp, tm_even]
-          rw [Z_succ, hw]
-          have := tm_le i
-          rcases (show tm i = 0 ∨ tm i = 1 by omega) with h | h <;> rw [h] <;>
-            norm_num <;> linarith
-    · have hm : ¬ (tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 0 ∧
-          tm (pos k + 3) = 1) := by rw [hp]; exact no_match_odd i
-      have hc : c10 (i + 1) = c10 i := by rw [c10_succ, if_neg hn, add_zero]
-      refine ⟨i + 1, Or.inl ⟨?_, ?_, ?_⟩⟩
-      · rw [pos_succ, if_neg hm, hp]; ring
-      · rw [hc]; push_cast; linarith
-      · have hw : w k = 1 - tm i := by unfold w; rw [if_neg hm, hp, tm_odd]
-        rw [Z_succ, hw, hc]
-        have := tm_le i
-        rcases (show tm i = 0 ∨ tm i = 1 by omega) with h | h <;> rw [h] at hz ⊢ <;>
-          norm_num at hz ⊢ <;> linarith
-
-/-- |6 Z(k) - 4 k| <= log2(2k + 8) + 10 and k <= 2 Z(k) + 1. -/
-lemma Z_bound (k : ℕ) :
-    |6 * (Z k : ℤ) - 4 * k| ≤ Nat.log 2 (2 * k + 8) + 10 ∧ k ≤ 2 * Z k + 1 := by
-  obtain ⟨i, ⟨hp, hk, hz⟩ | ⟨hp, hk, hz, -⟩⟩ := inv k
-  all_goals
-    obtain ⟨hb, h2⟩ := c10_bound i
-    have htm := tm_le i
-    have hi : i ≤ 2 * k + 8 := by omega
-    have hlog : Nat.log 2 i ≤ Nat.log 2 (2 * k + 8) := Nat.log_mono_right hi
-    rw [abs_le] at hb ⊢
-  · refine ⟨⟨by omega, by omega⟩, by omega⟩
-  · refine ⟨⟨by omega, by omega⟩, by omega⟩
-
-/-! ### Gaps: a finite check over the factors of t -/
-
-/-- The factor t[p, p+L). -/
-def fac (p L : ℕ) : List ℕ := (List.range L).map (fun i => tm (p + i))
-
-lemma fac_succ (p L : ℕ) : fac p (L + 1) = fac p L ++ [tm (p + L)] := by
-  simp [fac, List.range_succ]
-
-lemma fac_take (p L m : ℕ) (h : m ≤ L) : (fac p L).take m = fac p m := by
-  apply List.ext_getElem
-  · simp [fac, h]
-  · intro j h1 h2
-    simp [fac]
-
-lemma fac_drop (p L m : ℕ) : (fac p L).drop m = fac (p + m) (L - m) := by
-  apply List.ext_getElem
-  · simp [fac]
-  · intro j h1 h2
-    simp [fac]
-    ring_nf
-
-/-- The Thue-Morse morphism applied to a word: x -> x(1-x). -/
-def mu (g : List ℕ) : List ℕ := g.flatMap fun x => [x, 1 - x]
-
-lemma mu_fac (q m : ℕ) : mu (fac q m) = fac (2 * q) (2 * m) := by
-  induction m with
-  | zero => simp [mu, fac]
-  | succ m ih =>
-    rw [fac_succ, show 2 * (m + 1) = 2 * m + 1 + 1 by ring, fac_succ, fac_succ]
-    unfold mu at ih ⊢
-    rw [List.flatMap_append, ih]
-    have e : tm (2 * q + 2 * m) = tm (q + m) := by
-      rw [show 2 * q + 2 * m = 2 * (q + m) by ring, tm_even]
-    have e' : tm (2 * q + (2 * m + 1)) = 1 - tm (q + m) := by
-      rw [show 2 * q + (2 * m + 1) = 2 * (q + m) + 1 by ring, tm_odd]
-    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc,
-      List.singleton_append, e, e']
-
-/-- A list containing every factor of length L of t (built from the factors of length
-L/2 + 1 through the morphism). -/
-def facts : ℕ → List (List ℕ)
-  | 0 => [[]]
-  | 1 => [[0], [1]]
-  | 2 => [[0, 0], [0, 1], [1, 0], [1, 1]]
-  | L + 3 => (facts ((L + 3) / 2 + 1)).flatMap
-      fun g => [(mu g).take (L + 3), ((mu g).drop 1).take (L + 3)]
-termination_by L => L
-decreasing_by omega
-
-lemma fac_mem : ∀ L p, fac p L ∈ facts L := by
-  intro L
-  induction L using Nat.strong_induction_on with
-  | _ L ih =>
-    intro p
-    match L, ih with
-    | 0, _ => simp [fac, facts]
-    | 1, _ =>
-      have := tm_le p
-      simp [fac, facts]
-      omega
-    | 2, _ =>
-      have h1 := tm_le p
-      have h2 := tm_le (p + 1)
-      have e : fac p 2 = [tm p, tm (p + 1)] := by simp [fac, List.range_succ]
-      rw [e]
-      simp only [facts]
-      rcases (show tm p = 0 ∨ tm p = 1 by omega) with h | h <;>
-        rcases (show tm (p + 1) = 0 ∨ tm (p + 1) = 1 by omega) with h' | h' <;> simp [h, h']
-    | L + 3, ih =>
-      rw [facts, List.mem_flatMap]
-      refine ⟨fac (p / 2) ((L + 3) / 2 + 1), ih _ (by omega) _, ?_⟩
-      rw [mu_fac]
-      rcases Nat.mod_two_eq_zero_or_one p with hp | hp
-      · have : p = 2 * (p / 2) := by omega
-        rw [List.mem_cons]
-        left
-        rw [fac_take _ _ _ (by omega), ← this]
-      · have : p = 2 * (p / 2) + 1 := by omega
-        rw [List.mem_cons, List.mem_singleton]
-        right
-        rw [fac_drop, fac_take _ _ _ (by omega), ← this]
-
-/-- The scan on a finite word, producing r output letters. -/
-def run : ℕ → List ℕ → List ℕ
-  | 0, _ => []
-  | r + 1, l => if l.take 4 = [1, 0, 0, 1] then 1 :: run r (l.drop 4)
-      else l.headD 0 :: run r l.tail
-
-lemma match_iff (p : ℕ) :
-    (tm p = 1 ∧ tm (p + 1) = 0 ∧ tm (p + 2) = 0 ∧ tm (p + 3) = 1) ↔
-      fac p 4 = [1, 0, 0, 1] := by
-  simp [fac, List.range_succ]
-
-lemma run_eq : ∀ r k L, 4 * r ≤ L →
-    run r (fac (pos k) L) = (List.range r).map (fun j => w (k + j)) := by
-  intro r
-  induction r with
-  | zero => intro k L _; rfl
-  | succ r ih =>
-    intro k L hL
-    rw [List.range_succ_eq_map, List.map_cons, List.map_map, run]
-    have htake : (fac (pos k) L).take 4 = fac (pos k) 4 := fac_take _ _ _ (by omega)
-    rw [htake]
-    by_cases hm : tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 0 ∧ tm (pos k + 3) = 1
-    · rw [if_pos ((match_iff _).mp hm)]
-      have hw : w k = 1 := by unfold w; rw [if_pos hm]
-      have hp : pos (k + 1) = pos k + 4 := by rw [pos_succ, if_pos hm]
-      rw [add_zero, hw, fac_drop, ← hp, ih (k + 1) (L - 4) (by omega)]
-      congr 1
-      apply List.map_congr_left
-      intro j _
-      simp only [Function.comp, Nat.succ_eq_add_one]
-      congr 1
-      ring
-    · rw [if_neg (fun h => hm ((match_iff _).mpr h))]
-      have hw : w k = tm (pos k) := by unfold w; rw [if_neg hm]
-      have hp : pos (k + 1) = pos k + 1 := by rw [pos_succ, if_neg hm]
-      have hhead : (fac (pos k) L).headD 0 = tm (pos k) := by
-        obtain ⟨L', rfl⟩ : ∃ L', L = L' + 1 := ⟨L - 1, by omega⟩
-        simp [fac, List.range_succ_eq_map]
-      have htail : (fac (pos k) L).tail = fac (pos k + 1) (L - 1) := by
-        rw [← List.drop_one, fac_drop]
-      rw [add_zero, hw, hhead, htail, ← hp, ih (k + 1) (L - 1) (by omega)]
-      congr 1
-      apply List.map_congr_left
-      intro j _
-      simp only [Function.comp, Nat.succ_eq_add_one]
-      congr 1
-      ring
-
-/-- The scan never stands on the first letter of a factor 00 of t. -/
-lemma sync (k : ℕ) : ¬ (tm (pos k) = 0 ∧ tm (pos k + 1) = 0) := by
-  obtain ⟨i, ⟨hp, -, -⟩ | ⟨hp, -, -, hn⟩⟩ := inv k
-  · rw [hp, tm_even, tm_odd]
-    omega
-  · have e : tm (2 * i + 1 + 1) = tm (i + 1) := by
-      rw [show 2 * i + 1 + 1 = 2 * (i + 1) by ring, tm_even]
-    rw [hp, tm_odd, e]
-    have := tm_le i
-    omega
-
-lemma gap_check : ∀ f ∈ facts 12, ¬ (f.getD 0 9 = 0 ∧ f.getD 1 9 = 0) →
-    (run 3 f).getD 0 9 = 1 → ((run 3 f).getD 1 9 = 1 ∨ (run 3 f).getD 2 9 = 1) := by
-  decide +kernel
-
-lemma gap (k : ℕ) (hk : w k = 1) : w (k + 1) = 1 ∨ w (k + 2) = 1 := by
-  have hs : ¬ ((fac (pos k) 12).getD 0 9 = 0 ∧ (fac (pos k) 12).getD 1 9 = 0) := by
-    simpa [fac] using sync k
-  have h := gap_check (fac (pos k) 12) (fac_mem 12 (pos k)) hs
-  rw [run_eq 3 k 12 (by norm_num)] at h
-  simp at h
-  exact h hk
-
-lemma zeros_infinite : (setOf (fun k => w k = 1)).Infinite := by
-  intro hfin
-  obtain ⟨B, hB⟩ := hfin.bddAbove
-  have hcount : ∀ k, Z k ≤ B + 1 := by
-    intro k
-    unfold Z
-    rw [Nat.count_eq_card_filter_range]
-    calc ((Finset.range k).filter (fun j => w j = 1)).card
-        ≤ (Finset.range (B + 1)).card := by
-          apply Finset.card_le_card
-          intro j hj
-          rw [Finset.mem_filter] at hj
-          exact Finset.mem_range.mpr (Nat.lt_succ_of_le (hB hj.2))
-      _ = B + 1 := Finset.card_range _
-  have := (Z_bound (2 * B + 4)).2
-  have := hcount (2 * B + 4)
-  omega
-
-lemma a_bound {n : ℕ} (hn : 1 ≤ n) :
-    |4 * (a n : ℝ) - 6 * n| ≤ 1 * Real.logb 2 (8 * n + 8) + 12 := by
-  set k := Nat.nth (fun k => w k = 1) (n - 1) with hk
-  have hZ : Z k = n - 1 := Nat.count_nth_of_infinite zeros_infinite (n - 1)
-  obtain ⟨h1, h2⟩ := Z_bound k
-  rw [hZ] at h1 h2
-  have ha : a n = k + 1 := rfl
-  have hk2 : k ≤ 2 * n - 1 := by omega
-  have hlog : (Nat.log 2 (2 * k + 8) : ℝ) ≤ Real.logb 2 (8 * n + 8) := by
-    calc (Nat.log 2 (2 * k + 8) : ℝ) ≤ Real.logb 2 ((2 * k + 8 : ℕ) : ℝ) :=
-          Real.natLog_le_logb _ _
-      _ ≤ Real.logb 2 (8 * n + 8) := by
-        apply Real.logb_le_logb_of_le (by norm_num) (by positivity)
-        have : (2 * k + 8 : ℕ) ≤ 8 * n + 8 := by omega
-        exact_mod_cast this
-  rw [abs_le] at h1
-  have hn1 : ((n - 1 : ℕ) : ℤ) = n - 1 := by omega
-  rw [hn1] at h1
-  rw [abs_le, ha]
-  push_cast
-  have h1a : (6 * ((n : ℤ) - 1) - 4 * k : ℝ) ≥ -(Nat.log 2 (2 * k + 8) + 10 : ℝ) := by
-    exact_mod_cast h1.1
-  have h1b : (6 * ((n : ℤ) - 1) - 4 * k : ℝ) ≤ (Nat.log 2 (2 * k + 8) + 10 : ℝ) := by
-    exact_mod_cast h1.2
-  push_cast at h1a h1b
-  constructor <;> linarith
-
-/-- Kimberling's statements: gaps in {1, 2} and a(n)/n -> 3/2. -/
-theorem conjecture : (∀ n : ℕ, 2 ≤ n → a n - a (n - 1) = 1 ∨ a n - a (n - 1) = 2) ∧
-    Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (3 / 2)) := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · classical
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-    set p := fun k => w k = 1 with hpdef
-    have hinf := zeros_infinite
-    set k1 := Nat.nth p m with hk1
-    set k2 := Nat.nth p (m + 1) with hk2
-    have hp1 : p k1 := Nat.nth_mem_of_infinite hinf m
-    have hc1 : Nat.count p k1 = m := Nat.count_nth_of_infinite hinf m
-    have hlt : k1 < k2 := Nat.nth_strictMono hinf (by omega)
-    obtain ⟨d, hd, hpd⟩ : ∃ d, 1 ≤ d ∧ d ≤ 2 ∧ p (k1 + d) := by
-      rcases gap k1 hp1 with h | h
-      · exact ⟨1, le_rfl, by norm_num, h⟩
-      · exact ⟨2, by norm_num, le_rfl, h⟩
-    have hcount : m + 1 < Nat.count p (k1 + 3) := by
-      have e1 : Nat.count p (k1 + 1) = m + 1 := by
-        rw [Nat.count_succ, hc1, if_pos hp1]
-      have e2 : Nat.count p (k1 + d + 1) = Nat.count p (k1 + d) + 1 := by
-        rw [Nat.count_succ, if_pos hpd.2]
-      have e3 : Nat.count p (k1 + 1) ≤ Nat.count p (k1 + d) := Nat.count_monotone p (by omega)
-      have e4 : Nat.count p (k1 + d + 1) ≤ Nat.count p (k1 + 3) :=
-        Nat.count_monotone p (by omega)
-      omega
-    have hk2lt : k2 < k1 + 3 := Nat.nth_lt_of_lt_count hcount
-    have ha1 : a (m + 2 - 1) = k1 + 1 := by
-      show Nat.nth p (m + 2 - 1 - 1) + 1 = k1 + 1
-      rw [show m + 2 - 1 - 1 = m by omega]
-    have ha2 : a (m + 2) = k2 + 1 := by
-      show Nat.nth p (m + 2 - 1) + 1 = k2 + 1
-      rw [show m + 2 - 1 = m + 1 by omega]
-    rw [ha1, ha2]
-    omega
-  · have := lim_of_bound (f := a) (p := 6) (q := 4) (K := 1) (C := 12) (by norm_num)
-      fun n hn => a_bound hn
-    rw [show ((6 : ℝ) / 4) = 3 / 2 by norm_num] at this
-    exact this
-
-end OMA.S_oeis_a284934
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a284934.main :=
-  OMA.S_oeis_a284934.conjecture
+  nlinarith

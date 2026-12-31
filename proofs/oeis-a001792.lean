@@ -14,8 +14,8 @@ private theorem step (n s : ℕ) : B (n+1) s = B n s + B n (s+1) := by
 private theorem shifted (n s : ℕ) : 2 * B (n+2) s = (6*s+3*n+10)*2^n := by
   induction n generalizing s with
   | zero =>
-    have base (x : ℕ) : B 0 x = interleaved x := by simp [B]
-    simp only [step, base, interleaved]
+    rw [step, step, step]
+    simp [B, interleaved]
     split_ifs <;> omega
   | succ n ih =>
     rw [Nat.succ_add, step, mul_add, ih, ih, pow_succ]

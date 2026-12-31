@@ -88,13 +88,13 @@ lemma finite_of_isCompact (s : Set R.{u}) (hs : IsCompact s) : s.Finite := by
   have hmono : Directed (· ⊆ ·) U := by
     intro a b
     refine ⟨max a b, ?_, ?_⟩
-    · exact union_subset_union_right _ (image_mono (Iio_subset_Iio (le_max_left a b)))
-    · exact union_subset_union_right _ (image_mono (Iio_subset_Iio (le_max_right a b)))
+    · grind
+    · grind
   obtain ⟨m, hm⟩ := hs.elim_directed_cover U hUo hcov hmono
   have hfm : f m ∈ s := (e m).2
   rcases hm hfm with h | ⟨k, hk, hkm⟩
   · exact h ⟨m, rfl⟩
-  · exact (ne_of_lt (show k < m from hk)) (hf hkm)
+  · grind
 
 /-- every continuous map from a compact space to the cocountable line has open preimages -/
 lemma isOpen_preimage_of_continuous {K : Type u} [TopologicalSpace K] [CompactSpace K]
@@ -102,10 +102,8 @@ lemma isOpen_preimage_of_continuous {K : Type u} [TopologicalSpace K] [CompactSp
   have hfin : (range g).Finite := finite_of_isCompact _ (isCompact_range hg)
   have hcl : IsClosed (g ⁻¹' (range g \ U)) :=
     (isClosed_finite _ (hfin.subset sdiff_subset)).preimage hg
-  have : g ⁻¹' U = (g ⁻¹' (range g \ U))ᶜ := by
-    ext x; simp
+  have : g ⁻¹' U = (g ⁻¹' (range g \ U))ᶜ := by grind
   rw [this]; exact hcl.isOpen_compl
-
 
 def zero : R.{u} := (⟨0⟩ : ULift.{u} ℝ)
 def one : R.{u} := (⟨1⟩ : ULift.{u} ℝ)
@@ -131,14 +129,6 @@ lemma mk_zero_ne_one : (Quotient.mk rel zero : Q.{u}) ≠ Quotient.mk rel one :=
   intro h
   have : (zero.{u} = zero ↔ one.{u} = zero) := Quotient.exact h
   exact one_ne_zero' (this.1 rfl)
-
-lemma Q_cases (q : Q.{u}) : q = Quotient.mk rel zero ∨ q = Quotient.mk rel one := by
-  induction q using Quotient.inductionOn with
-  | h x =>
-    by_cases hx : x = zero
-    · left; rw [hx]
-    · right; exact mk_eq_one x hx
-
 
 abbrev S : Type u := ULift.{u} unitInterval
 
@@ -188,7 +178,6 @@ lemma not_isOpen_zero_S : ¬ IsOpen {t : S.{u} | t.down = 0} := by
   · exact (singleton_ne_empty _) he
   · have : (1 : unitInterval) ∈ ({0} : Set unitInterval) := by rw [hu]; trivial
     exact (one_ne_zero (congrArg Subtype.val (mem_singleton_iff.1 this)))
-
 
 lemma cg_all_open (U : Set R.{u}) : IsOpen[TopologicalSpace.compactlyGenerated.{u} R.{u}] U := by
   rw [TopologicalSpace.compactlyGenerated, isOpen_coinduced, isOpen_sigma_iff]

@@ -2,13 +2,9 @@ import OMAStatements.S_oeis_a285682
 import Mathlib
 
 /-!
-The {1010 -> 2}-transform of the Fibonacci word is 010 mu(fw) with mu(0) = 02, mu(1) = 010.
-The Fibonacci word is 010 rho(fw) with rho(0) = 01010, rho(1) = 010, a conjugate of the cube of the
-morphism (`conj`, `block`); the scan reads each block rho(0) = 0 1010 as the output 0 2 and each
-block rho(1) = 010 (always followed by 0) as 0 1 0 (`sim`, `w_at`). So the ones of the transform are
-1 and the middles of the output blocks 010, one for each 1 of the Fibonacci word (`one_pos`); since
-the Fibonacci word has no 11 and no 000, consecutive ones of the transform are 5 or 7 apart
-(`next_one`). The slope identity is algebra in sqrt 5.
+The third iterate splits the word into blocks 01001 and 010.  A conjugate
+split aligns the replacement scan. Count the selected letters at the
+start of each output block to identify the successive Nat.nth positions.
 -/
 
 namespace OMA.P285682
@@ -61,147 +57,6 @@ lemma length_fib (n : ℕ) : n + 1 ≤ (fib n).length := by
     simp [sig] at ih ⊢
     omega
 
-lemma letters_sig (u : List ℕ) : ∀ x ∈ sig u, x = 0 ∨ x = 1 := by
-  induction u with
-  | nil => simp [sig]
-  | cons y t ih =>
-    cases y with
-    | zero =>
-      intro x hx
-      simp only [sig, List.mem_cons] at hx
-      rcases hx with rfl | rfl | hx
-      · left; rfl
-      · right; rfl
-      · exact ih x hx
-    | succ m =>
-      intro x hx
-      simp only [sig, List.mem_cons] at hx
-      rcases hx with rfl | hx
-      · left; rfl
-      · exact ih x hx
-
-lemma letters_fib (n : ℕ) : ∀ x ∈ fib n, x = 0 ∨ x = 1 := by
-  cases n with
-  | zero => intro x hx; simp [fib] at hx; left; exact hx
-  | succ n => exact letters_sig _
-
-lemma sig_head (u : List ℕ) : sig u = [] ∨ ∃ t, sig u = 0 :: t := by
-  cases u with
-  | nil => left; rfl
-  | cons x t => right; exact sig_cons_head x t
-
-/-- No 11 in an image. -/
-lemma no11 (u : List ℕ) : ¬ [1, 1] <:+: sig u := by
-  induction u with
-  | nil => simp [sig]
-  | cons x t ih =>
-    cases x with
-    | zero =>
-      show ¬ [1, 1] <:+: 0 :: 1 :: sig t
-      rw [List.infix_cons_iff, List.infix_cons_iff]
-      rintro (h | h | h)
-      · simp at h
-      · rcases sig_head t with h0 | ⟨r, hr⟩
-        · rw [h0] at h; simp at h
-        · rw [hr] at h; simp at h
-      · exact ih h
-    | succ n =>
-      show ¬ [1, 1] <:+: 0 :: sig t
-      rw [List.infix_cons_iff]
-      rintro (h | h)
-      · simp at h
-      · exact ih h
-
-/-- No 000 in the image of a word without 11. -/
-lemma no000 (u : List ℕ) (hu : ¬ [1, 1] <:+: u) (hl : ∀ x ∈ u, x = 0 ∨ x = 1) :
-    ¬ [0, 0, 0] <:+: sig u := by
-  induction u with
-  | nil => simp [sig]
-  | cons x t ih =>
-    have hu' : ¬ [1, 1] <:+: t := fun h => hu (h.trans (List.suffix_cons x t).isInfix)
-    have hl' : ∀ y ∈ t, y = 0 ∨ y = 1 := fun y hy => hl y (by simp [hy])
-    rcases hl x (by simp) with rfl | rfl
-    · show ¬ [0, 0, 0] <:+: 0 :: 1 :: sig t
-      rw [List.infix_cons_iff, List.infix_cons_iff]
-      rintro (h | h | h)
-      · simp at h
-      · simp at h
-      · exact ih hu' hl' h
-    · show ¬ [0, 0, 0] <:+: 0 :: sig t
-      rw [List.infix_cons_iff]
-      rintro (h | h)
-      · cases t with
-        | nil => simp [sig] at h
-        | cons y r =>
-          rcases hl' y (by simp) with rfl | rfl
-          · simp [sig] at h
-          · exact hu ⟨[], r, by simp⟩
-      · exact ih hu' hl' h
-
-lemma fib_no11 (n : ℕ) : ¬ [1, 1] <:+: fib n := by
-  cases n with
-  | zero => intro h; have := h.length_le; simp [fib] at this
-  | succ n => exact no11 _
-
-lemma fib_no000 (n : ℕ) : ¬ [0, 0, 0] <:+: fib n := by
-  cases n with
-  | zero => intro h; have := h.length_le; simp [fib] at this
-  | succ n => exact no000 _ (fib_no11 n) (letters_fib n)
-
-lemma fw_eq {i K : ℕ} (h : i < K) : fw i = (fib K).getD i 0 := by
-  unfold fw
-  obtain ⟨t, ht⟩ := fib_prefix_le (show i + 1 ≤ K by omega)
-  have hlen : i < (fib (i + 1)).length := by have := length_fib (i + 1); omega
-  rw [← ht]
-  simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hlen]
-
-lemma fw_letter (i : ℕ) : fw i = 0 ∨ fw i = 1 := by
-  unfold fw
-  have hlen : i < (fib (i + 1)).length := by have := length_fib (i + 1); omega
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen]
-  exact letters_fib _ _ (List.getElem_mem hlen)
-
-/-- A pattern read at consecutive positions of a long enough list is an infix of it. -/
-lemma infix_of_getD (l pat : List ℕ) (p : ℕ) (hlen : p + pat.length ≤ l.length)
-    (hg : ∀ i < pat.length, l.getD (p + i) 0 = pat.getD i 0) : pat <:+: l := by
-  have e : pat = (l.drop p).take pat.length := by
-    apply List.ext_getElem
-    · simp; omega
-    · intro i h1 h2
-      have := hg i h1
-      rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-        List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem h1] at this
-      simp only [Option.getD_some] at this
-      simp [this]
-  rw [e]
-  exact (List.take_prefix _ _).isInfix.trans (List.drop_suffix _ _).isInfix
-
-lemma F1 (p : ℕ) (h : fw p = 1) : fw (p + 1) = 0 := by
-  rcases fw_letter (p + 1) with h1 | h1
-  · exact h1
-  · exfalso
-    apply fib_no11 (p + 2)
-    have hl := length_fib (p + 2)
-    refine infix_of_getD _ _ p (by simp; omega) (fun i hi => ?_)
-    simp at hi
-    interval_cases i
-    · rw [← fw_eq (by omega)]; simp [h]
-    · rw [← fw_eq (by omega)]; simp [h1]
-
-lemma F0 (p : ℕ) (h1 : fw p = 0) (h2 : fw (p + 1) = 0) : fw (p + 2) = 1 := by
-  rcases fw_letter (p + 2) with h3 | h3
-  · exfalso
-    apply fib_no000 (p + 3)
-    have hl := length_fib (p + 3)
-    refine infix_of_getD _ _ p (by simp; omega) (fun i hi => ?_)
-    simp at hi
-    interval_cases i
-    · rw [← fw_eq (by omega)]; simp [h1]
-    · rw [← fw_eq (by omega)]; simp [h2]
-    · rw [← fw_eq (by omega)]; simp [h3]
-  · exact h3
-
-/-- `fw i` read off any iterate that is long enough. -/
 lemma fw_eq' {i K : ℕ} (h : i < (fib K).length) : fw i = (fib K).getD i 0 := by
   unfold fw
   have hlen : i < (fib (i + 1)).length := by have := length_fib (i + 1); omega
@@ -212,7 +67,37 @@ lemma fw_eq' {i K : ℕ} (h : i < (fib K).length) : fw i = (fib K).getD i 0 := b
     rw [← ht, List.getD_eq_getElem?_getD (l := fib (i + 1) ++ t), List.getElem?_append_left hlen,
       ← List.getD_eq_getElem?_getD]
 
-/-! ### The conjugate of the cube of the morphism -/
+def localRule (x y z : ℕ) := (x=0 ∨ x=1) ∧ (x=1 → y=0) ∧ (x=0 → y=0 → z=1)
+
+lemma triple (u : List ℕ) (j : ℕ) (h : j+2 < (sig (sig (sig u))).length) :
+    let l := sig (sig (sig u))
+    localRule (l.getD j 0) (l.getD (j+1) 0) (l.getD (j+2) 0) := by
+  induction u generalizing j with
+  | nil => simp [sig] at h
+  | cons x u ih =>
+    have a : (sig (sig (sig u))).getD 0 0=0 ∧
+        (0 < (sig (sig (sig u))).length → (sig (sig (sig u))).getD 1 0=1) := by
+      rcases u with _|⟨(_|_),_⟩ <;> simp [sig,List.getD_cons_succ]
+    cases x with
+    | zero =>
+      rcases j with _|_|_|_|_|j
+      all_goals try exact ih j (by simp [sig] at h; omega)
+      all_goals simp [sig,localRule,List.getD_cons_succ,a.1] at h ⊢ <;> grind
+    | succ =>
+      rcases j with _|_|_|j
+      all_goals try exact ih j (by simp [sig] at h; omega)
+      all_goals simp [sig,localRule,List.getD_cons_succ,a.1] at h ⊢ <;> grind
+
+lemma rule (p : ℕ) : localRule (fw p) (fw (p+1)) (fw (p+2)) := by
+  have h := length_fib (p+3)
+  rw [fw_eq' (K:=p+3) (by omega),fw_eq' (K:=p+3) (by omega),fw_eq' (K:=p+3) (by omega)]
+  exact triple (fib p) p (by change p+2 < (fib (p+3)).length; omega)
+
+lemma fw_letter (p : ℕ) : fw p=0 ∨ fw p=1 := (rule p).1
+lemma F1 (p : ℕ) : fw p=1 → fw (p+1)=0 := (rule p).2.1
+lemma F0 (p : ℕ) : fw p=0 → fw (p+1)=0 → fw (p+2)=1 := (rule p).2.2
+
+/-! ### A conjugate of the cube of the morphism -/
 
 /-- `rho`: 0 -> 01010, 1 -> 010, a conjugate of the cube of the Fibonacci morphism. -/
 def rho : List ℕ → List ℕ
@@ -318,11 +203,6 @@ lemma block0 (j : ℕ) : fw (P j) = 0 := by
   rw [Nat.add_zero] at this
   rw [this]; rcases fw_letter j with h | h <;> simp [h, rho]
 
-/-! ### Simulating the scan block by block -/
-
-lemma pos_succ (k : ℕ) : pos (k + 1) = if fw (pos k) = 1 ∧ fw (pos k + 1) = 0 ∧
-    fw (pos k + 2) = 1 ∧ fw (pos k + 3) = 0 then pos k + 4 else pos k + 1 := rfl
-
 lemma blk0 (j : ℕ) (h : fw j = 0) :
     fw (P j + 1) = 1 ∧ fw (P j + 2) = 0 ∧ fw (P j + 3) = 1 ∧ fw (P j + 4) = 0 := by
   have b1 := block j 1 (by simp [h, rho]); have b2 := block j 2 (by simp [h, rho])
@@ -339,200 +219,79 @@ lemma blk1 (j : ℕ) (h : fw j = 1) :
   rw [hP] at hn
   exact ⟨b1, b2, hn, hP⟩
 
-/-- One step of the scan with no replacement. -/
-lemma stepNo (k p : ℕ) (hk : pos k = p)
-    (h : ¬ (fw p = 1 ∧ fw (p + 1) = 0 ∧ fw (p + 2) = 1 ∧ fw (p + 3) = 0)) : pos (k + 1) = p + 1 := by
-  rw [pos_succ, hk, if_neg h]
-
-/-- One step of the scan replacing 1010 by 2. -/
-lemma stepYes (k p : ℕ) (hk : pos k = p)
-    (h : fw p = 1 ∧ fw (p + 1) = 0 ∧ fw (p + 2) = 1 ∧ fw (p + 3) = 0) : pos (k + 1) = p + 4 := by
-  rw [pos_succ, hk, if_pos h]
-
-lemma wNo (k p : ℕ) (hk : pos k = p)
-    (h : ¬ (fw p = 1 ∧ fw (p + 1) = 0 ∧ fw (p + 2) = 1 ∧ fw (p + 3) = 0)) : w k = fw p := by
-  unfold w; rw [hk, if_neg h]
-
-lemma wYes (k p : ℕ) (hk : pos k = p)
-    (h : fw p = 1 ∧ fw (p + 1) = 0 ∧ fw (p + 2) = 1 ∧ fw (p + 3) = 0) : w k = 2 := by
-  unfold w; rw [hk, if_pos h]
-
-lemma not_start {p : ℕ} (h : fw p = 0) :
-    ¬ (fw p = 1 ∧ fw (p + 1) = 0 ∧ fw (p + 2) = 1 ∧ fw (p + 3) = 0) := by
-  rw [h]; simp
+lemma scan (j : ℕ) (e : pos (Kk j) = P j) :
+    pos (Kk (j+1)) = P (j+1) ∧
+    (if fw j=0 then w (Kk j)=0 ∧ w (Kk j+1)=2
+     else w (Kk j)=0 ∧ w (Kk j+1)=1 ∧ w (Kk j+2)=0) := by
+  have b0 := block0 j
+  rcases fw_letter j with h|h
+  · obtain ⟨b1,b2,b3,b4⟩ := blk0 j h
+    have p : pos (Kk j+1) = P j+1 := by rw [pos,e]; simp [b0]
+    rw [P,Kk,if_pos h,if_pos h,if_pos h,show Kk j+2=Kk j+1+1 by omega,pos,p]
+    simp [w,e,p,Nat.add_assoc,b0,b1,b2,b3,b4]
+  · obtain ⟨b1,b2,b3,-⟩ := blk1 j h
+    have p : pos (Kk j+1) = P j+1 := by rw [pos,e]; simp [b0,b1]
+    have q : pos (Kk j+2) = P j+2 := by
+      rw [show Kk j+2=Kk j+1+1 by omega,pos,p]
+      simp [Nat.add_assoc,b1,b3]
+    have nh : fw j ≠ 0 := by omega
+    rw [P,Kk,if_neg nh,if_neg nh,if_neg nh,show Kk j+3=Kk j+2+1 by omega,pos,q]
+    simp [w,e,p,q,Nat.add_assoc,b0,b1,b2,b3]
 
 lemma sim (j : ℕ) : pos (Kk j) = P j := by
   induction j with
   | zero => show pos 3 = 3; decide
-  | succ j ih =>
-    have h0 := block0 j
-    rcases fw_letter j with h | h
-    · obtain ⟨b1, b2, b3, b4⟩ := blk0 j h
-      have e1 := stepNo (Kk j) (P j) ih (not_start h0)
-      have e2 := stepYes (Kk j + 1) (P j + 1) e1 ⟨b1, b2, b3, b4⟩
-      have hK : Kk (j + 1) = Kk j + 1 + 1 := by simp [Kk, h]
-      have hP : P (j + 1) = P j + 5 := by simp [P, h]
-      rw [hK, e2, hP]
-    · obtain ⟨b1, b2, b3, hP⟩ := blk1 j h
-      have e1 := stepNo (Kk j) (P j) ih (not_start h0)
-      have e2 := stepNo (Kk j + 1) (P j + 1) e1 (fun hc => by
-        have := hc.2.2.1; rw [show P j + 1 + 2 = P j + 3 by ring, b3] at this; exact absurd this (by decide))
-      have e3 := stepNo (Kk j + 1 + 1) (P j + 1 + 1) e2 (not_start b2)
-      have hK : Kk (j + 1) = Kk j + 1 + 1 + 1 := by simp [Kk, h]
-      rw [hK, e3, hP]
+  | succ j ih => exact (scan j ih).1
 
-lemma w_at (j : ℕ) :
-    w (Kk j) = 0 ∧ (fw j = 0 → w (Kk j + 1) = 2) ∧
-      (fw j = 1 → w (Kk j + 1) = 1 ∧ w (Kk j + 2) = 0) := by
-  have hs := sim j
-  have h0 := block0 j
-  have e1 := stepNo (Kk j) (P j) hs (not_start h0)
-  refine ⟨by rw [wNo (Kk j) (P j) hs (not_start h0), h0], fun h => ?_, fun h => ?_⟩
-  · obtain ⟨b1, b2, b3, b4⟩ := blk0 j h
-    exact wYes (Kk j + 1) (P j + 1) e1 ⟨b1, b2, b3, b4⟩
-  · obtain ⟨b1, b2, b3, -⟩ := blk1 j h
-    have hno : ¬ (fw (P j + 1) = 1 ∧ fw (P j + 1 + 1) = 0 ∧ fw (P j + 1 + 2) = 1 ∧
-        fw (P j + 1 + 3) = 0) := fun hc => by
-      have := hc.2.2.1; rw [show P j + 1 + 2 = P j + 3 by ring, b3] at this; exact absurd this (by decide)
-    have e2 := stepNo (Kk j + 1) (P j + 1) e1 hno
-    refine ⟨by rw [wNo (Kk j + 1) (P j + 1) e1 hno, b1], ?_⟩
-    rw [show Kk j + 2 = Kk j + 1 + 1 by ring, wNo (Kk j + 1 + 1) (P j + 1 + 1) e2 (not_start b2)]
-    exact b2
+abbrev C (j : ℕ) := Nat.count (fun k => w k=1) (Kk j)
 
-lemma Kk_succ (j : ℕ) : Kk (j + 1) = Kk j + (if fw j = 0 then 2 else 3) := rfl
+lemma step (j : ℕ) : C (j+1) = C j + if fw j=0 then 0 else 1 := by
+  have h := (scan j (sim j)).2
+  unfold C
+  rw [Kk]
+  by_cases e : fw j=0
+  · rw [if_pos e] at h
+    rw [if_pos e,if_pos e,show Kk j+2=Kk j+1+1 by omega,Nat.count_succ,Nat.count_succ]
+    simp [h.1,h.2]
+  · rw [if_neg e] at h
+    rw [if_neg e,if_neg e,show Kk j+3=Kk j+1+1+1 by omega,Nat.count_succ,Nat.count_succ,Nat.count_succ]
+    simp [h.1,h.2.1,h.2.2,Nat.add_assoc]
 
-lemma w_small : w 0 = 0 ∧ w 1 = 1 ∧ w 2 = 0 := by decide
+-- Move between two successive 010 blocks. There are one or two short blocks between them.
+lemma advance (j : ℕ) (h : fw j=1) :
+    ∃ i, fw i=1 ∧ C i=C j+1 ∧ (Kk i=Kk j+5 ∨ Kk i=Kk j+7) := by
+  have h1 := F1 j h
+  rcases fw_letter (j+2) with h2|h2
+  · refine ⟨j+1+1+1,F0 _ h1 h2,?_⟩
+    simp [step,Kk,h,h1,h2,Nat.add_assoc]
+  · refine ⟨j+1+1,h2,?_⟩
+    simp [step,Kk,h,h1,Nat.add_assoc]
 
-/-- Every position of a 1 in the transform is 1 or the middle of an output block 010. -/
-lemma one_pos (k : ℕ) (hk : w k = 1) : k = 1 ∨ ∃ j, fw j = 1 ∧ k = Kk j + 1 := by
-  obtain ⟨h0, h1, h2⟩ := w_small
-  by_cases hk3 : k < 3
-  · interval_cases k
-    · rw [h0] at hk; exact absurd hk (by decide)
-    · left; rfl
-    · rw [h2] at hk; exact absurd hk (by decide)
-  right
-  have hmono : ∀ j, j + 3 ≤ Kk j := by
-    intro j; induction j with
-    | zero => simp [Kk]
-    | succ j ih => rw [Kk_succ]; split_ifs <;> omega
-  have hex : ∃ j, k < Kk (j + 1) := ⟨k, by have := hmono (k + 1); omega⟩
-  classical
-  set j := Nat.find hex with hj
-  have hjs : k < Kk (j + 1) := Nat.find_spec hex
-  have hjl : Kk j ≤ k := by
-    rcases Nat.eq_zero_or_pos j with hj0 | hj0
-    · rw [hj0]; show 3 ≤ k; omega
-    · obtain ⟨j', hj'⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      have := Nat.find_min hex (show j' < j by omega)
-      rw [hj']; omega
-  obtain ⟨wa, wb, wc⟩ := w_at j
-  rcases fw_letter j with hf | hf
-  · rw [Kk_succ, if_pos hf] at hjs
-    have : k = Kk j ∨ k = Kk j + 1 := by omega
-    rcases this with h | h <;> rw [h] at hk
-    · rw [wa] at hk; exact absurd hk (by decide)
-    · rw [wb hf] at hk; exact absurd hk (by decide)
-  · rw [Kk_succ, if_neg (by rw [hf]; decide)] at hjs
-    have : k = Kk j ∨ k = Kk j + 1 ∨ k = Kk j + 2 := by omega
-    rcases this with h | h | h
-    · rw [h, wa] at hk; exact absurd hk (by decide)
-    · exact ⟨j, hf, h⟩
-    · rw [h, (wc hf).2] at hk; exact absurd hk (by decide)
+lemma indices (m : ℕ) : ∃ j, fw j=1 ∧ C j=m+1 := by
+  induction m with
+  | zero => exact ⟨1,by decide,by decide⟩
+  | succ m ih =>
+    obtain ⟨j,h,g⟩ := ih
+    obtain ⟨i,f,d,-⟩ := advance j h
+    exact ⟨i,f,by omega⟩
 
-/-- After a 1 the next 1 comes 5 or 7 places later. -/
-lemma next_one (k : ℕ) (hk : w k = 1) : (w (k + 5) = 1 ∧ ∀ i, 0 < i → i < 5 → w (k + i) ≠ 1) ∨
-    (w (k + 7) = 1 ∧ ∀ i, 0 < i → i < 7 → w (k + i) ≠ 1) := by
-  rcases one_pos k hk with h | ⟨j, hj, h⟩ <;> subst h
-  · left
-    have hf0 : fw 0 = 0 := by decide
-    have hf1 : fw 1 = 1 := by decide
-    have hK1 : Kk 1 = 5 := by simp [Kk, hf0]
-    obtain ⟨a0, a1, -⟩ := w_at 0
-    obtain ⟨b0, -, b1⟩ := w_at 1
-    have hK0 : Kk 0 = 3 := rfl
-    rw [hK0] at a0 a1; rw [hK1] at b0 b1
-    obtain ⟨-, -, h2⟩ := w_small
-    refine ⟨(b1 hf1).1, fun i hi1 hi2 => ?_⟩
-    interval_cases i
-    · rw [h2]; decide
-    · rw [a0]; decide
-    · rw [a1 hf0]; decide
-    · rw [b0]; decide
-  · have hj1 : fw (j + 1) = 0 := F1 j hj
-    obtain ⟨-, -, c⟩ := w_at j
-    obtain ⟨d0, d1, -⟩ := w_at (j + 1)
-    have hK1 : Kk (j + 1) = Kk j + 3 := by rw [Kk_succ, if_neg (by rw [hj]; decide)]
-    have hK2 : Kk (j + 2) = Kk j + 5 := by rw [Kk_succ, if_pos hj1, hK1]
-    rw [hK1] at d0 d1
-    rcases fw_letter (j + 2) with hj2 | hj2
-    · right
-      have hj3 : fw (j + 3) = 1 := F0 (j + 1) hj1 hj2
-      obtain ⟨e0, e1, -⟩ := w_at (j + 2)
-      obtain ⟨f0, -, f1⟩ := w_at (j + 3)
-      have hK3 : Kk (j + 3) = Kk j + 7 := by rw [Kk_succ, if_pos hj2, hK2]
-      rw [hK2] at e0 e1; rw [hK3] at f0 f1
-      refine ⟨by rw [show Kk j + 1 + 7 = Kk j + 7 + 1 by ring]; exact (f1 hj3).1,
-        fun i hi1 hi2 => ?_⟩
-      interval_cases i
-      · rw [show Kk j + 1 + 1 = Kk j + 2 by ring, (c hj).2]; decide
-      · rw [show Kk j + 1 + 2 = Kk j + 3 by ring, d0]; decide
-      · rw [show Kk j + 1 + 3 = Kk j + 3 + 1 by ring, d1 hj1]; decide
-      · rw [show Kk j + 1 + 4 = Kk j + 5 by ring, e0]; decide
-      · rw [show Kk j + 1 + 5 = Kk j + 5 + 1 by ring, e1 hj2]; decide
-      · rw [show Kk j + 1 + 6 = Kk j + 7 by ring, f0]; decide
-    · left
-      obtain ⟨e0, -, e1⟩ := w_at (j + 2)
-      rw [hK2] at e0 e1
-      refine ⟨by rw [show Kk j + 1 + 5 = Kk j + 5 + 1 by ring]; exact (e1 hj2).1,
-        fun i hi1 hi2 => ?_⟩
-      interval_cases i
-      · rw [show Kk j + 1 + 1 = Kk j + 2 by ring, (c hj).2]; decide
-      · rw [show Kk j + 1 + 2 = Kk j + 3 by ring, d0]; decide
-      · rw [show Kk j + 1 + 3 = Kk j + 3 + 1 by ring, d1 hj1]; decide
-      · rw [show Kk j + 1 + 4 = Kk j + 5 by ring, e0]; decide
+lemma letter (j : ℕ) (e : fw j=1) :
+    a (C j+1)=Kk j+2 := by
+  have h := (scan j (sim j)).2
+  rw [if_neg (by omega)] at h
+  have q := Nat.nth_count (p:=fun k => w k=1) h.2.1
+  rw [Nat.count_succ] at q
+  simp [h.1] at q
+  unfold a C
+  rw [Nat.add_sub_cancel,q]
 
-lemma infinite_ones : {k | w k = 1}.Infinite := by
-  refine Set.infinite_of_not_bddAbove (fun ⟨B, hB⟩ => ?_)
-  have key : ∀ m, ∃ k, m ≤ k ∧ w k = 1 := by
-    intro m
-    induction m with
-    | zero => exact ⟨1, by omega, w_small.2.1⟩
-    | succ m ih =>
-      obtain ⟨k, hk, hw⟩ := ih
-      rcases next_one k hw with ⟨h5, -⟩ | ⟨h7, -⟩
-      · exact ⟨k + 5, by omega, h5⟩
-      · exact ⟨k + 7, by omega, h7⟩
-  obtain ⟨k, hk, hw⟩ := key (B + 1)
-  have := hB hw; omega
 
-lemma nth_gap (m g : ℕ) (hg0 : 0 < g)
-    (hg : w (Nat.nth (fun k => w k = 1) m + g) = 1)
-    (hgap : ∀ i, 0 < i → i < g → w (Nat.nth (fun k => w k = 1) m + i) ≠ 1) :
-    Nat.nth (fun k => w k = 1) (m + 1) = Nat.nth (fun k => w k = 1) m + g := by
-  have hinf := infinite_ones
-  set z := Nat.nth (fun k => w k = 1) m with hz
-  have hpz : w z = 1 := Nat.nth_mem_of_infinite hinf m
-  have hc : Nat.count (fun k => w k = 1) z = m := Nat.count_nth_of_infinite hinf m
-  have hcount : ∀ i, 0 < i → i ≤ g → Nat.count (fun k => w k = 1) (z + i) = m + 1 := by
-    intro i hi0 hi
-    induction i with
-    | zero => omega
-    | succ i ih =>
-      rcases Nat.eq_zero_or_pos i with h | hi'
-      · subst h; rw [Nat.count_succ, hc, if_pos hpz]
-      · rw [show z + (i + 1) = z + i + 1 by ring, Nat.count_succ, ih hi' (by omega),
-          if_neg (hgap i hi' (by omega))]
-  have := Nat.nth_count (p := fun k => w k = 1) hg
-  rwa [hcount g hg0 le_rfl] at this
-
-lemma nth_step (m : ℕ) :
-    Nat.nth (fun k => w k = 1) (m + 1) = Nat.nth (fun k => w k = 1) m + 5 ∨
-      Nat.nth (fun k => w k = 1) (m + 1) = Nat.nth (fun k => w k = 1) m + 7 := by
-  have hpz : w (Nat.nth (fun k => w k = 1) m) = 1 := Nat.nth_mem_of_infinite infinite_ones m
-  rcases next_one _ hpz with ⟨h5, g5⟩ | ⟨h7, g7⟩
-  · left; exact nth_gap m 5 (by norm_num) h5 g5
-  · right; exact nth_gap m 7 (by norm_num) h7 g7
+lemma starts : a 1 = 2 ∧ a 2 = 7 := by
+  have p := Nat.nth_count (p:=fun k => w k=1) (n:=1) (by decide)
+  rw [show Nat.count (fun k => w k=1) 1 = 0 by decide] at p
+  have q := letter 1 (by decide)
+  rw [show C 1=1 by decide,show Kk 1=5 by decide] at q
+  exact ⟨by unfold a; rw [show 1-1=0 by decide,p],q⟩
 
 lemma slopes : 1 / t + 1 / u + 1 / v = 1 := by
   have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
@@ -553,7 +312,10 @@ end OMA.P285682
 open OMA.S_oeis_a285682 OMA.P285682 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a285682.main := by
   refine ⟨slopes, fun n hn => ?_⟩
-  obtain ⟨j, rfl⟩ : ∃ j, n = j + 2 := ⟨n - 2, by omega⟩
-  unfold a
-  simp only [Nat.add_sub_cancel, show j + 2 - 1 = j + 1 by omega]
-  rcases nth_step j with h | h <;> omega
+  by_cases e : n=2
+  · subst n; rw [show 2-1=1 by decide,starts.1,starts.2]
+    decide
+  obtain ⟨j,h,g⟩ := indices (n-3)
+  obtain ⟨i,f,d,l⟩ := advance j h
+  rw [show n-1=C j+1 by omega,show n=C i+1 by omega,letter j h,letter i f]
+  omega

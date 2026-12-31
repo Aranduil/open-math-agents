@@ -20,12 +20,7 @@ lemma card_pow_mul {p e r : ℕ} (hp : p.Prime) (hr : ¬ p ∣ r) :
 lemma card_prime_pow {p e : ℕ} (hp : p.Prime) : (p ^ e).divisors.card = e + 1 := by
   rw [Nat.divisors_prime_pow hp, Finset.card_map, Finset.card_range]
 
-lemma eq_one_of_card {s : ℕ} (hs0 : s ≠ 0) (h : s.divisors.card = 1) : s = 1 := by
-  obtain ⟨d, hd⟩ := Finset.card_eq_one.1 h
-  have h1 : 1 ∈ s.divisors := by simp [hs0]
-  have h2 : s ∈ s.divisors := by simp [hs0]
-  rw [hd, Finset.mem_singleton] at h1 h2
-  omega
+lemma eq_one_of_card {s : ℕ} (hs0 : s ≠ 0) (h : s.divisors.card = 1) : s = 1 := by simp_all
 
 /-- In a least number with `n` divisors, a prime factor `q` forces every smaller prime. -/
 lemma swap {n m p q : ℕ} (hm : IsLeast {m : ℕ | m.divisors.card = n} m) (hm0 : m ≠ 0)
@@ -52,13 +47,13 @@ lemma isLeast (n : ℕ) (hn : 1 ≤ n) : IsLeast {m : ℕ | m.divisors.card = n}
   exact ⟨Nat.sInf_mem hne, fun x hx => Nat.sInf_le hx⟩
 
 lemma third_eq_three {m : ℕ} (hm0 : m ≠ 0) (h2 : 2 ∣ m) (h3 : 3 ∣ m) : Nat.nth (· ∣ m) 2 = 3 := by
-  have hc : Nat.count (· ∣ m) 3 = 2 := by simp [Nat.count_succ, hm0, h2]
+  have hc : Nat.count (· ∣ m) 3 = 2 := by grind
   have := Nat.nth_count (p := (· ∣ m)) h3
   rwa [hc] at this
 
 lemma third_eq_four {m : ℕ} (hm0 : m ≠ 0) (h2 : 2 ∣ m) (h3 : ¬ 3 ∣ m) (h4 : 4 ∣ m) :
     Nat.nth (· ∣ m) 2 = 4 := by
-  have hc : Nat.count (· ∣ m) 4 = 2 := by simp [Nat.count_succ, hm0, h2, h3]
+  have hc : Nat.count (· ∣ m) 4 = 2 := by grind
   have := Nat.nth_count (p := (· ∣ m)) h4
   rwa [hc] at this
 
@@ -71,8 +66,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a171783.main := by
   unfold a
   set m := A005179 n
   have hcard : m.divisors.card = n := hm.1
-  have hm0 : m ≠ 0 := by rintro h; rw [h] at hcard; simp at hcard; omega
-  have hm1 : m ≠ 1 := by rintro h; rw [h] at hcard; simp at hcard; omega
+  have hm0 : m ≠ 0 := by aesop
+  have hm1 : m ≠ 1 := by aesop
   -- 2 divides m
   have h2 : 2 ∣ m := by
     have hq := Nat.minFac_prime hm1
@@ -109,8 +104,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a171783.main := by
       rw [hs1, Nat.divisors_one, Finset.card_singleton, mul_one] at hn_eq
       obtain ⟨x, hxn, hx2, hxlt⟩ := Nat.exists_dvd_of_not_prime2 (by omega) hp
       obtain ⟨y, hy⟩ := hxn
-      have hy2 : 2 ≤ y := by
-        by_contra h; push Not at h; interval_cases y <;> simp_all
+      have hy2 : 2 ≤ y := by nlinarith
       obtain ⟨x', rfl⟩ : ∃ x', x = x' + 1 := ⟨x - 1, by omega⟩
       obtain ⟨y', rfl⟩ : ∃ y', y = y' + 1 := ⟨y - 1, by omega⟩
       have h3 : ¬ 2 ∣ 3 ^ x' := fun h => by
@@ -129,7 +123,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a171783.main := by
               _ ≤ 2 ^ (y' + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)) hx'
         have hexp : a = y' + (y' + 1) * x' := by nlinarith
         rw [← hms, hexp, pow_add, pow_mul]
-        exact Nat.mul_lt_mul_of_pos_left h34 (by positivity)
+        simp_all
       omega
     · have hs1' : s ≠ 1 := hs1
       have hq := Nat.minFac_prime hs1'

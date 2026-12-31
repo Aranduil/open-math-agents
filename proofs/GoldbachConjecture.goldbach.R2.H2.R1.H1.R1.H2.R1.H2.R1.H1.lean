@@ -4,6 +4,9 @@ import Mathlib.Data.Nat.Totient
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Nat.Sqrt
 import Mathlib.Tactic
+open Nat (eq_sqrt log2 totient)
+open ArithmeticFunction (cardFactors)
+open Real
 
 
 open Finset
@@ -19,31 +22,31 @@ lemma cut_eq (m : ℕ) (hm : 25000 < m) (hM : m ≤ 26000) : cut m = icut m := b
     intro h
     apply Nat.le_antisymm
     · have hlt : Nat.sqrt (Nat.sqrt (2*m)) < 15 :=
-        Nat.sqrt_lt.mpr (Nat.sqrt_lt.mpr (by omega))
+        Nat.sqrt_lt.2 (Nat.sqrt_lt.2 (by omega))
       omega
-    · exact Nat.le_sqrt.mpr (Nat.le_sqrt.mpr (by omega))
+    · exact Nat.le_sqrt.2 (Nat.le_sqrt.2 (by omega))
   have h15 : 25313 ≤ m → Nat.sqrt (Nat.sqrt (2*m)) = 15 := by
     intro h
     apply Nat.le_antisymm
     · have hlt : Nat.sqrt (Nat.sqrt (2*m)) < 16 :=
-        Nat.sqrt_lt.mpr (Nat.sqrt_lt.mpr (by omega))
+        Nat.sqrt_lt.2 (Nat.sqrt_lt.2 (by omega))
       omega
-    · exact Nat.le_sqrt.mpr (Nat.le_sqrt.mpr (by omega))
+    · exact Nat.le_sqrt.2 (Nat.le_sqrt.2 (by omega))
   unfold cut icut
   by_cases h : m < 25200
   · rw [if_pos h, h14 (by omega)]
-    exact ((Nat.eq_sqrt).mpr (by omega)).symm
+    exact ((eq_sqrt).mpr (by omega)).symm
   · rw [if_neg h]
     by_cases h' : m < 25313
     · rw [if_pos h', h14 h']
-      exact ((Nat.eq_sqrt).mpr (by omega)).symm
+      exact ((eq_sqrt).mpr (by omega)).symm
     · rw [if_neg h', h15 (by omega)]
-      exact ((Nat.eq_sqrt).mpr (by omega)).symm
+      exact ((eq_sqrt).mpr (by omega)).symm
 def pset (D n : ℕ) := (Icc 2 D).filter (fun p => p.Prime ∧ Nat.Coprime p n)
 def kset (D n p : ℕ) := (Icc 1 (D/p)).filter (fun k => Nat.Coprime k (n*p) ∧ Squarefree k)
 def inner (D n p : ℕ) : ℚ :=
-  ∑ k ∈ kset D n p, ((-1 : ℚ)^ArithmeticFunction.cardFactors k / (Nat.totient k : ℚ))
-def lower (p : ℕ) : ℚ := (2/3 : ℚ) * (Nat.log2 p : ℚ) + 1 - (2:ℚ)^Nat.log2 p / (p:ℚ)
+  ∑ k ∈ kset D n p, ((-1 : ℚ)^cardFactors k / (totient k : ℚ))
+def lower (p : ℕ) : ℚ := (2/3 : ℚ) * (log2 p : ℚ) + 1 - (2:ℚ)^log2 p / (p:ℚ)
 def mass (D n : ℕ) : ℚ := ∑ p ∈ pset D n, (lower p / ((p-1 : ℕ):ℚ)) * inner D n p
 
 lemma prime_dvd_small : ∀ p : Fin 59, p.val.Prime → p.val ∣ 32589158477190044730 := by decide +kernel
@@ -61,7 +64,7 @@ lemma key_coprime {a n D : ℕ} (ha : 0 < a) (hA : a ≤ D) (hD : D ≤ 60) :
       split
       · exact prime_dvd_small ⟨q, by omega⟩ hq
       · exact prime_dvd_big ⟨q, by omega⟩ hq
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,hqa,Nat.dvd_gcd hqn hqP⟩) h
+    exact (Nat.Prime.not_coprime_iff_dvd.2 ⟨q,hq,hqa,Nat.dvd_gcd hqn hqP⟩) h
   · intro h
     exact h.of_dvd_right (Nat.gcd_dvd_left n (P D))
 
@@ -89,15 +92,15 @@ lemma key_kSet {D n p : ℕ} (hD : D ≤ 60) :
   · rintro ⟨⟨hlo,hhi⟩,hc,hs⟩
     exact ⟨⟨hlo,hhi⟩,(hkc hlo hhi).2 hc,hs⟩
 
-lemma log_lower (p : ℕ) (hp : 0 < p) : (lower p : ℝ) ≤ Real.log (p : ℝ) := by
-  have hpR : (0:ℝ) < p := by exact_mod_cast hp
-  have hb : (0:ℝ) < (2:ℝ)^Nat.log2 p := by positivity
-  have h := Real.log_le_sub_one_of_pos (div_pos hb hpR)
-  rw [Real.log_div hb.ne' hpR.ne', Real.log_pow] at h
+lemma log_lower (p : ℕ) (hp : 0 < p) : (lower p : ℝ) ≤ log (p : ℝ) := by
+  have hpR : (0:ℝ) < p := mod_cast hp
+  have hb : (0:ℝ) < (2:ℝ)^log2 p := by positivity
+  have h := log_le_sub_one_of_pos (div_pos hb hpR)
+  rw [log_div hb.ne' hpR.ne', log_pow] at h
   have log_step (a b : ℝ) (ha : 0 < a) (hb' : 0 < b) :
-      1 - a/b ≤ Real.log b - Real.log a := by
-    have H := Real.log_le_sub_one_of_pos (div_pos ha hb')
-    rw [Real.log_div ha.ne' hb'.ne'] at H
+      1 - a/b ≤ log b - log a := by
+    have H := log_le_sub_one_of_pos (div_pos ha hb')
+    rw [log_div ha.ne' hb'.ne'] at H
     linarith
   have hl0 := log_step 10 11 (by norm_num) (by norm_num)
   have hl1 := log_step 11 12 (by norm_num) (by norm_num)
@@ -109,35 +112,35 @@ lemma log_lower (p : ℕ) (hp : 0 < p) : (lower p : ℝ) ≤ Real.log (p : ℝ) 
   have hl7 := log_step 17 18 (by norm_num) (by norm_num)
   have hl8 := log_step 18 19 (by norm_num) (by norm_num)
   have hl9 := log_step 19 20 (by norm_num) (by norm_num)
-  have helog : Real.log 20 - Real.log 10 = Real.log 2 := by
-    rw [← Real.log_div (by norm_num : (20:ℝ) ≠ 0) (by norm_num : (10:ℝ) ≠ 0)]
+  have helog : log 20 - log 10 = log 2 := by
+    rw [← log_div (by norm_num : (20:ℝ) ≠ 0) (by norm_num : (10:ℝ) ≠ 0)]
     norm_num
-  have htwo : (2/3:ℝ) ≤ Real.log 2 := by
+  have htwo : (2/3:ℝ) ≤ log 2 := by
     norm_num at hl0 hl1 hl2 hl3 hl4 hl5 hl6 hl7 hl8 hl9
     linarith
-  have hh := mul_le_mul_of_nonneg_left htwo (show (0:ℝ) ≤ (Nat.log2 p : ℝ) by positivity)
+  have hh := mul_le_mul_of_nonneg_left htwo (show (0:ℝ) ≤ (log2 p : ℝ) by positivity)
   unfold lower
   push_cast
   linarith
 
 lemma cast_inner (D n p : ℕ) :
-    (inner D n p : ℝ) = ∑ k ∈ kset D n p, ((-1 : ℝ)^ArithmeticFunction.cardFactors k / (Nat.totient k : ℝ)) := by
+    (inner D n p : ℝ) = ∑ k ∈ kset D n p, ((-1 : ℝ)^cardFactors k / (totient k : ℝ)) := by
   unfold inner
   push_cast
   rfl
 
 lemma eval_bound (D n : ℕ) (hm : (1:ℚ) < mass D n)
     (hpos : ∀ p ∈ pset D n, 0 ≤ inner D n p) :
-    (1:ℝ) < ∑ p ∈ pset D n, (Real.log (p:ℝ) / ((p-1 : ℕ):ℝ)) *
-      ∑ k ∈ kset D n p, ((-1:ℝ)^ArithmeticFunction.cardFactors k / (Nat.totient k:ℝ)) := by
-  have h : (1:ℝ) < (mass D n : ℝ) := by exact_mod_cast hm
+    (1:ℝ) < ∑ p ∈ pset D n, (log (p:ℝ) / ((p-1 : ℕ):ℝ)) *
+      ∑ k ∈ kset D n p, ((-1:ℝ)^cardFactors k / (totient k:ℝ)) := by
+  have h : (1:ℝ) < (mass D n : ℝ) := mod_cast hm
   apply h.trans_le
   unfold mass
   push_cast
   apply sum_le_sum
   intro p hp
   rw [← cast_inner]
-  have hp2 : 2 ≤ p := (mem_Icc.mp (mem_filter.mp hp).1).1
+  have hp2 : 2 ≤ p := (mem_Icc.1 (mem_filter.1 hp).1).1
   apply mul_le_mul_of_nonneg_right _ (by exact_mod_cast hpos p hp)
   exact div_le_div_of_nonneg_right (log_lower p (by omega)) (by positivity)
 
@@ -148,13 +151,13 @@ theorem exact_finite_gate (certificate : ∀ m : ℕ, 25000 < m → m ≤ 26000 
     58 ≤ D →
       (1 : ℝ) <
         ∑ p ∈ (Finset.Icc 2 D).filter (fun p => p.Prime ∧ Nat.Coprime p (2 * m)),
-          (Real.log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
+          (log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) *
             ∑ k ∈ (Finset.Icc 1 (D / p)).filter (fun k => Nat.Coprime k (2 * m * p) ∧ Squarefree k),
-              ((-1 : ℝ) ^ ArithmeticFunction.cardFactors k / (Nat.totient k : ℝ)) := by
+              ((-1 : ℝ) ^ cardFactors k / (totient k : ℝ)) := by
   intro m hm hM D h58
   obtain ⟨hD,hv1,hv2⟩ := certificate m hm hM
-  change (1:ℝ) < ∑ p ∈ pset (cut m) (2*m), (Real.log (p:ℝ) / ((p-1:ℕ):ℝ)) *
-    ∑ k ∈ kset (cut m) (2*m) p, ((-1:ℝ)^ArithmeticFunction.cardFactors k / (Nat.totient k:ℝ))
+  change (1:ℝ) < ∑ p ∈ pset (cut m) (2*m), (log (p:ℝ) / ((p-1:ℕ):ℝ)) *
+    ∑ k ∈ kset (cut m) (2*m) p, ((-1:ℝ)^cardFactors k / (totient k:ℝ))
   rw [key_pSet hD]
   refine lt_of_lt_of_eq (eval_bound _ _ hv1 hv2) ?_
   apply sum_congr rfl
@@ -169,16 +172,16 @@ def IL : ℕ := 265252859812191058636308480000000
 def IB : ℕ := 8320987112741390144276341183223364380754172606361245952449277696409600000000000000
 def IW : ℕ := 2207165628115040395400231588388077023356424384999308852368335666586939721538267993457094033408000000000000000000000000
 def logWeight (p : ℕ) : ℕ :=
-  1000 * (2 * Nat.log2 p * p + 3 * (p - 2^Nat.log2 p)) / (3*p)
+  1000 * (2 * log2 p * p + 3 * (p - 2^log2 p)) / (3*p)
 def iInner (D n p : ℕ) : ℤ :=
-  ∑ k ∈ kset D n p, (-1 : ℤ)^ArithmeticFunction.cardFactors k * (IL / Nat.totient k : ℕ)
+  ∑ k ∈ kset D n p, (-1 : ℤ)^cardFactors k * (IL / totient k : ℕ)
 def iMass (D n : ℕ) : ℤ :=
   ∑ p ∈ pset D n, (logWeight p : ℤ) * (IB / (p-1) : ℕ) * iInner D n p
 
-private lemma totient_div : ∀ k : Fin 31, 0 < k.val → Nat.totient k.val ∣ IL := by
+private lemma totient_div : ∀ k : Fin 31, 0 < k.val → totient k.val ∣ IL := by
   intro k hk
-  change Nat.totient k.val ∣ Nat.factorial 30
-  exact Nat.dvd_factorial (Nat.totient_pos.mpr hk) ((Nat.totient_le _).trans (by omega))
+  change totient k.val ∣ Nat.factorial 30
+  exact Nat.dvd_factorial (Nat.totient_pos.2 hk) ((Nat.totient_le _).trans (by omega))
 private lemma p_div : ∀ p : Fin 61, p.val.Prime → 2 ≤ p.val → p.val-1 ∣ IB := by
   intro p _ hp
   change p.val-1 ∣ Nat.factorial 60
@@ -186,17 +189,17 @@ private lemma p_div : ∀ p : Fin 61, p.val.Prime → 2 ≤ p.val → p.val-1 �
 private lemma log_weight_le : ∀ p : Fin 61, 2 ≤ p.val →
     (logWeight p.val : ℚ) ≤ 1000 * lower p.val := by
   intro p hp
-  have hpow : 2 ^ Nat.log2 p.val ≤ p.val := Nat.log2_self_le (by omega)
+  have hpow : 2 ^ log2 p.val ≤ p.val := Nat.log2_self_le (by omega)
   have hd : (0:ℚ) < 3 * (p.val:ℚ) := by positivity
   have hn : logWeight p.val * (3*p.val) ≤
-      1000 * (2*Nat.log2 p.val*p.val + 3*(p.val-2^Nat.log2 p.val)) :=
+      1000 * (2*log2 p.val*p.val + 3*(p.val-2^log2 p.val)) :=
     Nat.div_mul_le_self _ _
   have hq : (logWeight p.val:ℚ) * (3*(p.val:ℚ)) ≤
-      ((1000 * (2*Nat.log2 p.val*p.val + 3*(p.val-2^Nat.log2 p.val)):ℕ):ℚ) := by
-    exact_mod_cast hn
+      ((1000 * (2*log2 p.val*p.val + 3*(p.val-2^log2 p.val)):ℕ):ℚ) :=
+    mod_cast hn
   push_cast [Nat.cast_sub hpow] at hq
   calc
-    _ ≤ (1000*(2*(Nat.log2 p.val:ℚ)*(p.val:ℚ)+3*((p.val:ℚ)-(2:ℚ)^Nat.log2 p.val)))/(3*(p.val:ℚ)) := (le_div_iff₀ hd).2 hq
+    _ ≤ (1000*(2*(log2 p.val:ℚ)*(p.val:ℚ)+3*((p.val:ℚ)-(2:ℚ)^log2 p.val)))/(3*(p.val:ℚ)) := (le_div_iff₀ hd).2 hq
     _ = _ := by unfold lower; field_simp; ring
 
 lemma int_inner_eq (D n p : ℕ) (hD : D ≤ 60) (hp : 2 ≤ p) :
@@ -206,25 +209,25 @@ lemma int_inner_eq (D n p : ℕ) (hD : D ≤ 60) (hp : 2 ≤ p) :
   rw [mul_sum]
   apply sum_congr rfl
   intro k hk
-  have hk1 := (mem_Icc.mp (mem_filter.mp hk).1).1
-  have hkD := (mem_Icc.mp (mem_filter.mp hk).1).2
-  have hkp : k*p ≤ D := (Nat.le_div_iff_mul_le (by omega)).mp hkD
+  have hk1 := (mem_Icc.1 (mem_filter.1 hk).1).1
+  have hkD := (mem_Icc.1 (mem_filter.1 hk).1).2
+  have hkp : k*p ≤ D := (Nat.le_div_iff_mul_le (by omega)).1 hkD
   have hk30 : k ≤ 30 := by
     have h := Nat.mul_le_mul_left k hp
     omega
-  have hphi : (0 : ℚ) < (Nat.totient k : ℚ) := by
-    exact_mod_cast Nat.totient_pos.mpr (by omega : 0 < k)
-  have hd : Nat.totient k ∣ IL := totient_div ⟨k, by omega⟩ (show 0 < k from hk1)
-  have hc : (↑(IL / Nat.totient k) : ℚ) * (Nat.totient k : ℚ) = (IL : ℚ) := by
+  have hphi : (0 : ℚ) < (totient k : ℚ) := by
+    exact_mod_cast Nat.totient_pos.2 (by omega : 0 < k)
+  have hd : totient k ∣ IL := totient_div ⟨k, by omega⟩ (show 0 < k from hk1)
+  have hc : (↑(IL / totient k) : ℚ) * (totient k : ℚ) = (IL : ℚ) := by
     exact_mod_cast Nat.div_mul_cancel hd
-  have he : (↑(IL / Nat.totient k) : ℚ) = (IL : ℚ) / (Nat.totient k : ℚ) := (eq_div_iff hphi.ne').mpr hc
+  have he : (↑(IL / totient k) : ℚ) = (IL : ℚ) / (totient k : ℚ) := (eq_div_iff hphi.ne').2 hc
   simp only [← Int.natCast_ediv, Int.cast_natCast]
   rw [he]
   ring
 
 lemma iInner_nonneg (D n p : ℕ) (hD : D ≤ 60) (hp : 2 ≤ p) (h : 0 ≤ iInner D n p) :
     0 ≤ inner D n p := by
-  have h' : (0:ℚ) ≤ (iInner D n p : ℚ) := by exact_mod_cast h
+  have h' : (0:ℚ) ≤ (iInner D n p : ℚ) := mod_cast h
   rw [int_inner_eq _ _ _ hD hp] at h'
   exact nonneg_of_mul_nonneg_right h' (by norm_num [IL])
 
@@ -232,22 +235,22 @@ lemma scaled_bound (D n : ℕ) (hD : D ≤ 60)
     (h : (IW : ℤ) < iMass D n) (hn : ∀ p ∈ pset D n, 0 ≤ iInner D n p) :
     (1 : ℚ) < mass D n ∧ ∀ p ∈ pset D n, 0 ≤ inner D n p := by
   have pos (p : ℕ) (hp : p ∈ pset D n) : 0 ≤ inner D n p :=
-    iInner_nonneg _ _ _ hD (mem_Icc.mp (mem_filter.mp hp).1).1 (hn p hp)
+    iInner_nonneg _ _ _ hD (mem_Icc.1 (mem_filter.1 hp).1).1 (hn p hp)
   refine ⟨?_,pos⟩
-  have hs : (IW : ℚ) < (iMass D n : ℚ) := by exact_mod_cast h
+  have hs : (IW : ℚ) < (iMass D n : ℚ) := mod_cast h
   have hle : (iMass D n : ℚ) ≤ (IW : ℚ) * mass D n := by
     unfold iMass mass
     push_cast
     rw [mul_sum]
     apply sum_le_sum
     intro p hp
-    have hp2 := (mem_Icc.mp (mem_filter.mp hp).1).1
-    have hp60 := (mem_Icc.mp (mem_filter.mp hp).1).2.trans hD
-    have hpp := (mem_filter.mp hp).2.1
+    have hp2 := (mem_Icc.1 (mem_filter.1 hp).1).1
+    have hp60 := (mem_Icc.1 (mem_filter.1 hp).1).2.trans hD
+    have hpp := (mem_filter.1 hp).2.1
     have hp' : (0 : ℚ) < ((p-1 : ℕ) : ℚ) := by exact_mod_cast (by omega : 0 < p-1)
     have hd := p_div ⟨p,by omega⟩ hpp hp2
     have hc : (↑(IB / (p-1)) : ℚ) * ((p-1 : ℕ) : ℚ) = (IB : ℚ) := by exact_mod_cast Nat.div_mul_cancel hd
-    have he : (↑(IB / (p-1)) : ℚ) = (IB : ℚ) / ((p-1:ℕ):ℚ) := (eq_div_iff hp'.ne').mpr hc
+    have he : (↑(IB / (p-1)) : ℚ) = (IB : ℚ) / ((p-1:ℕ):ℚ) := (eq_div_iff hp'.ne').2 hc
     simp only [← Int.natCast_ediv, Int.cast_natCast]
     rw [he, int_inner_eq _ _ _ hD hp2]
     have hw := log_weight_le ⟨p,by omega⟩ hp2
@@ -260,9 +263,6 @@ lemma scaled_bound (D n : ℕ) (hD : D ≤ 60)
   have hpos : (0:ℚ) < IW := by norm_num [IW]
   have hh := hs.trans_le hle
   exact (lt_of_mul_lt_mul_left (by simpa only [mul_one] using hh) hpos.le)
-end AffineGoldbachMask
-
-namespace AffineGoldbachMask
 def packedKeys : ℕ → ℕ
   | 0 => 407304369156685721062205374008154086958446227014842043308651728695132206
   | 1 => 407209166846373202932060419741501148554859016748549345883595046288818242
@@ -341,168 +341,94 @@ def matchInput (i : ℕ) : Prop :=
   shape (address i) = (icut (25001+i),key (icut (25001+i)) (2*(25001+i))) ∧
   address i < 231 ∧ icut (25001+i) ≤ 60
 instance (i : ℕ) : Decidable (matchInput i) := by unfold matchInput; infer_instance
-end AffineGoldbachMask
-
-namespace AffineGoldbachMask
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock0 : ∀ i : Fin 25, matchInput (0+i.val) := by decide +kernel
+theorem ckd1 (ν1 : _) (h : ∀ i : Fin 25, matchInput (ν1+i.val) := by decide +kernel) :
+    ∀ i : Fin 25, matchInput (ν1+i.val) := h
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
-theorem matchBlock1 : ∀ i : Fin 25, matchInput (25+i.val) := by decide +kernel
+section
+def matchBlock0 := ckd1 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock2 : ∀ i : Fin 25, matchInput (50+i.val) := by decide +kernel
+def matchBlock1 := ckd1 25
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock3 : ∀ i : Fin 25, matchInput (75+i.val) := by decide +kernel
+def matchBlock2 := ckd1 50
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock4 : ∀ i : Fin 25, matchInput (100+i.val) := by decide +kernel
+def matchBlock3 := ckd1 75
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock5 : ∀ i : Fin 25, matchInput (125+i.val) := by decide +kernel
+def matchBlock4 := ckd1 100
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock6 : ∀ i : Fin 25, matchInput (150+i.val) := by decide +kernel
+def matchBlock5 := ckd1 125
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock7 : ∀ i : Fin 25, matchInput (175+i.val) := by decide +kernel
+def matchBlock6 := ckd1 150
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock8 : ∀ i : Fin 25, matchInput (200+i.val) := by decide +kernel
+def matchBlock7 := ckd1 175
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock9 : ∀ i : Fin 25, matchInput (225+i.val) := by decide +kernel
+def matchBlock8 := ckd1 200
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock10 : ∀ i : Fin 25, matchInput (250+i.val) := by decide +kernel
+def matchBlock9 := ckd1 225
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock11 : ∀ i : Fin 25, matchInput (275+i.val) := by decide +kernel
+def matchBlock10 := ckd1 250
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock12 : ∀ i : Fin 25, matchInput (300+i.val) := by decide +kernel
+def matchBlock11 := ckd1 275
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock13 : ∀ i : Fin 25, matchInput (325+i.val) := by decide +kernel
+def matchBlock12 := ckd1 300
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock14 : ∀ i : Fin 25, matchInput (350+i.val) := by decide +kernel
+def matchBlock13 := ckd1 325
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock15 : ∀ i : Fin 25, matchInput (375+i.val) := by decide +kernel
+def matchBlock14 := ckd1 350
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock16 : ∀ i : Fin 25, matchInput (400+i.val) := by decide +kernel
+def matchBlock15 := ckd1 375
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock17 : ∀ i : Fin 25, matchInput (425+i.val) := by decide +kernel
+def matchBlock16 := ckd1 400
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock18 : ∀ i : Fin 25, matchInput (450+i.val) := by decide +kernel
+def matchBlock17 := ckd1 425
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock19 : ∀ i : Fin 25, matchInput (475+i.val) := by decide +kernel
+def matchBlock18 := ckd1 450
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock20 : ∀ i : Fin 25, matchInput (500+i.val) := by decide +kernel
+def matchBlock19 := ckd1 475
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock21 : ∀ i : Fin 25, matchInput (525+i.val) := by decide +kernel
+def matchBlock20 := ckd1 500
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock22 : ∀ i : Fin 25, matchInput (550+i.val) := by decide +kernel
+def matchBlock21 := ckd1 525
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock23 : ∀ i : Fin 25, matchInput (575+i.val) := by decide +kernel
+def matchBlock22 := ckd1 550
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock24 : ∀ i : Fin 25, matchInput (600+i.val) := by decide +kernel
+def matchBlock23 := ckd1 575
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock25 : ∀ i : Fin 25, matchInput (625+i.val) := by decide +kernel
+def matchBlock24 := ckd1 600
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock26 : ∀ i : Fin 25, matchInput (650+i.val) := by decide +kernel
+def matchBlock25 := ckd1 625
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock27 : ∀ i : Fin 25, matchInput (675+i.val) := by decide +kernel
+def matchBlock26 := ckd1 650
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock28 : ∀ i : Fin 25, matchInput (700+i.val) := by decide +kernel
+def matchBlock27 := ckd1 675
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock29 : ∀ i : Fin 25, matchInput (725+i.val) := by decide +kernel
+def matchBlock28 := ckd1 700
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock30 : ∀ i : Fin 25, matchInput (750+i.val) := by decide +kernel
+def matchBlock29 := ckd1 725
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock31 : ∀ i : Fin 25, matchInput (775+i.val) := by decide +kernel
+def matchBlock30 := ckd1 750
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock32 : ∀ i : Fin 25, matchInput (800+i.val) := by decide +kernel
+def matchBlock31 := ckd1 775
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock33 : ∀ i : Fin 25, matchInput (825+i.val) := by decide +kernel
+def matchBlock32 := ckd1 800
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock34 : ∀ i : Fin 25, matchInput (850+i.val) := by decide +kernel
+def matchBlock33 := ckd1 825
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock35 : ∀ i : Fin 25, matchInput (875+i.val) := by decide +kernel
+def matchBlock34 := ckd1 850
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock36 : ∀ i : Fin 25, matchInput (900+i.val) := by decide +kernel
+def matchBlock35 := ckd1 875
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock37 : ∀ i : Fin 25, matchInput (925+i.val) := by decide +kernel
+def matchBlock36 := ckd1 900
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock38 : ∀ i : Fin 25, matchInput (950+i.val) := by decide +kernel
+def matchBlock37 := ckd1 925
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem matchBlock39 : ∀ i : Fin 25, matchInput (975+i.val) := by decide +kernel
+def matchBlock38 := ckd1 950
+
+def matchBlock39 := ckd1 975
+end
+end
 
 theorem matchBlockAll (j : ℕ) (hj : j < 1000) : matchInput j := by
   by_cases h0 : j < 25
@@ -673,53 +599,38 @@ def validInt (j : ℕ) : Prop :=
   let v := shape j
   (IW : ℤ) < iMass v.1 v.2 ∧ ∀ p ∈ pset v.1 v.2, 0 ≤ iInner v.1 v.2 p
 instance (j:ℕ) : Decidable (validInt j) := by unfold validInt; infer_instance
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock0 : ∀ i : Fin 20, validInt (0+i.val) := by decide +kernel
+theorem ckd2 (ν0 ν1 : _) (h : ∀ i : Fin ν0, validInt (ν1+i.val) := by decide +kernel) :
+    ∀ i : Fin ν0, validInt (ν1+i.val) := h
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
-theorem intBlock1 : ∀ i : Fin 20, validInt (20+i.val) := by decide +kernel
+section
+def intBlock0 := ckd2 20 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock2 : ∀ i : Fin 20, validInt (40+i.val) := by decide +kernel
+def intBlock1 := ckd2 20 20
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock3 : ∀ i : Fin 20, validInt (60+i.val) := by decide +kernel
+def intBlock2 := ckd2 20 40
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock4 : ∀ i : Fin 20, validInt (80+i.val) := by decide +kernel
+def intBlock3 := ckd2 20 60
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock5 : ∀ i : Fin 20, validInt (100+i.val) := by decide +kernel
+def intBlock4 := ckd2 20 80
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock6 : ∀ i : Fin 20, validInt (120+i.val) := by decide +kernel
+def intBlock5 := ckd2 20 100
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock7 : ∀ i : Fin 20, validInt (140+i.val) := by decide +kernel
+def intBlock6 := ckd2 20 120
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock8 : ∀ i : Fin 20, validInt (160+i.val) := by decide +kernel
+def intBlock7 := ckd2 20 140
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock9 : ∀ i : Fin 20, validInt (180+i.val) := by decide +kernel
+def intBlock8 := ckd2 20 160
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock10 : ∀ i : Fin 20, validInt (200+i.val) := by decide +kernel
+def intBlock9 := ckd2 20 180
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem intBlock11 : ∀ i : Fin 11, validInt (220+i.val) := by decide +kernel
+def intBlock10 := ckd2 20 200
+
+def intBlock11 := ckd2 11 220
+end
+end
 
 theorem intBlockAll (j : ℕ) (hj : j < 231) : validInt j := by
   by_cases h0 : j < 20
@@ -770,11 +681,8 @@ theorem intBlockAll (j : ℕ) (hj : j < 231) : validInt j := by
   have he : 220+(j-220) = j := by omega
   rwa [he] at h
 
-end AffineGoldbachMask
-
-namespace AffineGoldbachMask
 theorem finite_proof : ∀ m : ℕ, 25000 < m → m ≤ 26000 → let D := Nat.sqrt ((2 * m) / Nat.sqrt (Nat.sqrt (2 * m)))
-    58 ≤ D → (1 : ℝ) < ∑ p ∈ (Finset.Icc 2 D).filter (fun p => p.Prime ∧ Nat.Coprime p (2 * m)), (Real.log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) * ∑ k ∈ (Finset.Icc 1 (D / p)).filter (fun k => Nat.Coprime k (2 * m * p) ∧ Squarefree k), ((-1 : ℝ) ^ ArithmeticFunction.cardFactors k / (Nat.totient k : ℝ)) := by
+    58 ≤ D → (1 : ℝ) < ∑ p ∈ (Finset.Icc 2 D).filter (fun p => p.Prime ∧ Nat.Coprime p (2 * m)), (log (p : ℝ) / ((p - 1 : ℕ) : ℝ)) * ∑ k ∈ (Finset.Icc 1 (D / p)).filter (fun k => Nat.Coprime k (2 * m * p) ∧ Squarefree k), ((-1 : ℝ) ^ cardFactors k / (totient k : ℝ)) := by
   apply exact_finite_gate
   intro m hm hM
   let i := m-25001

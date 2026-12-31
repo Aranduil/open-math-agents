@@ -11,11 +11,11 @@ theorem OMA.solution : OMA.R_wpc_omv_conjecture_R1.H1 := by
   rintro h ε hε ⟨alg, T, C, hC, hT, hs⟩
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
   have hδ : 0 < ε - 1 / ((k : ℝ) + 1) := by linarith
-  have hev : ∀ᶠ n : ℕ in Filter.atTop, C ≤ (n : ℝ) ^ (ε - 1 / ((k : ℝ) + 1)) :=
+  have hev :=
     ((tendsto_rpow_atTop hδ).comp tendsto_natCast_atTop_atTop).eventually_ge_atTop C
   obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.1 hev
-  refine h k ⟨alg, T, max N₀ 1, fun n hn => ?_, hs⟩
-  have hn1 : 1 ≤ n := le_of_max_le_right hn
+  refine h k ⟨alg, T, max N₀ 1, ?_, hs⟩
+  intro n hn
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   calc (T n : ℝ) ≤ C * (n : ℝ) ^ (3 - ε) := hT n (by omega)
     _ ≤ (n : ℝ) ^ (ε - 1 / ((k : ℝ) + 1)) * (n : ℝ) ^ (3 - ε) := by

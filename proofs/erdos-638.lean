@@ -1,4 +1,6 @@
 import OMAStatements.S_erdos_638
+set_option maxHeartbeats 800000 in
+section
 
 /-!
 # Disproof of Erdős Problem 638
@@ -70,8 +72,8 @@ lemma forcesMonoTriangle_iff_sym2 {V : Type*} (G : SimpleGraph V) (C : Type*) [N
     have mem_bc : s(y, z) ∈ G.edgeSet := hbc
     have mem_ac : s(x, z) ∈ G.edgeSet := hac
     refine ⟨x, y, z, hab, hbc, hac, ?_, ?_⟩
-    · simpa [col', mem_ab, mem_bc] using h1
-    · simpa [col', mem_bc, mem_ac] using h2
+    · grind
+    · grind
 
 lemma forcesMonoTriangle_of_palette_inj {V : Type*} {G : SimpleGraph V} {C₁ C₂ : Type*}
     (ι : C₁ → C₂) (hι : Function.Injective ι) (hG : ForcesMonoTriangle G C₂) :
@@ -79,18 +81,6 @@ lemma forcesMonoTriangle_of_palette_inj {V : Type*} {G : SimpleGraph V} {C₁ C�
   intro col
   obtain ⟨x, y, z, hab, hbc, hac, h1, h2⟩ := hG (fun e => ι (col e))
   exact ⟨x, y, z, hab, hbc, hac, hι h1, hι h2⟩
-
-lemma forcesMonoTriangle_of_hom {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {C : Type*} (φ : V → W) (hφ : ∀ u w, G.Adj u w → H.Adj (φ u) (φ w))
-    (hG : ForcesMonoTriangle G C) : ForcesMonoTriangle H C := by
-  intro col
-  let colG : G.edgeSet → C := fun e =>
-    col ⟨Sym2.map φ e.1, by
-      rcases e with ⟨p, hp⟩
-      induction p using Sym2.ind with
-      | _ u w => exact hφ u w hp⟩
-  obtain ⟨x, y, z, hab, hbc, hac, h1, h2⟩ := hG colG
-  exact ⟨φ x, φ y, φ z, hφ x y hab, hφ y z hbc, hφ x z hac, h1, h2⟩
 
 lemma not_forcesMonoTriangle_of_card_edges_lt {V : Type*} [Fintype V] (G : SimpleGraph V)
     {k : ℕ} (hk : G.edgeFinset.card ≤ k) :
@@ -158,27 +148,9 @@ lemma EmbedsInto.verts_le {H G : FiniteGraph} (h : EmbedsInto H G) : H.verts ≤
   rcases h with ⟨f, hf, -⟩
   simpa using Fintype.card_le_of_injective f hf
 
-lemma EmbedsInto.edges_le {H G : FiniteGraph} (h : EmbedsInto H G) :
-    H.graph.edgeFinset.card ≤ G.graph.edgeFinset.card := by
-  rcases h with ⟨f, hf, hadj⟩
-  have hinj : Function.Injective (Sym2.map f) := Sym2.map.injective hf
-  have hsub : H.graph.edgeFinset.image (Sym2.map f) ⊆ G.graph.edgeFinset := by
-    intro e he
-    rcases Finset.mem_image.mp he with ⟨e', he', rfl⟩
-    rw [SimpleGraph.mem_edgeFinset] at he' ⊢
-    induction e' using Sym2.ind with
-    | _ u v => exact hadj u v he'
-  calc H.graph.edgeFinset.card
-      = (H.graph.edgeFinset.image (Sym2.map f)).card := (Finset.card_image_of_injective _ hinj).symm
-    _ ≤ G.graph.edgeFinset.card := Finset.card_le_card hsub
-
 /-- `ClosedUnderSubgraphs S` means `S` is closed under isomorphism and taking ordinary subgraphs. -/
 def ClosedUnderSubgraphs (S : Set FiniteGraph) : Prop :=
   ∀ G ∈ S, ∀ H : FiniteGraph, EmbedsInto H G → H ∈ S
-
-/-- `ClosedUnderInducedSubgraphs S` means `S` is closed under isomorphism and taking induced subgraphs. -/
-def ClosedUnderInducedSubgraphs (S : Set FiniteGraph) : Prop :=
-  ∀ G ∈ S, ∀ H : FiniteGraph, InducesInto H G → H ∈ S
 
 /-- `AllFiniteSubgraphsIn G S`: every finite ordinary subgraph of `G : SimpleGraph V` belongs to `S`. -/
 def AllFiniteSubgraphsIn {V : Type*} (G : SimpleGraph V) (S : Set FiniteGraph) : Prop :=
@@ -225,8 +197,8 @@ lemma edgesInside_le_of_emb {V W : Type*} [Fintype V] [Fintype W]
     intro x hx
     simp only [Sym2.map_mk, Sym2.mem_iff] at hx
     rcases hx with rfl | rfl
-    · exact Finset.mem_image_of_mem f (hmem' u (Sym2.mem_mk_left u v))
-    · exact Finset.mem_image_of_mem f (hmem' v (Sym2.mem_mk_right u v))
+    · grind
+    · grind
 
 lemma sparseFourSubsets_of_emb {V W : Type*} [Fintype V] [Fintype W]
     {G : SimpleGraph V} {H : SimpleGraph W}
@@ -492,10 +464,7 @@ theorem two_colorable_of_sparse_subsets :
         else col0 s(x, y), by
           intro x y
           by_cases hxv : x = v
-          · subst hxv
-            by_cases hyv : y = x
-            · subst hyv; simp
-            · simp [hyv]
+          · grind
           · by_cases hyv : y = v
             · subst hyv; simp [hxv]
             · simp [hxv, hyv, Sym2.eq_swap]⟩
@@ -567,81 +536,6 @@ theorem exists_dense_four_plus_subset {n : ℕ} {G : SimpleGraph (Fin n)}
 
 /-! ## 4. Minimal 2-Color Triangle-Forcing Cores (Clean-Room Formulation) -/
 
-/-- `IsMinimalTwoRamsey M` means `M → (K₃)²_2` and no graph of strictly smaller `(verts, edges)`
-embeds into `M` while still forcing a monochromatic triangle under 2 colors. -/
-def IsMinimalTwoRamsey (M : FiniteGraph) : Prop :=
-  ForcesMonoTriangle M.graph (Fin 2) ∧
-  ∀ H : FiniteGraph, EmbedsInto H M → ForcesMonoTriangle H.graph (Fin 2) → EmbedsInto M H
-
-/-- Every finite graph forcing a monochromatic triangle under 2 colors contains a minimal such core. -/
-lemma exists_minimal_two_ramsey (G : FiniteGraph) (hG : ForcesMonoTriangle G.graph (Fin 2)) :
-    ∃ M : FiniteGraph, IsMinimalTwoRamsey M ∧ EmbedsInto M G := by
-  let W : ℕ := G.verts * G.verts + 1
-  let P : ℕ → Prop := fun m =>
-    ∃ H : FiniteGraph, EmbedsInto H G ∧ ForcesMonoTriangle H.graph (Fin 2) ∧
-      H.verts * W + H.graph.edgeFinset.card = m
-  have hP : ∃ m, P m := ⟨G.verts * W + G.graph.edgeFinset.card, G, EmbedsInto.refl G, hG, rfl⟩
-  let m₀ := Nat.find hP
-  obtain ⟨M, hMG, hM2, hm₀⟩ := Nat.find_spec hP
-  refine ⟨M, ⟨hM2, ?_⟩, hMG⟩
-  intro H hHM hH2
-  have hHG : EmbedsInto H G := hHM.trans hMG
-  have hmin : m₀ ≤ H.verts * W + H.graph.edgeFinset.card :=
-    Nat.find_min' hP ⟨H, hHG, hH2, rfl⟩
-  have hle_v : H.verts ≤ M.verts := hHM.verts_le
-  have hle_e : H.graph.edgeFinset.card ≤ M.graph.edgeFinset.card := hHM.edges_le
-  have heq_v : H.verts = M.verts := by
-    by_contra hne
-    have hlt_v : H.verts + 1 ≤ M.verts := Nat.succ_le_of_lt (lt_of_le_of_ne hle_v hne)
-    have he_lt : H.graph.edgeFinset.card < W := by
-      have h1 : H.graph.edgeFinset.card ≤ Fintype.card (Sym2 (Fin H.verts)) := Finset.card_le_univ _
-      have h2 : Fintype.card (Sym2 (Fin H.verts)) ≤ G.verts * G.verts := by
-        calc Fintype.card (Sym2 (Fin H.verts))
-            ≤ Fintype.card (Fin H.verts × Fin H.verts) :=
-              Fintype.card_le_of_surjective _ Sym2.mk_surjective
-          _ = H.verts * H.verts := by simp
-          _ ≤ G.verts * G.verts := Nat.mul_le_mul hHG.verts_le hHG.verts_le
-      omega
-    have hlt_tot : H.verts * W + H.graph.edgeFinset.card < M.verts * W + M.graph.edgeFinset.card := by
-      calc H.verts * W + H.graph.edgeFinset.card
-          < H.verts * W + W := by omega
-        _ = (H.verts + 1) * W := by ring
-        _ ≤ M.verts * W := Nat.mul_le_mul_right W hlt_v
-        _ ≤ M.verts * W + M.graph.edgeFinset.card := Nat.le_add_right _ _
-    have hm_eq : m₀ = M.verts * W + M.graph.edgeFinset.card := hm₀.symm
-    omega
-  have hm_eq : m₀ = M.verts * W + M.graph.edgeFinset.card := hm₀.symm
-  have hprod_eq : H.verts * W = M.verts * W := by rw [heq_v]
-  have heq_e : H.graph.edgeFinset.card = M.graph.edgeFinset.card := by omega
-  rcases hHM with ⟨f, hf, hadj⟩
-  have hbij : Function.Bijective f := by
-    rw [Fintype.bijective_iff_injective_and_card]
-    exact ⟨hf, by simp [heq_v]⟩
-  let invf := Function.surjInv hbij.2
-  have hfinv : ∀ x, f (invf x) = x := Function.surjInv_eq hbij.2
-  have hinvf : ∀ y, invf (f y) = y := fun y => hf (hfinv (f y))
-  have hinj_inv : Function.Injective invf := Function.RightInverse.injective hfinv
-  have himg : H.graph.edgeFinset.image (Sym2.map f) = M.graph.edgeFinset := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro e he
-      rcases Finset.mem_image.mp he with ⟨e', he', rfl⟩
-      rw [SimpleGraph.mem_edgeFinset] at he' ⊢
-      induction e' using Sym2.ind with
-      | _ u v => exact hadj u v he'
-    · rw [Finset.card_image_of_injective _ (Sym2.map.injective hf), heq_e]
-  refine ⟨invf, hinj_inv, ?_⟩
-  intro x y hxy
-  have hmem : s(x, y) ∈ M.graph.edgeFinset := SimpleGraph.mem_edgeFinset.mpr hxy
-  rw [← himg] at hmem
-  rcases Finset.mem_image.mp hmem with ⟨e', he', heq⟩
-  rw [SimpleGraph.mem_edgeFinset] at he'
-  induction e' using Sym2.ind with
-  | _ u v =>
-    simp only [Sym2.map_mk, Sym2.eq_iff] at heq
-    rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · simpa [hinvf] using he'
-    · simpa [hinvf] using H.graph.adj_symm he'
-
 end Erdos638
 
 -- ============================================================================
@@ -706,10 +600,6 @@ def IsSpread (H : WeightedHypergraph N₀) (p K : ℚ) : Prop :=
 def IsIndep (H : WeightedHypergraph N₀) (I : Finset (Fin N₀)) : Prop :=
   ∀ e ∈ H.edges, ¬(e ⊆ I)
 
-lemma weightOf_nonneg {H : WeightedHypergraph N₀} (hnn : ∀ e, 0 ≤ H.wt e)
-    (E : Finset (Finset (Fin N₀))) : 0 ≤ H.weightOf E :=
-  Finset.sum_nonneg (fun e _ => hnn e)
-
 lemma weightOf_mono {H : WeightedHypergraph N₀} (hnn : ∀ e, 0 ≤ H.wt e)
     {E₁ E₂ : Finset (Finset (Fin N₀))} (h : E₁ ⊆ E₂) :
     H.weightOf E₁ ≤ H.weightOf E₂ :=
@@ -727,9 +617,7 @@ lemma codegWeight_mono {H : WeightedHypergraph N₀} (hnn : ∀ e, 0 ≤ H.wt e)
     {E₁ E₂ : Finset (Finset (Fin N₀))} (h : E₁ ⊆ E₂) (X : Finset (Fin N₀)) :
     H.codegWeight E₁ X ≤ H.codegWeight E₂ X := by
   apply Finset.sum_le_sum_of_subset_of_nonneg
-  · intro e he
-    rw [Finset.mem_filter] at he ⊢
-    exact ⟨h he.1, he.2⟩
+  · grind
   · intro e _ _
     exact hnn e
 
@@ -783,10 +671,10 @@ lemma betterVertex_total (score : Fin N₀ → ℚ) (u v : Fin N₀) :
 lemma betterVertex_antisymm {score : Fin N₀ → ℚ} {u v : Fin N₀}
     (h1 : betterVertex score u v) (h2 : betterVertex score v u) : u = v := by
   rcases h1 with h1 | ⟨h1, h1'⟩ <;> rcases h2 with h2 | ⟨_, h2'⟩
-  · exfalso; exact lt_asymm h1 h2
+  · grind
   · exfalso; linarith
   · exfalso; linarith
-  · exact le_antisymm h1' h2'
+  · grind
 
 /-- Every nonempty `S : Finset (Fin N₀)` has a unique `betterVertex`-best element. -/
 lemma exists_best_vertex (score : Fin N₀ → ℚ) {S : Finset (Fin N₀)} (hS : S.Nonempty) :
@@ -828,7 +716,7 @@ lemma pickBestVertex_deg_ge (score : Fin N₀ → ℚ) {S : Finset (Fin N₀)} (
     score u ≤ score (pickBestVertex score S hS) := by
   rcases pickBestVertex_best score hS u hu with hlt | ⟨heq, _⟩
   · exact le_of_lt hlt
-  · exact le_of_eq heq.symm
+  · grind
 
 /-- **Sandwich Invariance of `pickBestVertex`**:
 If `v = pickBestVertex score I hI` belongs to a subset `F̂ ⊆ I`, then `pickBestVertex score F̂ hF̂ = v`! -/
@@ -992,10 +880,7 @@ lemma greedyAdvance_preserves (H : WeightedHypergraph N₀) (ℓ : ℕ) (U : Fin
     greedyAdvance_Hp_disjoint_union H ℓ U p K st v hinv
   have hnewly_sub_edges : newly ⊆ H.edges :=
     (Finset.filter_subset _ _).trans hR_sub_edges
-  have hnewD_sub_R_rem : newD ⊆ R_rem := by
-    intro e he
-    rcases Finset.mem_biUnion.mp he with ⟨X, _, heX⟩
-    exact (Finset.mem_filter.mp heX).1
+  have hnewD_sub_R_rem : newD ⊆ R_rem := by grind
   have hnewD_sub_edges : newD ⊆ H.edges :=
     hnewD_sub_R_rem.trans ((Finset.filter_subset _ _).trans hR_sub_edges)
   refine
@@ -1018,16 +903,14 @@ lemma greedyAdvance_preserves (H : WeightedHypergraph N₀) (ℓ : ℕ) (U : Fin
     · exact Finset.disjoint_left.mp hinv.Hp_disjoint_D heHp heD
     · have heR : e ∈ R := (Finset.mem_filter.mp (hnewD_sub_R_rem heNewD)).1
       exact hinv.Hp_hits_F e heHp (hR_disj_F e heR)
-    · exact hR_not_D e (Finset.mem_filter.mp heNew).1 heD
-    · have hv_in : v ∈ e := (Finset.mem_filter.mp heNew).2
-      have hv_not : v ∉ e := (Finset.mem_filter.mp (hnewD_sub_R_rem heNewD)).2
-      exact hv_not hv_in
+    · grind
+    · grind
   · -- `Hp_hits_F`
     intro e heHp' hdisj'
     rw [greedyAdvance_F, Finset.disjoint_insert_right] at hdisj'
     rcases Finset.mem_union.mp heHp' with heHp | heNew
     · exact hinv.Hp_hits_F e heHp hdisj'.2
-    · exact hdisj'.1 (Finset.mem_filter.mp heNew).2
+    · grind
   · -- `L_sub`
     refine Finset.union_subset hinv.L_sub ?_
     exact (Finset.filter_subset _ _).trans Finset.sdiff_subset
@@ -1080,11 +963,7 @@ lemma greedyAdvance_preserves (H : WeightedHypergraph N₀) (ℓ : ℕ) (U : Fin
       exact hinv.L_capped_disjoint X hXs hXdisjF
     · have hold := hinv.nonL_light X (Finset.mem_sdiff.mpr ⟨hXs, hXL⟩)
       have hXcard : 1 ≤ X.card := (Finset.mem_filter.mp hXs).2.1
-      have hsub_ins : newly.filter (fun e => X ⊆ e) ⊆ H.edges.filter (fun e => insert v X ⊆ e) := by
-        intro e he
-        rcases Finset.mem_filter.mp he with ⟨heNew, hXe⟩
-        rcases Finset.mem_filter.mp heNew with ⟨heR, hve⟩
-        exact Finset.mem_filter.mpr ⟨hR_sub_edges heR, Finset.insert_subset_iff.mpr ⟨hve, hXe⟩⟩
+      have hsub_ins : newly.filter (fun e => X ⊆ e) ⊆ H.edges.filter (fun e => insert v X ⊆ e) := by grind
       have hcard_ins : (insert v X).card = X.card + 1 := Finset.card_insert_of_notMem hvX
       have hdelta : H.codegWeight newly X ≤ H.totalWeight * K * p ^ X.card / (N₀ : ℚ) := by
         calc H.codegWeight newly X
@@ -1111,7 +990,7 @@ lemma greedyAdvance_preserves (H : WeightedHypergraph N₀) (ℓ : ℕ) (U : Fin
               Finset.disjoint_insert_right, Finset.mem_union]
             refine ⟨⟨he, hve, hR_disj_F e heR⟩, ?_⟩
             rintro (heD | heND)
-            · exact hR_not_D e heR heD
+            · grind
             · exact heNewD heND
       · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_union_left _ heHp))
     · exact Finset.mem_union_right _ (Finset.mem_union_left _ heD)
@@ -1149,17 +1028,7 @@ lemma runGreedyRounds_spec (H : WeightedHypergraph N₀) (ℓ : ℕ) (U : Finset
     have hinv₁ : GreedyInvariant H ℓ U p K st₁ := greedyAdvance_preserves H ℓ U p K st v hH hsp hinv
     have hF₁_sub : st₁.F ⊆ I := Finset.insert_subset_iff.mpr ⟨hv_I, hFI⟩
     have hsdiff_card : (I \ st₁.F).card + 1 = (I \ st.F).card := by
-      have heq : insert v (I \ insert v st.F) = I \ st.F := by
-        ext x
-        simp only [Finset.mem_insert, Finset.mem_sdiff, not_or]
-        constructor
-        · rintro (rfl | ⟨hxI, _, hxF⟩)
-          · exact ⟨hv_I, hv_notF⟩
-          · exact ⟨hxI, hxF⟩
-        · rintro ⟨hxI, hxF⟩
-          by_cases hxv : x = v
-          · exact Or.inl hxv
-          · exact Or.inr ⟨hxI, hxv, hxF⟩
+      have heq : insert v (I \ insert v st.F) = I \ st.F := by grind
       have hv_not_sdiff : v ∉ I \ insert v st.F := by simp
       have hcard := Finset.card_insert_of_notMem hv_not_sdiff
       rw [heq] at hcard
@@ -1266,9 +1135,7 @@ lemma weightOf_D_bound {H : WeightedHypergraph N₀} {ℓ : ℕ} {U : Finset (Fi
     apply Finset.sum_le_sum
     intro e heHp
     have he_card : e.card ≤ ℓ := hH.card_le e (hinv.Hp_sub heHp)
-    have hsub_pow : st.L.filter (fun X => X ⊆ e) ⊆ e.powerset := by
-      intro X hX
-      exact Finset.mem_powerset.mpr (Finset.mem_filter.mp hX).2
+    have hsub_pow : st.L.filter (fun X => X ⊆ e) ⊆ e.powerset := by grind
     have hcard_pow : (st.L.filter (fun X => X ⊆ e)).card ≤ 2 ^ ℓ := by
       calc (st.L.filter (fun X => X ⊆ e)).card
           ≤ e.powerset.card := Finset.card_le_card hsub_pow
@@ -1365,9 +1232,7 @@ lemma projectHypergraph_valid_and_spread {H : WeightedHypergraph N₀} {ℓ : �
       have hnot_disj := hinv.Hp_hits_F e heHp
       rw [Finset.not_disjoint_iff] at hnot_disj
       obtain ⟨x, hxe, hxF⟩ := hnot_disj
-      have hssub : e \ st.F ⊂ e := by
-        refine Finset.ssubset_iff_of_subset Finset.sdiff_subset |>.mpr ?_
-        exact ⟨x, hxe, by simp [hxF]⟩
+      have hssub : e \ st.F ⊂ e := by grind
       have hlt : (e \ st.F).card < e.card := Finset.card_lt_card hssub
       omega
     · intro Y hY
@@ -1409,7 +1274,7 @@ lemma projectHypergraph_valid_and_spread {H : WeightedHypergraph N₀} {ℓ : �
             refine Finset.mem_filter.mpr ⟨?_, ?_⟩
             · simp only [H₂, projectHypergraph, hfilt_Hp]
               exact Finset.mem_image_of_mem _ heHp
-            · exact Finset.subset_sdiff.mpr ⟨hXe, hXdisj⟩
+            · grind
           rw [← Finset.sum_fiberwise_of_maps_to hmaps]
           apply Finset.sum_congr rfl
           intro Y hY
@@ -1422,11 +1287,8 @@ lemma projectHypergraph_valid_and_spread {H : WeightedHypergraph N₀} {ℓ : �
           ext e
           simp only [Finset.mem_filter]
           constructor
-          · rintro ⟨heHp, hfib⟩
-            refine ⟨⟨heHp, ?_⟩, hfib⟩
-            exact hXY.trans (hfib ▸ Finset.sdiff_subset)
-          · rintro ⟨⟨heHp, _⟩, hfib⟩
-            exact ⟨heHp, hfib⟩
+          · grind
+          · grind
         rw [hcodeg_eq]
         have hcap := hinv.L_capped_disjoint X hXsmall hXdisj
         -- Bound `2 * W * K * p ^ |X| / N₀ ≤ H₂.totalWeight * (2 * K / α) * p ^ (|X| - 1) / N₀`!
@@ -1440,8 +1302,7 @@ lemma projectHypergraph_valid_and_spread {H : WeightedHypergraph N₀} {ℓ : �
         have hmul_nonneg : 0 ≤ 2 * K * p ^ (X.card - 1) / (N₀ : ℚ) := by positivity
         calc H.codegWeight st.Hp X
             ≤ 2 * H.totalWeight * K * p ^ X.card / (N₀ : ℚ) := hcap
-          _ = (p * H.totalWeight) * (2 * K * p ^ (X.card - 1) / (N₀ : ℚ)) := by
-              rw [hp_pow]; ring
+          _ = (p * H.totalWeight) * (2 * K * p ^ (X.card - 1) / (N₀ : ℚ)) := by grind
           _ ≤ (H₂.totalWeight / α) * (2 * K * p ^ (X.card - 1) / (N₀ : ℚ)) :=
               mul_le_mul_of_nonneg_right hW_le hmul_nonneg
           _ = H₂.totalWeight * (2 * K / α) * p ^ (X.card - 1) / (N₀ : ℚ) := by ring
@@ -1504,10 +1365,7 @@ lemma weightOf_le_sum_degWeight {H : WeightedHypergraph N₀} {ℓ : ℕ} {U W :
   apply Finset.sum_le_sum
   intro e heE
   have heH : e ∈ H.edges := hE_sub heE
-  have heW : W.filter (fun v => v ∈ e) = e := by
-    ext v
-    simp only [Finset.mem_filter]
-    exact ⟨fun h => h.2, fun hv => ⟨hE_W e heE hv, hv⟩⟩
+  have heW : W.filter (fun v => v ∈ e) = e := by grind
   rw [heW]
   have h1 : (1 : ℚ) ≤ (e.card : ℚ) := by exact_mod_cast hH.nonempty_edge e heH
   calc H.wt e = 1 * H.wt e := (one_mul _).symm
@@ -1537,8 +1395,7 @@ lemma domain_card_ge_of_valid_spread {H : WeightedHypergraph N₀} {ℓ : ℕ} {
   have hmul : (N₀ : ℚ) * H.totalWeight ≤ ((U.card : ℚ) * K) * H.totalWeight := by
     have h := mul_le_mul_of_nonneg_left hineq (le_of_lt hN₀_q)
     have hrhs : (N₀ : ℚ) * ((U.card : ℚ) * (H.totalWeight * K / (N₀ : ℚ))) =
-        ((U.card : ℚ) * K) * H.totalWeight := by
-      field_simp [ne_of_gt hN₀_q]
+        ((U.card : ℚ) * K) * H.totalWeight := by grind
     linarith
   have hNK : (N₀ : ℚ) ≤ (U.card : ℚ) * K := le_of_mul_le_mul_right hmul hW_pos
   rwa [div_le_iff₀ hK]
@@ -1801,22 +1658,16 @@ theorem containerStep_spec :
       have hdel_le : shrinkDelta (j + 1) K ≤ 1 / (4 * K) := min_le_left _ _
       have hN₀_nonneg : (0 : ℚ) ≤ (N₀ : ℚ) := by positivity
       have h4K : 1 / (4 * K) * (N₀ : ℚ) ≤ (N₀ : ℚ) / K := by
-        have hdiff : (N₀ : ℚ) / K - 1 / (4 * K) * (N₀ : ℚ) = 3 * (N₀ : ℚ) / (4 * K) := by
-          field_simp [ne_of_gt hK]; ring
+        have hdiff : (N₀ : ℚ) / K - 1 / (4 * K) * (N₀ : ℚ) = 3 * (N₀ : ℚ) / (4 * K) := by grind
         have hnn : 0 ≤ 3 * (N₀ : ℚ) / (4 * K) := by positivity
         linarith
       refine ⟨Finset.Subset.refl _, Finset.empty_subset _, by simp, ?_, ?_, ?_⟩
-      · calc I.card ≤ s := le_of_lt hsmall
-          _ = 1 * s := (one_mul s).symm
-          _ ≤ (j + 2) * s := Nat.mul_le_mul_right s (by omega)
+      · grind
       · have h1 : shrinkDelta (j + 1) K * (N₀ : ℚ) ≤ 1 / (4 * K) * (N₀ : ℚ) :=
           mul_le_mul_of_nonneg_right hdel_le hN₀_nonneg
         simp only [Finset.card_empty, Nat.cast_zero, zero_add]
         linarith
-      · intro F_hat hI_Fhat hFhat_I
-        have hFhat_eq : F_hat = I := Finset.Subset.antisymm hFhat_I hI_Fhat
-        subst hFhat_eq
-        exact hstep_eq
+      · grind
     · have hs_le : s ≤ I.card := le_of_not_gt hsmall
       have hinv₀ : GreedyInvariant H (j + 2) U p K initGreedyState :=
         greedyInvariant_init H (j + 2) U p K hH hp hK hN₀
@@ -1844,23 +1695,10 @@ theorem containerStep_spec :
           exact if_pos hcase1
         rw [hstep_eq]
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-        · exact Finset.union_subset hF_I (hF'_sub.trans Finset.sdiff_subset)
-        · intro x hx
-          have hx' := hC_sub hx
-          rw [Finset.mem_sdiff, Finset.mem_sdiff] at hx'
-          rw [Finset.mem_sdiff, Finset.mem_union]
-          exact ⟨hx'.1.1, fun h => h.elim hx'.1.2 hx'.2⟩
-        · intro x hxI
-          by_cases hxF : x ∈ st.F
-          · exact Finset.mem_union_right _ (Finset.mem_union_left _ hxF)
-          · rcases Finset.mem_union.mp (hI₂_cov (Finset.mem_sdiff.mpr ⟨hxI, hxF⟩)) with hxC | hxF'
-            · exact Finset.mem_union_left _ hxC
-            · exact Finset.mem_union_right _ (Finset.mem_union_right _ hxF')
-        · have hF'_s : res.1.card ≤ (j + 1) * s := hF'_card
-          calc (st.F ∪ res.1).card
-              ≤ st.F.card + res.1.card := Finset.card_union_le _ _
-            _ ≤ s + (j + 1) * s := by omega
-            _ = (j + 2) * s := by ring
+        · grind
+        · grind
+        · grind
+        · grind
         · have hdel_le : shrinkDelta (j + 1) K ≤ shrinkDelta j (2 * K / α) := min_le_right _ _
           have h1 : shrinkDelta (j + 1) K * (N₀ : ℚ) ≤ shrinkDelta j (2 * K / α) * (N₀ : ℚ) :=
             mul_le_mul_of_nonneg_right hdel_le (by positivity)
@@ -1873,10 +1711,7 @@ theorem containerStep_spec :
             have := Finset.card_le_card hF_Fhat; omega
           have hst_hat : runGreedyRounds H (j + 2) U p K F_hat s initGreedyState = st :=
             hsand_rounds F_hat hF_Fhat hFhat_I
-          have hres1_Fhat : res.1 ⊆ F_hat \ st.F := by
-            intro x hx
-            have hx_notF : x ∉ st.F := (Finset.mem_sdiff.mp (hF'_sub hx)).2
-            exact Finset.mem_sdiff.mpr ⟨hFC_Fhat (Finset.mem_union_right _ hx), hx_notF⟩
+          have hres1_Fhat : res.1 ⊆ F_hat \ st.F := by grind
           have hFhat_sdiff_I : F_hat \ st.F ⊆ I \ st.F :=
             Finset.sdiff_subset_sdiff hFhat_I (Finset.Subset.refl _)
           have hrec_hat : containerStep j (U \ st.F) H₂ p (2 * K / α) (F_hat \ st.F) = res :=
@@ -1901,7 +1736,7 @@ theorem containerStep_spec :
         refine ⟨hF_I, Finset.filter_subset _ _, ?_, ?_, ?_, ?_⟩
         · intro u huI
           by_cases huF : u ∈ st.F
-          · exact Finset.mem_union_right _ huF
+          · grind
           · apply Finset.mem_union_left
             refine Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hIU huI, huF⟩, ?_⟩
             have hu_sdiff : u ∈ I \ st.F := Finset.mem_sdiff.mpr ⟨huI, huF⟩
@@ -1924,8 +1759,7 @@ theorem containerStep_spec :
               exact lt_of_mul_lt_mul_left h1 (le_of_lt hp)
             rw [le_div_iff₀ hN₀_q]
             linarith [mul_comm (N₀ : ℚ) (H.degWeight (st.R H) u)]
-        · calc st.F.card = 1 * s := by rw [one_mul, hF_card_eq]
-            _ ≤ (j + 2) * s := Nat.mul_le_mul_right s (by omega)
+        · grind
         · exact case2_shrink_bound hN₀ hp hp1 hK hH hsp hinv hlt_Hp
         · intro F_hat hF_Fhat hFhat_I
           have hF_sub' : st.F ⊆ F_hat := hF_Fhat
@@ -2049,8 +1883,7 @@ theorem buildContainer3_spec {H₃ : Finset (Finset (Fin N₀))} {p K ε : ℚ}
     dsimp only [buildContainer3]
     refine ⟨Finset.empty_subset _, ?_, ?_, Nat.zero_le _, Or.inr (by simp), fun _ _ _ => rfl⟩
     · simp
-    · intro x hx
-      exact Finset.mem_union_left _ (Finset.mem_inter.mp hx).2
+    · grind
   | t + 1, U, I, hIndep => by
     by_cases hsparse : ((H₃.filter (fun e => e ⊆ U)).card : ℚ) < ε * (H₃.card : ℚ)
     · have heq : buildContainer3 H₃ p K ε (t + 1) U I = (∅, U) := by
@@ -2059,8 +1892,7 @@ theorem buildContainer3_spec {H₃ : Finset (Finset (Fin N₀))} {p K ε : ℚ}
       rw [heq]
       refine ⟨Finset.empty_subset _, ?_, ?_, Nat.zero_le _, Or.inl hsparse, ?_⟩
       · simp
-      · intro x hx
-        exact Finset.mem_union_left _ (Finset.mem_inter.mp hx).2
+      · grind
       · intro F_hat _ _
         unfold buildContainer3
         exact if_pos hsparse
@@ -2077,9 +1909,7 @@ theorem buildContainer3_spec {H₃ : Finset (Finset (Fin N₀))} {p K ε : ℚ}
         containerStep_spec 2 U H_U p (K / ε) (I ∩ U)
           hN₀ hp hp1 hKe_pos hHU_valid hHU_sp Finset.inter_subset_right hIU_indep
       set FC₁ := containerStep 2 U H_U p (K / ε) (I ∩ U)
-      have hIndep_IC₁ : ∀ e ∈ H₃, ¬(e ⊆ I ∩ FC₁.2) := by
-        intro e he hsub
-        exact hIndep e he (hsub.trans Finset.inter_subset_left)
+      have hIndep_IC₁ : ∀ e ∈ H₃, ¬(e ⊆ I ∩ FC₁.2) := by grind
       obtain ⟨hF₂_sub, hC₂_sub, hIC₁_cov, hF₂_card, hC₂_or, hsand₂⟩ :=
         buildContainer3_spec hN₀ hp hp1 hK hε hH₃_card hH₃_pos hsp₀ t FC₁.2 (I ∩ FC₁.2) hIndep_IC₁
       set FC₂ := buildContainer3 H₃ p K ε t FC₁.2 (I ∩ FC₁.2)
@@ -2088,11 +1918,7 @@ theorem buildContainer3_spec {H₃ : Finset (Finset (Fin N₀))} {p K ε : ℚ}
         exact if_neg hsparse
       rw [hstep_eq]
       have hFC₁_2_U : FC₁.2 ⊆ U := hC₁_sub.trans Finset.sdiff_subset
-      have hF₂_IU : FC₂.1 ⊆ I ∩ U := by
-        intro x hx
-        have hx' := hF₂_sub hx
-        rw [Finset.mem_inter, Finset.mem_inter] at hx'
-        exact Finset.mem_inter.mpr ⟨hx'.1.1, hFC₁_2_U hx'.2⟩
+      have hF₂_IU : FC₂.1 ⊆ I ∩ U := by grind
       refine ⟨Finset.union_subset hF₁_sub hF₂_IU, ?_, ?_, ?_, ?_, ?_⟩
       · -- `FC₂.2 ⊆ U \ (FC₁.1 ∪ FC₂.1)`
         intro x hx
@@ -2105,13 +1931,8 @@ theorem buildContainer3_spec {H₃ : Finset (Finset (Fin N₀))} {p K ε : ℚ}
       · -- `I ∩ U ⊆ FC₂.2 ∪ (FC₁.1 ∪ FC₂.1)`
         intro x hxIU
         rcases Finset.mem_union.mp (hIU_cov hxIU) with hxC₁ | hxF₁
-        · have hxI : x ∈ I := (Finset.mem_inter.mp hxIU).1
-          have hxIC₁ : x ∈ (I ∩ FC₁.2) ∩ FC₁.2 :=
-            Finset.mem_inter.mpr ⟨Finset.mem_inter.mpr ⟨hxI, hxC₁⟩, hxC₁⟩
-          rcases Finset.mem_union.mp (hIC₁_cov hxIC₁) with hxC₂ | hxF₂
-          · exact Finset.mem_union_left _ hxC₂
-          · exact Finset.mem_union_right _ (Finset.mem_union_right _ hxF₂)
-        · exact Finset.mem_union_right _ (Finset.mem_union_left _ hxF₁)
+        · grind
+        · grind
       · -- `(FC₁.1 ∪ FC₂.1).card ≤ 3 * (t + 1) * s`
         calc (FC₁.1 ∪ FC₂.1).card
             ≤ FC₁.1.card + FC₂.1.card := Finset.card_union_le _ _
@@ -2120,9 +1941,7 @@ theorem buildContainer3_spec {H₃ : Finset (Finset (Fin N₀))} {p K ε : ℚ}
       · -- Either `< ε * |H₃|` or cumulative shrinkage by `(t + 1) * shrinkDelta`!
         rcases hC₂_or with hlt | hshr₂
         · exact Or.inl hlt
-        · right
-          push_cast
-          linarith
+        · grind
       · -- Sandwich invariance for `buildContainer3`!
         intro F_hat hFC_Fhat hFhat_I
         have hF₁_FhatU : FC₁.1 ⊆ F_hat ∩ U :=
@@ -2185,9 +2004,7 @@ theorem exists_fingerprint_for_indep {H₃ : Finset (Finset (Fin N₀))} {p K ε
     rw [canonicalContainer_def]
     exact congrArg Prod.snd (hsand FC.1 (Finset.Subset.refl _) hF_I)
   refine ⟨FC.1, hF_I, hF_card, ?_, ?_⟩
-  · rw [hcanon_eq]
-    intro x hxI
-    exact hI_cov (Finset.mem_inter.mpr ⟨hxI, Finset.mem_univ x⟩)
+  · grind
   · rw [hcanon_eq]
     rcases h_or with hlt | hshr
     · exact hlt
@@ -2317,8 +2134,8 @@ lemma card_grid_cylinder {A : ℕ} (hAm : A ≤ m) (hm : 0 < m)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_attach,
         true_and, Subtype.exists]
       constructor
-      · intro hx; exact ⟨x.val, Finset.mem_range.mpr hx, Fin.ext rfl⟩
-      · rintro ⟨k, hk, rfl⟩; exact Finset.mem_range.mp hk
+      · grind
+      · grind
     rw [heq, Finset.card_image_of_injective]
     · simp
     · intro a b hab
@@ -2327,11 +2144,7 @@ lemma card_grid_cylinder {A : ℕ} (hAm : A ≤ m) (hm : 0 < m)
   have hsum_Z : (∑ x : Fin m, (if A ≤ x.val then (1 : ℚ) else 0)) = (m : ℚ) - (A : ℚ) := by
     have htot : (∑ x : Fin m, ((if x.val < A then (1 : ℚ) else 0) + (if A ≤ x.val then 1 else 0))) =
         (m : ℚ) := by
-      have h1 : ∀ x : Fin m, (if x.val < A then (1 : ℚ) else 0) + (if A ≤ x.val then 1 else 0) = 1 := by
-        intro x
-        by_cases h : x.val < A
-        · simp [h, not_le_of_gt h]
-        · simp [h, le_of_not_gt h]
+      have h1 : ∀ x : Fin m, (if x.val < A then (1 : ℚ) else 0) + (if A ≤ x.val then 1 else 0) = 1 := by grind
       simp [h1]
     rw [Finset.sum_add_distrib, hsum_P] at htot
     linarith
@@ -2343,7 +2156,7 @@ lemma card_grid_cylinder {A : ℕ} (hAm : A ≤ m) (hm : 0 < m)
     by_cases hiP : i ∈ P
     · simp [hiP, hsum_P]
     · by_cases hiZ : i ∈ Z
-      · simp [hiP, hiZ, hsum_Z]
+      · grind
       · simp [hiP, hiZ]
   have hm_q : (m : ℚ) ≠ 0 := by exact_mod_cast ne_of_gt hm
   have hfactor_norm : ∀ i : Fin N₀,
@@ -2355,9 +2168,7 @@ lemma card_grid_cylinder {A : ℕ} (hAm : A ≤ m) (hm : 0 < m)
     by_cases hiP : i ∈ P
     · have hi_notZ : i ∉ Z := Finset.disjoint_left.mp hdisj hiP
       simp [hiP, hi_notZ]; field_simp [hm_q]
-    · by_cases hiZ : i ∈ Z
-      · simp [hiP, hiZ]; field_simp [hm_q]
-      · simp [hiP, hiZ]
+    · grind
   simp only [hfactor_norm]
   rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib]
   have hp1 : (∏ _i : Fin N₀, (m : ℚ)) = (m : ℚ) ^ N₀ := by simp
@@ -2421,8 +2232,7 @@ lemma sum_pow_card_le_bernstein (N₀ L : ℕ) {q lam : ℚ} (hq : 0 ≤ q) (hla
         rw [add_comm 1 (q / lam), hbinom]
         refine Finset.sum_congr rfl (fun k _ => ?_)
         have hfib : ((Finset.univ : Finset (Fin N₀)).powerset.filter (fun F => F.card = k)) =
-            (Finset.univ : Finset (Fin N₀)).powersetCard k := by
-          ext F; simp [Finset.mem_powersetCard]
+            (Finset.univ : Finset (Fin N₀)).powersetCard k := by grind
         rw [hfib]
         have hconst : ∀ F ∈ (Finset.univ : Finset (Fin N₀)).powersetCard k,
             (q / lam) ^ F.card = (q / lam) ^ k :=
@@ -2445,8 +2255,7 @@ lemma sum_tail_subsets_le {N₀ : ℕ} (U : Finset (Fin N₀)) (B_del : ℕ) {q 
     intro E hE
     rcases Finset.mem_filter.mp hE with ⟨hEU_pow, hEc⟩
     have hEU : E ⊆ U := Finset.mem_powerset.mp hEU_pow
-    have hsdiff : (U \ E).card = U.card - E.card := by
-      have h := Finset.card_sdiff_add_card_eq_card hEU; omega
+    have hsdiff : (U \ E).card = U.card - E.card := by grind
     rw [hsdiff]
     have hpow2 : (1 : ℚ) ≤ (2 : ℚ) ^ (B_del - E.card) := one_le_pow₀ (by norm_num)
     have hsplit : (2 : ℚ) ^ B_del = (2 : ℚ) ^ (B_del - E.card) * (2 : ℚ) ^ E.card := by
@@ -2457,10 +2266,8 @@ lemma sum_tail_subsets_le {N₀ : ℕ} (U : Finset (Fin N₀)) (B_del : ℕ) {q 
         = 1 * (q ^ E.card * (1 - q) ^ (U.card - E.card)) := (one_mul _).symm
       _ ≤ (2 : ℚ) ^ (B_del - E.card) * (q ^ E.card * (1 - q) ^ (U.card - E.card)) :=
           mul_le_mul_of_nonneg_right hpow2 (by positivity)
-      _ = (2 : ℚ) ^ (B_del - E.card) * ((2 : ℚ) ^ E.card * (q / 2) ^ E.card * (1 - q) ^ (U.card - E.card)) := by
-          rw [hcancel]
-      _ = (2 : ℚ) ^ B_del * ((q / 2) ^ E.card * (1 - q) ^ (U.card - E.card)) := by
-          rw [hsplit]; ring
+      _ = (2 : ℚ) ^ (B_del - E.card) * ((2 : ℚ) ^ E.card * (q / 2) ^ E.card * (1 - q) ^ (U.card - E.card)) := by grind
+      _ = (2 : ℚ) ^ B_del * ((q / 2) ^ E.card * (1 - q) ^ (U.card - E.card)) := by grind
   calc (∑ E ∈ U.powerset.filter (fun E => E.card ≤ B_del), q ^ E.card * (1 - q) ^ (U \ E).card)
       ≤ ∑ E ∈ U.powerset.filter (fun E => E.card ≤ B_del),
           (2 : ℚ) ^ B_del * ((q / 2) ^ E.card * (1 - q) ^ (U.card - E.card)) :=
@@ -2481,8 +2288,7 @@ lemma sum_tail_subsets_le {N₀ : ℕ} (U : Finset (Fin N₀)) (B_del : ℕ) {q 
         rw [hbase] at hbinom
         rw [hbinom]
         refine Finset.sum_congr rfl (fun k _ => ?_)
-        have hfib : (U.powerset.filter (fun E => E.card = k)) = U.powersetCard k := by
-          ext E; simp [Finset.mem_powersetCard]
+        have hfib : (U.powerset.filter (fun E => E.card = k)) = U.powersetCard k := by grind
         rw [hfib]
         have hconst : ∀ E ∈ U.powersetCard k,
             (q / 2) ^ E.card * (1 - q) ^ (U.card - E.card) =
@@ -2606,9 +2412,7 @@ theorem completeGraph_forcesMonoTriangle :
     let v0 : Fin (ramseyBound 1) := ⟨0, by decide⟩
     let v1 : Fin (ramseyBound 1) := ⟨1, by decide⟩
     let v2 : Fin (ramseyBound 1) := ⟨2, by decide⟩
-    refine ⟨v0, v1, v2, by simp [v0, v1], by simp [v1, v2], by simp [v0, v2], ?_, ?_⟩
-    · exact Subsingleton.elim _ _
-    · exact Subsingleton.elim _ _
+    refine ⟨v0, v1, v2, by simp [v0, v1], by simp [v1, v2], by simp [v0, v2], ?_, ?_⟩ <;> exact Subsingleton.elim _ _
   | r + 2, _, col => by
     let R' := ramseyBound (r + 1)
     have hR'_ge3 : 3 ≤ R' := ramseyBound_ge_three (by omega)
@@ -2653,23 +2457,14 @@ theorem completeGraph_forcesMonoTriangle :
         by rw [hcol_v0u, hcol_uw], by rw [hcol_uw, hcol_v0w]⟩
     · -- Every distinct pair `u ≠ w` in `S` has `col s(u, w) ≠ c₀`!
       -- Biject `Fin R' ≃ S` and map `Fin (r + 2) \ {c₀}` to `Fin (r + 1)` via `c₀.predAbove`!
-      have hex_c₀_neg : ∀ u ∈ S, ∀ w ∈ S, u ≠ w → col s(u, w) ≠ c₀ := by
-        intro u hu w hw huw hcol
-        exact hex_c₀ ⟨u, hu, w, hw, huw, hcol⟩
+      have hex_c₀_neg : ∀ u ∈ S, ∀ w ∈ S, u ≠ w → col s(u, w) ≠ c₀ := by grind
       have hcard_S : Fintype.card S = R' := by simpa using hS_card
       let embS : Fin R' ≃ S := (Fintype.equivFinOfCardEq hcard_S).symm
       let shrinkColor : Fin (r + 2) → Fin (r + 1) := fun c =>
         if hlt : c.val < c₀.val then ⟨c.val, by omega⟩
         else ⟨c.val - 1, by omega⟩
       have hshrink_inj_away : ∀ a b : Fin (r + 2), a ≠ c₀ → b ≠ c₀ →
-          shrinkColor a = shrinkColor b → a = b := by
-        intro a b ha hb heq
-        have ha_ne : a.val ≠ c₀.val := Fin.val_ne_of_ne ha
-        have hb_ne : b.val ≠ c₀.val := Fin.val_ne_of_ne hb
-        have hval := congrArg Fin.val heq
-        simp only [shrinkColor] at hval
-        by_cases hal : a.val < c₀.val <;> by_cases hbl : b.val < c₀.val <;>
-          simp [hal, hbl] at hval <;> ext <;> omega
+          shrinkColor a = shrinkColor b → a = b := by grind
       let col' : Sym2 (Fin R') → Fin (r + 1) :=
         Sym2.lift ⟨fun i j => shrinkColor (col s((embS i).1, (embS j).1)), by
           intro i j; simp [Sym2.eq_swap]⟩
@@ -2734,19 +2529,12 @@ lemma triangleEdgeIndices_injective (n : ℕ) :
     intro t htc x
     constructor
     · intro hxt
-      have hrem : 1 ≤ (t.erase x).card := by
-        rw [Finset.card_erase_of_mem hxt]; omega
+      have hrem : 1 ≤ (t.erase x).card := by grind
       obtain ⟨y, hy⟩ := Finset.card_pos.mp hrem
       have hy_ne : y ≠ x := (Finset.mem_erase.mp hy).1
       have hyt : y ∈ t := (Finset.mem_erase.mp hy).2
       let pair : Finset (Fin n) := {x, y}
-      have hpair_mem : pair ∈ t.powersetCard 2 := by
-        rw [Finset.mem_powersetCard]
-        refine ⟨?_, Finset.card_pair hy_ne.symm⟩
-        intro z hz
-        rcases Finset.mem_insert.mp hz with rfl | hzy
-        · exact hxt
-        · rw [Finset.mem_singleton.mp hzy]; exact hyt
+      have hpair_mem : pair ∈ t.powersetCard 2 := by grind
       have hpair_comp : pair ∈ completeEdges n := by
         rw [completeEdges, Finset.mem_powersetCard]
         exact ⟨Finset.subset_univ _, Finset.card_pair hy_ne.symm⟩
@@ -2854,10 +2642,7 @@ theorem triangleHypergraph_isSpread (m : ℕ) (hm : 1 ≤ m) :
     rw [hfilt, hwt, Finset.sum_const, nsmul_eq_mul, mul_one]
   rw [hcodeg_eq_card, hM_eq]
   have hrhs_rw : (n.choose 3 : ℚ) * 3 * p ^ (X.card - 1) / (N₀ : ℚ) =
-      (m : ℚ) ^ 2 * p ^ (X.card - 1) := by
-    calc (n.choose 3 : ℚ) * 3 * p ^ (X.card - 1) / (N₀ : ℚ)
-        = ((3 : ℚ) * (n.choose 3 : ℚ) / (N₀ : ℚ)) * p ^ (X.card - 1) := by ring
-      _ = (m : ℚ) ^ 2 * p ^ (X.card - 1) := by rw [h_abs]
+      (m : ℚ) ^ 2 * p ^ (X.card - 1) := by grind
   rw [hrhs_rw]
   by_cases hX4 : 4 ≤ X.card
   · -- `|X| ≥ 4`: no 3-element hyperedge can contain `X`, so count is `0`!
@@ -3023,7 +2808,7 @@ lemma choose_absorption {n R k : ℕ} (hR : k ≤ R) (_hn : R ≤ n) :
     R.choose k * n.choose R = n.choose k * (n - k).choose (R - k) := by
   rw [mul_comm, Nat.choose_mul hR]
 
-lemma card_powersetCard_superset {n R : ℕ} {A : Finset (Fin n)} (hAR : A.card ≤ R) :
+lemma card_powersetCard_superset {n R : ℕ} {A : Finset (Fin n)} (hAR : A.card ≤ R := by omega) :
     (((Finset.univ : Finset (Fin n)).powersetCard R).filter (fun S => A ⊆ S)).card =
       (n - A.card).choose (R - A.card) := by
   let rest : Finset (Fin n) := Finset.univ \ A
@@ -3232,7 +3017,7 @@ theorem ramsey_supersaturation {r n : ℕ} (hr : 1 ≤ r)
           refine Finset.sum_congr rfl (fun i _ => ?_)
           have hc2 : ((edgeIndexEquiv n) i).1.card = 2 :=
             (Finset.mem_powersetCard.mp ((edgeIndexEquiv n) i).2).2
-          have h := card_powersetCard_superset (R := R) (A := ((edgeIndexEquiv n) i).1) (by omega)
+          have h := card_powersetCard_superset (R := R) (A := ((edgeIndexEquiv n) i).1)
           simpa [allR, hc2] using h
       _ = U_uncov.card * (n - 2).choose (R - 2) := by simp
   have htri_img_card : ∀ c : Fin r,
@@ -3265,7 +3050,7 @@ theorem ramsey_supersaturation {r n : ℕ} (hr : 1 ≤ r)
               (allR.filter (fun S => t ⊆ S)).card = (n - 3).choose (R - 3) := by
             intro t ht
             have hc3 : t.card = 3 := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp ht).1).2
-            have h := card_powersetCard_superset (R := R) (A := t) (by omega)
+            have h := card_powersetCard_superset (R := R) (A := t)
             simpa [allR, hc3] using h
           rw [Finset.sum_congr rfl hinner, Finset.sum_const, smul_eq_mul, htri_img_card c]
       _ = (∑ c : Fin r, ((triangleHypergraph n).filter (fun e => e ⊆ C c)).card) *
@@ -4257,16 +4042,6 @@ private lemma combine_prob_factors
         rw [pow_succ, ← mul_assoc, ← mul_pow]
         norm_num
 
-/-- Elementary inequality `n ≤ 2 ^ n` for all `n : ℕ`. -/
-private lemma le_two_pow_self (n : ℕ) : n ≤ 2 ^ n := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    have h1 : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by decide)
-    rw [pow_succ]
-    omega
-
-
 /-! ## Parameterized Container Union Bound Lemma -/
 
 private lemma disjoint_biUnion_card_eq {α β : Type*} [DecidableEq α] [DecidableEq β]
@@ -4286,7 +4061,6 @@ private lemma disjoint_biUnion_card_eq {α β : Type*} [DecidableEq α] [Decidab
   rw [Finset.biUnion_insert, Finset.card_union_of_disjoint hx_disj, Finset.sum_insert hxT,
       ih hT_disj]
 
-set_option maxHeartbeats 800000 in
 /-- Parameterized core union-bound lemma on `Ω = Fin N₀ → Fin m`:
 Given ANY parameters `(r, B, A, K_m, C_obs, T)` satisfying the polynomial bounds, the set of
 configurations `ω` with `≤ B_del` deleted edges whose purged graph fails `r`-color triangle-Ramsey
@@ -5020,11 +4794,6 @@ noncomputable def blockList : ℕ → List FiniteGraph
     let W := Classical.choose (exists_ramsey_avoiding_family (k + 2) (by omega) ℱ hℱ)
     W :: prev
 
-lemma blockList_length (k : ℕ) : (blockList k).length = k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [blockList, ih]
-
 /-- `blockGraph k` (`k : ℕ`) is the `k`-th sparse triangle-Ramsey block (`W_k → (K₃)²_{k + 2}`). -/
 noncomputable def blockGraph (k : ℕ) : FiniteGraph :=
   match blockList (k + 1) with
@@ -5126,10 +4895,6 @@ def hereditaryClassInd : Set FiniteGraph :=
   { H | ∃ k : ℕ, InducesInto H (blockGraph k) }
 
 lemma hereditaryClassOrd_closed : ClosedUnderSubgraphs hereditaryClassOrd := by
-  intro G ⟨k, hk⟩ H hHG
-  exact ⟨k, hHG.trans hk⟩
-
-lemma hereditaryClassInd_closed : ClosedUnderInducedSubgraphs hereditaryClassInd := by
   intro G ⟨k, hk⟩ H hHG
   exact ⟨k, hHG.trans hk⟩
 
@@ -5248,20 +5013,6 @@ theorem not_forcesMonoTriangle_infinite_of_ord {V : Type*} (G : SimpleGraph V)
     intro H ⟨φ, hφ_inj, hφ_iff⟩
     exact hAge H ⟨φ, hφ_inj, fun u v h => (hφ_iff u v).mp h⟩
   obtain ⟨m, _, hnot_m⟩ := exists_finite_palette_obstruction G hIndAge
-  intro hFC
-  let embN : ℕ ↪ C := Infinite.natEmbedding C
-  let ι : Fin m → C := fun i => embN i.val
-  have hι : Function.Injective ι := fun a b hab => Fin.ext (embN.injective hab)
-  exact hnot_m (forcesMonoTriangle_of_palette_inj ι hι hFC)
-
-theorem not_forcesMonoTriangle_infinite_of_ind {V : Type*} (G : SimpleGraph V)
-    (hAge : AllFiniteInducedSubgraphsIn G hereditaryClassInd)
-    (C : Type*) [Infinite C] :
-    ¬ForcesMonoTriangle G C := by
-  have hIndOrd : AllFiniteInducedSubgraphsIn G hereditaryClassOrd := by
-    intro H hH
-    exact hereditaryClassInd_subset_ord (hAge H hH)
-  obtain ⟨m, _, hnot_m⟩ := exists_finite_palette_obstruction G hIndOrd
   intro hFC
   let embN : ℕ ↪ C := Infinite.natEmbedding C
   let ι : Fin m → C := fun i => embN i.val

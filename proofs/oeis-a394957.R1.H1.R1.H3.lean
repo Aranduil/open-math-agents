@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a394957_R1_H1_R1
+open Bool (and_eq_true)
+open Finset (mem_filter mem_product mem_range)
 
 -- Rows 351 to 400: each row of binomials is generated multiplicatively and all pair sums are
 -- shown distinct: a collision c_i + c_j = c_k + c_l with i < k <= l < j forces c_j <= 2 c_l, so
@@ -77,10 +79,10 @@ theorem sums_nodup : ∀ L : List ℕ, L.Pairwise (· < ·) → CP L → (sums L
     have ihn := ih hp.2 hc'
     have hrn : rest.Nodup := hp.2.imp (fun h => ne_of_lt h)
     simp only [sums]
-    refine List.nodup_cons.mpr ⟨?_, List.Nodup.append (hrn.map (add_right_injective a)) ihn ?_⟩
+    refine List.nodup_cons.2 ⟨?_, List.Nodup.append (hrn.map (add_right_injective a)) ihn ?_⟩
     · intro hm
-      rcases List.mem_append.mp hm with hm | hm
-      · obtain ⟨b, hb, e⟩ := List.mem_map.mp hm
+      rcases List.mem_append.1 hm with hm | hm
+      · obtain ⟨b, hb, e⟩ := List.mem_map.1 hm
         have := hp.1 b hb
         omega
       · obtain ⟨x, hx, y, hy, e⟩ := sums_mem rest _ hm
@@ -88,7 +90,7 @@ theorem sums_nodup : ∀ L : List ℕ, L.Pairwise (· < ·) → CP L → (sums L
         have := hp.1 y hy
         omega
     · intro z hz1 hz2
-      obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hz1
+      obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hz1
       obtain ⟨x, hx, y, hy, e⟩ := sums_mem rest _ hz2
       have hax := hp.1 x hx
       have hay := hp.1 y hy
@@ -122,14 +124,14 @@ theorem shiftOK_spec (D y : ℕ) : ∀ f (A B : List ℕ), A.Pairwise (· < ·) 
       cases B with
       | nil => simp at ht'
       | cons t ts =>
-        have hA' := List.pairwise_cons.mp hA
-        have hB' := List.pairwise_cons.mp hB
+        have hA' := List.pairwise_cons.1 hA
+        have hB' := List.pairwise_cons.1 hB
         have hxle : x ≤ x' := by
-          rcases List.mem_cons.mp hx' with e1 | hm
+          rcases List.mem_cons.1 hx' with e1 | hm
           · omega
           · exact le_of_lt (hA'.1 x' hm)
         have htle : t ≤ t' := by
-          rcases List.mem_cons.mp ht' with e1 | hm
+          rcases List.mem_cons.1 ht' with e1 | hm
           · omega
           · exact le_of_lt (hB'.1 t' hm)
         rw [shiftOK] at h
@@ -141,11 +143,11 @@ theorem shiftOK_spec (D y : ℕ) : ∀ f (A B : List ℕ), A.Pairwise (· < ·) 
         rw [if_neg h2] at h
         by_cases h3 : x < t + D
         · rw [if_pos h3] at h
-          rcases List.mem_cons.mp hx' with e1 | hm
+          rcases List.mem_cons.1 hx' with e1 | hm
           · omega
           · exact ih xs (t :: ts) hA'.2 hB h x' hm t' ht' hxy e
         · rw [if_neg h3] at h
-          rcases List.mem_cons.mp ht' with e1 | hm
+          rcases List.mem_cons.1 ht' with e1 | hm
           · omega
           · exact ih (x :: xs) ts hA hB'.2 h x' hx' t' hm hxy e
 
@@ -167,11 +169,11 @@ theorem inner_spec (G : List ℕ) (y : ℕ) : ∀ M : List ℕ, M.Pairwise (· <
     rw [List.pairwise_cons] at hp
     rw [inner] at h
     split_ifs at h with hc
-    · rw [Bool.and_eq_true] at h
-      rcases List.mem_cons.mp hb with rfl | hb
+    · rw [and_eq_true] at h
+      rcases List.mem_cons.1 hb with rfl | hb
       · exact h.1
       · exact ih hp.2 h.2 b hb hb2
-    · rcases List.mem_cons.mp hb with rfl | hb
+    · rcases List.mem_cons.1 hb with rfl | hb
       · omega
       · have := hp.1 b hb; omega
 
@@ -182,14 +184,14 @@ theorem outer_spec (G : List ℕ) : ∀ M : List ℕ, M.Pairwise (· < ·) → o
   | nil => intro _ _ y hy; simp at hy
   | cons c cs ih =>
     intro hp h y hy b hb hyb hb2
-    rw [outer, Bool.and_eq_true] at h
-    have hp' := List.pairwise_cons.mp hp
-    rcases List.mem_cons.mp hy with ey | hy2
+    rw [outer, and_eq_true] at h
+    have hp' := List.pairwise_cons.1 hp
+    rcases List.mem_cons.1 hy with ey | hy2
     · subst ey
-      rcases List.mem_cons.mp hb with eb | hb3
+      rcases List.mem_cons.1 hb with eb | hb3
       · omega
       · exact inner_spec G y cs hp'.2 h.1 b hb3 hb2
-    · rcases List.mem_cons.mp hb with eb | hb3
+    · rcases List.mem_cons.1 hb with eb | hb3
       · have := hp'.1 y hy2; omega
       · exact ih hp'.2 h.2 y hy2 b hb3 hyb hb2
 
@@ -207,19 +209,19 @@ theorem incr_chain : ∀ l : List ℕ, incr l = true → List.IsChain (· < ·) 
   | [], _ => List.IsChain.nil
   | [_], _ => List.IsChain.singleton _
   | a :: b :: rest, h => by
-      simp only [incr, Bool.and_eq_true, decide_eq_true_eq] at h
-      exact List.isChain_cons_cons.mpr ⟨h.1, incr_chain (b :: rest) h.2⟩
+      simp only [incr, and_eq_true, decide_eq_true_eq] at h
+      exact List.isChain_cons_cons.2 ⟨h.1, incr_chain (b :: rest) h.2⟩
 
 theorem incr_nodup (l : List ℕ) (h : incr l = true) : l.Nodup :=
-  (List.isChain_iff_pairwise.mp (incr_chain l h)).imp (fun h => ne_of_lt h)
+  (List.isChain_iff_pairwise.1 (incr_chain l h)).imp (fun h => ne_of_lt h)
 
 def chk (n : ℕ) : Bool := incr (rowGen n (n / 2 + 1) 0 1) && outer (rowGen n (n / 2 + 1) 0 1) (rowGen n (n / 2 + 1) 0 1)
 
 theorem chk_spec (n : ℕ) (h : chk n = true) : (n / 2 + 2).choose 2 ≤ (sumset n).card := by
   have hcs : rowGen n (n / 2 + 1) 0 1 = rowGen n (n / 2 + 1) 0 (n.choose 0) := by
     rw [Nat.choose_zero_right]
-  simp only [chk, Bool.and_eq_true] at h
-  have hpw := List.isChain_iff_pairwise.mp (incr_chain _ h.1)
+  simp only [chk, and_eq_true] at h
+  have hpw := List.isChain_iff_pairwise.1 (incr_chain _ h.1)
   have hnd : (sums (rowGen n (n / 2 + 1) 0 1)).Nodup :=
     sums_nodup _ hpw (chkC_spec _ hpw h.2)
   have hsub : (sums (rowGen n (n / 2 + 1) 0 1)).toFinset ⊆ sumset n := by
@@ -232,8 +234,8 @@ theorem chk_spec (n : ℕ) (h : chk n = true) : (n / 2 + 2).choose 2 ≤ (sumset
     unfold sumset
     rw [Finset.mem_image]
     rcases le_total i j with hij | hij
-    · exact ⟨(i, j), by simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]; omega, rfl⟩
-    · exact ⟨(j, i), by simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]; omega,
+    · exact ⟨(i, j), by simp only [mem_filter, mem_product, mem_range]; omega, rfl⟩
+    · exact ⟨(j, i), by simp only [mem_filter, mem_product, mem_range]; omega,
         Nat.add_comm _ _⟩
   have hcard := Finset.card_le_card hsub
   rw [List.toFinset_card_of_nodup hnd] at hcard
@@ -247,125 +249,60 @@ theorem chk_spec (n : ℕ) (h : chk n = true) : (n / 2 + 2).choose 2 ≤ (sumset
 
 def exList : List ℕ := [357, 358, 359, 396, 397, 398]
 
-def allChk : ℕ → ℕ → Bool
-  | _, 0 => true
-  | lo, k + 1 => (decide (lo ∈ exList) || chk lo) && allChk (lo + 1) k
-
-theorem allChk_spec : ∀ k lo, allChk lo k = true →
-    ∀ n, lo ≤ n → n < lo + k → n ∈ exList ∨ chk n = true := by
-  intro k
-  induction k with
-  | zero => intro lo _ n h1 h2; omega
-  | succ k ih =>
-    intro lo h n h1 h2
-    simp only [allChk, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
-    by_cases hn : n = lo
-    · subst hn; exact h.1
-    · exact ih (lo + 1) h.2 n (by omega) (by omega)
-
 set_option maxHeartbeats 0 in
 section
 set_option maxRecDepth 100000 in
 section
-theorem chunk0 : allChk 351 1 = true := by decide +kernel
-
-theorem chunk1 : allChk 352 1 = true := by decide +kernel
-
-theorem chunk2 : allChk 353 1 = true := by decide +kernel
-
-theorem chunk3 : allChk 354 1 = true := by decide +kernel
-
-theorem chunk4 : allChk 355 1 = true := by decide +kernel
-
-theorem chunk5 : allChk 356 1 = true := by decide +kernel
-
-theorem chunk6 : allChk 357 1 = true := by decide +kernel
-
-theorem chunk7 : allChk 358 1 = true := by decide +kernel
-
-theorem chunk8 : allChk 359 1 = true := by decide +kernel
-
-theorem chunk9 : allChk 360 1 = true := by decide +kernel
-
-theorem chunk10 : allChk 361 1 = true := by decide +kernel
-
-theorem chunk11 : allChk 362 1 = true := by decide +kernel
-
-theorem chunk12 : allChk 363 1 = true := by decide +kernel
-
-theorem chunk13 : allChk 364 1 = true := by decide +kernel
-
-theorem chunk14 : allChk 365 1 = true := by decide +kernel
-
-theorem chunk15 : allChk 366 1 = true := by decide +kernel
-
-theorem chunk16 : allChk 367 1 = true := by decide +kernel
-
-theorem chunk17 : allChk 368 1 = true := by decide +kernel
-
-theorem chunk18 : allChk 369 1 = true := by decide +kernel
-
-theorem chunk19 : allChk 370 1 = true := by decide +kernel
-
-theorem chunk20 : allChk 371 1 = true := by decide +kernel
-
-theorem chunk21 : allChk 372 1 = true := by decide +kernel
-
-theorem chunk22 : allChk 373 1 = true := by decide +kernel
-
-theorem chunk23 : allChk 374 1 = true := by decide +kernel
-
-theorem chunk24 : allChk 375 1 = true := by decide +kernel
-
-theorem chunk25 : allChk 376 1 = true := by decide +kernel
-
-theorem chunk26 : allChk 377 1 = true := by decide +kernel
-
-theorem chunk27 : allChk 378 1 = true := by decide +kernel
-
-theorem chunk28 : allChk 379 1 = true := by decide +kernel
-
-theorem chunk29 : allChk 380 1 = true := by decide +kernel
-
-theorem chunk30 : allChk 381 1 = true := by decide +kernel
-
-theorem chunk31 : allChk 382 1 = true := by decide +kernel
-
-theorem chunk32 : allChk 383 1 = true := by decide +kernel
-
-theorem chunk33 : allChk 384 1 = true := by decide +kernel
-
-theorem chunk34 : allChk 385 1 = true := by decide +kernel
-
-theorem chunk35 : allChk 386 1 = true := by decide +kernel
-
-theorem chunk36 : allChk 387 1 = true := by decide +kernel
-
-theorem chunk37 : allChk 388 1 = true := by decide +kernel
-
-theorem chunk38 : allChk 389 1 = true := by decide +kernel
-
-theorem chunk39 : allChk 390 1 = true := by decide +kernel
-
-theorem chunk40 : allChk 391 1 = true := by decide +kernel
-
-theorem chunk41 : allChk 392 1 = true := by decide +kernel
-
-theorem chunk42 : allChk 393 1 = true := by decide +kernel
-
-theorem chunk43 : allChk 394 1 = true := by decide +kernel
-
-theorem chunk44 : allChk 395 1 = true := by decide +kernel
-
-theorem chunk45 : allChk 396 1 = true := by decide +kernel
-
-theorem chunk46 : allChk 397 1 = true := by decide +kernel
-
-theorem chunk47 : allChk 398 1 = true := by decide +kernel
-
-theorem chunk48 : allChk 399 1 = true := by decide +kernel
-
-theorem chunk49 : allChk 400 1 = true := by decide +kernel
+theorem chunk0 : 351 ∈ exList ∨ chk 351 = true := by decide +kernel
+theorem chunk1 : 352 ∈ exList ∨ chk 352 = true := by decide +kernel
+theorem chunk2 : 353 ∈ exList ∨ chk 353 = true := by decide +kernel
+theorem chunk3 : 354 ∈ exList ∨ chk 354 = true := by decide +kernel
+theorem chunk4 : 355 ∈ exList ∨ chk 355 = true := by decide +kernel
+theorem chunk5 : 356 ∈ exList ∨ chk 356 = true := by decide +kernel
+theorem chunk6 : 357 ∈ exList ∨ chk 357 = true := by decide +kernel
+theorem chunk7 : 358 ∈ exList ∨ chk 358 = true := by decide +kernel
+theorem chunk8 : 359 ∈ exList ∨ chk 359 = true := by decide +kernel
+theorem chunk9 : 360 ∈ exList ∨ chk 360 = true := by decide +kernel
+theorem chunk10 : 361 ∈ exList ∨ chk 361 = true := by decide +kernel
+theorem chunk11 : 362 ∈ exList ∨ chk 362 = true := by decide +kernel
+theorem chunk12 : 363 ∈ exList ∨ chk 363 = true := by decide +kernel
+theorem chunk13 : 364 ∈ exList ∨ chk 364 = true := by decide +kernel
+theorem chunk14 : 365 ∈ exList ∨ chk 365 = true := by decide +kernel
+theorem chunk15 : 366 ∈ exList ∨ chk 366 = true := by decide +kernel
+theorem chunk16 : 367 ∈ exList ∨ chk 367 = true := by decide +kernel
+theorem chunk17 : 368 ∈ exList ∨ chk 368 = true := by decide +kernel
+theorem chunk18 : 369 ∈ exList ∨ chk 369 = true := by decide +kernel
+theorem chunk19 : 370 ∈ exList ∨ chk 370 = true := by decide +kernel
+theorem chunk20 : 371 ∈ exList ∨ chk 371 = true := by decide +kernel
+theorem chunk21 : 372 ∈ exList ∨ chk 372 = true := by decide +kernel
+theorem chunk22 : 373 ∈ exList ∨ chk 373 = true := by decide +kernel
+theorem chunk23 : 374 ∈ exList ∨ chk 374 = true := by decide +kernel
+theorem chunk24 : 375 ∈ exList ∨ chk 375 = true := by decide +kernel
+theorem chunk25 : 376 ∈ exList ∨ chk 376 = true := by decide +kernel
+theorem chunk26 : 377 ∈ exList ∨ chk 377 = true := by decide +kernel
+theorem chunk27 : 378 ∈ exList ∨ chk 378 = true := by decide +kernel
+theorem chunk28 : 379 ∈ exList ∨ chk 379 = true := by decide +kernel
+theorem chunk29 : 380 ∈ exList ∨ chk 380 = true := by decide +kernel
+theorem chunk30 : 381 ∈ exList ∨ chk 381 = true := by decide +kernel
+theorem chunk31 : 382 ∈ exList ∨ chk 382 = true := by decide +kernel
+theorem chunk32 : 383 ∈ exList ∨ chk 383 = true := by decide +kernel
+theorem chunk33 : 384 ∈ exList ∨ chk 384 = true := by decide +kernel
+theorem chunk34 : 385 ∈ exList ∨ chk 385 = true := by decide +kernel
+theorem chunk35 : 386 ∈ exList ∨ chk 386 = true := by decide +kernel
+theorem chunk36 : 387 ∈ exList ∨ chk 387 = true := by decide +kernel
+theorem chunk37 : 388 ∈ exList ∨ chk 388 = true := by decide +kernel
+theorem chunk38 : 389 ∈ exList ∨ chk 389 = true := by decide +kernel
+theorem chunk39 : 390 ∈ exList ∨ chk 390 = true := by decide +kernel
+theorem chunk40 : 391 ∈ exList ∨ chk 391 = true := by decide +kernel
+theorem chunk41 : 392 ∈ exList ∨ chk 392 = true := by decide +kernel
+theorem chunk42 : 393 ∈ exList ∨ chk 393 = true := by decide +kernel
+theorem chunk43 : 394 ∈ exList ∨ chk 394 = true := by decide +kernel
+theorem chunk44 : 395 ∈ exList ∨ chk 395 = true := by decide +kernel
+theorem chunk45 : 396 ∈ exList ∨ chk 396 = true := by decide +kernel
+theorem chunk46 : 397 ∈ exList ∨ chk 397 = true := by decide +kernel
+theorem chunk47 : 398 ∈ exList ∨ chk 398 = true := by decide +kernel
+theorem chunk48 : 399 ∈ exList ∨ chk 399 = true := by decide +kernel
+theorem chunk49 : 400 ∈ exList ∨ chk 400 = true := by decide +kernel
 end
 end
 
@@ -382,105 +319,8 @@ theorem exc_spec (n : ℕ) (h : n ∈ exList) : n = 6 ∨ n = 7 ∨ n = 19 ∨ n
   · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨20, by decide, by decide⟩)))
 
 theorem cover (n : ℕ) (h1 : 350 < n) (h2 : n ≤ 400) : n ∈ exList ∨ chk n = true := by
-  by_cases c0 : n < 352
-  · exact allChk_spec _ _ chunk0 n (by omega) (by omega)
-  by_cases c1 : n < 353
-  · exact allChk_spec _ _ chunk1 n (by omega) (by omega)
-  by_cases c2 : n < 354
-  · exact allChk_spec _ _ chunk2 n (by omega) (by omega)
-  by_cases c3 : n < 355
-  · exact allChk_spec _ _ chunk3 n (by omega) (by omega)
-  by_cases c4 : n < 356
-  · exact allChk_spec _ _ chunk4 n (by omega) (by omega)
-  by_cases c5 : n < 357
-  · exact allChk_spec _ _ chunk5 n (by omega) (by omega)
-  by_cases c6 : n < 358
-  · exact allChk_spec _ _ chunk6 n (by omega) (by omega)
-  by_cases c7 : n < 359
-  · exact allChk_spec _ _ chunk7 n (by omega) (by omega)
-  by_cases c8 : n < 360
-  · exact allChk_spec _ _ chunk8 n (by omega) (by omega)
-  by_cases c9 : n < 361
-  · exact allChk_spec _ _ chunk9 n (by omega) (by omega)
-  by_cases c10 : n < 362
-  · exact allChk_spec _ _ chunk10 n (by omega) (by omega)
-  by_cases c11 : n < 363
-  · exact allChk_spec _ _ chunk11 n (by omega) (by omega)
-  by_cases c12 : n < 364
-  · exact allChk_spec _ _ chunk12 n (by omega) (by omega)
-  by_cases c13 : n < 365
-  · exact allChk_spec _ _ chunk13 n (by omega) (by omega)
-  by_cases c14 : n < 366
-  · exact allChk_spec _ _ chunk14 n (by omega) (by omega)
-  by_cases c15 : n < 367
-  · exact allChk_spec _ _ chunk15 n (by omega) (by omega)
-  by_cases c16 : n < 368
-  · exact allChk_spec _ _ chunk16 n (by omega) (by omega)
-  by_cases c17 : n < 369
-  · exact allChk_spec _ _ chunk17 n (by omega) (by omega)
-  by_cases c18 : n < 370
-  · exact allChk_spec _ _ chunk18 n (by omega) (by omega)
-  by_cases c19 : n < 371
-  · exact allChk_spec _ _ chunk19 n (by omega) (by omega)
-  by_cases c20 : n < 372
-  · exact allChk_spec _ _ chunk20 n (by omega) (by omega)
-  by_cases c21 : n < 373
-  · exact allChk_spec _ _ chunk21 n (by omega) (by omega)
-  by_cases c22 : n < 374
-  · exact allChk_spec _ _ chunk22 n (by omega) (by omega)
-  by_cases c23 : n < 375
-  · exact allChk_spec _ _ chunk23 n (by omega) (by omega)
-  by_cases c24 : n < 376
-  · exact allChk_spec _ _ chunk24 n (by omega) (by omega)
-  by_cases c25 : n < 377
-  · exact allChk_spec _ _ chunk25 n (by omega) (by omega)
-  by_cases c26 : n < 378
-  · exact allChk_spec _ _ chunk26 n (by omega) (by omega)
-  by_cases c27 : n < 379
-  · exact allChk_spec _ _ chunk27 n (by omega) (by omega)
-  by_cases c28 : n < 380
-  · exact allChk_spec _ _ chunk28 n (by omega) (by omega)
-  by_cases c29 : n < 381
-  · exact allChk_spec _ _ chunk29 n (by omega) (by omega)
-  by_cases c30 : n < 382
-  · exact allChk_spec _ _ chunk30 n (by omega) (by omega)
-  by_cases c31 : n < 383
-  · exact allChk_spec _ _ chunk31 n (by omega) (by omega)
-  by_cases c32 : n < 384
-  · exact allChk_spec _ _ chunk32 n (by omega) (by omega)
-  by_cases c33 : n < 385
-  · exact allChk_spec _ _ chunk33 n (by omega) (by omega)
-  by_cases c34 : n < 386
-  · exact allChk_spec _ _ chunk34 n (by omega) (by omega)
-  by_cases c35 : n < 387
-  · exact allChk_spec _ _ chunk35 n (by omega) (by omega)
-  by_cases c36 : n < 388
-  · exact allChk_spec _ _ chunk36 n (by omega) (by omega)
-  by_cases c37 : n < 389
-  · exact allChk_spec _ _ chunk37 n (by omega) (by omega)
-  by_cases c38 : n < 390
-  · exact allChk_spec _ _ chunk38 n (by omega) (by omega)
-  by_cases c39 : n < 391
-  · exact allChk_spec _ _ chunk39 n (by omega) (by omega)
-  by_cases c40 : n < 392
-  · exact allChk_spec _ _ chunk40 n (by omega) (by omega)
-  by_cases c41 : n < 393
-  · exact allChk_spec _ _ chunk41 n (by omega) (by omega)
-  by_cases c42 : n < 394
-  · exact allChk_spec _ _ chunk42 n (by omega) (by omega)
-  by_cases c43 : n < 395
-  · exact allChk_spec _ _ chunk43 n (by omega) (by omega)
-  by_cases c44 : n < 396
-  · exact allChk_spec _ _ chunk44 n (by omega) (by omega)
-  by_cases c45 : n < 397
-  · exact allChk_spec _ _ chunk45 n (by omega) (by omega)
-  by_cases c46 : n < 398
-  · exact allChk_spec _ _ chunk46 n (by omega) (by omega)
-  by_cases c47 : n < 399
-  · exact allChk_spec _ _ chunk47 n (by omega) (by omega)
-  by_cases c48 : n < 400
-  · exact allChk_spec _ _ chunk48 n (by omega) (by omega)
-  exact allChk_spec _ _ chunk49 n (by omega) (by omega)
+  interval_cases n
+  exacts [chunk0, chunk1, chunk2, chunk3, chunk4, chunk5, chunk6, chunk7, chunk8, chunk9, chunk10, chunk11, chunk12, chunk13, chunk14, chunk15, chunk16, chunk17, chunk18, chunk19, chunk20, chunk21, chunk22, chunk23, chunk24, chunk25, chunk26, chunk27, chunk28, chunk29, chunk30, chunk31, chunk32, chunk33, chunk34, chunk35, chunk36, chunk37, chunk38, chunk39, chunk40, chunk41, chunk42, chunk43, chunk44, chunk45, chunk46, chunk47, chunk48, chunk49]
 
 end OMA.A394957B5
 
@@ -488,4 +328,4 @@ theorem OMA.solution : OMA.R_oeis_a394957_R1_H1_R1.H3 := by
   intro n h1 h2 hlt
   rcases OMA.A394957B5.cover n h1 h2 with h | h
   · exact OMA.A394957B5.exc_spec n h
-  · exact absurd (OMA.A394957B5.chk_spec n h) (Nat.not_le.mpr hlt)
+  · exact absurd (OMA.A394957B5.chk_spec n h) (Nat.not_le.2 hlt)

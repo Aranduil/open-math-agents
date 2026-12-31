@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a339907_R1_H1_R1_H2_R1
 
 -- Step oeis-a339907.R1.H1.R1.H2.R1.H1
 -- Credit: @oneski
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/999c1f934217b59e352e8bc61dec9d0d78f0ef90/proofs/oeis-a339907.R1.H1.R1.H2.R1.H1.lean
 
 /-!
 Only 561 survives the prime-divisor tests. We do not need to test
@@ -16,13 +17,9 @@ private theorem smallKorselt :
 
 -- The same obstruction at 561 occurs in the certificate upper1 for A207080.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/2607008ea4c5c0fc1a0a86f1c1205dac8ed08fe2/reductions/oeis-a207080.R1.lean#L554-L556 (via LTS Wiki)
+set_option maxRecDepth 4096 in
 private theorem totient561 : Nat.totient 561 = 320 := by
-  rw [show (561 : ℕ) = 3 * (11 * 17) by rfl,
-    Nat.totient_mul (by decide : Nat.Coprime 3 (11 * 17)),
-    Nat.totient_mul (by decide : Nat.Coprime 11 17),
-    Nat.totient_prime (by decide : Nat.Prime 3),
-    Nat.totient_prime (by decide : Nat.Prime 11),
-    Nat.totient_prime (by decide : Nat.Prime 17)]
+  decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a339907_R1_H1_R1_H2_R1.H1 := by
   intro n k lo hi ho _ hc _ _ hd

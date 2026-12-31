@@ -1,133 +1,91 @@
 import OMAStatements.S_mo_412827
-import Mathlib
-
+open OMA.S_mo_412827
 open scoped Manifold ContDiff
-open Filter Topology
+namespace OMAAux_S_mo_412827
 
-namespace OMA.S_mo_412827
-
-theorem lim_small (a I k : ℕ) (hk : 1 ≤ k) :
-    Tendsto (fun t : ℝ => t ^ a / t ^ I * Real.exp (-(k : ℝ) * t)) atTop (𝓝 0) := by
-  have hup := Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero a
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    positivity
-  · filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
-    have h1 : t ^ a / t ^ I ≤ t ^ a := div_le_self (by positivity) (one_le_pow₀ ht)
-    have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-    have h2 : Real.exp (-(k : ℝ) * t) ≤ Real.exp (-t) := by
-      apply Real.exp_le_exp.mpr
-      nlinarith
-    exact mul_le_mul h1 h2 (Real.exp_pos _).le (by positivity)
-
-theorem lim_pow (a I : ℕ) (h : a < I) :
-    Tendsto (fun t : ℝ => t ^ a / t ^ I) atTop (𝓝 0) := by
-  have := tendsto_inv_atTop_zero.comp (tendsto_pow_atTop (α := ℝ) (by omega : I - a ≠ 0))
-  apply this.congr'
-  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-  simp only [Function.comp]
-  rw [eq_div_iff (by positivity), ← pow_sub_mul_pow t h.le, inv_mul_cancel_left₀ (by positivity)]
-
-end OMA.S_mo_412827
-
-open OMA.S_mo_412827 in
-theorem OMA.solution : type_of% @OMA.S_mo_412827.main := by
+theorem main_aux : ∀ x e : C^∞⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯, (∀ t, x t = t) → (∀ t, e t = Real.exp t) →
+    AlgebraicIndependent ℝ ![x, e]  := by
   intro x e hx he
-  rw [algebraicIndependent_iff_injective_aeval, injective_iff_map_eq_zero]
-  intro P hP
-  have key : ∀ (Q : MvPolynomial (Fin 2) ℝ) (t : ℝ),
-      (MvPolynomial.aeval ![x, e] Q) t = MvPolynomial.eval ![t, Real.exp t] Q := by
-    intro Q t
-    induction Q using MvPolynomial.induction_on with
-    | C a =>
-      simp only [MvPolynomial.aeval_C, MvPolynomial.eval_C]
-      rfl
-    | add p q hp hq => simp [hp, hq]
-    | mul_X p i hp =>
-      fin_cases i <;> simp [hp, hx, he]
-  have hev : ∀ t : ℝ, MvPolynomial.eval ![t, Real.exp t] P = 0 := by
+  rw [algebraicIndependent_iff]
+  intro p hp
+  have hev : ∀ t : ℝ, MvPolynomial.eval ![t, Real.exp t] p = 0 := by
     intro t
-    rw [← key P t, hP]
+    have h := congrArg (ContMDiffMap.evalRingHom (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, ℝ)) (N := ℝ) (R := ℝ) (n := (⊤ : ℕ∞)) t) hp
+    rw [map_zero] at h
+    rw [← h]
+    rw [MvPolynomial.aeval_def]
+    rw [MvPolynomial.eval₂_comp_left (ContMDiffMap.evalRingHom (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, ℝ)) (N := ℝ) (R := ℝ) (n := (⊤ : ℕ∞)) t)]
+    have h1 : (ContMDiffMap.evalRingHom (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, ℝ)) (N := ℝ) (R := ℝ) (n := (⊤ : ℕ∞)) t).comp
+        (algebraMap ℝ C^∞⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) = RingHom.id ℝ := by
+      ext r
+      rfl
+    have h2 : (ContMDiffMap.evalRingHom (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, ℝ)) (N := ℝ) (R := ℝ) (n := (⊤ : ℕ∞)) t) ∘ ![x, e]
+        = ![t, Real.exp t] := by
+      funext i
+      fin_cases i
+      · exact hx t
+      · exact he t
+    rw [h1, h2]
     rfl
-  by_contra hne
-  have hsupp : P.support.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr (fun h => hne (MvPolynomial.support_eq_empty.mp h))
-  obtain ⟨m1, hm1, hmax1⟩ := P.support.exists_max_image (fun m => m 1) hsupp
-  set J := m1 1 with hJ
-  obtain ⟨mx, hmx, hmax0⟩ := (P.support.filter (fun m => m 1 = J)).exists_max_image
-    (fun m => m 0) ⟨m1, Finset.mem_filter.mpr ⟨hm1, rfl⟩⟩
-  obtain ⟨hmxs, hmxJ⟩ := Finset.mem_filter.mp hmx
-  set I := mx 0 with hI
-  have hcases : ∀ m ∈ P.support, m ≠ mx → m 1 < J ∨ (m 1 = J ∧ m 0 < I) := by
-    intro m hm hne'
-    have h1 := hmax1 m hm
-    rcases lt_or_eq_of_le h1 with h | h
-    · exact Or.inl h
-    · right
-      refine ⟨h, ?_⟩
-      have h0 := hmax0 m (Finset.mem_filter.mpr ⟨hm, h⟩)
-      rcases lt_or_eq_of_le h0 with h' | h'
-      · exact h'
-      · exfalso
-        apply hne'
-        ext i
-        fin_cases i
-        · exact h'
-        · simp only [Fin.mk_one]
-          rw [h, hmxJ]
-  let term : (Fin 2 →₀ ℕ) → ℝ → ℝ := fun m t =>
-    P.coeff m * (t ^ (m 0) / t ^ I * Real.exp (((m 1 : ℝ) - J) * t))
-  have hsum : ∀ t > 0, ∑ m ∈ P.support, term m t = 0 := by
-    intro t ht
-    have h0 := hev t
-    rw [MvPolynomial.eval_eq'] at h0
-    have : ∑ m ∈ P.support, term m t =
-        (∑ m ∈ P.support, P.coeff m * ∏ i, (![t, Real.exp t] i) ^ (m i)) *
-          Real.exp (-(J : ℝ) * t) / t ^ I := by
-      rw [Finset.sum_mul, Finset.sum_div]
-      apply Finset.sum_congr rfl
-      intro m _
-      simp only [term, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one]
-      rw [← Real.exp_nat_mul, sub_mul, Real.exp_sub]
-      have : Real.exp (-(J : ℝ) * t) = (Real.exp ((J : ℝ) * t))⁻¹ := by
-        rw [neg_mul, Real.exp_neg]
-      rw [this]
-      field_simp
-    rw [this, h0, zero_mul, zero_div]
-  have hlim : Tendsto (fun t => ∑ m ∈ P.support, term m t) atTop (𝓝 (P.coeff mx)) := by
-    have : P.coeff mx = ∑ m ∈ P.support, (if m = mx then P.coeff mx else 0) := by
-      rw [Finset.sum_ite_eq' P.support mx, if_pos hmxs]
-    rw [this]
-    apply tendsto_finset_sum
-    intro m hm
-    by_cases hmm : m = mx
-    · subst hmm
-      rw [if_pos rfl]
-      have : (fun t => term m t) =ᶠ[atTop] fun _ => P.coeff m := by
-        filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-        simp only [term, hmxJ, sub_self, zero_mul, Real.exp_zero, mul_one]
-        rw [div_self (by positivity), mul_one]
-      exact tendsto_const_nhds.congr' this.symm
-    · rw [if_neg hmm]
-      have h0 : P.coeff m * 0 = 0 := mul_zero _
-      rw [← h0]
-      apply Tendsto.const_mul
-      rcases hcases m hm hmm with h | ⟨h, h'⟩
-      · have hk : (m 1 : ℝ) - J = -((J - m 1 : ℕ) : ℝ) := by
-          rw [Nat.cast_sub h.le]
-          ring
-        simp only [hk]
-        exact lim_small (m 0) I (J - m 1) (by omega)
-      · have : (fun t : ℝ => t ^ (m 0) / t ^ I * Real.exp (((m 1 : ℝ) - J) * t)) =
-            fun t => t ^ (m 0) / t ^ I := by
-          funext t
-          rw [h, sub_self, zero_mul, Real.exp_zero, mul_one]
-        rw [this]
-        exact lim_pow (m 0) I h'
-  have hzero : Tendsto (fun t => ∑ m ∈ P.support, term m t) atTop (𝓝 0) := by
-    apply tendsto_const_nhds.congr'
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    exact (hsum t ht).symm
-  have := tendsto_nhds_unique hlim hzero
-  exact (MvPolynomial.mem_support_iff.mp hmxs) this
+  -- view p as a polynomial in the second variable
+  let q : Polynomial (Polynomial ℝ) :=
+    MvPolynomial.aeval ![Polynomial.C Polynomial.X, Polynomial.X] p
+  have hq : ∀ s t : ℝ, (q.map (Polynomial.evalRingHom s)).eval t = MvPolynomial.eval ![s, t] p := by
+    intro s t
+    have : (Polynomial.evalRingHom t).comp ((Polynomial.mapRingHom (Polynomial.evalRingHom s)).comp
+        (MvPolynomial.aeval ![Polynomial.C Polynomial.X, Polynomial.X] :
+          MvPolynomial (Fin 2) ℝ →ₐ[ℝ] Polynomial (Polynomial ℝ)).toRingHom)
+        = MvPolynomial.eval ![s, t] := by
+      apply MvPolynomial.ringHom_ext
+      · intro r
+        simp [Polynomial.algebraMap_apply]
+      · intro i
+        fin_cases i <;> simp
+    exact RingHom.congr_fun this p
+  have hq0 : q = 0 := by
+    by_contra hne
+    have hlc : q.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hne
+    apply hlc
+    have hsum : ∀ t : ℝ, ∑ k ∈ Finset.range (q.natDegree + 1),
+        (q.coeff k).eval t * Real.exp t ^ k = 0 := by
+      intro t
+      have h1 := hq t (Real.exp t)
+      rw [hev t] at h1
+      rw [Polynomial.eval_map, Polynomial.eval₂_eq_sum_range] at h1
+      simpa using h1
+    have hlim : Filter.Tendsto (fun t => (q.leadingCoeff).eval t) Filter.atTop (nhds 0) := by
+      have h2 : Filter.Tendsto (fun t => -∑ k ∈ Finset.range q.natDegree,
+          (q.coeff k).eval t * Real.exp t ^ k / Real.exp t ^ q.natDegree) Filter.atTop (nhds (-∑ k ∈ Finset.range q.natDegree, (0:ℝ))) := by
+        apply Filter.Tendsto.neg
+        apply tendsto_finsetSum
+        intro k hk
+        rw [Finset.mem_range] at hk
+        have h3 : Filter.Tendsto (fun t => ‖(q.coeff k).eval t / Real.exp t‖) Filter.atTop (nhds 0) := by
+          have := (Polynomial.tendsto_div_exp_atTop (q.coeff k)).norm
+          simpa using this
+        refine squeeze_zero_norm' ?_ h3
+        filter_upwards [Filter.eventually_ge_atTop 0] with t ht
+        have he1 : 1 ≤ Real.exp t := Real.one_le_exp ht
+        have he0 : 0 < Real.exp t := Real.exp_pos t
+        rw [norm_div, norm_div, norm_mul, norm_pow, norm_pow, Real.norm_of_nonneg he0.le]
+        rw [div_le_div_iff₀ (pow_pos he0 _) he0, mul_assoc, ← pow_succ]
+        exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ he1 hk) (norm_nonneg _)
+      rw [Finset.sum_const_zero, neg_zero] at h2
+      refine h2.congr (fun t => ?_)
+      have h4 := hsum t
+      rw [Finset.sum_range_succ] at h4
+      have he0 : Real.exp t ^ q.natDegree ≠ 0 := pow_ne_zero _ (Real.exp_pos t).ne'
+      rw [Polynomial.leadingCoeff, ← Finset.sum_div, ← neg_div, div_eq_iff he0]
+      linarith
+    rw [Polynomial.tendsto_nhds_iff] at hlim
+    exact Polynomial.leadingCoeff_eq_zero.mp hlim.1
+  apply MvPolynomial.funext
+  intro v
+  have hv : v = ![v 0, v 1] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [hv, ← hq, hq0]
+  simp
+end OMAAux_S_mo_412827
+
+theorem OMA.solution : type_of% @OMA.S_mo_412827.main := by exact @OMAAux_S_mo_412827.main_aux

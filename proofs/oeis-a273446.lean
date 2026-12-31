@@ -22,8 +22,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273446.main := by
       intro x y h
       rw [state]
       simp only [nbrs, List.countP_cons, List.countP_nil]
-      rw [ih x y (by omega), ih (x + 1) y (by omega), ih (x - 1) y (by omega),
-        ih x (y + 1) (by omega), ih x (y - 1) (by omega)]
+      simp (disch := omega) only [ih]
       rcases hN with rfl | rfl <;> cases t <;> simp [rule] <;> decide
   have b (t : ℕ) (ht : t ≤ 4) (x y : ℤ) : state 729 t (x, y) = state 721 t (x, y) ∧
       (t = 4 → state 721 t (x, y) = decide ((x, y) ≠ (0, 0))) := by
@@ -49,8 +48,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273446.main := by
       by_cases hx : -1 ≤ x ∧ x ≤ 1 ∧ -1 ≤ y ∧ y ≤ 1
       · obtain ⟨h1, h2, h3, h4⟩ := hx
         rcases hN with rfl | rfl <;> interval_cases x <;> interval_cases y <;> decide
-      · rw [f x y (by omega), f (x + 1) y (by omega), f (x - 1) y (by omega),
-          f x (y + 1) (by omega), f x (y - 1) (by omega)]
+      · simp (disch := omega) only [f]
         rcases hN with rfl | rfl <;> decide
   have e (t : ℕ) : state 729 t = state 721 t := by
     funext ⟨x, y⟩
@@ -59,7 +57,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273446.main := by
     · rw [k 729 (.inr rfl) t h, k 721 (.inl rfl) t h]
   refine ⟨fun n => by simp only [a, count, e], fun n hn => ?_⟩
   have h8 : 2 ^ 3 ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) hn
-  obtain ⟨s, hs⟩ : ∃ s, 2 ^ n = s + 8 := ⟨2 ^ n - 8, by omega⟩
+  obtain ⟨s, hs⟩ := Nat.exists_eq_add_of_le' (show 8 ≤ 2 ^ n from h8)
   have hk (p : ℤ × ℤ) : state 721 (2 ^ n - 1) p = decide (p ≠ (0, 0)) :=
     k 721 (.inl rfl) _ (by omega) p.1 p.2
   simp only [a, count, hk, decide_eq_true_eq]

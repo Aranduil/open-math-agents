@@ -20,24 +20,15 @@ lemma step_initial : step v (initial 2) = initial 2 := by
     simp [step, initial, v, Matrix.mulVec, dotProduct, Fin.sum_univ_succ,
       Matrix.one_apply] <;> norm_num
 
-lemma iter_initial (k : ℕ) : (step v)^[k] (initial 2) = initial 2 :=
-  Function.iterate_fixed step_initial k
-
 end OMA.MO231738
 
 open OMA.S_mo_231738 OMA.MO231738 in
 theorem OMA.solution : type_of% @OMA.S_mo_231738.main := by
   intro h
   have hinj : Function.Injective v := by
-    intro a b hab
-    have h0 := congrFun hab 0
-    have h1 := congrFun hab 1
-    fin_cases a <;> fin_cases b <;> simp [v] at h0 h1 ⊢ <;> norm_num at h0 h1
+    intro a b; fin_cases a <;> fin_cases b <;> norm_num [funext_iff,Fin.forall_fin_two,v]
   have hne : ∀ a, v a ≠ 0 := by
-    intro a ha
-    have h0 := congrFun ha 0
-    have h1 := congrFun ha 1
-    fin_cases a <;> simp [v] at h0 h1
+    intro a; fin_cases a <;> simp [v,funext_iff,Fin.forall_fin_two]
   have hspan : Submodule.span ℝ (Set.range v) = ⊤ := by
     apply le_antisymm le_top
     rw [← (Pi.basisFun ℝ (Fin 2)).span_eq]
@@ -51,11 +42,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_231738.main := by
     have := hp (show (0 : Fin 4) ≠ 2 by decide)
     simp [v, dotProduct, Fin.sum_univ_succ] at this
   obtain ⟨L, -, hLL, -, hL⟩ := h 2 4 (by norm_num) (by norm_num) v hinj hne hspan hnp
-  have hc : Filter.Tendsto (fun k : ℕ => (step v)^[k] (initial 2)) Filter.atTop
-      (nhds (initial 2)) := by
-    simp only [iter_initial]
-    exact tendsto_const_nhds
-  have hLe : L = initial 2 := tendsto_nhds_unique hL hc
+  simp only [Function.iterate_fixed step_initial] at hL
+  have hLe : L = initial 2 := tendsto_nhds_unique hL tendsto_const_nhds
   subst hLe
   have h00 := congrFun (congrFun hLL 0) 0
   simp [initial, Matrix.mul_apply, Matrix.one_apply] at h00

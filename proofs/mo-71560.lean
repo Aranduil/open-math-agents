@@ -10,13 +10,8 @@ noncomputable def Y71560s : EquivariantPointStructure (Equiv.Perm (Fin 3)) (Equi
     refine ⟨⟨1⟩, fun p q => ⟨p⁻¹ * q, ?_, ?_⟩⟩
     · show p * (p⁻¹ * q) = q
       group
-    · intro y hy
-      change p * y = q at hy
-      rw [← hy]; group
-  commutes := by
-    intro g h p
-    show g * (p * h) = g * p * h
-    rw [mul_assoc]
+    · aesop
+  commutes := by tauto
   tangentIso :=
     { toFun := fun _ => fun i => i.elim0
       invFun := fun v => Quot.mk _ (1, v)

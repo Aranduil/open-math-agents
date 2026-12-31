@@ -57,8 +57,7 @@ theorem o_refl_row0 {n : ℕ} (h2 : (2 : K) ≠ 0) (v : Fin (n + 1) → K) (hv :
   have hve : v ⬝ᵥ e = v 0 := by simp [he]
   have hww : (e - v) ⬝ᵥ (e - v) = 2 * (1 - v 0) := by
     simp only [sub_dotProduct, dotProduct_sub, hee, hev, hve, hv]; ring
-  have h1 : (1 : K) - v 0 ≠ 0 := by
-    intro h; apply hw; rw [hww, h, mul_zero]
+  have h1 : (1 : K) - v 0 ≠ 0 := by grind
   have hw0 : (e - v) 0 = 1 - v 0 := by simp [he]
   funext j
   simp only [o_refl, Matrix.sub_apply, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, hww, hw0]
@@ -78,8 +77,7 @@ theorem o_refl_row0' {n : ℕ} (h2 : (2 : K) ≠ 0) (v : Fin (n + 1) → K) (hv 
   have hve : v ⬝ᵥ e = v 0 := by simp [he]
   have hww : (e + v) ⬝ᵥ (e + v) = 2 * (1 + v 0) := by
     simp only [add_dotProduct, dotProduct_add, hee, hev, hve, hv]; ring
-  have h1 : (1 : K) + v 0 ≠ 0 := by
-    intro h; apply hw; rw [hww, h, mul_zero]
+  have h1 : (1 : K) + v 0 ≠ 0 := by grind
   have hw0 : (e + v) 0 = 1 + v 0 := by simp [he]
   funext j
   simp only [o_refl, Matrix.sub_apply, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, hww, hw0]
@@ -90,8 +88,7 @@ theorem o_refl_row0' {n : ℕ} (h2 : (2 : K) ≠ 0) (v : Fin (n + 1) → K) (hv 
   · subst hj; simp [he]
   · simp [he, hj, Ne.symm hj]
 
-theorem o_row_mul {m : ℕ} (A B : Matrix (Fin m) (Fin m) K) (i : Fin m) : (A * B) i = A i ᵥ* B := by
-  funext j; simp [Matrix.mul_apply, vecMul, dotProduct]
+theorem o_row_mul {m : ℕ} (A B : Matrix (Fin m) (Fin m) K) (i : Fin m) : (A * B) i = A i ᵥ* B := by rfl
 
 theorem o_one_row {m : ℕ} (i : Fin m) : (1 : Matrix (Fin m) (Fin m) K) i = Pi.single i 1 := by
   funext j; simp [Matrix.one_apply, Pi.single_apply, eq_comm]
@@ -139,10 +136,10 @@ theorem o_fiber_eq {n : ℕ} (h2 : (2 : K) ≠ 0) (v : Fin (n + 1) → K) (hv : 
     · rw [o_row_mul, hM2, single_vecMul, one_smul, ← hR0]; rfl
   · intro M _
     simp only
-    rw [Matrix.mul_assoc, hR', Matrix.mul_one]
+    grind
   · intro M _
     simp only
-    rw [Matrix.mul_assoc, hR, Matrix.mul_one]
+    grind
 
 
 /-- The block matrix `diag(1, A)`. -/
@@ -197,14 +194,14 @@ theorem o_block_card {n : ℕ} :
     · funext j
       refine Fin.cases ?_ (fun j' => ?_) j
       · simp [bext_00]
-      · simp [bext_0s, Pi.single_apply, Fin.succ_ne_zero j']
+      · rfl
   · intro M hM
     simp only [Finset.mem_coe, oG, Finset.mem_filter, Finset.mem_univ, true_and] at hM
     obtain ⟨h1, h2⟩ := hM
     ext i j
     refine Fin.cases ?_ (fun i' => ?_) i <;> refine Fin.cases ?_ (fun j' => ?_) j
     · rw [bext_00, h2]; simp
-    · rw [bext_0s, h2]; simp [Pi.single_apply, Fin.succ_ne_zero j']
+    · aesop
     · rw [bext_s0, col0 M h1 h2 i']
     · rw [bext_ss]; rfl
   · intro A _
@@ -218,25 +215,13 @@ theorem oG_succ {n : ℕ} (h2 : (2 : K) ≠ 0) :
     simp only [oG, sph, Finset.mem_filter, Finset.mem_univ, true_and] at hM ⊢
     have := congrFun (congrFun hM 0) 0
     rw [Matrix.mul_apply] at this
-    simpa [dotProduct] using this
+    tauto
   rw [Finset.card_eq_sum_card_fiberwise H]
   have : ∀ v ∈ sph K (n + 1), ((oG K (n + 1)).filter (fun M => M 0 = v)).card = (oG K n).card := by
     intro v hv
     simp only [sph, Finset.mem_filter, Finset.mem_univ, true_and] at hv
     rw [o_fiber_eq h2 v hv, o_block_card]
   rw [Finset.sum_congr rfl this, Finset.sum_const, smul_eq_mul]
-
-
-theorem oG_even (h2 : (2 : K) ≠ 0) (hs : 2 ∣ (sph K 1).card) :
-    ∀ n : ℕ, 1 ≤ n → 2 ∣ (oG K n).card := by
-  intro n hn
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    rw [oG_succ h2]
-    rcases Nat.eq_zero_or_pos n with h | h
-    · subst h; exact Dvd.dvd.mul_right hs _
-    · exact Dvd.dvd.mul_left (ih h) _
 
 
 instance fact5 : Fact (Nat.Prime 5) := ⟨by norm_num⟩
@@ -281,7 +266,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a330607.main := by
   rw [ncard_oG, ncard_oG, oG_succ h2, T1_eq]
   have hpos : ((oG (ZMod 5) m).card : ℚ) ≠ 0 := by exact_mod_cast oG_ne m
   push_cast
-  first
-    | (field_simp; done)
-    | (field_simp; ring)
-    | (rw [mul_div_assoc, div_div_div_cancel_right₀ (two_ne_zero), div_self hpos, mul_one])
+  grind

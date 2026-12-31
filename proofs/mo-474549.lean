@@ -1,1526 +1,1057 @@
 import OMAStatements.S_mo_474549
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA_mo_474549_Proof
-
-open OMA.S_mo_474549
+namespace OMA.S_mo_474549
 
 universe u
 
--- ============================================================================
--- Section 1: HEq & Extensionality Toolkit
--- ============================================================================
+theorem hc_congr (B : Strict2Cat.{u}) {X Y Z : B.Obj}
+    {g1 g1' g2 g2' : B.Hom Y Z} {f1 f1' f2 f2' : B.Hom X Y}
+    (hg : g1 = g2) (hg' : g1' = g2') (hf : f1 = f2) (hf' : f1' = f2')
+    {β1 : B.Cell g1 g1'} {β2 : B.Cell g2 g2'} {α1 : B.Cell f1 f1'} {α2 : B.Cell f2 f2'}
+    (hb : HEq β1 β2) (ha : HEq α1 α2) : HEq (B.hcomp β1 α1) (B.hcomp β2 α2) := by
+  subst hg hg' hf hf'; cases eq_of_heq hb; cases eq_of_heq ha; rfl
 
-private theorem comp1_heq {C : Strict2Cat.{u}} {X X' Y Y' Z Z' : C.Obj}
-    (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
-    {g : C.Hom Y Z} {g' : C.Hom Y' Z'} {f : C.Hom X Y} {f' : C.Hom X' Y'}
-    (hg : HEq g g') (hf : HEq f f') :
-    HEq (C.comp1 g f) (C.comp1 g' f') := by
-  subst hX; subst hY; subst hZ; cases eq_of_heq hg; cases eq_of_heq hf; rfl
+theorem vc_congr (B : Strict2Cat.{u}) {X Y : B.Obj}
+    {f1 g1 h1 f2 g2 h2 : B.Hom X Y}
+    (hf : f1 = f2) (hg : g1 = g2) (hh : h1 = h2)
+    {β1 : B.Cell g1 h1} {β2 : B.Cell g2 h2} {α1 : B.Cell f1 g1} {α2 : B.Cell f2 g2}
+    (hb : HEq β1 β2) (ha : HEq α1 α2) : HEq (B.vcomp β1 α1) (B.vcomp β2 α2) := by
+  subst hf hg hh; cases eq_of_heq hb; cases eq_of_heq ha; rfl
 
-private theorem id2_heq_obj {C : Strict2Cat.{u}} {x1 x2 y1 y2 : C.Obj}
-    (hx : x1 = x2) (hy : y1 = y2) {f1 : C.Hom x1 y1} {f2 : C.Hom x2 y2}
-    (hf : HEq f1 f2) : HEq (C.id2 f1) (C.id2 f2) := by
-  subst hx; subst hy; cases eq_of_heq hf; rfl
+theorem id2_congr (B : Strict2Cat.{u}) {X Y : B.Obj} {f g : B.Hom X Y} (h : f = g) :
+    HEq (B.id2 f) (B.id2 g) := by subst h; rfl
 
-private theorem id2_heq {C : Strict2Cat.{u}} {X Y : C.Obj} {f f' : C.Hom X Y}
-    (h : f = f') : HEq (C.id2 f) (C.id2 f') := by
-  subst h; rfl
+theorem id2_comp_heq (B : Strict2Cat.{u}) {X Y Z : B.Obj} (g : B.Hom Y Z) (f : B.Hom X Y) :
+    HEq (B.id2 (B.comp1 g f)) (B.hcomp (B.id2 g) (B.id2 f)) := heq_of_eq (B.hcomp_id2 g f).symm
 
-private theorem id2_heq' {C : Strict2Cat.{u}} {X X' Y Y' : C.Obj}
-    (hX : X = X') (hY : Y = Y') {f : C.Hom X Y} {f' : C.Hom X' Y'}
-    (hf : HEq f f') : HEq (C.id2 f) (C.id2 f') := by
-  subst hX; subst hY; cases eq_of_heq hf; rfl
+theorem NT_ext {A B : Strict2Cat.{u}} {F G : Strict2Functor A B} {α β : Strict2NatTrans F G}
+    (h : ∀ a, α.app a = β.app a) : α = β := by
+  cases α; cases β; congr; funext a; exact h a
 
-private theorem vcomp_heq {C : Strict2Cat.{u}} {X Y : C.Obj}
-    {f f' g g' h h' : C.Hom X Y}
-    (hf : f = f') (hg : g = g') (hh : h = h')
-    {β : C.Cell g h} {β' : C.Cell g' h'} {α : C.Cell f g} {α' : C.Cell f' g'}
-    (hβ : HEq β β') (hα : HEq α α') :
-    HEq (C.vcomp β α) (C.vcomp β' α') := by
-  subst hf; subst hg; subst hh; cases eq_of_heq hβ; cases eq_of_heq hα; rfl
+theorem Mod_ext {A B : Strict2Cat.{u}} {F G : Strict2Functor A B} {α β : Strict2NatTrans F G}
+    {m n : Modification α β} (h : ∀ a, m.comp a = n.comp a) : m = n := by
+  cases m; cases n; congr; funext a; exact h a
 
-private theorem hcomp_heq {C : Strict2Cat.{u}} {X Y Z : C.Obj}
-    {g1 g1' g2 g2' : C.Hom Y Z} {f1 f1' f2 f2' : C.Hom X Y}
-    (hg1 : g1 = g2) (hg1' : g1' = g2') (hf1 : f1 = f2) (hf1' : f1' = f2')
-    {β1 : C.Cell g1 g1'} {β2 : C.Cell g2 g2'} {α1 : C.Cell f1 f1'} {α2 : C.Cell f2 f2'}
-    (hβ : HEq β1 β2) (hα : HEq α1 α2) :
-    HEq (C.hcomp β1 α1) (C.hcomp β2 α2) := by
-  subst hg1; subst hg1'; subst hf1; subst hf1'; cases eq_of_heq hβ; cases eq_of_heq hα; rfl
+theorem Mod_hext {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
+    {α β α' β' : Strict2NatTrans F G} (hα : α = α') (hβ : β = β')
+    (m : Modification α β) (n : Modification α' β') (h : ∀ a, HEq (m.comp a) (n.comp a)) :
+    HEq m n := by
+  subst hα hβ; exact heq_of_eq (Mod_ext fun a => eq_of_heq (h a))
 
-private theorem hcomp_heq_obj {C : Strict2Cat.{u}} {X X' Y Y' Z Z' : C.Obj}
-    (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
-    {g1 g1' : C.Hom Y Z} {g2 g2' : C.Hom Y' Z'}
-    {f1 f1' : C.Hom X Y} {f2 f2' : C.Hom X' Y'}
-    (hg1 : HEq g1 g2) (hg1' : HEq g1' g2') (hf1 : HEq f1 f2) (hf1' : HEq f1' f2')
-    {β1 : C.Cell g1 g1'} {β2 : C.Cell g2 g2'} {α1 : C.Cell f1 f1'} {α2 : C.Cell f2 f2'}
-    (hβ : HEq β1 β2) (hα : HEq α1 α2) :
-    HEq (C.hcomp β1 α1) (C.hcomp β2 α2) := by
-  subst hX; subst hY; subst hZ
-  cases eq_of_heq hg1; cases eq_of_heq hg1'; cases eq_of_heq hf1; cases eq_of_heq hf1'
-  cases eq_of_heq hβ; cases eq_of_heq hα; rfl
+section IH
+variable {A B : Strict2Cat.{u}}
 
-private theorem map2_heq {C D : Strict2Cat.{u}} (F : Strict2Functor C D) {X Y : C.Obj}
-    {f1 f2 g1 g2 : C.Hom X Y} (hf : f1 = f2) (hg : g1 = g2)
-    {α1 : C.Cell f1 g1} {α2 : C.Cell f2 g2} (hα : HEq α1 α2) :
-    HEq (F.map2 α1) (F.map2 α2) := by
-  subst hf; subst hg; cases eq_of_heq hα; rfl
+def NTid (F : Strict2Functor A B) : Strict2NatTrans F F where
+  app a := B.id1 (F.obj a)
+  nat1 u := by rw [B.id1_comp1, B.comp1_id1]
+  nat2 φ := (B.id1_hcomp _).trans (B.hcomp_id1 _).symm
 
-private theorem strict2Functor_ext {C D : Strict2Cat.{u}} {F G : Strict2Functor C D}
-    (hobj : F.obj = G.obj)
-    (hmap1 : ∀ {X Y : C.Obj} (f : C.Hom X Y), HEq (F.map1 f) (G.map1 f))
-    (hmap2 : ∀ {X Y : C.Obj} {f g : C.Hom X Y} (α : C.Cell f g), HEq (F.map2 α) (G.map2 α)) :
-    F = G := by
-  cases F with
-  | mk o1 m11 _ _ m21 _ _ _ =>
-    cases G with
-    | mk o2 m12 _ _ m22 _ _ _ =>
-      dsimp at hobj hmap1 hmap2
-      subst hobj
-      have hm1 : @m11 = @m12 := by
-        funext X Y f
-        exact eq_of_heq (hmap1 f)
-      subst hm1
-      have hm2 : @m21 = @m22 := by
-        funext X Y f g α
-        exact eq_of_heq (hmap2 α)
-      subst hm2
-      rfl
+def NTcomp {F G K : Strict2Functor A B} (β : Strict2NatTrans G K) (α : Strict2NatTrans F G) :
+    Strict2NatTrans F K where
+  app a := B.comp1 (β.app a) (α.app a)
+  nat1 u := by rw [B.comp1_assoc, α.nat1, ← B.comp1_assoc, β.nat1, B.comp1_assoc]
+  nat2 {a a' u u'} φ := by
+    have e1 := hc_congr B rfl rfl rfl rfl (id2_comp_heq B (β.app a') (α.app a'))
+      (HEq.refl (F.map2 φ))
+    refine e1.trans ?_
+    refine (B.hcomp_assoc _ _ _).trans ?_
+    refine (hc_congr B rfl rfl (α.nat1 u) (α.nat1 u') HEq.rfl (α.nat2 φ)).trans ?_
+    refine (B.hcomp_assoc _ _ _).symm.trans ?_
+    refine (hc_congr B (β.nat1 u) (β.nat1 u') rfl rfl (β.nat2 φ) HEq.rfl).trans ?_
+    refine (B.hcomp_assoc _ _ _).trans ?_
+    exact hc_congr B rfl rfl rfl rfl HEq.rfl (id2_comp_heq B (β.app a) (α.app a)).symm
 
-private theorem strict2NatTrans_ext {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
-    {α β : Strict2NatTrans F G} (h : ∀ a, α.app a = β.app a) : α = β := by
-  rcases α with ⟨app1, _, _⟩
-  rcases β with ⟨app2, _, _⟩
-  have happ : app1 = app2 := funext h
-  subst happ
-  rfl
-
-private theorem strict2NatTrans_heq {A B : Strict2Cat.{u}}
-    {F1 F2 G1 G2 : Strict2Functor A B}
-    (hF : F1 = F2) (hG : G1 = G2)
-    {α : Strict2NatTrans F1 G1} {β : Strict2NatTrans F2 G2}
-    (h : ∀ a, HEq (α.app a) (β.app a)) : HEq α β := by
-  subst hF; subst hG
-  exact heq_of_eq (strict2NatTrans_ext (fun a => eq_of_heq (h a)))
-
-private theorem modification_ext {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
-    {α β : Strict2NatTrans F G} {Ξ Θ : Modification α β}
-    (h : ∀ a, Ξ.comp a = Θ.comp a) : Ξ = Θ := by
-  rcases Ξ with ⟨comp1, _⟩
-  rcases Θ with ⟨comp2, _⟩
-  have hcomp : comp1 = comp2 := funext h
-  subst hcomp
-  rfl
-
-private theorem modification_heq {A B : Strict2Cat.{u}}
-    {F1 F2 G1 G2 : Strict2Functor A B}
-    (hF : F1 = F2) (hG : G1 = G2)
-    {α1 β1 : Strict2NatTrans F1 G1} {α2 β2 : Strict2NatTrans F2 G2}
-    (hα : HEq α1 α2) (hβ : HEq β1 β2)
-    {Ξ : Modification α1 β1} {Θ : Modification α2 β2}
-    (h : ∀ a, HEq (Ξ.comp a) (Θ.comp a)) : HEq Ξ Θ := by
-  subst hF; subst hG; cases eq_of_heq hα; cases eq_of_heq hβ
-  exact heq_of_eq (modification_ext (fun a => eq_of_heq (h a)))
-
--- ============================================================================
--- Section 2: Canonical Internal Hom 2-Category Hom2Cat A B = [A, B]
--- ============================================================================
-
-private def natTransId {A B : Strict2Cat.{u}} (F : Strict2Functor A B) :
-    Strict2NatTrans F F where
-  app := fun a => B.id1 (F.obj a)
-  nat1 := fun u => (B.id1_comp1 (F.map1 u)).trans (B.comp1_id1 (F.map1 u)).symm
-  nat2 := fun φ => (B.id1_hcomp (F.map2 φ)).trans (B.hcomp_id1 (F.map2 φ)).symm
-
-private def natTransComp {A B : Strict2Cat.{u}} {F G H : Strict2Functor A B}
-    (β : Strict2NatTrans G H) (α : Strict2NatTrans F G) : Strict2NatTrans F H where
-  app := fun a => B.comp1 (β.app a) (α.app a)
-  nat1 := fun u => by
-    rw [B.comp1_assoc, α.nat1 u, ← B.comp1_assoc, β.nat1 u, B.comp1_assoc]
-  nat2 := fun {a a' u u'} φ => by
-    have s1 : HEq (B.hcomp (B.id2 (B.comp1 (β.app a') (α.app a'))) (F.map2 φ))
-        (B.hcomp (B.hcomp (B.id2 (β.app a')) (B.id2 (α.app a'))) (F.map2 φ)) :=
-      hcomp_heq rfl rfl rfl rfl (heq_of_eq (B.hcomp_id2 (β.app a') (α.app a')).symm) HEq.rfl
-    have s2 := B.hcomp_assoc (B.id2 (β.app a')) (B.id2 (α.app a')) (F.map2 φ)
-    have s3 : HEq (B.hcomp (B.id2 (β.app a')) (B.hcomp (B.id2 (α.app a')) (F.map2 φ)))
-        (B.hcomp (B.id2 (β.app a')) (B.hcomp (G.map2 φ) (B.id2 (α.app a)))) :=
-      hcomp_heq rfl rfl (α.nat1 u) (α.nat1 u') HEq.rfl (α.nat2 φ)
-    have s4 := (B.hcomp_assoc (B.id2 (β.app a')) (G.map2 φ) (B.id2 (α.app a))).symm
-    have s5 : HEq (B.hcomp (B.hcomp (B.id2 (β.app a')) (G.map2 φ)) (B.id2 (α.app a)))
-        (B.hcomp (B.hcomp (H.map2 φ) (B.id2 (β.app a))) (B.id2 (α.app a))) :=
-      hcomp_heq (β.nat1 u) (β.nat1 u') rfl rfl (β.nat2 φ) HEq.rfl
-    have s6 := B.hcomp_assoc (H.map2 φ) (B.id2 (β.app a)) (B.id2 (α.app a))
-    have s7 : HEq (B.hcomp (H.map2 φ) (B.hcomp (B.id2 (β.app a)) (B.id2 (α.app a))))
-        (B.hcomp (H.map2 φ) (B.id2 (B.comp1 (β.app a) (α.app a)))) :=
-      hcomp_heq rfl rfl rfl rfl HEq.rfl (heq_of_eq (B.hcomp_id2 (β.app a) (α.app a)))
-    exact s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))
-
-private def modId {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
-    (α : Strict2NatTrans F G) : Modification α α where
-  comp := fun a => B.id2 (α.app a)
-  mod_nat := fun u => by
+def Mid {F G : Strict2Functor A B} (α : Strict2NatTrans F G) : Modification α α where
+  comp a := B.id2 (α.app a)
+  mod_nat u := by
     rw [B.hcomp_id2, B.hcomp_id2]
-    exact id2_heq (α.nat1 u)
+    exact id2_congr B (α.nat1 u)
 
-private def modVComp {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
-    {α β γ : Strict2NatTrans F G}
-    (Θ : Modification β γ) (Ξ : Modification α β) : Modification α γ where
-  comp := fun a => B.vcomp (Θ.comp a) (Ξ.comp a)
-  mod_nat := fun {a a'} u => by
-    have s1 : B.hcomp (B.vcomp (Θ.comp a') (Ξ.comp a')) (B.id2 (F.map1 u)) =
-        B.vcomp (B.hcomp (Θ.comp a') (B.id2 (F.map1 u))) (B.hcomp (Ξ.comp a') (B.id2 (F.map1 u))) := by
-      rw [B.interchange, B.id2_vcomp]
-    have s2 : HEq (B.vcomp (B.hcomp (Θ.comp a') (B.id2 (F.map1 u))) (B.hcomp (Ξ.comp a') (B.id2 (F.map1 u))))
-        (B.vcomp (B.hcomp (B.id2 (G.map1 u)) (Θ.comp a)) (B.hcomp (B.id2 (G.map1 u)) (Ξ.comp a))) :=
-      vcomp_heq (α.nat1 u) (β.nat1 u) (γ.nat1 u) (Θ.mod_nat u) (Ξ.mod_nat u)
-    have s3 : B.vcomp (B.hcomp (B.id2 (G.map1 u)) (Θ.comp a)) (B.hcomp (B.id2 (G.map1 u)) (Ξ.comp a)) =
-        B.hcomp (B.id2 (G.map1 u)) (B.vcomp (Θ.comp a) (Ξ.comp a)) := by
-      rw [B.interchange, B.id2_vcomp]
-    exact (heq_of_eq s1).trans (s2.trans (heq_of_eq s3))
+def Mvcomp {F G : Strict2Functor A B} {α β γ : Strict2NatTrans F G}
+    (n : Modification β γ) (m : Modification α β) : Modification α γ where
+  comp a := B.vcomp (n.comp a) (m.comp a)
+  mod_nat {a a'} u := by
+    rw [← B.id2_vcomp (B.id2 (F.map1 u)), ← B.interchange, ← B.id2_vcomp (B.id2 (G.map1 u)),
+      ← B.interchange]
+    exact vc_congr B (α.nat1 u) (β.nat1 u) (γ.nat1 u) (n.mod_nat u) (m.mod_nat u)
 
-private def modHComp {A B : Strict2Cat.{u}} {F G H : Strict2Functor A B}
-    {β β' : Strict2NatTrans G H} {α α' : Strict2NatTrans F G}
-    (Θ : Modification β β') (Ξ : Modification α α') :
-    Modification (natTransComp β α) (natTransComp β' α') where
-  comp := fun a => B.hcomp (Θ.comp a) (Ξ.comp a)
-  mod_nat := fun {a a'} u => by
-    have s1 := B.hcomp_assoc (Θ.comp a') (Ξ.comp a') (B.id2 (F.map1 u))
-    have s2 : HEq (B.hcomp (Θ.comp a') (B.hcomp (Ξ.comp a') (B.id2 (F.map1 u))))
-        (B.hcomp (Θ.comp a') (B.hcomp (B.id2 (G.map1 u)) (Ξ.comp a))) :=
-      hcomp_heq rfl rfl (α.nat1 u) (α'.nat1 u) HEq.rfl (Ξ.mod_nat u)
-    have s3 := (B.hcomp_assoc (Θ.comp a') (B.id2 (G.map1 u)) (Ξ.comp a)).symm
-    have s4 : HEq (B.hcomp (B.hcomp (Θ.comp a') (B.id2 (G.map1 u))) (Ξ.comp a))
-        (B.hcomp (B.hcomp (B.id2 (H.map1 u)) (Θ.comp a)) (Ξ.comp a)) :=
-      hcomp_heq (β.nat1 u) (β'.nat1 u) rfl rfl (Θ.mod_nat u) HEq.rfl
-    have s5 := B.hcomp_assoc (B.id2 (H.map1 u)) (Θ.comp a) (Ξ.comp a)
-    exact s1.trans (s2.trans (s3.trans (s4.trans s5)))
+def Mhcomp {F G K : Strict2Functor A B} {β β' : Strict2NatTrans G K} {α α' : Strict2NatTrans F G}
+    (n : Modification β β') (m : Modification α α') :
+    Modification (NTcomp β α) (NTcomp β' α') where
+  comp a := B.hcomp (n.comp a) (m.comp a)
+  mod_nat {a a'} u := by
+    refine (B.hcomp_assoc _ _ _).trans ?_
+    refine (hc_congr B rfl rfl (α.nat1 u) (α'.nat1 u) HEq.rfl (m.mod_nat u)).trans ?_
+    refine (B.hcomp_assoc _ _ _).symm.trans ?_
+    refine (hc_congr B (β.nat1 u) (β'.nat1 u) rfl rfl (n.mod_nat u) HEq.rfl).trans ?_
+    exact B.hcomp_assoc _ _ _
 
-private def Hom2Cat (A B : Strict2Cat.{u}) : Strict2Cat.{u} where
+def IH (A B : Strict2Cat.{u}) : Strict2Cat.{u} where
   Obj := Strict2Functor A B
-  Hom := Strict2NatTrans
-  id1 := natTransId
-  comp1 := natTransComp
-  id1_comp1 := fun α => strict2NatTrans_ext (fun a => B.id1_comp1 (α.app a))
-  comp1_id1 := fun α => strict2NatTrans_ext (fun a => B.comp1_id1 (α.app a))
-  comp1_assoc := fun γ β α => strict2NatTrans_ext (fun a => B.comp1_assoc (γ.app a) (β.app a) (α.app a))
-  Cell := Modification
-  id2 := modId
-  vcomp := modVComp
-  id2_vcomp := fun Ξ => modification_ext (fun a => B.id2_vcomp (Ξ.comp a))
-  vcomp_id2 := fun Ξ => modification_ext (fun a => B.vcomp_id2 (Ξ.comp a))
-  vcomp_assoc := fun Θ₂ Θ₁ Ξ => modification_ext (fun a => B.vcomp_assoc (Θ₂.comp a) (Θ₁.comp a) (Ξ.comp a))
-  hcomp := modHComp
-  hcomp_id2 := fun β α => modification_ext (fun a => B.hcomp_id2 (β.app a) (α.app a))
-  interchange := fun Θ' Θ Ξ' Ξ =>
-    modification_ext (fun a => B.interchange (Θ'.comp a) (Θ.comp a) (Ξ'.comp a) (Ξ.comp a))
-  id1_hcomp := fun {F G α α'} Ξ =>
-    modification_heq rfl rfl
-      (heq_of_eq (strict2NatTrans_ext (fun a => B.id1_comp1 (α.app a))))
-      (heq_of_eq (strict2NatTrans_ext (fun a => B.id1_comp1 (α'.app a))))
-      (fun a => B.id1_hcomp (Ξ.comp a))
-  hcomp_id1 := fun {F G α α'} Ξ =>
-    modification_heq rfl rfl
-      (heq_of_eq (strict2NatTrans_ext (fun a => B.comp1_id1 (α.app a))))
-      (heq_of_eq (strict2NatTrans_ext (fun a => B.comp1_id1 (α'.app a))))
-      (fun a => B.hcomp_id1 (Ξ.comp a))
-  hcomp_assoc := fun {F G H K γ γ' β β' α α'} Θ₂ Θ₁ Ξ =>
-    modification_heq rfl rfl
-      (heq_of_eq (strict2NatTrans_ext (fun a => B.comp1_assoc (γ.app a) (β.app a) (α.app a))))
-      (heq_of_eq (strict2NatTrans_ext (fun a => B.comp1_assoc (γ'.app a) (β'.app a) (α'.app a))))
-      (fun a => B.hcomp_assoc (Θ₂.comp a) (Θ₁.comp a) (Ξ.comp a))
+  Hom F G := Strict2NatTrans F G
+  id1 := NTid
+  comp1 := NTcomp
+  id1_comp1 f := NT_ext fun a => B.id1_comp1 _
+  comp1_id1 f := NT_ext fun a => B.comp1_id1 _
+  comp1_assoc h g f := NT_ext fun a => B.comp1_assoc _ _ _
+  Cell α β := Modification α β
+  id2 := Mid
+  vcomp := Mvcomp
+  id2_vcomp α := Mod_ext fun a => B.id2_vcomp _
+  vcomp_id2 α := Mod_ext fun a => B.vcomp_id2 _
+  vcomp_assoc γ β α := Mod_ext fun a => B.vcomp_assoc _ _ _
+  hcomp := Mhcomp
+  hcomp_id2 g f := Mod_ext fun a => B.hcomp_id2 _ _
+  interchange β' β α' α := Mod_ext fun a => B.interchange _ _ _ _
+  id1_hcomp α := Mod_hext (NT_ext fun a => B.id1_comp1 _) (NT_ext fun a => B.id1_comp1 _) _ _
+    fun a => B.id1_hcomp _
+  hcomp_id1 α := Mod_hext (NT_ext fun a => B.comp1_id1 _) (NT_ext fun a => B.comp1_id1 _) _ _
+    fun a => B.hcomp_id1 _
+  hcomp_assoc γ β α := Mod_hext (NT_ext fun a => B.comp1_assoc _ _ _)
+    (NT_ext fun a => B.comp1_assoc _ _ _) _ _ fun a => B.hcomp_assoc _ _ _
 
-private def canonicalIsInternalHom (A B : Strict2Cat.{u}) :
-    IsInternalHom2Cat A B (Hom2Cat A B) where
+def IHspec (A B : Strict2Cat.{u}) : IsInternalHom2Cat A B (IH A B) where
   e0 := Equiv.refl _
   e1 := Equiv.refl _
   e2 := Equiv.refl _
-  e1_id := fun _ _ => rfl
-  e1_comp := fun _ _ _ => rfl
-  e2_id := fun _ _ => rfl
-  e2_vcomp := fun _ _ _ => rfl
-  e2_hcomp := fun _ _ _ => HEq.rfl
+  e1_id _ _ := rfl
+  e1_comp _ _ _ := rfl
+  e2_id _ _ := rfl
+  e2_vcomp _ _ _ := rfl
+  e2_hcomp _ _ _ := HEq.rfl
 
--- ============================================================================
--- Section 3: Strict 2-Isomorphism Helpers for Any IsInternalHom2Cat
--- ============================================================================
+end IH
 
-private def castNatTrans {A B : Strict2Cat.{u}} {F1 F2 G1 G2 : Strict2Functor A B}
-    (hF : F1 = F2) (hG : G1 = G2) (α : Strict2NatTrans F2 G2) : Strict2NatTrans F1 G1 := by
-  subst hF; subst hG; exact α
 
-private theorem castNatTrans_app {A B : Strict2Cat.{u}} {F1 F2 G1 G2 : Strict2Functor A B}
-    (hF : F1 = F2) (hG : G1 = G2) (α : Strict2NatTrans F2 G2) (a : A.Obj) :
-    HEq ((castNatTrans hF hG α).app a) (α.app a) := by
-  subst hF; subst hG; rfl
+theorem map2_congr {C D : Strict2Cat.{u}} (F : Strict2Functor C D) {X Y : C.Obj}
+    {f1 g1 f2 g2 : C.Hom X Y} (hf : f1 = f2) (hg : g1 = g2)
+    {a1 : C.Cell f1 g1} {a2 : C.Cell f2 g2} (h : HEq a1 a2) : HEq (F.map2 a1) (F.map2 a2) := by
+  subst hf hg; cases eq_of_heq h; rfl
 
-private theorem castNatTrans_id_app {A B : Strict2Cat.{u}} {F1 F2 : Strict2Functor A B}
-    (hF : F1 = F2) (a : A.Obj) :
-    (castNatTrans hF hF (natTransId F2)).app a = B.id1 (F1.obj a) := by
-  subst hF; rfl
+theorem pcell_heq (C A : Strict2Cat.{u}) {X Y : (Prod2Cat C A).Obj}
+    {f1 g1 f2 g2 : (Prod2Cat C A).Hom X Y} (hf : f1 = f2) (hg : g1 = g2)
+    {a1 : C.Cell f1.1 g1.1} {a2 : C.Cell f2.1 g2.1} {b1 : A.Cell f1.2 g1.2} {b2 : A.Cell f2.2 g2.2}
+    (ha : HEq a1 a2) (hb : HEq b1 b2) :
+    HEq ((a1, b1) : (Prod2Cat C A).Cell f1 g1) ((a2, b2) : (Prod2Cat C A).Cell f2 g2) := by
+  subst hf hg; cases eq_of_heq ha; cases eq_of_heq hb; rfl
 
-private def castMod {A B : Strict2Cat.{u}} {F1 F2 G1 G2 : Strict2Functor A B}
-    (hF : F1 = F2) (hG : G1 = G2) {α β : Strict2NatTrans F2 G2}
-    (Ξ : Modification α β) :
-    Modification (castNatTrans hF hG α) (castNatTrans hF hG β) := by
-  subst hF; subst hG; exact Ξ
+theorem mod_comp_heq {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
+    {α β α' β' : Strict2NatTrans F G} (hα : α = α') (hβ : β = β')
+    {m : Modification α β} {n : Modification α' β'} (h : HEq m n) (a : A.Obj) :
+    HEq (m.comp a) (n.comp a) := by
+  subst hα hβ; cases eq_of_heq h; rfl
 
-private theorem castMod_comp {A B : Strict2Cat.{u}} {F1 F2 G1 G2 : Strict2Functor A B}
-    (hF : F1 = F2) (hG : G1 = G2) {α β : Strict2NatTrans F2 G2}
-    (Ξ : Modification α β) (a : A.Obj) :
-    HEq ((castMod hF hG Ξ).comp a) (Ξ.comp a) := by
-  subst hF; subst hG; rfl
+section Curry
+variable {C A B : Strict2Cat.{u}}
 
-private def castModEq {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
-    {α1 α2 β1 β2 : Strict2NatTrans F G} (hα : α1 = α2) (hβ : β1 = β2)
-    (Ξ : Modification α2 β2) : Modification α1 β1 := by
-  subst hα; subst hβ; exact Ξ
-
-private theorem castModEq_comp {A B : Strict2Cat.{u}} {F G : Strict2Functor A B}
-    {α1 α2 β1 β2 : Strict2NatTrans F G} (hα : α1 = α2) (hβ : β1 = β2)
-    (Ξ : Modification α2 β2) (a : A.Obj) :
-    HEq ((castModEq hα hβ Ξ).comp a) (Ξ.comp a) := by
-  subst hα; subst hβ; rfl
-
-private def isoSymm {C D : Strict2Cat.{u}} (e : Strict2CatIso C D) : Strict2CatIso D C where
-  toFun := e.invFun
-  invFun := e.toFun
-  left_inv_obj := e.right_inv_obj
-  right_inv_obj := e.left_inv_obj
-  left_inv_map1 := e.right_inv_map1
-  right_inv_map1 := e.left_inv_map1
-  left_inv_map2 := e.right_inv_map2
-  right_inv_map2 := e.left_inv_map2
-
-private def isoTrans {C D E : Strict2Cat.{u}} (e1 : Strict2CatIso C D) (e2 : Strict2CatIso D E) :
-    Strict2CatIso C E where
-  toFun := e2.toFun.comp e1.toFun
-  invFun := e1.invFun.comp e2.invFun
-  left_inv_obj := fun X => by
-    dsimp [Strict2Functor.comp]
-    rw [e2.left_inv_obj, e1.left_inv_obj]
-  right_inv_obj := fun Z => by
-    dsimp [Strict2Functor.comp]
-    rw [e1.right_inv_obj, e2.right_inv_obj]
-  left_inv_map1 := fun {X Y} f => by
-    dsimp [Strict2Functor.comp]
-    have h2 := e2.left_inv_map1 (e1.toFun.map1 f)
-    have hmap : ∀ {U1 U2 V1 V2 : D.Obj} (hU : U1 = U2) (hV : V1 = V2)
-        (g1 : D.Hom U1 V1) (g2 : D.Hom U2 V2), HEq g1 g2 →
-        HEq (e1.invFun.map1 g1) (e1.invFun.map1 g2) := by
-      intro U1 U2 V1 V2 hU hV g1 g2 hg; subst hU; subst hV; cases eq_of_heq hg; rfl
-    exact (hmap (e2.left_inv_obj _) (e2.left_inv_obj _) _ _ h2).trans (e1.left_inv_map1 f)
-  right_inv_map1 := fun {X Y} g => by
-    dsimp [Strict2Functor.comp]
-    have h1 := e1.right_inv_map1 (e2.invFun.map1 g)
-    have hmap : ∀ {U1 U2 V1 V2 : D.Obj} (hU : U1 = U2) (hV : V1 = V2)
-        (f1 : D.Hom U1 V1) (f2 : D.Hom U2 V2), HEq f1 f2 →
-        HEq (e2.toFun.map1 f1) (e2.toFun.map1 f2) := by
-      intro U1 U2 V1 V2 hU hV f1 f2 hf; subst hU; subst hV; cases eq_of_heq hf; rfl
-    exact (hmap (e1.right_inv_obj _) (e1.right_inv_obj _) _ _ h1).trans (e2.right_inv_map1 g)
-  left_inv_map2 := fun {X Y f f'} α => by
-    dsimp [Strict2Functor.comp]
-    have h2 := e2.left_inv_map2 (e1.toFun.map2 α)
-    have hmap : ∀ {U1 U2 V1 V2 : D.Obj} (hU : U1 = U2) (hV : V1 = V2)
-        {g1 g1' : D.Hom U1 V1} {g2 g2' : D.Hom U2 V2}
-        (hg : HEq g1 g2) (hg' : HEq g1' g2')
-        (β1 : D.Cell g1 g1') (β2 : D.Cell g2 g2'), HEq β1 β2 →
-        HEq (e1.invFun.map2 β1) (e1.invFun.map2 β2) := by
-      intro U1 U2 V1 V2 hU hV g1 g1' g2 g2' hg hg' β1 β2 hβ
-      subst hU; subst hV; cases eq_of_heq hg; cases eq_of_heq hg'; cases eq_of_heq hβ; rfl
-    exact (hmap (e2.left_inv_obj _) (e2.left_inv_obj _)
-      (e2.left_inv_map1 _) (e2.left_inv_map1 _) _ _ h2).trans (e1.left_inv_map2 α)
-  right_inv_map2 := fun {X Y g g'} β => by
-    dsimp [Strict2Functor.comp]
-    have h1 := e1.right_inv_map2 (e2.invFun.map2 β)
-    have hmap : ∀ {U1 U2 V1 V2 : D.Obj} (hU : U1 = U2) (hV : V1 = V2)
-        {f1 f1' : D.Hom U1 V1} {f2 f2' : D.Hom U2 V2}
-        (hf : HEq f1 f2) (hf' : HEq f1' f2')
-        (α1 : D.Cell f1 f1') (α2 : D.Cell f2 f2'), HEq α1 α2 →
-        HEq (e2.toFun.map2 α1) (e2.toFun.map2 α2) := by
-      intro U1 U2 V1 V2 hU hV f1 f1' f2 f2' hf hf' α1 α2 hα
-      subst hU; subst hV; cases eq_of_heq hf; cases eq_of_heq hf'; cases eq_of_heq hα; rfl
-    exact (hmap (e1.right_inv_obj _) (e1.right_inv_obj _)
-      (e1.right_inv_map1 _) (e1.right_inv_map1 _) _ _ h1).trans (e2.right_inv_map2 β)
-
-private def isoOfIsInternalHom {A B H : Strict2Cat.{u}} (ih : IsInternalHom2Cat A B H) :
-    Strict2CatIso H (Hom2Cat A B) where
-  toFun :=
-    { obj := ih.e0
-      map1 := fun p => ih.e1 p
-      map1_id := fun x => strict2NatTrans_ext (fun a => ih.e1_id x a)
-      map1_comp := fun q p => strict2NatTrans_ext (fun a => ih.e1_comp q p a)
-      map2 := fun ξ => ih.e2 ξ
-      map2_id := fun p => modification_ext (fun a => ih.e2_id p a)
-      map2_vcomp := fun η ξ => modification_ext (fun a => ih.e2_vcomp η ξ a)
-      map2_hcomp := fun {x y z q q' p p'} η ξ =>
-        modification_heq rfl rfl
-          (heq_of_eq (strict2NatTrans_ext (fun a => ih.e1_comp q p a)))
-          (heq_of_eq (strict2NatTrans_ext (fun a => ih.e1_comp q' p' a)))
-          (fun a => ih.e2_hcomp η ξ a) }
-  invFun :=
-    { obj := ih.e0.symm
-      map1 := fun {F G} α => ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (α))
-      map1_id := fun F => by
-        apply ih.e1.injective
-        rw [ih.e1.apply_symm_apply]
-        apply strict2NatTrans_ext
-        intro a
-        have h := ih.e1_id (ih.e0.symm F) a
-        rw [h]
-        exact castNatTrans_id_app (ih.e0.apply_symm_apply F) a
-      map1_comp := fun {F G K} β α => by
-        apply ih.e1.injective
-        rw [ih.e1.apply_symm_apply]
-        apply strict2NatTrans_ext
-        intro a
-        have h := ih.e1_comp
-          (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (β)))
-          (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (α))) a
-        rw [h, ih.e1.apply_symm_apply, ih.e1.apply_symm_apply]
-        have hF := ih.e0.apply_symm_apply F
-        have hG := ih.e0.apply_symm_apply G
-        have hK := ih.e0.apply_symm_apply K
-        exact eq_of_heq (by
-          have castApp : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-              (t : Strict2NatTrans X2 Y2),
-              HEq ((by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1).app a) (t.app a) := by
-            intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-          have h1 := castApp hF hK (natTransComp β α)
-          have h2 := castApp hG hK β
-          have h3 := castApp hF hG α
-          exact h1.trans (comp1_heq (congrArg (fun T : Strict2Functor A B => T.obj a) hF.symm)
-            (congrArg (fun T : Strict2Functor A B => T.obj a) hG.symm)
-            (congrArg (fun T : Strict2Functor A B => T.obj a) hK.symm) h2.symm h3.symm))
-      map2 := fun {F G α β} Ξ =>
-        ih.e2.symm (castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-          (castMod (ih.e0.apply_symm_apply F) (ih.e0.apply_symm_apply G) Ξ))
-      map2_id := fun {F G} α => by
-        apply ih.e2.injective
-        rw [ih.e2.apply_symm_apply]
-        apply modification_ext
-        intro a
-        rw [ih.e2_id]
-        have hF := ih.e0.apply_symm_apply F
-        have hG := ih.e0.apply_symm_apply G
-        exact eq_of_heq ((castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-            (castMod hF hG (modId α)) a).trans
-          ((castMod_comp hF hG (modId α) a).trans
-            ((id2_heq_obj (congrArg (fun T : Strict2Functor A B => T.obj a) hF.symm)
-              (congrArg (fun T : Strict2Functor A B => T.obj a) hG.symm)
-              (castNatTrans_app hF hG α a).symm).trans
-              (id2_heq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _).symm)))))
-      map2_vcomp := fun {F G α β γ} Θ Ξ => by
-        apply ih.e2.injective
-        rw [ih.e2.apply_symm_apply]
-        apply modification_ext
-        intro a
-        rw [ih.e2_vcomp, ih.e2.apply_symm_apply, ih.e2.apply_symm_apply]
-        have hF := ih.e0.apply_symm_apply F
-        have hG := ih.e0.apply_symm_apply G
-        have hL := (castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-            (castMod hF hG (modVComp Θ Ξ)) a).trans (castMod_comp hF hG (modVComp Θ Ξ) a)
-        have h1 := (castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-            (castMod hF hG Θ) a).trans (castMod_comp hF hG Θ a)
-        have h2 := (castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-            (castMod hF hG Ξ) a).trans (castMod_comp hF hG Ξ a)
-        have hR : HEq (B.vcomp
-            ((castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hF hG Θ)).comp a)
-            ((castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hF hG Ξ)).comp a))
-            (B.vcomp (Θ.comp a) (Ξ.comp a)) := by
-          have hv : ∀ {x1 x2 y1 y2 : B.Obj} (hx : x1 = x2) (hy : y1 = y2)
-              {f1 g1 h1 : B.Hom x1 y1} {f2 g2 h2 : B.Hom x2 y2}
-              (hf : HEq f1 f2) (hg : HEq g1 g2) (hh : HEq h1 h2)
-              {m2 : B.Cell g1 h1} {m2' : B.Cell g2 h2} {m1 : B.Cell f1 g1} {m1' : B.Cell f2 g2},
-              HEq m2 m2' → HEq m1 m1' → HEq (B.vcomp m2 m1) (B.vcomp m2' m1') := by
-            intro x1 x2 y1 y2 hx hy f1 g1 h1 f2 g2 h2 hf hg hh m2 m2' m1 m1' hm2 hm1
-            subst hx; subst hy; cases eq_of_heq hf; cases eq_of_heq hg; cases eq_of_heq hh
-            cases eq_of_heq hm2; cases eq_of_heq hm1; rfl
-          exact hv (congrArg (fun T : Strict2Functor A B => T.obj a) hF)
-            (congrArg (fun T : Strict2Functor A B => T.obj a) hG)
-            ((heq_of_eq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _))).trans (castNatTrans_app hF hG α a))
-            ((heq_of_eq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _))).trans (castNatTrans_app hF hG β a))
-            ((heq_of_eq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _))).trans (castNatTrans_app hF hG γ a))
-            h1 h2
-        exact eq_of_heq (hL.trans hR.symm)
-      map2_hcomp := fun {F G K β β' α α'} Θ Ξ => by
-        have hmap1 : ∀ (q : Strict2NatTrans G K) (p : Strict2NatTrans F G),
-            ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (natTransComp q p)) =
-            H.comp1 (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (q)))
-                    (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (p))) := by
-          intro q p
-          apply ih.e1.injective
-          rw [ih.e1.apply_symm_apply]
-          apply strict2NatTrans_ext
-          intro a
-          rw [ih.e1_comp, ih.e1.apply_symm_apply, ih.e1.apply_symm_apply]
-          have hF := ih.e0.apply_symm_apply F
-          have hG := ih.e0.apply_symm_apply G
-          have hK := ih.e0.apply_symm_apply K
-          exact eq_of_heq ((castNatTrans_app hF hK (natTransComp q p) a).trans
-            (comp1_heq (congrArg (fun T : Strict2Functor A B => T.obj a) hF.symm)
-              (congrArg (fun T : Strict2Functor A B => T.obj a) hG.symm)
-              (congrArg (fun T : Strict2Functor A B => T.obj a) hK.symm)
-              (castNatTrans_app hG hK q a).symm (castNatTrans_app hF hG p a).symm))
-        have he2_inj : ∀ {x y : H.Obj} {p1 p2 q1 q2 : H.Hom x y}
-            (hp : p1 = p2) (hq : q1 = q2)
-            (ξ1 : H.Cell p1 q1) (ξ2 : H.Cell p2 q2),
-            HEq (ih.e2 ξ1) (ih.e2 ξ2) → HEq ξ1 ξ2 := by
-          intro x y p1 p2 q1 q2 hp hq ξ1 ξ2 hξ
-          subst hp; subst hq; exact heq_of_eq (ih.e2.injective (eq_of_heq hξ))
-        apply he2_inj (hmap1 β α) (hmap1 β' α')
-        apply modification_heq rfl rfl
-          (heq_of_eq (congrArg ih.e1 (hmap1 β α)))
-          (heq_of_eq (congrArg ih.e1 (hmap1 β' α')))
-        intro a
-        have hF := ih.e0.apply_symm_apply F
-        have hG := ih.e0.apply_symm_apply G
-        have hK := ih.e0.apply_symm_apply K
-        have hL : HEq ((ih.e2 (ih.e2.symm (castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-            (castMod hF hK (modHComp Θ Ξ))))).comp a)
-            (B.hcomp (Θ.comp a) (Ξ.comp a)) := by
-          rw [ih.e2.apply_symm_apply]
-          exact (castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-            (castMod hF hK (modHComp Θ Ξ)) a).trans (castMod_comp hF hK (modHComp Θ Ξ) a)
-        have hR1 := ih.e2_hcomp
-          (ih.e2.symm (castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hG hK Θ)))
-          (ih.e2.symm (castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hF hG Ξ))) a
-        have hR2 : HEq (B.hcomp
-            ((ih.e2 (ih.e2.symm (castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hG hK Θ)))).comp a)
-            ((ih.e2 (ih.e2.symm (castModEq (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hF hG Ξ)))).comp a))
-            (B.hcomp (Θ.comp a) (Ξ.comp a)) := by
-          rw [ih.e2.apply_symm_apply, ih.e2.apply_symm_apply]
-          exact hcomp_heq_obj
-            (congrArg (fun T : Strict2Functor A B => T.obj a) hF)
-            (congrArg (fun T : Strict2Functor A B => T.obj a) hG)
-            (congrArg (fun T : Strict2Functor A B => T.obj a) hK)
-            ((heq_of_eq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _))).trans (castNatTrans_app hG hK β a))
-            ((heq_of_eq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _))).trans (castNatTrans_app hG hK β' a))
-            ((heq_of_eq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _))).trans (castNatTrans_app hF hG α a))
-            ((heq_of_eq (congrArg (fun t : Strict2NatTrans _ _ => t.app a) (ih.e1.apply_symm_apply _))).trans (castNatTrans_app hF hG α' a))
-            ((castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hG hK Θ) a).trans (castMod_comp hG hK Θ a))
-            ((castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _) (castMod hF hG Ξ) a).trans (castMod_comp hF hG Ξ a))
-        exact hL.trans (hR2.symm.trans hR1.symm) }
-  left_inv_obj := fun x => ih.e0.symm_apply_apply x
-  right_inv_obj := fun F => ih.e0.apply_symm_apply F
-  left_inv_map1 := fun {x y} p => by
-    dsimp
-    have hx := ih.e0.symm_apply_apply x
-    have hy := ih.e0.symm_apply_apply y
-    have haux : ∀ {x' y' : H.Obj} (hx' : x' = x) (hy' : y' = y)
-        (q : Strict2NatTrans (ih.e0 x') (ih.e0 y')),
-        HEq q (ih.e1 p) → HEq (ih.e1.symm q) p := by
-      intro x' y' hx' hy' q hq
-      subst hx'; subst hy'
-      cases eq_of_heq hq
-      exact heq_of_eq (ih.e1.symm_apply_apply p)
-    apply haux hx hy
-    have h1 := ih.e0.apply_symm_apply (ih.e0 x)
-    have h2 := ih.e0.apply_symm_apply (ih.e0 y)
-    have hcast : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-        (t : Strict2NatTrans X2 Y2),
-        HEq (by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1) t := by
-      intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-    exact hcast h1 h2 (ih.e1 p)
-  right_inv_map1 := fun {F G} α => by
-    dsimp
-    rw [ih.e1.apply_symm_apply]
-    have hF := ih.e0.apply_symm_apply F
-    have hG := ih.e0.apply_symm_apply G
-    have hcast : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-        (t : Strict2NatTrans X2 Y2),
-        HEq (by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1) t := by
-      intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-    exact hcast hF hG α
-  left_inv_map2 := fun {x y p q} ξ => by
-    dsimp
-    have hx := ih.e0.symm_apply_apply x
-    have hy := ih.e0.symm_apply_apply y
-    have haux : ∀ {x' y' : H.Obj} (hx' : x' = x) (hy' : y' = y)
-        {p' q' : H.Hom x' y'} (hp' : HEq p' p) (hq' : HEq q' q)
-        (m : Modification (ih.e1 p') (ih.e1 q')),
-        HEq m (ih.e2 ξ) → HEq (ih.e2.symm m) ξ := by
-      intro x' y' hx' hy' p' q' hp' hq' m hm
-      subst hx'; subst hy'; cases eq_of_heq hp'; cases eq_of_heq hq'
-      cases eq_of_heq hm
-      exact heq_of_eq (ih.e2.symm_apply_apply ξ)
-    have hp : HEq (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (ih.e1 p))) p := by
-      have h1 : ∀ {x' y' : H.Obj} (hx' : x' = x) (hy' : y' = y)
-          (r : Strict2NatTrans (ih.e0 x') (ih.e0 y')),
-          HEq r (ih.e1 p) → HEq (ih.e1.symm r) p := by
-        intro x' y' hx' hy' r hr; subst hx'; subst hy'; cases eq_of_heq hr
-        exact heq_of_eq (ih.e1.symm_apply_apply p)
-      apply h1 hx hy
-      have hX := ih.e0.apply_symm_apply (ih.e0 x)
-      have hY := ih.e0.apply_symm_apply (ih.e0 y)
-      have hcast : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-          (t : Strict2NatTrans X2 Y2),
-          HEq (by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1) t := by
-        intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-      exact hcast hX hY (ih.e1 p)
-    have hq : HEq (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (ih.e1 q))) q := by
-      have h1 : ∀ {x' y' : H.Obj} (hx' : x' = x) (hy' : y' = y)
-          (r : Strict2NatTrans (ih.e0 x') (ih.e0 y')),
-          HEq r (ih.e1 q) → HEq (ih.e1.symm r) q := by
-        intro x' y' hx' hy' r hr; subst hx'; subst hy'; cases eq_of_heq hr
-        exact heq_of_eq (ih.e1.symm_apply_apply q)
-      apply h1 hx hy
-      have hX := ih.e0.apply_symm_apply (ih.e0 x)
-      have hY := ih.e0.apply_symm_apply (ih.e0 y)
-      have hcast : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-          (t : Strict2NatTrans X2 Y2),
-          HEq (by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1) t := by
-        intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-      exact hcast hX hY (ih.e1 q)
-    apply haux hx hy hp hq
-    have hX := ih.e0.apply_symm_apply (ih.e0 x)
-    have hY := ih.e0.apply_symm_apply (ih.e0 y)
-    have hcastM : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-        {u1 v1 : Strict2NatTrans X1 Y1} {u2 v2 : Strict2NatTrans X2 Y2}
-        (hu : HEq u1 u2) (hv : HEq v1 v2) (m : Modification u2 v2),
-        HEq (by subst hX; subst hY; cases eq_of_heq hu; cases eq_of_heq hv; exact m : Modification u1 v1) m := by
-      intro X1 X2 Y1 Y2 hX hY u1 v1 u2 v2 hu hv m
-      subst hX; subst hY; cases eq_of_heq hu; cases eq_of_heq hv; rfl
-    have he1p : HEq (ih.e1 (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (ih.e1 p)))) (ih.e1 p) := by
-      rw [ih.e1.apply_symm_apply]
-      have hcast : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-          (t : Strict2NatTrans X2 Y2),
-          HEq (by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1) t := by
-        intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-      exact hcast hX hY (ih.e1 p)
-    have he1q : HEq (ih.e1 (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (ih.e1 q)))) (ih.e1 q) := by
-      rw [ih.e1.apply_symm_apply]
-      have hcast : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-          (t : Strict2NatTrans X2 Y2),
-          HEq (by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1) t := by
-        intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-      exact hcast hX hY (ih.e1 q)
-    exact modification_heq hX hY he1p he1q (fun a => by
-      exact (castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-        (castMod hX hY (ih.e2 ξ)) a).trans (castMod_comp hX hY (ih.e2 ξ) a))
-  right_inv_map2 := fun {F G α β} Ξ => by
-    dsimp
-    rw [ih.e2.apply_symm_apply]
-    have hF := ih.e0.apply_symm_apply F
-    have hG := ih.e0.apply_symm_apply G
-    have hEq1 : ih.e1 (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (α))) =
-        (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (α)) := ih.e1.apply_symm_apply _
-    have hEq2 : ih.e1 (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (β))) =
-        (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (β)) := ih.e1.apply_symm_apply _
-    have hcast : ∀ {X1 X2 Y1 Y2 : Strict2Functor A B} (hX : X1 = X2) (hY : Y1 = Y2)
-        (t : Strict2NatTrans X2 Y2),
-        HEq (by subst hX; subst hY; exact t : Strict2NatTrans X1 Y1) t := by
-      intro X1 X2 Y1 Y2 hX hY t; subst hX; subst hY; rfl
-    have he1α : HEq (ih.e1 (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (α)))) α :=
-      (heq_of_eq hEq1).trans (hcast hF hG α)
-    have he1β : HEq (ih.e1 (ih.e1.symm (castNatTrans (ih.e0.apply_symm_apply _) (ih.e0.apply_symm_apply _) (β)))) β :=
-      (heq_of_eq hEq2).trans (hcast hF hG β)
-    exact modification_heq hF hG he1α he1β (fun a => by
-      exact (castModEq_comp (ih.e1.apply_symm_apply _) (ih.e1.apply_symm_apply _)
-        (castMod hF hG Ξ) a).trans (castMod_comp hF hG Ξ a))
-
--- ============================================================================
--- Section 4: Currying Adjunction (- × A) ⊣ [A, -] & Enriched 2-Isomorphism
--- ============================================================================
-
-private def curryObj {C A B : Strict2Cat.{u}} (F : Strict2Functor (Prod2Cat C A) B) (c : C.Obj) :
-    Strict2Functor A B where
-  obj := fun a => F.obj (c, a)
-  map1 := fun {a a'} u => F.map1 (X := (c, a)) (Y := (c, a')) (C.id1 c, u)
-  map1_id := fun a => F.map1_id (c, a)
-  map1_comp := fun {a0 a1 a2} v u => by
-    have h := F.map1_comp (X := (c, a0)) (Y := (c, a1)) (Z := (c, a2)) (C.id1 c, v) (C.id1 c, u)
-    dsimp [Prod2Cat] at h
-    rw [C.id1_comp1] at h
-    exact h
-  map2 := fun {a a' u u'} φ => F.map2 (X := (c, a)) (Y := (c, a')) (C.id2 (C.id1 c), φ)
-  map2_id := fun {a a'} u => F.map2_id (X := (c, a)) (Y := (c, a')) (C.id1 c, u)
-  map2_vcomp := fun {a a' u v w} ψ φ => by
-    have h := F.map2_vcomp (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u)) (g := (C.id1 c, v)) (h := (C.id1 c, w)) (C.id2 (C.id1 c), ψ) (C.id2 (C.id1 c), φ)
-    dsimp [Prod2Cat] at h
-    rw [C.id2_vcomp] at h
-    exact h
-  map2_hcomp := fun {a0 a1 a2 v v' u u'} ψ φ => by
-    have h := F.map2_hcomp (X := (c, a0)) (Y := (c, a1)) (Z := (c, a2))
+def curryObj (F : Strict2Functor (Prod2Cat C A) B) (c : C.Obj) : Strict2Functor A B where
+  obj a := F.obj (c, a)
+  map1 {a a'} u := F.map1 (X := (c, a)) (Y := (c, a')) (C.id1 c, u)
+  map1_id a := F.map1_id (c, a)
+  map1_comp {a0 a1 a2} v u :=
+    (congrArg (F.map1 (X := (c, a0)) (Y := (c, a2)))
+      (Prod.ext (C.id1_comp1 (C.id1 c)).symm rfl :
+        ((C.id1 c, A.comp1 v u) : (Prod2Cat C A).Hom (c, a0) (c, a2)) =
+          (Prod2Cat C A).comp1 (X := (c, a0)) (Y := (c, a1)) (Z := (c, a2))
+            (C.id1 c, v) (C.id1 c, u))).trans (F.map1_comp _ _)
+  map2 {a a' u u'} φ := F.map2 (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u)) (g := (C.id1 c, u'))
+    (C.id2 (C.id1 c), φ)
+  map2_id {a a'} u := F.map2_id (X := (c, a)) (Y := (c, a')) (C.id1 c, u)
+  map2_vcomp {a a' u v w} ψ φ := by
+    refine Eq.trans ?_ (F.map2_vcomp (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u))
+      (g := (C.id1 c, v)) (h := (C.id1 c, w)) (C.id2 (C.id1 c), ψ) (C.id2 (C.id1 c), φ))
+    exact congrArg _ (Prod.ext (C.id2_vcomp _).symm rfl)
+  map2_hcomp {a0 a1 a2 v v' u u'} ψ φ := by
+    refine HEq.trans ?_ (F.map2_hcomp (X := (c, a0)) (Y := (c, a1)) (Z := (c, a2))
       (g := (C.id1 c, v)) (g' := (C.id1 c, v')) (f := (C.id1 c, u)) (f' := (C.id1 c, u'))
-      (C.id2 (C.id1 c), ψ) (C.id2 (C.id1 c), φ)
-    have hcell : HEq ((C.id2 (C.id1 c), A.hcomp ψ φ) :
-        (Prod2Cat C A).Cell (X := (c, a0)) (Y := (c, a2)) (C.id1 c, A.comp1 v u) (C.id1 c, A.comp1 v' u'))
-        ((C.hcomp (C.id2 (C.id1 c)) (C.id2 (C.id1 c)), A.hcomp ψ φ) :
-          (Prod2Cat C A).Cell (X := (c, a0)) (Y := (c, a2)) (C.comp1 (C.id1 c) (C.id1 c), A.comp1 v u)
-                              (C.comp1 (C.id1 c) (C.id1 c), A.comp1 v' u')) := by
-      have hid := C.id1_hcomp (C.id2 (C.id1 c))
-      have hprod : ∀ {X1 X2 : Type u} {Y1 : Type u} (hX : X1 = X2) (x1 : X1) (x2 : X2) (y : Y1),
-          HEq x1 x2 → HEq (x1, y) (x2, y) := by
-        intro X1 X2 Y1 hX x1 x2 y hx; subst hX; cases eq_of_heq hx; rfl
-      exact hprod (congrArg₂ C.Cell (C.id1_comp1 (C.id1 c)).symm (C.id1_comp1 (C.id1 c)).symm)
-        _ _ _ hid.symm
-    exact (map2_heq F (X := (c, a0)) (Y := (c, a2))
-      (f1 := (C.id1 c, A.comp1 v u)) (f2 := (C.comp1 (C.id1 c) (C.id1 c), A.comp1 v u))
-      (g1 := (C.id1 c, A.comp1 v' u')) (g2 := (C.comp1 (C.id1 c) (C.id1 c), A.comp1 v' u'))
-      (Prod.ext (C.id1_comp1 (C.id1 c)).symm rfl)
-      (Prod.ext (C.id1_comp1 (C.id1 c)).symm rfl) hcell).trans h
+      (C.id2 (C.id1 c), ψ) (C.id2 (C.id1 c), φ))
+    have e1 : ((C.id1 c, A.comp1 v u) : (Prod2Cat C A).Hom (c, a0) (c, a2)) =
+        (C.comp1 (C.id1 c) (C.id1 c), A.comp1 v u) := Prod.ext (C.id1_comp1 _).symm rfl
+    have e2 : ((C.id1 c, A.comp1 v' u') : (Prod2Cat C A).Hom (c, a0) (c, a2)) =
+        (C.comp1 (C.id1 c) (C.id1 c), A.comp1 v' u') := Prod.ext (C.id1_comp1 _).symm rfl
+    refine map2_congr F e1 e2 ?_
+    refine pcell_heq C A e1 e2 ?_ HEq.rfl
+    exact (id2_congr C (C.id1_comp1 _).symm).trans (heq_of_eq (C.hcomp_id2 _ _).symm)
 
-private def curryMap1 {C A B : Strict2Cat.{u}} (F : Strict2Functor (Prod2Cat C A) B)
-    {c c' : C.Obj} (f : C.Hom c c') :
+def curryNT (F : Strict2Functor (Prod2Cat C A) B) {c c' : C.Obj} (f : C.Hom c c') :
     Strict2NatTrans (curryObj F c) (curryObj F c') where
-  app := fun a => F.map1 (X := (c, a)) (Y := (c', a)) (f, A.id1 a)
-  nat1 := fun {a a'} u => by
-    have h1 := (F.map1_comp (X := (c, a)) (Y := (c, a')) (Z := (c', a')) (f, A.id1 a') (C.id1 c, u)).symm
-    have h2 := F.map1_comp (X := (c, a)) (Y := (c', a)) (Z := (c', a')) (C.id1 c', u) (f, A.id1 a)
-    dsimp [Prod2Cat] at h1 h2
-    rw [C.comp1_id1, A.id1_comp1] at h1
-    rw [C.id1_comp1, A.comp1_id1] at h2
-    exact h1.trans h2
-  nat2 := fun {a a' u u'} φ => by
-    have h1 := (F.map2_hcomp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
-      (g := (f, A.id1 a')) (g' := (f, A.id1 a')) (f := (C.id1 c, u)) (f' := (C.id1 c, u'))
-      (C.id2 f, A.id2 (A.id1 a')) (C.id2 (C.id1 c), φ)).symm
-    have h2 := F.map2_hcomp (X := (c, a)) (Y := (c', a)) (Z := (c', a'))
-      (g := (C.id1 c', u)) (g' := (C.id1 c', u')) (f := (f, A.id1 a)) (f' := (f, A.id1 a))
-      (C.id2 (C.id1 c'), φ) (C.id2 f, A.id2 (A.id1 a))
-    have hm1 : HEq (B.hcomp (B.id2 (F.map1 (X := (c, a')) (Y := (c', a')) (f, A.id1 a'))) (F.map2 (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u)) (g := (C.id1 c, u')) (C.id2 (C.id1 c), φ)))
-        (B.hcomp (F.map2 (X := (c, a')) (Y := (c', a')) (f := (f, A.id1 a')) (g := (f, A.id1 a')) (C.id2 f, A.id2 (A.id1 a'))) (F.map2 (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u)) (g := (C.id1 c, u')) (C.id2 (C.id1 c), φ))) :=
-      hcomp_heq rfl rfl rfl rfl (heq_of_eq (F.map2_id (X := (c, a')) (Y := (c', a')) (f, A.id1 a')).symm) HEq.rfl
-    have hm2 : HEq (B.hcomp (F.map2 (X := (c', a)) (Y := (c', a')) (f := (C.id1 c', u)) (g := (C.id1 c', u')) (C.id2 (C.id1 c'), φ)) (F.map2 (X := (c, a)) (Y := (c', a)) (f := (f, A.id1 a)) (g := (f, A.id1 a)) (C.id2 f, A.id2 (A.id1 a))))
-        (B.hcomp (F.map2 (X := (c', a)) (Y := (c', a')) (f := (C.id1 c', u)) (g := (C.id1 c', u')) (C.id2 (C.id1 c'), φ)) (B.id2 (F.map1 (X := (c, a)) (Y := (c', a)) (f, A.id1 a)))) :=
-      hcomp_heq rfl rfl rfl rfl HEq.rfl (heq_of_eq (F.map2_id (X := (c, a)) (Y := (c', a)) (f, A.id1 a)))
-    have hmid : HEq (F.map2 ((Prod2Cat C A).hcomp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
-          (g := (f, A.id1 a')) (g' := (f, A.id1 a')) (f := (C.id1 c, u)) (f' := (C.id1 c, u'))
-          (C.id2 f, A.id2 (A.id1 a')) (C.id2 (C.id1 c), φ)))
-        (F.map2 ((Prod2Cat C A).hcomp (X := (c, a)) (Y := (c', a)) (Z := (c', a'))
-          (g := (C.id1 c', u)) (g' := (C.id1 c', u')) (f := (f, A.id1 a)) (f' := (f, A.id1 a))
-          (C.id2 (C.id1 c'), φ) (C.id2 f, A.id2 (A.id1 a)))) := by
-      apply map2_heq F
-      · exact Prod.ext ((C.comp1_id1 f).trans (C.id1_comp1 f).symm)
-          ((A.id1_comp1 u).trans (A.comp1_id1 u).symm)
-      · exact Prod.ext ((C.comp1_id1 f).trans (C.id1_comp1 f).symm)
-          ((A.id1_comp1 u').trans (A.comp1_id1 u').symm)
-      · have hC := (C.hcomp_id1 (C.id2 f)).trans (C.id1_hcomp (C.id2 f)).symm
-        have hA := (A.id1_hcomp φ).trans (A.hcomp_id1 φ).symm
-        have hprod : ∀ {X1 X2 Y1 Y2 : Type u} (hX : X1 = X2) (hY : Y1 = Y2)
-            (x1 : X1) (x2 : X2) (y1 : Y1) (y2 : Y2), HEq x1 x2 → HEq y1 y2 → HEq (x1, y1) (x2, y2) := by
-          intro X1 X2 Y1 Y2 hX hY x1 x2 y1 y2 hx hy; subst hX; subst hY
-          cases eq_of_heq hx; cases eq_of_heq hy; rfl
-        exact hprod
-          (congrArg₂ C.Cell ((C.comp1_id1 f).trans (C.id1_comp1 f).symm)
-                            ((C.comp1_id1 f).trans (C.id1_comp1 f).symm))
-          (congrArg₂ A.Cell ((A.id1_comp1 u).trans (A.comp1_id1 u).symm)
-                            ((A.id1_comp1 u').trans (A.comp1_id1 u').symm))
-          _ _ _ _ hC hA
-    exact hm1.trans (h1.trans (hmid.trans (h2.trans hm2)))
+  app a := F.map1 (X := (c, a)) (Y := (c', a)) (f, A.id1 a)
+  nat1 {a a'} u := by
+    show B.comp1 (F.map1 (X := (c, a')) (Y := (c', a')) (f, A.id1 a'))
+        (F.map1 (X := (c, a)) (Y := (c, a')) (C.id1 c, u)) =
+      B.comp1 (F.map1 (X := (c', a)) (Y := (c', a')) (C.id1 c', u))
+        (F.map1 (X := (c, a)) (Y := (c', a)) (f, A.id1 a))
+    refine (F.map1_comp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
+      (f, A.id1 a') (C.id1 c, u)).symm.trans (Eq.trans ?_
+      (F.map1_comp (X := (c, a)) (Y := (c', a)) (Z := (c', a')) (C.id1 c', u) (f, A.id1 a)))
+    exact congrArg _ (Prod.ext ((C.comp1_id1 f).trans (C.id1_comp1 f).symm)
+      ((A.id1_comp1 u).trans (A.comp1_id1 u).symm))
+  nat2 {a a' u u'} φ := by
+    have hL : HEq (B.hcomp (B.id2 (F.map1 (X := (c, a')) (Y := (c', a')) (f, A.id1 a')))
+        (F.map2 (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u)) (g := (C.id1 c, u'))
+          (C.id2 (C.id1 c), φ)))
+        (F.map2 (X := (c, a)) (Y := (c', a')) (f := (f, u)) (g := (f, u')) (C.id2 f, φ)) := by
+      refine (hc_congr B rfl rfl rfl rfl (heq_of_eq (F.map2_id (X := (c, a')) (Y := (c', a'))
+        (f, A.id1 a')).symm) HEq.rfl).trans ?_
+      refine (F.map2_hcomp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
+        (g := (f, A.id1 a')) (g' := (f, A.id1 a')) (f := (C.id1 c, u)) (f' := (C.id1 c, u'))
+        (C.id2 f, A.id2 (A.id1 a')) (C.id2 (C.id1 c), φ)).symm.trans ?_
+      have e1 : ((C.comp1 f (C.id1 c), A.comp1 (A.id1 a') u) : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f, u) := Prod.ext (C.comp1_id1 f) (A.id1_comp1 u)
+      have e2 : ((C.comp1 f (C.id1 c), A.comp1 (A.id1 a') u') : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f, u') := Prod.ext (C.comp1_id1 f) (A.id1_comp1 u')
+      refine map2_congr F e1 e2 (pcell_heq C A e1 e2 ?_ ?_)
+      · exact (heq_of_eq (C.hcomp_id2 _ _)).trans (id2_congr C (C.comp1_id1 f))
+      · exact A.id1_hcomp φ
+    have hR : HEq (B.hcomp
+        (F.map2 (X := (c', a)) (Y := (c', a')) (f := (C.id1 c', u)) (g := (C.id1 c', u'))
+          (C.id2 (C.id1 c'), φ))
+        (B.id2 (F.map1 (X := (c, a)) (Y := (c', a)) (f, A.id1 a))))
+        (F.map2 (X := (c, a)) (Y := (c', a')) (f := (f, u)) (g := (f, u')) (C.id2 f, φ)) := by
+      refine (hc_congr B rfl rfl rfl rfl HEq.rfl (heq_of_eq (F.map2_id (X := (c, a)) (Y := (c', a))
+        (f, A.id1 a)).symm)).trans ?_
+      refine (F.map2_hcomp (X := (c, a)) (Y := (c', a)) (Z := (c', a'))
+        (g := (C.id1 c', u)) (g' := (C.id1 c', u')) (f := (f, A.id1 a)) (f' := (f, A.id1 a))
+        (C.id2 (C.id1 c'), φ) (C.id2 f, A.id2 (A.id1 a))).symm.trans ?_
+      have e1 : ((C.comp1 (C.id1 c') f, A.comp1 u (A.id1 a)) : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f, u) := Prod.ext (C.id1_comp1 f) (A.comp1_id1 u)
+      have e2 : ((C.comp1 (C.id1 c') f, A.comp1 u' (A.id1 a)) : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f, u') := Prod.ext (C.id1_comp1 f) (A.comp1_id1 u')
+      refine map2_congr F e1 e2 (pcell_heq C A e1 e2 ?_ ?_)
+      · exact (heq_of_eq (C.hcomp_id2 _ _)).trans (id2_congr C (C.id1_comp1 f))
+      · exact A.hcomp_id1 φ
+    exact hL.trans hR.symm
 
-private def curryMap2 {C A B : Strict2Cat.{u}} (F : Strict2Functor (Prod2Cat C A) B)
-    {c c' : C.Obj} {f f' : C.Hom c c'} (γ : C.Cell f f') :
-    Modification (curryMap1 F f) (curryMap1 F f') where
-  comp := fun a => F.map2 (X := (c, a)) (Y := (c', a)) (γ, A.id2 (A.id1 a))
-  mod_nat := fun {a a'} u => by
-    have h1 := (F.map2_hcomp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
-      (g := (f, A.id1 a')) (g' := (f', A.id1 a')) (f := (C.id1 c, u)) (f' := (C.id1 c, u))
-      (γ, A.id2 (A.id1 a')) (C.id2 (C.id1 c), A.id2 u)).symm
-    have h2 := F.map2_hcomp (X := (c, a)) (Y := (c', a)) (Z := (c', a'))
-      (g := (C.id1 c', u)) (g' := (C.id1 c', u)) (f := (f, A.id1 a)) (f' := (f', A.id1 a))
-      (C.id2 (C.id1 c'), A.id2 u) (γ, A.id2 (A.id1 a))
-    have hm1 : HEq (B.hcomp (F.map2 (X := (c, a')) (Y := (c', a')) (f := (f, A.id1 a')) (g := (f', A.id1 a')) (γ, A.id2 (A.id1 a'))) (B.id2 (F.map1 (X := (c, a)) (Y := (c, a')) (C.id1 c, u))))
-        (B.hcomp (F.map2 (X := (c, a')) (Y := (c', a')) (f := (f, A.id1 a')) (g := (f', A.id1 a')) (γ, A.id2 (A.id1 a'))) (F.map2 (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u)) (g := (C.id1 c, u)) (C.id2 (C.id1 c), A.id2 u))) :=
-      hcomp_heq rfl rfl rfl rfl HEq.rfl (heq_of_eq (F.map2_id (X := (c, a)) (Y := (c, a')) (C.id1 c, u)).symm)
-    have hm2 : HEq (B.hcomp (F.map2 (X := (c', a)) (Y := (c', a')) (f := (C.id1 c', u)) (g := (C.id1 c', u)) (C.id2 (C.id1 c'), A.id2 u)) (F.map2 (X := (c, a)) (Y := (c', a)) (f := (f, A.id1 a)) (g := (f', A.id1 a)) (γ, A.id2 (A.id1 a))))
-        (B.hcomp (B.id2 (F.map1 (X := (c', a)) (Y := (c', a')) (C.id1 c', u))) (F.map2 (X := (c, a)) (Y := (c', a)) (f := (f, A.id1 a)) (g := (f', A.id1 a)) (γ, A.id2 (A.id1 a)))) :=
-      hcomp_heq rfl rfl rfl rfl (heq_of_eq (F.map2_id (X := (c', a)) (Y := (c', a')) (C.id1 c', u))) HEq.rfl
-    have hmid : HEq (F.map2 ((Prod2Cat C A).hcomp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
-          (g := (f, A.id1 a')) (g' := (f', A.id1 a')) (f := (C.id1 c, u)) (f' := (C.id1 c, u))
-          (γ, A.id2 (A.id1 a')) (C.id2 (C.id1 c), A.id2 u)))
-        (F.map2 ((Prod2Cat C A).hcomp (X := (c, a)) (Y := (c', a)) (Z := (c', a'))
-          (g := (C.id1 c', u)) (g' := (C.id1 c', u)) (f := (f, A.id1 a)) (f' := (f', A.id1 a))
-          (C.id2 (C.id1 c'), A.id2 u) (γ, A.id2 (A.id1 a)))) := by
-      apply map2_heq F
-      · exact Prod.ext ((C.comp1_id1 f).trans (C.id1_comp1 f).symm)
-          ((A.id1_comp1 u).trans (A.comp1_id1 u).symm)
-      · exact Prod.ext ((C.comp1_id1 f').trans (C.id1_comp1 f').symm)
-          ((A.id1_comp1 u).trans (A.comp1_id1 u).symm)
-      · have hC := (C.hcomp_id1 γ).trans (C.id1_hcomp γ).symm
-        have hA := (A.id1_hcomp (A.id2 u)).trans (A.hcomp_id1 (A.id2 u)).symm
-        have hprod : ∀ {X1 X2 Y1 Y2 : Type u} (hX : X1 = X2) (hY : Y1 = Y2)
-            (x1 : X1) (x2 : X2) (y1 : Y1) (y2 : Y2), HEq x1 x2 → HEq y1 y2 → HEq (x1, y1) (x2, y2) := by
-          intro X1 X2 Y1 Y2 hX hY x1 x2 y1 y2 hx hy; subst hX; subst hY
-          cases eq_of_heq hx; cases eq_of_heq hy; rfl
-        exact hprod
-          (congrArg₂ C.Cell ((C.comp1_id1 f).trans (C.id1_comp1 f).symm)
-                            ((C.comp1_id1 f').trans (C.id1_comp1 f').symm))
-          (congrArg₂ A.Cell ((A.id1_comp1 u).trans (A.comp1_id1 u).symm)
-                            ((A.id1_comp1 u).trans (A.comp1_id1 u).symm))
-          _ _ _ _ hC hA
-    exact hm1.trans (h1.trans (hmid.trans (h2.trans hm2)))
+def curryMod (F : Strict2Functor (Prod2Cat C A) B) {c c' : C.Obj} {f f' : C.Hom c c'}
+    (γ : C.Cell f f') : Modification (curryNT F f) (curryNT F f') where
+  comp a := F.map2 (X := (c, a)) (Y := (c', a)) (f := (f, A.id1 a)) (g := (f', A.id1 a))
+    (γ, A.id2 (A.id1 a))
+  mod_nat {a a'} u := by
+    have hL : HEq (B.hcomp
+        (F.map2 (X := (c, a')) (Y := (c', a')) (f := (f, A.id1 a')) (g := (f', A.id1 a'))
+          (γ, A.id2 (A.id1 a')))
+        (B.id2 (F.map1 (X := (c, a)) (Y := (c, a')) (C.id1 c, u))))
+        (F.map2 (X := (c, a)) (Y := (c', a')) (f := (f, u)) (g := (f', u)) (γ, A.id2 u)) := by
+      refine (hc_congr B rfl rfl rfl rfl HEq.rfl (heq_of_eq (F.map2_id (X := (c, a)) (Y := (c, a'))
+        (C.id1 c, u)).symm)).trans ?_
+      refine (F.map2_hcomp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
+        (g := (f, A.id1 a')) (g' := (f', A.id1 a')) (f := (C.id1 c, u)) (f' := (C.id1 c, u))
+        (γ, A.id2 (A.id1 a')) (C.id2 (C.id1 c), A.id2 u)).symm.trans ?_
+      have e1 : ((C.comp1 f (C.id1 c), A.comp1 (A.id1 a') u) : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f, u) := Prod.ext (C.comp1_id1 f) (A.id1_comp1 u)
+      have e2 : ((C.comp1 f' (C.id1 c), A.comp1 (A.id1 a') u) : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f', u) := Prod.ext (C.comp1_id1 f') (A.id1_comp1 u)
+      refine map2_congr F e1 e2 (pcell_heq C A e1 e2 ?_ ?_)
+      · exact C.hcomp_id1 γ
+      · exact (heq_of_eq (A.hcomp_id2 _ _)).trans (id2_congr A (A.id1_comp1 u))
+    have hR : HEq (B.hcomp (B.id2 (F.map1 (X := (c', a)) (Y := (c', a')) (C.id1 c', u)))
+        (F.map2 (X := (c, a)) (Y := (c', a)) (f := (f, A.id1 a)) (g := (f', A.id1 a))
+          (γ, A.id2 (A.id1 a))))
+        (F.map2 (X := (c, a)) (Y := (c', a')) (f := (f, u)) (g := (f', u)) (γ, A.id2 u)) := by
+      refine (hc_congr B rfl rfl rfl rfl (heq_of_eq (F.map2_id (X := (c', a)) (Y := (c', a'))
+        (C.id1 c', u)).symm) HEq.rfl).trans ?_
+      refine (F.map2_hcomp (X := (c, a)) (Y := (c', a)) (Z := (c', a'))
+        (g := (C.id1 c', u)) (g' := (C.id1 c', u)) (f := (f, A.id1 a)) (f' := (f', A.id1 a))
+        (C.id2 (C.id1 c'), A.id2 u) (γ, A.id2 (A.id1 a))).symm.trans ?_
+      have e1 : ((C.comp1 (C.id1 c') f, A.comp1 u (A.id1 a)) : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f, u) := Prod.ext (C.id1_comp1 f) (A.comp1_id1 u)
+      have e2 : ((C.comp1 (C.id1 c') f', A.comp1 u (A.id1 a)) : (Prod2Cat C A).Hom (c, a) (c', a'))
+          = (f', u) := Prod.ext (C.id1_comp1 f') (A.comp1_id1 u)
+      refine map2_congr F e1 e2 (pcell_heq C A e1 e2 ?_ ?_)
+      · exact C.id1_hcomp γ
+      · exact (heq_of_eq (A.hcomp_id2 _ _)).trans (id2_congr A (A.comp1_id1 u))
+    exact hL.trans hR.symm
 
-private def curryFun {C A B : Strict2Cat.{u}} (F : Strict2Functor (Prod2Cat C A) B) :
-    Strict2Functor C (Hom2Cat A B) where
+def curry (F : Strict2Functor (Prod2Cat C A) B) : Strict2Functor C (IH A B) where
   obj := curryObj F
-  map1 := curryMap1 F
-  map1_id := fun c => strict2NatTrans_ext (fun a => F.map1_id (c, a))
-  map1_comp := fun {c0 c1 c2} g f => strict2NatTrans_ext (fun a => by
-    have h := F.map1_comp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a)) (g, A.id1 a) (f, A.id1 a)
-    dsimp [Prod2Cat] at h
-    rw [A.id1_comp1] at h
-    exact h)
-  map2 := curryMap2 F
-  map2_id := fun {c c'} f => modification_ext (fun a => F.map2_id (X := (c, a)) (Y := (c', a)) (f, A.id1 a))
-  map2_vcomp := fun {c c' f g h} β α => modification_ext (fun a => by
-    have hv := F.map2_vcomp (X := (c, a)) (Y := (c', a)) (f := (f, A.id1 a)) (g := (g, A.id1 a)) (h := (h, A.id1 a)) (β, A.id2 (A.id1 a)) (α, A.id2 (A.id1 a))
-    dsimp [Prod2Cat] at hv
-    rw [A.id2_vcomp] at hv
-    exact hv)
-  map2_hcomp := fun {c0 c1 c2 g g' f f'} β α =>
-    modification_heq rfl rfl
-      (heq_of_eq (strict2NatTrans_ext (fun a => by
-        have h := F.map1_comp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a)) (g, A.id1 a) (f, A.id1 a)
-        dsimp [Prod2Cat] at h; rw [A.id1_comp1] at h; exact h)))
-      (heq_of_eq (strict2NatTrans_ext (fun a => by
-        have h := F.map1_comp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a)) (g', A.id1 a) (f', A.id1 a)
-        dsimp [Prod2Cat] at h; rw [A.id1_comp1] at h; exact h)))
-      (fun a => by
-        have h := F.map2_hcomp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a))
-          (g := (g, A.id1 a)) (g' := (g', A.id1 a)) (f := (f, A.id1 a)) (f' := (f', A.id1 a))
-          (β, A.id2 (A.id1 a)) (α, A.id2 (A.id1 a))
-        have hcell : HEq ((C.hcomp β α, A.id2 (A.id1 a)) :
-            (Prod2Cat C A).Cell (X := (c0, a)) (Y := (c2, a)) (C.comp1 g f, A.id1 a) (C.comp1 g' f', A.id1 a))
-            ((C.hcomp β α, A.hcomp (A.id2 (A.id1 a)) (A.id2 (A.id1 a))) :
-              (Prod2Cat C A).Cell (X := (c0, a)) (Y := (c2, a)) (C.comp1 g f, A.comp1 (A.id1 a) (A.id1 a))
-                                  (C.comp1 g' f', A.comp1 (A.id1 a) (A.id1 a))) := by
-          have hid := A.id1_hcomp (A.id2 (A.id1 a))
-          have hprod : ∀ {X1 : Type u} {Y1 Y2 : Type u} (hY : Y1 = Y2) (x : X1) (y1 : Y1) (y2 : Y2),
-              HEq y1 y2 → HEq (x, y1) (x, y2) := by
-            intro X1 Y1 Y2 hY x y1 y2 hy; subst hY; cases eq_of_heq hy; rfl
-          exact hprod (congrArg₂ A.Cell (A.id1_comp1 (A.id1 a)).symm (A.id1_comp1 (A.id1 a)).symm)
-            _ _ _ hid.symm
-        exact (map2_heq F (X := (c0, a)) (Y := (c2, a))
-          (f1 := (C.comp1 g f, A.id1 a)) (f2 := (C.comp1 g f, A.comp1 (A.id1 a) (A.id1 a)))
-          (g1 := (C.comp1 g' f', A.id1 a)) (g2 := (C.comp1 g' f', A.comp1 (A.id1 a) (A.id1 a)))
-          (Prod.ext rfl (A.id1_comp1 (A.id1 a)).symm)
-          (Prod.ext rfl (A.id1_comp1 (A.id1 a)).symm) hcell).trans h)
+  map1 := curryNT F
+  map1_id c := NT_ext fun a => F.map1_id (c, a)
+  map1_comp {c0 c1 c2} g f := NT_ext fun a =>
+    (congrArg (F.map1 (X := (c0, a)) (Y := (c2, a)))
+      (Prod.ext rfl (A.id1_comp1 (A.id1 a)).symm :
+        ((C.comp1 g f, A.id1 a) : (Prod2Cat C A).Hom (c0, a) (c2, a)) =
+          (C.comp1 g f, A.comp1 (A.id1 a) (A.id1 a)))).trans
+      (F.map1_comp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a)) (g, A.id1 a) (f, A.id1 a))
+  map2 := curryMod F
+  map2_id {c c'} f := Mod_ext fun a => F.map2_id (X := (c, a)) (Y := (c', a)) (f, A.id1 a)
+  map2_vcomp {c c' f g h} β α := Mod_ext fun a => by
+    refine Eq.trans ?_ (F.map2_vcomp (X := (c, a)) (Y := (c', a)) (f := (f, A.id1 a))
+      (g := (g, A.id1 a)) (h := (h, A.id1 a)) (β, A.id2 (A.id1 a)) (α, A.id2 (A.id1 a)))
+    exact congrArg _ (Prod.ext rfl (A.id2_vcomp _).symm)
+  map2_hcomp {c0 c1 c2 g g' f f'} β α := by
+    refine Mod_hext ?_ ?_ _ _ fun a => ?_
+    · exact NT_ext fun a => (congrArg (F.map1 (X := (c0, a)) (Y := (c2, a)))
+        (Prod.ext rfl (A.id1_comp1 (A.id1 a)).symm :
+          ((C.comp1 g f, A.id1 a) : (Prod2Cat C A).Hom (c0, a) (c2, a)) =
+            (C.comp1 g f, A.comp1 (A.id1 a) (A.id1 a)))).trans
+        (F.map1_comp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a)) (g, A.id1 a) (f, A.id1 a))
+    · exact NT_ext fun a => (congrArg (F.map1 (X := (c0, a)) (Y := (c2, a)))
+        (Prod.ext rfl (A.id1_comp1 (A.id1 a)).symm :
+          ((C.comp1 g' f', A.id1 a) : (Prod2Cat C A).Hom (c0, a) (c2, a)) =
+            (C.comp1 g' f', A.comp1 (A.id1 a) (A.id1 a)))).trans
+        (F.map1_comp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a)) (g', A.id1 a) (f', A.id1 a))
+    · refine HEq.trans ?_ (F.map2_hcomp (X := (c0, a)) (Y := (c1, a)) (Z := (c2, a))
+        (g := (g, A.id1 a)) (g' := (g', A.id1 a)) (f := (f, A.id1 a)) (f' := (f', A.id1 a))
+        (β, A.id2 (A.id1 a)) (α, A.id2 (A.id1 a)))
+      have e1 : ((C.comp1 g f, A.id1 a) : (Prod2Cat C A).Hom (c0, a) (c2, a)) =
+          (C.comp1 g f, A.comp1 (A.id1 a) (A.id1 a)) := Prod.ext rfl (A.id1_comp1 _).symm
+      have e2 : ((C.comp1 g' f', A.id1 a) : (Prod2Cat C A).Hom (c0, a) (c2, a)) =
+          (C.comp1 g' f', A.comp1 (A.id1 a) (A.id1 a)) := Prod.ext rfl (A.id1_comp1 _).symm
+      refine map2_congr F e1 e2 (pcell_heq C A e1 e2 HEq.rfl ?_)
+      exact (id2_congr A (A.id1_comp1 _).symm).trans (heq_of_eq (A.hcomp_id2 _ _).symm)
 
-private def uncurryFun {C A B : Strict2Cat.{u}} (G : Strict2Functor C (Hom2Cat A B)) :
-    Strict2Functor (Prod2Cat C A) B where
-  obj := fun X => (G.obj X.1).obj X.2
-  map1 := fun {X Y} p => B.comp1 ((G.map1 p.1).app Y.2) ((G.obj X.1).map1 p.2)
-  map1_id := fun X => by
-    dsimp [Prod2Cat]
-    rw [G.map1_id X.1, (G.obj X.1).map1_id X.2]
+end Curry
+
+theorem keyMod {A B : Strict2Cat.{u}} {F G : Strict2Functor A B} {ν ν' : Strict2NatTrans F G}
+    (m : Modification ν ν') {a a' : A.Obj} {u u' : A.Hom a a'} (φ : A.Cell u u') :
+    HEq (B.hcomp (m.comp a') (F.map2 φ)) (B.hcomp (G.map2 φ) (m.comp a)) := by
+  have h1 : B.hcomp (m.comp a') (F.map2 φ) =
+      B.vcomp (B.hcomp (m.comp a') (B.id2 (F.map1 u'))) (B.hcomp (B.id2 (ν.app a')) (F.map2 φ)) := by
+    rw [B.interchange, B.vcomp_id2, B.id2_vcomp]
+  have h2 : B.hcomp (G.map2 φ) (m.comp a) =
+      B.vcomp (B.hcomp (B.id2 (G.map1 u')) (m.comp a)) (B.hcomp (G.map2 φ) (B.id2 (ν.app a))) := by
+    rw [B.interchange, B.vcomp_id2, B.id2_vcomp]
+  rw [h1, h2]
+  exact vc_congr B (ν.nat1 u) (ν.nat1 u') (ν'.nat1 u') (m.mod_nat u') (ν.nat2 φ)
+
+section Uncurry
+variable {C A B : Strict2Cat.{u}}
+
+def uncurry (Φ : Strict2Functor C (IH A B)) : Strict2Functor (Prod2Cat C A) B where
+  obj x := (Φ.obj x.1).obj x.2
+  map1 {X Y} p := B.comp1 ((Φ.map1 p.1).app Y.2) ((Φ.obj X.1).map1 p.2)
+  map1_id X := by
+    show B.comp1 ((Φ.map1 (C.id1 X.1)).app X.2) ((Φ.obj X.1).map1 (A.id1 X.2)) = _
+    rw [Φ.map1_id, (Φ.obj X.1).map1_id]
     exact B.id1_comp1 _
-  map1_comp := fun {X Y Z} q p => by
-    dsimp [Prod2Cat]
-    rw [G.map1_comp q.1 p.1, (G.obj X.1).map1_comp q.2 p.2]
-    dsimp [Hom2Cat, natTransComp]
-    rw [B.comp1_assoc, ← B.comp1_assoc ((G.map1 p.1).app Z.2), (G.map1 p.1).nat1 q.2,
-        B.comp1_assoc, ← B.comp1_assoc ((G.map1 q.1).app Z.2)]
-  map2 := fun {X Y p p'} η => B.hcomp ((G.map2 η.1).comp Y.2) ((G.obj X.1).map2 η.2)
-  map2_id := fun {X Y} p => by
-    dsimp [Prod2Cat]
-    rw [G.map2_id p.1, (G.obj X.1).map2_id p.2]
+  map1_comp {X Y Z} g f := by
+    show B.comp1 ((Φ.map1 (C.comp1 g.1 f.1)).app Z.2) ((Φ.obj X.1).map1 (A.comp1 g.2 f.2)) = _
+    rw [Φ.map1_comp, (Φ.obj X.1).map1_comp]
+    show B.comp1 (B.comp1 ((Φ.map1 g.1).app Z.2) ((Φ.map1 f.1).app Z.2))
+      (B.comp1 ((Φ.obj X.1).map1 g.2) ((Φ.obj X.1).map1 f.2)) = _
+    rw [B.comp1_assoc, ← B.comp1_assoc ((Φ.map1 f.1).app Z.2), (Φ.map1 f.1).nat1 g.2,
+      B.comp1_assoc, B.comp1_assoc]
+  map2 {X Y f g} γ := B.hcomp ((Φ.map2 γ.1).comp Y.2) ((Φ.obj X.1).map2 γ.2)
+  map2_id {X Y} f := by
+    show B.hcomp ((Φ.map2 (C.id2 f.1)).comp Y.2) ((Φ.obj X.1).map2 (A.id2 f.2)) = _
+    rw [Φ.map2_id, (Φ.obj X.1).map2_id]
     exact B.hcomp_id2 _ _
-  map2_vcomp := fun {X Y p q r} θ η => by
-    dsimp [Prod2Cat]
-    rw [G.map2_vcomp θ.1 η.1, (G.obj X.1).map2_vcomp θ.2 η.2]
-    dsimp [Hom2Cat, modVComp]
+  map2_vcomp {X Y f g h} β α := by
+    show B.hcomp ((Φ.map2 (C.vcomp β.1 α.1)).comp Y.2) ((Φ.obj X.1).map2 (A.vcomp β.2 α.2)) = _
+    rw [Φ.map2_vcomp, (Φ.obj X.1).map2_vcomp]
     exact (B.interchange _ _ _ _).symm
-  map2_hcomp := fun {X Y Z q q' p p'} θ η => by
-    dsimp [Prod2Cat]
-    have hG2 : HEq ((G.map2 (C.hcomp θ.1 η.1)).comp Z.2)
-        (B.hcomp ((G.map2 θ.1).comp Z.2) ((G.map2 η.1).comp Z.2)) := by
-      have hG := G.map2_hcomp θ.1 η.1
-      have hcomp : ∀ {u1 u2 v1 v2 : Strict2NatTrans (G.obj X.1) (G.obj Z.1)}
-          (hu : u1 = u2) (hv : v1 = v2) (m1 : Modification u1 v1) (m2 : Modification u2 v2),
-          HEq m1 m2 → HEq (m1.comp Z.2) (m2.comp Z.2) := by
-        intro u1 u2 v1 v2 hu hv m1 m2 hm; subst hu; subst hv; cases eq_of_heq hm; rfl
-      exact hcomp (G.map1_comp q.1 p.1) (G.map1_comp q'.1 p'.1) _ _ hG
-    have hA2 := (G.obj X.1).map2_hcomp θ.2 η.2
-    have s1 : HEq (B.hcomp ((G.map2 (C.hcomp θ.1 η.1)).comp Z.2) ((G.obj X.1).map2 (A.hcomp θ.2 η.2)))
-        (B.hcomp (B.hcomp ((G.map2 θ.1).comp Z.2) ((G.map2 η.1).comp Z.2))
-                 (B.hcomp ((G.obj X.1).map2 θ.2) ((G.obj X.1).map2 η.2))) :=
-      hcomp_heq (congrArg (fun t : Strict2NatTrans (G.obj X.1) (G.obj Z.1) => t.app Z.2) (G.map1_comp q.1 p.1))
-        (congrArg (fun t : Strict2NatTrans (G.obj X.1) (G.obj Z.1) => t.app Z.2) (G.map1_comp q'.1 p'.1))
-        ((G.obj X.1).map1_comp q.2 p.2) ((G.obj X.1).map1_comp q'.2 p'.2) hG2 hA2
-    -- Commute middle terms: ((G.map2 η.1).comp Z.2) *_h ((G.obj X.1).map2 θ.2)
-    --   ≍ ((G.obj Y.1).map2 θ.2) *_h ((G.map2 η.1).comp Y.2)
-    have hswap : HEq (B.hcomp ((G.map2 η.1).comp Z.2) ((G.obj X.1).map2 θ.2))
-        (B.hcomp ((G.obj Y.1).map2 θ.2) ((G.map2 η.1).comp Y.2)) := by
-      have hL : B.hcomp ((G.map2 η.1).comp Z.2) ((G.obj X.1).map2 θ.2) =
-          B.vcomp (B.hcomp (B.id2 ((G.map1 p'.1).app Z.2)) ((G.obj X.1).map2 θ.2))
-                  (B.hcomp ((G.map2 η.1).comp Z.2) (B.id2 ((G.obj X.1).map1 q.2))) := by
-        rw [B.interchange, B.id2_vcomp, B.vcomp_id2]
-      have hR : B.hcomp ((G.obj Y.1).map2 θ.2) ((G.map2 η.1).comp Y.2) =
-          B.vcomp (B.hcomp ((G.obj Y.1).map2 θ.2) (B.id2 ((G.map1 p'.1).app Y.2)))
-                  (B.hcomp (B.id2 ((G.obj Y.1).map1 q.2)) ((G.map2 η.1).comp Y.2)) := by
-        rw [B.interchange, B.vcomp_id2, B.id2_vcomp]
-      have hm1 := (G.map1 p'.1).nat2 θ.2
-      have hm2 := (G.map2 η.1).mod_nat q.2
-      exact (heq_of_eq hL).trans
-        ((vcomp_heq ((G.map1 p.1).nat1 q.2) ((G.map1 p'.1).nat1 q.2) ((G.map1 p'.1).nat1 q'.2) hm1 hm2).trans
-          (heq_of_eq hR.symm))
-    -- Reassociate 4-fold hcomp
-    have s2 := B.hcomp_assoc ((G.map2 θ.1).comp Z.2) ((G.map2 η.1).comp Z.2)
-      (B.hcomp ((G.obj X.1).map2 θ.2) ((G.obj X.1).map2 η.2))
-    have s3 : HEq (B.hcomp ((G.map2 θ.1).comp Z.2)
-        (B.hcomp ((G.map2 η.1).comp Z.2) (B.hcomp ((G.obj X.1).map2 θ.2) ((G.obj X.1).map2 η.2))))
-        (B.hcomp ((G.map2 θ.1).comp Z.2)
-          (B.hcomp (B.hcomp ((G.map2 η.1).comp Z.2) ((G.obj X.1).map2 θ.2)) ((G.obj X.1).map2 η.2))) :=
-      hcomp_heq rfl rfl (B.comp1_assoc _ _ _).symm (B.comp1_assoc _ _ _).symm HEq.rfl
-        (B.hcomp_assoc ((G.map2 η.1).comp Z.2) ((G.obj X.1).map2 θ.2) ((G.obj X.1).map2 η.2)).symm
-    have s4 : HEq (B.hcomp ((G.map2 θ.1).comp Z.2)
-        (B.hcomp (B.hcomp ((G.map2 η.1).comp Z.2) ((G.obj X.1).map2 θ.2)) ((G.obj X.1).map2 η.2)))
-        (B.hcomp ((G.map2 θ.1).comp Z.2)
-          (B.hcomp (B.hcomp ((G.obj Y.1).map2 θ.2) ((G.map2 η.1).comp Y.2)) ((G.obj X.1).map2 η.2))) :=
-      hcomp_heq rfl rfl
-        (congrArg (fun t => B.comp1 t _) ((G.map1 p.1).nat1 q.2))
-        (congrArg (fun t => B.comp1 t _) ((G.map1 p'.1).nat1 q'.2))
-        HEq.rfl
-        (hcomp_heq ((G.map1 p.1).nat1 q.2) ((G.map1 p'.1).nat1 q'.2) rfl rfl hswap HEq.rfl)
-    have s5 : HEq (B.hcomp ((G.map2 θ.1).comp Z.2)
-        (B.hcomp (B.hcomp ((G.obj Y.1).map2 θ.2) ((G.map2 η.1).comp Y.2)) ((G.obj X.1).map2 η.2)))
-        (B.hcomp ((G.map2 θ.1).comp Z.2)
-          (B.hcomp ((G.obj Y.1).map2 θ.2) (B.hcomp ((G.map2 η.1).comp Y.2) ((G.obj X.1).map2 η.2)))) :=
-      hcomp_heq rfl rfl (B.comp1_assoc _ _ _) (B.comp1_assoc _ _ _) HEq.rfl
-        (B.hcomp_assoc ((G.obj Y.1).map2 θ.2) ((G.map2 η.1).comp Y.2) ((G.obj X.1).map2 η.2))
-    have s6 := (B.hcomp_assoc ((G.map2 θ.1).comp Z.2) ((G.obj Y.1).map2 θ.2)
-      (B.hcomp ((G.map2 η.1).comp Y.2) ((G.obj X.1).map2 η.2))).symm
-    exact s1.trans (s2.trans (s3.trans (s4.trans (s5.trans s6))))
+  map2_hcomp {X Y Z g g' f f'} β α := by
+    show HEq (B.hcomp ((Φ.map2 (C.hcomp β.1 α.1)).comp Z.2)
+      ((Φ.obj X.1).map2 (A.hcomp β.2 α.2))) _
+    have hP := mod_comp_heq (Φ.map1_comp g.1 f.1) (Φ.map1_comp g'.1 f'.1)
+      (Φ.map2_hcomp β.1 α.1) Z.2
+    have hQ := (Φ.obj X.1).map2_hcomp β.2 α.2
+    refine (hc_congr B ?_ ?_ ((Φ.obj X.1).map1_comp _ _) ((Φ.obj X.1).map1_comp _ _) hP hQ).trans ?_
+    · exact congrArg (fun t => Strict2NatTrans.app t Z.2) (Φ.map1_comp g.1 f.1)
+    · exact congrArg (fun t => Strict2NatTrans.app t Z.2) (Φ.map1_comp g'.1 f'.1)
+    refine (B.hcomp_assoc _ _ _).trans ?_
+    refine (hc_congr B rfl rfl (B.comp1_assoc _ _ _).symm (B.comp1_assoc _ _ _).symm HEq.rfl
+      (B.hcomp_assoc _ _ _).symm).trans ?_
+    refine (hc_congr B rfl rfl
+      (congrArg (fun t => B.comp1 t ((Φ.obj X.1).map1 f.2)) ((Φ.map1 f.1).nat1 g.2))
+      (congrArg (fun t => B.comp1 t ((Φ.obj X.1).map1 f'.2)) ((Φ.map1 f'.1).nat1 g'.2)) HEq.rfl
+      (hc_congr B ((Φ.map1 f.1).nat1 g.2) ((Φ.map1 f'.1).nat1 g'.2) rfl rfl
+        (keyMod (Φ.map2 α.1) β.2) HEq.rfl)).trans ?_
+    refine (hc_congr B rfl rfl (B.comp1_assoc _ _ _) (B.comp1_assoc _ _ _) HEq.rfl
+      (B.hcomp_assoc _ _ _)).trans ?_
+    exact (B.hcomp_assoc _ _ _).symm
 
-private theorem uncurry_curry {C A B : Strict2Cat.{u}} (F : Strict2Functor (Prod2Cat C A) B) :
-    uncurryFun (curryFun F) = F := by
-  apply strict2Functor_ext
-  · rfl
-  · intro X Y p
-    dsimp [uncurryFun, curryFun, curryObj, curryMap1]
-    have h := (F.map1_comp (X := X) (Y := (X.1, Y.2)) (Z := Y) (p.1, A.id1 Y.2) (C.id1 X.1, p.2)).symm
-    dsimp [Prod2Cat] at h
-    rw [C.comp1_id1, A.id1_comp1] at h
-    exact heq_of_eq h
-  · intro X Y p p' η
-    dsimp [uncurryFun, curryFun, curryObj, curryMap1, curryMap2]
-    have h := (F.map2_hcomp (X := X) (Y := (X.1, Y.2)) (Z := Y)
-      (g := (p.1, A.id1 Y.2)) (g' := (p'.1, A.id1 Y.2)) (f := (C.id1 X.1, p.2)) (f' := (C.id1 X.1, p'.2))
-      (η.1, A.id2 (A.id1 Y.2)) (C.id2 (C.id1 X.1), η.2)).symm
-    have hcell : HEq ((Prod2Cat C A).hcomp (X := X) (Y := (X.1, Y.2)) (Z := Y) (g := (p.1, A.id1 Y.2)) (g' := (p'.1, A.id1 Y.2)) (f := (C.id1 X.1, p.2)) (f' := (C.id1 X.1, p'.2)) (η.1, A.id2 (A.id1 Y.2)) (C.id2 (C.id1 X.1), η.2)) η := by
-      have hC := C.hcomp_id1 η.1
-      have hA := A.id1_hcomp η.2
-      have hprod : ∀ {X1 X2 Y1 Y2 : Type u} (hX : X1 = X2) (hY : Y1 = Y2)
-          (x1 : X1) (x2 : X2) (y1 : Y1) (y2 : Y2), HEq x1 x2 → HEq y1 y2 → HEq (x1, y1) (x2, y2) := by
-        intro X1 X2 Y1 Y2 hX hY x1 x2 y1 y2 hx hy; subst hX; subst hY
-        cases eq_of_heq hx; cases eq_of_heq hy; rfl
-      exact hprod (congrArg₂ C.Cell (C.comp1_id1 p.1) (C.comp1_id1 p'.1))
-        (congrArg₂ A.Cell (A.id1_comp1 p.2) (A.id1_comp1 p'.2)) _ _ _ _ hC hA
-    exact h.trans (map2_heq F (Prod.ext (C.comp1_id1 p.1) (A.id1_comp1 p.2))
-      (Prod.ext (C.comp1_id1 p'.1) (A.id1_comp1 p'.2)) hcell)
+end Uncurry
 
-private theorem curry_uncurry {C A B : Strict2Cat.{u}} (G : Strict2Functor C (Hom2Cat A B)) :
-    curryFun (uncurryFun G) = G := by
-  have hobj : ∀ c : C.Obj, curryObj (uncurryFun G) c = G.obj c := fun c => by
-    apply strict2Functor_ext
-    · rfl
-    · intro a a' u
-      dsimp [curryObj, uncurryFun]
-      rw [G.map1_id c]
-      exact heq_of_eq (B.id1_comp1 _)
-    · intro a a' u u' φ
-      dsimp [curryObj, uncurryFun]
-      have h1 : HEq (B.hcomp ((G.map2 (C.id2 (C.id1 c))).comp a') ((G.obj c).map2 φ))
-          (B.hcomp (B.id2 (B.id1 ((G.obj c).obj a'))) ((G.obj c).map2 φ)) := by
-        have hid := G.map2_id (C.id1 c)
-        have hcomp : ∀ {t1 t2 : Strict2NatTrans (G.obj c) (G.obj c)} (ht : t1 = t2)
-            (m1 : Modification t1 t1) (m2 : Modification t2 t2), HEq m1 m2 →
-            HEq (m1.comp a') (m2.comp a') := by
-          intro t1 t2 ht m1 m2 hm; subst ht; cases eq_of_heq hm; rfl
-        have hm := hcomp (G.map1_id c) (G.map2 (C.id2 (C.id1 c))) (modId (natTransId (G.obj c)))
-          ((heq_of_eq hid).trans (by
-            have h0 := G.map1_id c
-            exact (by
-              have hidm : ∀ {t1 t2 : Strict2NatTrans (G.obj c) (G.obj c)} (ht : t1 = t2),
-                  HEq (modId t1) (modId t2) := by intro t1 t2 ht; subst ht; rfl
-              exact hidm h0)))
-        exact hcomp_heq
-          (congrArg (fun t : Strict2NatTrans (G.obj c) (G.obj c) => t.app a') (G.map1_id c))
-          (congrArg (fun t : Strict2NatTrans (G.obj c) (G.obj c) => t.app a') (G.map1_id c))
-          rfl rfl hm HEq.rfl
-      exact h1.trans (B.id1_hcomp ((G.obj c).map2 φ))
-  apply strict2Functor_ext
-  · funext c; exact hobj c
-  · intro c c' f
-    exact strict2NatTrans_heq (hobj c) (hobj c') (fun a => by
-      dsimp [curryFun, curryMap1, uncurryFun]
-      rw [(G.obj c).map1_id a]
-      exact heq_of_eq (B.comp1_id1 _))
-  · intro c c' f f' γ
-    exact modification_heq (hobj c) (hobj c')
-      (strict2NatTrans_heq (hobj c) (hobj c') (fun a => by
-        dsimp [curryFun, curryMap1, uncurryFun]; rw [(G.obj c).map1_id a]; exact heq_of_eq (B.comp1_id1 _)))
-      (strict2NatTrans_heq (hobj c) (hobj c') (fun a => by
-        dsimp [curryFun, curryMap1, uncurryFun]; rw [(G.obj c).map1_id a]; exact heq_of_eq (B.comp1_id1 _)))
-      (fun a => by
-        dsimp [curryFun, curryMap2, uncurryFun]
-        have h1 : HEq (B.hcomp ((G.map2 γ).comp a) ((G.obj c).map2 (A.id2 (A.id1 a))))
-            (B.hcomp ((G.map2 γ).comp a) (B.id2 (B.id1 ((G.obj c).obj a)))) :=
-          hcomp_heq rfl rfl ((G.obj c).map1_id a) ((G.obj c).map1_id a) HEq.rfl
-            ((heq_of_eq ((G.obj c).map2_id (A.id1 a))).trans (id2_heq ((G.obj c).map1_id a)))
-        exact h1.trans (B.hcomp_id1 ((G.map2 γ).comp a)))
+theorem S2F_ext {C D : Strict2Cat.{u}} {F G : Strict2Functor C D} (hobj : F.obj = G.obj)
+    (h1 : ∀ (X Y : C.Obj) (f : C.Hom X Y), HEq (F.map1 f) (G.map1 f))
+    (h2 : ∀ (X Y : C.Obj) (f g : C.Hom X Y) (α : C.Cell f g), HEq (F.map2 α) (G.map2 α)) :
+    F = G := by
+  cases F with | mk o1 m1 _ _ n1 _ _ _ => cases G with | mk o2 m2 _ _ n2 _ _ _ =>
+  cases hobj
+  have e1 : @m1 = @m2 := by
+    funext X Y f; exact eq_of_heq (h1 X Y f)
+  cases e1
+  have e2 : @n1 = @n2 := by
+    funext X Y f g α; exact eq_of_heq (h2 X Y f g α)
+  cases e2
+  rfl
 
-private def curryEquiv (C A B : Strict2Cat.{u}) :
-    Strict2Functor (Prod2Cat C A) B ≃ Strict2Functor C (Hom2Cat A B) where
-  toFun := curryFun
-  invFun := uncurryFun
+theorem NT_hext {A B : Strict2Cat.{u}} {F F' G G' : Strict2Functor A B} (hF : F = F') (hG : G = G')
+    (α : Strict2NatTrans F G) (β : Strict2NatTrans F' G') (h : ∀ a, HEq (α.app a) (β.app a)) :
+    HEq α β := by
+  subst hF hG; exact heq_of_eq (NT_ext fun a => eq_of_heq (h a))
+
+theorem Mod_hext' {A B : Strict2Cat.{u}} {F F' G G' : Strict2Functor A B} (hF : F = F') (hG : G = G')
+    {α β : Strict2NatTrans F G} {α' β' : Strict2NatTrans F' G'} (hα : HEq α α') (hβ : HEq β β')
+    (m : Modification α β) (n : Modification α' β') (h : ∀ a, HEq (m.comp a) (n.comp a)) :
+    HEq m n := by
+  subst hF hG; cases eq_of_heq hα; cases eq_of_heq hβ
+  exact heq_of_eq (Mod_ext fun a => eq_of_heq (h a))
+
+section Equiv
+variable {C A B : Strict2Cat.{u}}
+
+theorem uncurry_curry (F : Strict2Functor (Prod2Cat C A) B) : uncurry (curry F) = F := by
+  refine S2F_ext rfl (fun X Y f => heq_of_eq ?_) (fun X Y f g γ => ?_)
+  · show B.comp1 (F.map1 (X := (X.1, Y.2)) (Y := (Y.1, Y.2)) (f.1, A.id1 Y.2))
+      (F.map1 (X := (X.1, X.2)) (Y := (X.1, Y.2)) (C.id1 X.1, f.2)) = F.map1 f
+    refine (F.map1_comp (X := (X.1, X.2)) (Y := (X.1, Y.2)) (Z := (Y.1, Y.2))
+      (f.1, A.id1 Y.2) (C.id1 X.1, f.2)).symm.trans ?_
+    exact congrArg _ (Prod.ext (C.comp1_id1 _) (A.id1_comp1 _))
+  · show HEq (B.hcomp (F.map2 (X := (X.1, Y.2)) (Y := (Y.1, Y.2)) (f := (f.1, A.id1 Y.2))
+      (g := (g.1, A.id1 Y.2)) (γ.1, A.id2 (A.id1 Y.2)))
+      (F.map2 (X := (X.1, X.2)) (Y := (X.1, Y.2)) (f := (C.id1 X.1, f.2)) (g := (C.id1 X.1, g.2))
+        (C.id2 (C.id1 X.1), γ.2))) (F.map2 γ)
+    refine (F.map2_hcomp (X := (X.1, X.2)) (Y := (X.1, Y.2)) (Z := (Y.1, Y.2))
+      (g := (f.1, A.id1 Y.2)) (g' := (g.1, A.id1 Y.2)) (f := (C.id1 X.1, f.2))
+      (f' := (C.id1 X.1, g.2)) _ _).symm.trans ?_
+    have e1 : ((C.comp1 f.1 (C.id1 X.1), A.comp1 (A.id1 Y.2) f.2) : (Prod2Cat C A).Hom X Y) = f :=
+      Prod.ext (C.comp1_id1 _) (A.id1_comp1 _)
+    have e2 : ((C.comp1 g.1 (C.id1 X.1), A.comp1 (A.id1 Y.2) g.2) : (Prod2Cat C A).Hom X Y) = g :=
+      Prod.ext (C.comp1_id1 _) (A.id1_comp1 _)
+    exact map2_congr F e1 e2 (pcell_heq C A e1 e2 (C.hcomp_id1 γ.1) (A.id1_hcomp γ.2))
+
+theorem curryObj_uncurry (Φ : Strict2Functor C (IH A B)) (c : C.Obj) :
+    curryObj (uncurry Φ) c = Φ.obj c := by
+  refine S2F_ext rfl (fun X Y f => heq_of_eq ?_) (fun X Y f g γ => ?_)
+  · show B.comp1 ((Φ.map1 (C.id1 c)).app Y) ((Φ.obj c).map1 f) = _
+    rw [Φ.map1_id]; exact B.id1_comp1 _
+  · show HEq (B.hcomp ((Φ.map2 (C.id2 (C.id1 c))).comp Y) ((Φ.obj c).map2 γ)) _
+    have h0 := heq_of_eq (congrArg
+      (fun m : Modification (Φ.map1 (C.id1 c)) (Φ.map1 (C.id1 c)) => m.comp Y)
+      (Φ.map2_id (C.id1 c)))
+    have h1 : HEq ((Φ.map2 (C.id2 (C.id1 c))).comp Y) (B.id2 (B.id1 ((Φ.obj c).obj Y))) := by
+      refine h0.trans ?_
+      exact id2_congr B (congrArg (fun t => Strict2NatTrans.app t Y) (Φ.map1_id c))
+    refine (hc_congr B (congrArg (fun t => Strict2NatTrans.app t Y) (Φ.map1_id c))
+      (congrArg (fun t => Strict2NatTrans.app t Y) (Φ.map1_id c)) rfl rfl h1 HEq.rfl).trans ?_
+    exact B.id1_hcomp _
+
+theorem curry_uncurry (Φ : Strict2Functor C (IH A B)) : curry (uncurry Φ) = Φ := by
+  have hobj : (curry (uncurry Φ)).obj = Φ.obj := funext (curryObj_uncurry Φ)
+  refine S2F_ext hobj (fun X Y f => ?_) (fun X Y f g γ => ?_)
+  · refine NT_hext (curryObj_uncurry Φ X) (curryObj_uncurry Φ Y) _ _ fun a => heq_of_eq ?_
+    show B.comp1 ((Φ.map1 f).app a) ((Φ.obj X).map1 (A.id1 a)) = _
+    rw [(Φ.obj X).map1_id]; exact B.comp1_id1 _
+  · have hf : ∀ f : C.Hom X Y, HEq ((curry (uncurry Φ)).map1 f) (Φ.map1 f) := fun f =>
+      NT_hext (curryObj_uncurry Φ X) (curryObj_uncurry Φ Y) _ _ fun a => heq_of_eq (by
+        show B.comp1 ((Φ.map1 f).app a) ((Φ.obj X).map1 (A.id1 a)) = _
+        rw [(Φ.obj X).map1_id]; exact B.comp1_id1 _)
+    refine Mod_hext' (curryObj_uncurry Φ X) (curryObj_uncurry Φ Y) (hf f) (hf g) _ _ fun a => ?_
+    show HEq (B.hcomp ((Φ.map2 γ).comp a) ((Φ.obj X).map2 (A.id2 (A.id1 a)))) _
+    rw [(Φ.obj X).map2_id]
+    refine (hc_congr B rfl rfl ((Φ.obj X).map1_id a) ((Φ.obj X).map1_id a) HEq.rfl
+      (id2_congr B ((Φ.obj X).map1_id a))).trans ?_
+    exact B.hcomp_id1 _
+
+def curryEquiv (C A B : Strict2Cat.{u}) : Strict2Functor (Prod2Cat C A) B ≃ Strict2Functor C (IH A B) where
+  toFun := curry
+  invFun := uncurry
   left_inv := uncurry_curry
   right_inv := curry_uncurry
 
--- Enriched strict 2-isomorphism [C × A, B] ≅ [C, [A, B]]
-private def curryNat {C A B : Strict2Cat.{u}} {F1 F2 : Strict2Functor (Prod2Cat C A) B}
-    (α : Strict2NatTrans F1 F2) : Strict2NatTrans (curryFun F1) (curryFun F2) where
-  app := fun c =>
-    { app := fun a => α.app (c, a)
-      nat1 := fun {a a'} u => α.nat1 (a := (c, a)) (a' := (c, a')) (C.id1 c, u)
-      nat2 := fun {a a' u u'} φ => α.nat2 (a := (c, a)) (a' := (c, a')) (u := (C.id1 c, u)) (u' := (C.id1 c, u')) (C.id2 (C.id1 c), φ) }
-  nat1 := fun {c c'} f => strict2NatTrans_ext (fun a => α.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a))
-  nat2 := fun {c c' f f'} γ =>
-    modification_heq rfl rfl
-      (heq_of_eq (strict2NatTrans_ext (fun a => α.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a))))
-      (heq_of_eq (strict2NatTrans_ext (fun a => α.nat1 (a := (c, a)) (a' := (c', a)) (f', A.id1 a))))
-      (fun a => α.nat2 (a := (c, a)) (a' := (c', a)) (u := (f, A.id1 a)) (u' := (f', A.id1 a)) (γ, A.id2 (A.id1 a)))
+end Equiv
 
-private def uncurryNat {C A B : Strict2Cat.{u}} {G1 G2 : Strict2Functor C (Hom2Cat A B)}
-    (β : Strict2NatTrans G1 G2) : Strict2NatTrans (uncurryFun G1) (uncurryFun G2) where
-  app := fun X => (β.app X.1).app X.2
-  nat1 := fun {X Y} p => by
-    dsimp [uncurryFun]
-    have hC := congrArg (fun t : Strict2NatTrans (G1.obj X.1) (G2.obj Y.1) => t.app Y.2) (β.nat1 p.1)
-    dsimp [Hom2Cat, natTransComp] at hC
-    rw [← B.comp1_assoc, hC, B.comp1_assoc, (β.app X.1).nat1 p.2, ← B.comp1_assoc]
-  nat2 := fun {X Y p p'} η => by
-    dsimp [uncurryFun]
-    have hC : HEq (B.hcomp (B.id2 ((β.app Y.1).app Y.2)) ((G1.map2 η.1).comp Y.2))
-        (B.hcomp ((G2.map2 η.1).comp Y.2) (B.id2 ((β.app X.1).app Y.2))) := by
-      have h := β.nat2 η.1
-      have hcomp : ∀ {u1 u2 v1 v2 : Strict2NatTrans (G1.obj X.1) (G2.obj Y.1)}
-          (hu : u1 = u2) (hv : v1 = v2) (m1 : Modification u1 v1) (m2 : Modification u2 v2),
-          HEq m1 m2 → HEq (m1.comp Y.2) (m2.comp Y.2) := by
-        intro u1 u2 v1 v2 hu hv m1 m2 hm; subst hu; subst hv; cases eq_of_heq hm; rfl
-      exact hcomp (β.nat1 p.1) (β.nat1 p'.1) _ _ h
-    have hC1 := congrArg (fun t : Strict2NatTrans (G1.obj X.1) (G2.obj Y.1) => t.app Y.2) (β.nat1 p.1)
-    have hC1' := congrArg (fun t : Strict2NatTrans (G1.obj X.1) (G2.obj Y.1) => t.app Y.2) (β.nat1 p'.1)
-    dsimp [Hom2Cat, natTransComp] at hC1 hC1'
-    have s1 := (B.hcomp_assoc (B.id2 ((β.app Y.1).app Y.2)) ((G1.map2 η.1).comp Y.2) ((G1.obj X.1).map2 η.2)).symm
-    have s2 : HEq (B.hcomp (B.hcomp (B.id2 ((β.app Y.1).app Y.2)) ((G1.map2 η.1).comp Y.2)) ((G1.obj X.1).map2 η.2))
-        (B.hcomp (B.hcomp ((G2.map2 η.1).comp Y.2) (B.id2 ((β.app X.1).app Y.2))) ((G1.obj X.1).map2 η.2)) :=
-      hcomp_heq hC1 hC1' rfl rfl hC HEq.rfl
-    have s3 := B.hcomp_assoc ((G2.map2 η.1).comp Y.2) (B.id2 ((β.app X.1).app Y.2)) ((G1.obj X.1).map2 η.2)
-    have s4 : HEq (B.hcomp ((G2.map2 η.1).comp Y.2) (B.hcomp (B.id2 ((β.app X.1).app Y.2)) ((G1.obj X.1).map2 η.2)))
-        (B.hcomp ((G2.map2 η.1).comp Y.2) (B.hcomp ((G2.obj X.1).map2 η.2) (B.id2 ((β.app X.1).app X.2)))) :=
-      hcomp_heq rfl rfl ((β.app X.1).nat1 p.2) ((β.app X.1).nat1 p'.2) HEq.rfl ((β.app X.1).nat2 η.2)
-    have s5 := (B.hcomp_assoc ((G2.map2 η.1).comp Y.2) ((G2.obj X.1).map2 η.2) (B.id2 ((β.app X.1).app X.2))).symm
-    exact s1.trans (s2.trans (s3.trans (s4.trans s5)))
+section Bil
+variable {C A B : Strict2Cat.{u}}
 
-private def curryMod {C A B : Strict2Cat.{u}} {F1 F2 : Strict2Functor (Prod2Cat C A) B}
-    {α1 α2 : Strict2NatTrans F1 F2} (Ξ : Modification α1 α2) :
-    Modification (curryNat α1) (curryNat α2) where
-  comp := fun c =>
-    { comp := fun a => Ξ.comp (c, a)
-      mod_nat := fun {a a'} u => Ξ.mod_nat (a := (c, a)) (a' := (c, a')) (C.id1 c, u) }
-  mod_nat := fun {c c'} f =>
-    modification_heq rfl rfl
-      (heq_of_eq (strict2NatTrans_ext (fun a => α1.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a))))
-      (heq_of_eq (strict2NatTrans_ext (fun a => α2.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a))))
-      (fun a => Ξ.mod_nat (a := (c, a)) (a' := (c', a)) (f, A.id1 a))
+def toBil (Φ : Strict2Functor C (IH A B)) : Bilinear2Functor C A B where
+  obj c a := (Φ.obj c).obj a
+  map1L a _ _ f := (Φ.map1 f).app a
+  map1L_id a c := congrArg (fun t => Strict2NatTrans.app t a) (Φ.map1_id c)
+  map1L_comp a _ _ _ g f := congrArg (fun t => Strict2NatTrans.app t a) (Φ.map1_comp g f)
+  map2L a _ _ _ _ γ := (Φ.map2 γ).comp a
+  map2L_id a _ _ f := congrArg (fun t : Modification (Φ.map1 f) (Φ.map1 f) => t.comp a) (Φ.map2_id f)
+  map2L_vcomp a _ _ _ _ _ β α := congrArg (fun t => Modification.comp t a) (Φ.map2_vcomp β α)
+  map2L_hcomp a _ _ _ _ _ _ _ β α :=
+    mod_comp_heq (Φ.map1_comp _ _) (Φ.map1_comp _ _) (Φ.map2_hcomp β α) a
+  map1R c _ _ u := (Φ.obj c).map1 u
+  map1R_id c a := (Φ.obj c).map1_id a
+  map1R_comp c _ _ _ v u := (Φ.obj c).map1_comp v u
+  map2R c _ _ _ _ φ := (Φ.obj c).map2 φ
+  map2R_id c _ _ u := (Φ.obj c).map2_id u
+  map2R_vcomp c _ _ _ _ _ ψ φ := (Φ.obj c).map2_vcomp ψ φ
+  map2R_hcomp c _ _ _ _ _ _ _ ψ φ := (Φ.obj c).map2_hcomp ψ φ
+  interchange1 f u := (Φ.map1 f).nat1 u
+  interchange12 f _ _ φ := (Φ.map1 f).nat2 φ
+  interchange21 γ u := (Φ.map2 γ).mod_nat u
 
-private def uncurryMod {C A B : Strict2Cat.{u}} {G1 G2 : Strict2Functor C (Hom2Cat A B)}
-    {β1 β2 : Strict2NatTrans G1 G2} (Θ : Modification β1 β2) :
-    Modification (uncurryNat β1) (uncurryNat β2) where
-  comp := fun X => (Θ.comp X.1).comp X.2
-  mod_nat := fun {X Y} p => by
-    dsimp [uncurryNat, uncurryFun]
-    have hC : HEq (B.hcomp ((Θ.comp Y.1).comp Y.2) (B.id2 ((G1.map1 p.1).app Y.2)))
-        (B.hcomp (B.id2 ((G2.map1 p.1).app Y.2)) ((Θ.comp X.1).comp Y.2)) := by
-      have h := Θ.mod_nat p.1
-      have hcomp : ∀ {u1 u2 v1 v2 : Strict2NatTrans (G1.obj X.1) (G2.obj Y.1)}
-          (hu : u1 = u2) (hv : v1 = v2) (m1 : Modification u1 v1) (m2 : Modification u2 v2),
-          HEq m1 m2 → HEq (m1.comp Y.2) (m2.comp Y.2) := by
-        intro u1 u2 v1 v2 hu hv m1 m2 hm; subst hu; subst hv; cases eq_of_heq hm; rfl
-      exact hcomp (β1.nat1 p.1) (β2.nat1 p.1) _ _ h
-    have hC1 := congrArg (fun t : Strict2NatTrans (G1.obj X.1) (G2.obj Y.1) => t.app Y.2) (β1.nat1 p.1)
-    have hC2 := congrArg (fun t : Strict2NatTrans (G1.obj X.1) (G2.obj Y.1) => t.app Y.2) (β2.nat1 p.1)
-    dsimp [Hom2Cat, natTransComp] at hC1 hC2
-    have s1 : HEq (B.hcomp ((Θ.comp Y.1).comp Y.2) (B.id2 (B.comp1 ((G1.map1 p.1).app Y.2) ((G1.obj X.1).map1 p.2))))
-        (B.hcomp ((Θ.comp Y.1).comp Y.2) (B.hcomp (B.id2 ((G1.map1 p.1).app Y.2)) (B.id2 ((G1.obj X.1).map1 p.2)))) :=
-      hcomp_heq rfl rfl rfl rfl HEq.rfl (heq_of_eq (B.hcomp_id2 _ _).symm)
-    have s2 := (B.hcomp_assoc ((Θ.comp Y.1).comp Y.2) (B.id2 ((G1.map1 p.1).app Y.2)) (B.id2 ((G1.obj X.1).map1 p.2))).symm
-    have s3 : HEq (B.hcomp (B.hcomp ((Θ.comp Y.1).comp Y.2) (B.id2 ((G1.map1 p.1).app Y.2))) (B.id2 ((G1.obj X.1).map1 p.2)))
-        (B.hcomp (B.hcomp (B.id2 ((G2.map1 p.1).app Y.2)) ((Θ.comp X.1).comp Y.2)) (B.id2 ((G1.obj X.1).map1 p.2))) :=
-      hcomp_heq hC1 hC2 rfl rfl hC HEq.rfl
-    have s4 := B.hcomp_assoc (B.id2 ((G2.map1 p.1).app Y.2)) ((Θ.comp X.1).comp Y.2) (B.id2 ((G1.obj X.1).map1 p.2))
-    have s5 : HEq (B.hcomp (B.id2 ((G2.map1 p.1).app Y.2)) (B.hcomp ((Θ.comp X.1).comp Y.2) (B.id2 ((G1.obj X.1).map1 p.2))))
-        (B.hcomp (B.id2 ((G2.map1 p.1).app Y.2)) (B.hcomp (B.id2 ((G2.obj X.1).map1 p.2)) ((Θ.comp X.1).comp X.2))) :=
-      hcomp_heq rfl rfl ((β1.app X.1).nat1 p.2) ((β2.app X.1).nat1 p.2) HEq.rfl ((Θ.comp X.1).mod_nat p.2)
-    have s6 := (B.hcomp_assoc (B.id2 ((G2.map1 p.1).app Y.2)) (B.id2 ((G2.obj X.1).map1 p.2)) ((Θ.comp X.1).comp X.2)).symm
-    have s7 : HEq (B.hcomp (B.hcomp (B.id2 ((G2.map1 p.1).app Y.2)) (B.id2 ((G2.obj X.1).map1 p.2))) ((Θ.comp X.1).comp X.2))
-        (B.hcomp (B.id2 (B.comp1 ((G2.map1 p.1).app Y.2) ((G2.obj X.1).map1 p.2))) ((Θ.comp X.1).comp X.2)) :=
-      hcomp_heq rfl rfl rfl rfl (heq_of_eq (B.hcomp_id2 _ _)) HEq.rfl
-    exact s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))
+def bilObj (b : Bilinear2Functor C A B) (c : C.Obj) : Strict2Functor A B where
+  obj a := b.obj c a
+  map1 u := b.map1R c u
+  map1_id a := b.map1R_id c a
+  map1_comp v u := b.map1R_comp c v u
+  map2 φ := b.map2R c φ
+  map2_id u := b.map2R_id c u
+  map2_vcomp ψ φ := b.map2R_vcomp c ψ φ
+  map2_hcomp ψ φ := b.map2R_hcomp c ψ φ
 
-private def curry2CatIso (C A B : Strict2Cat.{u}) :
-    Strict2CatIso (Hom2Cat (Prod2Cat C A) B) (Hom2Cat C (Hom2Cat A B)) where
-  toFun :=
-    { obj := curryFun
-      map1 := curryNat
-      map1_id := fun F => strict2NatTrans_ext (fun c => strict2NatTrans_ext (fun a => rfl))
-      map1_comp := fun β α => strict2NatTrans_ext (fun c => strict2NatTrans_ext (fun a => rfl))
-      map2 := curryMod
-      map2_id := fun α => modification_ext (fun c => modification_ext (fun a => rfl))
-      map2_vcomp := fun Θ Ξ => modification_ext (fun c => modification_ext (fun a => rfl))
-      map2_hcomp := fun Θ Ξ => HEq.rfl }
-  invFun :=
-    { obj := uncurryFun
-      map1 := uncurryNat
-      map1_id := fun G => strict2NatTrans_ext (fun X => rfl)
-      map1_comp := fun β α => strict2NatTrans_ext (fun X => rfl)
-      map2 := uncurryMod
-      map2_id := fun β => modification_ext (fun X => rfl)
-      map2_vcomp := fun Θ₂ Θ₁ => modification_ext (fun X => rfl)
-      map2_hcomp := fun Θ₂ Θ₁ => HEq.rfl }
-  left_inv_obj := uncurry_curry
-  right_inv_obj := curry_uncurry
-  left_inv_map1 := fun {F1 F2} α =>
-    strict2NatTrans_heq (uncurry_curry F1) (uncurry_curry F2) (fun X => HEq.rfl)
-  right_inv_map1 := fun {G1 G2} β =>
-    strict2NatTrans_heq (curry_uncurry G1) (curry_uncurry G2) (fun c =>
-      strict2NatTrans_heq
-        (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G1))
-        (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G2))
-        (fun a => HEq.rfl))
-  left_inv_map2 := fun {F1 F2 α1 α2} Ξ =>
-    modification_heq (uncurry_curry F1) (uncurry_curry F2)
-      (strict2NatTrans_heq (uncurry_curry F1) (uncurry_curry F2) (fun _ => HEq.rfl))
-      (strict2NatTrans_heq (uncurry_curry F1) (uncurry_curry F2) (fun _ => HEq.rfl))
-      (fun X => HEq.rfl)
-  right_inv_map2 := fun {G1 G2 β1 β2} Θ =>
-    modification_heq (curry_uncurry G1) (curry_uncurry G2)
-      (strict2NatTrans_heq (curry_uncurry G1) (curry_uncurry G2) (fun c =>
-        strict2NatTrans_heq
-          (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G1))
-          (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G2))
-          (fun _ => HEq.rfl)))
-      (strict2NatTrans_heq (curry_uncurry G1) (curry_uncurry G2) (fun c =>
-        strict2NatTrans_heq
-          (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G1))
-          (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G2))
-          (fun _ => HEq.rfl)))
-      (fun c =>
-        modification_heq
-          (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G1))
-          (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G2))
-          (strict2NatTrans_heq
-            (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G1))
-            (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G2))
-            (fun _ => HEq.rfl))
-          (strict2NatTrans_heq
-            (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G1))
-            (congrArg (fun T : Strict2Functor C (Hom2Cat A B) => T.obj c) (curry_uncurry G2))
-            (fun _ => HEq.rfl))
-          (fun a => HEq.rfl))
+def ofBil (b : Bilinear2Functor C A B) : Strict2Functor C (IH A B) where
+  obj c := bilObj b c
+  map1 f := { app := fun a => b.map1L a f, nat1 := fun u => b.interchange1 f u,
+              nat2 := fun φ => b.interchange12 f φ }
+  map1_id c := NT_ext fun a => b.map1L_id a c
+  map1_comp g f := NT_ext fun a => b.map1L_comp a g f
+  map2 γ := { comp := fun a => b.map2L a γ, mod_nat := fun u => b.interchange21 γ u }
+  map2_id f := Mod_ext fun a => b.map2L_id a f
+  map2_vcomp β α := Mod_ext fun a => b.map2L_vcomp a β α
+  map2_hcomp β α := Mod_hext (NT_ext fun a => b.map1L_comp a _ _)
+    (NT_ext fun a => b.map1L_comp a _ _) _ _ fun a => b.map2L_hcomp a β α
 
--- ============================================================================
--- Section 5: Universal Bilinear 2-Functor Equivalence (Pushout/Interchange)
--- ============================================================================
+def bilEquiv (C A B : Strict2Cat.{u}) : Strict2Functor C (IH A B) ≃ Bilinear2Functor C A B where
+  toFun := toBil
+  invFun := ofBil
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-private theorem bilinear_ext {C A B : Strict2Cat.{u}} {K1 K2 : Bilinear2Functor C A B}
-    (hobj : K1.obj = K2.obj)
-    (hm1L : ∀ a {c c'} (f : C.Hom c c'), HEq (K1.map1L a f) (K2.map1L a f))
-    (hm2L : ∀ a {c c'} {f f' : C.Hom c c'} (γ : C.Cell f f'), HEq (K1.map2L a γ) (K2.map2L a γ))
-    (hm1R : ∀ c {a a'} (u : A.Hom a a'), HEq (K1.map1R c u) (K2.map1R c u))
-    (hm2R : ∀ c {a a'} {u u' : A.Hom a a'} (φ : A.Cell u u'), HEq (K1.map2R c φ) (K2.map2R c φ)) :
-    K1 = K2 := by
-  cases K1 with
-  | mk o1 m1L1 _ _ m2L1 _ _ _ m1R1 _ _ m2R1 _ _ _ _ _ _ =>
-    cases K2 with
-    | mk o2 m1L2 _ _ m2L2 _ _ _ m1R2 _ _ m2R2 _ _ _ _ _ _ =>
-      dsimp at hobj hm1L hm2L hm1R hm2R
-      subst hobj
-      have h1L : @m1L1 = @m1L2 := by funext a c c' f; exact eq_of_heq (hm1L a f)
-      subst h1L
-      have h2L : @m2L1 = @m2L2 := by funext a c c' f f' γ; exact eq_of_heq (hm2L a γ)
-      subst h2L
-      have h1R : @m1R1 = @m1R2 := by funext c a a' u; exact eq_of_heq (hm1R c u)
-      subst h1R
-      have h2R : @m2R1 = @m2R2 := by funext c a a' u u' φ; exact eq_of_heq (hm2R c φ)
-      subst h2R
-      rfl
+end Bil
 
-private def curryToBilinear {C A B : Strict2Cat.{u}} (G : Strict2Functor C (Hom2Cat A B)) :
-    Bilinear2Functor C A B where
-  obj := fun c a => (G.obj c).obj a
-  map1L := fun a {_ _} f => (G.map1 f).app a
-  map1L_id := fun a c => congrArg (fun t : Strict2NatTrans (G.obj c) (G.obj c) => t.app a) (G.map1_id c)
-  map1L_comp := fun a {_ _ _} g f =>
-    congrArg (fun t : Strict2NatTrans (G.obj _) (G.obj _) => t.app a) (G.map1_comp g f)
-  map2L := fun a {_ _ _ _} γ => (G.map2 γ).comp a
-  map2L_id := fun a {_ _} f =>
-    congrArg (fun m : Modification (G.map1 f) (G.map1 f) => m.comp a) (G.map2_id f)
-  map2L_vcomp := fun a {_ _ _ _ _} β α =>
-    congrArg (fun m : Modification (G.map1 _) (G.map1 _) => m.comp a) (G.map2_vcomp β α)
-  map2L_hcomp := fun a {c0 _ c2 _ _ _ _} β α => by
-    have h := G.map2_hcomp β α
-    have hcomp : ∀ {u1 u2 v1 v2 : Strict2NatTrans (G.obj c0) (G.obj c2)}
-        (hu : u1 = u2) (hv : v1 = v2) (m1 : Modification u1 v1) (m2 : Modification u2 v2),
-        HEq m1 m2 → HEq (m1.comp a) (m2.comp a) := by
-      intro u1 u2 v1 v2 hu hv m1 m2 hm; subst hu; subst hv; cases eq_of_heq hm; rfl
-    exact hcomp (G.map1_comp _ _) (G.map1_comp _ _) _ _ h
-  map1R := fun c {_ _} u => (G.obj c).map1 u
-  map1R_id := fun c a => (G.obj c).map1_id a
-  map1R_comp := fun c {_ _ _} v u => (G.obj c).map1_comp v u
-  map2R := fun c {_ _ _ _} φ => (G.obj c).map2 φ
-  map2R_id := fun c {_ _} u => (G.obj c).map2_id u
-  map2R_vcomp := fun c {_ _ _ _ _} ψ φ => (G.obj c).map2_vcomp ψ φ
-  map2R_hcomp := fun c {_ _ _ _ _ _ _} ψ φ => (G.obj c).map2_hcomp ψ φ
-  interchange1 := fun {_ _ _ _} f u => (G.map1 f).nat1 u
-  interchange12 := fun {_ _ _ _} f {_ _} φ => (G.map1 f).nat2 φ
-  interchange21 := fun {_ _ _ _ _ _} γ u => (G.map2 γ).mod_nat u
+section Gpd
 
-private def bilinearToCurry {C A B : Strict2Cat.{u}} (K : Bilinear2Functor C A B) :
-    Strict2Functor C (Hom2Cat A B) where
-  obj := fun c =>
-    { obj := K.obj c
-      map1 := K.map1R c
-      map1_id := K.map1R_id c
-      map1_comp := K.map1R_comp c
-      map2 := K.map2R c
-      map2_id := K.map2R_id c
-      map2_vcomp := K.map2R_vcomp c
-      map2_hcomp := K.map2R_hcomp c }
-  map1 := fun f =>
-    { app := fun a => K.map1L a f
-      nat1 := fun u => K.interchange1 f u
-      nat2 := fun φ => K.interchange12 f φ }
-  map1_id := fun c => strict2NatTrans_ext (fun a => K.map1L_id a c)
-  map1_comp := fun g f => strict2NatTrans_ext (fun a => K.map1L_comp a g f)
-  map2 := fun γ =>
-    { comp := fun a => K.map2L a γ
-      mod_nat := fun u => K.interchange21 γ u }
-  map2_id := fun f => modification_ext (fun a => K.map2L_id a f)
-  map2_vcomp := fun β α => modification_ext (fun a => K.map2L_vcomp a β α)
-  map2_hcomp := fun g f =>
-    modification_heq rfl rfl
-      (heq_of_eq (strict2NatTrans_ext (fun a => K.map1L_comp a _ _)))
-      (heq_of_eq (strict2NatTrans_ext (fun a => K.map1L_comp a _ _)))
-      (fun a => K.map2L_hcomp a g f)
+theorem inv2_unique (B : Strict2Cat.{u}) {X Y : B.Obj} {f g : B.Hom X Y} (x : B.Cell f g)
+    (y : B.Cell g f) (hy : B.vcomp y x = B.id2 f) (i : B.Cell g f) (hi : B.vcomp x i = B.id2 g) :
+    y = i := by
+  rw [← B.vcomp_id2 y, ← hi, ← B.vcomp_assoc, hy, B.id2_vcomp]
 
-private def curryBilinearEquiv (C A B : Strict2Cat.{u}) :
-    Strict2Functor C (Hom2Cat A B) ≃ Bilinear2Functor C A B where
-  toFun := curryToBilinear
-  invFun := bilinearToCurry
-  left_inv := fun _ => strict2Functor_ext
-    (funext fun _ => strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-    (fun _ => strict2NatTrans_heq
-      (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-      (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-      (fun _ => HEq.rfl))
-    (fun _ => modification_heq
-      (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-      (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-      (strict2NatTrans_heq
-        (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-        (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-        (fun _ => HEq.rfl))
-      (strict2NatTrans_heq
-        (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-        (strict2Functor_ext rfl (fun _ => HEq.rfl) (fun _ => HEq.rfl))
-        (fun _ => HEq.rfl))
-      (fun _ => HEq.rfl))
-  right_inv := fun _ => bilinear_ext rfl (fun _ {_ _} _ => HEq.rfl) (fun _ {_ _ _ _} _ => HEq.rfl)
-    (fun _ {_ _} _ => HEq.rfl) (fun _ {_ _ _ _} _ => HEq.rfl)
+theorem inv2_congr (G : Strict2Gpd.{u}) {X Y : G.to2Cat.Obj} {f g f' g' : G.to2Cat.Hom X Y}
+    (hf : f = f') (hg : g = g') {x : G.to2Cat.Cell f g} {x' : G.to2Cat.Cell f' g'} (h : HEq x x') :
+    HEq (G.inv2 x) (G.inv2 x') := by
+  subst hf hg; cases eq_of_heq h; rfl
 
--- ============================================================================
--- Section 6: Strict 2-Groupoids Hom2Gpd A B
--- ============================================================================
+theorem inv2_hc_r (G : Strict2Gpd.{u}) {X Y Z : G.to2Cat.Obj} {g g' : G.to2Cat.Hom Y Z}
+    (x : G.to2Cat.Cell g g') (f : G.to2Cat.Hom X Y) :
+    G.to2Cat.hcomp (G.inv2 x) (G.to2Cat.id2 f) = G.inv2 (G.to2Cat.hcomp x (G.to2Cat.id2 f)) := by
+  apply inv2_unique G.to2Cat (G.to2Cat.hcomp x (G.to2Cat.id2 f))
+  · rw [G.to2Cat.interchange, G.inv2_vcomp, G.to2Cat.id2_vcomp, G.to2Cat.hcomp_id2]
+  · exact G.vcomp_inv2 _
 
-private def natTransInv {A B : Strict2Gpd.{u}} {F G : Strict2Functor A.to2Cat B.to2Cat}
-    (α : Strict2NatTrans F G) : Strict2NatTrans G F where
-  app := fun a => B.inv1 (α.app a)
-  nat1 := fun {a a'} u => by
-    have h := α.nat1 u
-    calc B.to2Cat.comp1 (B.inv1 (α.app a')) (G.map1 u)
-        = B.to2Cat.comp1 (B.to2Cat.comp1 (B.inv1 (α.app a')) (G.map1 u))
-            (B.to2Cat.comp1 (α.app a) (B.inv1 (α.app a))) := by
-            rw [B.comp1_inv1, B.to2Cat.comp1_id1]
-      _ = B.to2Cat.comp1 (B.to2Cat.comp1 (B.inv1 (α.app a'))
-            (B.to2Cat.comp1 (G.map1 u) (α.app a))) (B.inv1 (α.app a)) := by
-            rw [← B.to2Cat.comp1_assoc, B.to2Cat.comp1_assoc (B.inv1 (α.app a'))]
-      _ = B.to2Cat.comp1 (B.to2Cat.comp1 (B.inv1 (α.app a'))
-            (B.to2Cat.comp1 (α.app a') (F.map1 u))) (B.inv1 (α.app a)) := by
-            rw [← h]
-      _ = B.to2Cat.comp1 (F.map1 u) (B.inv1 (α.app a)) := by
-            rw [← B.to2Cat.comp1_assoc (B.inv1 (α.app a')), B.inv1_comp1, B.to2Cat.id1_comp1]
-  nat2 := fun {a a' u u'} φ => by
-    let C := B.to2Cat
-    have hL1 : HEq (C.hcomp (C.id2 (B.inv1 (α.app a'))) (G.map2 φ))
-        (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (G.map2 φ)) (C.id2 (C.id1 (G.obj a)))) :=
-      (C.hcomp_id1 _).symm
-    have hL2 : HEq (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (G.map2 φ)) (C.id2 (C.id1 (G.obj a))))
-        (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (G.map2 φ))
-          (C.hcomp (C.id2 (α.app a)) (C.id2 (B.inv1 (α.app a))))) :=
-      hcomp_heq rfl rfl (B.comp1_inv1 (α.app a)).symm (B.comp1_inv1 (α.app a)).symm HEq.rfl
-        ((id2_heq (B.comp1_inv1 (α.app a)).symm).trans (heq_of_eq (C.hcomp_id2 _ _).symm))
-    have hL3 := (C.hcomp_assoc (C.hcomp (C.id2 (B.inv1 (α.app a'))) (G.map2 φ))
-      (C.id2 (α.app a)) (C.id2 (B.inv1 (α.app a)))).symm
-    have hL4 : HEq (C.hcomp (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (G.map2 φ)) (C.id2 (α.app a)))
-          (C.id2 (B.inv1 (α.app a))))
-        (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (C.hcomp (G.map2 φ) (C.id2 (α.app a))))
-          (C.id2 (B.inv1 (α.app a)))) :=
-      hcomp_heq (C.comp1_assoc _ _ _) (C.comp1_assoc _ _ _) rfl rfl
-        (C.hcomp_assoc (C.id2 (B.inv1 (α.app a'))) (G.map2 φ) (C.id2 (α.app a))) HEq.rfl
-    have hL5 : HEq (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (C.hcomp (G.map2 φ) (C.id2 (α.app a))))
-          (C.id2 (B.inv1 (α.app a))))
-        (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (C.hcomp (C.id2 (α.app a')) (F.map2 φ)))
-          (C.id2 (B.inv1 (α.app a)))) :=
-      hcomp_heq (congrArg (C.comp1 _) (α.nat1 u).symm) (congrArg (C.comp1 _) (α.nat1 u').symm) rfl rfl
-        (hcomp_heq rfl rfl (α.nat1 u).symm (α.nat1 u').symm HEq.rfl (α.nat2 φ).symm) HEq.rfl
-    have hL6 : HEq (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (C.hcomp (C.id2 (α.app a')) (F.map2 φ)))
-          (C.id2 (B.inv1 (α.app a))))
-        (C.hcomp (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (C.id2 (α.app a'))) (F.map2 φ))
-          (C.id2 (B.inv1 (α.app a)))) :=
-      hcomp_heq (C.comp1_assoc _ _ _).symm (C.comp1_assoc _ _ _).symm rfl rfl
-        (C.hcomp_assoc (C.id2 (B.inv1 (α.app a'))) (C.id2 (α.app a')) (F.map2 φ)).symm HEq.rfl
-    have hL7 : HEq (C.hcomp (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (C.id2 (α.app a'))) (F.map2 φ))
-          (C.id2 (B.inv1 (α.app a))))
-        (C.hcomp (F.map2 φ) (C.id2 (B.inv1 (α.app a)))) := by
-      have hid : HEq (C.hcomp (C.hcomp (C.id2 (B.inv1 (α.app a'))) (C.id2 (α.app a'))) (F.map2 φ))
-          (F.map2 φ) :=
-        (hcomp_heq (B.inv1_comp1 (α.app a')) (B.inv1_comp1 (α.app a')) rfl rfl
-          ((heq_of_eq (C.hcomp_id2 _ _)).trans (id2_heq (B.inv1_comp1 (α.app a')))) HEq.rfl).trans
-          (C.id1_hcomp (F.map2 φ))
-      have heq1 : C.comp1 (C.comp1 (B.inv1 (α.app a')) (α.app a')) (F.map1 u) = F.map1 u := by
-        rw [B.inv1_comp1, C.id1_comp1]
-      have heq2 : C.comp1 (C.comp1 (B.inv1 (α.app a')) (α.app a')) (F.map1 u') = F.map1 u' := by
-        rw [B.inv1_comp1, C.id1_comp1]
-      exact hcomp_heq heq1 heq2 rfl rfl hid HEq.rfl
-    exact hL1.trans (hL2.trans (hL3.trans (hL4.trans (hL5.trans (hL6.trans hL7)))))
+theorem inv2_hc_l (G : Strict2Gpd.{u}) {X Y Z : G.to2Cat.Obj} (g : G.to2Cat.Hom Y Z)
+    {f f' : G.to2Cat.Hom X Y} (x : G.to2Cat.Cell f f') :
+    G.to2Cat.hcomp (G.to2Cat.id2 g) (G.inv2 x) = G.inv2 (G.to2Cat.hcomp (G.to2Cat.id2 g) x) := by
+  apply inv2_unique G.to2Cat (G.to2Cat.hcomp (G.to2Cat.id2 g) x)
+  · rw [G.to2Cat.interchange, G.inv2_vcomp, G.to2Cat.id2_vcomp, G.to2Cat.hcomp_id2]
+  · exact G.vcomp_inv2 _
 
-private theorem inv2_heq {B : Strict2Gpd.{u}} {X Y : B.to2Cat.Obj}
-    {f1 f2 g1 g2 : B.to2Cat.Hom X Y} (hf : f1 = f2) (hg : g1 = g2)
-    {α1 : B.to2Cat.Cell f1 g1} {α2 : B.to2Cat.Cell f2 g2} (hα : HEq α1 α2) :
-    HEq (B.inv2 α1) (B.inv2 α2) := by
-  subst hf; subst hg; cases eq_of_heq hα; rfl
+variable {A : Strict2Cat.{u}} {G : Strict2Gpd.{u}}
 
-private theorem inv2_unique {B : Strict2Gpd.{u}} {X Y : B.to2Cat.Obj}
-    {f g : B.to2Cat.Hom X Y} (α : B.to2Cat.Cell f g) (β : B.to2Cat.Cell g f)
-    (h : B.to2Cat.vcomp β α = B.to2Cat.id2 f) : β = B.inv2 α := by
-  calc β = B.to2Cat.vcomp β (B.to2Cat.id2 g) := (B.to2Cat.vcomp_id2 β).symm
-    _ = B.to2Cat.vcomp β (B.to2Cat.vcomp α (B.inv2 α)) := by rw [B.vcomp_inv2]
-    _ = B.to2Cat.vcomp (B.to2Cat.vcomp β α) (B.inv2 α) := (B.to2Cat.vcomp_assoc _ _ _).symm
-    _ = B.inv2 α := by rw [h, B.to2Cat.id2_vcomp]
+def NTinv {F K : Strict2Functor A G.to2Cat} (α : Strict2NatTrans F K) : Strict2NatTrans K F where
+  app a := G.inv1 (α.app a)
+  nat1 {a a'} u := by
+    calc G.to2Cat.comp1 (G.inv1 (α.app a')) (K.map1 u)
+        = G.to2Cat.comp1 (G.inv1 (α.app a')) (G.to2Cat.comp1 (K.map1 u)
+            (G.to2Cat.comp1 (α.app a) (G.inv1 (α.app a)))) := by
+          rw [G.comp1_inv1, G.to2Cat.comp1_id1]
+      _ = G.to2Cat.comp1 (G.to2Cat.comp1 (G.inv1 (α.app a')) (G.to2Cat.comp1 (α.app a')
+            (F.map1 u))) (G.inv1 (α.app a)) := by
+          rw [α.nat1]; simp only [G.to2Cat.comp1_assoc]
+      _ = G.to2Cat.comp1 (F.map1 u) (G.inv1 (α.app a)) := by
+          rw [← G.to2Cat.comp1_assoc, G.inv1_comp1, G.to2Cat.id1_comp1]
+  nat2 {a a' u u'} φ := by
+    have hp := G.comp1_inv1 (α.app a)
+    have hp' := G.inv1_comp1 (α.app a')
+    -- step 1
+    refine (hc_congr G.to2Cat rfl rfl (G.to2Cat.comp1_id1 (K.map1 u)).symm
+      (G.to2Cat.comp1_id1 (K.map1 u')).symm HEq.rfl (G.to2Cat.hcomp_id1 (K.map2 φ)).symm).trans ?_
+    refine (hc_congr G.to2Cat rfl rfl
+      (congrArg (G.to2Cat.comp1 (K.map1 u)) hp.symm) (congrArg (G.to2Cat.comp1 (K.map1 u')) hp.symm)
+      HEq.rfl (hc_congr G.to2Cat rfl rfl hp.symm hp.symm HEq.rfl
+        (id2_congr G.to2Cat hp.symm))).trans ?_
+    refine (hc_congr G.to2Cat rfl rfl rfl rfl HEq.rfl (hc_congr G.to2Cat rfl rfl rfl rfl HEq.rfl
+        (id2_comp_heq G.to2Cat _ _))).trans ?_
+    refine (hc_congr G.to2Cat rfl rfl (G.to2Cat.comp1_assoc _ _ _).symm
+      (G.to2Cat.comp1_assoc _ _ _).symm HEq.rfl (G.to2Cat.hcomp_assoc _ _ _).symm).trans ?_
+    refine (hc_congr G.to2Cat rfl rfl
+      (congrArg (fun t => G.to2Cat.comp1 t (G.inv1 (α.app a))) (α.nat1 u).symm)
+      (congrArg (fun t => G.to2Cat.comp1 t (G.inv1 (α.app a))) (α.nat1 u').symm) HEq.rfl
+      (hc_congr G.to2Cat (α.nat1 u).symm (α.nat1 u').symm rfl rfl (α.nat2 φ).symm HEq.rfl)).trans ?_
+    refine (hc_congr G.to2Cat rfl rfl (G.to2Cat.comp1_assoc _ _ _)
+      (G.to2Cat.comp1_assoc _ _ _) HEq.rfl (G.to2Cat.hcomp_assoc _ _ _)).trans ?_
+    refine (G.to2Cat.hcomp_assoc _ _ _).symm.trans ?_
+    refine (hc_congr G.to2Cat hp' hp' rfl rfl
+      ((id2_comp_heq G.to2Cat _ _).symm.trans (id2_congr G.to2Cat hp')) HEq.rfl).trans ?_
+    exact G.to2Cat.id1_hcomp _
 
-private def modInv {A B : Strict2Gpd.{u}} {F G : Strict2Functor A.to2Cat B.to2Cat}
-    {α β : Strict2NatTrans F G} (Ξ : Modification α β) : Modification β α where
-  comp := fun a => B.inv2 (Ξ.comp a)
-  mod_nat := fun {a a'} u => by
-    have hL : B.to2Cat.hcomp (B.inv2 (Ξ.comp a')) (B.to2Cat.id2 (F.map1 u)) =
-        B.inv2 (B.to2Cat.hcomp (Ξ.comp a') (B.to2Cat.id2 (F.map1 u))) := by
-      apply inv2_unique
-      rw [B.to2Cat.interchange, B.inv2_vcomp, B.to2Cat.id2_vcomp, B.to2Cat.hcomp_id2]
-    have hR : B.to2Cat.hcomp (B.to2Cat.id2 (G.map1 u)) (B.inv2 (Ξ.comp a)) =
-        B.inv2 (B.to2Cat.hcomp (B.to2Cat.id2 (G.map1 u)) (Ξ.comp a)) := by
-      apply inv2_unique
-      rw [B.to2Cat.interchange, B.to2Cat.id2_vcomp, B.inv2_vcomp, B.to2Cat.hcomp_id2]
-    exact (heq_of_eq hL).trans
-      ((inv2_heq (α.nat1 u) (β.nat1 u) (Ξ.mod_nat u)).trans (heq_of_eq hR.symm))
+def Minv {F K : Strict2Functor A G.to2Cat} {α β : Strict2NatTrans F K} (m : Modification α β) :
+    Modification β α where
+  comp a := G.inv2 (m.comp a)
+  mod_nat {a a'} u := by
+    rw [inv2_hc_r, inv2_hc_l]
+    exact inv2_congr G (α.nat1 u) (β.nat1 u) (m.mod_nat u)
 
-private def Hom2Gpd (A B : Strict2Gpd.{u}) : Strict2Gpd.{u} where
-  to2Cat := Hom2Cat A.to2Cat B.to2Cat
-  inv1 := natTransInv
-  inv1_comp1 := fun α => strict2NatTrans_ext (fun a => B.inv1_comp1 (α.app a))
-  comp1_inv1 := fun α => strict2NatTrans_ext (fun a => B.comp1_inv1 (α.app a))
-  inv2 := modInv
-  inv2_vcomp := fun Ξ => modification_ext (fun a => B.inv2_vcomp (Ξ.comp a))
-  vcomp_inv2 := fun Ξ => modification_ext (fun a => B.vcomp_inv2 (Ξ.comp a))
+def IHGpd (A : Strict2Cat.{u}) (G : Strict2Gpd.{u}) : Strict2Gpd.{u} where
+  to2Cat := IH A G.to2Cat
+  inv1 := NTinv
+  inv1_comp1 f := NT_ext fun a => G.inv1_comp1 _
+  comp1_inv1 f := NT_ext fun a => G.comp1_inv1 _
+  inv2 := Minv
+  inv2_vcomp α := Mod_ext fun a => G.inv2_vcomp _
+  vcomp_inv2 α := Mod_ext fun a => G.vcomp_inv2 _
 
--- ============================================================================
--- Section 7: Non-Degenerate Positive & Negative Witnesses
--- ============================================================================
+end Gpd
 
-private def constW2 (b : Bool) : Strict2Functor Walking2Cell Walking2Cell where
-  obj := fun _ => b
-  map1 := fun _ => W2Hom.id b
-  map1_id := fun _ => rfl
-  map1_comp := fun _ _ => rfl
-  map2 := fun _ => PUnit.unit
+def W2const (b : Bool) : Strict2Functor Walking2Cell Walking2Cell where
+  obj _ := b
+  map1 _ := W2Hom.id b
+  map1_id _ := rfl
+  map1_comp _ _ := rfl
+  map2 _ := W2Cell.id (W2Hom.id b)
+  map2_id _ := rfl
+  map2_vcomp _ _ := rfl
+  map2_hcomp _ _ := HEq.rfl
+
+def W2nt (b : Bool) : Strict2NatTrans (W2const false) (W2const true) where
+  app _ := W2Hom.arr b
+  nat1 _ := rfl
+  nat2 _ := HEq.rfl
+
+def W2mod : Modification (W2nt false) (W2nt true) where
+  comp _ := (⟨Or.inr ⟨rfl, rfl⟩⟩ : PLift (false = true ∨ (false = false ∧ true = true)))
+  mod_nat _ := HEq.rfl
+
+theorem w4a : ∃ (H : Strict2Cat.{0}), Nonempty (IsInternalHom2Cat Walking2Cell Walking2Cell H) ∧
+        (∃ x y : H.Obj, x ≠ y) ∧
+        (∃ (x y : H.Obj) (p q : H.Hom x y), p ≠ q ∧ Nonempty (H.Cell p q)) := by
+  refine ⟨IH Walking2Cell Walking2Cell, ⟨IHspec _ _⟩, ⟨W2const false, W2const true, ?_⟩,
+    ⟨W2const false, W2const true, W2nt false, W2nt true, ?_, ⟨W2mod⟩⟩⟩
+  · intro h
+    have := congrArg (fun F : Strict2Functor Walking2Cell Walking2Cell => F.obj false) h
+    exact Bool.noConfusion this
+  · intro h
+    have := congrArg (fun t : Strict2NatTrans (W2const false) (W2const true) => t.app false) h
+    change W2Hom.arr false = W2Hom.arr true at this
+    injection this with h1
+    exact Bool.noConfusion h1
+
+def BGid : Strict2Functor Bool2Gpd.to2Cat Bool2Gpd.to2Cat where
+  obj x := x
+  map1 f := f
+  map1_id _ := rfl
+  map1_comp _ _ := rfl
+  map2 α := α
+  map2_id _ := rfl
+  map2_vcomp _ _ := rfl
+  map2_hcomp _ _ := HEq.rfl
+
+def BGnt : Strict2NatTrans BGid BGid where
+  app _ := true
+  nat1 u := by cases u <;> rfl
+  nat2 {a a' u u'} φ := by
+    rcases φ with ⟨⟨h⟩, b⟩
+    subst h
+    cases u <;> cases b <;> rfl
+
+def BGmod : Modification BGnt BGnt where
+  comp _ := (⟨rfl⟩, true)
+  mod_nat u := by cases u <;> rfl
+
+theorem w4b : ∃ (H : Strict2Gpd.{0}),
+    Nonempty (IsInternalHom2Cat Bool2Gpd.to2Cat Bool2Gpd.to2Cat H.to2Cat) ∧
+        (∃ (x : H.to2Cat.Obj) (p : H.to2Cat.Hom x x), p ≠ H.to2Cat.id1 x) ∧
+        (∃ (x : H.to2Cat.Obj) (p : H.to2Cat.Hom x x) (ξ : H.to2Cat.Cell p p),
+          ξ ≠ H.to2Cat.id2 p) := by
+  refine ⟨IHGpd Bool2Gpd.to2Cat Bool2Gpd, ⟨IHspec _ _⟩, ⟨BGid, BGnt, ?_⟩, ⟨BGid, BGnt, BGmod, ?_⟩⟩
+  · intro h
+    have := congrArg (fun t : Strict2NatTrans BGid BGid => t.app PUnit.unit) h
+    exact Bool.noConfusion this
+  · intro h
+    have := congrArg (fun t : Modification BGnt BGnt => (t.comp PUnit.unit).2) h
+    exact Bool.noConfusion this
+theorem wa_hom_down {X Y : Bool} (f : WalkingArrow.Hom X Y) : X = Y ∨ (X = false ∧ Y = true) :=
+  (f : PLift (X = Y ∨ (X = false ∧ Y = true))).down
+
+def wfMap1 (o0 o1 : SqObj) (m : SqHom o0 o1) :
+    {X Y : Bool} → WalkingArrow.Hom X Y → SqHom (cond X o1 o0) (cond Y o1 o0)
+  | false, false, _ => .id _
+  | true, true, _ => .id _
+  | false, true, _ => m
+  | true, false, f => absurd (wa_hom_down f) (by simp)
+
+theorem cellHEq {o0 o1 o2 o3 : SqObj} {a b : SqHom o0 o1} {a' b' : SqHom o2 o3}
+    (h0 : o0 = o2) (h1 : o1 = o3) (ha : HEq a a') (hb : HEq b b')
+    (x : NonCommSquare2Cat.Cell a b) (y : NonCommSquare2Cat.Cell a' b') : HEq x y := by
+  subst h0; subst h1; cases eq_of_heq ha; cases eq_of_heq hb
+  exact heq_of_eq (by rcases x with ⟨⟨_⟩⟩; rcases y with ⟨⟨_⟩⟩; rfl)
+
+theorem wfMap1_comp (o0 o1 : SqObj) (m : SqHom o0 o1) {X Y Z : Bool}
+    (g : WalkingArrow.Hom Y Z) (f : WalkingArrow.Hom X Y) :
+    wfMap1 o0 o1 m (WalkingArrow.comp1 g f) = SqHom.comp (wfMap1 o0 o1 m g) (wfMap1 o0 o1 m f) := by
+  cases X <;> cases Y <;> cases Z <;>
+    first
+    | rfl
+    | (cases m <;> rfl)
+    | (exfalso; have hf := wa_hom_down f; have hg := wa_hom_down g; revert hf hg; decide)
+
+def wf (o0 o1 : SqObj) (m : SqHom o0 o1) : Strict2Functor WalkingArrow NonCommSquare2Cat where
+  obj := fun b => cond b o1 o0
+  map1 := wfMap1 o0 o1 m
+  map1_id := fun X => by cases X <;> rfl
+  map1_comp := fun g f => wfMap1_comp o0 o1 m g f
+  map2 := fun {X Y f g} α => ⟨⟨by
+      have : f = g := (α : ULift (PLift (f = g))).down.down
+      rw [this]⟩⟩
   map2_id := fun _ => rfl
   map2_vcomp := fun _ _ => rfl
-  map2_hcomp := fun _ _ => HEq.rfl
+  map2_hcomp := fun {X Y Z g g' f f'} β α => by
+    apply cellHEq rfl rfl
+    · exact heq_of_eq ((wfMap1_comp o0 o1 m g f))
+    · exact heq_of_eq ((wfMap1_comp o0 o1 m g' f'))
 
-private def constW2Nat (b : Bool) : Strict2NatTrans (constW2 false) (constW2 true) where
-  app := fun _ => W2Hom.arr b
-  nat1 := fun _ => rfl
-  nat2 := fun _ => HEq.rfl
-
-private def constW2Mod : Modification (constW2Nat false) (constW2Nat true) where
-  comp := fun _ => ⟨Or.inr ⟨rfl, rfl⟩⟩
-  mod_nat := fun _ => HEq.rfl
-
-private theorem walking2Cell_witness :
-    ∃ (H : Strict2Cat.{0}), Nonempty (IsInternalHom2Cat Walking2Cell Walking2Cell H) ∧
-      (∃ x y : H.Obj, x ≠ y) ∧
-      (∃ (x y : H.Obj) (p q : H.Hom x y), p ≠ q ∧ Nonempty (H.Cell p q)) := by
-  refine ⟨Hom2Cat Walking2Cell Walking2Cell, ⟨canonicalIsInternalHom _ _⟩, ?_, ?_⟩
-  · refine ⟨constW2 false, constW2 true, fun h => ?_⟩
-    have h0 := congrArg (fun F : Strict2Functor Walking2Cell Walking2Cell => F.obj false) h
-    exact Bool.noConfusion h0
-  · refine ⟨constW2 false, constW2 true, constW2Nat false, constW2Nat true, ?_, ⟨constW2Mod⟩⟩
-    intro h
-    have h0 := congrArg (fun α : Strict2NatTrans (constW2 false) (constW2 true) => α.app false) h
-    cases h0
-
-private def idBool2GpdFun : Strict2Functor Bool2Gpd.to2Cat Bool2Gpd.to2Cat where
-  obj := fun x => x
-  map1 := fun f => f
-  map1_id := fun _ => rfl
-  map1_comp := fun _ _ => rfl
-  map2 := fun α => α
-  map2_id := fun _ => rfl
-  map2_vcomp := fun _ _ => rfl
-  map2_hcomp := fun _ _ => HEq.rfl
-
-private def flipNatBool2Gpd : Strict2NatTrans idBool2GpdFun idBool2GpdFun where
-  app := fun _ => true
-  nat1 := fun u => by cases u <;> rfl
-  nat2 := fun {_ _ u _} φ => by rcases φ with ⟨⟨h⟩, b⟩; subst h; cases u <;> cases b <;> rfl
-
-private def flipModBool2Gpd :
-    Modification (natTransId idBool2GpdFun) (natTransId idBool2GpdFun) where
-  comp := fun _ => (⟨rfl⟩, true)
-  mod_nat := fun u => by cases u <;> rfl
-
-private theorem bool2Gpd_witness :
-    ∃ (H : Strict2Gpd.{0}), Nonempty (IsInternalHom2Cat Bool2Gpd.to2Cat Bool2Gpd.to2Cat H.to2Cat) ∧
-      (∃ (x : H.to2Cat.Obj) (p : H.to2Cat.Hom x x), p ≠ H.to2Cat.id1 x) ∧
-      (∃ (x : H.to2Cat.Obj) (p : H.to2Cat.Hom x x) (ξ : H.to2Cat.Cell p p), ξ ≠ H.to2Cat.id2 p) := by
-  refine ⟨Hom2Gpd Bool2Gpd Bool2Gpd, ⟨canonicalIsInternalHom _ _⟩, ?_, ?_⟩
-  · refine ⟨idBool2GpdFun, flipNatBool2Gpd, fun h => ?_⟩
-    have h0 := congrArg (fun α : Strict2NatTrans idBool2GpdFun idBool2GpdFun => α.app PUnit.unit) h
-    exact Bool.noConfusion h0
-  · refine ⟨idBool2GpdFun, natTransId idBool2GpdFun, flipModBool2Gpd, fun h => ?_⟩
-    have h0 := congrArg (fun Ξ : Modification (natTransId idBool2GpdFun) (natTransId idBool2GpdFun) =>
-      (Ξ.comp PUnit.unit).2) h
-    exact Bool.noConfusion h0
-
-private def sqObjOf (c a : Bool) : SqObj :=
-  match c, a with
+def sq : Bool → Bool → SqObj
   | false, false => .s00
   | false, true => .s01
   | true, false => .s10
   | true, true => .s11
 
-private def sqLeftFun (a : Bool) : Strict2Functor WalkingArrow NonCommSquare2Cat where
-  obj := fun c => sqObjOf c a
-  map1 := fun {c c'} f =>
-    match a, c, c', f with
-    | false, false, false, _ => .id .s00
-    | false, true, true, _ => .id .s10
-    | false, false, true, _ => .left
-    | false, true, false, ⟨h⟩ => False.elim (by rcases h with h1 | ⟨h1, _⟩ <;> cases h1)
-    | true, false, false, _ => .id .s01
-    | true, true, true, _ => .id .s11
-    | true, false, true, _ => .right
-    | true, true, false, ⟨h⟩ => False.elim (by rcases h with h1 | ⟨h1, _⟩ <;> cases h1)
-  map1_id := fun c => by cases a <;> cases c <;> rfl
-  map1_comp := fun {c0 c1 c2} g f => by
-    cases a <;> cases c0 <;> cases c1 <;> cases c2 <;>
-      solve | rfl | (rcases f.down with h | ⟨h, _⟩ <;> cases h) | (rcases g.down with h | ⟨h, _⟩ <;> cases h)
-  map2 := fun α => ⟨⟨by cases α.down.down; rfl⟩⟩
-  map2_id := fun _ => rfl
-  map2_vcomp := fun _ _ => rfl
-  map2_hcomp := fun {c0 c1 c2 g g' f f'} β α => by
-    rcases β with ⟨⟨hβ⟩⟩; rcases α with ⟨⟨hα⟩⟩; subst hβ; subst hα
-    cases a <;> cases c0 <;> cases c1 <;> cases c2 <;>
-      solve | rfl | (rcases f.down with h | ⟨h, _⟩ <;> cases h) | (rcases g.down with h | ⟨h, _⟩ <;> cases h)
+def lArr : (a : Bool) → SqHom (sq false a) (sq true a)
+  | false => .left
+  | true => .right
 
-private def sqRightFun (c : Bool) : Strict2Functor WalkingArrow NonCommSquare2Cat where
-  obj := fun a => sqObjOf c a
-  map1 := fun {a a'} u =>
-    match c, a, a', u with
-    | false, false, false, _ => .id .s00
-    | false, true, true, _ => .id .s01
-    | false, false, true, _ => .top
-    | false, true, false, ⟨h⟩ => False.elim (by rcases h with h1 | ⟨h1, _⟩ <;> cases h1)
-    | true, false, false, _ => .id .s10
-    | true, true, true, _ => .id .s11
-    | true, false, true, _ => .bot
-    | true, true, false, ⟨h⟩ => False.elim (by rcases h with h1 | ⟨h1, _⟩ <;> cases h1)
-  map1_id := fun a => by cases c <;> cases a <;> rfl
-  map1_comp := fun {a0 a1 a2} v u => by
-    cases c <;> cases a0 <;> cases a1 <;> cases a2 <;>
-      solve | rfl | (rcases u.down with h | ⟨h, _⟩ <;> cases h) | (rcases v.down with h | ⟨h, _⟩ <;> cases h)
-  map2 := fun α => ⟨⟨by cases α.down.down; rfl⟩⟩
-  map2_id := fun _ => rfl
-  map2_vcomp := fun _ _ => rfl
-  map2_hcomp := fun {a0 a1 a2 v v' u u'} β α => by
-    rcases β with ⟨⟨hβ⟩⟩; rcases α with ⟨⟨hα⟩⟩; subst hβ; subst hα
-    cases c <;> cases a0 <;> cases a1 <;> cases a2 <;>
-      solve | rfl | (rcases u.down with h | ⟨h, _⟩ <;> cases h) | (rcases v.down with h | ⟨h, _⟩ <;> cases h)
+def rArr : (c : Bool) → SqHom (sq c false) (sq c true)
+  | false => .top
+  | true => .bot
 
-private theorem nonCommSquare_witness :
-    ∃ (left : WalkingArrow.Obj → Strict2Functor WalkingArrow NonCommSquare2Cat)
-      (right : WalkingArrow.Obj → Strict2Functor WalkingArrow NonCommSquare2Cat),
-      (∀ c a : WalkingArrow.Obj, (left a).obj c = (right c).obj a) ∧
-      ¬ ∃ (F : Strict2Functor (Prod2Cat WalkingArrow WalkingArrow) NonCommSquare2Cat),
-          (∀ c a : WalkingArrow.Obj, F.obj (c, a) = (left a).obj c) ∧
-          (∀ (a c c' : WalkingArrow.Obj) (f : WalkingArrow.Hom c c'),
-            HEq (F.map1 (X := (c, a)) (Y := (c', a)) (f, WalkingArrow.id1 a)) ((left a).map1 f)) ∧
-          (∀ (c a a' : WalkingArrow.Obj) (u : WalkingArrow.Hom a a'),
-            HEq (F.map1 (X := (c, a)) (Y := (c, a')) (WalkingArrow.id1 c, u)) ((right c).map1 u)) := by
-  refine ⟨sqLeftFun, sqRightFun, fun _ _ => rfl, ?_⟩
-  rintro ⟨F, hobj, hL, hR⟩
-  let arr : WalkingArrow.Hom false true := ⟨Or.inr ⟨rfl, rfl⟩⟩
-  have h1 := (F.map1_comp (X := (false, false)) (Y := (false, true)) (Z := (true, true))
-    (arr, WalkingArrow.id1 true) (WalkingArrow.id1 false, arr)).symm
-  have h2 := F.map1_comp (X := (false, false)) (Y := (true, false)) (Z := (true, true))
-    (WalkingArrow.id1 true, arr) (arr, WalkingArrow.id1 false)
-  have hcomm : NonCommSquare2Cat.comp1
-      (F.map1 (X := (false, true)) (Y := (true, true)) (arr, WalkingArrow.id1 true))
-      (F.map1 (X := (false, false)) (Y := (false, true)) (WalkingArrow.id1 false, arr)) =
-      NonCommSquare2Cat.comp1
-      (F.map1 (X := (true, false)) (Y := (true, true)) (WalkingArrow.id1 true, arr))
-      (F.map1 (X := (false, false)) (Y := (true, false)) (arr, WalkingArrow.id1 false)) :=
-    h1.trans h2
-  have hLHS : HEq (NonCommSquare2Cat.comp1
-      (F.map1 (X := (false, true)) (Y := (true, true)) (arr, WalkingArrow.id1 true))
-      (F.map1 (X := (false, false)) (Y := (false, true)) (WalkingArrow.id1 false, arr)))
-      SqHom.diagTop :=
-    comp1_heq (hobj false false) (hobj false true) (hobj true true)
-      (hL true false true arr) (hR false false true arr)
-  have hRHS : HEq (NonCommSquare2Cat.comp1
-      (F.map1 (X := (true, false)) (Y := (true, true)) (WalkingArrow.id1 true, arr))
-      (F.map1 (X := (false, false)) (Y := (true, false)) (arr, WalkingArrow.id1 false)))
-      SqHom.diagBot :=
-    comp1_heq (hobj false false) (hobj true false) (hobj true true)
-      (hR true false true arr) (hL false false true arr)
-  have hneq : SqHom.diagTop = SqHom.diagBot :=
-    eq_of_heq (hLHS.symm.trans ((heq_of_eq hcomm).trans hRHS))
-  cases hneq
+theorem sq_aux {o00 o01 o10 o11 : SqObj} (e00 : o00 = .s00) (e01 : o01 = .s01)
+    (e10 : o10 = .s10) (e11 : o11 = .s11)
+    (a : SqHom o00 o01) (b : SqHom o01 o11) (c : SqHom o00 o10) (d : SqHom o10 o11)
+    (ha : HEq a SqHom.top) (hb : HEq b SqHom.right) (hc : HEq c SqHom.left) (hd : HEq d SqHom.bot)
+    (h : SqHom.comp b a = SqHom.comp d c) : False := by
+  subst e00 e01 e10 e11
+  cases eq_of_heq ha; cases eq_of_heq hb; cases eq_of_heq hc; cases eq_of_heq hd
+  cases h
 
-end OMA_mo_474549_Proof
+theorem neg_witness :
+     (∃ (left : WalkingArrow.Obj → Strict2Functor WalkingArrow NonCommSquare2Cat)
+        (right : WalkingArrow.Obj → Strict2Functor WalkingArrow NonCommSquare2Cat),
+        (∀ c a : WalkingArrow.Obj, (left a).obj c = (right c).obj a) ∧
+        ¬ ∃ (F : Strict2Functor (Prod2Cat WalkingArrow WalkingArrow) NonCommSquare2Cat),
+            (∀ c a : WalkingArrow.Obj, F.obj (c, a) = (left a).obj c) ∧
+            (∀ (a c c' : WalkingArrow.Obj) (f : WalkingArrow.Hom c c'),
+              HEq (F.map1 (X := (c, a)) (Y := (c', a)) (f, WalkingArrow.id1 a)) ((left a).map1 f)) ∧
+            (∀ (c a a' : WalkingArrow.Obj) (u : WalkingArrow.Hom a a'),
+              HEq (F.map1 (X := (c, a)) (Y := (c, a')) (WalkingArrow.id1 c, u)) ((right c).map1 u))) := by
+  refine ⟨fun a => wf (sq false a) (sq true a) (lArr a),
+    fun c => wf (sq c false) (sq c true) (rArr c), ?_, ?_⟩
+  · intro c a; cases c <;> cases a <;> rfl
+  · rintro ⟨F, hobj, hL, hR⟩
+    let t : WalkingArrow.Hom false true := (⟨Or.inr ⟨rfl, rfl⟩⟩ : PLift _)
+    have key : (Prod2Cat WalkingArrow WalkingArrow).comp1 (X := (false, false)) (Y := (false, true))
+        (Z := (true, true)) (t, WalkingArrow.id1 true) (WalkingArrow.id1 false, t) =
+        (Prod2Cat WalkingArrow WalkingArrow).comp1 (X := (false, false)) (Y := (true, false))
+        (Z := (true, true)) (WalkingArrow.id1 true, t) (t, WalkingArrow.id1 false) := rfl
+    have k2 := congrArg F.map1 key
+    have k3 := ((F.map1_comp (X := (false, false)) (Y := (false, true)) (Z := (true, true))
+        (t, WalkingArrow.id1 true) (WalkingArrow.id1 false, t)).symm.trans k2).trans
+        (F.map1_comp (X := (false, false)) (Y := (true, false)) (Z := (true, true))
+        (WalkingArrow.id1 true, t) (t, WalkingArrow.id1 false))
+    exact sq_aux (hobj false false) (hobj false true) (hobj true false) (hobj true true)
+      _ _ _ _ (hR false false true t) (hL true false true t) (hL false false true t)
+      (hR true false true t) k3
 
-theorem OMA.solution : type_of% @OMA.S_mo_474549.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro A B
-    refine ⟨OMA_mo_474549_Proof.Hom2Cat A B,
-      OMA_mo_474549_Proof.canonicalIsInternalHom A B, ?_, ?_⟩
-    · refine ⟨fun C => OMA_mo_474549_Proof.curryEquiv C A B,
-        fun _ _ _ _ => rfl, fun _ _ _ _ => by rfl⟩
-    · intro C HCA HCH ihCA ihCH
-      exact ⟨OMA_mo_474549_Proof.isoTrans
-        (OMA_mo_474549_Proof.isoOfIsInternalHom ihCA)
-        (OMA_mo_474549_Proof.isoTrans
-          (OMA_mo_474549_Proof.curry2CatIso C A B)
-          (OMA_mo_474549_Proof.isoSymm (OMA_mo_474549_Proof.isoOfIsInternalHom ihCH)))⟩
-  · intro C A B
-    exact ⟨(OMA_mo_474549_Proof.curryEquiv C A B).trans
-      (OMA_mo_474549_Proof.curryBilinearEquiv C A B), fun _ _ _ => by rfl⟩
-  · intro A B
-    refine ⟨OMA_mo_474549_Proof.Hom2Gpd A B,
-      OMA_mo_474549_Proof.canonicalIsInternalHom A.to2Cat B.to2Cat, ?_⟩
-    intro C
-    exact ⟨OMA_mo_474549_Proof.curryEquiv C.to2Cat A.to2Cat B.to2Cat, fun _ _ _ => by rfl⟩
-  · exact ⟨OMA_mo_474549_Proof.walking2Cell_witness,
-      OMA_mo_474549_Proof.bool2Gpd_witness,
-      OMA_mo_474549_Proof.nonCommSquare_witness⟩
+
+section Iso
+variable {X Y Z : Strict2Cat.{u}}
+
+theorem map1_hcongr (T : Strict2Functor X Y) {a a' b b' : X.Obj} (ha : a = a') (hb : b = b')
+    {f : X.Hom a b} {f' : X.Hom a' b'} (h : HEq f f') : HEq (T.map1 f) (T.map1 f') := by
+  subst ha hb; cases eq_of_heq h; rfl
+
+theorem map2_hcongr (T : Strict2Functor X Y) {a a' b b' : X.Obj} (ha : a = a') (hb : b = b')
+    {f g : X.Hom a b} {f' g' : X.Hom a' b'} (hf : HEq f f') (hg : HEq g g')
+    {α : X.Cell f g} {α' : X.Cell f' g'} (h : HEq α α') : HEq (T.map2 α) (T.map2 α') := by
+  subst ha hb; cases eq_of_heq hf; cases eq_of_heq hg; cases eq_of_heq h; rfl
+
+def isoSymm (I : Strict2CatIso X Y) : Strict2CatIso Y X :=
+  ⟨I.invFun, I.toFun, I.right_inv_obj, I.left_inv_obj, I.right_inv_map1, I.left_inv_map1,
+    I.right_inv_map2, I.left_inv_map2⟩
+
+def isoTrans (I : Strict2CatIso X Y) (J : Strict2CatIso Y Z) : Strict2CatIso X Z where
+  toFun := J.toFun.comp I.toFun
+  invFun := I.invFun.comp J.invFun
+  left_inv_obj x := by
+    show I.invFun.obj (J.invFun.obj (J.toFun.obj (I.toFun.obj x))) = x
+    rw [J.left_inv_obj, I.left_inv_obj]
+  right_inv_obj z := by
+    show J.toFun.obj (I.toFun.obj (I.invFun.obj (J.invFun.obj z))) = z
+    rw [I.right_inv_obj, J.right_inv_obj]
+  left_inv_map1 f := (map1_hcongr I.invFun (J.left_inv_obj _) (J.left_inv_obj _)
+    (J.left_inv_map1 (I.toFun.map1 f))).trans (I.left_inv_map1 f)
+  right_inv_map1 g := (map1_hcongr J.toFun (I.right_inv_obj _) (I.right_inv_obj _)
+    (I.right_inv_map1 (J.invFun.map1 g))).trans (J.right_inv_map1 g)
+  left_inv_map2 α := (map2_hcongr I.invFun (J.left_inv_obj _) (J.left_inv_obj _)
+    (J.left_inv_map1 _) (J.left_inv_map1 _) (J.left_inv_map2 (I.toFun.map2 α))).trans
+    (I.left_inv_map2 α)
+  right_inv_map2 β := (map2_hcongr J.toFun (I.right_inv_obj _) (I.right_inv_obj _)
+    (I.right_inv_map1 _) (I.right_inv_map1 _) (I.right_inv_map2 (J.invFun.map2 β))).trans
+    (J.right_inv_map2 β)
+
+theorem id1_full {y1 y2 : Y.Obj} (h : y1 = y2) : HEq (Y.id1 y1) (Y.id1 y2) := by subst h; rfl
+
+theorem comp_full {x1 x2 y1 y2 z1 z2 : Y.Obj} (hx : x1 = x2) (hy : y1 = y2) (hz : z1 = z2)
+    {g1 : Y.Hom y1 z1} {g2 : Y.Hom y2 z2} {f1 : Y.Hom x1 y1} {f2 : Y.Hom x2 y2}
+    (hg : HEq g1 g2) (hf : HEq f1 f2) : HEq (Y.comp1 g1 f1) (Y.comp1 g2 f2) := by
+  subst hx hy hz; cases eq_of_heq hg; cases eq_of_heq hf; rfl
+
+theorem id2_full {x1 x2 y1 y2 : Y.Obj} (hx : x1 = x2) (hy : y1 = y2)
+    {f1 : Y.Hom x1 y1} {f2 : Y.Hom x2 y2} (hf : HEq f1 f2) : HEq (Y.id2 f1) (Y.id2 f2) := by
+  subst hx hy; cases eq_of_heq hf; rfl
+
+theorem vc_full {x1 x2 y1 y2 : Y.Obj} (hx : x1 = x2) (hy : y1 = y2)
+    {f1 g1 h1 : Y.Hom x1 y1} {f2 g2 h2 : Y.Hom x2 y2} (hf : HEq f1 f2) (hg : HEq g1 g2)
+    (hh : HEq h1 h2) {β1 : Y.Cell g1 h1} {β2 : Y.Cell g2 h2} {α1 : Y.Cell f1 g1}
+    {α2 : Y.Cell f2 g2} (hb : HEq β1 β2) (ha : HEq α1 α2) :
+    HEq (Y.vcomp β1 α1) (Y.vcomp β2 α2) := by
+  subst hx hy; cases eq_of_heq hf; cases eq_of_heq hg; cases eq_of_heq hh
+  cases eq_of_heq hb; cases eq_of_heq ha; rfl
+
+theorem hc_full {x1 x2 y1 y2 z1 z2 : Y.Obj} (hx : x1 = x2) (hy : y1 = y2) (hz : z1 = z2)
+    {g1 g1' : Y.Hom y1 z1} {g2 g2' : Y.Hom y2 z2} {f1 f1' : Y.Hom x1 y1} {f2 f2' : Y.Hom x2 y2}
+    (hg : HEq g1 g2) (hg' : HEq g1' g2') (hf : HEq f1 f2) (hf' : HEq f1' f2')
+    {β1 : Y.Cell g1 g1'} {β2 : Y.Cell g2 g2'} {α1 : Y.Cell f1 f1'} {α2 : Y.Cell f2 f2'}
+    (hb : HEq β1 β2) (ha : HEq α1 α2) : HEq (Y.hcomp β1 α1) (Y.hcomp β2 α2) := by
+  subst hx hy hz; cases eq_of_heq hg; cases eq_of_heq hg'; cases eq_of_heq hf; cases eq_of_heq hf'
+  cases eq_of_heq hb; cases eq_of_heq ha; rfl
+
+theorem isoOfBij (T : Strict2Functor X Y) (ho : Function.Bijective T.obj)
+    (h1 : ∀ a b : X.Obj, Function.Bijective (T.map1 (X := a) (Y := b)))
+    (h2 : ∀ (a b : X.Obj) (f g : X.Hom a b), Function.Bijective (T.map2 (f := f) (g := g))) :
+    Nonempty (Strict2CatIso X Y) := by
+  obtain ⟨oi, hl, hr⟩ : ∃ oi : Y.Obj → X.Obj,
+      Function.LeftInverse oi T.obj ∧ Function.RightInverse oi T.obj :=
+    ⟨Function.surjInv ho.2, Function.leftInverse_surjInv ho, Function.rightInverse_surjInv ho.2⟩
+  have ex1 : ∀ (y y' : Y.Obj) (g : Y.Hom y y'), ∃ f : X.Hom (oi y) (oi y'), HEq (T.map1 f) g := by
+    intro y y' g
+    have e1 := hr y; have e2 := hr y'
+    generalize oi y = a at e1 ⊢; generalize oi y' = b at e2 ⊢
+    subst e1 e2
+    obtain ⟨f, hf⟩ := (h1 _ _).2 g
+    exact ⟨f, heq_of_eq hf⟩
+  choose m1 hm1 using ex1
+  have inj1 : ∀ {a a' b b' : X.Obj} (ha : a = a') (hb : b = b') (f : X.Hom a b) (f' : X.Hom a' b'),
+      HEq (T.map1 f) (T.map1 f') → HEq f f' := by
+    intro a a' b b' ha hb f f' h; subst ha hb; exact heq_of_eq ((h1 _ _).1 (eq_of_heq h))
+  have ex2 : ∀ (y y' : Y.Obj) (g g' : Y.Hom y y') (β : Y.Cell g g'),
+      ∃ α : X.Cell (m1 y y' g) (m1 y y' g'), HEq (T.map2 α) β := by
+    intro y y' g g' β
+    have gen : ∀ {a b : X.Obj} (ha : T.obj a = y) (hb : T.obj b = y') {f1 f2 : X.Hom a b}
+        (k1 : HEq (T.map1 f1) g) (k2 : HEq (T.map1 f2) g'), ∃ α : X.Cell f1 f2, HEq (T.map2 α) β := by
+      intro a b ha hb f1 f2 k1 k2
+      subst ha hb; cases eq_of_heq k1; cases eq_of_heq k2
+      obtain ⟨α, hα⟩ := (h2 _ _ _ _).2 β
+      exact ⟨α, heq_of_eq hα⟩
+    exact gen (hr y) (hr y') (hm1 _ _ g) (hm1 _ _ g')
+  choose m2 hm2 using ex2
+  have inj2 : ∀ {a a' b b' : X.Obj} (ha : a = a') (hb : b = b') {f g : X.Hom a b}
+      {f' g' : X.Hom a' b'} (hf : HEq f f') (hg : HEq g g') (α : X.Cell f g) (α' : X.Cell f' g'),
+      HEq (T.map2 α) (T.map2 α') → HEq α α' := by
+    intro a a' b b' ha hb f g f' g' hf hg α α' h
+    subst ha hb; cases eq_of_heq hf; cases eq_of_heq hg
+    exact heq_of_eq ((h2 _ _ _ _).1 (eq_of_heq h))
+  have mc : ∀ {y0 y1 y2 : Y.Obj} (g : Y.Hom y1 y2) (f : Y.Hom y0 y1),
+      m1 _ _ (Y.comp1 g f) = X.comp1 (m1 _ _ g) (m1 _ _ f) := by
+    intro y0 y1 y2 g f
+    refine eq_of_heq (inj1 rfl rfl _ _ ((hm1 _ _ _).trans ?_))
+    rw [T.map1_comp]
+    exact (comp_full (hr y0) (hr y1) (hr y2) (hm1 _ _ g) (hm1 _ _ f)).symm
+  let Inv : Strict2Functor Y X :=
+    { obj := oi
+      map1 := fun {y y'} g => m1 y y' g
+      map1_id := fun y => by
+        refine eq_of_heq (inj1 rfl rfl _ _ ((hm1 _ _ _).trans ?_))
+        rw [T.map1_id]; exact id1_full (hr y).symm
+      map1_comp := fun g f => mc g f
+      map2 := fun {y y' g g'} β => m2 y y' g g' β
+      map2_id := fun {y y'} g => by
+        refine eq_of_heq (inj2 rfl rfl HEq.rfl HEq.rfl _ _ ((hm2 _ _ _ _ _).trans ?_))
+        rw [T.map2_id]; exact id2_full (hr y).symm (hr y').symm (hm1 _ _ g).symm
+      map2_vcomp := fun {y y' g g' g''} β α => by
+        refine eq_of_heq (inj2 rfl rfl HEq.rfl HEq.rfl _ _ ((hm2 _ _ _ _ _).trans ?_))
+        rw [T.map2_vcomp]
+        exact (vc_full (hr y) (hr y') (hm1 _ _ _) (hm1 _ _ _) (hm1 _ _ _) (hm2 _ _ _ _ _)
+          (hm2 _ _ _ _ _)).symm
+      map2_hcomp := fun {y0 y1 y2 g g' f f'} β α => by
+        refine inj2 rfl rfl (heq_of_eq (mc g f)) (heq_of_eq (mc g' f')) _ _
+          ((hm2 _ _ _ _ _).trans ?_)
+        refine HEq.trans ?_ (T.map2_hcomp _ _).symm
+        exact (hc_full (hr y0) (hr y1) (hr y2) (hm1 _ _ _) (hm1 _ _ _) (hm1 _ _ _) (hm1 _ _ _)
+          (hm2 _ _ _ _ _) (hm2 _ _ _ _ _)).symm }
+  have lm1 : ∀ {a b : X.Obj} (f : X.Hom a b), HEq (Inv.map1 (T.map1 f)) f := fun f =>
+    inj1 (hl _) (hl _) _ _ (hm1 _ _ _)
+  exact ⟨⟨T, Inv, hl, hr, lm1, fun g => hm1 _ _ g,
+    fun α => inj2 (hl _) (hl _) (lm1 _) (lm1 _) _ _ (hm2 _ _ _ _ _), fun β => hm2 _ _ _ _ β⟩⟩
+
+end Iso
+
+section Spec
+variable {X Y Z : Strict2Cat.{u}}
+
+def specFun (ih : IsInternalHom2Cat X Y Z) : Strict2Functor Z (IH X Y) where
+  obj := ih.e0
+  map1 p := ih.e1 p
+  map1_id x := NT_ext (ih.e1_id x)
+  map1_comp q p := NT_ext (ih.e1_comp q p)
+  map2 η := ih.e2 η
+  map2_id p := Mod_ext (ih.e2_id p)
+  map2_vcomp η ξ := Mod_ext (ih.e2_vcomp η ξ)
+  map2_hcomp η ξ := Mod_hext (NT_ext (ih.e1_comp _ _)) (NT_ext (ih.e1_comp _ _)) _ _
+    (ih.e2_hcomp η ξ)
+
+theorem specIso (ih : IsInternalHom2Cat X Y Z) : Nonempty (Strict2CatIso Z (IH X Y)) :=
+  isoOfBij (specFun ih) ih.e0.bijective (fun _ _ => ih.e1.bijective)
+    (fun _ _ _ _ => ih.e2.bijective)
+
+end Spec
+
+section K
+variable {C A B : Strict2Cat.{u}}
+
+def innerNT {F G : Strict2Functor (Prod2Cat C A) B} (θ : Strict2NatTrans F G) (c : C.Obj) :
+    Strict2NatTrans (curryObj F c) (curryObj G c) where
+  app a := θ.app (c, a)
+  nat1 {a a'} u := θ.nat1 (a := (c, a)) (a' := (c, a')) (C.id1 c, u)
+  nat2 {a a' u u'} φ := θ.nat2 (a := (c, a)) (a' := (c, a')) (u := (C.id1 c, u))
+    (u' := (C.id1 c, u')) (C.id2 (C.id1 c), φ)
+
+def KNT {F G : Strict2Functor (Prod2Cat C A) B} (θ : Strict2NatTrans F G) :
+    Strict2NatTrans (curry F) (curry G) where
+  app c := innerNT θ c
+  nat1 {c c'} f := NT_ext fun a => θ.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a)
+  nat2 {c c' f f'} γ := Mod_hext (NT_ext fun a => θ.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a))
+    (NT_ext fun a => θ.nat1 (a := (c, a)) (a' := (c', a)) (f', A.id1 a)) _ _
+    fun a => θ.nat2 (a := (c, a)) (a' := (c', a)) (u := (f, A.id1 a)) (u' := (f', A.id1 a))
+      (γ, A.id2 (A.id1 a))
+
+def KMod {F G : Strict2Functor (Prod2Cat C A) B} {θ θ' : Strict2NatTrans F G}
+    (m : Modification θ θ') : Modification (KNT θ) (KNT θ') where
+  comp c := { comp := fun a => m.comp (c, a),
+              mod_nat := fun {a a'} u => m.mod_nat (a := (c, a)) (a' := (c, a')) (C.id1 c, u) }
+  mod_nat {c c'} f := Mod_hext (NT_ext fun a => θ.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a))
+    (NT_ext fun a => θ'.nat1 (a := (c, a)) (a' := (c', a)) (f, A.id1 a)) _ _
+    fun a => m.mod_nat (a := (c, a)) (a' := (c', a)) (f, A.id1 a)
+
+def Kfun (C A B : Strict2Cat.{u}) : Strict2Functor (IH (Prod2Cat C A) B) (IH C (IH A B)) where
+  obj := curry
+  map1 := KNT
+  map1_id _ := NT_ext fun _ => NT_ext fun _ => rfl
+  map1_comp _ _ := NT_ext fun _ => NT_ext fun _ => rfl
+  map2 := KMod
+  map2_id _ := Mod_ext fun _ => Mod_ext fun _ => rfl
+  map2_vcomp _ _ := Mod_ext fun _ => Mod_ext fun _ => rfl
+  map2_hcomp _ _ := HEq.rfl
+
+end K
+
+section KB
+variable {C A B : Strict2Cat.{u}}
+
+theorem Fsplit (F : Strict2Functor (Prod2Cat C A) B) {c c' : C.Obj} {a a' : A.Obj}
+    (f : C.Hom c c') (u : A.Hom a a') :
+    F.map1 (X := (c, a)) (Y := (c', a')) (f, u) =
+      B.comp1 (F.map1 (X := (c, a')) (Y := (c', a')) (f, A.id1 a'))
+        (F.map1 (X := (c, a)) (Y := (c, a')) (C.id1 c, u)) :=
+  (congrArg (F.map1 (X := (c, a)) (Y := (c', a')))
+    (Prod.ext (C.comp1_id1 f).symm (A.id1_comp1 u).symm)).trans
+    (F.map1_comp (X := (c, a)) (Y := (c, a')) (Z := (c', a')) (f, A.id1 a') (C.id1 c, u))
+
+theorem Fsplit2 (F : Strict2Functor (Prod2Cat C A) B) {c c' : C.Obj} {a a' : A.Obj}
+    {f f' : C.Hom c c'} {u u' : A.Hom a a'} (γ : C.Cell f f') (φ : A.Cell u u') :
+    HEq (F.map2 (X := (c, a)) (Y := (c', a')) (f := (f, u)) (g := (f', u')) (γ, φ))
+      (B.hcomp (F.map2 (X := (c, a')) (Y := (c', a')) (f := (f, A.id1 a')) (g := (f', A.id1 a'))
+        (γ, A.id2 (A.id1 a')))
+        (F.map2 (X := (c, a)) (Y := (c, a')) (f := (C.id1 c, u)) (g := (C.id1 c, u'))
+          (C.id2 (C.id1 c), φ))) := by
+  refine HEq.trans ?_ (F.map2_hcomp (X := (c, a)) (Y := (c, a')) (Z := (c', a'))
+    (g := (f, A.id1 a')) (g' := (f', A.id1 a')) (f := (C.id1 c, u)) (f' := (C.id1 c, u'))
+    (γ, A.id2 (A.id1 a')) (C.id2 (C.id1 c), φ))
+  have e1 : ((f, u) : (Prod2Cat C A).Hom (c, a) (c', a')) =
+      (C.comp1 f (C.id1 c), A.comp1 (A.id1 a') u) := Prod.ext (C.comp1_id1 f).symm (A.id1_comp1 u).symm
+  have e2 : ((f', u') : (Prod2Cat C A).Hom (c, a) (c', a')) =
+      (C.comp1 f' (C.id1 c), A.comp1 (A.id1 a') u') :=
+    Prod.ext (C.comp1_id1 f').symm (A.id1_comp1 u').symm
+  exact map2_congr F e1 e2 (pcell_heq C A e1 e2 (C.hcomp_id1 γ).symm (A.id1_hcomp φ).symm)
+
+theorem K_map1_surj {F G : Strict2Functor (Prod2Cat C A) B}
+    (Ψ : Strict2NatTrans (curry F) (curry G)) : ∃ θ : Strict2NatTrans F G, KNT θ = Ψ := by
+  have o1 : ∀ {c c' : C.Obj} (f : C.Hom c c') (a : A.Obj),
+      B.comp1 ((Ψ.app c').app a) (F.map1 (X := (c, a)) (Y := (c', a)) (f, A.id1 a)) =
+      B.comp1 (G.map1 (X := (c, a)) (Y := (c', a)) (f, A.id1 a)) ((Ψ.app c).app a) :=
+    fun f a => congrArg (fun t => Strict2NatTrans.app t a) (Ψ.nat1 f)
+  refine ⟨{ app := fun x => (Ψ.app x.1).app x.2, nat1 := ?_, nat2 := ?_ }, ?_⟩
+  · rintro ⟨c, a⟩ ⟨c', a'⟩ ⟨f, u⟩
+    show B.comp1 ((Ψ.app c').app a') (F.map1 (X := (c, a)) (Y := (c', a')) (f, u)) =
+      B.comp1 (G.map1 (X := (c, a)) (Y := (c', a')) (f, u)) ((Ψ.app c).app a)
+    rw [Fsplit F, Fsplit G]
+    exact (B.comp1_assoc _ _ _).symm.trans ((congrArg (fun t => B.comp1 t _) (o1 f a')).trans
+      ((B.comp1_assoc _ _ _).trans ((congrArg (B.comp1 _) ((Ψ.app c).nat1 u)).trans
+        (B.comp1_assoc _ _ _).symm)))
+  · rintro ⟨c, a⟩ ⟨c', a'⟩ ⟨f, u⟩ ⟨f', u'⟩ ⟨γ, φ⟩
+    show HEq (B.hcomp (B.id2 ((Ψ.app c').app a'))
+        (F.map2 (X := (c, a)) (Y := (c', a')) (f := (f, u)) (g := (f', u')) (γ, φ)))
+      (B.hcomp (G.map2 (X := (c, a)) (Y := (c', a')) (f := (f, u)) (g := (f', u')) (γ, φ))
+        (B.id2 ((Ψ.app c).app a)))
+    have outer := mod_comp_heq (Ψ.nat1 f) (Ψ.nat1 f') (Ψ.nat2 γ) a'
+    have inner := (Ψ.app c).nat2 φ
+    refine (hc_congr B rfl rfl (Fsplit F f u) (Fsplit F f' u') HEq.rfl (Fsplit2 F γ φ)).trans ?_
+    refine (B.hcomp_assoc _ _ _).symm.trans ?_
+    refine (hc_congr B (o1 f a') (o1 f' a') rfl rfl outer HEq.rfl).trans ?_
+    refine (B.hcomp_assoc _ _ _).trans ?_
+    refine (hc_congr B rfl rfl ((Ψ.app c).nat1 u) ((Ψ.app c).nat1 u') HEq.rfl inner).trans ?_
+    refine (B.hcomp_assoc _ _ _).symm.trans ?_
+    exact hc_congr B (Fsplit G f u).symm (Fsplit G f' u').symm rfl rfl (Fsplit2 G γ φ).symm HEq.rfl
+  · exact NT_ext fun c => NT_ext fun a => rfl
+
+theorem K_map2_surj {F G : Strict2Functor (Prod2Cat C A) B} {θ θ' : Strict2NatTrans F G}
+    (M : Modification (KNT θ) (KNT θ')) : ∃ m : Modification θ θ', KMod m = M := by
+  refine ⟨{ comp := fun x => (M.comp x.1).comp x.2, mod_nat := ?_ }, ?_⟩
+  · rintro ⟨c, a⟩ ⟨c', a'⟩ ⟨f, u⟩
+    show HEq (B.hcomp ((M.comp c').comp a')
+        (B.id2 (F.map1 (X := (c, a)) (Y := (c', a')) (f, u))))
+      (B.hcomp (B.id2 (G.map1 (X := (c, a)) (Y := (c', a')) (f, u))) ((M.comp c).comp a))
+    have outer := mod_comp_heq ((KNT θ).nat1 f) ((KNT θ').nat1 f) (M.mod_nat f) a'
+    have inner := (M.comp c).mod_nat u
+    refine (hc_congr B rfl rfl (Fsplit F f u) (Fsplit F f u) HEq.rfl
+      ((id2_congr B (Fsplit F f u)).trans (id2_comp_heq B _ _))).trans ?_
+    refine (B.hcomp_assoc _ _ _).symm.trans ?_
+    refine (hc_congr B (θ.nat1 (a := (c, a')) (a' := (c', a')) (f, A.id1 a'))
+      (θ'.nat1 (a := (c, a')) (a' := (c', a')) (f, A.id1 a')) rfl rfl outer HEq.rfl).trans ?_
+    refine (B.hcomp_assoc _ _ _).trans ?_
+    refine (hc_congr B rfl rfl (θ.nat1 (a := (c, a)) (a' := (c, a')) (C.id1 c, u))
+      (θ'.nat1 (a := (c, a)) (a' := (c, a')) (C.id1 c, u)) HEq.rfl inner).trans ?_
+    refine (B.hcomp_assoc _ _ _).symm.trans ?_
+    exact hc_congr B (Fsplit G f u).symm (Fsplit G f u).symm rfl rfl
+      ((id2_comp_heq B _ _).symm.trans (id2_congr B (Fsplit G f u).symm)) HEq.rfl
+  · exact Mod_ext fun c => Mod_ext fun a => rfl
+
+theorem K_iso (C A B : Strict2Cat.{u}) : Nonempty (Strict2CatIso (IH (Prod2Cat C A) B) (IH C (IH A B))) := by
+  refine isoOfBij (Kfun C A B) (curryEquiv C A B).bijective (fun F G => ⟨?_, ?_⟩)
+    (fun F G θ θ' => ⟨?_, ?_⟩)
+  · intro θ θ' h
+    exact NT_ext fun x => congrArg (fun t : Strict2NatTrans (curry F) (curry G) =>
+      (t.app x.1).app x.2) h
+  · exact fun Ψ => K_map1_surj Ψ
+  · intro m m' h
+    exact Mod_ext fun x => congrArg (fun t : Modification (KNT θ) (KNT θ') =>
+      (t.comp x.1).comp x.2) h
+  · exact fun M => K_map2_surj M
+
+end KB
+
+theorem uniqIso (A B C HCA HCH : Strict2Cat.{u}) (h1 : IsInternalHom2Cat (Prod2Cat C A) B HCA)
+    (h2 : IsInternalHom2Cat C (IH A B) HCH) : Nonempty (Strict2CatIso HCA HCH) := by
+  obtain ⟨I1⟩ := specIso h1
+  obtain ⟨I2⟩ := K_iso C A B
+  obtain ⟨I3⟩ := specIso h2
+  exact ⟨isoTrans (isoTrans I1 I2) (isoSymm I3)⟩
+
+theorem fullSol : type_of% @main := by
+  refine ⟨fun A B => ⟨IH A B, IHspec A B, ⟨fun C => curryEquiv C A B, fun _ _ _ _ => rfl,
+    fun _ _ _ _ => rfl⟩, fun C HCA HCH h1 h2 => uniqIso A B C HCA HCH h1 h2⟩,
+    fun C A B => ⟨(curryEquiv C A B).trans (bilEquiv C A B), fun _ _ _ => rfl⟩,
+    fun A B => ⟨IHGpd A.to2Cat B, IHspec _ _, fun C => ⟨curryEquiv C.to2Cat A.to2Cat B.to2Cat,
+      fun _ _ _ => rfl⟩⟩, w4a, w4b, neg_witness⟩
+
+end OMA.S_mo_474549
+
+theorem OMA.solution : type_of% @OMA.S_mo_474549.main := OMA.S_mo_474549.fullSol

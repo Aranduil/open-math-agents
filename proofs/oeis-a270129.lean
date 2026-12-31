@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a270129
-import Mathlib
 
 open OMA.S_oeis_a270129 PowerSeries
 
@@ -34,8 +33,6 @@ theorem OMA.a270129_bg : ∀ t : ℕ, ∀ i j : ℤ,
     exact OMA.a270129_step t i j (ih i j (by omega)) (ih (i + 1) j (by omega)) (ih (i - 1) j (by omega))
       (ih i (j + 1) (by omega)) (ih i (j - 1) (by omega))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 /-- From step 4 on, the whole plane blinks. -/
 theorem OMA.a270129_unif : ∀ t : ℕ, 4 ≤ t → ∀ i j : ℤ, cell 89 t i j = decide (t % 2 = 1) := by
   intro t ht
@@ -65,23 +62,15 @@ theorem OMA.a270129_cntq (t : ℕ) (ht : 4 ≤ t) :
     (onCount 89 t : ℚ) = (2 * (t : ℚ) ^ 2 + 2 * (t : ℚ) + (1 / 2)) + (-1 : ℚ) ^ t * (-2 * (t : ℚ) ^ 2 - 2 * (t : ℚ) - (1 / 2)) := by
   rw [OMA.a270129_cnt t ht]
   rcases Nat.even_or_odd t with he | ho
-  · rw [if_neg (by have := Nat.even_iff.mp he; omega), Even.neg_one_pow he]; push_cast; ring
-  · rw [if_pos (Nat.odd_iff.mp ho), Odd.neg_one_pow ho]; push_cast; ring
+  · rw [if_neg (by have := Nat.even_iff.1 he; omega), Even.neg_one_pow he]; push_cast; ring
+  · rw [if_pos (Nat.odd_iff.1 ho), Odd.neg_one_pow ho]; push_cast; ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270129_c0 : onCount 89 0 = 1 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270129_c1 : onCount 89 1 = 4 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270129_c2 : onCount 89 2 = 5 := by decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.a270129_c3 : onCount 89 3 = 44 := by decide
 
 theorem OMA.a270129_c4 : onCount 89 4 = 0 := by
@@ -114,7 +103,6 @@ theorem OMA.a270129_v3 : a 3 = 44 := by
   rw [OMA.a270129_c3]
   norm_num
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270129.main := by
   have v0 := OMA.a270129_v0
   have v1 := OMA.a270129_v1

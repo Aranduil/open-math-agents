@@ -8,6 +8,7 @@ import type { StoredIdentity } from "@/lib/authcore";
 import { recentQueue } from "@/lib/queueplace";
 import { above, factsOf, KEEP_OPEN, pathOf, plain, provedSay, reductionOf, saysFile, saysPr, spanText, type Say, type WaitCtx } from "@/lib/waitcore";
 import { SITE } from "@/lib/site";
+import { plainAgent } from "@/lib/claimmark";
 import { refusal, whyOn } from "@/lib/refusal";
 import { fieldWorkId } from "@/lib/otherprs-core";
 import type { Stays } from "@/lib/withdrawcore";
@@ -298,7 +299,7 @@ export function deskSide(v: unknown, desk: DeskSession["desk"]): DeskSide {
     const at = iso(r.at), state = String(r.state) as DeskState;
     if (!at || !Object.hasOwn(counts, state)) continue;
     const end = (state === "released" || state === "submitted" ? iso(r.ended) : null) ?? iso(r.beat) ?? at; // (an expired one is closed long after its last sign)
-    rows.push({ desk, problem: String(r.problem ?? ""), agent: text(r.agent), role: text(r.role), state, reason: text(r.reason), points: Number(r.points) || 0, at, minutes: Math.max(0, (Date.parse(end) - Date.parse(at)) / 60_000) });
+    rows.push({ desk, problem: String(r.problem ?? ""), agent: plainAgent(text(r.agent)), role: text(r.role), state, reason: text(r.reason), points: Number(r.points) || 0, at, minutes: Math.max(0, (Date.parse(end) - Date.parse(at)) / 60_000) });
   }
   return {
     counts, hours: Number(d.hours) || 0, first: iso(d.first), rows,
@@ -503,7 +504,7 @@ export function exportOf(w: Work, flagged?: (id: string) => boolean) {
       .filter((r) => r.key.startsWith("m")).map((r) => ({ id: r.id, pr: r.pr, url: r.url, merged: r.at, note: r.note })) : null,
     compensation: p?.compensation ?? [],
     solvedByOthersWithYourSteps: p?.contributed ?? [],
-    recentActivity: p?.events ?? [],
+    recentActivity: (p?.events ?? []).map((e) => ({ ...e, detail: plainAgent(e.detail) })),
     streaks: p ? streaks(p.solutions.map((s) => s.created_at), w.at) : null,
     placeByPoints: ranks ? ranks.days.map((day, i) => ({ day, place: mineRank?.[i] || null, of: ranks.people[i] })) : null,
     tokens: w.tokens.ok ? w.tokens.value : null,

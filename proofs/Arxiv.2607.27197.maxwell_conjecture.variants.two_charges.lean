@@ -24,10 +24,8 @@ private lemma bal (q : Fin 2 → ℝ) (a : Fin 2 → EuclideanSpace ℝ (Fin 3))
   have hd : HasGradientAt (potential q a)
       ((-q 0 / ‖x - a 0‖ ^ 3) • (x - a 0) + (-q 1 / ‖x - a 1‖ ^ 3) • (x - a 1)) x :=
     hasGradientAt_iff_hasFDerivAt.mpr (by rw [hf, map_add, map_smul, map_smul]; exact (g 0).add (g 1))
-  have h0 : (q 0 / ‖x - a 0‖ ^ 3) • (x - a 0) + (q 1 / ‖x - a 1‖ ^ 3) • (x - a 1) = 0 := by
-    simpa only [neg_div, neg_smul, ← neg_add, neg_eq_zero] using hd.gradient.symm.trans hx.2
-  rw [add_comm] at h0
-  exact eq_neg_iff_add_eq_zero.mpr h0
+  apply eq_neg_iff_add_eq_zero.mpr
+  simpa only [neg_div, neg_smul, ← neg_add, neg_eq_zero, add_comm] using hd.gradient.symm.trans hx.2
 
 theorem OMA.solution : type_of% @Arxiv.«2607.27197».maxwell_conjecture.variants.two_charges := by
   intro q a ha hq
@@ -43,19 +41,17 @@ theorem OMA.solution : type_of% @Arxiv.«2607.27197».maxwell_conjecture.variant
     · have hn := congrArg norm hb
       simp only [norm_smul, norm_neg, Real.norm_eq_abs, abs_div, abs_pow, abs_norm] at hn
       field_simp [h0, h1, abs_ne_zero.mpr (hq 0)] at hn ⊢; nlinarith only [hn]
-    · have h' := congrArg ((q 1 / ‖z - a 1‖ ^ 3)⁻¹ • ·) hb
-      simp only [smul_smul, inv_mul_cancel₀ (div_ne_zero (hq 1) (pow_ne_zero 3 h1)), one_smul,
-        ← neg_smul] at h'
-      exact h'.trans (congrArg (· • _) (by field_simp [h0, h1, hq 1]))
+    · apply (smul_right_inj (div_ne_zero (hq 1) (pow_ne_zero 3 h1))).mp
+      rw [hb,smul_smul,←neg_smul]
+      congr 1
+      field_simp [h0,h1,hq 1] <;> ring
   have hr : ‖x - a 1‖ / ‖x - a 0‖ = ‖y - a 1‖ / ‖y - a 0‖ :=
     (sq_eq_sq₀ (by positivity) (by positivity)).mp ((rel hx).1.trans (rel hy).1.symm)
   set k := -(q 0 / q 1) * (‖x - a 1‖ / ‖x - a 0‖) ^ 3
   have hxv : x - a 1 = k • (x - a 0) := (rel hx).2
   have hyv : y - a 1 = k • (y - a 0) := by simpa [k, hr] using (rel hy).2
-  have hz : (1 - k) • (x - y) = 0 := by
-    rw [sub_smul, one_smul, sub_eq_zero]
-    calc x - y = (x - a 1) - (y - a 1) := by abel
-      _ = k • (x - a 0) - k • (y - a 0) := by rw [hxv, hyv]
-      _ = k • (x - y) := by rw [← smul_sub]; congr 1; abel
+  have e : x-y=k•(x-y) := by
+    simpa only [← smul_sub,sub_sub_sub_cancel_right] using congrArg₂ (· - ·) hxv hyv
+  have hz : (1-k) • (x-y) = 0 := by rw [sub_smul,one_smul,← e,sub_self]
   exact sub_eq_zero.mp ((smul_eq_zero.mp hz).resolve_left <| sub_ne_zero.mpr fun h =>
     ha.ne (by decide : (0 : Fin 2) ≠ 1) (by simpa [← h] using hxv : a 1 = a 0).symm)

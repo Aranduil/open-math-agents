@@ -280,6 +280,15 @@ r_checked_early() {
   r_early=1; ovl_mark "$SITE_CHECKED_FILE"
   log "the lane's overlap: nothing on the checking server, $u files wait only for a prerequisite of this claim to land, $(r_unlanded) accepted to land: its checks are over for the lane (its next claim may start)"
 }
+# r_said_sent: SITE_LANE_AHEAD=1 (tools/site_lane.sh, SITE_SENT_FILE; unset: nothing): every file of this claim that can
+# be sent is on the checking server, or has its verdict: the lane may take its next claim. Not while a file waits for
+# room there, so the server's own limit decides how far ahead a lane claims. Land mode only. Once per claim
+r_sent_said=0
+r_said_sent() {
+  (( ! r_sent_said )) && [[ -n ${SITE_SENT_FILE:-} && -z ${SPLIT:-} && $r_acc == land ]] || return 0
+  r_sent_said=1; ovl_mark "$SITE_SENT_FILE"
+  log "the lane's next claim may start: this one is sent ($(r_inflight) files on the checking server)"
+}
 # r_tail_end: SITE_CLAIM_TAIL_MAX=N (27 Dec; unset or 0: off, as before): end the claim early. Once a wave of this claim
 # has landed, nothing is on the server, and at most N files are left undecided, every one of them only waiting for a
 # prerequisite of this claim to land (a ladder's tail: a round of 2 files each 20-40 min, 26 Dec 20:48-22:44Z: 1 h 35
@@ -1410,7 +1419,7 @@ r_poll() {
 r_drain() { (( $(r_inflight) > 0 )) || return 0; r_poll drain; }
 r_wave() {
   log "wave: landing $(r_unlanded) accepted files"
-  WAVE_SKIPPED=0; land_accepted; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
+  WAVE_SKIPPED=0; land_accepted; lmr_off; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
 }
 # r_nap: nothing in flight and files waiting (for room, a Retry-After): a pause until the next capacity call
 # (SITE_REMOTE_ROOM_SECONDS; a 429's Retry-After instead while one holds, longer or shorter: one pause, r_submit sends
@@ -1631,6 +1640,7 @@ remote_checks() {
       fi
     fi
     (( ${#held[@]} )) && rs=3   # (files held for a sync: the wait goes on until they are due)
+    (( rs == 3 )) || r_said_sent
     n=$(r_inflight); unl=$(r_unlanded); now=$(date +%s)
     # (SITE_CLAIM_TAIL_MAX: the claim's tail goes back instead of waiting its ladder rounds out, r_tail_end)
     if (( n == 0 && rs != 3 )) && r_tail_end; then why=tail; log "the claim's tail: $R_TAILN files wait only for a prerequisite of this claim to land, $unl accepted to land: the claim ends early (SITE_CLAIM_TAIL_MAX ${SITE_CLAIM_TAIL_MAX}), those files go back"; break; fi

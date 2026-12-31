@@ -1,6 +1,6 @@
 import OMAStatements.S_single_axiom_implication_verum_19
 
-namespace ProofVerum19
+-- Credit: @Qwert-ly
 
 open OMA.S_single_axiom_implication_verum_19 F
 
@@ -95,30 +95,24 @@ private theorem leftCut {p u q : F} (e : Pad p u) (h : Mark (C (C u q) p)) : Mar
   | mJoinW l => exact tailLink e l
   | _ => simp at this; omega
 
-private theorem rightStep {p u q : F} (e : Pad p u)
-    (smaller : ∀ {x : F}, p = C k x → Mark (C x (C u q)) → Mark (C u q))
-    (h : Mark (C p (C u q))) : Mark (C u q) := by
+private theorem rightCut {p u q : F} (e : Pad p u) (h : Mark (C p (C u q))) :
+    Mark (C u q) := by
   have := padBound e
   cases h with
   | mWeak g => exact g
   | mKeep => exact inflate e .mId
   | mPass | mCopy | mShort => cases e; exact .mDropW .mTrue
   | mFull => exact inflate e .mShort
-  | mLift g => exact smaller rfl g
+  | mLift g => exact rightCut (padTail e) g
   | mDropW d => exact inflate e (.mDrop d)
   | mJoinW l => exact inflate e (.mJoin l)
   | _ => simp at this; omega
-
-private theorem rightCut (p : F) :
-    ∀ {u q : F}, Pad p u → Mark (C p (C u q)) → Mark (C u q) := by
-  induction p with
-  | C _ _ _ ih => exact fun e => rightStep e (fun eq => by cases eq; exact ih (padTail e))
-  | _ => exact fun e => rightStep e nofun
+termination_by p
 
 private theorem linkCut {p q : F} (l : Link p q) (h : Mark (C p q)) : Mark q := by
   cases l with
   | lLeft e => exact leftCut e h
-  | lRight e => exact rightCut _ e h
+  | lRight e => exact rightCut e h
   | lFork => cases h <;> first | assumption | exact .mCopy | exact .mPass | exact .mId | exact .mKeep
   | lBack => cases h with
     | mWeak g => exact g
@@ -170,12 +164,8 @@ private theorem allMarked {a : F} (h : Thm O4 a) : Mark a := by
   | ax => exact .mFull
   | mp _ _ ih₁ ih₂ => exact detach _ ih₁ ih₂
 
-private theorem refutation : ¬ (∀ a : F, (∀ e, a.val e = true) → Thm O4 a) := fun h => by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_single_axiom_implication_verum_19.main) := by
+  intro h
   cases allMarked (h (C (v 0) (C (C (v 0) (v 1)) (v 1))) fun e => by
     simp only [F.val]; cases e 0 <;> cases e 1 <;> rfl) with
   | mWeak g => cases g <;> rename_i g <;> cases g
-
-end ProofVerum19
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_single_axiom_implication_verum_19.main) := by
-  exact ProofVerum19.refutation

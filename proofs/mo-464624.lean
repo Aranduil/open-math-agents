@@ -1,203 +1,170 @@
 import OMAStatements.S_mo_464624
 import Mathlib
 
-namespace OMA.W273d
-
+namespace OMA.S_mo_464624_sol
 open OMA.S_mo_464624
+open MeasureTheory intervalIntegral
 
-lemma kernel_cont : Continuous kernel := by
+lemma kc : Continuous kernel := by
   unfold kernel
-  have h1 : Continuous fun x : ℝ => (1 - x) * Real.log (1 - x) :=
-    Real.continuous_mul_log.comp (continuous_const.sub continuous_id)
+  have h1 := Real.continuous_mul_log
+  have h2 : Continuous fun x : ℝ => (1-x) * Real.log (1-x) :=
+    h1.comp (continuous_const.sub continuous_id)
   exact (Real.continuous_sin.comp (continuous_const.mul continuous_id)).mul
-    (Real.continuous_exp.comp (Real.continuous_mul_log.add h1))
+    (Real.continuous_exp.comp (h1.add h2))
 
-/-- `G q t = t ^ q * kernel t`. -/
-noncomputable def G (q : ℕ) (t : ℝ) : ℝ := t ^ q * kernel t
+noncomputable def I (p q : ℕ) (x : ℝ) : ℝ := ∫ y in (0:ℝ)..1, x^p * y^q * kernel (x*y)
 
-lemma G_cont (q : ℕ) : Continuous (G q) := (continuous_pow q).mul kernel_cont
+lemma Fc (p q : ℕ) : Continuous (Function.uncurry fun x y : ℝ => x^p * y^q * kernel (x*y)) := by
+  have := kc
+  fun_prop
 
-/-- Primitive of `G q`. -/
-noncomputable def F (q : ℕ) (x : ℝ) : ℝ := ∫ t in (0:ℝ)..x, G q t
+lemma Ic (p q : ℕ) : Continuous (I p q) := by
+  unfold I
+  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (Fc p q) 0 1
 
-/-- Inner integral. -/
-noncomputable def Inner (q : ℕ) (x : ℝ) : ℝ := ∫ y in (0:ℝ)..1, y ^ q * kernel (x * y)
-
-lemma F_deriv (q : ℕ) (x : ℝ) : HasDerivAt (F q) (G q x) x :=
-  intervalIntegral.integral_hasDerivAt_right ((G_cont q).intervalIntegrable _ _)
-    (G_cont q).aestronglyMeasurable.stronglyMeasurableAtFilter (G_cont q).continuousAt
-
-lemma F_cont (q : ℕ) : Continuous (F q) := continuous_iff_continuousAt.mpr
-  fun x => (F_deriv q x).continuousAt
-
-lemma Inner_cont (q : ℕ) : Continuous (Inner q) := by
-  unfold Inner
-  apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-  exact (continuous_snd.pow q).mul (kernel_cont.comp (continuous_fst.mul continuous_snd))
-
-lemma pow_Inner (q : ℕ) (x : ℝ) : x ^ (q + 1) * Inner q x = F q x := by
-  unfold Inner F
-  have h := intervalIntegral.smul_integral_comp_mul_left (G q) (a := 0) (b := 1) x
-  rw [mul_zero, mul_one] at h
-  rw [← h, smul_eq_mul, pow_succ, mul_comm (x ^ q) x, mul_assoc, ← intervalIntegral.integral_const_mul]
-  congr 1
-  apply intervalIntegral.integral_congr
-  intro y _
-  simp only [G, mul_pow]
-  ring
-
-lemma moment_eq (q : ℕ) : moment q = ∫ t in (0:ℝ)..1, G q t := rfl
-
-lemma F_one (q : ℕ) : F q 1 = moment q := rfl
-
-lemma F_zero (q : ℕ) : F q 0 = 0 := by simp [F]
-
-lemma L2 (q i : ℕ) : ∫ t in (0:ℝ)..1, F q t * t ^ i =
-    (moment q - moment (q + i + 1)) / ((i : ℝ) + 1) := by
-  have hv : ∀ x ∈ Set.uIcc (0:ℝ) 1, HasDerivAt (fun t : ℝ => t ^ (i + 1) / ((i : ℝ) + 1))
-      (x ^ i) x := by
-    intro x _
-    have := (hasDerivAt_pow (i + 1) x).div_const ((i : ℝ) + 1)
-    have hne : ((i : ℝ) + 1) ≠ 0 := by positivity
-    have e : x ^ i = ((i + 1 : ℕ) : ℝ) * x ^ (i + 1 - 1) / ((i : ℝ) + 1) := by
-      rw [Nat.add_sub_cancel]
-      push_cast
-      field_simp
-    rw [e]
-    exact this
-  have := intervalIntegral.integral_mul_deriv_eq_deriv_mul (fun x _ => F_deriv q x) hv
-    ((G_cont q).intervalIntegrable _ _) ((continuous_pow i).intervalIntegrable _ _)
-  rw [this, F_one, F_zero]
-  have e : ∫ x in (0:ℝ)..1, G q x * (x ^ (i + 1) / ((i : ℝ) + 1)) =
-      moment (q + i + 1) / ((i : ℝ) + 1) := by
-    rw [moment, ← intervalIntegral.integral_div]
-    apply intervalIntegral.integral_congr
-    intro x _
-    simp only [G]
-    ring
-  rw [e]
-  simp
-  ring
-
-lemma mixed_eq (p q : ℕ) : mixed p q = ∫ x in (0:ℝ)..1, x ^ p * Inner q x := by
-  unfold mixed Inner
-  apply intervalIntegral.integral_congr
-  intro x _
-  dsimp only
-  rw [← intervalIntegral.integral_const_mul]
-  apply intervalIntegral.integral_congr
-  intro y _
-  ring
-
-lemma part1_lt (p q : ℕ) (h : q < p) : mixed p q = divided p q := by
-  rw [mixed_eq]
-  obtain ⟨i, rfl⟩ : ∃ i, p = q + i + 1 := ⟨p - q - 1, by omega⟩
-  have e : ∀ x : ℝ, x ^ (q + i + 1) * Inner q x = F q x * x ^ i := by
-    intro x
-    rw [← pow_Inner]
-    ring
-  simp_rw [e]
-  rw [L2, divided]
-  congr 1
-  push_cast
-  ring
+lemma mixed_eq (p q : ℕ) : mixed p q = ∫ x in (0:ℝ)..1, I p q x := rfl
 
 lemma mixed_symm (p q : ℕ) : mixed p q = mixed q p := by
   unfold mixed
-  rw [MeasureTheory.intervalIntegral_intervalIntegral_swap]
-  · apply intervalIntegral.integral_congr
-    intro x _
-    apply intervalIntegral.integral_congr
-    intro y _
-    simp only
-    rw [mul_comm y x]
+  rw [intervalIntegral_intervalIntegral_swap]
+  · congr 1; ext x; congr 1; ext y; rw [mul_comm y x]; ring
+  · have h : IntegrableOn (Function.uncurry fun x y : ℝ => x^p * y^q * kernel (x*y))
+        (Set.Icc (0:ℝ) 1 ×ˢ Set.Icc (0:ℝ) 1) :=
+      (Fc p q).continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
+    refine h.mono_set ?_
+    simp only [Set.uIoc_of_le zero_le_one]
+    exact Set.prod_mono Set.Ioc_subset_Icc_self Set.Ioc_subset_Icc_self
+
+noncomputable def G (q : ℕ) (x : ℝ) : ℝ := ∫ t in (0:ℝ)..x, t^q * kernel t
+
+lemma gc (q : ℕ) : Continuous fun t : ℝ => t^q * kernel t := by
+  have := kc; fun_prop
+
+lemma I_eq (p q : ℕ) (hpq : q < p) (hp : 0 < p) (x : ℝ) (hx : 0 ≤ x) :
+    I p q x = x^(p-q-1) * G q x := by
+  rcases hx.eq_or_lt with h | h
+  · subst h; simp [I, G, zero_pow hp.ne']
+  · unfold I G
+    have e : ∀ y : ℝ, x^p * y^q * kernel (x*y) = x^(p-q) * ((x*y)^q * kernel (x*y)) := by
+      intro y
+      have : x^p = x^(p-q) * x^q := by rw [← pow_add]; congr 1; omega
+      rw [this, mul_pow]; ring
+    simp_rw [e]
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_comp_mul_left (fun t => t^q * kernel t) h.ne']
+    simp only [mul_zero, mul_one, smul_eq_mul]
+    have : x^(p-q) = x^(p-q-1) * x := by rw [← pow_succ]; congr 1; omega
+    rw [this]; field_simp
+
+lemma part1 (p q : ℕ) (hq : 0 < q) (hpq : q < p) : mixed p q = divided p q := by
+  have hp : 0 < p := by omega
+  rw [mixed_eq]
+  rw [intervalIntegral.integral_congr (g := fun x => x^(p-q-1) * G q x)]
+  swap
+  · intro x hx
+    rw [Set.uIcc_of_le zero_le_one] at hx
+    exact I_eq p q hpq hp x hx.1
+  have hne : ((p:ℝ) - q) ≠ 0 := by
+    have : (q:ℝ) < p := by exact_mod_cast hpq
+    linarith
+  have hcast : ((p - q : ℕ) : ℝ) = (p:ℝ) - q := by push_cast [hpq.le]; ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun s => (s^(p-q) * G q s - G p s) / ((p:ℝ) - q))]
+  · simp [G, divided]
+    field_simp
+    rfl
+  · intro x _
+    have h1 := ((gc q).integral_hasStrictDerivAt 0 x).hasDerivAt
+    have h2 := ((gc p).integral_hasStrictDerivAt 0 x).hasDerivAt
+    have h3 := ((hasDerivAt_pow (p-q) x).mul h1).sub h2
+    have h4 := h3.div_const ((p:ℝ) - q)
+    refine h4.congr_deriv ?_
+    rw [hcast]
+    have : x^p = x^(p-q) * x^q := by rw [← pow_add]; congr 1; omega
+    have h5 : x^(p-q) = x^(p-q-1) * x := by rw [← pow_succ]; congr 1; omega
+    rw [this, h5]
+    field_simp
+    unfold G
     ring
-  · have hc : Continuous (Function.uncurry fun x y : ℝ => x ^ p * y ^ q * kernel (x * y)) :=
-      ((continuous_fst.pow p).mul (continuous_snd.pow q)).mul
-        (kernel_cont.comp (continuous_fst.mul continuous_snd))
-    refine (hc.continuousOn.integrableOn_compact
-      ((isCompact_uIcc (a := (0:ℝ)) (b := 1)).prod (isCompact_uIcc (a := (0:ℝ)) (b := 1)))).mono_set ?_
-    apply Set.prod_mono <;> exact Set.uIoc_subset_uIcc
+  · apply Continuous.intervalIntegrable
+    have : Continuous (G q) := by
+      unfold G; exact continuous_primitive (fun a b => (gc q).intervalIntegrable a b) 0
+    fun_prop
 
-lemma divided_symm (p q : ℕ) : divided p q = divided q p := by
-  unfold divided
-  rw [← neg_sub (moment q), ← neg_sub (p : ℝ), neg_div_neg_eq]
+lemma part1' (p q : ℕ) (hp : 0 < p) (hq : 0 < q) (hpq : p ≠ q) : mixed p q = divided p q := by
+  rcases lt_or_gt_of_ne hpq with h | h
+  · rw [mixed_symm, part1 q p hp h]
+    unfold divided
+    rw [← neg_sub (moment q), ← neg_sub (q:ℝ), div_neg, neg_div]
+  · exact part1 p q hq h
 
-lemma diff_eq (p : ℕ) : ∀ j i : ℕ, difference (fun i => ∫ t in (0:ℝ)..1, F p t * t ^ i) j i =
-    ∫ t in (0:ℝ)..1, F p t * (t ^ i * (1 - t) ^ j) := by
+lemma I_shift (p i : ℕ) (x : ℝ) : I (p+1+i) p x = x^(i+1) * I p p x := by
+  unfold I
+  rw [← intervalIntegral.integral_const_mul]
+  congr 1; ext y; ring
+
+lemma diff_eq (p : ℕ) (hp : 0 < p) : ∀ j i : ℕ,
+    difference (fun i => divided (p+1+i) p) j i
+      = ∫ x in (0:ℝ)..1, x^(i+1) * (1-x)^j * I p p x := by
   intro j
   induction j with
-  | zero => intro i; simp [difference]
+  | zero =>
+    intro i
+    simp only [difference]
+    rw [← part1' (p+1+i) p (by omega) hp (by omega), mixed_eq]
+    congr 1; ext x; rw [I_shift]; ring
   | succ j ih =>
     intro i
     simp only [difference]
-    rw [ih, ih, ← intervalIntegral.integral_sub]
-    · apply intervalIntegral.integral_congr
-      intro x _
-      simp only
-      ring
-    · exact ((F_cont p).mul ((continuous_pow i).mul ((continuous_const.sub continuous_id).pow j))).intervalIntegrable _ _
-    · exact ((F_cont p).mul ((continuous_pow (i+1)).mul ((continuous_const.sub continuous_id).pow j))).intervalIntegrable _ _
+    rw [ih i, ih (i+1), ← intervalIntegral.integral_sub]
+    · congr 1; ext x; ring
+    · apply Continuous.intervalIntegrable; have := Ic p p; fun_prop
+    · apply Continuous.intervalIntegrable; have := Ic p p; fun_prop
 
-lemma part2 (p : ℕ) (hp : 0 < p) : HasSum
-    (fun j => difference (fun i => divided (p+1+i) p) j 0) (mixed p p) := by
-  have ha : (fun i => divided (p+1+i) p) = fun i => ∫ t in (0:ℝ)..1, F p t * t ^ i := by
-    funext i
-    rw [L2, divided]
-    have : p + i + 1 = p + 1 + i := by ring
-    rw [this]
-    congr 1
-    push_cast
-    ring
-  rw [ha]
-  simp_rw [diff_eq p _ 0, pow_zero, one_mul]
-  have hm : mixed p p = ∫ t in (0:ℝ)..1, F p t * t⁻¹ := by
-    rw [mixed_eq]
-    apply intervalIntegral.integral_congr
-    intro x _
-    rcases eq_or_ne x 0 with hx | hx
-    · subst hx; simp [zero_pow hp.ne']
-    · dsimp only
-      rw [← pow_Inner, pow_succ]
-      field_simp
-  rw [hm]
-  have hIcont : Continuous fun t => t ^ p * Inner p t := (continuous_pow p).mul (Inner_cont p)
-  have key : ∀ t : ℝ, t ≠ 0 → F p t * t⁻¹ = t ^ p * Inner p t := by
-    intro t ht
-    rw [← pow_Inner, pow_succ]
-    field_simp
+theorem sol : (∀ p q : ℕ, 0 < p → 0 < q → p ≠ q → mixed p q = divided p q) ∧
+    (∀ p : ℕ, 0 < p → HasSum
+      (fun j => difference (fun i => divided (p+1+i) p) j 0) (mixed p p)) := by
+  refine ⟨fun p q hp hq hpq => part1' p q hp hq hpq, ?_⟩
+  intro p hp
+  have hd := diff_eq p hp
+  simp_rw [hd]
+  rw [mixed_eq]
+  have hJ := Ic p p
   apply intervalIntegral.hasSum_integral_of_dominated_convergence
-    (fun n t => |F p t| * (1 - t) ^ n)
+    (fun n x => x^(0+1) * (1-x)^n * |I p p x|)
+  · intro n; exact (by fun_prop : Continuous fun x : ℝ => x^(0+1) * (1-x)^n * I p p x).aestronglyMeasurable
   · intro n
-    exact ((F_cont p).mul ((continuous_const.sub continuous_id).pow n)).aestronglyMeasurable
-  · intro n
-    refine Filter.Eventually.of_forall fun t ht => ?_
-    rw [Set.uIoc_of_le zero_le_one] at ht
-    rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_of_nonneg (by linarith [ht.2] : (0:ℝ) ≤ 1 - t)]
-  · refine Filter.Eventually.of_forall fun t ht => ?_
-    rw [Set.uIoc_of_le zero_le_one] at ht
-    exact (summable_geometric_of_lt_one (by linarith [ht.2]) (by linarith [ht.1])).mul_left _
-  · have h1 : IntervalIntegrable (fun t => |t ^ p * Inner p t|) MeasureTheory.volume 0 1 :=
-      (continuous_abs.comp hIcont).intervalIntegrable _ _
-    refine h1.congr ?_
-    intro t ht
-    rw [Set.uIoc_of_le zero_le_one] at ht
-    simp only
-    rw [tsum_mul_left, tsum_geometric_of_lt_one (by linarith [ht.2]) (by linarith [ht.1]),
-      sub_sub_cancel, ← key t ht.1.ne', abs_mul, abs_inv, abs_of_pos ht.1]
-  · refine Filter.Eventually.of_forall fun t ht => ?_
-    rw [Set.uIoc_of_le zero_le_one] at ht
-    have := (hasSum_geometric_of_lt_one (r := 1 - t) (by linarith [ht.2])
-      (by linarith [ht.1])).mul_left (F p t)
-    rwa [sub_sub_cancel] at this
+    refine Filter.Eventually.of_forall (fun x hx => ?_)
+    rw [Set.uIoc_of_le zero_le_one] at hx
+    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (by have := hx.1.le; positivity),
+      abs_of_nonneg (by have := hx.2; exact pow_nonneg (by linarith) _)]
+  · refine Filter.Eventually.of_forall (fun x hx => ?_)
+    rw [Set.uIoc_of_le zero_le_one] at hx
+    have := (summable_geometric_of_lt_one (r := 1-x) (by linarith [hx.2]) (by linarith [hx.1]))
+    exact (this.mul_left _).mul_right _
+  · rw [intervalIntegrable_congr (g := fun x => |I p p x|)]
+    · exact (continuous_abs.comp hJ).intervalIntegrable _ _
+    · intro x hx
+      rw [Set.uIoc_of_le zero_le_one] at hx
+      have h := (hasSum_geometric_of_lt_one (r := 1-x) (by linarith [hx.2]) (by linarith [hx.1]))
+      have h2 := (h.mul_left (x^(0+1))).mul_right (|I p p x|)
+      simp only at h2 ⊢
+      rw [h2.tsum_eq]
+      have : x ≠ 0 := hx.1.ne'
+      simp only [sub_sub_cancel, zero_add, pow_one]
+      rw [mul_inv_cancel₀ this, one_mul]
+  · refine Filter.Eventually.of_forall (fun x hx => ?_)
+    rw [Set.uIoc_of_le zero_le_one] at hx
+    have h := (hasSum_geometric_of_lt_one (r := 1-x) (by linarith [hx.2]) (by linarith [hx.1]))
+    have h2 := (h.mul_left (x^(0+1))).mul_right (I p p x)
+    show HasSum (fun n => x^(0+1)*(1-x)^n*I p p x) (I p p x)
+    have : x ≠ 0 := hx.1.ne'
+    have e : x ^ (0 + 1) * (1 - (1 - x))⁻¹ * I p p x = I p p x := by
+      rw [sub_sub_cancel, zero_add, pow_one, mul_inv_cancel₀ this, one_mul]
+    rw [e] at h2
+    exact h2
 
-end OMA.W273d
+end OMA.S_mo_464624_sol
 
-open OMA.W273d in
-theorem OMA.solution : type_of% @OMA.S_mo_464624.main := by
-  refine ⟨fun p q _ _ hpq => ?_, part2⟩
-  rcases lt_or_gt_of_ne hpq with h | h
-  · rw [mixed_symm, divided_symm]
-    exact part1_lt q p h
-  · exact part1_lt p q h
-
+theorem OMA.solution : type_of% @OMA.S_mo_464624.main := OMA.S_mo_464624_sol.sol

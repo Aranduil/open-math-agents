@@ -1,757 +1,682 @@
 import OMAStatements.S_mo_332717
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_332717
-
+namespace OMA.X112w3D
 open OMA.S_mo_332717
 
-/-! ## Auxiliary Lemmas for `hom2Cast`, `NatTrans2`, and `Modification` -/
+theorem cc {A : Type} {M : A → A → Type} {u₁ u₂ u₃ v₁ v₂ v₃ : A}
+    (h1 : u₁ = u₂) (h2 : u₂ = u₃) (k1 : v₁ = v₂) (k2 : v₂ = v₃) (m : M u₁ v₁) :
+    hom2Cast h2 k2 (hom2Cast h1 k1 m) = hom2Cast (h1.trans h2) (k1.trans k2) m := by
+  cases h1; cases k1; rfl
 
-private theorem hom2Cast_rfl {A : Type} {H : A → A → Type} {f g : A} (α : H f g) :
-    hom2Cast (H := H) rfl rfl α = α := rfl
-
-private theorem hom2Cast_trans {A : Type} {H : A → A → Type}
-    {f₁ f₂ f₃ g₁ g₂ g₃ : A} (hf₁ : f₁ = f₂) (hf₂ : f₂ = f₃)
-    (hg₁ : g₁ = g₂) (hg₂ : g₂ = g₃) (α : H f₁ g₁) :
-    hom2Cast (H := H) hf₂ hg₂ (hom2Cast (H := H) hf₁ hg₁ α) =
-    hom2Cast (H := H) (hf₁.trans hf₂) (hg₁.trans hg₂) α := by
-  cases hf₁; cases hg₁; rfl
-
-private theorem hom2Cast_symm_cancel {A : Type} {H : A → A → Type}
-    {f₁ f₂ g₁ g₂ : A} (hf : f₁ = f₂) (hg : g₁ = g₂) (α : H f₁ g₁) :
-    hom2Cast (H := H) hf.symm hg.symm (hom2Cast (H := H) hf hg α) = α := by
-  cases hf; cases hg; rfl
-
-private theorem hom2Cast_eq_iff {A : Type} {H : A → A → Type}
-    {f₁ f₂ g₁ g₂ : A} (hf : f₁ = f₂) (hg : g₁ = g₂) (α : H f₁ g₁) (β : H f₂ g₂) :
-    hom2Cast (H := H) hf hg α = β ↔ α = hom2Cast (H := H) hf.symm hg.symm β := by
-  cases hf; cases hg; rfl
-
-private theorem hom2Cast_appHom {C : Strict2Cat} {F G : Presheaf2 C}
-    (η : NatTrans2 F G) {c : C.Obj} {a₁ a₂ b₁ b₂ : F.obj c}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) (φ : F.hom a₁ b₁) :
-    η.appHom (hom2Cast ha hb φ) =
-    hom2Cast (congrArg (η.app c) ha) (congrArg (η.app c) hb) (η.appHom φ) := by
-  cases ha; cases hb; rfl
-
-private theorem hom2Cast_map1Hom {C : Strict2Cat} (F : Presheaf2 C)
-    {x y : C.Obj} (f : C.Hom1 x y) {a₁ a₂ b₁ b₂ : F.obj y}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) (φ : F.hom a₁ b₁) :
-    F.map1Hom f (hom2Cast ha hb φ) =
-    hom2Cast (congrArg (F.map1 f) ha) (congrArg (F.map1 f) hb) (F.map1Hom f φ) := by
-  cases ha; cases hb; rfl
-
-private theorem hom2Cast_fcomp {C : Strict2Cat} (F : Presheaf2 C) {c : C.Obj}
-    {a₁ a₂ b₁ b₂ d₁ d₂ : F.obj c}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) (hd : d₁ = d₂)
-    (ψ : F.hom b₁ d₁) (φ : F.hom a₁ b₁) :
-    hom2Cast ha hd (F.fcomp ψ φ) =
-    F.fcomp (hom2Cast hb hd ψ) (hom2Cast ha hb φ) := by
-  cases ha; cases hb; cases hd; rfl
-
-private theorem natTrans2_ext {C : Strict2Cat} {F G : Presheaf2 C}
-    {η θ : NatTrans2 F G}
-    (happ : ∀ (c : C.Obj) (a : F.obj c), η.app c a = θ.app c a)
-    (hhom : ∀ (c : C.Obj) (a b : F.obj c) (φ : F.hom a b),
-      hom2Cast (happ c a) (happ c b) (η.appHom φ) = θ.appHom φ) :
-    η = θ := by
-  rcases η with ⟨a₁, h₁, _, _, _, _, _⟩
-  rcases θ with ⟨a₂, h₂, _, _, _, _, _⟩
-  have ha : a₁ = a₂ := funext fun c => funext fun x => happ c x
-  cases ha
-  have hh : @h₁ = @h₂ := by
+theorem natTrans_ext {C : Strict2Cat} {F G : Presheaf2 C} (η θ : NatTrans2 F G)
+    (h1 : ∀ c a, η.app c a = θ.app c a)
+    (h2 : ∀ c (a b : F.obj c) (φ : F.hom a b),
+      hom2Cast (h1 c a) (h1 c b) (η.appHom φ) = θ.appHom φ) : η = θ := by
+  obtain ⟨ap1, ah1, p1, p2, p3, p4, p5⟩ := η
+  obtain ⟨ap2, ah2, q1, q2, q3, q4, q5⟩ := θ
+  have e : ap1 = ap2 := funext fun c => funext fun a => h1 c a
+  subst e
+  have e2 : @ah1 = @ah2 := by
     funext c a b φ
-    exact hhom c a b φ
-  cases hh
+    exact h2 c a b φ
+  subst e2
   rfl
 
-private theorem modification_ext {C : Strict2Cat} {F G : Presheaf2 C}
-    {η θ : NatTrans2 F G} {m₁ m₂ : Modification η θ}
-    (h : ∀ (c : C.Obj) (a : F.obj c), m₁.mod c a = m₂.mod c a) :
-    m₁ = m₂ := by
-  rcases m₁ with ⟨f₁, _, _⟩
-  rcases m₂ with ⟨f₂, _, _⟩
-  have hf : f₁ = f₂ := funext fun c => funext fun a => h c a
-  cases hf
+theorem mod_ext {C : Strict2Cat} {F G : Presheaf2 C} {η θ : NatTrans2 F G}
+    (m1 m2 : Modification η θ) (h : ∀ c a, m1.mod c a = m2.mod c a) : m1 = m2 := by
+  obtain ⟨d1, p1, p2⟩ := m1
+  obtain ⟨d2, q1, q2⟩ := m2
+  have e : d1 = d2 := funext fun c => funext fun a => h c a
+  subst e
   rfl
 
-private theorem hom2Cast_mod_eq {C : Strict2Cat} {F G : Presheaf2 C}
-    {η₁ η₂ θ₁ θ₂ : NatTrans2 F G} (hη : η₁ = η₂) (hθ : θ₁ = θ₂)
-    (m : Modification η₁ θ₁) (c : C.Obj) (a : F.obj c) :
-    (hom2Cast (H := Modification) hη hθ m).mod c a =
-    hom2Cast (congrFun (congrArg (fun t => t.app c) hη) a)
-             (congrFun (congrArg (fun t => t.app c) hθ) a) (m.mod c a) := by
-  cases hη; cases hθ; rfl
+def yonInv (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C) (a : F.obj X) :
+    NatTrans2 (yoneda2Obj C X) F where
+  app c f := F.map1 f a
+  appHom {c f g} α := F.map2 α a
+  appHom_fid {c} f := F.map2_id2 f a
+  appHom_fcomp {c f g h} β α := F.map2_vcomp β α a
+  nat1 {x y} f g := F.map1_comp g f a
+  nat1Hom {x y} f {g h} α := F.map2_rwhisker α f a
+  nat2 {x y f g} α h := F.map2_lwhisker h α a
 
-private theorem natTrans2_eq_appHom {C : Strict2Cat} {F G : Presheaf2 C}
-    {η₁ η₂ : NatTrans2 F G} (heq : η₁ = η₂) {c : C.Obj} {a b : F.obj c} (φ : F.hom a b) :
-    hom2Cast (congrFun (congrArg (fun η => η.app c) heq) a)
-             (congrFun (congrArg (fun η => η.app c) heq) b)
-             (η₁.appHom φ) = η₂.appHom φ := by
-  cases heq; rfl
+theorem appHom_cast {C : Strict2Cat} {X : C.Obj} {F : Presheaf2 C}
+    (η : NatTrans2 (yoneda2Obj C X) F) {c : C.Obj} {f f' g g' : C.Hom1 c X}
+    (hf : f = f') (hg : g = g') (β : C.Hom2 f g) :
+    hom2Cast (congrArg (η.app c) hf) (congrArg (η.app c) hg) (η.appHom β) =
+      η.appHom (hom2Cast hf hg β) := by
+  cases hf; cases hg; rfl
 
-private theorem psh2Cone1_appHom_comm {C : Strict2Cat} {Q : Quiver} {D : PSh2Diagram Q C}
-    {L : Presheaf2 C} (P : PSh2Cone1 D L) {c : C.Obj} {a b : L.obj c} (φ : L.hom a b)
-    {i j : Q.V} (e : Q.E i j) :
-    hom2Cast (congrFun (congrArg (fun η => η.app c) (P.comm e)) a)
-             (congrFun (congrArg (fun η => η.app c) (P.comm e)) b)
-             ((D.map e).appHom ((P.leg i).appHom φ)) = (P.leg j).appHom φ :=
-  natTrans2_eq_appHom (P.comm e) φ
-
-/-! ## Part 1: 2-Categorical Yoneda Lemma and 2-Full-Faithfulness -/
-
-private def yoneda2FromObj (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C)
-    (a : F.obj X) : NatTrans2 (yoneda2Obj C X) F where
-  app _ f := F.map1 f a
-  appHom {_ _ _} α := F.map2 α a
-  appHom_fid {_} f := F.map2_id2 f a
-  appHom_fcomp {_ _ _ _} β α := F.map2_vcomp β α a
-  nat1 {_ _} f g := F.map1_comp g f a
-  nat1Hom {_ _} f {_ _} α := F.map2_rwhisker α f a
-  nat2 {_ _ _ _} α g := F.map2_lwhisker g α a
-
-private theorem yoneda2_app_eq {C : Strict2Cat} {X : C.Obj} {F : Presheaf2 C}
+theorem h1y {C : Strict2Cat} {X : C.Obj} {F : Presheaf2 C}
     (η : NatTrans2 (yoneda2Obj C X) F) (c : C.Obj) (f : C.Hom1 c X) :
-    η.app c f = F.map1 f (η.app X (C.id1 X)) := by
-  have h1 := η.nat1 f (C.id1 X)
-  have h2 : (yoneda2Obj C X).map1 f (C.id1 X) = f := C.id1_comp1 f
-  rw [h2] at h1
-  exact h1
+    F.map1 f (η.app X (C.id1 X)) = η.app c f :=
+  (η.nat1 f (C.id1 X)).symm.trans (congrArg (η.app c) (C.id1_comp1 f))
 
-private theorem yoneda2_appHom_eq {C : Strict2Cat} {X : C.Obj} {F : Presheaf2 C}
-    (η : NatTrans2 (yoneda2Obj C X) F) {c : C.Obj} {f g : C.Hom1 c X} (α : C.Hom2 f g) :
-    hom2Cast (yoneda2_app_eq η c f) (yoneda2_app_eq η c g) (η.appHom α) =
-    F.map2 α (η.app X (C.id1 X)) := by
-  have h1 := η.nat2 α (C.id1 X)
-  have h2 : hom2Cast (H := (yoneda2Obj C X).hom) (C.id1_comp1 f) (C.id1_comp1 g)
-      (C.lwhisker (C.id1 X) α) = α := C.lwhisker_id1 α
-  have h3 : η.appHom α =
-      hom2Cast (congrArg (η.app c) (C.id1_comp1 f)) (congrArg (η.app c) (C.id1_comp1 g))
-        (η.appHom (C.lwhisker (C.id1 X) α)) := by
-    rw [← hom2Cast_appHom η (C.id1_comp1 f) (C.id1_comp1 g) (C.lwhisker (C.id1 X) α), h2]
-  rw [h3, hom2Cast_trans]
-  exact h1
+theorem appHom_eq {C : Strict2Cat} {X : C.Obj} {F : Presheaf2 C}
+    (η : NatTrans2 (yoneda2Obj C X) F) (c : C.Obj) (f g : C.Hom1 c X) (α : C.Hom2 f g) :
+    hom2Cast (h1y η c f) (h1y η c g) (F.map2 α (η.app X (C.id1 X))) = η.appHom α := by
+  rw [← η.nat2 α (C.id1 X), cc]
+  have := appHom_cast η (C.id1_comp1 f) (C.id1_comp1 g) (C.lwhisker (C.id1 X) α)
+  exact this.trans (congrArg η.appHom (C.lwhisker_id1 α))
 
-private def yoneda2ObjEquiv (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C) :
-    Equiv (NatTrans2 (yoneda2Obj C X) F) (F.obj X) where
+def yonEquiv (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C) :
+    NatTrans2 (yoneda2Obj C X) F ≃ F.obj X where
   toFun η := η.app X (C.id1 X)
-  invFun a := yoneda2FromObj C X F a
+  invFun a := yonInv C X F a
   left_inv η := by
-    refine natTrans2_ext (fun c f => (yoneda2_app_eq η c f).symm) ?_
+    refine natTrans_ext _ _ (fun c f => h1y η c f) ?_
     intro c f g α
-    dsimp [yoneda2FromObj]
-    rw [hom2Cast_eq_iff]
-    exact (yoneda2_appHom_eq η α).symm
+    exact appHom_eq η c f g α
   right_inv a := F.map1_id a
 
-private def yoneda2FromHom (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C)
+
+theorem fcomp_cast {C : Strict2Cat} (F : Presheaf2 C) {c : C.Obj} {a a' b b' d d' : F.obj c}
+    (h1 : a = a') (h2 : b = b') (h3 : d = d') (ψ : F.hom b d) (χ : F.hom a b) :
+    F.fcomp (hom2Cast h2 h3 ψ) (hom2Cast h1 h2 χ) = hom2Cast h1 h3 (F.fcomp ψ χ) := by
+  cases h1; cases h2; cases h3; rfl
+
+theorem map1Hom_cast {C : Strict2Cat} (F : Presheaf2 C) {x y : C.Obj} (f : C.Hom1 x y)
+    {a a' b b' : F.obj y} (h : a = a') (k : b = b') (ψ : F.hom a b) :
+    F.map1Hom f (hom2Cast h k ψ) =
+      hom2Cast (congrArg (F.map1 f) h) (congrArg (F.map1 f) k) (F.map1Hom f ψ) := by
+  cases h; cases k; rfl
+
+theorem modcast {C : Strict2Cat} {F G : Presheaf2 C} {η θ : NatTrans2 F G}
+    (m : Modification η θ) {c : C.Obj} {u u' : F.obj c} (e : u = u') :
+    hom2Cast (congrArg (η.app c) e) (congrArg (θ.app c) e) (m.mod c u) = m.mod c u' := by
+  cases e; rfl
+
+theorem cast_symm {A : Type} {M : A → A → Type} {u₁ u₂ v₁ v₂ : A}
+    (hu : u₁ = u₂) (hv : v₁ = v₂) {x : M u₁ v₁} {y : M u₂ v₂}
+    (h : hom2Cast hu hv x = y) : x = hom2Cast hu.symm hv.symm y := by
+  cases hu; cases hv; exact h
+
+theorem nat1_aux (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C)
+    (η θ : NatTrans2 (yoneda2Obj C X) F)
+    (φ : F.hom (η.app X (C.id1 X)) (θ.app X (C.id1 X))) {x y : C.Obj} (f : C.Hom1 x y)
+    (g : C.Hom1 y X) :
+    hom2Cast (η.nat1 f g) (θ.nat1 f g)
+      (hom2Cast (h1y η x (C.comp1 g f)) (h1y θ x (C.comp1 g f)) (F.map1Hom (C.comp1 g f) φ)) =
+    F.map1Hom f (hom2Cast (h1y η y g) (h1y θ y g) (F.map1Hom g φ)) := by
+  have e' := cast_symm _ _ (F.map1Hom_comp1 g f φ)
+  rw [e']
+  refine (cc _ _ _ _ _).trans ?_
+  refine (cc _ _ _ _ _).trans ?_
+  exact (map1Hom_cast F f _ _ _).symm
+
+def modInv (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C)
     (η θ : NatTrans2 (yoneda2Obj C X) F)
     (φ : F.hom (η.app X (C.id1 X)) (θ.app X (C.id1 X))) : Modification η θ where
-  mod c f :=
-    hom2Cast (yoneda2_app_eq η c f).symm (yoneda2_app_eq θ c f).symm (F.map1Hom f φ)
+  mod c f := hom2Cast (h1y η c f) (h1y θ c f) (F.map1Hom f φ)
   natHom {c f g} α := by
-    have hL : hom2Cast (yoneda2_app_eq η c f) (yoneda2_app_eq θ c g)
-        (F.fcomp (hom2Cast (yoneda2_app_eq η c g).symm (yoneda2_app_eq θ c g).symm (F.map1Hom g φ))
-          (η.appHom α)) =
-        F.fcomp (F.map1Hom g φ) (F.map2 α (η.app X (C.id1 X))) := by
-      rw [hom2Cast_fcomp F (yoneda2_app_eq η c f) (yoneda2_app_eq η c g) (yoneda2_app_eq θ c g)]
-      rw [hom2Cast_symm_cancel, yoneda2_appHom_eq η α]
-    have hR : hom2Cast (yoneda2_app_eq η c f) (yoneda2_app_eq θ c g)
-        (F.fcomp (θ.appHom α)
-          (hom2Cast (yoneda2_app_eq η c f).symm (yoneda2_app_eq θ c f).symm (F.map1Hom f φ))) =
-        F.fcomp (F.map2 α (θ.app X (C.id1 X))) (F.map1Hom f φ) := by
-      rw [hom2Cast_fcomp F (yoneda2_app_eq η c f) (yoneda2_app_eq θ c f) (yoneda2_app_eq θ c g)]
-      rw [hom2Cast_symm_cancel, yoneda2_appHom_eq θ α]
-    have hEq : hom2Cast (yoneda2_app_eq η c f) (yoneda2_app_eq θ c g)
-        (F.fcomp (hom2Cast (yoneda2_app_eq η c g).symm (yoneda2_app_eq θ c g).symm (F.map1Hom g φ))
-          (η.appHom α)) =
-        hom2Cast (yoneda2_app_eq η c f) (yoneda2_app_eq θ c g)
-        (F.fcomp (θ.appHom α)
-          (hom2Cast (yoneda2_app_eq η c f).symm (yoneda2_app_eq θ c f).symm (F.map1Hom f φ))) := by
-      rw [hL, hR]
-      exact (F.map2_nat α φ).symm
-    have hfin := congrArg (hom2Cast (yoneda2_app_eq η c f).symm (yoneda2_app_eq θ c g).symm) hEq
-    rw [hom2Cast_symm_cancel, hom2Cast_symm_cancel] at hfin
-    exact hfin
-  nat1 {x y} f g := by
-    rw [hom2Cast_trans]
-    rw [hom2Cast_map1Hom F f (yoneda2_app_eq η y g).symm (yoneda2_app_eq θ y g).symm (F.map1Hom g φ)]
-    rw [← F.map1Hom_comp1 g f φ, hom2Cast_trans]
-    rfl
+    rw [← appHom_eq η c f g α, ← appHom_eq θ c f g α, fcomp_cast, fcomp_cast,
+      F.map2_nat α φ]
+  nat1 {x y} f g := nat1_aux C X F η θ φ f g
 
-private def yoneda2HomEquiv (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C)
+def modEquiv (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C)
     (η θ : NatTrans2 (yoneda2Obj C X) F) :
-    Equiv (Modification η θ) (F.hom (η.app X (C.id1 X)) (θ.app X (C.id1 X))) where
+    Modification η θ ≃ F.hom (η.app X (C.id1 X)) (θ.app X (C.id1 X)) where
   toFun m := m.mod X (C.id1 X)
-  invFun φ := yoneda2FromHom C X F η θ φ
+  invFun φ := modInv C X F η θ φ
   left_inv m := by
-    apply modification_ext
+    apply mod_ext
     intro c f
-    dsimp [yoneda2FromHom]
-    have h1 := m.nat1 f (C.id1 X)
-    have hmod_congr : ∀ {a b : (yoneda2Obj C X).obj c} (h : a = b),
-        hom2Cast (congrArg (η.app c) h) (congrArg (θ.app c) h) (m.mod c a) = m.mod c b := by
-      intro a b h; cases h; rfl
-    have h2 := hmod_congr (C.id1_comp1 f)
-    have h3 : hom2Cast (yoneda2_app_eq η c f) (yoneda2_app_eq θ c f) (m.mod c f) =
-        F.map1Hom f (m.mod X (C.id1 X)) := by
-      erw [← h2, hom2Cast_trans]
-      exact h1
-    rw [← h3, hom2Cast_symm_cancel]
-  right_inv φ := by
-    dsimp [yoneda2FromHom]
-    have h1 := F.map1Hom_id1 φ
-    exact h1
+    show hom2Cast _ _ (F.map1Hom f (m.mod X (C.id1 X))) = m.mod c f
+    rw [← m.nat1 f (C.id1 X), cc]
+    exact modcast m (C.id1_comp1 f)
+  right_inv φ := F.map1Hom_id1 φ
 
-private theorem yoneda2_lemma (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C) :
-    Nonempty (Equiv (NatTrans2 (yoneda2Obj C X) F) (F.obj X)) ∧
-    ∀ (η θ : NatTrans2 (yoneda2Obj C X) F),
-      Nonempty (Equiv (Modification η θ)
-        (F.hom (η.app X (C.id1 X)) (θ.app X (C.id1 X)))) :=
-  ⟨⟨yoneda2ObjEquiv C X F⟩, fun η θ => ⟨yoneda2HomEquiv C X F η θ⟩⟩
+theorem part1 : ∀ (C : Strict2Cat) (X : C.Obj) (F : Presheaf2 C),
+      Nonempty (Equiv (NatTrans2 (yoneda2Obj C X) F) (F.obj X)) ∧
+      ∀ (η θ : NatTrans2 (yoneda2Obj C X) F),
+        Nonempty (Equiv (Modification η θ)
+          (F.hom (η.app X (C.id1 X)) (θ.app X (C.id1 X)))) :=
+  fun C X F => ⟨⟨yonEquiv C X F⟩, fun η θ => ⟨modEquiv C X F η θ⟩⟩
 
-private theorem yoneda2_fullFaithful (C : Strict2Cat) (X Y : C.Obj) :
-    Nonempty (Equiv (NatTrans2 (yoneda2Obj C X) (yoneda2Obj C Y)) (C.Hom1 X Y)) ∧
-    ∀ (u v : C.Hom1 X Y),
-      Nonempty (Equiv (Modification (yoneda2Hom1 C u) (yoneda2Hom1 C v)) (C.Hom2 u v)) := by
-  refine ⟨⟨yoneda2ObjEquiv C X (yoneda2Obj C Y)⟩, fun u v => ?_⟩
-  let e1 := yoneda2HomEquiv C X (yoneda2Obj C Y) (yoneda2Hom1 C u) (yoneda2Hom1 C v)
-  let e2 : Equiv (C.Hom2 (C.comp1 u (C.id1 X)) (C.comp1 v (C.id1 X))) (C.Hom2 u v) :=
-    { toFun := hom2Cast (C.comp1_id1 u) (C.comp1_id1 v)
-      invFun := hom2Cast (C.comp1_id1 u).symm (C.comp1_id1 v).symm
-      left_inv := fun α => hom2Cast_symm_cancel (C.comp1_id1 u) (C.comp1_id1 v) α
-      right_inv := fun β => hom2Cast_symm_cancel (C.comp1_id1 u).symm (C.comp1_id1 v).symm β }
-  exact ⟨e1.trans e2⟩
+def castEquiv {A : Type} {M : A → A → Type} {u₁ u₂ v₁ v₂ : A}
+    (hu : u₁ = u₂) (hv : v₁ = v₂) : M u₁ v₁ ≃ M u₂ v₂ where
+  toFun := hom2Cast hu hv
+  invFun := hom2Cast hu.symm hv.symm
+  left_inv x := by cases hu; cases hv; rfl
+  right_inv x := by cases hu; cases hv; rfl
 
-/-! ## Part 2: Global 2-Limits ↔ Pointwise 2-Limits in `PSh₂(C)` -/
+theorem part2 : ∀ (C : Strict2Cat) (X Y : C.Obj),
+      Nonempty (Equiv (NatTrans2 (yoneda2Obj C X) (yoneda2Obj C Y)) (C.Hom1 X Y)) ∧
+      ∀ (u v : C.Hom1 X Y),
+        Nonempty (Equiv (Modification (yoneda2Hom1 C u) (yoneda2Hom1 C v)) (C.Hom2 u v)) :=
+  fun C X Y => ⟨⟨yonEquiv C X (yoneda2Obj C Y)⟩, fun u v =>
+    ⟨(modEquiv C X (yoneda2Obj C Y) (yoneda2Hom1 C u) (yoneda2Hom1 C v)).trans
+      (castEquiv (M := fun f g => C.Hom2 f g) (C.comp1_id1 u) (C.comp1_id1 v))⟩⟩
 
-private theorem yoneda2FromObj_comp {C : Strict2Cat} {X : C.Obj} {F G : Presheaf2 C}
-    (η : NatTrans2 F G) (a : F.obj X) :
-    η.comp (yoneda2FromObj C X F a) = yoneda2FromObj C X G (η.app X a) := by
-  refine natTrans2_ext (fun c f => η.nat1 f a) ?_
-  intro c f g α
-  exact η.nat2 α a
 
-private theorem psh2Limit_to_pointwise {C : Strict2Cat} {Q : Quiver}
-    {D : PSh2Diagram Q C} {L : Presheaf2 C} {P : PSh2Cone1 D L}
-    (hlim : IsPSh2Limit C D L P) : IsPointwise2Limit C D L P := by
-  rcases hlim with ⟨h1, h2⟩
-  intro c
+def constPsh : Presheaf2 finSetBool2Cat where
+  obj _ := Bool
+  hom _ _ := Unit
+  fid {c} a := ()
+  fcomp {c a b d} ψ φ := ()
+  fid_fcomp {c a b} φ := rfl
+  fcomp_fid {c a b} φ := rfl
+  fcomp_assoc {c a b d e} ψ φ χ := rfl
+  map1 _ a := a
+  map1_id _ := rfl
+  map1_comp _ _ _ := rfl
+  map1Hom {x y} f {a b} φ := ()
+  map1Hom_fid {x y} f a := rfl
+  map1Hom_fcomp {x y} f {a b d} ψ φ := rfl
+  map1Hom_id1 {x a b} φ := rfl
+  map1Hom_comp1 {x y z} g f {a b} φ := rfl
+  map2 {x y f g} α a := ()
+  map2_nat {x y f g} α {a b} φ := rfl
+  map2_id2 {x y} f a := rfl
+  map2_vcomp {x y f g h} β α a := rfl
+  map2_rwhisker {x y z g₁ g₂} β f a := rfl
+  map2_lwhisker {x y z} g {f₁ f₂} α a := rfl
+
+def constNT (F : Presheaf2 finSetBool2Cat) (b : Bool) : NatTrans2 F constPsh where
+  app _ _ := b
+  appHom {c a b} φ := ()
+  appHom_fid {c} a := rfl
+  appHom_fcomp {c a b d} ψ φ := rfl
+  nat1 {x y} f a := rfl
+  nat1Hom {x y} f {a b} φ := rfl
+  nat2 {x y f g} α a := rfl
+
+theorem part6neg : ¬ IsPSh2Colimit finSetBool2Cat
+    (yoneda2Diagram finSetBool2Cat finSetBool2Cat_coprodDiag)
+    (yoneda2Obj finSetBool2Cat (2 : Nat))
+    (yoneda2Cocone1 finSetBool2Cat finSetBool2Cat_coprodCocone) := by
+  rintro ⟨h1, _⟩
+  obtain ⟨U, hU, _⟩ := h1 constPsh
+    ⟨fun i => constNT _ i, fun {i j} e => Empty.elim e⟩
+  have ht := congrArg (fun η => η.app (show finSetBool2Cat.Obj from (0 : Nat)) (Fin.elim0 : Fin 0 → Fin 1)) (hU true)
+  have hf := congrArg (fun η => η.app (show finSetBool2Cat.Obj from (0 : Nat)) (Fin.elim0 : Fin 0 → Fin 1)) (hU false)
+  simp only at ht hf
+  have e : (fun k : Fin 0 => (finSetBool2Cat_coprodCocone.leg true) (Fin.elim0 k)) =
+      (fun k : Fin 0 => (finSetBool2Cat_coprodCocone.leg false) (Fin.elim0 k)) :=
+    funext fun k => Fin.elim0 k
+  have ht' : U.app (show finSetBool2Cat.Obj from (0 : Nat)) (fun k : Fin 0 => (finSetBool2Cat_coprodCocone.leg true) (Fin.elim0 k)) =
+      true := ht
+  have hf' : U.app (show finSetBool2Cat.Obj from (0 : Nat)) (fun k : Fin 0 => (finSetBool2Cat_coprodCocone.leg false) (Fin.elim0 k)) =
+      false := hf
+  rw [e] at ht'
+  rw [ht'] at hf'
+  exact Bool.noConfusion hf'
+
+end OMA.X112w3D
+
+namespace OMA.X113w8C
+open OMA.S_mo_332717
+open OMA.X112w3D
+
+theorem hc_heq {A : Type} {M : A → A → Type} {u₁ u₂ v₁ v₂ : A}
+    (hu : u₁ = u₂) (hv : v₁ = v₂) (x : M u₁ v₁) : HEq (hom2Cast hu hv x) x := by
+  cases hu; cases hv; rfl
+
+theorem hc_of_heq {A : Type} {M : A → A → Type} {u₁ u₂ v₁ v₂ : A}
+    (hu : u₁ = u₂) (hv : v₁ = v₂) {x : M u₁ v₁} {y : M u₂ v₂} (h : HEq x y) :
+    hom2Cast hu hv x = y := by
+  cases hu; cases hv; exact eq_of_heq h
+
+theorem heq_of_hc {A : Type} {M : A → A → Type} {u₁ u₂ v₁ v₂ : A}
+    {hu : u₁ = u₂} {hv : v₁ = v₂} {x : M u₁ v₁} {y : M u₂ v₂} (h : hom2Cast hu hv x = y) :
+    HEq x y := by
+  cases hu; cases hv; exact heq_of_eq h
+
+theorem appHom_heq {C : Strict2Cat} {F G : Presheaf2 C} (η : NatTrans2 F G) {c : C.Obj}
+    {a a' b b' : F.obj c} (ha : a = a') (hb : b = b') {x : F.hom a b} {x' : F.hom a' b'}
+    (h : HEq x x') : HEq (η.appHom x) (η.appHom x') := by
+  subst ha; subst hb; cases h; rfl
+
+theorem nt_appHom_heq {C : Strict2Cat} {F G : Presheaf2 C} {η θ : NatTrans2 F G}
+    (h : η = θ) {c : C.Obj} {a b : F.obj c} (φ : F.hom a b) :
+    HEq (η.appHom φ) (θ.appHom φ) := by
+  subst h; rfl
+
+theorem fid_heq {C : Strict2Cat} (G : Presheaf2 C) {c : C.Obj} {a a' : G.obj c}
+    (h : a = a') : HEq (G.fid a) (G.fid a') := by
+  subst h; rfl
+
+theorem fcomp_heq {C : Strict2Cat} (G : Presheaf2 C) {c : C.Obj} {a a' b b' d d' : G.obj c}
+    (ha : a = a') (hb : b = b') (hd : d = d') {ψ : G.hom b d} {ψ' : G.hom b' d'}
+    {χ : G.hom a b} {χ' : G.hom a' b'} (h1 : HEq ψ ψ') (h2 : HEq χ χ') :
+    HEq (G.fcomp ψ χ) (G.fcomp ψ' χ') := by
+  subst ha; subst hb; subst hd; cases h1; cases h2; rfl
+
+theorem map1Hom_heq {C : Strict2Cat} (G : Presheaf2 C) {x y : C.Obj} (f : C.Hom1 x y)
+    {a a' b b' : G.obj y} (ha : a = a') (hb : b = b') {φ : G.hom a b} {φ' : G.hom a' b'}
+    (h : HEq φ φ') : HEq (G.map1Hom f φ) (G.map1Hom f φ') := by
+  subst ha; subst hb; cases h; rfl
+
+theorem map2_heq {C : Strict2Cat} (G : Presheaf2 C) {x y : C.Obj} {f g : C.Hom1 x y}
+    (α : C.Hom2 f g) {a a' : G.obj y} (h : a = a') : HEq (G.map2 α a) (G.map2 α a') := by
+  subst h; rfl
+
+theorem modcast_heq {C : Strict2Cat} {F G : Presheaf2 C} {η η' θ θ' : NatTrans2 F G}
+    (h : η = η') (k : θ = θ') (m : Modification η θ) (c : C.Obj) (a : F.obj c) :
+    HEq ((hom2Cast (H := fun u v => Modification u v) h k m).mod c a) (m.mod c a) := by
+  subst h; subst k; rfl
+
+theorem mod_heq {C : Strict2Cat} {F G : Presheaf2 C} {η η' θ θ' : NatTrans2 F G}
+    (h : η = η') (k : θ = θ') (m : Modification η θ) (m' : Modification η' θ')
+    (hm : ∀ c a, HEq (m.mod c a) (m'.mod c a)) : HEq m m' := by
+  subst h; subst k
+  exact heq_of_eq (mod_ext m m' (fun c a => eq_of_heq (hm c a)))
+
+section Bwd
+variable {Q : Quiver} {C : Strict2Cat} {D : PSh2Diagram Q C} {L : Presheaf2 C}
+  {P : PSh2Cone1 D L}
+
+theorem objUniq (hp : IsPointwise2Limit C D L P) (c : C.Obj) (a a' : L.obj c)
+    (h : ∀ i, (P.leg i).app c a = (P.leg i).app c a') : a = a' := by
+  have hx : ∀ {i j : Q.V} (e : Q.E i j),
+      (D.map e).app c ((P.leg i).app c a') = (P.leg j).app c a' :=
+    fun e => congrArg (fun η => NatTrans2.app η c a') (P.comm e)
+  obtain ⟨z, _, hz⟩ := (hp c).1 (fun i => (P.leg i).app c a') hx
+  exact (hz a h).trans (hz a' (fun _ => rfl)).symm
+
+theorem homUniq (hp : IsPointwise2Limit C D L P) (c : C.Obj) (a b : L.obj c)
+    (φ φ' : L.hom a b) (h : ∀ i, (P.leg i).appHom φ = (P.leg i).appHom φ') : φ = φ' := by
+  obtain ⟨z, _, hz⟩ := (hp c).2 a b (fun i => (P.leg i).appHom φ')
+    (fun e => hc_of_heq _ _ (nt_appHom_heq (P.comm e) φ'))
+  exact (hz φ h).trans (hz φ' (fun _ => rfl)).symm
+
+variable {F : Presheaf2 C} (Λ : PSh2Cone1 D F)
+
+theorem lamCompat (c : C.Obj) (a : F.obj c) {i j : Q.V} (e : Q.E i j) :
+    (D.map e).app c ((Λ.leg i).app c a) = (Λ.leg j).app c a :=
+  congrArg (fun η => NatTrans2.app η c a) (Λ.comm e)
+
+noncomputable def Uapp (hp : IsPointwise2Limit C D L P) (c : C.Obj) (a : F.obj c) : L.obj c :=
+  Classical.choose ((hp c).1 (fun i => (Λ.leg i).app c a) (lamCompat Λ c a)).exists
+
+theorem Uapp_spec (hp : IsPointwise2Limit C D L P) (c : C.Obj) (a : F.obj c) (i : Q.V) :
+    (P.leg i).app c (Uapp Λ hp c a) = (Λ.leg i).app c a :=
+  Classical.choose_spec ((hp c).1 (fun i => (Λ.leg i).app c a) (lamCompat Λ c a)).exists i
+
+theorem homCompat (hp : IsPointwise2Limit C D L P) {c : C.Obj} {a b : F.obj c}
+    (φ : F.hom a b) {i j : Q.V} (e : Q.E i j) :
+    hom2Cast (congrFun (congrArg (fun η => η.app c) (P.comm e)) (Uapp Λ hp c a))
+      (congrFun (congrArg (fun η => η.app c) (P.comm e)) (Uapp Λ hp c b))
+      ((D.map e).appHom (hom2Cast (Uapp_spec Λ hp c a i).symm (Uapp_spec Λ hp c b i).symm
+        ((Λ.leg i).appHom φ))) =
+    hom2Cast (Uapp_spec Λ hp c a j).symm (Uapp_spec Λ hp c b j).symm ((Λ.leg j).appHom φ) := by
+  apply hc_of_heq
+  refine HEq.trans (appHom_heq (D.map e) (Uapp_spec Λ hp c a i) (Uapp_spec Λ hp c b i)
+    (hc_heq _ _ _)) ?_
+  refine HEq.trans (nt_appHom_heq (Λ.comm e) φ) ?_
+  exact (hc_heq _ _ _).symm
+
+noncomputable def UappHom (hp : IsPointwise2Limit C D L P) {c : C.Obj} {a b : F.obj c}
+    (φ : F.hom a b) : L.hom (Uapp Λ hp c a) (Uapp Λ hp c b) :=
+  Classical.choose ((hp c).2 (Uapp Λ hp c a) (Uapp Λ hp c b)
+    (fun i => hom2Cast (Uapp_spec Λ hp c a i).symm (Uapp_spec Λ hp c b i).symm
+      ((Λ.leg i).appHom φ)) (fun e => homCompat Λ hp φ e)).exists
+
+theorem UappHom_spec (hp : IsPointwise2Limit C D L P) {c : C.Obj} {a b : F.obj c}
+    (φ : F.hom a b) (i : Q.V) :
+    HEq ((P.leg i).appHom (UappHom Λ hp φ)) ((Λ.leg i).appHom φ) := by
+  have := Classical.choose_spec ((hp c).2 (Uapp Λ hp c a) (Uapp Λ hp c b)
+    (fun i => hom2Cast (Uapp_spec Λ hp c a i).symm (Uapp_spec Λ hp c b i).symm
+      ((Λ.leg i).appHom φ)) (fun e => homCompat Λ hp φ e)).exists i
+  exact HEq.trans (heq_of_eq this) (hc_heq _ _ _)
+
+theorem Unat1 (hp : IsPointwise2Limit C D L P) {x y : C.Obj} (f : C.Hom1 x y) (a : F.obj y) :
+    Uapp Λ hp x (F.map1 f a) = L.map1 f (Uapp Λ hp y a) := by
+  apply objUniq hp
+  intro i
+  rw [Uapp_spec, (Λ.leg i).nat1, (P.leg i).nat1, Uapp_spec]
+
+noncomputable def Unt (hp : IsPointwise2Limit C D L P) : NatTrans2 F L where
+  app := Uapp Λ hp
+  appHom φ := UappHom Λ hp φ
+  appHom_fid {c} a := by
+    apply homUniq hp
+    intro i
+    apply eq_of_heq
+    refine HEq.trans (UappHom_spec Λ hp _ i) ?_
+    rw [(Λ.leg i).appHom_fid, (P.leg i).appHom_fid]
+    exact fid_heq _ (Uapp_spec Λ hp c a i).symm
+  appHom_fcomp {c} a b d ψ φ := by
+    apply homUniq hp
+    intro i
+    apply eq_of_heq
+    refine HEq.trans (UappHom_spec Λ hp _ i) ?_
+    rw [(Λ.leg i).appHom_fcomp, (P.leg i).appHom_fcomp]
+    exact fcomp_heq _ (Uapp_spec Λ hp c a i).symm (Uapp_spec Λ hp c b i).symm
+      (Uapp_spec Λ hp c d i).symm (UappHom_spec Λ hp ψ i).symm (UappHom_spec Λ hp φ i).symm
+  nat1 f a := Unat1 Λ hp f a
+  nat1Hom {x y} f {a b} φ := by
+    apply homUniq hp
+    intro i
+    apply eq_of_heq
+    refine HEq.trans (appHom_heq (P.leg i) (Unat1 Λ hp f a).symm (Unat1 Λ hp f b).symm
+      (hc_heq (Unat1 Λ hp f a) (Unat1 Λ hp f b) _)) ?_
+    refine HEq.trans (UappHom_spec Λ hp _ i) ?_
+    refine HEq.trans (heq_of_hc ((Λ.leg i).nat1Hom f φ)) ?_
+    refine HEq.trans (map1Hom_heq _ f (Uapp_spec Λ hp y a i).symm (Uapp_spec Λ hp y b i).symm
+      (UappHom_spec Λ hp φ i).symm) ?_
+    exact (heq_of_hc ((P.leg i).nat1Hom f (UappHom Λ hp φ))).symm
+  nat2 {x y f g} α a := by
+    apply homUniq hp
+    intro i
+    apply eq_of_heq
+    refine HEq.trans (appHom_heq (P.leg i) (Unat1 Λ hp f a).symm (Unat1 Λ hp g a).symm
+      (hc_heq (Unat1 Λ hp f a) (Unat1 Λ hp g a) _)) ?_
+    refine HEq.trans (UappHom_spec Λ hp _ i) ?_
+    refine HEq.trans (heq_of_hc ((Λ.leg i).nat2 α a)) ?_
+    refine HEq.trans (map2_heq _ α (Uapp_spec Λ hp y a i).symm) ?_
+    exact (heq_of_hc ((P.leg i).nat2 α (Uapp Λ hp y a))).symm
+
+theorem bwd1 (hp : IsPointwise2Limit C D L P) :
+    ∃! U : NatTrans2 F L, ∀ i : Q.V, (P.leg i).comp U = Λ.leg i := by
+  refine ⟨Unt Λ hp, fun i => ?_, fun U' hU' => ?_⟩
+  · refine natTrans_ext _ _ (fun c a => Uapp_spec Λ hp c a i) ?_
+    intro c a b φ
+    exact hc_of_heq _ _ (UappHom_spec Λ hp φ i)
+  · have h1 : ∀ c a, U'.app c a = Uapp Λ hp c a := fun c a => by
+      apply objUniq hp
+      intro i
+      rw [Uapp_spec]
+      exact congrArg (fun η => NatTrans2.app η c a) (hU' i)
+    refine natTrans_ext _ _ h1 ?_
+    intro c a b φ
+    apply homUniq hp
+    intro i
+    apply eq_of_heq
+    refine HEq.trans (appHom_heq (P.leg i) (h1 c a).symm (h1 c b).symm
+      (hc_heq (h1 c a) (h1 c b) _)) ?_
+    refine HEq.trans (nt_appHom_heq (hU' i) φ) ?_
+    exact (UappHom_spec Λ hp φ i).symm
+
+end Bwd
+
+section Bwd2
+variable {Q : Quiver} {C : Strict2Cat} {D : PSh2Diagram Q C} {L : Presheaf2 C}
+  {P : PSh2Cone1 D L} {F : Presheaf2 C} {U₁ U₂ : NatTrans2 F L}
+  (M : PSh2Cone2 (P.precomp U₁) (P.precomp U₂))
+
+theorem modCompat (c : C.Obj) (a : F.obj c) {i j : Q.V} (e : Q.E i j) :
+    hom2Cast (congrFun (congrArg (fun η => η.app c) (P.comm e)) (U₁.app c a))
+      (congrFun (congrArg (fun η => η.app c) (P.comm e)) (U₂.app c a))
+      ((D.map e).appHom ((M.cell i).mod c a)) = (M.cell j).mod c a := by
+  apply hc_of_heq
+  refine HEq.trans (modcast_heq ((P.precomp U₁).comm e) ((P.precomp U₂).comm e)
+    ((M.cell i).lwhisker (D.map e)) c a).symm ?_
+  exact heq_of_eq (congrArg (fun m => Modification.mod m c a) (M.comm e))
+
+noncomputable def Gmod (hp : IsPointwise2Limit C D L P) (c : C.Obj) (a : F.obj c) :
+    L.hom (U₁.app c a) (U₂.app c a) :=
+  Classical.choose ((hp c).2 (U₁.app c a) (U₂.app c a) (fun i => (M.cell i).mod c a)
+    (fun e => modCompat M c a e)).exists
+
+theorem Gmod_spec (hp : IsPointwise2Limit C D L P) (c : C.Obj) (a : F.obj c) (i : Q.V) :
+    (P.leg i).appHom (Gmod M hp c a) = (M.cell i).mod c a :=
+  Classical.choose_spec ((hp c).2 (U₁.app c a) (U₂.app c a) (fun i => (M.cell i).mod c a)
+    (fun e => modCompat M c a e)).exists i
+
+noncomputable def Gm (hp : IsPointwise2Limit C D L P) : Modification U₁ U₂ where
+  mod := Gmod M hp
+  natHom {c a b} φ := by
+    apply homUniq hp
+    intro i
+    rw [(P.leg i).appHom_fcomp, (P.leg i).appHom_fcomp, Gmod_spec, Gmod_spec]
+    exact (M.cell i).natHom φ
+  nat1 {x y} f a := by
+    apply homUniq hp
+    intro i
+    apply eq_of_heq
+    refine HEq.trans (appHom_heq (P.leg i) (U₁.nat1 f a).symm (U₂.nat1 f a).symm
+      (hc_heq (U₁.nat1 f a) (U₂.nat1 f a) _)) ?_
+    rw [Gmod_spec]
+    refine HEq.trans (heq_of_hc ((M.cell i).nat1 f a)) ?_
+    rw [← Gmod_spec M hp y a i]
+    exact (heq_of_hc ((P.leg i).nat1Hom f (Gmod M hp y a))).symm
+
+theorem bwd2 (hp : IsPointwise2Limit C D L P) :
+    ∃! Γ : Modification U₁ U₂, ∀ i : Q.V, Γ.lwhisker (P.leg i) = M.cell i := by
+  refine ⟨Gm M hp, fun i => mod_ext _ _ (fun c a => Gmod_spec M hp c a i), fun Γ' hΓ' => ?_⟩
+  apply mod_ext
+  intro c a
+  apply homUniq hp
+  intro i
+  exact (congrArg (fun m => Modification.mod m c a) (hΓ' i)).trans (Gmod_spec M hp c a i).symm
+
+end Bwd2
+
+end OMA.X113w8C
+
+namespace OMA.X113w8C
+open OMA.S_mo_332717
+open OMA.X112w3D
+
+theorem comp_yonInv {C : Strict2Cat} {X : C.Obj} {F G : Presheaf2 C} (η : NatTrans2 F G)
+    (a : F.obj X) : η.comp (yonInv C X F a) = yonInv C X G (η.app X a) := by
+  apply (yonEquiv C X G).injective
+  show η.app X (F.map1 (C.id1 X) a) = G.map1 (C.id1 X) (η.app X a)
+  rw [F.map1_id, G.map1_id]
+
+section Fwd
+variable {Q : Quiver} {C : Strict2Cat} {D : PSh2Diagram Q C} {L : Presheaf2 C}
+  {P : PSh2Cone1 D L}
+
+theorem fwd_obj (hg : IsPSh2Limit C D L P) (c : C.Obj) (x : ∀ i : Q.V, (D.obj i).obj c)
+    (hx : ∀ {i j : Q.V} (e : Q.E i j), (D.map e).app c (x i) = x j) :
+    ∃! a : L.obj c, ∀ i : Q.V, (P.leg i).app c a = x i := by
+  let Λ : PSh2Cone1 D (yoneda2Obj C c) :=
+    ⟨fun i => yonInv C c (D.obj i) (x i),
+     fun {i j} e => (comp_yonInv _ _).trans (congrArg _ (hx e))⟩
+  obtain ⟨U, hU, hUu⟩ := hg.1 _ Λ
+  refine ⟨U.app c (C.id1 c), fun i => ?_, fun a ha => ?_⟩
+  · have h := congrArg (fun η => NatTrans2.app η c (C.id1 c)) (hU i)
+    exact h.trans ((D.obj i).map1_id (x i))
+  · have e1 : yonInv C c L a = U :=
+      hUu _ (fun i => (comp_yonInv _ _).trans (congrArg _ (ha i)))
+    rw [← e1]
+    exact (L.map1_id a).symm
+
+theorem fwd_hom (hg : IsPSh2Limit C D L P) (c : C.Obj) (a b : L.obj c)
+    (m : ∀ i : Q.V, (D.obj i).hom ((P.leg i).app c a) ((P.leg i).app c b))
+    (hm : ∀ {i j : Q.V} (e : Q.E i j),
+      hom2Cast (congrFun (congrArg (fun η => η.app c) (P.comm e)) a)
+               (congrFun (congrArg (fun η => η.app c) (P.comm e)) b)
+               ((D.map e).appHom (m i)) = m j) :
+    ∃! φ : L.hom a b, ∀ i : Q.V, (P.leg i).appHom φ = m i := by
+  let U₁ := yonInv C c L a
+  let U₂ := yonInv C c L b
+  let φs : ∀ i : Q.V, (D.obj i).hom ((P.leg i).app c (L.map1 (C.id1 c) a))
+      ((P.leg i).app c (L.map1 (C.id1 c) b)) := fun i =>
+    hom2Cast (congrArg ((P.leg i).app c) (L.map1_id a)).symm
+      (congrArg ((P.leg i).app c) (L.map1_id b)).symm (m i)
+  let cell : ∀ i : Q.V, Modification ((P.precomp U₁).leg i) ((P.precomp U₂).leg i) :=
+    fun i => modInv C c (D.obj i) ((P.precomp U₁).leg i) ((P.precomp U₂).leg i) (φs i)
+  have hcomm : ∀ {i j : Q.V} (e : Q.E i j),
+      hom2Cast ((P.precomp U₁).comm e) ((P.precomp U₂).comm e)
+        ((cell i).lwhisker (D.map e)) = cell j := by
+    intro i j e
+    apply hc_of_heq
+    refine mod_heq ((P.precomp U₁).comm e) ((P.precomp U₂).comm e) _ _ (fun c' f => ?_)
+    show HEq ((D.map e).appHom (hom2Cast _ _ ((D.obj i).map1Hom f (φs i))))
+      (hom2Cast _ _ ((D.obj j).map1Hom f (φs j)))
+    refine HEq.trans (appHom_heq (D.map e) (h1y ((P.precomp U₁).leg i) c' f).symm
+      (h1y ((P.precomp U₂).leg i) c' f).symm
+      (hc_heq (h1y ((P.precomp U₁).leg i) c' f) (h1y ((P.precomp U₂).leg i) c' f) _)) ?_
+    refine HEq.trans (heq_of_hc ((D.map e).nat1Hom f (φs i))) ?_
+    refine HEq.trans ?_ (hc_heq (h1y ((P.precomp U₁).leg j) c' f)
+      (h1y ((P.precomp U₂).leg j) c' f) _).symm
+    refine map1Hom_heq (D.obj j) f
+      (congrArg (fun η => NatTrans2.app η c (L.map1 (C.id1 c) a)) (P.comm e))
+      (congrArg (fun η => NatTrans2.app η c (L.map1 (C.id1 c) b)) (P.comm e)) ?_
+    refine HEq.trans (appHom_heq (D.map e) (congrArg ((P.leg i).app c) (L.map1_id a))
+      (congrArg ((P.leg i).app c) (L.map1_id b)) (hc_heq _ _ (m i))) ?_
+    refine HEq.trans (heq_of_hc (hm e)) ?_
+    exact (hc_heq _ _ (m j)).symm
+  let Mc : PSh2Cone2 (P.precomp U₁) (P.precomp U₂) := ⟨cell, fun e => hcomm e⟩
+  obtain ⟨Γ, hΓ, hΓu⟩ := hg.2 (yoneda2Obj C c) U₁ U₂ Mc
+  refine ⟨hom2Cast (L.map1_id a) (L.map1_id b) (Γ.mod c (C.id1 c)), fun i => ?_,
+    fun φ' hφ' => ?_⟩
+  · apply eq_of_heq
+    refine HEq.trans (appHom_heq (P.leg i) (L.map1_id a).symm (L.map1_id b).symm
+      (hc_heq (L.map1_id a) (L.map1_id b) _)) ?_
+    have h2 := congrArg (fun m => Modification.mod m c (C.id1 c)) (hΓ i)
+    refine HEq.trans (heq_of_eq h2) ?_
+    show HEq (hom2Cast _ _ ((D.obj i).map1Hom (C.id1 c) (φs i))) (m i)
+    refine HEq.trans (hc_heq _ _ _) ?_
+    refine HEq.trans (heq_of_hc ((D.obj i).map1Hom_id1 (φs i))) ?_
+    exact hc_heq _ _ _
+  · let ψ : L.hom (U₁.app c (C.id1 c)) (U₂.app c (C.id1 c)) :=
+      hom2Cast (L.map1_id a).symm (L.map1_id b).symm φ'
+    let Γ' := modInv C c L U₁ U₂ ψ
+    have hΓ' : Γ' = Γ := by
+      apply hΓu
+      intro i
+      apply mod_ext
+      intro c' f
+      apply eq_of_heq
+      show HEq ((P.leg i).appHom (hom2Cast _ _ (L.map1Hom f ψ)))
+        (hom2Cast _ _ ((D.obj i).map1Hom f (φs i)))
+      refine HEq.trans (appHom_heq (P.leg i) (h1y U₁ c' f).symm (h1y U₂ c' f).symm
+        (hc_heq (h1y U₁ c' f) (h1y U₂ c' f) _)) ?_
+      refine HEq.trans (heq_of_hc ((P.leg i).nat1Hom f ψ)) ?_
+      refine HEq.trans ?_ (hc_heq (h1y ((P.precomp U₁).leg i) c' f)
+        (h1y ((P.precomp U₂).leg i) c' f) _).symm
+      refine map1Hom_heq (D.obj i) f rfl rfl ?_
+      refine HEq.trans (appHom_heq (P.leg i) (L.map1_id a) (L.map1_id b)
+        (hc_heq (L.map1_id a).symm (L.map1_id b).symm φ')) ?_
+      rw [hφ' i]
+      exact (hc_heq _ _ _).symm
+    apply eq_of_heq
+    refine HEq.trans (hc_heq (L.map1_id a).symm (L.map1_id b).symm φ').symm ?_
+    refine HEq.trans (heq_of_hc (L.map1Hom_id1 ψ)).symm ?_
+    refine HEq.trans ?_ (hc_heq _ _ _).symm
+    rw [← hΓ']
+    exact (hc_heq (h1y U₁ c (C.id1 c)) (h1y U₂ c (C.id1 c)) _).symm
+
+end Fwd
+
+theorem part3 : ∀ (C : Strict2Cat) (Q : Quiver) (D : PSh2Diagram Q C)
+      (L : Presheaf2 C) (P : PSh2Cone1 D L),
+      IsPSh2Limit C D L P ↔ IsPointwise2Limit C D L P := by
+  intro C Q D L P
   constructor
-  · intro x hx
-    let Λ : PSh2Cone1 D (yoneda2Obj C c) :=
-      { leg := fun i => yoneda2FromObj C c (D.obj i) (x i)
-        comm := fun e => by
-          rw [yoneda2FromObj_comp, hx e] }
-    rcases h1 (yoneda2Obj C c) Λ with ⟨U, hU, hUuniq⟩
-    refine ⟨U.app c (C.id1 c), ?_, ?_⟩
-    · intro i
-      have hi := congrFun (congrArg (fun η => η.app c) (hU i)) (C.id1 c)
-      dsimp [NatTrans2.comp, Λ, yoneda2FromObj] at hi
-      rw [(D.obj i).map1_id] at hi
-      exact hi
-    · intro a ha
-      let Ua : NatTrans2 (yoneda2Obj C c) L := yoneda2FromObj C c L a
-      have hUa : Ua = U := hUuniq Ua (fun i => by
-        rw [yoneda2FromObj_comp, ha i])
-      have h0 := congrFun (congrArg (fun η => η.app c) hUa) (C.id1 c)
-      dsimp [Ua, yoneda2FromObj] at h0
-      rw [L.map1_id] at h0
-      exact h0
-  · intro a b m hm
-    let U₁ := yoneda2FromObj C c L a
-    let U₂ := yoneda2FromObj C c L b
-    let cell_i : ∀ i, Modification ((P.leg i).comp U₁) ((P.leg i).comp U₂) := fun i =>
-      yoneda2FromHom C c (D.obj i) ((P.leg i).comp U₁) ((P.leg i).comp U₂)
-        (hom2Cast
-          ((congrArg ((P.leg i).app c) (L.map1_id a)).symm)
-          ((congrArg ((P.leg i).app c) (L.map1_id b)).symm)
-          (m i))
-    let M : PSh2Cone2 (P.precomp U₁) (P.precomp U₂) :=
-      { cell := cell_i
-        comm := fun {i j} e => by
-          apply modification_ext
-          intro d f
-          change (hom2Cast (H := Modification) ((P.precomp U₁).comm e) ((P.precomp U₂).comm e)
-            ((cell_i i).lwhisker (D.map e))).mod d f = (cell_i j).mod d f
-          erw [hom2Cast_mod_eq ((P.precomp U₁).comm e) ((P.precomp U₂).comm e)]
-          dsimp [Modification.lwhisker, cell_i, yoneda2FromHom]
-          have hbase : hom2Cast
-              (((congrArg ((D.map e).app c) (congrArg ((P.leg i).app c) (L.map1_id a))).trans
-                (congrFun (congrArg (fun η => η.app c) (P.comm e)) a)).trans
-                (congrArg ((P.leg j).app c) (L.map1_id a)).symm)
-              (((congrArg ((D.map e).app c) (congrArg ((P.leg i).app c) (L.map1_id b))).trans
-                (congrFun (congrArg (fun η => η.app c) (P.comm e)) b)).trans
-                (congrArg ((P.leg j).app c) (L.map1_id b)).symm)
-              ((D.map e).appHom (hom2Cast (congrArg ((P.leg i).app c) (L.map1_id a)).symm
-                (congrArg ((P.leg i).app c) (L.map1_id b)).symm (m i))) =
-              hom2Cast (congrArg ((P.leg j).app c) (L.map1_id a)).symm
-                (congrArg ((P.leg j).app c) (L.map1_id b)).symm (m j) := by
-            rw [hom2Cast_appHom (D.map e), hom2Cast_trans]
-            have hsimp : hom2Cast
-                ((congrArg ((D.map e).app c) (congrArg ((P.leg i).app c) (L.map1_id a)).symm).trans
-                  (((congrArg ((D.map e).app c) (congrArg ((P.leg i).app c) (L.map1_id a))).trans
-                    (congrFun (congrArg (fun η => η.app c) (P.comm e)) a)).trans
-                    (congrArg ((P.leg j).app c) (L.map1_id a)).symm))
-                ((congrArg ((D.map e).app c) (congrArg ((P.leg i).app c) (L.map1_id b)).symm).trans
-                  (((congrArg ((D.map e).app c) (congrArg ((P.leg i).app c) (L.map1_id b))).trans
-                    (congrFun (congrArg (fun η => η.app c) (P.comm e)) b)).trans
-                    (congrArg ((P.leg j).app c) (L.map1_id b)).symm))
-                ((D.map e).appHom (m i)) =
-                hom2Cast (congrArg ((P.leg j).app c) (L.map1_id a)).symm
-                  (congrArg ((P.leg j).app c) (L.map1_id b)).symm
-                  (hom2Cast (congrFun (congrArg (fun η => η.app c) (P.comm e)) a)
-                    (congrFun (congrArg (fun η => η.app c) (P.comm e)) b)
-                    ((D.map e).appHom (m i))) := by
-              erw [hom2Cast_trans]
-            erw [hsimp, hm e]
-          have h1 : (D.map e).appHom
-              (hom2Cast (yoneda2_app_eq ((P.leg i).comp U₁) d f).symm
-                (yoneda2_app_eq ((P.leg i).comp U₂) d f).symm
-                ((D.obj i).map1Hom f
-                  (hom2Cast (congrArg ((P.leg i).app c) (L.map1_id a)).symm
-                    (congrArg ((P.leg i).app c) (L.map1_id b)).symm (m i)))) =
-              hom2Cast (congrArg ((D.map e).app d) (yoneda2_app_eq ((P.leg i).comp U₁) d f).symm)
-                (congrArg ((D.map e).app d) (yoneda2_app_eq ((P.leg i).comp U₂) d f).symm)
-                ((D.map e).appHom ((D.obj i).map1Hom f
-                  (hom2Cast (congrArg ((P.leg i).app c) (L.map1_id a)).symm
-                    (congrArg ((P.leg i).app c) (L.map1_id b)).symm (m i)))) :=
-            hom2Cast_appHom (D.map e) _ _ _
-          erw [h1, hom2Cast_trans]
-          erw [← hbase, hom2Cast_map1Hom (D.obj j) f, ← (D.map e).nat1Hom f,
-              hom2Cast_trans, hom2Cast_trans]
-          rfl }
-    rcases h2 (yoneda2Obj C c) U₁ U₂ M with ⟨Γ, hΓ, hΓuniq⟩
-    refine ⟨hom2Cast (L.map1_id a) (L.map1_id b) (Γ.mod c (C.id1 c)), ?_, ?_⟩
-    · intro i
-      have hi := congrFun (congrFun (congrArg Modification.mod (hΓ i)) c) (C.id1 c)
-      dsimp [Modification.lwhisker, M, cell_i, yoneda2FromHom] at hi
-      have hpa : (P.leg i).appHom (hom2Cast (L.map1_id a) (L.map1_id b) (Γ.mod c (C.id1 c))) =
-          hom2Cast (congrArg ((P.leg i).app c) (L.map1_id a))
-                   (congrArg ((P.leg i).app c) (L.map1_id b))
-                   ((P.leg i).appHom (Γ.mod c (C.id1 c))) :=
-        hom2Cast_appHom (P.leg i) (L.map1_id a) (L.map1_id b) (Γ.mod c (C.id1 c))
-      erw [hpa, hi, hom2Cast_trans]
-      erw [hom2Cast_map1Hom (D.obj i) (C.id1 c), hom2Cast_trans]
-      exact (D.obj i).map1Hom_id1 (m i)
-    · intro φ hφ
-      let Γφ : Modification U₁ U₂ :=
-        yoneda2FromHom C c L U₁ U₂ (hom2Cast (L.map1_id a).symm (L.map1_id b).symm φ)
-      have hΓφ : Γφ = Γ := hΓuniq Γφ (fun i => by
-        apply modification_ext
-        intro d f
-        change (P.leg i).appHom (Γφ.mod d f) = (M.cell i).mod d f
-        dsimp [Γφ, M, cell_i, yoneda2FromHom]
-        have hpa := hom2Cast_appHom (P.leg i)
-          (yoneda2_app_eq U₁ d f).symm (yoneda2_app_eq U₂ d f).symm
-          (L.map1Hom f (hom2Cast (L.map1_id a).symm (L.map1_id b).symm φ))
-        rw [hpa]
-        have hnat := (P.leg i).nat1Hom f (hom2Cast (L.map1_id a).symm (L.map1_id b).symm φ)
-        have hinner : (P.leg i).appHom (hom2Cast (L.map1_id a).symm (L.map1_id b).symm φ) =
-            hom2Cast (congrArg ((P.leg i).app c) (L.map1_id a)).symm
-              (congrArg ((P.leg i).app c) (L.map1_id b)).symm (m i) := by
-          rw [hom2Cast_appHom (P.leg i), hφ i]
-        erw [← hinner, ← hnat, hom2Cast_trans]
-        rfl)
-      have h0 : Γφ.mod c (C.id1 c) = Γ.mod c (C.id1 c) :=
-        congrFun (congrFun (congrArg Modification.mod hΓφ) c) (C.id1 c)
-      dsimp [Γφ, yoneda2FromHom] at h0
-      erw [← h0, hom2Cast_trans, hom2Cast_map1Hom L (C.id1 c), hom2Cast_trans]
-      exact (L.map1Hom_id1 φ).symm
+  · intro hg c
+    exact ⟨fun x hx => fwd_obj hg c x hx, fun a b m hm => fwd_hom hg c a b m hm⟩
+  · intro hp
+    exact ⟨fun F Λ => bwd1 Λ hp, fun F U₁ U₂ M => bwd2 M hp⟩
 
-private theorem pointwise_to_psh2Limit {C : Strict2Cat} {Q : Quiver}
-    {D : PSh2Diagram Q C} {L : Presheaf2 C} {P : PSh2Cone1 D L}
-    (hpw : IsPointwise2Limit C D L P) : IsPSh2Limit C D L P := by
-  constructor
-  · intro F Λ
-    have hobj : ∀ (c : C.Obj) (a : F.obj c),
-        ∃! y : L.obj c, ∀ i : Q.V, (P.leg i).app c y = (Λ.leg i).app c a := by
-      intro c a
-      exact (hpw c).1 (fun i => (Λ.leg i).app c a) (fun e =>
-        congrFun (congrArg (fun η => η.app c) (Λ.comm e)) a)
-    let Uapp : ∀ (c : C.Obj), F.obj c → L.obj c := fun c a => Classical.choose (hobj c a)
-    have hUapp : ∀ (c : C.Obj) (a : F.obj c) (i : Q.V),
-        (P.leg i).app c (Uapp c a) = (Λ.leg i).app c a :=
-      fun c a => (Classical.choose_spec (hobj c a)).1
-    have hUapp_uniq : ∀ (c : C.Obj) (a : F.obj c) (y : L.obj c),
-        (∀ i : Q.V, (P.leg i).app c y = (Λ.leg i).app c a) → y = Uapp c a :=
-      fun c a y hy => (Classical.choose_spec (hobj c a)).2 y hy
-    have hhom : ∀ {c : C.Obj} {a b : F.obj c} (φ : F.hom a b),
-        ∃! ψ : L.hom (Uapp c a) (Uapp c b),
-          ∀ i : Q.V, (P.leg i).appHom ψ =
-            hom2Cast (hUapp c a i).symm (hUapp c b i).symm ((Λ.leg i).appHom φ) := by
-      intro c a b φ
-      refine (hpw c).2 (Uapp c a) (Uapp c b)
-        (fun i => hom2Cast (hUapp c a i).symm (hUapp c b i).symm ((Λ.leg i).appHom φ)) ?_
-      intro i j e
-      rw [hom2Cast_appHom (D.map e)]
-      change hom2Cast (congrFun (congrArg (fun η => η.app c) (P.comm e)) (Uapp c a))
-        (congrFun (congrArg (fun η => η.app c) (P.comm e)) (Uapp c b))
-        (hom2Cast (congrArg ((D.map e).app c) (hUapp c a i).symm)
-          (congrArg ((D.map e).app c) (hUapp c b i).symm)
-          ((D.map e).appHom ((Λ.leg i).appHom φ))) = _
-      erw [hom2Cast_trans]
-      have hcomp := natTrans2_eq_appHom (Λ.comm e) φ
-      erw [← hcomp, hom2Cast_trans]
-      rfl
-    let Uhom : ∀ {c : C.Obj} {a b : F.obj c}, F.hom a b → L.hom (Uapp c a) (Uapp c b) :=
-      fun φ => Classical.choose (hhom φ)
-    have hUhom : ∀ {c : C.Obj} {a b : F.obj c} (φ : F.hom a b) (i : Q.V),
-        (P.leg i).appHom (Uhom φ) =
-          hom2Cast (hUapp c a i).symm (hUapp c b i).symm ((Λ.leg i).appHom φ) :=
-      fun φ => (Classical.choose_spec (hhom φ)).1
-    have hUhom_uniq : ∀ {c : C.Obj} {a b : F.obj c} (φ : F.hom a b)
-        (ψ : L.hom (Uapp c a) (Uapp c b)),
-        (∀ i : Q.V, (P.leg i).appHom ψ =
-          hom2Cast (hUapp c a i).symm (hUapp c b i).symm ((Λ.leg i).appHom φ)) →
-        ψ = Uhom φ :=
-      fun φ ψ hψ => (Classical.choose_spec (hhom φ)).2 ψ hψ
-    have hnat1 : ∀ {x y : C.Obj} (f : C.Hom1 x y) (a : F.obj y),
-        Uapp x (F.map1 f a) = L.map1 f (Uapp y a) := by
-      intro x y f a
-      symm
-      apply hUapp_uniq x (F.map1 f a) (L.map1 f (Uapp y a))
-      intro i
-      rw [(P.leg i).nat1 f (Uapp y a), hUapp y a i, ← (Λ.leg i).nat1 f a]
-    let U : NatTrans2 F L :=
-      { app := Uapp
-        appHom := @Uhom
-        appHom_fid := fun {c} a => by
-          symm
-          apply hUhom_uniq (F.fid a) (L.fid (Uapp c a))
-          intro i
-          rw [(P.leg i).appHom_fid, (Λ.leg i).appHom_fid]
-          have hfid : ∀ {u v : (D.obj i).obj c} (h : u = v),
-              (D.obj i).fid v = hom2Cast h h ((D.obj i).fid u) := by
-            intro u v h; cases h; rfl
-          exact hfid (hUapp c a i).symm
-        appHom_fcomp := fun {c a b d} ψ φ => by
-          symm
-          apply hUhom_uniq (F.fcomp ψ φ) (L.fcomp (Uhom ψ) (Uhom φ))
-          intro i
-          rw [(P.leg i).appHom_fcomp, hUhom ψ i, hUhom φ i, (Λ.leg i).appHom_fcomp]
-          rw [hom2Cast_fcomp (D.obj i) (hUapp c a i).symm (hUapp c b i).symm (hUapp c d i).symm]
-        nat1 := @hnat1
-        nat1Hom := fun {x y} f {a b} φ => by
-          have huniq := (hpw x).2 (L.map1 f (Uapp y a)) (L.map1 f (Uapp y b))
-            (fun i => (P.leg i).appHom (L.map1Hom f (Uhom φ)))
-            (fun {i j} e => psh2Cone1_appHom_comm P (L.map1Hom f (Uhom φ)) e)
-          rcases huniq with ⟨ψ₀, _, hψ₀⟩
-          have h1 := hψ₀ (hom2Cast (hnat1 f a) (hnat1 f b) (Uhom (F.map1Hom f φ))) (fun i => by
-            rw [hom2Cast_appHom (P.leg i), hUhom (F.map1Hom f φ) i, hom2Cast_trans]
-            have hL1 := (P.leg i).nat1Hom f (Uhom φ)
-            rw [hom2Cast_eq_iff] at hL1
-            rw [hL1, hUhom φ i, hom2Cast_map1Hom (D.obj i) f, hom2Cast_trans]
-            rw [← (Λ.leg i).nat1Hom f φ, hom2Cast_trans])
-          have h2 := hψ₀ (L.map1Hom f (Uhom φ)) (fun _ => rfl)
-          exact h1.trans h2.symm
-        nat2 := fun {x y f g} α a => by
-          have huniq := (hpw x).2 (L.map1 f (Uapp y a)) (L.map1 g (Uapp y a))
-            (fun i => (P.leg i).appHom (L.map2 α (Uapp y a)))
-            (fun {i j} e => psh2Cone1_appHom_comm P (L.map2 α (Uapp y a)) e)
-          rcases huniq with ⟨ψ₀, _, hψ₀⟩
-          have h1 := hψ₀ (hom2Cast (hnat1 f a) (hnat1 g a) (Uhom (F.map2 α a))) (fun i => by
-            rw [hom2Cast_appHom (P.leg i), hUhom (F.map2 α a) i, hom2Cast_trans]
-            have hL1 := (P.leg i).nat2 α (Uapp y a)
-            rw [hom2Cast_eq_iff] at hL1
-            rw [hL1]
-            have hL2 := (Λ.leg i).nat2 α a
-            rw [hom2Cast_eq_iff] at hL2
-            rw [hL2, hom2Cast_trans]
-            have hdep : ∀ {u v : (D.obj i).obj y} (h : u = v),
-                hom2Cast (congrArg ((D.obj i).map1 f) h) (congrArg ((D.obj i).map1 g) h)
-                  ((D.obj i).map2 α u) = (D.obj i).map2 α v := by
-              intro u v h; cases h; rfl
-            rw [← hdep (hUapp y a i), hom2Cast_trans])
-          have h2 := hψ₀ (L.map2 α (Uapp y a)) (fun _ => rfl)
-          exact h1.trans h2.symm }
-    refine ⟨U, ?_, ?_⟩
+end OMA.X113w8C
+namespace OMA.X113w8B
+open OMA.S_mo_332717
+
+def z1 : Fin 1 := 0
+
+theorem fin1_eq (j : Fin 1) : j = z1 := Subsingleton.elim _ _
+
+theorem plift_eq {p : Prop} (a b : PLift p) : a = b := by
+  cases a; cases b; rfl
+
+theorem part6pos : Is2ColimitCone finSetBool2Cat finSetBool2Cat_coprodDiag (2 : Nat)
+    finSetBool2Cat_coprodCocone := by
+  refine ⟨?_, ?_⟩
+  · intro X k
+    refine ⟨(![k.leg false z1, k.leg true z1] : Fin 2 → Fin X), ?_, ?_⟩
     · intro i
-      refine natTrans2_ext (fun c a => hUapp c a i) ?_
-      intro c a b φ
-      dsimp [NatTrans2.comp, U]
-      rw [hUhom φ i, hom2Cast_symm_cancel]
-    · intro V hV
-      refine natTrans2_ext
-        (fun c a => hUapp_uniq c a (V.app c a) (fun i =>
-          congrFun (congrArg (fun η => η.app c) (hV i)) a)) ?_
-      intro c a b φ
-      apply hUhom_uniq φ
-      intro i
-      rw [hom2Cast_appHom (P.leg i)]
-      have hVi := hV i
-      have hVapp : (P.leg i).appHom (V.appHom φ) =
-          hom2Cast (congrFun (congrArg (fun η => η.app c) hVi) a).symm
-                   (congrFun (congrArg (fun η => η.app c) hVi) b).symm
-                   ((Λ.leg i).appHom φ) := by
-        have h := natTrans2_eq_appHom hVi φ
-        rw [hom2Cast_eq_iff] at h
-        exact h
-      erw [hVapp, hom2Cast_trans]
-  · intro F U₁ U₂ M
-    have hmod : ∀ (c : C.Obj) (a : F.obj c),
-        ∃! φ : L.hom (U₁.app c a) (U₂.app c a),
-          ∀ i : Q.V, (P.leg i).appHom φ = (M.cell i).mod c a := by
-      intro c a
-      refine (hpw c).2 (U₁.app c a) (U₂.app c a) (fun i => (M.cell i).mod c a) ?_
-      intro i j e
-      have hcomm := M.comm e
-      have h0 := congrFun (congrFun (congrArg Modification.mod hcomm) c) a
-      rw [hom2Cast_mod_eq ((P.precomp U₁).comm e) ((P.precomp U₂).comm e)] at h0
-      exact h0
-    let Γmod : ∀ (c : C.Obj) (a : F.obj c), L.hom (U₁.app c a) (U₂.app c a) :=
-      fun c a => Classical.choose (hmod c a)
-    have hΓmod : ∀ (c : C.Obj) (a : F.obj c) (i : Q.V),
-        (P.leg i).appHom (Γmod c a) = (M.cell i).mod c a :=
-      fun c a => (Classical.choose_spec (hmod c a)).1
-    have hΓmod_uniq : ∀ (c : C.Obj) (a : F.obj c) (φ : L.hom (U₁.app c a) (U₂.app c a)),
-        (∀ i : Q.V, (P.leg i).appHom φ = (M.cell i).mod c a) → φ = Γmod c a :=
-      fun c a φ hφ => (Classical.choose_spec (hmod c a)).2 φ hφ
-    let Γ : Modification U₁ U₂ :=
-      { mod := Γmod
-        natHom := fun {c a b} φ => by
-          have huniq := (hpw c).2 (U₁.app c a) (U₂.app c b)
-            (fun i => (P.leg i).appHom (L.fcomp (U₂.appHom φ) (Γmod c a)))
-            (fun {i j} e => psh2Cone1_appHom_comm P (L.fcomp (U₂.appHom φ) (Γmod c a)) e)
-          rcases huniq with ⟨ψ₀, _, hψ₀⟩
-          have h1 := hψ₀ (L.fcomp (Γmod c b) (U₁.appHom φ)) (fun i => by
-            rw [(P.leg i).appHom_fcomp, (P.leg i).appHom_fcomp, hΓmod c b i, hΓmod c a i]
-            exact (M.cell i).natHom φ)
-          have h2 := hψ₀ (L.fcomp (U₂.appHom φ) (Γmod c a)) (fun _ => rfl)
-          exact h1.trans h2.symm
-        nat1 := fun {x y} f a => by
-          have huniq := (hpw x).2 (L.map1 f (U₁.app y a)) (L.map1 f (U₂.app y a))
-            (fun i => (P.leg i).appHom (L.map1Hom f (Γmod y a)))
-            (fun {i j} e => psh2Cone1_appHom_comm P (L.map1Hom f (Γmod y a)) e)
-          rcases huniq with ⟨ψ₀, _, hψ₀⟩
-          have h1 := hψ₀ (hom2Cast (U₁.nat1 f a) (U₂.nat1 f a) (Γmod x (F.map1 f a))) (fun i => by
-            rw [hom2Cast_appHom (P.leg i), hΓmod x (F.map1 f a) i]
-            have hL1 := (P.leg i).nat1Hom f (Γmod y a)
-            rw [hom2Cast_eq_iff] at hL1
-            rw [hL1, hΓmod y a i]
-            have hM := (M.cell i).nat1 f a
-            change hom2Cast _ _ ((M.cell i).mod x (F.map1 f a)) =
-              hom2Cast _ _ ((D.obj i).map1Hom f ((M.cell i).mod y a))
-            erw [← hM, hom2Cast_trans])
-          have h2 := hψ₀ (L.map1Hom f (Γmod y a)) (fun _ => rfl)
-          exact h1.trans h2.symm }
-    refine ⟨Γ, ?_, ?_⟩
+      funext j
+      change Fin 1 at j
+      rw [fin1_eq j]
+      cases i <;> rfl
+    · intro u hu
+      funext t
+      fin_cases t
+      · exact congrFun (hu false) z1
+      · exact congrFun (hu true) z1
+  · intro X u₁ u₂ α
+    have he : u₁ = u₂ := by
+      funext t
+      fin_cases t
+      · exact congrFun (α.cell false).1.down z1
+      · exact congrFun (α.cell true).1.down z1
+    refine ⟨(⟨PLift.up he, ![(α.cell false).2 z1, (α.cell true).2 z1]⟩ :
+      finSetBool2Cat.Hom2 u₁ u₂), ?_, ?_⟩
     · intro i
-      apply modification_ext
-      intro c a
-      exact hΓmod c a i
-    · intro Δ hΔ
-      apply modification_ext
-      intro c a
-      apply hΓmod_uniq c a (Δ.mod c a)
-      intro i
-      exact congrFun (congrFun (congrArg Modification.mod (hΔ i)) c) a
+      refine Prod.ext (plift_eq _ _) ?_
+      funext j
+      change Fin 1 at j
+      rw [fin1_eq j]
+      cases i <;> rfl
+    · intro γ hγ
+      refine Prod.ext (plift_eq _ _) ?_
+      funext t
+      fin_cases t
+      · exact congrFun (congrArg Prod.snd (hγ false)) z1
+      · exact congrFun (congrArg Prod.snd (hγ true)) z1
 
-private theorem psh2Limit_iff_pointwise (C : Strict2Cat) (Q : Quiver) (D : PSh2Diagram Q C)
-    (L : Presheaf2 C) (P : PSh2Cone1 D L) :
-    IsPSh2Limit C D L P ↔ IsPointwise2Limit C D L P :=
-  ⟨psh2Limit_to_pointwise, pointwise_to_psh2Limit⟩
+theorem part5a : ∃ (x : finSetBool2CatOp.Obj) (f : finSetBool2CatOp.Hom1 x x)
+        (α β : finSetBool2CatOp.Hom2 f f), α ≠ β := by
+  refine ⟨(1 : Nat), id, (⟨PLift.up rfl, fun _ => false⟩ : PLift _ × (Fin 1 → Bool)),
+    (⟨PLift.up rfl, fun _ => true⟩ : PLift _ × (Fin 1 → Bool)), ?_⟩
+  intro h
+  have := congrFun (congrArg Prod.snd h) 0
+  exact Bool.noConfusion this
 
-/-! ## Part 3: Preservation and Reflection of All Small 2-Limits by 2-Yoneda -/
+theorem part5b : Is2LimitCone finSetBool2CatOp finSetBool2CatOp_prodDiag (2 : Nat)
+    finSetBool2CatOp_prodCone := by
+  refine ⟨?_, ?_⟩
+  · intro X k
+    refine ⟨(![k.leg false z1, k.leg true z1] : Fin 2 → Fin X), ?_, ?_⟩
+    · intro i
+      funext j
+      change Fin 1 at j
+      rw [fin1_eq j]
+      cases i <;> rfl
+    · intro u hu
+      funext t
+      fin_cases t
+      · exact congrFun (hu false) z1
+      · exact congrFun (hu true) z1
+  · intro X u₁ u₂ α
+    have he : u₁ = u₂ := by
+      funext t
+      fin_cases t
+      · exact congrFun (α.cell false).1.down z1
+      · exact congrFun (α.cell true).1.down z1
+    refine ⟨(⟨PLift.up he, ![(α.cell false).2 z1, (α.cell true).2 z1]⟩ :
+      finSetBool2CatOp.Hom2 u₁ u₂), ?_, ?_⟩
+    · intro i
+      refine Prod.ext (plift_eq _ _) ?_
+      funext j
+      change Fin 1 at j
+      rw [fin1_eq j]
+      cases i <;> rfl
+    · intro γ hγ
+      refine Prod.ext (plift_eq _ _) ?_
+      funext t
+      fin_cases t
+      · exact congrFun (congrArg Prod.snd (hγ false)) z1
+      · exact congrFun (congrArg Prod.snd (hγ true)) z1
 
-private theorem yoneda2_preserves_reflects_2limits (C : Strict2Cat) (Q : Quiver)
-    (D : Diagram2 Q C) (L : C.Obj) (π : Cone1 D L) :
-    Is2LimitCone C D L π ↔
-    IsPSh2Limit C (yoneda2Diagram C D) (yoneda2Obj C L) (yoneda2Cone1 C π) := by
-  rw [psh2Limit_iff_pointwise]
+end OMA.X113w8B
+
+namespace OMA.X113w8C
+open OMA.S_mo_332717
+open OMA.X112w3D
+
+theorem part4 : ∀ (C : Strict2Cat) (Q : Quiver) (D : Diagram2 Q C)
+      (L : C.Obj) (π : Cone1 D L),
+      Is2LimitCone C D L π ↔
+      IsPSh2Limit C (yoneda2Diagram C D) (yoneda2Obj C L) (yoneda2Cone1 C π) := by
+  intro C Q D L π
+  rw [part3]
   constructor
   · rintro ⟨h1, h2⟩ c
-    constructor
-    · intro x hx
-      exact h1 c ⟨x, hx⟩
-    · intro u₁ u₂ m hm
-      exact h2 c u₁ u₂ ⟨m, hm⟩
-  · intro hpw
-    constructor
-    · intro c lc
-      exact (hpw c).1 lc.leg lc.comm
-    · intro c u₁ u₂ α
-      exact (hpw c).2 u₁ u₂ α.cell α.comm
+    exact ⟨fun x hx => h1 c ⟨x, hx⟩, fun a b m hm => h2 c a b ⟨m, hm⟩⟩
+  · intro hp
+    exact ⟨fun X k => (hp X).1 k.leg k.comm, fun X u₁ u₂ α => (hp X).2 u₁ u₂ α.cell α.comm⟩
 
-/-! ## Part 4: Non-Degenerate Positive Witness (`finSetBool2CatOp`) -/
+end OMA.X113w8C
 
-private theorem finSetBool2CatOp_nonDiscrete :
-    ∃ (x : finSetBool2CatOp.Obj) (f : finSetBool2CatOp.Hom1 x x)
-      (α β : finSetBool2CatOp.Hom2 f f), α ≠ β := by
-  refine ⟨(1 : Nat), finSetBool2CatOp.id1 (1 : Nat),
-    ⟨PLift.up rfl, fun _ => true⟩, ⟨PLift.up rfl, fun _ => false⟩, ?_⟩
-  intro h
-  have h0 := congrFun (congrArg Prod.snd h) ⟨0, Nat.zero_lt_one⟩
-  exact Bool.noConfusion h0
-
-private theorem finSetBool2CatOp_prod_is2Limit :
-    Is2LimitCone finSetBool2CatOp finSetBool2CatOp_prodDiag (2 : Nat) finSetBool2CatOp_prodCone := by
-  constructor
-  · intro X c
-    refine ⟨fun i => if i.1 = 0 then c.leg false ⟨0, Nat.zero_lt_one⟩
-                      else c.leg true ⟨0, Nat.zero_lt_one⟩, ?_, ?_⟩
-    · intro b
-      cases b
-      · funext j
-        have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-        rw [hj]; rfl
-      · funext j
-        have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-        rw [hj]; rfl
-    · intro u hu
-      funext i
-      rcases i with ⟨n, hn⟩
-      match n, hn with
-      | 0, _ => exact congrFun (hu false) ⟨0, Nat.zero_lt_one⟩
-      | 1, _ => exact congrFun (hu true) ⟨0, Nat.zero_lt_one⟩
-  · intro X u₁ u₂ α
-    have heq : u₁ = u₂ := by
-      funext i
-      rcases i with ⟨n, hn⟩
-      match n, hn with
-      | 0, _ => exact congrFun (α.cell false).1.down ⟨0, Nat.zero_lt_one⟩
-      | 1, _ => exact congrFun (α.cell true).1.down ⟨0, Nat.zero_lt_one⟩
-    refine ⟨⟨PLift.up heq, fun i => if i.1 = 0 then (α.cell false).2 ⟨0, Nat.zero_lt_one⟩
-                                   else (α.cell true).2 ⟨0, Nat.zero_lt_one⟩⟩, ?_, ?_⟩
-    · intro b
-      cases b
-      · apply Prod.ext
-        · rfl
-        · funext j
-          have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-          rw [hj]; rfl
-      · apply Prod.ext
-        · rfl
-        · funext j
-          have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-          rw [hj]; rfl
-    · intro γ hγ
-      rcases γ with ⟨⟨h1⟩, b⟩
-      have hb : b = fun i => if i.1 = 0 then (α.cell false).2 ⟨0, Nat.zero_lt_one⟩
-                             else (α.cell true).2 ⟨0, Nat.zero_lt_one⟩ := by
-        funext i
-        rcases i with ⟨n, hn⟩
-        match n, hn with
-        | 0, _ => exact congrFun (congrArg Prod.snd (hγ false)) ⟨0, Nat.zero_lt_one⟩
-        | 1, _ => exact congrFun (congrArg Prod.snd (hγ true)) ⟨0, Nat.zero_lt_one⟩
-      exact congrArg (Prod.mk _) hb
-
-/-! ## Part 5: Non-Degenerate Negative Witness (`finSetBool2Cat` 2-Coproduct Not Preserved) -/
-
-private theorem finSetBool2Cat_coprod_is2Colimit :
-    Is2ColimitCone finSetBool2Cat finSetBool2Cat_coprodDiag (2 : Nat) finSetBool2Cat_coprodCocone := by
-  constructor
-  · intro X k
-    refine ⟨fun i => if i.1 = 0 then k.leg false ⟨0, Nat.zero_lt_one⟩
-                      else k.leg true ⟨0, Nat.zero_lt_one⟩, ?_, ?_⟩
-    · intro b
-      cases b
-      · funext j
-        have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-        rw [hj]; rfl
-      · funext j
-        have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-        rw [hj]; rfl
-    · intro u hu
-      funext i
-      rcases i with ⟨n, hn⟩
-      match n, hn with
-      | 0, _ => exact congrFun (hu false) ⟨0, Nat.zero_lt_one⟩
-      | 1, _ => exact congrFun (hu true) ⟨0, Nat.zero_lt_one⟩
-  · intro X u₁ u₂ α
-    have heq : u₁ = u₂ := by
-      funext i
-      rcases i with ⟨n, hn⟩
-      match n, hn with
-      | 0, _ => exact congrFun (α.cell false).1.down ⟨0, Nat.zero_lt_one⟩
-      | 1, _ => exact congrFun (α.cell true).1.down ⟨0, Nat.zero_lt_one⟩
-    refine ⟨⟨PLift.up heq, fun i => if i.1 = 0 then (α.cell false).2 ⟨0, Nat.zero_lt_one⟩
-                                   else (α.cell true).2 ⟨0, Nat.zero_lt_one⟩⟩, ?_, ?_⟩
-    · intro b
-      cases b
-      · apply Prod.ext
-        · rfl
-        · funext j
-          have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-          rw [hj]; rfl
-      · apply Prod.ext
-        · rfl
-        · funext j
-          have hj : j = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp j.2)
-          rw [hj]; rfl
-    · intro γ hγ
-      rcases γ with ⟨⟨h1⟩, b⟩
-      have hb : b = fun i => if i.1 = 0 then (α.cell false).2 ⟨0, Nat.zero_lt_one⟩
-                             else (α.cell true).2 ⟨0, Nat.zero_lt_one⟩ := by
-        funext i
-        rcases i with ⟨n, hn⟩
-        match n, hn with
-        | 0, _ => exact congrFun (congrArg Prod.snd (hγ false)) ⟨0, Nat.zero_lt_one⟩
-        | 1, _ => exact congrFun (congrArg Prod.snd (hγ true)) ⟨0, Nat.zero_lt_one⟩
-      exact congrArg (Prod.mk _) hb
-
-/-- Constant discrete 2-presheaf valued in `Bool`. -/
-private def constBoolPSh (C : Strict2Cat) : Presheaf2 C where
-  obj _ := Bool
-  hom {_} a b := PLift (a = b)
-  fid {_} _ := PLift.up rfl
-  fcomp {_ _ _ _} ψ φ := PLift.up (φ.down.trans ψ.down)
-  fid_fcomp {_ _ _} _ := rfl
-  fcomp_fid {_ _ _} _ := rfl
-  fcomp_assoc {_ _ _ _ _} _ _ _ := rfl
-  map1 {_ _} _ a := a
-  map1_id {_} _ := rfl
-  map1_comp {_ _ _} _ _ _ := rfl
-  map1Hom {_ _} _ {_ _} φ := φ
-  map1Hom_fid {_ _} _ _ := rfl
-  map1Hom_fcomp {_ _} _ {_ _ _} _ _ := rfl
-  map1Hom_id1 {_ _ _} _ := rfl
-  map1Hom_comp1 {_ _ _} _ _ {_ _} _ := rfl
-  map2 {_ _ _ _} _ _ := PLift.up rfl
-  map2_nat {_ _ _ _} _ {_ _} _ := rfl
-  map2_id2 {_ _} _ _ := rfl
-  map2_vcomp {_ _ _ _ _} _ _ _ := rfl
-  map2_rwhisker {_ _ _ _ _} _ _ _ := rfl
-  map2_lwhisker {_ _ _} _ {_ _} _ _ := rfl
-
-private theorem finSetBool2Cat_coprod_not_psh2Colimit :
-    ¬ IsPSh2Colimit finSetBool2Cat (yoneda2Diagram finSetBool2Cat finSetBool2Cat_coprodDiag)
-      (yoneda2Obj finSetBool2Cat (2 : Nat))
-      (yoneda2Cocone1 finSetBool2Cat finSetBool2Cat_coprodCocone) := by
-  intro ⟨h1, _⟩
-  let F := constBoolPSh finSetBool2Cat
-  let Kc : PSh2Cocone1 (yoneda2Diagram finSetBool2Cat finSetBool2Cat_coprodDiag) F :=
-    { leg := fun b =>
-        { app := fun _ _ => (b : Bool)
-          appHom := fun {_ _ _} _ => PLift.up rfl
-          appHom_fid := fun {_} _ => rfl
-          appHom_fcomp := fun {_ _ _ _} _ _ => rfl
-          nat1 := fun {_ _} _ _ => rfl
-          nat1Hom := fun {_ _} _ {_ _} _ => rfl
-          nat2 := fun {_ _ _ _} _ _ => rfl }
-      comm := fun {_ _} e => Empty.elim e }
-  rcases h1 F Kc with ⟨U, hU, _⟩
-  have hf : U.app (2 : Nat) (finSetBool2Cat.id1 (2 : Nat)) = false := by
-    have h0 := congrFun (congrArg (fun η => η.app (1 : Nat)) (hU false))
-      (finSetBool2Cat.id1 (1 : Nat))
-    have hnat := U.nat1 (finSetBool2Cat_coprodCocone.leg false) (finSetBool2Cat.id1 (2 : Nat))
-    exact hnat.symm.trans h0
-  have ht : U.app (2 : Nat) (finSetBool2Cat.id1 (2 : Nat)) = true := by
-    have h0 := congrFun (congrArg (fun η => η.app (1 : Nat)) (hU true))
-      (finSetBool2Cat.id1 (1 : Nat))
-    have hnat := U.nat1 (finSetBool2Cat_coprodCocone.leg true) (finSetBool2Cat.id1 (2 : Nat))
-    exact hnat.symm.trans h0
-  exact Bool.noConfusion (hf.symm.trans ht)
-
-end OMA.P_mo_332717
-
+open OMA.X113w8C OMA.X113w8B OMA.X112w3D in
 theorem OMA.solution : type_of% @OMA.S_mo_332717.main :=
-  ⟨OMA.P_mo_332717.yoneda2_lemma,
-   OMA.P_mo_332717.yoneda2_fullFaithful,
-   OMA.P_mo_332717.psh2Limit_iff_pointwise,
-   OMA.P_mo_332717.yoneda2_preserves_reflects_2limits,
-   ⟨OMA.P_mo_332717.finSetBool2CatOp_nonDiscrete,
-    OMA.P_mo_332717.finSetBool2CatOp_prod_is2Limit,
-    (OMA.P_mo_332717.yoneda2_preserves_reflects_2limits _ _ _ _ _).mp
-      OMA.P_mo_332717.finSetBool2CatOp_prod_is2Limit⟩,
-   ⟨OMA.P_mo_332717.finSetBool2Cat_coprod_is2Colimit,
-    OMA.P_mo_332717.finSetBool2Cat_coprod_not_psh2Colimit⟩⟩
+  ⟨part1, part2, part3, part4, ⟨part5a, part5b, (part4 _ _ _ _ _).mp part5b⟩,
+    ⟨part6pos, part6neg⟩⟩

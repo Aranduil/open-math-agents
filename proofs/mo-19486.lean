@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_19486
 
 open scoped Polynomial
-open OMA.S_mo_19486
+open OMA.S_mo_19486 Finset Polynomial
 
 namespace OMA.P_mo_19486
 
@@ -116,7 +116,7 @@ private noncomputable def compCount (S : Finset (Sym2 V)) : ℕ :=
   Nat.card (spanGraph S).ConnectedComponent
 
 private noncomputable def chromaticPoly (G : SimpleGraph V) [DecidableRel G.Adj] : ℤ[X] :=
-  ∑ S ∈ G.edgeFinset.powerset, Polynomial.C ((-1 : ℤ) ^ S.card) * Polynomial.X ^ compCount S
+  ∑ S ∈ G.edgeFinset.powerset, C ((-1 : ℤ) ^ S.card) * X ^ compCount S
 
 private def IsMono {k : ℕ} (f : V → Fin k) (e : Sym2 V) : Prop :=
   ∀ a ∈ e, ∀ b ∈ e, f a = f b
@@ -201,32 +201,13 @@ private lemma indicator_inclusion_exclusion {k : ℕ} (E : Finset (Sym2 V)) (f :
   have hprod :
       (if ∀ e ∈ E, ¬ IsMono f e then (1 : ℤ) else 0) =
         ∏ e ∈ E, (1 + (-(if IsMono f e then (1 : ℤ) else 0))) := by
-    by_cases h : ∀ e ∈ E, ¬ IsMono f e
-    · rw [if_pos h]
-      symm
-      apply Finset.prod_eq_one
-      intro e he
-      simp [h e he]
-    · rw [if_neg h]
-      push Not at h
-      obtain ⟨e, he, hm⟩ := h
-      symm
-      apply Finset.prod_eq_zero he
-      simp [hm]
-  rw [hprod, Finset.prod_one_add]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  rw [Finset.prod_neg]
-  congr 1
-  by_cases hS : ∀ e ∈ S, IsMono f e
-  · rw [if_pos hS]
-    apply Finset.prod_eq_one
-    intro e he
-    simp [hS e he]
-  · rw [if_neg hS]
-    push Not at hS
-    obtain ⟨e, he, hnm⟩ := hS
-    apply Finset.prod_eq_zero he
-    simp [hnm]
+    trans ∏ e ∈ E, if ¬IsMono f e then (1 : ℤ) else 0
+    · rw [prod_boole]; split_ifs <;> rfl
+    exact prod_congr rfl fun e _ => by by_cases he : IsMono f e <;> simp [he]
+  rw [hprod, prod_one_add]
+  refine sum_congr rfl fun S _ => ?_
+  rw [prod_neg, prod_boole]
+  split_ifs <;> rfl
 
 private lemma eval_chromaticPoly (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℕ) :
     (chromaticPoly G).eval (k : ℤ) = (numColorings G k : ℤ) := by
@@ -236,27 +217,27 @@ private lemma eval_chromaticPoly (G : SimpleGraph V) [DecidableRel G.Adj] (k : �
       (numColorings G k : ℤ) =
         ∑ f : V → Fin k, if ∀ e ∈ G.edgeFinset, ¬ IsMono f e then (1 : ℤ) else 0 := by
     rw [numColorings, Nat.card_congr eCol, Nat.card_eq_fintype_card, Fintype.card_subtype]
-    simp [Finset.sum_boole]
+    simp [sum_boole]
   rw [hcard]
   have hsum1 :
       (∑ f : V → Fin k, if ∀ e ∈ G.edgeFinset, ¬ IsMono f e then (1 : ℤ) else 0) =
         ∑ f : V → Fin k, ∑ S ∈ G.edgeFinset.powerset,
           (-1 : ℤ) ^ S.card * (if ∀ e ∈ S, IsMono f e then (1 : ℤ) else 0) := by
-    refine Finset.sum_congr rfl fun f _ => ?_
+    refine sum_congr rfl fun f _ => ?_
     simpa using indicator_inclusion_exclusion G.edgeFinset f
-  rw [hsum1, Finset.sum_comm]
-  rw [chromaticPoly, Polynomial.eval_finsetSum]
-  refine Finset.sum_congr rfl fun S hS => ?_
-  rw [Finset.mem_powerset] at hS
-  rw [← Finset.mul_sum, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
-    Polynomial.eval_X]
+  rw [hsum1, sum_comm]
+  rw [chromaticPoly, eval_finsetSum]
+  refine sum_congr rfl fun S hS => ?_
+  rw [mem_powerset] at hS
+  rw [← mul_sum, eval_mul, eval_C, eval_pow,
+    eval_X]
   congr 1
   obtain ⟨eComp⟩ := mono_equiv_compFun hS k
   have hcnt :
       (∑ f : V → Fin k, if ∀ e ∈ S, IsMono f e then (1 : ℤ) else 0) =
         (Nat.card {f : V → Fin k // ∀ e ∈ S, IsMono f e} : ℤ) := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    simp [Finset.sum_boole]
+    simp [sum_boole]
   rw [hcnt, Nat.card_congr eComp, Nat.card_fun, compCount, Nat.card_fin]
   push_cast
   rfl
@@ -288,7 +269,7 @@ private lemma compCount_singleton {G : SimpleGraph V} [DecidableRel G.Adj]
     have huv : u ≠ v := (SimpleGraph.mem_edgeFinset.mp he).ne
     have hsub : ({s(u, v)} : Finset (Sym2 V)) ⊆ G.edgeFinset := by
       intro x hx
-      rw [Finset.mem_singleton] at hx
+      rw [mem_singleton] at hx
       exact hx ▸ he
     have hreach : ∀ a b : V, (spanGraph {s(u, v)}).Reachable a b →
         a = b ∨ (a = u ∧ b = v) ∨ (a = v ∧ b = u) := by
@@ -299,16 +280,8 @@ private lemma compCount_singleton {G : SimpleGraph V} [DecidableRel G.Adj]
       | @cons x y z hxy _ ih =>
         have hmem : s(x, y) ∈ ({s(u, v)} : Finset (Sym2 V)) :=
           (spanGraph_adj_of_subset hsub x y).mp hxy
-        rw [Finset.mem_singleton, Sym2.eq_iff] at hmem
-        rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · rcases ih with rfl | ⟨h1, rfl⟩ | ⟨_, rfl⟩
-          · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-          · exact False.elim (huv h1.symm)
-          · exact Or.inl rfl
-        · rcases ih with rfl | ⟨_, rfl⟩ | ⟨h1, rfl⟩
-          · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
-          · exact Or.inl rfl
-          · exact False.elim (huv h1)
+        rw [mem_singleton, Sym2.eq_iff] at hmem
+        grind
     let φ : {x : V // x ≠ u} → (spanGraph {s(u, v)}).ConnectedComponent :=
       fun x => (spanGraph {s(u, v)}).connectedComponentMk x.1
     have hbij : Function.Bijective φ := by
@@ -330,168 +303,137 @@ private lemma compCount_singleton {G : SimpleGraph V} [DecidableRel G.Adj]
           · exact ⟨⟨x, hxu⟩, rfl⟩
     have heq : compCount {s(u, v)} = Nat.card {x : V // x ≠ u} :=
       (Nat.card_congr (Equiv.ofBijective φ hbij)).symm
-    have hcard : Nat.card {x : V // x ≠ u} = Fintype.card V - 1 := by
-      have e' : {x : V // x ≠ u} ≃ {x : V // x ∈ (Finset.univ : Finset V).erase u} :=
-        Equiv.subtypeEquivRight fun x => by simp
-      rw [Nat.card_congr e', Nat.card_eq_fintype_card, Fintype.card_coe,
-        Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ]
-    rw [heq, hcard]
+    rw [heq, Nat.card_eq_fintype_card, Fintype.card_subtype_compl (fun x => x = u)]
+    simp
 
 private lemma compCount_le_sub_two {G : SimpleGraph V} [DecidableRel G.Adj]
     {S : Finset (Sym2 V)} (hS : S ⊆ G.edgeFinset) (h2 : 2 ≤ S.card) :
     compCount S + 2 ≤ Fintype.card V := by
-  have h1lt : 1 < S.card := by omega
-  obtain ⟨e₁, he₁, e₂, he₂, hne⟩ := Finset.one_lt_card.mp h1lt
-  revert hne he₁ he₂
-  induction e₁ using Sym2.ind with
-  | _ a b =>
-    induction e₂ using Sym2.ind with
-    | _ c d =>
-      intro he₁ he₂ hne
-      have hab : a ≠ b := (SimpleGraph.mem_edgeFinset.mp (hS he₁)).ne
-      have hcd : c ≠ d := (SimpleGraph.mem_edgeFinset.mp (hS he₂)).ne
-      have hadj1 : (spanGraph S).Adj a b := (spanGraph_adj_of_subset hS a b).mpr he₁
-      have hadj2 : (spanGraph S).Adj c d := (spanGraph_adj_of_subset hS c d).mpr he₂
-      have hex : ∃ x y x' y' : V,
-          x ≠ y ∧ x' ≠ x ∧ x' ≠ y ∧ y' ≠ x ∧ y' ≠ y ∧
-          (spanGraph S).Adj x x' ∧ (spanGraph S).Adj y y' := by
-        by_cases hac : a = c
-        · subst hac
-          have hbd : b ≠ d := fun h => hne (by rw [h])
-          exact ⟨b, d, a, a, hbd, hab, hcd, hab, hcd, hadj1.symm, hadj2.symm⟩
-        · by_cases had : a = d
-          · subst had
-            have hbc : b ≠ c := fun h => hne (by rw [h, Sym2.eq_swap])
-            exact ⟨b, c, a, a, hbc, hab, hcd.symm, hab, hcd.symm, hadj1.symm, hadj2⟩
-          · by_cases hbc : b = c
-            · subst hbc
-              have had' : a ≠ d := had
-              exact ⟨a, d, b, b, had', hab.symm, hcd, hab.symm, hcd, hadj1, hadj2.symm⟩
-            · by_cases hbd : b = d
-              · subst hbd
-                exact ⟨a, c, b, b, hac, hab.symm, hcd.symm, hab.symm, hcd.symm, hadj1, hadj2⟩
-              · exact ⟨a, c, b, d, hac, hab.symm, hbc, Ne.symm had, hcd.symm, hadj1, hadj2⟩
-      obtain ⟨x, y, x', y', hxy, hx'x, hx'y, hy'x, hy'y, hxx', hyy'⟩ := hex
-      let T : Finset V := (Finset.univ.erase x).erase y
-      have hcardT : T.card + 2 = Fintype.card V := by
-        have hy_mem : y ∈ (Finset.univ : Finset V).erase x :=
-          Finset.mem_erase.mpr ⟨hxy.symm, Finset.mem_univ y⟩
-        have h1 : T.card + 1 = ((Finset.univ : Finset V).erase x).card :=
-          Finset.card_erase_add_one hy_mem
-        have h2' : ((Finset.univ : Finset V).erase x).card + 1 = Fintype.card V := by
-          simpa using Finset.card_erase_add_one (Finset.mem_univ x)
-        omega
-      let φ : {z : V // z ∈ T} → (spanGraph S).ConnectedComponent :=
-        fun z => (spanGraph S).connectedComponentMk z.1
-      have hsurj : Function.Surjective φ := by
-        intro comp
-        induction comp using SimpleGraph.ConnectedComponent.ind with
-        | _ w =>
-          by_cases hwx : w = x
-          · subst hwx
-            have hx'T : x' ∈ T :=
-              Finset.mem_erase.mpr ⟨hx'y, Finset.mem_erase.mpr ⟨hx'x, Finset.mem_univ x'⟩⟩
-            exact ⟨⟨x', hx'T⟩, SimpleGraph.ConnectedComponent.eq.mpr hxx'.symm.reachable⟩
-          · by_cases hwy : w = y
-            · subst hwy
-              have hy'T : y' ∈ T :=
-                Finset.mem_erase.mpr ⟨hy'y, Finset.mem_erase.mpr ⟨hy'x, Finset.mem_univ y'⟩⟩
-              exact ⟨⟨y', hy'T⟩, SimpleGraph.ConnectedComponent.eq.mpr hyy'.symm.reachable⟩
-            · have hwT : w ∈ T :=
-                Finset.mem_erase.mpr ⟨hwy, Finset.mem_erase.mpr ⟨hwx, Finset.mem_univ w⟩⟩
-              exact ⟨⟨w, hwT⟩, rfl⟩
-      have hle : compCount S ≤ T.card := by
-        rw [compCount]
-        have hle' := Nat.card_le_card_of_surjective φ hsurj
-        simpa [Nat.card_eq_fintype_card, Fintype.card_coe] using hle'
-      omega
+  classical
+  let G' := spanGraph S
+  let q := G'.connectedComponentMk
+  letI := Fintype.ofFinite G'.ConnectedComponent
+  have surj : Function.Surjective q := by
+    intro c
+    induction c using SimpleGraph.ConnectedComponent.ind with
+    | _ v => exact ⟨v,rfl⟩
+  choose rep hrep using surj
+  let T := univ.image rep
+  have hcard : T.card = compCount S := by
+    rw [card_image_of_injective _ (Function.LeftInverse.injective (show Function.LeftInverse q rep from hrep)),
+      card_univ]
+    exact Nat.card_eq_fintype_card.symm
+  -- If at most one vertex is not the chosen representative of its component,
+  -- every edge has that vertex and its representative as endpoints.
+  by_contra! bad
+  have ht : (Tᶜ).card ≤ 1 := by rw [card_compl];omega
+  have unique (x y : V) (hx : x ∉ T) (hy : y ∉ T) : x = y :=
+    card_le_one.mp ht x (mem_compl.mpr hx) y (mem_compl.mpr hy)
+  have fixed (a : V) (ha : a ∈ T) : rep (q a) = a := by
+    obtain ⟨c,_,rfl⟩ := mem_image.mp ha
+    rw [hrep]
+  have edge (e : Sym2 V) (he : e ∈ S) : ∃ x ∉ T, e = s(x,rep (q x)) := by
+    induction e using Sym2.ind with
+    | _ a b =>
+      have h : G'.Adj a b := (spanGraph_adj_of_subset hS _ _).mpr he
+      have eq : q a = q b := SimpleGraph.ConnectedComponent.eq.mpr h.reachable
+      have ne := h.ne
+      by_cases ha : a ∈ T
+      · have hb : b ∉ T := by intro hb;exact ne (by rw [← fixed a ha,eq,fixed b hb])
+        exact ⟨b,hb,by rw [← eq,fixed a ha,Sym2.eq_swap]⟩
+      · have hb : b ∈ T := by by_contra hb;exact ne (unique a b ha hb)
+        exact ⟨a,ha,by rw [eq,fixed b hb]⟩
+  obtain ⟨e,he,f,hf,ne⟩ := one_lt_card.mp h2
+  obtain ⟨x,hx,rfl⟩ := edge e he
+  obtain ⟨y,hy,rfl⟩ := edge f hf
+  exact ne (by rw [unique x y hx hy])
 
 private lemma compCount_lt_of_nonempty {G : SimpleGraph V} [DecidableRel G.Adj]
     {S : Finset (Sym2 V)} (hS : S ⊆ G.edgeFinset) (hne : S.Nonempty) :
     compCount S < Fintype.card V := by
   by_cases h1 : S.card = 1
-  · obtain ⟨e, rfl⟩ := Finset.card_eq_one.mp h1
-    have he : e ∈ G.edgeFinset := hS (Finset.mem_singleton_self e)
+  · obtain ⟨e, rfl⟩ := card_eq_one.mp h1
+    have he : e ∈ G.edgeFinset := hS (mem_singleton_self e)
     have hV : 0 < Fintype.card V := by
       induction e using Sym2.ind with
       | _ u v => exact Fintype.card_pos_iff.mpr ⟨u⟩
     rw [compCount_singleton he]
     omega
   · have h2 : 2 ≤ S.card := by
-      have hpos : 0 < S.card := Finset.card_pos.mpr hne
+      have hpos : 0 < S.card := card_pos.mpr hne
       omega
     have hle := compCount_le_sub_two hS h2
     omega
 
 private lemma chromaticPoly_coeff_card (G : SimpleGraph V) [DecidableRel G.Adj] :
     (chromaticPoly G).coeff (Fintype.card V) = 1 := by
-  rw [chromaticPoly, Polynomial.finsetSum_coeff]
-  rw [Finset.sum_eq_single (∅ : Finset (Sym2 V))]
+  rw [chromaticPoly, finsetSum_coeff]
+  rw [sum_eq_single (∅ : Finset (Sym2 V))]
   · simp [compCount_empty]
   · intro S hS hne
-    rw [Finset.mem_powerset] at hS
+    rw [mem_powerset] at hS
     have hlt : compCount S < Fintype.card V :=
-      compCount_lt_of_nonempty hS (Finset.nonempty_iff_ne_empty.mpr hne)
-    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+      compCount_lt_of_nonempty hS (nonempty_iff_ne_empty.mpr hne)
+    rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
   · intro h
-    exact False.elim (h (Finset.empty_mem_powerset _))
+    exact False.elim (h (empty_mem_powerset _))
 
 private lemma chromaticPoly_coeff_gt (G : SimpleGraph V) [DecidableRel G.Adj]
     {d : ℕ} (hd : Fintype.card V < d) :
     (chromaticPoly G).coeff d = 0 := by
-  rw [chromaticPoly, Polynomial.finsetSum_coeff]
-  apply Finset.sum_eq_zero
+  rw [chromaticPoly, finsetSum_coeff]
+  apply sum_eq_zero
   intro S hS
-  rw [Finset.mem_powerset] at hS
+  rw [mem_powerset] at hS
   have hle : compCount S ≤ Fintype.card V := by
     by_cases hne : S.Nonempty
     · exact le_of_lt (compCount_lt_of_nonempty hS hne)
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hne, compCount_empty]
-  rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+    · rw [not_nonempty_iff_eq_empty.mp hne, compCount_empty]
+  rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
 
 private lemma chromaticPoly_natDegree (G : SimpleGraph V) [DecidableRel G.Adj] :
     (chromaticPoly G).natDegree = Fintype.card V := by
   apply le_antisymm
-  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun d hd =>
+  · refine natDegree_le_iff_coeff_eq_zero.mpr fun d hd =>
       chromaticPoly_coeff_gt G hd
-  · refine Polynomial.le_natDegree_of_ne_zero ?_
+  · refine le_natDegree_of_ne_zero ?_
     rw [chromaticPoly_coeff_card]
     exact one_ne_zero
 
 private lemma chromaticPoly_monic (G : SimpleGraph V) [DecidableRel G.Adj] :
     (chromaticPoly G).Monic := by
-  rw [Polynomial.Monic, Polynomial.leadingCoeff, chromaticPoly_natDegree, chromaticPoly_coeff_card]
+  rw [Monic, leadingCoeff, chromaticPoly_natDegree, chromaticPoly_coeff_card]
 
 private lemma chromaticPoly_coeff_sub_one (G : SimpleGraph V) [DecidableRel G.Adj]
     (hV : 1 ≤ Fintype.card V) :
     (chromaticPoly G).coeff (Fintype.card V - 1) = -(G.edgeFinset.card : ℤ) := by
-  rw [chromaticPoly, Polynomial.finsetSum_coeff]
+  rw [chromaticPoly, finsetSum_coeff]
   have hsplit :
       (∑ S ∈ G.edgeFinset.powerset,
-        (Polynomial.C ((-1 : ℤ) ^ S.card) * Polynomial.X ^ compCount S).coeff
+        (C ((-1 : ℤ) ^ S.card) * X ^ compCount S).coeff
           (Fintype.card V - 1)) =
       ∑ S ∈ G.edgeFinset.powersetCard 1, (-1 : ℤ) := by
-    rw [← Finset.sum_subset (fun S hS => Finset.mem_powerset.mpr (Finset.mem_powersetCard.mp hS).1)]
-    · refine Finset.sum_congr rfl fun S hS => ?_
-      rw [Finset.mem_powersetCard] at hS
-      obtain ⟨e, rfl⟩ := Finset.card_eq_one.mp hS.2
-      have he : e ∈ G.edgeFinset := hS.1 (Finset.mem_singleton_self e)
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, compCount_singleton he, if_pos rfl]
+    rw [← sum_subset (fun S hS => mem_powerset.mpr (mem_powersetCard.mp hS).1)]
+    · refine sum_congr rfl fun S hS => ?_
+      rw [mem_powersetCard] at hS
+      obtain ⟨e, rfl⟩ := card_eq_one.mp hS.2
+      have he : e ∈ G.edgeFinset := hS.1 (mem_singleton_self e)
+      rw [coeff_C_mul, coeff_X_pow, compCount_singleton he, if_pos rfl]
       simp
     · intro S hS hnot
-      rw [Finset.mem_powerset] at hS
-      rw [Finset.mem_powersetCard] at hnot
+      rw [mem_powerset] at hS
+      rw [mem_powersetCard] at hnot
       have hcard_ne : S.card ≠ 1 := fun h => hnot ⟨hS, h⟩
       by_cases h0 : S = ∅
       · subst h0
-        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, compCount_empty, if_neg (by omega),
+        rw [coeff_C_mul, coeff_X_pow, compCount_empty, if_neg (by omega),
           mul_zero]
       · have h2 : 2 ≤ S.card := by
-          have hpos : 0 < S.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr h0)
+          have hpos : 0 < S.card := card_pos.mpr (nonempty_iff_ne_empty.mpr h0)
           omega
         have hle := compCount_le_sub_two hS h2
-        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
-  rw [hsplit, Finset.sum_const, Finset.card_powersetCard, Nat.choose_one_right, nsmul_eq_mul]
+        rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
+  rw [hsplit, sum_const, card_powersetCard, Nat.choose_one_right, nsmul_eq_mul]
   ring
 
 end Whitney
@@ -501,19 +443,19 @@ end Whitney
 private lemma rookGraph_degree (n m : ℕ) [DecidableRel (rookGraph n m).Adj]
     (hn : 1 ≤ n) (hm : 1 ≤ m) (v : Fin n × Fin m) :
     (rookGraph n m).degree v = n + m - 2 := by
-  let S₁ : Finset (Fin n × Fin m) := (Finset.univ.erase v.1).image fun i => (i, v.2)
-  let S₂ : Finset (Fin n × Fin m) := (Finset.univ.erase v.2).image fun j => (v.1, j)
+  let S₁ : Finset (Fin n × Fin m) := (univ.erase v.1).image fun i => (i, v.2)
+  let S₂ : Finset (Fin n × Fin m) := (univ.erase v.2).image fun j => (v.1, j)
   have hdisj : Disjoint S₁ S₂ := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro x hx1 hx2
-    simp only [S₁, S₂, Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at hx1 hx2
+    simp only [S₁, S₂, mem_image, mem_erase, mem_univ, and_true] at hx1 hx2
     obtain ⟨i, hi, rfl⟩ := hx1
     obtain ⟨j, _, hj⟩ := hx2
     exact hi (congrArg Prod.fst hj).symm
   have hnb : (rookGraph n m).neighborFinset v = S₁ ∪ S₂ := by
     ext w
-    rw [SimpleGraph.mem_neighborFinset, rookGraph_adj_iff, Finset.mem_union]
-    simp only [S₁, S₂, Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true]
+    rw [SimpleGraph.mem_neighborFinset, rookGraph_adj_iff, mem_union]
+    simp only [S₁, S₂, mem_image, mem_erase, mem_univ, and_true]
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h2, h1⟩)
       · exact Or.inl ⟨w.1, h1.symm, Prod.ext rfl h2⟩
@@ -522,12 +464,12 @@ private lemma rookGraph_degree (n m : ℕ) [DecidableRel (rookGraph n m).Adj]
       · exact Or.inl ⟨hi.symm, rfl⟩
       · exact Or.inr ⟨hj.symm, rfl⟩
   have hcard1 : S₁.card = n - 1 := by
-    rw [Finset.card_image_of_injective _ (fun _ _ h => congrArg Prod.fst h),
-      Finset.card_erase_of_mem (Finset.mem_univ v.1), Finset.card_univ, Fintype.card_fin]
+    rw [card_image_of_injective _ (fun _ _ h => congrArg Prod.fst h),
+      card_erase_of_mem (mem_univ v.1), card_univ, Fintype.card_fin]
   have hcard2 : S₂.card = m - 1 := by
-    rw [Finset.card_image_of_injective _ (fun _ _ h => congrArg Prod.snd h),
-      Finset.card_erase_of_mem (Finset.mem_univ v.2), Finset.card_univ, Fintype.card_fin]
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, hnb, Finset.card_union_of_disjoint hdisj,
+    rw [card_image_of_injective _ (fun _ _ h => congrArg Prod.snd h),
+      card_erase_of_mem (mem_univ v.2), card_univ, Fintype.card_fin]
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, hnb, card_union_of_disjoint hdisj,
     hcard1, hcard2]
   omega
 
@@ -616,23 +558,10 @@ private lemma poly_eq_zero_of_nat_roots {R : Type*} [CommRing R] [IsDomain R] [C
   have hnatDeg : D.natDegree < B := by
     by_contra hge
     push Not at hge
-    exact Polynomial.leadingCoeff_ne_zero.mpr hD (hdeg D.natDegree hge)
-  let s : Finset R := (Finset.range B).image (Nat.cast : ℕ → R)
-  have hcard_s : s.card = B := by
-    rw [Finset.card_image_of_injective _ Nat.cast_injective, Finset.card_range]
-  have hsub : s.val ⊆ D.roots := by
-    intro r hr
-    simp only [s, Finset.mem_val, Finset.mem_image, Finset.mem_range] at hr
-    obtain ⟨k, hk, rfl⟩ := hr
-    exact (Polynomial.mem_roots hD).mpr (hroots k hk)
-  have hle : s.val ≤ D.roots :=
-    (Multiset.le_iff_subset s.nodup).mpr hsub
-  have hcard_le : B ≤ D.roots.card := by
-    calc B = s.card := hcard_s.symm
-      _ = s.val.card := rfl
-      _ ≤ D.roots.card := Multiset.card_le_card hle
-  have hroot_le := Polynomial.card_roots' D
-  omega
+    exact leadingCoeff_ne_zero.mpr hD (hdeg D.natDegree hge)
+  exact hD (eq_zero_of_natDegree_lt_card_of_eval_eq_zero D
+    (f := fun i : Fin B => (i.val:R)) (Nat.cast_injective.comp Fin.val_injective)
+    (fun i => hroots i i.isLt) (by simpa using hnatDeg))
 
 private lemma rook_chromatic_poly_theorem (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
     ∃! P : ℤ[X],
@@ -696,14 +625,14 @@ private lemma rook_chromatic_poly_theorem (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤
       simp only [Int.cast_natCast] at h1
       exact h1
     have hPℚ_sub : Pℚ.coeff (n * m - 1) = -((n * m * (n + m - 2) / 2 : ℕ) : ℚ) := by
-      rw [Polynomial.coeff_map, hP_sub, map_neg, eq_intCast, Int.cast_natCast]
+      rw [coeff_map, hP_sub, map_neg, eq_intCast, Int.cast_natCast]
     have hD_zero : Q - Pℚ = 0 := by
       by_cases h1 : n = 1 ∨ m = 1
       · have hmax : max n m = n * m := by
           rcases h1 with rfl | rfl <;> simp [hn, hm]
         apply poly_eq_zero_of_nat_roots (Q - Pℚ) (n * m)
         · intro d hd
-          rw [Polynomial.coeff_sub]
+          rw [coeff_sub]
           by_cases hdeq : d = n * m
           · subst hdeq
             have h1' : Q.coeff Q.natDegree = 1 := hQ_monic.leadingCoeff
@@ -712,10 +641,10 @@ private lemma rook_chromatic_poly_theorem (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤
             rw [hPℚ_deg] at h2'
             rw [h1', h2', sub_self]
           · have hgt : n * m < d := by omega
-            rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
-              Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), sub_self]
+            rw [coeff_eq_zero_of_natDegree_lt (by omega),
+              coeff_eq_zero_of_natDegree_lt (by omega), sub_self]
         · intro k hk
-          rw [Polynomial.eval_sub, hQ_zero k (hmax.symm ▸ hk), hPℚ_eval k,
+          rw [eval_sub, hQ_zero k (hmax.symm ▸ hk), hPℚ_eval k,
             rookGraph_numColorings_eq_zero hn hm (hmax.symm ▸ hk)]
           simp
       · push Not at h1
@@ -725,7 +654,7 @@ private lemma rook_chromatic_poly_theorem (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤
           nlinarith
         apply poly_eq_zero_of_nat_roots (Q - Pℚ) (n * m - 1)
         · intro d hd
-          rw [Polynomial.coeff_sub]
+          rw [coeff_sub]
           by_cases hdeq1 : d = n * m - 1
           · subst hdeq1
             rw [hQ_sub, hPℚ_sub, sub_self]
@@ -736,10 +665,10 @@ private lemma rook_chromatic_poly_theorem (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤
               rw [hQ_deg] at h1'
               rw [hPℚ_deg] at h2'
               rw [h1', h2', sub_self]
-            · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
-                Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), sub_self]
+            · rw [coeff_eq_zero_of_natDegree_lt (by omega),
+                coeff_eq_zero_of_natDegree_lt (by omega), sub_self]
         · intro k hk
-          rw [Polynomial.eval_sub]
+          rw [eval_sub]
           by_cases hkm : k < max n m
           · rw [hQ_zero k hkm, hPℚ_eval k, rookGraph_numColorings_eq_zero hn hm hkm]
             simp
@@ -751,11 +680,11 @@ private lemma rook_chromatic_poly_theorem (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤
   have hD : P' - P = 0 := by
     apply poly_eq_zero_of_nat_roots (P' - P) (max P'.natDegree P.natDegree + 1)
     · intro d hd
-      rw [Polynomial.coeff_sub,
-        Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
-        Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), sub_self]
+      rw [coeff_sub,
+        coeff_eq_zero_of_natDegree_lt (by omega),
+        coeff_eq_zero_of_natDegree_lt (by omega), sub_self]
     · intro k _
-      rw [Polynomial.eval_sub, hP'.1 k, hP_eval k, sub_self]
+      rw [eval_sub, hP'.1 k, hP_eval k, sub_self]
   exact sub_eq_zero.mp hD
 
 end OMA.P_mo_19486

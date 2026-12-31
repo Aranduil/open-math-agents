@@ -5,190 +5,69 @@ namespace OMA.P_oeis_a078533
 
 open PowerSeries
 
-private lemma coeff_X_mul_deriv (F : PowerSeries ℚ) (r : ℕ) :
-    coeff r (X * derivative ℚ F) = (r : ℚ) * coeff r F := by
-  cases r with
+-- Extract coefficients in the coordinate X*A using the logarithmic residue.
+lemma extract (A : ℚ⟦X⟧) (hA : constantCoeff A = 1) (c : ℚ) (n : ℕ)
+    (e : A^n = 1 + C c * X * A * A^n) (m : ℕ) :
+    let R := fun k (G : ℚ⟦X⟧) => coeff k ((A + X * derivative ℚ A) * A⁻¹ ^ (k+1) * G)
+    R m (A^n) = c^m ∧ R m (A^(2*n)) = (m+1:ℚ)*c^m := by
+  intro R
+  have ha := PowerSeries.mul_inv_cancel A (by simp [hA])
+  induction m with
+  | zero => simp [R,hA]
+  | succ d ih =>
+    have step (G L : ℚ⟦X⟧) (h : G = L + C c * X * A * G) :
+        R (d+1) G = R (d+1) L + c * R d G := by
+      unfold R
+      conv_lhs => rw [h,mul_add,map_add]
+      rw [← coeff_C_mul,← coeff_succ_X_mul d]
+      congr 2
+      rw [pow_succ _ (d+1)]
+      linear_combination (X * C c * (A + X * derivative ℚ A) * A⁻¹ ^ (d+1) * G) * ha
+    have z : R (d+1) 1 = 0 := by
+      unfold R
+      rw [mul_one,add_mul,pow_succ' _ (d+1),← mul_assoc,ha,one_mul,mul_assoc X,
+        ← pow_succ' _ (d+1),map_add,coeff_succ_X_mul]
+      have h2 : derivative ℚ (A⁻¹ ^ (d+1)) =
+          -C ((d:ℚ)+1) * (derivative ℚ A * A⁻¹ ^ (d+1+1)) := by
+        rw [derivative_pow,derivative_inv']
+        simp only [Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one,map_add,map_one,map_natCast]
+        ring
+      have h3 := coeff_derivative (A⁻¹ ^ (d+1)) d
+      rw [h2,neg_mul,map_neg,coeff_C_mul] at h3
+      apply mul_left_cancel₀ (show (d:ℚ)+1 ≠ 0 by positivity)
+      linarith
+    have h := step (A^(2*n)) (A^n) (by rw [two_mul,pow_add]; linear_combination A^n * e)
+    rw [h,step _ _ e,z,ih.1,ih.2]
+    push_cast
+    constructor <;> ring
+
+lemma cancel (A : ℚ⟦X⟧) (hA : constantCoeff A = 1) (m : ℕ) :
+    coeff m ((A + X * derivative ℚ A) * A⁻¹ ^ (m+1) * A^(m+1)) =
+      (m+1:ℚ) * coeff m A := by
+  rw [mul_assoc,← mul_pow,PowerSeries.inv_mul_cancel _ (by simp [hA]),one_pow,mul_one,map_add]
+  cases m with
   | zero => simp
-  | succ r =>
-    rw [coeff_succ_X_mul, coeff_derivative]
-    push_cast; ring
-
-private lemma mul_coeff_pow_mul_X_deriv (A : PowerSeries ℚ) (k r : ℕ) :
-    (k : ℚ) * coeff r (A ^ (k - 1) * (X * derivative ℚ A)) = (r : ℚ) * coeff r (A ^ k) := by
-  have h1 : (k : PowerSeries ℚ) * (A ^ (k - 1) * (X * derivative ℚ A)) =
-      X * derivative ℚ (A ^ k) := by
-    rw [derivative_pow]; ring
-  have h2 := congr_arg (coeff r) h1
-  rw [show (k : PowerSeries ℚ) = C (k : ℚ) by simp, coeff_C_mul, coeff_X_mul_deriv] at h2
-  exact h2
-
-private lemma prod_add_two (k : ℕ) :
-    ∏ j ∈ Finset.range k, ((j + 2 : ℕ) : ℚ) = ((k + 1).factorial : ℚ) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.prod_range_succ, ih, Nat.factorial_succ (k + 1)]
-    push_cast; ring
-
-private lemma two_mul_prod_add_three (k : ℕ) :
-    2 * ∏ j ∈ Finset.range k, ((j + 3 : ℕ) : ℚ) = ((k + 2).factorial : ℚ) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.prod_range_succ, ← mul_assoc, ih, Nat.factorial_succ (k + 2)]
-    push_cast; ring
-
-private lemma prove_a078533 (n : ℕ) (hn : 2 ≤ n) (A : PowerSeries ℚ)
-    (hA0 : coeff 0 A = 1) (hEq : A ^ n - (n : PowerSeries ℚ) ^ 2 * X * A ^ (n + 1) = 1) :
-    coeff (n - 1) A = (n : ℚ) ^ (2 * n - 3) ∧ coeff (2 * n - 1) A = (n : ℚ) ^ (4 * n - 2) := by
-  have hn0 : (n : ℚ) ≠ 0 := by positivity
-  have hAn : (n : PowerSeries ℚ) ^ 2 * X * A ^ (n + 1) = A ^ n - 1 := by linear_combination -hEq
-  have hderiv : ((n + 1 : PowerSeries ℚ) - A ^ n) * (X * derivative ℚ A) = A ^ (n + 1) - A := by
-    have hd := congr_arg (derivative ℚ) hEq
-    have hdC : derivative ℚ ((n : PowerSeries ℚ) ^ 2) = 0 := by
-      rw [show (n : PowerSeries ℚ) ^ 2 = C ((n : ℚ) ^ 2) by simp, derivative_C]
-    simp only [map_sub, Derivation.map_one_eq_zero, derivative_pow, Derivation.leibniz,
-      smul_eq_mul, hdC, mul_zero, add_zero, derivative_X, mul_one, Nat.add_sub_cancel,
-      Nat.cast_add, Nat.cast_one] at hd
-    have hpow : A ^ (n - 1) * A = A ^ n := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
-    have hmul := congr_arg (fun F => X * A * F) hd
-    rw [mul_zero, pow_succ] at hmul
-    have hAn' : (n : PowerSeries ℚ) ^ 2 * X * (A ^ n * A) = A ^ n - 1 := by rwa [← pow_succ]
-    rw [pow_succ]
-    linear_combination hmul - ((n : PowerSeries ℚ) * X * derivative ℚ A) * hpow
-      + (A + ((n : PowerSeries ℚ) + 1) * (X * derivative ℚ A)) * hAn'
-  have hrel1 : ∀ m r : ℕ, 1 ≤ m →
-      ((m + n : ℕ) : ℚ) * ((m : ℚ) + ((n + 1 : ℕ) : ℚ) * (r : ℚ)) * coeff r (A ^ m) =
-        (m : ℚ) * ((m + n + r : ℕ) : ℚ) * coeff r (A ^ (m + n)) := by
-    intro m r hm
-    have hmul := congr_arg (fun F => coeff r (A ^ (m - 1) * F)) hderiv
-    have h1 : A ^ (m - 1) * (((n + 1 : PowerSeries ℚ) - A ^ n) * (X * derivative ℚ A)) =
-        C ((n + 1 : ℕ) : ℚ) * (A ^ (m - 1) * (X * derivative ℚ A)) -
-          A ^ (m + n - 1) * (X * derivative ℚ A) := by
-      have hpow : A ^ (m - 1) * A ^ n = A ^ (m + n - 1) := by
-        rw [← pow_add, show m - 1 + n = m + n - 1 by omega]
-      rw [show (n + 1 : PowerSeries ℚ) = C ((n + 1 : ℕ) : ℚ) by simp]
-      linear_combination -(X * derivative ℚ A) * hpow
-    have h2 : A ^ (m - 1) * (A ^ (n + 1) - A) = A ^ (m + n) - A ^ m := by
-      rw [mul_sub, ← pow_add, ← pow_succ, show m - 1 + (n + 1) = m + n by omega,
-        Nat.sub_add_cancel hm]
-    rw [h1, h2, map_sub, coeff_C_mul, map_sub] at hmul
-    have hc1 := mul_coeff_pow_mul_X_deriv A m r
-    have hc2 := mul_coeff_pow_mul_X_deriv A (m + n) r
-    push_cast at hmul hc1 hc2 ⊢
-    linear_combination (m : ℚ) * ((m : ℚ) + n) * hmul
-      - ((m : ℚ) + n) * ((n : ℚ) + 1) * hc1 + (m : ℚ) * hc2
-  have hrel2 : ∀ m r : ℕ,
-      coeff (r + 1) (A ^ (m + n)) - coeff (r + 1) (A ^ m) =
-        (n : ℚ) ^ 2 * coeff r (A ^ (m + n + 1)) := by
-    intro m r
-    have h := congr_arg (fun F => coeff (r + 1) (A ^ m * F)) hAn
-    have hL : A ^ m * ((n : PowerSeries ℚ) ^ 2 * X * A ^ (n + 1)) =
-        C ((n : ℚ) ^ 2) * (X * A ^ (m + n + 1)) := by
-      rw [show (n : PowerSeries ℚ) ^ 2 = C ((n : ℚ) ^ 2) by simp]
-      have : A ^ m * A ^ (n + 1) = A ^ (m + n + 1) := by rw [← pow_add, add_assoc]
-      linear_combination C ((n : ℚ) ^ 2) * X * this
-    have hR : A ^ m * (A ^ n - 1) = A ^ (m + n) - A ^ m := by rw [mul_sub, mul_one, ← pow_add]
-    rw [hL, hR, coeff_C_mul, coeff_succ_X_mul, map_sub] at h
-    exact h.symm
-  have hrec : ∀ m r : ℕ, 1 ≤ m →
-      ((r + 1 : ℕ) : ℚ) * ((m + n + 1 : ℕ) : ℚ) * coeff (r + 1) (A ^ m) =
-        (n : ℚ) * (m : ℚ) * ((m + n + r + 1 : ℕ) : ℚ) * coeff r (A ^ (m + n + 1)) := by
-    intro m r hm
-    apply mul_left_cancel₀ hn0
-    have h1 := hrel1 m (r + 1) hm
-    have h2 := hrel2 m r
-    push_cast at h1 h2 ⊢
-    linear_combination h1 + (m : ℚ) * ((m : ℚ) + n + r + 1) * h2
-  have hclosed : ∀ r m : ℕ, 1 ≤ m →
-      (r.factorial : ℚ) * ((m + r * (n + 1) : ℕ) : ℚ) * coeff r (A ^ m) =
-        (m : ℚ) * (n : ℚ) ^ r * ∏ j ∈ Finset.range r, ((m + r + (j + 1) * n : ℕ) : ℚ) := by
-    intro r
-    induction r with
-    | zero =>
-      intro m _
-      have hc0 : coeff 0 (A ^ m) = 1 := by
-        rw [coeff_zero_eq_constantCoeff, map_pow, ← coeff_zero_eq_constantCoeff, hA0, one_pow]
-      simp [hc0]
-    | succ r ih =>
-      intro m hm
-      have hmn1 : ((m + n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-      apply mul_left_cancel₀ hmn1
-      have hih := ih (m + n + 1) (by omega)
-      have hstep := hrec m r hm
-      have hprod : ∏ j ∈ Finset.range (r + 1), ((m + (r + 1) + (j + 1) * n : ℕ) : ℚ) =
-          ((m + n + r + 1 : ℕ) : ℚ) *
-            ∏ j ∈ Finset.range r, ((m + n + 1 + r + (j + 1) * n : ℕ) : ℚ) := by
-        rw [Finset.prod_range_succ', mul_comm]
-        congr 1
-        · congr 1; omega
-        · refine Finset.prod_congr rfl fun j _ => ?_
-          congr 1; ring
-      rw [hprod, Nat.factorial_succ, pow_succ]
-      have hlin : ((m + (r + 1) * (n + 1) : ℕ) : ℚ) = ((m + n + 1 + r * (n + 1) : ℕ) : ℚ) := by
-        congr 1; ring
-      rw [hlin]
-      push_cast at hstep hih ⊢
-      linear_combination (r.factorial : ℚ) * ((m : ℚ) + n + 1 + r * (n + 1)) * hstep
-        + (n : ℚ) * (m : ℚ) * ((m : ℚ) + n + r + 1) * hih
-  constructor
-  · have h := hclosed (n - 1) 1 le_rfl
-    rw [pow_one] at h
-    have hprod : ∏ j ∈ Finset.range (n - 1), ((1 + (n - 1) + (j + 1) * n : ℕ) : ℚ) =
-        (n : ℚ) ^ (n - 1) * (n.factorial : ℚ) := by
-      have heq : ∏ j ∈ Finset.range (n - 1), ((1 + (n - 1) + (j + 1) * n : ℕ) : ℚ) =
-          ∏ j ∈ Finset.range (n - 1), ((n : ℚ) * ((j + 2 : ℕ) : ℚ)) := by
-        refine Finset.prod_congr rfl fun j _ => ?_
-        have hnat : 1 + (n - 1) + (j + 1) * n = n * (j + 2) := by
-          rw [Nat.add_sub_of_le (by omega)]; ring
-        rw [hnat, Nat.cast_mul]
-      rw [heq, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, prod_add_two,
-        Nat.sub_add_cancel (by omega)]
-    rw [hprod, show 1 + (n - 1) * (n + 1) = n ^ 2 by zify [show 1 ≤ n by omega]; ring,
-      show n.factorial = n * (n - 1).factorial by
-        conv_lhs => rw [← Nat.sub_add_cancel (show 1 ≤ n by omega)]
-        rw [Nat.factorial_succ, Nat.sub_add_cancel (by omega)]] at h
-    have hden : ((n - 1).factorial : ℚ) * (n : ℚ) ^ 2 ≠ 0 := by positivity
-    apply mul_left_cancel₀ hden
-    have hpow : (n : ℚ) ^ 2 * (n : ℚ) ^ (2 * n - 3) = (n : ℚ) ^ (n - 1) * (n : ℚ) ^ (n - 1) * n := by
-      rw [← pow_add, ← pow_add, ← pow_succ]
-      congr 1; omega
-    push_cast at h ⊢
-    linear_combination h - ((n - 1).factorial : ℚ) * hpow
-  · have h := hclosed (2 * n - 1) 1 le_rfl
-    rw [pow_one, Nat.cast_one, one_mul] at h
-    have hprod : 2 * ∏ j ∈ Finset.range (2 * n - 1), ((1 + (2 * n - 1) + (j + 1) * n : ℕ) : ℚ) =
-        (n : ℚ) ^ (2 * n - 1) * ((2 * n + 1).factorial : ℚ) := by
-      have heq : ∏ j ∈ Finset.range (2 * n - 1), ((1 + (2 * n - 1) + (j + 1) * n : ℕ) : ℚ) =
-          ∏ j ∈ Finset.range (2 * n - 1), ((n : ℚ) * ((j + 3 : ℕ) : ℚ)) := by
-        refine Finset.prod_congr rfl fun j _ => ?_
-        have hnat : 1 + (2 * n - 1) + (j + 1) * n = n * (j + 3) := by
-          rw [Nat.add_sub_of_le (by omega)]; ring
-        rw [hnat, Nat.cast_mul]
-      rw [heq, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
-        mul_left_comm, two_mul_prod_add_three, show 2 * n - 1 + 2 = 2 * n + 1 by omega]
-    have hfac : (2 * n + 1).factorial = (2 * n + 1) * (2 * n) * (2 * n - 1).factorial := by
-      rw [Nat.factorial_succ, show (2 * n).factorial = (2 * n) * (2 * n - 1).factorial by
-        conv_lhs => rw [← Nat.sub_add_cancel (show 1 ≤ 2 * n by omega)]
-        rw [Nat.factorial_succ, Nat.sub_add_cancel (by omega)]]
-      ring
-    have hcoef : 1 + (2 * n - 1) * (n + 1) = n * (2 * n + 1) := by
-      zify [show 1 ≤ 2 * n by omega]; ring
-    have hden : 2 * ((2 * n - 1).factorial : ℚ) * ((n * (2 * n + 1) : ℕ) : ℚ) ≠ 0 := by positivity
-    apply mul_left_cancel₀ hden
-    have hpow : (n : ℚ) ^ (4 * n - 2) = (n : ℚ) ^ (2 * n - 1) * (n : ℚ) ^ (2 * n - 1) := by
-      rw [← pow_add]; congr 1; omega
-    rw [hcoef] at h
-    have h2 := congr_arg (2 * ·) h
-    rw [show 2 * ((n : ℚ) ^ (2 * n - 1) *
-        ∏ j ∈ Finset.range (2 * n - 1), ((1 + (2 * n - 1) + (j + 1) * n : ℕ) : ℚ)) =
-        (n : ℚ) ^ (2 * n - 1) *
-          (2 * ∏ j ∈ Finset.range (2 * n - 1), ((1 + (2 * n - 1) + (j + 1) * n : ℕ) : ℚ)) by ring,
-      hprod, hfac] at h2
-    push_cast at h2 ⊢
-    linear_combination h2 - 2 * ((2 * n - 1).factorial : ℚ) * (n : ℚ) * (2 * (n : ℚ) + 1) * hpow
+  | succ m => rw [coeff_succ_X_mul,coeff_derivative]; push_cast; ring
 
 end OMA.P_oeis_a078533
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a078533.main :=
-  OMA.P_oeis_a078533.prove_a078533
+open OMA.P_oeis_a078533 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a078533.main := by
+  intro n hn A hA e
+  rw [coeff_zero_eq_constantCoeff_apply] at hA
+  have hEq : A^n = 1 + C ((n:ℚ)^2)*X*A*A^n := by
+    rw [map_pow,map_natCast]
+    linear_combination e
+  have f := extract _ hA _ _ hEq
+  constructor
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+    have h := (f m).1
+    simp only [Nat.succ_eq_add_one,cancel A hA] at h
+    rw [Nat.succ_eq_add_one,Nat.add_sub_cancel]
+    apply mul_left_cancel₀ (show (m:ℚ)+1 ≠ 0 by positivity)
+    rw [h,← pow_mul,Nat.cast_succ,← pow_succ',show 2*(m+1)-3+1=2*m by omega]
+  · obtain ⟨m,hm⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : 2*n ≠ 0)
+    have h := (f m).2
+    simp only [hm,Nat.succ_eq_add_one,cancel A hA] at h
+    rw [hm,Nat.succ_eq_add_one,Nat.add_sub_cancel,show 4*n-2=2*m by omega,pow_mul]
+    exact mul_left_cancel₀ (by positivity : (m:ℚ)+1 ≠ 0) h

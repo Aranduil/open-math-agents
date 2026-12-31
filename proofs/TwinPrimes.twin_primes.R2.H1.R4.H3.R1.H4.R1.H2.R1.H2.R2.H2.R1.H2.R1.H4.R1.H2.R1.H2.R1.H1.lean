@@ -1,299 +1,298 @@
 import OMAReductions.R_TwinPrimes_twin_primes_R2_H1_R4_H3_R1_H4_R1_H2_R1_H2_R2_H2_R1_H2_R1_H4_R1_H2_R1_H2_R1
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Tactic
+import Mathlib
+open Real renaming eulerMascheroniConstant → γ
+open Real renaming log → ℓ
+open Real renaming exp → ξ
+open _root_.Nat renaming Prime → Pr
+open _root_.Nat renaming Coprime → O
+open _root_.Nat renaming primeCounting → pc
+open _root_.Nat renaming totient → φ
+open Filter Finset Real
+open scoped Classical BigOperators Topology Interval
 
-/-!
-Proof of `TwinPrimes.twin_primes.R2.H1.R4.H3.R1.H4.R1.H2.R1.H2.R2.H2.R1.H2.R1.H4.R1.H2.R1.H2.R1.H1`.
+noncomputable section
+namespace H1AstraGood67
+noncomputable def oddSievePrimes (z : ℝ) : Finset ℕ :=
+  (Finset.range (⌊z⌋₊ + 1)).filter (fun p => p.Prime ∧ 2 < p ∧ (p:ℝ) < z)
 
-For each prime `p ∈ P` with `n ∣ p + 2` whose quotient `m = (p + 2) / n` is coprime to all odd
-primes below `w` and has no square divisor `r^2` with `r > y`, if `S_p = {q ∈ R | q ∣ m}` has at
-least 3 elements, let `a < b` be the two smallest elements of `S_p`. Mapping each remaining
-`c ∈ (S_p.erase a).erase b` to `(n, a, b, c, m / (a * b * c))` produces `S_p.card - 2` tuples in
-the target set, disjoint across distinct `p` since `n * (a * b * c * k) - 2 = p`.
--/
+theorem mem_oddSievePrimes {z : ℝ} {p : ℕ} :
+    p ∈ oddSievePrimes z ↔ p.Prime ∧ 2 < p ∧ (p:ℝ) < z := by
+  constructor
+  · exact fun hp => (Finset.mem_filter.mp hp).2
+  · intro hp
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor hp.2.2.le)), hp⟩
 
-open Finset
-open scoped Classical BigOperators
+theorem mem_shell_interval {x : ℝ} {n : ℕ} (hx : 0 ≤ x) :
+    n ∈ Ioc ⌊x⌋₊ ⌊2*x⌋₊ ↔ x < (n : ℝ) ∧ (n : ℝ) ≤ 2*x := by
+  rw [mem_Ioc, Nat.floor_lt hx, Nat.le_floor_iff (by linarith)]
 
-private lemma prime_dvd_mul_of_coprime_distinct {a b c m : ℕ}
-    (ha : a.Prime) (hb : b.Prime) (hc : c.Prime)
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (ham : a ∣ m) (hbm : b ∣ m) (hcm : c ∣ m) : a * b * c ∣ m := by
-  have hab_cop : Nat.Coprime a b := (ha.coprime_iff_not_dvd).mpr fun h =>
-    hab ((hb.eq_one_or_self_of_dvd a h).resolve_left ha.ne_one)
-  have habm : a * b ∣ m := hab_cop.mul_dvd_of_dvd_of_dvd ham hbm
-  have habc_cop : Nat.Coprime (a * b) c := by
-    refine Nat.Coprime.mul_left ?_ ?_
-    · exact (ha.coprime_iff_not_dvd).mpr fun h =>
-        hac ((hc.eq_one_or_self_of_dvd a h).resolve_left ha.ne_one)
-    · exact (hb.coprime_iff_not_dvd).mpr fun h =>
-        hbc ((hc.eq_one_or_self_of_dvd b h).resolve_left hb.ne_one)
-  exact habc_cop.mul_dvd_of_dvd_of_dvd habm hcm
+def shellPrimes (x : ℝ) : Finset ℕ :=
+  (Ioc ⌊x⌋₊ ⌊2*x⌋₊).filter Nat.Prime
 
-theorem OMA.solution :
-    OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H3_R1_H4_R1_H2_R1_H2_R2_H2_R1_H2_R1_H4_R1_H2_R1_H2_R1.H1 := by
-  intro x w z y hx hw hyw n
+theorem mem_shellPrimes {p : ℕ} {x : ℝ} (hx : 0 ≤ x) :
+    p ∈ shellPrimes x ↔ (x < (p : ℝ) ∧ (p : ℝ) ≤ 2*x) ∧ p.Prime := by
+  rw [shellPrimes, mem_filter, mem_shell_interval hx]
+
+theorem not_two_dvd_shift {p : ℕ} (hp : p.Prime) (h : 2 < p) :
+    ¬2 ∣ p+2 := by
+  have hod := hp.odd_of_ne_two (by omega)
+  obtain ⟨k, hk⟩ := hod
+  rintro ⟨j, hj⟩
+  omega
+
+def switchingPrimes (w z : ℝ) : Finset ℕ :=
+  oddSievePrimes z \ oddSievePrimes w
+
+theorem mem_switchingPrimes {r : ℕ} {w z : ℝ} :
+    r ∈ switchingPrimes w z ↔ r.Prime ∧ 2 < r ∧ w ≤ (r : ℝ) ∧ (r : ℝ) < z := by
+  rw [switchingPrimes, Finset.mem_sdiff]
+  constructor
+  · rintro ⟨h, hn⟩
+    obtain ⟨hp, h₂, hz⟩ := mem_oddSievePrimes.mp h
+    exact ⟨hp, h₂, le_of_not_gt (fun hw => hn (mem_oddSievePrimes.mpr ⟨hp, h₂, hw⟩)), hz⟩
+  · rintro ⟨hp, h₂, hw, hz⟩
+    exact ⟨mem_oddSievePrimes.mpr ⟨hp, h₂, hz⟩, fun h => hw.not_gt (mem_oddSievePrimes.mp h).2.2⟩
+
+def switchingMarks (m : ℕ) (w z : ℝ) : Finset ℕ :=
+  (switchingPrimes w z).filter (· ∣ m)
+
+private def leastPrime (S : Finset ℕ) : ℕ :=
+  if h : S.Nonempty then S.min' h else 1
+
+private theorem leastPrime_mem {S : Finset ℕ} (h : S.Nonempty) : leastPrime S ∈ S := by
+  rw [leastPrime, dif_pos h]
+  exact min'_mem S h
+
+private theorem leastPrime_le {S : Finset ℕ} {q : ℕ} (hq : q ∈ S) : leastPrime S ≤ q := by
+  rw [leastPrime, dif_pos ⟨q, hq⟩]
+  exact min'_le S q hq
+
+def switchFirst (m : ℕ) (w z : ℝ) : ℕ :=
+  leastPrime (switchingMarks m w z)
+
+def switchSecond (m : ℕ) (w z : ℝ) : ℕ :=
+  leastPrime ((switchingMarks m w z).erase (switchFirst m w z))
+
+def switchThirdPrimes (m : ℕ) (w z : ℝ) : Finset ℕ :=
+  ((switchingMarks m w z).erase (switchFirst m w z)).erase (switchSecond m w z)
+
+theorem switchThirdPrimes_card (m : ℕ) (w z : ℝ) :
+    (switchThirdPrimes m w z).card = (switchingMarks m w z).card-2 := by
+  let S := switchingMarks m w z
+  by_cases h : S.Nonempty
+  · have hf : switchFirst m w z ∈ S := leastPrime_mem h
+    let T := S.erase (switchFirst m w z)
+    have hT : T.card = S.card-1 := card_erase_of_mem hf
+    by_cases h₂ : T.Nonempty
+    · have hs : switchSecond m w z ∈ T := leastPrime_mem h₂
+      change (T.erase _).card = _
+      rw [card_erase_of_mem hs, hT, Nat.sub_sub]
+    · have hT₀ : T = ∅ := not_nonempty_iff_eq_empty.mp h₂
+      change (T.erase _).card = S.card-2
+      rw [hT₀] at hT ⊢
+      simp only [card_empty, erase_empty] at hT ⊢
+      omega
+  · have he : S = ∅ := not_nonempty_iff_eq_empty.mp h
+    change ((S.erase _).erase _).card = S.card-2
+    simp [he]
+
+theorem switching_factorization {m c : ℕ} {w z : ℝ}
+    (hm : 0 < m) (hw : 3 ≤ w)
+    (hrough : ∀ p ∈ m.primeFactors, w ≤ (p : ℝ))
+    (hsquare : ∀ p : ℕ, p.Prime → w ≤ (p : ℝ) → ¬ p^2 ∣ m)
+    (hc : c ∈ switchThirdPrimes m w z) :
+    let a := switchFirst m w z
+    let b := switchSecond m w z
+    let n := m/(a*b*c)
+    a ∈ switchingPrimes w z ∧ b ∈ switchingPrimes w z ∧ c ∈ switchingPrimes w z ∧
+      a < b ∧ b < c ∧ 0 < n ∧ n ≤ m ∧ a*b*c*n = m ∧ ∀ p ∈ n.primeFactors, b ≤ p := by
   dsimp only
-  set B : ℝ → Finset ℕ := fun t => (range (⌊t⌋₊ + 1)).filter fun p : ℕ => p.Prime ∧ 2 < p ∧ (p : ℝ) < t
-  set W : Finset ℕ := B w
-  set R : Finset ℕ := B z \ W
-  set P : Finset ℕ := (Ioc ⌊x⌋₊ ⌊2 * x⌋₊).filter Nat.Prime
-  set T : Finset (ℕ × ℕ × ℕ × ℕ × ℕ) :=
-    ({n} ×ˢ (R ×ˢ (R ×ˢ (R ×ˢ Icc 1 (⌊2 * x⌋₊ + 2))))).filter
-      fun ⟨d, a, b, c, k⟩ => a < b ∧ b < c ∧ (∀ p ∈ k.primeFactors, b ≤ p) ∧ d * (a * b * c * k) - 2 ∈ P
-  set S : ℕ → Finset ℕ := fun p => R.filter fun q => q ∣ (p + 2) / n
-  set Pgood : Finset ℕ :=
-    (P.filter fun p => n ∣ p + 2).filter fun p =>
-      let m := (p + 2) / n
-      Nat.Coprime m (W.prod id) ∧ ¬(∃ r : ℕ, y < (r : ℝ) ∧ r ^ 2 ∣ m) ∧ 3 ≤ (S p).card
-  -- Rewrite the LHS sum over Pgood in ℕ
-  have hlhs :
-      (∑ p ∈ P with n ∣ p + 2,
-        let m := (p + 2) / n
-        if Nat.Coprime m (W.prod id) ∧ ¬(∃ r : ℕ, y < (r : ℝ) ∧ r ^ 2 ∣ m) then
-          (((S p).card - 2 : ℕ) : ℝ)
-        else 0) =
-      ((∑ p ∈ Pgood, ((S p).card - 2) : ℕ) : ℝ) := by
-    rw [Nat.cast_sum]
-    rw [← sum_filter_of_ne (p := fun p =>
-      let m := (p + 2) / n
-      Nat.Coprime m (W.prod id) ∧ ¬(∃ r : ℕ, y < (r : ℝ) ∧ r ^ 2 ∣ m) ∧ 3 ≤ (S p).card)]
-    · refine sum_congr rfl fun p hp => ?_
-      have hcond := (mem_filter.mp hp).2
-      rw [if_pos ⟨hcond.1, hcond.2.1⟩]
-    · intro p _ hne
-      by_cases hcond : Nat.Coprime ((p + 2) / n) (W.prod id) ∧
-          ¬(∃ r : ℕ, y < (r : ℝ) ∧ r ^ 2 ∣ (p + 2) / n)
-      · rw [if_pos hcond] at hne
-        have hpos : (S p).card - 2 ≠ 0 := by
-          intro h0
-          apply hne
-          simp [h0]
-        exact ⟨hcond.1, hcond.2, by omega⟩
-      · rw [if_neg hcond] at hne
-        exact absurd rfl hne
-  rw [hlhs]
-  norm_cast
-  -- Define for each p ∈ Pgood its image Finset inside T
-  let fiber : ℕ → Finset (ℕ × ℕ × ℕ × ℕ × ℕ) := fun p =>
-    if h : 3 ≤ (S p).card then
-      have hne1 : (S p).Nonempty := Finset.card_pos.mp (by omega)
-      let a := (S p).min' hne1
-      have ha_mem : a ∈ S p := Finset.min'_mem _ hne1
-      have hne2 : ((S p).erase a).Nonempty := by
-        rw [← Finset.card_pos, Finset.card_erase_of_mem ha_mem]
-        omega
-      let b := ((S p).erase a).min' hne2
-      (((S p).erase a).erase b).image fun c => (n, a, b, c, ((p + 2) / n) / (a * b * c))
-    else ∅
-  have hfiber_card : ∀ p ∈ Pgood, (fiber p).card = (S p).card - 2 := by
-    intro p hp
-    have h3 : 3 ≤ (S p).card := (mem_filter.mp hp).2.2.2
-    simp only [fiber, dif_pos h3]
-    have hne1 : (S p).Nonempty := Finset.card_pos.mp (by omega)
-    set a := (S p).min' hne1
-    have ha_mem : a ∈ S p := Finset.min'_mem _ hne1
-    have hne2 : ((S p).erase a).Nonempty := by
-      rw [← Finset.card_pos, Finset.card_erase_of_mem ha_mem]
+  let S := switchingMarks m w z
+  let a := switchFirst m w z
+  let T := S.erase a
+  let b := switchSecond m w z
+  let d := a*b*c
+  let n := m/d
+  change c ∈ T.erase b at hc
+  obtain ⟨hcb, hcT⟩ := mem_erase.mp hc
+  have hbT : b ∈ T := leastPrime_mem ⟨c, hcT⟩
+  obtain ⟨hba, hbS⟩ := mem_erase.mp hbT
+  have haS : a ∈ S := leastPrime_mem ⟨b, hbS⟩
+  have hcS : c ∈ S := (mem_erase.mp hcT).2
+  have hab : a < b := lt_of_le_of_ne (leastPrime_le hbS) hba.symm
+  have hbc : b < c := lt_of_le_of_ne (leastPrime_le hcT) hcb.symm
+  obtain ⟨har, had⟩ := mem_filter.mp haS
+  obtain ⟨hbr, hbd⟩ := mem_filter.mp hbS
+  obtain ⟨hcr, hcd⟩ := mem_filter.mp hcS
+  have hap := (mem_switchingPrimes.mp har).1
+  have hbp := (mem_switchingPrimes.mp hbr).1
+  have hcp := (mem_switchingPrimes.mp hcr).1
+  have hAB : (a*b) ∣ m := ((Nat.coprime_primes hap hbp).mpr hab.ne).mul_dvd_of_dvd_of_dvd had hbd
+  have hC : (a*b).Coprime c :=
+    ((Nat.coprime_primes hap hcp).mpr (hab.trans hbc).ne).mul_left
+      ((Nat.coprime_primes hbp hcp).mpr hbc.ne)
+  have hd : d ∣ m := hC.mul_dvd_of_dvd_of_dvd hAB hcd
+  have hdpos : 0 < d := mul_pos (mul_pos hap.pos hbp.pos) hcp.pos
+  have hn : 0 < n := Nat.div_pos (Nat.le_of_dvd hm hd) hdpos
+  have hprod : d*n = m := by rw [mul_comm]; exact Nat.div_mul_cancel hd
+  change a ∈ _ ∧ b ∈ _ ∧ c ∈ _ ∧ a < b ∧ b < c ∧ 0 < n ∧ n ≤ m ∧
+    d*n = m ∧ ∀ p ∈ n.primeFactors, b ≤ p
+  refine ⟨har, hbr, hcr, hab, hbc, hn, Nat.div_le_self _ _, hprod, ?_⟩
+  intro p hp
+  obtain ⟨hpp, hpn, _⟩ := Nat.mem_primeFactors.mp hp
+  have hpm : p ∣ m := by
+    rw [← hprod]
+    exact hpn.trans (dvd_mul_left n d)
+  have hpw := hrough p (Nat.mem_primeFactors.mpr ⟨hpp, hpm, hm.ne'⟩)
+  by_contra! h
+  have hp₂ : 2 < p := by
+    exact_mod_cast (show (2 : ℝ) < p by linarith)
+  have hpz : (p : ℝ) < z :=
+    (by exact_mod_cast h : (p : ℝ) < b).trans (mem_switchingPrimes.mp hbr).2.2.2
+  have hpS : p ∈ S := mem_filter.mpr ⟨mem_switchingPrimes.mpr ⟨hpp, hp₂, hpw, hpz⟩, hpm⟩
+  have hpa : p ≠ a := by
+    intro hpa
+    have hpd : p ∣ d := by
+      rw [hpa]
+      exact (dvd_mul_right a b).trans (dvd_mul_right (a*b) c)
+    exact hsquare p hpp hpw (by rw [pow_two, ← hprod]; exact Nat.mul_dvd_mul hpd hpn)
+  exact (not_le_of_gt h) (leastPrime_le (mem_erase.mpr ⟨hpa, hpS⟩))
+
+private theorem coprime_oddSieve_iff {n : ℕ} {w : ℝ} :
+    n.Coprime ((oddSievePrimes w).prod id) ↔ ∀ r ∈ oddSievePrimes w, ¬ r ∣ n := by
+  rw [Nat.coprime_prod_right_iff]
+  constructor
+  · intro h r hr
+    exact (mem_oddSievePrimes.mp hr).1.coprime_iff_not_dvd.mp (h r hr).symm
+  · intro h r hr
+    exact ((mem_oddSievePrimes.mp hr).1.coprime_iff_not_dvd.mpr (h r hr)).symm
+
+theorem primeFactors_ge_of_oddSieve {m : ℕ} {w : ℝ} (hodd : ¬ 2 ∣ m)
+    (hs : m.Coprime ((oddSievePrimes w).prod id)) :
+    ∀ r ∈ m.primeFactors, w ≤ (r : ℝ) := by
+  intro r hr
+  obtain ⟨hp, hd, _⟩ := Nat.mem_primeFactors.mp hr
+  have hne : r ≠ 2 := fun he => hodd (he ▸ hd)
+  have h₂ : 2 < r := lt_of_le_of_ne hp.two_le hne.symm
+  exact le_of_not_gt (fun hw => coprime_oddSieve_iff.mp hs r
+    (mem_oddSievePrimes.mpr ⟨hp, h₂, hw⟩) hd)
+
+def switchingShellPairs (x z : ℝ) (Q : Finset ℕ) : Finset (ℕ × ℕ) :=
+  (Q ×ˢ shellPrimes x).filter (fun a =>
+    a.1 ∣ a.2+2 ∧ ((a.2+2)/a.1).Coprime ((oddSievePrimes z).prod id))
+
+abbrev SwitchedTuple := ℕ × ℕ × ℕ × ℕ × ℕ
+
+def switchedProduct : SwitchedTuple → ℕ
+  | (q, r₁, r₂, r₃, n) => q*(r₁*r₂*r₃*n)
+
+def switchedShift (a : SwitchedTuple) : ℕ := switchedProduct a-2
+
+private def switchedShellWith (x w z : ℝ) (Q : Finset ℕ) (keep : ℕ → Prop)
+    [DecidablePred keep] : Finset SwitchedTuple :=
+  let R := switchingPrimes w z
+  (Q ×ˢ (R ×ˢ (R ×ˢ (R ×ˢ Icc 1 (⌊2*x⌋₊+2))))).filter (fun a =>
+    let (_, r₁, r₂, r₃, n) := a
+    r₁ < r₂ ∧ r₂ < r₃ ∧
+      (∀ p ∈ n.primeFactors, r₂ ≤ p) ∧ keep (switchedShift a))
+
+def switchedShellTuples (x w z : ℝ) (Q : Finset ℕ) : Finset SwitchedTuple :=
+  switchedShellWith x w z Q (fun p => p ∈ shellPrimes x)
+
+def bad (y : ℝ) (a : ℕ × ℕ) : Prop :=
+  ∃ r : ℕ, y < (r : ℝ) ∧ r^2 ∣ (a.2+2)/a.1
+
+private theorem good_switching_excess_le {x w z y : ℝ}
+    (hx : 2 ≤ x) (hw : 3 ≤ w) (hyw : y < w) (Q : Finset ℕ) :
+    (∑ a ∈ (switchingShellPairs x w Q).filter (fun a => ¬ bad y a),
+      ((switchThirdPrimes ((a.2+2)/a.1) w z).card : ℝ)) ≤
+        ((switchedShellTuples x w z Q).card : ℝ) := by
+  classical
+  let G := (switchingShellPairs x w Q).filter (fun a => ¬ bad y a)
+  let R := switchingPrimes w z
+  let J (a : ℕ × ℕ) := switchThirdPrimes ((a.2+2)/a.1) w z
+  let I := G.sigma J
+  let f (a : (Σ _ : ℕ × ℕ, ℕ)) : ℕ × ℕ × ℕ × ℕ × ℕ :=
+    let m := (a.1.2+2)/a.1.1
+    let r₁ := switchFirst m w z
+    let r₂ := switchSecond m w z
+    (a.1.1, r₁, r₂, a.2, m/(r₁*r₂*a.2))
+  have data (a : (Σ _ : ℕ × ℕ, ℕ)) (ha : a ∈ I) :
+      f a ∈ switchedShellTuples x w z Q ∧ switchedShift (f a) = a.1.2 := by
+    obtain ⟨haG, haJ⟩ := mem_sigma.mp ha
+    obtain ⟨haW, hgood⟩ := mem_filter.mp haG
+    obtain ⟨haP, hdiv, hs⟩ := mem_filter.mp haW
+    obtain ⟨hqQ, hpP⟩ := mem_product.mp haP
+    let p := a.1.2
+    let q := a.1.1
+    let m := (p+2)/q
+    have hshift : q*m = p+2 := by rw [mul_comm]; exact Nat.div_mul_cancel hdiv
+    have hq : 0 < q := Nat.pos_of_dvd_of_pos hdiv (by omega)
+    have hm : 0 < m := Nat.div_pos (Nat.le_of_dvd (by omega : 0 < p+2) hdiv) hq
+    have hmdvd : m ∣ p+2 := ⟨q, by rw [mul_comm]; exact hshift.symm⟩
+    have hx₀ : 0 ≤ x := by linarith
+    obtain ⟨⟨hpx, _⟩, hpp⟩ := (mem_shellPrimes hx₀).mp hpP
+    have hp₂ : 2 < p := by exact_mod_cast (hx.trans_lt hpx)
+    have hod : ¬ 2 ∣ m := fun h => not_two_dvd_shift hpp hp₂ (h.trans hmdvd)
+    have hnosq (r : ℕ) (_ : r.Prime) (hrw : w ≤ (r : ℝ)) : ¬ r^2 ∣ m := by
+      intro d
+      exact hgood ⟨r, hyw.trans_le hrw, d⟩
+    obtain ⟨h₁, h₂, h₃, h₁₂, h₂₃, hn, hnm, hprod, hrough⟩ :=
+      switching_factorization hm hw (primeFactors_ge_of_oddSieve hod hs) hnosq haJ
+    have he : switchedShift (f a) = p := by
+      change q*(switchFirst m w z*switchSecond m w z*a.2*
+        (m/(switchFirst m w z*switchSecond m w z*a.2)))-2 = p
+      rw [hprod, hshift]
       omega
-    set b := ((S p).erase a).min' hne2
-    have hb_mem : b ∈ (S p).erase a := Finset.min'_mem _ hne2
-    rw [Finset.card_image_of_injective]
-    · rw [Finset.card_erase_of_mem hb_mem, Finset.card_erase_of_mem ha_mem]
-      omega
-    · intro c₁ c₂ heq
-      have := congrArg (fun t : ℕ × ℕ × ℕ × ℕ × ℕ => t.2.2.2.1) heq
-      exact this
-  have hfiber_sub : ∀ p ∈ Pgood, fiber p ⊆ T := by
-    intro p hp t ht
-    have hp_filt := mem_filter.mp hp
-    have hp_P : p ∈ P := (mem_filter.mp hp_filt.1).1
-    have hndvd : n ∣ p + 2 := (mem_filter.mp hp_filt.1).2
-    have hcop : Nat.Coprime ((p + 2) / n) (W.prod id) := hp_filt.2.1
-    have hsqf : ¬(∃ r : ℕ, y < (r : ℝ) ∧ r ^ 2 ∣ (p + 2) / n) := hp_filt.2.2.1
-    have h3 : 3 ≤ (S p).card := hp_filt.2.2.2
-    simp only [fiber, dif_pos h3, mem_image] at ht
-    obtain ⟨c, hc_mem, rfl⟩ := ht
-    have hne1 : (S p).Nonempty := Finset.card_pos.mp (by omega)
-    set a := (S p).min' hne1
-    have ha_S : a ∈ S p := Finset.min'_mem _ hne1
-    have hne2 : ((S p).erase a).Nonempty := by
-      rw [← Finset.card_pos, Finset.card_erase_of_mem ha_S]
-      omega
-    set b := ((S p).erase a).min' hne2
-    have hb_erase : b ∈ (S p).erase a := Finset.min'_mem _ hne2
-    have hb_ne_a : b ≠ a := (mem_erase.mp hb_erase).1
-    have hb_S : b ∈ S p := (mem_erase.mp hb_erase).2
-    have hc_ne_b : c ≠ b := (mem_erase.mp hc_mem).1
-    have hc_erase : c ∈ (S p).erase a := (mem_erase.mp hc_mem).2
-    have hc_ne_a : c ≠ a := (mem_erase.mp hc_erase).1
-    have hc_S : c ∈ S p := (mem_erase.mp hc_erase).2
-    have hab : a < b := lt_of_le_of_ne (Finset.min'_le _ b hb_S) hb_ne_a.symm
-    have hbc : b < c := lt_of_le_of_ne (Finset.min'_le _ c hc_erase) hc_ne_b.symm
-    have ha_R : a ∈ R := (mem_filter.mp ha_S).1
-    have hb_R : b ∈ R := (mem_filter.mp hb_S).1
-    have hc_R : c ∈ R := (mem_filter.mp hc_S).1
-    have ha_dvd : a ∣ (p + 2) / n := (mem_filter.mp ha_S).2
-    have hb_dvd : b ∣ (p + 2) / n := (mem_filter.mp hb_S).2
-    have hc_dvd : c ∣ (p + 2) / n := (mem_filter.mp hc_S).2
-    have ha_B : a ∈ B z := (mem_sdiff.mp ha_R).1
-    have ha_notW : a ∉ W := (mem_sdiff.mp ha_R).2
-    have hb_B : b ∈ B z := (mem_sdiff.mp hb_R).1
-    have hc_B : c ∈ B z := (mem_sdiff.mp hc_R).1
-    have ha_pr : a.Prime := (mem_filter.mp ha_B).2.1
-    have ha_gt2 : 2 < a := (mem_filter.mp ha_B).2.2.1
-    have hb_pr : b.Prime := (mem_filter.mp hb_B).2.1
-    have hb_ltz : (b : ℝ) < z := (mem_filter.mp hb_B).2.2.2
-    have hc_pr : c.Prime := (mem_filter.mp hc_B).2.1
-    set m := (p + 2) / n
-    have hnm : n * m = p + 2 := Nat.mul_div_cancel' hndvd
-    have hp_Ioc : p ∈ Ioc ⌊x⌋₊ ⌊2 * x⌋₊ := (mem_filter.mp hp_P).1
-    have hp_pr : p.Prime := (mem_filter.mp hp_P).2
-    have hfloor_x : 2 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
-    have hp_gt2 : 2 < p := lt_of_le_of_lt hfloor_x (mem_Ioc.mp hp_Ioc).1
-    have hp_le : p ≤ ⌊2 * x⌋₊ := (mem_Ioc.mp hp_Ioc).2
-    have hm_pos : 0 < m := by
-      by_contra hm0
-      have hm_eq : m = 0 := Nat.eq_zero_of_not_pos hm0
-      rw [hm_eq, mul_zero] at hnm
-      omega
-    have habc_dvd : a * b * c ∣ m :=
-      prime_dvd_mul_of_coprime_distinct ha_pr hb_pr hc_pr hab.ne (lt_trans hab hbc).ne hbc.ne
-        ha_dvd hb_dvd hc_dvd
-    set k := m / (a * b * c)
-    have hmul_k : a * b * c * k = m := Nat.mul_div_cancel' habc_dvd
-    have hk_pos : 1 ≤ k := by
-      by_contra hk0
-      have hk_eq : k = 0 := Nat.eq_zero_of_not_pos (fun h => hk0 h)
-      rw [hk_eq, mul_zero] at hmul_k
-      omega
-    have hk_le : k ≤ ⌊2 * x⌋₊ + 2 := by
-      have hk_le_m : k ≤ m := Nat.div_le_self m (a * b * c)
-      have hm_le_p2 : m ≤ p + 2 := Nat.div_le_self (p + 2) n
-      omega
-    have hprod_eq : n * (a * b * c * k) - 2 = p := by
-      rw [hmul_k, hnm]
-      omega
-    have hprime_factors : ∀ q ∈ k.primeFactors, b ≤ q := by
-      intro q hq
-      have hq_pr : q.Prime := Nat.prime_of_mem_primeFactors hq
-      have hq_dvd_k : q ∣ k := Nat.dvd_of_mem_primeFactors hq
-      have hq_dvd_m : q ∣ m := dvd_trans hq_dvd_k ⟨a * b * c, by rw [← hmul_k, mul_comm]⟩
-      by_contra hlt_b
-      have hlt_b : q < b := lt_of_not_ge hlt_b
-      have hq_ne2 : q ≠ 2 := by
-        intro hq2
-        rw [hq2] at hq_dvd_m
-        have h2p2 : 2 ∣ p + 2 := dvd_trans hq_dvd_m ⟨n, by rw [← hnm, mul_comm]⟩
-        have h2p : 2 ∣ p := by omega
-        have hp2 : 2 = p := (hp_pr.eq_one_or_self_of_dvd 2 h2p).resolve_left (by norm_num)
-        omega
-      have hq_gt2 : 2 < q := lt_of_le_of_ne hq_pr.two_le hq_ne2.symm
-      have hq_ltz : (q : ℝ) < z := lt_trans (by exact_mod_cast hlt_b) hb_ltz
-      have hq_Bz : q ∈ B z := by
-        refine mem_filter.mpr ⟨mem_range.mpr ?_, hq_pr, hq_gt2, hq_ltz⟩
-        have hz_pos : (0 : ℝ) ≤ z := le_trans (by positivity) hq_ltz.le
-        have : q ≤ ⌊z⌋₊ := Nat.le_floor hq_ltz.le
-        omega
-      have hq_notW : q ∉ W := by
-        intro hqW
-        have hq_dvd_W : q ∣ W.prod id := Finset.dvd_prod_of_mem id hqW
-        have hq_dvd_gcd : q ∣ Nat.gcd m (W.prod id) := Nat.dvd_gcd hq_dvd_m hq_dvd_W
-        rw [hcop.gcd_eq_one] at hq_dvd_gcd
-        exact hq_pr.not_dvd_one hq_dvd_gcd
-      have hq_S : q ∈ S p := mem_filter.mpr ⟨mem_sdiff.mpr ⟨hq_Bz, hq_notW⟩, hq_dvd_m⟩
-      have hq_eq_a : q = a := by
-        by_contra hq_ne_a
-        have hq_erase : q ∈ (S p).erase a := mem_erase.mpr ⟨hq_ne_a, hq_S⟩
-        have hb_le_q : b ≤ q := Finset.min'_le _ q hq_erase
-        omega
-      rw [hq_eq_a] at hq_dvd_k
-      have ha2_dvd : a ^ 2 ∣ m := by
-        obtain ⟨k', hk'⟩ := hq_dvd_k
-        refine ⟨b * c * k', ?_⟩
-        rw [← hmul_k, hk']
-        ring
-      have ha_ge_w : w ≤ (a : ℝ) := by
-        by_contra hlt_w
-        have hlt_w' : (a : ℝ) < w := lt_of_not_ge hlt_w
-        apply ha_notW
-        refine mem_filter.mpr ⟨mem_range.mpr ?_, ha_pr, ha_gt2, hlt_w'⟩
-        have : a ≤ ⌊w⌋₊ := Nat.le_floor hlt_w'.le
-        omega
-      exact hsqf ⟨a, lt_of_lt_of_le hyw ha_ge_w, ha2_dvd⟩
-    refine mem_filter.mpr ⟨?_, hab, hbc, hprime_factors, by rwa [hprod_eq]⟩
-    exact mem_product.mpr ⟨mem_singleton_self n, mem_product.mpr ⟨ha_R, mem_product.mpr ⟨hb_R,
-      mem_product.mpr ⟨hc_R, mem_Icc.mpr ⟨hk_pos, hk_le⟩⟩⟩⟩⟩
-  have hfiber_disj : Set.PairwiseDisjoint (Pgood : Set ℕ) fiber := by
-    intro p₁ hp₁ p₂ hp₂ hne
-    change Disjoint (fiber p₁) (fiber p₂)
-    rw [Finset.disjoint_left]
-    intro t ht₁ ht₂
-    have heq1 : t.1 * (t.2.1 * t.2.2.1 * t.2.2.2.1 * t.2.2.2.2) - 2 = p₁ := by
-      have hp_filt := mem_filter.mp (mem_coe.mp hp₁)
-      have hndvd : n ∣ p₁ + 2 := (mem_filter.mp hp_filt.1).2
-      have h3 : 3 ≤ (S p₁).card := hp_filt.2.2.2
-      simp only [fiber, dif_pos h3, mem_image] at ht₁
-      obtain ⟨c, hc_mem, rfl⟩ := ht₁
-      have hne1 : (S p₁).Nonempty := Finset.card_pos.mp (by omega)
-      set a := (S p₁).min' hne1
-      have ha_S : a ∈ S p₁ := Finset.min'_mem _ hne1
-      have hne2 : ((S p₁).erase a).Nonempty := by
-        rw [← Finset.card_pos, Finset.card_erase_of_mem ha_S]
-        omega
-      set b := ((S p₁).erase a).min' hne2
-      have hb_erase : b ∈ (S p₁).erase a := Finset.min'_mem _ hne2
-      have hb_S : b ∈ S p₁ := (mem_erase.mp hb_erase).2
-      have hc_erase : c ∈ (S p₁).erase a := (mem_erase.mp hc_mem).2
-      have hc_S : c ∈ S p₁ := (mem_erase.mp hc_erase).2
-      have hab : a ≠ b := (mem_erase.mp hb_erase).1.symm
-      have hac : a ≠ c := (mem_erase.mp hc_erase).1.symm
-      have hbc : b ≠ c := (mem_erase.mp hc_mem).1.symm
-      have ha_pr : a.Prime := (mem_filter.mp (mem_sdiff.mp (mem_filter.mp ha_S).1).1).2.1
-      have hb_pr : b.Prime := (mem_filter.mp (mem_sdiff.mp (mem_filter.mp hb_S).1).1).2.1
-      have hc_pr : c.Prime := (mem_filter.mp (mem_sdiff.mp (mem_filter.mp hc_S).1).1).2.1
-      have habc : a * b * c ∣ (p₁ + 2) / n :=
-        prime_dvd_mul_of_coprime_distinct ha_pr hb_pr hc_pr hab hac hbc
-          (mem_filter.mp ha_S).2 (mem_filter.mp hb_S).2 (mem_filter.mp hc_S).2
-      change n * (a * b * c * ((p₁ + 2) / n / (a * b * c))) - 2 = p₁
-      rw [Nat.mul_div_cancel' habc, Nat.mul_div_cancel' hndvd]
-      omega
-    have heq2 : t.1 * (t.2.1 * t.2.2.1 * t.2.2.2.1 * t.2.2.2.2) - 2 = p₂ := by
-      have hp_filt := mem_filter.mp (mem_coe.mp hp₂)
-      have hndvd : n ∣ p₂ + 2 := (mem_filter.mp hp_filt.1).2
-      have h3 : 3 ≤ (S p₂).card := hp_filt.2.2.2
-      simp only [fiber, dif_pos h3, mem_image] at ht₂
-      obtain ⟨c, hc_mem, rfl⟩ := ht₂
-      have hne1 : (S p₂).Nonempty := Finset.card_pos.mp (by omega)
-      set a := (S p₂).min' hne1
-      have ha_S : a ∈ S p₂ := Finset.min'_mem _ hne1
-      have hne2 : ((S p₂).erase a).Nonempty := by
-        rw [← Finset.card_pos, Finset.card_erase_of_mem ha_S]
-        omega
-      set b := ((S p₂).erase a).min' hne2
-      have hb_erase : b ∈ (S p₂).erase a := Finset.min'_mem _ hne2
-      have hb_S : b ∈ S p₂ := (mem_erase.mp hb_erase).2
-      have hc_erase : c ∈ (S p₂).erase a := (mem_erase.mp hc_mem).2
-      have hc_S : c ∈ S p₂ := (mem_erase.mp hc_erase).2
-      have hab : a ≠ b := (mem_erase.mp hb_erase).1.symm
-      have hac : a ≠ c := (mem_erase.mp hc_erase).1.symm
-      have hbc : b ≠ c := (mem_erase.mp hc_mem).1.symm
-      have ha_pr : a.Prime := (mem_filter.mp (mem_sdiff.mp (mem_filter.mp ha_S).1).1).2.1
-      have hb_pr : b.Prime := (mem_filter.mp (mem_sdiff.mp (mem_filter.mp hb_S).1).1).2.1
-      have hc_pr : c.Prime := (mem_filter.mp (mem_sdiff.mp (mem_filter.mp hc_S).1).1).2.1
-      have habc : a * b * c ∣ (p₂ + 2) / n :=
-        prime_dvd_mul_of_coprime_distinct ha_pr hb_pr hc_pr hab hac hbc
-          (mem_filter.mp ha_S).2 (mem_filter.mp hb_S).2 (mem_filter.mp hc_S).2
-      change n * (a * b * c * ((p₂ + 2) / n / (a * b * c))) - 2 = p₂
-      rw [Nat.mul_div_cancel' habc, Nat.mul_div_cancel' hndvd]
-      omega
-    exact hne (heq1.symm.trans heq2)
-  calc
-    ∑ p ∈ Pgood, ((S p).card - 2)
-        = ∑ p ∈ Pgood, (fiber p).card := sum_congr rfl fun p hp => (hfiber_card p hp).symm
-    _ = (Pgood.biUnion fiber).card := (Finset.card_biUnion hfiber_disj).symm
-    _ ≤ T.card := Finset.card_le_card (Finset.biUnion_subset.mpr hfiber_sub)
+    refine ⟨?_, he⟩
+    apply mem_filter.mpr
+    refine ⟨mem_product.mpr ⟨hqQ, mem_product.mpr ⟨h₁, mem_product.mpr ⟨h₂,
+      mem_product.mpr ⟨h₃, mem_Icc.mpr ⟨hn, hnm.trans ?_⟩⟩⟩⟩⟩, ?_⟩
+    · exact (Nat.div_le_self _ _).trans
+        (Nat.add_le_add_right (mem_Ioc.mp (mem_filter.mp hpP).1).2 _)
+    · refine ⟨h₁₂, h₂₃, hrough, ?_⟩
+      change switchedShift (f a) ∈ shellPrimes x
+      rwa [he]
+  have hinj : Set.InjOn f (↑I : Set (Σ _ : ℕ × ℕ, ℕ)) := by
+    intro a ha b hb he
+    have hq : a.1.1 = b.1.1 := congrArg (fun t : ℕ × ℕ × ℕ × ℕ × ℕ => t.1) he
+    have hp : a.1.2 = b.1.2 := (data a (mem_coe.mp ha)).2.symm.trans
+      ((congrArg switchedShift he).trans (data b (mem_coe.mp hb)).2)
+    have hr : a.2 = b.2 := congrArg (fun t => t.2.2.2.1) he
+    rcases a with ⟨⟨qa, pa⟩, ra⟩
+    rcases b with ⟨⟨qb, pb⟩, rb⟩
+    dsimp only at hq hp hr
+    subst qb
+    subst pb
+    subst rb
+    rfl
+  have hh := card_le_card_of_injOn f (fun a ha => (data a (mem_coe.mp ha)).1) hinj
+  change I.card ≤ _ at hh
+  rw [card_sigma] at hh
+  exact_mod_cast hh
+
+
+private def raw (x w z y:ℝ)(n:ℕ):ℝ :=
+  ∑p∈(shellPrimes x).filter (fun p=>n∣p+2), let m:=(p+2)/n
+    if m.Coprime ((oddSievePrimes w).prod id)∧¬(∃r:ℕ,y<(r:ℝ)∧r^2∣m)
+    then ((((switchingPrimes w z).filter fun q=>q∣m).card-2:ℕ):ℝ) else 0
+
+private theorem raw_eq (x w z y:ℝ)(n:ℕ) :
+    raw x w z y n=∑a∈(switchingShellPairs x w {n}).filter (fun a=>¬bad y a),
+          ((switchThirdPrimes ((a.2+2)/a.1) w z).card:ℝ) := by
+  classical
+  unfold raw
+  rw [Finset.sum_filter]
+  unfold switchingShellPairs
+  rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_product, Finset.sum_singleton]
+  simp only [bad, switchThirdPrimes_card, switchingMarks, ite_and]
+
+theorem bound (x w z y:ℝ)(hx:2≤x)(hw:3≤w)(hy:y<w)(n:ℕ) :
+    raw x w z y n≤((switchedShellTuples x w z {n}).card:ℝ) :=
+  (raw_eq x w z y n).le.trans (good_switching_excess_le hx hw hy {n})
+end H1AstraGood67
+
+theorem OMA.solution : OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H3_R1_H4_R1_H2_R1_H2_R2_H2_R1_H2_R1_H4_R1_H2_R1_H2_R1.H1 := by
+  classical
+  exact H1AstraGood67.bound
+end

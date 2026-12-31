@@ -45,7 +45,7 @@ private theorem orderedPaths {Ω : Type*} [m : MeasurableSpace Ω]
       obtain ⟨hw, heps⟩ := hw
       rcases Nat.eq_or_lt_of_le hn with rfl | hn
       · exact add_pos_of_pos_of_nonneg (mul_pos hβ (ih hw N le_rfl)) heps
-      · exact ih hw n (Nat.le_of_lt_succ hn)
+      · grind
   let K := C * (y-x)
   have hK : 0 ≤ K := mul_nonneg hC (sub_nonneg.mpr hxy)
   have hlimit : Tendsto (fun N : ℕ => (K * (1-β)⁻¹) * β^N) atTop (𝓝 0) := by
@@ -62,19 +62,16 @@ private theorem orderedPaths {Ω : Type*} [m : MeasurableSpace Ω]
     have sub : bad j ⊆ S N ∩ {ω | a ω < ε (n+1) ω ∧ ε (n+1) ω ≤ b ω} := by
       rintro ω ⟨hs,hn⟩
       refine ⟨hs, ?_⟩
-      have hy : 0 < path ε β y (n+1) ω := by
-        by_contra! h
-        exact hn (iff_of_false (not_lt.mpr ((horder _ _).trans h)) (not_lt.mpr h))
+      have hy : 0 < path ε β y (n+1) ω := by grind
       have hx' : path ε β x (n+1) ω ≤ 0 := le_of_not_gt (fun h => hn (iff_of_true h hy))
       simp only [path] at hy hx'
-      dsimp [a,b]; constructor <;> linarith
+      grind
     have gap : ∀ ω, b ω - a ω ≤ β^n * (y-x) := by
       intro ω
-      have heq : b ω - a ω = β * (β^n * (y-x)) := by
-        dsimp [a,b]; linear_combination β * hgap n ω
+      have heq : b ω - a ω = β * (β^n * (y-x)) := by grind
       rw [heq]
       exact mul_le_of_le_one_left (mul_nonneg (pow_nonneg hβ.le n) (sub_nonneg.mpr hxy)) hlt.le
-    have eq : C*(β^n*(y-x)) = A*β^j := by dsimp [n,A,K]; rw [pow_add]; ring
+    have eq : C*(β^n*(y-x)) = A*β^j := by grind
     exact (measure_mono sub).trans (eq ▸ hbound n _ a b _ hm ((hp y n).const_mul (-β))
       ((hp x n).const_mul (-β)) gap)
   have hsum := (hasSum_geometric_of_lt_one hβ.le hlt).mul_left A
@@ -82,7 +79,7 @@ private theorem orderedPaths {Ω : Type*} [m : MeasurableSpace Ω]
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun j => mul_nonneg hA (pow_nonneg hβ.le j)) hsum.summable,
       hsum.tsum_eq, ← ENNReal.ofReal_one]
     apply (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mpr
-    dsimp [A]; linarith only [show K * β^N * (1-β)⁻¹ = K*(1-β)⁻¹*β^N by ring, hN]
+    grind
   have hbadUnion : μ (⋃ j, bad j) < μ (S N) := by
     calc
       μ (⋃ j, bad j) ≤ ∑' j, μ (bad j) := measure_iUnion_le _
@@ -96,10 +93,7 @@ private theorem orderedPaths {Ω : Type*} [m : MeasurableSpace Ω]
     by_cases h : ∀ n, 0 < path ε β x n ω ↔ 0 < path ε β y n ω
     · exact Or.inl h
     · obtain ⟨n,hn⟩ := not_forall.mp h
-      have hl : N < n := by
-        by_contra! hle
-        have hx' := hprefix N hs n hle
-        exact hn (iff_of_true hx' (hx'.trans_le (horder n ω)))
+      have hl : N < n := by grind
       obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le' (Nat.succ_le_of_lt hl)
       exact Or.inr (mem_iUnion.mpr ⟨j, hs, by simpa [Nat.add_comm,Nat.add_left_comm,Nat.add_assoc] using hn⟩)
   have hh := (measure_mono (μ := μ) sub).trans (measure_union_le _ _)

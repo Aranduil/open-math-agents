@@ -1,131 +1,107 @@
 import OMAStatements.S_mo_330890
-import Mathlib
 
+namespace OMA.Mo330890
 open Finset OMA.S_mo_330890
 
-lemma OMA.supcount330890 {α : Type*} [Fintype α] [DecidableEq α] (M : Finset α) (r : ℕ) :
-    ((univ.powersetCard r).filter (fun T => M ⊆ T)).card ≤
-      (Fintype.card α - M.card).choose (r - M.card) := by
-  have h1 : ((univ \ M).powersetCard (r - M.card)).card = (Fintype.card α - M.card).choose (r - M.card) := by
-    rw [card_powersetCard, card_sdiff_of_subset (subset_univ M), card_univ]
-  rw [← h1]
-  apply card_le_card_of_injOn (fun T => T \ M)
-  · intro T hT
-    simp only [coe_filter, mem_powersetCard, Set.mem_setOf_eq] at hT
-    simp only [mem_coe, mem_powersetCard]
-    refine ⟨sdiff_subset_sdiff (subset_univ T) le_rfl, ?_⟩
-    rw [card_sdiff_of_subset hT.2, hT.1.2]
-  · intro T1 hT1 T2 hT2 heq
-    simp only [coe_filter, mem_powersetCard, Set.mem_setOf_eq] at hT1 hT2
-    simp only at heq
-    rw [← sdiff_union_of_subset hT1.2, ← sdiff_union_of_subset hT2.2, heq]
+lemma card_le_of_cover {V : Type*} [Fintype V] {a b : ℕ}
+    (hab : a ≤ b) (A B : Finset (Finset V))
+    (hA : ∀ s ∈ A, s.card = a) (hB : ∀ t ∈ B, t.card = b)
+    (hcover : ∀ t ∈ B, ∃ s ∈ A, s ⊆ t) :
+    B.card ≤ A.card * (Fintype.card V - a).choose (b - a) := by
+  classical
+  let extensions (s : Finset V) := (univ.powersetCard b).filter (s ⊆ ·)
+  have hsub : B ⊆ A.biUnion extensions := by
+    intro t ht
+    obtain ⟨s, hs, hst⟩ := hcover t ht
+    exact mem_biUnion.mpr ⟨s, hs,
+      mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, hB t ht⟩, hst⟩⟩
+  refine (card_le_card hsub).trans (card_biUnion_le_card_mul _ _ _ ?_)
+  intro s hs
+  dsimp [extensions]
+  rw [card_filter_powersetCard_subset _ _ _ (subset_univ _) (by rwa [hA s hs]),
+    card_univ, hA s hs]
 
-lemma OMA.monoimg330890 {α β : Type*} [DecidableEq α] [DecidableEq β] (k : ℕ)
-    (c : Finset β → Bool) (g : α → β) (s : Finset α) (hinj : Set.InjOn g s)
-    (hmono : Mono k (fun e => c (e.image g)) s) : Mono k c (s.image g) := by
-  obtain ⟨b, hb⟩ := hmono
-  refine ⟨b, fun e he hek => ?_⟩
-  let e' := s.filter (fun a => g a ∈ e)
-  have himg : e'.image g = e := by
-    ext y
-    constructor
-    · intro hy
-      obtain ⟨a, ha, rfl⟩ := mem_image.mp hy
-      exact (mem_filter.mp ha).2
-    · intro hy
-      obtain ⟨a, ha, rfl⟩ := mem_image.mp (he hy)
-      exact mem_image.mpr ⟨a, mem_filter.mpr ⟨ha, hy⟩, rfl⟩
-  have hcard : e'.card = k := by
-    rw [← hek, ← himg, card_image_of_injOn (hinj.mono (fun a ha => (mem_filter.mp ha).1))]
-  have := hb e' (filter_subset _ _) hcard
-  simp only [himg] at this
-  exact this
+lemma mem_monoSets {V : Type*} [Fintype V] {k n : ℕ} {c : Finset V → Bool}
+    {s : Finset V} : s ∈ monoSets k n c ↔ s.card = n ∧ Mono k c s := by
+  classical
+  simp [monoSets]
+
+lemma ramsey_subset {k n R : ℕ} (hR : RamseyAt k n R) {V : Type*}
+    (c : Finset V → Bool) (t : Finset V) (ht : t.card = R) :
+    ∃ s : Finset V, s ⊆ t ∧ s.card = n ∧ Mono k c s := by
+  classical
+  let f : Fin R → V := fun i => (t.equivFinOfCardEq ht).symm i
+  have hf : Function.Injective f := fun _ _ h =>
+    (t.equivFinOfCardEq ht).symm.injective (Subtype.ext h)
+  obtain ⟨u, hu, b, hb⟩ := hR (fun e => c (e.image f))
+  refine ⟨u.image f, image_subset_iff.mpr (fun i _ => ((t.equivFinOfCardEq ht).symm i).property),
+    (card_image_of_injective u hf).trans hu, b, ?_⟩
+  intro e he hek
+  obtain ⟨d, hd, rfl⟩ := subset_image_iff.mp he
+  exact hb d hd (by simpa only [card_image_of_injective d hf] using hek)
+
+
+lemma blowup_cover {k n h m : ℕ} (hbad : ¬ RamseyAt k n h) :
+    ∃ (c : Finset (Fin h × Fin m) → Bool) (pairs : Finset (Finset (Fin h × Fin m))),
+      pairs.card ≤ h * m.choose 2 ∧
+      (∀ p ∈ pairs, p.card = 2) ∧
+      (∀ s, s.card = n → Mono k c s → ∃ p ∈ pairs, p ⊆ s) := by
+  classical
+  simp only [RamseyAt, not_forall, not_exists] at hbad
+  obtain ⟨d, hd⟩ := hbad
+  let fiberPairs (i : Fin h) : Finset (Finset (Fin h × Fin m)) :=
+    ((univ : Finset (Fin m)).powersetCard 2).image (fun p => p.image (Prod.mk i))
+  refine ⟨fun e => d (e.image Prod.fst), univ.biUnion fiberPairs, ?_, ?_, ?_⟩
+  · simpa only [card_univ, Fintype.card_fin] using
+      (card_biUnion_le_card_mul univ fiberPairs (m.choose 2) (fun i _ => by
+        dsimp [fiberPairs]
+        exact card_image_le.trans (by simp)))
+  · intro p hp
+    obtain ⟨i, _, hi⟩ := mem_biUnion.mp hp
+    obtain ⟨q, hq, rfl⟩ := mem_image.mp hi
+    rw [card_image_of_injective q (fun _ _ hxy => congrArg Prod.snd hxy)]
+    exact (mem_powersetCard.mp hq).2
+  · intro s hs hm
+    have hinj : ¬ Set.InjOn Prod.fst (s : Set (Fin h × Fin m)) := by
+      intro hi
+      apply hd (s.image Prod.fst)
+      refine ⟨(card_image_of_injOn hi).trans hs, ?_⟩
+      obtain ⟨b, hb⟩ := hm
+      refine ⟨b, ?_⟩
+      intro e he hek
+      obtain ⟨a, ha, rfl⟩ := subset_image_iff.mp he
+      exact hb a ha (by rwa [card_image_of_injOn (hi.mono (coe_subset.mpr ha))] at hek)
+    unfold Set.InjOn at hinj
+    push Not at hinj
+    obtain ⟨x, hx, y, hy, hxy, hne⟩ := hinj
+    have hsnd : x.2 ≠ y.2 := fun he => hne (Prod.ext hxy he)
+    refine ⟨{x, y}, mem_biUnion.mpr ⟨x.1, mem_univ _, ?_⟩, ?_⟩
+    · refine mem_image.mpr ⟨{x.2, y.2}, mem_powersetCard.mpr ⟨subset_univ _, card_pair hsnd⟩, ?_⟩
+      have hyx : (x.1, y.2) = y := Prod.ext hxy rfl
+      simp [hyx]
+    · exact insert_subset_iff.mpr ⟨hx, singleton_subset_iff.mpr hy⟩
+
+end OMA.Mo330890
+
+open OMA.S_mo_330890 OMA.Mo330890 Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_330890.main := by
-  intro k n hk hkn
   classical
-  have hmem : ∀ {V : Type} [Fintype V] (c : Finset V → Bool) (M : Finset V),
-      M ∈ monoSets k n c ↔ M.card = n ∧ Mono k c M := by
-    intro V _ c M
-    unfold monoSets
-    simp [mem_filter, mem_powersetCard]
+  intro k n hk hkn
   constructor
-  · intro R N hnR hRN hR c
-    have hcover : ∀ T ∈ (univ : Finset (Fin N)).powersetCard R, ∃ M ∈ monoSets k n c, M ⊆ T := by
-      intro T hT
-      have hTc : T.card = R := (mem_powersetCard.mp hT).2
-      let emb := T.orderEmbOfFin hTc
-      obtain ⟨s, hs, hmono⟩ := hR (fun e => c (e.image emb))
-      refine ⟨s.image emb, (hmem c _).mpr ⟨?_, ?_⟩, ?_⟩
-      · rw [card_image_of_injective _ emb.injective, hs]
-      · exact OMA.monoimg330890 k c emb s (emb.injective.injOn) hmono
-      · intro y hy
-        obtain ⟨i, _, rfl⟩ := mem_image.mp hy
-        exact T.orderEmbOfFin_mem hTc i
-    calc N.choose R = ((univ : Finset (Fin N)).powersetCard R).card := by
-          rw [card_powersetCard, card_univ, Fintype.card_fin]
-      _ ≤ ((monoSets k n c).biUnion
-            (fun M => ((univ : Finset (Fin N)).powersetCard R).filter (fun T => M ⊆ T))).card := by
-          apply card_le_card
-          intro T hT
-          obtain ⟨M, hM, hMT⟩ := hcover T hT
-          exact mem_biUnion.mpr ⟨M, hM, mem_filter.mpr ⟨hT, hMT⟩⟩
-      _ ≤ ∑ M ∈ monoSets k n c,
-            (((univ : Finset (Fin N)).powersetCard R).filter (fun T => M ⊆ T)).card := card_biUnion_le
-      _ ≤ ∑ M ∈ monoSets k n c, (N - n).choose (R - n) := by
-          apply sum_le_sum
-          intro M hM
-          have hMc := ((hmem c M).mp hM).1
-          have := OMA.supcount330890 M R
-          rwa [Fintype.card_fin, hMc] at this
-      _ = _ := by rw [sum_const, smul_eq_mul]
-  · intro h hnot m
-    obtain ⟨c0, hc0⟩ : ∃ c0 : Finset (Fin h) → Bool, ∀ s : Finset (Fin h), s.card = n → ¬ Mono k c0 s := by
-      unfold RamseyAt at hnot
-      push_neg at hnot
-      exact hnot
-    refine ⟨fun e => c0 (e.image Prod.fst), ?_⟩
-    let P : Finset (Finset (Fin h × Fin m)) := (univ : Finset (Fin h)).biUnion
-      (fun i => (({i} : Finset (Fin h)) ×ˢ (univ : Finset (Fin m))).powersetCard 2)
-    have hPcard : P.card ≤ h * m.choose 2 := by
-      calc P.card ≤ ∑ i : Fin h, ((({i} : Finset (Fin h)) ×ˢ (univ : Finset (Fin m))).powersetCard 2).card :=
-            card_biUnion_le
-        _ = h * m.choose 2 := by simp [card_powersetCard, card_product]
-    have hP2 : ∀ e ∈ P, e.card = 2 := by
-      intro e he
-      obtain ⟨i, _, hi⟩ := mem_biUnion.mp he
-      exact (mem_powersetCard.mp hi).2
-    have hcover : ∀ s ∈ monoSets k n (fun e => c0 (e.image Prod.fst)), ∃ e ∈ P, e ⊆ s := by
-      intro s hs
-      obtain ⟨hs1, hsm⟩ := (hmem _ s).mp hs
-      by_contra hno
-      push_neg at hno
-      have hinj : Set.InjOn Prod.fst (s : Set (Fin h × Fin m)) := by
-        intro a ha b hb hab
-        by_contra hne
-        apply hno {a, b} (mem_biUnion.mpr ⟨a.1, mem_univ _, mem_powersetCard.mpr ⟨?_, card_pair hne⟩⟩)
-        · exact insert_subset_iff.mpr ⟨ha, singleton_subset_iff.mpr hb⟩
-        · intro y hy
-          rcases mem_insert.mp hy with rfl | hy
-          · exact mem_product.mpr ⟨mem_singleton_self _, mem_univ _⟩
-          · rw [mem_singleton.mp hy]
-            exact mem_product.mpr ⟨mem_singleton.mpr hab.symm, mem_univ _⟩
-      apply hc0 (s.image Prod.fst) (by rw [card_image_of_injOn hinj, hs1])
-      exact OMA.monoimg330890 k c0 Prod.fst s hinj hsm
-    calc (monoSets k n (fun e => c0 (e.image Prod.fst))).card
-        ≤ (P.biUnion (fun e => ((univ : Finset (Fin h × Fin m)).powersetCard n).filter
-            (fun T => e ⊆ T))).card := by
-          apply card_le_card
-          intro s hs
-          obtain ⟨e, he, hes⟩ := hcover s hs
-          refine mem_biUnion.mpr ⟨e, he, mem_filter.mpr ⟨?_, hes⟩⟩
-          exact mem_powersetCard.mpr ⟨subset_univ _, ((hmem _ s).mp hs).1⟩
-      _ ≤ ∑ e ∈ P, (((univ : Finset (Fin h × Fin m)).powersetCard n).filter (fun T => e ⊆ T)).card :=
-          card_biUnion_le
-      _ ≤ ∑ e ∈ P, (h * m - 2).choose (n - 2) := by
-          apply sum_le_sum
-          intro e he
-          have := OMA.supcount330890 e n
-          rwa [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, hP2 e he] at this
-      _ = P.card * (h * m - 2).choose (n - 2) := by rw [sum_const, smul_eq_mul]
-      _ ≤ _ := Nat.mul_le_mul_right _ hPcard
+  · intro R N hnR _ hR c
+    have h := card_le_of_cover hnR (monoSets k n c)
+      ((univ : Finset (Fin N)).powersetCard R)
+      (fun _ hs => (mem_monoSets.mp hs).1) (fun _ ht => (mem_powersetCard.mp ht).2)
+      (fun t ht => by
+        obtain ⟨s, hst, hs, hm⟩ := ramsey_subset hR c t (mem_powersetCard.mp ht).2
+        exact ⟨s, mem_monoSets.mpr ⟨hs, hm⟩, hst⟩)
+    simpa only [card_powersetCard, card_univ, Fintype.card_fin] using h
+  · intro h hbad m
+    obtain ⟨c, pairs, hpairs, hcard, hcover⟩ := blowup_cover (m := m) hbad
+    refine ⟨c, ?_⟩
+    have hbound := card_le_of_cover (hk.trans hkn) pairs (monoSets k n c)
+      hcard (fun _ hs => (mem_monoSets.mp hs).1) (fun s hs =>
+        hcover s (mem_monoSets.mp hs).1 (mem_monoSets.mp hs).2)
+    simpa only [Fintype.card_prod, Fintype.card_fin] using
+      hbound.trans (Nat.mul_le_mul_right _ hpairs)

@@ -30,10 +30,7 @@ lemma T_mul (n : ℕ) :
     PowerSeries.map (Int.castRingHom (ZMod 2)) (summand n) * (1 + X ^ (n + 1)) = X ^ n := by
   have h := congrArg (PowerSeries.map (Int.castRingHom (ZMod 2))) (summand_mul n)
   simp only [map_mul, map_pow, map_add, map_sub, map_one, PowerSeries.map_X] at h
-  have hneg : (1 - (X : PowerSeries (ZMod 2)) ^ (n + 1)) = 1 + X ^ (n + 1) := by
-    ext j
-    simp only [map_sub, map_add]
-    rw [sub_eq_add_neg, ZMod.neg_eq_self_mod_two]
+  have hneg : (1 - (X : PowerSeries (ZMod 2)) ^ (n + 1)) = 1 + X ^ (n + 1) := by aesop
   rw [hneg, pow_succ, ← mul_assoc] at h
   have hne : ((1 : PowerSeries (ZMod 2)) + X ^ (n + 1)) ^ n ≠ 0 := by
     apply pow_ne_zero
@@ -64,16 +61,12 @@ lemma coeff_T (n j : ℕ) :
       have hdvd : (n + 1 ∣ j - (n + 1) + 1) ↔ (n + 1 ∣ j + 1) := by
         have e : j + 1 = (j - (n + 1) + 1) + (n + 1) := by omega
         rw [e]
-        exact Nat.dvd_add_self_right.symm
+        simp
       have hjn : j ≠ n := by omega
       rw [if_neg hjn] at h
       by_cases hd : n + 1 ∣ j + 1
-      · rw [if_pos hd]
-        rw [if_pos (hdvd.mpr hd)] at h
-        exact hz _ h
-      · rw [if_neg hd]
-        rw [if_neg (fun h' => hd (hdvd.mp h')), add_zero] at h
-        exact h
+      · grind
+      · grind
     · rw [if_neg hj, add_zero] at h
       rw [h]
       by_cases hjn : j = n
@@ -113,15 +106,11 @@ lemma card_divisors_mod2 (N : ℕ) (hN : 0 < N) :
       simp only [mem_filter, Nat.mem_divisors, mem_singleton]
       constructor
       · exact fun h => Nat.mul_self_inj.mp h.2
-      · rintro rfl
-        exact ⟨⟨Dvd.intro _ rfl, hN.ne'⟩, rfl⟩
+      · simp_all
     rw [hset]
     simp
   · rw [if_neg hsq]
-    have hset : N.divisors.filter (fun d => d * d = N) = ∅ := by
-      ext d
-      simp only [mem_filter, notMem_empty, iff_false, not_and]
-      exact fun _ h => hsq ⟨d, h.symm⟩
+    have hset : N.divisors.filter (fun d => d * d = N) = ∅ := by aesop
     rw [hset]
     simp
 

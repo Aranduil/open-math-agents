@@ -1,519 +1,178 @@
 import OMAStatements.S_oeis_a280415
-import Mathlib
 
-namespace OMA.Helpers_oeis_a280415
-open OMA.S_oeis_a280415
-
-def cl : ℕ → ℤ → ℤ → Bool
-  | 0 => fun i j => decide (i = 0 ∧ j = 0)
-  | t + 1 => fun i j => Nat.testBit 262 ((cl t i j).toNat + 2 * ((cl t (i + 1) j).toNat +
-      (cl t (i - 1) j).toNat + (cl t i (j + 1)).toNat + (cl t i (j - 1)).toNat))
-
-def R (c r l u d : Bool) : Bool := Nat.testBit 262 (c.toNat + 2 * (r.toNat + l.toNat + u.toNat + d.toNat))
-
-theorem cell_succ (t : ℕ) (i j : ℤ) : cl (t + 1) i j = R (cl t i j) (cl t (i + 1) j)
-    (cl t (i - 1) j) (cl t i (j + 1)) (cl t i (j - 1)) := rfl
-
-def bg (_t : ℕ) : Bool := false
-
-theorem cone : ∀ t : ℕ, ∀ x y : ℤ, (t : ℤ) < |x| + |y| → cl t x y = bg t := by
-  intro t
-  induction t with
-  | zero =>
-    intro x y h
-    show decide (x = 0 ∧ y = 0) = false
-    simp only [decide_eq_false_iff_not, not_and]
-    intro hx hy; subst hx hy; simp at h
-  | succ t ih =>
-    intro x y h
-    push_cast at h
-    rw [cell_succ, ih x y (by omega),
-      ih (x + 1) y (by cases abs_cases x <;> cases abs_cases (x + 1) <;> cases abs_cases y <;> omega),
-      ih (x - 1) y (by cases abs_cases x <;> cases abs_cases (x - 1) <;> cases abs_cases y <;> omega),
-      ih x (y + 1) (by cases abs_cases x <;> cases abs_cases (y + 1) <;> cases abs_cases y <;> omega),
-      ih x (y - 1) (by cases abs_cases x <;> cases abs_cases (y - 1) <;> cases abs_cases y <;> omega)]
-    show R false false false false false = false
-    decide
-
-theorem symm : ∀ t : ℕ, ∀ x y : ℤ, cl t (-x) y = cl t x y := by
-  intro t
-  induction t with
-  | zero => intro x y; show decide (-x = 0 ∧ y = 0) = decide (x = 0 ∧ y = 0); simp
-  | succ t ih =>
-    intro x y
-    rw [cell_succ, cell_succ, ih, show -x + 1 = -(x - 1) by ring, ih, show -x - 1 = -(x + 1) by ring, ih, ih, ih]
-    unfold R; congr 2; omega
-
-theorem swap : ∀ t : ℕ, ∀ x y : ℤ, cl t x y = cl t y x := by
-  intro t
-  induction t with
-  | zero => intro x y; show decide (x = 0 ∧ y = 0) = decide (y = 0 ∧ x = 0); simp [and_comm]
-  | succ t ih =>
-    intro x y
-    rw [cell_succ, cell_succ, ih x y, ih (x + 1) y, ih (x - 1) y, ih x (y + 1), ih x (y - 1)]
-    unfold R; congr 2; omega
-
-theorem negy (t : ℕ) (x y : ℤ) : cl t x (-y) = cl t x y := by
-  rw [swap, symm, swap]
-
-/-- window coordinates: `u = x + t`. -/
-def nb (t : ℕ) (u y : ℤ) : Bool := cl t (u - t) y
-
-theorem nb_succ (t : ℕ) (u y : ℤ) : nb (t + 1) u y = R (nb t (u - 1) y) (nb t u y) (nb t (u - 2) y)
-    (nb t (u - 1) (y + 1)) (nb t (u - 1) (y - 1)) := by
-  unfold nb
-  rw [cell_succ]
-  have e0 : u - ((t + 1 : ℕ) : ℤ) = (u - 1) - t := by push_cast; ring
-  have e1 : u - ((t + 1 : ℕ) : ℤ) + 1 = u - t := by push_cast; ring
-  have e2 : u - ((t + 1 : ℕ) : ℤ) - 1 = (u - 2) - t := by push_cast; ring
-  rw [e1, e2, e0]
-
-theorem nb_neg (t : ℕ) (u y : ℤ) (h : u < 0) : nb t u y = bg t := by
-  unfold nb; apply cone; cases abs_cases (u - t) <;> cases abs_cases y <;> omega
-
-def newRow (D : ℕ) (b : Bool) (rc ra rb : ℕ) : ℕ :=
-  let M := 2 ^ (D + 1) - 1
-  let f1 := if b then 1 else 0
-  let f2 := if b then 3 else 0
-  let c := ((rc <<< 1) ||| f1) &&& M
-  let r := rc &&& M
-  let l := ((rc <<< 2) ||| f2) &&& M
-  let u := ((ra <<< 1) ||| f1) &&& M
-  let d := ((rb <<< 1) ||| f1) &&& M
-  let s0 := r ^^^ l ^^^ u ^^^ d
-  let a2 := (r &&& l) ||| (r &&& u) ||| (r &&& d) ||| (l &&& u) ||| (l &&& d) ||| (u &&& d)
-  let a3 := (r &&& l &&& u) ||| (r &&& l &&& d) ||| (r &&& u &&& d) ||| (l &&& u &&& d)
-  let e0 := M ^^^ (r ||| l ||| u ||| d)
-  let e1 := s0 &&& (M ^^^ a2)
-  let e2 := a2 &&& (M ^^^ a3)
-  let e3 := s0 &&& a2
-  let e4 := r &&& l &&& u &&& d
-  let nc := M ^^^ c
-  (c &&& e0) ||| (nc &&& e1) ||| (nc &&& e4)
-
-theorem R_formula (c r l u d : Bool) :
-    ((c && (true ^^ (r || l || u || d))) || ((true ^^ c) && ((r ^^ l ^^ u ^^ d) && (true ^^ ((r && l) || (r && u) || (r && d) || (l && u) || (l && d) || (u && d))))) || ((true ^^ c) && (r && l && u && d))) = R c r l u d := by
-  cases c <;> cases r <;> cases l <;> cases u <;> cases d <;> decide
-
-theorem newRow_bit (D : ℕ) (b : Bool) (rc ra rb k : ℕ) (hk : k ≤ D) :
-    (newRow D b rc ra rb).testBit k = R (if 1 ≤ k then rc.testBit (k - 1) else b) (rc.testBit k)
-      (if 2 ≤ k then rc.testBit (k - 2) else b) (if 1 ≤ k then ra.testBit (k - 1) else b)
-      (if 1 ≤ k then rb.testBit (k - 1) else b) := by
-  have hM : (2 ^ (D + 1) - 1 : ℕ).testBit k = true := by
-    rw [Nat.testBit_two_pow_sub_one]; exact decide_eq_true (by omega)
-  have h1 : (if b then 1 else 0 : ℕ).testBit k = (decide (k = 0) && b) := by
-    cases b
-    · simp
-    · rw [if_pos rfl, show (1 : ℕ) = 2 ^ 0 from rfl, Nat.testBit_two_pow]; simp [eq_comm]
-  have h3 : (if b then 3 else 0 : ℕ).testBit k = (decide (k < 2) && b) := by
-    cases b
-    · simp
-    · rw [if_pos rfl, show (3 : ℕ) = 2 ^ 2 - 1 from rfl, Nat.testBit_two_pow_sub_one]; simp
-  simp only [newRow, Nat.testBit_xor, Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftLeft, hM, h1, h3,
-    Bool.and_true]
-  rw [← R_formula]
-  rcases k with _ | _ | k <;> simp
-
-def step (D : ℕ) (b : Bool) (w : List ℕ) : List ℕ :=
-  (List.range (2 * D + 1)).map fun yi =>
-    newRow D b (w.getD yi 0) (w.getD (yi + 1) 0) (if yi = 0 then 0 else w.getD (yi - 1) 0)
-
-def Wst (D : ℕ) : ℕ → List ℕ
-  | 0 => (List.range (2 * D + 1)).map fun yi => if yi = D then 1 else 0
-  | t + 1 => step D (bg t) (Wst D t)
-
-def SV (D t : ℕ) (u y : ℤ) : Bool := ((Wst D t).getD (y + D).toNat 0).testBit u.toNat
-
-theorem getD_mapRange {α : Type} (n i : ℕ) (f : ℕ → α) (d : α) (h : i < n) :
-    ((List.range n).map f).getD i d = f i := by
-  rw [List.getD_eq_getElem _ _ (by simpa using h)]; simp
-
-theorem correct (D : ℕ) : ∀ t : ℕ, ∀ u y : ℤ, 0 ≤ u → |y| ≤ D - u → nb t u y = SV D t u y := by
-  intro t
-  induction t with
-  | zero =>
-    intro u y hu hy
-    unfold SV
-    rw [show Wst D 0 = (List.range (2 * D + 1)).map fun yi => if yi = D then 1 else 0 from rfl,
-      getD_mapRange _ (y + D).toNat _ _ (by cases abs_cases y <;> omega)]
-    show decide (u - ((0 : ℕ) : ℤ) = 0 ∧ y = 0) = _
-    by_cases h : y = 0
-    · subst h
-      rw [if_pos (by omega), show (1 : ℕ) = 2 ^ 0 from rfl, Nat.testBit_two_pow]
-      simp only [Nat.cast_zero, sub_zero, and_true, decide_eq_decide]
-      omega
-    · rw [if_neg (show ¬ (y + (D : ℤ)).toNat = D by cases abs_cases y <;> omega)]; simp [h]
-  | succ t ih =>
-    intro u y hu hy
-    have hy' : -(D : ℤ) ≤ y ∧ y ≤ D := by cases abs_cases y <;> constructor <;> omega
-    have key : ∀ u' y' : ℤ, (u' < 0 ∨ (0 ≤ u' ∧ |y'| ≤ D - u')) →
-        nb t u' y' = (if 0 ≤ u' then SV D t u' y' else bg t) := by
-      intro u' y' h
-      rcases h with h | ⟨h1, h2⟩
-      · rw [nb_neg t u' y' h, if_neg (by omega)]
-      · rw [ih u' y' h1 h2, if_pos h1]
-    rw [nb_succ]
-    unfold SV
-    rw [show Wst D (t + 1) = step D (bg t) (Wst D t) from rfl]
-    unfold step
-    rw [getD_mapRange _ (y + D).toNat _ _ (by omega), newRow_bit _ _ _ _ _ u.toNat (by cases abs_cases y <;> omega)]
-    rw [key (u - 1) y (by cases abs_cases y <;> omega), key u y (Or.inr ⟨hu, hy⟩),
-      key (u - 2) y (by cases abs_cases y <;> omega),
-      key (u - 1) (y + 1) (by cases abs_cases y <;> cases abs_cases (y + 1) <;> omega),
-      key (u - 1) (y - 1) (by cases abs_cases y <;> cases abs_cases (y - 1) <;> omega)]
-    unfold SV
-    have e1 : (y + D).toNat + 1 = (y + 1 + D).toNat := by omega
-    have hn : ((u - 1).toNat) = u.toNat - 1 := by omega
-    have hn2 : ((u - 2).toNat) = u.toNat - 2 := by omega
-    rw [e1, hn, hn2, if_pos hu]
-    by_cases h0 : u = 0
-    · subst h0; simp
-    · have e2 : (if (y + D).toNat = 0 then 0 else (Wst D t).getD ((y + D).toNat - 1) 0) =
-          (Wst D t).getD (y - 1 + D).toNat 0 := by
-        rw [if_neg (by cases abs_cases y <;> omega)]; congr 1; omega
-      rw [e2]
-      simp only [show 1 ≤ u.toNat by omega, show 0 ≤ u - 1 by omega, if_true]
-      by_cases h2 : u = 1
-      · subst h2; simp
-      · simp only [show 2 ≤ u.toNat by omega, show 0 ≤ u - 2 by omega, if_true]
-
-def mk (yi : ℕ) : ℕ := 2 ^ (6 - (if yi ≤ 5 then 5 - yi else yi - 5)) - 1
-
-def msk (w : List ℕ) : List ℕ := (List.range 11).map fun yi => w.getD yi 0 &&& mk yi
-
-theorem perOK_t : msk (Wst 5 10) = msk (Wst 5 6) := by decide +kernel
-
-theorem SV_per (u y : ℤ) (hu : 0 ≤ u) (hy : |y| ≤ 5 - u) : SV 5 10 u y = SV 5 6 u y := by
-  have hy' : (y + 5).toNat < 11 := by cases abs_cases y <;> omega
-  have h := congrArg (fun w => (w.getD (y + 5).toNat 0).testBit u.toNat) perOK_t
-  simp only [msk] at h
-  rw [getD_mapRange _ _ _ _ hy', getD_mapRange _ _ _ _ hy', Nat.testBit_and, Nat.testBit_and] at h
-  have hm : (mk (y + 5).toNat).testBit u.toNat = true := by
-    unfold mk; rw [Nat.testBit_two_pow_sub_one]; apply decide_eq_true
-    split_ifs <;> cases abs_cases y <;> omega
-  rw [hm, Bool.and_true, Bool.and_true] at h
-  exact h
-
-theorem per : ∀ t : ℕ, 6 ≤ t → ∀ u y : ℤ, 0 ≤ u → |y| ≤ 5 - u → nb (t + 4) u y = nb t u y := by
-  intro t ht
-  induction t, ht using Nat.le_induction with
-  | base => intro u y hu hy; rw [correct 5 10 u y hu hy, correct 5 6 u y hu hy]; exact SV_per u y hu hy
-  | succ t ht ih =>
-    intro u y hu hy
-    have key : ∀ u' y' : ℤ, (u' < 0 ∨ (0 ≤ u' ∧ |y'| ≤ 5 - u')) → nb (t + 4) u' y' = nb t u' y' := by
-      intro u' y' h
-      rcases h with h | ⟨h1, h2⟩
-      · rw [nb_neg _ _ _ h, nb_neg _ _ _ h]; rfl
-      · exact ih u' y' h1 h2
-    rw [show t + 1 + 4 = (t + 4) + 1 by omega, nb_succ (t + 4), nb_succ t,
-      key (u - 1) y (by cases abs_cases y <;> omega), key u y (Or.inr ⟨hu, hy⟩),
-      key (u - 2) y (by cases abs_cases y <;> omega),
-      key (u - 1) (y + 1) (by cases abs_cases y <;> cases abs_cases (y + 1) <;> omega),
-      key (u - 1) (y - 1) (by cases abs_cases y <;> cases abs_cases (y - 1) <;> omega)]
-
-theorem per_red (t : ℕ) (ht : 6 ≤ t) (u y : ℤ) (hu : 0 ≤ u) (hy : |y| ≤ 5 - u) :
-    nb t u y = nb (6 + (t - 6) % 4) u y := by
-  induction t using Nat.strong_induction_on with
-  | _ t ih =>
-    by_cases h : t < 10
-    · congr 1; omega
-    · obtain ⟨s, rfl⟩ : ∃ s, t = s + 4 := ⟨t - 4, by omega⟩
-      rw [per s (by omega) u y hu hy, ih s (by omega) (by omega)]
-      congr 2; omega
-
-def MtL : List (List ℕ) := [[0]]
-
-def RtL : List (List ℕ) := [[0]]
-
-def predR (r : ℕ) (x y : ℤ) : Bool :=
-  if -0 ≤ x then ((RtL.getD r []).getD (-x).toNat 0).testBit (y + 0).toNat
-  else ((MtL.getD r []).getD (x % 1).toNat 0).testBit (y + 0).toNat
-
-theorem predR_mid (r : ℕ) (x x' : ℤ) (hx : x ≤ -1) (hx' : x' ≤ -1) (h : x % 1 = x' % 1) (y : ℤ) :
-    predR r x y = predR r x' y := by
-  unfold predR; rw [if_neg (by omega), if_neg (by omega), h]
-
-def Phi (t : ℕ) : Prop :=
-  ∀ x y : ℤ, 3 ≤ (t : ℤ) + x → x ≤ 0 → |y| ≤ 0 → cl t x y = predR (t % 1) x y
-
-def baseOK : Bool := (List.range 28).all fun i => (List.range 1).all fun j =>
-  SV 32 30 ((i : ℤ) + 3) ((j : ℤ) - 0) == predR 0 ((i : ℤ) - 27) ((j : ℤ) - 0)
-
-theorem baseOK_t : baseOK = true := by decide +kernel
-
-theorem phi_base : Phi 30 := by
-  intro x y h1 h2 hy
-  have h := baseOK_t
-  unfold baseOK at h
-  simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-  have := h (x + 27).toNat (by omega) (y + 0).toNat (by cases abs_cases y <;> omega)
-  rw [show (((x + 27).toNat : ℕ) : ℤ) + 3 = x + 30 by omega, show (((x + 27).toNat : ℕ) : ℤ) - 27 = x by omega,
-    show (((y + 0).toNat : ℕ) : ℤ) - 0 = y by cases abs_cases y <;> omega] at this
-  rw [show 30 % 1 = 0 from rfl, ← this, ← correct 32 30 (x + 30) y (by omega) (by cases abs_cases y <;> omega)]
-  unfold nb; congr 1; push_cast; ring
-
-def triOK : Bool := (List.range 4).all fun r => (List.range 2).all fun v => (List.range 1).all fun j =>
-  SV 5 (6 + ((32 + r) - 6) % 4) ((v : ℤ) + 3) ((j : ℤ) - 0) ==
-    predR ((32 + r) % 1) ((v : ℤ) + 3 - ((32 + r : ℕ) : ℤ)) ((j : ℤ) - 0)
-
-theorem triOK_t : triOK = true := by decide +kernel
-
-theorem tri_part (s : ℕ) (hs : 31 ≤ s) (u y : ℤ) (hu1 : 3 ≤ u) (hu2 : u ≤ 4) (hy : |y| ≤ 0) :
-    cl s (u - s) y = predR (s % 1) (u - s) y := by
-  have h := triOK_t
-  unfold triOK at h
-  simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-  have := h (s % 4) (Nat.mod_lt _ (by norm_num)) (u - 3).toNat (by omega) (y + 0).toNat
-    (by cases abs_cases y <;> omega)
-  rw [show (((u - 3).toNat : ℕ) : ℤ) + 3 = u by omega,
-    show (((y + 0).toNat : ℕ) : ℤ) - 0 = y by cases abs_cases y <;> omega,
-    show (32 + s % 4 - 6) % 4 = (s - 6) % 4 by omega,
-    show (32 + s % 4) % 1 = s % 1 by omega] at this
-  rw [show cl s (u - s) y = nb s u y from rfl, per_red s (by omega) u y (by omega)
-    (by cases abs_cases y <;> omega), correct 5 _ u y (by omega) (by cases abs_cases y <;> omega), this]
-  apply predR_mid
-  · push_cast; omega
-  · omega
-  · push_cast; omega
-
-def stepF (r : ℕ) (x y : ℤ) (b : Bool) : Bool :=
-  R (predR r x y) (if x = 0 then predR r (-1) y else predR r (x + 1) y) (predR r (x - 1) y)
-    (if y + 1 ≤ 0 then predR r x (y + 1) else if -0 ≤ x then predR r (-1) x else b)
-    (if -0 ≤ y - 1 then predR r x (y - 1) else if -0 ≤ x then predR r (-1) x else b) == predR ((r + 1) % 1) x y
-
-def stepOK : Bool := (List.range 1).all fun r => (List.range 4).all fun i => (List.range 1).all fun j =>
-  stepF r ((i : ℤ) - 3) ((j : ℤ) - 0) false && stepF r ((i : ℤ) - 3) ((j : ℤ) - 0) true
-
-theorem stepOK_t : stepOK = true := by decide +kernel
-
-theorem stepNear (r : ℕ) (hr : r < 1) (x y : ℤ) (h1 : -3 ≤ x) (h2 : x ≤ 0) (hy : |y| ≤ 0) (b : Bool) :
-    stepF r x y b = true := by
-  have h := stepOK_t
-  unfold stepOK at h
-  simp only [List.all_eq_true, List.mem_range, Bool.and_eq_true] at h
-  have := h r hr (x + 3).toNat (by omega) (y + 0).toNat (by cases abs_cases y <;> omega)
-  rw [show (((x + 3).toNat : ℕ) : ℤ) - 3 = x by omega,
-    show (((y + 0).toNat : ℕ) : ℤ) - 0 = y by cases abs_cases y <;> omega] at this
-  cases b
-  · exact this.1
-  · exact this.2
-
-theorem stepAll (r : ℕ) (hr : r < 1) (x y : ℤ) (h2 : x ≤ 0) (hy : |y| ≤ 0) (b : Bool) :
-    stepF r x y b = true := by
-  by_cases h1 : -3 ≤ x
-  · exact stepNear r hr x y h1 h2 hy b
-  · have e : stepF r x y b = stepF r (-3 + (x + 3) % 1) y b := by
-      unfold stepF
-      simp only [show ¬ x = 0 by omega, show ¬ (-3 + (x + 3) % 1 = 0) by omega, show ¬ (-0 ≤ x) by omega,
-        show ¬ (-0 ≤ -3 + (x + 3) % 1) by omega, if_false,
-        predR_mid r x (-3 + (x + 3) % 1) (by omega) (by omega) (by omega),
-        predR_mid r (x + 1) (-3 + (x + 3) % 1 + 1) (by omega) (by omega) (by omega),
-        predR_mid r (x - 1) (-3 + (x + 3) % 1 - 1) (by omega) (by omega) (by omega),
-        predR_mid ((r + 1) % 1) x (-3 + (x + 3) % 1) (by omega) (by omega) (by omega)]
-    rw [e]
-    exact stepNear r hr _ y (by omega) (by omega) hy b
-
-theorem phi_step (t : ℕ) (ht : 30 ≤ t) (H : Phi t) : Phi (t + 1) := by
-  intro x y h1 h2 hy
-  push_cast at h1
-  by_cases hu : (t : ℤ) + 1 + x ≤ 4
-  · have := tri_part (t + 1) (by omega) ((t : ℤ) + 1 + x) y (by omega) hu hy
-    rw [show (t : ℤ) + 1 + x - ((t + 1 : ℕ) : ℤ) = x by push_cast; ring] at this
-    exact this
-  · have e0 : cl t x y = predR (t % 1) x y := H x y (by omega) h2 hy
-    have er : cl t (x + 1) y = if x = 0 then predR (t % 1) (-1) y else predR (t % 1) (x + 1) y := by
-      split_ifs with hx
-      · subst hx; rw [show (0 : ℤ) + 1 = -(-1) by norm_num, symm]; exact H (-1) y (by omega) (by norm_num) hy
-      · exact H (x + 1) y (by omega) (by omega) hy
-    have el : cl t (x - 1) y = predR (t % 1) (x - 1) y := H (x - 1) y (by omega) (by omega) hy
-    have e3 : -0 ≤ x → cl t x 1 = predR (t % 1) (-1) x := by
-      intro hx
-      rw [swap, show (1 : ℤ) = -(-1) by norm_num, symm]
-      exact H (-1) x (by omega) (by norm_num) (by cases abs_cases x <;> omega)
-    have eu : cl t x (y + 1) = if y + 1 ≤ 0 then predR (t % 1) x (y + 1)
-        else if -0 ≤ x then predR (t % 1) (-1) x else cl t x 1 := by
-      split_ifs with ha hb
-      · exact H x (y + 1) (by omega) h2 (by cases abs_cases y <;> cases abs_cases (y + 1) <;> omega)
-      · rw [show y + 1 = 1 by cases abs_cases y <;> omega]; exact e3 hb
-      · rw [show y + 1 = 1 by cases abs_cases y <;> omega]
-    have ed : cl t x (y - 1) = if -0 ≤ y - 1 then predR (t % 1) x (y - 1)
-        else if -0 ≤ x then predR (t % 1) (-1) x else cl t x 1 := by
-      split_ifs with ha hb
-      · exact H x (y - 1) (by omega) h2 (by cases abs_cases y <;> cases abs_cases (y - 1) <;> omega)
-      · rw [show y - 1 = -1 by cases abs_cases y <;> omega, negy]; exact e3 hb
-      · rw [show y - 1 = -1 by cases abs_cases y <;> omega, negy]
-    have hs := stepAll (t % 1) (Nat.mod_lt _ (by norm_num)) x y h2 hy (cl t x 1)
-    unfold stepF at hs
-    rw [beq_iff_eq] at hs
-    rw [cell_succ, e0, er, el, eu, ed, hs]
-    congr 1; omega
-
-theorem phi_all : ∀ t : ℕ, 30 ≤ t → Phi t := by
-  intro t ht
-  induction t, ht using Nat.le_induction with
-  | base => exact phi_base
-  | succ t ht ih => exact phi_step t ht ih
-
-def A (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), if cl n ((k : ℤ) - n) 0 then (2 : ℤ) ^ (n - k) else 0
-
-theorem dig (n k : ℕ) (hn : 30 ≤ n) (hk : k ≤ n) :
-    cl n ((k : ℤ) - n) 0 = if k ≤ 4 then SV 5 (6 + (n - 6) % 4) k 0 else predR (n % 1) ((k : ℤ) - n) 0 := by
-  split_ifs with h
-  · rw [show cl n ((k : ℤ) - n) 0 = nb n k 0 from rfl, per_red n (by omega) k 0 (by omega) (by simp; omega),
-      correct 5 _ k 0 (by omega) (by simp; omega)]
-  · exact phi_all n hn _ 0 (by omega) (by omega) (by norm_num)
-
-def T1 (r : ℕ) : ℤ := ∑ i ∈ Finset.range 5, if predR (r % 1) ((i : ℤ) - 4) 0 then (2 : ℤ) ^ (4 - i) else 0
-
-def T2 (r : ℕ) : ℤ := ∑ i ∈ Finset.range 1, if predR (r % 1) ((i : ℤ) - 0) 0 then (2 : ℤ) ^ (0 - i) else 0
-
-def K (r : ℕ) : ℤ := T1 r - 2 ^ 4 * T2 r
-
-theorem shift (n : ℕ) (hn : 30 ≤ n) : A (n + 4) = 2 ^ 4 * A n + K (n % 4) := by
-  unfold A K
-  rw [show n + 4 + 1 = (n - 0) + 5 by omega, Finset.sum_range_add, show n + 1 = (n - 0) + 1 by omega,
-    Finset.sum_range_add]
-  have hh : ∑ k ∈ Finset.range (n - 0), (if cl (n + 4) ((k : ℤ) - ((n + 4 : ℕ) : ℤ)) 0 then (2 : ℤ) ^ (n + 4 - k) else 0) =
-      2 ^ 4 * ∑ k ∈ Finset.range (n - 0), (if cl n ((k : ℤ) - n) 0 then (2 : ℤ) ^ (n - k) else 0) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    simp only [Finset.mem_range] at hk
-    rw [dig (n + 4) k (by omega) (by omega), dig n k hn (by omega), show (n + 4 - 6) % 4 = (n - 6) % 4 by omega,
-      show (n + 4) % 1 = n % 1 by omega, predR_mid _ ((k : ℤ) - ((n + 4 : ℕ) : ℤ)) ((k : ℤ) - n) (by push_cast; omega) (by omega) (by push_cast; omega),
-      show n + 4 - k = 4 + (n - k) by omega, pow_add]
-    split_ifs <;> simp
-  have h1 : ∑ i ∈ Finset.range 5, (if cl (n + 4) (((n - 0 + i : ℕ) : ℤ) - ((n + 4 : ℕ) : ℤ)) 0 then (2 : ℤ) ^ (n + 4 - (n - 0 + i)) else 0) =
-      T1 (n % 4) := by
-    unfold T1
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp only [Finset.mem_range] at hi
-    rw [dig (n + 4) (n - 0 + i) (by omega) (by omega), if_neg (show ¬ (n - 0 + i ≤ 4) by omega),
-      show (n + 4) % 1 = n % 4 % 1 by omega,
-      show ((n - 0 + i : ℕ) : ℤ) - ((n + 4 : ℕ) : ℤ) = (i : ℤ) - 4 by push_cast; omega,
-      show n + 4 - (n - 0 + i) = 4 - i by omega]
-  have h2 : ∑ i ∈ Finset.range 1, (if cl n (((n - 0 + i : ℕ) : ℤ) - (n : ℤ)) 0 then (2 : ℤ) ^ (n - (n - 0 + i)) else 0) =
-      T2 (n % 4) := by
-    unfold T2
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp only [Finset.mem_range] at hi
-    rw [dig n (n - 0 + i) hn (by omega), if_neg (show ¬ (n - 0 + i ≤ 4) by omega),
-      show n % 1 = n % 4 % 1 by omega,
-      show ((n - 0 + i : ℕ) : ℤ) - (n : ℤ) = (i : ℤ) - 0 by push_cast; omega,
-      show n - (n - 0 + i) = 0 - i by omega]
-  rw [hh, h1, h2]; ring
-
-def aD (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1),
-  if (if k ≤ 4 then SV 5 (6 + (n - 6) % 4) k 0 else predR (n % 1) ((k : ℤ) - n) 0) then (2 : ℤ) ^ (n - k) else 0
-
-theorem A_aD (n : ℕ) (hn : 30 ≤ n) : A n = aD n := by
-  unfold A aD
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [Finset.mem_range] at hk
-  rw [dig n k hn (by omega)]
-
-def awZ (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), if ((Wst 32 n).getD 32 0).testBit k then (2 : ℤ) ^ (n - k) else 0
-
-theorem A_aw (n : ℕ) (hn : n ≤ 32) : A n = awZ n := by
-  unfold A awZ
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [Finset.mem_range] at hk
-  rw [show cl n ((k : ℤ) - n) 0 = nb n k 0 from rfl, correct 32 n k 0 (by omega) (by simp; omega)]
-  unfold SV
-  rw [show ((0 : ℤ) + ((32 : ℕ) : ℤ)).toNat = 32 from rfl, Int.toNat_natCast]
-
-def av (n : ℕ) : ℤ := if n < 30 then awZ n else aD n
-
-theorem A_av (n : ℕ) : A n = av n := by
-  unfold av
-  split_ifs with h
-  · exact A_aw n (by omega)
-  · exact A_aD n (by omega)
-
-def Kl : List ℤ := [0, 0, 0, 0]
-
-theorem Kq_eq : ∀ r < 4, K r = Kl.getD r 0 := by decide +kernel
-
-def Al : List ℤ := [1, 3, 4, 14, 17, 57, 65, 227, 260, 910, 1025, 3585, 4097, 14337, 16385, 57345, 65537, 229377, 262145, 917505, 1048577, 3670017, 4194305, 14680065, 16777217, 58720257, 67108865, 234881025, 268435457, 939524099, 1073741824, 3758096384, 4294967296, 15032385536, 17179869184, 60129542144]
-
-theorem Aq_eq : ∀ r < 36, av r = Al.getD r 0 := by decide +kernel
-
-theorem A_Al (n : ℕ) (hn : n < 36) : A n = Al.getD n 0 := by rw [A_av]; exact Aq_eq n hn
-
-def Lz0 (n : ℕ) : ℤ := A n - (4) * A (n - 2)
-
-def Lc0 (r : ℕ) : ℤ := Kl.getD r 0 - (4) * Kl.getD ((r + 2) % 4) 0
-
-theorem Lc0_t : ((List.range 4).all fun r => Lc0 r == 0) = true := by decide +kernel
-
-def sm0 (i : ℕ) : ℤ := Al.getD (i + 32) 0 - (4) * Al.getD (i + 32 - 2) 0
-
-theorem sm0_t : ((List.range 4).all fun i => sm0 i == 0) = true := by decide +kernel
-
-theorem Lz0_zero : ∀ n : ℕ, 32 ≤ n → Lz0 n = 0 := by
-  intro n
+-- The moving boundary argument follows VestigeClub's A280414.
+open OMA.S_oeis_a280415 PowerSeries Finset
+
+private abbrev c := cell 262
+private def rule (a b d e f : Bool) :=
+  (262:ℕ).testBit (a.toNat+2*(b.toNat+d.toNat+e.toNat+f.toNat))
+private def update (g : ℤ → ℤ → Bool) (x y : ℤ) :=
+  rule (g x y) (g (x+1) y) (g (x-1) y) (g x (y+1)) (g x (y-1))
+private lemma step (n : ℕ) (x y : ℤ) : c (n+1) x y =
+    rule (c n x y) (c n (x+1) y) (c n (x-1) y) (c n x (y+1)) (c n x (y-1)) := rfl
+
+private lemma far (n : ℕ) (x y : ℤ) (h : n < x.natAbs ∨ n < y.natAbs) :
+    c n x y=false := by
+  induction n generalizing x y with
+  | zero => simp [c,cell];omega
+  | succ n ih =>
+    rw [step,ih _ _ (by omega),ih _ _ (by omega),ih _ _ (by omega),
+      ih _ _ (by omega),ih _ _ (by omega)]
+    rfl
+
+private lemma mirror (n : ℕ) (x y : ℤ) :
+    c n (-x) y=c n x y ∧ c n x (-y)=c n x y := by
+  induction n generalizing x y with
+  | zero => simp [c,cell]
+  | succ n ih =>
+    have a : ∀ u v w y z,rule u v w y z=rule u w v y z := by decide
+    have b : ∀ u v w y z,rule u v w y z=rule u v w z y := by decide
+    have e (u : ℤ) : -u+1= -(u-1) := by omega
+    have f (u : ℤ) : -u-1= -(u+1) := by omega
+    simp only [step,e,f,fun x y => (ih x y).1,fun x y => (ih x y).2]
+    exact ⟨a _ _ _ _ _,b _ _ _ _ _⟩
+
+private lemma absCell (n : ℕ) (x y : ℤ) :
+    c n x.natAbs y.natAbs=c n x y := by
+  rw [Int.natCast_natAbs,Int.natCast_natAbs]
+  simp only [abs_eq_max_neg,max_def]
+  split_ifs <;> simp only [mirror]
+
+-- Canonical nonnegative coordinates allow the kernel to share cell evaluations.
+private def atN (n : ℕ) (f : ℤ → Bool) :=
+  Nat.casesOn (motive:=fun _ => Bool) n (f 0) (fun m => f m.succ)
+private def sample (f : ℤ → ℤ → Bool) (x y : ℤ) :=
+  atN x.natAbs fun i => atN y.natAbs fun j => f i j
+private def board (n : ℕ) : ℤ → ℤ → Bool :=
+  n.rec (motive:=fun _ => ℤ → ℤ → Bool) (c 0) fun t f x y =>
+    if t+1 < x.natAbs ∨ t+1 < y.natAbs then false else update (sample f) x y
+
+private lemma board_eq (n : ℕ) : board n=c n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have e (m : ℕ) (f : ℤ → Bool) : atN m f=f m := by cases m <;> rfl
+    have h : sample (board n)=c n := by funext x y;simp only [sample,e,ih,absCell]
+    funext x y
+    change (if n+1 < x.natAbs ∨ n+1 < y.natAbs then false else update (sample (board n)) x y)=_
+    rw [h]
+    split
+    next p => exact (far _ _ _ p).symm
+    rfl
+
+-- At depths through 3 the same pattern recurs after four steps.
+private lemma drag (n : ℕ) (hn : 2 ≤ n) (x y : ℤ) (h : (n:ℤ)≤x+3) :
+    c (n+4) (x+4) y=c n x y := by
+  induction n,hn using Nat.le_induction generalizing x y with
+  | base =>
+    by_cases g : x ≤ 2 ∧ -6 ≤ y ∧ y ≤ 6
+    · have chk : ∀ i ∈ Icc (-1:ℤ) 2,∀ j ∈ Icc (-6:ℤ) 6,
+          board 6 (i+4) j=board 2 i j := by decide +kernel
+      simp only [board_eq] at chk
+      exact chk x (mem_Icc.mpr (by omega)) y (mem_Icc.mpr (by omega))
+    rw [far _ _ _ (by omega),far 2 x y (by omega)]
+  | succ n hn ih =>
+    rw [Nat.succ_add,step,step n x y,show x+4+1=x+1+4 by omega,show x+4-1=x-1+4 by omega,
+      ih _ _ (by omega),ih _ _ (by omega),ih _ _ (by omega),ih _ _ (by omega),ih _ _ (by omega)]
+
+private def rim (n : ℕ) : Prop :=
+  c n n 0=true ∧ c n (n-1) 0=decide (n%2=1) ∧ c n (n-2) 0=decide (n%2=1) ∧
+  c n (n-3) 0=false ∧ (n%2=1 → c n (n-3) 1=true)
+
+private lemma edge (n : ℕ) (hn : 2 ≤ n) : rim n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    intro hn
-    by_cases h : n < 36
-    · have hs := sm0_t
-      simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hs
-      have := hs (n - 32) (by omega)
-      unfold sm0 at this
-      unfold Lz0
-      rw [show n - 32 + 32 = n by omega] at this
-      rw [A_Al n (by omega), A_Al (n - 2) (by omega)]
-      exact this
-    · have hp := ih (n - 4) (by omega) (by omega)
-      have hl := Lc0_t
-      simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hl
-      have hL := hl ((n - 4) % 4) (Nat.mod_lt _ (by norm_num))
-      unfold Lc0 at hL
-      rw [← Kq_eq _ (Nat.mod_lt _ (by norm_num)), ← Kq_eq _ (Nat.mod_lt _ (by norm_num))] at hL
-      unfold Lz0 at hp ⊢
-      have s0 := shift (n - 4) (by omega)
-      have s2 := shift (n - 4 - 2) (by omega)
-      rw [show n - 4 + 4 = n by omega] at s0
-      rw [show n - 4 - 2 + 4 = n - 2 by omega, show (n - 4 - 2) % 4 = ((n - 4) % 4 + 2) % 4 by omega] at s2
-      rw [s0, s2]
-      linear_combination 2 ^ 4 * hp + hL
+    by_cases g : n ≤ 5
+    · interval_cases n <;> unfold rim <;> simp only [← board_eq] <;> decide +kernel
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+4 := ⟨n-4,by omega⟩
+    have r (i j : ℤ) (h : i ≤ 3) : c (k+4) ((k:ℤ)+4-i) j=c k (k-i) j := by
+      rw [show (k:ℤ)+4-i=k-i+4 by omega,drag _ (by omega) _ _ (by omega)]
+    unfold rim
+    push_cast
+    rw [drag _ (by omega) _ _ (by omega),r 1 0 (by decide),r 2 0 (by decide),r 3 0 (by decide),
+      r 3 1 (by decide),show (k+4)%2=k%2 by omega]
+    exact ih k (by omega) (by omega)
 
-theorem bridge : ∀ t : ℕ, ∀ i j : ℤ, cell 262 t i j = cl t i j := by
-  intro t
-  induction t with
-  | zero => intro i j; rfl
-  | succ t ih =>
-    intro i j
-    show Nat.testBit 262 ((cell 262 t i j).toNat + 2 * ((cell 262 t (i + 1) j).toNat +
-      (cell 262 t (i - 1) j).toNat + (cell 262 t i (j + 1)).toNat + (cell 262 t i (j - 1)).toNat)) = cl (t + 1) i j
-    rw [ih, ih, ih, ih, ih]; rfl
+-- Away from the boundary the two vertical neighbors agree. An isolated
+-- pair cannot switch a dark horizontal triple on under Rule 262.
+set_option maxHeartbeats 7000000 in
+private lemma dark (n : ℕ) (hn : 30 ≤ n) (x : ℤ) (hx : x.natAbs+3 ≤ n) : c n x 0=false := by
+  induction n,hn using Nat.le_induction generalizing x with
+  | base =>
+    have t : ∀ i ∈ Icc (0:ℤ) 27,board 30 i 0=false := by decide +kernel
+    rw [← absCell,← board_eq]
+    exact t _ (mem_Icc.mpr (by omega))
+  | succ n hn ih =>
+    have go (u : ℤ) (h : 0 ≤ u) (g : u+2 ≤ n) : c (n+1) u 0=false := by
+      by_cases a : u+2=n
+      · rw [show u=↑(n+1:ℕ)-3 by omega]
+        exact (edge _ (by omega)).2.2.2.1
+      rw [step,ih u (by omega),ih (u-1) (by omega),show (0:ℤ)+1=1 by rfl,
+        show (0:ℤ)-1= -1 by rfl,(mirror n u 1).2]
+      have f : ∀ b : Bool,rule false false false b b=false := by decide
+      by_cases b : u+3=n
+      · obtain ⟨_,_,p,_,q⟩ := edge n (by omega)
+        rw [show u+1=(n:ℤ)-2 by omega,p,show u=(n:ℤ)-3 by omega]
+        by_cases r : n%2=1
+        · rw [q r,decide_eq_true r];rfl
+        rw [decide_eq_false r,f]
+      rw [ih (u+1) (by omega),f]
+    rw [← absCell]
+    exact go _ (by omega) (by omega)
 
-theorem a_eq (n : ℕ) : a n = A n := by
-  unfold a A; simp only [bridge]
+private lemma shift (n : ℕ) (hn : 30 ≤ n) (i : ℕ) (hi : i ≤ n) :
+    c (n+2) (↑(n+2:ℕ)-i) 0=c n ((n:ℤ)-i) 0 := by
+  obtain ⟨a,b,d,_⟩ := edge n (by omega)
+  obtain ⟨u,v,w,_⟩ := edge (n+2) (by omega)
+  rw [show (n+2)%2=n%2 by omega] at v w
+  rcases (show i=0 ∨ i=1 ∨ i=2 ∨ 3 ≤ i by omega) with rfl|rfl|rfl|e
+  · simpa using u.trans a.symm
+  · simpa using v.trans b.symm
+  · simpa using w.trans d.symm
+  rw [dark _ (by omega) _ (by omega),dark _ hn _ (by omega)]
 
-theorem rec0 (n : ℕ) (hn : 32 ≤ n) : (a n : ℚ) = 4 * a (n - 2) := by
-  have h := Lz0_zero n (by omega)
-  unfold Lz0 at h
-  have h' := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at h'
-  simp only [a_eq]
-  push_cast
-  linarith
+private lemma read (n : ℕ) : a n =
+    ∑ i ∈ range (n+1),if c n ((n:ℤ)-i) 0 then (2:ℤ)^(n-i) else 0 := by
+  unfold a
+  refine sum_congr rfl fun i _ => ?_
+  rw [show (i:ℤ)-n= -((n:ℤ)-i) by omega]
+  simp only [(mirror _ _ _).1]
 
-end OMA.Helpers_oeis_a280415
 
-set_option maxHeartbeats 4000000 in
-open OMA.Helpers_oeis_a280415 OMA.S_oeis_a280415 PowerSeries in
+private lemma recA (n : ℕ) (hn : 30 ≤ n) : a (n+2)=4*a n := by
+  rw [read,read,show n+2+1=n+1+2 by omega,sum_range_add]
+  have h : (∑ j ∈ range 2, if c (n+2) (↑(n+2:ℕ)-↑(n+1+j)) 0 then
+      (2:ℤ)^(n+2-(n+1+j)) else 0)=0 := by
+    refine sum_eq_zero fun j hj => ?_
+    have := mem_range.mp hj
+    rw [dark _ (by omega) _ (by omega)]
+    rfl
+  rw [h,add_zero,mul_sum]
+  refine sum_congr rfl fun i g => ?_
+  have hi : i ≤ n := Nat.le_of_lt_succ (mem_range.mp g)
+  rw [shift _ hn _ hi]
+  rw [show n+2-i=n-i+2 by omega,pow_add]
+  split <;> ring
+
+private lemma scalar (n k : ℕ) [k.AtLeastTwo] (p : PowerSeries ℚ) :
+    coeff n (ofNat(k)*p)=ofNat(k)*coeff n p := by
+  rw [← map_ofNat (C (R:=ℚ)) k,coeff_C_mul]
+
+set_option maxHeartbeats 15000000 in
+set_option maxRecDepth 8192 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a280415.main := by
-  refine ⟨rec0, ?_⟩
-  have low (k : ℕ) (hk : k < 36) : (a k : ℚ) = Al.getD k 0 := by
-    rw [a_eq, A_Al k hk]
-  ext k
-  simp only [mul_sub, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, map_neg, coeff_C_mul,
-    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, coeff_mk]
-  rcases Nat.lt_or_ge k 32 with h | h
-  · interval_cases k <;> norm_num [low, Al]
-  · obtain ⟨m, rfl⟩ : ∃ m, k = m + 32 := ⟨k - 32, by omega⟩
-    have h := rec0 (m + 32) (by omega)
-    simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
-    linarith
-
+  have e (n : ℕ) (hn : 32 ≤ n) : (a n:ℚ)=4*(a (n-2):ℚ) := by
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+2 := ⟨n-2,by omega⟩
+    rw [recA _ (by omega),Nat.add_sub_cancel]
+    norm_num
+  refine ⟨e,?_⟩
+  rw [mul_comm (PowerSeries.mk (R:=ℚ) _)]
+  ext n
+  simp only [sub_mul,mul_assoc,one_mul,map_add,map_sub,
+    scalar,coeff_X_pow_mul',coeff_X_pow,coeff_X,coeff_one,coeff_mk]
+  by_cases h : n < 32
+  · simp only [read,← board_eq]
+    revert n
+    decide +kernel
+  simp (disch:=omega) only [if_pos,if_neg]
+  linarith only [e n (by omega)]

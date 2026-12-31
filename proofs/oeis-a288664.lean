@@ -1,9 +1,9 @@
 import OMAStatements.S_oeis_a288664
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Ring.GeomSum
 
 -- The Rule 493 sector and diagonal lemmas are adapted from Garry Taulu’s upstream
 -- proof of A288663 (fcebd2a3e). The two sequences read the diagonal in opposite orders.
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Ring.GeomSum
 
 namespace OMA.A288664
 
@@ -40,9 +40,7 @@ private def allBool (P : Bool → Prop) (inst : ∀ b, Decidable (P b)) : Decida
   letI : Decidable (P true) := inst true
   exact decidable_of_iff (P false ∧ P true) (by
     constructor
-    · intro h v; cases v
-      · exact h.1
-      · exact h.2
+    · simp
     · intro h; exact ⟨h false, h true⟩)
 
 private instance decLegal (k d s : Int) : Decidable (legal k d s) := by
@@ -97,11 +95,8 @@ private theorem localAll (k d s : Int) (hk : 0 ≤ k) (hd : 0 ≤ d)
   have de : east k d s = east (kc k) (dc d) (sc s) := by
     unfold east
     by_cases z : d = 0
-    · have zz := Eq.mp d0 z
-      simp only [if_pos z, if_pos zz]
-      simpa only [z, show dc 0 = 0 by decide, Int.zero_add] using tn
-    · have zz : dc d ≠ 0 := fun h => z (Eq.mpr d0 h)
-      simp only [if_neg z, if_neg zz, te]
+    · grind
+    · grind
   have dw : west k d s = west (kc k) (dc d) (sc s) := by
     unfold west
     simp only [k0,de,tw]
@@ -180,10 +175,10 @@ private theorem sector (t : Nat) (k d : Int) (hk : 0 ≤ k) (hd : 0 ≤ d) :
         have he := ih k 1 hk (by decide)
         change fits (tag k 1 (s-2)) (cell 493 t (k+1) (k+0))
         rw [Int.add_zero, swapCell t k (k+1)]
-        rwa [show s-2 = (t:Int)-2*(k+1) by dsimp [s]; omega]
+        grind
       · rw [if_neg dz]
         have he := ih (k+1) (d-1) (by omega) (by omega)
-        rwa [show (k+1)+(d-1) = k+d by omega] at he
+        grind
     have w : fits (west k d s) (X (k-1) (k+d)) := by
       unfold west
       by_cases kz : k=0
@@ -194,7 +189,7 @@ private theorem sector (t : Nat) (k d : Int) (hk : 0 ≤ k) (hd : 0 ≤ d) :
         exact r.symm ▸ e
       · rw [if_neg kz]
         have hw := ih (k-1) (d+1) (by omega) (by omega)
-        rwa [show (k-1)+(d+1) = k+d by omega] at hw
+        grind
     have n : fits (tag k (d+1) (s-2)) (X k ((k+d)+1)) := by
       have hn := ih k (d+1) hk (by omega)
       rw [show k+(d+1)=(k+d)+1 by omega, show (t:Int)-2*((k+d)+1)=s-2 by dsimp [s]; omega] at hn
@@ -223,14 +218,8 @@ theorem diagonal (t j : Nat) : OMA.S_oeis_a288664.cell 493 t (j : Int) (j : Int)
   simp only [Int.add_zero] at h
   unfold fits tag at h
   by_cases ht : (t:Int)-2*(j:Int)<0
-  · simp only [if_pos ht, Option.some.injEq, Option.some_ne_none, false_or] at h
-    rw [←h]
-    simp only [decide_eq_true_eq]
-    omega
-  · simp only [if_neg ht, if_true, Option.some.injEq, Option.some_ne_none, false_or] at h
-    rw [←h]
-    simp only [decide_eq_true_eq]
-    omega
+  · grind
+  · grind
 
 end OMA.A288664
 
@@ -254,10 +243,7 @@ lemma two_sum (n : ℕ) : (∑ i ∈ Finset.range n, (2 : ℤ) ^ i) = 2 ^ n - 1 
 
 lemma prefix_sum (N m : ℕ) (h : m ≤ N) :
     (∑ i ∈ Finset.range N, if i < m then (2 : ℤ) ^ i else 0) = 2 ^ m - 1 := by
-  have hf : (Finset.range N).filter (fun i => i < m) = Finset.range m := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range]
-    omega
+  have hf : (Finset.range N).filter (fun i => i < m) = Finset.range m := by grind
   rw [← Finset.sum_filter, hf, two_sum]
 
 lemma suffix_sum (N m : ℕ) (h : m ≤ N) :
@@ -340,18 +326,13 @@ lemma algebra (ha0 : a 0 = 1)
     s, coeff_mk]
   simp only [nsmul_eq_mul, Nat.cast_ofNat]
   by_cases h : 7 ≤ n
-  · simp only [if_pos (show 2 ≤ n by omega), if_pos (show 4 ≤ n by omega),
-      if_pos (show 6 ≤ n by omega), if_neg (show n ≠ 0 by omega),
-      if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 2 by omega),
-      if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 4 by omega),
-      if_neg (show n ≠ 6 by omega)]
-    linarith [hrec n h]
+  · grind
   · have h1 : a 1 = 1 := by convert hodd 0 using 1 <;> norm_num
-    have h2 : a 2 = 4 := by convert heven 1 (by decide) using 1 <;> norm_num
-    have h3 : a 3 = 3 := by convert hodd 1 using 1 <;> norm_num
-    have h4 : a 4 = 24 := by convert heven 2 (by decide) using 1 <;> norm_num
-    have h5 : a 5 = 7 := by convert hodd 2 using 1 <;> norm_num
-    have h6 : a 6 = 112 := by convert heven 3 (by decide) using 1 <;> norm_num
+    have h2 : a 2 = 4 := by rfl
+    have h3 : a 3 = 3 := by rfl
+    have h4 : a 4 = 24 := by rfl
+    have h5 : a 5 = 7 := by rfl
+    have h6 : a 6 = 112 := by rfl
     have hn : n ≤ 6 := by omega
     interval_cases n <;> norm_num [ha0, h1, h2, h3, h4, h5, h6]
 

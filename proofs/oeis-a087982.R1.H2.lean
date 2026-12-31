@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a087982_R1
+set_option maxHeartbeats 6000000 in
+section
 
 -- Reused from the merged proof file proofs/oeis-a087982.lean of this repository (Apache 2.0): that file proves the
 -- target of this reduction, and this step is a direct consequence of it.
@@ -129,7 +131,6 @@ theorem permanent_first_two_rows {n : ℕ} (A : Matrix (Fin (n+2)) (Fin (n+2)) �
   intro p _
   simp only [f, twoMinor, skipPair_swap, other_swap, add_mul]
   rfl
-
 
 end Kraeuter
 
@@ -269,7 +270,6 @@ theorem balanced_scalar (q : ℕ) :
     rw [factor]
     positivity
 
-
 end Kraeuter
 
 end
@@ -396,10 +396,7 @@ theorem indispensable_columns_lt {ι V : Type*} [Fintype ι] [AddCommGroup V] [M
     intro i hi
     by_contra hout
     apply hi
-    have included : B ⊆ ({i}ᶜ : Set ι) := by
-      intro j hj
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
-      exact fun e => hout (e ▸ hj)
+    have included : B ⊆ ({i}ᶜ : Set ι) := by grind
     exact (span_mono (Set.image_mono included)) (covers (Set.mem_range_self i))
   obtain ⟨B, _, _, hspan, hB⟩ :=
     exists_linearIndepOn_extension (linearIndepOn_empty ℚ v) (Set.empty_subset (Set.univ : Set ι))
@@ -411,13 +408,8 @@ theorem indispensable_columns_lt {ι V : Type*} [Fintype ι] [AddCommGroup V] [M
     exists_linearIndepOn_extension ((linearIndepOn_singleton_iff ℚ).mpr (nonzero i) :
       LinearIndepOn ℚ v {i}) (Set.subset_univ _)
   rw [Set.image_univ] at hspanC
-  have strict : required ⊂ C := by
-    apply (contains_required C hspanC).ssubset_of_ne
-    intro eq
-    have hmem : i ∈ C := hiC (Set.mem_singleton _)
-    exact hi (contains_required B hspan (eq.symm ▸ hmem))
+  have strict : required ⊂ C := by grind
   exact (Set.ncard_lt_ncard strict).trans_eq (card_basis C hC hspanC)
-
 
 open Matrix
 
@@ -439,13 +431,8 @@ theorem span_delete (A : Matrix m (Fin (n+1)) ℚ) (i : Fin (n+1)) :
   congr 1
   ext x
   constructor
-  · rintro ⟨j,rfl⟩
-    by_cases e : j = i
-    · exact Or.inl (by simp [e])
-    · exact Or.inr ⟨j, by simpa using e, rfl⟩
-  · rintro (hx | ⟨j,_,rfl⟩)
-    · exact ⟨i, (Set.mem_singleton_iff.mp hx).symm⟩
-    · exact ⟨j, rfl⟩
+  · grind
+  · grind
 
 theorem rank_le_delete_col_add_one (A : Matrix m (Fin (n+1)) ℚ) (i : Fin (n+1)) :
     A.rank ≤ (dropCol A i).rank + 1 := by
@@ -503,7 +490,6 @@ theorem exists_rank_preserving_row {n : ℕ} {m : Type*} [Fintype m]
   rw [all] at fewer
   simp at fewer
   omega
-
 
 end Kraeuter
 
@@ -602,7 +588,6 @@ theorem rk_le_row_count {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) :
   rw [eq] at h
   exact h.trans Finset.card_image_le
 
-
 theorem rk_le_col_count {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) :
     rk A ≤ (univ.image A.col).card := by
   have ht : rk Aᵀ = rk A := (toQ A).rank_transpose
@@ -623,7 +608,6 @@ theorem abs_permanent_le_factorial {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) (h
   calc
     _ ≤ _ := Finset.abs_sum_le_sum_abs ..
     _ = _ := by simp [Finset.abs_prod, fun i j => (hs i j).abs_eq, Fintype.card_perm]
-
 
 end Kraeuter
 
@@ -654,10 +638,7 @@ theorem intersecting_pairs_have_center {ι : Type*} [DecidableEq ι]
     · exact ⟨x, hxy.symm, Finset.pair_comm ..⟩
   obtain ⟨b, hab, rfl⟩ := second E (pairs E hE) haE
   obtain ⟨c, hac, rfl⟩ := second H (pairs H hH) haH
-  have hbc : b ≠ c := by
-    intro equal
-    apply ne
-    rw [equal]
+  have hbc : b ≠ c := by grind
   by_cases all : ∀ e ∈ F, a ∈ e
   · exact ⟨a, all⟩
   push Not at all
@@ -676,22 +657,9 @@ theorem intersecting_pairs_have_center {ι : Type*} [DecidableEq ι]
   have small : F ⊆ {({a,b} : Finset ι), {a,c}, {b,c}} := by
     intro X hX
     by_cases haX : a ∈ X
-    · obtain ⟨v, hv, hvX⟩ := meet _ hJ X hX
-      simp only [mem_insert, mem_singleton] at hv
-      have forces (y : ι) (ay : a ≠ y) (hy : y ∈ X) : X = {a,y} := by
-        exact (Finset.eq_of_subset_of_card_le (s := ({a,y} : Finset ι)) (t := X)
-          (Finset.insert_subset haX (Finset.singleton_subset_iff.mpr hy)) (by simp [pairs X hX, ay])).symm
-      rcases hv with rfl | rfl
-      · simp [forces _ hab hvX]
-      · simp [forces _ hac hvX]
-    · simp [contains X hX haX]
-  have lim : ({({a,b} : Finset ι), {a,c}, {b,c}} : Finset (Finset ι)).card ≤ 3 := by
-    calc
-      _ ≤ ({({a,c} : Finset ι), {b,c}} : Finset (Finset ι)).card + 1 := card_insert_le _ _
-      _ ≤ 3 := by
-        have htwo := card_insert_le ({a,c} : Finset ι) {({b,c} : Finset ι)}
-        simp only [card_singleton] at htwo
-        omega
+    · grind
+    · grind
+  have lim : ({({a,b} : Finset ι), {a,c}, {b,c}} : Finset (Finset ι)).card ≤ 3 := by grind
   have := (card_le_card small).trans lim
   omega
 
@@ -721,10 +689,7 @@ theorem small_support_family {ι : Type*} [DecidableEq ι] (F : Finset (Finset �
     intro e he
     have ef := (mem_sdiff.mp he).1
     have ed := (mem_sdiff.mp he).2
-    have lt : e.card ≤ 1 := by
-      have := small e ef
-      have ee : ¬e.card = 2 := fun h => ed (mem_filter.mpr ⟨ef,h⟩)
-      omega
+    have lt : e.card ≤ 1 := by grind
     by_cases hz : e = ∅
     · simp [hz]
     have one : e.card = 1 := by have := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hz); omega
@@ -742,19 +707,13 @@ theorem small_support_family {ι : Type*} [DecidableEq ι] (F : Finset (Finset �
     meet e f (dsub he) (dsub hf) (by rw [double e he, double f hf]; decide))
   refine ⟨c, fun e he => ?_⟩
   by_cases hce : c ∈ e
-  · rw [if_pos hce, card_erase_of_mem hce]
-    have := small e he
-    omega
+  · grind
   rw [if_neg hce, card_insert_of_notMem hce]
   suffices hzero : e = ∅ by simp [hzero]
   by_contra hz
   obtain ⟨x,hx⟩ := Finset.nonempty_iff_ne_empty.mpr hz
   have hne : x ≠ c := fun ex => hce (ex ▸ hx)
-  have hone : e.card = 1 := by
-    have hpos := Finset.card_pos.mpr ⟨x,hx⟩
-    have hh := small e he
-    have hh' : e.card ≠ 2 := fun ed => hce (hc e (mem_filter.mpr ⟨he,ed⟩))
-    omega
+  have hone : e.card = 1 := by grind
   have ex : e = {x} := (Finset.eq_of_subset_of_card_le (Finset.singleton_subset_iff.mpr hx)
     (by simp [hone])).symm
   have dsmall : D ⊆ {({c,x} : Finset ι)} := by
@@ -769,7 +728,6 @@ theorem small_support_family {ι : Type*} [DecidableEq ι] (F : Finset (Finset �
   have := card_le_card dsmall
   simp at this
   omega
-
 
 end Kraeuter
 
@@ -891,7 +849,6 @@ theorem permanent_marked {n : ℕ} (s : Finset (Cell n)) (hs : Matches s) :
       rw [permanent_erase hp, ih _ matches_erase herase,
         ih _ (matches_cut hs p) ((cut_card hs hp).trans herase), P_step]
 
-
 end Kraeuter
 
 end
@@ -917,8 +874,7 @@ theorem mask_lt {w : ℕ} (v : Fin w → ℤ) : mask v < 2^w := by
 theorem entry_mask {w : ℕ} (v : Fin w → ℤ) (hs : ∀ j, Sign (v j)) (j : Fin w) :
     entry (mask v) (j.val+1) = v j := by
   rw [entry, mask, BitVec.testBit_toNat, BitVec.getLsbD_ofBoolListLE]
-  have bit : (List.ofFn fun k => decide (v k = -1)).getD j.val false = decide (v j = -1) := by
-    simp [List.getD, j.isLt]
+  have bit : (List.ofFn fun k => decide (v k = -1)).getD j.val false = decide (v j = -1) := by grind
   rw [bit]
   rcases hs j with h|h <;> simp [h]
 
@@ -955,7 +911,6 @@ theorem sorted_form {w : ℕ} (A : Matrix (Fin (w+1)) (Fin (w+1)) ℤ) (hs : Sig
     rw [eq]
   · exact (rk_reorder B f _).trans (rk_scale A hr hc)
   · rw [permanent_reorder, abs_permanent_scale A hr hc]
-
 
 end Kraeuter
 
@@ -1044,8 +999,6 @@ theorem sign_sum {ι : Type*} [Fintype ι] (v : ι → ℤ) (hs : ∀ i, Sign (v
       rw [sum_sub_distrib, ← mul_sum, ← sum_filter]
       simp [negSupport]
 
-
-
 end Kraeuter
 
 end
@@ -1057,11 +1010,9 @@ open scoped BigOperators Matrix
 
 namespace Kraeuter
 
-
 theorem ev1_eq (u : ℕ) :
     (block ![0] ![u]).permanent = ev1 u := by
   rw [Matrix.permanent_unique] <;> rfl
-
 
 theorem ev2_eq (a u v : ℕ) :
     (block ![0, a] ![u, v]).permanent = ev2 a u v := by
@@ -1077,7 +1028,6 @@ theorem ev2_eq (a u v : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry a u * _ + (entry a v * _) = _
   rw [d0, ev1_eq, d1, ev1_eq] <;> unfold ev2 <;> ring
-
 
 theorem ev3_eq (a b u v w : ℕ) :
     (block ![0, a, b] ![u, v, w]).permanent = ev3 a b u v w := by
@@ -1097,7 +1047,6 @@ theorem ev3_eq (a b u v w : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry b u * _ + (entry b v * _ + (entry b w * _)) = _
   rw [d0, ev2_eq, d1, ev2_eq, d2, ev2_eq] <;> unfold ev3 <;> ring
-
 
 theorem ev4_eq (a b c u v w x : ℕ) :
     (block ![0, a, b, c] ![u, v, w, x]).permanent = ev4 a b c u v w x := by
@@ -1121,7 +1070,6 @@ theorem ev4_eq (a b c u v w x : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry c u * _ + (entry c v * _ + (entry c w * _ + (entry c x * _))) = _
   rw [d0, ev3_eq, d1, ev3_eq, d2, ev3_eq, d3, ev3_eq] <;> unfold ev4 <;> ring
-
 
 theorem ev5_eq (a b c d u v w x y : ℕ) :
     (block ![0, a, b, c, d] ![u, v, w, x, y]).permanent = ev5 a b c d u v w x y := by
@@ -1149,7 +1097,6 @@ theorem ev5_eq (a b c d u v w x y : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry d u * _ + (entry d v * _ + (entry d w * _ + (entry d x * _ + (entry d y * _)))) = _
   rw [d0, ev4_eq, d1, ev4_eq, d2, ev4_eq, d3, ev4_eq, d4, ev4_eq] <;> unfold ev5 <;> ring
-
 
 theorem ev6_eq (a b c d e u v w x y z : ℕ) :
     (block ![0, a, b, c, d, e] ![u, v, w, x, y, z]).permanent = ev6 a b c d e u v w x y z := by
@@ -1181,7 +1128,6 @@ theorem ev6_eq (a b c d e u v w x y z : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry e u * _ + (entry e v * _ + (entry e w * _ + (entry e x * _ + (entry e y * _ + (entry e z * _))))) = _
   rw [d0, ev5_eq, d1, ev5_eq, d2, ev5_eq, d3, ev5_eq, d4, ev5_eq, d5, ev5_eq] <;> unfold ev6 <;> ring
-
 
 end Kraeuter
 
@@ -1285,7 +1231,7 @@ theorem near_normal_form (q : ℕ) (A : Matrix (Fin (q+7)) (Fin (q+7)) ℤ)
     (by rintro e he; obtain ⟨i,_,rfl⟩ := mem_image.mp he; exact small i)
     (by rintro e he f hf hd; obtain ⟨i,_,rfl⟩ := mem_image.mp he
         obtain ⟨k,_,rfl⟩ := mem_image.mp hf; exact sep i k hd)
-  · exact ⟨B,hb,rb,pb,fun i => all _ (mem_image_of_mem _ (mem_univ i))⟩
+  · grind
   let col (j : Fin (q+7)) : ℤ := if j = c then -1 else 1
   have hcol (j) : Sign (col j) := by dsimp [col]; split <;> simp [Sign]
   let C := scale B one col
@@ -1300,7 +1246,6 @@ theorem near_normal_form (q : ℕ) (A : Matrix (Fin (q+7)) (Fin (q+7)) ℤ)
     · by_cases hc' : B i c = -1 <;> simp [S,C,col,one,scale,negSupport,hj,hc']
   rw [sup]
   split <;> rename_i hmem <;> simpa [hmem] using h
-
 
 end Kraeuter
 
@@ -1342,9 +1287,7 @@ theorem singular_induction (n : ℕ) (hn : 5 ≤ n) (smaller : RankBound n)
   let bad := univ.filter fun j => (dropCol B j).rank < B.rank
   have count : bad.card ≤ t+1 := by
     have c := rank_losing_columns_lt B nzcol (by omega)
-    have e : (bad : Set (Fin (n+1))) = {j | (dropCol B j).rank < B.rank} := by
-      ext j
-      simp [bad]
+    have e : (bad : Set (Fin (n+1))) = {j | (dropCol B j).rank < B.rank} := by grind
     rw [← e, Set.ncard_coe_finset, hB] at c
     omega
   let x := P n t
@@ -1359,13 +1302,8 @@ theorem singular_induction (n : ℕ) (hn : 5 ≤ n) (smaller : RankBound n)
     have lo := rank_le_delete_col_add_one B j
     change (dropCol B j).rank ≤ B.rank at high
     by_cases hj : j ∈ bad
-    · have hj' : (dropCol B j).rank < B.rank := (mem_filter.mp hj).2
-      have mr : rk (minor j) - 1 = t := by omega
-      rw [mr] at m
-      simpa only [if_pos hj, add_sub_cancel] using (show |(minor j).permanent| ≤ y+(x-y) by omega)
-    · have hj' : ¬ (dropCol B j).rank < B.rank := fun hh => hj (mem_filter.mpr ⟨mem_univ _,hh⟩)
-      have mr : rk (minor j) - 1 = t+1 := by omega
-      simpa only [mr, if_neg hj, add_zero] using m
+    · grind
+    · grind
   have expansion : |A.permanent| ≤ ((n:ℤ)+1)*y + (bad.card:ℤ)*(x-y) := by
     rw [permanent_row A i]
     calc
@@ -1379,7 +1317,6 @@ theorem singular_induction (n : ℕ) (hn : 5 ≤ n) (smaller : RankBound n)
   change |A.permanent| ≤ _*x+_*y
   push_cast
   linear_combination (norm := linarith) expansion + bound
-
 
 end Kraeuter
 
@@ -1419,9 +1356,7 @@ theorem one_per_row_bound (n : ℕ) (hn : 5 ≤ n) (A : Matrix (Fin n) (Fin n) �
   have rc : rows.card = s.card := card_image_of_injOn matchS.1
   have memRows (i : Fin n) : i ∈ rows ↔ (negSupport (A i)).Nonempty := by
     constructor
-    · rintro hi
-      obtain ⟨⟨k,j⟩,hj,rfl⟩ := mem_image.mp hi
-      exact ⟨j,(hmem _).mp hj⟩
+    · grind
     · rintro ⟨j,hj⟩
       exact mem_image.mpr ⟨(i,j),(hmem _).mpr hj,rfl⟩
   have miss : rowsᶜ.card ≤ 1 := by
@@ -1464,7 +1399,6 @@ theorem diagMarks_mem (m : ℕ) (i j : Fin (m+1)) :
   · rintro ⟨rfl,h⟩
     exact mem_image.mpr ⟨⟨i.val,by omega⟩,mem_univ _,rfl⟩
 
-
 end Kraeuter
 
 end
@@ -1498,9 +1432,8 @@ theorem perm_for_two (q : ℕ) (i k : Fin (q+7)) (ne : i ≠ k) :
   have h01 : (0 : Fin (q+7)) ≠ 1 := by intro h; have := congrArg Fin.val h; simp at this
   have n₁ : i ≠ f 1 := by rw [← f0]; exact f.injective.ne h01
   refine ⟨f.trans (Equiv.swap (f 1) k), ?_, ?_⟩
-  · change Equiv.swap (f 1) k (f 0) = i
-    rw [f0,Equiv.swap_apply_of_ne_of_ne n₁ ne]
-  · exact Equiv.swap_apply_left ..
+  · grind
+  · grind
 
 theorem full_order_induction (q : ℕ) (smaller : RankBound (q+5))
     (A : Matrix (Fin (q+7)) (Fin (q+7)) ℤ) (hs : Signed A) (full : rk A = q+7) :
@@ -1551,52 +1484,36 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
 theorem check5_0 : check5 0 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_1 : check5 1 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_2 : check5 2 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_3 : check5 3 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_4 : check5 4 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_5 : check5 5 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_6 : check5 6 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_7 : check5 7 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_8 : check5 8 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_9 : check5 9 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_10 : check5 10 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_11 : check5 11 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_12 : check5 12 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_13 : check5 13 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_14 : check5 14 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check5_15 : check5 15 = true := by decide +kernel
 
 theorem all_check5 (a : ℕ) (ha : a < 16) : check5 a = true := by
@@ -1617,7 +1534,6 @@ theorem all_check5 (a : ℕ) (ha : a < 16) : check5 a = true := by
   · exact check5_13
   · exact check5_14
   · exact check5_15
-
 
 end Kraeuter
 
@@ -1705,7 +1621,6 @@ theorem raw5_bound (a b c d : ℕ) (h₁ : a ≤ b) (h₂ : b ≤ c) (h₃ : c �
   have rk_le_k : rk A ≤ k := le_min row col
   exact P_antitone _ _ _ (by decide) (Nat.sub_le_sub_right rk_le_k 1) (by omega)
 
-
 theorem small5 : RankBound 5 := by
   intro A hs
   obtain ⟨r,mono,bound,rank,per⟩ := sorted_form (w := 4) A hs
@@ -1714,7 +1629,6 @@ theorem small5 : RankBound 5 := by
   rw [← per, ← rank, eq]
   exact raw5_bound _ _ _ _ (mono (by decide)) (mono (by decide)) (mono (by decide)) (bound 3)
 
-
 end Kraeuter
 
 end
@@ -1723,13 +1637,10 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
 theorem check6_1 : check6 1 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_2 : check6 2 = true := by decide +kernel
 
-
 end Kraeuter
 
 end
@@ -1738,16 +1649,12 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
 theorem check6_3 : check6 3 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_4 : check6 4 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_5 : check6 5 = true := by decide +kernel
 
-
 end Kraeuter
 
 end
@@ -1756,21 +1663,15 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
 theorem check6_6 : check6 6 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_7 : check6 7 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_8 : check6 8 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_9 : check6 9 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_10 : check6 10 = true := by decide +kernel
-
 
 end Kraeuter
 
@@ -1780,57 +1681,39 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
 theorem check6_11 : check6 11 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_12 : check6 12 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_13 : check6 13 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_14 : check6 14 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_15 : check6 15 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_16 : check6 16 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_17 : check6 17 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_18 : check6 18 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_19 : check6 19 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_20 : check6 20 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_21 : check6 21 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_22 : check6 22 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_23 : check6 23 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_24 : check6 24 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_25 : check6 25 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_26 : check6 26 = true := by decide +kernel
 
-set_option maxHeartbeats 6000000 in
 theorem check6_27 : check6 27 = true := by decide +kernel
-
 
 end Kraeuter
 
@@ -1870,7 +1753,6 @@ theorem all_check6 (a : ℕ) (lo : 0 < a) (ha : a < 28) : check6 a = true := by
   · exact check6_26
   · exact check6_27
 
-
 end Kraeuter
 
 end
@@ -1889,8 +1771,7 @@ theorem cofactor_bound (a b c d e : ℕ) : |ev6 a b c d e 0 1 2 3 4 5| ≤ cof6 
   let t3 := entry e 3 * ev5 a b c d 0 1 2 4 5
   let t4 := entry e 4 * ev5 a b c d 0 1 2 3 5
   let t5 := entry e 5 * ev5 a b c d 0 1 2 3 4
-  have h : |t0+t1+t2+t3+t4+t5| ≤ |t0|+|t1|+|t2|+|t3|+|t4|+|t5| := by
-    linear_combination abs_add_le (t0) t1 + abs_add_le (t0+t1) t2 + abs_add_le (t0+t1+t2) t3 + abs_add_le (t0+t1+t2+t3) t4 + abs_add_le (t0+t1+t2+t3+t4) t5
+  have h : |t0+t1+t2+t3+t4+t5| ≤ |t0|+|t1|+|t2|+|t3|+|t4|+|t5| := by grind
   simpa only [ev6,cof6,t0,t1,t2,t3,t4,t5,abs_mul,fun j => (entry_sign e j).abs_eq,one_mul] using h
 
 theorem raw6_bound (a b c d e : ℕ) (lo : 0 < a) (h₁ : a < b) (h₂ : b < c) (h₃ : c < d)
@@ -1920,8 +1801,8 @@ theorem raw6_bound (a b c d e : ℕ) (lo : 0 < a) (h₁ : a < b) (h₂ : b < c) 
   rcases Bool.or_eq_true_iff.mp hd with small | exceptions
   · exact (cofactor_bound a b c d e).trans (of_decide_eq_true small)
   · rcases Bool.or_eq_true_iff.mp (allFrom_true exceptions h₄ hi) with h|h
-    · exact of_decide_eq_true h
-    · exact False.elim ((not_lt_of_ge col) (of_decide_eq_true h))
+    · grind
+    · grind
 
 theorem small6_full (A : Matrix (Fin 6) (Fin 6) ℤ) (hs : Signed A) (full : rk A = 6) :
     |A.permanent| ≤ 128 := by
@@ -1950,7 +1831,6 @@ theorem small6_full (A : Matrix (Fin 6) (Fin 6) ℤ) (hs : Signed A) (full : rk 
   exact raw6_bound _ _ _ _ _ lo (strict (by decide)) (strict (by decide)) (strict (by decide))
     (strict (by decide)) (bound 4) fullB
 
-
 end Kraeuter
 
 end
@@ -1975,11 +1855,7 @@ theorem model_nonsingular (m : ℕ) : (kraeuterMatrix (m+1)).det ≠ 0 := by
     have hrewrite : (∑ j, (if i.castSucc = j then (-1:ℤ) else 1) * v j)
         = (∑ j, v j) - 2 * v i.castSucc := by
       calc
-        _ = ∑ j, (v j - if i.castSucc = j then 2 * v j else 0) := by
-          refine sum_congr rfl fun j _ => ?_
-          by_cases eq : i.castSucc = j
-          · simp [eq]; ring
-          · simp [eq]
+        _ = ∑ j, (v j - if i.castSucc = j then 2 * v j else 0) := by grind
         _ = _ := by simp [sum_sub_distrib]
     omega
   have hlast : v (Fin.last m) = 0 := by
@@ -2037,7 +1913,6 @@ theorem greatest_permanent (n : ℕ) (hn : 5 ≤ n) :
   have bound := all_rank_bounds _ hn A hs
   rw [rk_of_det_ne A det] at bound
   exact (le_abs_self _).trans bound
-
 
 end Kraeuter
 

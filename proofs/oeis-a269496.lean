@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a269496
-import Mathlib
 
 open Finset PowerSeries
 open OMA.S_oeis_a269496
@@ -25,11 +24,5 @@ theorem J (k) : count (k + 1) = (k + 2) ^ 5 - (3 * k + 4) * (2 * k + 2) := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a269496.main := by
   refine ⟨by rintro (_ | n) <;> [decide +kernel; (rw [J]; push_cast; ring)], fun n => by simp [terms, J]; ring, ?_⟩
-  rw [mul_comm, sub_eq_neg_add, add_pow]
-  simp [sum_range_succ, Nat.choose, neg_pow X, pow_succ (-1 : ℚ⟦X⟧), mul_add, mul_sub, ← mul_assoc, ← map_ofNat C]
-  ext n
-  obtain h | ⟨n, rfl⟩ := (lt_or_ge n 8).imp_right Nat.exists_eq_add_of_le'
-  on_goal 1 => interval_cases n
-  all_goals
-    simp [coeff_X, coeff_mul_X_pow', terms, J]
-    try ring
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|n) <;> simp [← map_ofNat C,coeff_X,coeff_X_pow_mul',coeff_X_pow,terms,J] <;> ring

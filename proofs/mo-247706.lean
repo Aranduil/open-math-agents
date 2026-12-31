@@ -24,7 +24,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_247706.main) := by
     have hf : ∀ x ∈ Set.Ioo (0 : ℝ) 1, (1-x) * (∑' n : ℕ, a n * x^n) = 1 + (1-x)^2 / (1+x)^2 := by
       intro x hx
       rw [(hs x hx).tsum_eq]
-      field_simp [ne_of_gt (sub_pos.mpr hx.2), ne_of_gt (by linarith [hx.1] : 0 < 1+x)] <;> ring
+      grind
     have ht : Tendsto (fun x : ℝ => 1 + (1-x)^2 / (1+x)^2) (𝓝[<] 1) (𝓝 1) := by
       have hc : ContinuousAt (fun x : ℝ => 1 + (1-x)^2 / (1+x)^2) 1 := by fun_prop (disch := norm_num)
       simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
@@ -45,4 +45,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_247706.main) := by
     intro m
     change (∑ k ∈ Finset.range (2*m+1+1), a k) / ((2*m+1 : ℕ) : ℝ) = 0
     rw [show 2*m+1+1 = 2*(m+1) by omega, hz, zero_div]
-  exact zero_ne_one (tendsto_nhds_unique tendsto_const_nhds ht')
+  simp_all

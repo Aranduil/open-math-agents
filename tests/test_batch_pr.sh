@@ -383,6 +383,69 @@ grep -qF "7 proofs/new.lean https://github.com/o/r/pull/7#proofs/new.lean" "$fx/
 git --git-dir="$fx/origin.git" show-ref -q --verify refs/tags/batch-credit/paid/7 || fail "no paid marker once all credit went out"
 WS="$fx/ws" BC="$fx/bc" HOLD_HOURS=0 bash "$fx/repo/tools/batch_pr.sh" --sweep > "$fx/out" 2> "$fx/err" || fail "sweep again: $(tail -5 "$fx/err")"
 (( $(wc -l < "$fx/credits.log") == 3 )) || fail "a paid batch was swept again: $(cat "$fx/credits.log")"
+# 7a. Late credit: a batch landed 20 days ago, out of the sweep's window, is paid only when .github/batch-credit-late on main
+# names it; what it holds back; once, whatever runs again or at the same time. (Its proofs: new, s2.)
+OLD="$(( $(date +%s) - 20 * 86400 )) +0000"; lf=.github/batch-credit-late
+export BATCH_SOLVED_FILE="$fx/solved.json" BATCH_SOLVED_MIN=0
+solved_list() { jq -n --argjson r "$1" '{asOf: (now | todate), count: ($r | length), solved: $r}' > "$fx/solved.json"; }
+bob='[{"problem_id":"new","handle":"Bob","pr_url":"https://github.com/o/r/pull/3","points":47}]'
+on_main() {  # $1 path, $2 content ("": removed): one more commit on main
+  local w="$fx/onmain"; rm -rf "$w"; git clone -q "file://$fx/origin.git" "$w"
+  if [[ -n $2 ]]; then mkdir -p "$w/$(dirname "$1")"; printf '%s\n' "$2" > "$w/$1"; else rm "$w/$1"; fi
+  git -C "$w" add -A; git -C "$w" commit -qm "main: $1"; git -C "$w" push -q origin HEAD:main
+}
+og() { git --git-dir="$fx/origin.git" "$@"; }
+old_batch() {  # and $landed: its commit; $1: the list's lines, C standing for that commit
+  setup; solved_list '[]'; GIT_COMMITTER_DATE="$OLD" HOLD_HOURS=600 run || fail "late batch: $(tail -5 "$fx/err")"
+  due_now; : > "$fx/credits.log"; landed=$(og rev-parse main); [[ -z ${1:-} ]] || on_main $lf "${1//C/$landed}"
+}
+late() { WS="$fx/ws" BC="$fx/bc" HOLD_HOURS=48 bash "$fx/repo/tools/batch_pr.sh" --sweep > "$fx/out" 2> "$fx/err" || fail "late sweep: $(tail -5 "$fx/err")"; }
+sent() { [[ $(sort "$fx/credits.log" | cut -d' ' -f2 | tr '\n' ' ') == "$1" ]] || fail "$2: sent '$(cat "$fx/credits.log")' $(cat "$fx/out" "$fx/err")"; }
+says() { grep -qF "late-credit $1" "$fx/out" || fail "not said: '$1': $(cat "$fx/out" "$fx/err")"; }
+tags() { og for-each-ref "refs/tags/batch-credit/$1/" | wc -l; }
+both="proofs/new.lean proofs/s2.lean "
+old_batch; late; sent "" "no list"; grep -q "not paid: 1 batches" "$fx/err" || fail "not counted: $(cat "$fx/err")"
+CREDIT_ONLY=1 run && fail "credit_only of an old batch without the list went through"; sent "" "credit_only without the list"
+old_batch "dry 7 C 2"; late; sent "" "a dry run"; says "dry #7 proofs/new.lean: would be recorded"; (( $(tags late) + $(tags late-done) == 0 )) || fail "a dry run wrote a tag"
+old_batch "pay 7 C 2"; BATCH_LATE_MAX=0 late; sent "" "BATCH_LATE_MAX=0"
+BATCH_SOLVED_MIN=5 late; sent "" "a solved list that is not whole"
+late; sent "$both" "the list"; says "pay #7 proofs/new.lean: ok"; (( $(tags late) == 1 && $(tags late-done) == 1 )) || fail "tags after the payment"
+late; CREDIT_ONLY=1 run || true; sent "$both" "a second payment (again, and credit_only)"
+# (its done tag lost, the site's list not yet showing it: the try's own tag stops a second run for 6 h)
+og for-each-ref --format='delete %(refname)' refs/tags/batch-credit/late-done/ | og update-ref --stdin
+late; sent "$both" "a second payment without the done tag"; grep -q "tried under 6 h ago" "$fx/err" || fail "not held back by the first try"
+# (paid by another run in between: the site shows it, or the paid tag is there)
+old_batch "pay 7 C 2"; solved_list '[{"problem_id":"new","handle":"Alice","pr_url":"https://github.com/before/r/pull/7#proofs/new.lean"},{"problem_id":"s2","handle":"Alice","pr_url":"https://github.com/o/r/pull/7#proofs/s2.lean"}]'
+late; sent "" "credited already"; says "pay #7: 0 to record, 2 recorded already"
+old_batch "pay 7 C 2"; og update-ref refs/tags/batch-credit/paid/7 "$landed"; CREDIT_ONLY=1 run || true; sent "" "a paid tag"
+# (two runs at once: one alone creates the tag)
+old_batch "pay 7 C 2"; cp -r "$fx/ws" "$fx/ws2"; cp -r "$fx/bc" "$fx/bc2"
+( WS="$fx/ws2" BC="$fx/bc2" CREDIT_ONLY=1 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out2" 2> "$fx/err2" || true ) & CREDIT_ONLY=1 run || true; wait
+sent "$both" "two runs at once"; rm -rf "$fx/ws2" "$fx/bc2"
+# (somebody has just taken the next try: its tag is there although this run did not see it)
+old_batch "pay 7 C 2"; mkdir -p "$fx/origin.git/hooks"; printf '#!/bin/sh\nwhile read o n r; do case $r in refs/tags/batch-credit/late/*) exit 1;; esac; done\n' > "$fx/origin.git/hooks/pre-receive"; chmod +x "$fx/origin.git/hooks/pre-receive"
+late; sent "" "sent without its tag"; rm "$fx/origin.git/hooks/pre-receive"
+# (refused by the site: no done tag)
+old_batch "pay 7 C 2"; touch "$fx/pending"; late; rm "$fx/pending"; (( $(tags late-done) == 0 )) || fail "a refused credit was tagged done"
+# what is held back, and the approved number
+old_batch "pay 7 C 2"; solved_list "$bob"; late; sent "" "not the approved number"
+old_batch "pay 7 C 1"; solved_list "$bob"; late; sent "proofs/s2.lean " "another person's credit"; says "pay #7 proofs/new.lean: held: the problem shows another credit"
+old_batch $'pay 7 C 2\nalso 7 proofs/new.lean'; solved_list "$bob"; late; sent "$both" "a person said also"
+old_batch $'pay 7 C 1\nhold 7 proofs/new.lean'; late; sent "proofs/s2.lean " "hold"
+old_batch "pay 7 C 1"; on_main content/compensation/x.json '{"records":[{"problem":"new","handle":"Alice","points":36}]}'; late; sent "proofs/s2.lean " "a compensation"
+old_batch "pay 7 C 1"; on_main content/open_review.json '{"flagged":{"new":{}}}'; late; sent "proofs/s2.lean " "a flagged statement"
+old_batch "pay 7 C 1"; on_main proofs/new.lean ""; late; sent "proofs/s2.lean " "no longer on main"
+# the list and the commit
+old_batch $'pay 7 C 2\npay 7 C 2'; late; sent "" "named twice"; old_batch $'pay 7 C 2\nplease pay 8'; late; sent "" "a line not understood"
+old_batch; on_main $lf "pay 7 $head 2"; late; sent "" "another commit"
+old_batch "pay 7 C 2"; jq '.user.login = "Mallory"' "$fx/pr.json" > "$fx/pr2" && mv "$fx/pr2" "$fx/pr.json"; late; sent "" "another author's name"
+old_batch "pay 7 C 2"; echo more > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" commit -qam later; git -C "$fx/seed" push -q "file://$fx/origin.git" "HEAD:refs/pull/7/head"
+jq --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '.head.sha = $h' "$fx/pr.json" > "$fx/pr2" && mv "$fx/pr2" "$fx/pr.json"; late; sent "" "a head pushed after the landing"
+# (off main's first-parent line, without any marker: 1 and 2 Dec)
+old_batch; b=$(og commit-tree "$(og rev-parse 'main^1^{tree}')" -p "$(og rev-parse main^1)" -m "a branch")
+og update-ref refs/heads/main "$(og commit-tree "$(og rev-parse 'main^{tree}')" -p "$b" -p "$landed" -m "Merge main into the branch")"
+og for-each-ref --format='delete %(refname)' refs/tags/batch-credit/ | og update-ref --stdin; on_main $lf "pay 7 $landed 2"; late; sent "$both" "off the first-parent line"
+unset BATCH_SOLVED_FILE BATCH_SOLVED_MIN
 # 7b. A proof of a statement that reached main less than 48 h earlier by another path (not this batch) is held too.
 FRESH=1 setup; run || fail "fresh statement: $(tail -5 "$fx/err")"
 jq -r .body "$fx/comment.json" | grep -qF '`proofs/fresh.lean` | merged, credit held until' || fail "a proof of a fresh statement was not held: $(jq -r .body "$fx/comment.json" | head -12)"
@@ -678,6 +741,24 @@ setup; printf '7 Alice\n' > "$fx/search.txt"; echo 'not json' > "$fx/blockers.js
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers unreadable: $(tail -5 "$fx/err")"
 grep -q '#7 checked' "$fx/err" && ! grep -q 'blockers first' "$fx/err" || fail "blockers unreadable: $(grep -E 'blockers|#7' "$fx/err" | head -3)"
+# BATCH_READY_FIRST=1 (.github/batch_ready.py): the small batch that can land something now (#8) goes before the older,
+# larger #7, which is still taken in the same pass; off, or its script failing: the order as before
+for ready in "BATCH_READY_FIRST=1" "BATCH_READY_FIRST=0" "BATCH_READY_FIRST=1 broken" "BATCH_READY_SHARE=0"; do
+setup; git -C "$fx/seed" checkout -q -B batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Bob"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Bob\n' > "$fx/search.txt"
+cp "$here/.github/batch_ready.py" "$fx/repo/.github/"; [[ $ready != *broken ]] || echo 'raise SystemExit(1)' > "$fx/repo/.github/batch_ready.py"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=8 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FIRST=0 \
+  env BATCH_READY_FIRST=1 "${ready%% *}" bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "ready loop ($ready): $(tail -5 "$fx/err")"
+rm -f "$fx/repo/.github/batch_ready.py"
+l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1 || :); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1 || :)
+[[ -n $l7 && -n $l8 ]] || fail "ready ($ready): not both checked: $(tail -5 "$fx/err")"
+if [[ $ready == "BATCH_READY_FIRST=1" ]]; then (( l8 < l7 )) && grep -q 'ready first: 1 batches of at most 2 files' "$fx/err" || fail "ready: #8 not first: $(grep -m2 ready "$fx/err")"
+else (( l7 < l8 )) || fail "ready ($ready): #8 first"; fi
+(( $(grep -c '#8 checked' "$fx/err") == 1 )) || fail "ready ($ready): #8 checked twice"
+done
 rm -f "$fx/search.txt" "$fx/blockers.json"
 git -C "$fx/seed" checkout -q batch
 # 12e. Filing order with single pull requests: an earlier open one from another author keeps its problem's file out of

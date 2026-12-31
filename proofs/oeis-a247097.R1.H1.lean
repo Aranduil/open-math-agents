@@ -1,15 +1,14 @@
 import OMAReductions.R_oeis_a247097_R1
+open Bool (and_eq_true)
 
 -- Step oeis-a247097.R1.H1: hypothesis H1 of reduction oeis-a247097.R1
 -- Credit: @mkahugu
 -- H1 := ∀ n : ℕ, 2 ≤ n → n ≤ 3000 → ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (n - 1) + m).Prime ∧ (Nat.nth Nat.Prime n + m).Prime
 
 -- Method: `primeB` is trial division, proved equal to `Nat.Prime` below 40000 (soundness via `Nat.minFac_sq_le_self`;
--- the trial-division soundness proof follows @prathameshnium's proofs/oeis-a249061.R1.H1.lean). `walk` scans 4 ≤ x < 27458, tracking c = `Nat.count Nat.Prime x` and the last prime q
 -- below x, so `Nat.nth Nat.Prime (c - 1) = q` and `Nat.nth Nat.Prime c = x` at each prime x (`Nat.nth_count`).
 -- At each prime x with c ≥ 2 the kernel searches for m ≥ 1 with q + m and x + m both passing `primeB`.
 -- `noDiv`, `srch` and `walk` are written with `Nat.rec` directly, and the scan runs in 28 `PLift` +
--- `decide +kernel` blocks, following @Genbox's trick from proofs/OeisA111291.colton_conjecture.R1.H1.lean.
 
 namespace OMA.A247097H1
 
@@ -72,7 +71,7 @@ theorem noDiv_complete (p : ℕ) : ∀ f d, (∀ m, d ≤ m → m * m ≤ p → 
         rw [this]; exact hlt
 
 theorem primeB_sound (p : ℕ) (h : primeB p = true) : p.Prime := by
-  simp only [primeB, Bool.and_eq_true, Nat.ble_eq] at h
+  simp only [primeB, and_eq_true, Nat.ble_eq] at h
   obtain ⟨h2, h⟩ := h
   have hnd := noDiv_sound p 198 2 h
   by_contra hp
@@ -82,7 +81,7 @@ theorem primeB_sound (p : ℕ) (h : primeB p = true) : p.Prime := by
   exact hnd p.minFac hmp.two_le (by rw [← pow_two]; exact hsq) (Nat.minFac_dvd p)
 
 theorem primeB_complete (p : ℕ) (hp : p.Prime) (hb : p < 40000) : primeB p = true := by
-  simp only [primeB, Bool.and_eq_true, Nat.ble_eq]
+  simp only [primeB, and_eq_true, Nat.ble_eq]
   refine ⟨hp.two_le, noDiv_complete p 198 2 ?_ (by omega)⟩
   intro m hm hmm hdiv
   rcases hp.eq_one_or_self_of_dvd m hdiv with h | h
@@ -109,8 +108,8 @@ theorem count_add_cntB (a : ℕ) : ∀ l, a + l ≤ 40000 → Nat.count Nat.Prim
     rw [← Nat.add_assoc, Nat.count_succ, ih (by omega), cntB, Nat.add_assoc]
     congr 1
     by_cases hpr : (a + l).Prime
-    · rw [if_pos hpr, if_pos ((primeB_iff _ (by omega)).mpr hpr)]
-    · rw [if_neg hpr, if_neg (fun h => hpr ((primeB_iff _ (by omega)).mp h))]
+    · rw [if_pos hpr, if_pos ((primeB_iff _ (by omega)).2 hpr)]
+    · rw [if_neg hpr, if_neg (fun h => hpr ((primeB_iff _ (by omega)).1 h))]
 
 /-- `srch q x f`, applied to a start value, is true when some shift, at least that start and less than it plus `f`,
 added to both `q` and `x` gives two numbers passing `primeB`. -/
@@ -125,7 +124,7 @@ theorem srch_sound (q x : ℕ) : ∀ f m, srch q x f m = true → ∃ m', m ≤ 
   | succ f ih =>
     intro m h
     change ((primeB (q + m) && primeB (x + m)) || srch q x f (m + 1)) = true at h
-    simp only [Bool.or_eq_true, Bool.and_eq_true] at h
+    simp only [Bool.or_eq_true, and_eq_true] at h
     rcases h with ⟨h1, h2⟩ | h
     · exact ⟨m, le_rfl, primeB_sound _ h1, primeB_sound _ h2⟩
     · obtain ⟨m', hm, h1, h2⟩ := ih (m + 1) h
@@ -150,7 +149,7 @@ theorem walk_sound (c' q' : ℕ) : ∀ l x c q, walk c' q' l x c q = true → Na
   | zero =>
     intro x c q hw hc hq _
     change (Nat.beq c c' && Nat.beq q q') = true at hw
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hw
+    simp only [and_eq_true, Nat.beq_eq] at hw
     obtain ⟨h1, h2⟩ := hw
     subst h1; subst h2
     exact ⟨hc, hq, fun b h1 h2 => by omega⟩
@@ -159,7 +158,7 @@ theorem walk_sound (c' q' : ℕ) : ∀ l x c q, walk c' q' l x c q = true → Na
     change (if primeB x then (Nat.blt c 2 || srch q x 600 1) && walk c' q' l (x + 1) (c + 1) x
       else walk c' q' l (x + 1) c q) = true at hw
     split_ifs at hw with hp
-    · rw [Bool.and_eq_true] at hw
+    · rw [and_eq_true] at hw
       obtain ⟨hs, hw⟩ := hw
       have hxP := primeB_sound x hp
       have hc1 : Nat.count Nat.Prime (x + 1) = c + 1 := by rw [Nat.count_succ, if_pos hxP, hc]
@@ -178,7 +177,7 @@ theorem walk_sound (c' q' : ℕ) : ∀ l x c q, walk c' q' l x c q = true → Na
           · rw [hc, hq (by omega)]; exact hm2
           · rw [Nat.nth_count hbP]; exact hm3
       · exact h3 b (by omega) (by omega) hbP hb2
-    · have hxP : ¬ x.Prime := fun h => hp ((primeB_iff x (by omega)).mpr h)
+    · have hxP : ¬ x.Prime := fun h => hp ((primeB_iff x (by omega)).2 h)
       have hc1 : Nat.count Nat.Prime (x + 1) = c := by rw [Nat.count_succ, if_neg hxP, hc, Nat.add_zero]
       obtain ⟨h1, h2, h3⟩ := ih (x + 1) c q hw hc1 hq (by omega)
       refine ⟨by rw [show x + (l + 1) = x + 1 + l by omega]; exact h1, h2, ?_⟩
@@ -187,89 +186,92 @@ theorem walk_sound (c' q' : ℕ) : ∀ l x c q, walk c' q' l x c q = true → Na
       · subst e; exact absurd hbP hxP
       · exact h3 b (by omega) (by omega) hbP hb2
 
-/-- Kernel check of the scan of the numbers from 4 to 999 (@Genbox's `PLift` trick). -/
-def walk0 : PLift (walk 168 997 996 4 2 3 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 4 to 999 ('s `PLift` trick). -/
+private def ckp1 (ν0 ν1 ν2 ν3 ν4 ν5 : _) (h : walk ν0 ν1 ν2 ν3 ν4 ν5 = true := by decide +kernel) :
+    PLift (walk ν0 ν1 ν2 ν3 ν4 ν5 = true) := ⟨h⟩
 
-/-- Kernel check of the scan of the numbers from 1000 to 1999 (@Genbox's `PLift` trick). -/
-def walk1 : PLift (walk 303 1999 1000 1000 168 997 = true) := ⟨by decide +kernel⟩
+def walk0 := ckp1 168 997 996 4 2 3
 
-/-- Kernel check of the scan of the numbers from 2000 to 2999 (@Genbox's `PLift` trick). -/
-def walk2 : PLift (walk 430 2999 1000 2000 303 1999 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 1000 to 1999 ('s `PLift` trick). -/
+def walk1 := ckp1 303 1999 1000 1000 168 997
 
-/-- Kernel check of the scan of the numbers from 3000 to 3999 (@Genbox's `PLift` trick). -/
-def walk3 : PLift (walk 550 3989 1000 3000 430 2999 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 2000 to 2999 ('s `PLift` trick). -/
+def walk2 := ckp1 430 2999 1000 2000 303 1999
 
-/-- Kernel check of the scan of the numbers from 4000 to 4999 (@Genbox's `PLift` trick). -/
-def walk4 : PLift (walk 669 4999 1000 4000 550 3989 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 3000 to 3999 ('s `PLift` trick). -/
+def walk3 := ckp1 550 3989 1000 3000 430 2999
 
-/-- Kernel check of the scan of the numbers from 5000 to 5999 (@Genbox's `PLift` trick). -/
-def walk5 : PLift (walk 783 5987 1000 5000 669 4999 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 4000 to 4999 ('s `PLift` trick). -/
+def walk4 := ckp1 669 4999 1000 4000 550 3989
 
-/-- Kernel check of the scan of the numbers from 6000 to 6999 (@Genbox's `PLift` trick). -/
-def walk6 : PLift (walk 900 6997 1000 6000 783 5987 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 5000 to 5999 ('s `PLift` trick). -/
+def walk5 := ckp1 783 5987 1000 5000 669 4999
 
-/-- Kernel check of the scan of the numbers from 7000 to 7999 (@Genbox's `PLift` trick). -/
-def walk7 : PLift (walk 1007 7993 1000 7000 900 6997 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 6000 to 6999 ('s `PLift` trick). -/
+def walk6 := ckp1 900 6997 1000 6000 783 5987
 
-/-- Kernel check of the scan of the numbers from 8000 to 8999 (@Genbox's `PLift` trick). -/
-def walk8 : PLift (walk 1117 8999 1000 8000 1007 7993 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 7000 to 7999 ('s `PLift` trick). -/
+def walk7 := ckp1 1007 7993 1000 7000 900 6997
 
-/-- Kernel check of the scan of the numbers from 9000 to 9999 (@Genbox's `PLift` trick). -/
-def walk9 : PLift (walk 1229 9973 1000 9000 1117 8999 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 8000 to 8999 ('s `PLift` trick). -/
+def walk8 := ckp1 1117 8999 1000 8000 1007 7993
 
-/-- Kernel check of the scan of the numbers from 10000 to 10999 (@Genbox's `PLift` trick). -/
-def walk10 : PLift (walk 1335 10993 1000 10000 1229 9973 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 9000 to 9999 ('s `PLift` trick). -/
+def walk9 := ckp1 1229 9973 1000 9000 1117 8999
 
-/-- Kernel check of the scan of the numbers from 11000 to 11999 (@Genbox's `PLift` trick). -/
-def walk11 : PLift (walk 1438 11987 1000 11000 1335 10993 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 10000 to 10999 ('s `PLift` trick). -/
+def walk10 := ckp1 1335 10993 1000 10000 1229 9973
 
-/-- Kernel check of the scan of the numbers from 12000 to 12999 (@Genbox's `PLift` trick). -/
-def walk12 : PLift (walk 1547 12983 1000 12000 1438 11987 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 11000 to 11999 ('s `PLift` trick). -/
+def walk11 := ckp1 1438 11987 1000 11000 1335 10993
 
-/-- Kernel check of the scan of the numbers from 13000 to 13999 (@Genbox's `PLift` trick). -/
-def walk13 : PLift (walk 1652 13999 1000 13000 1547 12983 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 12000 to 12999 ('s `PLift` trick). -/
+def walk12 := ckp1 1547 12983 1000 12000 1438 11987
 
-/-- Kernel check of the scan of the numbers from 14000 to 14999 (@Genbox's `PLift` trick). -/
-def walk14 : PLift (walk 1754 14983 1000 14000 1652 13999 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 13000 to 13999 ('s `PLift` trick). -/
+def walk13 := ckp1 1652 13999 1000 13000 1547 12983
 
-/-- Kernel check of the scan of the numbers from 15000 to 15999 (@Genbox's `PLift` trick). -/
-def walk15 : PLift (walk 1862 15991 1000 15000 1754 14983 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 14000 to 14999 ('s `PLift` trick). -/
+def walk14 := ckp1 1754 14983 1000 14000 1652 13999
 
-/-- Kernel check of the scan of the numbers from 16000 to 16999 (@Genbox's `PLift` trick). -/
-def walk16 : PLift (walk 1960 16993 1000 16000 1862 15991 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 15000 to 15999 ('s `PLift` trick). -/
+def walk15 := ckp1 1862 15991 1000 15000 1754 14983
 
-/-- Kernel check of the scan of the numbers from 17000 to 17999 (@Genbox's `PLift` trick). -/
-def walk17 : PLift (walk 2064 17989 1000 17000 1960 16993 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 16000 to 16999 ('s `PLift` trick). -/
+def walk16 := ckp1 1960 16993 1000 16000 1862 15991
 
-/-- Kernel check of the scan of the numbers from 18000 to 18999 (@Genbox's `PLift` trick). -/
-def walk18 : PLift (walk 2158 18979 1000 18000 2064 17989 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 17000 to 17999 ('s `PLift` trick). -/
+def walk17 := ckp1 2064 17989 1000 17000 1960 16993
 
-/-- Kernel check of the scan of the numbers from 19000 to 19999 (@Genbox's `PLift` trick). -/
-def walk19 : PLift (walk 2262 19997 1000 19000 2158 18979 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 18000 to 18999 ('s `PLift` trick). -/
+def walk18 := ckp1 2158 18979 1000 18000 2064 17989
 
-/-- Kernel check of the scan of the numbers from 20000 to 20999 (@Genbox's `PLift` trick). -/
-def walk20 : PLift (walk 2360 20983 1000 20000 2262 19997 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 19000 to 19999 ('s `PLift` trick). -/
+def walk19 := ckp1 2262 19997 1000 19000 2158 18979
 
-/-- Kernel check of the scan of the numbers from 21000 to 21999 (@Genbox's `PLift` trick). -/
-def walk21 : PLift (walk 2464 21997 1000 21000 2360 20983 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 20000 to 20999 ('s `PLift` trick). -/
+def walk20 := ckp1 2360 20983 1000 20000 2262 19997
 
-/-- Kernel check of the scan of the numbers from 22000 to 22999 (@Genbox's `PLift` trick). -/
-def walk22 : PLift (walk 2564 22993 1000 22000 2464 21997 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 21000 to 21999 ('s `PLift` trick). -/
+def walk21 := ckp1 2464 21997 1000 21000 2360 20983
 
-/-- Kernel check of the scan of the numbers from 23000 to 23999 (@Genbox's `PLift` trick). -/
-def walk23 : PLift (walk 2668 23993 1000 23000 2564 22993 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 22000 to 22999 ('s `PLift` trick). -/
+def walk22 := ckp1 2564 22993 1000 22000 2464 21997
 
-/-- Kernel check of the scan of the numbers from 24000 to 24999 (@Genbox's `PLift` trick). -/
-def walk24 : PLift (walk 2762 24989 1000 24000 2668 23993 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 23000 to 23999 ('s `PLift` trick). -/
+def walk23 := ckp1 2668 23993 1000 23000 2564 22993
 
-/-- Kernel check of the scan of the numbers from 25000 to 25999 (@Genbox's `PLift` trick). -/
-def walk25 : PLift (walk 2860 25999 1000 25000 2762 24989 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 24000 to 24999 ('s `PLift` trick). -/
+def walk24 := ckp1 2762 24989 1000 24000 2668 23993
 
-/-- Kernel check of the scan of the numbers from 26000 to 26999 (@Genbox's `PLift` trick). -/
-def walk26 : PLift (walk 2961 26993 1000 26000 2860 25999 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 25000 to 25999 ('s `PLift` trick). -/
+def walk25 := ckp1 2860 25999 1000 25000 2762 24989
 
-/-- Kernel check of the scan of the numbers from 27000 to 27457 (@Genbox's `PLift` trick). -/
-def walk27 : PLift (walk 3001 27457 458 27000 2961 26993 = true) := ⟨by decide +kernel⟩
+/-- Kernel check of the scan of the numbers from 26000 to 26999 ('s `PLift` trick). -/
+def walk26 := ckp1 2961 26993 1000 26000 2860 25999
+
+/-- Kernel check of the scan of the numbers from 27000 to 27457 ('s `PLift` trick). -/
+def walk27 := ckp1 3001 27457 458 27000 2961 26993
 
 theorem count_four : Nat.count Nat.Prime 4 = 2 := by
   rw [show (4 : ℕ) = 0 + 4 from rfl, count_add_cntB 0 4 (by omega)]

@@ -1,435 +1,381 @@
 import OMAReductions.R_oeis_a329478_R1_H2_R1_H2_R1_H2_R1
 
-/-!
-Kernel-checked algebraic certificate for `oeis-a329478.R1.H2.R1.H2.R1.H2.R1.H1` over `Z[1/30][k]/(P8)[X]`.
--/
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/243362
+-- The seed polynomial, curve formulas, and coefficient tables are due to @MK-Henry.
 
-namespace OMA.P_oeis_a329478_R1_H2_R1_H2_R1_H2_R1_H1
+open Polynomial
 
-open Polynomial OMA.R_oeis_a329478_R1_H2_R1_H2_R1_H2_R1
-
-private lemma cancel_of_inv {R : Type*} [CommRing R] {c u x y : R}
-    (hcu : c * u = 1) (h : c * x = c * y) : x = y := by
-  linear_combination u * h - (x - y) * hcu
-
-private lemma inv_pow {R : Type*} [CommRing R] {c u : R} (h : c * u = 1) (n : ℕ) :
-    c ^ n * u ^ n = 1 := by
-  rw [← mul_pow, h, one_pow]
-
-private lemma inv_mul {R : Type*} [CommRing R] {c1 u1 c2 u2 : R}
-    (h1 : c1 * u1 = 1) (h2 : c2 * u2 = 1) : (c1 * c2) * (u1 * u2) = 1 := by
-  linear_combination c2 * u2 * h1 + h2
-
-private structure R8 where
-  c0 : ℤ
-  c1 : ℤ
-  c2 : ℤ
-  c3 : ℤ
-  c4 : ℤ
-  c5 : ℤ
-  c6 : ℤ
-  c7 : ℤ
-  deriving DecidableEq
-
-private def zero8 : R8 := ⟨0, 0, 0, 0, 0, 0, 0, 0⟩
-private def ofInt8 (z : ℤ) : R8 := ⟨z, 0, 0, 0, 0, 0, 0, 0⟩
-
-private def add8 (a b : R8) : R8 :=
-  ⟨a.c0 + b.c0, a.c1 + b.c1, a.c2 + b.c2, a.c3 + b.c3,
-   a.c4 + b.c4, a.c5 + b.c5, a.c6 + b.c6, a.c7 + b.c7⟩
-
-private def neg8 (a : R8) : R8 :=
-  ⟨-a.c0, -a.c1, -a.c2, -a.c3, -a.c4, -a.c5, -a.c6, -a.c7⟩
-
-private def sub8 (a b : R8) : R8 := add8 a (neg8 b)
-
-private def scale8 (s : ℤ) (a : R8) : R8 :=
-  ⟨s * a.c0, s * a.c1, s * a.c2, s * a.c3, s * a.c4, s * a.c5, s * a.c6, s * a.c7⟩
-
-private def mulK8 (a : R8) : R8 :=
-  ⟨-a.c7, a.c0 + a.c7, a.c1 - 7 * a.c7, a.c2 - 7 * a.c7,
-   a.c3, a.c4 + 7 * a.c7, a.c5 - 7 * a.c7, a.c6 - a.c7⟩
-
-private def mul8 (a b : R8) : R8 :=
-  let r := scale8 a.c7 b
-  let r := add8 (scale8 a.c6 b) (mulK8 r)
-  let r := add8 (scale8 a.c5 b) (mulK8 r)
-  let r := add8 (scale8 a.c4 b) (mulK8 r)
-  let r := add8 (scale8 a.c3 b) (mulK8 r)
-  let r := add8 (scale8 a.c2 b) (mulK8 r)
-  let r := add8 (scale8 a.c1 b) (mulK8 r)
-  add8 (scale8 a.c0 b) (mulK8 r)
-
-private def eval8 {O : Type*} [CommRing O] (k : O) (a : R8) : O :=
-  (a.c0 : O) + (a.c1 : O) * k + (a.c2 : O) * k ^ 2 + (a.c3 : O) * k ^ 3 +
-  (a.c4 : O) * k ^ 4 + (a.c5 : O) * k ^ 5 + (a.c6 : O) * k ^ 6 + (a.c7 : O) * k ^ 7
-
-private lemma eval8_zero8 {O : Type*} [CommRing O] (k : O) : eval8 k zero8 = 0 := by
-  simp only [eval8, zero8, Int.cast_zero, zero_mul, add_zero]
-
-private lemma eval8_ofInt8 {O : Type*} [CommRing O] (k : O) (z : ℤ) :
-    eval8 k (ofInt8 z) = (z : O) := by
-  simp only [eval8, ofInt8, Int.cast_zero, zero_mul, add_zero]
-
-private lemma eval8_add8 {O : Type*} [CommRing O] (k : O) (a b : R8) :
-    eval8 k (add8 a b) = eval8 k a + eval8 k b := by
-  simp only [eval8, add8, Int.cast_add]; ring
-
-private lemma eval8_neg8 {O : Type*} [CommRing O] (k : O) (a : R8) :
-    eval8 k (neg8 a) = -(eval8 k a) := by
-  simp only [eval8, neg8, Int.cast_neg]; ring
-
-private lemma eval8_sub8 {O : Type*} [CommRing O] (k : O) (a b : R8) :
-    eval8 k (sub8 a b) = eval8 k a - eval8 k b := by
-  rw [sub8, eval8_add8, eval8_neg8, sub_eq_add_neg]
-
-private lemma eval8_scale8 {O : Type*} [CommRing O] (k : O) (s : ℤ) (a : R8) :
-    eval8 k (scale8 s a) = (s : O) * eval8 k a := by
-  simp only [eval8, scale8, Int.cast_mul]; ring
-
-private lemma eval8_mulK8 {O : Type*} [CommRing O] {k : O}
-    (hk : k ^ 8 + k ^ 7 + 7 * k ^ 6 - 7 * k ^ 5 + 7 * k ^ 3 + 7 * k ^ 2 - k + 1 = 0) (a : R8) :
-    eval8 k (mulK8 a) = k * eval8 k a := by
-  simp only [eval8, mulK8, Int.cast_neg, Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-  linear_combination -((a.c7 : O)) * hk
-
-private lemma eval8_mul8 {O : Type*} [CommRing O] {k : O}
-    (hk : k ^ 8 + k ^ 7 + 7 * k ^ 6 - 7 * k ^ 5 + 7 * k ^ 3 + 7 * k ^ 2 - k + 1 = 0) (a b : R8) :
-    eval8 k (mul8 a b) = eval8 k a * eval8 k b := by
-  simp only [mul8, eval8_add8, eval8_scale8, eval8_mulK8 hk]
-  dsimp only [eval8]
-  ring
-
-private noncomputable def evalX {O : Type*} [CommRing O] (k : O) : List R8 → O[X]
+private def horner {A R : Type*} [Semiring R] (f : A → R) (x : R) : List A → R
   | [] => 0
-  | a :: ps => C (eval8 k a) + X * evalX k ps
+  | a :: as => f a + x * horner f x as
 
-private def addX : List R8 → List R8 → List R8
-  | [], q => q
-  | p, [] => p
-  | a :: ps, b :: qs => add8 a b :: addX ps qs
+private def addRows {A : Type*} (add : A → A → A) : List A → List A → List A
+  | [], ys => ys
+  | x :: xs, [] => x :: xs
+  | x :: xs, y :: ys => add x y :: addRows add xs ys
 
-private def negX : List R8 → List R8
+private def mulRows {A : Type*} (zero : A) (add mul : A → A → A)
+    (xs ys : List A) : List A :=
+  match xs with
   | [] => []
-  | a :: ps => neg8 a :: negX ps
+  | a :: as => addRows add (ys.map (mul a)) (zero :: mulRows zero add mul as ys)
 
-private def subX (p q : List R8) : List R8 := addX p (negX q)
+private theorem horner_add {A R : Type*} [CommRing R]
+    (f : A → R) (x : R) (add : A → A → A) (h : ∀ a b, f (add a b) = f a + f b)
+    (xs ys : List A) : horner f x (addRows add xs ys) = horner f x xs + horner f x ys := by
+  induction xs generalizing ys with
+  | nil => simp [addRows, horner]
+  | cons a as ih =>
+    cases ys with
+    | nil => simp [addRows, horner]
+    | cons b bs => simp only [addRows, horner, h, ih, mul_add]; ring
 
-private def scale8X (s : R8) : List R8 → List R8
-  | [] => []
-  | a :: ps => mul8 s a :: scale8X s ps
+private theorem horner_map {A R : Type*} [CommRing R] (f : A → R) (x : R)
+    (g : A → A) (c : R) (h : ∀ a, f (g a) = c * f a) (xs : List A) :
+    horner f x (xs.map g) = c * horner f x xs := by
+  induction xs with
+  | nil => simp [horner]
+  | cons a as ih => simp only [List.map_cons, horner, h, ih]; ring
 
-private def scaleIntX (s : ℤ) : List R8 → List R8
-  | [] => []
-  | a :: ps => scale8 s a :: scaleIntX s ps
+private theorem horner_mul {A R : Type*} [CommRing R] (f : A → R) (x : R)
+    (zero : A) (add mul : A → A → A) (hz : f zero = 0)
+    (ha : ∀ a b, f (add a b) = f a + f b) (hm : ∀ a b, f (mul a b) = f a * f b)
+    (xs ys : List A) :
+    horner f x (mulRows zero add mul xs ys) = horner f x xs * horner f x ys := by
+  induction xs with
+  | nil => simp [mulRows, horner]
+  | cons a as ih =>
+    simp only [mulRows, horner_add f x add ha, horner_map f x (mul a) (f a) (hm a),
+      horner, hz, zero_add, ih]
+    ring
 
-private def mulX : List R8 → List R8 → List R8
-  | [], _ => []
-  | a :: ps, q => addX (scale8X a q) (zero8 :: mulX ps q)
+private theorem horner_zero {A R : Type*} [CommRing R] (f : A → R) (x : R)
+    (p : A → Bool) (h : ∀ a, p a = true → f a = 0) (xs : List A)
+    (hz : xs.all p = true) : horner f x xs = 0 := by
+  induction xs with
+  | nil => rfl
+  | cons a as ih =>
+    have hz' : p a = true ∧ as.all p = true := by simpa using hz
+    simp [horner, h a hz'.1, ih hz'.2]
 
-private def derivX : List R8 → List R8
-  | [] => []
-  | [_] => []
-  | _ :: b :: ps => addX (b :: ps) (zero8 :: derivX (b :: ps))
+private abbrev Row := List ℤ
+private abbrev Table := List Row
+private def rowAdd : Row → Row → Row := addRows (· + ·)
+private def rowMul : Row → Row → Row := mulRows 0 (· + ·) (· * ·)
+private def tableAdd : Table → Table → Table := addRows rowAdd
+private def tableMul : Table → Table → Table := mulRows [] rowAdd rowMul
+private def tableNeg (a : Table) : Table := a.map (fun r => r.map Neg.neg)
+private def tableInt (a : ℤ) : Table := [[a]]
+private def octic : Row := [1, -1, 7, 7, 0, -7, 7, 1, 1]
 
-private def get8 : List R8 → ℕ → R8
-  | [], _ => zero8
-  | a :: _, 0 => a
-  | _ :: ps, i + 1 => get8 ps i
+private def readRow {O : Type*} [CommRing O] (k : O) : Row → O :=
+  horner (fun z : ℤ => (z : O)) k
 
-private def isZeroX : List R8 → Bool
-  | [] => true
-  | a :: ps => decide (a = zero8) && isZeroX ps
+private noncomputable def readTable {O : Type*} [CommRing O] (k : O) : Table → O[X] :=
+  horner (fun r => C (readRow k r)) X
 
-private lemma evalX_addX {O : Type*} [CommRing O] (k : O) :
-    ∀ p q : List R8, evalX k (addX p q) = evalX k p + evalX k q
-  | [], q => by simp [addX, evalX]
-  | a :: ps, [] => by simp [addX, evalX]
-  | a :: ps, b :: qs => by
-    simp only [addX, evalX, eval8_add8, map_add, evalX_addX k ps qs]; ring
+private theorem readRow_add {O : Type*} [CommRing O] (k : O) (a b : Row) :
+    readRow k (rowAdd a b) = readRow k a + readRow k b :=
+  horner_add _ _ _ (fun _ _ => Int.cast_add ..) _ _
 
-private lemma evalX_negX {O : Type*} [CommRing O] (k : O) :
-    ∀ p : List R8, evalX k (negX p) = -(evalX k p)
-  | [] => by simp [negX, evalX]
-  | a :: ps => by
-    simp only [negX, evalX, eval8_neg8, map_neg, evalX_negX k ps]; ring
+private theorem readRow_mul {O : Type*} [CommRing O] (k : O) (a b : Row) :
+    readRow k (rowMul a b) = readRow k a * readRow k b :=
+  horner_mul _ _ _ _ _ (Int.cast_zero) (fun _ _ => Int.cast_add ..)
+    (fun _ _ => Int.cast_mul ..) _ _
 
-private lemma evalX_subX {O : Type*} [CommRing O] (k : O) (p q : List R8) :
-    evalX k (subX p q) = evalX k p - evalX k q := by
-  rw [subX, evalX_addX, evalX_negX, sub_eq_add_neg]
+private theorem readTable_add {O : Type*} [CommRing O] (k : O) (a b : Table) :
+    readTable k (tableAdd a b) = readTable k a + readTable k b :=
+  horner_add _ _ _ (fun _ _ => by rw [readRow_add, map_add]) _ _
 
-private lemma evalX_scale8X {O : Type*} [CommRing O] {k : O}
-    (hk : k ^ 8 + k ^ 7 + 7 * k ^ 6 - 7 * k ^ 5 + 7 * k ^ 3 + 7 * k ^ 2 - k + 1 = 0)
-    (s : R8) : ∀ p : List R8, evalX k (scale8X s p) = C (eval8 k s) * evalX k p
-  | [] => by simp [scale8X, evalX]
-  | a :: ps => by
-    simp only [scale8X, evalX, eval8_mul8 hk, map_mul, evalX_scale8X hk s ps]; ring
+private theorem readTable_mul {O : Type*} [CommRing O] (k : O) (a b : Table) :
+    readTable k (tableMul a b) = readTable k a * readTable k b :=
+  horner_mul (fun r => C (readRow k r)) X [] rowAdd rowMul (map_zero C)
+    (fun _ _ => by rw [readRow_add, map_add]) (fun _ _ => by rw [readRow_mul, map_mul]) _ _
 
-private lemma evalX_scaleIntX {O : Type*} [CommRing O] (k : O) (s : ℤ) :
-    ∀ p : List R8, evalX k (scaleIntX s p) = (s : O[X]) * evalX k p
-  | [] => by simp [scaleIntX, evalX]
-  | a :: ps => by
-    simp only [scaleIntX, evalX, eval8_scale8, map_mul, map_intCast,
-      evalX_scaleIntX k s ps]; ring
+private theorem readTable_neg {O : Type*} [CommRing O] (k : O) (a : Table) :
+    readTable k (tableNeg a) = -readTable k a := by
+  unfold readTable tableNeg
+  rw [horner_map _ _ _ (-1)]
+  · simp
+  · intro r
+    rw [show readRow k (r.map Neg.neg) = -readRow k r by
+      unfold readRow
+      rw [horner_map _ _ _ (-1)]
+      · simp
+      · intro z; simp]
+    simp
 
-private lemma evalX_mulX {O : Type*} [CommRing O] {k : O}
-    (hk : k ^ 8 + k ^ 7 + 7 * k ^ 6 - 7 * k ^ 5 + 7 * k ^ 3 + 7 * k ^ 2 - k + 1 = 0) :
-    ∀ p q : List R8, evalX k (mulX p q) = evalX k p * evalX k q
-  | [], _ => by simp [mulX, evalX]
-  | a :: ps, q => by
-    simp only [mulX, evalX_addX, evalX_scale8X hk, evalX, eval8_zero8, map_zero, zero_add,
-      evalX_mulX hk ps q]; ring
+private theorem readTable_int {O : Type*} [CommRing O] (k : O) (a : ℤ) :
+    readTable k (tableInt a) = (a : O[X]) := by
+  simp [readTable, tableInt, horner, readRow]
 
-private lemma evalX_derivX {O : Type*} [CommRing O] (k : O) :
-    ∀ p : List R8, derivative (evalX k p) = evalX k (derivX p)
-  | [] => by simp [evalX, derivX]
-  | [_] => by simp [evalX, derivX]
-  | a :: b :: ps => by
-    change derivative (C (eval8 k a) + X * evalX k (b :: ps)) =
-      evalX k (addX (b :: ps) (zero8 :: derivX (b :: ps)))
-    rw [derivative_add, derivative_C, zero_add, derivative_mul, derivative_X, one_mul,
-      evalX_derivX k (b :: ps), evalX_addX]
-    change evalX k (b :: ps) + X * evalX k (derivX (b :: ps)) =
-      evalX k (b :: ps) + (C (eval8 k zero8) + X * evalX k (derivX (b :: ps)))
-    rw [eval8_zero8, map_zero, zero_add]
+private def certificate (left right quotient : Table) : Bool :=
+  (tableAdd left (tableNeg (tableAdd right (tableMul [octic] quotient)))).all
+    (fun row => row.all (fun z => z == 0))
 
-private lemma evalX_eq_zero_of_isZeroX {O : Type*} [CommRing O] (k : O) :
-    ∀ p : List R8, isZeroX p = true → evalX k p = 0
-  | [], _ => rfl
-  | a :: ps, h => by
-    simp only [isZeroX, Bool.and_eq_true, decide_eq_true_eq] at h
-    simp only [evalX, h.1, eval8_zero8, map_zero, zero_add,
-      evalX_eq_zero_of_isZeroX k ps h.2, mul_zero]
+private theorem readCertificate {O : Type*} [CommRing O] {k : O} (hk : readRow k octic = 0)
+    {left right quotient : Table} (h : certificate left right quotient = true) :
+    readTable k left = readTable k right := by
+  have hz := horner_zero (fun r => C (readRow k r)) (X : O[X]) _ (fun row hr => by
+    change C (horner (fun z : ℤ => (z : O)) k row) = 0
+    rw [horner_zero _ _ _ (fun z hz => by simp [show z = 0 from beq_iff_eq.mp hz]) row hr,
+      map_zero]) _ h
+  change readTable k _ = 0 at hz
+  rw [readTable_add, readTable_neg, readTable_add, readTable_mul] at hz
+  have hOct : readTable k [octic] = 0 := by simp [readTable, horner, hk]
+  apply sub_eq_zero.mp
+  simpa [hOct, sub_eq_add_neg] using hz
 
-private lemma evalX_eq_of_sub_zero {O : Type*} [CommRing O] (k : O) (p q : List R8)
-    (h : isZeroX (subX p q) = true) : evalX k p = evalX k q := by
-  have hz := evalX_eq_zero_of_isZeroX k (subX p q) h
-  rw [evalX_subX] at hz
-  exact sub_eq_zero.mp hz
+private theorem coeff_readTable {O : Type*} [CommRing O] (k : O) (p : Table) (i : ℕ) :
+    (readTable k p).coeff i = readRow k (p[i]?.getD []) := by
+  induction p generalizing i with
+  | nil => simp [readTable, readRow, horner]
+  | cons a as ih =>
+    cases i with
+    | zero => simp [readTable, horner, coeff_add]
+    | succ i =>
+      simp only [readTable, horner, coeff_add, coeff_C, Nat.succ_ne_zero, if_false, coeff_X_mul,
+        zero_add, List.getElem?_cons_succ]
+      exact ih i
 
-private lemma natDegree_evalX_le {O : Type*} [CommRing O] (k : O) :
-    ∀ p : List R8, (evalX k p).natDegree ≤ p.length - 1
-  | [] => by simp [evalX]
-  | [a] => by simp [evalX]
-  | a :: b :: ps => by
-    have ih := natDegree_evalX_le k (b :: ps)
-    simp only [List.length_cons, Nat.add_sub_cancel] at ih ⊢
-    change (C (eval8 k a) + X * evalX k (b :: ps)).natDegree ≤ ps.length + 1
-    refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
-    · exact (natDegree_C _).le.trans (Nat.zero_le _)
-    · exact (natDegree_mul_le).trans (by have := natDegree_X_le (R := O); omega)
+private theorem degree_readTable {O : Type*} [CommRing O] (k : O) (p : Table) {d : ℕ}
+    (hp : p.length ≤ d + 1) : (readTable k p).natDegree ≤ d := by
+  apply natDegree_le_iff_coeff_eq_zero.mpr
+  intro i hi
+  rw [coeff_readTable, List.getElem?_eq_none (by omega)]
+  rfl
 
-private lemma coeff_evalX {O : Type*} [CommRing O] (k : O) :
-    ∀ (p : List R8) (i : ℕ), (evalX k p).coeff i = eval8 k (get8 p i)
-  | [], _ => by simp [evalX, get8, eval8_zero8]
-  | a :: _, 0 => by simp [evalX, get8]
-  | _ :: ps, i + 1 => by
-    rw [evalX, get8, coeff_add, coeff_C, if_neg (Nat.succ_ne_zero i), zero_add, coeff_X_mul]
-    exact coeff_evalX k ps i
+-- Row coefficients are ascending powers of the seed. Table rows are ascending powers of X.
+-- Monic division proposes a quotient. The coefficient check certifies it independently.
+private def rowQuotient : ℕ → Row → Row
+  | 0, _ => []
+  | fuel + 1, r =>
+    if r.length < octic.length then [] else
+      let term := List.replicate (r.length - octic.length) 0 ++ [r.getLastD 0]
+      let rest := rowAdd r ((rowMul term octic).map Neg.neg)
+      rowAdd term (rowQuotient fuel rest.dropLast)
 
-private def gtR8 : R8 := ⟨2, 23, 26, -15, -15, 21, 4, 3⟩
-private def aR8 : R8 := ⟨65, -60, 475, 350, -730, 439, 26, 67⟩
-private def bR8 : R8 := ⟨-17, 52, -192, 208, -107, 18, -12, 2⟩
-private def NR8 : List R8 :=
-  [⟨178560, -344875, 1480385, 139565, -1157970, 809715, 78145, 125195⟩,
-  ⟨113328, -407392, 1499152, -2056320, 1318480, -364896, 93424, -49344⟩,
-  ⟨-78112, 88192, -474816, -795520, 1222880, -664576, -20224, -100608⟩,
-  ⟨-13824, 9472, -122112, -48640, 143360, -93952, -7424, -14336⟩,
-  ⟨-4352, -5888, -6656, 3840, 3840, -5376, -1024, -768⟩]
-private def DenR8 : List R8 :=
-  [⟨0, 0, 0, 0, 0, 0, 0, 0⟩,
-  ⟨-85, 260, -960, 1040, -535, 90, -60, 10⟩,
-  ⟨-12, 72, 68, -600, 600, -236, 16, -36⟩,
-  ⟨80, 0, 0, 0, 0, 0, 0, 0⟩]
-private def WpR8 : List R8 := subX (mulX (derivX NR8) DenR8) (mulX NR8 (derivX DenR8))
-private def FR8 : List R8 := [zero8, scale8 2 bR8, aR8, ofInt8 32]
+private def checkIdentity (left right : Table) : Bool :=
+  let difference := tableAdd left (tableNeg right)
+  certificate left right (difference.map (fun row => rowQuotient row.length row))
 
-private def UR8 : List R8 :=
-  [⟨160275, -3855220, 7655565, 11179130, -4548190, -24071155, -5803770, -2702075⟩,
-  ⟨24797864, 151178504, 145726016, 204404320, 360679920, 443747752, 111009592, 41125168⟩,
-  ⟨-78412067, -102002158, -1843896591, -3344930250, -2460655070, 102817499, -23429324, 89563337⟩]
-private def VR8 : List R8 :=
-  [⟨136260, -2649140, -1597560, 869000, 660400, -4295620, -896820, -521480⟩,
-  ⟨-13585950, 14469640, -2847330, -56118660, -81932820, 4521310, -2600060, 2925550⟩,
-  ⟨-29317464, 118313636, -148666556, -493152960, -415549160, 190493448, 30076188, 35083252⟩,
-  ⟨-33966677, 54111422, -490194761, -881212870, -465766610, 439972189, 93419756, 66459807⟩]
-private def bInvR8 : R8 := ⟨-3711, -5814, -6763, -5610, -5470, 287, -132, 181⟩
-private def discInvR8 : R8 := ⟨-7008, 30753, 31946, -3840, -29680, 28421, 4134, 4138⟩
+private theorem readIdentity {O : Type*} [CommRing O] {k : O} (hk : readRow k octic = 0)
+    {left right : Table} (h : checkIdentity left right = true) :
+    readTable k left = readTable k right :=
+  readCertificate hk h
 
-private lemma check_D1 :
-    isZeroX (subX
-      (scaleIntX 200 (mulX FR8 (mulX WpR8 WpR8)))
-      (scale8X (mul8 gtR8 gtR8) (mulX DenR8
-        (addX (addX (mulX (mulX NR8 NR8) NR8)
-          (scaleIntX 8 (scale8X aR8 (mulX (mulX NR8 NR8) DenR8))))
-          (scaleIntX 4096 (scale8X bR8 (mulX NR8 (mulX DenR8 DenR8)))))))) = true := by
+private theorem unitScale {O : Type*} [CommRing O] (h2 : IsUnit (2 : O))
+    (h5 : IsUnit (5 : O)) {d : O} {i j : ℕ} (hd : (2 : O) ^ i * 5 ^ j = d) :
+    IsUnit d := hd ▸ (h2.pow i).mul (h5.pow j)
+
+private theorem readTable_single {O : Type*} [CommRing O] (k : O) (r : Row) :
+    readTable k [r] = C (readRow k r) := by simp [readTable, horner]
+
+private def aRow : Row := [65, -60, 475, 350, -730, 439, 26, 67]
+
+private def bRow : Row := [-17, 52, -192, 208, -107, 18, -12, 2]
+
+private def gRow : Row := [2, 23, 26, -15, -15, 21, 4, 3]
+
+private def nRows : Table :=
+  [[178560, -344875, 1480385, 139565, -1157970, 809715, 78145, 125195],
+   [113328, -407392, 1499152, -2056320, 1318480, -364896, 93424, -49344],
+   [-78112, 88192, -474816, -795520, 1222880, -664576, -20224, -100608],
+   [-13824, 9472, -122112, -48640, 143360, -93952, -7424, -14336],
+   [-4352, -5888, -6656, 3840, 3840, -5376, -1024, -768]]
+
+private def dRows : Table :=
+  [[],
+   [-85, 260, -960, 1040, -535, 90, -60, 10],
+   [-12, 72, 68, -600, 600, -236, 16, -36],
+   [80]]
+
+private def dnRows : Table :=
+  [[113328, -407392, 1499152, -2056320, 1318480, -364896, 93424, -49344],
+   [-156224, 176384, -949632, -1591040, 2445760, -1329152, -40448, -201216],
+   [-41472, 28416, -366336, -145920, 430080, -281856, -22272, -43008],
+   [-17408, -23552, -26624, 15360, 15360, -21504, -4096, -3072]]
+
+private def ddRows : Table :=
+  [[-85, 260, -960, 1040, -535, 90, -60, 10],
+   [-24, 144, 136, -1200, 1200, -472, 32, -72],
+   [240]]
+
+-- Bézout coefficients scaled by 1000 to clear their denominators.
+private def uRows : Table :=
+  [[160275, -3855220, 7655565, 11179130, -4548190, -24071155, -5803770, -2702075],
+   [24797864, 151178504, 145726016, 204404320, 360679920, 443747752, 111009592, 41125168],
+   [-78412067, -102002158, -1843896591, -3344930250, -2460655070, 102817499, -23429324, 89563337]]
+
+private def vRows : Table :=
+  [[136260, -2649140, -1597560, 869000, 660400, -4295620, -896820, -521480],
+   [-13585950, 14469640, -2847330, -56118660, -81932820, 4521310, -2600060, 2925550],
+   [-29317464, 118313636, -148666556, -493152960, -415549160, 190493448, 30076188, 35083252],
+   [-33966677, 54111422, -490194761, -881212870, -465766610, 439972189, 93419756, 66459807]]
+
+private def fRows : Table := [[], rowMul [2] bRow, aRow, [32]]
+private def wRows : Table := tableAdd (tableMul dnRows dRows) (tableNeg (tableMul nRows ddRows))
+private def curveLeft : Table := tableMul (tableMul (tableMul (tableInt 6400) fRows) wRows) wRows
+private def curveRight : Table :=
+  tableMul (tableMul (tableMul [gRow] [gRow]) dRows)
+    (tableAdd
+      (tableAdd (tableMul (tableMul (tableMul (tableInt 32) nRows) nRows) nRows)
+        (tableMul (tableMul (tableMul (tableMul (tableInt 256) [aRow]) nRows) nRows) dRows))
+      (tableMul (tableMul (tableMul (tableMul (tableInt 131072) [bRow]) nRows) dRows) dRows))
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 5000000 in
+private theorem curveCertificate : checkIdentity curveLeft curveRight = true := by
   decide +kernel
 
-private lemma check_Bez :
-    isZeroX (subX
-      (addX (mulX UR8 NR8) (scaleIntX 256 (mulX VR8 DenR8)))
-      [ofInt8 20480000]) = true := by
+set_option maxRecDepth 10000 in
+private theorem bezoutCertificate :
+    checkIdentity (tableAdd (tableMul uRows nRows)
+      (tableMul (tableMul (tableInt 256) vRows) dRows)) (tableInt 20480000) = true := by
   decide +kernel
 
-private lemma check_scalars :
-    mul8 (get8 NR8 4) (mul8 gtR8 gtR8) = ofInt8 512000 ∧
-    get8 DenR8 3 = ofInt8 80 ∧
-    mul8 bR8 bInvR8 = ofInt8 3200 ∧
-    mul8 (sub8 (mul8 aR8 aR8) (scale8 256 bR8)) discInvR8 = ofInt8 409600 := by
+
+private def nLeadRow : Row := nRows[4]?.getD []
+
+private def bInverse : Row := [-3711, -5814, -6763, -5610, -5470, 287, -132, 181]
+
+private def discInverse : Row := [-7008, 30753, 31946, -3840, -29680, 28421, 4134, 4138]
+
+private theorem leadingCertificate :
+    checkIdentity (tableMul (tableMul [nLeadRow] [gRow]) [gRow]) (tableInt 512000) = true := by
   decide +kernel
 
-private theorem proof_main : OMA.R_oeis_a329478_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro O _ k gt a b N Den Wp hk h30 hgt ha hb hN hDen hWp
-  obtain ⟨u30, hu30⟩ := h30.exists_left_inv
-  let u2 : O := 15 * u30
-  let u5 : O := 6 * u30
-  have hu2 : (2 : O) * u2 = 1 := by dsimp only [u2]; linear_combination hu30
-  have hu5 : (5 : O) * u5 = 1 := by dsimp only [u5]; linear_combination hu30
-  have hgt_e : (5 : O) * gt = eval8 k gtR8 := by
-    rw [hgt]; simp only [eval8, gtR8, Int.cast_neg, Int.cast_ofNat]; ring
-  have ha_e : (32 : O) * a = eval8 k aR8 := by
-    have h : (32 : O) * a = 65 - 60 * k + 475 * k ^ 2 + 350 * k ^ 3 - 730 * k ^ 4 + 439 * k ^ 5 + 26 * k ^ 6 + 67 * k ^ 7 := by linear_combination ha
-    rw [h]; simp only [eval8, aR8, Int.cast_neg, Int.cast_ofNat]; ring
-  have hb_e : (16 : O) * b = eval8 k bR8 := by
-    have h : (16 : O) * b = -(17) + 52 * k - 192 * k ^ 2 + 208 * k ^ 3 - 107 * k ^ 4 + 18 * k ^ 5 - 12 * k ^ 6 + 2 * k ^ 7 := by linear_combination hb
-    rw [h]; simp only [eval8, bR8, Int.cast_neg, Int.cast_ofNat]; ring
-  have hN_e : (20480 : O[X]) * N = evalX k NR8 := by
-    have hN' := b12g_bridge_N k N hN
-    have h20 : (20480 : O[X]) = 2 ^ 12 * 5 := by ring
-    rw [h20, hN']
-    simp only [evalX, eval8, NR8, Int.cast_neg, Int.cast_ofNat, map_add, map_mul, map_pow, map_neg, map_ofNat]
-    ring
-  have hDen_e : (80 : O[X]) * Den = evalX k DenR8 := by
-    have hDen' := b12g_bridge_Den k Den hDen
-    have h80 : (80 : O[X]) = 2 ^ 4 * 5 := by ring
-    rw [h80, hDen']
-    simp only [evalX, eval8, DenR8, Int.cast_zero, Int.cast_neg, Int.cast_ofNat, map_add, map_mul, map_pow, map_neg, map_ofNat, map_zero]
-    ring
-  have hN_eq : N = C (u2 ^ 12 * u5) * evalX k NR8 := by
-    have hi : (20480 : O) * (u2 ^ 12 * u5) = 1 := by
-      have h := inv_mul (inv_pow hu2 12) hu5; linear_combination h
-    have hC : (20480 : O[X]) * C (u2 ^ 12 * u5) = 1 := by
-      rw [show (20480 : O[X]) = C (20480 : O) by simp only [map_ofNat], ← map_mul, hi, map_one]
-    apply cancel_of_inv hC
-    rw [hN_e, ← mul_assoc, hC, one_mul]
-  have hDen_eq : Den = C (u2 ^ 4 * u5) * evalX k DenR8 := by
-    have hi : (80 : O) * (u2 ^ 4 * u5) = 1 := by
-      have h := inv_mul (inv_pow hu2 4) hu5; linear_combination h
-    have hC : (80 : O[X]) * C (u2 ^ 4 * u5) = 1 := by
-      rw [show (80 : O[X]) = C (80 : O) by simp only [map_ofNat], ← map_mul, hi, map_one]
-    apply cancel_of_inv hC
-    rw [hDen_e, ← mul_assoc, hC, one_mul]
-  have hNd_eq : derivative N = C (u2 ^ 12 * u5) * evalX k (derivX NR8) := by
-    rw [hN_eq, derivative_mul, derivative_C, zero_mul, zero_add, evalX_derivX]
-  have hDd_eq : derivative Den = C (u2 ^ 4 * u5) * evalX k (derivX DenR8) := by
-    rw [hDen_eq, derivative_mul, derivative_C, zero_mul, zero_add, evalX_derivX]
-  have hWp_eq : Wp = C (u2 ^ 16 * u5 ^ 2) * evalX k WpR8 := by
-    rw [hWp, hNd_eq, hDd_eq, hDen_eq, hN_eq]
-    simp only [WpR8, evalX_subX, evalX_mulX hk, map_mul, map_pow]
-    ring
-  have hWp_e : (1638400 : O[X]) * Wp = evalX k WpR8 := by
-    have hi : (1638400 : O) * (u2 ^ 16 * u5 ^ 2) = 1 := by
-      have h := inv_mul (inv_pow hu2 16) (inv_pow hu5 2); linear_combination h
-    have hC : (1638400 : O[X]) * C (u2 ^ 16 * u5 ^ 2) = 1 := by
-      rw [show (1638400 : O[X]) = C (1638400 : O) by simp only [map_ofNat], ← map_mul, hi, map_one]
-    rw [hWp_eq, ← mul_assoc, hC, one_mul]
-  have hF_e : (32 : O[X]) * (X ^ 3 + C a * X ^ 2 + C b * X) = evalX k FR8 := by
-    simp only [FR8, evalX, eval8_zero8, eval8_scale8, eval8_ofInt8, Int.cast_ofNat]
-    rw [← ha_e, ← hb_e]
-    simp only [map_zero, map_mul, map_ofNat, zero_add, mul_zero, add_zero]
-    ring
+private theorem bCertificate :
+    checkIdentity (tableMul [bRow] [bInverse]) (tableInt 3200) = true := by decide +kernel
 
-  have hD1 : (X ^ 3 + C a * X ^ 2 + C b * X) * Wp ^ 2 =
+private theorem discCertificate :
+    checkIdentity (tableMul (tableAdd (tableMul [aRow] [aRow])
+      (tableNeg (tableMul [[256]] [bRow]))) [discInverse])
+      (tableInt 409600) = true := by decide +kernel
+
+set_option maxHeartbeats 4000000 in
+theorem OMA.solution : OMA.R_oeis_a329478_R1_H2_R1_H2_R1_H2_R1.H1 := by
+  intro O _ k gt a b N Den Wp hk h30 hGt hA hB hN hD hWp
+  have h2 : IsUnit (2 : O) := isUnit_of_mul_isUnit_left (y := 15) (by norm_num; exact h30)
+  have h5 : IsUnit (5 : O) := isUnit_of_mul_isUnit_left (y := 6) (by norm_num; exact h30)
+  have hkRow : readRow k octic = 0 := by
+    norm_num [readRow, horner, octic]
+    linear_combination hk
+  have haRow : readRow k aRow = 32 * a := by
+    norm_num [readRow, horner, aRow]
+    linear_combination -hA
+  have hbRow : readRow k bRow = 16 * b := by
+    norm_num [readRow, horner, bRow]
+    linear_combination -hB
+  have hgRow : readRow k gRow = 5 * gt := by
+    norm_num [readRow, horner, gRow]
+    linear_combination -hGt
+  have hn : (20480 : O[X]) * N = readTable k nRows := by
+    norm_num [Fin.sum_univ_succ, map_add, map_mul, C_ofNat] at hN
+    norm_num [readTable, nRows, readRow, horner, map_add, map_mul, C_ofNat]
+    linear_combination hN
+  have hd : (80 : O[X]) * Den = readTable k dRows := by
+    norm_num [Fin.sum_univ_succ, map_add, map_mul, C_ofNat] at hD
+    norm_num [readTable, dRows, readRow, horner, map_add, map_mul, C_ofNat]
+    linear_combination hD
+  have hdn : derivative (readTable k nRows) = readTable k dnRows := by
+    simp [readTable, nRows, dnRows, horner, derivative_add, derivative_mul]
+    norm_num [readRow, horner, map_add, map_mul, C_ofNat]
+    ring
+  have hdd : derivative (readTable k dRows) = readTable k ddRows := by
+    simp [readTable, dRows, ddRows, horner, derivative_add, derivative_mul]
+    norm_num [readRow, horner, map_add, map_mul, C_ofNat]
+    ring
+  have hn' := congrArg derivative hn
+  have hd' := congrArg derivative hd
+  rw [← C_ofNat 20480, derivative_C_mul, C_ofNat, hdn] at hn'
+  rw [← C_ofNat 80, derivative_C_mul, C_ofNat, hdd] at hd'
+  have hw : readTable k wRows = (1638400 : O[X]) * Wp := by
+    rw [wRows, readTable_add, readTable_neg, readTable_mul, readTable_mul,
+      ← hn', ← hd', ← hn, ← hd, hWp]
+    ring
+  have hf : readTable k fRows = 32 * (X ^ 3 + C a * X ^ 2 + C b * X) := by
+    simp only [fRows, readTable, horner, readRow_mul, haRow, hbRow]
+    norm_num [readRow, horner, map_mul, C_ofNat]
+    ring
+  have hCurve := readIdentity hkRow curveCertificate
+  simp only [curveLeft, curveRight, readTable_mul, readTable_add, readTable_int,
+    readTable_single, haRow, hbRow, hgRow, hf, hw, ← hn, ← hd, map_mul, C_ofNat] at hCurve
+  norm_num at hCurve
+  have hCurveScale : IsUnit (549755813888000000 : O[X]) := by
+    have h2p : IsUnit (2 : O[X]) := by simpa only [C_ofNat] using h2.map (C : O →+* O[X])
+    have h5p : IsUnit (5 : O[X]) := by simpa only [C_ofNat] using h5.map (C : O →+* O[X])
+    exact unitScale h2p h5p (i := 45) (j := 6) (by norm_num)
+  have hCurve' : (X ^ 3 + C a * X ^ 2 + C b * X) * Wp ^ 2 =
       C (gt ^ 2) * Den * (N ^ 3 + C a * N ^ 2 * Den + C b * N * Den ^ 2) := by
-    have hi : ((2 : O) ^ 40 * (5 : O) ^ 6) * (u2 ^ 40 * u5 ^ 6) = 1 :=
-      inv_mul (inv_pow hu2 40) (inv_pow hu5 6)
-    have hC : C ((2 : O) ^ 40 * (5 : O) ^ 6) * C (u2 ^ 40 * u5 ^ 6) = (1 : O[X]) := by
-      rw [← map_mul, hi, map_one]
-    apply cancel_of_inv hC
-    have hEq := evalX_eq_of_sub_zero k _ _ check_D1
-    simp only [evalX_scaleIntX, evalX_scale8X hk, evalX_addX, evalX_mulX hk, eval8_mul8 hk,
-      ← hF_e, ← hWp_e, ← hgt_e, ← hDen_e, ← hN_e, ← ha_e, ← hb_e] at hEq
-    simp only [map_mul, map_pow, map_ofNat, Int.cast_ofNat] at hEq ⊢
-    linear_combination hEq
-  let U : O[X] := C (u2 ^ 3 * u5 ^ 3) * evalX k UR8
-  let V : O[X] := C (u2 ^ 3 * u5 ^ 3) * evalX k VR8
-  have hBez : U * N + V * Den = 1 := by
-    have hi : (20480000 : O) * (u2 ^ 15 * u5 ^ 4) = 1 := by
-      have h := inv_mul (inv_pow hu2 15) (inv_pow hu5 4); linear_combination h
-    have hC : C (20480000 : O) * C (u2 ^ 15 * u5 ^ 4) = (1 : O[X]) := by
-      rw [← map_mul, hi, map_one]
-    have hiUV : (1000 : O) * (u2 ^ 3 * u5 ^ 3) = 1 := by
-      have h := (inv_mul (inv_pow hu2 3) (inv_pow hu5 3)); linear_combination h
-    have hCUV : (1000 : O[X]) * C (u2 ^ 3 * u5 ^ 3) = 1 := by
-      rw [show (1000 : O[X]) = C (1000 : O) by simp only [map_ofNat], ← map_mul, hiUV, map_one]
-    have hU_e : (1000 : O[X]) * U = evalX k UR8 := by
-      dsimp only [U]; rw [← mul_assoc, hCUV, one_mul]
-    have hV_e : (1000 : O[X]) * V = evalX k VR8 := by
-      dsimp only [V]; rw [← mul_assoc, hCUV, one_mul]
-    apply cancel_of_inv hC
-    have hEq := evalX_eq_of_sub_zero k _ _ check_Bez
-    simp only [evalX_addX, evalX_mulX hk, evalX_scaleIntX, evalX, eval8_ofInt8,
-      ← hU_e, ← hV_e, ← hN_e, ← hDen_e, mul_zero, add_zero] at hEq
-    simp only [map_ofNat, Int.cast_ofNat] at hEq ⊢
-    linear_combination hEq
-  have hNdeg : N.natDegree ≤ 4 := by
-    rw [hN_eq]
-    exact (natDegree_C_mul_le _ _).trans (natDegree_evalX_le k NR8)
-  have hNlc : N.coeff 4 * gt ^ 2 = 1 := by
-    have hi : (512000 : O) * (u2 ^ 12 * u5 ^ 3) = 1 := by
-      have h := inv_mul (inv_pow hu2 12) (inv_pow hu5 3); linear_combination h
-    apply cancel_of_inv hi
-    have h4 : (20480 : O) * N.coeff 4 = eval8 k (get8 NR8 4) := by
-      have hc := congrArg (fun p : O[X] => p.coeff 4) hN_e
-      rw [show (20480 : O[X]) = C (20480 : O) by simp only [map_ofNat], coeff_C_mul, coeff_evalX] at hc
-      exact hc
-    have hs := congrArg (eval8 k) check_scalars.1
-    rw [eval8_mul8 hk, eval8_mul8 hk, eval8_ofInt8, ← h4, ← hgt_e] at hs
-    simp only [Int.cast_ofNat] at hs
-    linear_combination hs
-  have hDendeg : Den.natDegree ≤ 3 := by
-    rw [hDen_eq]
-    exact (natDegree_C_mul_le _ _).trans (natDegree_evalX_le k DenR8)
-  have hDenlc : Den.coeff 3 = 1 := by
-    have hi : (80 : O) * (u2 ^ 4 * u5) = 1 := by
-      have h := inv_mul (inv_pow hu2 4) hu5; linear_combination h
-    apply cancel_of_inv hi
-    have h3 : (80 : O) * Den.coeff 3 = eval8 k (get8 DenR8 3) := by
-      have hc := congrArg (fun p : O[X] => p.coeff 3) hDen_e
-      rw [show (80 : O[X]) = C (80 : O) by simp only [map_ofNat], coeff_C_mul, coeff_evalX] at hc
-      exact hc
-    have hs := congrArg (eval8 k) check_scalars.2.1
-    rw [eval8_ofInt8, ← h3] at hs
-    simp only [Int.cast_ofNat] at hs
-    linear_combination hs
-  have hWpdeg : Wp.natDegree ≤ 6 := by
-    rw [hWp_eq]
-    exact (natDegree_C_mul_le _ _).trans ((natDegree_evalX_le k WpR8).trans (by decide))
-  have hb_unit : IsUnit b := by
-    refine IsUnit.of_mul_eq_one ((u2 ^ 3 * u5 ^ 2) * eval8 k bInvR8) ?_
-    have hi : (3200 : O) * (u2 ^ 7 * u5 ^ 2) = 1 := by
-      have h := inv_mul (inv_pow hu2 7) (inv_pow hu5 2); linear_combination h
-    have hib : (200 : O) * (u2 ^ 3 * u5 ^ 2) = 1 := by
-      have h := (inv_mul (inv_pow hu2 3) (inv_pow hu5 2)); linear_combination h
-    apply cancel_of_inv hi
-    have hs := congrArg (eval8 k) check_scalars.2.2.1
-    rw [eval8_mul8 hk, eval8_ofInt8, ← hb_e] at hs
-    simp only [Int.cast_ofNat] at hs
-    linear_combination hs + ((16 : O) * b * eval8 k bInvR8) * hib
-  have hdisc_unit : IsUnit (a ^ 2 - 4 * b) := by
-    refine IsUnit.of_mul_eq_one ((u2 ^ 4 * u5 ^ 2) * eval8 k discInvR8) ?_
-    have hi : (409600 : O) * (u2 ^ 14 * u5 ^ 2) = 1 := by
-      have h := inv_mul (inv_pow hu2 14) (inv_pow hu5 2); linear_combination h
-    have hid : (400 : O) * (u2 ^ 4 * u5 ^ 2) = 1 := by
-      have h := (inv_mul (inv_pow hu2 4) (inv_pow hu5 2)); linear_combination h
-    apply cancel_of_inv hi
-    have hs := congrArg (eval8 k) check_scalars.2.2.2
-    rw [eval8_mul8 hk, eval8_sub8, eval8_mul8 hk, eval8_scale8, eval8_ofInt8, ← ha_e, ← hb_e] at hs
-    simp only [Int.cast_ofNat] at hs
-    linear_combination hs + ((1024 : O) * (a ^ 2 - 4 * b) * eval8 k discInvR8) * hid
-  exact ⟨hD1, ⟨U, V, hBez⟩, hNdeg, hNlc, hDendeg, hDenlc, hWpdeg, hb_unit, hdisc_unit⟩
-
-end OMA.P_oeis_a329478_R1_H2_R1_H2_R1_H2_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a329478_R1_H2_R1_H2_R1_H2_R1.H1 :=
-  OMA.P_oeis_a329478_R1_H2_R1_H2_R1_H2_R1_H1.proof_main
+    apply (IsUnit.mul_right_inj hCurveScale).mp
+    rw [map_pow]
+    linear_combination hCurve
+  have hNScale : IsUnit (20480 : O) := unitScale h2 h5 (i := 12) (j := 1) (by norm_num)
+  have hDScale : IsUnit (80 : O) := unitScale h2 h5 (i := 4) (j := 1) (by norm_num)
+  have hBezScale : IsUnit (1000 : O) := unitScale h2 h5 (i := 3) (j := 3) (by norm_num)
+  have hBez := readIdentity hkRow bezoutCertificate
+  simp only [readTable_add, readTable_mul, readTable_int, ← hn, ← hd] at hBez
+  norm_num at hBez
+  have hNScalePoly : IsUnit (20480 : O[X]) := by
+    simpa only [C_ofNat] using hNScale.map (C : O →+* O[X])
+  have hBez' : readTable k uRows * N + readTable k vRows * Den = 1000 := by
+    apply (IsUnit.mul_right_inj hNScalePoly).mp
+    linear_combination hBez
+  have hBezScalePoly : IsUnit (1000 : O[X]) := by
+    simpa only [C_ofNat] using hBezScale.map (C : O →+* O[X])
+  obtain ⟨invu, hi⟩ := hBezScalePoly.exists_left_inv
+  have hBezout : ∃ U V : O[X], U * N + V * Den = 1 := by
+    refine ⟨invu * readTable k uRows, invu * readTable k vRows, ?_⟩
+    rw [mul_assoc, mul_assoc, ← mul_add, hBez', hi]
+  have hnDegree : N.natDegree ≤ 4 := by
+    rw [← natDegree_C_mul_of_isUnit hNScale N, C_ofNat, hn]
+    exact degree_readTable k _ (by decide)
+  have hdDegree : Den.natDegree ≤ 3 := by
+    rw [← natDegree_C_mul_of_isUnit hDScale Den, C_ofNat, hd]
+    exact degree_readTable k _ (by decide)
+  have hwDegree : Wp.natDegree ≤ 6 := by
+    rw [hWp]
+    apply (natDegree_sub_le ..).trans
+    apply max_le
+    · exact (natDegree_mul_le ..).trans (by have := natDegree_derivative_le N; omega)
+    · exact (natDegree_mul_le ..).trans (by have := natDegree_derivative_le Den; omega)
+  have hdLead : Den.coeff 3 = 1 := by
+    have h := congrArg (fun P : O[X] => P.coeff 3) hd
+    change ((80 : O[X]) * Den).coeff 3 = _ at h
+    rw [coeff_ofNat_mul, coeff_readTable] at h
+    norm_num [dRows, readRow, horner] at h
+    apply (IsUnit.mul_right_inj hDScale).mp
+    simpa using h
+  have hnActual : 20480 * N.coeff 4 = readRow k nLeadRow := by
+    have h := congrArg (fun P : O[X] => P.coeff 4) hn
+    change ((20480 : O[X]) * N).coeff 4 = _ at h
+    rw [coeff_ofNat_mul, coeff_readTable] at h
+    exact h
+  have hnLead : N.coeff 4 * gt ^ 2 = 1 := by
+    have h := congrArg (fun P : O[X] => P.coeff 0) (readIdentity hkRow leadingCertificate)
+    simp only [readTable_mul, readTable_single, ← map_mul, coeff_C_zero, readTable_int,
+      ← C_eq_intCast, ← hnActual, hgRow] at h
+    norm_num at h
+    apply (IsUnit.mul_right_inj (hNScale.mul (h5.pow 2))).mp
+    linear_combination h
+  have hbUnit : IsUnit b := by
+    have h := congrArg (fun P : O[X] => P.coeff 0) (readIdentity hkRow bCertificate)
+    simp only [readTable_mul, readTable_single, ← map_mul, coeff_C_zero, readTable_int,
+      ← C_eq_intCast, hbRow] at h
+    have heq : (16 * b) * readRow k bInverse = 3200 := by simpa using h
+    have hscaled : IsUnit ((16 * b) * readRow k bInverse) :=
+      heq.symm ▸ unitScale h2 h5 (i := 7) (j := 2) (by norm_num)
+    exact isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_left hscaled)
+  have hdiscUnit : IsUnit (a ^ 2 - 4 * b) := by
+    have h := congrArg (fun P : O[X] => P.coeff 0) (readIdentity hkRow discCertificate)
+    simp only [readTable_add, readTable_neg, readTable_mul, readTable_single, readTable_int,
+      ← C_eq_intCast, ← map_mul, coeff_C_zero, haRow, hbRow] at h
+    norm_num [readRow, horner] at h
+    have heq : (a ^ 2 - 4 * b) * (1024 * readRow k discInverse) = 409600 := by
+      unfold readRow
+      linear_combination h
+    apply isUnit_of_mul_isUnit_left (y := 1024 * readRow k discInverse)
+    rw [heq]
+    exact unitScale h2 h5 (i := 14) (j := 2) (by norm_num)
+  exact ⟨hCurve', hBezout, hnDegree, hnLead, hdDegree, hdLead, hwDegree, hbUnit, hdiscUnit⟩

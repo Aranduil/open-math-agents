@@ -44,7 +44,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2008_01222.main := by
     obtain ⟨x, hx⟩ := exists_root h2 hall f hf
     have := degree_eq_one_of_irreducible_of_root hirr hx
     rw [degree_eq_natDegree (by rintro rfl; simp at hf), hf] at this
-    exact absurd this (by decide)
+    tauto
   · rintro ⟨k, hk⟩
     set a : K := 1 - k with ha
     set f : K[X] := (X - C (3 * a - 2)) ^ 2 + C (4 * a - 4) with hfdef
@@ -57,7 +57,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2008_01222.main := by
       have e : (r - (3 * a - 2)) ^ 2 + (4 * a - 4) = 0 := by
         simpa [hfdef, IsRoot] using hr
       field_simp
-      linear_combination (-1 : K) * e
+      grind
     · rw [iter_two]
       intro hirr
       have hfac : f.comp f = (X ^ 2 + C (-6 * a + 2) * X + C (9 * a ^ 2 - 5 * a)) *
@@ -71,6 +71,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2008_01222.main := by
         exact natDegree_quadratic one_ne_zero
       rcases hirr.isUnit_or_isUnit hfac with hu | hu
       · have := natDegree_eq_zero_of_isUnit hu
-        rw [hq] at this; exact absurd this (by decide)
+        grind
       · have := natDegree_eq_zero_of_isUnit hu
-        rw [hq] at this; exact absurd this (by decide)
+        grind

@@ -2,6 +2,9 @@ import FormalConjectures.Wikipedia.ResolutionOfSingularities
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.Algebra.Polynomial.Taylor
 
+/- Adapted from @mnewlin, @jacklarmer, @joshuadc11 and @Genbox.
+A smooth model would split the first-order thickening. Since p has zero
+derivative, lifting its root cannot change its value modulo p². -/
 open AlgebraicGeometry CategoryTheory Polynomial AdjoinRoot Ideal
 
 theorem OMA.solution : type_of% @AlgebraicGeometry.exists_not_hasResolution_of_not_perfectField := by
@@ -11,7 +14,7 @@ theorem OMA.solution : type_of% @AlgebraicGeometry.exists_not_hasResolution_of_n
   let : Fact (Irreducible p) := ⟨hp⟩
   let L := AdjoinRoot p
   let S := Spec (CommRingCat.of L)
-  let s : S ⟶ Spec (CommRingCat.of k) := Spec.map (CommRingCat.ofHom (algebraMap k L))
+  let s := Spec.map (CommRingCat.ofHom (algebraMap k L))
   refine ⟨S, s, inferInstance, (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).2
     (RingHom.finiteType_algebraMap.2 inferInstance), inferInstance, inferInstance, ?_,
     fun ⟨Y, f, _, _, _, g, hg⟩ => ?_⟩
@@ -31,9 +34,8 @@ theorem OMA.solution : type_of% @AlgebraicGeometry.exists_not_hasResolution_of_n
           (inferInstance : Smooth (inv g.target.ι ≫ g.iso.inv ≫ g.iso.hom ≫ g.target.ι ≫ s))
     let π := mkₐ p
     let J := RingHom.ker π.toRingHom
-    let q : k[X] →ₐ[k] k[X] ⧸ J ^ 2 := Ideal.Quotient.mkₐ k _
-    obtain ⟨σ, hσ⟩ := (Algebra.FormallySmooth.iff_split_surjection π mk_surjective).1
-      (inferInstance : Algebra.FormallySmooth k L)
+    let q := Ideal.Quotient.mkₐ k (J ^ 2)
+    obtain ⟨σ, hσ⟩ := (Algebra.FormallySmooth.iff_split_surjection π mk_surjective).1 inferInstance
     let x := q X
     let e := σ (root p) - x
     have he2 : e ^ 2 = 0 := by
@@ -42,13 +44,12 @@ theorem OMA.solution : type_of% @AlgebraicGeometry.exists_not_hasResolution_of_n
           change π.kerSquareLift (σ (root p) - q X) = 0
           rw [map_sub, sub_eq_zero]
           exact (DFunLike.congr_fun hσ (root p)).trans (π.kerSquareLift_mk X).symm) 2
-    have hroot : aeval (x + e) p = 0 := by
-      rw [show x + e = σ (root p) from add_sub_cancel _ _]; exact aeval_algHom_eq_zero p σ
-    rw [aeval_add_of_sq_eq_zero p x e he2, hd, map_zero, zero_mul, add_zero,
+    have hroot := aeval_algHom_eq_zero p σ
+    rw [← show x + e = σ (root p) from add_sub_cancel _ _,
+      aeval_add_of_sq_eq_zero p x e he2, hd, map_zero, zero_mul, add_zero,
       show aeval x = q from algHom_ext (by simp [x])] at hroot
     have hm := Ideal.Quotient.eq_zero_iff_mem.1 hroot
-    rw [show J = span {p} from Ideal.ext fun _ => (mk_eq_zero (f := p)).trans mem_span_singleton.symm,
-      span_singleton_pow] at hm
+    rw [show J = span {p} from Ideal.mk_ker (I := span {p}), span_singleton_pow] at hm
     have := (pow_dvd_pow_iff hp.ne_zero hp.not_isUnit).1
       (by simpa using mem_span_singleton.1 hm : p ^ 2 ∣ p ^ 1)
     omega

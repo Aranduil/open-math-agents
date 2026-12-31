@@ -5,28 +5,6 @@ namespace OMA.P_oeis_a094262
 
 open OMA.S_oeis_a094262 Polynomial
 
-theorem fwd_sub (k : ℕ) : ∀ (f g : ℕ → ℤ) (m : ℕ),
-    fwd k (fun x => f x - g x) m = fwd k f m - fwd k g m := by
-  induction k with
-  | zero => intro f g m; rfl
-  | succ k ih =>
-    intro f g m
-    show fwd k (fun x => (f (x + 1) - g (x + 1)) - (f x - g x)) m = fwd k _ m - fwd k _ m
-    rw [show (fun x => (f (x + 1) - g (x + 1)) - (f x - g x)) =
-      (fun x => (f (x + 1) - f x) - (g (x + 1) - g x)) from funext fun x => by ring]
-    exact ih _ _ m
-
-theorem fwd_add (k : ℕ) : ∀ (f g : ℕ → ℤ) (m : ℕ),
-    fwd k (fun x => f x + g x) m = fwd k f m + fwd k g m := by
-  induction k with
-  | zero => intro f g m; rfl
-  | succ k ih =>
-    intro f g m
-    show fwd k (fun x => (f (x + 1) + g (x + 1)) - (f x + g x)) m = fwd k _ m + fwd k _ m
-    rw [show (fun x => (f (x + 1) + g (x + 1)) - (f x + g x)) =
-      (fun x => (f (x + 1) - f x) + (g (x + 1) - g x)) from funext fun x => by ring]
-    exact ih _ _ m
-
 theorem fwd_shift (k : ℕ) : ∀ (g : ℕ → ℤ) (m : ℕ), fwd k (fun x => g (x + 1)) m = fwd k g (m + 1) := by
   induction k with
   | zero => intro g m; rfl
@@ -35,8 +13,9 @@ theorem fwd_shift (k : ℕ) : ∀ (g : ℕ → ℤ) (m : ℕ), fwd k (fun x => g
     exact ih (fun x => g (x + 1) - g x) m
 
 theorem fwd_succ' (k : ℕ) (g : ℕ → ℤ) (m : ℕ) : fwd (k + 1) g m = fwd k g (m + 1) - fwd k g m := by
-  show fwd k (fun x => g (x + 1) - g x) m = _
-  rw [fwd_sub, fwd_shift]
+  induction k generalizing g with
+  | zero => rfl
+  | succ k ih => exact ih (fun x => g (x+1) - g x)
 
 theorem fwd_up (k : ℕ) (g : ℕ → ℤ) (m : ℕ) : fwd k g (m + 1) = fwd k g m + fwd (k + 1) g m := by
   rw [fwd_succ']; ring
@@ -52,27 +31,22 @@ theorem fwd_mul (a : ℤ) (k : ℕ) : ∀ (h : ℕ → ℤ) (m : ℕ),
   induction k with
   | zero =>
     intro h m
-    show (((m + 1 : ℕ) : ℤ) + a) * h (m + 1) - ((m : ℤ) + a) * h m =
-      ((m : ℤ) + a) * (h (m + 1) - h m) + ((0 : ℕ) + 1 : ℤ) * h (m + 1)
-    push_cast; ring
+    simp [fwd]
+    ring
   | succ k ih =>
     intro h m
-    show fwd (k + 1) (fun x : ℕ => (((x + 1 : ℕ) : ℤ) + a) * h (x + 1) - ((x : ℤ) + a) * h x) m = _
-    rw [show (fun x : ℕ => (((x + 1 : ℕ) : ℤ) + a) * h (x + 1) - ((x : ℤ) + a) * h x) =
-      (fun x : ℕ => ((x : ℤ) + a) * (h (x + 1) - h x) + h (x + 1)) from funext fun x => by push_cast; ring]
-    rw [fwd_add, ih, fwd_shift]
-    show ((m : ℤ) + a) * fwd (k + 2) h m + ((k : ℤ) + 1) * fwd (k + 1) h (m + 1) + fwd (k + 1) h (m + 1) =
-      ((m : ℤ) + a) * fwd (k + 2) h m + (((k + 1 : ℕ) : ℤ) + 1) * fwd (k + 1) h (m + 1)
-    push_cast; ring
+    rw [fwd_succ' (k+1), ih, ih, fwd_succ' (k+1), fwd_succ' k h (m+1)]
+    push_cast
+    ring
 
 theorem s2_zero_of_lt (n : ℕ) : ∀ k : ℕ, n < k → stirling2 n k = 0 := by
   induction n with
-  | zero => intro k hk; obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩; rfl
+  | zero => rintro (_|k) hk <;> first | omega | rfl
   | succ n ih =>
-    intro k hk
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    show (j + 1) * stirling2 n (j + 1) + stirling2 n j = 0
-    rw [ih (j + 1) (by omega), ih j (by omega)]; simp
+    rintro (_|k) hk
+    · omega
+    rw [stirling2, ih _ (by omega), ih _ (by omega)]
+    simp
 
 theorem s2_self (n : ℕ) : stirling2 n n = 1 := by
   induction n with
@@ -98,10 +72,7 @@ theorem diag_step (n m : ℕ) : diag (n + 1) (m + 1) - diag (n + 1) m = ((m : �
 theorem d_rec3 (n j : ℕ) :
     d (n + 1) (j + 2) = ((j : ℤ) + 3) * d n (j + 2) + 2 * ((j : ℤ) + 2) * d n (j + 1) + ((j : ℤ) + 1) * d n j := by
   unfold d
-  show fwd (j + 1) (fun m => diag (n + 1) (m + 1) - diag (n + 1) m) 0 = _
-  rw [show (fun m : ℕ => diag (n + 1) (m + 1) - diag (n + 1) m) = (fun m : ℕ => ((m : ℤ) + 2) * diag n (m + 1))
-    from funext fun m => diag_step n m]
-  rw [fwd_mul, fwd_shift, fwd_shift, fwd_up j _ 1, fwd_up j _ 0, fwd_up (j + 1) _ 0]
+  rw [fwd, funext (diag_step n), fwd_mul, fwd_shift, fwd_shift, fwd_up j _ 1, fwd_up j _ 0, fwd_up (j + 1) _ 0]
   push_cast; ring
 
 theorem d_rec2 (n : ℕ) : d (n + 1) 1 = 2 * d n 1 + 2 * d n 0 := by
@@ -113,7 +84,7 @@ theorem d_rec2 (n : ℕ) : d (n + 1) 1 = 2 * d n 1 + 2 * d n 0 := by
 
 theorem d_zero (n : ℕ) : d (n + 1) 0 = 1 := by
   show ((stirling2 (0 + (n + 1)) (0 + 1) : ℕ) : ℤ) = 1
-  rw [show 0 + (n + 1) = n + 1 by omega, s2_one]; rfl
+  simp [s2_one]
 
 theorem d_one_row (i : ℕ) : d 1 (i + 1) = 0 := by
   unfold d

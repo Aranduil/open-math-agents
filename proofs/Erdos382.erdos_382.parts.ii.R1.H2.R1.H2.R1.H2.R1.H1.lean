@@ -1,11 +1,11 @@
+-- Credit: @dogaozden
 import OMAReductions.R_Erdos382_erdos_382_parts_ii_R1_H2_R1_H2_R1_H2_R1
 
 -- Step Erdos382.erdos_382.parts.ii.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos382.erdos_382.parts.ii.R1.H2.R1.H2.R1.H2.R1
--- Credit: @dogaozden
 
 /-- A prime dividing a product of factors that are all at most `B` is at most `B`. -/
 lemma OMA.R382c.le_of_factors {q m B : ℕ} (hq : q.Prime) (hd : q ∣ m) (fs : List ℕ)
-    (hm : m = fs.prod) (hfs : ∀ a ∈ fs, 0 < a ∧ a ≤ B) : q ≤ B := by
+    (hm : m = fs.prod := by norm_num) (hfs : ∀ a ∈ fs, 0 < a ∧ a ≤ B := by decide) : q ≤ B := by
   subst hm
   obtain ⟨a, ha, hqa⟩ := (hq.prime.dvd_prod_iff).1 hd
   exact (Nat.le_of_dvd (hfs a ha).1 hqa).trans (hfs a ha).2
@@ -34,24 +34,7 @@ lemma OMA.R382c.witness : Erdos382.LargestPrimeRepeated 12339873448110272 123398
     have hb := Finset.mem_Icc.1 hm
     obtain ⟨hlo, hhi⟩ := hb
     interval_cases m
-    · exact OMA.R382c.le_of_factors hq hqm [8128, 414503, 3662683] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [4603209, 1279, 2095943] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [242, 478063, 106662119] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [13844575, 16843, 52919] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [348, 4387367, 8082161] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [13451, 298799, 3070273] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [20314, 9377, 64781551] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [2000151, 409, 15084281] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [1425080, 1559, 5554249] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [30463, 14489, 27957583] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [98058, 22699, 5543971] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [149, 3268103, 25341289] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [4, 44332831, 69586541] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [9398235, 19609, 66959] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [30862, 21397, 18686749] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [599, 195127, 105576319] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [52813008, 7753, 30137] (by norm_num) (by decide)
-    · exact OMA.R382c.le_of_factors hq hqm [111084983, 111084983] (by norm_num) (by decide)
+    exacts [le_of_factors hq hqm [8128, 414503, 3662683], le_of_factors hq hqm [4603209, 1279, 2095943], le_of_factors hq hqm [242, 478063, 106662119], le_of_factors hq hqm [13844575, 16843, 52919], le_of_factors hq hqm [348, 4387367, 8082161], le_of_factors hq hqm [13451, 298799, 3070273], le_of_factors hq hqm [20314, 9377, 64781551], le_of_factors hq hqm [2000151, 409, 15084281], le_of_factors hq hqm [1425080, 1559, 5554249], le_of_factors hq hqm [30463, 14489, 27957583], le_of_factors hq hqm [98058, 22699, 5543971], le_of_factors hq hqm [149, 3268103, 25341289], le_of_factors hq hqm [4, 44332831, 69586541], le_of_factors hq hqm [9398235, 19609, 66959], le_of_factors hq hqm [30862, 21397, 18686749], le_of_factors hq hqm [599, 195127, 105576319], le_of_factors hq hqm [52813008, 7753, 30137], le_of_factors hq hqm [111084983, 111084983]]
   refine ⟨by norm_num, by norm_num, by norm_num, ?_⟩
   rw [hmax]
   exact hsq

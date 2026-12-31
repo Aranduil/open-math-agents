@@ -10,7 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_432947.main := by
       calc _ = (k + 2) * ((k + 1) * Nat.centralBinom (k + 1)) ^ 2 := by ring
         _ ≤ 16 * (k + 1) ^ 2 * ((k + 1) * Nat.centralBinom k ^ 2) := by
           rw [Nat.succ_mul_centralBinom_succ k]
-          exact Nat.le.intro (k := Nat.centralBinom k ^ 2 * (12 * k + 8)) (by ring)
+          grind
         _ ≤ 16 * (k + 1) ^ 2 * 16 ^ k := by gcongr
         _ = _ := by ring
   have s := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)

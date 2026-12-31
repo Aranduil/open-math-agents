@@ -1,29 +1,7 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H1_R1
-import Mathlib
-
-/-!
-# Pre-verified proof of PR #39973 H1 (`Erdos101.erdos_101.R1.H1.R1.H1.R1.H1`)
-Credit: @DPS0340
--/
-
-namespace Scratch39973H1
-
 open EuclideanGeometry
 open scoped Classical Finset
-
-theorem h1 :
-    ∀ τ : ℝ, 0 < τ → ∃ η : ℝ, 0 < η ∧ ∃ N : ℕ,
-      ∀ W : Finset ℝ², N ≤ W.card → NonCollinearFor 5 (W : Set ℝ²) →
-      ∀ A : Finset (AffineSubspace ℝ ℝ²), τ * (W.card : ℝ)^2 ≤ A.card →
-        (∀ L ∈ A, (∃ p ∈ W, ∃ q ∈ W, p ≠ q ∧ L = line[ℝ, p, q]) ∧
-          3 ≤ (W.filter (fun p => p ∈ L)).card) →
-        (∀ p ∈ W, τ * (W.card : ℝ) ≤ (A.filter (fun L => p ∈ L)).card) →
-        ∃ W1 W2 W3 : Finset ℝ²,
-          W1 ⊆ W ∧ W2 ⊆ W ∧ W3 ⊆ W ∧
-          Disjoint W1 W2 ∧ Disjoint W1 W3 ∧ Disjoint W2 W3 ∧
-          ∃ T : Finset (ℝ² × ℝ² × ℝ²), η * (W.card : ℝ)^2 ≤ T.card ∧
-            (∀ e ∈ T, e.1 ∈ W1 ∧ e.2.1 ∈ W2 ∧ e.2.2 ∈ W3 ∧ e.2.2 ∈ line[ℝ, e.1, e.2.1]) ∧
-            (T : Set (ℝ² × ℝ² × ℝ²)).InjOn (fun e => line[ℝ, e.1, e.2.1]) := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1.H1 := by
   intro τ hτ
   refine ⟨τ / 27, by positivity, 0, ?_⟩
   intro W _ _ A hAcard hA _
@@ -169,7 +147,3 @@ theorem h1 :
       rw [htriple_line L₁ (hBsub hL₁), htriple_line L₂ (hBsub hL₂)] at heq
       exact heq
     rw [hL12]
-
-end Scratch39973H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1.H1 := Scratch39973H1.h1

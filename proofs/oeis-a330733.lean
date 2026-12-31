@@ -56,15 +56,8 @@ theorem A_pos (m : ℕ) : 1 ≤ A002033 m := by
 
 theorem mod_last (n f : ℕ) (hn : 1 ≤ n) (hf : f ∣ n) : (n - 1) % f + 1 = f := by
   obtain ⟨c, hc⟩ := hf
-  have hf0 : 1 ≤ f := by
-    rcases Nat.eq_zero_or_pos f with h0 | h0
-    · rw [h0, zero_mul] at hc
-      omega
-    · omega
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hc
-    omega
+  have hf0 : 1 ≤ f := by grind
+  have hc0 : c ≠ 0 := by grind
   obtain ⟨c', rfl⟩ : ∃ c', c = c' + 1 := ⟨c - 1, by omega⟩
   have e0 : f * (c' + 1) = f * c' + f := by ring
   have e1 : n - 1 = (f - 1) + f * c' := by omega
@@ -84,17 +77,14 @@ theorem diag : ∀ n : ℕ, 1 ≤ n → R n n = A002033 (n - 1) := by
       have hf1 := mem_properDivisors.mp (mem_of_mem_erase hf)
       have hf0 : 1 ≤ f := by
         rcases Nat.eq_zero_or_pos f with h0 | h0
-        · have h := hf1.1
-          rw [h0, Nat.zero_dvd] at h
-          omega
+        · simp_all
         · omega
       rw [mod_last n f hn hf1.1]
       exact ih f hf1.2 hf0
     rw [hs]
     by_cases h1 : n = 1
     · subst h1
-      have hs1 : ∑ f ∈ (properDivisors 1).erase 1, A002033 (f - 1) = 0 := by
-        rw [properDivisors_one, erase_empty, sum_empty]
+      have hs1 : ∑ f ∈ (properDivisors 1).erase 1, A002033 (f - 1) = 0 := by rfl
       have h3 := A_one_sub
       omega
     · have h1mem : (1 : ℕ) ∈ properDivisors n :=
@@ -121,10 +111,7 @@ theorem col (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 2 ≤ n → ∀ j : ℕ, 1 �
       have hf2 : f ≠ 1 := ne_of_mem_erase hf
       have hf1 := mem_properDivisors.mp (mem_of_mem_erase hf)
       have hfd : f ∣ n := hf1.1
-      have hf0 : f ≠ 0 := by
-        rintro rfl
-        rw [Nat.zero_dvd] at hfd
-        omega
+      have hf0 : f ≠ 0 := by aesop
       have hlt := mod_lt (j - 1) (show 0 < f by omega)
       apply ih f hf1.2 (by omega) ((j - 1) % f + 1) (by omega) (by omega)
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.sub_add_cancel hj1,
@@ -142,9 +129,7 @@ theorem col (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 2 ≤ n → ∀ j : ℕ, 1 �
       by_cases hm1 : m = 1
       · subst hm1
         have hj : j = p * 1 := by
-          have h0 : j % p = 0 := by
-            rw [mul_one] at hjp
-            rw [hjp, mod_self]
+          have h0 : j % p = 0 := by simp_all
           have hle := le_of_dvd (by omega) (dvd_of_mod_eq_zero h0)
           omega
         have hPD : (properDivisors (p * 1)).erase 1 = ∅ := by
@@ -166,11 +151,11 @@ theorem col (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 2 ≤ n → ∀ j : ℕ, 1 �
           have h3 : p * m = p * 1 := by
             rw [mul_one]
             exact h2
-          exact hm1 (Nat.eq_of_mul_eq_mul_left (show 0 < p by omega) h3)
+          nlinarith
         rw [if_neg hjne, zero_add, H_rec m hm2]
         have hinj : Set.InjOn (fun e => p * e) (properDivisors m) := by
           intro a _ b _ hab
-          exact Nat.eq_of_mul_eq_mul_left (show 0 < p by omega) hab
+          aesop
         have himg : (properDivisors m).image (fun e => p * e) ⊆
             (properDivisors (p * m)).erase 1 := by
           intro f hf

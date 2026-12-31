@@ -1,477 +1,398 @@
 import OMAStatements.S_mo_120742
 
-open Complex Filter Topology MeasureTheory Set
+open Filter MeasureTheory Set
+open scoped Topology ENNReal
 
-namespace OMA.Aux120742
+namespace OMA_mo_120742
 
-noncomputable def bb (n : ℕ) : ℝ := 8 / 2 ^ n
-def NN (n : ℕ) : ℕ := 4 ^ (n + 1)
-noncomputable def term (n : ℕ) (z : ℂ) : ℂ := (bb n : ℂ) * ((1 + z ^ NN n) / (1 - z ^ NN n))
-noncomputable def H (z : ℂ) : ℂ := ∑' n, term n z
-noncomputable def θ (z : ℂ) : ℂ := z * Complex.exp (- H z)
+private def frequency (n : ℕ) : ℕ := 16 ^ (n + 1)
 
-lemma bb_pos (n : ℕ) : 0 < bb n := by unfold bb; positivity
+private noncomputable def weight (n : ℕ) : ℝ := 4 * (1 / 4) ^ n
 
-lemma bb_summable : Summable bb := by
-  have := (summable_geometric_two).mul_left 8
-  refine this.congr (fun n => ?_)
-  simp [bb, div_eq_mul_inv, inv_pow]
+private noncomputable def kernel (z : ℂ) : ℂ := (1 + z) / (1 - z)
 
-lemma NN_pos (n : ℕ) : 1 ≤ NN n := Nat.one_le_pow _ _ (by norm_num)
+private noncomputable def term (n : ℕ) (z : ℂ) : ℂ := (weight n : ℂ) * kernel (z ^ frequency n)
 
-lemma re_frac (u : ℂ) : ((1 + u) / (1 - u)).re = (1 - ‖u‖ ^ 2) / ‖1 - u‖ ^ 2 := by
-  rw [Complex.div_re, Complex.normSq_eq_norm_sq, ← add_div]
-  congr 1
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp
-  ring
+/-- A sum of Herglotz kernels of equally spaced point masses at geometric scales. -/
+private noncomputable def series (z : ℂ) : ℂ := ∑' n, term n z
 
-lemma norm_term_le (n : ℕ) (z : ℂ) (hz : ‖z‖ < 1) :
-    ‖term n z‖ ≤ bb n * (2 / (1 - ‖z‖)) := by
-  have hN := NN_pos n
-  have hu : ‖z‖ ^ NN n ≤ ‖z‖ :=
-    pow_le_of_le_one (norm_nonneg _) hz.le (by omega)
-  have h1 : ‖1 + z ^ NN n‖ ≤ 2 := by
-    calc ‖1 + z ^ NN n‖ ≤ ‖(1:ℂ)‖ + ‖z ^ NN n‖ := norm_add_le _ _
-      _ ≤ 2 := by rw [norm_one, norm_pow]; linarith
-  have h2 : 1 - ‖z‖ ≤ ‖1 - z ^ NN n‖ := by
-    have := norm_sub_norm_le (1 : ℂ) (z ^ NN n)
-    simp at this; linarith
-  have hpos : 0 < 1 - ‖z‖ := by linarith
-  rw [term, norm_mul, norm_div, Complex.norm_real, Real.norm_of_nonneg (bb_pos n).le]
-  apply mul_le_mul_of_nonneg_left _ (bb_pos n).le
-  rw [div_le_div_iff₀ (by linarith) hpos]
-  nlinarith [norm_nonneg (1 + z ^ NN n)]
+private noncomputable def diskMap (z : ℂ) : ℂ := z * Complex.exp (-series z)
 
-lemma term_re_nonneg (n : ℕ) (z : ℂ) (hz : ‖z‖ < 1) : 0 ≤ (term n z).re := by
-  rw [term, Complex.re_ofReal_mul, re_frac]
-  apply mul_nonneg (bb_pos n).le
-  apply div_nonneg _ (sq_nonneg _)
-  have : ‖z ^ NN n‖ ≤ 1 := by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hz.le
-  nlinarith [norm_nonneg (z ^ NN n)]
+private lemma frequency_pos (n : ℕ) : 0 < frequency n := by
+  unfold frequency
+  positivity
 
-lemma summable_term (z : ℂ) (hz : ‖z‖ < 1) : Summable (fun n => term n z) :=
-  Summable.of_norm_bounded ((bb_summable.mul_right (2 / (1 - ‖z‖)))) (fun n => norm_term_le n z hz)
+private lemma weight_nonneg (n : ℕ) : 0 ≤ weight n := by
+  unfold weight
+  positivity
 
-lemma H_re (z : ℂ) (hz : ‖z‖ < 1) : (H z).re = ∑' n, (term n z).re :=
-  Complex.re_tsum (summable_term z hz)
+private lemma weight_summable : Summable weight := by
+  unfold weight
+  exact (summable_geometric_of_lt_one (by norm_num : 0 ≤ (1 : ℝ) / 4)
+    (by norm_num : (1 : ℝ) / 4 < 1)).mul_left 4
 
-lemma summable_term_re (z : ℂ) (hz : ‖z‖ < 1) : Summable (fun n => (term n z).re) :=
-  (Complex.reCLM.summable (summable_term z hz))
+private lemma pow_norm_le {z : ℂ} (hz : ‖z‖ ≤ 1) (n : ℕ) :
+    ‖z ^ frequency n‖ ≤ ‖z‖ := by
+  rw [norm_pow]
+  simpa using pow_le_pow_of_le_one (norm_nonneg z) hz (frequency_pos n)
 
-lemma H_re_lower (z : ℂ) (hz : ‖z‖ < 1) : Real.sqrt (1 - ‖z‖ ^ 2) ≤ (H z).re := by
-  set s := 1 - ‖z‖ ^ 2 with hs
-  have hs0 : 0 < s := by nlinarith [norm_nonneg z]
-  have hs1 : s ≤ 1 := by nlinarith [norm_nonneg z]
-  obtain ⟨n, hn1, hn2⟩ := exists_nat_pow_near (x := 1 / s) (y := (4:ℝ))
-    (by rw [le_div_iff₀ hs0]; linarith) (by norm_num)
-  rw [H_re z hz]
-  refine le_trans ?_ ((summable_term_re z hz).le_tsum n (fun j _ => term_re_nonneg j z hz))
-  -- lower bound on term n
-  have hsq : Real.sqrt s ≤ 1 / 2 ^ n := by
-    rw [Real.sqrt_le_left (by positivity)]
-    rw [le_div_iff₀ hs0] at hn1
-    have h4 : ((2:ℝ) ^ n) ^ 2 = 4 ^ n := by rw [← pow_mul, pow_mul']; norm_num
-    rw [div_pow, one_pow, h4, le_div_iff₀ (by positivity)]
+private lemma kernel_re (z : ℂ) :
+    (kernel z).re = (1 - ‖z‖ ^ 2) / ‖1 - z‖ ^ 2 := by
+  have h := congrFun (poissonKernel_eq_re_herglotzRieszKernel
+    (c := 0) (w := z)) 1
+  simpa [kernel, poissonKernel, herglotzRieszKernel] using h.symm
+
+private lemma kernel_bound {z : ℂ} {R : ℝ} (hz : ‖z‖ ≤ R) (hR : R < 1) :
+    ‖kernel z‖ ≤ 2 / (1 - R) := by
+  have hd : 1 - R ≤ ‖1 - z‖ := by
+    have := norm_sub_norm_le (1 : ℂ) z
+    simp only [norm_one] at this
     linarith
-  have hu : ‖z ^ NN n‖ ^ 2 ≤ 1 / 2 := by
-    rw [norm_pow, ← pow_mul, mul_comm, pow_mul]
-    have h1 : ‖z‖ ^ 2 = 1 - s := by rw [hs]; ring
-    rw [h1]
-    have h2 : (1 - s) ≤ Real.exp (-s) := by linarith [Real.add_one_le_exp (-s)]
-    have h3 : (1 - s) ^ NN n ≤ Real.exp (-s) ^ NN n :=
-      pow_le_pow_left₀ (by linarith) h2 _
-    rw [← Real.exp_nat_mul] at h3
-    have h4 : (1:ℝ) ≤ (NN n : ℝ) * s := by
-      rw [div_lt_iff₀ hs0] at hn2
-      simp [NN]; linarith
-    have h5 : Real.exp (↑(NN n) * -s) ≤ Real.exp (-1) := Real.exp_le_exp.2 (by linarith)
-    linarith [Real.exp_neg_one_lt_half]
-  rw [term, Complex.re_ofReal_mul, re_frac]
-  have hd : ‖1 - z ^ NN n‖ ^ 2 ≤ 4 := by
-    have : ‖1 - z ^ NN n‖ ≤ 2 := by
-      calc ‖1 - z ^ NN n‖ ≤ ‖(1:ℂ)‖ + ‖z ^ NN n‖ := norm_sub_le _ _
-        _ ≤ 2 := by
-          have : ‖z ^ NN n‖ ≤ 1 := by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hz.le
-          rw [norm_one]; linarith
-    nlinarith [norm_nonneg (1 - z ^ NN n)]
-  have hdpos : 0 < ‖1 - z ^ NN n‖ ^ 2 := by
-    have : z ^ NN n ≠ 1 := by
-      intro h
-      have := congrArg norm h
-      rw [norm_pow] at this
-      have : ‖z‖ ^ NN n < 1 := pow_lt_one₀ (norm_nonneg _) hz (by have := NN_pos n; omega)
-      simp_all
-    have : 1 - z ^ NN n ≠ 0 := sub_ne_zero.2 (Ne.symm this)
-    positivity
-  have : (1 - ‖z ^ NN n‖ ^ 2) / ‖1 - z ^ NN n‖ ^ 2 ≥ (1/2) / 4 := by
-    rw [ge_iff_le, div_le_div_iff₀ (by norm_num) hdpos]
-    nlinarith
-  calc Real.sqrt s ≤ 1 / 2 ^ n := hsq
-    _ = bb n * ((1/2)/4) := by unfold bb; field_simp; norm_num
-    _ ≤ _ := mul_le_mul_of_nonneg_left this (bb_pos n).le
+  have hn : ‖1 + z‖ ≤ 2 := by
+    calc
+      ‖1 + z‖ ≤ ‖(1 : ℂ)‖ + ‖z‖ := norm_add_le _ _
+      _ ≤ 2 := by simp only [norm_one]; linarith
+  rw [kernel, norm_div]
+  exact div_le_div₀ (by norm_num) hn (by linarith) hd
 
-lemma one_sub_pow_ne (w : ℂ) (hw : ‖w‖ < 1) (n : ℕ) : 1 - w ^ NN n ≠ 0 := by
-  intro h
-  have h' : w ^ NN n = 1 := by linear_combination -h
-  have := congrArg norm h'
-  rw [norm_pow, norm_one] at this
-  have : ‖w‖ ^ NN n < 1 := pow_lt_one₀ (norm_nonneg _) hw (by have := NN_pos n; omega)
+private lemma term_bound {z : ℂ} {R : ℝ} (hz : ‖z‖ ≤ R) (hR : R < 1) (n : ℕ) :
+    ‖term n z‖ ≤ weight n * (2 / (1 - R)) := by
+  rw [term, norm_mul, Complex.norm_real, Real.norm_of_nonneg (weight_nonneg n)]
+  exact mul_le_mul_of_nonneg_left
+    (kernel_bound ((pow_norm_le (hz.trans hR.le) n).trans hz) hR) (weight_nonneg n)
+
+private lemma term_summable {z : ℂ} (hz : ‖z‖ < 1) : Summable (fun n => term n z) :=
+  Summable.of_norm_bounded (weight_summable.mul_right (2 / (1 - ‖z‖)))
+    (term_bound le_rfl hz)
+
+private lemma series_differentiable : DifferentiableOn ℂ series (Metric.ball 0 1) := by
+  intro z hz
+  have hz' : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
+  obtain ⟨R, hzR, hR⟩ := exists_between hz'
+  have hd : DifferentiableOn ℂ series (Metric.ball 0 R) := by
+    refine Complex.differentiableOn_tsum_of_summable_norm
+      (weight_summable.mul_right (2 / (1 - R))) ?_ Metric.isOpen_ball ?_
+    · intro n w hw
+      have hw' : ‖w‖ < R := mem_ball_zero_iff.mp hw
+      have hn : ‖w ^ frequency n‖ < 1 :=
+        (pow_norm_le (hw'.trans hR).le n).trans_lt (hw'.trans hR)
+      have hd : 1 - w ^ frequency n ≠ 0 := by
+        intro he
+        rw [sub_eq_zero.mp he |>.symm, norm_one] at hn
+        exact (lt_irrefl _ hn)
+      unfold term kernel
+      fun_prop
+    · exact fun n w hw => term_bound (mem_ball_zero_iff.mp hw).le hR n
+  exact (hd.differentiableAt (Metric.isOpen_ball.mem_nhds
+    (mem_ball_zero_iff.mpr hzR))).differentiableWithinAt
+
+private lemma term_re_nonneg {z : ℂ} (hz : ‖z‖ ≤ 1) (n : ℕ) :
+    0 ≤ (term n z).re := by
+  have hp := pow_norm_le hz n
+  have : ‖z ^ frequency n‖ ^ 2 ≤ 1 := by
+    nlinarith [norm_nonneg (z ^ frequency n), hp.trans hz]
+  rw [term, Complex.re_ofReal_mul, kernel_re]
+  exact mul_nonneg (weight_nonneg n) (div_nonneg (sub_nonneg.mpr this) (sq_nonneg _))
+
+private lemma kernel_re_lower {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) : 1 / 3 ≤ (kernel z).re := by
+  have hden : 0 < ‖1 - z‖ := by
+    have := norm_sub_norm_le (1 : ℂ) z
+    simp only [norm_one] at this
+    linarith
+  have hden' : ‖1 - z‖ ≤ 3 / 2 := by
+    calc
+      ‖1 - z‖ ≤ ‖(1 : ℂ)‖ + ‖z‖ := norm_sub_le _ _
+      _ ≤ 3 / 2 := by simp only [norm_one]; linarith
+  have ha : ‖z‖ ^ 2 ≤ 1 / 4 := by nlinarith [norm_nonneg z]
+  have hb : ‖1 - z‖ ^ 2 ≤ 9 / 4 := by nlinarith
+  rw [kernel_re, le_div_iff₀ (sq_pos_of_pos hden)]
   linarith
 
-lemma H_diffAt (z : ℂ) (hz : ‖z‖ < 1) : DifferentiableAt ℂ H z := by
-  set R := (1 + ‖z‖) / 2 with hR
-  have hR1 : R < 1 := by rw [hR]; linarith
-  have hzR : ‖z‖ < R := by rw [hR]; linarith
-  have hd : DifferentiableOn ℂ (fun w => ∑' n, term n w) (Metric.ball 0 R) := by
-    apply Complex.differentiableOn_tsum_of_summable_norm
-      (bb_summable.mul_right (2 / (1 - R))) _ Metric.isOpen_ball
-    · intro n w hw
-      rw [mem_ball_zero_iff] at hw
-      refine (norm_term_le n w (by linarith)).trans ?_
-      apply mul_le_mul_of_nonneg_left _ (bb_pos n).le
-      apply div_le_div_of_nonneg_left (by norm_num) (by linarith) (by linarith)
-    · intro n w hw
-      rw [mem_ball_zero_iff] at hw
-      unfold term
-      apply DifferentiableAt.differentiableWithinAt
-      apply DifferentiableAt.const_mul
-      apply DifferentiableAt.div (by fun_prop) (by fun_prop)
-      exact one_sub_pow_ne w (by linarith) n
-  exact hd.differentiableAt (Metric.isOpen_ball.mem_nhds (by rw [mem_ball_zero_iff]; exact hzR))
-
-lemma key_ineq (ρ : ℝ) (v : ℂ) (h0 : 0 ≤ ρ) (_h1 : ρ ≤ 1) (hv : ‖v‖ = 1) :
-    ‖1 - v‖ ≤ 2 * ‖1 - (ρ:ℂ) * v‖ := by
-  have hv2 : v.re ^ 2 + v.im ^ 2 = 1 := by
-    have := Complex.sq_norm v
-    rw [hv, Complex.normSq_apply] at this; nlinarith
-  have e1 : ‖1 - v‖ ^ 2 = (1 - v.re) ^ 2 + v.im ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
-  have e2 : ‖1 - (ρ:ℂ) * v‖ ^ 2 = (1 - ρ * v.re) ^ 2 + (ρ * v.im) ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
-  have ha1 : v.re ≤ 1 := by nlinarith [sq_nonneg v.im, sq_nonneg (v.re - 1)]
-  have ha2 : -1 ≤ v.re := by nlinarith [sq_nonneg v.im, sq_nonneg (v.re + 1)]
-  have key : ‖1 - v‖ ^ 2 ≤ (2 * ‖1 - (ρ:ℂ) * v‖) ^ 2 := by
-    rw [mul_pow, e1, e2]
-    rcases le_or_gt (-1/2) v.re with h | h
-    · nlinarith [sq_nonneg (ρ - v.re), mul_nonneg (sub_nonneg.2 ha1) (by linarith : (0:ℝ) ≤ 1 + 2 * v.re)]
-    · nlinarith [mul_nonneg h0 (by linarith : (0:ℝ) ≤ -v.re)]
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 key
-
-lemma bound_lemma (n : ℕ) (ρ : ℝ) (v : ℂ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hv : ‖v‖ = 1) (hv1 : v ≠ 1) :
-    ‖(bb n : ℂ) * ((1 + (ρ:ℂ) * v) / (1 - (ρ:ℂ) * v))‖ ≤ 4 * (bb n / ‖1 - v‖) := by
-  have hk := key_ineq ρ v h0 h1 hv
-  have hpos : 0 < ‖1 - v‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hv1))
-  have hpos2 : 0 < ‖1 - (ρ:ℂ) * v‖ := by linarith
-  have hnum : ‖1 + (ρ:ℂ) * v‖ ≤ 2 := by
-    calc ‖1 + (ρ:ℂ) * v‖ ≤ ‖(1:ℂ)‖ + ‖(ρ:ℂ) * v‖ := norm_add_le _ _
-      _ ≤ 2 := by
-        rw [norm_one, norm_mul, hv, Complex.norm_real, Real.norm_of_nonneg h0]; linarith
-  rw [norm_mul, norm_div, Complex.norm_real, Real.norm_of_nonneg (bb_pos n).le]
-  rw [show 4 * (bb n / ‖1 - v‖) = bb n * (4 / ‖1 - v‖) by ring]
-  apply mul_le_mul_of_nonneg_left _ (bb_pos n).le
-  rw [div_le_div_iff₀ hpos2 hpos]
-  nlinarith [norm_nonneg (1 + (ρ:ℂ) * v)]
-
-lemma norm_exp_tI (t : ℝ) : ‖Complex.exp (t * I)‖ = 1 := Complex.norm_exp_ofReal_mul_I t
-
-lemma radial (t : ℝ) (hne : ∀ n, Complex.exp (t * I) ^ NN n ≠ 1)
-    (hs : Summable (fun n => bb n / ‖1 - Complex.exp (t * I) ^ NN n‖)) :
-    ∃ l : ℂ, ‖l‖ = 1 ∧ Tendsto (fun r : ℝ => θ (r * Complex.exp (t * I)))
-      (𝓝[<] 1) (𝓝 l) := by
-  set ω := Complex.exp (t * I) with hω
-  have hω1 : ‖ω‖ = 1 := norm_exp_tI t
-  have hvN : ∀ n, ‖ω ^ NN n‖ = 1 := fun n => by rw [norm_pow, hω1, one_pow]
-  have hsum4 : Summable (fun n => 4 * (bb n / ‖1 - ω ^ NN n‖)) := hs.mul_left 4
-  have hbd : ∀ n, ∀ ρ : ℝ, 0 ≤ ρ → ρ ≤ 1 →
-      ‖term n ((ρ:ℂ) * ω)‖ ≤ 4 * (bb n / ‖1 - ω ^ NN n‖) := by
-    intro n ρ h0 h1
-    have := bound_lemma n (ρ ^ NN n) (ω ^ NN n) (by positivity) (pow_le_one₀ h0 h1) (hvN n) (hne n)
-    unfold term
-    rw [mul_pow, ← Complex.ofReal_pow]
-    exact this
-  have hsumω : Summable (fun n => term n ω) := by
-    refine Summable.of_norm_bounded hsum4 (fun n => ?_)
-    have := hbd n 1 zero_le_one le_rfl
-    simpa using this
-  have hH : Tendsto (fun r : ℝ => H ((r:ℂ) * ω)) (𝓝[<] 1) (𝓝 (H ω)) := by
-    unfold H
-    apply tendsto_tsum_of_dominated_convergence hsum4
-    · intro n
-      have hc : ContinuousAt (term n) ω := by
-        unfold term
-        apply ContinuousAt.mul continuousAt_const
-        apply ContinuousAt.div (by fun_prop) (by fun_prop)
-        exact sub_ne_zero.2 (Ne.symm (hne n))
-      have hc2 : ContinuousAt (fun r : ℝ => (r:ℂ) * ω) 1 := by fun_prop
-      have := (ContinuousAt.comp (g := term n) (by simpa using hc) hc2).tendsto
-      have h3 : (term n ∘ fun r : ℝ => (r:ℂ) * ω) 1 = term n ω := by simp
-      rw [h3] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    · filter_upwards [Ioo_mem_nhdsLT (show (0:ℝ) < 1 by norm_num)] with r hr n
-      exact hbd n r hr.1.le hr.2.le
-  refine ⟨ω * Complex.exp (- H ω), ?_, ?_⟩
-  · rw [norm_mul, hω1, Complex.norm_exp, one_mul, Complex.neg_re, Real.exp_eq_one_iff, neg_eq_zero]
-    unfold H
-    rw [Complex.re_tsum hsumω]
-    convert tsum_zero with n
-    rw [term, Complex.re_ofReal_mul, re_frac, hvN n]
-    simp
-  · unfold θ
-    apply Tendsto.mul
-    · have hc2 : Continuous (fun r : ℝ => (r:ℂ) * ω) := by fun_prop
-      have := (hc2.tendsto 1).mono_left (nhdsWithin_le_nhds (s := Set.Iio 1))
-      simpa using this
-    · exact (Complex.continuous_exp.tendsto _).comp hH.neg
-
-lemma theta_bound (z : ℂ) (hz : ‖z‖ < 1) :
-    ‖θ z‖ ^ 2 ≤ 1 - Real.sqrt (1 - ‖z‖ ^ 2) := by
-  have hF := H_re_lower z hz
-  set q := Real.sqrt (1 - ‖z‖ ^ 2) with hq
-  have hs0 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-  have hq2 : q ^ 2 = 1 - ‖z‖ ^ 2 := Real.sq_sqrt hs0
-  have hq0 : 0 ≤ q := Real.sqrt_nonneg _
-  have hq1 : q ≤ 1 := by nlinarith [norm_nonneg z]
-  unfold θ
-  rw [norm_mul, Complex.norm_exp, Complex.neg_re, mul_pow]
-  have hE : Real.exp (-(H z).re) ^ 2 * (1 + q) ≤ 1 := by
-    have h1 : Real.exp (-(H z).re) ≤ Real.exp (-q) := Real.exp_le_exp.2 (by linarith)
-    have h2 : 1 + q ≤ Real.exp q := by linarith [Real.add_one_le_exp q]
-    have h3 : Real.exp (-q) * Real.exp q = 1 := by rw [← Real.exp_add]; simp
-    have h4 : Real.exp (-(H z).re) ≤ 1 := by
-      rw [Real.exp_le_one_iff]; linarith
-    have h5 : 0 ≤ Real.exp (-(H z).re) := (Real.exp_pos _).le
-    nlinarith [mul_le_mul h1 h2 (by linarith) (Real.exp_pos _).le, mul_le_mul_of_nonneg_left h4 h5]
-  have hz2 : ‖z‖ ^ 2 = (1 - q) * (1 + q) := by nlinarith
-  rw [hz2]
-  nlinarith [mul_le_mul_of_nonneg_left hE (by linarith : (0:ℝ) ≤ 1 - q)]
-
-instance factTwoPi : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
-
-noncomputable def hfun (x : AddCircle (2 * Real.pi)) : ENNReal :=
-  ENNReal.ofReal ‖1 - ((AddCircle.toCircle x : Circle) : ℂ)‖ ^ (-(1/2 : ℝ))
-
-lemma hfun_meas : Measurable hfun := by
-  unfold hfun
-  exact ((continuous_const.sub (continuous_subtype_val.comp
-    AddCircle.continuous_toCircle)).norm.measurable.ennreal_ofReal.pow_const _)
-
-lemma hfun_coe (t : ℝ) : hfun (t : AddCircle (2 * Real.pi)) =
-    ENNReal.ofReal ‖1 - Complex.exp (t * I)‖ ^ (-(1/2:ℝ)) := by
-  unfold hfun
-  rw [AddCircle.toCircle_apply_mk, Circle.coe_exp]
-  have : 2 * Real.pi / (2 * Real.pi) * t = t := by field_simp
-  rw [this]
-
-lemma hfun_coe_nsmul (N : ℕ) (t : ℝ) : hfun (N • (t : AddCircle (2 * Real.pi))) =
-    ENNReal.ofReal ‖1 - Complex.exp (t * I) ^ N‖ ^ (-(1/2:ℝ)) := by
-  rw [← AddCircle.coe_nsmul, hfun_coe, nsmul_eq_mul, Complex.ofReal_mul, Complex.ofReal_natCast,
-    mul_assoc, Complex.exp_nat_mul]
-
-lemma sin_half_lower (a : ℝ) (ha1 : -Real.pi < a) (ha2 : a ≤ Real.pi) :
-    |a| / Real.pi ≤ |Real.sin (a / 2)| := by
-  have hpi := Real.pi_pos
-  rcases le_or_gt 0 a with h | h
-  · have := Real.mul_le_sin (x := a / 2) (by linarith) (by linarith)
-    rw [abs_of_nonneg h, abs_of_nonneg (by nlinarith [div_pos two_pos hpi])]
-    have e : 2 / Real.pi * (a / 2) = a / Real.pi := by field_simp
+private lemma scale {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) :
+    ∃ n : ℕ, (1 / 16 : ℝ) ^ (n + 1) ≤ 1 - r ∧ 1 - r ≤ (1 / 16 : ℝ) ^ n := by
+  classical
+  have hex : ∃ k : ℕ, (1 / 16 : ℝ) ^ k < 1 - r :=
+    exists_pow_lt_of_lt_one (by linarith) (by norm_num)
+  cases hk : Nat.find hex with
+  | zero =>
+    have h := Nat.find_spec hex
+    rw [hk, pow_zero] at h
     linarith
-  · have := Real.sin_le_mul (x := a / 2) (by linarith) (by linarith)
-    have hs : Real.sin (a / 2) ≤ 0 := by
-      have : 2 / Real.pi * (a / 2) ≤ 0 := by
-        apply mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith)
-      linarith
-    rw [abs_of_neg h, abs_of_nonpos hs]
-    have e : 2 / Real.pi * (a / 2) = a / Real.pi := by field_simp
-    rw [neg_div]
-    linarith
+  | succ n =>
+    refine ⟨n, ?_, ?_⟩
+    · have h := Nat.find_spec hex
+      rw [hk] at h
+      exact h.le
+    · exact le_of_not_gt (Nat.find_min hex (m := n) (by omega))
 
-lemma D_lower (a : ℝ) (ha1 : -Real.pi < a) (ha2 : a ≤ Real.pi) :
-    2 / Real.pi * |a| ≤ ‖1 - Complex.exp (a * I)‖ := by
-  rw [norm_sub_rev, mul_comm (a:ℂ) I, Complex.norm_exp_I_mul_ofReal_sub_one, norm_mul,
-    Real.norm_eq_abs, Real.norm_eq_abs, abs_two]
-  have := sin_half_lower a ha1 ha2
-  have e : 2 / Real.pi * |a| = 2 * (|a| / Real.pi) := by ring
-  rw [e]; linarith
+private lemma power_small {r : ℝ} (hr : 0 ≤ r) {n : ℕ}
+    (hn : (1 / 16 : ℝ) ^ (n + 1) ≤ 1 - r) : r ^ frequency n ≤ 1 / 2 := by
+  have hN : 0 < (frequency n : ℝ) := by exact_mod_cast frequency_pos n
+  have heq : (1 / 16 : ℝ) ^ (n + 1) = (frequency n : ℝ)⁻¹ := by
+    simp [frequency, one_div, inv_pow]
+  have hmul : 1 ≤ (frequency n : ℝ) * (1 - r) := by
+    rw [heq, inv_eq_one_div, div_le_iff₀ hN] at hn
+    simpa [mul_comm] using hn
+  calc
+    r ^ frequency n ≤ Real.exp (-(1 - r)) ^ frequency n := by
+      apply pow_le_pow_left₀ hr
+      simpa using Real.one_sub_le_exp_neg (1 - r)
+    _ = Real.exp (-(↑(frequency n) * (1 - r))) := by
+      rw [← Real.exp_nat_mul, mul_neg]
+    _ ≤ Real.exp (-1) := Real.exp_le_exp.mpr (by linarith)
+    _ ≤ 1 / 2 := by
+      rw [Real.exp_neg, inv_eq_one_div, div_le_div_iff₀ (Real.exp_pos _) (by norm_num)]
+      linarith [Real.add_one_le_exp 1]
 
-lemma integrable_g : IntegrableOn (fun a : ℝ => (2 / Real.pi) ^ (-(1/2:ℝ)) * |a| ^ (-(1/2:ℝ)))
-    (Ioc (-Real.pi) Real.pi) := by
-  have hpi := Real.pi_pos
-  have hpos : IntegrableOn (fun a : ℝ => a ^ (-(1/2:ℝ))) (Icc 0 Real.pi) :=
-    (intervalIntegrable_iff_integrableOn_Icc_of_le hpi.le).1
-      (intervalIntegral.intervalIntegrable_rpow' (by norm_num))
-  have hpos' : IntegrableOn (fun a : ℝ => |a| ^ (-(1/2:ℝ))) (Icc 0 Real.pi) := by
-    refine hpos.congr_fun (fun a ha => ?_) measurableSet_Icc
-    simp only
-    rw [abs_of_nonneg ha.1]
-  have hneg : IntegrableOn (fun a : ℝ => |a| ^ (-(1/2:ℝ))) (Icc (-Real.pi) 0) := by
-    have := hpos'.comp_neg
-    simp only [abs_neg, Set.neg_Icc, neg_zero] at this
-    exact this
-  have hu := (hneg.union hpos').mono_set (show Ioc (-Real.pi) Real.pi ⊆
-      Icc (-Real.pi) 0 ∪ Icc 0 Real.pi by
-    intro a ha
-    rcases le_or_gt a 0 with h | h
-    · exact Or.inl ⟨ha.1.le, h⟩
-    · exact Or.inr ⟨h.le, ha.2⟩)
-  exact hu.const_mul _
-
-lemma hfun_lint : ∫⁻ x, hfun x ≠ ⊤ := by
-  have hpi := Real.pi_pos
-  rw [← AddCircle.lintegral_preimage (2 * Real.pi) (-Real.pi) hfun]
-  have e : -Real.pi + 2 * Real.pi = Real.pi := by ring
-  rw [e]
-  apply ne_of_lt
-  refine lt_of_le_of_lt ?_ integrable_g.lintegral_lt_top
-  apply lintegral_mono_ae
-  have h0 : ∀ᵐ a : ℝ ∂(volume.restrict (Ioc (-Real.pi) Real.pi)), a ≠ 0 := by
-    apply ae_restrict_of_ae
-    rw [ae_iff]; simp
-  filter_upwards [ae_restrict_mem measurableSet_Ioc, h0] with a ha ha0
-  rw [hfun_coe]
-  have hD := D_lower a ha.1 ha.2
-  have hga : 0 < 2 / Real.pi * |a| := by positivity
-  rw [ENNReal.ofReal_rpow_of_pos (lt_of_lt_of_le hga hD)]
-  apply ENNReal.ofReal_le_ofReal
-  rw [← Real.mul_rpow (by positivity) (abs_nonneg a)]
-  exact Real.rpow_le_rpow_of_nonpos hga hD (by norm_num)
-
-noncomputable def qq : ℝ := 1 / Real.sqrt 2
-
-lemma qq_nonneg : 0 ≤ qq := by unfold qq; positivity
-
-lemma qq_lt_one : qq < 1 := by
-  unfold qq
-  have : 1 < Real.sqrt 2 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
-  rw [div_lt_one (by linarith)]; exact this
-
-lemma qq_sq : qq ^ 2 = 1 / 2 := by
-  unfold qq; rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-
-noncomputable def Gfun (t : ℝ) : ENNReal :=
-  ∑' n, ENNReal.ofReal (qq ^ n) * hfun ((NN n) • (t : AddCircle (2 * Real.pi)))
-
-lemma meas_term (n : ℕ) : Measurable (fun t : ℝ => hfun ((NN n) • (t : AddCircle (2 * Real.pi)))) := by
-  have : (fun t : ℝ => hfun ((NN n) • (t : AddCircle (2 * Real.pi)))) =
-      (fun x => hfun (NN n • x)) ∘ (fun t : ℝ => (t : AddCircle (2 * Real.pi))) := rfl
-  rw [this]
-  apply Measurable.comp
-  · exact hfun_meas.comp (continuous_const_smul _).measurable
-  · exact (AddCircle.continuous_mk' (2 * Real.pi)).measurable
-
-lemma Gfun_meas : Measurable Gfun := by
-  unfold Gfun
-  exact Measurable.tsum (fun n => (meas_term n).const_mul _)
-
-lemma window (m : ℤ) : ∫⁻ t in Ioc (m • (2 * Real.pi)) ((m + 1) • (2 * Real.pi)), Gfun t ≠ ⊤ := by
-  rw [add_zsmul, one_zsmul]
-  unfold Gfun
-  rw [lintegral_tsum (fun n => ((meas_term n).const_mul _).aemeasurable)]
-  have hK : ∀ n, ∫⁻ t in Ioc (m • (2 * Real.pi)) (m • (2 * Real.pi) + 2 * Real.pi),
-      ENNReal.ofReal (qq ^ n) * hfun ((NN n) • (t : AddCircle (2 * Real.pi))) =
-      ENNReal.ofReal (qq ^ n) * ∫⁻ x, hfun x := by
-    intro n
-    rw [lintegral_const_mul _ (meas_term n)]
-    congr 1
-    rw [AddCircle.lintegral_preimage (2 * Real.pi) _ (fun x => hfun (NN n • x))]
-    have h1 : 1 < NN n := by
-      unfold NN
-      calc 1 < 4 ^ 1 := by norm_num
-        _ ≤ 4 ^ (n + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    exact (AddCircle.ergodic_nsmul h1).toMeasurePreserving.lintegral_comp hfun_meas
-  simp_rw [hK]
-  rw [ENNReal.tsum_mul_right]
-  apply ENNReal.mul_ne_top _ hfun_lint
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => pow_nonneg qq_nonneg n)
-    (summable_geometric_of_lt_one qq_nonneg qq_lt_one)]
-  exact ENNReal.ofReal_ne_top
-
-lemma ae_Gfun : ∀ᵐ t : ℝ, Gfun t < ⊤ := by
-  have hp : (0:ℝ) < 2 * Real.pi := by positivity
-  rw [← Measure.restrict_univ (μ := (volume : Measure ℝ)), ← iUnion_Ioc_zsmul hp,
-    ae_restrict_iUnion_iff]
-  intro m
-  exact ae_lt_top Gfun_meas (window m)
-
-lemma claimA (t : ℝ) (hG : Gfun t < ⊤) :
-    (∀ n, Complex.exp (t * I) ^ NN n ≠ 1) ∧
-    Summable (fun n => bb n / ‖1 - Complex.exp (t * I) ^ NN n‖) := by
-  set ω := Complex.exp (t * I)
-  set D : ℕ → ℝ := fun n => ‖1 - ω ^ NN n‖ with hDdef
-  have hterm : ∀ n, ENNReal.ofReal (qq ^ n) * hfun ((NN n) • (t : AddCircle (2 * Real.pi))) =
-      ENNReal.ofReal (qq ^ n) * ENNReal.ofReal (D n) ^ (-(1/2:ℝ)) := by
-    intro n; rw [hfun_coe_nsmul]
-  have hDpos : ∀ n, 0 < D n := by
-    intro n
-    rcases (norm_nonneg (1 - ω ^ NN n)).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      have hle := ENNReal.le_tsum (f := fun n => ENNReal.ofReal (qq ^ n) *
-        hfun ((NN n) • (t : AddCircle (2 * Real.pi)))) n
-      rw [hterm n] at hle
-      have : D n = 0 := h.symm
-      rw [this, ENNReal.ofReal_zero, ENNReal.zero_rpow_of_neg (by norm_num),
-        ENNReal.mul_top (by
-          rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
-          have : 0 < qq := by unfold qq; positivity
-          positivity)] at hle
-      unfold Gfun at hG
-      exact absurd (lt_of_le_of_lt hle hG) (lt_irrefl _)
-  refine ⟨fun n h => ?_, ?_⟩
-  · have := hDpos n
-    simp [hDdef, h] at this
-  set x : ℕ → ℝ := fun n => qq ^ n * D n ^ (-(1/2:ℝ)) with hx
-  have hx0 : ∀ n, 0 ≤ x n := fun n => mul_nonneg (pow_nonneg qq_nonneg n)
-    (Real.rpow_nonneg (hDpos n).le _)
-  have hterm2 : ∀ n, ENNReal.ofReal (qq ^ n) * hfun ((NN n) • (t : AddCircle (2 * Real.pi))) =
-      ENNReal.ofReal (x n) := by
-    intro n
-    rw [hterm, ENNReal.ofReal_rpow_of_pos (hDpos n), ← ENNReal.ofReal_mul (pow_nonneg qq_nonneg n)]
-  have hsumx : Summable x := by
-    have h1 : ∑' n, ENNReal.ofReal (x n) ≠ ⊤ := by
-      unfold Gfun at hG
-      simp_rw [hterm2] at hG
-      exact hG.ne
-    have h2 := (ENNReal.tsum_coe_ne_top_iff_summable_coe (f := fun n => (x n).toNNReal)).1 h1
-    refine h2.congr (fun n => ?_)
-    exact Real.coe_toNNReal _ (hx0 n)
-  have hsq : ∀ n, bb n / D n = 8 * x n ^ 2 := by
-    intro n
-    have hD := hDpos n
-    rw [hx]
-    simp only
-    rw [mul_pow, ← pow_mul, mul_comm n 2, pow_mul, qq_sq, ← Real.rpow_natCast (D n ^ _),
-      ← Real.rpow_mul hD.le]
+private lemma series_re_lower {z : ℂ} (hz : ‖z‖ < 1) :
+    Real.sqrt (1 - ‖z‖ ^ 2) ≤ 2 * (series z).re := by
+  obtain ⟨n, hn, hn'⟩ := scale (norm_nonneg z) hz
+  have hpow : ‖z ^ frequency n‖ ≤ 1 / 2 := by
+    rw [norm_pow]
+    exact power_small (norm_nonneg z) hn
+  have hterm : weight n / 3 ≤ (term n z).re := by
+    rw [term, Complex.re_ofReal_mul, div_eq_mul_inv]
+    simpa only [one_div] using
+      mul_le_mul_of_nonneg_left (kernel_re_lower hpow) (weight_nonneg n)
+  have hs : (term n z).re ≤ (series z).re := by
+    rw [series, Complex.re_tsum (term_summable hz)]
+    exact ((term_summable hz).map Complex.reCLM Complex.reCLM.continuous).le_tsum n
+      (fun j _ => term_re_nonneg hz.le j)
+  have hsq : (1 / 16 : ℝ) ^ n = ((1 / 4 : ℝ) ^ n) ^ 2 := by
+    rw [← pow_mul, mul_comm, pow_mul]
     norm_num
-    rw [Real.rpow_neg_one, bb]
-    field_simp
-    rw [← mul_pow]; norm_num
-  have hle : ∀ n, 8 * x n ^ 2 ≤ 8 * (x n * ∑' k, x k) := by
-    intro n
-    have := hsumx.le_tsum n (fun j _ => hx0 j)
-    nlinarith [hx0 n]
-  refine (Summable.of_nonneg_of_le (fun n => by positivity) hle
-    ((hsumx.mul_right _).mul_left 8)).congr (fun n => (hsq n).symm)
+  have hsqrt : Real.sqrt (1 - ‖z‖ ^ 2) ≤ 2 * (1 / 4 : ℝ) ^ n := by
+    apply (Real.sqrt_le_iff).2
+    rw [hsq] at hn'
+    constructor
+    · positivity
+    · have h := mul_nonneg (sub_nonneg.mpr hz.le) (sub_nonneg.mpr hz.le)
+      nlinarith
+  have hp : 0 ≤ (1 / 4 : ℝ) ^ n := by positivity
+  unfold weight at hterm
+  linarith
 
-end OMA.Aux120742
+private lemma inner_bound {z : ℂ} (hz : ‖z‖ < 1) :
+    ‖diskMap z‖ ^ 2 ≤ 1 - Real.sqrt (1 - ‖z‖ ^ 2) := by
+  let s := Real.sqrt (1 - ‖z‖ ^ 2)
+  have hs : s ^ 2 = 1 - ‖z‖ ^ 2 := Real.sq_sqrt (by nlinarith [norm_nonneg z])
+  have hs₀ : 0 ≤ s := Real.sqrt_nonneg _
+  have hs₁ : s ≤ 1 := by nlinarith [sq_nonneg ‖z‖]
+  have hex : 1 + s ≤ Real.exp (2 * (series z).re) := by
+    have h := series_re_lower hz
+    linarith [Real.add_one_le_exp (2 * (series z).re)]
+  rw [diskMap, norm_mul, Complex.norm_exp, Complex.neg_re, mul_pow, ← Real.exp_nat_mul]
+  push_cast
+  rw [mul_neg, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+  change ‖z‖ ^ 2 ≤ (1 - s) * Real.exp (2 * (series z).re)
+  calc
+    ‖z‖ ^ 2 = (1 - s) * (1 + s) := by nlinarith
+    _ ≤ _ := mul_le_mul_of_nonneg_left hex (sub_nonneg.mpr hs₁)
+
+private local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+
+private noncomputable def phase (t : ℝ) : ℂ := Complex.exp ((t : ℂ) * Complex.I)
+
+private lemma norm_phase (t : ℝ) : ‖phase t‖ = 1 :=
+  Complex.norm_exp_ofReal_mul_I t
+
+private lemma phase_pow (t : ℝ) (N : ℕ) : phase t ^ N = phase ((N : ℝ) * t) := by
+  simp [phase, ← Complex.exp_nat_mul, mul_assoc]
+
+private lemma angle_norm_le_chord (t : ℝ) :
+    ‖(t : AddCircle (2 * Real.pi))‖ ≤ 2 * ‖1 - phase t‖ := by
+  let a := (t : Real.Angle).toReal
+  have ha := Real.Angle.toReal_mem_Ioc (t : Real.Angle)
+  have ha' : |a| ≤ Real.pi := abs_le.mpr ⟨ha.1.le, ha.2⟩
+  have he : phase a = phase t := by
+    unfold phase
+    rw [Complex.exp_mul_I, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    rw [Real.Angle.cos_toReal, Real.Angle.sin_toReal]
+    rfl
+  have hcoe : (a : AddCircle (2 * Real.pi)) = (t : AddCircle (2 * Real.pi)) :=
+    Real.Angle.coe_toReal (t : Real.Angle)
+  have hanorm : ‖(a : AddCircle (2 * Real.pi))‖ = |a| := by
+    apply (AddCircle.norm_coe_eq_abs_iff (2 * Real.pi) Real.two_pi_pos.ne').2
+    simpa [abs_of_pos Real.two_pi_pos] using ha'
+  have hj := Real.mul_abs_le_abs_sin (x := a / 2)
+    (by simpa [abs_div] using (div_le_div_of_nonneg_right ha' (by norm_num : (0 : ℝ) ≤ 2)))
+  have hsin : |a| ≤ Real.pi * |Real.sin (a / 2)| := by
+    rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hj
+    have hh := (div_le_iff₀ Real.pi_pos).1 (show |a| / Real.pi ≤ |Real.sin (a / 2)| by
+      convert hj using 1
+      ring)
+    simpa [mul_comm] using hh
+  rw [← hcoe, hanorm, ← he, norm_sub_rev, phase, mul_comm (a : ℂ) Complex.I,
+    Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  linarith [mul_le_mul_of_nonneg_right Real.pi_le_four (abs_nonneg (Real.sin (a / 2)))]
+
+/-- Multiplication by a nonzero integer preserves the circle measure, so the exceptional
+sets at the geometric scales have summable measures. -/
+private lemma ae_periodic_scale :
+    ∀ᵐ t : ℝ, ∀ᶠ n in atTop, (1 / 2 : ℝ) ^ n ≤
+      ‖frequency n • (t : AddCircle (2 * Real.pi))‖ := by
+  let T := 2 * Real.pi
+  let E (n : ℕ) : Set (AddCircle T) :=
+    (fun x => (frequency n : ℤ) • x) ⁻¹' Metric.ball 0 ((1 / 2 : ℝ) ^ n)
+  have hE (n : ℕ) : volume (E n) ≤ ENNReal.ofReal (2 * (1 / 2 : ℝ) ^ n) := by
+    have hp : (frequency n : ℤ) ≠ 0 := by exact_mod_cast (frequency_pos n).ne'
+    change volume ((fun x : AddCircle T => (frequency n : ℤ) • x) ⁻¹'
+      Metric.ball 0 ((1 / 2 : ℝ) ^ n)) ≤ _
+    rw [(Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hp).measure_preimage
+      Metric.isOpen_ball.measurableSet.nullMeasurableSet]
+    exact (measure_mono Metric.ball_subset_closedBall).trans
+      (by rw [AddCircle.volume_closedBall]; exact ENNReal.ofReal_le_ofReal (min_le_right _ _))
+  have hs : Summable (fun n : ℕ => 2 * (1 / 2 : ℝ) ^ n) :=
+    (summable_geometric_of_lt_one (by norm_num : 0 ≤ (1 : ℝ) / 2)
+      (by norm_num : (1 : ℝ) / 2 < 1)).mul_left 2
+  have hae : ∀ᵐ x : AddCircle T, ∀ᶠ n in atTop, x ∉ E n :=
+    ae_eventually_notMem (ne_top_of_le_ne_top hs.tsum_ofReal_ne_top (ENNReal.tsum_le_tsum hE))
+  have hcover : ⋃ k : ℤ, Ioc (k • T) (k • T + T) = univ := by
+    simpa only [add_zsmul, one_zsmul] using iUnion_Ioc_zsmul Real.two_pi_pos
+  have hreal : ∀ᵐ t : ℝ, ∀ᶠ n in atTop, (t : AddCircle T) ∉ E n := by
+    rw [← Measure.restrict_univ (μ := (volume : Measure ℝ)), ← hcover,
+      ae_restrict_iUnion_eq, eventually_iSup]
+    intro k
+    exact (AddCircle.measurePreserving_mk T (k • T)).quasiMeasurePreserving.ae hae
+  filter_upwards [hreal] with t ht
+  filter_upwards [ht] with n hn
+  simpa [E, Metric.mem_ball, dist_zero_right, not_lt, natCast_zsmul] using hn
+
+private lemma ae_chord :
+    ∀ᵐ t : ℝ, ∀ᶠ n in atTop, (1 / 2 : ℝ) ^ n / 2 ≤ ‖1 - phase t ^ frequency n‖ := by
+  filter_upwards [ae_periodic_scale] with t ht
+  filter_upwards [ht] with n hn
+  have h := angle_norm_le_chord ((frequency n : ℝ) * t)
+  rw [← nsmul_eq_mul, AddCircle.coe_nsmul, nsmul_eq_mul, ← phase_pow] at h
+  linarith
+
+/-- The distance to the pole on a radial segment is at least half the boundary distance. -/
+private lemma radial_kernel_bound {u : ℂ} (hu : ‖u‖ = 1) (hu' : u ≠ 1)
+    {s : ℝ} (hs : s ∈ Icc 0 1) :
+    1 - (s : ℂ) * u ≠ 0 ∧ ‖kernel ((s : ℂ) * u)‖ ≤ 4 / ‖1 - u‖ := by
+  have hn : ‖(s : ℂ) * u‖ = s := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hs.1, hu, mul_one]
+  have hdiff : ‖(s : ℂ) * u - u‖ = 1 - s := by
+    rw [← sub_one_mul, norm_mul, hu, mul_one, ← Complex.ofReal_one,
+      ← Complex.ofReal_sub, Complex.norm_real, Real.norm_of_nonpos (sub_nonpos.mpr hs.2)]
+    ring
+  have hrev : 1 - s ≤ ‖1 - (s : ℂ) * u‖ := by
+    simpa only [norm_one, hn] using norm_sub_norm_le (1 : ℂ) ((s : ℂ) * u)
+  have hc : ‖1 - u‖ ≤ 2 * ‖1 - (s : ℂ) * u‖ := by
+    calc
+      ‖1 - u‖ ≤ ‖1 - (s : ℂ) * u‖ + ‖(s : ℂ) * u - u‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+      _ ≤ _ := by linarith
+  have hcpos : 0 < ‖1 - u‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hu'.symm)
+  have hdpos : 0 < ‖1 - (s : ℂ) * u‖ := by linarith
+  refine ⟨norm_pos_iff.mp hdpos, ?_⟩
+  have hnum : ‖1 + (s : ℂ) * u‖ ≤ 2 := by
+    calc
+      ‖1 + (s : ℂ) * u‖ ≤ ‖(1 : ℂ)‖ + ‖(s : ℂ) * u‖ := norm_add_le _ _
+      _ ≤ 2 := by simp only [norm_one, hn]; linarith [hs.2]
+  rw [kernel, norm_div, div_le_div_iff₀ hdpos hcpos]
+  calc
+    ‖1 + (s : ℂ) * u‖ * ‖1 - u‖ ≤ 2 * ‖1 - u‖ :=
+      mul_le_mul_of_nonneg_right hnum hcpos.le
+    _ ≤ _ := by linarith
+
+private lemma boundary_nonzero {t : ℝ}
+    (ht : ∀ᶠ n in atTop, (1 / 2 : ℝ) ^ n / 2 ≤ ‖1 - phase t ^ frequency n‖)
+    (n : ℕ) : phase t ^ frequency n ≠ 1 := by
+  intro hn
+  obtain ⟨N, hN⟩ := eventually_atTop.mp ht
+  let m := max n N
+  have hnm : n ≤ m := le_max_left _ _
+  have hm := hN m (le_max_right _ _)
+  have heq : frequency m = frequency n * 16 ^ (m - n) := by
+    unfold frequency
+    rw [← pow_add]
+    congr 1
+    omega
+  rw [heq, pow_mul, hn, one_pow, sub_self, norm_zero] at hm
+  exact (not_le_of_gt (by positivity)) hm
+
+private lemma series_radial {t : ℝ}
+    (ht : ∀ᶠ n in atTop, (1 / 2 : ℝ) ^ n / 2 ≤ ‖1 - phase t ^ frequency n‖) :
+    Tendsto (fun r : ℝ => series ((r : ℂ) * phase t)) (𝓝[<] 1) (𝓝 (series (phase t))) ∧
+      (series (phase t)).re = 0 := by
+  let b (n : ℕ) := weight n * (4 / ‖1 - phase t ^ frequency n‖)
+  have hb₀ (n : ℕ) : 0 ≤ b n := mul_nonneg (weight_nonneg n) (by positivity)
+  have hb : Summable b := by
+    apply Summable.of_norm_bounded_eventually
+      ((summable_geometric_of_lt_one (by norm_num : 0 ≤ (1 : ℝ) / 2)
+        (by norm_num : (1 : ℝ) / 2 < 1)).mul_left 32)
+    rw [Nat.cofinite_eq_atTop]
+    filter_upwards [ht] with n hn
+    rw [Real.norm_of_nonneg (hb₀ n)]
+    have hp : 0 < (1 / 2 : ℝ) ^ n := by positivity
+    have hc : 0 < ‖1 - phase t ^ frequency n‖ := by linarith
+    calc
+      b n ≤ weight n * (4 / ((1 / 2 : ℝ) ^ n / 2)) :=
+        mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left (by norm_num) (by positivity) hn)
+          (weight_nonneg n)
+      _ = 32 * (1 / 2 : ℝ) ^ n := by
+        have hsq : (1 / 4 : ℝ) ^ n = ((1 / 2 : ℝ) ^ n) * ((1 / 2 : ℝ) ^ n) := by
+          rw [← mul_pow]
+          norm_num
+        unfold weight
+        rw [hsq]
+        field_simp
+        ring
+  have hterm (n : ℕ) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) :
+      1 - (((r : ℂ) * phase t) ^ frequency n) ≠ 0 ∧
+        ‖term n ((r : ℂ) * phase t)‖ ≤ b n := by
+    have hrp : r ^ frequency n ∈ Icc (0 : ℝ) 1 :=
+      ⟨pow_nonneg hr.1 _, pow_le_one₀ hr.1 hr.2⟩
+    have hu : ‖phase t ^ frequency n‖ = 1 := by rw [norm_pow, norm_phase, one_pow]
+    obtain ⟨hd, hk⟩ := radial_kernel_bound hu (boundary_nonzero ht n) hrp
+    rw [Complex.ofReal_pow] at hd hk
+    rw [term, norm_mul, Complex.norm_real, Real.norm_of_nonneg (weight_nonneg n), mul_pow]
+    exact ⟨hd, mul_le_mul_of_nonneg_left hk (weight_nonneg n)⟩
+  have hs : Summable (fun n => term n (phase t)) := by
+    apply hb.of_norm_bounded
+    intro n
+    simpa only [Complex.ofReal_one, one_mul] using (hterm n (right_mem_Icc.mpr zero_le_one)).2
+  constructor
+  · change Tendsto (fun r : ℝ => ∑' n, term n ((r : ℂ) * phase t)) _ (𝓝 (∑' n, term n (phase t)))
+    refine tendsto_tsum_of_dominated_convergence hb ?_ ?_
+    · intro n
+      have hd : 1 - phase t ^ frequency n ≠ 0 := sub_ne_zero.mpr (boundary_nonzero ht n).symm
+      have hh : ContinuousAt (fun r : ℝ => term n ((r : ℂ) * phase t)) 1 := by
+        unfold term kernel
+        have hd' : 1 - (((1 : ℝ) : ℂ) * phase t) ^ frequency n ≠ 0 := by simpa using hd
+        fun_prop
+      simpa only [ContinuousWithinAt, Complex.ofReal_one, one_mul] using
+        hh.continuousWithinAt (s := Iio 1)
+    · filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with r hr n
+      exact (hterm n (Ioo_subset_Icc_self hr)).2
+  · rw [series, Complex.re_tsum hs]
+    have hzero (n : ℕ) : (term n (phase t)).re = 0 := by
+      rw [term, Complex.re_ofReal_mul, kernel_re, norm_pow, norm_phase, one_pow, one_pow,
+        sub_self, zero_div, mul_zero]
+    simp only [hzero, tsum_zero]
+
+private lemma inner_radial :
+    ∀ᵐ t : ℝ, ∃ l : ℂ, ‖l‖ = 1 ∧
+      Tendsto (fun r : ℝ => diskMap ((r : ℂ) * phase t)) (𝓝[<] 1) (𝓝 l) := by
+  filter_upwards [ae_chord] with t ht
+  obtain ⟨hlim, hre⟩ := series_radial ht
+  refine ⟨diskMap (phase t), ?_, ?_⟩
+  · simp [diskMap, norm_phase, Complex.norm_exp, hre]
+  · have hrad : Tendsto (fun r : ℝ => (r : ℂ) * phase t) (𝓝[<] 1) (𝓝 (phase t)) := by
+      have hh : ContinuousAt (fun r : ℝ => (r : ℂ) * phase t) 1 := by fun_prop
+      simpa only [ContinuousWithinAt, Complex.ofReal_one, one_mul] using
+        hh.continuousWithinAt (s := Iio 1)
+    exact hrad.mul (Complex.continuous_exp.continuousAt.tendsto.comp hlim.neg)
+
+end OMA_mo_120742
 
 theorem OMA.solution : type_of% @OMA.S_mo_120742.main := by
-  open OMA.Aux120742 in
-  refine ⟨θ, ?_, ⟨1, ?_⟩, ?_, ?_, ?_⟩
-  · intro z hz
-    rw [mem_ball_zero_iff] at hz
-    have := H_diffAt z hz
-    unfold θ
-    exact (differentiableAt_id.mul this.neg.cexp).differentiableWithinAt
+  open OMA_mo_120742 in
+  refine ⟨diskMap, ?_, ⟨1, ?_⟩, inner_radial, by simp [diskMap], ?_⟩
+  · exact differentiableOn_id.mul (Complex.differentiable_exp.comp_differentiableOn
+      series_differentiable.neg)
   · intro w hw
-    rw [mem_ball_zero_iff] at hw
-    have := theta_bound w hw
-    have h2 := Real.sqrt_nonneg (1 - ‖w‖ ^ 2)
-    nlinarith [norm_nonneg (θ w)]
-  · filter_upwards [ae_Gfun] with t ht
-    obtain ⟨h1, h2⟩ := claimA t ht
-    exact radial t h1 h2
-  · simp [θ]
-  · intro w hw
-    rw [mem_ball_zero_iff] at hw
-    exact theta_bound w hw
+    have h := inner_bound (mem_ball_zero_iff.mp hw)
+    nlinarith [Real.sqrt_nonneg (1 - ‖w‖ ^ 2), norm_nonneg (diskMap w)]
+  · exact fun w hw => inner_bound (mem_ball_zero_iff.mp hw)

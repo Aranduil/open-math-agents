@@ -36,8 +36,8 @@ lemma oma_trace (N p r s : ℕ) [Fact (Nat.Prime p)] (hN : 2 ≤ N) (hp : p ∣ 
   let K := AlgebraicClosure (ZMod p)
   have hn : (N : K) = 0 := (CharP.cast_eq_zero_iff K p N).2 hp
   have hmod (t : ℕ) : ((t % N : ℕ) : K) = (t : K) := calc
-    _ = ((t % N : ℕ) : K) + (N : K) * ((t/N : ℕ) : K) := by rw [hn, zero_mul, add_zero]
-    _ = ((t % N + N*(t/N) : ℕ) : K) := by rw [Nat.cast_add, Nat.cast_mul]
+    _ = ((t % N : ℕ) : K) + (N : K) * ((t/N : ℕ) : K) := by simp_all
+    _ = ((t % N + N*(t/N) : ℕ) : K) := by grind
     _ = t := congrArg (fun a : ℕ => (a : K)) (Nat.mod_add_div t N)
   have hstep (u : ℕ) : (((u*u + (N-2)) % N : ℕ) : K) = (u : K)^2 - 2 := by
     rw [hmod, Nat.cast_add, Nat.cast_mul, Nat.cast_sub hN, hn]
@@ -67,12 +67,12 @@ lemma oma_roots (p s : ℕ) [Fact (Nat.Prime p)] :
   let K := AlgebraicClosure (ZMod p)
   let f : K[X] := X^2 - C (s : K) * X + 1
   have hd : f.natDegree ≠ 0 := by
-    have h2 : f.coeff 2 = 1 := by simp [f, coeff_add, coeff_sub, coeff_X_pow, coeff_one]
+    have h2 : f.coeff 2 = 1 := by aesop
     intro h
     rw [coeff_eq_zero_of_natDegree_lt (by omega : f.natDegree < 2)] at h2
     exact zero_ne_one h2
   obtain ⟨x, hx⟩ := IsAlgClosed.exists_root f (fun hh => hd (by simp [natDegree, hh]))
-  have hx' : x^2 - (s : K)*x + 1 = 0 := by simpa [f, IsRoot, eval_add, eval_sub, eval_mul, eval_pow] using hx
+  have hx' : x^2 - (s : K)*x + 1 = 0 := by aesop
   refine ⟨x, s - x, ?_, by ring⟩
   linear_combination -hx'
 
@@ -86,7 +86,7 @@ lemma oma_frob (p s : ℕ) [Fact (Nat.Prime p)] (x y : AlgebraicClosure (ZMod p)
   by_cases hn : x^p = x
   · exact Or.inl hn
   right
-  have hh : (x^p-x)*(x^p-y) = 0 := by linear_combination x^p * h1 - h2 - x^p * ha + hm
+  have hh : (x^p-x)*(x^p-y) = 0 := by grind
   exact sub_eq_zero.mp ((mul_eq_zero.mp hh).resolve_left (sub_ne_zero.mpr hn))
 
 lemma oma_big (p s r : ℕ) [hp : Fact (Nat.Prime p)] (hodd : p ≠ 2)
@@ -97,7 +97,7 @@ lemma oma_big (p s r : ℕ) [hp : Fact (Nat.Prime p)] (hodd : p ≠ 2)
   have hm' : x^(2^r) * y^(2^r) = 1 := by rw [← mul_pow, hm, one_pow]
   have hs : x^(2^(r+1)) = -1 := by
     rw [pow_succ (2 : ℕ), pow_mul]
-    linear_combination x^(2^r)*ht' - hm'
+    grind
   have hf : x^(2^(r+1+1)) = 1 := by rw [pow_succ (2 : ℕ), pow_mul, hs]; ring
   have hne : x^(2^(r+1)) ≠ 1 := by
     rw [hs, ne_eq, neg_one_eq_one_iff, ringChar.eq _ p]
@@ -123,11 +123,7 @@ lemma oma_finish (N r : ℕ) (hN : 2 ≤ N) (hodd : N % 2 = 1)
   let p := N.minFac
   have hp : Nat.Prime p := Nat.minFac_prime (by omega)
   have hpd : p ∣ N := Nat.minFac_dvd N
-  have hne : p ≠ 2 := by
-    intro h
-    rw [h] at hpd
-    have := Nat.mod_eq_zero_of_dvd hpd
-    omega
+  have hne : p ≠ 2 := by aesop
   have hb := hd p hp hne hpd
   have hs := Nat.pow_le_pow_left (show 2^(r+2)-1 ≤ p by omega) 2
   have hf : p^2 ≤ N := Nat.minFac_sq_le_self (by omega) hn

@@ -12,6 +12,8 @@ there exists `w : E →L[ℝ] ℝ` such that `((w x + M : ℝ) : EReal) ≤ (f x
 yields a convex lower semicontinuous `g : E → EReal` with `g ≤ f` and `g 0 = ⊤`.
 -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/672e9cc929fd6c97514a47d656da5d65783c64cb/proofs/mo-395855.lean
+-- Source: Namch96, https://mathoverflow.net/questions/395855
 namespace OMA.P_mo_395855
 
 private lemma effDom_convex {E : Type} [AddCommGroup E] [Module ℝ E]
@@ -39,123 +41,42 @@ private lemma isCompact_sublevel {E : Type} [NormedAddCommGroup E] [InnerProduct
 private lemma isOpen_affine_lt {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : E → ENNReal} (hlsc : LowerSemicontinuous f) (w : E →L[ℝ] ℝ) (M : ℝ) :
     IsOpen {x : E | ((w x + M : ℝ) : EReal) < (f x : EReal)} := by
+  have hf : LowerSemicontinuous (fun x => (f x : EReal)) :=
+    continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hlsc fun _ _ h =>
+      EReal.coe_ennreal_le_coe_ennreal_iff.2 h
+  have hw : Continuous (fun x => ((w x + M : ℝ) : EReal)) :=
+    continuous_coe_real_ereal.comp (w.continuous.add continuous_const)
   rw [isOpen_iff_mem_nhds]
-  intro x₀ hx₀
-  by_cases hneg : w x₀ + M < 0
-  · have hopen : IsOpen {x : E | w x + M < 0} :=
-      isOpen_lt (w.continuous.add continuous_const) continuous_const
-    refine Filter.mem_of_superset (hopen.mem_nhds hneg) fun x hx => ?_
-    have hx_lt : ((w x + M : ℝ) : EReal) < (0 : EReal) := EReal.coe_lt_coe_iff.2 hx
-    have h0_le : (0 : EReal) ≤ (f x : EReal) := by
-      rw [← EReal.coe_ennreal_zero]
-      exact EReal.coe_ennreal_le_coe_ennreal_iff.2 zero_le
-    exact lt_of_lt_of_le hx_lt h0_le
-  · push Not at hneg
-    obtain ⟨q, hq1, hq2⟩ : ∃ q : ℝ, w x₀ + M < q ∧ (q : EReal) < (f x₀ : EReal) := by
-      cases hfx : f x₀ with
-      | top =>
-        refine ⟨w x₀ + M + 1, by linarith, ?_⟩
-        rw [EReal.coe_ennreal_top]
-        exact EReal.coe_lt_top _
-      | coe r =>
-        have hfx' : ((w x₀ + M : ℝ) : EReal) < ((r : ℝ) : EReal) := by
-          change ((w x₀ + M : ℝ) : EReal) < (((r : ENNReal) : EReal))
-          rw [← hfx]
-          exact hx₀
-        have hr_gt : w x₀ + M < (r : ℝ) := EReal.coe_lt_coe_iff.1 hfx'
-        refine ⟨(w x₀ + M + (r : ℝ)) / 2, by linarith, ?_⟩
-        rw [EReal.coe_nnreal_eq_coe_real]
-        exact EReal.coe_lt_coe_iff.2 (by linarith)
-    have hq_pos : 0 ≤ q := le_trans hneg hq1.le
-    have hq_enn : ENNReal.ofReal q < f x₀ := by
-      rw [← EReal.coe_ennreal_lt_coe_ennreal_iff, EReal.coe_ennreal_ofReal, max_eq_left hq_pos]
-      exact hq2
-    have hopen1 : IsOpen {x : E | w x + M < q} :=
-      isOpen_lt (w.continuous.add continuous_const) continuous_const
-    have hopen2 : IsOpen {x : E | ENNReal.ofReal q < f x} :=
-      hlsc.isOpen_preimage (ENNReal.ofReal q)
-    refine Filter.mem_of_superset ((hopen1.inter hopen2).mem_nhds ⟨hq1, hq_enn⟩) fun x hx => ?_
-    have h1 : ((w x + M : ℝ) : EReal) < (q : EReal) := EReal.coe_lt_coe_iff.2 hx.1
-    have h2 : (q : EReal) < (f x : EReal) := by
-      rw [← max_eq_left hq_pos, ← EReal.coe_ennreal_ofReal]
-      exact EReal.coe_ennreal_lt_coe_ennreal_iff.2 hx.2
-    exact lt_trans h1 h2
+  intro x hx
+  change ((w x + M : ℝ) : EReal) < (f x : EReal) at hx
+  obtain ⟨q, hq, hqf⟩ := EReal.exists_between_coe_real hx
+  have hU : IsOpen {y : E | ((w y + M : ℝ) : EReal) < (q : EReal)} :=
+    isOpen_lt hw continuous_const
+  have hV := hf.isOpen_preimage (q : EReal)
+  refine Filter.mem_of_superset ((hU.inter hV).mem_nhds ⟨hq, hqf⟩) fun y hy => ?_
+  change ((w y + M : ℝ) : EReal) < (f y : EReal)
+  have h₁ : ((w y + M : ℝ) : EReal) < (q : EReal) := hy.1
+  have h₂ : (q : EReal) < (f y : EReal) := hy.2
+  exact lt_trans h₁ h₂
 
 private lemma nonempty_interior_of_span_top_zero_mem_closure
     {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    {C : Set E} (hC : Convex ℝ C) (hCne : C.Nonempty) (h0C : (0 : E) ∉ C)
+    {C : Set E} (hC : Convex ℝ C)
     (hspan : Submodule.span ℝ C = ⊤) (h0cl : (0 : E) ∈ closure C) :
     (interior C).Nonempty := by
   rw [hC.interior_nonempty_iff_affineSpan_eq_top]
-  obtain ⟨b, hbC, hb_span_eq, hb_li⟩ := exists_linearIndependent ℝ C
-  have hb_span : Submodule.span ℝ b = ⊤ := hb_span_eq.trans hspan
-  have hne_b : b.Nonempty := by
-    by_contra hemp
-    rw [Set.not_nonempty_iff_eq_empty] at hemp
-    rw [hemp, Submodule.span_empty] at hb_span
-    obtain ⟨c, hc⟩ := hCne
-    have hc0 : c = 0 := by
-      have : c ∈ (⊥ : Submodule ℝ E) := hb_span.symm ▸ Submodule.mem_top
-      simpa using this
-    exact h0C (hc0 ▸ hc)
-  have h0_not_aff : (0 : E) ∉ affineSpan ℝ b := by
-    intro h0aff
-    rw [← Subtype.range_coe (s := b), mem_affineSpan_iff_eq_affineCombination] at h0aff
-    rcases h0aff with ⟨s, w, hw_sum, hcomb⟩
-    have hlin : (∑ i ∈ s, w i • (i : E)) = 0 := by
-      simpa [Finset.affineCombination_eq_linear_combination _ _ _ hw_sum] using hcomb.symm
-    have hw0 := linearIndependent_iff'.1 hb_li s w hlin
-    have hsum0 : (∑ i ∈ s, w i) = 0 := Finset.sum_eq_zero hw0
-    linarith
-  have hclosed_aff : IsClosed (affineSpan ℝ b : Set E) :=
+  -- The closed affine span contains zero, so every x in C is a direction x − 0.
+  have hclosed : IsClosed (affineSpan ℝ C : Set E) :=
     AffineSubspace.closed_of_finiteDimensional _
-  have hmem_compl : (affineSpan ℝ b : Set E)ᶜ ∈ nhds (0 : E) :=
-    hclosed_aff.isOpen_compl.mem_nhds h0_not_aff
-  obtain ⟨c₀, hc₀_compl, hc₀C⟩ := mem_closure_iff_nhds.1 h0cl _ hmem_compl
-  obtain ⟨i₀, hi₀b⟩ := hne_b
-  have hvec_sup : vectorSpan ℝ b ⊔ Submodule.span ℝ {i₀} = ⊤ := by
-    rw [eq_top_iff, ← hb_span, Submodule.span_le]
-    intro x hx
-    have hv : x -ᵥ i₀ ∈ vectorSpan ℝ b := vsub_mem_vectorSpan ℝ hx hi₀b
-    have hi : i₀ ∈ Submodule.span ℝ {i₀} := Submodule.subset_span (Set.mem_singleton i₀)
-    have hadd : (x -ᵥ i₀) + i₀ = x := sub_add_cancel x i₀
-    rw [← hadd]
-    exact Submodule.add_mem_sup hv hi
-  have hc₀_sup : c₀ ∈ vectorSpan ℝ b ⊔ Submodule.span ℝ {i₀} := hvec_sup.symm ▸ Submodule.mem_top
-  rcases Submodule.mem_sup.1 hc₀_sup with ⟨v, hv, y, hy, hvy⟩
-  rcases Submodule.mem_span_singleton.1 hy with ⟨α, rfl⟩
-  have hα_ne : α ≠ 1 := by
-    rintro rfl
-    apply hc₀_compl
-    have hi₀_aff : i₀ ∈ affineSpan ℝ b := subset_affineSpan ℝ b hi₀b
-    have hv_dir : v ∈ (affineSpan ℝ b).direction := by
-      rw [direction_affineSpan]
-      exact hv
-    have hmem : v +ᵥ i₀ ∈ affineSpan ℝ b := AffineSubspace.vadd_mem_of_mem_direction hv_dir hi₀_aff
-    have heq : v +ᵥ i₀ = c₀ := by simpa [vadd_eq_add] using hvy
-    exact heq ▸ hmem
-  have hsub_ne : α - 1 ≠ 0 := sub_ne_zero.2 hα_ne
-  have hmem_ins_v : v ∈ vectorSpan ℝ (insert c₀ b) :=
-    vectorSpan_mono ℝ (Set.subset_insert c₀ b) hv
-  have hmem_ins_c : c₀ -ᵥ i₀ ∈ vectorSpan ℝ (insert c₀ b) :=
-    vsub_mem_vectorSpan ℝ (Set.mem_insert c₀ b) (Set.mem_insert_of_mem c₀ hi₀b)
-  have hi₀_mem : i₀ ∈ vectorSpan ℝ (insert c₀ b) := by
-    have hcomb : (α - 1) • i₀ = (c₀ -ᵥ i₀) - v := by
-      rw [← hvy, vsub_eq_sub, sub_smul, one_smul]
-      abel
-    have hsm : (α - 1)⁻¹ • ((α - 1) • i₀) = i₀ := inv_smul_smul₀ hsub_ne i₀
-    rw [← hsm, hcomb]
-    exact Submodule.smul_mem _ _ (Submodule.sub_mem _ hmem_ins_c hmem_ins_v)
-  have hvec_top : vectorSpan ℝ (insert c₀ b) = ⊤ := by
-    rw [eq_top_iff, ← hvec_sup]
-    refine sup_le (vectorSpan_mono ℝ (Set.subset_insert c₀ b)) ?_
-    rw [Submodule.span_le, Set.singleton_subset_iff]
-    exact hi₀_mem
-  have hdir_top : (affineSpan ℝ C).direction = ⊤ := by
-    rw [direction_affineSpan, eq_top_iff, ← hvec_top]
-    exact vectorSpan_mono ℝ (Set.insert_subset_iff.2 ⟨hc₀C, hbC⟩)
-  obtain ⟨c, hc⟩ := hCne
-  exact (AffineSubspace.direction_eq_top_iff_of_nonempty ⟨c, subset_affineSpan ℝ C hc⟩).1 hdir_top
+  have hz : (0 : E) ∈ affineSpan ℝ C :=
+    closure_minimal (subset_affineSpan ℝ C) hclosed h0cl
+  have hne : (affineSpan ℝ C : Set E).Nonempty := ⟨0, hz⟩
+  apply (AffineSubspace.direction_eq_top_iff_of_nonempty hne).1
+  rw [eq_top_iff, ← hspan, Submodule.span_le]
+  intro x hx
+  change x ∈ (affineSpan ℝ C).direction
+  simpa only [vsub_eq_sub, sub_zero] using
+    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ C hx) hz
 
 private lemma exists_dual_functional_step
     {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -173,11 +94,30 @@ private lemma exists_dual_functional_step
   let C : Set E := {x : E | f x ≠ ⊤}
   have hCconv : Convex ℝ C := effDom_convex hq
   have h0C : (0 : E) ∉ C := by simp [C, hf0]
+  -- Both the supporting hyperplane and the span of a lower-dimensional domain
+  -- use the same restriction followed by extension by orthogonal projection.
+  have extendFrom (S : Submodule ℝ E) (hS : S ≠ ⊤) (T : ℝ) :
+      ∃ w : E →L[ℝ] ℝ, ∀ x ∈ S, ((w x + T : ℝ) : EReal) ≤ (f x : EReal) := by
+    let fS : S → ENNReal := fun y => f y.1
+    have hqS : OMA.S_mo_395855.Quasiconvex fS :=
+      fun r => (hq r).linear_preimage S.subtype
+    have hbddS : Bornology.IsBounded {y : S | fS y ≠ ⊤} := by
+      obtain ⟨R, hR⟩ := Metric.isBounded_iff.1 hbdd
+      exact Metric.isBounded_iff.2 ⟨R, fun x hx y hy => hR hx hy⟩
+    obtain ⟨w, hw⟩ := ih S (Submodule.finrank_lt hS) fS hqS
+      (hlsc.comp continuous_subtype_val) hbddS hf0 T
+    have hcompS : CompleteSpace S := (Submodule.closed_of_finiteDimensional S).completeSpace_coe
+    refine ⟨w.comp S.orthogonalProjectionOnto, fun x hx => ?_⟩
+    have heq : (w.comp S.orthogonalProjectionOnto) x = w ⟨x, hx⟩ := by
+      change w (S.orthogonalProjectionOnto ((⟨x, hx⟩ : S) : E)) = w ⟨x, hx⟩
+      rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨x, hx⟩]
+    rw [heq]
+    exact hw ⟨x, hx⟩
   by_cases hCne : C.Nonempty
   · by_cases hspan : Submodule.span ℝ C = ⊤
     · by_cases h0cl : (0 : E) ∈ closure C
       · have hCint : (interior C).Nonempty :=
-          nonempty_interior_of_span_top_zero_mem_closure hCconv hCne h0C hspan h0cl
+          nonempty_interior_of_span_top_zero_mem_closure hCconv hspan h0cl
         have h0int : (0 : E) ∉ interior C := fun h => h0C (interior_subset h)
         obtain ⟨v₀, hv₀_ne, hv₀_le⟩ :=
           geometric_hahn_banach_of_nonempty_interior_point hCconv h0int hCint
@@ -195,26 +135,7 @@ private lemma exists_dual_functional_step
           ext x
           have hx : x ∈ K := htop.symm ▸ Submodule.mem_top
           exact LinearMap.mem_ker.1 hx
-        have hdimK : Module.finrank ℝ K < Module.finrank ℝ E :=
-          Submodule.finrank_lt hK_ne_top
-        let fK : K → ENNReal := fun y => f y.1
-        have hqK : OMA.S_mo_395855.Quasiconvex fK := by
-          intro r
-          have heq : {y : K | fK y ≤ r} = K.subtype ⁻¹' {x : E | f x ≤ r} := rfl
-          rw [heq]
-          exact (hq r).linear_preimage K.subtype
-        have hlscK : LowerSemicontinuous fK := hlsc.comp continuous_subtype_val
-        have hbddK : Bornology.IsBounded {y : K | fK y ≠ ⊤} := by
-          obtain ⟨R, hR⟩ := Metric.isBounded_iff.1 hbdd
-          exact Metric.isBounded_iff.2 ⟨R, fun x hx y hy => hR hx hy⟩
-        have hfK0 : fK 0 = ⊤ := hf0
-        obtain ⟨wK, hwK⟩ := ih K hdimK fK hqK hlscK hbddK hfK0 (M + 1)
-        have hclosedK : IsClosed (K : Set E) := Submodule.closed_of_finiteDimensional K
-        have hcompK : CompleteSpace K := hclosedK.completeSpace_coe
-        let w₀ : E →L[ℝ] ℝ := wK.comp K.orthogonalProjectionOnto
-        have hw₀_eq : ∀ y : K, w₀ y.1 = wK y := fun y => by
-          change wK (K.orthogonalProjectionOnto (y : E)) = wK y
-          rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self y]
+        obtain ⟨w₀, hw₀⟩ := extendFrom K hK_ne_top (M + 1)
         have hcomp_cl : IsCompact (closure C) :=
           Metric.isCompact_of_isClosed_isBounded isClosed_closure hbdd.closure
         obtain ⟨x_max, _, hx_max⟩ := hcomp_cl.exists_isMaxOn hCne.closure w₀.continuous.continuousOn
@@ -239,12 +160,10 @@ private lemma exists_dual_functional_step
           · exact hpos
           · exfalso
             have hxK : x ∈ K := LinearMap.mem_ker.2 heq0.symm
-            have hw_lt : ((w₀ x + M : ℝ) : EReal) < ((wK ⟨x, hxK⟩ + (M + 1) : ℝ) : EReal) := by
-              rw [hw₀_eq ⟨x, hxK⟩]
-              exact EReal.coe_lt_coe_iff.2 (by linarith)
-            have hw_le := hwK ⟨x, hxK⟩
-            have hmemU : x ∈ U := lt_of_lt_of_le hw_lt hw_le
-            exact hx.2 hmemU
+            apply hx.2
+            exact lt_of_lt_of_le
+              (EReal.coe_lt_coe_iff.2 (by linarith : w₀ x + M < w₀ x + (M + 1)))
+              (hw₀ x hxK)
         obtain ⟨L, hL_nonneg, hL_bound⟩ : ∃ L : ℝ, 0 ≤ L ∧
             ∀ x ∈ K_bad, w₀ x - L * v x + M ≤ 0 := by
           by_cases hbad_ne : K_bad.Nonempty
@@ -320,28 +239,10 @@ private lemma exists_dual_functional_step
           rw [hfx_top, EReal.coe_ennreal_top]
           exact le_top
     · let S : Submodule ℝ E := Submodule.span ℝ C
-      have hdimS : Module.finrank ℝ S < Module.finrank ℝ E := Submodule.finrank_lt hspan
-      let fS : S → ENNReal := fun y => f y.1
-      have hqS : OMA.S_mo_395855.Quasiconvex fS := by
-        intro r
-        have heq : {y : S | fS y ≤ r} = S.subtype ⁻¹' {x : E | f x ≤ r} := rfl
-        rw [heq]
-        exact (hq r).linear_preimage S.subtype
-      have hlscS : LowerSemicontinuous fS := hlsc.comp continuous_subtype_val
-      have hbddS : Bornology.IsBounded {y : S | fS y ≠ ⊤} := by
-        obtain ⟨R, hR⟩ := Metric.isBounded_iff.1 hbdd
-        exact Metric.isBounded_iff.2 ⟨R, fun x hx y hy => hR hx hy⟩
-      obtain ⟨wS, hwS⟩ := ih S hdimS fS hqS hlscS hbddS hf0 M
-      have hclosedS : IsClosed (S : Set E) := Submodule.closed_of_finiteDimensional S
-      have hcompS : CompleteSpace S := hclosedS.completeSpace_coe
-      refine ⟨wS.comp S.orthogonalProjectionOnto, fun x => ?_⟩
+      obtain ⟨w, hw⟩ := extendFrom S hspan M
+      refine ⟨w, fun x => ?_⟩
       by_cases hxC : x ∈ C
-      · have hxS : x ∈ S := Submodule.subset_span hxC
-        have heq : (wS.comp S.orthogonalProjectionOnto) x = wS ⟨x, hxS⟩ := by
-          change wS (S.orthogonalProjectionOnto ((⟨x, hxS⟩ : S) : E)) = wS ⟨x, hxS⟩
-          rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨x, hxS⟩]
-        rw [heq]
-        exact hwS ⟨x, hxS⟩
+      · exact hw x (Submodule.subset_span hxC)
       · have hfx_top : f x = ⊤ := not_not.1 hxC
         rw [hfx_top, EReal.coe_ennreal_top]
         exact le_top
@@ -419,11 +320,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_395855.main := by
     rw [eq_top_iff]
     by_contra hlt
     have hnot : g 0 < ⊤ := lt_of_not_ge hlt
-    obtain ⟨M, hM⟩ : ∃ M : ℝ, g 0 < (M : EReal) := by
-      cases hg0 : g 0 with
-      | bot => exact absurd hg0 (hg_ne_bot 0)
-      | top => rw [hg0] at hnot; exact absurd hnot (lt_irrefl _)
-      | coe r => exact ⟨r + 1, EReal.coe_lt_coe_iff.2 (by linarith)⟩
+    obtain ⟨M, hM, _⟩ := EReal.exists_between_coe_real hnot
     obtain ⟨w, hw⟩ := OMA.P_mo_395855.exists_dual_functional (Module.finrank ℝ E) E le_rfl
       f hq hlsc hbdd hf0 M
     let p : Minorant := ⟨(w, M), hw⟩

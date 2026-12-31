@@ -14,49 +14,17 @@ def V (ok : S → A → Prop) [∀ s a, Decidable (ok s a)] (nx : S → A → S)
   | 0, _ => 1
   | n + 1, s => ∑ a, if ok s a then V ok nx n (nx s a) else 0
 
-instance finLen (A : Type) [Fintype A] (n : ℕ) (P : List A → Prop) :
-    Finite {l : List A // l.length = n ∧ P l} := by
-  have : Finite {l : List A // l.length = n} := inferInstanceAs (Finite (List.Vector A n))
-  exact Finite.of_injective (fun x : {l : List A // l.length = n ∧ P l} =>
-    (⟨x.1, x.2.1⟩ : {l : List A // l.length = n})) (fun x y h => by
-    simp only [Subtype.mk.injEq] at h
-    exact Subtype.ext h)
-
 theorem cnt (ok : S → A → Prop) [∀ s a, Decidable (ok s a)] (nx : S → A → S) (n : ℕ) (s : S) :
-    Nat.card {l : List A // l.length = n ∧ RunAcc ok nx s l} = V ok nx n s := by
+    Nat.card {g : Fin n → A // RunAcc ok nx s (List.ofFn g)} = V ok nx n s := by
+  classical
+  simp only [Nat.card_eq_fintype_card,Fintype.card_subtype,Finset.card_filter]
   induction n generalizing s with
-  | zero =>
-    simp only [V]
-    rw [Nat.card_eq_one_iff_unique]
-    refine ⟨⟨fun x y => ?_⟩, ⟨⟨[], rfl, trivial⟩⟩⟩
-    apply Subtype.ext
-    have h1 := List.length_eq_zero_iff.mp x.2.1
-    have h2 := List.length_eq_zero_iff.mp y.2.1
-    rw [h1, h2]
+  | zero => simp [V,RunAcc]
   | succ n ih =>
-    have e : {l : List A // l.length = n + 1 ∧ RunAcc ok nx s l} ≃
-        Σ a : A, {l : List A // l.length = n ∧ (ok s a ∧ RunAcc ok nx (nx s a) l)} :=
-      { toFun := fun x => match x with
-          | ⟨[], h, _⟩ => absurd h (by simp)
-          | ⟨a :: l, h, hacc⟩ => ⟨a, ⟨l, by simpa using h, hacc⟩⟩
-        invFun := fun p => ⟨p.1 :: p.2.1, by simp [p.2.2.1], p.2.2.2⟩
-        left_inv := by
-          rintro ⟨l, h, hacc⟩
-          cases l with
-          | nil => simp at h
-          | cons a l => rfl
-        right_inv := by
-          rintro ⟨a, l, h⟩
-          rfl }
-    rw [Nat.card_congr e, Nat.card_sigma]
-    simp only [V]
-    apply Finset.sum_congr rfl
-    intro a _
-    by_cases h : ok s a
-    · simp only [h, if_true, true_and]
-      exact ih _
-    · simp only [h, if_false, false_and]
-      simp
+    rw [V,← (Fin.consEquiv fun _ => A).sum_comp,Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    simp only [Fin.consEquiv,Equiv.coe_fn_mk,List.ofFn_succ,Fin.cons_zero,Fin.cons_succ,RunAcc]
+    by_cases h : ok s a <;> simp only [h,true_and,false_and,if_true,if_false,Finset.sum_const_zero,ih]
 
 theorem rec_gen (ok : S → A → Prop) [∀ s a, Decidable (ok s a)] (nx : S → A → S)
     (T : S → Prop) (hT : ∀ s a, T s → ok s a → T (nx s a)) (n0 m : ℕ) (c : ℕ → ℤ)
@@ -82,25 +50,6 @@ theorem rec_gen (ok : S → A → Prop) [∀ s a, Decidable (ok s a)] (nx : S �
       simpa [← Finset.mul_sum] using this
     · simp [h]
 
-theorem rec_next (ok : S → A → Prop) [∀ s a, Decidable (ok s a)] (nx : S → A → S)
-    (T : S → Prop) (hT : ∀ s a, T s → ok s a → T (nx s a)) (n0 m : ℕ) (c : ℕ → ℤ)
-    (h0 : ∀ s, T s → ∑ j ∈ Finset.range (m + 1), c j * (V ok nx (n0 + j) s : ℤ) = 0)
-    (s : S) (hs : ∀ a, ok s a → T (nx s a)) (n : ℕ) :
-    ∑ j ∈ Finset.range (m + 1), c j * (V ok nx (n0 + n + 1 + j) s : ℤ) = 0 := by
-  have : ∀ j, (V ok nx (n0 + n + 1 + j) s : ℤ) =
-      ∑ a, if ok s a then (V ok nx (n0 + n + j) (nx s a) : ℤ) else 0 := by
-    intro j
-    rw [show n0 + n + 1 + j = (n0 + n + j) + 1 by omega]
-    simp [V]
-  simp only [this, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
-  intro a _
-  by_cases h : ok s a
-  · have := rec_gen ok nx T hT n0 m c h0 n (nx s a) (hs a h)
-    simp only [h, if_true]
-    simpa [← Finset.mul_sum] using this
-  · simp [h]
 end kit
 
 
@@ -325,61 +274,6 @@ theorem win_idx : ∀ l : List Col, Win l ↔
 end win
 
 
-section ofn
-
-theorem card_ofFn {A : Type} (n : ℕ) (P : List A → Prop) :
-    Nat.card {y : Fin n → A // P (List.ofFn y)} = Nat.card {l : List A // l.length = n ∧ P l} := by
-  apply Nat.card_congr
-  exact
-    { toFun := fun y => ⟨List.ofFn y.1, by simp, y.2⟩
-      invFun := fun l => ⟨fun i => l.1.get (i.cast l.2.1.symm), by
-        have : List.ofFn (fun i : Fin n => l.1.get (i.cast l.2.1.symm)) = l.1 := by
-          apply List.ext_getElem
-          · simp [l.2.1]
-          · intro i h1 h2; simp
-        rw [this]; exact l.2.2⟩
-      left_inv := by
-        intro y; apply Subtype.ext; funext i; simp
-      right_inv := by
-        intro l; apply Subtype.ext
-        apply List.ext_getElem
-        · simp [l.2.1]
-        · intro i h1 h2; simp }
-
-end ofn
-
-open PowerSeries in
-theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSeries ℚ)
-    (hD : D = ∑ j ∈ Finset.range (m + 1), C (d j) * X ^ j)
-    (hN : N = ∑ j ∈ Finset.range (q + 1), C (p j) * X ^ j) (hD0 : d 0 ≠ 0) (hp : ∀ n, q < n → p n = 0)
-    (hb : ∀ n, ∑ j ∈ Finset.range (m + 1), d j * (if j ≤ n then b (n - j) else 0) =
-      if n ≤ q then p n else 0) :
-    mk b = N * D⁻¹ := by
-  have hc : constantCoeff D ≠ 0 := by
-    rw [hD]
-    simp only [map_sum, map_mul, map_pow, constantCoeff_C, constantCoeff_X]
-    rw [Finset.sum_eq_single 0]
-    · simpa using hD0
-    · intro j _ hj; simp [hj]
-    · intro h; exfalso; exact h (by simp)
-  rw [eq_mul_inv_iff_mul_eq hc, hD, hN]
-  ext n
-  simp only [Finset.mul_sum, map_sum]
-  have : ∀ j ∈ Finset.range (m + 1), coeff n (mk b * (C (d j) * X ^ j)) =
-      d j * (if j ≤ n then b (n - j) else 0) := by
-    intro j _
-    rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
-    simp
-  rw [Finset.sum_congr rfl this, hb n]
-  simp only [coeff_C_mul, coeff_X_pow]
-  rw [Finset.sum_eq_single n]
-  · by_cases h : n ≤ q
-    · simp [h]
-    · simp [h, hp n (by omega)]
-  · intro j _ hj; simp [Ne.symm hj]
-  · intro h; simp at h; simp [hp n (by omega)]
-
-
 def Mono3 (c : Col) : Prop := c 0 ≤ c 1 ∧ c 1 ≤ c 2
 
 instance : DecidablePred Mono3 := fun c => by unfold Mono3; infer_instance
@@ -456,17 +350,16 @@ theorem sol_iff {n : ℕ} (x : Fin 3 → Fin n → Fin 2) :
 theorem a_eq (n : ℕ) : a n = V okP nxP n s0 := by
   have h1 : a n = Nat.card {x : Fin 3 → Fin n → Fin 2 // Good x} := by
     unfold a; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [h1, ← cnt okP nxP n s0, ← card_ofFn n (fun l => RunAcc okP nxP s0 l)]
+  rw [h1, ← cnt okP nxP n s0]
   exact Nat.card_congr (Equiv.subtypeEquiv (Equiv.piComm _) (fun x => by rw [sol_iff]; rfl))
 
 def Tset (s : SS) : Prop := code s ∈ [0, 9, 12, 13, 18, 24, 26, 36, 39, 40, 41, 42, 44, 45, 51, 53]
 instance (s : SS) : Decidable (Tset s) := by unfold Tset; infer_instance
 theorem hT : ∀ s a, Tset s → okP s a → Tset (nxP s a) := by decide +kernel
-theorem hs0 : ∀ a, okP s0 a → Tset (nxP s0 a) := by decide +kernel
 def cc : ℕ → ℤ := fun j => [-1, 7, -21, 35, -35, 21, -7, 1].getD j 0
 theorem h0 : ∀ s, Tset s → ∑ j ∈ Finset.range (8), cc j * (V okP nxP (0 + j) s : ℤ) = 0 := by decide +kernel
 theorem hrecV (n : ℕ) : ∑ j ∈ Finset.range (8), cc j * (a (0 + n + 1 + j) : ℤ) = 0 := by
-  have := rec_next okP nxP Tset hT 0 7 cc h0 s0 hs0 n
+  have := rec_gen okP nxP Tset hT 0 7 cc h0 (n+1) s0 (by decide +kernel)
   simp only [a_eq]
   exact this
 theorem v1 : a 1 = 4 := by rw [a_eq]; decide +kernel
@@ -500,36 +393,15 @@ theorem closed (n : ℕ) (hn : 0 < n) : (a n : ℚ) = Pq (n : ℚ) := by
       simp (disch := omega) only [Pq, Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
       ring
 
-noncomputable def bq (n : ℕ) : ℚ := if n = 0 then 0 else (a n : ℚ)
-
-theorem hb_all (n : ℕ) :
-    ∑ j ∈ Finset.range 8, ([1, -7, 21, -35, 35, -21, 7, -1] : List ℚ).getD j 0 *
-      (if j ≤ n then bq (n - j) else 0) =
-        if n ≤ 7 then ([0, 4, -12, 21, -23, 16, -6, 1] : List ℚ).getD n 0 else 0 := by
-  by_cases hn : n ≤ 7
-  · interval_cases n <;> simp [Finset.sum_range_succ, bq, v1, v2, v3, v4, v5, v6, v7] <;> norm_num
-  · have h := congrArg (Int.cast : ℤ → ℚ) (recS n (by omega))
-    push_cast at h
-    simp (disch := omega) only [Finset.sum_range_succ, Finset.sum_range_zero, bq, if_pos, if_neg]
-    norm_num
-    linarith
-
+open PowerSeries in
 theorem gf_main : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - PowerSeries.X) ^ 7 =
     PowerSeries.X * (4 - 12 * PowerSeries.X + 21 * PowerSeries.X ^ 2 - 23 * PowerSeries.X ^ 3 + 16 * PowerSeries.X ^ 4 - 6 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6) := by
-  have h : PowerSeries.mk bq = (PowerSeries.X * (4 - 12 * PowerSeries.X + 21 * PowerSeries.X ^ 2 - 23 * PowerSeries.X ^ 3 + 16 * PowerSeries.X ^ 4 - 6 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6)) * ((1 - PowerSeries.X) ^ 7)⁻¹ := by
-    apply gf_gen bq 7 7 (fun j => [(1 : ℚ), -7, 21, -35, 35, -21, 7, -1].getD j 0) (fun j => [(0 : ℚ), 4, -12, 21, -23, 16, -6, 1].getD j 0)
-    · simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
-      ring
-    · simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
-      ring
-    · norm_num
-    · intro n hn
-      simp only [List.getD_eq_getElem?_getD]
-      rw [List.getElem?_eq_none (by simp; omega)]
-      rfl
-    · exact hb_all
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)] at h
-  exact h
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|k) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,v1,v2,v3,v4,v5,v6,v7] <;> try norm_num
+  have h := congrArg (Int.cast : ℤ → ℚ) (recS (k+8) (by omega))
+  push_cast at h
+  linear_combination h
 
 end OMA.S_oeis_a224147
 

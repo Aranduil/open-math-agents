@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a334514
-import Mathlib
 set_option maxHeartbeats 3000000 in
 section
 set_option maxRecDepth 10000 in
@@ -269,29 +268,29 @@ private lemma rule107_orbit {n : ℕ} [NeZero n] (hn : 17 ≤ n)
 
 open OMA.S_oeis_a334514
 
-private lemma rule107_certify {n T P : ℕ} (hn : n ≠ 0) (hp : 0 < P) (table : List ℕ)
-    (h0 : ∀ i : Fin n, decide (i.val = 0) = (table.getD 0 0).testBit i.val)
-    (hstep : ∀ j : Fin (T+P), ∀ i : Fin n,
-      step 107 n (fun k => (table.getD j.val 0).testBit k.val) i =
-        (table.getD (j.val+1) 0).testBit i.val)
-    (hcycle : table.getD (T+P) 0 = table.getD T 0)
-    (hmin : ∀ j : Fin P, 0 < j.val → ∃ i : Fin n,
-      (table.getD (T+j.val) 0).testBit i.val ≠ (table.getD T 0).testBit i.val) :
-    a n = P := by
-  have tab (t : ℕ) (ht : t ≤ T+P) :
-      state 107 n t = fun i => (table.getD t 0).testBit i.val := by
+-- Keep each layer as a list, so the finite checks reuse its cells.
+private def layer (n : ℕ) : ℕ → List Bool :=
+  Nat.rec (List.ofFn fun i : Fin n => decide (i.val=0))
+    (fun _ v => List.ofFn (step 107 n fun i => v.getD i.val false))
+
+private lemma cert {n T P : ℕ} (hn : n ≠ 0) (hp : 0 < P)
+    (hc : layer n (T+P) = layer n T)
+    (hd : ∀ j : Fin P, 0 < j.val → layer n (T+j.val) ≠ layer n T) : a n = P := by
+  have tab (t : ℕ) : List.ofFn (state 107 n t) = layer n t := by
     induction t with
-    | zero => exact funext h0
+    | zero => rfl
     | succ t ih =>
-      change step 107 n (state 107 n t) = _
-      rw [ih (by omega)]
-      exact funext (hstep ⟨t, by omega⟩)
+      change _ = List.ofFn (step 107 n fun i => (layer n t).getD i.val false)
+      rw [← ih]
+      simp only [List.getD,List.getElem?_ofFn,dif_pos (Fin.isLt _),Option.getD_some]
+      rfl
+  rw [← tab,← tab] at hc
   have per : Function.Periodic (fun j => state 107 n (T+j)) P := by
     intro j
     induction j with
     | zero =>
       change state 107 n (T+(0+P)) = state 107 n (T+0)
-      rw [zero_add, add_zero, tab (T+P) le_rfl, tab T (by omega), hcycle]
+      rw [zero_add, add_zero]; exact List.ofFn_injective hc
     | succ j ih =>
       change state 107 n (T + (j+1+P)) = state 107 n (T + (j+1))
       rw [show T+(j+1+P) = (T+(j+P))+1 by omega, show T+(j+1) = (T+j)+1 by omega]
@@ -319,127 +318,19 @@ private lemma rule107_certify {n T P : ℕ} (hn : n ≠ 0) (hp : 0 < P) (table :
       _ = state 107 n (T+U*P+r) := by congr 1; omega
       _ = state 107 n (T+U*P) := he _ hu
       _ = _ := h0'
-  obtain ⟨i,hi⟩ := hmin ⟨r,small⟩ hr
-  apply hi
-  rw [tab (T+r) (by omega), tab T (by omega)] at same
-  exact congrFun same i
+  exact hd ⟨r,small⟩ hr (by rw [← tab,← tab]; exact congrArg List.ofFn same)
 
-private lemma rule107_small_1 : a 1 = 2 := by
-  apply rule107_certify (T := 0) (by decide) (by decide)
-      [1, 0, 1] <;> decide +kernel
-
-private lemma rule107_small_2 : a 2 = 2 := by
-  apply rule107_certify (T := 0) (by decide) (by decide)
-      [1, 2, 1] <;> decide +kernel
-
-private lemma rule107_small_3 : a 3 = 3 := by
-  apply rule107_certify (T := 0) (by decide) (by decide)
-      [1, 4, 2, 1] <;> decide +kernel
-
-private lemma rule107_small_4 : a 4 = 2 := by
-  apply rule107_certify (T := 2) (by decide) (by decide)
-      [1, 12, 14, 11, 14] <;> decide +kernel
-
-private lemma rule107_small_5 : a 5 = 15 := by
-  apply rule107_certify (T := 1) (by decide) (by decide)
-      [1, 28, 22, 15, 25, 13, 30, 19, 26, 29, 7, 21,
-       27, 14, 11, 23, 28] <;> decide +kernel
-
-private lemma rule107_small_6 : a 6 = 2 := by
-  apply rule107_certify (T := 5) (by decide) (by decide)
-      [1, 60, 38, 23, 45, 63, 0, 63] <;> decide +kernel
-
-private lemma rule107_small_7 : a 7 = 28 := by
-  apply rule107_certify (T := 4) (by decide) (by decide)
-      [1, 124, 70, 55, 125, 7, 117, 27, 95, 112, 94, 51,
-       123, 14, 107, 54, 63, 97, 61, 102, 119, 28, 87, 108,
-       126, 67, 122, 77, 111, 56, 47, 89, 125] <;> decide +kernel
-
-private lemma rule107_small_8 : a 8 = 2 := by
-  apply rule107_certify (T := 3) (by decide) (by decide)
-      [1, 252, 134, 119, 221, 119] <;> decide +kernel
-
-private lemma rule107_small_9 : a 9 = 36 := by
-  apply rule107_certify (T := 6) (by decide) (by decide)
-      [1, 508, 262, 247, 413, 215, 493, 63, 417, 221, 502, 287,
-       464, 366, 251, 399, 232, 183, 381, 455, 116, 347, 446, 483,
-       58, 429, 223, 497, 29, 470, 367, 504, 270, 235, 439, 252,
-       135, 373, 475, 126, 323, 442, 493] <;> decide +kernel
-
-private lemma rule107_small_10 : a 10 = 20 := by
-  apply rule107_certify (T := 7) (by decide) (by decide)
-      [1, 1020, 518, 503, 797, 471, 877, 511, 769, 509, 774, 1015,
-       28, 983, 108, 895, 448, 383, 705, 1021, 7, 1013, 27, 991,
-       112, 863, 432, 511] <;> decide +kernel
-
-private lemma rule107_small_11 : a 11 = 11 := by
-  apply rule107_certify (T := 1) (by decide) (by decide)
-      [1, 2044, 1030, 1015, 1565, 983, 1645, 895, 1985, 125, 1862, 1463,
-       2044] <;> decide +kernel
-
-private lemma rule107_small_12 : a 12 = 12 := by
-  apply rule107_certify (T := 3) (by decide) (by decide)
-      [1, 4092, 2054, 2039, 3101, 2007, 3181, 1919, 3521, 1917, 3526, 3959,
-       476, 3447, 1756, 2039] <;> decide +kernel
-
-private lemma rule107_small_13 : a 13 = 117 := by
-  apply rule107_certify (T := 11) (by decide) (by decide)
-      [1, 8188, 4102, 4087, 6173, 4055, 6253, 3967, 6593, 3453, 7878, 5111,
-       6684, 7638, 5999, 7672, 5902, 3563, 7991, 444, 7655, 1844, 5563, 7150,
-       7739, 942, 6875, 3582, 3843, 6651, 3342, 3819, 7095, 3836, 2951, 5877,
-       8091, 222, 7923, 922, 6877, 3575, 7965, 471, 7533, 1791, 6017, 7421,
-       1671, 6005, 7643, 1918, 5571, 7034, 8141, 111, 8057, 461, 7534, 5883,
-       8078, 4331, 7862, 4991, 7104, 7806, 4931, 7098, 7917, 959, 6881, 3517,
-       8166, 4151, 8124, 4326, 3767, 7037, 4039, 6261, 3931, 6591, 3552, 3903,
-       6561, 3549, 8054, 4575, 7536, 5854, 4083, 6171, 4062, 2163, 5979, 7614,
-       6115, 7226, 6061, 7391, 1776, 6047, 7376, 5870, 4027, 6383, 3768, 2927,
-       6137, 7181, 2031, 5177, 7085, 3807, 7153, 3613, 7126, 7791, 888, 7119,
-       3688, 2935, 6109, 7287, 1884, 5559, 7164, 7686, 5111] <;> decide +kernel
-
-private lemma rule107_small_14 : a 14 = 28 := by
-  apply rule107_certify (T := 11) (by decide) (by decide)
-      [1, 16380, 8198, 8183, 12317, 8151, 12397, 8063, 12737, 7549, 14022, 16375,
-       28, 16343, 108, 16255, 448, 15743, 1728, 14335, 7168, 6143, 11265, 16381,
-       7, 16373, 27, 16351, 112, 16223, 432, 15871, 1792, 13823, 6912, 8191,
-       12289, 8189, 12294, 16375] <;> decide +kernel
-
-private lemma rule107_small_15 : a 15 = 60 := by
-  apply rule107_certify (T := 7) (by decide) (by decide)
-      [1, 32764, 16390, 16375, 24605, 16343, 24685, 16255, 25025, 15741, 26310, 30711,
-       7196, 22487, 27756, 32638, 16835, 32122, 18125, 30703, 7224, 22447, 27864, 32510,
-       17283, 31482, 19853, 28655, 14392, 12207, 22745, 32509, 903, 31477, 3483, 28639,
-       14448, 12127, 22961, 32253, 1799, 30197, 6939, 24543, 28784, 24414, 12723, 32251,
-       1806, 30187, 6966, 24511, 28896, 24254, 13155, 31739, 3598, 27627, 13878, 16319,
-       24801, 16061, 25446, 31735, 3612, 27607, 13932, 16255] <;> decide +kernel
-
-private lemma rule107_small_16 : a 16 = 8 := by
-  apply rule107_certify (T := 7) (by decide) (by decide)
-      [1, 65532, 32774, 32759, 49181, 32727, 49261, 32639, 49601, 32125, 50886, 63479,
-       7196, 55255, 27756, 32639] <;> decide +kernel
-
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
 private lemma rule107_small (n : ℕ) (hn : n < 17) :
     a n = ([0, 2, 2, 3, 2, 15, 2, 28, 2, 36, 20, 11, 12, 117, 28, 60, 8] : List ℕ).getD n 0 := by
   interval_cases n
   · rfl
-  · exact rule107_small_1
-  · exact rule107_small_2
-  · exact rule107_small_3
-  · exact rule107_small_4
-  · exact rule107_small_5
-  · exact rule107_small_6
-  · exact rule107_small_7
-  · exact rule107_small_8
-  · exact rule107_small_9
-  · exact rule107_small_10
-  · exact rule107_small_11
-  · exact rule107_small_12
-  · exact rule107_small_13
-  · exact rule107_small_14
-  · exact rule107_small_15
-  · exact rule107_small_16
+  all_goals apply cert (T := 11) <;> decide +kernel
 
 open OMA.S_oeis_a334514 PowerSeries
 
+set_option maxHeartbeats 2600000 in
 private lemma rule107_conclusion
     (hs : ∀ n : ℕ, n < 17 → a n = ([0,2,2,3,2,15,2,28,2,36,20,11,12,117,28,60,8] : List ℕ).getD n 0)
     (tailLaw : ∀ n : ℕ, 17 ≤ n → a n = n * (4 / Nat.gcd n 4)) :
@@ -457,24 +348,12 @@ private lemma rule107_conclusion
     push_cast [Nat.cast_sub (by omega : 4 ≤ n), Nat.cast_sub (by omega : 8 ≤ n)]
     ring
   refine ⟨hrec, ?_⟩
-  let A := mk (fun n => (a n : ℤ))
-  have lhs : A * ((1-X)^2*(1+X)^2*(1+X^2)^2) = A - C 2 * (A*X^4) + A*X^8 := by
-    norm_num [map_ofNat]
-    ring
-  have rhs : X * (2 + 2*X + 3*X^2 + 2*X^3 + 11*X^4 - 2*X^5 + 22*X^6 -
-      2*X^7 + 8*X^8 + 18*X^9 - 42*X^10 + 10*X^11 + 60*X^12 - 10*X^13 +
-      66*X^14 - 14*X^15 - 130*X^16 - 33*X^18 + 16*X^19 + 65*X^20 - 8*X^23) =
-      C (2 : ℤ)*X^1 + C 2*X^2 + C 3*X^3 + C 2*X^4 + C 11*X^5 - C 2*X^6 + C 22*X^7 - C 2*X^8 + C 8*X^9
-      + C 18*X^10 - C 42*X^11 + C 10*X^12 + C 60*X^13 - C 10*X^14 + C 66*X^15 - C 14*X^16 - C
-      130*X^17 - C 33*X^19 + C 16*X^20 + C 65*X^21 - C 8*X^24 := by
-    norm_num [map_ofNat]
-    ring
-  change A * ((1-X)^2*(1+X)^2*(1+X^2)^2) = _
-  rw [lhs, rhs]
+  ring_nf
   ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk, coeff_C]
+  simp only [map_add,map_sub,map_neg,←map_ofNat C,coeff_mul_C,coeff_C_mul,
+    coeff_X_pow,coeff_X,coeff_mul_X_pow',coeff_mk]
   by_cases large : 24 < n
-  · simp (disch := omega) only [if_neg, if_pos]
+  · simp (disch := omega) only [if_neg, if_pos, zero_mul, mul_zero,add_zero,sub_zero,neg_zero]
     linarith [hrec n large]
   · have val (k : ℕ) : a k = if k < 17 then
         ([0,2,2,3,2,15,2,28,2,36,20,11,12,117,28,60,8] : List ℕ).getD k 0

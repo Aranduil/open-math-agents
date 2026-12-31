@@ -1,85 +1,25 @@
 import OMAReductions.R_oeis_a228429_R1
-import Mathlib
 
-/-!
-# oeis-a228429.R1.H1: the finite range n ≤ 300
+-- Step oeis-a228429.R1.H1: hypothesis H1 of reduction oeis-a228429.R1
+-- Credit: @s618392
 
-For every 1 < n ≤ 300 some 0 < x < n makes p 39 x + p 40 (n - x) prime: a Boolean search with a
-trial-division primality test proved equal to Nat.Prime, checked by the kernel.
--/
-
-namespace A228429F
-
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
-
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
-  intro f
-  induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
-  | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
-
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
-
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
-
-
-def good (n : ℕ) : Bool :=
-  (List.range n).any fun x => decide (0 < x) &&
-    ptest (OMA.S_oeis_a228429.p 39 x + OMA.S_oeis_a228429.p 40 (n - x))
-
-def allok : Bool := (List.range 301).all fun n => decide (n ≤ 1) || good n
-
+-- 1 < v < 1301 ^ 2 with v coprime to (min (v - 1) 1300)! is prime. The kernel finds x < 100
+-- for every n.
+open OMA.S_oeis_a228429 in
 set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-lemma allok_true : allok = true := by decide +kernel
-
-end A228429F
-
 theorem OMA.solution : OMA.R_oeis_a228429_R1.H1 := by
-  intro n h1 hn
-  have h := A228429F.allok_true
-  simp only [A228429F.allok, List.all_eq_true, List.mem_range, Bool.or_eq_true,
-    decide_eq_true_eq] at h
-  rcases h n (by omega) with h | h
-  · omega
-  · simp only [A228429F.good, List.any_eq_true, List.mem_range, Bool.and_eq_true,
-      decide_eq_true_eq] at h
-    obtain ⟨x, hx, hx0, hp⟩ := h
-    exact ⟨x, n - x, hx0, by omega, by omega, (A228429F.ptest_iff _).mp hp⟩
+  intro n a b
+  have P : ∀ v, 1 < v → v < 1301 ^ 2 → v.Coprime (min (v - 1) 1300).factorial → v.Prime :=
+    fun v u w h => by_contra fun g => by
+      have := (Nat.coprime_factorial_iff (show v ≠ 1 by omega)).1 h
+      have := (Nat.not_prime_iff_minFac_lt u).1 g
+      have := Nat.minFac_sq_le_self (by omega) g
+      have := Nat.pow_le_pow_left (show 1301 ≤ v.minFac by omega) 2
+      omega
+  have H : ∀ i : Fin 301, 1 < i.1 → ∃ x : Fin 100, 0 < x.1 ∧ x.1 < i.1 ∧
+      (fun v => 1 < v ∧ v < 1301 ^ 2 ∧ v.Coprime (min (v - 1) 1300).factorial)
+        (p 39 x.1 + p 40 (i.1 - x.1)) := by
+    decide +kernel
+  obtain ⟨x, c, d, e, f, g⟩ := H ⟨n, by omega⟩ a
+  simp only at d e f g
+  exact ⟨x, n - x, c, by omega, by omega, P _ e f g⟩

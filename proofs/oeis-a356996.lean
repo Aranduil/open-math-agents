@@ -12,272 +12,39 @@ abbrev C := A000930
 
 lemma C_rec (j : ℕ) : C (j + 3) = C (j + 2) + C j := by rfl
 
-lemma C_pos (j : ℕ) : 1 ≤ C j := by
-  induction j using Nat.strong_induction_on with
-  | h j ih =>
-    rcases j with _ | _ | _ | j
-    · decide
-    · decide
-    · decide
-    · rw [C_rec]; have := ih (j + 2) (by omega); omega
 
-lemma C_mono : Monotone C := by
-  apply monotone_nat_of_le_succ
-  intro j
-  rcases j with _ | _ | j
-  · decide
-  · decide
-  · change C (j + 2) ≤ C (j + 3)
-    rw [C_rec]; omega
+-- Use the interval invariant from the repository proof for A356989.
+open OMA.S_oeis_a356996 renaming A000930→A,nestedPrefix→P,A179070→S
+def H (f : ℕ → ℕ) r n := ∀ k, ∀ i ≤ n, A (k+r+3) ≤ i → i ≤ A (k+r+4) → f i = A (k+2)+min (i-A (k+r+3)) (A k)
+theorem m k : 0 < A k ∧ A k ≤ A (k+1) ∧ A (k+1) ≤ A (k+2) ∧ S (k+4) = A (k+3)+A k  := by
+  fun_induction A k <;> grind [A,S]
+set_option maxHeartbeats 1200000 in
+theorem K n : (P n).length = n+1 ∧ H ((P n).getD · 0) 0 n := by
+  induction' n with n h
+  · grind [P,m,H]
+  use by grind [P]
+  have t := h.2
+  generalize e : ((P n).getD · 0) = f at t
+  have p : H f^[3] 2 n := by
+    intro k
+    simp
+    grind (splits:=20) [A,m k,t k,t (k+1),t (k+2)]
+  rintro k i (_|_) b c
+  · obtain _|_|_|k := k
+    iterate 3
+      simp [A] at b c
+      interval_cases n <;> rfl
+    grind (splits:=30) [P,f.iterate_succ_apply 3,A,m k,p k,p (k+1),t (k+2),t (k+3)]
+  grind [P,H]
 
-lemma C_strict : StrictMono (fun j => C (j + 2)) := by
-  apply strictMono_nat_of_lt_succ
-  intro j
-  change C (j + 2) < C (j + 3)
-  rw [C_rec]
-  have := C_pos j
-  omega
-
-lemma C_lt {i j : ℕ} (hi : 2 ≤ i) (hij : i < j) : C i < C j := by
-  have := C_strict (show i - 2 < j - 2 by omega)
-  simpa [Nat.sub_add_cancel hi, Nat.sub_add_cancel (show 2 ≤ j by omega)] using this
-
-lemma C_lower (j : ℕ) : j + 1 ≤ C (j + 2) := by
-  induction j with
-  | zero => decide
-  | succ j ih =>
-    have := C_strict (Nat.lt_succ_self j)
-    dsimp at this
-    simp only [Nat.add_assoc, Nat.reduceAdd] at *
-    omega
-
-lemma cover (n : ℕ) : ∃ j, n ≤ C (j + 4) := by
-  refine ⟨n, ?_⟩
-  have := C_lower (n + 2)
-  simp only [Nat.add_assoc, Nat.reduceAdd] at this
-  omega
-
-def rank (n : ℕ) : ℕ := Nat.find (cover n)
-
-def F (n : ℕ) : ℕ :=
-  if n ≤ 1 then n else min (n - C (rank n)) (C (rank n + 3))
-
-lemma rank_upper (n : ℕ) : n ≤ C (rank n + 4) := Nat.find_spec (cover n)
-
-lemma rank_le {n j : ℕ} (h : n ≤ C (j + 4)) : rank n ≤ j :=
-  Nat.find_min' (cover n) h
-
-lemma rank_lower {n : ℕ} (hn : 2 ≤ n) : C (rank n + 3) ≤ n := by
-  cases hr : rank n with
-  | zero => norm_num [hr, C, A000930]; omega
-  | succ k =>
-    have h := Nat.find_min (cover n) (show k < rank n by omega)
-    have : ¬ n ≤ C (k + 4) := h
-    simpa [hr, Nat.add_assoc] using (show C (k + 4) ≤ n by omega)
-
-lemma F_spec (j n : ℕ) (hl : C (j + 3) ≤ n) (hu : n ≤ C (j + 4)) :
-    F n = min (n - C j) (C (j + 3)) := by
-  have htwo : 2 ≤ C (j + 3) := by
-    have := C_mono (show 3 ≤ j + 3 by omega)
-    have h : C 3 = 2 := rfl
-    omega
-  have hn : ¬ n ≤ 1 := by omega
-  rw [F, if_neg hn]
-  have hr := rank_le hu
-  by_cases he : rank n = j
-  · rw [he]
-  · have hnear : j ≤ rank n + 1 := by
-      by_contra hh
-      have := C_lt (show 2 ≤ rank n + 4 by omega) (show rank n + 4 < j + 3 by omega)
-      have := rank_upper n
-      omega
-    have hj : j = rank n + 1 := by omega
-    have hnval : n = C (rank n + 4) := by
-      have := rank_upper n
-      rw [hj] at hl
-      simp only [Nat.add_assoc, Nat.reduceAdd] at hl
-      omega
-    have hrec := C_rec (rank n + 1)
-    have hmono := C_mono (show rank n ≤ rank n + 1 by omega)
-    have hmono2 := C_mono (show rank n + 3 ≤ rank n + 4 by omega)
-    simp only [hj, Nat.add_assoc, Nat.reduceAdd] at *
-    omega
-
+lemma C_pos (k : ℕ) : 1 ≤ C k := (m k).1
+lemma C_mono : Monotone C := monotone_nat_of_le_succ fun k => (m k).2.1
+lemma start_eq (k : ℕ) : A179070 (k+4) = C (k+3)+C k := (m k).2.2.2
 lemma F_offset (j t : ℕ) (ht : t ≤ C (j + 1)) :
-    F (C (j + 3) + t) = C (j + 2) + min t (C j) := by
-  have hr := C_rec j
-  have hr' := C_rec (j + 1)
-  simp only [Nat.add_assoc, Nat.reduceAdd] at hr'
-  have hs := F_spec j (C (j + 3) + t) (by omega) (by omega)
-  omega
-
-lemma F_iter (q j t : ℕ) (ht : t ≤ C (j + q + 1)) :
-    F^[q + 1] (C (j + q + 3) + t) = C (j + 2) + min t (C j) := by
-  induction q generalizing j t with
-  | zero => simpa using F_offset j t ht
-  | succ q ih =>
-    rw [Function.iterate_succ_apply]
-    have hs := F_offset (j + q + 1) t
-    simp only [Nat.add_assoc, Nat.reduceAdd] at hs ht ⊢
-    rw [hs ht]
-    have hi := ih j (min t (C (j + q + 1))) (min_le_right _ _)
-    simp only [Nat.add_assoc] at hi
-    rw [hi]
-    have hm := C_mono (show j ≤ j + q + 1 by omega)
-    simp only [Nat.add_assoc] at *
-    omega
-
-@[simp] lemma F_zero : F 0 = 0 := by norm_num [F]
-@[simp] lemma F_one : F 1 = 1 := by norm_num [F]
-@[simp] lemma F_two : F 2 = 1 := by
-  have := F_spec 0 2 (by decide) (by decide)
-  simpa [C, A000930] using this
-@[simp] lemma F_three : F 3 = 2 := by
-  have := F_spec 0 3 (by decide) (by decide)
-  simpa [C, A000930] using this
-@[simp] lemma F_four : F 4 = 3 := by
-  have := F_spec 1 4 (by decide) (by decide)
-  simpa [C, A000930] using this
-@[simp] lemma F_five : F 5 = 4 := by
-  have := F_spec 2 5 (by decide) (by decide)
-  simpa [C, A000930] using this
-@[simp] lemma F_six : F 6 = 4 := by
-  have := F_spec 2 6 (by decide) (by decide)
-  simpa [C, A000930] using this
-
-lemma F_bounds {n : ℕ} (hn : 1 ≤ n) : 1 ≤ F n ∧ F n ≤ n := by
-  by_cases h : n ≤ 1
-  · have : n = 1 := by omega
-    simp [this]
-  · have hl := rank_lower (show 2 ≤ n by omega)
-    have hr := C_rec (rank n)
-    have hp := C_pos (rank n + 2)
-    have hp' := C_pos (rank n + 3)
-    rw [F, if_neg h]
-    omega
-
-lemma F_le (n : ℕ) : F n ≤ n := by
-  cases n with
-  | zero => simp
-  | succ n => exact (F_bounds (by omega)).2
-
-lemma iter_bounds (q n : ℕ) (hn : 1 ≤ n) : 1 ≤ F^[q] n ∧ F^[q] n ≤ n := by
-  induction q with
-  | zero => simpa using And.intro hn (Nat.le_refl n)
-  | succ q ih =>
-    rw [Function.iterate_succ_apply']
-    have := F_bounds ih.1
-    omega
-
-lemma iter_congr (f : ℕ → ℕ) (m : ℕ) (hf : ∀ k, k ≤ m → f k = F k)
-    (q x : ℕ) (hx : x ≤ m) : f^[q] x = F^[q] x := by
-  induction q generalizing x with
-  | zero => rfl
-  | succ q ih =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hf x hx]
-    exact ih _ (le_trans (F_le x) hx)
-
-lemma F_recur_interval (j t : ℕ) (ht : t < C (j + 4)) :
-    F (C (j + 6) + t + 1) =
-      C (j + 6) + t + 1 - F^[3] (C (j + 6) + t + 1 - F^[4] (C (j + 6) + t)) := by
-  have h4 := F_iter 3 j t (by simpa [Nat.add_assoc] using Nat.le_of_lt ht)
-  have hF := F_offset (j + 3) (t + 1) (by simpa using ht)
-  have r0 := C_rec j
-  have r3 := C_rec (j + 3)
-  have r1 := C_rec (j + 1)
-  have p0 := C_pos j
-  have p2 := C_pos (j + 2)
-  have m0 := C_mono (show j ≤ j + 1 by omega)
-  have m1 := C_mono (show j + 1 ≤ j + 4 by omega)
-  simp only [Nat.add_assoc, Nat.reduceAdd] at h4 hF r0 r3 r1
-  rw [h4]
-  have hu : C (j + 6) + t + 1 - (C (j + 2) + min t (C j)) =
-      C (j + 5) + (1 + max t (C j)) := by omega
-  rw [hu]
-  by_cases hc : t + 1 ≤ C (j + 3)
-  · have hv : 1 + max t (C j) ≤ C (j + 3) := by omega
-    have h3 := F_iter 2 j (1 + max t (C j)) (by simpa using hv)
-    simp only [Nat.add_assoc, Nat.reduceAdd] at h3
-    rw [h3]
-    simp only [Nat.add_assoc] at *
-    omega
-  · have hu' : C (j + 5) + (1 + max t (C j)) =
-        C (j + 6) + (t + 1 - C (j + 3)) := by omega
-    have hv : t + 1 - C (j + 3) ≤ C (j + 1) := by omega
-    have h3 := F_iter 2 (j + 1) (t + 1 - C (j + 3)) (by
-      simp only [Nat.add_assoc, Nat.reduceAdd]
-      omega)
-    simp only [Nat.add_assoc, Nat.reduceAdd] at h3
-    rw [hu', h3]
-    simp only [Nat.add_assoc] at *
-    omega
-
-lemma rank_strict_lower {n : ℕ} (hn : 0 < rank n) : C (rank n + 3) < n := by
-  have h := Nat.find_min (cover n) (show rank n - 1 < rank n by omega)
-  have he : rank n - 1 + 4 = rank n + 3 := by omega
-  change ¬ n ≤ C (rank n - 1 + 4) at h
-  rw [he] at h
-  omega
-
-lemma F_recur (n : ℕ) (hn : 1 ≤ n) :
-    F (n + 1) = n + 1 - F^[3] (n + 1 - F^[4] n) := by
-  by_cases hs : n ≤ 5
-  · interval_cases n <;> norm_num [Function.iterate_succ_apply]
-  · have hu := rank_upper (n + 1)
-    have hr : 3 ≤ rank (n + 1) := by
-      by_contra hh
-      have hm := C_mono (show rank (n + 1) + 4 ≤ 6 by omega)
-      have hb : C 6 = 6 := rfl
-      omega
-    have hl := rank_strict_lower (show 0 < rank (n + 1) by omega)
-    let j := rank (n + 1) - 3
-    have hj : rank (n + 1) = j + 3 := by dsimp [j]; omega
-    rw [hj] at hu hl
-    simp only [Nat.add_assoc, Nat.reduceAdd] at hu hl
-    have hrec := C_rec (j + 4)
-    simp only [Nat.add_assoc, Nat.reduceAdd] at hrec
-    have ht : n - C (j + 6) < C (j + 4) := by omega
-    have he : C (j + 6) + (n - C (j + 6)) = n := by omega
-    simpa only [he] using F_recur_interval j (n - C (j + 6)) ht
-
-lemma lookup (m k : ℕ) (hk : k ≤ m) :
-    ((List.range (m + 1)).map F).getD k 0 = F k := by
-  simp [List.getD_eq_getElem?_getD, show k < m + 1 by omega]
-
-lemma prefix_eq (n : ℕ) : nestedPrefix n = (List.range (n + 1)).map F := by
-  induction n with
-  | zero => simp [nestedPrefix, List.range_succ]
-  | succ n ih =>
-    rw [nestedPrefix, ih, List.range_succ (n := n + 1), List.map_append, List.map_singleton]
-    apply congrArg (fun v => (List.range (n + 1)).map F ++ [v])
-    by_cases hz : n = 0
-    · subst n; simp
-    · rw [if_neg hz]
-      have hf : ∀ k, k ≤ n → ((List.range (n + 1)).map F).getD k 0 = F k := lookup n
-      rw [iter_congr _ n hf 4 n (by omega)]
-      have hb := iter_bounds 4 n (show 1 ≤ n by omega)
-      rw [iter_congr _ n hf 3 (n + 1 - F^[4] n) (by omega)]
-      exact (F_recur n (by omega)).symm
-
-lemma a_eq (n : ℕ) : base n = F n := by
-  rw [base, prefix_eq]
-  exact lookup n n (by omega)
-
-lemma start_eq (j : ℕ) : A179070 (j + 4) = C (j + 3) + C j := by
-  induction j using Nat.strong_induction_on with
-  | h j ih =>
-    rcases j with _ | _ | _ | j
-    · decide
-    · decide
-    · decide
-    · have h0 := ih j (by omega)
-      have h2 := ih (j + 2) (by omega)
-      have hr : A179070 (j + 7) = A179070 (j + 6) + A179070 (j + 4) := by rfl
-      have hc0 := C_rec j
-      have hc3 := C_rec (j + 3)
-      simp only [Nat.add_assoc, Nat.reduceAdd] at *
-      omega
-
+    base (C (j + 3) + t) = C (j + 2) + min t (C j) := by
+  have h : C (j+4) = C (j+3) + C (j+1) := rfl
+  simpa only [Nat.add_zero, Nat.add_sub_cancel_left,C,base] using
+    (K (C (j+3)+t)).2 j _ le_rfl (Nat.le_add_right _ _) (by change _ ≤ C (j+4); omega)
 
 end NarayanaRamp
 
@@ -323,33 +90,23 @@ lemma rb (k t : ℕ) (ht : t ≤ C (k+4)) :
   simp only [Nat.add_assoc,Nat.reduceAdd] at BB
   have V : C (k+6)+t - (C (k+5)+min t (C (k+3)))=C (k+3)+(t-C (k+3)) := by omega
   have Vb := F_offset k (t-C (k+3)) (by omega)
-  unfold derived; simp only [a_eq]; rw [B,BB,V,Vb]
+  unfold derived; rw [B,BB,V,Vb]
   have mm : min (min t (C (k+3))) (C (k+2))=min t (C (k+2)) := by omega
   rw [mm]; push_cast; omega
 
 lemma length_eq (k : ℕ) : A164316 (k+2)=C (k+4)+C k := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    rcases k with _|_|_|k
-    · decide
-    · decide
-    · decide
-    · have S:=avoids_rec (k+2)
-      have X:=C_rec (k+4); have Y:=C_rec k
-      have t:=ih (k+2) (by omega); have v:=ih k (by omega)
-      simp only [Nat.add_assoc,Nat.reduceAdd] at S X t ⊢
-      omega
+  induction k using A000930.induct <;> first | decide | grind [A000930,avoids_rec]
 
 lemma starts_len (k : ℕ) : rowStart (k+1)=rowStart k+A164316 (k+2) := by
-  have h:=C_rec (k+4); have g:=C_rec k
-  simp only [Nat.add_assoc,Nat.reduceAdd] at h
-  simp only [rowStart,length_eq,Nat.add_assoc,Nat.reduceAdd];dsimp only [C] at *;omega
+  rw [length_eq]
+  grind [rowStart,A000930]
 
 lemma room (k : ℕ) : 2*C k+1 ≤ A164316 (k+2) := by
   rw [length_eq]
-  have hl:=C_mono (show k ≤ k+3 by omega)
-  have hr:=C_rec (k+1); have hp:=C_pos (k+1)
-  simp only [Nat.add_assoc,Nat.reduceAdd] at hr; omega
+  have u := NarayanaRamp.m k
+  have v := NarayanaRamp.m (k+1)
+  dsimp only [C]
+  grind [A000930]
 
 lemma shape (k t : ℕ) (ht : t < A164316 (k+2)) :
     derived (rowStart k+t)=((if t<C k then t+1 else 2*C k-1-t:ℕ):ℤ) := by
@@ -391,17 +148,13 @@ lemma grows (k : ℕ) : k+8 ≤ rowStart k := by
 
 lemma row_cover {n : ℕ} (hn : 8 ≤ n) :
     ∃ k t : ℕ, n=rowStart k+t ∧ t<A164316 (k+2) := by
-  have ex : ∃ k : ℕ, n<rowStart (k+1) := ⟨n,by have := grows (n+1);omega⟩
-  let j:=Nat.find ex
-  have upper : n<rowStart (j+1) := Nat.find_spec ex
-  have lower : rowStart j ≤ n := by
-    by_cases h : j=0
-    · rw [h]; exact hn
-    · have bad := Nat.find_min ex (show j-1<j by omega)
-      have he : j-1+1=j := by omega
-      change ¬ n<rowStart (j-1+1) at bad;rw [he] at bad;omega
-  rw [starts_len] at upper
-  exact ⟨j,n-rowStart j,by omega,by omega⟩
+  induction n,hn using Nat.le_induction with
+  | base => exact ⟨0,0,rfl,by decide⟩
+  | succ n _ ih =>
+    obtain ⟨k,t,rfl,h⟩ := ih
+    by_cases a : t+1<A164316 (k+2)
+    · exact ⟨k,t+1,rfl,a⟩
+    · exact ⟨k+1,0,by rw [starts_len];omega,by have := room (k+1);omega⟩
 
 lemma row_first (k : ℕ) : derived (rowStart k)=1 := by
   have h := shape' k 0 (by have := room k;omega)

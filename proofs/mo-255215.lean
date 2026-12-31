@@ -11,53 +11,23 @@ lemma qbinomAt_eq (n k : ℕ) (q : ℝ) :
   refine Finset.sum_congr rfl fun S _ => ?_
   simp [Polynomial.eval₂_monomial]
 
-lemma sum_lb : ∀ (n k : ℕ) (S : Finset ℕ), S ∈ powersetCard k (range n) →
-    k * (k - 1) ≤ 2 * S.sum id := by
-  intro n
-  induction n with
-  | zero =>
-    intro k S hS
-    rw [mem_powersetCard] at hS
-    have : S = ∅ := by simpa using hS.1
-    subst this
-    have : k = 0 := by simpa using hS.2.symm
-    subst this; simp
-  | succ n ih =>
-    intro k S hS
-    rw [mem_powersetCard] at hS
-    by_cases hn : n ∈ S
-    · have hsub : S.erase n ⊆ range n := by
-        intro x hx
-        have hx1 := mem_of_mem_erase hx
-        have hx2 := ne_of_mem_erase hx
-        have := hS.1 hx1
-        rw [mem_range] at this ⊢; omega
-      have hcard : (S.erase n).card = k - 1 := by
-        rw [card_erase_of_mem hn, hS.2]
-      have h1 := ih (k - 1) (S.erase n) (mem_powersetCard.2 ⟨hsub, hcard⟩)
-      have h2 : k - 1 ≤ n := by
-        have := card_le_card hsub
-        simp at this; omega
-      have h3 : S.sum id = n + (S.erase n).sum id := by
-        rw [← add_sum_erase S id hn]; rfl
-      rw [h3]
-      rcases k with _ | k
-      · simp
-      · rcases k with _ | k
-        · simp
-        · simp only [Nat.add_sub_cancel] at h1 h2 ⊢
-          have : (k + 1 + 1) * (k + 1) = (k + 1) * k + 2 * (k + 1) := by ring
-          rw [this]
-          omega
-    · have hsub : S ⊆ range n := by
-        intro x hx
-        have := hS.1 hx
-        rw [mem_range] at this ⊢
-        rcases Nat.lt_or_ge x n with h | h
-        · exact h
-        · have : x = n := by omega
-          subst this; exact absurd hx hn
-      exact ih k S (mem_powersetCard.2 ⟨hsub, hS.2⟩)
+lemma tri_succ (n : ℕ) : (n+1)*(n+1-1)/2 = n*(n-1)/2 + n := by
+  rcases n with _ | k
+  · simp
+  · simp only [Nat.add_sub_cancel]
+    have : (k + 1 + 1) * (k + 1) = (k + 1) * k + (k+1) * 2 := by ring
+    rw [this, Nat.add_mul_div_right _ _ (by norm_num)]
+
+
+lemma sum_lb (S : Finset ℕ) : S.card * (S.card - 1) / 2 ≤ S.sum id := by
+  induction S using induction_on_max with
+  | empty => simp
+  | insert a s h ih =>
+    have ha : a ∉ s := fun e => lt_irrefl a (h a e)
+    have hc := card_le_card (show s ⊆ range a from fun x hx => mem_range.mpr (h x hx))
+    rw [card_range] at hc
+    rw [card_insert_of_notMem ha, tri_succ, sum_insert ha,add_comm (id a)]
+    exact Nat.add_le_add ih hc
 
 lemma pascalB (n r : ℕ) (q : ℝ) :
     qbinomAt (n + 1) (r + 1) q = qbinomAt n (r + 1) q + q ^ (n - r) * qbinomAt n r q := by
@@ -65,7 +35,8 @@ lemma pascalB (n r : ℕ) (q : ℝ) :
     powersetCard_succ_insert (by simp), sum_union, sum_image, mul_sum]
   · congr 1
     refine sum_congr rfl fun T hT => ?_
-    have hlb := sum_lb n r T hT
+    have hlb := sum_lb T
+    rw [(mem_powersetCard.mp hT).2] at hlb
     rw [mem_powersetCard] at hT
     have hnT : n ∉ T := fun h => by simpa using hT.1 h
     have hrn : r ≤ n := by
@@ -74,15 +45,8 @@ lemma pascalB (n r : ℕ) (q : ℝ) :
     rw [sum_insert hnT, ← pow_add]
     congr 1
     simp only [id]
-    have : (r + 1) * (r + 1 - 1) = r * (r - 1) + 2 * r := by
-      rcases r with _ | r
-      · simp
-      · simp only [Nat.add_sub_cancel]; ring
-    have h2 : (r + 1) * (r + 1 - 1) / 2 = r * (r - 1) / 2 + r := by
-      rw [this]; omega
-    rw [h2]
-    have h3 : r * (r - 1) / 2 ≤ T.sum id := by omega
-    simp only [id] at h3
+    rw [tri_succ]
+    simp only [id] at hlb
     omega
   · intro x hx y hy hxy
     rw [mem_coe, mem_powersetCard] at hx hy
@@ -116,35 +80,24 @@ lemma pascalA : ∀ (n r : ℕ) (q : ℝ),
   induction n with
   | zero =>
     intro r q
-    rcases r with _ | r
-    · rw [pascalB, qb_zero_right, qb_eq_zero 0 1 q (by omega)]; simp
-    · rw [pascalB, qb_eq_zero 0 (r+1+1) q (by omega), qb_eq_zero 0 (r+1) q (by omega)]; simp
+    rw [pascalB,qb_eq_zero 0 (r+1) q (by omega)]
+    simp
   | succ n ih =>
     intro r q
-    rcases r with _ | s
-    · have hB1 := pascalB (n+1) 0 q
-      have hA := ih 0 q
-      have hB0 := pascalB n 0 q
-      simp only [qb_zero_right, Nat.sub_zero, zero_add, pow_one, mul_one] at hB1 hA hB0 ⊢
-      linear_combination hB1 + hA - q * hB0
-    · have E1 := pascalB (n+1) (s+1) q
-      have E2 := ih s q
-      have E3 := ih (s+1) q
-      have E4 := pascalB n s q
-      have E5 := pascalB n (s+1) q
-      rcases Nat.lt_or_ge s n with h | h
-      · obtain ⟨d, hd⟩ : ∃ d, n = s + 1 + d := ⟨n - (s+1), by omega⟩
-        have e1 : n + 1 - (s + 1) = d + 1 := by omega
-        have e2 : n - s = d + 1 := by omega
-        have e3 : n - (s + 1) = d := by omega
-        rw [e1] at E1; rw [e2] at E4; rw [e3] at E5
-        linear_combination E1 + q ^ d * q * E2 + E3 - E4 - q ^ (s+1) * q * E5
-      · have z1 := qb_eq_zero n (s+1) q (by omega)
-        have z2 := qb_eq_zero n (s+1+1) q (by omega)
-        have e1 : n + 1 - (s + 1) = 0 := by omega
-        rw [e1] at E1
-        rw [z1, z2] at E3
-        rw [E1, E3]; ring
+    by_cases h : n < r
+    · rw [pascalB,qb_eq_zero (n+1) (r+1) q (by omega)]
+      simp [Nat.sub_eq_zero_of_le (show n+1 ≤ r by omega)]
+    cases r with
+    | zero =>
+      conv_lhs => rw [pascalB, ih]
+      conv_rhs => rw [pascalB]
+      simp only [qb_zero_right,Nat.sub_zero]
+      ring
+    | succ s =>
+      conv_lhs => rw [pascalB, ih, ih]
+      conv_rhs => rw [pascalB,pascalB]
+      rw [Nat.add_sub_add_right,show n-s = n-(s+1)+1 by omega]
+      ring
 
 /-- q-integer -/
 noncomputable def qi (q : ℝ) (n : ℕ) : ℝ := ∑ i ∈ range n, q ^ i
@@ -390,110 +343,51 @@ lemma Rterm_eq {q : ℝ} (t : ℝ) (n : ℕ) :
       ring
 
 
-noncomputable def Bx (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) : ℝ :=
-  ∑ i ∈ range a, ∑ j ∈ range b, ∑ l ∈ range c, if i + j + l = n then G i j l else 0
+-- Sum over i+j+l=n using k=j+l. Shifts remove a zero boundary of the triangle.
+noncomputable def Bx (n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) : ℝ :=
+  ∑ k ∈ range (n+1), ∑ j ∈ range (k+1), G (n-k) j (k-j)
 
-lemma sum_trunc (f : ℕ → ℝ) (a n : ℕ) (h : n < a) (hf : ∀ i, n < i → f i = 0) :
-    ∑ i ∈ range a, f i = ∑ i ∈ range (n+1), f i := by
-  symm
-  apply sum_subset
-  · intro i hi; simp only [mem_range] at hi ⊢; omega
-  · intro i _ hi; simp only [mem_range, not_lt] at hi; exact hf i (by omega)
+variable (n : ℕ) (G H : ℕ → ℕ → ℕ → ℝ)
 
-lemma Bx_ext (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) (ha : n < a) (hb : n < b) (hc : n < c) :
-    Bx a b c n G = Bx (n+1) (n+1) (n+1) n G := by
+lemma upI : Bx n G = Bx (n+1) (fun i j l => if i = 0 then 0 else G (i-1) j l) := by
   unfold Bx
-  rw [sum_trunc _ a n ha]
-  · refine sum_congr rfl fun i _ => ?_
-    rw [sum_trunc _ b n hb]
-    · refine sum_congr rfl fun j _ => ?_
-      rw [sum_trunc _ c n hc]
-      intro l hl; rw [if_neg (by omega)]
-    · intro j hj; exact sum_eq_zero fun l _ => if_neg (by omega)
-  · intro i hi; exact sum_eq_zero fun j _ => sum_eq_zero fun l _ => if_neg (by omega)
-
-lemma Bx_ext2 (a b c a' b' c' n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) (ha : n < a) (hb : n < b)
-    (hc : n < c) (ha' : n < a') (hb' : n < b') (hc' : n < c') :
-    Bx a b c n G = Bx a' b' c' n G := by
-  rw [Bx_ext a b c n G ha hb hc, Bx_ext a' b' c' n G ha' hb' hc']
-
-lemma Bx_shI (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
-    Bx (a+1) b c (n+1) (fun i j l => if i = 0 then 0 else G (i-1) j l) = Bx a b c n G := by
-  unfold Bx
-  rw [sum_range_succ']
-  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, ite_self, sum_const_zero,
-    add_zero]
-  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
-  have : i + 1 + j + l = n + 1 ↔ i + j + l = n := by omega
-  simp only [this]
-
-lemma Bx_shJ (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
-    Bx a (b+1) c (n+1) (fun i j l => if j = 0 then 0 else G i (j-1) l) = Bx a b c n G := by
-  unfold Bx
-  refine sum_congr rfl fun i _ => ?_
-  rw [sum_range_succ']
-  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, ite_self, sum_const_zero,
-    add_zero]
-  refine sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
-  have : i + (j + 1) + l = n + 1 ↔ i + j + l = n := by omega
-  simp only [this]
-
-lemma Bx_shL (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
-    Bx a b (c+1) (n+1) (fun i j l => if l = 0 then 0 else G i j (l-1)) = Bx a b c n G := by
-  unfold Bx
-  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-  rw [sum_range_succ']
-  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, ite_self, add_zero]
-  refine sum_congr rfl fun l _ => ?_
-  have : i + j + (l + 1) = n + 1 ↔ i + j + l = n := by omega
-  simp only [this]
-
-lemma Bx_mul (a b c n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) (r : ℝ) :
-    r * Bx a b c n G = Bx a b c n (fun i j l => r * G i j l) := by
-  unfold Bx
-  simp only [mul_sum, mul_ite, mul_zero]
-
-lemma Bx_add (a b c n : ℕ) (G H : ℕ → ℕ → ℕ → ℝ) :
-    Bx a b c n G + Bx a b c n H = Bx a b c n (fun i j l => G i j l + H i j l) := by
-  unfold Bx
-  simp only [← sum_add_distrib]
-  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
-  split_ifs <;> simp
-
-lemma Bx_congr (a b c n : ℕ) (G H : ℕ → ℕ → ℕ → ℝ)
-    (h : ∀ i j l, i + j + l = n → G i j l = H i j l) :
-    Bx a b c n G = Bx a b c n H := by
-  unfold Bx
-  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
-  split_ifs with h1
-  · exact h i j l h1
-  · rfl
-
-lemma Bx_tri (n : ℕ) (G : ℕ → ℕ → ℕ → ℝ) :
-    ∑ k ∈ range (n+1), ∑ j ∈ range (k+1), G (n-k) j (k-j) = Bx (n+1) (n+1) (n+1) n G := by
-  unfold Bx
-  have h1 : ∀ i j, ∑ l ∈ range (n+1), (if i + j + l = n then G i j l else 0)
-      = if i + j ≤ n then G i j (n - i - j) else 0 := by
-    intro i j
-    split_ifs with h
-    · rw [sum_eq_single (n - i - j)]
-      · rw [if_pos (by omega)]
-      · intro l _ hl; rw [if_neg (by omega)]
-      · intro hl; simp at hl; omega
-    · exact sum_eq_zero fun l _ => if_neg (by omega)
-  simp only [h1]
-  rw [← sum_range_reflect]
+  rw [sum_range_succ _ (n+1)]
+  simp only [Nat.sub_self, if_true,sum_const_zero,add_zero]
   refine sum_congr rfl fun k hk => ?_
   rw [mem_range] at hk
-  have e : n + 1 - 1 - k = n - k := by omega
-  rw [e, sum_trunc (fun j => if k + j ≤ n then G k j (n - k - j) else 0) (n+1) (n-k) (by omega)
-    (fun j hj => if_neg (by omega))]
+  simp [show n+1-k ≠ 0 by omega,show n+1-k-1 = n-k by omega]
+
+lemma upJ : Bx n G = Bx (n+1) (fun i j l => if j = 0 then 0 else G i (j-1) l) := by
+  unfold Bx
+  rw [sum_range_succ' _ (n+1)]
+  simp only [Nat.zero_add,sum_range_one, if_true,add_zero]
+  apply sum_congr rfl
+  intro k _
+  conv_rhs => rw [sum_range_succ']
+  simp
+
+lemma upL : Bx n G = Bx (n+1) (fun i j l => if l = 0 then 0 else G i j (l-1)) := by
+  unfold Bx
+  rw [sum_range_succ' _ (n+1)]
+  simp only [Nat.zero_add,sum_range_one,Nat.sub_self,if_true,add_zero]
+  apply sum_congr rfl
+  intro k _
+  conv_rhs => rw [sum_range_succ]
+  simp only [Nat.sub_self,if_true,add_zero,Nat.add_sub_add_right]
   refine sum_congr rfl fun j hj => ?_
   rw [mem_range] at hj
-  rw [if_pos (by omega)]
-  have e2 : n - (n - k) = k := by omega
-  rw [e2]
+  rw [if_neg (by omega),show k+1-j-1=k-j by omega]
 
+lemma Bx_mul (r : ℝ) : r * Bx n G = Bx n (fun i j l => r * G i j l) := by
+  simp only [Bx,mul_sum]
+
+lemma Bx_add : Bx n G + Bx n H = Bx n (fun i j l => G i j l + H i j l) := by
+  simp only [Bx,sum_add_distrib]
+
+lemma Bx_congr (h : ∀ i j l, i+j+l = n → G i j l = H i j l) : Bx n G = Bx n H := by
+  refine sum_congr rfl fun k hk => sum_congr rfl fun j hj => h _ _ _ ?_
+  simp only [mem_range] at *
+  omega
 
 noncomputable def PP (q : ℝ) (i j l : ℕ) : ℝ :=
   (if j = 0 then 0 else qbinomAt (i+j-1) (j-1) q * qbinomAt (i+l-1) l q)
@@ -584,14 +478,6 @@ lemma PP_zero (q : ℝ) (j l : ℕ) :
   · simp only [Nat.succ_ne_zero, if_false, zero_add, Nat.add_sub_cancel, qb_self]
     rw [qb_eq_zero J (J+1) q (by omega), qb_eq_zero L (L+1) q (by omega)]; ring
 
-lemma tri_succ (n : ℕ) : (n+1)*(n+1-1)/2 = n*(n-1)/2 + n := by
-  rcases n with _ | k
-  · simp
-  · simp only [Nat.add_sub_cancel]
-    have : (k + 1 + 1) * (k + 1) = (k + 1) * k + (k+1) * 2 := by ring
-    rw [this, Nat.add_mul_div_right _ _ (by norm_num)]
-
-
 lemma tri_of (a b : ℕ) (h : a = b + 1) : a * (a - 1) / 2 = b * (b - 1) / 2 + b := by
   subst h; exact tri_succ b
 
@@ -667,12 +553,10 @@ lemma key (q : ℝ) (i j l m : ℕ) (hm : i + j + l = m + 1) (h2 : ¬(i = 0 ∧ 
 
 
 lemma R_box {q : ℝ} (hq : 0 < q) (m : ℕ) (x t : ℝ) :
-    R m x t q = Bx (m+1) (m+1) (m+1) m (fun i j l => TT q i j l * x^i * t^j) := by
-  rw [← Bx_tri]
-  unfold R
+    R m x t q = Bx m (fun i j l => TT q i j l * x^i * t^j) := by
+  unfold R Bx
   refine sum_congr rfl fun k hk => ?_
   rw [mem_range] at hk
-  rw [show ∀ a b c d e : ℝ, a * b * c * d * e = (a * b * c * d) * e from fun _ _ _ _ _ => by ring]
   rcases Nat.lt_or_ge k m with h | h
   · rw [Rterm_lt hq t m k h, sum_mul]
     refine sum_congr rfl fun j _ => by ring
@@ -686,30 +570,8 @@ lemma rec_gen {q : ℝ} (hq : 0 < q) (m : ℕ) (hm : 2 ≤ m) (x t : ℝ) :
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
   simp only [Nat.add_sub_cancel]
   rw [R_box hq, R_box hq, R_box hq, R_box hq]
-  have h1 : x * Bx (k+1+1) (k+1+1) (k+1+1) (k+1) (fun i j l => TT q i j l * x^i * (q^2*t)^j)
-      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if i = 0 then 0 else
-          x * (TT q (i-1) j l * x^(i-1) * (q^2*t)^j)) := by
-    rw [Bx_mul, Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1+1) _ _
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shI]
-  have h2 : q^(k+1) * Bx (k+1+1) (k+1+1) (k+1+1) (k+1) (fun i j l => TT q i j l * x^i * t^j)
-      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if l = 0 then 0 else
-          q^(k+1) * (TT q i j (l-1) * x^i * t^j)) := by
-    rw [Bx_mul, Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) _ _
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shL]
-  have h3 : q^(k+1+1) * t * Bx (k+1+1) (k+1+1) (k+1+1) (k+1) (fun i j l => TT q i j l * x^i * t^j)
-      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if j = 0 then 0 else
-          q^(k+1+1) * t * (TT q i (j-1) l * x^i * t^(j-1))) := by
-    rw [Bx_mul, Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1) (k+1+1+1) _ _
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shJ]
-  have h4 : q^(2*(k+1)) * t * Bx (k+1) (k+1) (k+1) k (fun i j l => TT q i j l * x^i * t^j)
-      = Bx (k+1+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) (fun i j l => if l = 0 then 0 else
-          if j = 0 then 0 else
-          q^(2*(k+1)) * t * (TT q i (j-1) (l-1) * x^i * t^(j-1))) := by
-    rw [Bx_mul, Bx_ext2 (k+1) (k+1) (k+1) (k+1+1) (k+1) (k+1+1) _ _
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shJ,
-      Bx_ext2 (k+1+1) (k+1+1) (k+1+1) (k+1+1+1) (k+1+1+1) (k+1+1) _ _
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), ← Bx_shL]
-  rw [h1, h2, h3, h4]
+  rw [Bx_mul, upI (k+1)]
+  rw [Bx_mul, upL (k+1), Bx_mul, upJ (k+1), Bx_mul, upJ k, upL (k+1)]
   rw [Bx_add, Bx_add, Bx_add]
   apply Bx_congr
   intro i j l hijl

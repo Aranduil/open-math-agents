@@ -67,23 +67,12 @@ lemma a2 : a 2 = 11011 := by decide
 /-- Barker's generating function, as an identity of formal power series. -/
 theorem gf : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 100 * X)) =
     1 - 90 * X + 10000 * X ^ 2 := by
-  have hD : ((1 - X) * (1 - 100 * X) : ℤ⟦X⟧) = 1 - (C 101) * X ^ 1 + (C 100) * X ^ 2 := by
-    simp only [map_ofNat, pow_one]; ring
-  have hN : (1 - 90 * X + 10000 * X ^ 2 : ℤ⟦X⟧) = C 1 - C 90 * X ^ 1 + C 10000 * X ^ 2 := by
-    simp only [map_ofNat, map_one, pow_one]
-  rw [hD, hN]
-  ext n
-  simp only [mul_sub, mul_add, mul_one, map_sub, map_add, mul_comm (C _), ← mul_assoc,
-    coeff_mul_X_pow', coeff_mul_C, coeff_mk, coeff_C_mul, coeff_X_pow, coeff_C]
-  rcases Nat.lt_or_ge n 3 with hn | hn
-  · interval_cases n <;> simp [a0, a1, a2]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have := recurrence (m + 3) (by omega)
-    rw [if_pos (show 1 ≤ m + 3 by omega), if_pos (show 2 ≤ m + 3 by omega),
-      show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega] at *
-    rw [if_neg (show ¬ (m + 3 = 0) by omega), if_neg (show ¬ (m + 3 = 1) by omega),
-      if_neg (show ¬ (m + 3 = 2) by omega)]
-    linarith
+  ring_nf
+  ext (_|_|_|k) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',a0,a1,a2,Nat.add_assoc]
+  have h := recurrence (k+3) (by omega)
+  simp at h
+  omega
 
 end OMA.S_oeis_a267923
 

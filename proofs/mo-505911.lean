@@ -8,7 +8,7 @@ private def N (X : AddCommGrpCat.{0}) : AddSubgroup X where
  add_mem' := by
   rintro x y ⟨m,hm⟩ ⟨n,hn⟩
   exact ⟨m+n, by rw [nsmul_add, pow_add, Nat.mul_comm, mul_smul, hm, smul_zero, Nat.mul_comm, mul_smul, hn, smul_zero, add_zero]⟩
- neg_mem' := by rintro x ⟨n,hn⟩; exact ⟨n, by simp [hn]⟩
+ neg_mem' := by simp
 private def R (X : AddCommGrpCat.{0}) : P.FullSubcategory := ⟨AddCommGrpCat.of (X ⧸ N X), by
  intro x
  induction x using QuotientAddGroup.induction_on with
@@ -47,7 +47,7 @@ private theorem calcS : S.HasLeftCalculusOfFractions where
  ext := by
   intro X' X Y a b s hs h
   refine ⟨_,q Y,universal Y,(hs (R Y)).1 ?_⟩
-  simpa [← Category.assoc] using congrArg (fun f => f ≫ q Y) h
+  grind
 private theorem iz : ∀ x : ℤ, x+x=0 → x=0 := by omega
 private abbrev I : P.FullSubcategory := ⟨AddCommGrpCat.of ℤ,iz⟩
 private def d : I ⟶ I := ObjectProperty.homMk (AddCommGrpCat.ofHom ((AddMonoidHom.id ℤ) + AddMonoidHom.id ℤ))
@@ -68,9 +68,7 @@ private theorem bad : Mono d ∧ Epi d ∧ ¬ IsIso d := by
    rw [map_add,map_add] at e
    apply sub_eq_zero.mp
    apply Z.property
-   calc
-    _ = (a.hom x + a.hom x) - (b.hom x + b.hom x) := by dsimp [x]; abel
-    _ = 0 := sub_eq_zero.mpr e
+   grind
  · intro hi
    exact oddD _ (ConcreteCategory.congr_hom (congrArg (fun k : I ⟶ I => k.hom) (IsIso.inv_hom_id d)) (1:ℤ))
 

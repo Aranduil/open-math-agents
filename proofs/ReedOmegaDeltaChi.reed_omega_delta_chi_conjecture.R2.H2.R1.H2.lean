@@ -2,6 +2,7 @@ import OMAReductions.R_ReedOmegaDeltaChi_reed_omega_delta_chi_conjecture_R2_H2_R
 
 -- Step ReedOmegaDeltaChi.reed_omega_delta_chi_conjecture.R2.H2.R1.H2: hypothesis H2 of reduction ReedOmegaDeltaChi.reed_omega_delta_chi_conjecture.R2.H2.R1
 -- Credit: @ordinarybob
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/05c1a73a44473f86dde2168f192b6fb8f2ab4079/proofs/ReedOmegaDeltaChi.reed_omega_delta_chi_conjecture.R2.H2.R1.H2.lean
 
 /-!
 # Proof of `ReedOmegaDeltaChi.reed_omega_delta_chi_conjecture.R2.H2.R1.H2`
@@ -91,27 +92,14 @@ private theorem main_proof : OMA.R_ReedOmegaDeltaChi_reed_omega_delta_chi_conjec
       exact mem_singleton.mp hy_mem
   have hU_bound : 2 * k - (G.neighborSet v).ncard ≤ U.card := by
     rw [hN_card]
-    have hsplit : N.card = (∑ i ∈ S₁, (fib i).card) + ∑ i ∈ univ \ S₁, (fib i).card := by
-      rw [← hsum_fib]
-      exact (sum_sdiff (subset_univ S₁)).symm.trans (add_comm _ _)
-    have hS1_sum : ∑ i ∈ S₁, (fib i).card = S₁.card := by
+    have hcount : 2 * k ≤ N.card + S₁.card := by
       calc
-        ∑ i ∈ S₁, (fib i).card = ∑ _i ∈ S₁, 1 := sum_congr rfl fun i hi => (mem_filter.mp hi).2
-        _ = S₁.card := by simp
-    have hS2_sum : 2 * (univ \ S₁).card ≤ ∑ i ∈ univ \ S₁, (fib i).card := by
-      calc
-        2 * (univ \ S₁).card = ∑ _i ∈ univ \ S₁, 2 := by simp [mul_comm]
-        _ ≤ ∑ i ∈ univ \ S₁, (fib i).card := by
-          refine sum_le_sum fun i hi => ?_
+        2 * k = ∑ _i : Fin k, 2 := by simp [mul_comm]
+        _ ≤ ∑ i : Fin k, ((fib i).card + if (fib i).card = 1 then 1 else 0) := by
+          refine sum_le_sum fun i _ => ?_
           have hpos := hfib_pos i
-          have hne1 : (fib i).card ≠ 1 := by
-            have hnot : i ∉ S₁ := (mem_sdiff.mp hi).2
-            simpa [S₁] using hnot
-          omega
-    have hcard_sdiff : (univ \ S₁).card = k - S₁.card := by
-      rw [card_sdiff, inter_univ, card_univ, Fintype.card_fin]
-    have hS1_le : S₁.card ≤ k := by
-      simpa using (card_le_univ S₁)
+          split <;> omega
+        _ = N.card + S₁.card := by simp [sum_add_distrib, hsum_fib, S₁]
     omega
   refine ⟨hk_le, U, hU_bound, ?_, ?_⟩
   · intro x hx

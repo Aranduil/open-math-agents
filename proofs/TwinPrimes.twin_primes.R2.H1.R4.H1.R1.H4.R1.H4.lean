@@ -1,6 +1,22 @@
 import OMAReductions.R_TwinPrimes_twin_primes_R2_H1_R4_H1_R1_H4_R1
 import Mathlib
+
+-- Provenance retained from the prior site entry, as required for replacement.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/TwinPrimes.twin_primes.R2.H2.R2.H1.R1.H1.R1.H2.R1.H4.lean (via sibling transfer)
+-- This proof is independently built from our local R4 source tree.
+
+open Real renaming log → lnR, exp → exR, exp_pos → exPos, exp_add → exAdd, exp_le_exp → exLe, continuous_exp → exCont, eulerMascheroniConstant → emConst
+open Real renaming norm_eq_abs → rNorm
+open Finset renaming mem_filter → inFilt, sum_congr → sumEq, mem_Icc → inSeg, mul_sum → mulSum, sum_filter → sumFilt, mem_powerset → inPow, prod_insert → prodIns
+open Finset renaming mem_insert → inIns, mem_image → inImg, sort_nodup → sortND, card_insert_of_notMem → cardIns, sum_eq_zero → sumZero, mem_insert_of_mem → alsoIn, filter_eq_self → filtEq
+open Finset renaming mem_insert_self → insSelf, card_le_card → cardLe, sum_add_distrib → sumAdd, mem_range → inRg
+open Nat renaming prime_of_mem_primeFactors → primeFac, cast_ofNat → castN, cast_add → castAdd, lt_ceil → ltCeil, le_ceil → leCeil, even_add_one → evenSucc, cast_nonneg → castNN
+open Nat renaming ne_of_gt → natNe
+open List renaming sortedGT_iff_pairwise → gtPair, pairwise_cons → pwCons, mem_cons → inCons
+open _root_ renaming mul_le_mul_of_nonneg_left → mulL, mul_le_mul_of_nonneg_right → mulR, le_max_right → maxR, le_max_left → maxL, mul_nonneg → mulNN, div_nonneg → divNN, zero_lt_one → pos1
+open _root_ renaming lt_of_lt_of_le → ltLe, lt_of_le_of_lt → leLt, zero_le_one → nn1, lt_of_not_ge → notGe, mul_inv_cancel₀ → mulInv, mul_left_comm → mulLC, lt_of_le_of_ne → leNe
+open _root_ renaming abs_of_nonneg → absOfNN, mul_assoc → mulA, mul_comm → mulC
+
 
 -- Adapted Apache-2.0 material from subfish-zhou/goldbach-lean, revision 9d4c3a4.
 section
@@ -9,12 +25,12 @@ section
 namespace MathlibNt.SieveTheory.LinearSieve
 open Real BoundingSieve
 open scoped Classical
-theorem h2Sieve_mem_foldr_insert_iff {x : ℕ} {P : Finset ℕ} :
+lemma h2Sieve_mem_foldr_insert_iff {x : ℕ} {P : Finset ℕ} :
     ∀ qs : List ℕ, x ∈ qs.foldr insert P ↔ x ∈ P ∨ x ∈ qs
   | [] => by simp
   | q :: qs => by
       rw [List.foldr_cons]
-      simp only [Finset.mem_insert, h2Sieve_mem_foldr_insert_iff qs, List.mem_cons]
+      simp only [inIns, h2Sieve_mem_foldr_insert_iff qs, inCons]
       aesop
 end MathlibNt.SieveTheory.LinearSieve
 end
@@ -27,12 +43,12 @@ section
 namespace MathlibNt.SieveTheory.LinearSieve
 open Real BoundingSieve
 open scoped Classical
-theorem sorted_prefix_prod_eq_filter_ge (s : Finset ℕ) (i : ℕ)
+lemma sorted_prefix_prod_eq_filter_ge (s : Finset ℕ) (i : ℕ)
     (hi : i < (s.sort (· ≥ ·)).length) :
-    (s.filter (fun q => (s.sort (· ≥ ·))[i] ≤ q)).prod id =
+    (s.filter (λ q => (s.sort (· ≥ ·))[i] ≤ q)).prod id =
       ((s.sort (· ≥ ·)).take i).prod * (s.sort (· ≥ ·))[i] := by
   rw [← sorted_prefix_toFinset_eq_filter_ge s i hi]
-  rw [List.prod_toFinset id (Finset.sort_nodup s (· ≥ ·)).take]
+  rw [List.prod_toFinset id (sortND s (· ≥ ·)).take]
   simp only [List.map_id_fun, id_eq]
   rw [← List.take_concat_get hi, List.prod_concat]
 end MathlibNt.SieveTheory.LinearSieve
@@ -46,7 +62,7 @@ section
 namespace MathlibNt.SieveTheory.LinearSieve
 open Real BoundingSieve
 open scoped Classical
-theorem h2Sieve_lt_ceilDiv_iff_mul_lt_nat
+lemma h2Sieve_lt_ceilDiv_iff_mul_lt_nat
     {D c n : ℕ} (hc : 0 < c) :
     n < D ⌈/⌉ c ↔ c * n < D := by
   rw [← not_le, ceilDiv_le_iff_le_mul hc]
@@ -63,7 +79,7 @@ noncomputable section
 open Set Filter MeasureTheory
 open scoped Topology
 namespace MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
-theorem h2Sieve_exists_first_zero_on {H : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+lemma h2Sieve_exists_first_zero_on {H : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hc : ContinuousOn H (Icc a b)) (ha : 0 < H a) (hb : H b ≤ 0) :
     ∃ c ∈ Ioc a b, H c = 0 ∧ ∀ x ∈ Ico a c, 0 < H x := by
   have hex : ∃ x ∈ Icc a b, H x = 0 :=
@@ -76,7 +92,7 @@ theorem h2Sieve_exists_first_zero_on {H : ℝ → ℝ} {a b : ℝ} (hab : a ≤ 
     exact ⟨x, hx, hz⟩
   obtain ⟨c, hcS, hmin⟩ := hcompact.exists_isMinOn hne continuous_id.continuousOn
   have hcz : H c = 0 := hcS.2
-  have hac : a < c := lt_of_le_of_ne hcS.1.1 (by
+  have hac : a < c := leNe hcS.1.1 (by
     intro h
     rw [← h] at hcz
     linarith)
@@ -105,14 +121,14 @@ open MeasureTheory intervalIntegral
 open scoped Classical
 open scoped Asymptotics
 open Internal
-theorem suzuki_supportedPrimes_real_eq_inter_Ico
+lemma suzuki_supportedPrimes_real_eq_inter_Ico
     (S : BoundingSieve) {w z : ℝ} (_hw : 0 ≤ w) (_hz : 0 ≤ z) :
     S.prodPrimes.primeFactors.filter
-        (fun p : ℕ => w ≤ (p : ℝ) ∧ (p : ℝ) < z) =
+        (λ p : ℕ => w ≤ (p : ℝ) ∧ (p : ℝ) < z) =
       S.prodPrimes.primeFactors ∩ Finset.Ico ⌈w⌉₊ ⌈z⌉₊ := by
   ext p
-  simp only [Finset.mem_filter, Finset.mem_inter, Finset.mem_Ico]
-  rw [Nat.ceil_le, Nat.lt_ceil]
+  simp only [inFilt, Finset.mem_inter, Finset.mem_Ico]
+  rw [Nat.ceil_le, ltCeil]
 end MathlibNt.SieveTheory.SwitchingPrinciple
 end
 end
@@ -129,12 +145,12 @@ open MeasureTheory intervalIntegral
 open scoped Classical
 open scoped Asymptotics
 open Internal
-theorem suzuki_supportedPrimes_real_eq_ceil
+lemma suzuki_supportedPrimes_real_eq_ceil
     (S : BoundingSieve) {w z : ℝ} (hw : 0 ≤ w) (hz : 0 ≤ z) :
     S.prodPrimes.primeFactors.filter
-        (fun p : ℕ => w ≤ (p : ℝ) ∧ (p : ℝ) < z) =
+        (λ p : ℕ => w ≤ (p : ℝ) ∧ (p : ℝ) < z) =
       S.prodPrimes.primeFactors.filter
-        (fun p : ℕ => ⌈w⌉₊ ≤ p ∧ p < ⌈z⌉₊) := by
+        (λ p : ℕ => ⌈w⌉₊ ≤ p ∧ p < ⌈z⌉₊) := by
   rw [suzuki_supportedPrimes_real_eq_inter_Ico S hw hz]
   ext p
   simp
@@ -150,7 +166,7 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-theorem h2Sieve_foldr_insert_empty_eq_toFinset : ∀ qs : List ℕ,
+lemma h2Sieve_foldr_insert_empty_eq_toFinset : ∀ qs : List ℕ,
     qs.foldr insert ∅ = qs.toFinset
   | [] => by simp
   | q :: qs => by simp [h2Sieve_foldr_insert_empty_eq_toFinset qs]
@@ -166,15 +182,15 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-theorem ceilDiv_ceilDiv_eq {D a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
+lemma ceilDiv_ceilDiv_eq {D a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     (D ⌈/⌉ a) ⌈/⌉ b = D ⌈/⌉ (a * b) := by
   apply Nat.le_antisymm
   · apply (ceilDiv_le_iff_le_mul hb).2
     apply (ceilDiv_le_iff_le_mul ha).2
-    rw [← mul_assoc]
+    rw [← mulA]
     exact (ceilDiv_le_iff_le_mul (Nat.mul_pos ha hb)).1 le_rfl
   · apply (ceilDiv_le_iff_le_mul (Nat.mul_pos ha hb)).2
-    rw [mul_assoc]
+    rw [mulA]
     exact (ceilDiv_le_iff_le_mul ha).1
       ((ceilDiv_le_iff_le_mul hb).1 le_rfl)
 end MathlibNt.SieveTheory
@@ -190,11 +206,11 @@ open Filter Topology MeasureTheory intervalIntegral Set
 open scoped Interval BigOperators
 open SuzukiFiniteContinuousLayers
 noncomputable section
-theorem integral_upperAdjoint_shift_div_eq_sub
+lemma integral_upperAdjoint_shift_div_eq_sub
     {p : ℝ → ℝ}
     (hp : ∀ t ∈ Set.uIcc (1 : ℝ) 2,
       HasDerivAt p (-p (t + 1) / t) t)
-    (hint : IntervalIntegrable (fun t => p (t + 1) / t) volume 1 2) :
+    (hint : IntervalIntegrable (λ t => p (t + 1) / t) volume 1 2) :
     (∫ t in (1 : ℝ)..2, p (t + 1) / t) = p 1 - p 2 := by
   have hderiv : ∀ t ∈ Set.uIcc (1 : ℝ) 2,
       HasDerivAt (-p) (p (t + 1) / t) t := by
@@ -216,14 +232,14 @@ section
 namespace MathlibNt.SieveTheory
 open Filter Topology MeasureTheory Set
 noncomputable section
-theorem h2Sieve_integrableOn_mul_exp_neg {s : ℝ} (hs : 0 < s) :
-    IntegrableOn (fun x : ℝ => x * Real.exp (-(s * x))) (Ioi 0) := by
-  have hgamma : IntegrableOn (fun u : ℝ => Real.exp (-u) * u) (Ioi 0) := by
+lemma h2Sieve_integrableOn_mul_exp_neg {s : ℝ} (hs : 0 < s) :
+    IntegrableOn (λ x : ℝ => x * exR (-(s * x))) (Ioi 0) := by
+  have hgamma : IntegrableOn (λ u : ℝ => exR (-u) * u) (Ioi 0) := by
     simpa only [show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one] using
       (Real.GammaIntegral_convergent (s := (2 : ℝ)) (by norm_num))
-  have hscaled : IntegrableOn (fun x : ℝ => Real.exp (-(s * x)) * (s * x)) (Ioi 0) := by
+  have hscaled : IntegrableOn (λ x : ℝ => exR (-(s * x)) * (s * x)) (Ioi 0) := by
     exact (integrableOn_Ioi_comp_mul_left_iff
-      (fun u : ℝ => Real.exp (-u) * u) 0 hs).mpr (by simpa using hgamma)
+      (λ u : ℝ => exR (-u) * u) 0 hs).mpr (by simpa using hgamma)
   have h := hscaled.const_mul s⁻¹
   refine h.congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
@@ -242,9 +258,9 @@ open Set Filter
 open scoped Topology
 namespace MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
 open SwitchingPrinciple.SuzukiLemma144KappaOne
-theorem h2Sieve_continuousOn_hat_piecewise {b c : ℝ} {g : ℝ → ℝ}
+lemma h2Sieve_continuousOn_hat_piecewise {b c : ℝ} {g : ℝ → ℝ}
     (hg : ContinuousOn g (Ici b)) (he : c / b ^ 2 = g b) :
-    ContinuousOn (fun s : ℝ => if s ≤ b then c / s ^ 2 else g s) (Ioi 0) := by
+    ContinuousOn (λ s : ℝ => if s ≤ b then c / s ^ 2 else g s) (Ioi 0) := by
   apply ContinuousOn.if
   · intro x hx
     have hxb : x = b := by
@@ -252,7 +268,7 @@ theorem h2Sieve_continuousOn_hat_piecewise {b c : ℝ} {g : ℝ → ℝ}
       simpa only [frontier_Iic, mem_singleton_iff] using this
     simpa [hxb] using he
   · exact (continuousOn_const.div (continuousOn_id.pow 2)
-      (fun x hx => pow_ne_zero 2 (ne_of_gt hx))).mono inter_subset_left
+      (λ x hx => pow_ne_zero 2 (ne_of_gt hx))).mono inter_subset_left
   · apply hg.mono
     intro x hx
     have : x ∈ closure (Ioi b) := by
@@ -273,7 +289,7 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-theorem h2Sieve_upper_ceilDiv_ceilDiv_eq
+lemma h2Sieve_upper_ceilDiv_ceilDiv_eq
     {D a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     (D ⌈/⌉ a) ⌈/⌉ b = D ⌈/⌉ (a * b) := by
   exact MathlibNt.SieveTheory.ceilDiv_ceilDiv_eq ha hb
@@ -289,10 +305,10 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-theorem h2Sieve_upper_euler_factor_ne_zero
+lemma h2Sieve_upper_euler_factor_ne_zero
     (S : BoundingSieve) {p : ℕ} (hp : p ∈ S.prodPrimes.primeFactors) :
     1 - S.nu p ≠ 0 := by
-  have hpprime : p.Prime := Nat.prime_of_mem_primeFactors hp
+  have hpprime : p.Prime := primeFac hp
   have hpdiv : p ∣ S.prodPrimes :=
     (Nat.mem_primeFactors_of_ne_zero S.prodPrimes_ne_zero).mp hp |>.2
   exact ne_of_gt (sub_pos.mpr (S.nu_lt_one_of_prime p hpprime hpdiv))
@@ -308,36 +324,36 @@ namespace MathlibNt.SieveTheory.LinearSieve
 open Real BoundingSieve
 open scoped Classical
 def LowerRosserAdmissibleSet (D : ℕ) (s : Finset ℕ) : Prop :=
-  ∀ p ∈ s, Even ((s.filter (fun q => p ≤ q)).card) →
-    (s.filter (fun q => p ≤ q)).prod id * p ^ 2 < D
+  ∀ p ∈ s, Even ((s.filter (λ q => p ≤ q)).card) →
+    (s.filter (λ q => p ≤ q)).prod id * p ^ 2 < D
 noncomputable def lowerRosserSetWeight (D : ℕ) (s : Finset ℕ) : ℝ :=
   if s.prod id < D ∧ LowerRosserAdmissibleSet D s then
     if Even s.card then 1 else -1
   else 0
-private theorem lowerRosserAdmissibleSet_insert_min_of_even
+private lemma lowerRosserAdmissibleSet_insert_min_of_even
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s)
     (hqmin : ∀ p ∈ s, q ≤ p) (hs : LowerRosserAdmissibleSet D s)
     (heven : Even s.card) :
     LowerRosserAdmissibleSet D (insert q s) := by
   intro p hp hcard
-  obtain hp_eq | hp_s := Finset.mem_insert.mp hp
+  obtain hp_eq | hp_s := inIns.mp hp
   · subst p
-    have hfilter : (insert q s).filter (fun r ↦ q ≤ r) = insert q s :=
-      Finset.filter_eq_self.mpr fun r hr ↦ by
-        obtain rfl | hr_s := Finset.mem_insert.mp hr
+    have hfilter : (insert q s).filter (λ r ↦ q ≤ r) = insert q s :=
+      filtEq.mpr λ r hr ↦ by
+        obtain rfl | hr_s := inIns.mp hr
         · exact le_rfl
         · exact hqmin r hr_s
-    rw [hfilter, Finset.card_insert_of_notMem hqs, Nat.even_add_one] at hcard
+    rw [hfilter, cardIns hqs, evenSucc] at hcard
     exact (hcard heven).elim
   · have hpq : ¬p ≤ q := by
       rw [not_le]
-      exact lt_of_le_of_ne (hqmin p hp_s) (Ne.symm fun h ↦ hqs (h ▸ hp_s))
-    have hfilter : (insert q s).filter (fun r ↦ p ≤ r) =
-        s.filter (fun r ↦ p ≤ r) := by
+      exact leNe (hqmin p hp_s) (Ne.symm λ h ↦ hqs (h ▸ hp_s))
+    have hfilter : (insert q s).filter (λ r ↦ p ≤ r) =
+        s.filter (λ r ↦ p ≤ r) := by
       simp [Finset.filter_insert, hpq]
     rw [hfilter] at hcard ⊢
     exact hs p hp_s hcard
-private theorem lowerRosserAdmissibleSet_of_insert_min
+private lemma lowerRosserAdmissibleSet_of_insert_min
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s)
     (hqmin : ∀ p ∈ s, q ≤ p)
     (hs : LowerRosserAdmissibleSet D (insert q s)) :
@@ -345,13 +361,13 @@ private theorem lowerRosserAdmissibleSet_of_insert_min
   intro p hp hcard
   have hpq : ¬p ≤ q := by
     rw [not_le]
-    exact lt_of_le_of_ne (hqmin p hp) (Ne.symm fun h ↦ hqs (h ▸ hp))
-  have hfilter : (insert q s).filter (fun r ↦ p ≤ r) =
-      s.filter (fun r ↦ p ≤ r) := by
+    exact leNe (hqmin p hp) (Ne.symm λ h ↦ hqs (h ▸ hp))
+  have hfilter : (insert q s).filter (λ r ↦ p ≤ r) =
+      s.filter (λ r ↦ p ≤ r) := by
     simp [Finset.filter_insert, hpq]
   rw [← hfilter] at hcard ⊢
-  exact hs p (Finset.mem_insert_of_mem hp) hcard
-private theorem prod_insert_min_lt_of_lowerRosserAdmissibleSet_even
+  exact hs p (alsoIn hp) hcard
+private lemma prod_insert_min_lt_of_lowerRosserAdmissibleSet_even
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqD : q < D) (hqmin : ∀ p ∈ s, q ≤ p)
     (hs : LowerRosserAdmissibleSet D s) (heven : Even s.card) :
@@ -362,21 +378,21 @@ private theorem prod_insert_min_lt_of_lowerRosserAdmissibleSet_even
   · have hsne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr hs0
     let p := s.min' hsne
     have hp : p ∈ s := Finset.min'_mem s hsne
-    have hpmin : ∀ r ∈ s, p ≤ r := fun r hr ↦ Finset.min'_le s r hr
-    have hfilter : s.filter (fun r ↦ p ≤ r) = s :=
-      Finset.filter_eq_self.mpr hpmin
+    have hpmin : ∀ r ∈ s, p ≤ r := λ r hr ↦ Finset.min'_le s r hr
+    have hfilter : s.filter (λ r ↦ p ≤ r) = s :=
+      filtEq.mpr hpmin
     have htest := hs p hp (by simpa [hfilter] using heven)
     rw [hfilter] at htest
     have hqp2 : q ≤ p ^ 2 := by
       calc
         q ≤ p := hqmin p hp
         _ ≤ p * p := Nat.le_mul_of_pos_right p
-          (lt_of_lt_of_le hqprime.pos (hqmin p hp))
+          (ltLe hqprime.pos (hqmin p hp))
         _ = p ^ 2 := by ring
-    rw [Finset.prod_insert hqs]
-    exact lt_of_le_of_lt (by
-      simpa [mul_comm] using Nat.mul_le_mul_right (s.prod id) hqp2) htest
-theorem lowerRosser_insert_min_active_iff_cube_lt
+    rw [prodIns hqs]
+    exact leLt (by
+      simpa [mulC] using Nat.mul_le_mul_right (s.prod id) hqp2) htest
+lemma lowerRosser_insert_min_active_iff_cube_lt
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ s, q ≤ p) (hodd : ¬Even s.card)
     (hs : s.prod id < D ∧ LowerRosserAdmissibleSet D s) :
@@ -384,39 +400,39 @@ theorem lowerRosser_insert_min_active_iff_cube_lt
         LowerRosserAdmissibleSet D (insert q s) ↔
       s.prod id * q ^ 3 < D := by
   have hfilterq :
-      (insert q s).filter (fun r ↦ q ≤ r) = insert q s :=
-    Finset.filter_eq_self.mpr fun r hr ↦ by
-      obtain rfl | hr_s := Finset.mem_insert.mp hr
+      (insert q s).filter (λ r ↦ q ≤ r) = insert q s :=
+    filtEq.mpr λ r hr ↦ by
+      obtain rfl | hr_s := inIns.mp hr
       · exact le_rfl
       · exact hqmin r hr_s
   have hinsEven : Even (insert q s).card := by
-    rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+    rw [cardIns hqs, evenSucc]
     exact hodd
   constructor
   · intro hins
-    have htest := hins.2 q (Finset.mem_insert_self q s) (by
+    have htest := hins.2 q (insSelf q s) (by
       simpa [hfilterq] using hinsEven)
-    rw [hfilterq, Finset.prod_insert hqs] at htest
-    simpa only [id_eq, pow_succ, mul_assoc, mul_comm, mul_left_comm] using htest
+    rw [hfilterq, prodIns hqs] at htest
+    simpa only [id_eq, pow_succ, mulA, mulC, mulLC] using htest
   · intro hcube
     constructor
-    · rw [Finset.prod_insert hqs]
+    · rw [prodIns hqs]
       have hqle : q ≤ q ^ 3 := by
         exact Nat.le_pow (by norm_num)
-      exact lt_of_le_of_lt
-        (by simpa [mul_comm] using Nat.mul_le_mul_left (s.prod id) hqle)
-        (by simpa [mul_comm] using hcube)
+      exact leLt
+        (by simpa [mulC] using Nat.mul_le_mul_left (s.prod id) hqle)
+        (by simpa [mulC] using hcube)
     · intro p hp hcard
-      obtain rfl | hp_s := Finset.mem_insert.mp hp
-      · rw [hfilterq, Finset.prod_insert hqs]
-        simpa [pow_succ, mul_assoc, mul_comm, mul_left_comm] using hcube
+      obtain rfl | hp_s := inIns.mp hp
+      · rw [hfilterq, prodIns hqs]
+        simpa [pow_succ, mulA, mulC, mulLC] using hcube
       · have hpq : ¬p ≤ q := by
           rw [not_le]
-          exact lt_of_le_of_ne (hqmin p hp_s)
-            (Ne.symm fun h ↦ hqs (h ▸ hp_s))
+          exact leNe (hqmin p hp_s)
+            (Ne.symm λ h ↦ hqs (h ▸ hp_s))
         have hfilter :
-            (insert q s).filter (fun r ↦ p ≤ r) =
-              s.filter (fun r ↦ p ≤ r) := by
+            (insert q s).filter (λ r ↦ p ≤ r) =
+              s.filter (λ r ↦ p ≤ r) := by
           simp [Finset.filter_insert, hpq]
         rw [hfilter] at hcard ⊢
         exact hs.2 p hp_s hcard
@@ -425,7 +441,7 @@ def LowerRosserBoundarySet (D q : ℕ) (s : Finset ℕ) : Prop :=
     s.prod id < D ∧ LowerRosserAdmissibleSet D s ∧
     ¬((insert q s).prod id < D ∧
       LowerRosserAdmissibleSet D (insert q s))
-theorem lowerRosserBoundarySet_iff_cube_le
+lemma lowerRosserBoundarySet_iff_cube_le
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ s, q ≤ p) :
     LowerRosserBoundarySet D q s ↔
@@ -436,7 +452,7 @@ theorem lowerRosserBoundarySet_iff_cube_le
   · rintro ⟨hodd, hsD, hsAdmissible, hins⟩
     refine ⟨hodd, hsD, hsAdmissible, ?_⟩
     rw [← not_lt]
-    exact fun hcube ↦ hins
+    exact λ hcube ↦ hins
       ((lowerRosser_insert_min_active_iff_cube_lt hqs hqprime hqmin hodd
         ⟨hsD, hsAdmissible⟩).mpr hcube)
   · rintro ⟨hodd, hsD, hsAdmissible, hcube⟩
@@ -446,7 +462,7 @@ theorem lowerRosserBoundarySet_iff_cube_le
       (lowerRosser_insert_min_active_iff_cube_lt hqs hqprime hqmin hodd
         ⟨hsD, hsAdmissible⟩).mp hins
     omega
-theorem lowerRosserSetWeight_insert_min_pair
+lemma lowerRosserSetWeight_insert_min_pair
     (nu : ℕ → ℝ) {D q : ℕ} {s : Finset ℕ}
     (hqs : q ∉ s) (hqprime : q.Prime) (hqmin : ∀ p ∈ s, q ≤ p)
     (hodd : ¬Even s.card)
@@ -458,7 +474,7 @@ theorem lowerRosserSetWeight_insert_min_pair
   have hactive := lowerRosser_insert_min_active_iff_cube_lt
     hqs hqprime hqmin hodd hs
   have hinseven : Even (insert q s).card := by
-    rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+    rw [cardIns hqs, evenSucc]
     exact hodd
   by_cases hcube : s.prod id * q ^ 3 < D
   · have hins := hactive.mpr hcube
@@ -472,7 +488,7 @@ theorem lowerRosserSetWeight_insert_min_pair
     ring
   · have hins : ¬((insert q s).prod id < D ∧
         LowerRosserAdmissibleSet D (insert q s)) := by
-      exact fun ha ↦ hcube (hactive.mp ha)
+      exact λ ha ↦ hcube (hactive.mp ha)
     have hboundary : LowerRosserBoundarySet D q s :=
       ⟨hodd, hs.1, hs.2, hins⟩
     have hsprod : ∏ x ∈ s, x < D := by simpa using hs.1
@@ -482,7 +498,7 @@ theorem lowerRosserSetWeight_insert_min_pair
 noncomputable def lowerRosserSetDensitySum
     (nu : ℕ → ℝ) (D : ℕ) (P : Finset ℕ) : ℝ :=
   ∑ s ∈ P.powerset, lowerRosserSetWeight D s * ∏ p ∈ s, nu p
-theorem lowerRosserSetWeight_insert_min_pair_all
+lemma lowerRosserSetWeight_insert_min_pair_all
     (nu : ℕ → ℝ) {D q : ℕ} {s : Finset ℕ}
     (hqs : q ∉ s) (hqprime : q.Prime) (hqD : q < D)
     (hqmin : ∀ p ∈ s, q ≤ p) :
@@ -499,10 +515,10 @@ theorem lowerRosserSetWeight_insert_min_pair_all
           lowerRosserAdmissibleSet_insert_min_of_even
             hqs hqmin hactive.2 heven⟩
       have hodd : ¬Even (insert q s).card := by
-        rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+        rw [cardIns hqs, evenSucc]
         exact not_not_intro heven
       have hboundary : ¬LowerRosserBoundarySet D q s :=
-        fun hb ↦ hb.1 heven
+        λ hb ↦ hb.1 heven
       have hsprod : ∏ x ∈ s, x < D := by simpa using hactive.1
       have hinsprod : ∏ x ∈ insert q s, x < D := by simpa using hins.1
       simp [lowerRosserSetWeight, hsprod, hinsprod, hactive.2, hins.2,
@@ -515,17 +531,17 @@ theorem lowerRosserSetWeight_insert_min_pair_all
       intro ha
       apply hactive
       refine ⟨?_, lowerRosserAdmissibleSet_of_insert_min hqs hqmin ha.2⟩
-      exact lt_of_le_of_lt (by
-        rw [Finset.prod_insert hqs]
+      exact leLt (by
+        rw [prodIns hqs]
         exact Nat.le_mul_of_pos_left (s.prod id) hqprime.pos) ha.1
     have hboundary : ¬LowerRosserBoundarySet D q s :=
-      fun hb ↦ hactive ⟨hb.2.1, hb.2.2.1⟩
+      λ hb ↦ hactive ⟨hb.2.1, hb.2.2.1⟩
     have hactive' : ¬((∏ x ∈ s, x) < D ∧
         LowerRosserAdmissibleSet D s) := by simpa using hactive
     have hins' : ¬((∏ x ∈ insert q s, x) < D ∧
         LowerRosserAdmissibleSet D (insert q s)) := by simpa using hins
     simp [lowerRosserSetWeight, hactive', hins', hboundary]
-theorem lowerRosserSetDensitySum_insert_min
+lemma lowerRosserSetDensitySum_insert_min
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ}
     (hqP : q ∉ P) (hqprime : q.Prime) (hqD : q < D)
     (hqmin : ∀ p ∈ P, q ≤ p) :
@@ -534,73 +550,73 @@ theorem lowerRosserSetDensitySum_insert_min
         nu q * ∑ s ∈ P.powerset.filter (LowerRosserBoundarySet D q),
           ∏ p ∈ s, nu p := by
   unfold lowerRosserSetDensitySum
-  rw [Finset.sum_powerset_insert hqP, ← Finset.sum_add_distrib]
+  rw [Finset.sum_powerset_insert hqP, ← sumAdd]
   calc
     _ = ∑ s ∈ P.powerset,
         (((1 - nu q) * lowerRosserSetWeight D s -
           if LowerRosserBoundarySet D q s then nu q else 0) *
           ∏ p ∈ s, nu p) := by
-      apply Finset.sum_congr rfl
+      apply sumEq rfl
       intro s hs
-      have hsub : s ⊆ P := Finset.mem_powerset.mp hs
-      have hqs : q ∉ s := fun h ↦ hqP (hsub h)
-      rw [Finset.prod_insert hqs]
+      have hsub : s ⊆ P := inPow.mp hs
+      have hqs : q ∉ s := λ h ↦ hqP (hsub h)
+      rw [prodIns hqs]
       calc
         _ = (lowerRosserSetWeight D s +
               nu q * lowerRosserSetWeight D (insert q s)) *
               ∏ p ∈ s, nu p := by ring
         _ = _ := by
           rw [lowerRosserSetWeight_insert_min_pair_all nu hqs hqprime hqD
-            (fun p hp ↦ hqmin p (hsub hp))]
+            (λ p hp ↦ hqmin p (hsub hp))]
     _ = (1 - nu q) *
           ∑ s ∈ P.powerset,
             lowerRosserSetWeight D s * ∏ p ∈ s, nu p -
         nu q * ∑ s ∈ P.powerset.filter (LowerRosserBoundarySet D q),
           ∏ p ∈ s, nu p := by
-      rw [Finset.mul_sum]
+      rw [mulSum]
       simp_rw [sub_mul]
       rw [Finset.sum_sub_distrib]
       congr 1
-      · apply Finset.sum_congr rfl
+      · apply sumEq rfl
         intro s hs
         ring
-      · rw [Finset.sum_filter, Finset.mul_sum]
-        apply Finset.sum_congr rfl
+      · rw [sumFilt, mulSum]
+        apply sumEq rfl
         intro s hs
         split <;> simp_all
 noncomputable def lowerRosserSetRelativeDensity
     (nu : ℕ → ℝ) (D : ℕ) (P : Finset ℕ) : ℝ :=
   lowerRosserSetDensitySum nu D P / ∏ p ∈ P, (1 - nu p)
-theorem lowerRosserSetRelativeDensity_empty
+lemma lowerRosserSetRelativeDensity_empty
     (nu : ℕ → ℝ) {D : ℕ} (hD : 1 < D) :
     lowerRosserSetRelativeDensity nu D ∅ = 1 := by
   simp [lowerRosserSetRelativeDensity, lowerRosserSetDensitySum,
     lowerRosserSetWeight, LowerRosserAdmissibleSet, hD]
-theorem lowerRosserSetDensitySum_insert_min_cube
+lemma lowerRosserSetDensitySum_insert_min_cube
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ}
     (hqP : q ∉ P) (hqprime : q.Prime) (hqD : q < D)
     (hqmin : ∀ p ∈ P, q ≤ p) :
     lowerRosserSetDensitySum nu D (insert q P) =
       (1 - nu q) * lowerRosserSetDensitySum nu D P -
-        nu q * ∑ s ∈ P.powerset.filter (fun s ↦
+        nu q * ∑ s ∈ P.powerset.filter (λ s ↦
           ¬Even s.card ∧ s.prod id < D ∧
             LowerRosserAdmissibleSet D s ∧ D ≤ s.prod id * q ^ 3),
           ∏ p ∈ s, nu p := by
   rw [lowerRosserSetDensitySum_insert_min nu hqP hqprime hqD hqmin]
   have hfilter :
       P.powerset.filter (LowerRosserBoundarySet D q) =
-        P.powerset.filter (fun s ↦
+        P.powerset.filter (λ s ↦
           ¬Even s.card ∧ s.prod id < D ∧
             LowerRosserAdmissibleSet D s ∧ D ≤ s.prod id * q ^ 3) := by
     apply Finset.filter_congr
     intro s hs
-    have hsub : s ⊆ P := Finset.mem_powerset.mp hs
+    have hsub : s ⊆ P := inPow.mp hs
     exact lowerRosserBoundarySet_iff_cube_le
-      (fun h ↦ hqP (hsub h)) hqprime (fun p hp ↦ hqmin p (hsub hp))
+      (λ h ↦ hqP (hsub h)) hqprime (λ p hp ↦ hqmin p (hsub hp))
   rw [hfilter]
 noncomputable def lowerRosserBoundaryMass
     (nu : ℕ → ℝ) (D q : ℕ) (P : Finset ℕ) : ℝ :=
-  ∑ s ∈ P.powerset.filter (fun s ↦
+  ∑ s ∈ P.powerset.filter (λ s ↦
       ¬Even s.card ∧ s.prod id < D ∧
         LowerRosserAdmissibleSet D s ∧ D ≤ s.prod id * q ^ 3),
     ∏ p ∈ s, nu p
@@ -610,7 +626,7 @@ noncomputable def lowerRosserBoundaryAccum
   | q :: qs =>
       (1 - nu q) * lowerRosserBoundaryAccum nu D P qs +
         nu q * lowerRosserBoundaryMass nu D q (qs.foldr insert P)
-theorem lowerRosserSetDensitySum_foldr_insert
+lemma lowerRosserSetDensitySum_foldr_insert
     (nu : ℕ → ℝ) (D : ℕ) (P : Finset ℕ) (qs : List ℕ)
     (hprime : ∀ q ∈ qs, q.Prime)
     (hD : ∀ q ∈ qs, q < D)
@@ -618,12 +634,12 @@ theorem lowerRosserSetDensitySum_foldr_insert
     (hdisjoint : ∀ q ∈ qs, q ∉ P)
     (hbase : ∀ q ∈ qs, ∀ p ∈ P, q ≤ p) :
     lowerRosserSetDensitySum nu D (qs.foldr insert P) =
-      (qs.map (fun q ↦ 1 - nu q)).prod * lowerRosserSetDensitySum nu D P -
+      (qs.map (λ q ↦ 1 - nu q)).prod * lowerRosserSetDensitySum nu D P -
         lowerRosserBoundaryAccum nu D P qs := by
   induction qs with
   | nil => simp [lowerRosserBoundaryAccum]
   | cons q qs ih =>
-      have hord := List.pairwise_cons.mp hordered
+      have hord := pwCons.mp hordered
       have hqnot : q ∉ qs.foldr insert P := by
         rw [h2Sieve_mem_foldr_insert_iff]
         rintro (hqP | hq)
@@ -636,11 +652,11 @@ theorem lowerRosserSetDensitySum_foldr_insert
         · exact hbase q (by simp) p hp
         · exact (hord.1 p hp).le
       have ih' := ih
-        (fun r hr ↦ hprime r (by simp [hr]))
-        (fun r hr ↦ hD r (by simp [hr]))
+        (λ r hr ↦ hprime r (by simp [hr]))
+        (λ r hr ↦ hD r (by simp [hr]))
         hord.2
-        (fun r hr ↦ hdisjoint r (by simp [hr]))
-        (fun r hr p hp ↦ hbase r (by simp [hr]) p hp)
+        (λ r hr ↦ hdisjoint r (by simp [hr]))
+        (λ r hr p hp ↦ hbase r (by simp [hr]) p hp)
       rw [List.foldr_cons,
         lowerRosserSetDensitySum_insert_min_cube nu hqnot
           (hprime q (by simp)) (hD q (by simp)) hqmin,
@@ -655,8 +671,8 @@ namespace MathlibNt.SieveTheory.LinearSieve
 open Real BoundingSieve
 open scoped Classical
 def UpperRosserAdmissibleSet (D : ℕ) (s : Finset ℕ) : Prop :=
-  ∀ p ∈ s, ¬Even ((s.filter (fun q => p ≤ q)).card) →
-    (s.filter (fun q => p ≤ q)).prod id * p ^ 2 < D
+  ∀ p ∈ s, ¬Even ((s.filter (λ q => p ≤ q)).card) →
+    (s.filter (λ q => p ≤ q)).prod id * p ^ 2 < D
 def UpperRosserAdmissible (D d : ℕ) : Prop :=
   UpperRosserAdmissibleSet D d.primeFactors
 noncomputable def upperRosserSetWeight (D : ℕ) (s : Finset ℕ) : ℝ :=
@@ -668,7 +684,7 @@ def UpperRosserBoundarySet (D q : ℕ) (s : Finset ℕ) : Prop :=
     s.prod id < D ∧ UpperRosserAdmissibleSet D s ∧
     ¬((insert q s).prod id < D ∧
       UpperRosserAdmissibleSet D (insert q s))
-theorem upperRosserAdmissibleSet_iff_sorted_prefix_cube_lt
+lemma upperRosserAdmissibleSet_iff_sorted_prefix_cube_lt
     {D : ℕ} {s : Finset ℕ} :
     UpperRosserAdmissibleSet D s ↔
       ∀ i (hi : i < (s.sort (· ≥ ·)).length), Even i →
@@ -679,31 +695,31 @@ theorem upperRosserAdmissibleSet_iff_sorted_prefix_cube_lt
     let p := (s.sort (· ≥ ·))[i]
     have hp : p ∈ s :=
       (Finset.mem_sort (· ≥ ·)).mp (List.getElem_mem hi)
-    have hcard : (s.filter (fun q => p ≤ q)).card = i + 1 :=
+    have hcard : (s.filter (λ q => p ≤ q)).card = i + 1 :=
       sorted_prefix_card_eq_filter_ge s i hi
-    have hodd : ¬Even (s.filter (fun q => p ≤ q)).card := by
+    have hodd : ¬Even (s.filter (λ q => p ≤ q)).card := by
       rw [hcard]
       intro h
-      exact (Nat.even_add_one.mp h) heven
+      exact (evenSucc.mp h) heven
     have htest := hs p hp hodd
     rw [sorted_prefix_prod_eq_filter_ge s i hi] at htest
-    simpa [p, pow_succ, mul_assoc, mul_comm, mul_left_comm] using htest
+    simpa [p, pow_succ, mulA, mulC, mulLC] using htest
   · intro hs p hp hodd
     have hpl : p ∈ s.sort (· ≥ ·) := (Finset.mem_sort (· ≥ ·)).mpr hp
     obtain ⟨i, hi, hip⟩ := List.mem_iff_getElem.mp hpl
-    have hcard : (s.filter (fun q => p ≤ q)).card = i + 1 := by
+    have hcard : (s.filter (λ q => p ≤ q)).card = i + 1 := by
       rw [← hip]
       exact sorted_prefix_card_eq_filter_ge s i hi
     have heven : Even i := by
       by_contra hiOdd
       apply hodd
-      rw [hcard, Nat.even_add_one]
+      rw [hcard, evenSucc]
       exact hiOdd
     have htest := hs i hi heven
     subst p
     rw [sorted_prefix_prod_eq_filter_ge s i hi]
-    simpa [pow_succ, mul_assoc, mul_comm, mul_left_comm] using htest
-theorem lowerRosserAdmissibleSet_iff_sorted_prefix_cube_lt
+    simpa [pow_succ, mulA, mulC, mulLC] using htest
+lemma lowerRosserAdmissibleSet_iff_sorted_prefix_cube_lt
     {D : ℕ} {s : Finset ℕ} :
     LowerRosserAdmissibleSet D s ↔
       ∀ i (hi : i < (s.sort (· ≥ ·)).length), ¬Even i →
@@ -714,33 +730,33 @@ theorem lowerRosserAdmissibleSet_iff_sorted_prefix_cube_lt
     let p := (s.sort (· ≥ ·))[i]
     have hp : p ∈ s :=
       (Finset.mem_sort (· ≥ ·)).mp (List.getElem_mem hi)
-    have hcard : (s.filter (fun q => p ≤ q)).card = i + 1 :=
+    have hcard : (s.filter (λ q => p ≤ q)).card = i + 1 :=
       sorted_prefix_card_eq_filter_ge s i hi
-    have heven : Even (s.filter (fun q => p ≤ q)).card := by
-      rw [hcard, Nat.even_add_one]
+    have heven : Even (s.filter (λ q => p ≤ q)).card := by
+      rw [hcard, evenSucc]
       exact hodd
     have htest := hs p hp heven
     rw [sorted_prefix_prod_eq_filter_ge s i hi] at htest
-    simpa [p, pow_succ, mul_assoc, mul_comm, mul_left_comm] using htest
+    simpa [p, pow_succ, mulA, mulC, mulLC] using htest
   · intro hs p hp heven
     have hpl : p ∈ s.sort (· ≥ ·) := (Finset.mem_sort (· ≥ ·)).mpr hp
     obtain ⟨i, hi, hip⟩ := List.mem_iff_getElem.mp hpl
-    have hcard : (s.filter (fun q => p ≤ q)).card = i + 1 := by
+    have hcard : (s.filter (λ q => p ≤ q)).card = i + 1 := by
       rw [← hip]
       exact sorted_prefix_card_eq_filter_ge s i hi
     have hodd : ¬Even i := by
-      rw [hcard, Nat.even_add_one] at heven
+      rw [hcard, evenSucc] at heven
       exact heven
     have htest := hs i hi hodd
     subst p
     rw [sorted_prefix_prod_eq_filter_ge s i hi]
-    simpa [pow_succ, mul_assoc, mul_comm, mul_left_comm] using htest
+    simpa [pow_succ, mulA, mulC, mulLC] using htest
 def LowerRosserBoundaryChain (D q : ℕ) (l : List ℕ) : Prop :=
   l.SortedGT ∧ ¬Even l.length ∧ l.prod < D ∧
     (∀ i : Fin l.length, ¬Even i.val →
       (l.take i.val).prod * (l.get i) ^ 3 < D) ∧
     D ≤ l.prod * q ^ 3
-theorem lowerRosserBoundarySet_iff_sorted_chain
+lemma lowerRosserBoundarySet_iff_sorted_chain
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ s, q ≤ p) :
     LowerRosserBoundarySet D q s ↔
@@ -748,7 +764,7 @@ theorem lowerRosserBoundarySet_iff_sorted_chain
   rw [lowerRosserBoundarySet_iff_cube_le hqs hqprime hqmin]
   have hprod : (s.sort (· ≥ ·)).prod = s.prod id := by
     simpa using
-      (List.prod_toFinset id (Finset.sort_nodup s (· ≥ ·))).symm
+      (List.prod_toFinset id (sortND s (· ≥ ·))).symm
   constructor
   · rintro ⟨hodd, hprodD, hadm, hcube⟩
     refine ⟨Finset.sortedGT_sort s, ?_, ?_, ?_, ?_⟩
@@ -771,7 +787,7 @@ def UpperRosserBoundaryChain (D q : ℕ) (l : List ℕ) : Prop :=
     (∀ i : Fin l.length, Even i.val →
       (l.take i.val).prod * (l.get i) ^ 3 < D) ∧
     D ≤ l.prod * q ^ 3
-theorem lowerRosserBoundaryChain_singleton_iff {D q p : ℕ} :
+lemma lowerRosserBoundaryChain_singleton_iff {D q p : ℕ} :
     LowerRosserBoundaryChain D q [p] ↔
       p < D ∧ D ≤ p * q ^ 3 := by
   constructor
@@ -779,13 +795,11 @@ theorem lowerRosserBoundaryChain_singleton_iff {D q p : ℕ} :
     simpa using And.intro hprod hterminal
   · rintro ⟨hpD, hterminal⟩
     refine ⟨?_, by simp, by simpa using hpD, ?_, by simpa using hterminal⟩
-    · intro i j hij
-      fin_cases i; fin_cases j
-      simp at hij
+    · simp [gtPair]
     · intro i hiOdd
       fin_cases i
       simp at hiOdd
-theorem lowerRosserBoundaryChain_cons_cons_iff
+lemma lowerRosserBoundaryChain_cons_cons_iff
     {D q p₀ p₁ : ℕ} {xs : List ℕ} (hp₀ : 0 < p₀) (hp₁ : 0 < p₁) :
     LowerRosserBoundaryChain D q (p₀ :: p₁ :: xs) ↔
       p₁ < p₀ ∧ (∀ p ∈ xs, p < p₁) ∧ p₀ * p₁ ^ 3 < D ∧
@@ -793,15 +807,15 @@ theorem lowerRosserBoundaryChain_cons_cons_iff
   have hc : 0 < p₀ * p₁ := Nat.mul_pos hp₀ hp₁
   constructor
   · rintro ⟨hsorted, hodd, hprod, hprefix, hterminal⟩
-    have hpw := List.sortedGT_iff_pairwise.mp hsorted
-    simp only [List.pairwise_cons] at hpw
+    have hpw := gtPair.mp hsorted
+    simp only [pwCons] at hpw
     refine ⟨hpw.1 p₁ (by simp), hpw.2.1, ?_, ?_⟩
     · have h := hprefix ⟨1, by simp⟩ (by norm_num)
       simpa using h
-    · refine ⟨List.sortedGT_iff_pairwise.mpr hpw.2.2, ?_, ?_, ?_, ?_⟩
+    · refine ⟨gtPair.mpr hpw.2.2, ?_, ?_, ?_, ?_⟩
       · simpa [Nat.even_add] using hodd
       · apply (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).2
-        simpa [mul_assoc] using hprod
+        simpa [mulA] using hprod
       · intro i hiOdd
         let j : Fin (p₀ :: p₁ :: xs).length :=
           ⟨i.val + 2, by simp⟩
@@ -809,23 +823,23 @@ theorem lowerRosserBoundaryChain_cons_cons_iff
           simpa [j, Nat.even_add] using hiOdd
         have h := hprefix j hjOdd
         apply (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).2
-        simpa [j, mul_assoc] using h
+        simpa [j, mulA] using h
       · apply (ceilDiv_le_iff_le_mul hc).2
-        simpa [mul_assoc] using hterminal
+        simpa [mulA] using hterminal
   · rintro ⟨h10, hxs1, hhead, hsorted, hodd, hprod, hprefix, hterminal⟩
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [List.sortedGT_iff_pairwise, List.pairwise_cons, List.pairwise_cons,
-        ← List.sortedGT_iff_pairwise]
+    · rw [gtPair, pwCons, pwCons,
+        ← gtPair]
       constructor
       · intro p hp
-        simp only [List.mem_cons] at hp
+        simp only [inCons] at hp
         rcases hp with rfl | hp
         · exact h10
         · exact (hxs1 p hp).trans h10
       · exact ⟨hxs1, hsorted⟩
     · simpa [Nat.even_add] using hodd
     · have h := (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).1 hprod
-      simpa [mul_assoc] using h
+      simpa [mulA] using h
     · intro i hiOdd
       rcases i with ⟨i, hi⟩
       cases i with
@@ -838,14 +852,14 @@ theorem lowerRosserBoundaryChain_cons_cons_iff
               have hjOdd : ¬Even j.val := by
                 simpa [j, Nat.even_add] using hiOdd
               have h := (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).1 (hprefix j hjOdd)
-              simpa [j, mul_assoc] using h
+              simpa [j, mulA] using h
     · have h := (ceilDiv_le_iff_le_mul hc).1 hterminal
-      simpa [mul_assoc] using h
+      simpa [mulA] using h
 noncomputable def lowerRosserBoundaryChains
     (D q : ℕ) (P : Finset ℕ) : Finset (List ℕ) :=
   (P.powerset.filter (LowerRosserBoundarySet D q)).image
-    (fun s => s.sort (· ≥ ·))
-theorem mem_lowerRosserBoundaryChains_iff
+    (λ s => s.sort (· ≥ ·))
+lemma mem_lowerRosserBoundaryChains_iff
     {D q : ℕ} {P : Finset ℕ} (hqs : q ∉ P) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ P, q ≤ p) {l : List ℕ} :
     l ∈ lowerRosserBoundaryChains D q P ↔
@@ -853,47 +867,47 @@ theorem mem_lowerRosserBoundaryChains_iff
         LowerRosserBoundaryChain D q l := by
   constructor
   · intro hl
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hl
-    have hup := Finset.mem_filter.mp hu
-    refine ⟨Finset.sort_nodup u (· ≥ ·), Finset.sortedGT_sort u, ?_, ?_⟩
-    · simpa using Finset.mem_powerset.mp hup.1
+    obtain ⟨u, hu, rfl⟩ := inImg.mp hl
+    have hup := inFilt.mp hu
+    refine ⟨sortND u (· ≥ ·), Finset.sortedGT_sort u, ?_, ?_⟩
+    · simpa using inPow.mp hup.1
     · exact (lowerRosserBoundarySet_iff_sorted_chain
-        (fun hqu => hqs (Finset.mem_powerset.mp hup.1 hqu)) hqprime
-        (fun p hp => hqmin p (Finset.mem_powerset.mp hup.1 hp))).mp hup.2
+        (λ hqu => hqs (inPow.mp hup.1 hqu)) hqprime
+        (λ p hp => hqmin p (inPow.mp hup.1 hp))).mp hup.2
   · rintro ⟨hnodup, hsorted, hsub, hchain⟩
     let u := l.toFinset
     have hsort : u.sort (· ≥ ·) = l :=
       (List.toFinset_sort (r := (· ≥ ·)) hnodup).mpr
         hsorted.sortedGE.pairwise
-    apply Finset.mem_image.mpr
+    apply inImg.mpr
     refine ⟨u, ?_, hsort⟩
-    rw [Finset.mem_filter, Finset.mem_powerset]
+    rw [inFilt, inPow]
     refine ⟨hsub, ?_⟩
     apply (lowerRosserBoundarySet_iff_sorted_chain
-      (fun hqu => hqs (hsub hqu)) hqprime
-      (fun p hp => hqmin p (hsub hp))).mpr
+      (λ hqu => hqs (hsub hqu)) hqprime
+      (λ p hp => hqmin p (hsub hp))).mpr
     rw [hsort]
     exact hchain
-theorem sum_lowerRosserBoundary_eq_sum_chains
+lemma sum_lowerRosserBoundary_eq_sum_chains
     (D q : ℕ) (P : Finset ℕ) (w : ℕ → ℝ) :
     ∑ u ∈ P.powerset.filter (LowerRosserBoundarySet D q),
         ∏ p ∈ u, w p =
       ∑ l ∈ lowerRosserBoundaryChains D q P, (l.map w).prod := by
   rw [lowerRosserBoundaryChains, Finset.sum_image]
-  · apply Finset.sum_congr rfl
+  · apply sumEq rfl
     intro u hu
-    simpa using List.prod_toFinset w (Finset.sort_nodup u (· ≥ ·))
+    simpa using List.prod_toFinset w (sortND u (· ≥ ·))
   · intro u hu v hv huv
     have := congrArg List.toFinset huv
     simpa using this
-theorem lowerRosserBoundaryChains_exists_unique_depth
+lemma lowerRosserBoundaryChains_exists_unique_depth
     {D q : ℕ} {P : Finset ℕ} {l : List ℕ}
     (hl : l ∈ lowerRosserBoundaryChains D q P) :
     ∃! k : ℕ, l.length = 2 * k + 1 := by
   have hodd : ¬Even l.length := by
     unfold lowerRosserBoundaryChains at hl
-    obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hl
-    simpa using (Finset.mem_filter.mp hs).2.1
+    obtain ⟨s, hs, rfl⟩ := inImg.mp hl
+    simpa using (inFilt.mp hs).2.1
   obtain ⟨k, hk⟩ := Nat.not_even_iff_odd.mp hodd
   refine ⟨k, hk, ?_⟩
   intro j hj
@@ -901,23 +915,23 @@ theorem lowerRosserBoundaryChains_exists_unique_depth
 noncomputable def lowerRosserBoundaryChainsFixedPairDepth0Density
     (nu : ℕ → ℝ) (D q : ℕ) (P : Finset ℕ) (k : ℕ) : ℝ :=
   ∑ l ∈ (lowerRosserBoundaryChains D q P).filter
-      (fun l => l.length = 2 * k + 1),
+      (λ l => l.length = 2 * k + 1),
     (l.map nu).prod
-theorem lowerRosserBoundaryChainsFixedPairDepth0Density_zero
+lemma lowerRosserBoundaryChainsFixedPairDepth0Density_zero
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ}
     (hqs : q ∉ P) (hqprime : q.Prime) (hqmin : ∀ p ∈ P, q ≤ p) :
     lowerRosserBoundaryChainsFixedPairDepth0Density nu D q P 0 =
-      ∑ p ∈ P.filter (fun p => p < D ∧ D ≤ p * q ^ 3), nu p := by
+      ∑ p ∈ P.filter (λ p => p < D ∧ D ≤ p * q ^ 3), nu p := by
   classical
   have hcarrier :
       (lowerRosserBoundaryChains D q P).filter
-          (fun l => l.length = 2 * 0 + 1) =
-        (P.filter (fun p => p < D ∧ D ≤ p * q ^ 3)).image
-          (fun p => [p]) := by
+          (λ l => l.length = 2 * 0 + 1) =
+        (P.filter (λ p => p < D ∧ D ≤ p * q ^ 3)).image
+          (λ p => [p]) := by
     ext l
     constructor
     · intro hl
-      have hparts := Finset.mem_filter.mp hl
+      have hparts := inFilt.mp hl
       have hlen : l.length = 1 := by simpa using hparts.2
       have hshape : ∃ p, l = [p] := by
         cases l with
@@ -928,15 +942,15 @@ theorem lowerRosserBoundaryChainsFixedPairDepth0Density_zero
             | cons p' tail' => simp at hlen
       obtain ⟨p, rfl⟩ := hshape
       have hmem := (mem_lowerRosserBoundaryChains_iff hqs hqprime hqmin).1 hparts.1
-      apply Finset.mem_image.mpr
+      apply inImg.mpr
       refine ⟨p, ?_, rfl⟩
-      apply Finset.mem_filter.mpr
+      apply inFilt.mpr
       refine ⟨hmem.2.2.1 (by simp), ?_⟩
       exact lowerRosserBoundaryChain_singleton_iff.mp hmem.2.2.2
     · intro hl
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hl
-      have hp' := Finset.mem_filter.mp hp
-      apply Finset.mem_filter.mpr
+      obtain ⟨p, hp, rfl⟩ := inImg.mp hl
+      have hp' := inFilt.mp hp
+      apply inFilt.mpr
       refine ⟨(mem_lowerRosserBoundaryChains_iff hqs hqprime hqmin).2 ?_, by simp⟩
       have hchain := lowerRosserBoundaryChain_singleton_iff.mpr hp'.2
       refine ⟨by simp, hchain.1, ?_, hchain⟩
@@ -946,22 +960,22 @@ theorem lowerRosserBoundaryChainsFixedPairDepth0Density_zero
   · simp
   · intro p hp r hr hpr
     simpa using hpr
-theorem mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
+lemma mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
     {D q : ℕ} {P : Finset ℕ} (hqs : q ∉ P)
     (hqprime : q.Prime) (hprime : ∀ p ∈ P, p.Prime)
     (hqmin : ∀ p ∈ P, q ≤ p) {l : List ℕ} (k : ℕ) :
     l ∈ (lowerRosserBoundaryChains D q P).filter
-          (fun l => l.length = 2 * (k + 1) + 1) ↔
+          (λ l => l.length = 2 * (k + 1) + 1) ↔
       ∃ p₀ ∈ P, ∃ p₁ ∈ P, p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D ∧
         ∃ xs, l = p₀ :: p₁ :: xs ∧
           xs ∈ (lowerRosserBoundaryChains (D ⌈/⌉ (p₀ * p₁)) q
-            (P.filter (fun p => p < p₁))).filter
-              (fun xs => xs.length = 2 * k + 1) := by
+            (P.filter (λ p => p < p₁))).filter
+              (λ xs => xs.length = 2 * k + 1) := by
   constructor
   · intro hl
     have hmem := (mem_lowerRosserBoundaryChains_iff hqs hqprime hqmin).1
-      (Finset.mem_filter.mp hl).1
-    have hlen := (Finset.mem_filter.mp hl).2
+      (inFilt.mp hl).1
+    have hlen := (inFilt.mp hl).2
     cases l with
     | nil => simp at hlen
     | cons p₀ tail =>
@@ -975,15 +989,15 @@ theorem mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
             have hrec := (lowerRosserBoundaryChain_cons_cons_iff
               (hprime p₀ hp₀P).pos (hprime p₁ hp₁P).pos).1 hmem.2.2.2
             refine ⟨p₀, hp₀P, p₁, hp₁P, hrec.1, hrec.2.2.1, xs, rfl, ?_⟩
-            apply Finset.mem_filter.mpr
+            apply inFilt.mpr
             refine ⟨(mem_lowerRosserBoundaryChains_iff ?_ hqprime ?_).2 ?_, ?_⟩
             · intro hq
-              exact hqs (Finset.mem_filter.mp hq).1
+              exact hqs (inFilt.mp hq).1
             · intro p hp
-              exact hqmin p (Finset.mem_filter.mp hp).1
+              exact hqmin p (inFilt.mp hp).1
             · refine ⟨hmem.1.of_cons.of_cons, hrec.2.2.2.1, ?_, hrec.2.2.2⟩
               intro p hp
-              exact Finset.mem_filter.mpr
+              exact inFilt.mpr
                 ⟨hmem.2.2.1 (by simp [hp]), hrec.2.1 p (by simpa using hp)⟩
             · simp only [List.length_cons] at hlen
               omega
@@ -991,79 +1005,79 @@ theorem mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
     have hxsMem := (mem_lowerRosserBoundaryChains_iff
       (by
         intro hq
-        exact hqs (Finset.mem_filter.mp hq).1)
+        exact hqs (inFilt.mp hq).1)
       hqprime
-      (fun p hp => hqmin p (Finset.mem_filter.mp hp).1)).1
-        (Finset.mem_filter.mp hxs).1
+      (λ p hp => hqmin p (inFilt.mp hp).1)).1
+        (inFilt.mp hxs).1
     have hxslt : ∀ p ∈ xs, p < p₁ := by
       intro p hp
-      exact (Finset.mem_filter.mp (hxsMem.2.2.1 (by simpa using hp))).2
+      exact (inFilt.mp (hxsMem.2.2.1 (by simpa using hp))).2
     have hchain : LowerRosserBoundaryChain D q (p₀ :: p₁ :: xs) :=
       (lowerRosserBoundaryChain_cons_cons_iff
         (hprime p₀ hp₀P).pos (hprime p₁ hp₁P).pos).2
           ⟨h10, hxslt, hhead, hxsMem.2.2.2⟩
-    apply Finset.mem_filter.mpr
+    apply inFilt.mpr
     refine ⟨(mem_lowerRosserBoundaryChains_iff hqs hqprime hqmin).2 ?_, ?_⟩
     · refine ⟨?_, hchain.1, ?_, hchain⟩
       · simp only [List.nodup_cons]
         constructor
         · intro hp₀
-          simp only [List.mem_cons] at hp₀
+          simp only [inCons] at hp₀
           rcases hp₀ with rfl | hp₀
-          · exact (Nat.ne_of_gt h10) rfl
-          · exact (Nat.ne_of_gt ((hxslt p₀ hp₀).trans h10)) rfl
+          · exact (natNe h10) rfl
+          · exact (natNe ((hxslt p₀ hp₀).trans h10)) rfl
         · constructor
-          · exact fun hp₁ => (Nat.ne_of_gt (hxslt p₁ hp₁)) rfl
+          · exact λ hp₁ => (natNe (hxslt p₁ hp₁)) rfl
           · exact hxsMem.1
       · intro p hp
-        simp only [List.mem_toFinset, List.mem_cons] at hp
+        simp only [List.mem_toFinset, inCons] at hp
         rcases hp with rfl | rfl | hp
         · exact hp₀P
         · exact hp₁P
-        · exact (Finset.mem_filter.mp (hxsMem.2.2.1 (by simpa using hp))).1
-    · have hlen := (Finset.mem_filter.mp hxs).2
+        · exact (inFilt.mp (hxsMem.2.2.1 (by simpa using hp))).1
+    · have hlen := (inFilt.mp hxs).2
       simp only [List.length_cons]
       omega
-theorem lowerRosserBoundaryChainsFixedPairDepth0Density_succ
+lemma lowerRosserBoundaryChainsFixedPairDepth0Density_succ
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ} (hqs : q ∉ P)
     (hqprime : q.Prime) (hprime : ∀ p ∈ P, p.Prime)
     (hqmin : ∀ p ∈ P, q ≤ p) (k : ℕ) :
     lowerRosserBoundaryChainsFixedPairDepth0Density nu D q P (k + 1) =
       ∑ p₀ ∈ P,
-        ∑ p₁ ∈ P.filter (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+        ∑ p₁ ∈ P.filter (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
           nu p₀ * nu p₁ *
             lowerRosserBoundaryChainsFixedPairDepth0Density nu
-              (D ⌈/⌉ (p₀ * p₁)) q (P.filter (fun p => p < p₁)) k := by
+              (D ⌈/⌉ (p₀ * p₁)) q (P.filter (λ p => p < p₁)) k := by
   classical
   let A := (lowerRosserBoundaryChains D q P).filter
-    (fun l => l.length = 2 * (k + 1) + 1)
+    (λ l => l.length = 2 * (k + 1) + 1)
   let B : Finset (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) :=
-    P.sigma fun p₀ =>
-      (P.filter (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D)).sigma fun p₁ =>
+    P.sigma λ p₀ =>
+      (P.filter (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D)).sigma λ p₁ =>
         (lowerRosserBoundaryChains (D ⌈/⌉ (p₀ * p₁)) q
-          (P.filter (fun p => p < p₁))).filter
-            (fun xs => xs.length = 2 * k + 1)
-  let encode : List ℕ → (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) := fun l =>
+          (P.filter (λ p => p < p₁))).filter
+            (λ xs => xs.length = 2 * k + 1)
+  let encode : List ℕ → (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) := λ l =>
     match l with
     | p₀ :: p₁ :: xs => ⟨p₀, ⟨p₁, xs⟩⟩
     | _ => ⟨0, ⟨0, []⟩⟩
-  let decode : (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) → List ℕ := fun b =>
+  let decode : (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) → List ℕ := λ b =>
     b.1 :: b.2.1 :: b.2.2
   have hsum :
       ∑ l ∈ A, (l.map nu).prod =
         ∑ b ∈ B, nu b.1 * nu b.2.1 * (b.2.2.map nu).prod := by
-    apply Finset.sum_bij' (fun l _ => encode l) (fun b _ => decode b)
+    apply Finset.sum_bij' (λ l _ => encode l) (λ b _ => decode b)
     · intro l hl
       have hdecomp := (mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
         hqs hqprime hprime hqmin k).1 (by simpa [A] using hl)
       rcases hdecomp with ⟨p₀, hp₀, p₁, hp₁, h10, hhead, xs, rfl, hxs⟩
       simpa [encode, B, h10, hhead, hp₀, hp₁] using hxs
     · rintro ⟨p₀, p₁, xs⟩ hb
-      simp only [B, Finset.mem_sigma, Finset.mem_filter] at hb
+      simp only [B, Finset.mem_sigma, inFilt] at hb
       exact (mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
         hqs hqprime hprime hqmin k).2
           ⟨p₀, hb.1, p₁, hb.2.1.1, hb.2.1.2.1, hb.2.1.2.2,
-            xs, rfl, Finset.mem_filter.mpr hb.2.2⟩
+            xs, rfl, inFilt.mpr hb.2.2⟩
     · intro l hl
       have hdecomp := (mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
         hqs hqprime hprime hqmin k).1 (by simpa [A] using hl)
@@ -1075,13 +1089,13 @@ theorem lowerRosserBoundaryChainsFixedPairDepth0Density_succ
       have hdecomp := (mem_lowerRosserBoundaryChains_fixedPairDepth0_succ_iff
         hqs hqprime hprime hqmin k).1 (by simpa [A] using hl)
       rcases hdecomp with ⟨p₀, hp₀, p₁, hp₁, h10, hhead, xs, rfl, hxs⟩
-      simp [encode, mul_assoc]
+      simp [encode, mulA]
   rw [lowerRosserBoundaryChainsFixedPairDepth0Density]
   change ∑ l ∈ A, (l.map nu).prod = _
   rw [hsum]
   simp only [B, Finset.sum_sigma]
-  simp_rw [lowerRosserBoundaryChainsFixedPairDepth0Density, Finset.mul_sum]
-theorem upperRosserBoundaryChain_cons_cons_iff
+  simp_rw [lowerRosserBoundaryChainsFixedPairDepth0Density, mulSum]
+lemma upperRosserBoundaryChain_cons_cons_iff
     {D q p₀ p₁ : ℕ} {xs : List ℕ} (hp₀ : 0 < p₀) (hp₁ : 0 < p₁) :
     UpperRosserBoundaryChain D q (p₀ :: p₁ :: xs) ↔
       p₁ < p₀ ∧ (∀ p ∈ xs, p < p₁) ∧ p₀ ^ 3 < D ∧
@@ -1089,38 +1103,38 @@ theorem upperRosserBoundaryChain_cons_cons_iff
   have hc : 0 < p₀ * p₁ := Nat.mul_pos hp₀ hp₁
   constructor
   · rintro ⟨hsorted, heven, hprod, hprefix, hterminal⟩
-    have hpw := List.sortedGT_iff_pairwise.mp hsorted
-    simp only [List.pairwise_cons] at hpw
+    have hpw := gtPair.mp hsorted
+    simp only [pwCons] at hpw
     refine ⟨hpw.1 p₁ (by simp), hpw.2.1, ?_, ?_⟩
     · have h := hprefix ⟨0, by simp⟩ (by simp)
       simpa using h
-    · refine ⟨List.sortedGT_iff_pairwise.mpr hpw.2.2, ?_, ?_, ?_, ?_⟩
+    · refine ⟨gtPair.mpr hpw.2.2, ?_, ?_, ?_, ?_⟩
       · simpa [Nat.even_add] using heven
       · apply (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).2
-        simpa [mul_assoc] using hprod
+        simpa [mulA] using hprod
       · intro i hiEven
         let j : Fin (p₀ :: p₁ :: xs).length :=
           ⟨i.val + 2, by simp⟩
         have hjEven : Even j.val := hiEven.add (by norm_num)
         have h := hprefix j hjEven
         apply (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).2
-        simpa [j, mul_assoc] using h
+        simpa [j, mulA] using h
       · apply (ceilDiv_le_iff_le_mul hc).2
-        simpa [mul_assoc] using hterminal
+        simpa [mulA] using hterminal
   · rintro ⟨h10, hxs1, hhead, hsorted, heven, hprod, hprefix, hterminal⟩
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [List.sortedGT_iff_pairwise, List.pairwise_cons, List.pairwise_cons,
-        ← List.sortedGT_iff_pairwise]
+    · rw [gtPair, pwCons, pwCons,
+        ← gtPair]
       constructor
       · intro p hp
-        simp only [List.mem_cons] at hp
+        simp only [inCons] at hp
         rcases hp with rfl | hp
         · exact h10
         · exact (hxs1 p hp).trans h10
       · exact ⟨hxs1, hsorted⟩
     · simpa [Nat.even_add] using heven
     · have h := (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).1 hprod
-      simpa [mul_assoc] using h
+      simpa [mulA] using h
     · intro i hiEven
       rcases i with ⟨i, hi⟩
       cases i with
@@ -1133,9 +1147,9 @@ theorem upperRosserBoundaryChain_cons_cons_iff
               have hjEven : Even j.val := by
                 simpa [j, Nat.even_add] using hiEven
               have h := (h2Sieve_lt_ceilDiv_iff_mul_lt_nat hc).1 (hprefix j hjEven)
-              simpa [j, mul_assoc] using h
+              simpa [j, mulA] using h
     · have h := (ceilDiv_le_iff_le_mul hc).1 hterminal
-      simpa [mul_assoc] using h
+      simpa [mulA] using h
 end MathlibNt.SieveTheory.LinearSieve
 end
 section
@@ -1145,12 +1159,12 @@ open scoped Classical
 noncomputable def upperRosserSetDensitySum
     (nu : ℕ → ℝ) (D : ℕ) (P : Finset ℕ) : ℝ :=
   ∑ s ∈ P.powerset, upperRosserSetWeight D s * ∏ p ∈ s, nu p
-theorem upperRosserSetDensitySum_empty
+lemma upperRosserSetDensitySum_empty
     (nu : ℕ → ℝ) {D : ℕ} (hD : 1 < D) :
     upperRosserSetDensitySum nu D ∅ = 1 := by
   simp [upperRosserSetDensitySum, upperRosserSetWeight,
     UpperRosserAdmissibleSet, hD]
-theorem upperRosserSetDensitySum_insert
+lemma upperRosserSetDensitySum_insert
     (nu : ℕ → ℝ) (D q : ℕ) (P : Finset ℕ) (hq : q ∉ P) :
     upperRosserSetDensitySum nu D (insert q P) =
       ∑ s ∈ P.powerset,
@@ -1162,54 +1176,54 @@ theorem upperRosserSetDensitySum_insert
     rw [Finset.disjoint_left]
     intro s hs hsi
     have hqs : q ∉ s :=
-      fun h ↦ hq (Finset.mem_powerset.mp hs h)
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hsi
-    exact hqs (Finset.mem_insert_self q u)
+      λ h ↦ hq (inPow.mp hs h)
+    obtain ⟨u, hu, rfl⟩ := inImg.mp hsi
+    exact hqs (insSelf q u)
   have hinj :
       Set.InjOn (insert q) (↑P.powerset : Set (Finset ℕ)) := by
     intro s hs u hu hsu
     have hqs : q ∉ s :=
-      fun h ↦ hq (Finset.mem_powerset.mp hs h)
+      λ h ↦ hq (inPow.mp hs h)
     have hqu : q ∉ u :=
-      fun h ↦ hq (Finset.mem_powerset.mp hu h)
-    have heq := congrArg (fun v : Finset ℕ ↦ v.erase q) hsu
+      λ h ↦ hq (inPow.mp hu h)
+    have heq := congrArg (λ v : Finset ℕ ↦ v.erase q) hsu
     simpa [Finset.erase_insert, hqs, hqu] using heq
   unfold upperRosserSetDensitySum
   rw [Finset.powerset_insert, Finset.sum_union hdis,
-    Finset.sum_image hinj, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+    Finset.sum_image hinj, ← sumAdd]
+  apply sumEq rfl
   intro s hs
   have hqs : q ∉ s :=
-    fun h ↦ hq (Finset.mem_powerset.mp hs h)
-  rw [Finset.prod_insert hqs]
+    λ h ↦ hq (inPow.mp hs h)
+  rw [prodIns hqs]
   ring
-private theorem upperRosserAdmissibleSet_insert_min_of_odd
+private lemma upperRosserAdmissibleSet_insert_min_of_odd
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s)
     (hqmin : ∀ p ∈ s, q ≤ p) (hs : UpperRosserAdmissibleSet D s)
     (hodd : ¬Even s.card) :
     UpperRosserAdmissibleSet D (insert q s) := by
   intro p hp hcard
-  obtain hp_eq | hp_s := Finset.mem_insert.mp hp
+  obtain hp_eq | hp_s := inIns.mp hp
   · subst p
-    have hfilter : (insert q s).filter (fun r ↦ q ≤ r) = insert q s :=
-      Finset.filter_eq_self.mpr fun r hr ↦ by
-        obtain rfl | hr_s := Finset.mem_insert.mp hr
+    have hfilter : (insert q s).filter (λ r ↦ q ≤ r) = insert q s :=
+      filtEq.mpr λ r hr ↦ by
+        obtain rfl | hr_s := inIns.mp hr
         · exact le_rfl
         · exact hqmin r hr_s
     have hinsEven : Even (insert q s).card := by
-      rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+      rw [cardIns hqs, evenSucc]
       exact hodd
     rw [hfilter] at hcard
     exact (hcard hinsEven).elim
   · have hpq : ¬p ≤ q := by
       rw [not_le]
-      exact lt_of_le_of_ne (hqmin p hp_s) (Ne.symm fun h ↦ hqs (h ▸ hp_s))
-    have hfilter : (insert q s).filter (fun r ↦ p ≤ r) =
-        s.filter (fun r ↦ p ≤ r) := by
+      exact leNe (hqmin p hp_s) (Ne.symm λ h ↦ hqs (h ▸ hp_s))
+    have hfilter : (insert q s).filter (λ r ↦ p ≤ r) =
+        s.filter (λ r ↦ p ≤ r) := by
       simp [Finset.filter_insert, hpq]
     rw [hfilter] at hcard ⊢
     exact hs p hp_s hcard
-private theorem upperRosserAdmissibleSet_of_insert_min
+private lemma upperRosserAdmissibleSet_of_insert_min
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s)
     (hqmin : ∀ p ∈ s, q ≤ p)
     (hs : UpperRosserAdmissibleSet D (insert q s)) :
@@ -1217,13 +1231,13 @@ private theorem upperRosserAdmissibleSet_of_insert_min
   intro p hp hcard
   have hpq : ¬p ≤ q := by
     rw [not_le]
-    exact lt_of_le_of_ne (hqmin p hp) (Ne.symm fun h ↦ hqs (h ▸ hp))
-  have hfilter : (insert q s).filter (fun r ↦ p ≤ r) =
-      s.filter (fun r ↦ p ≤ r) := by
+    exact leNe (hqmin p hp) (Ne.symm λ h ↦ hqs (h ▸ hp))
+  have hfilter : (insert q s).filter (λ r ↦ p ≤ r) =
+      s.filter (λ r ↦ p ≤ r) := by
     simp [Finset.filter_insert, hpq]
   rw [← hfilter] at hcard ⊢
-  exact hs p (Finset.mem_insert_of_mem hp) hcard
-private theorem prod_insert_min_lt_of_upperRosserAdmissibleSet_odd
+  exact hs p (alsoIn hp) hcard
+private lemma prod_insert_min_lt_of_upperRosserAdmissibleSet_odd
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqD : q < D) (hqmin : ∀ p ∈ s, q ≤ p)
     (hs : UpperRosserAdmissibleSet D s) (hodd : ¬Even s.card) :
@@ -1234,21 +1248,21 @@ private theorem prod_insert_min_lt_of_upperRosserAdmissibleSet_odd
   · have hsne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr hs0
     let p := s.min' hsne
     have hp : p ∈ s := Finset.min'_mem s hsne
-    have hpmin : ∀ r ∈ s, p ≤ r := fun r hr ↦ Finset.min'_le s r hr
-    have hfilter : s.filter (fun r ↦ p ≤ r) = s :=
-      Finset.filter_eq_self.mpr hpmin
+    have hpmin : ∀ r ∈ s, p ≤ r := λ r hr ↦ Finset.min'_le s r hr
+    have hfilter : s.filter (λ r ↦ p ≤ r) = s :=
+      filtEq.mpr hpmin
     have htest := hs p hp (by simpa [hfilter] using hodd)
     rw [hfilter] at htest
     have hqp2 : q ≤ p ^ 2 := by
       calc
         q ≤ p := hqmin p hp
         _ ≤ p * p := Nat.le_mul_of_pos_right p
-          (lt_of_lt_of_le hqprime.pos (hqmin p hp))
+          (ltLe hqprime.pos (hqmin p hp))
         _ = p ^ 2 := by ring
-    rw [Finset.prod_insert hqs]
-    exact lt_of_le_of_lt (by
-      simpa [mul_comm] using Nat.mul_le_mul_right (s.prod id) hqp2) htest
-theorem upperRosser_insert_min_active_iff_cube_lt
+    rw [prodIns hqs]
+    exact leLt (by
+      simpa [mulC] using Nat.mul_le_mul_right (s.prod id) hqp2) htest
+lemma upperRosser_insert_min_active_iff_cube_lt
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ s, q ≤ p) (heven : Even s.card)
     (hs : s.prod id < D ∧ UpperRosserAdmissibleSet D s) :
@@ -1256,43 +1270,43 @@ theorem upperRosser_insert_min_active_iff_cube_lt
         UpperRosserAdmissibleSet D (insert q s) ↔
       s.prod id * q ^ 3 < D := by
   have hfilterq :
-      (insert q s).filter (fun r ↦ q ≤ r) = insert q s :=
-    Finset.filter_eq_self.mpr fun r hr ↦ by
-      obtain rfl | hr_s := Finset.mem_insert.mp hr
+      (insert q s).filter (λ r ↦ q ≤ r) = insert q s :=
+    filtEq.mpr λ r hr ↦ by
+      obtain rfl | hr_s := inIns.mp hr
       · exact le_rfl
       · exact hqmin r hr_s
   have hodd : ¬Even (insert q s).card := by
-    rw [Finset.card_insert_of_notMem hqs, Nat.even_add_one]
+    rw [cardIns hqs, evenSucc]
     exact not_not_intro heven
   constructor
   · intro hins
-    have htest := hins.2 q (Finset.mem_insert_self q s) (by
+    have htest := hins.2 q (insSelf q s) (by
       simpa [hfilterq] using hodd)
-    rw [hfilterq, Finset.prod_insert hqs] at htest
-    simpa only [id_eq, pow_succ, mul_assoc, mul_comm, mul_left_comm] using htest
+    rw [hfilterq, prodIns hqs] at htest
+    simpa only [id_eq, pow_succ, mulA, mulC, mulLC] using htest
   · intro hcube
     constructor
-    · rw [Finset.prod_insert hqs]
+    · rw [prodIns hqs]
       have hqle : q ≤ q ^ 3 := by
         exact Nat.le_pow (by norm_num)
-      exact lt_of_le_of_lt
-        (by simpa [mul_comm] using Nat.mul_le_mul_left (s.prod id) hqle)
-        (by simpa [mul_comm] using hcube)
+      exact leLt
+        (by simpa [mulC] using Nat.mul_le_mul_left (s.prod id) hqle)
+        (by simpa [mulC] using hcube)
     · intro p hp hcard
-      obtain rfl | hp_s := Finset.mem_insert.mp hp
-      · rw [hfilterq, Finset.prod_insert hqs]
-        simpa [pow_succ, mul_assoc, mul_comm, mul_left_comm] using hcube
+      obtain rfl | hp_s := inIns.mp hp
+      · rw [hfilterq, prodIns hqs]
+        simpa [pow_succ, mulA, mulC, mulLC] using hcube
       · have hpq : ¬p ≤ q := by
           rw [not_le]
-          exact lt_of_le_of_ne (hqmin p hp_s)
-            (Ne.symm fun h ↦ hqs (h ▸ hp_s))
+          exact leNe (hqmin p hp_s)
+            (Ne.symm λ h ↦ hqs (h ▸ hp_s))
         have hfilter :
-            (insert q s).filter (fun r ↦ p ≤ r) =
-              s.filter (fun r ↦ p ≤ r) := by
+            (insert q s).filter (λ r ↦ p ≤ r) =
+              s.filter (λ r ↦ p ≤ r) := by
           simp [Finset.filter_insert, hpq]
         rw [hfilter] at hcard ⊢
         exact hs.2 p hp_s hcard
-theorem upperRosserBoundarySet_iff_cube_le
+lemma upperRosserBoundarySet_iff_cube_le
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ s, q ≤ p) :
     UpperRosserBoundarySet D q s ↔
@@ -1303,7 +1317,7 @@ theorem upperRosserBoundarySet_iff_cube_le
   · rintro ⟨heven, hsD, hsAdmissible, hins⟩
     refine ⟨heven, hsD, hsAdmissible, ?_⟩
     rw [← not_lt]
-    exact fun hcube ↦ hins
+    exact λ hcube ↦ hins
       ((upperRosser_insert_min_active_iff_cube_lt hqs hqprime hqmin heven
         ⟨hsD, hsAdmissible⟩).mpr hcube)
   · rintro ⟨heven, hsD, hsAdmissible, hcube⟩
@@ -1313,7 +1327,7 @@ theorem upperRosserBoundarySet_iff_cube_le
       (upperRosser_insert_min_active_iff_cube_lt hqs hqprime hqmin heven
         ⟨hsD, hsAdmissible⟩).mp hins
     omega
-theorem upperRosserBoundarySet_iff_sorted_chain
+lemma upperRosserBoundarySet_iff_sorted_chain
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ s, q ≤ p) :
     UpperRosserBoundarySet D q s ↔
@@ -1321,7 +1335,7 @@ theorem upperRosserBoundarySet_iff_sorted_chain
   rw [upperRosserBoundarySet_iff_cube_le hqs hqprime hqmin]
   have hprod : (s.sort (· ≥ ·)).prod = s.prod id := by
     simpa using
-      (List.prod_toFinset id (Finset.sort_nodup s (· ≥ ·))).symm
+      (List.prod_toFinset id (sortND s (· ≥ ·))).symm
   constructor
   · rintro ⟨heven, hprodD, hadm, hcube⟩
     refine ⟨Finset.sortedGT_sort s, ?_, ?_, ?_, ?_⟩
@@ -1342,8 +1356,8 @@ theorem upperRosserBoundarySet_iff_sorted_chain
 noncomputable def upperRosserBoundaryChains
     (D q : ℕ) (P : Finset ℕ) : Finset (List ℕ) :=
   (P.powerset.filter (UpperRosserBoundarySet D q)).image
-    (fun s => s.sort (· ≥ ·))
-theorem mem_upperRosserBoundaryChains_iff
+    (λ s => s.sort (· ≥ ·))
+lemma mem_upperRosserBoundaryChains_iff
     {D q : ℕ} {P : Finset ℕ} (hqs : q ∉ P) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ P, q ≤ p) {l : List ℕ} :
     l ∈ upperRosserBoundaryChains D q P ↔
@@ -1351,52 +1365,52 @@ theorem mem_upperRosserBoundaryChains_iff
         UpperRosserBoundaryChain D q l := by
   constructor
   · intro hl
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hl
-    have hup := Finset.mem_filter.mp hu
-    refine ⟨Finset.sort_nodup u (· ≥ ·), Finset.sortedGT_sort u, ?_, ?_⟩
-    · simpa using Finset.mem_powerset.mp hup.1
+    obtain ⟨u, hu, rfl⟩ := inImg.mp hl
+    have hup := inFilt.mp hu
+    refine ⟨sortND u (· ≥ ·), Finset.sortedGT_sort u, ?_, ?_⟩
+    · simpa using inPow.mp hup.1
     · exact (upperRosserBoundarySet_iff_sorted_chain
-        (fun hqu => hqs (Finset.mem_powerset.mp hup.1 hqu)) hqprime
-        (fun p hp => hqmin p (Finset.mem_powerset.mp hup.1 hp))).mp hup.2
+        (λ hqu => hqs (inPow.mp hup.1 hqu)) hqprime
+        (λ p hp => hqmin p (inPow.mp hup.1 hp))).mp hup.2
   · rintro ⟨hnodup, hsorted, hsub, hchain⟩
     let u := l.toFinset
     have hsort : u.sort (· ≥ ·) = l :=
       (List.toFinset_sort (r := (· ≥ ·)) hnodup).mpr
         hsorted.sortedGE.pairwise
-    apply Finset.mem_image.mpr
+    apply inImg.mpr
     refine ⟨u, ?_, hsort⟩
-    rw [Finset.mem_filter, Finset.mem_powerset]
+    rw [inFilt, inPow]
     refine ⟨hsub, ?_⟩
     apply (upperRosserBoundarySet_iff_sorted_chain
-      (fun hqu => hqs (hsub hqu)) hqprime
-      (fun p hp => hqmin p (hsub hp))).mpr
+      (λ hqu => hqs (hsub hqu)) hqprime
+      (λ p hp => hqmin p (hsub hp))).mpr
     rw [hsort]
     exact hchain
 noncomputable def upperRosserBoundaryChainsFixedDepthDensity
     (nu : ℕ → ℝ) (D q : ℕ) (P : Finset ℕ) (k : ℕ) : ℝ :=
   ∑ l ∈ (upperRosserBoundaryChains D q P).filter
-      (fun l => l.length = 2 * k),
+      (λ l => l.length = 2 * k),
     (l.map nu).prod
 noncomputable def upperRosserBoundaryChainsFixedDepthRelativeDensity
     (nu : ℕ → ℝ) (D q : ℕ) (P : Finset ℕ) (k : ℕ) : ℝ :=
   upperRosserBoundaryChainsFixedDepthDensity nu D q P k /
     ∏ p ∈ P, (1 - nu p)
-theorem mem_upperRosserBoundaryChains_fixedDepth_succ_iff
+lemma mem_upperRosserBoundaryChains_fixedDepth_succ_iff
     {D q : ℕ} {P : Finset ℕ} (hqs : q ∉ P)
     (hqprime : q.Prime) (hprime : ∀ p ∈ P, p.Prime)
     (hqmin : ∀ p ∈ P, q ≤ p) {l : List ℕ} (k : ℕ) :
     l ∈ (upperRosserBoundaryChains D q P).filter
-          (fun l => l.length = 2 * (k + 1)) ↔
+          (λ l => l.length = 2 * (k + 1)) ↔
       ∃ p₀ ∈ P, ∃ p₁ ∈ P, p₁ < p₀ ∧ p₀ ^ 3 < D ∧
         ∃ xs, l = p₀ :: p₁ :: xs ∧
           xs ∈ (upperRosserBoundaryChains (D ⌈/⌉ (p₀ * p₁)) q
-            (P.filter (fun p => p < p₁))).filter
-              (fun xs => xs.length = 2 * k) := by
+            (P.filter (λ p => p < p₁))).filter
+              (λ xs => xs.length = 2 * k) := by
   constructor
   · intro hl
     have hmem := (mem_upperRosserBoundaryChains_iff hqs hqprime hqmin).1
-      (Finset.mem_filter.mp hl).1
-    have hlen := (Finset.mem_filter.mp hl).2
+      (inFilt.mp hl).1
+    have hlen := (inFilt.mp hl).2
     cases l with
     | nil => simp at hlen
     | cons p₀ tail =>
@@ -1410,15 +1424,15 @@ theorem mem_upperRosserBoundaryChains_fixedDepth_succ_iff
             have hrec := (upperRosserBoundaryChain_cons_cons_iff
               (hprime p₀ hp₀P).pos (hprime p₁ hp₁P).pos).1 hmem.2.2.2
             refine ⟨p₀, hp₀P, p₁, hp₁P, hrec.1, hrec.2.2.1, xs, rfl, ?_⟩
-            apply Finset.mem_filter.mpr
+            apply inFilt.mpr
             refine ⟨(mem_upperRosserBoundaryChains_iff ?_ hqprime ?_).2 ?_, ?_⟩
             · intro hq
-              exact hqs (Finset.mem_filter.mp hq).1
+              exact hqs (inFilt.mp hq).1
             · intro p hp
-              exact hqmin p (Finset.mem_filter.mp hp).1
+              exact hqmin p (inFilt.mp hp).1
             · refine ⟨hmem.1.of_cons.of_cons, hrec.2.2.2.1, ?_, hrec.2.2.2⟩
               intro p hp
-              exact Finset.mem_filter.mpr
+              exact inFilt.mpr
                 ⟨hmem.2.2.1 (by simp [hp]), hrec.2.1 p (by simpa using hp)⟩
             · simp only [List.length_cons] at hlen
               omega
@@ -1426,78 +1440,78 @@ theorem mem_upperRosserBoundaryChains_fixedDepth_succ_iff
     have hxsMem := (mem_upperRosserBoundaryChains_iff
       (by
         intro hq
-        exact hqs (Finset.mem_filter.mp hq).1)
+        exact hqs (inFilt.mp hq).1)
       hqprime
-      (fun p hp => hqmin p (Finset.mem_filter.mp hp).1)).1
-        (Finset.mem_filter.mp hxs).1
+      (λ p hp => hqmin p (inFilt.mp hp).1)).1
+        (inFilt.mp hxs).1
     have hxslt : ∀ p ∈ xs, p < p₁ := by
       intro p hp
-      exact (Finset.mem_filter.mp (hxsMem.2.2.1 (by simpa using hp))).2
+      exact (inFilt.mp (hxsMem.2.2.1 (by simpa using hp))).2
     have hchain : UpperRosserBoundaryChain D q (p₀ :: p₁ :: xs) :=
       (upperRosserBoundaryChain_cons_cons_iff
         (hprime p₀ hp₀P).pos (hprime p₁ hp₁P).pos).2
           ⟨h10, hxslt, hhead, hxsMem.2.2.2⟩
-    apply Finset.mem_filter.mpr
+    apply inFilt.mpr
     refine ⟨(mem_upperRosserBoundaryChains_iff hqs hqprime hqmin).2 ?_, ?_⟩
     · refine ⟨?_, hchain.1, ?_, hchain⟩
       · simp only [List.nodup_cons]
         constructor
         · intro hp₀
-          simp only [List.mem_cons] at hp₀
+          simp only [inCons] at hp₀
           rcases hp₀ with rfl | hp₀
-          · exact (Nat.ne_of_gt h10) rfl
-          · exact (Nat.ne_of_gt ((hxslt p₀ hp₀).trans h10)) rfl
+          · exact (natNe h10) rfl
+          · exact (natNe ((hxslt p₀ hp₀).trans h10)) rfl
         · constructor
-          · exact fun hp₁ => (Nat.ne_of_gt (hxslt p₁ hp₁)) rfl
+          · exact λ hp₁ => (natNe (hxslt p₁ hp₁)) rfl
           · exact hxsMem.1
       · intro p hp
-        simp only [List.mem_toFinset, List.mem_cons] at hp
+        simp only [List.mem_toFinset, inCons] at hp
         rcases hp with rfl | rfl | hp
         · exact hp₀P
         · exact hp₁P
-        · exact (Finset.mem_filter.mp (hxsMem.2.2.1 (by simpa using hp))).1
-    · have hlen := (Finset.mem_filter.mp hxs).2
+        · exact (inFilt.mp (hxsMem.2.2.1 (by simpa using hp))).1
+    · have hlen := (inFilt.mp hxs).2
       simp only [List.length_cons]
       omega
-theorem upperRosserBoundaryChainsFixedDepthDensity_succ
+lemma upperRosserBoundaryChainsFixedDepthDensity_succ
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ} (hqs : q ∉ P)
     (hqprime : q.Prime) (hprime : ∀ p ∈ P, p.Prime)
     (hqmin : ∀ p ∈ P, q ≤ p) (k : ℕ) :
     upperRosserBoundaryChainsFixedDepthDensity nu D q P (k + 1) =
-      ∑ p₀ ∈ P, ∑ p₁ ∈ P.filter (fun p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
+      ∑ p₀ ∈ P, ∑ p₁ ∈ P.filter (λ p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
         nu p₀ * nu p₁ *
           upperRosserBoundaryChainsFixedDepthDensity nu
-            (D ⌈/⌉ (p₀ * p₁)) q (P.filter (fun p => p < p₁)) k := by
+            (D ⌈/⌉ (p₀ * p₁)) q (P.filter (λ p => p < p₁)) k := by
   classical
   let A := (upperRosserBoundaryChains D q P).filter
-    (fun l => l.length = 2 * (k + 1))
+    (λ l => l.length = 2 * (k + 1))
   let B : Finset (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) :=
-    P.sigma fun p₀ =>
-      (P.filter (fun p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D)).sigma fun p₁ =>
+    P.sigma λ p₀ =>
+      (P.filter (λ p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D)).sigma λ p₁ =>
         (upperRosserBoundaryChains (D ⌈/⌉ (p₀ * p₁)) q
-          (P.filter (fun p => p < p₁))).filter
-            (fun xs => xs.length = 2 * k)
-  let encode : List ℕ → (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) := fun l =>
+          (P.filter (λ p => p < p₁))).filter
+            (λ xs => xs.length = 2 * k)
+  let encode : List ℕ → (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) := λ l =>
     match l with
     | p₀ :: p₁ :: xs => ⟨p₀, ⟨p₁, xs⟩⟩
     | _ => ⟨0, ⟨0, []⟩⟩
-  let decode : (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) → List ℕ := fun b =>
+  let decode : (Σ _p₀ : ℕ, Σ _p₁ : ℕ, List ℕ) → List ℕ := λ b =>
     b.1 :: b.2.1 :: b.2.2
   have hsum :
       ∑ l ∈ A, (l.map nu).prod =
         ∑ b ∈ B, nu b.1 * nu b.2.1 * (b.2.2.map nu).prod := by
-    apply Finset.sum_bij' (fun l _ => encode l) (fun b _ => decode b)
+    apply Finset.sum_bij' (λ l _ => encode l) (λ b _ => decode b)
     · intro l hl
       have hdecomp := (mem_upperRosserBoundaryChains_fixedDepth_succ_iff
         hqs hqprime hprime hqmin k).1 (by simpa [A] using hl)
       rcases hdecomp with ⟨p₀, hp₀, p₁, hp₁, h10, hhead, xs, rfl, hxs⟩
       simpa [encode, B, h10, hhead, hp₀, hp₁] using hxs
     · rintro ⟨p₀, p₁, xs⟩ hb
-      simp only [B, Finset.mem_sigma, Finset.mem_filter] at hb
+      simp only [B, Finset.mem_sigma, inFilt] at hb
       exact (mem_upperRosserBoundaryChains_fixedDepth_succ_iff
         hqs hqprime hprime hqmin k).2
           ⟨p₀, hb.1, p₁, hb.2.1.1, hb.2.1.2.1, hb.2.1.2.2,
-            xs, rfl, Finset.mem_filter.mpr hb.2.2⟩
+            xs, rfl, inFilt.mpr hb.2.2⟩
     · intro l hl
       have hdecomp := (mem_upperRosserBoundaryChains_fixedDepth_succ_iff
         hqs hqprime hprime hqmin k).1 (by simpa [A] using hl)
@@ -1509,13 +1523,13 @@ theorem upperRosserBoundaryChainsFixedDepthDensity_succ
       have hdecomp := (mem_upperRosserBoundaryChains_fixedDepth_succ_iff
         hqs hqprime hprime hqmin k).1 (by simpa [A] using hl)
       rcases hdecomp with ⟨p₀, hp₀, p₁, hp₁, h10, hhead, xs, rfl, hxs⟩
-      simp [encode, mul_assoc]
+      simp [encode, mulA]
   rw [upperRosserBoundaryChainsFixedDepthDensity]
   change ∑ l ∈ A, (l.map nu).prod = _
   rw [hsum]
   simp only [B, Finset.sum_sigma]
-  simp_rw [upperRosserBoundaryChainsFixedDepthDensity, Finset.mul_sum]
-theorem upperRosserBoundaryChainsFixedDepthDensity_zero
+  simp_rw [upperRosserBoundaryChainsFixedDepthDensity, mulSum]
+lemma upperRosserBoundaryChainsFixedDepthDensity_zero
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ}
     (hD : 1 < D) (hqs : q ∉ P) (hqprime : q.Prime)
     (hqmin : ∀ p ∈ P, q ≤ p) :
@@ -1523,10 +1537,10 @@ theorem upperRosserBoundaryChainsFixedDepthDensity_zero
       if D ≤ q ^ 3 then 1 else 0 := by
   have hcarrier :
       (upperRosserBoundaryChains D q P).filter
-          (fun l => l.length = 2 * 0) =
+          (λ l => l.length = 2 * 0) =
         if D ≤ q ^ 3 then {[]} else ∅ := by
     ext l
-    rw [Finset.mem_filter]
+    rw [inFilt]
     by_cases hcube : D ≤ q ^ 3
     · rw [if_pos hcube]
       constructor
@@ -1539,14 +1553,11 @@ theorem upperRosserBoundaryChainsFixedDepthDensity_zero
         subst l
         refine ⟨(mem_upperRosserBoundaryChains_iff hqs hqprime hqmin).2 ?_,
           by simp⟩
-        refine ⟨by simp, ?_, by simp, ?_⟩
-        · intro i
-          exact Fin.elim0 i
-        · refine ⟨?_, by simp, by simpa using hD, ?_, by simpa using hcube⟩
-          · intro i
-            exact Fin.elim0 i
-          · intro i
-            exact Fin.elim0 i
+        refine ⟨by simp, by simp [gtPair], by simp, ?_⟩
+        refine ⟨by simp [gtPair], by simp, by simpa using hD, ?_,
+          by simpa using hcube⟩
+        intro i
+        exact Fin.elim0 i
     · rw [if_neg hcube]
       constructor
       · rintro ⟨hl, hlen⟩
@@ -1559,68 +1570,68 @@ theorem upperRosserBoundaryChainsFixedDepthDensity_zero
       · simp
   rw [upperRosserBoundaryChainsFixedDepthDensity, hcarrier]
   split_ifs <;> simp
-theorem sum_upperRosserBoundary_eq_sum_chains
+lemma sum_upperRosserBoundary_eq_sum_chains
     (D q : ℕ) (P : Finset ℕ) (w : ℕ → ℝ) :
     ∑ u ∈ P.powerset.filter (UpperRosserBoundarySet D q),
         ∏ p ∈ u, w p =
       ∑ l ∈ upperRosserBoundaryChains D q P, (l.map w).prod := by
   rw [upperRosserBoundaryChains, Finset.sum_image]
-  · apply Finset.sum_congr rfl
+  · apply sumEq rfl
     intro u hu
-    simpa using List.prod_toFinset w (Finset.sort_nodup u (· ≥ ·))
+    simpa using List.prod_toFinset w (sortND u (· ≥ ·))
   · intro u hu v hv huv
     have := congrArg List.toFinset huv
     simpa using this
-theorem upperRosserBoundaryChains_length_le
+lemma upperRosserBoundaryChains_length_le
     {D q : ℕ} {P : Finset ℕ} {l : List ℕ}
     (hl : l ∈ upperRosserBoundaryChains D q P) :
     l.length ≤ P.card := by
-  obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hl
+  obtain ⟨u, hu, rfl⟩ := inImg.mp hl
   rw [Finset.length_sort]
-  exact Finset.card_le_card
-    (Finset.mem_powerset.mp (Finset.mem_filter.mp hu).1)
-theorem upperRosserBoundaryChains_length_even
+  exact cardLe
+    (inPow.mp (inFilt.mp hu).1)
+lemma upperRosserBoundaryChains_length_even
     {D q : ℕ} {P : Finset ℕ} {l : List ℕ}
     (hl : l ∈ upperRosserBoundaryChains D q P) :
     Even l.length := by
-  obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hl
-  simpa using (Finset.mem_filter.mp hu).2.1
-theorem upperRosserBoundaryChainsFixedDepthDensity_eq_zero_of_card_lt
+  obtain ⟨u, hu, rfl⟩ := inImg.mp hl
+  simpa using (inFilt.mp hu).2.1
+lemma upperRosserBoundaryChainsFixedDepthDensity_eq_zero_of_card_lt
     (nu : ℕ → ℝ) {D q k : ℕ} {P : Finset ℕ} (hk : P.card < 2 * k) :
     upperRosserBoundaryChainsFixedDepthDensity nu D q P k = 0 := by
   unfold upperRosserBoundaryChainsFixedDepthDensity
-  apply Finset.sum_eq_zero
+  apply sumZero
   intro l hl
-  have hchain := Finset.mem_filter.mp hl
+  have hchain := inFilt.mp hl
   have hlen := upperRosserBoundaryChains_length_le hchain.1
   omega
-theorem sum_upperRosserBoundaryChains_by_depth
+lemma sum_upperRosserBoundaryChains_by_depth
    (D q : ℕ) (P : Finset ℕ) (f : List ℕ → ℝ) :
    ∑ l ∈ upperRosserBoundaryChains D q P, f l =
      ∑ k ∈ Finset.range (P.card + 1),
      ∑ l ∈ (upperRosserBoundaryChains D q P).filter
-       (fun l => l.length = 2 * k), f l := by
+       (λ l => l.length = 2 * k), f l := by
   calc
    _ = ∑ k ∈ Finset.range (P.card + 1),
        ∑ l ∈ (upperRosserBoundaryChains D q P).filter
-         (fun l => l.length / 2 = k), f l := by
+         (λ l => l.length / 2 = k), f l := by
      rw [Finset.sum_fiberwise_eq_sum_filter]
      congr 1
      ext l
-     simp only [Finset.mem_filter, Finset.mem_range]
+     simp only [inFilt, inRg]
      constructor
      · intro hl
        refine ⟨hl, ?_⟩
        have hlen := upperRosserBoundaryChains_length_le hl
        have hdiv : l.length / 2 ≤ l.length := Nat.div_le_self _ _
        omega
-     · exact fun hl => hl.1
+     · exact λ hl => hl.1
    _ = _ := by
-     apply Finset.sum_congr rfl
+     apply sumEq rfl
      intro k hk
-     apply Finset.sum_congr
+     apply sumEq
      · ext l
-       simp only [Finset.mem_filter]
+       simp only [inFilt]
        constructor
        · rintro ⟨hl, hdiv⟩
          refine ⟨hl, ?_⟩
@@ -1630,7 +1641,7 @@ theorem sum_upperRosserBoundaryChains_by_depth
          exact ⟨hl, by omega⟩
      · intro l hl
        rfl
-theorem sum_upperRosserBoundary_eq_sum_fixedDepthDensity
+lemma sum_upperRosserBoundary_eq_sum_fixedDepthDensity
    (nu : ℕ → ℝ) (D q : ℕ) (P : Finset ℕ) :
    ∑ u ∈ P.powerset.filter (UpperRosserBoundarySet D q),
      ∏ p ∈ u, nu p =
@@ -1639,7 +1650,7 @@ theorem sum_upperRosserBoundary_eq_sum_fixedDepthDensity
   rw [sum_upperRosserBoundary_eq_sum_chains,
    sum_upperRosserBoundaryChains_by_depth]
   rfl
-theorem upperRosserBoundaryDensity_div_eulerProduct_eq_sum_fixedDepthRelativeDensity
+lemma upperRosserBoundaryDensity_div_eulerProduct_eq_sum_fixedDepthRelativeDensity
     (nu : ℕ → ℝ) (D q : ℕ) (P : Finset ℕ) :
     (∑ u ∈ P.powerset.filter (UpperRosserBoundarySet D q),
         ∏ p ∈ u, nu p) /
@@ -1648,7 +1659,7 @@ theorem upperRosserBoundaryDensity_div_eulerProduct_eq_sum_fixedDepthRelativeDen
         upperRosserBoundaryChainsFixedDepthRelativeDensity nu D q P k := by
   rw [sum_upperRosserBoundary_eq_sum_fixedDepthDensity, Finset.sum_div]
   rfl
-theorem upperRosserSetWeight_pair_eq_euler_add_boundary
+lemma upperRosserSetWeight_pair_eq_euler_add_boundary
     {D q : ℕ} {s : Finset ℕ} (hqs : q ∉ s) (hqprime : q.Prime)
     (hqD : q < D) (hqmin : ∀ p ∈ s, q ≤ p) (nuq : ℝ) :
     upperRosserSetWeight D s +
@@ -1656,12 +1667,12 @@ theorem upperRosserSetWeight_pair_eq_euler_add_boundary
       (1 - nuq) * upperRosserSetWeight D s +
         if UpperRosserBoundarySet D q s then nuq else 0 := by
   have hcard : (insert q s).card = s.card + 1 :=
-    Finset.card_insert_of_notMem hqs
+    cardIns hqs
   by_cases hbase :
       s.prod id < D ∧ UpperRosserAdmissibleSet D s
   · by_cases heven : Even s.card
     · have hodd : ¬Even (insert q s).card := by
-        rw [hcard, Nat.even_add_one]
+        rw [hcard, evenSucc]
         exact not_not_intro heven
       have hsD : (∏ p ∈ s, p) < D := by
         simpa only [id_eq] using hbase.1
@@ -1680,7 +1691,7 @@ theorem upperRosserSetWeight_pair_eq_euler_add_boundary
         simp [upperRosserSetWeight, UpperRosserBoundarySet, hsD, hbase.2,
           heven, hins']
     · have hinsEven : Even (insert q s).card := by
-        rw [hcard, Nat.even_add_one]
+        rw [hcard, evenSucc]
         exact heven
       have hins :
           (insert q s).prod id < D ∧
@@ -1702,8 +1713,8 @@ theorem upperRosserSetWeight_pair_eq_euler_add_boundary
       intro hins
       apply hbase
       refine ⟨?_, upperRosserAdmissibleSet_of_insert_min hqs hqmin hins.2⟩
-      exact lt_of_le_of_lt (by
-        rw [Finset.prod_insert hqs]
+      exact leLt (by
+        rw [prodIns hqs]
         exact Nat.le_mul_of_pos_left (s.prod id) hqprime.pos) hins.1
     have hbase' :
         ¬((∏ p ∈ s, p) < D ∧ UpperRosserAdmissibleSet D s) := by
@@ -1713,7 +1724,7 @@ theorem upperRosserSetWeight_pair_eq_euler_add_boundary
           UpperRosserAdmissibleSet D (insert q s)) := by
       simpa only [id_eq] using hins
     simp [upperRosserSetWeight, UpperRosserBoundarySet, hbase', hins']
-theorem upperRosserSetDensitySum_insert_eq_euler_add_boundary
+lemma upperRosserSetDensitySum_insert_eq_euler_add_boundary
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ} (hq : q ∉ P)
     (hqprime : q.Prime) (hqD : q < D) (hqmin : ∀ p ∈ P, q ≤ p) :
     upperRosserSetDensitySum nu D (insert q P) =
@@ -1722,19 +1733,19 @@ theorem upperRosserSetDensitySum_insert_eq_euler_add_boundary
           ∏ p ∈ s, nu p := by
   rw [upperRosserSetDensitySum_insert nu D q P hq]
   unfold upperRosserSetDensitySum
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_filter,
-    ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [mulSum, mulSum, sumFilt,
+    ← sumAdd]
+  apply sumEq rfl
   intro s hs
   rw [upperRosserSetWeight_pair_eq_euler_add_boundary
-    (fun h ↦ hq (Finset.mem_powerset.mp hs h)) hqprime hqD
-    (fun p hp ↦ hqmin p (Finset.mem_powerset.mp hs hp)) (nu q)]
+    (λ h ↦ hq (inPow.mp hs h)) hqprime hqD
+    (λ p hp ↦ hqmin p (inPow.mp hs hp)) (nu q)]
   by_cases hboundary : UpperRosserBoundarySet D q s
   · simp [hboundary]
     ring
   · simp [hboundary]
     ring
-theorem upperRosserSetDensityRatio_insert
+lemma upperRosserSetDensityRatio_insert
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ} (hq : q ∉ P)
     (hqprime : q.Prime) (hqD : q < D) (hqmin : ∀ p ∈ P, q ≤ p)
     (hqFactor : 1 - nu q ≠ 0)
@@ -1748,19 +1759,19 @@ theorem upperRosserSetDensityRatio_insert
             ∏ p ∈ P, (1 - nu p)) := by
   rw [upperRosserSetDensitySum_insert_eq_euler_add_boundary nu hq
       hqprime hqD hqmin,
-    Finset.prod_insert hq]
+    prodIns hq]
   field_simp
-theorem upperRosserSetDensityRatio_eq_one_add_sum_boundary
+lemma upperRosserSetDensityRatio_eq_one_add_sum_boundary
     (nu : ℕ → ℝ) {D : ℕ} (P : Finset ℕ) (hD : 1 < D)
     (hprime : ∀ p ∈ P, p.Prime) (hpD : ∀ p ∈ P, p < D)
     (hfactor : ∀ p ∈ P, 1 - nu p ≠ 0) :
     upperRosserSetDensitySum nu D P / ∏ p ∈ P, (1 - nu p) =
       1 + ∑ q ∈ P,
         (nu q / (1 - nu q)) *
-          ((∑ s ∈ (P.filter (fun p => q < p)).powerset.filter
+          ((∑ s ∈ (P.filter (λ p => q < p)).powerset.filter
                 (UpperRosserBoundarySet D q),
               ∏ p ∈ s, nu p) /
-            ∏ p ∈ P.filter (fun p => q < p), (1 - nu p)) := by
+            ∏ p ∈ P.filter (λ p => q < p), (1 - nu p)) := by
   induction P using Finset.induction_on_min with
   | empty => simp [upperRosserSetDensitySum_empty nu hD]
   | @insert q P hqmin ih =>
@@ -1768,9 +1779,9 @@ theorem upperRosserSetDensityRatio_eq_one_add_sum_boundary
         intro hqP
         have := hqmin q hqP
         omega
-      have htail : (insert q P).filter (fun p => q < p) = P := by
+      have htail : (insert q P).filter (λ p => q < p) = P := by
         ext p
-        simp only [Finset.mem_filter, Finset.mem_insert]
+        simp only [inFilt, inIns]
         constructor
         · rintro ⟨rfl | hp, hlt⟩
           · omega
@@ -1778,10 +1789,10 @@ theorem upperRosserSetDensityRatio_eq_one_add_sum_boundary
         · intro hp
           exact ⟨Or.inr hp, hqmin p hp⟩
       have hfilter (r : ℕ) (hr : r ∈ P) :
-          (insert q P).filter (fun p => r < p) =
-            P.filter (fun p => r < p) := by
+          (insert q P).filter (λ p => r < p) =
+            P.filter (λ p => r < p) := by
         ext p
-        simp only [Finset.mem_filter, Finset.mem_insert]
+        simp only [inFilt, inIns]
         constructor
         · rintro ⟨rfl | hp, hlt⟩
           · have := hqmin r hr
@@ -1790,62 +1801,62 @@ theorem upperRosserSetDensityRatio_eq_one_add_sum_boundary
         · rintro ⟨hp, hlt⟩
           exact ⟨Or.inr hp, hlt⟩
       have hrec := upperRosserSetDensityRatio_insert nu hq
-        (hprime q (Finset.mem_insert_self q P))
-        (hpD q (Finset.mem_insert_self q P))
-        (fun p hp => Nat.le_of_lt (hqmin p hp))
-        (hfactor q (Finset.mem_insert_self q P))
-        (Finset.prod_ne_zero_iff.mpr (fun p hp =>
-          hfactor p (Finset.mem_insert_of_mem hp)))
+        (hprime q (insSelf q P))
+        (hpD q (insSelf q P))
+        (λ p hp => Nat.le_of_lt (hqmin p hp))
+        (hfactor q (insSelf q P))
+        (Finset.prod_ne_zero_iff.mpr (λ p hp =>
+          hfactor p (alsoIn hp)))
       rw [hrec]
-      rw [ih (fun p hp => hprime p (Finset.mem_insert_of_mem hp))
-        (fun p hp => hpD p (Finset.mem_insert_of_mem hp))
-        (fun p hp => hfactor p (Finset.mem_insert_of_mem hp))]
+      rw [ih (λ p hp => hprime p (alsoIn hp))
+        (λ p hp => hpD p (alsoIn hp))
+        (λ p hp => hfactor p (alsoIn hp))]
       rw [Finset.sum_insert hq, htail]
       have hsum :
           (∑ r ∈ P,
             nu r / (1 - nu r) *
-              ((∑ s ∈ ((insert q P).filter (fun p => r < p)).powerset.filter
+              ((∑ s ∈ ((insert q P).filter (λ p => r < p)).powerset.filter
                     (UpperRosserBoundarySet D r),
                   ∏ p ∈ s, nu p) /
-                ∏ p ∈ (insert q P).filter (fun p => r < p), (1 - nu p))) =
+                ∏ p ∈ (insert q P).filter (λ p => r < p), (1 - nu p))) =
           ∑ r ∈ P,
             nu r / (1 - nu r) *
-              ((∑ s ∈ (P.filter (fun p => r < p)).powerset.filter
+              ((∑ s ∈ (P.filter (λ p => r < p)).powerset.filter
                     (UpperRosserBoundarySet D r),
                   ∏ p ∈ s, nu p) /
-                ∏ p ∈ P.filter (fun p => r < p), (1 - nu p)) := by
-        apply Finset.sum_congr rfl
+                ∏ p ∈ P.filter (λ p => r < p), (1 - nu p)) := by
+        apply sumEq rfl
         intro r hr
         rw [hfilter r hr]
       rw [hsum]
       ring
-theorem upperRosserSetDensityRatio_eq_one_add_sum_relativeBoundaryDepths
+lemma upperRosserSetDensityRatio_eq_one_add_sum_relativeBoundaryDepths
     (nu : ℕ → ℝ) {D : ℕ} (P : Finset ℕ) (hD : 1 < D)
     (hprime : ∀ p ∈ P, p.Prime) (hpD : ∀ p ∈ P, p < D)
     (hfactor : ∀ p ∈ P, 1 - nu p ≠ 0) :
     upperRosserSetDensitySum nu D P / ∏ p ∈ P, (1 - nu p) =
       1 + ∑ q ∈ P,
         (nu q / (1 - nu q)) *
-          ∑ k ∈ Finset.range ((P.filter (fun p => q < p)).card + 1),
+          ∑ k ∈ Finset.range ((P.filter (λ p => q < p)).card + 1),
             upperRosserBoundaryChainsFixedDepthRelativeDensity nu D q
-              (P.filter (fun p => q < p)) k := by
+              (P.filter (λ p => q < p)) k := by
   rw [upperRosserSetDensityRatio_eq_one_add_sum_boundary
     nu P hD hprime hpD hfactor]
-  apply congrArg (fun x : ℝ => 1 + x)
-  apply Finset.sum_congr rfl
+  apply congrArg (λ x : ℝ => 1 + x)
+  apply sumEq rfl
   intro q hq
   congr 1
   exact upperRosserBoundaryDensity_div_eulerProduct_eq_sum_fixedDepthRelativeDensity
-    nu D q (P.filter (fun p => q < p))
+    nu D q (P.filter (λ p => q < p))
 noncomputable def upperRosserWeight (P D d : ℕ) : ℝ :=
   if d ∈ P.divisors ∧ d < D ∧ UpperRosserAdmissible D d then
     if Even d.primeFactors.card then 1 else -1
   else 0
-private theorem upperRosserWeight_prod_eq_setWeight {P D : ℕ}
+private lemma upperRosserWeight_prod_eq_setWeight {P D : ℕ}
     (hP : Squarefree P) {s : Finset ℕ} (hsub : s ⊆ P.primeFactors) :
     upperRosserWeight P D (s.prod id) = upperRosserSetWeight D s := by
-  have hprime : ∀ p ∈ s, p.Prime := fun p hp ↦
-    Nat.prime_of_mem_primeFactors (hsub hp)
+  have hprime : ∀ p ∈ s, p.Prime := λ p hp ↦
+    primeFac (hsub hp)
   have hdiv : s.prod id ∈ P.divisors := by
     rw [Nat.mem_divisors]
     refine ⟨?_, hP.ne_zero⟩
@@ -1857,18 +1868,18 @@ private theorem upperRosserWeight_prod_eq_setWeight {P D : ℕ}
   unfold upperRosserWeight upperRosserSetWeight UpperRosserAdmissible
   rw [hpf]
   simp only [hdiv, true_and]
-theorem mainSum_upperRosserWeight_eq_setDensitySum
+lemma mainSum_upperRosserWeight_eq_setDensitySum
     (S : BoundingSieve) (D : ℕ) :
     S.mainSum (upperRosserWeight S.prodPrimes D) =
       upperRosserSetDensitySum S.nu D S.prodPrimes.primeFactors := by
   unfold BoundingSieve.mainSum upperRosserSetDensitySum
   rw [Internal.sum_divisors_eq_sum_primeFactors_powerset S.prodPrimes_squarefree]
-  apply Finset.sum_congr rfl
+  apply sumEq rfl
   intro s hs
   have hsub : s ⊆ S.prodPrimes.primeFactors :=
-    Finset.mem_powerset.mp hs
+    inPow.mp hs
   have hprime : ∀ p ∈ s, p.Prime :=
-    fun p hp ↦ Nat.prime_of_mem_primeFactors (hsub hp)
+    λ p hp ↦ primeFac (hsub hp)
   have hdiv : s.prod id ∣ S.prodPrimes := by
     rw [← Nat.prod_primeFactors_of_squarefree S.prodPrimes_squarefree]
     simpa only [id_eq] using
@@ -1884,12 +1895,12 @@ namespace MathlibNt.SieveTheory.LiLiuPrereqWF.SmallRosser
 open ArithmeticFunction Finset
 open scoped Classical
 noncomputable def roundedSieveCoordinate (L u : ℝ) : ℝ :=
-  Real.log (⌈L⌉₊ : ℝ) / Real.log u
-theorem roundedSieveCoordinate_cutoff {L u : ℝ} (hL : 1 < L) (hu : 1 < u) :
+  lnR (⌈L⌉₊ : ℝ) / lnR u
+lemma roundedSieveCoordinate_cutoff {L u : ℝ} (hL : 1 < L) (hu : 1 < u) :
     (⌈L⌉₊ : ℝ) ^ (1 / roundedSieveCoordinate L u) = u := by
-  have hR : 0 < (⌈L⌉₊ : ℝ) := lt_trans zero_lt_one (hL.trans_le (Nat.le_ceil L))
-  have hlog : Real.log (⌈L⌉₊ : ℝ) ≠ 0 :=
-    ne_of_gt (Real.log_pos (hL.trans_le (Nat.le_ceil L)))
+  have hR : 0 < (⌈L⌉₊ : ℝ) := lt_trans pos1 (hL.trans_le (leCeil L))
+  have hlog : lnR (⌈L⌉₊ : ℝ) ≠ 0 :=
+    ne_of_gt (Real.log_pos (hL.trans_le (leCeil L)))
   rw [Real.rpow_def_of_pos hR]
   unfold roundedSieveCoordinate
   field_simp
@@ -1906,23 +1917,23 @@ def delayStep (A : ℝ) : ℕ → Bool → ℝ → ℝ
   | 0, b, _ => delayInitial A b
   | n + 1, b, u => delayInitial A b +
       ∫ t in (2 : ℝ)..max 2 u, delayStep A n (!b) (t - 1) / max 1 (t - 1)
-theorem delayStep_initial (A : ℝ) (n : ℕ) (b : Bool) {u : ℝ} (hu : u ≤ 2) :
+lemma delayStep_initial (A : ℝ) (n : ℕ) (b : Bool) {u : ℝ} (hu : u ≤ 2) :
     delayStep A n b u = delayInitial A b := by
   cases n <;> simp [delayStep, max_eq_left hu]
-theorem continuous_delayStep (A : ℝ) (n : ℕ) (b : Bool) :
+lemma continuous_delayStep (A : ℝ) (n : ℕ) (b : Bool) :
     Continuous (delayStep A n b) := by
   induction n generalizing b with
   | zero => exact continuous_const
   | succ n ih =>
-    have hc : Continuous (fun t : ℝ =>
+    have hc : Continuous (λ t : ℝ =>
         delayStep A n (!b) (t - 1) / max 1 (t - 1)) :=
       ((ih (!b)).comp (continuous_id.sub continuous_const)).div
         (continuous_const.max (continuous_id.sub continuous_const))
-        (fun t => ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_left _ _)))
+        (λ t => ne_of_gt (ltLe pos1 (maxL _ _)))
     exact continuous_const.add
-      ((intervalIntegral.continuous_primitive (fun a c => hc.intervalIntegrable a c) 2).comp
+      ((intervalIntegral.continuous_primitive (λ a c => hc.intervalIntegrable a c) 2).comp
         (continuous_const.max continuous_id))
-theorem delayStep_succ_eq (A : ℝ) (n : ℕ) (b : Bool) {u : ℝ}
+lemma delayStep_succ_eq (A : ℝ) (n : ℕ) (b : Bool) {u : ℝ}
     (hu : u ≤ (n : ℝ) + 2) :
     delayStep A (n + 1) b u = delayStep A n b u := by
   induction n generalizing b u with
@@ -1933,16 +1944,16 @@ theorem delayStep_succ_eq (A : ℝ) (n : ℕ) (b : Bool) {u : ℝ}
     congr 1
     apply intervalIntegral.integral_congr
     intro t ht
-    have ht' : t ≤ max 2 u := (uIcc_of_le (le_max_left 2 u) ▸ ht).2
+    have ht' : t ≤ max 2 u := (uIcc_of_le (maxL 2 u) ▸ ht).2
     have hb : t - 1 ≤ (n : ℝ) + 2 := by
-      have : max 2 u ≤ (n : ℝ) + 3 := max_le (by have := Nat.cast_nonneg (α := ℝ) n; linarith) (by
+      have : max 2 u ≤ (n : ℝ) + 3 := max_le (by have := castNN (α := ℝ) n; linarith) (by
         push_cast at hu
         linarith)
       linarith
     change delayStep A (n + 1) (!b) (t - 1) / max 1 (t - 1) =
       delayStep A n (!b) (t - 1) / max 1 (t - 1)
     rw [ih (!b) hb]
-theorem delayStep_eq_of_le (A : ℝ) {n m : ℕ} (hnm : n ≤ m)
+lemma delayStep_eq_of_le (A : ℝ) {n m : ℕ} (hnm : n ≤ m)
     (b : Bool) {u : ℝ} (hu : u ≤ (n : ℝ) + 2) :
     delayStep A m b u = delayStep A n b u := by
   induction m, hnm using Nat.le_induction with
@@ -1952,36 +1963,36 @@ theorem delayStep_eq_of_le (A : ℝ) {n m : ℕ} (hnm : n ≤ m)
     exact ih
 def delayWeight (A : ℝ) (b : Bool) (u : ℝ) : ℝ :=
   delayStep A ⌈u⌉₊ b u
-theorem delayWeight_eq_step (A : ℝ) (n : ℕ) (b : Bool) {u : ℝ}
+lemma delayWeight_eq_step (A : ℝ) (n : ℕ) (b : Bool) {u : ℝ}
     (hu : u ≤ (n : ℝ) + 2) :
     delayWeight A b u = delayStep A n b u := by
   unfold delayWeight
   rcases le_total n ⌈u⌉₊ with h | h
   · exact delayStep_eq_of_le A h b hu
-  · exact (delayStep_eq_of_le A h b (by linarith [Nat.le_ceil u])).symm
-theorem delayWeight_initial (A : ℝ) (b : Bool) {u : ℝ} (hu : u ≤ 2) :
+  · exact (delayStep_eq_of_le A h b (by linarith [leCeil u])).symm
+lemma delayWeight_initial (A : ℝ) (b : Bool) {u : ℝ} (hu : u ≤ 2) :
     delayWeight A b u = delayInitial A b := by
   rw [delayWeight_eq_step A 0 b (by simpa using hu)]
   rfl
-theorem continuous_delayWeight (A : ℝ) (b : Bool) :
+lemma continuous_delayWeight (A : ℝ) (b : Bool) :
     Continuous (delayWeight A b) := by
   rw [continuous_iff_continuousAt]
   intro u
   apply (continuous_delayStep A ⌈u⌉₊ b).continuousAt.congr_of_eventuallyEq
-  filter_upwards [eventually_lt_nhds (by linarith [Nat.le_ceil u] :
+  filter_upwards [eventually_lt_nhds (by linarith [leCeil u] :
     u < (⌈u⌉₊ : ℝ) + 2)] with v hv
   exact delayWeight_eq_step A ⌈u⌉₊ b hv.le
 def delayIntegrand (A : ℝ) (b : Bool) (t : ℝ) : ℝ :=
   delayWeight A (!b) (t - 1) / max 1 (t - 1)
-theorem continuous_delayIntegrand (A : ℝ) (b : Bool) :
+lemma continuous_delayIntegrand (A : ℝ) (b : Bool) :
     Continuous (delayIntegrand A b) :=
   ((continuous_delayWeight A (!b)).comp (continuous_id.sub continuous_const)).div
     (continuous_const.max (continuous_id.sub continuous_const))
-    (fun _t => ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_left _ _)))
-theorem delayWeight_integral (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 ≤ u) :
+    (λ _t => ne_of_gt (ltLe pos1 (maxL _ _)))
+lemma delayWeight_integral (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 ≤ u) :
     delayWeight A b u = delayInitial A b + ∫ t in (2 : ℝ)..u, delayIntegrand A b t := by
   rw [delayWeight_eq_step A (⌈u⌉₊ + 1) b (by
-    have := Nat.le_ceil u
+    have := leCeil u
     push_cast
     linarith), delayStep, max_eq_right hu]
   congr 1
@@ -1989,23 +2000,23 @@ theorem delayWeight_integral (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 ≤ u) :
   intro t ht
   have ht' : t ≤ u := (uIcc_of_le hu ▸ ht).2
   unfold delayIntegrand
-  rw [delayWeight_eq_step A ⌈u⌉₊ (!b) (by linarith [Nat.le_ceil u])]
+  rw [delayWeight_eq_step A ⌈u⌉₊ (!b) (by linarith [leCeil u])]
 def delayFunction (A : ℝ) (b : Bool) (u : ℝ) : ℝ := delayWeight A b u / u
-theorem mul_delayFunction (A : ℝ) (b : Bool) {u : ℝ} (hu : u ≠ 0) :
+lemma mul_delayFunction (A : ℝ) (b : Bool) {u : ℝ} (hu : u ≠ 0) :
     u * delayFunction A b u = delayWeight A b u := by
   unfold delayFunction
   field_simp
-theorem delayFunction_initial (A : ℝ) (b : Bool) {u : ℝ} (hu : u ≤ 2) :
+lemma delayFunction_initial (A : ℝ) (b : Bool) {u : ℝ} (hu : u ≤ 2) :
     delayFunction A b u = delayInitial A b / u := by
   rw [delayFunction, delayWeight_initial A b hu]
-theorem continuousOn_delayFunction (A : ℝ) (b : Bool) :
+lemma continuousOn_delayFunction (A : ℝ) (b : Bool) :
     ContinuousOn (delayFunction A b) (Ioi 0) :=
   (continuous_delayWeight A b).continuousOn.div continuousOn_id
-    (fun _ hu => ne_of_gt hu)
-theorem delayIntegrand_eq (A : ℝ) (b : Bool) {t : ℝ} (ht : 2 ≤ t) :
+    (λ _ hu => ne_of_gt hu)
+lemma delayIntegrand_eq (A : ℝ) (b : Bool) {t : ℝ} (ht : 2 ≤ t) :
     delayIntegrand A b t = delayFunction A (!b) (t - 1) := by
   simp only [delayIntegrand, delayFunction, max_eq_right (by linarith : 1 ≤ t - 1)]
-theorem delayFunction_integral_recurrence (A : ℝ) (b : Bool) {v u : ℝ}
+lemma delayFunction_integral_recurrence (A : ℝ) (b : Bool) {v u : ℝ}
     (hv : 2 ≤ v) (hvu : v ≤ u) :
     u * delayFunction A b u =
       v * delayFunction A b v + ∫ t in v..u, delayFunction A (!b) (t - 1) := by
@@ -2022,20 +2033,20 @@ theorem delayFunction_integral_recurrence (A : ℝ) (b : Bool) {v u : ℝ}
     exact delayIntegrand_eq A b (hv.trans (uIcc_of_le hvu ▸ ht).1)
   rw [heq] at hadd
   linarith
-theorem hasDerivAt_delayWeight (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 < u) :
+lemma hasDerivAt_delayWeight (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 < u) :
     HasDerivAt (delayWeight A b) (delayFunction A (!b) (u - 1)) u := by
   have hd := ((continuous_delayIntegrand A b).integral_hasStrictDerivAt 2 u).hasDerivAt
   rw [delayIntegrand_eq A b hu.le] at hd
   apply (hd.const_add (delayInitial A b)).congr_of_eventuallyEq
   filter_upwards [eventually_ge_nhds hu] with v hv
   exact delayWeight_integral A b hv
-theorem hasDerivAt_mul_delayFunction (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 < u) :
-    HasDerivAt (fun x => x * delayFunction A b x)
+lemma hasDerivAt_mul_delayFunction (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 < u) :
+    HasDerivAt (λ x => x * delayFunction A b x)
       (delayFunction A (!b) (u - 1)) u := by
   apply (hasDerivAt_delayWeight A b hu).congr_of_eventuallyEq
   filter_upwards [eventually_ge_nhds hu] with v hv
   exact mul_delayFunction A b (by linarith)
-theorem delayStep_nonneg {A : ℝ} (hA : 0 ≤ A) (n : ℕ) (b : Bool) (u : ℝ) :
+lemma delayStep_nonneg {A : ℝ} (hA : 0 ≤ A) (n : ℕ) (b : Bool) (u : ℝ) :
     0 ≤ delayStep A n b u := by
   have hi : ∀ b, 0 ≤ delayInitial A b := by
     intro b
@@ -2046,57 +2057,57 @@ theorem delayStep_nonneg {A : ℝ} (hA : 0 ≤ A) (n : ℕ) (b : Bool) (u : ℝ)
   | zero => exact hi b
   | succ n ih =>
     apply add_nonneg (hi b)
-    apply intervalIntegral.integral_nonneg (le_max_left 2 u)
+    apply intervalIntegral.integral_nonneg (maxL 2 u)
     intro t _
-    exact div_nonneg (ih (!b) (t - 1)) (le_trans zero_le_one (le_max_left _ _))
-theorem delayInitial_le_delayWeight {A : ℝ} (hA : 0 ≤ A) (b : Bool) (u : ℝ) :
+    exact divNN (ih (!b) (t - 1)) (le_trans nn1 (maxL _ _))
+lemma delayInitial_le_delayWeight {A : ℝ} (hA : 0 ≤ A) (b : Bool) (u : ℝ) :
     delayInitial A b ≤ delayWeight A b u := by
   rw [delayWeight_eq_step A (⌈u⌉₊ + 1) b (by
     push_cast
-    linarith [Nat.le_ceil u])]
+    linarith [leCeil u])]
   change delayInitial A b ≤ delayInitial A b + _
   apply le_add_of_nonneg_right
-  apply intervalIntegral.integral_nonneg (le_max_left 2 u)
+  apply intervalIntegral.integral_nonneg (maxL 2 u)
   intro t _
-  exact div_nonneg (delayStep_nonneg hA _ (!b) (t - 1))
-    (le_trans zero_le_one (le_max_left _ _))
-def jr1965DelayConstant : ℝ := 2 * Real.exp Real.eulerMascheroniConstant
+  exact divNN (delayStep_nonneg hA _ (!b) (t - 1))
+    (le_trans nn1 (maxL _ _))
+def jr1965DelayConstant : ℝ := 2 * exR emConst
 def jr1965F : ℝ → ℝ := delayFunction jr1965DelayConstant false
 def jr1965f : ℝ → ℝ := delayFunction jr1965DelayConstant true
-theorem jr1965F_initial {u : ℝ} (hu : u ≤ 2) :
-    jr1965F u = 2 * Real.exp Real.eulerMascheroniConstant / u := by
+lemma jr1965F_initial {u : ℝ} (hu : u ≤ 2) :
+    jr1965F u = 2 * exR emConst / u := by
   simpa [jr1965F, jr1965DelayConstant, delayInitial] using
     delayFunction_initial jr1965DelayConstant false hu
-theorem jr1965f_initial {u : ℝ} (hu : u ≤ 2) : jr1965f u = 0 := by
+lemma jr1965f_initial {u : ℝ} (hu : u ≤ 2) : jr1965f u = 0 := by
   simpa [jr1965f, delayInitial] using delayFunction_initial jr1965DelayConstant true hu
-theorem continuousOn_jr1965F : ContinuousOn jr1965F (Ioi 0) :=
+lemma continuousOn_jr1965F : ContinuousOn jr1965F (Ioi 0) :=
   continuousOn_delayFunction jr1965DelayConstant false
-theorem continuousOn_jr1965f : ContinuousOn jr1965f (Ioi 0) :=
+lemma continuousOn_jr1965f : ContinuousOn jr1965f (Ioi 0) :=
   continuousOn_delayFunction jr1965DelayConstant true
-theorem jr1965F_integral_recurrence {v u : ℝ} (hv : 2 ≤ v) (hvu : v ≤ u) :
+lemma jr1965F_integral_recurrence {v u : ℝ} (hv : 2 ≤ v) (hvu : v ≤ u) :
     u * jr1965F u = v * jr1965F v + ∫ t in v..u, jr1965f (t - 1) :=
   delayFunction_integral_recurrence jr1965DelayConstant false hv hvu
-theorem jr1965f_integral_recurrence {v u : ℝ} (hv : 2 ≤ v) (hvu : v ≤ u) :
+lemma jr1965f_integral_recurrence {v u : ℝ} (hv : 2 ≤ v) (hvu : v ≤ u) :
     u * jr1965f u = v * jr1965f v + ∫ t in v..u, jr1965F (t - 1) :=
   delayFunction_integral_recurrence jr1965DelayConstant true hv hvu
-theorem hasDerivAt_mul_jr1965F {u : ℝ} (hu : 2 < u) :
-    HasDerivAt (fun x => x * jr1965F x) (jr1965f (u - 1)) u :=
+lemma hasDerivAt_mul_jr1965F {u : ℝ} (hu : 2 < u) :
+    HasDerivAt (λ x => x * jr1965F x) (jr1965f (u - 1)) u :=
   hasDerivAt_mul_delayFunction jr1965DelayConstant false hu
-theorem hasDerivAt_mul_jr1965f {u : ℝ} (hu : 2 < u) :
-    HasDerivAt (fun x => x * jr1965f x) (jr1965F (u - 1)) u :=
+lemma hasDerivAt_mul_jr1965f {u : ℝ} (hu : 2 < u) :
+    HasDerivAt (λ x => x * jr1965f x) (jr1965F (u - 1)) u :=
   hasDerivAt_mul_delayFunction jr1965DelayConstant true hu
-theorem jr1965F_pos {u : ℝ} (hu : 0 < u) : 0 < jr1965F u := by
+lemma jr1965F_pos {u : ℝ} (hu : 0 < u) : 0 < jr1965F u := by
   have hA : 0 < jr1965DelayConstant := by
     unfold jr1965DelayConstant
     positivity
-  exact div_pos (lt_of_lt_of_le hA (delayInitial_le_delayWeight hA.le false u)) hu
-theorem jr1965f_nonneg {u : ℝ} (hu : 0 < u) : 0 ≤ jr1965f u :=
-  div_nonneg (delayStep_nonneg (by unfold jr1965DelayConstant; positivity) _ true u) hu.le
-theorem jr1965F_eq_of_le_three {u : ℝ} (hu : u ≤ 3) :
-    jr1965F u = 2 * Real.exp Real.eulerMascheroniConstant / u := by
+  exact div_pos (ltLe hA (delayInitial_le_delayWeight hA.le false u)) hu
+lemma jr1965f_nonneg {u : ℝ} (hu : 0 < u) : 0 ≤ jr1965f u :=
+  divNN (delayStep_nonneg (by unfold jr1965DelayConstant; positivity) _ true u) hu.le
+lemma jr1965F_eq_of_le_three {u : ℝ} (hu : u ≤ 3) :
+    jr1965F u = 2 * exR emConst / u := by
   by_cases hsmall : u ≤ 2
   · exact jr1965F_initial hsmall
-  have hlarge : 2 ≤ u := le_of_lt (lt_of_not_ge hsmall)
+  have hlarge : 2 ≤ u := le_of_lt (notGe hsmall)
   have h := jr1965F_integral_recurrence le_rfl hlarge
   have hz : (∫ t in (2 : ℝ)..u, jr1965f (t - 1)) = 0 := by
     calc
@@ -2118,24 +2129,24 @@ open scoped Topology
 namespace MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
 def delayDifference (A : ℝ) (u : ℝ) : ℝ :=
   delayWeight A false u - delayWeight A true u
-theorem continuous_delayDifference (A : ℝ) : Continuous (delayDifference A) :=
+lemma continuous_delayDifference (A : ℝ) : Continuous (delayDifference A) :=
   (continuous_delayWeight A false).sub (continuous_delayWeight A true)
-theorem delayDifference_initial (A : ℝ) {u : ℝ} (hu : u ≤ 2) :
+lemma delayDifference_initial (A : ℝ) {u : ℝ} (hu : u ≤ 2) :
     delayDifference A u = A := by
   simp [delayDifference, delayWeight_initial A _ hu, delayInitial]
-theorem hasDerivAt_delayDifference (A : ℝ) {u : ℝ} (hu : 2 < u) :
+lemma hasDerivAt_delayDifference (A : ℝ) {u : ℝ} (hu : 2 < u) :
     HasDerivAt (delayDifference A) (-delayDifference A (u - 1) / (u - 1)) u := by
   apply ((hasDerivAt_delayWeight A false hu).sub
     (hasDerivAt_delayWeight A true hu)).congr_deriv
   simp only [Bool.not_false, Bool.not_true, delayFunction, delayDifference]
   ring
-theorem delayDifference_renewal (A : ℝ) {u : ℝ} (hu : 2 ≤ u) :
+lemma delayDifference_renewal (A : ℝ) {u : ℝ} (hu : 2 ≤ u) :
     (u - 1) * delayDifference A u = ∫ t in (u - 1)..u, delayDifference A t := by
-  let P : ℝ → ℝ := fun x => ∫ t in (1 : ℝ)..x, delayDifference A t
-  let R : ℝ → ℝ := fun x => (x - 1) * delayDifference A x - (P x - P (x - 1))
+  let P : ℝ → ℝ := λ x => ∫ t in (1 : ℝ)..x, delayDifference A t
+  let R : ℝ → ℝ := λ x => (x - 1) * delayDifference A x - (P x - P (x - 1))
   have hc := continuous_delayDifference A
   have hP : Continuous P := intervalIntegral.continuous_primitive
-    (fun a b => hc.intervalIntegrable a b) 1
+    (λ a b => hc.intervalIntegrable a b) 1
   have hR : Continuous R := ((continuous_id.sub continuous_const).mul hc).sub
     (hP.sub (hP.comp (continuous_id.sub continuous_const)))
   have hd (x : ℝ) (hx : x ∈ interior (Icc 2 u)) : HasDerivAt R 0 x := by
@@ -2149,11 +2160,11 @@ theorem delayDifference_renewal (A : ℝ) {u : ℝ} (hu : 2 ≤ u) :
     field_simp [ne_of_gt (show 0 < x - 1 by linarith [hx.1])]
     ring
   have hanti : AntitoneOn R (Icc 2 u) := antitoneOn_of_deriv_nonpos (convex_Icc ..)
-    hR.continuousOn (fun x hx => (hd x hx).differentiableAt.differentiableWithinAt)
-    (fun x hx => (hd x hx).deriv.le)
+    hR.continuousOn (λ x hx => (hd x hx).differentiableAt.differentiableWithinAt)
+    (λ x hx => (hd x hx).deriv.le)
   have hmono : MonotoneOn R (Icc 2 u) := monotoneOn_of_deriv_nonneg (convex_Icc ..)
-    hR.continuousOn (fun x hx => (hd x hx).differentiableAt.differentiableWithinAt)
-    (fun x hx => (hd x hx).deriv.ge)
+    hR.continuousOn (λ x hx => (hd x hx).differentiableAt.differentiableWithinAt)
+    (λ x hx => (hd x hx).deriv.ge)
   have heq : R u = R 2 := le_antisymm
     (hanti ⟨le_rfl, hu⟩ ⟨hu, le_rfl⟩ hu)
     (hmono ⟨le_rfl, hu⟩ ⟨hu, le_rfl⟩ hu)
@@ -2176,19 +2187,19 @@ theorem delayDifference_renewal (A : ℝ) {u : ℝ} (hu : 2 ≤ u) :
   rw [hbase] at heq
   dsimp [R, P] at heq
   linarith
-theorem delayDifference_pos {A : ℝ} (hA : 0 < A) (u : ℝ) :
+lemma delayDifference_pos {A : ℝ} (hA : 0 < A) (u : ℝ) :
     0 < delayDifference A u := by
   by_cases hu : u ≤ 2
   · simpa [delayDifference_initial A hu] using hA
   by_contra hpos
-  have hu' : 2 ≤ u := (lt_of_not_ge hu).le
+  have hu' : 2 ≤ u := (notGe hu).le
   obtain ⟨c, hc, hzero, hbefore⟩ := h2Sieve_exists_first_zero_on hu'
     (continuous_delayDifference A).continuousOn
     (by simpa [delayDifference_initial A le_rfl] using hA) (le_of_not_gt hpos)
   have hposbefore (t : ℝ) (ht : t < c) : 0 < delayDifference A t := by
     by_cases ht2 : t ≤ 2
     · simpa [delayDifference_initial A ht2] using hA
-    · exact hbefore t ⟨(lt_of_not_ge ht2).le, ht⟩
+    · exact hbefore t ⟨(notGe ht2).le, ht⟩
   have hint : 0 < ∫ t in (c - 1)..c, delayDifference A t := by
     apply intervalIntegral.integral_pos (by linarith) (continuous_delayDifference A).continuousOn
     · intro t ht
@@ -2199,35 +2210,35 @@ theorem delayDifference_pos {A : ℝ} (hA : 0 < A) (u : ℝ) :
   have hrenew := delayDifference_renewal A hc.1.le
   rw [hzero, mul_zero] at hrenew
   linarith
-theorem delayFunction_lower_lt_upper {A u : ℝ} (hA : 0 < A) (hu : 0 < u) :
+lemma delayFunction_lower_lt_upper {A u : ℝ} (hA : 0 < A) (hu : 0 < u) :
     delayFunction A true u < delayFunction A false u := by
   have h := delayDifference_pos hA u
   exact (div_lt_div_iff_of_pos_right hu).2 (sub_pos.mp h)
-theorem jr1965f_lt_jr1965F {u : ℝ} (hu : 0 < u) : jr1965f u < jr1965F u :=
+lemma jr1965f_lt_jr1965F {u : ℝ} (hu : 0 < u) : jr1965f u < jr1965F u :=
   delayFunction_lower_lt_upper (by unfold jr1965DelayConstant; positivity) hu
-theorem hasDerivAt_delayFunction (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 < u) :
+lemma hasDerivAt_delayFunction (A : ℝ) (b : Bool) {u : ℝ} (hu : 2 < u) :
     HasDerivAt (delayFunction A b)
       ((delayFunction A (!b) (u - 1) - delayFunction A b u) / u) u := by
   apply ((hasDerivAt_delayWeight A b hu).div (hasDerivAt_id u)
     (ne_of_gt (show 0 < u by linarith))).congr_deriv
   dsimp [delayFunction]
   field_simp
-theorem hasDerivAt_jr1965F {u : ℝ} (hu : 2 < u) :
+lemma hasDerivAt_jr1965F {u : ℝ} (hu : 2 < u) :
     HasDerivAt jr1965F ((jr1965f (u - 1) - jr1965F u) / u) u :=
   hasDerivAt_delayFunction jr1965DelayConstant false hu
-theorem hasDerivAt_jr1965f {u : ℝ} (hu : 2 < u) :
+lemma hasDerivAt_jr1965f {u : ℝ} (hu : 2 < u) :
     HasDerivAt jr1965f ((jr1965F (u - 1) - jr1965f u) / u) u :=
   hasDerivAt_delayFunction jr1965DelayConstant true hu
-private theorem hasDerivAt_jr1965F_initial {u : ℝ} (hu : 0 < u) (hu3 : u < 3) :
+private lemma hasDerivAt_jr1965F_initial {u : ℝ} (hu : 0 < u) (hu3 : u < 3) :
     HasDerivAt jr1965F (-jr1965DelayConstant / u ^ 2) u := by
   have hd := (hasDerivAt_const u jr1965DelayConstant).div
     (hasDerivAt_id u) (ne_of_gt hu)
-  have hd' : HasDerivAt (fun x : ℝ => jr1965DelayConstant / x)
+  have hd' : HasDerivAt (λ x : ℝ => jr1965DelayConstant / x)
       (-jr1965DelayConstant / u ^ 2) u := hd.congr_deriv (by simp)
   apply hd'.congr_of_eventuallyEq
   filter_upwards [eventually_lt_nhds hu3] with x hx
   exact jr1965F_eq_of_le_three hx.le
-private theorem jr1965F_antitoneOn_before {c : ℝ}
+private lemma jr1965F_antitoneOn_before {c : ℝ}
     (hbefore : ∀ x ∈ Ico 3 c, jr1965f (x - 1) < jr1965F x) :
     AntitoneOn jr1965F (Ioc 0 c) := by
   have hd (x : ℝ) (hx : x ∈ interior (Ioc 0 c)) :
@@ -2240,7 +2251,7 @@ private theorem jr1965F_antitoneOn_before {c : ℝ}
       exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (by
         unfold jr1965DelayConstant; positivity))
         (sq_nonneg x)
-    · have hx2' : 2 < x := lt_of_not_ge hx2
+    · have hx2' : 2 < x := notGe hx2
       have h := hasDerivAt_jr1965F hx2'
       refine ⟨h.differentiableAt, ?_⟩
       rw [h.deriv]
@@ -2249,36 +2260,36 @@ private theorem jr1965F_antitoneOn_before {c : ℝ}
       by_cases hx3 : x ≤ 3
       · rw [jr1965f_initial (by linarith)]
         exact (jr1965F_pos hx.1).le
-      · exact (hbefore x ⟨(lt_of_not_ge hx3).le, hx.2⟩).le
+      · exact (hbefore x ⟨(notGe hx3).le, hx.2⟩).le
   exact antitoneOn_of_deriv_nonpos (convex_Ioc ..)
-    (continuousOn_jr1965F.mono (fun _ hx => hx.1))
-    (fun x hx => (hd x hx).1.differentiableWithinAt) (fun x hx => (hd x hx).2)
-private theorem jr1965f_monotoneOn_of_upper_antitone {c : ℝ}
+    (continuousOn_jr1965F.mono (λ _ hx => hx.1))
+    (λ x hx => (hd x hx).1.differentiableWithinAt) (λ x hx => (hd x hx).2)
+private lemma jr1965f_monotoneOn_of_upper_antitone {c : ℝ}
     (hF : AntitoneOn jr1965F (Ioc 0 c)) : MonotoneOn jr1965f (Icc 2 c) := by
   apply monotoneOn_of_deriv_nonneg (convex_Icc ..)
-    (continuousOn_jr1965f.mono (fun _ hx => lt_of_lt_of_le (by norm_num) hx.1))
+    (continuousOn_jr1965f.mono (λ _ hx => ltLe (by norm_num) hx.1))
   · intro x hx
     rw [interior_Icc] at hx
     exact (hasDerivAt_jr1965f hx.1).differentiableAt.differentiableWithinAt
   · intro x hx
     rw [interior_Icc] at hx
     rw [(hasDerivAt_jr1965f hx.1).deriv]
-    apply div_nonneg _ (by linarith [hx.1])
+    apply divNN _ (by linarith [hx.1])
     apply sub_nonneg.mpr
     exact (jr1965f_lt_jr1965F (by linarith [hx.1])).le.trans
       (hF ⟨by linarith [hx.1], by linarith [hx.2]⟩
         ⟨by linarith [hx.1], hx.2.le⟩ (by linarith))
-theorem jr1965f_sub_one_lt_jr1965F {u : ℝ} (hu : 2 ≤ u) :
+lemma jr1965f_sub_one_lt_jr1965F {u : ℝ} (hu : 2 ≤ u) :
     jr1965f (u - 1) < jr1965F u := by
   by_cases hu3 : u ≤ 3
   · rw [jr1965f_initial (by linarith)]
     exact jr1965F_pos (by linarith)
-  let H : ℝ → ℝ := fun x => jr1965F x - jr1965f (x - 1)
+  let H : ℝ → ℝ := λ x => jr1965F x - jr1965f (x - 1)
   have hcont : ContinuousOn H (Icc 3 u) := by
-    apply (continuousOn_jr1965F.mono (fun _ hx =>
-      lt_of_lt_of_le (by norm_num) hx.1)).sub
+    apply (continuousOn_jr1965F.mono (λ _ hx =>
+      ltLe (by norm_num) hx.1)).sub
     exact continuousOn_jr1965f.comp (continuousOn_id.sub continuousOn_const)
-      (fun x hx => by change 0 < x - 1; linarith [hx.1])
+      (λ x hx => by change 0 < x - 1; linarith [hx.1])
   have h3 : 0 < H 3 := by
     dsimp [H]
     rw [jr1965f_initial (by norm_num), sub_zero]
@@ -2286,9 +2297,9 @@ theorem jr1965f_sub_one_lt_jr1965F {u : ℝ} (hu : 2 ≤ u) :
   by_contra h
   have huH : H u ≤ 0 := sub_nonpos.mpr (le_of_not_gt h)
   obtain ⟨c, hc, hzero, hbefore⟩ :=
-    h2Sieve_exists_first_zero_on (lt_of_not_ge hu3).le hcont h3 huH
+    h2Sieve_exists_first_zero_on (notGe hu3).le hcont h3 huH
   have hF := jr1965F_antitoneOn_before
-    (fun x hx => sub_pos.mp (hbefore x hx))
+    (λ x hx => sub_pos.mp (hbefore x hx))
   have hf := jr1965f_monotoneOn_of_upper_antitone hF
   have hf' : jr1965f (c - 1) ≤ jr1965f c :=
     hf ⟨by linarith [hc.1], by linarith⟩
@@ -2296,27 +2307,27 @@ theorem jr1965f_sub_one_lt_jr1965F {u : ℝ} (hu : 2 ≤ u) :
   have hgap := jr1965f_lt_jr1965F (show 0 < c by linarith [hc.1])
   dsimp [H] at hzero
   linarith
-theorem antitoneOn_jr1965F : AntitoneOn jr1965F (Ioi 0) := by
+lemma antitoneOn_jr1965F : AntitoneOn jr1965F (Ioi 0) := by
   intro x hx y hy hxy
   exact jr1965F_antitoneOn_before
-    (fun z hz => jr1965f_sub_one_lt_jr1965F (by linarith [hz.1]))
+    (λ z hz => jr1965f_sub_one_lt_jr1965F (by linarith [hz.1]))
     ⟨hx, hxy⟩ ⟨hy, le_rfl⟩ hxy
-theorem monotoneOn_jr1965f : MonotoneOn jr1965f (Ioi 0) := by
+lemma monotoneOn_jr1965f : MonotoneOn jr1965f (Ioi 0) := by
   intro x hx y hy hxy
   by_cases hx2 : x ≤ 2
   · rw [jr1965f_initial hx2]
     exact jr1965f_nonneg hy
   · exact jr1965f_monotoneOn_of_upper_antitone
-      (antitoneOn_jr1965F.mono (fun _ hz => hz.1))
-      ⟨(lt_of_not_ge hx2).le, hxy⟩ ⟨by linarith, le_rfl⟩ hxy
-theorem jr1965F_le_delayConstant {u : ℝ} (hu : 1 ≤ u) :
+      (antitoneOn_jr1965F.mono (λ _ hz => hz.1))
+      ⟨(notGe hx2).le, hxy⟩ ⟨by linarith, le_rfl⟩ hxy
+lemma jr1965F_le_delayConstant {u : ℝ} (hu : 1 ≤ u) :
     jr1965F u ≤ jr1965DelayConstant := by
   have h := antitoneOn_jr1965F (show (1 : ℝ) ∈ Ioi 0 by norm_num)
-    (show u ∈ Ioi 0 from lt_of_lt_of_le zero_lt_one hu) hu
+    (show u ∈ Ioi 0 from ltLe pos1 hu) hu
   simpa [jr1965F_initial (by norm_num : (1 : ℝ) ≤ 2), jr1965DelayConstant] using h
-theorem jr1965f_le_delayConstant {u : ℝ} (hu : 1 ≤ u) :
+lemma jr1965f_le_delayConstant {u : ℝ} (hu : 1 ≤ u) :
     jr1965f u ≤ jr1965DelayConstant :=
-  (jr1965f_lt_jr1965F (lt_of_lt_of_le zero_lt_one hu)).le.trans
+  (jr1965f_lt_jr1965F (ltLe pos1 hu)).le.trans
     (jr1965F_le_delayConstant hu)
 end MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
 end
@@ -2326,7 +2337,7 @@ noncomputable section
 open Set Filter MeasureTheory
 open scoped Topology
 namespace MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
-theorem antitone_delayDifference {A : ℝ} (hA : 0 < A) :
+lemma antitone_delayDifference {A : ℝ} (hA : 0 < A) :
     Antitone (delayDifference A) := by
   have hanti : AntitoneOn (delayDifference A) (Ici 2) := by
     apply antitoneOn_of_deriv_nonpos (convex_Ici 2)
@@ -2343,12 +2354,12 @@ theorem antitone_delayDifference {A : ℝ} (hA : 0 < A) :
   by_cases hu : 2 ≤ u
   · exact hanti hu (hu.trans huv) huv
   · by_cases hv : v ≤ 2
-    · rw [delayDifference_initial A hv, delayDifference_initial A (lt_of_not_ge hu).le]
+    · rw [delayDifference_initial A hv, delayDifference_initial A (notGe hu).le]
     · have h := hanti (show (2 : ℝ) ∈ Ici 2 by norm_num)
-        (show v ∈ Ici 2 from (lt_of_not_ge hv).le) (lt_of_not_ge hv).le
-      rw [delayDifference_initial A (lt_of_not_ge hu).le]
+        (show v ∈ Ici 2 from (notGe hv).le) (notGe hv).le
+      rw [delayDifference_initial A (notGe hu).le]
       simpa only [delayDifference_initial A le_rfl] using h
-theorem mul_delayDifference_le_previous {A u : ℝ} (hA : 0 < A) (hu : 2 ≤ u) :
+lemma mul_delayDifference_le_previous {A u : ℝ} (hA : 0 < A) (hu : 2 ≤ u) :
     (u - 1) * delayDifference A u ≤ delayDifference A (u - 1) := by
   rw [delayDifference_renewal A hu]
   calc
@@ -2359,48 +2370,48 @@ theorem mul_delayDifference_le_previous {A u : ℝ} (hA : 0 < A) (hu : 2 ≤ u) 
       intro t ht
       exact antitone_delayDifference hA ht.1
     _ = delayDifference A (u - 1) := by simp
-theorem antitoneOn_exp_mul_delayDifference {A : ℝ} (hA : 0 < A) :
-    AntitoneOn (fun u => Real.exp u * delayDifference A u) (Ici 2) := by
+lemma antitoneOn_exp_mul_delayDifference {A : ℝ} (hA : 0 < A) :
+    AntitoneOn (λ u => exR u * delayDifference A u) (Ici 2) := by
   have hd (u : ℝ) (hu : 2 < u) :
-      HasDerivAt (fun u => Real.exp u * delayDifference A u)
-        (Real.exp u * delayDifference A u +
-          Real.exp u * (-delayDifference A (u - 1) / (u - 1))) u :=
+      HasDerivAt (λ u => exR u * delayDifference A u)
+        (exR u * delayDifference A u +
+          exR u * (-delayDifference A (u - 1) / (u - 1))) u :=
     (Real.hasDerivAt_exp u).mul (hasDerivAt_delayDifference A hu)
   apply antitoneOn_of_deriv_nonpos (convex_Ici 2)
-    (Real.continuous_exp.mul (continuous_delayDifference A)).continuousOn
+    (exCont.mul (continuous_delayDifference A)).continuousOn
   · intro u hu
     rw [interior_Ici, mem_Ioi] at hu
     exact (hd u hu).differentiableAt.differentiableWithinAt
   · intro u hu
     rw [interior_Ici, mem_Ioi] at hu
-    change deriv (fun u => Real.exp u * delayDifference A u) u ≤ 0
+    change deriv (λ u => exR u * delayDifference A u) u ≤ 0
     rw [(hd u hu).deriv]
     have h : delayDifference A u ≤ delayDifference A (u - 1) / (u - 1) :=
       (le_div_iff₀ (show 0 < u - 1 by linarith)).2
-      (by simpa [mul_comm] using mul_delayDifference_le_previous hA hu.le)
-    have := mul_le_mul_of_nonneg_left h (Real.exp_pos u).le
+      (by simpa [mulC] using mul_delayDifference_le_previous hA hu.le)
+    have := mulL h (exPos u).le
     rw [neg_div]
     nlinarith
-theorem delayDifference_le_exp {A u : ℝ} (hA : 0 < A) :
-    delayDifference A u ≤ A * Real.exp 2 * Real.exp (-u) := by
+lemma delayDifference_le_exp {A u : ℝ} (hA : 0 < A) :
+    delayDifference A u ≤ A * exR 2 * exR (-u) := by
   by_cases hu2 : 2 ≤ u
   · have h := antitoneOn_exp_mul_delayDifference hA
       (show (2 : ℝ) ∈ Ici 2 by norm_num) hu2 hu2
     dsimp only at h
     rw [delayDifference_initial A le_rfl] at h
-    have h' := mul_le_mul_of_nonneg_right h (Real.exp_pos (-u)).le
-    have heq : Real.exp u * delayDifference A u * Real.exp (-u) =
+    have h' := mulR h (exPos (-u)).le
+    have heq : exR u * delayDifference A u * exR (-u) =
         delayDifference A u := by
-      rw [mul_right_comm, ← Real.exp_add]
+      rw [mul_right_comm, ← exAdd]
       simp
     rw [heq] at h'
-    simpa only [mul_comm (Real.exp 2) A] using h'
-  · rw [delayDifference_initial A (lt_of_not_ge hu2).le, mul_assoc, ← Real.exp_add]
+    simpa only [mulC (exR 2) A] using h'
+  · rw [delayDifference_initial A (notGe hu2).le, mulA, ← exAdd]
     exact le_mul_of_one_le_right hA.le
       (Real.one_le_exp_iff.mpr (by linarith))
-theorem jr1965F_sub_jr1965f_le_exp {u : ℝ} (hu : 1 ≤ u) :
+lemma jr1965F_sub_jr1965f_le_exp {u : ℝ} (hu : 1 ≤ u) :
     jr1965F u - jr1965f u ≤
-      jr1965DelayConstant * Real.exp 2 * Real.exp (-u) := by
+      jr1965DelayConstant * exR 2 * exR (-u) := by
   have hA : 0 < jr1965DelayConstant := by unfold jr1965DelayConstant; positivity
   have hgap : jr1965F u - jr1965f u = delayDifference jr1965DelayConstant u / u := by
     simp [jr1965F, jr1965f, delayFunction, delayDifference, sub_div]
@@ -2408,14 +2419,14 @@ theorem jr1965F_sub_jr1965f_le_exp {u : ℝ} (hu : 1 ≤ u) :
   exact (div_le_self (delayDifference_pos hA u).le hu).trans
     (delayDifference_le_exp hA)
 def jr1965CommonLimit : ℝ := sSup (jr1965f '' Ici 1)
-private theorem bddAbove_jr1965f_image : BddAbove (jr1965f '' Ici 1) :=
+private lemma bddAbove_jr1965f_image : BddAbove (jr1965f '' Ici 1) :=
   ⟨jr1965DelayConstant, by
     rintro _ ⟨u, hu, rfl⟩
     exact jr1965f_le_delayConstant hu⟩
-theorem jr1965f_le_commonLimit {u : ℝ} (hu : 1 ≤ u) :
+lemma jr1965f_le_commonLimit {u : ℝ} (hu : 1 ≤ u) :
     jr1965f u ≤ jr1965CommonLimit :=
   le_csSup bddAbove_jr1965f_image ⟨u, hu, rfl⟩
-theorem commonLimit_le_jr1965F {u : ℝ} (hu : 1 ≤ u) :
+lemma commonLimit_le_jr1965F {u : ℝ} (hu : 1 ≤ u) :
     jr1965CommonLimit ≤ jr1965F u := by
   unfold jr1965CommonLimit
   apply csSup_le (s := jr1965f '' Ici 1) ⟨jr1965f 1, 1, by norm_num, rfl⟩
@@ -2428,36 +2439,36 @@ theorem commonLimit_le_jr1965F {u : ℝ} (hu : 1 ≤ u) :
   · exact (jr1965f_lt_jr1965F (by linarith : 0 < t)).le.trans
       (antitoneOn_jr1965F (by change 0 < u; linarith)
         (by change 0 < t; linarith) h)
-theorem abs_jr1965F_sub_commonLimit_le_exp {u : ℝ} (hu : 1 ≤ u) :
+lemma abs_jr1965F_sub_commonLimit_le_exp {u : ℝ} (hu : 1 ≤ u) :
     |jr1965F u - jr1965CommonLimit| ≤
-      jr1965DelayConstant * Real.exp 2 * Real.exp (-u) := by
-  rw [abs_of_nonneg (sub_nonneg.mpr (commonLimit_le_jr1965F hu))]
+      jr1965DelayConstant * exR 2 * exR (-u) := by
+  rw [absOfNN (sub_nonneg.mpr (commonLimit_le_jr1965F hu))]
   exact (sub_le_sub_left (jr1965f_le_commonLimit hu) _).trans
     (jr1965F_sub_jr1965f_le_exp hu)
-theorem abs_jr1965f_sub_commonLimit_le_exp {u : ℝ} (hu : 1 ≤ u) :
+lemma abs_jr1965f_sub_commonLimit_le_exp {u : ℝ} (hu : 1 ≤ u) :
     |jr1965f u - jr1965CommonLimit| ≤
-      jr1965DelayConstant * Real.exp 2 * Real.exp (-u) := by
+      jr1965DelayConstant * exR 2 * exR (-u) := by
   rw [abs_of_nonpos (sub_nonpos.mpr (jr1965f_le_commonLimit hu)), neg_sub]
   exact (sub_le_sub_right (commonLimit_le_jr1965F hu) _).trans
     (jr1965F_sub_jr1965f_le_exp hu)
-theorem tendsto_jr1965F_commonLimit :
+lemma tendsto_jr1965F_commonLimit :
     Tendsto jr1965F atTop (𝓝 jr1965CommonLimit) := by
-  have hbound : Tendsto (fun u : ℝ =>
-      jr1965DelayConstant * Real.exp 2 * Real.exp (-u)) atTop (𝓝 0) := by
+  have hbound : Tendsto (λ u : ℝ =>
+      jr1965DelayConstant * exR 2 * exR (-u)) atTop (𝓝 0) := by
     simpa using (Real.tendsto_exp_atBot.comp tendsto_neg_atTop_atBot).const_mul
-      (jr1965DelayConstant * Real.exp 2)
+      (jr1965DelayConstant * exR 2)
   rw [tendsto_iff_dist_tendsto_zero]
-  apply squeeze_zero' (Eventually.of_forall (fun _ => dist_nonneg)) _ hbound
+  apply squeeze_zero' (Eventually.of_forall (λ _ => dist_nonneg)) _ hbound
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with u hu
   simpa [Real.dist_eq] using abs_jr1965F_sub_commonLimit_le_exp hu
-theorem tendsto_jr1965f_commonLimit :
+lemma tendsto_jr1965f_commonLimit :
     Tendsto jr1965f atTop (𝓝 jr1965CommonLimit) := by
-  have hbound : Tendsto (fun u : ℝ =>
-      jr1965DelayConstant * Real.exp 2 * Real.exp (-u)) atTop (𝓝 0) := by
+  have hbound : Tendsto (λ u : ℝ =>
+      jr1965DelayConstant * exR 2 * exR (-u)) atTop (𝓝 0) := by
     simpa using (Real.tendsto_exp_atBot.comp tendsto_neg_atTop_atBot).const_mul
-      (jr1965DelayConstant * Real.exp 2)
+      (jr1965DelayConstant * exR 2)
   rw [tendsto_iff_dist_tendsto_zero]
-  apply squeeze_zero' (Eventually.of_forall (fun _ => dist_nonneg)) _ hbound
+  apply squeeze_zero' (Eventually.of_forall (λ _ => dist_nonneg)) _ hbound
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with u hu
   simpa [Real.dist_eq] using abs_jr1965f_sub_commonLimit_le_exp hu
 end MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
@@ -2477,13 +2488,13 @@ open Internal
 noncomputable def suzukiLocalRatio
     (S : BoundingSieve) (w z : ℝ) : ℝ :=
   ∏ p ∈ S.prodPrimes.primeFactors.filter
-      (fun p : ℕ => w ≤ (p : ℝ) ∧ (p : ℝ) < z),
+      (λ p : ℕ => w ≤ (p : ℝ) ∧ (p : ℝ) < z),
     (1 - S.nu p)⁻¹
 noncomputable def suzukiSupportedBelow (S : BoundingSieve) (z : ℕ) : Finset ℕ :=
-  S.prodPrimes.primeFactors.filter (fun q => q < z)
+  S.prodPrimes.primeFactors.filter (λ q => q < z)
 noncomputable def suzukiSuffixRatio (S : BoundingSieve) (z n : ℕ) : ℝ :=
-  ∏ q ∈ (suzukiSupportedBelow S z).filter (fun q => n ≤ q), (1 - S.nu q)⁻¹
-theorem suzukiLocalRatio_eq_suzukiSuffixRatio_ceil
+  ∏ q ∈ (suzukiSupportedBelow S z).filter (λ q => n ≤ q), (1 - S.nu q)⁻¹
+lemma suzukiLocalRatio_eq_suzukiSuffixRatio_ceil
     (S : BoundingSieve) {w z : ℝ} (hw : 0 ≤ w) (hz : 0 ≤ z) :
     suzukiLocalRatio S w z = suzukiSuffixRatio S ⌈z⌉₊ ⌈w⌉₊ := by
   unfold suzukiLocalRatio suzukiSuffixRatio suzukiSupportedBelow
@@ -2491,14 +2502,14 @@ theorem suzukiLocalRatio_eq_suzukiSuffixRatio_ceil
   congr 1
   ext p
   simp [and_assoc, and_left_comm, and_comm]
-theorem suzukiLocalRatio_nat_right
+lemma suzukiLocalRatio_nat_right
     (S : BoundingSieve) {w : ℝ} (z : ℕ) (hw : 0 ≤ w) :
     suzukiLocalRatio S w (z : ℝ) = suzukiSuffixRatio S z ⌈w⌉₊ := by
   simpa using suzukiLocalRatio_eq_suzukiSuffixRatio_ceil S hw
-    (Nat.cast_nonneg z : (0 : ℝ) ≤ z)
+    (castNN z : (0 : ℝ) ≤ z)
 noncomputable def suzukiPrimeSumNat
     (S : BoundingSieve) (w z : ℕ) (F : ℕ → ℝ) : ℝ :=
-  ∑ p ∈ (suzukiSupportedBelow S z).filter (fun p => w ≤ p),
+  ∑ p ∈ (suzukiSupportedBelow S z).filter (λ p => w ≤ p),
     S.nu p * suzukiSuffixRatio S z p * F p
 end MathlibNt.SieveTheory.SwitchingPrinciple
 end
@@ -2510,22 +2521,22 @@ open LinearSieve SwitchingPrinciple
 noncomputable def lowerSuzukiDiscreteKernel
     (S : BoundingSieve) (D z k q : ℕ) : ℝ :=
   lowerRosserBoundaryChainsFixedPairDepth0Density S.nu D q
-    ((suzukiSupportedBelow S z).filter (fun p => q < p)) k
+    ((suzukiSupportedBelow S z).filter (λ p => q < p)) k
 noncomputable def lowerSuzukiNormalizedLayer
     (S : BoundingSieve) (D w z k : ℕ) : ℝ :=
   suzukiPrimeSumNat S w z (lowerSuzukiDiscreteKernel S D z k)
-theorem lowerSuzukiNormalizedLayer_eq_primeSum
+lemma lowerSuzukiNormalizedLayer_eq_primeSum
     (S : BoundingSieve) (D w z k : ℕ) :
     lowerSuzukiNormalizedLayer S D w z k =
-      ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => w ≤ q),
+      ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => w ≤ q),
         S.nu q * suzukiSuffixRatio S z q *
           lowerSuzukiDiscreteKernel S D z k q := by
   rfl
-private theorem lowerSuzuki_residualCarrier
+private lemma lowerSuzuki_residualCarrier
     (S : BoundingSieve) {z q p₁ : ℕ} (hp₁z : p₁ < z) :
-    ((suzukiSupportedBelow S z).filter (fun p => q < p)).filter
-        (fun p => p < p₁) =
-      (suzukiSupportedBelow S p₁).filter (fun p => q < p) := by
+    ((suzukiSupportedBelow S z).filter (λ p => q < p)).filter
+        (λ p => p < p₁) =
+      (suzukiSupportedBelow S p₁).filter (λ p => q < p) := by
   ext p
   simp only [suzukiSupportedBelow, mem_filter]
   constructor
@@ -2533,23 +2544,23 @@ private theorem lowerSuzuki_residualCarrier
     exact ⟨⟨hpS, hpp₁⟩, hqp⟩
   · rintro ⟨⟨hpS, hpp₁⟩, hqp⟩
     exact ⟨⟨⟨hpS, hpp₁.trans hp₁z⟩, hqp⟩, hpp₁⟩
-theorem lowerSuzukiDiscreteKernel_succ
+lemma lowerSuzukiDiscreteKernel_succ
     (S : BoundingSieve) {D z q : ℕ}
     (hq : q ∈ suzukiSupportedBelow S z) (k : ℕ) :
     lowerSuzukiDiscreteKernel S D z (k + 1) q =
-      ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (fun p => q < p),
-        ∑ p₁ ∈ ((suzukiSupportedBelow S z).filter (fun p => q < p)).filter
-            (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+      ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (λ p => q < p),
+        ∑ p₁ ∈ ((suzukiSupportedBelow S z).filter (λ p => q < p)).filter
+            (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
           S.nu p₀ * S.nu p₁ *
             lowerSuzukiDiscreteKernel S (D ⌈/⌉ (p₀ * p₁)) p₁ k q := by
   classical
-  let P := (suzukiSupportedBelow S z).filter (fun p => q < p)
+  let P := (suzukiSupportedBelow S z).filter (λ p => q < p)
   have hqS : q ∈ S.prodPrimes.primeFactors := (mem_filter.mp hq).1
-  have hqprime : q.Prime := Nat.prime_of_mem_primeFactors hqS
+  have hqprime : q.Prime := primeFac hqS
   have hqnot : q ∉ P := by simp [P]
   have hprime : ∀ p ∈ P, p.Prime := by
     intro p hp
-    exact Nat.prime_of_mem_primeFactors (mem_filter.mp (mem_filter.mp hp).1).1
+    exact primeFac (mem_filter.mp (mem_filter.mp hp).1).1
   have hqmin : ∀ p ∈ P, q ≤ p := by
     intro p hp
     exact (mem_filter.mp hp).2.le
@@ -2580,27 +2591,27 @@ open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
 def suzukiSourceOuterCarrier (n D z : ℕ) (P : Finset ℕ) : Finset ℕ :=
-  (P.filter (fun p => p < z)).filter fun p =>
+  (P.filter (λ p => p < z)).filter λ p =>
     D ≤ p ^ (n + 2) ∧ (Odd n → p ^ 3 < D)
 noncomputable def suzukiSourceV (S : BoundingSieve) : ℕ → ℕ → ℕ → ℝ
   | 0, _, _ => 0
   | 1, D, z =>
-      ∑ p ∈ (suzukiSupportedBelow S z).filter (fun p => D ≤ p ^ 3),
+      ∑ p ∈ (suzukiSupportedBelow S z).filter (λ p => D ≤ p ^ 3),
         S.nu p * sourceDiscreteEuler S p
   | n + 2, D, z =>
       ∑ p ∈ suzukiSourceOuterCarrier (n + 2) D z S.prodPrimes.primeFactors,
         S.nu p * suzukiSourceV S (n + 1) (D ⌈/⌉ p) p
 @[simp]
-theorem suzukiSourceV_one (S : BoundingSieve) (D z : ℕ) :
+lemma suzukiSourceV_one (S : BoundingSieve) (D z : ℕ) :
     suzukiSourceV S 1 D z =
-      ∑ p ∈ (suzukiSupportedBelow S z).filter (fun p => D ≤ p ^ 3),
+      ∑ p ∈ (suzukiSupportedBelow S z).filter (λ p => D ≤ p ^ 3),
         S.nu p * sourceDiscreteEuler S p := rfl
-theorem suzukiSourceV_succ_of_pos
+lemma suzukiSourceV_succ_of_pos
     (S : BoundingSieve) {n : ℕ} (hn : 0 < n) (D z : ℕ) :
     suzukiSourceV S (n + 1) D z =
       ∑ p ∈ suzukiSourceOuterCarrier (n + 1) D z S.prodPrimes.primeFactors,
         S.nu p * suzukiSourceV S n (D ⌈/⌉ p) p := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (natNe hn)
   rfl
 end MathlibNt.SieveTheory
 end
@@ -2614,21 +2625,21 @@ noncomputable def suzukiActualT (S : BoundingSieve) : ℕ → ℕ → ℕ → �
   | 1, D, z => suzukiSourceV S 1 D z
   | n + 2, D, z => suzukiSourceV S (n + 2) D z + suzukiActualT S n D z
 @[simp]
-theorem suzukiActualT_one (S : BoundingSieve) (D z : ℕ) :
+lemma suzukiActualT_one (S : BoundingSieve) (D z : ℕ) :
     suzukiActualT S 1 D z = suzukiSourceV S 1 D z := rfl
 @[simp]
-theorem suzukiActualT_add_two (S : BoundingSieve) (n D z : ℕ) :
+lemma suzukiActualT_add_two (S : BoundingSieve) (n D z : ℕ) :
     suzukiActualT S (n + 2) D z =
       suzukiSourceV S (n + 2) D z + suzukiActualT S n D z := rfl
 def suzukiActualParityCarrier (N : ℕ) : Finset ℕ :=
-  (Finset.range (N + 1)).filter fun n => 1 ≤ n ∧ n % 2 = N % 2
-theorem suzukiActualT_eq_parity_sum (S : BoundingSieve) (N D z : ℕ) :
+  (Finset.range (N + 1)).filter λ n => 1 ≤ n ∧ n % 2 = N % 2
+lemma suzukiActualT_eq_parity_sum (S : BoundingSieve) (N D z : ℕ) :
     suzukiActualT S N D z =
       ∑ n ∈ suzukiActualParityCarrier N, suzukiSourceV S n D z := by
   induction N using Nat.twoStepInduction with
   | zero =>
       symm
-      apply Finset.sum_eq_zero
+      apply sumZero
       intro n hn
       simp [suzukiActualParityCarrier] at hn
       omega
@@ -2641,13 +2652,13 @@ theorem suzukiActualT_eq_parity_sum (S : BoundingSieve) (N D z : ℕ) :
       simp [suzukiActualT_one]
   | more n ih ih1 =>
       rw [suzukiActualT_add_two, ih]
-      simp only [suzukiActualParityCarrier, Finset.sum_filter,
+      simp only [suzukiActualParityCarrier, sumFilt,
         Finset.sum_range_succ]
       have hsame : (n + 2) % 2 = n % 2 := by omega
       have hflip : (n + 1) % 2 ≠ n % 2 := by omega
       simp [hsame, hflip]
       ring
-theorem suzukiSourceV_eq_zero_of_pow_le_allDepth
+lemma suzukiSourceV_eq_zero_of_pow_le_allDepth
     (S : BoundingSieve) (n D z : ℕ) (hzD : z ^ (n + 2) ≤ D) :
     suzukiSourceV S n D z = 0 := by
   cases n with
@@ -2656,9 +2667,9 @@ theorem suzukiSourceV_eq_zero_of_pow_le_allDepth
       cases n with
       | zero =>
           rw [suzukiSourceV_one]
-          apply Finset.sum_eq_zero
+          apply sumZero
           intro p hp
-          simp only [Finset.mem_filter] at hp
+          simp only [inFilt] at hp
           rcases hp with ⟨hpSupport, hDp⟩
           have hpSupport' :
               (p ∈ S.prodPrimes.primeFactors) ∧ p < z := by
@@ -2670,9 +2681,9 @@ theorem suzukiSourceV_eq_zero_of_pow_le_allDepth
           exact (not_lt_of_ge hDp) (hpow.trans_le hzD')
       | succ n =>
           rw [suzukiSourceV_succ_of_pos S (by omega : 0 < n + 1)]
-          apply Finset.sum_eq_zero
+          apply sumZero
           intro p hp
-          simp only [suzukiSourceOuterCarrier, Finset.mem_filter] at hp
+          simp only [suzukiSourceOuterCarrier, inFilt] at hp
           rcases hp with ⟨⟨hpP, hpz⟩, hDp, _⟩
           have hpow : p ^ ((n + 2) + 2) < z ^ ((n + 2) + 2) :=
             Nat.pow_lt_pow_left hpz (by omega)
@@ -2680,7 +2691,7 @@ theorem suzukiSourceV_eq_zero_of_pow_le_allDepth
             convert hzD using 1
           exfalso
           exact (not_lt_of_ge hDp) (hpow.trans_le hzD')
-theorem suzukiSourceV_succ_eq_unrestricted
+lemma suzukiSourceV_succ_eq_unrestricted
     (S : BoundingSieve) {n D z : ℕ} (hn : 0 < n)
     (hOddBoundary : Odd (n + 1) → z ^ 3 ≤ D) :
     suzukiSourceV S (n + 1) D z =
@@ -2689,7 +2700,7 @@ theorem suzukiSourceV_succ_eq_unrestricted
   rw [suzukiSourceV_succ_of_pos S hn]
   apply Finset.sum_subset
   · intro p hp
-    simp only [suzukiSourceOuterCarrier, Finset.mem_filter] at hp
+    simp only [suzukiSourceOuterCarrier, inFilt] at hp
     simpa [suzukiSupportedBelow] using hp.1
   · intro p hpSupport hpNotCarrier
     have hpSupport' :
@@ -2697,7 +2708,7 @@ theorem suzukiSourceV_succ_eq_unrestricted
       simpa [suzukiSupportedBelow] using hpSupport
     have hpz : p < z := hpSupport'.2
     have hpPrime : Nat.Prime p := by
-      apply Nat.prime_of_mem_primeFactors
+      apply primeFac
       exact hpSupport'.1
     have hp2 : 2 ≤ p := hpPrime.two_le
     have hp0 : 0 < p := by omega
@@ -2708,7 +2719,7 @@ theorem suzukiSourceV_succ_eq_unrestricted
     have hLowerFails : ¬ D ≤ p ^ ((n + 1) + 2) := by
       intro hLower
       apply hpNotCarrier
-      simp only [suzukiSourceOuterCarrier, Finset.mem_filter]
+      simp only [suzukiSourceOuterCarrier, inFilt]
       exact ⟨⟨hpSupport'.1, hpz⟩,
         hLower, hUpper⟩
     have hpowD : p ^ (n + 3) < D := by
@@ -2736,7 +2747,7 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-theorem suzukiSourceV_eq_zero_of_pow_le
+lemma suzukiSourceV_eq_zero_of_pow_le
     (S : BoundingSieve) {n D z : ℕ} (hn : 1 ≤ n) (hzD : z ^ (n + 2) ≤ D) :
     suzukiSourceV S n D z = 0 := by
   classical
@@ -2773,32 +2784,32 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open SwitchingPrinciple
-private theorem supportedBelow_pos {S : BoundingSieve} {z p : ℕ}
+private lemma supportedBelow_pos {S : BoundingSieve} {z p : ℕ}
     (hp : p ∈ suzukiSupportedBelow S z) : 0 < p := by
   have hpP : p ∈ S.prodPrimes.primeFactors :=
-    (Finset.mem_filter.mp hp).1
-  exact (Nat.prime_of_mem_primeFactors hpP).pos
-theorem suzukiSourceV_odd_succ_eq_upper_only
+    (inFilt.mp hp).1
+  exact (primeFac hpP).pos
+lemma suzukiSourceV_odd_succ_eq_upper_only
     (S : BoundingSieve) {n D z : ℕ} (hn : 0 < n) (hodd : Odd (n + 1)) :
     suzukiSourceV S (n + 1) D z =
-      ∑ p ∈ (suzukiSupportedBelow S z).filter (fun p => p ^ 3 < D),
+      ∑ p ∈ (suzukiSupportedBelow S z).filter (λ p => p ^ 3 < D),
         S.nu p * suzukiSourceV S n (D ⌈/⌉ p) p := by
   rw [suzukiSourceV_succ_of_pos S hn]
   apply Finset.sum_subset
   · intro p hp
-    simp only [suzukiSourceOuterCarrier, Finset.mem_filter] at hp ⊢
+    simp only [suzukiSourceOuterCarrier, inFilt] at hp ⊢
     refine ⟨?_, hp.2.2 hodd⟩
     simpa [suzukiSupportedBelow] using hp.1
   · intro p hpUpper hpNotCarrier
     have hpSupport : p ∈ suzukiSupportedBelow S z :=
-      (Finset.mem_filter.mp hpUpper).1
+      (inFilt.mp hpUpper).1
     have hpPos := supportedBelow_pos hpSupport
-    have hUpper : p ^ 3 < D := (Finset.mem_filter.mp hpUpper).2
+    have hUpper : p ^ 3 < D := (inFilt.mp hpUpper).2
     have hLowerFails : ¬ D ≤ p ^ ((n + 1) + 2) := by
       intro hLower
       apply hpNotCarrier
-      simp only [suzukiSourceOuterCarrier, Finset.mem_filter]
-      exact ⟨Finset.mem_filter.mp hpSupport, hLower, fun _ => hUpper⟩
+      simp only [suzukiSourceOuterCarrier, inFilt]
+      exact ⟨inFilt.mp hpSupport, hLower, λ _ => hUpper⟩
     have hvanish : p ^ (n + 2) ≤ D ⌈/⌉ p := by
       by_contra h
       have hceil : D ⌈/⌉ p < p ^ (n + 2) := Nat.lt_of_not_ge h
@@ -2818,14 +2829,14 @@ noncomputable def lowerRosserBoundaryLayerMass (S : BoundingSieve) :
     ℕ → ℕ → ℕ → ℝ
   | 0, _, _ => 0
   | 1, D, z =>
-      ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => D ≤ q ^ 3),
+      ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => D ≤ q ^ 3),
         S.nu q * sourceDiscreteEuler S q
   | n + 2, D, z =>
       ∑ p ∈ if Odd (n + 2) then
-          (suzukiSupportedBelow S z).filter (fun p => p ^ 3 < D)
+          (suzukiSupportedBelow S z).filter (λ p => p ^ 3 < D)
         else suzukiSupportedBelow S z,
         S.nu p * lowerRosserBoundaryLayerMass S (n + 1) (D ⌈/⌉ p) p
-theorem suzukiSourceV_eq_lowerRosserBoundaryLayerMass
+lemma suzukiSourceV_eq_lowerRosserBoundaryLayerMass
     (S : BoundingSieve) (n D z : ℕ) (hn : 0 < n) :
     suzukiSourceV S n D z = lowerRosserBoundaryLayerMass S n D z := by
   induction n using Nat.strong_induction_on generalizing D z with
@@ -2844,18 +2855,18 @@ theorem suzukiSourceV_eq_lowerRosserBoundaryLayerMass
               · rw [suzukiSourceV_odd_succ_eq_upper_only S (by omega) hodd]
                 simp only [lowerRosserBoundaryLayerMass, if_pos hodd, hstep]
               · rw [suzukiSourceV_succ_eq_unrestricted S (by omega)
-                    (fun h => (hodd h).elim)]
+                    (λ h => (hodd h).elim)]
                 simp only [lowerRosserBoundaryLayerMass, if_neg hodd, hstep]
 noncomputable def lowerRosserEvenBoundaryLayerMass
     (S : BoundingSieve) (m D z : ℕ) : ℝ :=
   lowerRosserBoundaryLayerMass S (2 * (m + 1)) D z
-theorem suzukiSourceV_even_eq_lowerRosserEvenBoundaryLayerMass
+lemma suzukiSourceV_even_eq_lowerRosserEvenBoundaryLayerMass
     (S : BoundingSieve) (m D z : ℕ) :
     suzukiSourceV S (2 * (m + 1)) D z =
       lowerRosserEvenBoundaryLayerMass S m D z := by
   unfold lowerRosserEvenBoundaryLayerMass
   exact suzukiSourceV_eq_lowerRosserBoundaryLayerMass S _ D z (by omega)
-theorem suzukiActualT_even_eq_sum_lowerRosserEvenBoundaryLayerMass
+lemma suzukiActualT_even_eq_sum_lowerRosserEvenBoundaryLayerMass
     (S : BoundingSieve) (m D z : ℕ) :
     suzukiActualT S (2 * m) D z =
       ∑ k ∈ Finset.range m, lowerRosserEvenBoundaryLayerMass S k D z := by
@@ -2878,21 +2889,21 @@ open LinearSieve SwitchingPrinciple
 noncomputable def suzukiSupportedBelowList (S : BoundingSieve) (z : ℕ) : List ℕ :=
   (suzukiSupportedBelow S z).sort (· ≤ ·)
 @[simp]
-theorem suzukiSupportedBelowList_toFinset (S : BoundingSieve) (z : ℕ) :
+lemma suzukiSupportedBelowList_toFinset (S : BoundingSieve) (z : ℕ) :
     (suzukiSupportedBelowList S z).toFinset = suzukiSupportedBelow S z := by
   exact Finset.sort_toFinset _ _
-private theorem lowerRosserBoundaryAccum_list_expansion
+private lemma lowerRosserBoundaryAccum_list_expansion
     (nu : ℕ → ℝ) (D : ℕ) : ∀ qs : List ℕ,
     qs.Nodup → qs.Pairwise (· < ·) →
     lowerRosserBoundaryAccum nu D ∅ qs =
       ∑ q ∈ qs.toFinset,
-        nu q * (∏ r ∈ qs.toFinset.filter (fun r => r < q), (1 - nu r)) *
+        nu q * (∏ r ∈ qs.toFinset.filter (λ r => r < q), (1 - nu r)) *
           lowerRosserBoundaryMass nu D q
-            (qs.toFinset.filter (fun r => q < r))
+            (qs.toFinset.filter (λ r => q < r))
   | [], _, _ => by simp [lowerRosserBoundaryAccum]
   | q :: qs, hnodup, hsorted => by
       have hn := List.nodup_cons.mp hnodup
-      have hs := List.pairwise_cons.mp hsorted
+      have hs := pwCons.mp hsorted
       rw [lowerRosserBoundaryAccum,
         lowerRosserBoundaryAccum_list_expansion nu D qs hn.2 hs.2]
       have hqnot : q ∉ qs.toFinset := by simpa using hn.1
@@ -2900,7 +2911,7 @@ private theorem lowerRosserBoundaryAccum_list_expansion
       have hlt : ∀ r ∈ qs.toFinset, q < r := by
         intro r hr
         exact hs.1 r (by simpa using hr)
-      have hqPrefix : (insert q qs.toFinset).filter (fun r => r < q) = ∅ := by
+      have hqPrefix : (insert q qs.toFinset).filter (λ r => r < q) = ∅ := by
         ext r
         simp only [mem_filter, mem_insert]
         constructor
@@ -2909,7 +2920,7 @@ private theorem lowerRosserBoundaryAccum_list_expansion
           · exact False.elim ((Nat.not_lt_of_ge (hlt r hr).le) hrq)
         · intro h
           simp at h
-      have hqSuffix : (insert q qs.toFinset).filter (fun r => q < r) = qs.toFinset := by
+      have hqSuffix : (insert q qs.toFinset).filter (λ r => q < r) = qs.toFinset := by
         ext r
         simp only [mem_filter, mem_insert]
         constructor
@@ -2923,23 +2934,23 @@ private theorem lowerRosserBoundaryAccum_list_expansion
       simp only [Finset.prod_empty]
       have htail :
           (∑ r ∈ qs.toFinset,
-            nu r * (∏ a ∈ (insert q qs.toFinset).filter (fun a => a < r),
+            nu r * (∏ a ∈ (insert q qs.toFinset).filter (λ a => a < r),
               (1 - nu a)) *
               lowerRosserBoundaryMass nu D r
-                ((insert q qs.toFinset).filter (fun a => r < a))) =
+                ((insert q qs.toFinset).filter (λ a => r < a))) =
           (1 - nu q) *
             ∑ r ∈ qs.toFinset,
-              nu r * (∏ a ∈ qs.toFinset.filter (fun a => a < r), (1 - nu a)) *
+              nu r * (∏ a ∈ qs.toFinset.filter (λ a => a < r), (1 - nu a)) *
                 lowerRosserBoundaryMass nu D r
-                  (qs.toFinset.filter (fun a => r < a)) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
+                  (qs.toFinset.filter (λ a => r < a)) := by
+        rw [mulSum]
+        apply sumEq rfl
         intro r hr
         have hqr := hlt r hr
-        have hqnotPrefix : q ∉ qs.toFinset.filter (fun a => a < r) := by simp [hn.1]
+        have hqnotPrefix : q ∉ qs.toFinset.filter (λ a => a < r) := by simp [hn.1]
         have hprefix :
-            (insert q qs.toFinset).filter (fun a => a < r) =
-              insert q (qs.toFinset.filter (fun a => a < r)) := by
+            (insert q qs.toFinset).filter (λ a => a < r) =
+              insert q (qs.toFinset.filter (λ a => a < r)) := by
           ext a
           simp only [mem_filter, mem_insert]
           constructor
@@ -2950,8 +2961,8 @@ private theorem lowerRosserBoundaryAccum_list_expansion
             · exact ⟨Or.inl rfl, hqr⟩
             · exact ⟨Or.inr ha, har⟩
         have hsuffix :
-            (insert q qs.toFinset).filter (fun a => r < a) =
-              qs.toFinset.filter (fun a => r < a) := by
+            (insert q qs.toFinset).filter (λ a => r < a) =
+              qs.toFinset.filter (λ a => r < a) := by
           ext a
           simp only [mem_filter, mem_insert]
           constructor
@@ -2960,27 +2971,27 @@ private theorem lowerRosserBoundaryAccum_list_expansion
             · exact ⟨ha, hra⟩
           · rintro ⟨ha, hra⟩
             exact ⟨Or.inr ha, hra⟩
-        rw [hprefix, hsuffix, Finset.prod_insert hqnotPrefix]
+        rw [hprefix, hsuffix, prodIns hqnotPrefix]
         ring
       rw [htail]
       ring
-private theorem lowerRosserBoundaryMass_eq_sum_chains
+private lemma lowerRosserBoundaryMass_eq_sum_chains
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ}
     (hqP : q ∉ P) (hqprime : q.Prime) (hqmin : ∀ p ∈ P, q ≤ p) :
     lowerRosserBoundaryMass nu D q P =
       ∑ l ∈ lowerRosserBoundaryChains D q P, (l.map nu).prod := by
   unfold lowerRosserBoundaryMass
   rw [← sum_lowerRosserBoundary_eq_sum_chains D q P nu]
-  apply Finset.sum_congr
+  apply sumEq
   · apply Finset.filter_congr
     intro s hs
-    have hsub : s ⊆ P := Finset.mem_powerset.mp hs
+    have hsub : s ⊆ P := inPow.mp hs
     exact (lowerRosserBoundarySet_iff_cube_le
-      (fun h => hqP (hsub h)) hqprime
-      (fun p hp => hqmin p (hsub hp))).symm
+      (λ h => hqP (hsub h)) hqprime
+      (λ p hp => hqmin p (hsub hp))).symm
   · intro s hs
     rfl
-theorem lowerRosserBoundaryMass_eq_sum_fixedPairDepth0Density
+lemma lowerRosserBoundaryMass_eq_sum_fixedPairDepth0Density
     (nu : ℕ → ℝ) {D q : ℕ} {P : Finset ℕ}
     (hqP : q ∉ P) (hqprime : q.Prime) (hqmin : ∀ p ∈ P, q ≤ p) :
     lowerRosserBoundaryMass nu D q P =
@@ -2988,18 +2999,18 @@ theorem lowerRosserBoundaryMass_eq_sum_fixedPairDepth0Density
         lowerRosserBoundaryChainsFixedPairDepth0Density nu D q P k := by
   rw [lowerRosserBoundaryMass_eq_sum_chains nu hqP hqprime hqmin]
   unfold lowerRosserBoundaryChainsFixedPairDepth0Density
-  simp_rw [Finset.sum_filter]
+  simp_rw [sumFilt]
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  apply sumEq rfl
   intro l hl
   obtain ⟨k, hk, huniq⟩ := lowerRosserBoundaryChains_exists_unique_depth hl
   obtain ⟨hnodup, _, hlsub, _⟩ :=
     (mem_lowerRosserBoundaryChains_iff hqP hqprime hqmin).mp hl
   have hlenle : l.length ≤ P.card := by
     rw [← List.toFinset_card_of_nodup hnodup]
-    exact Finset.card_le_card hlsub
+    exact cardLe hlsub
   have hkRange : k ∈ Finset.range (P.card + 1) := by
-    simp only [Finset.mem_range]
+    simp only [inRg]
     omega
   rw [Finset.sum_eq_single k]
   · simp [hk]
@@ -3009,29 +3020,29 @@ theorem lowerRosserBoundaryMass_eq_sum_fixedPairDepth0Density
     exact False.elim (hjk (huniq j hjlen))
   · intro hknot
     exact False.elim (hknot hkRange)
-theorem lowerRosserBoundaryAccum_supportedBelow_eq_primeSum
+lemma lowerRosserBoundaryAccum_supportedBelow_eq_primeSum
     (S : BoundingSieve) (D z : ℕ) :
     lowerRosserBoundaryAccum S.nu D ∅ (suzukiSupportedBelowList S z) =
       ∑ q ∈ suzukiSupportedBelow S z,
         S.nu q * sourceDiscreteEuler S q *
           lowerRosserBoundaryMass S.nu D q
-            ((suzukiSupportedBelow S z).filter (fun r => q < r)) := by
+            ((suzukiSupportedBelow S z).filter (λ r => q < r)) := by
   classical
   rw [lowerRosserBoundaryAccum_list_expansion S.nu D
     (suzukiSupportedBelowList S z)
-    (Finset.sort_nodup _ _) (Finset.sortedLT_sort _).pairwise,
+    (sortND _ _) (Finset.sortedLT_sort _).pairwise,
     suzukiSupportedBelowList_toFinset]
-  apply Finset.sum_congr rfl
+  apply sumEq rfl
   intro q hq
-  have hqz : q < z := (Finset.mem_filter.mp hq).2
-  apply congrArg (fun x : ℝ => S.nu q * x *
+  have hqz : q < z := (inFilt.mp hq).2
+  apply congrArg (λ x : ℝ => S.nu q * x *
     lowerRosserBoundaryMass S.nu D q
-      ((suzukiSupportedBelow S z).filter (fun r => q < r)))
+      ((suzukiSupportedBelow S z).filter (λ r => q < r)))
   unfold sourceDiscreteEuler
   apply Finset.prod_congr
   · unfold suzukiSupportedBelow
     ext r
-    simp only [Finset.mem_filter]
+    simp only [inFilt]
     constructor
     · rintro ⟨⟨hrS, hrz⟩, hrq⟩
       exact ⟨hrS, hrq⟩
@@ -3043,13 +3054,13 @@ noncomputable def lowerSuzukiUnnormalizedLayer
     (S : BoundingSieve) (D z k : ℕ) : ℝ :=
   ∑ q ∈ suzukiSupportedBelow S z,
     S.nu q * sourceDiscreteEuler S q * lowerSuzukiDiscreteKernel S D z k q
-private theorem lowerRosserEvenBoundaryLayerMass_succ_pair
+private lemma lowerRosserEvenBoundaryLayerMass_succ_pair
     (S : BoundingSieve) (k D z : ℕ) :
     lowerRosserEvenBoundaryLayerMass S (k + 1) D z =
       ∑ p₀ ∈ suzukiSupportedBelow S z,
         S.nu p₀ *
           ∑ p₁ ∈ (suzukiSupportedBelow S p₀).filter
-              (fun p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
+              (λ p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
             S.nu p₁ * lowerRosserEvenBoundaryLayerMass S k
               ((D ⌈/⌉ p₀) ⌈/⌉ p₁) p₁ := by
   unfold lowerRosserEvenBoundaryLayerMass
@@ -3058,14 +3069,14 @@ private theorem lowerRosserEvenBoundaryLayerMass_succ_pair
   simp only [if_neg (show ¬ Odd (2 * k + 2 + 2) from
     Nat.not_odd_iff_even.mpr
       (show Even (2 * k + 2 + 2) from ⟨k + 2, by omega⟩))]
-  apply Finset.sum_congr rfl
+  apply sumEq rfl
   intro p₀ hp₀
   congr 1
   rw [show 2 * k + 2 + 1 = (2 * k + 1) + 2 by omega,
     lowerRosserBoundaryLayerMass]
   simp only [if_pos (show Odd (2 * k + 1 + 2) from ⟨k + 1, by omega⟩)]
   rfl
-theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
+lemma lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
     (S : BoundingSieve) (D z k : ℕ) (hzD : z ≤ D) :
     lowerRosserEvenBoundaryLayerMass S k D z =
       lowerSuzukiUnnormalizedLayer S D z k := by
@@ -3076,63 +3087,63 @@ theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
           classical
           unfold lowerRosserEvenBoundaryLayerMass lowerSuzukiUnnormalizedLayer
           simp only [lowerRosserBoundaryLayerMass, if_neg (by norm_num : ¬ Odd 2)]
-          simp_rw [Finset.mul_sum]
+          simp_rw [mulSum]
           have hreindex :
               (∑ p ∈ suzukiSupportedBelow S z,
                 ∑ q ∈ (suzukiSupportedBelow S p).filter
-                    (fun q => D ⌈/⌉ p ≤ q ^ 3),
+                    (λ q => D ⌈/⌉ p ≤ q ^ 3),
                   S.nu p * (S.nu q * sourceDiscreteEuler S q)) =
               ∑ p ∈ suzukiSupportedBelow S z,
                 ∑ q ∈ (suzukiSupportedBelow S z).filter
-                    (fun q => q < p ∧ D ⌈/⌉ p ≤ q ^ 3),
+                    (λ q => q < p ∧ D ⌈/⌉ p ≤ q ^ 3),
                   S.nu p * (S.nu q * sourceDiscreteEuler S q) := by
-            apply Finset.sum_congr rfl
+            apply sumEq rfl
             intro p hp
-            apply Finset.sum_congr
+            apply sumEq
             · ext q
-              simp only [suzukiSupportedBelow, Finset.mem_filter]
+              simp only [suzukiSupportedBelow, inFilt]
               constructor
               · rintro ⟨⟨hqS, hqp⟩, hDq⟩
-                exact ⟨⟨hqS, hqp.trans (Finset.mem_filter.mp hp).2⟩, hqp, hDq⟩
+                exact ⟨⟨hqS, hqp.trans (inFilt.mp hp).2⟩, hqp, hDq⟩
               · rintro ⟨⟨hqS, hqz⟩, hqp, hDq⟩
                 exact ⟨⟨hqS, hqp⟩, hDq⟩
             · intro q hq
               rfl
           rw [hreindex]
-          simp_rw [Finset.sum_filter]
+          simp_rw [sumFilt]
           rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl
+          apply sumEq rfl
           intro q hq
           have hqprime : q.Prime :=
-            Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1
-          have hqnot : q ∉ (suzukiSupportedBelow S z).filter (fun p => q < p) := by simp
-          have hqmin : ∀ p ∈ (suzukiSupportedBelow S z).filter (fun p => q < p), q ≤ p := by
+            primeFac (inFilt.mp hq).1
+          have hqnot : q ∉ (suzukiSupportedBelow S z).filter (λ p => q < p) := by simp
+          have hqmin : ∀ p ∈ (suzukiSupportedBelow S z).filter (λ p => q < p), q ≤ p := by
             intro p hp
-            exact (Finset.mem_filter.mp hp).2.le
+            exact (inFilt.mp hp).2.le
           rw [lowerSuzukiDiscreteKernel,
             lowerRosserBoundaryChainsFixedPairDepth0Density_zero
               S.nu hqnot hqprime hqmin]
           have hcarrier :
               (suzukiSupportedBelow S z).filter
-                  (fun p => q < p ∧ D ⌈/⌉ p ≤ q ^ 3) =
-                ((suzukiSupportedBelow S z).filter (fun p => q < p)).filter
-                  (fun p => p < D ∧ D ≤ p * q ^ 3) := by
+                  (λ p => q < p ∧ D ⌈/⌉ p ≤ q ^ 3) =
+                ((suzukiSupportedBelow S z).filter (λ p => q < p)).filter
+                  (λ p => p < D ∧ D ≤ p * q ^ 3) := by
             ext p
-            simp only [Finset.mem_filter]
+            simp only [inFilt]
             constructor
             · rintro ⟨hpSupport, hqp, hceil⟩
-              have hp0 : 0 < p := (Nat.prime_of_mem_primeFactors
-                (Finset.mem_filter.mp hpSupport).1).pos
+              have hp0 : 0 < p := (primeFac
+                (inFilt.mp hpSupport).1).pos
               have hpD : p < D :=
-                (Finset.mem_filter.mp hpSupport).2.trans_le hzD
+                (inFilt.mp hpSupport).2.trans_le hzD
               exact ⟨⟨hpSupport, hqp⟩, hpD,
                 (ceilDiv_le_iff_le_mul hp0).1 hceil⟩
             · rintro ⟨⟨hpSupport, hqp⟩, hpD, hmul⟩
-              have hp0 : 0 < p := (Nat.prime_of_mem_primeFactors
-                (Finset.mem_filter.mp hpSupport).1).pos
+              have hp0 : 0 < p := (primeFac
+                (inFilt.mp hpSupport).1).pos
               exact ⟨hpSupport, hqp, (ceilDiv_le_iff_le_mul hp0).2 hmul⟩
-          rw [← Finset.sum_filter, hcarrier, Finset.mul_sum]
-          apply Finset.sum_congr rfl
+          rw [← sumFilt, hcarrier, mulSum]
+          apply sumEq rfl
           intro p hp
           ring
       | succ k =>
@@ -3142,30 +3153,30 @@ theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
               (∑ p₀ ∈ suzukiSupportedBelow S z,
                 S.nu p₀ *
                   ∑ p₁ ∈ (suzukiSupportedBelow S p₀).filter
-                      (fun p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
+                      (λ p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
                     S.nu p₁ * lowerRosserEvenBoundaryLayerMass S k
                       ((D ⌈/⌉ p₀) ⌈/⌉ p₁) p₁) =
               ∑ p₀ ∈ suzukiSupportedBelow S z,
                 S.nu p₀ *
                   ∑ p₁ ∈ (suzukiSupportedBelow S p₀).filter
-                      (fun p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
+                      (λ p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
                     S.nu p₁ * lowerSuzukiUnnormalizedLayer S
                       (D ⌈/⌉ (p₀ * p₁)) p₁ k := by
-            apply Finset.sum_congr rfl
+            apply sumEq rfl
             intro p₀ hp₀
             congr 1
-            apply Finset.sum_congr rfl
+            apply sumEq rfl
             intro p₁ hp₁
-            have hp₀pos : 0 < p₀ := (Nat.prime_of_mem_primeFactors
-              (Finset.mem_filter.mp hp₀).1).pos
-            have hp₁prime : p₁.Prime := Nat.prime_of_mem_primeFactors
-              (Finset.mem_filter.mp (Finset.mem_filter.mp hp₁).1).1
+            have hp₀pos : 0 < p₀ := (primeFac
+              (inFilt.mp hp₀).1).pos
+            have hp₁prime : p₁.Prime := primeFac
+              (inFilt.mp (inFilt.mp hp₁).1).1
             have hp₁bound : p₁ ≤ (D ⌈/⌉ p₀) ⌈/⌉ p₁ := by
               by_contra hn
               have hceil : (D ⌈/⌉ p₀) ⌈/⌉ p₁ ≤ p₁ :=
                 (Nat.lt_of_not_ge hn).le
               have hsmall := (ceilDiv_le_iff_le_mul hp₁prime.pos).1 hceil
-              have hlarge := (Finset.mem_filter.mp hp₁).2
+              have hlarge := (inFilt.mp hp₁).2
               nlinarith [hp₁prime.two_le]
             rw [ih k (Nat.lt_succ_self k) ((D ⌈/⌉ p₀) ⌈/⌉ p₁) p₁ hp₁bound,
               ceilDiv_ceilDiv_eq hp₀pos hp₁prime.pos]
@@ -3174,27 +3185,27 @@ theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
               (∑ p₀ ∈ suzukiSupportedBelow S z,
                 S.nu p₀ *
                   ∑ p₁ ∈ (suzukiSupportedBelow S p₀).filter
-                      (fun p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
+                      (λ p₁ => p₁ ^ 3 < D ⌈/⌉ p₀),
                     S.nu p₁ * lowerSuzukiUnnormalizedLayer S
                       (D ⌈/⌉ (p₀ * p₁)) p₁ k) =
               ∑ p₀ ∈ suzukiSupportedBelow S z,
                 S.nu p₀ *
                   ∑ p₁ ∈ (suzukiSupportedBelow S z).filter
-                      (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                      (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
                     S.nu p₁ *
-                      ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => q < p₁),
+                      ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => q < p₁),
                         S.nu q * sourceDiscreteEuler S q *
                           lowerSuzukiDiscreteKernel S (D ⌈/⌉ (p₀ * p₁)) p₁ k q := by
-            apply Finset.sum_congr rfl
+            apply sumEq rfl
             intro p₀ hp₀
-            have hp₀z : p₀ < z := (Finset.mem_filter.mp hp₀).2
-            have hp₀pos : 0 < p₀ := (Nat.prime_of_mem_primeFactors
-              (Finset.mem_filter.mp hp₀).1).pos
-            apply congrArg (fun x : ℝ => S.nu p₀ * x)
-            apply Finset.sum_congr
+            have hp₀z : p₀ < z := (inFilt.mp hp₀).2
+            have hp₀pos : 0 < p₀ := (primeFac
+              (inFilt.mp hp₀).1).pos
+            apply congrArg (λ x : ℝ => S.nu p₀ * x)
+            apply sumEq
             · apply Finset.ext
               intro p₁
-              simp only [Finset.mem_filter, suzukiSupportedBelow]
+              simp only [inFilt, suzukiSupportedBelow]
               have hcut : p₁ ^ 3 < D ⌈/⌉ p₀ ↔ p₀ * p₁ ^ 3 < D := by
                 rw [← not_le, ceilDiv_le_iff_le_mul hp₀pos]
                 omega
@@ -3204,15 +3215,15 @@ theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
               · rintro ⟨⟨hp₁S, hp₁z⟩, hp₁p₀, hprod⟩
                 exact ⟨⟨hp₁S, hp₁p₀⟩, hcut.mpr hprod⟩
             · intro p₁ hp₁
-              have hp₁p₀ : p₁ < p₀ := (Finset.mem_filter.mp hp₁).2.1
+              have hp₁p₀ : p₁ < p₀ := (inFilt.mp hp₁).2.1
               have hp₁z : p₁ < z :=
-                (Finset.mem_filter.mp (Finset.mem_filter.mp hp₁).1).2
+                (inFilt.mp (inFilt.mp hp₁).1).2
               unfold lowerSuzukiUnnormalizedLayer
-              apply congrArg (fun x : ℝ => S.nu p₁ * x)
-              apply Finset.sum_congr
+              apply congrArg (λ x : ℝ => S.nu p₁ * x)
+              apply sumEq
               · apply Finset.ext
                 intro q
-                simp only [Finset.mem_filter, suzukiSupportedBelow]
+                simp only [inFilt, suzukiSupportedBelow]
                 constructor
                 · intro hq
                   rcases hq with ⟨hqS, hqp₁⟩
@@ -3226,34 +3237,34 @@ theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
           unfold lowerSuzukiUnnormalizedLayer
           have hswapInner (p₀ : ℕ) :
               (∑ p₁ ∈ (suzukiSupportedBelow S z).filter
-                    (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                    (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
                 S.nu p₁ *
-                  ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => q < p₁),
+                  ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => q < p₁),
                     S.nu q * sourceDiscreteEuler S q *
                       lowerSuzukiDiscreteKernel S (D ⌈/⌉ (p₀ * p₁)) p₁ k q) =
-              ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => q < p₀),
+              ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => q < p₀),
                 S.nu q * sourceDiscreteEuler S q *
                   ∑ p₁ ∈ ((suzukiSupportedBelow S z).filter
-                      (fun p => q < p)).filter
-                      (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                      (λ p => q < p)).filter
+                      (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
                     S.nu p₁ *
                       lowerSuzukiDiscreteKernel S (D ⌈/⌉ (p₀ * p₁)) p₁ k q := by
             calc
               _ = ∑ p₁ ∈ (suzukiSupportedBelow S z).filter
-                      (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
-                    ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => q < p₁),
+                      (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                    ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => q < p₁),
                       S.nu p₁ * (S.nu q * sourceDiscreteEuler S q *
                         lowerSuzukiDiscreteKernel S (D ⌈/⌉ (p₀ * p₁)) p₁ k q) := by
-                  simp_rw [Finset.mul_sum]
-              _ = ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => q < p₀),
+                  simp_rw [mulSum]
+              _ = ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => q < p₀),
                     ∑ p₁ ∈ ((suzukiSupportedBelow S z).filter
-                        (fun p => q < p)).filter
-                        (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                        (λ p => q < p)).filter
+                        (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
                       S.nu p₁ * (S.nu q * sourceDiscreteEuler S q *
                         lowerSuzukiDiscreteKernel S (D ⌈/⌉ (p₀ * p₁)) p₁ k q) := by
                   apply Finset.sum_comm'
                   intro p₁ q
-                  simp only [Finset.mem_filter]
+                  simp only [inFilt]
                   constructor
                   · rintro ⟨⟨hp₁z, hp₁p₀, hcut⟩, hqz, hqp₁⟩
                     exact ⟨⟨⟨hp₁z, hqp₁⟩, hp₁p₀, hcut⟩,
@@ -3261,10 +3272,10 @@ theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
                   · rintro ⟨⟨⟨hp₁z, hqp₁⟩, hp₁p₀, hcut⟩, hqz, hqp₀⟩
                     exact ⟨⟨hp₁z, hp₁p₀, hcut⟩, hqz, hqp₁⟩
               _ = _ := by
-                  apply Finset.sum_congr rfl
+                  apply sumEq rfl
                   intro q hq
-                  rw [Finset.mul_sum]
-                  apply Finset.sum_congr rfl
+                  rw [mulSum]
+                  apply sumEq rfl
                   intro p₁ hp₁
                   ring
           simp_rw [hswapInner]
@@ -3274,46 +3285,46 @@ theorem lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer
                   lowerSuzukiDiscreteKernel S D z (k + 1) q) =
               ∑ q ∈ suzukiSupportedBelow S z,
                 S.nu q * sourceDiscreteEuler S q *
-                  ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (fun p => q < p),
+                  ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (λ p => q < p),
                     ∑ p₁ ∈ ((suzukiSupportedBelow S z).filter
-                        (fun p => q < p)).filter
-                        (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                        (λ p => q < p)).filter
+                        (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
                       S.nu p₀ * S.nu p₁ *
                         lowerSuzukiDiscreteKernel S (D ⌈/⌉ (p₀ * p₁)) p₁ k q := by
-            apply Finset.sum_congr rfl
+            apply sumEq rfl
             intro q hq
             rw [lowerSuzukiDiscreteKernel_succ S hq k]
           rw [hright]
           calc
             _ = ∑ p₀ ∈ suzukiSupportedBelow S z,
-                  ∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => q < p₀),
+                  ∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => q < p₀),
                     S.nu p₀ * (S.nu q * sourceDiscreteEuler S q *
                       ∑ p₁ ∈ ((suzukiSupportedBelow S z).filter
-                          (fun p => q < p)).filter
-                          (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                          (λ p => q < p)).filter
+                          (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
                         S.nu p₁ * lowerSuzukiDiscreteKernel S
                           (D ⌈/⌉ (p₀ * p₁)) p₁ k q) := by
-                simp_rw [Finset.mul_sum]
+                simp_rw [mulSum]
             _ = ∑ q ∈ suzukiSupportedBelow S z,
-                  ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (fun p => q < p),
+                  ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (λ p => q < p),
                     S.nu p₀ * (S.nu q * sourceDiscreteEuler S q *
                       ∑ p₁ ∈ ((suzukiSupportedBelow S z).filter
-                          (fun p => q < p)).filter
-                          (fun p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
+                          (λ p => q < p)).filter
+                          (λ p₁ => p₁ < p₀ ∧ p₀ * p₁ ^ 3 < D),
                         S.nu p₁ * lowerSuzukiDiscreteKernel S
                           (D ⌈/⌉ (p₀ * p₁)) p₁ k q) := by
                 apply Finset.sum_comm'
                 intro p₀ q
-                simp only [Finset.mem_filter]
+                simp only [inFilt]
                 tauto
             _ = _ := by
-                apply Finset.sum_congr rfl
+                apply sumEq rfl
                 intro q hq
-                rw [Finset.mul_sum]
-                apply Finset.sum_congr rfl
+                rw [mulSum]
+                apply sumEq rfl
                 intro p₀ hp₀
-                simp_rw [Finset.mul_sum]
-                apply Finset.sum_congr rfl
+                simp_rw [mulSum]
+                apply sumEq rfl
                 intro p₁ hp₁
                 ring
 end MathlibNt.SieveTheory
@@ -3343,21 +3354,21 @@ noncomputable def suzukiLayerNumerator (κ β : ℝ) : ℕ → ℝ → ℝ
 noncomputable def finiteSourceLayer (κ β : ℝ) (N : ℕ) (s : ℝ) : ℝ :=
   ∑ n ∈ Finset.Icc 1 N,
     if n % 2 = N % 2 then suzukiLayer κ β n s else 0
-theorem suzukiLayer_one (κ β s : ℝ) :
+lemma suzukiLayer_one (κ β s : ℝ) :
     suzukiLayer κ β 1 s = (s ^ κ)⁻¹ *
       ∫ t in baseLower β s..(β + 1), dPowDensity κ t := rfl
-theorem suzukiLayer_succ_succ (κ β s : ℝ) (n : ℕ) :
+lemma suzukiLayer_succ_succ (κ β s : ℝ) (n : ℕ) :
     suzukiLayer κ β (n + 2) s = (s ^ κ)⁻¹ *
       ∫ t in recursionLower β s (n + 2)..(β + (n + 2)),
         suzukiLayer κ β (n + 1) (t - 1) * dPowDensity κ t := rfl
-theorem suzukiLayerNumerator_one (κ β s : ℝ) :
+lemma suzukiLayerNumerator_one (κ β s : ℝ) :
     suzukiLayerNumerator κ β 1 s =
       ∫ t in baseLower β s..(β + 1), dPowDensity κ t := rfl
-theorem suzukiLayerNumerator_succ_succ (κ β s : ℝ) (n : ℕ) :
+lemma suzukiLayerNumerator_succ_succ (κ β s : ℝ) (n : ℕ) :
     suzukiLayerNumerator κ β (n + 2) s =
       ∫ t in recursionLower β s (n + 2)..(β + (n + 2)),
         suzukiLayer κ β (n + 1) (t - 1) * dPowDensity κ t := rfl
-theorem suzukiLayer_eq_inv_rpow_mul_numerator (κ β : ℝ) (n : ℕ) (s : ℝ) :
+lemma suzukiLayer_eq_inv_rpow_mul_numerator (κ β : ℝ) (n : ℕ) (s : ℝ) :
     suzukiLayer κ β n s =
       (s ^ κ)⁻¹ * suzukiLayerNumerator κ β n s := by
   cases n with
@@ -3367,13 +3378,13 @@ theorem suzukiLayer_eq_inv_rpow_mul_numerator (κ β : ℝ) (n : ℕ) (s : ℝ) 
       | zero => rfl
       | succ n => rfl
 @[simp]
-theorem baseLower_eq_upper {β s : ℝ} (hs : β + 1 ≤ s) :
+lemma baseLower_eq_upper {β s : ℝ} (hs : β + 1 ≤ s) :
     baseLower β s = β + 1 := by simp [baseLower, hs]
 @[simp]
-theorem recursionLower_eq_upper {β s : ℝ} {n : ℕ}
+lemma recursionLower_eq_upper {β s : ℝ} {n : ℕ}
     (hs : β + n ≤ s) : recursionLower β s n = β + n := by
   simp [recursionLower, hs]
-theorem suzukiLayerNumerator_eq_zero_of_le (κ β : ℝ) (n : ℕ) {s : ℝ}
+lemma suzukiLayerNumerator_eq_zero_of_le (κ β : ℝ) (n : ℕ) {s : ℝ}
     (hs : β + n ≤ s) : suzukiLayerNumerator κ β n s = 0 := by
   cases n with
   | zero => rfl
@@ -3385,11 +3396,11 @@ theorem suzukiLayerNumerator_eq_zero_of_le (κ β : ℝ) (n : ℕ) {s : ℝ}
           exact intervalIntegral.integral_same
       | succ n =>
           have hlower : recursionLower β s (n + 2) = β + ((n : ℝ) + 2) := by
-            simpa only [Nat.cast_add, Nat.cast_ofNat] using
+            simpa only [castAdd, castN] using
               (recursionLower_eq_upper (β := β) (s := s) (n := n + 2) hs)
           rw [suzukiLayerNumerator_succ_succ, hlower]
           exact intervalIntegral.integral_same
-theorem suzukiLayer_eq_zero_of_le (κ β : ℝ) (n : ℕ) {s : ℝ}
+lemma suzukiLayer_eq_zero_of_le (κ β : ℝ) (n : ℕ) {s : ℝ}
     (hs : β + n ≤ s) : suzukiLayer κ β n s = 0 := by
   rw [suzukiLayer_eq_inv_rpow_mul_numerator,
     suzukiLayerNumerator_eq_zero_of_le κ β n hs, mul_zero]
@@ -3428,23 +3439,23 @@ lemma lower_mem (β s : ℝ) (n : ℕ) :
   unfold lower
   constructor
   · apply le_min
-    · exact le_max_right _ _
+    · exact maxR _ _
     · have : eps n ≤ n := by
         unfold eps
         omega
       have hcast : (eps n : ℝ) ≤ (n : ℝ) := by exact_mod_cast this
       simpa [add_comm] using add_le_add_left hcast β
   · exact min_le_right _ _
-lemma lower_mono (β : ℝ) (n : ℕ) : Monotone (fun s => lower β s n) := by
+lemma lower_mono (β : ℝ) (n : ℕ) : Monotone (λ s => lower β s n) := by
   intro s t hst
   exact min_le_min_right _ (max_le_max_right _ hst)
-lemma lower_continuous (β : ℝ) (n : ℕ) : Continuous (fun s => lower β s n) := by
+lemma lower_continuous (β : ℝ) (n : ℕ) : Continuous (λ s => lower β s n) := by
   unfold lower
   exact (continuous_id.max continuous_const).min continuous_const
 structure Regular (β : ℝ) (n : ℕ) : Prop where
   continuous : ContinuousOn (layer β n) (closedDomain β n)
   nonneg : ∀ s ∈ closedDomain β n, 0 ≤ layer β n s
-  weighted_antitone : AntitoneOn (fun s => s * layer β n s) (closedDomain β n)
+  weighted_antitone : AntitoneOn (λ s => s * layer β n s) (closedDomain β n)
 lemma shifted_mem_previous {β : ℝ} {n : ℕ} {t : ℝ}
     (ht : β + eps (n + 2) ≤ t) : t - 1 ∈ closedDomain β (n + 1) := by
   unfold closedDomain
@@ -3462,11 +3473,11 @@ lemma regular_one {β : ℝ} (hβ : 1 < β) : Regular β 1 := by
   let a : ℝ := β - 1
   let b : ℝ := β + 1
   have hab : a ≤ b := by dsimp [a, b]; linarith
-  have hF : ContinuousOn (fun x => ∫ _t in x..b, (1 : ℝ)) (Set.Icc a b) :=
+  have hF : ContinuousOn (λ x => ∫ _t in x..b, (1 : ℝ)) (Set.Icc a b) :=
     continuousOn_integral_to_const hab continuousOn_const
-  have hmin_cont : ContinuousOn (fun s => min s b) (closedDomain β 1) :=
+  have hmin_cont : ContinuousOn (λ s => min s b) (closedDomain β 1) :=
     (continuous_id.min continuous_const).continuousOn
-  have hmin_map : Set.MapsTo (fun s => min s b) (closedDomain β 1) (Set.Icc a b) := by
+  have hmin_map : Set.MapsTo (λ s => min s b) (closedDomain β 1) (Set.Icc a b) := by
     intro s hs
     change a ≤ min s b ∧ min s b ≤ b
     constructor
@@ -3474,25 +3485,25 @@ lemma regular_one {β : ℝ} (hβ : 1 < β) : Regular β 1 := by
       · simpa [closedDomain, eps, a] using hs
       · exact hab
     · exact min_le_right _ _
-  have hnum : ContinuousOn (fun s => ∫ _t in min s b..b, (1 : ℝ))
+  have hnum : ContinuousOn (λ s => ∫ _t in min s b..b, (1 : ℝ))
       (closedDomain β 1) := by
-    change ContinuousOn ((fun x => ∫ _t in x..b, (1 : ℝ)) ∘ fun s => min s b)
+    change ContinuousOn ((λ x => ∫ _t in x..b, (1 : ℝ)) ∘ λ s => min s b)
       (closedDomain β 1)
     exact hF.comp hmin_cont hmin_map
   constructor
-  · rw [show layer β 1 = (fun s => s⁻¹ * ∫ _t in min s b..b, (1 : ℝ)) by
+  · rw [show layer β 1 = (λ s => s⁻¹ * ∫ _t in min s b..b, (1 : ℝ)) by
       funext s; rfl]
-    exact (continuousOn_id.inv₀ (fun s hs => ne_of_gt (closedDomain_pos hβ hs))).mul hnum
+    exact (continuousOn_id.inv₀ (λ s hs => ne_of_gt (closedDomain_pos hβ hs))).mul hnum
   · intro s hs
     rw [layer]
-    exact mul_nonneg (le_of_lt (inv_pos.mpr (closedDomain_pos hβ hs)))
+    exact mulNN (le_of_lt (inv_pos.mpr (closedDomain_pos hβ hs)))
       (intervalIntegral.integral_nonneg (min_le_right _ _) (by simp))
   · intro s hs t ht hst
     have hspos := closedDomain_pos hβ hs
     have htpos := closedDomain_pos hβ ht
     simp only [layer]
-    rw [← mul_assoc, mul_inv_cancel₀ (ne_of_gt htpos), one_mul,
-      ← mul_assoc, mul_inv_cancel₀ (ne_of_gt hspos), one_mul]
+    rw [← mulA, mulInv (ne_of_gt htpos), one_mul,
+      ← mulA, mulInv (ne_of_gt hspos), one_mul]
     apply intervalIntegral.integral_mono_interval
         (min_le_min_right b hst) (min_le_right _ _) le_rfl
     · filter_upwards [] with x
@@ -3502,12 +3513,12 @@ lemma regular_step {β : ℝ} (hβ : 1 < β) (n : ℕ)
     (ih : Regular β (n + 1)) : Regular β (n + 2) := by
   let a : ℝ := β + eps (n + 2)
   let b : ℝ := β + (n + 2)
-  let g : ℝ → ℝ := fun t => layer β (n + 1) (t - 1)
+  let g : ℝ → ℝ := λ t => layer β (n + 1) (t - 1)
   have hab : a ≤ b := by
     dsimp [a, b]
     have : eps (n + 2) ≤ n + 2 := by unfold eps; omega
     have hcast : (eps (n + 2) : ℝ) ≤ (n + 2 : ℕ) := by exact_mod_cast this
-    simpa [add_comm, Nat.cast_add, Nat.cast_ofNat] using add_le_add_left hcast β
+    simpa [add_comm, castAdd, castN] using add_le_add_left hcast β
   have hg : ContinuousOn g (Set.Icc a b) := by
     apply ih.continuous.comp (continuous_id.sub continuous_const).continuousOn
     intro t ht
@@ -3515,17 +3526,17 @@ lemma regular_step {β : ℝ} (hβ : 1 < β) (n : ℕ)
   have hg_nonneg : ∀ t ∈ Set.Icc a b, 0 ≤ g t := by
     intro t ht
     exact ih.nonneg _ (shifted_mem_previous ht.1)
-  have hF : ContinuousOn (fun x => ∫ t in x..b, g t) (Set.Icc a b) :=
+  have hF : ContinuousOn (λ x => ∫ t in x..b, g t) (Set.Icc a b) :=
     continuousOn_integral_to_const hab hg
-  have hnum : Continuous (fun s => ∫ t in lower β s (n + 2)..b, g t) := by
+  have hnum : Continuous (λ s => ∫ t in lower β s (n + 2)..b, g t) := by
     apply hF.comp_continuous (lower_continuous β (n + 2))
     intro s
     simpa [a, b] using lower_mem β s (n + 2)
   constructor
-  · have hinv : ContinuousOn (fun s : ℝ => s⁻¹) (closedDomain β (n + 2)) :=
-      continuousOn_id.inv₀ (fun s hs => ne_of_gt (closedDomain_pos hβ hs))
+  · have hinv : ContinuousOn (λ s : ℝ => s⁻¹) (closedDomain β (n + 2)) :=
+      continuousOn_id.inv₀ (λ s hs => ne_of_gt (closedDomain_pos hβ hs))
     rw [show layer β (n + 2) =
-      (fun s => s⁻¹ * ∫ t in lower β s (n + 2)..b, g t) by funext s; rfl]
+      (λ s => s⁻¹ * ∫ t in lower β s (n + 2)..b, g t) by funext s; rfl]
     exact hinv.mul hnum.continuousOn
   · intro s hs
     rw [layer]
@@ -3537,15 +3548,15 @@ lemma regular_step {β : ℝ} (hβ : 1 < β) (n : ℕ)
         apply hg_nonneg t
         constructor
         · exact hl.1.trans ht.1
-        · simpa [b, Nat.cast_add, Nat.cast_ofNat] using ht.2)
-    exact mul_nonneg (le_of_lt (inv_pos.mpr (closedDomain_pos hβ hs)))
-      (by simpa [Nat.cast_add, Nat.cast_ofNat] using hI)
+        · simpa [b, castAdd, castN] using ht.2)
+    exact mulNN (le_of_lt (inv_pos.mpr (closedDomain_pos hβ hs)))
+      (by simpa [castAdd, castN] using hI)
   · intro s hs t ht hst
     have hspos := closedDomain_pos hβ hs
     have htpos := closedDomain_pos hβ ht
     simp only [layer]
-    rw [← mul_assoc, mul_inv_cancel₀ (ne_of_gt htpos), one_mul,
-      ← mul_assoc, mul_inv_cancel₀ (ne_of_gt hspos), one_mul]
+    rw [← mulA, mulInv (ne_of_gt htpos), one_mul,
+      ← mulA, mulInv (ne_of_gt hspos), one_mul]
     have hmono :
         (∫ x in lower β t (n + 2)..(β + (n + 2 : ℕ)), layer β (n + 1) (x - 1)) ≤
         ∫ x in lower β s (n + 2)..(β + (n + 2 : ℕ)), layer β (n + 1) (x - 1) := by
@@ -3555,21 +3566,21 @@ lemma regular_step {β : ℝ} (hβ : 1 < β) (n : ℕ)
         apply hg_nonneg x
         constructor
         · exact (lower_mem β s (n + 2)).1.trans hx.1.le
-        · simpa [b, Nat.cast_add, Nat.cast_ofNat] using hx.2
+        · simpa [b, castAdd, castN] using hx.2
       · apply ContinuousOn.intervalIntegrable
         rw [Set.uIcc_of_le (lower_mem β s (n + 2)).2]
         apply hg.mono
         intro x hx
         constructor
         · exact (lower_mem β s (n + 2)).1.trans hx.1
-        · simpa [b, Nat.cast_add, Nat.cast_ofNat] using hx.2
-    simpa [Nat.cast_add, Nat.cast_ofNat] using hmono
-theorem regular {β : ℝ} (hβ : 1 < β) (n : ℕ) : Regular β n := by
+        · simpa [b, castAdd, castN] using hx.2
+    simpa [castAdd, castN] using hmono
+lemma regular {β : ℝ} (hβ : 1 < β) (n : ℕ) : Regular β n := by
   induction n using Nat.twoStepInduction with
   | zero => exact regular_zero β
   | one => exact regular_one hβ
   | more n _ ih => exact regular_step hβ n ih
-theorem layer_eq_suzukiLayer (β : ℝ) (n : ℕ) (s : ℝ) :
+lemma layer_eq_suzukiLayer (β : ℝ) (n : ℕ) (s : ℝ) :
     layer β n s = MathlibNt.SieveTheory.SuzukiFiniteContinuousLayers.suzukiLayer 1 β n s := by
   induction n using Nat.twoStepInduction generalizing s with
   | zero => rfl
@@ -3599,21 +3610,21 @@ section
 namespace MathlibNt.SieveTheory.SuzukiFiniteContinuousLayers
 open KappaOneModel
 noncomputable section
-theorem suzukiLayerNumerator_eq_sourceRecursion_of_two_le
+lemma suzukiLayerNumerator_eq_sourceRecursion_of_two_le
     (β s : ℝ) {n : ℕ} (hn : 2 ≤ n) :
     suzukiLayerNumerator 1 β n s =
       ∫ t in recursionLower β s n..(β + n),
         suzukiLayer 1 β (n - 1) (t - 1) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  simpa [dPowDensity, Nat.cast_add, Nat.cast_ofNat] using
+  simpa [dPowDensity, castAdd, castN] using
     suzukiLayerNumerator_succ_succ (1 : ℝ) β s k
-theorem finiteSourceLayer_eq_zero_of_le (β : ℝ) (N : ℕ) {s : ℝ}
+lemma finiteSourceLayer_eq_zero_of_le (β : ℝ) (N : ℕ) {s : ℝ}
     (hs : β + N ≤ s) : finiteSourceLayer 1 β N s = 0 := by
   classical
   unfold finiteSourceLayer
-  apply Finset.sum_eq_zero
+  apply sumZero
   intro n hn
-  have hnN : n ≤ N := (Finset.mem_Icc.mp hn).2
+  have hnN : n ≤ N := (inSeg.mp hn).2
   have hcast : (n : ℝ) ≤ (N : ℝ) := by exact_mod_cast hnN
   have hβnN : β + (n : ℝ) ≤ β + (N : ℝ) := by linarith
   have hns : β + n ≤ s := hβnN.trans hs
@@ -3629,7 +3640,7 @@ namespace MathlibNt.SieveTheory
 namespace SwitchingPrinciple
 open SuzukiFiniteContinuousLayers
 noncomputable def suzukiVProduct (S : BoundingSieve) (z : ℝ) : ℝ :=
-  ∏ p ∈ S.prodPrimes.primeFactors.filter (fun p : ℕ => (p : ℝ) < z),
+  ∏ p ∈ S.prodPrimes.primeFactors.filter (λ p : ℕ => (p : ℝ) < z),
     (1 - S.nu p)
 end SwitchingPrinciple
 end MathlibNt.SieveTheory
@@ -3639,25 +3650,25 @@ open scoped Classical BigOperators Interval
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-theorem suzukiVProduct_mul_localRatio_eq_sourceDiscreteEuler
+lemma suzukiVProduct_mul_localRatio_eq_sourceDiscreteEuler
     (S : BoundingSieve) {p : ℕ} {z : ℝ} (hpz : (p : ℝ) < z) :
     suzukiVProduct S z * suzukiLocalRatio S (p : ℝ) z = sourceDiscreteEuler S p := by
   classical
-  let B := S.prodPrimes.primeFactors.filter (fun q : ℕ => (q : ℝ) < z)
-  let A := S.prodPrimes.primeFactors.filter (fun q : ℕ => q < p)
+  let B := S.prodPrimes.primeFactors.filter (λ q : ℕ => (q : ℝ) < z)
+  let A := S.prodPrimes.primeFactors.filter (λ q : ℕ => q < p)
   let C := S.prodPrimes.primeFactors.filter
-    (fun q : ℕ => (p : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) < z)
-  have hA : B.filter (fun q => q < p) = A := by
+    (λ q : ℕ => (p : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) < z)
+  have hA : B.filter (λ q => q < p) = A := by
     ext q
-    simp only [B, A, Finset.mem_filter]
+    simp only [B, A, inFilt]
     constructor
-    · exact fun h => ⟨h.1.1, h.2⟩
+    · exact λ h => ⟨h.1.1, h.2⟩
     · rintro ⟨hqP, hqp⟩
       have hqr : (q : ℝ) < (p : ℝ) := by exact_mod_cast hqp
       exact ⟨⟨hqP, hqr.trans hpz⟩, hqp⟩
-  have hC : B.filter (fun q => ¬ q < p) = C := by
+  have hC : B.filter (λ q => ¬ q < p) = C := by
     ext q
-    simp only [B, C, Finset.mem_filter]
+    simp only [B, C, inFilt]
     constructor
     · rintro ⟨⟨hqP, hqz⟩, hnqp⟩
       have hpq : p ≤ q := Nat.le_of_not_gt hnqp
@@ -3669,20 +3680,20 @@ theorem suzukiVProduct_mul_localRatio_eq_sourceDiscreteEuler
       (∏ q ∈ B, (1 - S.nu q)) =
         (∏ q ∈ A, (1 - S.nu q)) * (∏ q ∈ C, (1 - S.nu q)) := by
     rw [← hA, ← hC]
-    exact (Finset.prod_filter_mul_prod_filter_not B (fun q => q < p)
-      (fun q => 1 - S.nu q)).symm
+    exact (Finset.prod_filter_mul_prod_filter_not B (λ q => q < p)
+      (λ q => 1 - S.nu q)).symm
   have hCne : (∏ q ∈ C, (1 - S.nu q)) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro q hq
     have hqP : q ∈ S.prodPrimes.primeFactors := by
-      exact (Finset.mem_filter.mp hq).1
-    have hqprime : q.Prime := Nat.prime_of_mem_primeFactors hqP
+      exact (inFilt.mp hq).1
+    have hqprime : q.Prime := primeFac hqP
     have hqdiv : q ∣ S.prodPrimes := (Nat.mem_primeFactors.mp hqP).2.1
     exact ne_of_gt (sub_pos.mpr (S.nu_lt_one_of_prime q hqprime hqdiv))
   unfold suzukiVProduct suzukiLocalRatio sourceDiscreteEuler suzukiSupportedBelow
   change (∏ q ∈ B, (1 - S.nu q)) *
       (∏ q ∈ C, (1 - S.nu q)⁻¹) = ∏ q ∈ A, (1 - S.nu q)
-  rw [Finset.prod_inv_distrib, hpartition, mul_assoc, mul_inv_cancel₀ hCne, mul_one]
+  rw [Finset.prod_inv_distrib, hpartition, mulA, mulInv hCne, mul_one]
 end MathlibNt.SieveTheory
 end
 section
@@ -3690,58 +3701,58 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-private theorem lowerRosserBoundaryChainsFixedPairDepth0Density_eq_zero_of_card_lt
+private lemma lowerRosserBoundaryChainsFixedPairDepth0Density_eq_zero_of_card_lt
     (nu : ℕ → ℝ) {D q k : ℕ} {P : Finset ℕ}
     (hqP : q ∉ P) (hqprime : q.Prime) (hqmin : ∀ p ∈ P, q ≤ p)
     (hk : P.card < k) :
     lowerRosserBoundaryChainsFixedPairDepth0Density nu D q P k = 0 := by
   classical
   unfold lowerRosserBoundaryChainsFixedPairDepth0Density
-  apply Finset.sum_eq_zero
+  apply sumZero
   intro l hl
-  have hl' := Finset.mem_filter.mp hl
+  have hl' := inFilt.mp hl
   have hnodup : l.Nodup :=
     (mem_lowerRosserBoundaryChains_iff hqP hqprime hqmin).mp hl'.1 |>.1
   have hlsub : l.toFinset ⊆ P := by
     unfold lowerRosserBoundaryChains at hl'
-    obtain ⟨s, hs, hsort⟩ := Finset.mem_image.mp hl'.1
-    have hsub := Finset.mem_powerset.mp (Finset.mem_filter.mp hs).1
+    obtain ⟨s, hs, hsort⟩ := inImg.mp hl'.1
+    have hsub := inPow.mp (inFilt.mp hs).1
     simpa [← hsort] using hsub
   have hlenle : l.length ≤ P.card := by
     rw [← List.toFinset_card_of_nodup hnodup]
-    exact Finset.card_le_card hlsub
+    exact cardLe hlsub
   omega
-private theorem lowerRosserBoundaryMass_eq_sum_commonPairDepth
+private lemma lowerRosserBoundaryMass_eq_sum_commonPairDepth
     (S : BoundingSieve) {D z q : ℕ} (hq : q ∈ suzukiSupportedBelow S z) :
     lowerRosserBoundaryMass S.nu D q
-        ((suzukiSupportedBelow S z).filter (fun p => q < p)) =
+        ((suzukiSupportedBelow S z).filter (λ p => q < p)) =
       ∑ k ∈ Finset.range ((suzukiSupportedBelow S z).card + 1),
         lowerSuzukiDiscreteKernel S D z k q := by
   classical
-  let P := (suzukiSupportedBelow S z).filter (fun p => q < p)
+  let P := (suzukiSupportedBelow S z).filter (λ p => q < p)
   have hqprime : q.Prime :=
-    Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1
+    primeFac (inFilt.mp hq).1
   have hqP : q ∉ P := by simp [P]
   have hqmin : ∀ p ∈ P, q ≤ p := by
     intro p hp
-    exact (Finset.mem_filter.mp hp).2.le
+    exact (inFilt.mp hp).2.le
   rw [lowerRosserBoundaryMass_eq_sum_fixedPairDepth0Density
     S.nu hqP hqprime hqmin]
   have hsub : P ⊆ suzukiSupportedBelow S z := by
     intro p hp
-    exact (Finset.mem_filter.mp hp).1
+    exact (inFilt.mp hp).1
   have hcard : P.card + 1 ≤ (suzukiSupportedBelow S z).card + 1 := by
-    exact Nat.succ_le_succ (Finset.card_le_card hsub)
+    exact Nat.succ_le_succ (cardLe hsub)
   apply Finset.sum_subset (Finset.range_mono hcard)
   intro k hkGlobal hkLocal
   have hklt : P.card < k := by
-    simp only [Finset.mem_range] at hkGlobal hkLocal
+    simp only [inRg] at hkGlobal hkLocal
     omega
   change lowerSuzukiDiscreteKernel S D z k q = 0
   unfold lowerSuzukiDiscreteKernel
   exact lowerRosserBoundaryChainsFixedPairDepth0Density_eq_zero_of_card_lt
     S.nu hqP hqprime hqmin hklt
-theorem lowerRosserBoundaryAccum_supportedBelow_eq_sum_unnormalizedLayers
+lemma lowerRosserBoundaryAccum_supportedBelow_eq_sum_unnormalizedLayers
     (S : BoundingSieve) (D z : ℕ) :
     lowerRosserBoundaryAccum S.nu D ∅ (suzukiSupportedBelowList S z) =
       ∑ k ∈ Finset.range ((suzukiSupportedBelow S z).card + 1),
@@ -3752,25 +3763,25 @@ theorem lowerRosserBoundaryAccum_supportedBelow_eq_sum_unnormalizedLayers
     (∑ q ∈ suzukiSupportedBelow S z,
         S.nu q * sourceDiscreteEuler S q *
           lowerRosserBoundaryMass S.nu D q
-            ((suzukiSupportedBelow S z).filter (fun r => q < r))) =
+            ((suzukiSupportedBelow S z).filter (λ r => q < r))) =
       ∑ q ∈ suzukiSupportedBelow S z,
         S.nu q * sourceDiscreteEuler S q *
           (∑ k ∈ Finset.range ((suzukiSupportedBelow S z).card + 1),
             lowerSuzukiDiscreteKernel S D z k q) := by
-              apply Finset.sum_congr rfl
+              apply sumEq rfl
               intro q hq
               rw [lowerRosserBoundaryMass_eq_sum_commonPairDepth S hq]
     _ = ∑ k ∈ Finset.range ((suzukiSupportedBelow S z).card + 1),
           lowerSuzukiUnnormalizedLayer S D z k := by
-            simp_rw [Finset.mul_sum]
+            simp_rw [mulSum]
             rw [Finset.sum_comm]
             unfold lowerSuzukiUnnormalizedLayer
             rfl
-theorem sourceDiscreteEuler_mul_suzukiSuffixRatio
+lemma sourceDiscreteEuler_mul_suzukiSuffixRatio
     (S : BoundingSieve) {z q : ℕ} (hq : q ∈ suzukiSupportedBelow S z) :
     sourceDiscreteEuler S z * suzukiSuffixRatio S z q =
       sourceDiscreteEuler S q := by
-  have hqz : q < z := (Finset.mem_filter.mp hq).2
+  have hqz : q < z := (inFilt.mp hq).2
   have hreal := suzukiVProduct_mul_localRatio_eq_sourceDiscreteEuler S
     (show (q : ℝ) < (z : ℝ) by exact_mod_cast hqz)
   have hVz : suzukiVProduct S (z : ℝ) = sourceDiscreteEuler S z := by
@@ -3783,42 +3794,42 @@ theorem sourceDiscreteEuler_mul_suzukiSuffixRatio
     rw [suzukiLocalRatio_nat_right S z (by positivity : (0 : ℝ) ≤ (q : ℝ))]
     norm_num
   simpa [hVz, hratio] using hreal
-theorem lowerSuzukiUnnormalizedLayer_eq_euler_mul_normalizedLayer
+lemma lowerSuzukiUnnormalizedLayer_eq_euler_mul_normalizedLayer
     (S : BoundingSieve) (D z k : ℕ) :
     lowerSuzukiUnnormalizedLayer S D z k =
       sourceDiscreteEuler S z * lowerSuzukiNormalizedLayer S D 0 z k := by
   classical
   rw [lowerSuzukiNormalizedLayer_eq_primeSum]
   simp only [Nat.zero_le, Finset.filter_true]
-  rw [Finset.mul_sum]
+  rw [mulSum]
   unfold lowerSuzukiUnnormalizedLayer
-  apply Finset.sum_congr rfl
+  apply sumEq rfl
   intro q hq
   rw [← sourceDiscreteEuler_mul_suzukiSuffixRatio S hq]
   ring
-theorem lowerRosserBoundaryAccum_supportedBelow_eq_euler_mul_sum_normalizedLayers
+lemma lowerRosserBoundaryAccum_supportedBelow_eq_euler_mul_sum_normalizedLayers
     (S : BoundingSieve) (D z : ℕ) :
     lowerRosserBoundaryAccum S.nu D ∅ (suzukiSupportedBelowList S z) =
       sourceDiscreteEuler S z *
         ∑ k ∈ Finset.range ((suzukiSupportedBelow S z).card + 1),
           lowerSuzukiNormalizedLayer S D 0 z k := by
   rw [lowerRosserBoundaryAccum_supportedBelow_eq_sum_unnormalizedLayers]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [mulSum]
+  apply sumEq rfl
   intro k hk
   rw [lowerSuzukiUnnormalizedLayer_eq_euler_mul_normalizedLayer]
-theorem suzukiActualT_even_eq_euler_mul_sum_normalizedLayers
+lemma suzukiActualT_even_eq_euler_mul_sum_normalizedLayers
     (S : BoundingSieve) (D z m : ℕ) (hzD : z ≤ D) :
     suzukiActualT S (2 * m) D z =
       sourceDiscreteEuler S z *
         ∑ k ∈ Finset.range m, lowerSuzukiNormalizedLayer S D 0 z k := by
   rw [suzukiActualT_even_eq_sum_lowerRosserEvenBoundaryLayerMass,
-    Finset.mul_sum]
-  apply Finset.sum_congr rfl
+    mulSum]
+  apply sumEq rfl
   intro k hk
   rw [lowerRosserEvenBoundaryLayerMass_eq_unnormalizedLayer S D z k hzD,
     lowerSuzukiUnnormalizedLayer_eq_euler_mul_normalizedLayer]
-theorem suzukiActualT_all_supported_depths_eq_lowerRosserBoundaryAccum
+lemma suzukiActualT_all_supported_depths_eq_lowerRosserBoundaryAccum
     (S : BoundingSieve) (D z : ℕ) (hzD : z ≤ D) :
     suzukiActualT S (2 * ((suzukiSupportedBelow S z).card + 1)) D z =
       lowerRosserBoundaryAccum S.nu D ∅ (suzukiSupportedBelowList S z) := by
@@ -3841,16 +3852,16 @@ def opposite : ErrorSign → ErrorSign
   | .minus => .plus
 def ofDepth (N : ℕ) : ErrorSign := if Odd N then .plus else .minus
 @[simp]
-theorem ofDepth_of_odd {N : ℕ} (hN : Odd N) : ofDepth N = .plus := by
+lemma ofDepth_of_odd {N : ℕ} (hN : Odd N) : ofDepth N = .plus := by
   simp [ofDepth, hN]
 @[simp]
-theorem ofDepth_of_even {N : ℕ} (hN : Even N) : ofDepth N = .minus := by
+lemma ofDepth_of_even {N : ℕ} (hN : Even N) : ofDepth N = .minus := by
   have hnodd : ¬ Odd N := Nat.not_odd_iff_even.mpr hN
   simp [ofDepth, hnodd]
 def epsilon : ErrorSign → ℝ
   | .plus => 1
   | .minus => 0
-theorem ofDepth_pred_eq_opposite {N : ℕ} (hN : 1 ≤ N) :
+lemma ofDepth_pred_eq_opposite {N : ℕ} (hN : 1 ≤ N) :
     ofDepth (N - 1) = (ofDepth N).opposite := by
   rcases Nat.even_or_odd N with hEven | hOdd
   · have hPredOdd : Odd (N - 1) := by
@@ -3893,12 +3904,12 @@ structure Section13HatContract (H : Section13HatLayers) (β : ℝ) : Prop where
     Tendsto (weightedHat H sign) atTop (𝓝 0)
 def hatTailIntegrand (H : Section13HatLayers) (sign : ErrorSign) (t : ℝ) : ℝ :=
   t * H.T sign.opposite (t - 1)
-theorem integrableOn_hatTailIntegrand_Ioi
+lemma integrableOn_hatTailIntegrand_Ioi
     {H : Section13HatLayers} {β a : ℝ} (hH : Section13HatContract H β)
     (sign : ErrorSign) (ha : β + sign.epsilon < a) :
     IntegrableOn (hatTailIntegrand H sign) (Ioi a) := by
   let f : ℝ → ℝ := weightedHat H sign
-  let f' : ℝ → ℝ := fun t => -hatTailIntegrand H sign t
+  let f' : ℝ → ℝ := λ t => -hatTailIntegrand H sign t
   have hcont : ContinuousWithinAt f (Ici a) a :=
     (hH.dde sign a ha).continuousAt.continuousWithinAt
   have hderiv : ∀ x ∈ Ioi a, HasDerivAt f (f' x) x := by
@@ -3911,21 +3922,21 @@ theorem integrableOn_hatTailIntegrand_Ioi
       have hax : a < x := hx
       cases sign <;> simp [ErrorSign.epsilon] at ha <;> linarith
     dsimp only [f', hatTailIntegrand]
-    exact neg_nonpos.mpr (mul_nonneg (zero_le_one.trans hx1.le)
+    exact neg_nonpos.mpr (mulNN (nn1.trans hx1.le)
       (le_of_lt (hH.positive sign.opposite (x - 1) (sub_pos.mpr hx1))))
   have hi : IntegrableOn f' (Ioi a) :=
     integrableOn_Ioi_deriv_of_nonpos hcont hderiv hnonpos
       (by simpa only [f] using hH.weighted_tendsto_zero sign)
   have hineg := hi.neg
-  change IntegrableOn (fun t => -f' t) (Ioi a) at hineg
+  change IntegrableOn (λ t => -f' t) (Ioi a) at hineg
   dsimp only [f'] at hineg
   simpa only [neg_neg] using hineg
-theorem integral_Ioi_hatTailIntegrand
+lemma integral_Ioi_hatTailIntegrand
     {H : Section13HatLayers} {β a : ℝ} (hH : Section13HatContract H β)
     (sign : ErrorSign) (ha : β + sign.epsilon < a) :
     (∫ t in Ioi a, hatTailIntegrand H sign t) = weightedHat H sign a := by
   let f : ℝ → ℝ := weightedHat H sign
-  let f' : ℝ → ℝ := fun t => -hatTailIntegrand H sign t
+  let f' : ℝ → ℝ := λ t => -hatTailIntegrand H sign t
   have hcont : ContinuousWithinAt f (Ici a) a :=
     (hH.dde sign a ha).continuousAt.continuousWithinAt
   have hderiv : ∀ x ∈ Ioi a, HasDerivAt f (f' x) x := by
@@ -3938,7 +3949,7 @@ theorem integral_Ioi_hatTailIntegrand
       have hax : a < x := hx
       cases sign <;> simp [ErrorSign.epsilon] at ha <;> linarith
     dsimp only [f', hatTailIntegrand]
-    exact neg_nonpos.mpr (mul_nonneg (zero_le_one.trans hx1.le)
+    exact neg_nonpos.mpr (mulNN (nn1.trans hx1.le)
       (le_of_lt (hH.positive sign.opposite (x - 1) (sub_pos.mpr hx1))))
   have h := integral_Ioi_of_hasDerivAt_of_nonpos hcont hderiv hnonpos
     (by simpa only [f] using hH.weighted_tendsto_zero sign)
@@ -3952,7 +3963,7 @@ namespace MathlibNt.SieveTheory
 open LinearSieve
 open SwitchingPrinciple
 open SwitchingPrinciple.SuzukiLemma144Equation1410
-theorem lowerRosserSetDensitySum_eq_euler_sub_boundaryAccum
+lemma lowerRosserSetDensitySum_eq_euler_sub_boundaryAccum
     (S : BoundingSieve) {D z : ℕ} (qs : List ℕ)
     (hcarrier : qs.toFinset = suzukiSupportedBelow S z)
     (hprime : ∀ q ∈ qs, q.Prime) (hD : ∀ q ∈ qs, q < D)
@@ -3972,9 +3983,9 @@ theorem lowerRosserSetDensitySum_eq_euler_sub_boundaryAccum
   have hbase : lowerRosserSetDensitySum S.nu D ∅ = 1 := by
     have hrel := lowerRosserSetRelativeDensity_empty S.nu hD1
     simpa [lowerRosserSetRelativeDensity] using hrel
-  have hprod : (qs.map (fun q => 1 - S.nu q)).prod =
+  have hprod : (qs.map (λ q => 1 - S.nu q)).prod =
       sourceDiscreteEuler S z := by
-    rw [← List.prod_toFinset (fun q => 1 - S.nu q) hordered.nodup,
+    rw [← List.prod_toFinset (λ q => 1 - S.nu q) hordered.nodup,
       hcarrier]
     rfl
   rw [hbase, hprod, mul_one] at hiter
@@ -3986,7 +3997,7 @@ open scoped Classical BigOperators Interval
 open Set Filter Topology MeasureTheory intervalIntegral
 namespace MathlibNt.SieveTheory.SwitchingPrinciple.SuzukiLemma144KappaOne
 def Section13HatExponentialDecay (H : Section13HatLayers) : Prop :=
-  ∀ sign, ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ s in atTop, |H.T sign s| ≤ C * Real.exp (-s)
+  ∀ sign, ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ s in atTop, |H.T sign s| ≤ C * exR (-s)
 end MathlibNt.SieveTheory.SwitchingPrinciple.SuzukiLemma144KappaOne
 end
 section
@@ -4011,7 +4022,7 @@ def Section13FiniteLayerHatUniform (H : Section13HatLayers) : Prop :=
     x ∈ KappaOneModel.parityDomain 2 M →
     x * finiteSourceLayer 1 2 M x ≤
       C * x ^ 2 * H.T (ErrorSign.ofDepth M) x
-theorem finiteSourceLayer_le_uniform_mul_hat
+lemma finiteSourceLayer_le_uniform_mul_hat
     {H : Section13HatLayers}
     (hbridge : Section13FiniteLayerHatUniform H) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ (M : ℕ) (x : ℝ),
@@ -4036,7 +4047,7 @@ open Filter Finset MeasureTheory Set Topology
 namespace MathlibNt.SieveTheory
 open SuzukiFiniteContinuousLayers
 private def finiteSourceRecursionIndices (N : ℕ) : Finset ℕ :=
-  (Finset.Icc 2 N).filter (fun n => n % 2 = N % 2)
+  (Finset.Icc 2 N).filter (λ n => n % 2 = N % 2)
 private lemma finiteSourceRecursionIntegrand_eq
     (β : ℝ) (N : ℕ) (t : ℝ) :
     (∑ n ∈ finiteSourceRecursionIndices N,
@@ -4044,24 +4055,24 @@ private lemma finiteSourceRecursionIntegrand_eq
       finiteSourceLayer 1 β (N - 1) (t - 1) := by
   classical
   unfold finiteSourceRecursionIndices finiteSourceLayer
-  rw [← Finset.sum_filter]
+  rw [← sumFilt]
   symm
-  apply Finset.sum_bij (fun m _ => m + 1)
+  apply Finset.sum_bij (λ m _ => m + 1)
   · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hm ⊢
+    simp only [inFilt, inSeg] at hm ⊢
     constructor <;> omega
   · intro a ha b hb hab
     omega
   · intro n hn
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    simp only [inFilt, inSeg] at hn ⊢
     exact ⟨n - 1, by omega, by omega⟩
   · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hm
+    simp only [inFilt, inSeg] at hm
     congr 1
 private lemma shifted_predecessor_continuousOn
     {n : ℕ} (hn : 2 ≤ n) {x B : ℝ}
     (hx : 2 + ((n % 2 : ℕ) : ℝ) ≤ x) :
-    ContinuousOn (fun t => suzukiLayer 1 2 (n - 1) (t - 1)) (Icc x B) := by
+    ContinuousOn (λ t => suzukiLayer 1 2 (n - 1) (t - 1)) (Icc x B) := by
   have hc : ContinuousOn (suzukiLayer 1 2 (n - 1))
       (KappaOneModel.closedDomain 2 (n - 1)) := by
     apply (KappaOneModel.regular (by norm_num : (1 : ℝ) < 2) (n - 1)).continuous.congr
@@ -4099,16 +4110,16 @@ private lemma suzukiLayerNumerator_eq_sourceRecursion_of_two_le
 private lemma suzukiLayer_finite_tail
     {n : ℕ} (hn : 2 ≤ n) {x : ℝ}
     (hx : 2 + ((n % 2 : ℕ) : ℝ) ≤ x) :
-    IntegrableOn (fun t => suzukiLayer 1 2 (n - 1) (t - 1)) (Ioi x) ∧
+    IntegrableOn (λ t => suzukiLayer 1 2 (n - 1) (t - 1)) (Ioi x) ∧
       x * suzukiLayer 1 2 n x =
         ∫ t in Ioi x, suzukiLayer 1 2 (n - 1) (t - 1) := by
   let B : ℝ := 2 + (n : ℝ)
   have hcompact := compact_tail_integral
     (shifted_predecessor_continuousOn hn (B := B) hx)
-    (fun t ht => shifted_predecessor_zero hn ht)
+    (λ t ht => shifted_predecessor_zero hn ht)
   refine ⟨hcompact.1, ?_⟩
   have hxpos : 0 < x := by
-    have : (0 : ℝ) ≤ ((n % 2 : ℕ) : ℝ) := Nat.cast_nonneg _
+    have : (0 : ℝ) ≤ ((n % 2 : ℕ) : ℝ) := castNN _
     linarith
   have hlower : recursionLower 2 x n = min x B := by
     unfold recursionLower B sourceEpsilon
@@ -4121,7 +4132,7 @@ private lemma suzukiLayer_finite_tail
     rw [hmax]
   rw [suzukiLayer_eq_inv_rpow_mul_numerator,
     show x ^ (1 : ℝ) = x by norm_num,
-    ← mul_assoc, mul_inv_cancel₀ hxpos.ne', one_mul]
+    ← mulA, mulInv hxpos.ne', one_mul]
   rw [suzukiLayerNumerator_eq_sourceRecursion_of_two_le 2 x hn, hlower]
   exact hcompact.2.symm
 private lemma finiteSourceLayer_eq_recursion_sum
@@ -4132,18 +4143,18 @@ private lemma finiteSourceLayer_eq_recursion_sum
   classical
   unfold finiteSourceLayer finiteSourceRecursionIndices
   symm
-  conv_rhs => rw [← Finset.sum_filter]
+  conv_rhs => rw [← sumFilt]
   apply Finset.sum_subset
   · intro n hn
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    simp only [inFilt, inSeg] at hn ⊢
     exact ⟨⟨by omega, hn.1.2⟩, hn.2⟩
   · intro n hn hnsmall
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hn
+    simp only [inFilt, inSeg] at hn
     have hn1 : n = 1 := by
       have : ¬ 2 ≤ n := by
         intro h2
         apply hnsmall
-        simp only [Finset.mem_filter, Finset.mem_Icc]
+        simp only [inFilt, inSeg]
         exact ⟨⟨h2, hn.1.2⟩, hn.2⟩
       omega
     subst n
@@ -4153,46 +4164,46 @@ private lemma finiteSourceLayer_eq_recursion_sum
     norm_num at hx
     norm_num
     linarith
-theorem Lemma132FiniteTailIdentity_exactRecursionThreshold :
+lemma Lemma132FiniteTailIdentity_exactRecursionThreshold :
     ∀ (N : ℕ) (x : ℝ), 2 ≤ N →
       2 + ((N % 2 : ℕ) : ℝ) ≤ x →
-      IntegrableOn (fun t => finiteSourceLayer 1 2 (N - 1) (t - 1)) (Ioi x) ∧
+      IntegrableOn (λ t => finiteSourceLayer 1 2 (N - 1) (t - 1)) (Ioi x) ∧
       x * finiteSourceLayer 1 2 N x =
         ∫ t in Ioi x, finiteSourceLayer 1 2 (N - 1) (t - 1) := by
   intro N x _hN hx
   let S := finiteSourceRecursionIndices N
   have hterm : ∀ n ∈ S,
-      IntegrableOn (fun t => suzukiLayer 1 2 (n - 1) (t - 1)) (Ioi x) ∧
+      IntegrableOn (λ t => suzukiLayer 1 2 (n - 1) (t - 1)) (Ioi x) ∧
         x * suzukiLayer 1 2 n x =
           ∫ t in Ioi x, suzukiLayer 1 2 (n - 1) (t - 1) := by
     intro n hn
-    have hmem := Finset.mem_filter.mp hn
-    have hn2 : 2 ≤ n := (Finset.mem_Icc.mp hmem.1).1
+    have hmem := inFilt.mp hn
+    have hn2 : 2 ≤ n := (inSeg.mp hmem.1).1
     have hnpar : n % 2 = N % 2 := hmem.2
     apply suzukiLayer_finite_tail hn2
     rw [hnpar]
     exact hx
   have hsumInt : IntegrableOn
-      (fun t => ∑ n ∈ S, suzukiLayer 1 2 (n - 1) (t - 1)) (Ioi x) :=
-    integrable_finsetSum S (fun n hn => (hterm n hn).1)
-  have hfun : (fun t => ∑ n ∈ S, suzukiLayer 1 2 (n - 1) (t - 1)) =
-      (fun t => finiteSourceLayer 1 2 (N - 1) (t - 1)) := by
+      (λ t => ∑ n ∈ S, suzukiLayer 1 2 (n - 1) (t - 1)) (Ioi x) :=
+    integrable_finsetSum S (λ n hn => (hterm n hn).1)
+  have hfun : (λ t => ∑ n ∈ S, suzukiLayer 1 2 (n - 1) (t - 1)) =
+      (λ t => finiteSourceLayer 1 2 (N - 1) (t - 1)) := by
     funext t
     exact finiteSourceRecursionIntegrand_eq 2 N t
   have htargetInt : IntegrableOn
-      (fun t => finiteSourceLayer 1 2 (N - 1) (t - 1)) (Ioi x) := by
+      (λ t => finiteSourceLayer 1 2 (N - 1) (t - 1)) (Ioi x) := by
     rwa [← hfun]
   refine ⟨htargetInt, ?_⟩
-  rw [finiteSourceLayer_eq_recursion_sum hx, Finset.mul_sum]
+  rw [finiteSourceLayer_eq_recursion_sum hx, mulSum]
   calc
     (∑ n ∈ S, x * suzukiLayer 1 2 n x) =
         ∑ n ∈ S, ∫ t in Ioi x, suzukiLayer 1 2 (n - 1) (t - 1) := by
-          apply Finset.sum_congr rfl
+          apply sumEq rfl
           intro n hn
           exact (hterm n hn).2
     _ = ∫ t in Ioi x, ∑ n ∈ S, suzukiLayer 1 2 (n - 1) (t - 1) := by
           symm
-          exact integral_finsetSum S (fun n hn => (hterm n hn).1)
+          exact integral_finsetSum S (λ n hn => (hterm n hn).1)
     _ = ∫ t in Ioi x, finiteSourceLayer 1 2 (N - 1) (t - 1) := by
           apply integral_congr_ae
           filter_upwards [] with t
@@ -4205,13 +4216,13 @@ open Set Filter Topology MeasureTheory intervalIntegral
 namespace MathlibNt.SieveTheory.SwitchingPrinciple.SuzukiLemma144KappaOne
 noncomputable def lemma132HatTailSlack (H : Section13HatLayers) : ℝ :=
   ∫ t in Ioi (3 : ℝ), H.T .minus (t - 1)
-theorem integral_Ioi_hatTailIntegrand_plus_three
+lemma integral_Ioi_hatTailIntegrand_plus_three
     {H : Section13HatLayers} (hH : Section13HatSourceContract H) :
     IntegrableOn (hatTailIntegrand H .plus) (Ioi (3 : ℝ)) ∧
       (∫ t in Ioi (3 : ℝ), hatTailIntegrand H .plus t) =
         weightedHat H .plus 3 := by
   let f : ℝ → ℝ := weightedHat H .plus
-  let f' : ℝ → ℝ := fun t => -hatTailIntegrand H .plus t
+  let f' : ℝ → ℝ := λ t => -hatTailIntegrand H .plus t
   have hTcont : ContinuousAt (H.T .plus) 3 :=
     (hH.continuous .plus).continuousAt (isOpen_Ioi.mem_nhds (by norm_num))
   have hcont : ContinuousWithinAt f (Ici (3 : ℝ)) 3 := by
@@ -4227,22 +4238,22 @@ theorem integral_Ioi_hatTailIntegrand_plus_three
     intro x hx
     have hx' : 3 < x := hx
     dsimp only [f', hatTailIntegrand]
-    exact neg_nonpos.mpr (mul_nonneg (by linarith [hx'] : 0 ≤ x)
+    exact neg_nonpos.mpr (mulNN (by linarith [hx'] : 0 ≤ x)
       (hH.positive .minus (x - 1) (by linarith [hx'])).le)
   have hi : IntegrableOn f' (Ioi (3 : ℝ)) :=
     integrableOn_Ioi_deriv_of_nonpos hcont hderiv hnonpos
       (by simpa only [f] using hH.weighted_tendsto_zero .plus)
   have htail : IntegrableOn (hatTailIntegrand H .plus) (Ioi (3 : ℝ)) := by
     have hineg := hi.neg
-    change IntegrableOn (fun t => -f' t) (Ioi (3 : ℝ)) at hineg
-    exact hineg.congr (ae_of_all _ fun t => by simp [f', hatTailIntegrand])
+    change IntegrableOn (λ t => -f' t) (Ioi (3 : ℝ)) at hineg
+    exact hineg.congr (ae_of_all _ λ t => by simp [f', hatTailIntegrand])
   refine ⟨htail, ?_⟩
   have h := integral_Ioi_of_hasDerivAt_of_nonpos hcont hderiv hnonpos
     (by simpa only [f] using hH.weighted_tendsto_zero .plus)
   simpa only [f', MeasureTheory.integral_neg, zero_sub, neg_inj] using h
-theorem integrableOn_lemma132HatTailSlack
+lemma integrableOn_lemma132HatTailSlack
     {H : Section13HatLayers} (hH : Section13HatSourceContract H) :
-    IntegrableOn (fun t => H.T .minus (t - 1)) (Ioi (3 : ℝ)) := by
+    IntegrableOn (λ t => H.T .minus (t - 1)) (Ioi (3 : ℝ)) := by
   have htail := (integral_Ioi_hatTailIntegrand_plus_three hH).1
   apply htail.mono'
   · apply ContinuousOn.aestronglyMeasurable
@@ -4257,13 +4268,13 @@ theorem integrableOn_lemma132HatTailSlack
     have ht' : 3 < t := ht
     have hpos : 0 < H.T .minus (t - 1) :=
       hH.positive .minus (t - 1) (by linarith [ht'])
-    rw [Real.norm_eq_abs, abs_of_pos hpos]
+    rw [rNorm, abs_of_pos hpos]
     dsimp only [hatTailIntegrand, ErrorSign.opposite]
     nlinarith [ht']
-theorem lemma132HatTailSlack_pos
+lemma lemma132HatTailSlack_pos
     {H : Section13HatLayers} (hH : Section13HatSourceContract H) :
     0 < lemma132HatTailSlack H := by
-  let u : ℝ → ℝ := fun t => H.T .minus (t - 1)
+  let u : ℝ → ℝ := λ t => H.T .minus (t - 1)
   have hu := integrableOn_lemma132HatTailSlack hH
   have hnonneg : 0 ≤ᵐ[volume.restrict (Ioi (3 : ℝ))] u := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
@@ -4282,25 +4293,25 @@ theorem lemma132HatTailSlack_pos
       norm_num
     _ ≤ (volume.restrict (Ioi (3 : ℝ))) (Function.support u) :=
       measure_mono hsubset
-theorem lemma132_weightedHat_plus_three_endpoint_slack
+lemma lemma132_weightedHat_plus_three_endpoint_slack
     {H : Section13HatLayers} (hH : Section13HatSourceContract H) :
-    IntegrableOn (fun t => (t - 1) * H.T .minus (t - 1)) (Ioi (3 : ℝ)) ∧
+    IntegrableOn (λ t => (t - 1) * H.T .minus (t - 1)) (Ioi (3 : ℝ)) ∧
       (∫ t in Ioi (3 : ℝ), (t - 1) * H.T .minus (t - 1)) =
         weightedHat H .plus 3 - lemma132HatTailSlack H ∧
       weightedHat H .plus 3 - lemma132HatTailSlack H =
         1 - lemma132HatTailSlack H := by
-  let u : ℝ → ℝ := fun t => H.T .minus (t - 1)
-  let v : ℝ → ℝ := fun t => (t - 1) * H.T .minus (t - 1)
+  let u : ℝ → ℝ := λ t => H.T .minus (t - 1)
+  let v : ℝ → ℝ := λ t => (t - 1) * H.T .minus (t - 1)
   have htail := integral_Ioi_hatTailIntegrand_plus_three hH
   have hu : IntegrableOn u (Ioi (3 : ℝ)) := integrableOn_lemma132HatTailSlack hH
   have hv : IntegrableOn v (Ioi (3 : ℝ)) := by
     have hd := htail.1.sub hu
-    exact hd.congr (ae_of_all _ fun t => by
+    exact hd.congr (ae_of_all _ λ t => by
       dsimp [v, u, hatTailIntegrand, ErrorSign.opposite]
       ring)
   refine ⟨hv, ?_, ?_⟩
   · have hadd := MeasureTheory.integral_add hv hu
-    have hpoint : (fun t => v t + u t) = hatTailIntegrand H .plus := by
+    have hpoint : (λ t => v t + u t) = hatTailIntegrand H .plus := by
       funext t
       dsimp [v, u, hatTailIntegrand, ErrorSign.opposite]
       ring
@@ -4354,8 +4365,8 @@ private lemma weighted_suzukiLayer_odd_lowStrip
     suzukiLayer_eq_inv_rpow_mul_numerator,
     show x ^ (1 : ℝ) = x by norm_num,
     show (3 : ℝ) ^ (1 : ℝ) = 3 by norm_num,
-    ← mul_assoc, mul_inv_cancel₀ hx0.ne', one_mul,
-    ← mul_assoc]
+    ← mulA, mulInv hx0.ne', one_mul,
+    ← mulA]
   norm_num [hnum]
 private lemma weighted_suzukiLayer_one_lowStrip
     {x : ℝ} (hx0 : 0 < x) (hx3 : x ≤ 3) :
@@ -4363,7 +4374,7 @@ private lemma weighted_suzukiLayer_one_lowStrip
   rw [suzukiLayer_one]
   norm_num [baseLower, min_eq_left hx3, dPowDensity]
   field_simp
-theorem finiteSourceLayer_odd_lowStrip_exact
+lemma finiteSourceLayer_odd_lowStrip_exact
     (N : ℕ) (x : ℝ) (hN : 3 ≤ N) (hodd : N % 2 = 1)
     (hx1 : 1 < x) (hx3 : x ≤ 3) :
     x * finiteSourceLayer 1 2 N x =
@@ -4391,7 +4402,7 @@ theorem finiteSourceLayer_odd_lowStrip_exact
       · have hnodd : n % 2 = 1 := by omega
         have hnIcc : n ∈ Finset.Icc 1 N := hn
         have hn3 : 3 ≤ n := by
-          have hn_ge_one : 1 ≤ n := (Finset.mem_Icc.mp hnIcc).1
+          have hn_ge_one : 1 ≤ n := (inSeg.mp hnIcc).1
           omega
         simp only [hn1, if_false, zero_add, hnpar, if_true]
         exact weighted_suzukiLayer_odd_lowStrip hn3 hnodd hx0 hx3
@@ -4403,20 +4414,20 @@ theorem finiteSourceLayer_odd_lowStrip_exact
       if n % 2 = N % 2 then suzukiLayer 1 2 n x else 0) =
     (3 - x) + 3 * (∑ n ∈ S,
       if n % 2 = N % 2 then suzukiLayer 1 2 n 3 else 0)
-  rw [Finset.mul_sum]
+  rw [mulSum]
   calc
     (∑ n ∈ S,
         x * (if n % 2 = N % 2 then suzukiLayer 1 2 n x else 0)) =
         ∑ n ∈ S, ((if n = 1 then 3 - x else 0) +
           3 * (if n % 2 = N % 2 then suzukiLayer 1 2 n 3 else 0)) := by
-      apply Finset.sum_congr rfl
+      apply sumEq rfl
       exact hpoint
     _ = (∑ n ∈ S, if n = 1 then 3 - x else 0) +
         ∑ n ∈ S, 3 * (if n % 2 = N % 2 then suzukiLayer 1 2 n 3 else 0) := by
-      rw [Finset.sum_add_distrib]
+      rw [sumAdd]
     _ = (3 - x) + 3 * (∑ n ∈ S,
         if n % 2 = N % 2 then suzukiLayer 1 2 n 3 else 0) := by
-      rw [hfirst, Finset.mul_sum]
+      rw [hfirst, mulSum]
 end MathlibNt.SieveTheory
 end
 section
@@ -4436,7 +4447,7 @@ private lemma weighted_finiteSourceLayer_one_of_le_three
   rw [suzukiLayer_one]
   norm_num [baseLower, min_eq_left hx3, dPowDensity]
   field_simp
-theorem lemma132_base_one_direct_two
+lemma lemma132_base_one_direct_two
     {H : Section13HatLayers} (hH : Section13HatSourceContract H) :
     ∀ x : ℝ, x ∈ KappaOneModel.parityDomain 2 1 →
       x * finiteSourceLayer 1 2 1 x ≤
@@ -4456,7 +4467,7 @@ theorem lemma132_base_one_direct_two
     calc
       3 - x ≤ 2 * 1 := by linarith
       _ = 2 * (x ^ 2 * H.T (ErrorSign.ofDepth 1) x) :=
-        congrArg (fun z : ℝ => 2 * z) hhat.symm
+        congrArg (λ z : ℝ => 2 * z) hhat.symm
       _ = 2 * x ^ 2 * H.T (ErrorSign.ofDepth 1) x := by ring
   · have h3x : 3 ≤ x := le_of_not_ge hx3
     have hzero : finiteSourceLayer 1 2 1 x = 0 :=
@@ -4500,7 +4511,7 @@ private lemma integral_Ioi_hatTailIntegrand_minus_two
       (∫ t in Ioi (2 : ℝ), hatTailIntegrand H .minus t) =
         weightedHat H .minus 2 := by
   let f : ℝ → ℝ := weightedHat H .minus
-  let f' : ℝ → ℝ := fun t => -hatTailIntegrand H .minus t
+  let f' : ℝ → ℝ := λ t => -hatTailIntegrand H .minus t
   have hTcont : ContinuousAt (H.T .minus) 2 :=
     (hH.continuous .minus).continuousAt (isOpen_Ioi.mem_nhds (by norm_num))
   have hcont : ContinuousWithinAt f (Ici (2 : ℝ)) 2 := by
@@ -4516,15 +4527,15 @@ private lemma integral_Ioi_hatTailIntegrand_minus_two
     intro x hx
     have hx' : 2 < x := hx
     dsimp only [f', hatTailIntegrand]
-    exact neg_nonpos.mpr (mul_nonneg (by linarith [hx'] : 0 ≤ x)
+    exact neg_nonpos.mpr (mulNN (by linarith [hx'] : 0 ≤ x)
       (hH.positive .plus (x - 1) (by linarith [hx'])).le)
   have hi : IntegrableOn f' (Ioi (2 : ℝ)) :=
     integrableOn_Ioi_deriv_of_nonpos hcont hderiv hnonpos
       (by simpa only [f] using hH.weighted_tendsto_zero .minus)
   have htail : IntegrableOn (hatTailIntegrand H .minus) (Ioi (2 : ℝ)) := by
     have hineg := hi.neg
-    change IntegrableOn (fun t => -f' t) (Ioi (2 : ℝ)) at hineg
-    exact hineg.congr (ae_of_all _ fun t => by simp [f', hatTailIntegrand])
+    change IntegrableOn (λ t => -f' t) (Ioi (2 : ℝ)) at hineg
+    exact hineg.congr (ae_of_all _ λ t => by simp [f', hatTailIntegrand])
   refine ⟨htail, ?_⟩
   have h := integral_Ioi_of_hasDerivAt_of_nonpos hcont hderiv hnonpos
     (by simpa only [f] using hH.weighted_tendsto_zero .minus)
@@ -4534,16 +4545,16 @@ private lemma shiftedHatTail_le_weightedHat
     (N : ℕ) (x : ℝ) (_hN : 2 ≤ N)
     (hx : 2 + ((N % 2 : ℕ) : ℝ) ≤ x) :
     IntegrableOn
-        (fun t => (t - 1) * H.T (ErrorSign.ofDepth N).opposite (t - 1))
+        (λ t => (t - 1) * H.T (ErrorSign.ofDepth N).opposite (t - 1))
         (Ioi x) ∧
       (∫ t in Ioi x,
           (t - 1) * H.T (ErrorSign.ofDepth N).opposite (t - 1)) ≤
         weightedHat H (ErrorSign.ofDepth N) x := by
   have hx2 : 2 ≤ x := by
-    have hmod0 : (0 : ℝ) ≤ ((N % 2 : ℕ) : ℝ) := Nat.cast_nonneg _
+    have hmod0 : (0 : ℝ) ≤ ((N % 2 : ℕ) : ℝ) := castNN _
     linarith
   have hshift_meas : AEStronglyMeasurable
-      (fun t => (t - 1) * H.T (ErrorSign.ofDepth N).opposite (t - 1))
+      (λ t => (t - 1) * H.T (ErrorSign.ofDepth N).opposite (t - 1))
       (volume.restrict (Ioi x)) := by
     apply ContinuousOn.aestronglyMeasurable
     · apply (continuousOn_id.sub continuousOn_const).mul
@@ -4561,9 +4572,9 @@ private lemma shiftedHatTail_le_weightedHat
     have hxt : x < t := ht
     have hT0 : 0 ≤ H.T (ErrorSign.ofDepth N).opposite (t - 1) :=
       (hH.positive _ _ (by linarith)).le
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by linarith) hT0)]
+    rw [rNorm, absOfNN (mulNN (by linarith) hT0)]
     dsimp only [hatTailIntegrand]
-    exact mul_le_mul_of_nonneg_right (by linarith) hT0
+    exact mulR (by linarith) hT0
   have point_bound : ∀ᵐ t ∂(volume.restrict (Ioi x)),
       (t - 1) * H.T (ErrorSign.ofDepth N).opposite (t - 1) ≤
         hatTailIntegrand H (ErrorSign.ofDepth N) t := by
@@ -4572,7 +4583,7 @@ private lemma shiftedHatTail_le_weightedHat
     have hT0 : 0 ≤ H.T (ErrorSign.ofDepth N).opposite (t - 1) :=
       (hH.positive _ _ (by linarith)).le
     dsimp only [hatTailIntegrand]
-    exact mul_le_mul_of_nonneg_right (by linarith) hT0
+    exact mulR (by linarith) hT0
   rcases Nat.even_or_odd N with hEven | hOdd
   · have hsign : ErrorSign.ofDepth N = .minus := ErrorSign.ofDepth_of_even hEven
     by_cases hxeq : x = 2
@@ -4580,7 +4591,7 @@ private lemma shiftedHatTail_le_weightedHat
       rw [hsign]
       rcases integral_Ioi_hatTailIntegrand_minus_two hH with ⟨hHatInt, hHatEq⟩
       have hShiftInt : IntegrableOn
-          (fun t => (t - 1) * H.T .plus (t - 1)) (Ioi (2 : ℝ)) := by
+          (λ t => (t - 1) * H.T .plus (t - 1)) (Ioi (2 : ℝ)) := by
         apply hHatInt.mono'
         · simpa [hsign, ErrorSign.opposite] using hshift_meas
         · simpa [hsign, ErrorSign.opposite] using norm_bound
@@ -4593,10 +4604,10 @@ private lemma shiftedHatTail_le_weightedHat
             have hT0 : 0 ≤ H.T .plus (t - 1) :=
               (hH.positive _ _ (by linarith [show (2 : ℝ) < t from ht])).le
             dsimp only [hatTailIntegrand, ErrorSign.opposite]
-            exact mul_le_mul_of_nonneg_right
+            exact mulR
               (by linarith [show (2 : ℝ) < t from ht]) hT0)
         _ = weightedHat H .minus 2 := hHatEq
-    · have hxgt : 2 < x := lt_of_le_of_ne hx2 (Ne.symm hxeq)
+    · have hxgt : 2 < x := leNe hx2 (Ne.symm hxeq)
       have htailCond : 2 + (ErrorSign.ofDepth N).epsilon < x := by
         rw [hsign]
         norm_num [ErrorSign.epsilon]
@@ -4625,7 +4636,7 @@ private lemma shiftedHatTail_le_weightedHat
         weightedHat H .plus 3
       rw [hEq]
       exact sub_le_self _ (lemma132HatTailSlack_pos hH).le
-    · have hxgt : 3 < x := lt_of_le_of_ne hx (Ne.symm hx3)
+    · have hxgt : 3 < x := leNe hx (Ne.symm hx3)
       have htailCond : 2 + (ErrorSign.ofDepth N).epsilon < x := by
         rw [hsign]
         norm_num [ErrorSign.epsilon]
@@ -4641,20 +4652,20 @@ private lemma shiftedHatTail_le_weightedHat
           MeasureTheory.integral_mono_ae hShiftInt hHatInt point_bound
         _ = weightedHat H (ErrorSign.ofDepth N) x :=
           integral_Ioi_hatTailIntegrand hH.toSection13HatContract _ htailCond
-theorem lemma132_finiteLayerHatUniform_slack
+lemma lemma132_finiteLayerHatUniform_slack
     {H : Section13HatLayers}
     (hH : Section13HatSourceContract H) :
     Section13FiniteLayerHatUniform H := by
   let δ : ℝ := lemma132HatTailSlack H
   let C : ℝ := max 2 (2 / δ)
   have hδ : 0 < δ := lemma132HatTailSlack_pos hH
-  have hC2 : 2 ≤ C := le_max_left _ _
+  have hC2 : 2 ≤ C := maxL _ _
   have hC1 : 1 ≤ C := by linarith
   have hC0 : 0 ≤ C := by linarith
   have hCδ : 2 ≤ C * δ := by
     calc
       2 = (2 / δ) * δ := by field_simp
-      _ ≤ C * δ := mul_le_mul_of_nonneg_right (le_max_right _ _) hδ.le
+      _ ≤ C * δ := mulR (maxR _ _) hδ.le
   refine ⟨C, hC1, ?_⟩
   intro N
   induction N using Nat.strong_induction_on with
@@ -4668,13 +4679,13 @@ theorem lemma132_finiteLayerHatUniform_slack
           norm_num at hxdom
           exact hxdom
         have hweight0 : 0 ≤ x ^ 2 * H.T (ErrorSign.ofDepth 1) x :=
-          mul_nonneg (sq_nonneg x) (hH.positive _ x (by linarith)).le
+          mulNN (sq_nonneg x) (hH.positive _ x (by linarith)).le
         calc
           x * finiteSourceLayer 1 2 1 x ≤
               2 * (x ^ 2 * H.T (ErrorSign.ofDepth 1) x) := by
-                simpa only [mul_assoc] using hbase
+                simpa only [mulA] using hbase
           _ ≤ C * (x ^ 2 * H.T (ErrorSign.ofDepth 1) x) :=
-            mul_le_mul_of_nonneg_right hC2 hweight0
+            mulR hC2 hweight0
           _ = C * x ^ 2 * H.T (ErrorSign.ofDepth 1) x := by ring
       · have hN2 : 2 ≤ N := by omega
         have hpred : 1 ≤ N - 1 := by omega
@@ -4692,7 +4703,7 @@ theorem lemma132_finiteLayerHatUniform_slack
           have hIH := ih (N - 1) (by omega) (t - 1) hpred htdom
           rw [hsignPred] at hIH
           have ht1 : 0 < t - 1 := by
-            have hmod0 : (0 : ℝ) ≤ ((N % 2 : ℕ) : ℝ) := Nat.cast_nonneg _
+            have hmod0 : (0 : ℝ) ≤ ((N % 2 : ℕ) : ℝ) := castNN _
             change y < t at ht
             linarith
           apply le_of_mul_le_mul_left _ ht1
@@ -4728,7 +4739,7 @@ theorem lemma132_finiteLayerHatUniform_slack
             _ ≤ C * (∫ t in Ioi y,
                   (t - 1) * H.T (ErrorSign.ofDepth N).opposite (t - 1)) := hIntegral
             _ ≤ C * weightedHat H (ErrorSign.ofDepth N) y := by
-              exact mul_le_mul_of_nonneg_left hShiftTail hC0
+              exact mulL hShiftTail hC0
             _ = C * y ^ 2 * H.T (ErrorSign.ofDepth N) y := by
               rw [weightedHat]
               ring
@@ -4793,7 +4804,7 @@ namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple SuzukiFiniteContinuousLayers
 open SwitchingPrinciple.SuzukiLemma144Equation1410
 open SwitchingPrinciple.SuzukiLemma144KappaOne
-theorem lowerRosserSetDensitySum_eq_euler_sub_suzukiActualT_all_supported
+lemma lowerRosserSetDensitySum_eq_euler_sub_suzukiActualT_all_supported
     (S : BoundingSieve) {D z : ℕ} (hD1 : 1 < D) (hzD : z ≤ D) :
     lowerRosserSetDensitySum S.nu D (suzukiSupportedBelow S z) =
       sourceDiscreteEuler S z -
@@ -4806,13 +4817,13 @@ theorem lowerRosserSetDensitySum_eq_euler_sub_suzukiActualT_all_supported
     have hq' : q ∈ suzukiSupportedBelow S z := by
       rw [← hcarrier]
       exact List.mem_toFinset.mpr hq
-    exact Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq').1
+    exact primeFac (inFilt.mp hq').1
   have hqD : ∀ q ∈ qs, q < D := by
     intro q hq
     have hq' : q ∈ suzukiSupportedBelow S z := by
       rw [← hcarrier]
       exact List.mem_toFinset.mpr hq
-    exact (Finset.mem_filter.mp hq').2.trans_le hzD
+    exact (inFilt.mp hq').2.trans_le hzD
   have hordered : qs.Pairwise (· < ·) := by
     exact (Finset.sortedLT_sort (suzukiSupportedBelow S z)).pairwise
   rw [lowerRosserSetDensitySum_eq_euler_sub_boundaryAccum S qs hcarrier
@@ -4827,18 +4838,18 @@ open Filter Topology MeasureTheory intervalIntegral Set
 open scoped Interval
 noncomputable section
 noncomputable def suzukiEinKernel : ℝ → ℝ :=
-  Function.update (fun x : ℝ => (1 - Real.exp (-x)) / x) 0 1
+  Function.update (λ x : ℝ => (1 - exR (-x)) / x) 0 1
 @[simp]
-theorem suzukiEinKernel_zero : suzukiEinKernel 0 = 1 := by
+lemma suzukiEinKernel_zero : suzukiEinKernel 0 = 1 := by
   simp [suzukiEinKernel]
-theorem suzukiEinKernel_of_ne {x : ℝ} (hx : x ≠ 0) :
-    suzukiEinKernel x = (1 - Real.exp (-x)) / x := by
+lemma suzukiEinKernel_of_ne {x : ℝ} (hx : x ≠ 0) :
+    suzukiEinKernel x = (1 - exR (-x)) / x := by
   simp [suzukiEinKernel, hx]
-theorem continuous_suzukiEinKernel : Continuous suzukiEinKernel := by
+lemma continuous_suzukiEinKernel : Continuous suzukiEinKernel := by
   rw [continuous_iff_continuousAt]
   intro x
   rcases eq_or_ne x 0 with rfl | hx
-  · have hderiv : HasDerivAt (fun y : ℝ => 1 - Real.exp (-y)) 1 0 := by
+  · have hderiv : HasDerivAt (λ y : ℝ => 1 - exR (-y)) 1 0 := by
       simpa using ((hasDerivAt_neg' (0 : ℝ)).exp.const_sub 1)
     simpa [suzukiEinKernel] using hderiv.continuousAt_div
   · rw [suzukiEinKernel, continuousAt_update_of_ne hx]
@@ -4846,28 +4857,28 @@ theorem continuous_suzukiEinKernel : Continuous suzukiEinKernel := by
 noncomputable def suzukiEin (x : ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..x, suzukiEinKernel t
 noncomputable def suzukiStandardUpperAdjoint (s : ℝ) : ℝ :=
-  ∫ x : ℝ in Ioi 0, Real.exp (-s * x - suzukiEin x)
-theorem mul_suzukiEinKernel {x : ℝ} (hx : x ≠ 0) :
-    x * suzukiEinKernel x = 1 - Real.exp (-x) := by
+  ∫ x : ℝ in Ioi 0, exR (-s * x - suzukiEin x)
+lemma mul_suzukiEinKernel {x : ℝ} (hx : x ≠ 0) :
+    x * suzukiEinKernel x = 1 - exR (-x) := by
   rw [suzukiEinKernel_of_ne hx]
   field_simp
-theorem mul_suzukiEinKernel_all (x : ℝ) :
-    x * suzukiEinKernel x = 1 - Real.exp (-x) := by
+lemma mul_suzukiEinKernel_all (x : ℝ) :
+    x * suzukiEinKernel x = 1 - exR (-x) := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · exact mul_suzukiEinKernel hx
-theorem suzukiEinKernel_nonneg {x : ℝ} (hx : 0 ≤ x) :
+lemma suzukiEinKernel_nonneg {x : ℝ} (hx : 0 ≤ x) :
     0 ≤ suzukiEinKernel x := by
   rcases eq_or_ne x 0 with rfl | hx0
   · simp
   rw [suzukiEinKernel_of_ne hx0]
-  exact div_nonneg (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith))) hx
-theorem suzukiEin_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ suzukiEin x := by
+  exact divNN (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith))) hx
+lemma suzukiEin_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ suzukiEin x := by
   unfold suzukiEin
   apply intervalIntegral.integral_nonneg hx
   intro t ht
   exact suzukiEinKernel_nonneg ht.1
-theorem hasDerivAt_suzukiEin
+lemma hasDerivAt_suzukiEin
     {x : ℝ} :
     HasDerivAt suzukiEin (suzukiEinKernel x) x := by
   unfold suzukiEin
@@ -4875,67 +4886,67 @@ theorem hasDerivAt_suzukiEin
     (continuous_suzukiEinKernel.intervalIntegrable 0 x)
     (continuous_suzukiEinKernel.stronglyMeasurableAtFilter
       (μ := volume) (l := 𝓝 x)) continuous_suzukiEinKernel.continuousAt
-theorem continuous_suzukiEin : Continuous suzukiEin := by
+lemma continuous_suzukiEin : Continuous suzukiEin := by
   rw [continuous_iff_continuousAt]
-  exact fun x => (hasDerivAt_suzukiEin (x := x)).continuousAt
-theorem integrableOn_standardUpperAdjoint_integrand {s : ℝ} (hs : 0 < s) :
-    IntegrableOn (fun x : ℝ => Real.exp (-s * x - suzukiEin x)) (Ioi 0) := by
-  have hbase : IntegrableOn (fun x : ℝ => Real.exp (-x)) (Ioi 0) :=
+  exact λ x => (hasDerivAt_suzukiEin (x := x)).continuousAt
+lemma integrableOn_standardUpperAdjoint_integrand {s : ℝ} (hs : 0 < s) :
+    IntegrableOn (λ x : ℝ => exR (-s * x - suzukiEin x)) (Ioi 0) := by
+  have hbase : IntegrableOn (λ x : ℝ => exR (-x)) (Ioi 0) :=
     integrableOn_exp_neg_Ioi 0
-  have hscale : IntegrableOn (fun x : ℝ => Real.exp (-(s * x))) (Ioi 0) := by
+  have hscale : IntegrableOn (λ x : ℝ => exR (-(s * x))) (Ioi 0) := by
     exact (integrableOn_Ioi_comp_mul_left_iff
-      (fun u : ℝ => Real.exp (-u)) 0 hs).mpr (by simpa using hbase)
+      (λ u : ℝ => exR (-u)) 0 hs).mpr (by simpa using hbase)
   apply MeasureTheory.Integrable.mono hscale
-  · have hlinear : Continuous (fun x : ℝ => -s * x) :=
+  · have hlinear : Continuous (λ x : ℝ => -s * x) :=
       continuous_const.mul continuous_id
-    have hcont : Continuous (fun x : ℝ =>
-        Real.exp (-s * x - suzukiEin x)) :=
-      Real.continuous_exp.comp (hlinear.sub continuous_suzukiEin)
+    have hcont : Continuous (λ x : ℝ =>
+        exR (-s * x - suzukiEin x)) :=
+      exCont.comp (hlinear.sub continuous_suzukiEin)
     exact hcont.aestronglyMeasurable.restrict
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    apply Real.exp_le_exp.mpr
+    simp only [rNorm, abs_of_pos (exPos _)]
+    apply exLe.mpr
     have hEin := suzukiEin_nonneg (le_of_lt hx)
     linarith
-theorem hasDerivAt_mul_exp_neg_suzukiEin
+lemma hasDerivAt_mul_exp_neg_suzukiEin
     (x : ℝ) :
-    HasDerivAt (fun y : ℝ => y * Real.exp (-suzukiEin y))
-      (Real.exp (-x - suzukiEin x)) x := by
+    HasDerivAt (λ y : ℝ => y * exR (-suzukiEin y))
+      (exR (-x - suzukiEin x)) x := by
   have hEin := hasDerivAt_suzukiEin (x := x)
-  have hneg : HasDerivAt (fun y : ℝ => Real.exp (-suzukiEin y))
-      (Real.exp (-suzukiEin x) * -suzukiEinKernel x) x := by
+  have hneg : HasDerivAt (λ y : ℝ => exR (-suzukiEin y))
+      (exR (-suzukiEin x) * -suzukiEinKernel x) x := by
     simpa only [Pi.neg_apply] using hEin.neg.exp
-  have hid : HasDerivAt (fun y : ℝ => y) 1 x := hasDerivAt_id x
+  have hid : HasDerivAt (λ y : ℝ => y) 1 x := hasDerivAt_id x
   have hprod := hid.mul hneg
   have heq :
-      1 * Real.exp (-suzukiEin x) +
-          x * (Real.exp (-suzukiEin x) * -suzukiEinKernel x) =
-        Real.exp (-x - suzukiEin x) := by
-    rw [show x * (Real.exp (-suzukiEin x) * -suzukiEinKernel x) =
-      Real.exp (-suzukiEin x) * -(x * suzukiEinKernel x) by ring,
+      1 * exR (-suzukiEin x) +
+          x * (exR (-suzukiEin x) * -suzukiEinKernel x) =
+        exR (-x - suzukiEin x) := by
+    rw [show x * (exR (-suzukiEin x) * -suzukiEinKernel x) =
+      exR (-suzukiEin x) * -(x * suzukiEinKernel x) by ring,
       mul_suzukiEinKernel_all x]
-    rw [show 1 * Real.exp (-suzukiEin x) +
-        Real.exp (-suzukiEin x) * -(1 - Real.exp (-x)) =
-      Real.exp (-suzukiEin x) * Real.exp (-x) by ring,
-      ← Real.exp_add]
+    rw [show 1 * exR (-suzukiEin x) +
+        exR (-suzukiEin x) * -(1 - exR (-x)) =
+      exR (-suzukiEin x) * exR (-x) by ring,
+      ← exAdd]
     congr 1; ring
   exact hprod.congr_deriv heq
-theorem integral_exp_neg_sub_suzukiEin_zero_to (R : ℝ) :
-    (∫ x in (0 : ℝ)..R, Real.exp (-x - suzukiEin x)) =
-      R * Real.exp (-suzukiEin R) := by
+lemma integral_exp_neg_sub_suzukiEin_zero_to (R : ℝ) :
+    (∫ x in (0 : ℝ)..R, exR (-x - suzukiEin x)) =
+      R * exR (-suzukiEin R) := by
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun x _ => hasDerivAt_mul_exp_neg_suzukiEin x)]
+    (λ x _ => hasDerivAt_mul_exp_neg_suzukiEin x)]
   · simp [suzukiEin]
-  · exact (Real.continuous_exp.comp
+  · exact (exCont.comp
       ((continuous_neg.sub continuous_suzukiEin))).intervalIntegrable 0 R
 def SuzukiEinEulerTailAsymptotic : Prop :=
-  Tendsto (fun x : ℝ => x * Real.exp (-suzukiEin x)) atTop
-    (nhds (Real.exp (-Real.eulerMascheroniConstant)))
-theorem suzukiStandardUpperAdjoint_one_eq_exp_neg_eulerMascheroni
+  Tendsto (λ x : ℝ => x * exR (-suzukiEin x)) atTop
+    (nhds (exR (-emConst)))
+lemma suzukiStandardUpperAdjoint_one_eq_exp_neg_eulerMascheroni
     (htail : SuzukiEinEulerTailAsymptotic) :
     suzukiStandardUpperAdjoint 1 =
-      Real.exp (-Real.eulerMascheroniConstant) := by
-  let f : ℝ → ℝ := fun x => Real.exp (-x - suzukiEin x)
+      exR (-emConst) := by
+  let f : ℝ → ℝ := λ x => exR (-x - suzukiEin x)
   have hunion : (⋃ n : ℕ, Ioc (0 : ℝ) (n : ℝ)) = Ioi 0 := by
     ext x
     constructor
@@ -4946,34 +4957,34 @@ theorem suzukiStandardUpperAdjoint_one_eq_exp_neg_eulerMascheroni
       obtain ⟨n, hn⟩ := exists_nat_gt x
       simp only [mem_iUnion, mem_Ioc]
       exact ⟨n, hx, hn.le⟩
-  have hmono : Monotone (fun n : ℕ => Ioc (0 : ℝ) (n : ℝ)) := by
+  have hmono : Monotone (λ n : ℕ => Ioc (0 : ℝ) (n : ℝ)) := by
     intro m n hmn x hx
     exact ⟨hx.1, hx.2.trans (by exact_mod_cast hmn)⟩
   have hint : IntegrableOn f (Ioi 0) := by
     simpa [f] using
-      (integrableOn_standardUpperAdjoint_integrand (s := (1 : ℝ)) zero_lt_one)
+      (integrableOn_standardUpperAdjoint_integrand (s := (1 : ℝ)) pos1)
   have hlimIntegral : Tendsto
-      (fun n : ℕ => ∫ x in Ioc (0 : ℝ) (n : ℝ), f x)
+      (λ n : ℕ => ∫ x in Ioc (0 : ℝ) (n : ℝ), f x)
       atTop (nhds (∫ x in Ioi (0 : ℝ), f x)) := by
     have h := MeasureTheory.tendsto_setIntegral_of_monotone
-      (f := f) (s := fun n : ℕ => Ioc (0 : ℝ) (n : ℝ))
-      (fun _ => measurableSet_Ioc) hmono
+      (f := f) (s := λ n : ℕ => Ioc (0 : ℝ) (n : ℝ))
+      (λ _ => measurableSet_Ioc) hmono
       (by rwa [hunion])
     simpa only [hunion] using h
   have hfinite (n : ℕ) :
       (∫ x in Ioc (0 : ℝ) (n : ℝ), f x) =
-        (n : ℝ) * Real.exp (-suzukiEin n) := by
-    rw [← intervalIntegral.integral_of_le (Nat.cast_nonneg n)]
+        (n : ℝ) * exR (-suzukiEin n) := by
+    rw [← intervalIntegral.integral_of_le (castNN n)]
     simpa only [f] using integral_exp_neg_sub_suzukiEin_zero_to (n : ℝ)
   have hlimBoundary : Tendsto
-      (fun n : ℕ => (n : ℝ) * Real.exp (-suzukiEin n)) atTop
-      (nhds (Real.exp (-Real.eulerMascheroniConstant))) :=
+      (λ n : ℕ => (n : ℝ) * exR (-suzukiEin n)) atTop
+      (nhds (exR (-emConst))) :=
     htail.comp tendsto_natCast_atTop_atTop
   have heqIntegral :
       (∫ x in Ioi (0 : ℝ), f x) =
-        Real.exp (-Real.eulerMascheroniConstant) := by
+        exR (-emConst) := by
     apply tendsto_nhds_unique hlimIntegral
-    exact hlimBoundary.congr' (Filter.Eventually.of_forall fun n => (hfinite n).symm)
+    exact hlimBoundary.congr' (Filter.Eventually.of_forall λ n => (hfinite n).symm)
   simpa [suzukiStandardUpperAdjoint, f] using heqIntegral
 end
 end MathlibNt.SieveTheory
@@ -4983,21 +4994,21 @@ namespace MathlibNt.SieveTheory
 open Filter Topology MeasureTheory Set
 noncomputable section
 def SuzukiStandardUpperAdjointScaledTail : Prop :=
-  Tendsto (fun s : ℝ => s * suzukiStandardUpperAdjoint s) atTop (nhds 1)
-theorem suzukiStandardUpperAdjoint_scaledTail :
+  Tendsto (λ s : ℝ => s * suzukiStandardUpperAdjoint s) atTop (nhds 1)
+lemma suzukiStandardUpperAdjoint_scaledTail :
     SuzukiStandardUpperAdjointScaledTail := by
-  change Tendsto (fun s : ℝ => s * suzukiStandardUpperAdjoint s) atTop (nhds 1)
-  let F : ℝ → ℝ → ℝ := fun s u => Real.exp (-u - suzukiEin (u / s))
-  let bound : ℝ → ℝ := fun u => Real.exp (-u)
+  change Tendsto (λ s : ℝ => s * suzukiStandardUpperAdjoint s) atTop (nhds 1)
+  let F : ℝ → ℝ → ℝ := λ s u => exR (-u - suzukiEin (u / s))
+  let bound : ℝ → ℝ := λ u => exR (-u)
   have hbound : Integrable bound (volume.restrict (Ioi (0 : ℝ))) := by
-    change IntegrableOn (fun u : ℝ => Real.exp (-u)) (Ioi 0)
+    change IntegrableOn (λ u : ℝ => exR (-u)) (Ioi 0)
     exact integrableOn_exp_neg_Ioi 0
   have hmeas : ∀ᶠ s : ℝ in atTop,
       AEStronglyMeasurable (F s) (volume.restrict (Ioi (0 : ℝ))) := by
     filter_upwards with s
     apply AEStronglyMeasurable.restrict
     dsimp only [F]
-    exact (Real.continuous_exp.comp
+    exact (exCont.comp
       (continuous_neg.sub (continuous_suzukiEin.comp
         (continuous_id.div_const s)))).aestronglyMeasurable
   have hdom : ∀ᶠ s : ℝ in atTop, ∀ᵐ u ∂volume.restrict (Ioi (0 : ℝ)),
@@ -5005,34 +5016,34 @@ theorem suzukiStandardUpperAdjoint_scaledTail :
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
     dsimp only [F, bound]
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    apply Real.exp_le_exp.mpr
+    rw [rNorm, abs_of_pos (exPos _)]
+    apply exLe.mpr
     have hEin : 0 ≤ suzukiEin (u / s) :=
-      suzukiEin_nonneg (div_nonneg (le_of_lt hu) hs.le)
+      suzukiEin_nonneg (divNN (le_of_lt hu) hs.le)
     linarith
   have hpoint : ∀ᵐ u ∂volume.restrict (Ioi (0 : ℝ)),
-      Tendsto (fun s : ℝ => F s u) atTop (nhds (bound u)) := by
+      Tendsto (λ s : ℝ => F s u) atTop (nhds (bound u)) := by
     filter_upwards with u
-    have hdiv : Tendsto (fun s : ℝ => u / s) atTop (nhds 0) :=
+    have hdiv : Tendsto (λ s : ℝ => u / s) atTop (nhds 0) :=
       tendsto_id.const_div_atTop u
-    have hEin : Tendsto (fun s : ℝ => suzukiEin (u / s)) atTop
+    have hEin : Tendsto (λ s : ℝ => suzukiEin (u / s)) atTop
         (nhds (suzukiEin 0)) :=
       continuous_suzukiEin.continuousAt.tendsto.comp hdiv
-    have hneg_u : Tendsto (fun _ : ℝ => -u) atTop (nhds (-u)) :=
+    have hneg_u : Tendsto (λ _ : ℝ => -u) atTop (nhds (-u)) :=
       tendsto_const_nhds
-    have hexp := Real.continuous_exp.continuousAt.tendsto.comp (hneg_u.sub hEin)
-    change Tendsto (fun s : ℝ => Real.exp (-u - suzukiEin (u / s))) atTop
-      (nhds (Real.exp (-u - suzukiEin 0))) at hexp
+    have hexp := exCont.continuousAt.tendsto.comp (hneg_u.sub hEin)
+    change Tendsto (λ s : ℝ => exR (-u - suzukiEin (u / s))) atTop
+      (nhds (exR (-u - suzukiEin 0))) at hexp
     simpa only [F, bound, suzukiEin, intervalIntegral.integral_same, sub_zero] using hexp
-  have hint : Tendsto (fun s : ℝ => ∫ u : ℝ in Ioi 0, F s u)
+  have hint : Tendsto (λ s : ℝ => ∫ u : ℝ in Ioi 0, F s u)
       atTop (nhds (∫ u : ℝ in Ioi 0, bound u)) :=
     tendsto_integral_filter_of_dominated_convergence bound hmeas hdom hbound hpoint
   have hchange : ∀ᶠ s : ℝ in atTop,
       s * suzukiStandardUpperAdjoint s = ∫ u : ℝ in Ioi 0, F s u := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
     have hcomp := integral_comp_mul_left_Ioi (F s) 0 hs
-    have hfun : (fun x : ℝ => F s (s * x)) =
-        (fun x : ℝ => Real.exp (-s * x - suzukiEin x)) := by
+    have hfun : (λ x : ℝ => F s (s * x)) =
+        (λ x : ℝ => exR (-s * x - suzukiEin x)) := by
       funext x
       dsimp only [F]
       congr 2
@@ -5041,7 +5052,7 @@ theorem suzukiStandardUpperAdjoint_scaledTail :
     rw [hfun] at hcomp
     rw [suzukiStandardUpperAdjoint, hcomp]
     simp only [mul_zero, smul_eq_mul]
-    rw [← mul_assoc, mul_inv_cancel₀ hs.ne', one_mul]
+    rw [← mulA, mulInv hs.ne', one_mul]
   have htail := hint.congr' (Filter.EventuallyEq.symm hchange)
   simpa only [bound, integral_exp_neg_Ioi_zero] using htail
 end
@@ -5054,7 +5065,7 @@ open scoped Interval
 noncomputable section
 noncomputable def upperSourcePairingFor (P p : ℝ → ℝ) (s : ℝ) : ℝ :=
   s * p s * P s + ∫ t in (s - 1)..s, p (t + 1) * P t
-theorem upperSourcePairing_eq_of_integralDDE
+lemma upperSourcePairing_eq_of_integralDDE
     {P p : ℝ → ℝ}
     (hP : ContinuousOn P (Ici (1 : ℝ)))
     (hDDE : ∀ a b : ℝ, 2 ≤ a → a ≤ b →
@@ -5062,11 +5073,11 @@ theorem upperSourcePairing_eq_of_integralDDE
     (hp : ∀ s : ℝ, 2 ≤ s → HasDerivAt p (-p (s + 1) / s) s)
     {x y : ℝ} (hx : 2 ≤ x) (hxy : x ≤ y) :
     upperSourcePairingFor P p y = upperSourcePairingFor P p x := by
-  let F : ℝ → ℝ := fun s => s * P s
-  let g : ℝ → ℝ := fun t => p (t + 1) * P t
-  let G : ℝ → ℝ := fun u => ∫ t in (1 : ℝ)..u, g t
+  let F : ℝ → ℝ := λ s => s * P s
+  let g : ℝ → ℝ := λ t => p (t + 1) * P t
+  let G : ℝ → ℝ := λ u => ∫ t in (1 : ℝ)..u, g t
   have hP_Icc (a b : ℝ) (ha : 1 ≤ a) : ContinuousOn P (Icc a b) :=
-    hP.mono (fun t ht => ha.trans ht.1)
+    hP.mono (λ t ht => ha.trans ht.1)
   have hpOn : ContinuousOn p (Ici (2 : ℝ)) := by
     intro s hs
     exact (hp s hs).continuousAt.continuousWithinAt
@@ -5079,15 +5090,15 @@ theorem upperSourcePairing_eq_of_integralDDE
     · exact hP
   have hF_right (z : ℝ) (hz : 2 ≤ z) :
       HasDerivWithinAt F (P (z - 1)) (Ici z) z := by
-    have hshift : ContinuousWithinAt (fun t => P (t - 1)) (Ioi z) z := by
-      have hc : ContinuousOn (fun t => P (t - 1)) (Ici z) :=
+    have hshift : ContinuousWithinAt (λ t => P (t - 1)) (Ioi z) z := by
+      have hc : ContinuousOn (λ t => P (t - 1)) (Ici z) :=
         hP.comp (continuousOn_id.sub continuousOn_const) (by
           intro t ht
           simp only [mem_Ici] at ht ⊢
           linarith)
       exact (hc z (by simp)).mono Ioi_subset_Ici_self
-    have hint : IntervalIntegrable (fun t => P (t - 1)) volume z z := by
-      have hc : ContinuousOn (fun t => P (t - 1)) (uIcc z z) := by
+    have hint : IntervalIntegrable (λ t => P (t - 1)) volume z z := by
+      have hc : ContinuousOn (λ t => P (t - 1)) (uIcc z z) := by
         apply hP.comp (continuousOn_id.sub continuousOn_const)
         intro t ht
         simp only [uIcc_self, mem_singleton_iff] at ht
@@ -5096,7 +5107,7 @@ theorem upperSourcePairing_eq_of_integralDDE
         linarith
       exact hc.intervalIntegrable
     have hInt : HasDerivWithinAt
-        (fun u => ∫ t in z..u, P (t - 1)) (P (z - 1)) (Ici z) z :=
+        (λ u => ∫ t in z..u, P (t - 1)) (P (z - 1)) (Ici z) z :=
       intervalIntegral.integral_hasDerivWithinAt_right hint
         ((hP.comp (continuousOn_id.sub continuousOn_const) (by
           intro t ht
@@ -5150,17 +5161,17 @@ theorem upperSourcePairing_eq_of_integralDDE
       (hp z hz).hasDerivWithinAt
     have hfirst := hpz.mul (hF_right z hz)
     have hGz := hG_right z (by linarith)
-    have hshift : HasDerivWithinAt (fun s : ℝ => s - 1) 1 (Ici z) z :=
+    have hshift : HasDerivWithinAt (λ s : ℝ => s - 1) 1 (Ici z) z :=
       (hasDerivAt_id z).sub_const 1 |>.hasDerivWithinAt
     have hGshift0 := (hG_right (z - 1) (by linarith)).comp z hshift (by
       intro s hs
       simp only [mem_Ici] at hs ⊢
       linarith)
     rw [mul_one] at hGshift0
-    change HasDerivWithinAt (fun s => G (s - 1)) (g (z - 1)) (Ici z) z at hGshift0
+    change HasDerivWithinAt (λ s => G (s - 1)) (g (z - 1)) (Ici z) z at hGshift0
     have hwindow := hGz.sub hGshift0
     have hwindow' := hwindow.congr
-      (fun s hs => (hwindow_eq s (hz.trans hs)).symm) (hwindow_eq z hz).symm
+      (λ s hs => (hwindow_eq s (hz.trans hs)).symm) (hwindow_eq z hz).symm
     have hraw := hfirst.add hwindow'
     have hz0 : z ≠ 0 := by linarith
     have hzero :
@@ -5185,7 +5196,7 @@ theorem upperSourcePairing_eq_of_integralDDE
       intro s hs
       exact hx.trans hs.1)
     have hPI : ContinuousOn P (Icc x y) := hP_Icc x y (by linarith)
-    have hfirst : ContinuousOn (fun s => p s * (s * P s)) (Icc x y) :=
+    have hfirst : ContinuousOn (λ s => p s * (s * P s)) (Icc x y) :=
       hpI.mul (continuousOn_id.mul hPI)
     have hGI : ContinuousOn G (Icc (1 : ℝ) y) := by
       have hint : IntervalIntegrable g volume 1 y :=
@@ -5199,7 +5210,7 @@ theorem upperSourcePairing_eq_of_integralDDE
     have hGs : ContinuousOn G (Icc x y) := hGI.mono (by
       intro s hs
       exact ⟨by linarith [hx, hs.1], hs.2⟩)
-    have hGshift : ContinuousOn (fun s => G (s - 1)) (Icc x y) :=
+    have hGshift : ContinuousOn (λ s => G (s - 1)) (Icc x y) :=
       hGI.comp (continuousOn_id.sub continuousOn_const) (by
         intro s hs
         exact ⟨by linarith [hx, hs.1], by linarith [hs.2]⟩)
@@ -5212,7 +5223,7 @@ theorem upperSourcePairing_eq_of_integralDDE
     change p s * (s * P s) + (∫ t in (s - 1)..s, g t) =
       p s * (s * P s) + (G s - G (s - 1))
     rw [hwindow_eq s hs2]
-  have hconst := constant_of_has_deriv_right_zero hpair_cont (fun z hz =>
+  have hconst := constant_of_has_deriv_right_zero hpair_cont (λ z hz =>
     hpair_right z (hx.trans hz.1))
   exact hconst y ⟨hxy, le_rfl⟩
 end
@@ -5222,28 +5233,28 @@ section
 namespace MathlibNt.SieveTheory
 open Filter Topology MeasureTheory Set
 noncomputable section
-theorem integrableOn_standardUpperAdjoint_moment {s : ℝ} (hs : 0 < s) :
-    IntegrableOn (fun x : ℝ => x * Real.exp (-s * x - suzukiEin x)) (Ioi 0) := by
+lemma integrableOn_standardUpperAdjoint_moment {s : ℝ} (hs : 0 < s) :
+    IntegrableOn (λ x : ℝ => x * exR (-s * x - suzukiEin x)) (Ioi 0) := by
   apply MeasureTheory.Integrable.mono (h2Sieve_integrableOn_mul_exp_neg hs)
   · apply AEStronglyMeasurable.restrict
-    have hc : Continuous (fun x : ℝ => x * Real.exp (-s * x - suzukiEin x)) :=
-      continuous_id.mul (Real.continuous_exp.comp
+    have hc : Continuous (λ x : ℝ => x * exR (-s * x - suzukiEin x)) :=
+      continuous_id.mul (exCont.comp
         ((continuous_const.neg.mul continuous_id).sub continuous_suzukiEin))
     exact hc.aestronglyMeasurable
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    change |x * Real.exp (-s * x - suzukiEin x)| ≤ |x * Real.exp (-(s * x))|
-    rw [abs_mul, abs_mul, abs_of_pos hx, abs_of_pos (Real.exp_pos _),
-      abs_of_pos (Real.exp_pos _)]
-    apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hx.le
+    change |x * exR (-s * x - suzukiEin x)| ≤ |x * exR (-(s * x))|
+    rw [abs_mul, abs_mul, abs_of_pos hx, abs_of_pos (exPos _),
+      abs_of_pos (exPos _)]
+    apply mulL (exLe.mpr ?_) hx.le
     exact (by
       have hEin := suzukiEin_nonneg (le_of_lt hx)
       linarith)
-theorem hasDerivAt_suzukiStandardUpperAdjoint_integral {s : ℝ} (hs : 0 < s) :
+lemma hasDerivAt_suzukiStandardUpperAdjoint_integral {s : ℝ} (hs : 0 < s) :
     HasDerivAt suzukiStandardUpperAdjoint
-      (∫ x : ℝ in Ioi 0, -x * Real.exp (-s * x - suzukiEin x)) s := by
-  let F : ℝ → ℝ → ℝ := fun u x => Real.exp (-u * x - suzukiEin x)
-  let F' : ℝ → ℝ → ℝ := fun u x => -x * Real.exp (-u * x - suzukiEin x)
-  let bound : ℝ → ℝ := fun x => x * Real.exp (-(s / 2) * x)
+      (∫ x : ℝ in Ioi 0, -x * exR (-s * x - suzukiEin x)) s := by
+  let F : ℝ → ℝ → ℝ := λ u x => exR (-u * x - suzukiEin x)
+  let F' : ℝ → ℝ → ℝ := λ u x => -x * exR (-u * x - suzukiEin x)
+  let bound : ℝ → ℝ := λ x => x * exR (-(s / 2) * x)
   have hs2 : 0 < s / 2 := by positivity
   have hbound : IntegrableOn bound (Ioi 0) := by
     dsimp only [bound]
@@ -5258,8 +5269,8 @@ theorem hasDerivAt_suzukiStandardUpperAdjoint_integral {s : ℝ} (hs : 0 < s) :
     filter_upwards with u
     dsimp only [F]
     apply AEStronglyMeasurable.restrict
-    have hc : Continuous (fun x : ℝ => Real.exp (-u * x - suzukiEin x)) :=
-      Real.continuous_exp.comp
+    have hc : Continuous (λ x : ℝ => exR (-u * x - suzukiEin x)) :=
+      exCont.comp
         ((continuous_const.neg.mul continuous_id).sub continuous_suzukiEin)
     exact hc.aestronglyMeasurable
   have hint : Integrable (F s) (volume.restrict (Ioi 0)) := by
@@ -5267,8 +5278,8 @@ theorem hasDerivAt_suzukiStandardUpperAdjoint_integral {s : ℝ} (hs : 0 < s) :
   have hF'meas : AEStronglyMeasurable (F' s) (volume.restrict (Ioi 0)) := by
     dsimp only [F']
     apply AEStronglyMeasurable.restrict
-    have hc : Continuous (fun x : ℝ => -x * Real.exp (-s * x - suzukiEin x)) :=
-      continuous_neg.mul (Real.continuous_exp.comp
+    have hc : Continuous (λ x : ℝ => -x * exR (-s * x - suzukiEin x)) :=
+      continuous_neg.mul (exCont.comp
         ((continuous_const.neg.mul continuous_id).sub continuous_suzukiEin))
     exact hc.aestronglyMeasurable
   have hderiv : ∀ᵐ x ∂volume.restrict (Ioi 0), ∀ u ∈ Ici (s / 2),
@@ -5277,64 +5288,64 @@ theorem hasDerivAt_suzukiStandardUpperAdjoint_integral {s : ℝ} (hs : 0 < s) :
     intro u hu
     dsimp only [F, F']
     have hd := (((hasDerivAt_id u).mul_const x).neg.sub_const (suzukiEin x)).exp
-    have hd' : HasDerivAt (fun v : ℝ => Real.exp (-v * x - suzukiEin x))
-        (Real.exp (-u * x - suzukiEin x) * (-x)) u := by
+    have hd' : HasDerivAt (λ v : ℝ => exR (-v * x - suzukiEin x))
+        (exR (-u * x - suzukiEin x) * (-x)) u := by
       simpa only [Pi.neg_apply, id_eq, one_mul, neg_mul] using hd
     exact hd'.congr_deriv (by ring)
   have hmajor : ∀ᵐ x ∂volume.restrict (Ioi 0), ∀ u ∈ Ici (s / 2),
       ‖F' u x‖ ≤ bound x := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
     intro u hu
-    change |-x * Real.exp (-u * x - suzukiEin x)| ≤
-      x * Real.exp (-(s / 2) * x)
-    rw [abs_mul, abs_neg, abs_of_pos hx, abs_of_pos (Real.exp_pos _)]
-    apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hx.le
+    change |-x * exR (-u * x - suzukiEin x)| ≤
+      x * exR (-(s / 2) * x)
+    rw [abs_mul, abs_neg, abs_of_pos hx, abs_of_pos (exPos _)]
+    apply mulL (exLe.mpr ?_) hx.le
     have hEin := suzukiEin_nonneg (le_of_lt hx)
     calc
       -u * x - suzukiEin x ≤ -u * x := by linarith
-      _ ≤ -(s / 2) * x := mul_le_mul_of_nonneg_right (neg_le_neg hu) hx.le
+      _ ≤ -(s / 2) * x := mulR (neg_le_neg hu) hx.le
   have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (𝕜 := ℝ)
     (F := F) (F' := F') (bound := bound) hnhds hmeas hint hF'meas hmajor hbound hderiv).2
-  change HasDerivAt (fun u : ℝ =>
-    ∫ x : ℝ in Ioi 0, Real.exp (-u * x - suzukiEin x))
-      (∫ x : ℝ in Ioi 0, -x * Real.exp (-s * x - suzukiEin x)) s
+  change HasDerivAt (λ u : ℝ =>
+    ∫ x : ℝ in Ioi 0, exR (-u * x - suzukiEin x))
+      (∫ x : ℝ in Ioi 0, -x * exR (-s * x - suzukiEin x)) s
   simpa only [F, F'] using h
-theorem hasDerivAt_suzukiStandardUpperAdjoint_moment {s : ℝ} (hs : 0 < s) :
+lemma hasDerivAt_suzukiStandardUpperAdjoint_moment {s : ℝ} (hs : 0 < s) :
     HasDerivAt suzukiStandardUpperAdjoint
-      (-(∫ x : ℝ in Ioi 0, x * Real.exp (-s * x - suzukiEin x))) s := by
+      (-(∫ x : ℝ in Ioi 0, x * exR (-s * x - suzukiEin x))) s := by
   convert hasDerivAt_suzukiStandardUpperAdjoint_integral hs using 1
   rw [← MeasureTheory.integral_neg]
   apply MeasureTheory.integral_congr_ae
   filter_upwards with x
   ring
-theorem hasDerivAt_mul_standardUpperAdjoint_integrand (s x : ℝ) :
-    HasDerivAt (fun y : ℝ => y * Real.exp (-s * y - suzukiEin y))
-      (Real.exp (-(s + 1) * x - suzukiEin x) -
-        s * (x * Real.exp (-s * x - suzukiEin x))) x := by
+lemma hasDerivAt_mul_standardUpperAdjoint_integrand (s x : ℝ) :
+    HasDerivAt (λ y : ℝ => y * exR (-s * y - suzukiEin y))
+      (exR (-(s + 1) * x - suzukiEin x) -
+        s * (x * exR (-s * x - suzukiEin x))) x := by
   have hEin := hasDerivAt_suzukiEin (x := x)
-  have hexp : HasDerivAt (fun y : ℝ => Real.exp (-s * y - suzukiEin y))
-      (Real.exp (-s * x - suzukiEin x) * (-s - suzukiEinKernel x)) x := by
+  have hexp : HasDerivAt (λ y : ℝ => exR (-s * y - suzukiEin y))
+      (exR (-s * x - suzukiEin x) * (-s - suzukiEinKernel x)) x := by
     simpa using ((((hasDerivAt_const x s).mul (hasDerivAt_id x)).neg.sub hEin).exp)
   have hprod := (hasDerivAt_id x).mul hexp
   apply hprod.congr_deriv
-  change 1 * Real.exp (-s * x - suzukiEin x) +
-      x * (Real.exp (-s * x - suzukiEin x) * (-s - suzukiEinKernel x)) = _
-  rw [show 1 * Real.exp (-s * x - suzukiEin x) +
-      x * (Real.exp (-s * x - suzukiEin x) * (-s - suzukiEinKernel x)) =
-      -s * (x * Real.exp (-s * x - suzukiEin x)) +
-        Real.exp (-s * x - suzukiEin x) * (1 - x * suzukiEinKernel x) by ring,
+  change 1 * exR (-s * x - suzukiEin x) +
+      x * (exR (-s * x - suzukiEin x) * (-s - suzukiEinKernel x)) = _
+  rw [show 1 * exR (-s * x - suzukiEin x) +
+      x * (exR (-s * x - suzukiEin x) * (-s - suzukiEinKernel x)) =
+      -s * (x * exR (-s * x - suzukiEin x)) +
+        exR (-s * x - suzukiEin x) * (1 - x * suzukiEinKernel x) by ring,
     mul_suzukiEinKernel_all]
-  rw [show Real.exp (-s * x - suzukiEin x) * (1 - (1 - Real.exp (-x))) =
-      Real.exp (-s * x - suzukiEin x) * Real.exp (-x) by ring,
-    ← Real.exp_add]
+  rw [show exR (-s * x - suzukiEin x) * (1 - (1 - exR (-x))) =
+      exR (-s * x - suzukiEin x) * exR (-x) by ring,
+    ← exAdd]
   have hexponents : -s * x - suzukiEin x + -x = -(s + 1) * x - suzukiEin x := by ring
   rw [hexponents]
   ring
-theorem standardUpperAdjoint_moment_identity {s : ℝ} (hs : 0 < s) :
-    s * (∫ x : ℝ in Ioi 0, x * Real.exp (-s * x - suzukiEin x)) =
+lemma standardUpperAdjoint_moment_identity {s : ℝ} (hs : 0 < s) :
+    s * (∫ x : ℝ in Ioi 0, x * exR (-s * x - suzukiEin x)) =
       suzukiStandardUpperAdjoint (s + 1) := by
-  let m : ℝ → ℝ := fun x => x * Real.exp (-s * x - suzukiEin x)
-  let q : ℝ → ℝ := fun x => Real.exp (-(s + 1) * x - suzukiEin x)
+  let m : ℝ → ℝ := λ x => x * exR (-s * x - suzukiEin x)
+  let q : ℝ → ℝ := λ x => exR (-(s + 1) * x - suzukiEin x)
   have hmint : IntegrableOn m (Ioi 0) := by
     simpa only [m] using integrableOn_standardUpperAdjoint_moment hs
   have hqint : IntegrableOn q (Ioi 0) := by
@@ -5343,21 +5354,21 @@ theorem standardUpperAdjoint_moment_identity {s : ℝ} (hs : 0 < s) :
   have hfinite (R : ℝ) (hR : 0 ≤ R) :
       s * (∫ x in Ioc (0 : ℝ) R, m x) =
         (∫ x in Ioc (0 : ℝ) R, q x) -
-          R * Real.exp (-s * R - suzukiEin R) := by
-    have hderiv (x : ℝ) : HasDerivAt (fun y : ℝ =>
-        y * Real.exp (-s * y - suzukiEin y)) (q x - s * m x) x := by
+          R * exR (-s * R - suzukiEin R) := by
+    have hderiv (x : ℝ) : HasDerivAt (λ y : ℝ =>
+        y * exR (-s * y - suzukiEin y)) (q x - s * m x) x := by
       simpa only [q, m] using hasDerivAt_mul_standardUpperAdjoint_integrand s x
     have hcontq : Continuous q := by
       dsimp only [q]
-      exact Real.continuous_exp.comp
+      exact exCont.comp
         ((continuous_const.neg.mul continuous_id).sub continuous_suzukiEin)
     have hcontm : Continuous m := by
       dsimp only [m]
-      exact continuous_id.mul (Real.continuous_exp.comp
+      exact continuous_id.mul (exCont.comp
         ((continuous_const.neg.mul continuous_id).sub continuous_suzukiEin))
     have hftc : (∫ x in (0 : ℝ)..R, (q x - s * m x)) =
-        R * Real.exp (-s * R - suzukiEin R) := by
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hderiv x)]
+        R * exR (-s * R - suzukiEin R) := by
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (λ x _ => hderiv x)]
       · simp [suzukiEin]
       · exact (hcontq.sub (continuous_const.mul hcontm)).intervalIntegrable 0 R
     rw [intervalIntegral.integral_sub (hcontq.intervalIntegrable 0 R)
@@ -5374,22 +5385,22 @@ theorem standardUpperAdjoint_moment_identity {s : ℝ} (hs : 0 < s) :
     · intro hx
       obtain ⟨n, hn⟩ := exists_nat_gt x
       exact mem_iUnion.mpr ⟨n, hx, hn.le⟩
-  have hmono : Monotone (fun n : ℕ => Ioc (0 : ℝ) (n : ℝ)) := by
+  have hmono : Monotone (λ n : ℕ => Ioc (0 : ℝ) (n : ℝ)) := by
     intro a b hab x hx
     exact ⟨hx.1, hx.2.trans (by exact_mod_cast hab)⟩
-  have hm_lim : Tendsto (fun n : ℕ => ∫ x in Ioc (0 : ℝ) (n : ℝ), m x)
+  have hm_lim : Tendsto (λ n : ℕ => ∫ x in Ioc (0 : ℝ) (n : ℝ), m x)
       atTop (𝓝 (∫ x in Ioi (0 : ℝ), m x)) := by
     have h := MeasureTheory.tendsto_setIntegral_of_monotone
-      (μ := volume) (f := m) (s := fun n : ℕ => Ioc (0 : ℝ) (n : ℝ))
-      (fun _ => measurableSet_Ioc) hmono (by simpa only [hunion] using hmint)
+      (μ := volume) (f := m) (s := λ n : ℕ => Ioc (0 : ℝ) (n : ℝ))
+      (λ _ => measurableSet_Ioc) hmono (by simpa only [hunion] using hmint)
     simpa only [hunion] using h
-  have hq_lim : Tendsto (fun n : ℕ => ∫ x in Ioc (0 : ℝ) (n : ℝ), q x)
+  have hq_lim : Tendsto (λ n : ℕ => ∫ x in Ioc (0 : ℝ) (n : ℝ), q x)
       atTop (𝓝 (∫ x in Ioi (0 : ℝ), q x)) := by
     have h := MeasureTheory.tendsto_setIntegral_of_monotone
-      (μ := volume) (f := q) (s := fun n : ℕ => Ioc (0 : ℝ) (n : ℝ))
-      (fun _ => measurableSet_Ioc) hmono (by simpa only [hunion] using hqint)
+      (μ := volume) (f := q) (s := λ n : ℕ => Ioc (0 : ℝ) (n : ℝ))
+      (λ _ => measurableSet_Ioc) hmono (by simpa only [hunion] using hqint)
     simpa only [hunion] using h
-  have hexp_lim : Tendsto (fun n : ℕ => (n : ℝ) * Real.exp (-(s * (n : ℝ))))
+  have hexp_lim : Tendsto (λ n : ℕ => (n : ℝ) * exR (-(s * (n : ℝ))))
       atTop (𝓝 0) := by
     have h := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp
       (tendsto_natCast_atTop_atTop.const_mul_atTop hs)
@@ -5400,15 +5411,15 @@ theorem standardUpperAdjoint_moment_identity {s : ℝ} (hs : 0 < s) :
       field_simp [hs.ne']
     · simp
   have hboundary : Tendsto
-      (fun n : ℕ => (n : ℝ) * Real.exp (-s * (n : ℝ) - suzukiEin (n : ℝ))) atTop (𝓝 0) := by
+      (λ n : ℕ => (n : ℝ) * exR (-s * (n : ℝ) - suzukiEin (n : ℝ))) atTop (𝓝 0) := by
     apply squeeze_zero
     · intro n
       positivity
     · intro n
-      have hEin : 0 ≤ suzukiEin (n : ℝ) := suzukiEin_nonneg (Nat.cast_nonneg n)
+      have hEin : 0 ≤ suzukiEin (n : ℝ) := suzukiEin_nonneg (castNN n)
       have hle : -s * (n : ℝ) - suzukiEin (n : ℝ) ≤ -(s * (n : ℝ)) := by
         linarith
-      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hle) (Nat.cast_nonneg n)
+      exact mulL (exLe.mpr hle) (castNN n)
     · simpa only [neg_mul] using hexp_lim
   have hl := hm_lim.const_mul s
   have hr := hq_lim.sub hboundary
@@ -5416,9 +5427,9 @@ theorem standardUpperAdjoint_moment_identity {s : ℝ} (hs : 0 < s) :
   apply tendsto_nhds_unique hl
   have hr' := hr.congr' (by
     filter_upwards with n
-    exact (hfinite n (Nat.cast_nonneg n)).symm)
+    exact (hfinite n (castNN n)).symm)
   simpa only [sub_zero] using hr'
-theorem suzukiStandardUpperAdjoint_hasDerivAt_dde {s : ℝ} (hs : 0 < s) :
+lemma suzukiStandardUpperAdjoint_hasDerivAt_dde {s : ℝ} (hs : 0 < s) :
     HasDerivAt suzukiStandardUpperAdjoint
       (-suzukiStandardUpperAdjoint (s + 1) / s) s := by
   have h := hasDerivAt_suzukiStandardUpperAdjoint_moment hs
@@ -5426,7 +5437,7 @@ theorem suzukiStandardUpperAdjoint_hasDerivAt_dde {s : ℝ} (hs : 0 < s) :
   have hm := standardUpperAdjoint_moment_identity hs
   rw [neg_div]
   congr 1
-  exact (eq_div_iff hs.ne').2 (by simpa [mul_comm] using hm)
+  exact (eq_div_iff hs.ne').2 (by simpa [mulC] using hm)
 end
 end MathlibNt.SieveTheory
 end
@@ -5436,35 +5447,35 @@ open Filter Topology MeasureTheory intervalIntegral Set
 open scoped Interval
 noncomputable section
 private noncomputable def einNatKernel (n : ℕ) : ℝ → ℝ :=
-  Function.update (fun u : ℝ => (1 - Real.exp (-(n : ℝ) * u)) / u) 0 n
+  Function.update (λ u : ℝ => (1 - exR (-(n : ℝ) * u)) / u) 0 n
 private noncomputable def harmonicKernel (n : ℕ) : ℝ → ℝ :=
-  Function.update (fun u : ℝ => (1 - (1 - u) ^ n) / u) 0 n
+  Function.update (λ u : ℝ => (1 - (1 - u) ^ n) / u) 0 n
 private noncomputable def gapKernel (n : ℕ) : ℝ → ℝ :=
-  fun u => harmonicKernel n u - einNatKernel n u
-private theorem continuous_einNatKernel (n : ℕ) : Continuous (einNatKernel n) := by
+  λ u => harmonicKernel n u - einNatKernel n u
+private lemma continuous_einNatKernel (n : ℕ) : Continuous (einNatKernel n) := by
   rw [continuous_iff_continuousAt]
   intro u
   rcases eq_or_ne u 0 with rfl | hu
   · have hderiv :
-        HasDerivAt (fun y : ℝ => 1 - Real.exp (-(n : ℝ) * y)) n 0 := by
-      simpa [mul_comm, mul_left_comm, mul_assoc] using
+        HasDerivAt (λ y : ℝ => 1 - exR (-(n : ℝ) * y)) n 0 := by
+      simpa [mulC, mulLC, mulA] using
         ((((hasDerivAt_id (0 : ℝ)).const_mul (-(n : ℝ))).exp).const_sub 1)
     simpa [einNatKernel] using hderiv.continuousAt_div
   · rw [einNatKernel, continuousAt_update_of_ne hu]
     fun_prop
-private theorem continuous_harmonicKernel (n : ℕ) : Continuous (harmonicKernel n) := by
+private lemma continuous_harmonicKernel (n : ℕ) : Continuous (harmonicKernel n) := by
   rw [continuous_iff_continuousAt]
   intro u
   rcases eq_or_ne u 0 with rfl | hu
   · have hderiv :
-        HasDerivAt (fun y : ℝ => 1 - (1 - y) ^ n) n 0 := by
+        HasDerivAt (λ y : ℝ => 1 - (1 - y) ^ n) n 0 := by
       simpa using ((((hasDerivAt_id (0 : ℝ)).const_sub 1).pow n).const_sub 1)
     simpa [harmonicKernel] using hderiv.continuousAt_div
   · rw [harmonicKernel, continuousAt_update_of_ne hu]
     fun_prop
-private theorem continuous_gapKernel (n : ℕ) : Continuous (gapKernel n) :=
+private lemma continuous_gapKernel (n : ℕ) : Continuous (gapKernel n) :=
   (continuous_harmonicKernel n).sub (continuous_einNatKernel n)
-private theorem suzukiEin_nat_eq_integral_einNatKernel (n : ℕ) :
+private lemma suzukiEin_nat_eq_integral_einNatKernel (n : ℕ) :
     suzukiEin n = ∫ u in (0 : ℝ)..1, einNatKernel n u := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [suzukiEin, einNatKernel]
@@ -5475,7 +5486,7 @@ private theorem suzukiEin_nat_eq_integral_einNatKernel (n : ℕ) :
     _ = ∫ u in (0 : ℝ)..1, (n : ℝ) * suzukiEinKernel (u * (n : ℝ)) := by
       rw [intervalIntegral.integral_const_mul]
     _ = ∫ u in (0 : ℝ)..1, einNatKernel n u := by
-      apply intervalIntegral.integral_congr_Ioo_of_le zero_le_one
+      apply intervalIntegral.integral_congr_Ioo_of_le nn1
       intro u hu
       have hu0 : u ≠ 0 := ne_of_gt hu.1
       have hun0 : u * (n : ℝ) ≠ 0 := mul_ne_zero hu0 hn0
@@ -5483,12 +5494,12 @@ private theorem suzukiEin_nat_eq_integral_einNatKernel (n : ℕ) :
       rw [suzukiEinKernel_of_ne hun0]
       simp [einNatKernel, hu0]
       field_simp [hu0, hn0]
-private theorem integral_harmonicKernel (n : ℕ) :
+private lemma integral_harmonicKernel (n : ℕ) :
     ∫ u in (0 : ℝ)..1, harmonicKernel n u = (harmonic n : ℝ) := by
   calc
     ∫ u in (0 : ℝ)..1, harmonicKernel n u
         = ∫ u in (0 : ℝ)..1, ∑ i ∈ Finset.range n, (1 - u) ^ i := by
-            apply intervalIntegral.integral_congr_Ioo_of_le zero_le_one
+            apply intervalIntegral.integral_congr_Ioo_of_le nn1
             intro u hu
             have hu0 : u ≠ 0 := ne_of_gt hu.1
             have hneq : 1 - u ≠ (1 : ℝ) := by
@@ -5504,18 +5515,18 @@ private theorem integral_harmonicKernel (n : ℕ) :
           intro i hi
           exact ((continuous_const.sub continuous_id).pow i).intervalIntegrable 0 1
     _ = ∑ i ∈ Finset.range n, ((((i + 1 : ℕ) : ℝ)))⁻¹ := by
-          apply Finset.sum_congr rfl
+          apply sumEq rfl
           intro i hi
           have hsub :
               ∫ u in (0 : ℝ)..1, (1 - u) ^ i = ∫ u in (0 : ℝ)..1, u ^ i := by
             simpa using
-              (intervalIntegral.integral_comp_sub_left (f := fun x : ℝ => x ^ i)
+              (intervalIntegral.integral_comp_sub_left (f := λ x : ℝ => x ^ i)
                 (a := (0 : ℝ)) (b := 1) (d := 1))
           rw [hsub]
           simp [div_eq_mul_inv]
     _ = (harmonic n : ℝ) := by
           simp [harmonic]
-private theorem harmonic_sub_suzukiEin_eq_integral_gapKernel (n : ℕ) :
+private lemma harmonic_sub_suzukiEin_eq_integral_gapKernel (n : ℕ) :
     (harmonic n : ℝ) - suzukiEin n = ∫ u in (0 : ℝ)..1, gapKernel n u := by
   have hh : IntervalIntegrable (harmonicKernel n) volume 0 1 :=
     (continuous_harmonicKernel n).intervalIntegrable 0 1
@@ -5529,63 +5540,63 @@ private theorem harmonic_sub_suzukiEin_eq_integral_gapKernel (n : ℕ) :
     _ = ∫ u in (0 : ℝ)..1, gapKernel n u := by
           rw [← intervalIntegral.integral_sub hh he]
           rfl
-private theorem harmonicKernel_eq_quotient {n : ℕ} {u : ℝ} (hu : u ≠ 0) :
+private lemma harmonicKernel_eq_quotient {n : ℕ} {u : ℝ} (hu : u ≠ 0) :
     harmonicKernel n u = (1 - (1 - u) ^ n) / u := by
   simp [harmonicKernel, hu]
-private theorem einNatKernel_eq_quotient {n : ℕ} {u : ℝ} (hu : u ≠ 0) :
-    einNatKernel n u = (1 - Real.exp (-(n : ℝ) * u)) / u := by
+private lemma einNatKernel_eq_quotient {n : ℕ} {u : ℝ} (hu : u ≠ 0) :
+    einNatKernel n u = (1 - exR (-(n : ℝ) * u)) / u := by
   simp [einNatKernel, hu]
-private theorem gapKernel_eq_quotient {n : ℕ} {u : ℝ} (hu : u ≠ 0) :
-    gapKernel n u = (Real.exp (-(n : ℝ) * u) - (1 - u) ^ n) / u := by
+private lemma gapKernel_eq_quotient {n : ℕ} {u : ℝ} (hu : u ≠ 0) :
+    gapKernel n u = (exR (-(n : ℝ) * u) - (1 - u) ^ n) / u := by
   rw [gapKernel, harmonicKernel_eq_quotient hu, einNatKernel_eq_quotient hu]
   ring
-private theorem gapKernel_nonneg {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
+private lemma gapKernel_nonneg {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
     0 ≤ gapKernel n u := by
   rcases eq_or_ne u 0 with rfl | hu0
   · simp [gapKernel, harmonicKernel, einNatKernel]
-  have hu_pos : 0 < u := lt_of_le_of_ne hu.1 (Ne.symm hu0)
-  have hn_pos : 0 < n := lt_of_lt_of_le zero_lt_one hn
+  have hu_pos : 0 < u := leNe hu.1 (Ne.symm hu0)
+  have hn_pos : 0 < n := ltLe pos1 hn
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hn_pos)
   have hpow :=
     Real.one_sub_div_pow_le_exp_neg (n := n) (t := (n : ℝ) * u)
       (by nlinarith [hu.2])
-  have hmain : (1 - u) ^ n ≤ Real.exp (-(n : ℝ) * u) := by
+  have hmain : (1 - u) ^ n ≤ exR (-(n : ℝ) * u) := by
     convert hpow using 1
     field_simp [hn0]
     ring
   rw [gapKernel_eq_quotient hu0]
-  exact div_nonneg (sub_nonneg.mpr hmain) hu.1
-private theorem gapKernel_le_aux {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
-    gapKernel n u ≤ (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u) := by
+  exact divNN (sub_nonneg.mpr hmain) hu.1
+private lemma gapKernel_le_aux {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
+    gapKernel n u ≤ (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u) := by
   rcases eq_or_ne u 0 with rfl | hu0
   · simp [gapKernel, harmonicKernel, einNatKernel, hn]
-  have hu_pos : 0 < u := lt_of_le_of_ne hu.1 (Ne.symm hu0)
+  have hu_pos : 0 < u := leNe hu.1 (Ne.symm hu0)
   have hy_nonneg : 0 ≤ 1 - u := sub_nonneg.mpr hu.2
-  have hxy : 1 - u ≤ Real.exp (-u) := by
+  have hxy : 1 - u ≤ exR (-u) := by
     simpa using Real.one_sub_le_exp_neg u
-  have hxy_nonneg : 0 ≤ Real.exp (-u) - (1 - u) := by linarith
-  have hdiff_sq : Real.exp (-u) - (1 - u) ≤ u ^ 2 := by
+  have hxy_nonneg : 0 ≤ exR (-u) - (1 - u) := by linarith
+  have hdiff_sq : exR (-u) - (1 - u) ≤ u ^ 2 := by
     have h :=
-      Real.abs_exp_sub_one_sub_id_le (x := -u) (by simpa [abs_of_nonneg hu.1] using hu.2)
-    have hnonneg : 0 ≤ Real.exp (-u) - 1 - (-u) := by
+      Real.abs_exp_sub_one_sub_id_le (x := -u) (by simpa [absOfNN hu.1] using hu.2)
+    have hnonneg : 0 ≤ exR (-u) - 1 - (-u) := by
       linarith [Real.one_sub_le_exp_neg u]
-    rw [abs_of_nonneg hnonneg] at h
+    rw [absOfNN hnonneg] at h
     simpa [sub_eq_add_neg, add_assoc, add_left_comm, add_comm, pow_two] using h
-  let x : ℝ := Real.exp (-u)
+  let x : ℝ := exR (-u)
   let y : ℝ := 1 - u
   let S : ℝ := ∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i)
   have hfactor : x ^ n - y ^ n = (x - y) * S := by
     dsimp [S]
-    simpa [x, y, mul_comm] using (geom_sum₂_mul x y n).symm
+    simpa [x, y, mulC] using (geom_sum₂_mul x y n).symm
   have hratio_nonneg : 0 ≤ (x - y) / u := by
-    exact div_nonneg (by simpa [x, y] using hxy_nonneg) hu.1
+    exact divNN (by simpa [x, y] using hxy_nonneg) hu.1
   have hratio_le : (x - y) / u ≤ u := by
     rw [div_le_iff₀ hu_pos]
     simpa [x, y, pow_two] using hdiff_sq
   have hS_nonneg : 0 ≤ S := by
     apply Finset.sum_nonneg
     intro i hi
-    apply mul_nonneg
+    apply mulNN
     · exact pow_nonneg (by positivity : 0 ≤ x) _
     · exact pow_nonneg (by simpa [y] using hy_nonneg) _
   have hS_le : S ≤ (n : ℝ) * x ^ (n - 1) := by
@@ -5596,14 +5607,14 @@ private theorem gapKernel_le_aux {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : u ∈ 
             have hyxpow : y ^ (n - 1 - i) ≤ x ^ (n - 1 - i) := by
               exact pow_le_pow_left₀ (by simpa [y] using hy_nonneg)
                 (by simpa [x, y] using hxy) _
-            exact mul_le_mul_of_nonneg_left hyxpow (pow_nonneg (by positivity : 0 ≤ x) _)
+            exact mulL hyxpow (pow_nonneg (by positivity : 0 ≤ x) _)
       _ = (n : ℝ) * x ^ (n - 1) := by
-            simpa [S, x, mul_comm, mul_left_comm, mul_assoc] using (geom_sum₂_self x n)
-  have hxpow : x ^ n = Real.exp (-(n : ℝ) * u) := by
-    simp [x, ← Real.exp_nat_mul, mul_comm]
+            simpa [S, x, mulC, mulLC, mulA] using (geom_sum₂_self x n)
+  have hxpow : x ^ n = exR (-(n : ℝ) * u) := by
+    simp [x, ← Real.exp_nat_mul, mulC]
   rw [gapKernel_eq_quotient hu0, ← hxpow]
   change (x ^ n - y ^ n) / u ≤
-    (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u)
+    (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u)
   have hquot :
       (x ^ n - y ^ n) / u = ((x - y) / u) * S := by
     rw [hfactor]
@@ -5611,65 +5622,65 @@ private theorem gapKernel_le_aux {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : u ∈ 
   rw [hquot]
   calc
     ((x - y) / u) * S ≤ u * S := by
-      exact mul_le_mul_of_nonneg_right hratio_le hS_nonneg
+      exact mulR hratio_le hS_nonneg
     _ ≤ u * ((n : ℝ) * x ^ (n - 1)) := by
-      exact mul_le_mul_of_nonneg_left hS_le hu.1
-    _ = (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u) := by
-      simp [x, ← Real.exp_nat_mul, mul_comm, mul_assoc]
-private theorem harmonic_sub_suzukiEin_nonneg (n : ℕ) :
+      exact mulL hS_le hu.1
+    _ = (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u) := by
+      simp [x, ← Real.exp_nat_mul, mulC, mulA]
+private lemma harmonic_sub_suzukiEin_nonneg (n : ℕ) :
     0 ≤ (harmonic n : ℝ) - suzukiEin n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [suzukiEin]
   rw [harmonic_sub_suzukiEin_eq_integral_gapKernel n]
-  apply intervalIntegral.integral_nonneg zero_le_one
+  apply intervalIntegral.integral_nonneg nn1
   intro u hu
   exact gapKernel_nonneg hn hu
-private theorem harmonic_sub_suzukiEin_le (n : ℕ) (hn : 2 ≤ n) :
+private lemma harmonic_sub_suzukiEin_le (n : ℕ) (hn : 2 ≤ n) :
     (harmonic n : ℝ) - suzukiEin n ≤ (n : ℝ) / (n - 1 : ℝ) ^ 2 := by
   rw [harmonic_sub_suzukiEin_eq_integral_gapKernel n]
   have hupperInt :
-      IntervalIntegrable (fun u : ℝ => (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u))
+      IntervalIntegrable (λ u : ℝ => (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u))
         volume 0 1 := by
-    have hcont : Continuous (fun u : ℝ => (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u)) := by
-      have hlin : Continuous (fun u : ℝ => -((n - 1 : ℕ) : ℝ) * u) :=
+    have hcont : Continuous (λ u : ℝ => (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u)) := by
+      have hlin : Continuous (λ u : ℝ => -((n - 1 : ℕ) : ℝ) * u) :=
         continuous_const.mul continuous_id
       exact (continuous_const.mul continuous_id).mul
-        (Real.continuous_exp.comp hlin)
+        (exCont.comp hlin)
     exact hcont.intervalIntegrable 0 1
   have hmono := intervalIntegral.integral_mono_on (a := (0 : ℝ)) (b := 1)
     (f := gapKernel n)
-    (g := fun u : ℝ => (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u))
-    zero_le_one
+    (g := λ u : ℝ => (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u))
+    nn1
     ((continuous_gapKernel n).intervalIntegrable 0 1)
     hupperInt
-    (fun u hu => gapKernel_le_aux (Nat.one_le_of_lt hn) hu)
+    (λ u hu => gapKernel_le_aux (Nat.one_le_of_lt hn) hu)
   refine hmono.trans ?_
   have hpos_nat : 0 < n - 1 := Nat.sub_pos_of_lt hn
   have hpos : 0 < (((n - 1 : ℕ) : ℝ)) := by exact_mod_cast hpos_nat
   have h_int :
-      ∫ u in (0 : ℝ)..1, (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u)
-        ≤ ∫ u : ℝ in Ioi 0, (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u) := by
-    rw [intervalIntegral.integral_of_le zero_le_one]
+      ∫ u in (0 : ℝ)..1, (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u)
+        ≤ ∫ u : ℝ in Ioi 0, (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u) := by
+    rw [intervalIntegral.integral_of_le nn1]
     exact MeasureTheory.integral_mono_measure (volume.restrict_mono_set Ioc_subset_Ioi_self)
       (by
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
         have hn_nonneg : 0 ≤ (n : ℝ) := by exact_mod_cast (Nat.zero_le n)
-        exact mul_nonneg (mul_nonneg hn_nonneg hu.le) (by positivity))
+        exact mulNN (mulNN hn_nonneg hu.le) (by positivity))
       (by
         have hbase : IntegrableOn
-            (fun x : ℝ => x * Real.exp (-((((n - 1 : ℕ) : ℝ)) * x))) (Ioi 0) := by
+            (λ x : ℝ => x * exR (-((((n - 1 : ℕ) : ℝ)) * x))) (Ioi 0) := by
           simpa [one_mul, Real.rpow_one, sub_eq_add_neg, add_comm, add_left_comm, add_assoc,
-            mul_assoc, mul_left_comm, mul_comm] using
+            mulA, mulLC, mulC] using
             (integrableOn_rpow_mul_exp_neg_mul_rpow (p := (1 : ℝ)) (s := (1 : ℝ))
               (b := (((n - 1 : ℕ) : ℝ))) (by norm_num) (by norm_num) hpos)
-        simpa [mul_assoc, mul_left_comm, mul_comm] using hbase.const_mul (n : ℝ))
+        simpa [mulA, mulLC, mulC] using hbase.const_mul (n : ℝ))
   refine h_int.trans ?_
   have h_eq :
-      ∫ u : ℝ in Ioi 0, (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u)
-        = (n : ℝ) * ∫ u : ℝ in Ioi 0, u ^ ((2 : ℝ) - 1) * Real.exp (-((n - 1 : ℕ) : ℝ) * u) := by
+      ∫ u : ℝ in Ioi 0, (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u)
+        = (n : ℝ) * ∫ u : ℝ in Ioi 0, u ^ ((2 : ℝ) - 1) * exR (-((n - 1 : ℕ) : ℝ) * u) := by
     have hfun :
-        (fun u : ℝ => (n : ℝ) * u * Real.exp (-((n - 1 : ℕ) : ℝ) * u)) =
-          fun u : ℝ => (n : ℝ) * (u * Real.exp (-((n - 1 : ℕ) : ℝ) * u)) := by
+        (λ u : ℝ => (n : ℝ) * u * exR (-((n - 1 : ℕ) : ℝ) * u)) =
+          λ u : ℝ => (n : ℝ) * (u * exR (-((n - 1 : ℕ) : ℝ) * u)) := by
       funext u
       ring
     rw [hfun, MeasureTheory.integral_const_mul]
@@ -5679,16 +5690,16 @@ private theorem harmonic_sub_suzukiEin_le (n : ℕ) (hn : 2 ≤ n) :
     norm_num
   rw [h_eq]
   have hgamma :
-      ∫ u : ℝ in Ioi 0, u ^ ((2 : ℝ) - 1) * Real.exp (-((n - 1 : ℕ) : ℝ) * u) =
+      ∫ u : ℝ in Ioi 0, u ^ ((2 : ℝ) - 1) * exR (-((n - 1 : ℕ) : ℝ) * u) =
         (1 / (((n - 1 : ℕ) : ℝ))) ^ (2 : ℝ) * Real.Gamma 2 :=
     by
       simpa using
         (Real.integral_rpow_mul_exp_neg_mul_Ioi (a := (2 : ℝ)) (r := (((n - 1 : ℕ) : ℝ)))
           (by positivity) hpos)
   have hgamma' :
-      (n : ℝ) * ∫ u : ℝ in Ioi 0, u ^ ((2 : ℝ) - 1) * Real.exp (-((n - 1 : ℕ) : ℝ) * u) =
+      (n : ℝ) * ∫ u : ℝ in Ioi 0, u ^ ((2 : ℝ) - 1) * exR (-((n - 1 : ℕ) : ℝ) * u) =
         (n : ℝ) * ((1 / (((n - 1 : ℕ) : ℝ))) ^ (2 : ℝ) * Real.Gamma 2) := by
-    exact congrArg (fun z : ℝ => (n : ℝ) * z) hgamma
+    exact congrArg (λ z : ℝ => (n : ℝ) * z) hgamma
   rw [hgamma']
   have hpow : (1 / (((n - 1 : ℕ) : ℝ))) ^ (2 : ℝ) = 1 / (((n - 1 : ℕ) : ℝ)) ^ 2 := by
     have hne : (((n - 1 : ℕ) : ℝ)) ≠ 0 := by positivity
@@ -5704,8 +5715,8 @@ private theorem harmonic_sub_suzukiEin_le (n : ℕ) (hn : 2 ≤ n) :
     rw [hcast]
     ring
   simpa [Nat.cast_sub hn1] using hfinal.le
-private theorem tendsto_harmonic_sub_suzukiEin : Tendsto
-    (fun n : ℕ => (harmonic n : ℝ) - suzukiEin n) atTop (𝓝 0) := by
+private lemma tendsto_harmonic_sub_suzukiEin : Tendsto
+    (λ n : ℕ => (harmonic n : ℝ) - suzukiEin n) atTop (𝓝 0) := by
   apply squeeze_zero'
   · filter_upwards [eventually_gt_atTop 0] with n hn
     exact harmonic_sub_suzukiEin_nonneg n
@@ -5722,7 +5733,7 @@ private theorem tendsto_harmonic_sub_suzukiEin : Tendsto
       have hineq : (n : ℝ) ^ 2 ≤ 4 * (((n : ℝ) - 1) ^ 2) := by
         have hge2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
         have hfac : 0 ≤ ((n : ℝ) - 2) * (3 * (n : ℝ) - 2) := by
-          apply mul_nonneg
+          apply mulNN
           · linarith
           · linarith
         nlinarith
@@ -5739,42 +5750,42 @@ private theorem tendsto_harmonic_sub_suzukiEin : Tendsto
       _ ≤ (4 : ℝ) / n := hbound
   · simpa [div_eq_mul_inv] using
       ((tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).const_mul (4 : ℝ))
-private theorem tendsto_suzukiEin_sub_log_nat :
-    Tendsto (fun n : ℕ => suzukiEin n - Real.log n) atTop
-      (𝓝 Real.eulerMascheroniConstant) := by
-  have hharm : Tendsto (fun n : ℕ => (harmonic n : ℝ) - Real.log n) atTop
-      (𝓝 Real.eulerMascheroniConstant) :=
+private lemma tendsto_suzukiEin_sub_log_nat :
+    Tendsto (λ n : ℕ => suzukiEin n - lnR n) atTop
+      (𝓝 emConst) := by
+  have hharm : Tendsto (λ n : ℕ => (harmonic n : ℝ) - lnR n) atTop
+      (𝓝 emConst) :=
     Real.tendsto_harmonic_sub_log
-  have hgap : Tendsto (fun n : ℕ => -((harmonic n : ℝ) - suzukiEin n)) atTop (𝓝 0) :=
+  have hgap : Tendsto (λ n : ℕ => -((harmonic n : ℝ) - suzukiEin n)) atTop (𝓝 0) :=
     by simpa using tendsto_harmonic_sub_suzukiEin.neg
   have hadd : Tendsto
-      (fun n : ℕ => ((harmonic n : ℝ) - Real.log n) + -((harmonic n : ℝ) - suzukiEin n))
-      atTop (𝓝 Real.eulerMascheroniConstant) := by
+      (λ n : ℕ => ((harmonic n : ℝ) - lnR n) + -((harmonic n : ℝ) - suzukiEin n))
+      atTop (𝓝 emConst) := by
     simpa using hharm.add hgap
   refine hadd.congr' ?_
   filter_upwards with n
   ring
-private theorem tendsto_suzukiEin_sub_log :
-    Tendsto (fun x : ℝ => suzukiEin x - Real.log x) atTop
-      (𝓝 Real.eulerMascheroniConstant) := by
-  let g : ℝ → ℝ := suzukiEin - Real.log
+private lemma tendsto_suzukiEin_sub_log :
+    Tendsto (λ x : ℝ => suzukiEin x - lnR x) atTop
+      (𝓝 emConst) := by
+  let g : ℝ → ℝ := suzukiEin - lnR
   have hinterior : interior (Ici (1 : ℝ)) = Ioi 1 := interior_Ici
   have hg_cont : ContinuousOn g (Ici 1) := by
     exact continuous_suzukiEin.continuousOn.sub
-      (Real.continuousOn_log.mono fun x hx => (zero_lt_one.trans_le hx).ne')
+      (Real.continuousOn_log.mono λ x hx => (pos1.trans_le hx).ne')
   have hg_diff : DifferentiableOn ℝ g (interior (Ici (1 : ℝ))) := by
     intro x hx
     rw [hinterior] at hx
-    have hx0 : x ≠ 0 := ne_of_gt (lt_trans zero_lt_one hx)
+    have hx0 : x ≠ 0 := ne_of_gt (lt_trans pos1 hx)
     exact ((hasDerivAt_suzukiEin (x := x)).sub
       (Real.hasDerivAt_log hx0)).differentiableAt.differentiableWithinAt
   have hg_deriv_nonpos : ∀ x ∈ interior (Ici (1 : ℝ)), deriv g x ≤ 0 := by
     intro x hx
     rw [hinterior] at hx
-    have hx0 : x ≠ 0 := ne_of_gt (lt_trans zero_lt_one hx)
-    have hxpos : 0 < x := zero_lt_one.trans hx
+    have hx0 : x ≠ 0 := ne_of_gt (lt_trans pos1 hx)
+    have hxpos : 0 < x := pos1.trans hx
     have hderiv := (hasDerivAt_suzukiEin (x := x)).sub (Real.hasDerivAt_log hx0)
-    have hvalue : suzukiEinKernel x - x⁻¹ = -(Real.exp (-x) / x) := by
+    have hvalue : suzukiEinKernel x - x⁻¹ = -(exR (-x) / x) := by
       rw [suzukiEinKernel_of_ne hx0]
       field_simp [hx0]
       ring
@@ -5782,23 +5793,23 @@ private theorem tendsto_suzukiEin_sub_log :
       simpa [g] using hderiv
     have hderiv_eq : deriv g x = suzukiEinKernel x - x⁻¹ := hderiv'.deriv
     rw [hderiv_eq, hvalue]
-    exact neg_nonpos.mpr (div_nonneg (by positivity) hxpos.le)
+    exact neg_nonpos.mpr (divNN (by positivity) hxpos.le)
   have hg_anti : AntitoneOn g (Ici 1) :=
     antitoneOn_of_deriv_nonpos (convex_Ici (1 : ℝ)) hg_cont hg_diff hg_deriv_nonpos
-  have hupper : Tendsto (fun x : ℝ => g (⌊x⌋₊ : ℝ)) atTop (𝓝 Real.eulerMascheroniConstant) := by
+  have hupper : Tendsto (λ x : ℝ => g (⌊x⌋₊ : ℝ)) atTop (𝓝 emConst) := by
     refine (tendsto_suzukiEin_sub_log_nat.comp tendsto_nat_floor_atTop).congr' ?_
     filter_upwards with x
     simp [g]
-  have hlower : Tendsto (fun x : ℝ => g ((⌊x⌋₊ : ℝ) + 1)) atTop (𝓝 Real.eulerMascheroniConstant) := by
-    have hshift : Tendsto (fun x : ℝ => ⌊x⌋₊ + 1) atTop atTop :=
+  have hlower : Tendsto (λ x : ℝ => g ((⌊x⌋₊ : ℝ) + 1)) atTop (𝓝 emConst) := by
+    have hshift : Tendsto (λ x : ℝ => ⌊x⌋₊ + 1) atTop atTop :=
       (tendsto_add_atTop_nat 1).comp tendsto_nat_floor_atTop
     refine (tendsto_suzukiEin_sub_log_nat.comp hshift).congr' ?_
     filter_upwards with x
-    simp [g, Nat.cast_add]
+    simp [g, castAdd]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-    (f := fun x : ℝ => g x)
-    (g := fun x : ℝ => g ((⌊x⌋₊ : ℝ) + 1))
-    (h := fun x : ℝ => g (⌊x⌋₊ : ℝ))
+    (f := λ x : ℝ => g x)
+    (g := λ x : ℝ => g ((⌊x⌋₊ : ℝ) + 1))
+    (h := λ x : ℝ => g (⌊x⌋₊ : ℝ))
     hlower hupper ?_ ?_
   · filter_upwards [Ioi_mem_atTop (1 : ℝ)] with x hx
     have hx1 : (1 : ℝ) < x := hx
@@ -5818,22 +5829,22 @@ private theorem tendsto_suzukiEin_sub_log :
     have hx_mem : x ∈ Ici (1 : ℝ) := by exact hx1.le
     have hfloor_le : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le (show 0 ≤ x by linarith)
     exact hg_anti hfloor_mem hx_mem hfloor_le
-theorem suzukiEinEulerTailAsymptotic_proof : SuzukiEinEulerTailAsymptotic := by
-  let g : ℝ → ℝ := suzukiEin - Real.log
-  have hg : Tendsto g atTop (𝓝 Real.eulerMascheroniConstant) := tendsto_suzukiEin_sub_log
-  have hexp : Tendsto (fun x : ℝ => Real.exp (-g x)) atTop
-      (𝓝 (Real.exp (-Real.eulerMascheroniConstant))) :=
-    Real.continuous_exp.continuousAt.tendsto.comp hg.neg
+lemma suzukiEinEulerTailAsymptotic_proof : SuzukiEinEulerTailAsymptotic := by
+  let g : ℝ → ℝ := suzukiEin - lnR
+  have hg : Tendsto g atTop (𝓝 emConst) := tendsto_suzukiEin_sub_log
+  have hexp : Tendsto (λ x : ℝ => exR (-g x)) atTop
+      (𝓝 (exR (-emConst))) :=
+    exCont.continuousAt.tendsto.comp hg.neg
   refine hexp.congr' ?_
   filter_upwards [Ioi_mem_atTop (0 : ℝ)] with x hx
   simp [g, sub_eq_add_neg, add_comm]
   calc
-    Real.exp (Real.log x + -suzukiEin x)
-        = Real.exp (Real.log x) * Real.exp (-suzukiEin x) := by rw [Real.exp_add]
-    _ = x * Real.exp (-suzukiEin x) := by simp [Real.exp_log hx]
-theorem suzukiStandardUpperAdjoint_one_eq_exp_neg_eulerMascheroni_unconditional :
+    exR (lnR x + -suzukiEin x)
+        = exR (lnR x) * exR (-suzukiEin x) := by rw [exAdd]
+    _ = x * exR (-suzukiEin x) := by simp [Real.exp_log hx]
+lemma suzukiStandardUpperAdjoint_one_eq_exp_neg_eulerMascheroni_unconditional :
     suzukiStandardUpperAdjoint 1 =
-      Real.exp (-Real.eulerMascheroniConstant) :=
+      exR (-emConst) :=
   suzukiStandardUpperAdjoint_one_eq_exp_neg_eulerMascheroni
     suzukiEinEulerTailAsymptotic_proof
 end
@@ -5845,60 +5856,60 @@ open Set Filter MeasureTheory
 open scoped Topology
 namespace MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
 def jr1965DelaySum (u : ℝ) : ℝ := jr1965F u + jr1965f u
-theorem continuousOn_jr1965DelaySum :
+lemma continuousOn_jr1965DelaySum :
     ContinuousOn jr1965DelaySum (Ici 1) :=
   (continuousOn_jr1965F.add continuousOn_jr1965f).mono
-    (fun u hu => by
+    (λ u hu => by
       change 0 < u
       have hu' : 1 ≤ u := hu
       linarith)
-theorem jr1965DelaySum_initial {u : ℝ} (hu : u ≤ 2) :
+lemma jr1965DelaySum_initial {u : ℝ} (hu : u ≤ 2) :
     jr1965DelaySum u = jr1965DelayConstant / u := by
   simp only [jr1965DelaySum, jr1965F_initial hu, jr1965f_initial hu,
     add_zero, jr1965DelayConstant]
-theorem jr1965DelaySum_integral_recurrence (a b : ℝ) (ha : 2 ≤ a) (hab : a ≤ b) :
+lemma jr1965DelaySum_integral_recurrence (a b : ℝ) (ha : 2 ≤ a) (hab : a ≤ b) :
     b * jr1965DelaySum b - a * jr1965DelaySum a =
       ∫ t in a..b, jr1965DelaySum (t - 1) := by
-  have hshift : MapsTo (fun t : ℝ => t - 1) (uIcc a b) (Ioi 0) := by
+  have hshift : MapsTo (λ t : ℝ => t - 1) (uIcc a b) (Ioi 0) := by
     intro t ht
     rw [uIcc_of_le hab] at ht
     change 0 < t - 1
     linarith only [ha, ht.1]
-  have hiF : IntervalIntegrable (fun t => jr1965F (t - 1)) volume a b :=
+  have hiF : IntervalIntegrable (λ t => jr1965F (t - 1)) volume a b :=
     (continuousOn_jr1965F.comp
       (continuousOn_id.sub continuousOn_const) hshift).intervalIntegrable
-  have hif : IntervalIntegrable (fun t => jr1965f (t - 1)) volume a b :=
+  have hif : IntervalIntegrable (λ t => jr1965f (t - 1)) volume a b :=
     (continuousOn_jr1965f.comp
       (continuousOn_id.sub continuousOn_const) hshift).intervalIntegrable
   simp only [jr1965DelaySum, intervalIntegral.integral_add hiF hif]
   linarith [jr1965F_integral_recurrence ha hab, jr1965f_integral_recurrence ha hab]
-theorem norm_jr1965DelaySum_le {u : ℝ} (hu : 1 ≤ u) :
+lemma norm_jr1965DelaySum_le {u : ℝ} (hu : 1 ≤ u) :
     ‖jr1965DelaySum u‖ ≤ 2 * jr1965DelayConstant := by
   unfold jr1965DelaySum
-  rw [Real.norm_eq_abs, abs_of_nonneg (add_nonneg
+  rw [rNorm, absOfNN (add_nonneg
     (jr1965F_pos (by linarith : 0 < u)).le (jr1965f_nonneg (by linarith : 0 < u)))]
   linarith [jr1965F_le_delayConstant hu, jr1965f_le_delayConstant hu]
-theorem jr1965DelaySum_adjoint_pairing_two :
+lemma jr1965DelaySum_adjoint_pairing_two :
     upperSourcePairingFor jr1965DelaySum suzukiStandardUpperAdjoint 2 = 2 := by
   have hpos : ∀ t ∈ uIcc (1 : ℝ) 2, 0 < t := by
     intro t ht
     rw [uIcc_of_le (by norm_num : (1 : ℝ) ≤ 2)] at ht
     linarith only [ht.1]
   have hpcont : ContinuousOn suzukiStandardUpperAdjoint (Ioi 0) :=
-    fun _ hs => (suzukiStandardUpperAdjoint_hasDerivAt_dde hs).continuousAt.continuousWithinAt
+    λ _ hs => (suzukiStandardUpperAdjoint_hasDerivAt_dde hs).continuousAt.continuousWithinAt
   have hint : IntervalIntegrable
-      (fun t => suzukiStandardUpperAdjoint (t + 1) / t) volume 1 2 := by
+      (λ t => suzukiStandardUpperAdjoint (t + 1) / t) volume 1 2 := by
     apply ContinuousOn.intervalIntegrable
     apply ContinuousOn.div
     · apply hpcont.comp (continuousOn_id.add continuousOn_const)
       intro t ht
-      exact add_pos (hpos t ht) zero_lt_one
+      exact add_pos (hpos t ht) pos1
     · exact continuousOn_id
     · intro t ht
       exact (hpos t ht).ne'
   have heval := integral_upperAdjoint_shift_div_eq_sub
     (p := suzukiStandardUpperAdjoint)
-    (fun t ht => suzukiStandardUpperAdjoint_hasDerivAt_dde (hpos t ht)) hint
+    (λ t ht => suzukiStandardUpperAdjoint_hasDerivAt_dde (hpos t ht)) hint
   have hi :
       (∫ t in (1 : ℝ)..2, suzukiStandardUpperAdjoint (t + 1) * jr1965DelaySum t) =
         jr1965DelayConstant * (suzukiStandardUpperAdjoint 1 -
@@ -5916,34 +5927,34 @@ theorem jr1965DelaySum_adjoint_pairing_two :
     _ = jr1965DelayConstant * suzukiStandardUpperAdjoint 1 := by ring
     _ = 2 := by
       rw [suzukiStandardUpperAdjoint_one_eq_exp_neg_eulerMascheroni_unconditional,
-        jr1965DelayConstant, mul_assoc, ← Real.exp_add]
+        jr1965DelayConstant, mulA, ← exAdd]
       simp
-theorem jr1965DelaySum_adjoint_pairing_eq_two {u : ℝ} (hu : 2 ≤ u) :
+lemma jr1965DelaySum_adjoint_pairing_eq_two {u : ℝ} (hu : 2 ≤ u) :
     upperSourcePairingFor jr1965DelaySum suzukiStandardUpperAdjoint u = 2 := by
   rw [upperSourcePairing_eq_of_integralDDE continuousOn_jr1965DelaySum
     jr1965DelaySum_integral_recurrence
-    (fun s hs => suzukiStandardUpperAdjoint_hasDerivAt_dde (by linarith))
+    (λ s hs => suzukiStandardUpperAdjoint_hasDerivAt_dde (by linarith))
     (x := 2) le_rfl hu]
   exact jr1965DelaySum_adjoint_pairing_two
-theorem tendsto_jr1965DelaySum_adjoint_window :
-    Tendsto (fun s : ℝ => ∫ t in (s - 1)..s,
+lemma tendsto_jr1965DelaySum_adjoint_window :
+    Tendsto (λ s : ℝ => ∫ t in (s - 1)..s,
       suzukiStandardUpperAdjoint (t + 1) * jr1965DelaySum t) atTop (𝓝 0) := by
   have hp := suzukiStandardUpperAdjoint_scaledTail
   unfold SuzukiStandardUpperAdjointScaledTail at hp
   rw [Metric.tendsto_atTop] at hp ⊢
   intro ε hε
-  obtain ⟨N, hN⟩ := hp 1 zero_lt_one
+  obtain ⟨N, hN⟩ := hp 1 pos1
   let A := jr1965DelayConstant
   have hA : 0 < A := by dsimp [A, jr1965DelayConstant]; positivity
   refine ⟨max N (max 2 ((4 * A + 1) / ε)), ?_⟩
   intro s hs
-  have hsN : N ≤ s := (le_max_left _ _).trans hs
-  have hs2 : 2 ≤ s := (le_max_left _ _).trans ((le_max_right _ _).trans hs)
+  have hsN : N ≤ s := (maxL _ _).trans hs
+  have hs2 : 2 ≤ s := (maxL _ _).trans ((maxR _ _).trans hs)
   have hse : (4 * A + 1) / ε ≤ s :=
-    (le_max_right _ _).trans ((le_max_right _ _).trans hs)
+    (maxR _ _).trans ((maxR _ _).trans hs)
   have hspos : 0 < s := by linarith
-  rw [Real.dist_eq, sub_zero, ← Real.norm_eq_abs]
-  apply lt_of_le_of_lt
+  rw [Real.dist_eq, sub_zero, ← rNorm]
+  apply leLt
     (intervalIntegral.norm_integral_le_of_norm_le_const (C := 4 * A / s) ?_)
   · rw [show |s - (s - 1)| = 1 by
       rw [show s - (s - 1) = 1 by ring]
@@ -5958,17 +5969,17 @@ theorem tendsto_jr1965DelaySum_adjoint_window :
     have hpb := hN (t + 1) (hsN.trans htS)
     have hqnorm : ‖(t + 1) * suzukiStandardUpperAdjoint (t + 1)‖ ≤ 2 := by
       rw [Real.dist_eq, abs_sub_lt_iff] at hpb
-      rw [Real.norm_eq_abs, abs_le]
+      rw [rNorm, abs_le]
       constructor <;> linarith [hpb.1, hpb.2]
     have hPnorm := norm_jr1965DelaySum_le (u := t) (by linarith [ht.1])
     rw [show suzukiStandardUpperAdjoint (t + 1) =
         ((t + 1) * suzukiStandardUpperAdjoint (t + 1)) / (t + 1) by field_simp]
-    rw [norm_mul, norm_div, Real.norm_eq_abs (t + 1), abs_of_pos htpos]
+    rw [norm_mul, norm_div, rNorm (t + 1), abs_of_pos htpos]
     calc
       _ ≤ 2 / (t + 1) * (2 * A) := by gcongr
       _ ≤ 2 / s * (2 * A) := by gcongr
       _ = 4 * A / s := by ring
-theorem jr1965CommonLimit_eq_one : jr1965CommonLimit = 1 := by
+lemma jr1965CommonLimit_eq_one : jr1965CommonLimit = 1 := by
   have hP : Tendsto jr1965DelaySum atTop (𝓝 (2 * jr1965CommonLimit)) := by
     unfold jr1965DelaySum
     simpa only [two_mul] using
@@ -5989,11 +6000,11 @@ theorem jr1965CommonLimit_eq_one : jr1965CommonLimit = 1 := by
     exact (jr1965DelaySum_adjoint_pairing_eq_two hu).symm
   have := tendsto_nhds_unique hpair hconst
   linarith
-theorem abs_jr1965F_sub_one_le_exp {u : ℝ} (hu : 1 ≤ u) :
-    |jr1965F u - 1| ≤ jr1965DelayConstant * Real.exp 2 * Real.exp (-u) := by
+lemma abs_jr1965F_sub_one_le_exp {u : ℝ} (hu : 1 ≤ u) :
+    |jr1965F u - 1| ≤ jr1965DelayConstant * exR 2 * exR (-u) := by
   simpa only [jr1965CommonLimit_eq_one] using abs_jr1965F_sub_commonLimit_le_exp hu
-theorem abs_jr1965f_sub_one_le_exp {u : ℝ} (hu : 1 ≤ u) :
-    |jr1965f u - 1| ≤ jr1965DelayConstant * Real.exp 2 * Real.exp (-u) := by
+lemma abs_jr1965f_sub_one_le_exp {u : ℝ} (hu : 1 ≤ u) :
+    |jr1965f u - 1| ≤ jr1965DelayConstant * exR 2 * exR (-u) := by
   simpa only [jr1965CommonLimit_eq_one] using abs_jr1965f_sub_commonLimit_le_exp hu
 end MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
 end
@@ -6004,7 +6015,7 @@ open Set Filter
 open scoped Topology
 namespace MathlibNt.SieveTheory.JurkatRichert1965ChenGammaOneQOne
 open SwitchingPrinciple.SuzukiLemma144KappaOne
-private theorem delayConstant_pos : 0 < jr1965DelayConstant := by
+private lemma delayConstant_pos : 0 < jr1965DelayConstant := by
   unfold jr1965DelayConstant
   positivity
 def jr1965HatPlus (s : ℝ) : ℝ :=
@@ -6017,7 +6028,7 @@ def jr1965Section13HatLayers : Section13HatLayers where
   betaHat := 2
   Tplus := jr1965HatPlus
   Tminus := jr1965HatMinus
-theorem jr1965HatPlus_eq {s : ℝ} (hs : 1 < s) :
+lemma jr1965HatPlus_eq {s : ℝ} (hs : 1 < s) :
     jr1965HatPlus s =
       (jr1965F s - jr1965f (s - 1)) / (jr1965DelayConstant * s) := by
   unfold jr1965HatPlus
@@ -6028,7 +6039,7 @@ theorem jr1965HatPlus_eq {s : ℝ} (hs : 1 < s) :
     field_simp [ne_of_gt delayConstant_pos, ne_of_gt (show 0 < s by linarith)]
     ring
   · rfl
-theorem jr1965HatMinus_eq {s : ℝ} (hs : 2 ≤ s) :
+lemma jr1965HatMinus_eq {s : ℝ} (hs : 2 ≤ s) :
     jr1965HatMinus s =
       (jr1965F (s - 1) - jr1965f s) / (jr1965DelayConstant * s) := by
   unfold jr1965HatMinus
@@ -6041,45 +6052,45 @@ theorem jr1965HatMinus_eq {s : ℝ} (hs : 2 ≤ s) :
     field_simp [ne_of_gt delayConstant_pos]
     ring
   · rfl
-theorem jr1965HatPlus_pos {s : ℝ} (hs : 0 < s) : 0 < jr1965HatPlus s := by
+lemma jr1965HatPlus_pos {s : ℝ} (hs : 0 < s) : 0 < jr1965HatPlus s := by
   unfold jr1965HatPlus
   split_ifs with h
   · positivity
   · exact div_pos (sub_pos.mpr (jr1965f_sub_one_lt_jr1965F (by linarith)))
       (mul_pos delayConstant_pos hs)
-theorem jr1965HatMinus_pos {s : ℝ} (hs : 0 < s) : 0 < jr1965HatMinus s := by
+lemma jr1965HatMinus_pos {s : ℝ} (hs : 0 < s) : 0 < jr1965HatMinus s := by
   unfold jr1965HatMinus
   split_ifs with h
   · positivity
   · apply div_pos _ (mul_pos delayConstant_pos hs)
     exact sub_pos.mpr ((jr1965f_lt_jr1965F hs).trans_le
       (antitoneOn_jr1965F (by change 0 < s - 1; linarith) hs (by linarith)))
-theorem continuousOn_jr1965HatPlus : ContinuousOn jr1965HatPlus (Ioi 0) := by
+lemma continuousOn_jr1965HatPlus : ContinuousOn jr1965HatPlus (Ioi 0) := by
   apply h2Sieve_continuousOn_hat_piecewise
   · apply ContinuousOn.div
-    · apply (continuousOn_jr1965F.mono (fun x hx => by
+    · apply (continuousOn_jr1965F.mono (λ x hx => by
         change 0 < x; change 3 ≤ x at hx; linarith)).sub
       exact continuousOn_jr1965f.comp (continuousOn_id.sub continuousOn_const)
-        (fun x hx => by change 0 < x - 1; change 3 ≤ x at hx; linarith)
+        (λ x hx => by change 0 < x - 1; change 3 ≤ x at hx; linarith)
     · exact continuousOn_const.mul continuousOn_id
     · intro x hx
       exact mul_ne_zero (ne_of_gt delayConstant_pos) (by
         change 3 ≤ x at hx; linarith)
   · simpa [jr1965HatPlus] using (jr1965HatPlus_eq (s := 3) (by norm_num))
-theorem continuousOn_jr1965HatMinus : ContinuousOn jr1965HatMinus (Ioi 0) := by
+lemma continuousOn_jr1965HatMinus : ContinuousOn jr1965HatMinus (Ioi 0) := by
   apply h2Sieve_continuousOn_hat_piecewise
   · apply ContinuousOn.div
     · apply ContinuousOn.sub
       · exact continuousOn_jr1965F.comp (continuousOn_id.sub continuousOn_const)
-          (fun x hx => by change 0 < x - 1; change 2 ≤ x at hx; linarith)
-      · exact continuousOn_jr1965f.mono (fun x hx => by
+          (λ x hx => by change 0 < x - 1; change 2 ≤ x at hx; linarith)
+      · exact continuousOn_jr1965f.mono (λ x hx => by
           change 0 < x; change 2 ≤ x at hx; linarith)
     · exact continuousOn_const.mul continuousOn_id
     · intro x hx
       exact mul_ne_zero (ne_of_gt delayConstant_pos) (by
         change 2 ≤ x at hx; linarith)
   · simpa [jr1965HatMinus] using (jr1965HatMinus_eq (s := 2) (by norm_num))
-theorem hasDerivAt_jr1965F_hat {s : ℝ} (hs : 0 < s) :
+lemma hasDerivAt_jr1965F_hat {s : ℝ} (hs : 0 < s) :
     HasDerivAt jr1965F (-jr1965DelayConstant * jr1965HatPlus s) s := by
   by_cases h : 2 < s
   · rw [jr1965HatPlus_eq (by linarith)]
@@ -6088,26 +6099,26 @@ theorem hasDerivAt_jr1965F_hat {s : ℝ} (hs : 0 < s) :
     ring
   · have hd := (hasDerivAt_const s jr1965DelayConstant).div
       (hasDerivAt_id s) (ne_of_gt hs)
-    have he : jr1965F =ᶠ[𝓝 s] (fun x : ℝ => jr1965DelayConstant / x) := by
+    have he : jr1965F =ᶠ[𝓝 s] (λ x : ℝ => jr1965DelayConstant / x) := by
       filter_upwards [eventually_lt_nhds (show s < 3 by linarith)] with x hx
       exact jr1965F_eq_of_le_three hx.le
     apply (hd.congr_of_eventuallyEq he).congr_deriv
     simp only [jr1965HatPlus, if_pos (show s ≤ 3 by linarith), id_eq]
     ring
-theorem hasDerivAt_jr1965f_hat {s : ℝ} (hs : 2 < s) :
+lemma hasDerivAt_jr1965f_hat {s : ℝ} (hs : 2 < s) :
     HasDerivAt jr1965f (jr1965DelayConstant * jr1965HatMinus s) s := by
   rw [jr1965HatMinus_eq hs.le]
   apply (hasDerivAt_jr1965f hs).congr_deriv
   field_simp [ne_of_gt delayConstant_pos, ne_of_gt (show 0 < s by linarith)]
-theorem hasDerivAt_weighted_jr1965HatPlus {s : ℝ} (hs : 3 < s) :
-    HasDerivAt (fun x => x ^ 2 * jr1965HatPlus x)
+lemma hasDerivAt_weighted_jr1965HatPlus {s : ℝ} (hs : 3 < s) :
+    HasDerivAt (λ x => x ^ 2 * jr1965HatPlus x)
       (-s * jr1965HatMinus (s - 1)) s := by
   have hdF := hasDerivAt_mul_jr1965F (show 2 < s by linarith)
   have hdf := (hasDerivAt_jr1965f_hat (show 2 < s - 1 by linarith)).comp s
     ((hasDerivAt_id s).sub_const 1)
   have hd := (hdF.sub ((hasDerivAt_id s).mul hdf)).div_const jr1965DelayConstant
-  have he : (fun x => x ^ 2 * jr1965HatPlus x) =ᶠ[𝓝 s]
-      (fun x => (x * jr1965F x - x * jr1965f (x - 1)) / jr1965DelayConstant) := by
+  have he : (λ x => x ^ 2 * jr1965HatPlus x) =ᶠ[𝓝 s]
+      (λ x => (x * jr1965F x - x * jr1965f (x - 1)) / jr1965DelayConstant) := by
     filter_upwards [eventually_gt_nhds (show 1 < s by linarith)] with x hx
     rw [jr1965HatPlus_eq hx]
     field_simp [ne_of_gt delayConstant_pos, ne_of_gt (show 0 < x by linarith)]
@@ -6115,15 +6126,15 @@ theorem hasDerivAt_weighted_jr1965HatPlus {s : ℝ} (hs : 3 < s) :
   dsimp
   field_simp [ne_of_gt delayConstant_pos]
   ring
-theorem hasDerivAt_weighted_jr1965HatMinus {s : ℝ} (hs : 2 < s) :
-    HasDerivAt (fun x => x ^ 2 * jr1965HatMinus x)
+lemma hasDerivAt_weighted_jr1965HatMinus {s : ℝ} (hs : 2 < s) :
+    HasDerivAt (λ x => x ^ 2 * jr1965HatMinus x)
       (-s * jr1965HatPlus (s - 1)) s := by
   have hdF := (hasDerivAt_jr1965F_hat (show 0 < s - 1 by linarith)).comp s
     ((hasDerivAt_id s).sub_const 1)
   have hdf := hasDerivAt_mul_jr1965f hs
   have hd := (((hasDerivAt_id s).mul hdF).sub hdf).div_const jr1965DelayConstant
-  have he : (fun x => x ^ 2 * jr1965HatMinus x) =ᶠ[𝓝 s]
-      (fun x => (x * jr1965F (x - 1) - x * jr1965f x) / jr1965DelayConstant) := by
+  have he : (λ x => x ^ 2 * jr1965HatMinus x) =ᶠ[𝓝 s]
+      (λ x => (x * jr1965F (x - 1) - x * jr1965f x) / jr1965DelayConstant) := by
     filter_upwards [eventually_gt_nhds hs] with x hx
     rw [jr1965HatMinus_eq hx.le]
     field_simp [ne_of_gt delayConstant_pos, ne_of_gt (show 0 < x by linarith)]
@@ -6131,74 +6142,74 @@ theorem hasDerivAt_weighted_jr1965HatMinus {s : ℝ} (hs : 2 < s) :
   dsimp
   field_simp [ne_of_gt delayConstant_pos]
   ring
-private theorem abs_delay_sub_shift_le {g h : ℝ → ℝ}
+private lemma abs_delay_sub_shift_le {g h : ℝ → ℝ}
     (hg : ∀ u, 1 ≤ u →
-      |g u - 1| ≤ jr1965DelayConstant * Real.exp 2 * Real.exp (-u))
+      |g u - 1| ≤ jr1965DelayConstant * exR 2 * exR (-u))
     (hh : ∀ u, 1 ≤ u →
-      |h u - 1| ≤ jr1965DelayConstant * Real.exp 2 * Real.exp (-u))
+      |h u - 1| ≤ jr1965DelayConstant * exR 2 * exR (-u))
     {s : ℝ} (hs : 2 ≤ s) :
     |g s - h (s - 1)| ≤
-      jr1965DelayConstant * (Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s) := by
+      jr1965DelayConstant * (exR 2 * (1 + exR 1)) * exR (-s) := by
   calc
     |g s - h (s - 1)| = |(g s - 1) - (h (s - 1) - 1)| := by congr 1; ring
     _ ≤ |g s - 1| + |h (s - 1) - 1| := by
       simpa only [sub_zero, zero_sub, abs_neg] using
         (abs_sub_le (g s - 1) 0 (h (s - 1) - 1))
-    _ ≤ jr1965DelayConstant * Real.exp 2 * Real.exp (-s) +
-        jr1965DelayConstant * Real.exp 2 * Real.exp (-(s - 1)) :=
+    _ ≤ jr1965DelayConstant * exR 2 * exR (-s) +
+        jr1965DelayConstant * exR 2 * exR (-(s - 1)) :=
       add_le_add (hg s (by linarith)) (hh (s - 1) (by linarith))
     _ = _ := by
-      rw [show -(s - 1) = -s + 1 by ring, Real.exp_add]
+      rw [show -(s - 1) = -s + 1 by ring, exAdd]
       ring
-private theorem div_delay_exp_bound {n s : ℝ} (hs : 2 ≤ s)
+private lemma div_delay_exp_bound {n s : ℝ} (hs : 2 ≤ s)
     (hn : |n| ≤ jr1965DelayConstant *
-      (Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s)) :
+      (exR 2 * (1 + exR 1)) * exR (-s)) :
     |n / (jr1965DelayConstant * s)| ≤
-      (Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s) := by
-  have hC : 0 ≤ (Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s) := by positivity
+      (exR 2 * (1 + exR 1)) * exR (-s) := by
+  have hC : 0 ≤ (exR 2 * (1 + exR 1)) * exR (-s) := by positivity
   rw [abs_div, abs_of_pos (mul_pos delayConstant_pos (by linarith))]
   apply (div_le_iff₀ (mul_pos delayConstant_pos (by linarith))).2
   calc
-    |n| ≤ jr1965DelayConstant * ((Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s)) :=
+    |n| ≤ jr1965DelayConstant * ((exR 2 * (1 + exR 1)) * exR (-s)) :=
       hn.trans_eq (by ring)
-    _ ≤ (jr1965DelayConstant * ((Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s))) *
-        s := le_mul_of_one_le_right (mul_nonneg delayConstant_pos.le hC) (by linarith)
+    _ ≤ (jr1965DelayConstant * ((exR 2 * (1 + exR 1)) * exR (-s))) *
+        s := le_mul_of_one_le_right (mulNN delayConstant_pos.le hC) (by linarith)
     _ = _ := by ring
-theorem abs_jr1965HatPlus_le_exp {s : ℝ} (hs : 2 ≤ s) :
-    |jr1965HatPlus s| ≤ (Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s) := by
+lemma abs_jr1965HatPlus_le_exp {s : ℝ} (hs : 2 ≤ s) :
+    |jr1965HatPlus s| ≤ (exR 2 * (1 + exR 1)) * exR (-s) := by
   rw [jr1965HatPlus_eq (by linarith)]
   exact div_delay_exp_bound hs (abs_delay_sub_shift_le
-    (fun _ hu => abs_jr1965F_sub_one_le_exp hu)
-    (fun _ hu => abs_jr1965f_sub_one_le_exp hu) hs)
-theorem abs_jr1965HatMinus_le_exp {s : ℝ} (hs : 2 ≤ s) :
-    |jr1965HatMinus s| ≤ (Real.exp 2 * (1 + Real.exp 1)) * Real.exp (-s) := by
+    (λ _ hu => abs_jr1965F_sub_one_le_exp hu)
+    (λ _ hu => abs_jr1965f_sub_one_le_exp hu) hs)
+lemma abs_jr1965HatMinus_le_exp {s : ℝ} (hs : 2 ≤ s) :
+    |jr1965HatMinus s| ≤ (exR 2 * (1 + exR 1)) * exR (-s) := by
   rw [jr1965HatMinus_eq hs]
   apply div_delay_exp_bound hs
   rw [abs_sub_comm]
   exact abs_delay_sub_shift_le
-    (fun _ hu => abs_jr1965f_sub_one_le_exp hu)
-    (fun _ hu => abs_jr1965F_sub_one_le_exp hu) hs
-theorem jr1965Section13HatLayers_exponentialDecay :
+    (λ _ hu => abs_jr1965f_sub_one_le_exp hu)
+    (λ _ hu => abs_jr1965F_sub_one_le_exp hu) hs
+lemma jr1965Section13HatLayers_exponentialDecay :
     Section13HatExponentialDecay jr1965Section13HatLayers := by
   intro sign
-  refine ⟨Real.exp 2 * (1 + Real.exp 1), by positivity, ?_⟩
+  refine ⟨exR 2 * (1 + exR 1), by positivity, ?_⟩
   filter_upwards [eventually_ge_atTop (2 : ℝ)] with s hs
   cases sign
   · exact abs_jr1965HatPlus_le_exp hs
   · exact abs_jr1965HatMinus_le_exp hs
-theorem tendsto_weighted_jr1965Section13HatLayers (sign : ErrorSign) :
+lemma tendsto_weighted_jr1965Section13HatLayers (sign : ErrorSign) :
     Tendsto (weightedHat jr1965Section13HatLayers sign) atTop (𝓝 0) := by
   obtain ⟨C, _, hC⟩ := jr1965Section13HatLayers_exponentialDecay sign
   have hlim := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 2).const_mul C
   simp only [mul_zero] at hlim
   apply squeeze_zero_norm' _ hlim
   filter_upwards [hC] with s hs
-  rw [Real.norm_eq_abs, weightedHat, abs_mul, abs_of_nonneg (sq_nonneg s)]
+  rw [rNorm, weightedHat, abs_mul, absOfNN (sq_nonneg s)]
   calc
     s ^ 2 * |jr1965Section13HatLayers.T sign s| ≤
-        s ^ 2 * (C * Real.exp (-s)) := mul_le_mul_of_nonneg_left hs (sq_nonneg s)
-    _ = C * (s ^ 2 * Real.exp (-s)) := by ring
-theorem jr1965Section13HatSourceContract :
+        s ^ 2 * (C * exR (-s)) := mulL hs (sq_nonneg s)
+    _ = C * (s ^ 2 * exR (-s)) := by ring
+lemma jr1965Section13HatSourceContract :
     Section13HatSourceContract jr1965Section13HatLayers where
   betaHat_eq := rfl
   beta_gt_one := by norm_num
@@ -6238,86 +6249,79 @@ namespace MathlibNt.SieveTheory.LiLiuPrereqWF.SmallRosser
 open LinearSieve SwitchingPrinciple SuzukiFiniteContinuousLayers
 open SwitchingPrinciple.SuzukiLemma144KappaOne
 open scoped Classical
-namespace JR
-export JurkatRichert1965ChenGammaOneQOne
-  (jr1965DelayConstant jr1965F jr1965f jr1965HatPlus jr1965HatMinus
-    jr1965Section13HatLayers jr1965Section13HatSourceContract
-    jr1965HatPlus_eq jr1965HatMinus_eq
-    abs_jr1965F_sub_one_le_exp abs_jr1965f_sub_one_le_exp)
-end JR
-noncomputable def jrHatDecayConstant : ℝ := Real.exp 2 * (1 + Real.exp 1)
-theorem jrHatDecayConstant_pos : 0 < jrHatDecayConstant := by
+noncomputable def jrHatDecayConstant : ℝ := exR 2 * (1 + exR 1)
+lemma jrHatDecayConstant_pos : 0 < jrHatDecayConstant := by
   unfold jrHatDecayConstant
   positivity
-private theorem shift_difference_bound (g h : ℝ → ℝ)
+private lemma shift_difference_bound (g h : ℝ → ℝ)
     (hg : ∀ t : ℝ, 1 ≤ t →
-      |g t - 1| ≤ JR.jr1965DelayConstant * Real.exp 2 * Real.exp (-t))
+      |g t - 1| ≤ JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * exR 2 * exR (-t))
     (hh : ∀ t : ℝ, 1 ≤ t →
-      |h t - 1| ≤ JR.jr1965DelayConstant * Real.exp 2 * Real.exp (-t))
+      |h t - 1| ≤ JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * exR 2 * exR (-t))
     {s : ℝ} (hs : 2 ≤ s) :
     g s - h (s - 1) ≤
-      JR.jr1965DelayConstant * (jrHatDecayConstant * Real.exp (-s)) := by
+      JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * (jrHatDecayConstant * exR (-s)) := by
   have hg' := (abs_le.mp (hg s (by linarith))).2
   have hh' := (abs_le.mp (hh (s - 1) (by linarith))).1
-  have he : JR.jr1965DelayConstant * Real.exp 2 * Real.exp (-s) +
-      JR.jr1965DelayConstant * Real.exp 2 * Real.exp (-(s - 1)) =
-        JR.jr1965DelayConstant * (jrHatDecayConstant * Real.exp (-s)) := by
-    rw [show -(s - 1) = -s + 1 by ring, Real.exp_add]
+  have he : JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * exR 2 * exR (-s) +
+      JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * exR 2 * exR (-(s - 1)) =
+        JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * (jrHatDecayConstant * exR (-s)) := by
+    rw [show -(s - 1) = -s + 1 by ring, exAdd]
     unfold jrHatDecayConstant
     ring
   linarith
-theorem jr_hat_mul_coordinate_le_exp (sign : ErrorSign) {s : ℝ} (hs : 2 ≤ s) :
-    s * JR.jr1965Section13HatLayers.T sign s ≤
-      jrHatDecayConstant * Real.exp (-s) := by
-  have hc : 0 < JR.jr1965DelayConstant := by
-    unfold JR.jr1965DelayConstant
+lemma jr_hat_mul_coordinate_le_exp (sign : ErrorSign) {s : ℝ} (hs : 2 ≤ s) :
+    s * JurkatRichert1965ChenGammaOneQOne.jr1965Section13HatLayers.T sign s ≤
+      jrHatDecayConstant * exR (-s) := by
+  have hc : 0 < JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant := by
+    unfold JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant
     positivity
   have hs0 : 0 < s := by linarith
-  have hplus := shift_difference_bound JR.jr1965F JR.jr1965f
-    (fun _ ht => JR.abs_jr1965F_sub_one_le_exp ht)
-    (fun _ ht => JR.abs_jr1965f_sub_one_le_exp ht) hs
+  have hplus := shift_difference_bound JurkatRichert1965ChenGammaOneQOne.jr1965F JurkatRichert1965ChenGammaOneQOne.jr1965f
+    (λ _ ht => JurkatRichert1965ChenGammaOneQOne.abs_jr1965F_sub_one_le_exp ht)
+    (λ _ ht => JurkatRichert1965ChenGammaOneQOne.abs_jr1965f_sub_one_le_exp ht) hs
   cases sign with
   | plus =>
-      change s * JR.jr1965HatPlus s ≤ _
-      rw [JR.jr1965HatPlus_eq (by linarith)]
-      have heq : s * ((JR.jr1965F s - JR.jr1965f (s - 1)) /
-          (JR.jr1965DelayConstant * s)) =
-          (JR.jr1965F s - JR.jr1965f (s - 1)) / JR.jr1965DelayConstant := by
+      change s * JurkatRichert1965ChenGammaOneQOne.jr1965HatPlus s ≤ _
+      rw [JurkatRichert1965ChenGammaOneQOne.jr1965HatPlus_eq (by linarith)]
+      have heq : s * ((JurkatRichert1965ChenGammaOneQOne.jr1965F s - JurkatRichert1965ChenGammaOneQOne.jr1965f (s - 1)) /
+          (JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * s)) =
+          (JurkatRichert1965ChenGammaOneQOne.jr1965F s - JurkatRichert1965ChenGammaOneQOne.jr1965f (s - 1)) / JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant := by
         field_simp
       rw [heq]
-      exact (div_le_iff₀ hc).mpr (hplus.trans_eq (mul_comm _ _))
+      exact (div_le_iff₀ hc).mpr (hplus.trans_eq (mulC _ _))
   | minus =>
-      change s * JR.jr1965HatMinus s ≤ _
-      rw [JR.jr1965HatMinus_eq hs]
-      have hF := (abs_le.mp (JR.abs_jr1965F_sub_one_le_exp
+      change s * JurkatRichert1965ChenGammaOneQOne.jr1965HatMinus s ≤ _
+      rw [JurkatRichert1965ChenGammaOneQOne.jr1965HatMinus_eq hs]
+      have hF := (abs_le.mp (JurkatRichert1965ChenGammaOneQOne.abs_jr1965F_sub_one_le_exp
         (show 1 ≤ s - 1 by linarith))).2
-      have hf := (abs_le.mp (JR.abs_jr1965f_sub_one_le_exp
+      have hf := (abs_le.mp (JurkatRichert1965ChenGammaOneQOne.abs_jr1965f_sub_one_le_exp
         (show 1 ≤ s by linarith))).1
-      have hn : JR.jr1965F (s - 1) - JR.jr1965f s ≤
-          JR.jr1965DelayConstant * (jrHatDecayConstant * Real.exp (-s)) := by
-        have he : JR.jr1965DelayConstant * Real.exp 2 * Real.exp (-(s - 1)) +
-            JR.jr1965DelayConstant * Real.exp 2 * Real.exp (-s) =
-              JR.jr1965DelayConstant * (jrHatDecayConstant * Real.exp (-s)) := by
-          rw [show -(s - 1) = -s + 1 by ring, Real.exp_add]
+      have hn : JurkatRichert1965ChenGammaOneQOne.jr1965F (s - 1) - JurkatRichert1965ChenGammaOneQOne.jr1965f s ≤
+          JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * (jrHatDecayConstant * exR (-s)) := by
+        have he : JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * exR 2 * exR (-(s - 1)) +
+            JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * exR 2 * exR (-s) =
+              JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * (jrHatDecayConstant * exR (-s)) := by
+          rw [show -(s - 1) = -s + 1 by ring, exAdd]
           unfold jrHatDecayConstant
           ring
         linarith
-      have heq : s * ((JR.jr1965F (s - 1) - JR.jr1965f s) /
-          (JR.jr1965DelayConstant * s)) =
-          (JR.jr1965F (s - 1) - JR.jr1965f s) / JR.jr1965DelayConstant := by
+      have heq : s * ((JurkatRichert1965ChenGammaOneQOne.jr1965F (s - 1) - JurkatRichert1965ChenGammaOneQOne.jr1965f s) /
+          (JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant * s)) =
+          (JurkatRichert1965ChenGammaOneQOne.jr1965F (s - 1) - JurkatRichert1965ChenGammaOneQOne.jr1965f s) / JurkatRichert1965ChenGammaOneQOne.jr1965DelayConstant := by
         field_simp
       rw [heq]
-      exact (div_le_iff₀ hc).mpr (hn.trans_eq (mul_comm _ _))
-theorem exists_jr_finiteSourceLayer_exp_bound :
+      exact (div_le_iff₀ hc).mpr (hn.trans_eq (mulC _ _))
+lemma exists_jr_finiteSourceLayer_exp_bound :
     ∃ A : ℝ, 0 < A ∧ ∀ (N : ℕ) (s : ℝ), 1 ≤ N → 2 ≤ s →
       s ∈ KappaOneModel.parityDomain 2 N →
-      finiteSourceLayer 1 2 N s ≤ A * Real.exp (-s) := by
+      finiteSourceLayer 1 2 N s ≤ A * exR (-s) := by
   obtain ⟨C, hC, h⟩ := finiteSourceLayer_le_uniform_mul_hat
-    (lemma132_finiteLayerHatUniform_slack JR.jr1965Section13HatSourceContract)
+    (lemma132_finiteLayerHatUniform_slack JurkatRichert1965ChenGammaOneQOne.jr1965Section13HatSourceContract)
   refine ⟨C * jrHatDecayConstant, mul_pos (by linarith) jrHatDecayConstant_pos, ?_⟩
   intro N s hN hs hdom
   exact (h N s hN (by linarith) hdom).trans
-    ((mul_le_mul_of_nonneg_left (jr_hat_mul_coordinate_le_exp _ hs)
+    ((mulL (jr_hat_mul_coordinate_le_exp _ hs)
       (by linarith : 0 ≤ C)).trans_eq (by ring))
 end MathlibNt.SieveTheory.LiLiuPrereqWF.SmallRosser
 end
@@ -6339,11 +6343,11 @@ noncomputable def upperSuzukiUnnormalizedLayer
   ∑ q ∈ suzukiSupportedBelow S z,
     S.nu q * sourceDiscreteEuler S q *
       upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-        ((suzukiSupportedBelow S z).filter (fun p => q < p)) k
-private theorem upperSuzukiUnnormalizedLayer_succ
+        ((suzukiSupportedBelow S z).filter (λ p => q < p)) k
+private lemma upperSuzukiUnnormalizedLayer_succ
     (S : BoundingSieve) (D z k : ℕ) :
     upperSuzukiUnnormalizedLayer S D z (k + 1) =
-      ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (fun p => p ^ 3 < D),
+      ∑ p₀ ∈ (suzukiSupportedBelow S z).filter (λ p => p ^ 3 < D),
         S.nu p₀ * ∑ p₁ ∈ suzukiSupportedBelow S p₀,
           S.nu p₁ * upperSuzukiUnnormalizedLayer S
             (D ⌈/⌉ (p₀ * p₁)) p₁ k := by
@@ -6353,112 +6357,112 @@ private theorem upperSuzukiUnnormalizedLayer_succ
   change (∑ q ∈ Z,
       S.nu q * sourceDiscreteEuler S q *
         upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-          (Z.filter (fun p => q < p)) (k + 1)) = _
+          (Z.filter (λ p => q < p)) (k + 1)) = _
   have hexpand (q : ℕ) (hq : q ∈ Z) :
       upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-          (Z.filter (fun p => q < p)) (k + 1) =
-        ∑ p₀ ∈ Z.filter (fun p => q < p),
-          ∑ p₁ ∈ (Z.filter (fun p => q < p)).filter
-              (fun p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
+          (Z.filter (λ p => q < p)) (k + 1) =
+        ∑ p₀ ∈ Z.filter (λ p => q < p),
+          ∑ p₁ ∈ (Z.filter (λ p => q < p)).filter
+              (λ p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
             S.nu p₀ * S.nu p₁ *
               upperRosserBoundaryChainsFixedDepthDensity S.nu
                 (D ⌈/⌉ (p₀ * p₁)) q
-                ((Z.filter (fun p => q < p)).filter (fun p => p < p₁)) k := by
+                ((Z.filter (λ p => q < p)).filter (λ p => p < p₁)) k := by
     apply upperRosserBoundaryChainsFixedDepthDensity_succ S.nu
     · simp
-    · exact Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1
+    · exact primeFac (inFilt.mp hq).1
     · intro p hp
-      exact Nat.prime_of_mem_primeFactors
-        (Finset.mem_filter.mp (Finset.mem_filter.mp hp).1).1
+      exact primeFac
+        (inFilt.mp (inFilt.mp hp).1).1
     · intro p hp
-      exact (Finset.mem_filter.mp hp).2.le
+      exact (inFilt.mp hp).2.le
   have hrewrite :
       (∑ q ∈ Z,
         S.nu q * sourceDiscreteEuler S q *
           upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-            (Z.filter (fun p => q < p)) (k + 1)) =
+            (Z.filter (λ p => q < p)) (k + 1)) =
       ∑ q ∈ Z,
         S.nu q * sourceDiscreteEuler S q *
-          (∑ p₀ ∈ Z.filter (fun p => q < p),
-            ∑ p₁ ∈ (Z.filter (fun p => q < p)).filter
-                (fun p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
+          (∑ p₀ ∈ Z.filter (λ p => q < p),
+            ∑ p₁ ∈ (Z.filter (λ p => q < p)).filter
+                (λ p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
               S.nu p₀ * S.nu p₁ *
                 upperRosserBoundaryChainsFixedDepthDensity S.nu
                   (D ⌈/⌉ (p₀ * p₁)) q
-                  ((Z.filter (fun p => q < p)).filter (fun p => p < p₁)) k) := by
-    apply Finset.sum_congr rfl
+                  ((Z.filter (λ p => q < p)).filter (λ p => p < p₁)) k) := by
+    apply sumEq rfl
     intro q hq
     rw [hexpand q hq]
   rw [hrewrite]
   change (∑ q ∈ Z,
       S.nu q * sourceDiscreteEuler S q *
-        (∑ p₀ ∈ Z.filter (fun p => q < p),
-          ∑ p₁ ∈ (Z.filter (fun p => q < p)).filter
-              (fun p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
+        (∑ p₀ ∈ Z.filter (λ p => q < p),
+          ∑ p₁ ∈ (Z.filter (λ p => q < p)).filter
+              (λ p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
             S.nu p₀ * S.nu p₁ *
               upperRosserBoundaryChainsFixedDepthDensity S.nu
                 (D ⌈/⌉ (p₀ * p₁)) q
-                ((Z.filter (fun p => q < p)).filter (fun p => p < p₁)) k)) = _
-  simp_rw [Finset.mul_sum]
+                ((Z.filter (λ p => q < p)).filter (λ p => p < p₁)) k)) = _
+  simp_rw [mulSum]
   calc
     _ = ∑ p₀ ∈ Z,
-          ∑ q ∈ Z.filter (fun q => q < p₀),
-            ∑ p₁ ∈ (Z.filter (fun p => q < p)).filter
-                (fun p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
+          ∑ q ∈ Z.filter (λ q => q < p₀),
+            ∑ p₁ ∈ (Z.filter (λ p => q < p)).filter
+                (λ p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
               S.nu q * sourceDiscreteEuler S q *
                 (S.nu p₀ * S.nu p₁ *
                   upperRosserBoundaryChainsFixedDepthDensity S.nu
                     (D ⌈/⌉ (p₀ * p₁)) q
-                    ((Z.filter (fun p => q < p)).filter (fun p => p < p₁)) k) := by
+                    ((Z.filter (λ p => q < p)).filter (λ p => p < p₁)) k) := by
           apply Finset.sum_comm'
           intro q p₀
-          simp only [Finset.mem_filter]
+          simp only [inFilt]
           tauto
     _ = ∑ p₀ ∈ Z,
-          ∑ p₁ ∈ Z.filter (fun p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
-            ∑ q ∈ Z.filter (fun q => q < p₁),
+          ∑ p₁ ∈ Z.filter (λ p₁ => p₁ < p₀ ∧ p₀ ^ 3 < D),
+            ∑ q ∈ Z.filter (λ q => q < p₁),
               S.nu q * sourceDiscreteEuler S q *
                 (S.nu p₀ * S.nu p₁ *
                   upperRosserBoundaryChainsFixedDepthDensity S.nu
                     (D ⌈/⌉ (p₀ * p₁)) q
-                    ((Z.filter (fun p => q < p)).filter (fun p => p < p₁)) k) := by
-          apply Finset.sum_congr rfl
+                    ((Z.filter (λ p => q < p)).filter (λ p => p < p₁)) k) := by
+          apply sumEq rfl
           intro p₀ hp₀
           apply Finset.sum_comm'
           intro q p₁
           constructor
           · intro h
             rcases h with ⟨hq, hp₁⟩
-            have hq' := Finset.mem_filter.mp hq
-            have hp₁' := Finset.mem_filter.mp hp₁
-            have hp₁base := Finset.mem_filter.mp hp₁'.1
-            exact ⟨Finset.mem_filter.mpr ⟨hq'.1, hp₁base.2⟩,
-              Finset.mem_filter.mpr ⟨hp₁base.1, hp₁'.2⟩⟩
+            have hq' := inFilt.mp hq
+            have hp₁' := inFilt.mp hp₁
+            have hp₁base := inFilt.mp hp₁'.1
+            exact ⟨inFilt.mpr ⟨hq'.1, hp₁base.2⟩,
+              inFilt.mpr ⟨hp₁base.1, hp₁'.2⟩⟩
           · intro h
             rcases h with ⟨hq, hp₁⟩
-            have hq' := Finset.mem_filter.mp hq
-            have hp₁' := Finset.mem_filter.mp hp₁
-            exact ⟨Finset.mem_filter.mpr ⟨hq'.1, hq'.2.trans hp₁'.2.1⟩,
-              Finset.mem_filter.mpr
-                ⟨Finset.mem_filter.mpr ⟨hp₁'.1, hq'.2⟩, hp₁'.2⟩⟩
-    _ = ∑ p₀ ∈ Z.filter (fun p => p ^ 3 < D),
+            have hq' := inFilt.mp hq
+            have hp₁' := inFilt.mp hp₁
+            exact ⟨inFilt.mpr ⟨hq'.1, hq'.2.trans hp₁'.2.1⟩,
+              inFilt.mpr
+                ⟨inFilt.mpr ⟨hp₁'.1, hq'.2⟩, hp₁'.2⟩⟩
+    _ = ∑ p₀ ∈ Z.filter (λ p => p ^ 3 < D),
           S.nu p₀ * ∑ p₁ ∈ suzukiSupportedBelow S p₀,
             S.nu p₁ *
               (∑ q ∈ suzukiSupportedBelow S p₁,
                 S.nu q * sourceDiscreteEuler S q *
                   upperRosserBoundaryChainsFixedDepthDensity S.nu
                     (D ⌈/⌉ (p₀ * p₁)) q
-                    ((suzukiSupportedBelow S p₁).filter (fun p => q < p)) k) := by
-          rw [Finset.sum_filter]
-          simp_rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
+                    ((suzukiSupportedBelow S p₁).filter (λ p => q < p)) k) := by
+          rw [sumFilt]
+          simp_rw [mulSum]
+          apply sumEq rfl
           intro p₀ hp₀
-          have hp₀z : p₀ < z := (Finset.mem_filter.mp hp₀).2
+          have hp₀z : p₀ < z := (inFilt.mp hp₀).2
           by_cases hcut : p₀ ^ 3 < D
           · rw [if_pos hcut]
-            apply Finset.sum_congr
+            apply sumEq
             · ext p₁
-              simp only [Z, suzukiSupportedBelow, Finset.mem_filter]
+              simp only [Z, suzukiSupportedBelow, inFilt]
               constructor
               · rintro ⟨⟨hp₁S, hp₁z⟩, hp₁p₀, _⟩
                 exact ⟨hp₁S, hp₁p₀⟩
@@ -6466,11 +6470,11 @@ private theorem upperSuzukiUnnormalizedLayer_succ
                 exact ⟨⟨hp₁S, hp₁p₀.trans hp₀z⟩,
                   hp₁p₀, hcut⟩
             · intro p₁ hp₁
-              have hp₁p₀ : p₁ < p₀ := (Finset.mem_filter.mp hp₁).2
+              have hp₁p₀ : p₁ < p₀ := (inFilt.mp hp₁).2
               have hp₁z : p₁ < z := hp₁p₀.trans hp₀z
-              apply Finset.sum_congr
+              apply sumEq
               · ext q
-                simp only [Z, suzukiSupportedBelow, Finset.mem_filter]
+                simp only [Z, suzukiSupportedBelow, inFilt]
                 constructor
                 · rintro ⟨⟨hqS, hqz⟩, hqp₁⟩
                   exact ⟨hqS, hqp₁⟩
@@ -6479,10 +6483,10 @@ private theorem upperSuzukiUnnormalizedLayer_succ
                     hqp₁⟩
               · intro q hq
                 have hcarrier :
-                    (Z.filter (fun p => q < p)).filter (fun p => p < p₁) =
-                      (suzukiSupportedBelow S p₁).filter (fun p => q < p) := by
+                    (Z.filter (λ p => q < p)).filter (λ p => p < p₁) =
+                      (suzukiSupportedBelow S p₁).filter (λ p => q < p) := by
                   ext p
-                  simp only [Z, suzukiSupportedBelow, Finset.mem_filter]
+                  simp only [Z, suzukiSupportedBelow, inFilt]
                   constructor
                   · rintro ⟨⟨⟨hpS, hpz⟩, hqp⟩, hpp₁⟩
                     exact ⟨⟨hpS, hpp₁⟩, hqp⟩
@@ -6491,17 +6495,17 @@ private theorem upperSuzukiUnnormalizedLayer_succ
                 rw [hcarrier]
                 ring
           · rw [if_neg hcut]
-            apply Finset.sum_eq_zero
+            apply sumZero
             intro p₁ hp₁
-            exact False.elim (hcut (Finset.mem_filter.mp hp₁).2.2)
+            exact False.elim (hcut (inFilt.mp hp₁).2.2)
     _ = _ := by
-          simp_rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
+          simp_rw [mulSum]
+          apply sumEq rfl
           intro p₀ hp₀
-          apply Finset.sum_congr rfl
+          apply sumEq rfl
           intro p₁ hp₁
           rfl
-theorem suzukiSourceV_odd_eq_upperSuzukiUnnormalizedLayer
+lemma suzukiSourceV_odd_eq_upperSuzukiUnnormalizedLayer
     (S : BoundingSieve) (D z k : ℕ) (hD : 1 < D) :
     suzukiSourceV S (2 * k + 1) D z =
       upperSuzukiUnnormalizedLayer S D z k := by
@@ -6509,44 +6513,44 @@ theorem suzukiSourceV_odd_eq_upperSuzukiUnnormalizedLayer
   | zero =>
       classical
       rw [show 2 * 0 + 1 = 1 by omega, suzukiSourceV_one]
-      change (∑ q ∈ (suzukiSupportedBelow S z).filter (fun q => D ≤ q ^ 3),
+      change (∑ q ∈ (suzukiSupportedBelow S z).filter (λ q => D ≤ q ^ 3),
           S.nu q * sourceDiscreteEuler S q) =
         ∑ q ∈ suzukiSupportedBelow S z,
           S.nu q * sourceDiscreteEuler S q *
             upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-              ((suzukiSupportedBelow S z).filter (fun p => q < p)) 0
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
+              ((suzukiSupportedBelow S z).filter (λ p => q < p)) 0
+      rw [sumFilt]
+      apply sumEq rfl
       intro q hq
       have hqprime : q.Prime :=
-        Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1
+        primeFac (inFilt.mp hq).1
       rw [upperRosserBoundaryChainsFixedDepthDensity_zero S.nu hD
         (by simp) hqprime]
       · by_cases hcube : D ≤ q ^ 3 <;> simp [hcube]
       · intro p hp
-        exact (Finset.mem_filter.mp hp).2.le
+        exact (inFilt.mp hp).2.le
   | succ k ih =>
       rw [show 2 * (k + 1) + 1 = (2 * k + 2) + 1 by omega,
         suzukiSourceV_odd_succ_eq_upper_only S (by omega)
           (show Odd (2 * k + 3) from ⟨k + 1, by omega⟩)]
       rw [upperSuzukiUnnormalizedLayer_succ]
-      apply Finset.sum_congr rfl
+      apply sumEq rfl
       intro p₀ hp₀
-      apply congrArg (fun x : ℝ => S.nu p₀ * x)
+      apply congrArg (λ x : ℝ => S.nu p₀ * x)
       rw [suzukiSourceV_succ_eq_unrestricted S (by omega)
         (by
           intro hodd
           exact (Nat.not_odd_iff_even.mpr
             (show Even (2 * k + 2) from ⟨k + 1, by omega⟩) hodd).elim)]
-      apply Finset.sum_congr rfl
+      apply sumEq rfl
       intro p₁ hp₁
-      have hp₀pos : 0 < p₀ := (Nat.prime_of_mem_primeFactors
-        (Finset.mem_filter.mp (Finset.mem_filter.mp hp₀).1).1).pos
-      have hp₁prime : p₁.Prime := Nat.prime_of_mem_primeFactors
-        (Finset.mem_filter.mp hp₁).1
+      have hp₀pos : 0 < p₀ := (primeFac
+        (inFilt.mp (inFilt.mp hp₀).1).1).pos
+      have hp₁prime : p₁.Prime := primeFac
+        (inFilt.mp hp₁).1
       have hDres : 1 < (D ⌈/⌉ p₀) ⌈/⌉ p₁ := by
-        have hcut : p₀ ^ 3 < D := (Finset.mem_filter.mp hp₀).2
-        have hp₁p₀ : p₁ < p₀ := (Finset.mem_filter.mp hp₁).2
+        have hcut : p₀ ^ 3 < D := (inFilt.mp hp₀).2
+        have hp₁p₀ : p₁ < p₀ := (inFilt.mp hp₁).2
         have hle : p₀ ≤ (D ⌈/⌉ p₀) ⌈/⌉ p₁ := by
           by_contra hn
           have hc : (D ⌈/⌉ p₀) ⌈/⌉ p₁ < p₀ := Nat.lt_of_not_ge hn
@@ -6557,7 +6561,7 @@ theorem suzukiSourceV_odd_eq_upperSuzukiUnnormalizedLayer
         exact hp₁prime.one_lt.trans_le (hp₁p₀.le.trans hle)
       rw [ih ((D ⌈/⌉ p₀) ⌈/⌉ p₁) p₁ hDres,
         h2Sieve_upper_ceilDiv_ceilDiv_eq hp₀pos hp₁prime.pos]
-theorem suzukiActualT_odd_eq_sum_upperSuzukiUnnormalizedLayers
+lemma suzukiActualT_odd_eq_sum_upperSuzukiUnnormalizedLayers
     (S : BoundingSieve) (D z m : ℕ) (hD : 1 < D) :
     suzukiActualT S (2 * m + 1) D z =
       ∑ k ∈ Finset.range (m + 1), upperSuzukiUnnormalizedLayer S D z k := by
@@ -6575,7 +6579,7 @@ theorem suzukiActualT_odd_eq_sum_upperSuzukiUnnormalizedLayers
           suzukiSourceV_odd_eq_upperSuzukiUnnormalizedLayer S D z (m + 1) hD
       rw [hlayer, ih]
       simpa only [add_comm] using (Finset.sum_range_succ
-        (fun k => upperSuzukiUnnormalizedLayer S D z k) (m + 1)).symm
+        (λ k => upperSuzukiUnnormalizedLayer S D z k) (m + 1)).symm
 end MathlibNt.SieveTheory
 end
 section
@@ -6583,25 +6587,25 @@ open scoped Classical BigOperators
 open Finset
 namespace MathlibNt.SieveTheory
 open LinearSieve SwitchingPrinciple
-private theorem upper_euler_product_split_at
+private lemma upper_euler_product_split_at
     (S : BoundingSieve) {q : ℕ} (hq : q ∈ S.prodPrimes.primeFactors) :
     (∏ p ∈ S.prodPrimes.primeFactors, (1 - S.nu p)) =
       sourceDiscreteEuler S q * (1 - S.nu q) *
-        ∏ p ∈ S.prodPrimes.primeFactors.filter (fun p => q < p),
+        ∏ p ∈ S.prodPrimes.primeFactors.filter (λ p => q < p),
           (1 - S.nu p) := by
   classical
   let P := S.prodPrimes.primeFactors
-  let L := P.filter (fun p => p < q)
-  let U := P.filter (fun p => q < p)
-  have hrest : P.filter (fun p => ¬p < q) = insert q U := by
+  let L := P.filter (λ p => p < q)
+  let U := P.filter (λ p => q < p)
+  have hrest : P.filter (λ p => ¬p < q) = insert q U := by
     ext p
-    simp only [P, U, Finset.mem_filter, Finset.mem_insert]
+    simp only [P, U, inFilt, inIns]
     constructor
     · rintro ⟨hpP, hpq⟩
       by_cases hpqeq : p = q
       · exact Or.inl hpqeq
       · exact Or.inr ⟨hpP,
-          Nat.lt_of_le_of_ne (Nat.le_of_not_gt hpq) (fun h => hpqeq h.symm)⟩
+          Nat.lt_of_le_of_ne (Nat.le_of_not_gt hpq) (λ h => hpqeq h.symm)⟩
     · rintro (rfl | ⟨hpP, hqp⟩)
       · exact ⟨hq, by omega⟩
       · exact ⟨hpP, by omega⟩
@@ -6609,55 +6613,55 @@ private theorem upper_euler_product_split_at
   calc
     (∏ p ∈ P, (1 - S.nu p)) =
         (∏ p ∈ L, (1 - S.nu p)) *
-          ∏ p ∈ P.filter (fun p => ¬p < q), (1 - S.nu p) :=
-      (Finset.prod_filter_mul_prod_filter_not P (fun p => p < q)
-        (fun p => 1 - S.nu p)).symm
+          ∏ p ∈ P.filter (λ p => ¬p < q), (1 - S.nu p) :=
+      (Finset.prod_filter_mul_prod_filter_not P (λ p => p < q)
+        (λ p => 1 - S.nu p)).symm
     _ = (∏ p ∈ L, (1 - S.nu p)) *
           ((1 - S.nu q) * ∏ p ∈ U, (1 - S.nu p)) := by
-      rw [hrest, Finset.prod_insert hqU]
+      rw [hrest, prodIns hqU]
     _ = sourceDiscreteEuler S q * (1 - S.nu q) *
-          ∏ p ∈ P.filter (fun p => q < p), (1 - S.nu p) := by
+          ∏ p ∈ P.filter (λ p => q < p), (1 - S.nu p) := by
       unfold sourceDiscreteEuler suzukiSupportedBelow
       ring
-private theorem upper_relative_depth_mul_fullEuler
+private lemma upper_relative_depth_mul_fullEuler
     (S : BoundingSieve) {D q k : ℕ}
     (hq : q ∈ S.prodPrimes.primeFactors) :
     (S.nu q / (1 - S.nu q)) *
         upperRosserBoundaryChainsFixedDepthRelativeDensity S.nu D q
-          (S.prodPrimes.primeFactors.filter (fun p => q < p)) k *
+          (S.prodPrimes.primeFactors.filter (λ p => q < p)) k *
         (∏ p ∈ S.prodPrimes.primeFactors, (1 - S.nu p)) =
       S.nu q * sourceDiscreteEuler S q *
         upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-          (S.prodPrimes.primeFactors.filter (fun p => q < p)) k := by
+          (S.prodPrimes.primeFactors.filter (λ p => q < p)) k := by
   have hqfactor : 1 - S.nu q ≠ 0 := h2Sieve_upper_euler_factor_ne_zero S hq
   have htailfactor :
-      (∏ p ∈ S.prodPrimes.primeFactors.filter (fun p => q < p),
+      (∏ p ∈ S.prodPrimes.primeFactors.filter (λ p => q < p),
         (1 - S.nu p)) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro p hp
-    exact h2Sieve_upper_euler_factor_ne_zero S (Finset.mem_filter.mp hp).1
+    exact h2Sieve_upper_euler_factor_ne_zero S (inFilt.mp hp).1
   unfold upperRosserBoundaryChainsFixedDepthRelativeDensity
   rw [upper_euler_product_split_at S hq]
   field_simp [hqfactor, htailfactor]
-private theorem upper_boundary_depth_sum_extend_to_support
+private lemma upper_boundary_depth_sum_extend_to_support
     (S : BoundingSieve) (D q : ℕ) :
     (∑ k ∈ Finset.range
-        ((S.prodPrimes.primeFactors.filter (fun p => q < p)).card + 1),
+        ((S.prodPrimes.primeFactors.filter (λ p => q < p)).card + 1),
       upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-        (S.prodPrimes.primeFactors.filter (fun p => q < p)) k) =
+        (S.prodPrimes.primeFactors.filter (λ p => q < p)) k) =
       ∑ k ∈ Finset.range (S.prodPrimes.primeFactors.card + 1),
         upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-          (S.prodPrimes.primeFactors.filter (fun p => q < p)) k := by
+          (S.prodPrimes.primeFactors.filter (λ p => q < p)) k := by
   apply Finset.sum_subset
   · apply Finset.range_mono
     exact Nat.add_le_add_right
-      (Finset.card_le_card (Finset.filter_subset (fun p => q < p)
+      (cardLe (Finset.filter_subset (λ p => q < p)
         S.prodPrimes.primeFactors)) 1
   · intro k hkBig hkSmall
     apply upperRosserBoundaryChainsFixedDepthDensity_eq_zero_of_card_lt
-    simp only [Finset.mem_range] at hkBig hkSmall
+    simp only [inRg] at hkBig hkSmall
     omega
-theorem mainSum_upperRosserWeight_eq_sieveProduct_add_suzukiActualT
+lemma mainSum_upperRosserWeight_eq_sieveProduct_add_suzukiActualT
     (S : BoundingSieve) (D z : ℕ) (hD : 1 < D)
     (hlevel : ∀ p ∈ S.prodPrimes.primeFactors, p < D)
     (hz : ∀ p ∈ S.prodPrimes.primeFactors, p < z) :
@@ -6668,44 +6672,44 @@ theorem mainSum_upperRosserWeight_eq_sieveProduct_add_suzukiActualT
   let P := S.prodPrimes.primeFactors
   let V := ∏ p ∈ P, (1 - S.nu p)
   have hprime : ∀ p ∈ P, p.Prime :=
-    fun p hp => Nat.prime_of_mem_primeFactors hp
+    λ p hp => primeFac hp
   have hfactor : ∀ p ∈ P, 1 - S.nu p ≠ 0 :=
-    fun _ hp => h2Sieve_upper_euler_factor_ne_zero S hp
+    λ _ hp => h2Sieve_upper_euler_factor_ne_zero S hp
   have hV : V ≠ 0 := Finset.prod_ne_zero_iff.mpr hfactor
   have hratio :=
     LinearSieve.upperRosserSetDensityRatio_eq_one_add_sum_relativeBoundaryDepths
       S.nu P hD hprime hlevel hfactor
   have hterm (q : ℕ) (hq : q ∈ P) :
       (S.nu q / (1 - S.nu q) *
-          ∑ k ∈ Finset.range ((P.filter (fun p => q < p)).card + 1),
+          ∑ k ∈ Finset.range ((P.filter (λ p => q < p)).card + 1),
             upperRosserBoundaryChainsFixedDepthRelativeDensity S.nu D q
-              (P.filter (fun p => q < p)) k) * V =
+              (P.filter (λ p => q < p)) k) * V =
         S.nu q * sourceDiscreteEuler S q *
           ∑ k ∈ Finset.range (P.card + 1),
             upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-              (P.filter (fun p => q < p)) k := by
+              (P.filter (λ p => q < p)) k := by
     calc
       (S.nu q / (1 - S.nu q) *
-          ∑ k ∈ Finset.range ((P.filter (fun p => q < p)).card + 1),
+          ∑ k ∈ Finset.range ((P.filter (λ p => q < p)).card + 1),
             upperRosserBoundaryChainsFixedDepthRelativeDensity S.nu D q
-              (P.filter (fun p => q < p)) k) * V =
-          ∑ k ∈ Finset.range ((P.filter (fun p => q < p)).card + 1),
+              (P.filter (λ p => q < p)) k) * V =
+          ∑ k ∈ Finset.range ((P.filter (λ p => q < p)).card + 1),
             (S.nu q / (1 - S.nu q)) *
               upperRosserBoundaryChainsFixedDepthRelativeDensity S.nu D q
-                (P.filter (fun p => q < p)) k * V := by
-            rw [Finset.mul_sum, Finset.sum_mul]
-      _ = ∑ k ∈ Finset.range ((P.filter (fun p => q < p)).card + 1),
+                (P.filter (λ p => q < p)) k * V := by
+            rw [mulSum, Finset.sum_mul]
+      _ = ∑ k ∈ Finset.range ((P.filter (λ p => q < p)).card + 1),
             S.nu q * sourceDiscreteEuler S q *
               upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-                (P.filter (fun p => q < p)) k := by
-            apply Finset.sum_congr rfl
+                (P.filter (λ p => q < p)) k := by
+            apply sumEq rfl
             intro k hk
             exact upper_relative_depth_mul_fullEuler S hq
       _ = S.nu q * sourceDiscreteEuler S q *
           ∑ k ∈ Finset.range (P.card + 1),
             upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-              (P.filter (fun p => q < p)) k := by
-            rw [← Finset.mul_sum,
+              (P.filter (λ p => q < p)) k := by
+            rw [← mulSum,
               upper_boundary_depth_sum_extend_to_support S D q]
   have hdensity :
       LinearSieve.upperRosserSetDensitySum S.nu D P =
@@ -6713,43 +6717,43 @@ theorem mainSum_upperRosserWeight_eq_sieveProduct_add_suzukiActualT
           S.nu q * sourceDiscreteEuler S q *
             ∑ k ∈ Finset.range (P.card + 1),
               upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-                (P.filter (fun p => q < p)) k := by
+                (P.filter (λ p => q < p)) k := by
     calc
       LinearSieve.upperRosserSetDensitySum S.nu D P =
           (LinearSieve.upperRosserSetDensitySum S.nu D P / V) * V :=
         (div_mul_cancel₀ _ hV).symm
       _ = (1 + ∑ q ∈ P,
           (S.nu q / (1 - S.nu q)) *
-            ∑ k ∈ Finset.range ((P.filter (fun p => q < p)).card + 1),
+            ∑ k ∈ Finset.range ((P.filter (λ p => q < p)).card + 1),
               upperRosserBoundaryChainsFixedDepthRelativeDensity S.nu D q
-                (P.filter (fun p => q < p)) k) * V := by rw [hratio]
+                (P.filter (λ p => q < p)) k) * V := by rw [hratio]
       _ = V + ∑ q ∈ P,
           S.nu q * sourceDiscreteEuler S q *
             ∑ k ∈ Finset.range (P.card + 1),
               upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-                (P.filter (fun p => q < p)) k := by
+                (P.filter (λ p => q < p)) k := by
         rw [add_mul, one_mul, Finset.sum_mul]
         congr 1
-        apply Finset.sum_congr rfl
+        apply sumEq rfl
         intro q hq
         exact hterm q hq
   have hsupport : suzukiSupportedBelow S z = P := by
     ext p
-    simp only [suzukiSupportedBelow, P, Finset.mem_filter]
+    simp only [suzukiSupportedBelow, P, inFilt]
     constructor
-    · exact fun hp => hp.1
-    · exact fun hp => ⟨hp, hz p hp⟩
+    · exact λ hp => hp.1
+    · exact λ hp => ⟨hp, hz p hp⟩
   have hboundary :
       (∑ q ∈ P,
         S.nu q * sourceDiscreteEuler S q *
           ∑ k ∈ Finset.range (P.card + 1),
             upperRosserBoundaryChainsFixedDepthDensity S.nu D q
-              (P.filter (fun p => q < p)) k) =
+              (P.filter (λ p => q < p)) k) =
         ∑ k ∈ Finset.range (P.card + 1),
           upperSuzukiUnnormalizedLayer S D z k := by
-    simp_rw [Finset.mul_sum]
+    simp_rw [mulSum]
     rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    apply sumEq rfl
     intro k hk
     unfold upperSuzukiUnnormalizedLayer
     rw [hsupport]
@@ -6783,15 +6787,15 @@ private noncomputable def regular (F : Bool → ℝ → ℝ) : Prop :=
   (∀ b, Tendsto (W F b) atTop (𝓝 0)) ∧
   (∀ b, ∃ C≥(0:ℝ), ∀ᶠ s in atTop, |F b s|≤C*exp (-s))
 private noncomputable def P (S : BoundingSieve) := S.prodPrimes.primeFactors
-private noncomputable def V (S : BoundingSieve) (s : ℝ) := ∏ p ∈ (P S).filter (fun p : ℕ => (p:ℝ)<s), (1-S.nu p)
-private noncomputable def v (S : BoundingSieve) : ℕ → ℕ → ℕ → ℝ := Nat.rec (fun _ _ => 0) (fun n f D z =>
-  ∑ p ∈ ((P S).filter (·<z)).filter (fun p => if n=0 then D≤p^3 else
+private noncomputable def V (S : BoundingSieve) (s : ℝ) := ∏ p ∈ (P S).filter (λ p : ℕ => (p:ℝ)<s), (1-S.nu p)
+private noncomputable def v (S : BoundingSieve) : ℕ → ℕ → ℕ → ℝ := Nat.rec (λ _ _ => 0) (λ n f D z =>
+  ∑ p ∈ ((P S).filter (·<z)).filter (λ p => if n=0 then D≤p^3 else
     D≤p^(n+3) ∧ (Odd (n+1) → p^3<D)), S.nu p*(if n=0 then V S p else f (D ⌈/⌉ p) p))
 private noncomputable def T (S : BoundingSieve) (N D z : ℕ) :=
-  ∑ n∈(range (N+1)).filter (fun n => 1≤n ∧ n%2=N%2), v S n D z
+  ∑ n∈(range (N+1)).filter (λ n => 1≤n ∧ n%2=N%2), v S n D z
 private noncomputable def dim (S : BoundingSieve) (K : ℝ) : Prop := ∀ x y : ℝ, 2≤x → x≤y →
-  (∏ p ∈ (P S).filter (fun p : ℕ => x≤(p:ℝ) ∧ (p:ℝ)<y), (1-S.nu p)⁻¹)≤log y/log x*(1+K/log x)
-private noncomputable def L : ℕ → ℝ → ℝ := Nat.rec (fun _ => 0) (fun n f s =>
+  (∏ p ∈ (P S).filter (λ p : ℕ => x≤(p:ℝ) ∧ (p:ℝ)<y), (1-S.nu p)⁻¹)≤log y/log x*(1+K/log x)
+private noncomputable def L : ℕ → ℝ → ℝ := Nat.rec (λ _ => 0) (λ n f s =>
   if n=0 then s⁻¹*(3-min s 3) else s⁻¹*∫ t in
   min (max s (2+(((n+1)%2:ℕ):ℝ))) (2+((n+1:ℕ):ℝ))..(2+((n+1:ℕ):ℝ)), f (t-1))
 private noncomputable def J (N : ℕ) (s : ℝ) : ℝ := ∑ n∈Icc 1 N, if n%2=N%2 then L n s else 0
@@ -6806,7 +6810,7 @@ private noncomputable def R (b : Bool) (S : BoundingSieve) (D : ℝ) := ∑ t∈
     U.card%2=(if b then 1 else 0) → ((U.prod id:ℕ):ℝ)*(p:ℝ)^2<D)
     then (-1:ℝ)^t.card else 0)*∏ p∈t,S.nu p
 
-private theorem v_eq (S : BoundingSieve) (n : ℕ) : ∀ D z, v S n D z = suzukiSourceV S n D z := by
+private lemma v_eq (S : BoundingSieve) (n : ℕ) : ∀ D z, v S n D z = suzukiSourceV S n D z := by
   have hV (z : ℕ) : V S z = sourceDiscreteEuler S z := by
     unfold V P sourceDiscreteEuler suzukiSupportedBelow
     simp only [Nat.cast_lt]
@@ -6818,16 +6822,16 @@ private theorem v_eq (S : BoundingSieve) (n : ℕ) : ∀ D z, v S n D z = suzuki
     | zero => simp [v,suzukiSourceV_one,hV,P,suzukiSupportedBelow]
     | succ n =>
       simp only [v,Nat.succ_ne_zero,if_false,suzukiSourceV,suzukiSourceOuterCarrier,P]
-      apply Finset.sum_congr rfl
+      apply sumEq rfl
       intro p hp
       exact congrArg (S.nu p * ·) (ih (D ⌈/⌉ p) p)
 
-private theorem actual_eq (S : BoundingSieve) (N D z : ℕ) : T S N D z = suzukiActualT S N D z := by
+private lemma actual_eq (S : BoundingSieve) (N D z : ℕ) : T S N D z = suzukiActualT S N D z := by
   rw [suzukiActualT_eq_parity_sum]
   unfold T suzukiActualParityCarrier
-  exact Finset.sum_congr rfl (fun n _ => v_eq S n D z)
+  exact sumEq rfl (λ n _ => v_eq S n D z)
 
-private theorem L_eq (n : ℕ) : ∀ s : ℝ, L n s = suzukiLayer 1 2 n s := by
+private lemma L_eq (n : ℕ) : ∀ s : ℝ, L n s = suzukiLayer 1 2 n s := by
   induction n with
   | zero => intro s; rfl
   | succ k ih =>
@@ -6842,49 +6846,49 @@ private theorem L_eq (n : ℕ) : ∀ s : ℝ, L n s = suzukiLayer 1 2 n s := by
           L (n+1) (t-1)) = _
       rw [suzukiLayer_succ_succ]
       simp only [recursionLower,sourceEpsilon,dPowDensity,sub_self,Real.rpow_zero,Real.rpow_one,
-        one_mul,mul_one,Nat.cast_add,Nat.cast_ofNat]
+        one_mul,mul_one,castAdd,castN]
       apply congrArg (s⁻¹ * ·)
-      exact intervalIntegral.integral_congr (fun t _ => ih (t-1))
+      exact intervalIntegral.integral_congr (λ t _ => ih (t-1))
 
-private theorem J_eq (N : ℕ) (s : ℝ) : J N s = finiteSourceLayer 1 2 N s := by
+private lemma J_eq (N : ℕ) (s : ℝ) : J N s = finiteSourceLayer 1 2 N s := by
   unfold J finiteSourceLayer
-  exact Finset.sum_congr rfl (fun n _ => by rw [L_eq])
+  exact sumEq rfl (λ n _ => by rw [L_eq])
 
-private theorem nu_bounds (S : BoundingSieve) {p : ℕ} (hp : p ∈ P S) :
+private lemma nu_bounds (S : BoundingSieve) {p : ℕ} (hp : p ∈ P S) :
     0 ≤ S.nu p ∧ S.nu p < 1 := by
   have h := Nat.mem_primeFactors.mp hp
   exact ⟨(S.nu_pos_of_prime p h.1 h.2.1).le, S.nu_lt_one_of_prime p h.1 h.2.1⟩
 
-private theorem V_nonneg (S : BoundingSieve) (z : ℝ) : 0 ≤ V S z :=
-  prod_nonneg fun p hp => sub_nonneg.mpr (nu_bounds S (mem_filter.mp hp).1).2.le
+private lemma V_nonneg (S : BoundingSieve) (z : ℝ) : 0 ≤ V S z :=
+  prod_nonneg λ p hp => sub_nonneg.mpr (nu_bounds S (mem_filter.mp hp).1).2.le
 
-private theorem v_nonneg (S : BoundingSieve) (n : ℕ) : ∀ D z, 0 ≤ v S n D z := by
+private lemma v_nonneg (S : BoundingSieve) (n : ℕ) : ∀ D z, 0 ≤ v S n D z := by
   induction n with
   | zero => intro D z; exact le_rfl
   | succ n ih =>
     intro D z
-    change 0 ≤ ∑ p ∈ ((P S).filter (·<z)).filter (fun p => if n=0 then D≤p^3 else
+    change 0 ≤ ∑ p ∈ ((P S).filter (·<z)).filter (λ p => if n=0 then D≤p^3 else
       D≤p^(n+3) ∧ (Odd (n+1) → p^3<D)), S.nu p*(if n=0 then V S p else v S n (D ⌈/⌉ p) p)
     apply sum_nonneg
     intro p hp
-    apply mul_nonneg (nu_bounds S (mem_filter.mp (mem_filter.mp hp).1).1).1
+    apply mulNN (nu_bounds S (mem_filter.mp (mem_filter.mp hp).1).1).1
     split
     · exact V_nonneg S _
     · exact ih _ _
 
-private theorem T_nonneg (S : BoundingSieve) (N D z : ℕ) : 0 ≤ T S N D z :=
-  sum_nonneg fun n _ => v_nonneg S n D z
+private lemma T_nonneg (S : BoundingSieve) (N D z : ℕ) : 0 ≤ T S N D z :=
+  sum_nonneg λ n _ => v_nonneg S n D z
 
-private theorem V_eq_of_cutoff (S : BoundingSieve) {z : ℝ} (hcut : ∀ p ∈ P S, (p:ℝ)<z) :
+private lemma V_eq_of_cutoff (S : BoundingSieve) {z : ℝ} (hcut : ∀ p ∈ P S, (p:ℝ)<z) :
     V S z = ∏ p ∈ P S, (1-S.nu p) :=
-  congrArg (fun B : Finset ℕ => ∏ p ∈ B, (1-S.nu p)) (filter_eq_self.mpr hcut)
+  congrArg (λ B : Finset ℕ => ∏ p ∈ B, (1-S.nu p)) (filter_eq_self.mpr hcut)
 
-private theorem rosser_upper_identity (S : BoundingSieve) {D z : ℝ}
+private lemma rosser_upper_identity (S : BoundingSieve) {D z : ℝ}
     (hD : 1 < D) (hzD : z ≤ D) (hcut : ∀ p ∈ P S, (p:ℝ)<z) :
     R true S D = V S z + T S (2*(P S).card+1) ⌈D⌉₊ ⌈z⌉₊ := by
-  have hD2 : 1 < ⌈D⌉₊ := Nat.lt_ceil.mpr (by simpa using hD)
+  have hD2 : 1 < ⌈D⌉₊ := ltCeil.mpr (by simpa using hD)
   have he := mainSum_upperRosserWeight_eq_sieveProduct_add_suzukiActualT S ⌈D⌉₊ ⌈z⌉₊ hD2
-    (fun p hp => Nat.lt_ceil.mpr ((hcut p hp).trans_le hzD)) (fun p hp => Nat.lt_ceil.mpr (hcut p hp))
+    (λ p hp => ltCeil.mpr ((hcut p hp).trans_le hzD)) (λ p hp => ltCeil.mpr (hcut p hp))
   rw [LinearSieve.mainSum_upperRosserWeight_eq_setDensitySum] at he
   rw [V_eq_of_cutoff S hcut,actual_eq]
   change _ = AnalyticNumberTheory.Sieve.sieveProductPrimeFactors S +
@@ -6895,14 +6899,14 @@ private theorem rosser_upper_identity (S : BoundingSieve) {D z : ℝ}
   intro t _
   have hp (n : ℕ) : n%2=1 ↔ ¬Even n := by rw [Nat.even_iff]; omega
   simp only [if_true, hp, LinearSieve.upperRosserSetWeight, LinearSieve.UpperRosserAdmissibleSet,
-    Nat.lt_ceil, Nat.cast_mul, Nat.cast_pow, neg_one_pow_eq_ite]
+    ltCeil, Nat.cast_mul, Nat.cast_pow, neg_one_pow_eq_ite]
 
-private theorem rosser_lower_identity (S : BoundingSieve) {D z : ℝ}
+private lemma rosser_lower_identity (S : BoundingSieve) {D z : ℝ}
     (hD : 1 < D) (hzD : z ≤ D) (hcut : ∀ p ∈ P S, (p:ℝ)<z) :
     R false S D = V S z - T S (2*(P S).card+2) ⌈D⌉₊ ⌈z⌉₊ := by
-  have hD2 : 1 < ⌈D⌉₊ := Nat.lt_ceil.mpr (by simpa using hD)
+  have hD2 : 1 < ⌈D⌉₊ := ltCeil.mpr (by simpa using hD)
   have hcarrier : suzukiSupportedBelow S ⌈z⌉₊ = P S :=
-    filter_eq_self.mpr (fun p hp => Nat.lt_ceil.mpr (hcut p hp))
+    filter_eq_self.mpr (λ p hp => ltCeil.mpr (hcut p hp))
   have he := lowerRosserSetDensitySum_eq_euler_sub_suzukiActualT_all_supported S hD2 (Nat.ceil_mono hzD)
   unfold sourceDiscreteEuler at he
   rw [hcarrier, mul_add, mul_one] at he
@@ -6911,13 +6915,13 @@ private theorem rosser_lower_identity (S : BoundingSieve) {D z : ℝ}
   apply sum_congr rfl
   intro t _
   simp only [Bool.false_eq_true, if_false, ← Nat.even_iff, LinearSieve.lowerRosserSetWeight,
-    LinearSieve.LowerRosserAdmissibleSet, Nat.lt_ceil, Nat.cast_mul, Nat.cast_pow, neg_one_pow_eq_ite]
+    LinearSieve.LowerRosserAdmissibleSet, ltCeil, Nat.cast_mul, Nat.cast_pow, neg_one_pow_eq_ite]
 
 private noncomputable def Fjr (b : Bool) : ℝ → ℝ :=
-  JR.jr1965Section13HatLayers.T (if b then .plus else .minus)
+  JurkatRichert1965ChenGammaOneQOne.jr1965Section13HatLayers.T (if b then .plus else .minus)
 
-private theorem Fjr_regular : reg Fjr := by
-  have h := JR.jr1965Section13HatSourceContract
+private lemma Fjr_regular : reg Fjr := by
+  have h := JurkatRichert1965ChenGammaOneQOne.jr1965Section13HatSourceContract
   intro b
   cases b
   · refine ⟨h.continuous .minus,h.positive .minus,?_,h.dde .minus, h.weighted_tendsto_zero .minus,h.t5 .minus⟩
@@ -6931,7 +6935,7 @@ private theorem Fjr_regular : reg Fjr := by
     norm_num [weightedHat] at hval
     exact hval
 
-private theorem Fjr_decay (N : ℕ) {s : ℝ} (hs : 2 ≤ s) :
+private lemma Fjr_decay (N : ℕ) {s : ℝ} (hs : 2 ≤ s) :
     s * Fjr (decide (Odd N)) s ≤ jrHatDecayConstant * exp (-s) := by
   have h := jr_hat_mul_coordinate_le_exp (ErrorSign.ofDepth N) hs
   rcases Nat.even_or_odd N with hEven | hOdd
@@ -6942,17 +6946,17 @@ private theorem Fjr_decay (N : ℕ) {s : ℝ} (hs : 2 ≤ s) :
   · simpa only [Fjr,decide_eq_true hOdd,if_true,ErrorSign.ofDepth_of_odd hOdd] using h
 
 set_option maxHeartbeats 3000000 in
-theorem packedRosserTransfer :
+lemma packedRosserTransfer :
   let P (S : BoundingSieve) := S.prodPrimes.primeFactors
-  let V S (s : ℝ) := ∏ p ∈ (P S).filter (fun p : ℕ => (p:ℝ)<s), (1-S.nu p)
-  let v (S : BoundingSieve) : ℕ → ℕ → ℕ → ℝ := Nat.rec (fun _ _ => 0) (fun n f D z =>
-    ∑ p ∈ ((P S).filter (·<z)).filter (fun p => if n=0 then D≤p^3 else
+  let V S (s : ℝ) := ∏ p ∈ (P S).filter (λ p : ℕ => (p:ℝ)<s), (1-S.nu p)
+  let v (S : BoundingSieve) : ℕ → ℕ → ℕ → ℝ := Nat.rec (λ _ _ => 0) (λ n f D z =>
+    ∑ p ∈ ((P S).filter (·<z)).filter (λ p => if n=0 then D≤p^3 else
       D≤p^(n+3) ∧ (Odd (n+1) → p^3<D)), S.nu p*(if n=0 then V S p else f (D ⌈/⌉ p) p))
   let T S N D z :=
-    ∑ n∈(range (N+1)).filter (fun n => 1≤n ∧ n%2=N%2), v S n D z
+    ∑ n∈(range (N+1)).filter (λ n => 1≤n ∧ n%2=N%2), v S n D z
   let dim S K := ∀ x y : ℝ, 2≤x → x≤y →
-    (∏ p ∈ (P S).filter (fun p : ℕ => x≤(p:ℝ) ∧ (p:ℝ)<y), (1-S.nu p)⁻¹)≤log y/log x*(1+K/log x)
-  let L : ℕ → ℝ → ℝ := Nat.rec (fun _ => 0) (fun n f s =>
+    (∏ p ∈ (P S).filter (λ p : ℕ => x≤(p:ℝ) ∧ (p:ℝ)<y), (1-S.nu p)⁻¹)≤log y/log x*(1+K/log x)
+  let L : ℕ → ℝ → ℝ := Nat.rec (λ _ => 0) (λ n f s =>
     if n=0 then s⁻¹*(3-min s 3) else s⁻¹*∫ t in
     min (max s (2+(((n+1)%2:ℕ):ℝ))) (2+((n+1:ℕ):ℝ))..(2+((n+1:ℕ):ℝ)), f (t-1))
   let J N s := ∑ n∈Icc 1 N, if n%2=N%2 then L n s else 0
@@ -6980,7 +6984,7 @@ theorem packedRosserTransfer :
   obtain ⟨B,hB,hBound⟩ := hMoving Fjr Fjr_regular
   obtain ⟨A,hA,hLayers⟩ := exists_jr_finiteSourceLayer_exp_bound
   let C := max A (B*jrHatDecayConstant)
-  have hC : 0<C := hA.trans_le (le_max_left _ _)
+  have hC : 0<C := hA.trans_le (maxL _ _)
   refine ⟨C,hC,?_⟩
   intro S K hK hdim D z hD hz hzD hcut
   intro hs hbudget hlog b
@@ -6988,14 +6992,14 @@ theorem packedRosserTransfer :
   let s := log (r:ℝ)/log z
   let N := 2*(P S).card+(if b then 1 else 2)
   let E := exp (sqrt K)*(log (r:ℝ))^(-(1/3:ℝ))
-  have hr : 2≤r := Nat.lt_ceil.mpr (by simpa using hD)
+  have hr : 2≤r := ltCeil.mpr (by simpa using hD)
   have hN : 1≤N := by dsimp only [N]; split <;> omega
   have hroot : (r:ℝ)^(1/s)=z := roundedSieveCoordinate_cutoff hD hz
-  have hz2 : 2≤⌈(r:ℝ)^(1/s)⌉₊ := hroot ▸ Nat.lt_ceil.mpr (by simpa using hz)
+  have hz2 : 2≤⌈(r:ℝ)^(1/s)⌉₊ := hroot ▸ ltCeil.mpr (by simpa using hz)
   have hlog0 : 0 ≤ log (r:ℝ) := (exp_pos 1).le.trans hlog
-  have hE0 : 0≤E := mul_nonneg (exp_pos _).le (rpow_nonneg hlog0 _)
+  have hE0 : 0≤E := mulNN (exp_pos _).le (rpow_nonneg hlog0 _)
   have hV : V S ⌈z⌉₊ = V S z := by
-    rw [V_eq_of_cutoff S hcut,V_eq_of_cutoff S (fun p hp => (hcut p hp).trans_le (Nat.le_ceil z))]
+    rw [V_eq_of_cutoff S hcut,V_eq_of_cutoff S (λ p hp => (hcut p hp).trans_le (leCeil z))]
   have hb : T S N r ⌈(r:ℝ)^(1/s)⌉₊ ≤ V S ⌈(r:ℝ)^(1/s)⌉₊*
       (J N s+B*exp (sqrt K)*s*Fjr (decide (Odd N)) s*(log (r:ℝ))^(-(1/3:ℝ))) :=
     hBound S K hK hdim N r hN hr s hs hbudget hlog hz2
@@ -7005,30 +7009,30 @@ theorem packedRosserTransfer :
     | false =>
       rw [rosser_lower_identity S hD hzD hcut]
       rw [show V S z-T S (2*(P S).card+2) r ⌈z⌉₊-V S z= -T S (2*(P S).card+2) r ⌈z⌉₊ by ring]
-      exact (abs_neg _).trans (abs_of_nonneg (T_nonneg _ _ _ _))
+      exact (abs_neg _).trans (absOfNN (T_nonneg _ _ _ _))
     | true =>
       rw [rosser_upper_identity S hD hzD hcut,add_sub_cancel_left]
-      exact abs_of_nonneg (T_nonneg _ _ _ _)
+      exact absOfNN (T_nonneg _ _ _ _)
   change |R b S D-V S z| ≤ V S z*min (J N s+C*exp (-s)*E) (C*exp (-s)*(1+E))
   rw [habs]
   have hcoef : B*(s*Fjr (decide (Odd N)) s) ≤ C*exp (-s) := by
     calc
-      _ ≤ B*(jrHatDecayConstant*exp (-s)) := mul_le_mul_of_nonneg_left (Fjr_decay N hs) hB.le
+      _ ≤ B*(jrHatDecayConstant*exp (-s)) := mulL (Fjr_decay N hs) hB.le
       _ = (B*jrHatDecayConstant)*exp (-s) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_pos _).le
+      _ ≤ _ := mulR (maxR _ _) (exp_pos _).le
   have hfirst : T S N r ⌈z⌉₊ ≤ V S z*(J N s+C*exp (-s)*E) := by
-    refine hb.trans (mul_le_mul_of_nonneg_left (add_le_add le_rfl ?_) (V_nonneg S _))
+    refine hb.trans (mulL (add_le_add le_rfl ?_) (V_nonneg S _))
     calc
       _ = (B*(s*Fjr (decide (Odd N)) s))*E := by dsimp [E]; ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hcoef hE0
+      _ ≤ _ := mulR hcoef hE0
   have hdom : s ∈ KappaOneModel.parityDomain 2 N := by
     unfold KappaOneModel.parityDomain
     split_ifs <;> simp only [Set.mem_Ioi,Set.mem_Ici] <;> linarith
   have hJ : J N s ≤ C*exp (-s) := by
     rw [J_eq]
-    exact (hLayers N s hN hs hdom).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
+    exact (hLayers N s hN hs hdom).trans (mulR (maxL _ _) (exp_pos _).le)
   have hsecond : T S N r ⌈z⌉₊ ≤ V S z*(C*exp (-s)*(1+E)) :=
-    hfirst.trans (mul_le_mul_of_nonneg_left (by linarith only [hJ]) (V_nonneg S _))
+    hfirst.trans (mulL (by linarith only [hJ]) (V_nonneg S _))
   by_cases hmin : J N s+C*exp (-s)*E ≤ C*exp (-s)*(1+E)
   · simpa only [min_eq_left hmin] using hfirst
   · simpa only [min_eq_right (le_of_not_ge hmin)] using hsecond

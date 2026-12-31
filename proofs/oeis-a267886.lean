@@ -43,11 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267886.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
     exact R m
-  · have e : ∀ B : ℤ⟦X⟧, B * ((1 - X) * (1 - 4 * X)) =
-        B - C 5 * (B * X ^ 1) + C 4 * (B * X ^ 2) := fun B => by simp only [map_ofNat]; ring
-    rw [e]
-    ext n
-    simp only [map_add, map_sub, ← map_ofNat (C : ℤ →+* ℤ⟦X⟧), coeff_C_mul,
-      coeff_mul_X_pow', coeff_C, coeff_one, coeff_X, coeff_mk]
-    rcases n with _ | _ | _ | _ | _ | n <;> try decide +kernel
-    simp [Nat.add_assoc, R n]
+  · ring_nf
+    ext (_|_|_|_|_|m) <;>
+      simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide +kernel
+    linarith [R m]

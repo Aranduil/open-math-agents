@@ -466,66 +466,39 @@ private theorem a_rec (m : ℕ) :
 private theorem gf :
     (1 - X) * (1 - 8 * X + 4 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (X * (3 - 2 * X) * (1 - 2 * X) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - X) * (1 - 8 * X + 4 * X ^ 2) * s =
-      s - (s * C (9 : ℤ)) * X ^ 1 + (s * C (12 : ℤ)) * X ^ 2 - (s * C (4 : ℤ)) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X * (3 - 2 * X) * (1 - 2 * X) : PowerSeries ℤ) =
-      C (3 : ℤ) * X ^ 1 - C (8 : ℤ) * X ^ 2 + C (4 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_ | _ | _ | _ | m) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a1, a2, a3]
+  have h := a_rec m
+  norm_num [Nat.add_assoc]
+  omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   (1 + (4 - 2 * Real.sqrt 3) ^ n + (2 * (2 + Real.sqrt 3)) ^ n) / 3
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 8 * x - 4) (j : ℕ) :
-    x ^ (j + 3) = 9 * x ^ (j + 2) - 12 * x ^ (j + 1) + 4 * x ^ j := by
-  linear_combination x ^ j * (x - 1) * h
-
 private theorem R_rec (j : ℕ) : R (j + 3) = 9 * R (j + 2) - 12 * R (j + 1) + 4 * R j := by
   have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (4 - 2 * Real.sqrt 3) (by linear_combination 4 * hs) j
-  have h2 := root_step (2 * (2 + Real.sqrt 3)) (by linear_combination 4 * hs) j
-  unfold R
-  rw [h1, h2]
-  ring
+  simp only [R, pow_add]
+  field_simp
+  grind
 
 private theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧
     (a (m + 3) : ℝ) = R (m + 3) := by
   have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   induction m with
   | zero =>
-    show (a 1 : ℝ) = R 1 ∧ (a 2 : ℝ) = R 2 ∧ (a 3 : ℝ) = R 3
-    refine ⟨?_, ?_, ?_⟩
-    · rw [a1, R, eq_div_iff (by norm_num)]; push_cast; ring
-    · rw [a2, R, eq_div_iff (by norm_num)]; push_cast; linear_combination (-8) * hs
-    · rw [a3, R, eq_div_iff (by norm_num)]; push_cast; linear_combination (-96) * hs
+    norm_num [a1, a2, a3, R]
+    all_goals field_simp
+    all_goals grind
   | succ m ih =>
-    obtain ⟨h1, h2, h3⟩ := ih
-    show (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) ∧
-      (a (m + 4) : ℝ) = R (m + 4)
-    refine ⟨h2, h3, ?_⟩
-    have hr : (a (m + 4) : ℝ) + 12 * (a (m + 2) : ℝ) = 9 * (a (m + 3) : ℝ) + 4 * (a (m + 1) : ℝ) := by
-      exact_mod_cast a_rec m
-    have e := R_rec (m + 1)
-    rw [show m + 1 + 3 = m + 4 by ring, show m + 1 + 2 = m + 3 by ring,
-      show m + 1 + 1 = m + 2 by ring] at e
-    rw [e]
+    refine ⟨ih.2.1, ih.2.2, ?_⟩
+    have h := a_rec m
+    rify at h
+    have r := R_rec (m + 1)
+    norm_num [Nat.add_assoc] at r ⊢
+    rcases ih with ⟨h1, h2, h3⟩
     linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a221374.main := by

@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a250893
 
-namespace OMA.S_oeis_a250893
+open OMA.S_oeis_a250893 PowerSeries
 
 abbrev S := Fin 4 → Fin 3
 
@@ -67,65 +67,39 @@ theorem V_rec (n : ℕ) (s : S) :
     simp only [hV, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun t _ => by split_ifs <;> linarith [ih t]
 
-theorem a_rec (k : ℕ) :
-    (a (k + 10) : ℤ) = 12 * a (k + 9) - 60 * a (k + 8) + 162 * a (k + 7) -
-      255 * a (k + 6) + 234 * a (k + 5) - 116 * a (k + 4) + 24 * a (k + 3) := by
-  have h : a (k + 10) + 60 * a (k + 8) + 255 * a (k + 6) + 116 * a (k + 4) =
-      12 * a (k + 9) + 162 * a (k + 7) + 234 * a (k + 5) + 24 * a (k + 3) := by
-    simp only [a_eq, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun s _ => V_rec k s
-  omega
+lemma recN (n : ℕ) :
+    a (n+10) + 60*a (n+8) + 255*a (n+6) + 116*a (n+4) =
+    12*a (n+9) + 162*a (n+7) + 234*a (n+5) + 24*a (n+3) := by
+  simp only [a_eq,Finset.mul_sum,← Finset.sum_add_distrib,V_rec]
 
-theorem vals : a 1 = 403 ∧ a 2 = 1325 ∧ a 3 = 4388 ∧ a 4 = 14196 ∧ a 5 = 44525 ∧
-    a 6 = 136509 ∧ a 7 = 412006 ∧ a 8 = 1231112 ∧ a 9 = 3657629 := by
-  simp only [a_eq]; decide +kernel
-
-theorem closed (n : ℕ) (hn : 3 ≤ n) :
-    (a n : ℚ) = (-8 * (179 + 223 * (2 : ℚ) ^ n - 25 * (3 : ℚ) ^ (3 + n)) +
-      (1104 - 845 * (2 : ℚ) ^ n) * (n : ℚ) + (32 + 375 * (2 : ℚ) ^ n) * (n : ℚ) ^ 2) / 32 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n ≤ 9
-    · have ⟨_, _, v3, v4, v5, v6, v7, v8, v9⟩ := vals
-      interval_cases n <;> norm_num [v3, v4, v5, v6, v7, v8, v9]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-      have hr := congrArg (Int.cast (R := ℚ)) (a_rec k)
-      push_cast at hr
-      rw [hr, ih (k + 3) (by omega) (by omega), ih (k + 4) (by omega) (by omega),
-        ih (k + 5) (by omega) (by omega), ih (k + 6) (by omega) (by omega),
-        ih (k + 7) (by omega) (by omega), ih (k + 8) (by omega) (by omega),
-        ih (k + 9) (by omega) (by omega)]
-      push_cast; ring
-
-open PowerSeries in
-theorem gf : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
-  unfold G
-  rw [eq_mul_inv_iff_mul_eq (by simp)]
-  have hD : (1 - X : PowerSeries ℚ) ^ 3 * (1 - 2 * X) ^ 3 * (1 - 3 * X) =
-      1 - C 12 * X ^ 1 + C 60 * X ^ 2 - C 162 * X ^ 3 + C 255 * X ^ 4 -
-      C 234 * X ^ 5 + C 116 * X ^ 6 - C 24 * X ^ 7 := by
-    simp only [map_ofNat]; ring
-  have hN : (X : PowerSeries ℚ) * (403 - 3511 * X + 12668 * X ^ 2 - 24246 * X ^ 3 +
-      25568 * X ^ 4 - 13314 * X ^ 5 + 1284 * X ^ 6 + 1746 * X ^ 7 - 594 * X ^ 8) =
-      C 403 * X ^ 1 - C 3511 * X ^ 2 + C 12668 * X ^ 3 - C 24246 * X ^ 4 + C 25568 * X ^ 5 -
-      C 13314 * X ^ 6 + C 1284 * X ^ 7 + C 1746 * X ^ 8 - C 594 * X ^ 9 := by
-    simp only [map_ofNat]; ring
-  rw [hD, hN]
-  ext n
-  simp only [mul_sub, mul_add, mul_one, mul_left_comm _ (C _),
-    map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk]
-  have ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9⟩ := vals
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | k
-  all_goals try (norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9]; done)
-  have hr := congrArg (Int.cast (R := ℚ)) (a_rec k)
-  push_cast at hr
-  simp
-  linarith
-
-end OMA.S_oeis_a250893
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a250893.main :=
-  ⟨fun n hn => by
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-    simpa [Nat.add_sub_assoc] using OMA.S_oeis_a250893.a_rec k,
-   OMA.S_oeis_a250893.gf, OMA.S_oeis_a250893.closed⟩
+set_option maxHeartbeats 3200000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a250893.main := by
+  have init : a 1 = 403 ∧ a 2 = 1325 ∧ a 3 = 4388 ∧ a 4 = 14196 ∧ a 5 = 44525 ∧ a 6 = 136509 ∧ a 7 = 412006 ∧ a 8 = 1231112 ∧ a 9 = 3657629 := by
+    simp only [a_eq]
+    decide +kernel
+  obtain ⟨v1,v2,v3,v4,v5,v6,v7,v8,v9⟩ := init
+  have h := recN
+  generalize a = f at *
+  refine ⟨fun n hn => ?_,?_,?_⟩
+  · obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    have := h n
+    try simp only [Nat.add_assoc,Nat.reduceAdd] at this
+    simp
+    omega
+  · rw [G,PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|_|_|_|_|_|_|_|n) <;>
+      simp [← map_ofNat C,coeff_X_pow,coeff_X,coeff_mul_X_pow',v1,v2,v3,v4,v5,v6,v7,v8,v9] <;> try norm_num
+    have e := h n
+    qify at e
+    linear_combination e
+  · intro n hn
+    induction n using Nat.strong_induction_on with | h n ih =>
+    rcases n with _|_|_|_|_|_|_|_|_|_|n
+    all_goals try solve | omega | norm_num [v1,v2,v3,v4,v5,v6,v7,v8,v9]
+    have e := h n
+    qify at e
+    try simp only [Nat.add_assoc,Nat.reduceAdd] at e
+    simp (disch := omega) only [ih] at e
+    push_cast at *
+    linear_combination e

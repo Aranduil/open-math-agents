@@ -1,76 +1,72 @@
 import OMAStatements.S_mo_262348
 import Mathlib
 
-open OMA.S_mo_262348
+namespace OMA.P262348
 
-theorem OMA262348.nilsq (M : Matrix (Fin 2) (Fin 2) ℂ) (hdet : M.det = 1) (v : Fin 2 → ℂ) (hv : v ≠ 0)
-    (hMv : M.mulVec v = v) : (M - 1) * (M - 1) = 0 := by
-  rw [Matrix.det_fin_two] at hdet
-  have e0 := congrFun hMv 0
-  have e1 := congrFun hMv 1
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two] at e0 e1
-  have hdN : (M 0 0 - 1) * (M 1 1 - 1) - M 0 1 * M 1 0 = 0 := by
-    by_contra hne
-    apply hv
-    funext i
-    fin_cases i
-    · have : ((M 0 0 - 1) * (M 1 1 - 1) - M 0 1 * M 1 0) * v 0 = 0 := by
-        linear_combination (M 1 1 - 1) * e0 - M 0 1 * e1
-      exact (mul_eq_zero.mp this).resolve_left hne
-    · have : ((M 0 0 - 1) * (M 1 1 - 1) - M 0 1 * M 1 0) * v 1 = 0 := by
-        linear_combination (M 0 0 - 1) * e1 - M 1 0 * e0
-      exact (mul_eq_zero.mp this).resolve_left hne
-  have htr : M 0 0 + M 1 1 = 2 := by linear_combination hdet - hdN
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply, Matrix.one_apply] <;>
-    first
-    | linear_combination M 0 0 * htr - hdet
-    | linear_combination M 0 1 * htr
-    | linear_combination M 1 0 * htr
-    | linear_combination M 1 1 * htr - hdet
-
-theorem OMA262348.pow_formula (M : Matrix (Fin 2) (Fin 2) ℂ) (hN : (M - 1) * (M - 1) = 0) (n : ℕ) :
-    M ^ n = 1 + (n : ℂ) • (M - 1) := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, ih]
-    have : (1 + (k : ℂ) • (M - 1)) * M = (1 + (k : ℂ) • (M - 1)) * (1 + (M - 1)) := by
-      congr 1; abel
-    rw [this, mul_add, mul_one, add_mul, one_mul, smul_mul_assoc, hN, smul_zero, add_zero]
-    push_cast
-    rw [add_smul, one_smul]
-    abel
-
-theorem OMA.solution : type_of% @OMA.S_mo_262348.main := by
-  intro G hfin hne
-  rintro ⟨S, hS, hcl⟩
-  obtain ⟨s, hsS⟩ : S.Nonempty := by
-    by_contra hemp
-    rw [Set.not_nonempty_iff_eq_empty] at hemp
-    rw [hemp, Subgroup.closure_empty] at hcl
-    exact hne hcl.symm
-  have hsG : s ∈ G := hcl ▸ Subgroup.subset_closure hsS
-  obtain ⟨hs1, v, hv, hsv⟩ := hS s hsS
-  have hN := OMA262348.nilsq (s : Matrix (Fin 2) (Fin 2) ℂ) s.2 v hv hsv
-  have hfo : IsOfFinOrder (⟨s, hsG⟩ : G) := isOfFinOrder_of_finite _
-  obtain ⟨k, hk, hpow⟩ := hfo.exists_pow_eq_one
-  have hpow' : s ^ k = 1 := by
-    have := congrArg Subtype.val hpow
-    simpa using this
-  have hmat := congrArg (fun g : Matrix.SpecialLinearGroup (Fin 2) ℂ => (g : Matrix (Fin 2) (Fin 2) ℂ)) hpow'
-  simp only [Matrix.SpecialLinearGroup.coe_pow, Matrix.SpecialLinearGroup.coe_one] at hmat
-  rw [OMA262348.pow_formula _ hN k] at hmat
-  have hk0 : (k : ℂ) ≠ 0 := by exact_mod_cast hk.ne'
-  have hz : (k : ℂ) • ((s : Matrix (Fin 2) (Fin 2) ℂ) - 1) = 0 := by
-    have := congrArg (fun X => X - 1) hmat
-    simpa using this
-  rw [smul_eq_zero] at hz
-  rcases hz with hz | hz
-  · exact hk0 hz
-  · apply hs1
+theorem key (g : Matrix (Fin 2) (Fin 2) ℂ) (hdet : g.det = 1) (v : Fin 2 → ℂ) (hv : v ≠ 0)
+    (hfix : g.mulVec v = v) (n : ℕ) (hn : 1 ≤ n) (hpow : g ^ n = 1) : g = 1 := by
+  set N := g - 1 with hN
+  have h0 : N.mulVec v = 0 := by
+    rw [hN, Matrix.sub_mulVec, hfix, Matrix.one_mulVec, sub_self]
+  have hd : N.det = 0 := Matrix.exists_mulVec_eq_zero_iff.1 ⟨v, hv, h0⟩
+  rw [Matrix.det_fin_two] at hdet hd
+  have htr : g 0 0 + g 1 1 = 2 := by
+    simp only [hN, Matrix.sub_apply, Matrix.one_apply_eq, Matrix.one_apply_ne (by decide : (0 : Fin 2) ≠ 1),
+      Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0), sub_zero] at hd
+    linear_combination hdet - hd
+  have hN2 : N * N = 0 := by
     ext i j
-    have := congrFun (congrFun hz i) j
-    simp only [Matrix.sub_apply, Matrix.zero_apply] at this
-    simpa [sub_eq_zero] using this
+    fin_cases i <;> fin_cases j <;>
+      simp [hN, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] <;>
+      first
+      | linear_combination (g 0 1) * htr
+      | linear_combination (g 1 0) * htr
+      | linear_combination -hdet + (g 0 0 - 1) * htr
+      | linear_combination -hdet + (g 1 1 - 1) * htr
+      | linear_combination (g 0 0) * htr - hdet
+      | linear_combination (g 1 1) * htr - hdet
+      | skip
+  have hg : g = 1 + N := by rw [hN]; abel
+  have hpowN : ∀ k : ℕ, g ^ k = 1 + (k : ℂ) • N := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, ih, hg]
+      rw [add_mul, one_mul, mul_add, mul_one, smul_mul_assoc, hN2, smul_zero, add_zero]
+      push_cast
+      rw [add_smul, one_smul]
+      abel
+  rw [hpowN n] at hpow
+  have : (n : ℂ) • N = 0 := by
+    have := congrArg (fun M => M - 1) hpow
+    simpa using this
+  have hn0 : (n : ℂ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  have hN0 : N = 0 := (smul_eq_zero.1 this).resolve_left hn0
+  rw [hg, hN0, add_zero]
+
+end OMA.P262348
+
+open OMA.S_mo_262348 in
+theorem OMA.solution : type_of% @OMA.S_mo_262348.main := by
+  intro G hG hne ⟨S, hS, hcl⟩
+  apply hne
+  have hSe : S ⊆ ((⊥ : Subgroup (Matrix.SpecialLinearGroup (Fin 2) ℂ)) : Set _) := by
+    intro s hs
+    exfalso
+    obtain ⟨hs1, v, hv, hfix⟩ := hS s hs
+    have hsG : s ∈ G := hcl ▸ Subgroup.subset_closure hs
+    set t : G := ⟨s, hsG⟩
+    have hfin : IsOfFinOrder t := isOfFinOrder_of_finite t
+    have hpos := hfin.orderOf_pos
+    have hp : t ^ orderOf t = 1 := pow_orderOf_eq_one t
+    have hp' : s ^ orderOf t = 1 := by
+      have := congrArg Subtype.val hp
+      simpa [t] using this
+    have hm : (s : Matrix (Fin 2) (Fin 2) ℂ) ^ orderOf t = 1 := by
+      rw [← Matrix.SpecialLinearGroup.coe_pow, hp']; rfl
+    apply hs1
+    apply Subtype.ext
+    exact OMA.P262348.key _ s.2 v hv hfix _ hpos hm
+  rw [← hcl]
+  exact (Subgroup.closure_le _).2 hSe |> le_bot_iff.1

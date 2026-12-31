@@ -33,6 +33,21 @@ lemma zmod2_eq_of_add_eq_zero {R : Type*} [Ring R] [Algebra (ZMod 2) R] {x y : R
     _ = y := by rw [h, zero_add]
 
 
+lemma isUnit_of_natDegree_eq_zero {g : Polynomial (ZMod 2)} (h0 : g ≠ 0)
+    (hd : g.natDegree = 0) : IsUnit g := by
+  have hC := Polynomial.eq_C_of_natDegree_eq_zero hd
+  have hc0 : g.coeff 0 ≠ 0 := fun h => h0 (by rw [hC, h, map_zero])
+  exact hC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0)
+
+lemma dpos {g : Polynomial (ZMod 2)} (h0 : g ≠ 0) (hnu : ¬ IsUnit g) : 1 ≤ g.natDegree := by
+  by_contra h
+  exact hnu (isUnit_of_natDegree_eq_zero h0 (by omega))
+
+lemma pmul {e r k : ℕ} (hr : Odd r) (hk : Odd k) : 0 < 2 ^ e * r * k := by
+  obtain ⟨r', rfl⟩ := hr
+  obtain ⟨k', rfl⟩ := hk
+  exact Nat.mul_pos (Nat.mul_pos (pow_pos (by decide) e) (by omega)) (by omega)
+
 lemma coeff_comp_X_pow (P : Polynomial (ZMod 2)) {p : ℕ} (hp : 0 < p) (n : ℕ) :
     (P.comp (X ^ p)).coeff n = if p ∣ n then P.coeff (n / p) else 0 := by
   induction P using Polynomial.induction_on' with
@@ -51,45 +66,32 @@ lemma coeff_comp_X_pow (P : Polynomial (ZMod 2)) {p : ℕ} (hp : 0 < p) (n : ℕ
       · rfl
       · rfl
 
+lemma natDegree_add_X_pow {m : ℕ} {P : Polynomial (ZMod 2)} (h : P.natDegree < m) :
+    (X ^ m + P).natDegree = m ∧ (X ^ m + P).Monic := by
+  have hlt : P.natDegree < (X ^ m : Polynomial (ZMod 2)).natDegree := by rwa [natDegree_X_pow]
+  exact ⟨by rw [natDegree_add_eq_left_of_natDegree_lt hlt, natDegree_X_pow],
+    (monic_X_pow m).add_of_left (degree_lt_degree hlt)⟩
+
 lemma natDegree_polyA {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m) :
     (PolyA e r k m).natDegree = m ∧ (PolyA e r k m).Monic := by
   unfold PolyA
-  have hq_pos : 0 < 2 ^ e * r := by
-    obtain ⟨r', rfl⟩ := hr
+  refine natDegree_add_X_pow ?_
+  have h1 : (X ^ k + 1 : Polynomial (ZMod 2)).natDegree ≤ k := by
+    refine le_trans (natDegree_add_le _ _) ?_
     simp
-  have hdeg_tail : ((X ^ k + 1 : Polynomial (ZMod 2)) ^ (2 ^ e * r)).natDegree < m := by
-    have h1 : (X ^ k + 1 : Polynomial (ZMod 2)).natDegree ≤ k := by
-      refine le_trans (natDegree_add_le _ _) ?_
-      simp
-    calc ((X ^ k + 1 : Polynomial (ZMod 2)) ^ (2 ^ e * r)).natDegree
-        ≤ (2 ^ e * r) * (X ^ k + 1 : Polynomial (ZMod 2)).natDegree := natDegree_pow_le
-      _ ≤ (2 ^ e * r) * k := Nat.mul_le_mul_left _ h1
-      _ < m := hm
-  have hdeg_lt : ((X ^ k + 1 : Polynomial (ZMod 2)) ^ (2 ^ e * r)).natDegree <
-      (X ^ m : Polynomial (ZMod 2)).natDegree := by
-    rwa [natDegree_X_pow]
-  refine ⟨?_, ?_⟩
-  · rw [natDegree_add_eq_left_of_natDegree_lt hdeg_lt, natDegree_X_pow]
-  · exact (monic_X_pow m).add_of_left (degree_lt_degree hdeg_lt)
+  calc ((X ^ k + 1 : Polynomial (ZMod 2)) ^ (2 ^ e * r)).natDegree
+      ≤ (2 ^ e * r) * (X ^ k + 1 : Polynomial (ZMod 2)).natDegree := natDegree_pow_le
+    _ ≤ (2 ^ e * r) * k := Nat.mul_le_mul_left _ h1
+    _ < m := hm
 
 lemma natDegree_polyB {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m) :
     (PolyB e r k m).natDegree = m ∧ (PolyB e r k m).Monic := by
   unfold PolyB
-  have hq_pos : 0 < 2 ^ e * r * k := by
-    obtain ⟨r', rfl⟩ := hr
-    obtain ⟨k', rfl⟩ := hk
-    simp
-  have hdeg_tail : (X ^ (2 ^ e * r * k) + 1 : Polynomial (ZMod 2)).natDegree < m := by
+  rw [add_assoc]
+  exact natDegree_add_X_pow (by
     refine lt_of_le_of_lt (natDegree_add_le _ _) ?_
     simp only [natDegree_X_pow, natDegree_one]
-    omega
-  have hdeg_lt : (X ^ (2 ^ e * r * k) + 1 : Polynomial (ZMod 2)).natDegree <
-      (X ^ m : Polynomial (ZMod 2)).natDegree := by
-    rwa [natDegree_X_pow]
-  rw [add_assoc]
-  refine ⟨?_, ?_⟩
-  · rw [natDegree_add_eq_left_of_natDegree_lt hdeg_lt, natDegree_X_pow]
-  · exact (monic_X_pow m).add_of_left (degree_lt_degree hdeg_lt)
+    omega)
 
 lemma exists_irred_factor_lt_deg {P : Polynomial (ZMod 2)} (hdeg : 2 ≤ P.natDegree)
     (hred : ¬ Irreducible P) :
@@ -104,21 +106,11 @@ lemma exists_irred_factor_lt_deg {P : Polynomial (ZMod 2)} (hdeg : 2 ≤ P.natDe
   obtain ⟨a, b, hPab, ha_nu, hb_nu⟩ := hred hPnunit
   have ha0 : a ≠ 0 := fun h => hP0 (by rw [hPab, h, zero_mul])
   have hb0 : b ≠ 0 := fun h => hP0 (by rw [hPab, h, mul_zero])
-  have hb_deg : 1 ≤ b.natDegree := by
-    by_contra h0
-    have hb_eq0 : b.natDegree = 0 := by omega
-    have hbC := Polynomial.eq_C_of_natDegree_eq_zero hb_eq0
-    have hc0 : b.coeff 0 ≠ 0 := fun h => hb0 (by rw [hbC, h, map_zero])
-    exact hb_nu (hbC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
+  have hb_deg : 1 ≤ b.natDegree := dpos hb0 hb_nu
   have hdeg_sum : P.natDegree = a.natDegree + b.natDegree := by
     rw [hPab, natDegree_mul ha0 hb0]
   obtain ⟨f, hf_irred, hfa⟩ := WfDvdMonoid.exists_irreducible_factor ha_nu ha0
-  have hf_deg1 : 1 ≤ f.natDegree := by
-    by_contra h0
-    have hf_eq0 : f.natDegree = 0 := by omega
-    have hfC := Polynomial.eq_C_of_natDegree_eq_zero hf_eq0
-    have hc0 : f.coeff 0 ≠ 0 := fun h => hf_irred.ne_zero (by rw [hfC, h, map_zero])
-    exact hf_irred.not_isUnit (hfC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
+  have hf_deg1 : 1 ≤ f.natDegree := dpos hf_irred.ne_zero hf_irred.not_isUnit
   have hf_le_a : f.natDegree ≤ a.natDegree := Polynomial.natDegree_le_of_dvd hfa ha0
   refine ⟨f, hf_irred, dvd_trans hfa ⟨b, hPab⟩, hf_deg1, by omega⟩
 
@@ -164,9 +156,7 @@ lemma part_i {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < m)
     (hA : Irreducible (PolyA e r k m)) : Irreducible (PolyB e r k m) := by
   have ⟨hdegA, _⟩ := natDegree_polyA hr hk hm
   have ⟨hdegB, _⟩ := natDegree_polyB hr hk hm
-  have hq_pos : 0 < 2 ^ e * r * k := by
-    obtain ⟨r', rfl⟩ := hr; obtain ⟨k', rfl⟩ := hk
-    simp
+  have hq_pos : 0 < 2 ^ e * r * k := pmul hr hk
   by_contra hBred
   obtain ⟨f, hf_irred, hfB, hf_deg1, hf_lt⟩ := exists_irred_factor_lt_deg (by omega : 2 ≤ (PolyB e r k m).natDegree) hBred
   have : Fact (Irreducible f) := ⟨hf_irred⟩
@@ -246,9 +236,6 @@ lemma part_ii_c {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < 
     have hadd2 : ∀ u v : Polynomial (ZMod 2), (u + v) ^ 2 = u ^ 2 + v ^ 2 := by grind
     unfold PolyB
     rw [hadd2, hadd2, one_pow, ← pow_mul, ← pow_mul, mul_comm m' 2, mul_comm s 2, ← hm2, ← hs]
-  have hq_pos : 0 < 2 ^ e * r * k := by
-    obtain ⟨r', rfl⟩ := hr; obtain ⟨k', rfl⟩ := hk
-    simp
   have hf_deg : (X ^ m' + X ^ s + 1 : Polynomial (ZMod 2)).natDegree = m' := by grind [add_assoc, natDegree_add_eq_left_of_natDegree_lt, natDegree_X_pow, natDegree_one]
   have hf_nu : ¬ IsUnit (X ^ m' + X ^ s + 1 : Polynomial (ZMod 2)) := by
     intro hu
@@ -261,10 +248,8 @@ lemma part_ii_a {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < 
     (hB : Irreducible (PolyB e r k m)) (hAn : ¬ Irreducible (PolyA e r k m)) :
     1 < Nat.gcd m r := by
   have ⟨hdegA, hmonA⟩ := natDegree_polyA hr hk hm
-  have ⟨hdegB, hmonB⟩ := natDegree_polyB hr hk hm
-  have hq_pos : 0 < 2 ^ e * r * k := by
-    obtain ⟨r', rfl⟩ := hr; obtain ⟨k', rfl⟩ := hk
-    simp
+  have hdegB := (natDegree_polyB hr hk hm).1
+  have hq_pos : 0 < 2 ^ e * r * k := pmul hr hk
   by_contra hle1
   have hr_pos : 0 < r := by grind
   have hgcd_r : Nat.gcd m r = 1 := by
@@ -350,16 +335,8 @@ lemma part_ii_a {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < 
   obtain ⟨g₁, g₂, hAg, hg1_nu, hg2_nu⟩ := hAn hAnu
   have hg1_0 : g₁ ≠ 0 := fun h => hmonA.ne_zero (by rw [hAg, h, zero_mul])
   have hg2_0 : g₂ ≠ 0 := fun h => hmonA.ne_zero (by rw [hAg, h, mul_zero])
-  have hdeg_g1 : 1 ≤ g₁.natDegree := by
-    by_contra h0
-    have hC := Polynomial.eq_C_of_natDegree_eq_zero (by omega : g₁.natDegree = 0)
-    have hc0 : g₁.coeff 0 ≠ 0 := fun h => hg1_0 (by rw [hC, h, map_zero])
-    exact hg1_nu (hC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
-  have hdeg_g2 : 1 ≤ g₂.natDegree := by
-    by_contra h0
-    have hC := Polynomial.eq_C_of_natDegree_eq_zero (by omega : g₂.natDegree = 0)
-    have hc0 : g₂.coeff 0 ≠ 0 := fun h => hg2_0 (by rw [hC, h, map_zero])
-    exact hg2_nu (hC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
+  have hdeg_g1 : 1 ≤ g₁.natDegree := dpos hg1_0 hg1_nu
+  have hdeg_g2 : 1 ≤ g₂.natDegree := dpos hg2_0 hg2_nu
   have hsum_deg : g₁.natDegree + g₂.natDegree = m := by
     rw [← natDegree_mul hg1_0 hg2_0, ← hAg, hdegA]
   have hprod0 : aeval z g₁ * aeval z g₂ = 0 := by grind
@@ -403,18 +380,13 @@ lemma part_ii_a {e r k m : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k < 
     rw [← hQ_eval]
     have hQ_sum : Q = ∑ i : Fin g.natDegree, C (Q.coeff i.1) * X ^ i.1 := by
       ext j
-      rw [finsetSum_coeff]
-      simp only [coeff_C_mul, coeff_X_pow]
+      simp only [finsetSum_coeff, coeff_C_mul, coeff_X_pow]
       by_cases hj : j < g.natDegree
       · rw [Finset.sum_eq_single ⟨j, hj⟩]
         · simp
-        · intro i _ hij; have : j ≠ i.1 := fun h => hij (Fin.ext h.symm); simp [this]
-        · intro hnot; exact absurd (Finset.mem_univ _) hnot
-      · rw [hQ_deg j (by omega)]
-        symm
-        refine Finset.sum_eq_zero fun i _ => ?_
-        have : j ≠ i.1 := by omega
-        simp [this]
+        · grind
+        · simp
+      · grind [Finset.sum_eq_zero]
     conv_rhs => rw [hQ_sum]
     simp [evalLow]
   have hcard_le := Fintype.card_le_of_surjective evalLow hsurj
@@ -439,9 +411,7 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
   have hpqk : p ∣ 2 ^ e * r * k := by grind [mul_assoc]
   obtain ⟨s, hs_eq⟩ := hpqk
   have hs_pos : 0 < s := by
-    have hq_pos : 0 < 2 ^ e * r * k := by
-      obtain ⟨r', rfl⟩ := hr; obtain ⟨k', rfl⟩ := hk
-      simp
+    have hq_pos : 0 < 2 ^ e * r * k := pmul hr hk
     grind
   have hd_gt_s : s < d := by nlinarith
   have hd_pos : 1 ≤ d := by omega
@@ -449,13 +419,11 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
   let Cpoly : Polynomial (ZMod 2) := X ^ d + X ^ s + 1
   have hC_deg : Cpoly.natDegree = d ∧ Cpoly.Monic := by
     unfold Cpoly
-    have hlt : (X ^ s + 1 : Polynomial (ZMod 2)).natDegree < (X ^ d : Polynomial (ZMod 2)).natDegree := by
-      rw [natDegree_X_pow]
-      refine lt_of_le_of_lt (natDegree_add_le _ _) ?_
-      simp only [natDegree_X_pow, natDegree_one]; omega
     rw [add_assoc]
-    exact ⟨by rw [natDegree_add_eq_left_of_natDegree_lt hlt, natDegree_X_pow],
-      (monic_X_pow d).add_of_left (degree_lt_degree hlt)⟩
+    exact natDegree_add_X_pow (by
+      refine lt_of_le_of_lt (natDegree_add_le _ _) ?_
+      simp only [natDegree_X_pow, natDegree_one]
+      omega)
   have hB_comp : PolyB e r k m = Cpoly.comp (X ^ p) := by simp_all [PolyB, Cpoly, pow_mul]
   have hC_irred : Irreducible Cpoly := by
     have hCnu : ¬ IsUnit Cpoly := by
@@ -468,17 +436,13 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
       have hdeg0 : (a.comp (X ^ p)).natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hua
       rw [natDegree_comp, natDegree_X_pow] at hdeg0
       have ha_deg0 : a.natDegree = 0 := by aesop
-      have haC := Polynomial.eq_C_of_natDegree_eq_zero ha_deg0
-      have hc0 : a.coeff 0 ≠ 0 := fun h => ha0 (by rw [haC, h, map_zero])
-      exact haC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0)
+      exact isUnit_of_natDegree_eq_zero ha0 ha_deg0
     · right
       have hb0 : b ≠ 0 := fun h => hC_deg.2.ne_zero (by rw [hab, h, mul_zero])
       have hdeg0 : (b.comp (X ^ p)).natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hub
       rw [natDegree_comp, natDegree_X_pow] at hdeg0
       have hb_deg0 : b.natDegree = 0 := by aesop
-      have hbC := Polynomial.eq_C_of_natDegree_eq_zero hb_deg0
-      have hc0 : b.coeff 0 ≠ 0 := fun h => hb0 (by rw [hbC, h, map_zero])
-      exact hbC ▸ isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0)
+      exact isUnit_of_natDegree_eq_zero hb0 hb_deg0
   -- Suffices to show orderOf (2 : ZMod p) ∣ d
   suffices hord : orderOf (2 : ZMod p) ∣ d by
     rw [hd_eq]; exact mul_dvd_mul_left p hord
@@ -538,10 +502,8 @@ lemma part_ii_b {e r k m p : ℕ} (hr : Odd r) (hk : Odd k) (hm : 2 ^ e * r * k 
   obtain ⟨G0, hG0⟩ := AdjoinRoot.mk_surjective γ₀
   let G : Polynomial (ZMod 2) := G0 %ₘ Cpoly
   have hG_mk : AdjoinRoot.mk Cpoly G = γ₀ := by
-    have hdiv := Polynomial.modByMonic_add_div G0 Cpoly
-    have hmk := congrArg (AdjoinRoot.mk Cpoly) hdiv
-    rw [map_add, map_mul, AdjoinRoot.mk_self, zero_mul, add_zero, hG0] at hmk
-    omega
+    rw [← hG0, AdjoinRoot.mk_eq_mk]
+    exact Polynomial.dvd_modByMonic_sub G0 Cpoly
   have hG_deg_lt : G = 0 ∨ G.natDegree < d := by
     by_cases hG_zero : G = 0
     · exact Or.inl hG_zero
@@ -725,10 +687,8 @@ theorem prove_main : type_of% @OMA.S_oeis_a344199.main := by
   refine ⟨general_conjecture, fun m hm => ?_⟩
   have hgen := general_conjecture 0 3 5 m (by decide) (by decide) (by simpa using hm)
   have hord3 : orderOf (2 : ZMod 3) = 2 := by
-    apply orderOf_eq_of_pow_and_pow_div_prime (by decide : 0 < 2) (by decide)
-    intro q hq hqdvd
-    have hq2 : q = 2 := (Nat.prime_dvd_prime_iff_eq hq (by decide : Nat.Prime 2)).mp hqdvd
-    subst hq2; decide
+    rw [CharP.orderOf_eq_two_iff 3 (by decide)]
+    decide
   have hord5 : orderOf (2 : ZMod 5) = 4 := by
     apply orderOf_eq_of_pow_and_pow_div_prime (by decide : 0 < 4) (by decide)
     intro q hq hqdvd
@@ -741,12 +701,10 @@ theorem prove_main : type_of% @OMA.S_oeis_a344199.main := by
     refine ⟨hB, ?_, ?_⟩
     · obtain ⟨hgcd, hord, _⟩ := (hgen.2 hB).mp hAn
       have h3m : 3 ∣ m := by
-        have hdvd3 : Nat.gcd m 3 ∣ 3 := Nat.gcd_dvd_right m 3
-        have hge : Nat.gcd m 3 = 3 := by
-          rcases (by decide : Nat.Prime 3).eq_one_or_self_of_dvd _ hdvd3 with h1 | h3
-          · omega
-          · exact h3
-        rw [← hge]; exact Nat.gcd_dvd_left m 3
+        have h : Nat.gcd m 3 = 3 := by
+          have := (by decide : Nat.Prime 3).eq_one_or_self_of_dvd (Nat.gcd m 3) (Nat.gcd_dvd_right m 3)
+          omega
+        rw [← h]; exact Nat.gcd_dvd_left m 3
       have h3g : 3 ∣ Nat.gcd m (3 * 5) := Nat.dvd_gcd h3m (by decide)
       have h6 := hord 3 (by decide) h3g
       rwa [hord3] at h6
@@ -759,9 +717,8 @@ theorem prove_main : type_of% @OMA.S_oeis_a344199.main := by
     refine ⟨hB, ?_⟩
     have h3m : 3 ∣ m := dvd_trans (by decide : 3 ∣ 6) h6
     have hgcd : 1 < Nat.gcd m 3 := by
-      have : 3 ∣ Nat.gcd m 3 := Nat.dvd_gcd h3m (dvd_refl 3)
-      have := Nat.le_of_dvd (Nat.gcd_pos_of_pos_right m (by decide)) this
-      omega
+      rw [Nat.gcd_eq_right h3m]
+      decide
     exact part_ii_converse (by decide) (by decide) (by simpa using hm) hgcd
 
 end OMA.P_oeis_a344199

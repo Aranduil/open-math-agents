@@ -7,7 +7,7 @@ The recurrence already fails at `n = 366`.
 shifts by 1 and 733, and one step of the rule is a bitwise formula. `L` says that it agrees with `cell 393` on every cell with
 `|x| + |y| + t < 733`, which is all that the x-axis at that stage depends on. The kernel then evaluates both sides.
 
-The counterexample is the one of #54983; this proof of it is shorter.
+The counterexample is the one of #54983; the Boolean cases follow by splitting conditionals.
 -/
 
 open OMA S_oeis_a281739
@@ -28,9 +28,8 @@ lemma L (t) : ∀ (k : ℕ) (x y : ℤ), x.natAbs + y.natAbs + t < 733 → x + 7
     have : 1 ≤ k ∧ 733 ≤ k ∧ k < 1080000 := by lia
     dsimp [cell]
     rw [i k, i (1 + k), i (k - 1), i (733 + k), i (k - 733), G] <;> try lia
-    simp [this]
-    generalize (G t).testBit = f
-    cases f k <;> cases f (k - 1) <;> cases f (1 + k) <;> cases f (k - 733) <;> cases f (733 + k) <;> rfl
+    simp [this,Bool.toNat,Bool.cond_eq_ite]
+    split_ifs <;> simp_all <;> rfl
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a281739.main) := fun h =>
   absurd (h.1 366 (by simp)) (by

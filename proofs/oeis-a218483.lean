@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a218483
-import Mathlib
 
 /-!
 # A218483: the four conjectures about Fermat pseudoprimes to base 2
@@ -13,8 +12,6 @@ number is odd.
    `m ≡ p²m = p·N ≡ p (mod 8)`. The criterion does not depend on `p`, which gives both statements.
 3. If `N = p₁p₂ = 8p₁n + p₁²`, then `p₂ = 8n + p₁`, so `8p₂(-n) + p₂² = p₂(p₂ - 8n) = p₂p₁`.
 -/
-
-namespace OMA.P218483
 
 open OMA.S_oeis_a218483
 
@@ -62,15 +59,7 @@ lemma writable_iff {N p : ℕ} (hp : p.Prime) (hp2 : p % 2 = 1) (hpN : p ∣ N) 
     rw [this]
     ring
 
-theorem main' :
-    (∀ N : ℕ, Nat.FermatPsp N 2 → N % 40 ≠ 15) ∧
-    (∀ N : ℕ, Nat.FermatPsp N 2 → ∀ p : ℕ, p.Prime → p ∣ N → Writable N p →
-      ∀ q : ℕ, q.Prime → q ∣ N → Writable N q) ∧
-    (∀ N : ℕ, Nat.FermatPsp N 2 → ∀ p1 p2 : ℕ, p1.Prime → p2.Prime → N = p1 * p2 →
-      ∀ n : ℕ, N = 8 * p1 * n + p1 ^ 2 →
-        (N : ℤ) = 8 * p2 * (-(n : ℤ)) + (p2 : ℤ) ^ 2) ∧
-    (∀ N : ℕ, Nat.FermatPsp N 2 → ∀ p : ℕ, p.Prime → p ∣ N → ¬ Writable N p →
-      ∀ q : ℕ, q.Prime → q ∣ N → ¬ Writable N q) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a218483.main := by
   -- prime factors of an odd number are odd
   have hodd : ∀ N p : ℕ, N % 2 = 1 → p ∣ N → p % 2 = 1 := by
     intro N p hN hp
@@ -105,7 +94,3 @@ theorem main' :
     apply hw
     rw [writable_iff hp (hodd N p hN2 hpN) hpN]
     exact (writable_iff hq (hodd N q hN2 hqN) hqN).1 hwq
-
-end OMA.P218483
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a218483.main := OMA.P218483.main'

@@ -80,11 +80,6 @@ private theorem approximantPrefix {i n : ℕ} (hi : i < n) :
       rfl
     · exact (ih (by omega)).trans ((approximantStep n).1 i (by omega)).symm
 
-private theorem knightRowBound {p q : ℕ × ℕ} (h : knight p q) :
-    q.1 < p.1 + 3 := by
-  unfold knight Nat.dist at h
-  omega
-
 -- Every prefix comes from a valid infinite sequence. Injectivity is checked
 -- using a prefix containing both rows, and neighbor conditions using a
 -- prefix containing the occupied cell and its entire knight neighborhood.
@@ -99,14 +94,12 @@ private theorem admissibleOfPrefixes {a : ℕ → ℕ}
     exact hij
   · intro p hp
     obtain ⟨b, hb, heq⟩ := h (p.1 + 3)
-    have hp' : occupied b p := by
-      simpa only [occupied, heq p.1 (by omega)] using hp
-    have transfer (q : ℕ × ℕ) (hm : knight p q) : occupied a q ↔ occupied b q := by
-      simp only [occupied, heq q.1 (knightRowBound hm)]
-    obtain ⟨q, ⟨hq, hm⟩, huniq⟩ := hb.2 p hp'
-    refine ⟨q, ⟨(transfer q hm).mpr hq, hm⟩, ?_⟩
-    intro q' hq'
-    exact huniq q' ⟨(transfer q' hq'.2).mp hq'.1, hq'.2⟩
+    apply (existsUnique_congr _).mpr (hb.2 p (by simpa only [occupied, ← heq p.1 (by omega)] using hp))
+    intro q
+    by_cases h : knight p q
+    · have hq : q.1 < p.1 + 3 := by unfold knight Nat.dist at h; omega
+      simp only [occupied, heq _ hq]
+    · simp [h]
 
 private theorem earliestIsLexEarliest : lexEarliest earliest := by
   refine ⟨admissibleOfPrefixes (fun n => ⟨(approximant n).val, (approximant n).property,
@@ -114,34 +107,25 @@ private theorem earliestIsLexEarliest : lexEarliest earliest := by
   intro b hb
   classical
   by_cases heq : earliest = b
-  · exact Or.inl heq
-  · have h : ∃ i, earliest i ≠ b i := by
-      by_contra! hn
-      exact heq (funext hn)
-    let n := Nat.find h
-    have hprefix : ∀ i < n, earliest i = b i := fun i hi => not_not.mp (Nat.find_min h hi)
-    have hle : earliest n ≤ b n :=
-      (approximantStep n).2 b hb
-        (fun i hi => (hprefix i hi).symm.trans (approximantPrefix hi))
-    exact Or.inr ⟨n, hprefix, lt_of_le_of_ne hle (Nat.find_spec h)⟩
+  · exact .inl heq
+  have h : ∃ i, earliest i ≠ b i := Function.ne_iff.mp heq
+  have pre (i) (hi : i < Nat.find h) := not_not.mp (Nat.find_min h hi)
+  exact .inr ⟨_, pre, lt_of_le_of_ne ((approximantStep _).2 b hb
+    (fun i hi => (pre i hi).symm.trans (approximantPrefix hi))) (Nat.find_spec h)⟩
 
 -- Sean A. Irvine's smaller obstruction uses bits 0, 2 and 4 of 21.
 -- A knight at column t attacking bit 0 also attacks its reflection at 2*t.
 private theorem omits21 {a : ℕ → ℕ} (ha : admissible a) (r : ℕ) : a r ≠ 21 := by
   intro hr
-  have hp : occupied a (r, 0) := by
-    simpa only [occupied, hr] using (show (21 : ℕ).testBit 0 = true by decide)
-  obtain ⟨⟨s, t⟩, ⟨hq, hm⟩, _⟩ := ha.2 (r, 0) hp
+  have hp : occupied a (r, 0) := by simp [occupied, hr]
+  obtain ⟨⟨s,t⟩, ⟨hq,hm⟩, -⟩ := ha.2 _ hp
   have ht : t = 1 ∨ t = 2 := by unfold knight Nat.dist at hm; omega
-  have hbit : (21 : ℕ).testBit (2 * t) = true := by rcases ht with rfl | rfl <;> decide
-  have hc : occupied a (r, 2 * t) := by simpa only [occupied, hr] using hbit
-  have hother : knight (s, t) (r, 2 * t) := by unfold knight Nat.dist at hm ⊢; omega
-  have hback : knight (s, t) (r, 0) := by
-    simpa only [knight, Nat.dist_comm s r, Nat.dist_comm t 0] using hm
-  obtain ⟨_, _, unique⟩ := ha.2 (s, t) hq
-  have hcols := congrArg Prod.snd ((unique (r, 2 * t) ⟨hc, hother⟩).trans
-    (unique (r, 0) ⟨hp, hback⟩).symm)
-  change 2 * t = 0 at hcols
+  have hc : occupied a (r, 2*t) := by
+    simp only [occupied, hr]
+    rcases ht with rfl | rfl <;> decide
+  have E := (ha.2 _ hq).unique (y₁ := (r, 2*t)) (y₂ := (r, 0))
+    ⟨hc, by unfold knight Nat.dist at hm ⊢; omega⟩ ⟨hp, by unfold knight Nat.dist at hm ⊢; omega⟩
+  simp at E
   omega
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a397520.main) := by

@@ -4,7 +4,6 @@ import OMAStatements.S_mo_231510
 # Volume preserving conjugacy in Hartman-Grobman theorem
 
 Source: https://mathoverflow.net/questions/231510
-Credit: @tbarton16
 
 The Hartman-Grobman theorem gives a germ of a homeomorphism h conjugating
 a C¹ diffeomorphism germ f at a fixed point x to its hyperbolic differential
@@ -71,9 +70,7 @@ lemma deta_le (t : ℝ) : deta t ≤ 1/100 := by
   unfold deta
   split_ifs with h
   · norm_num
-  · have h1 : (1:ℝ) ≤ 1 + abs (Real.log t) := by
-      have := abs_nonneg (Real.log t)
-      linarith
+  · have h1 : (1:ℝ) ≤ 1 + abs (Real.log t) := by grind
     apply div_le_self (by norm_num) h1
 
 lemma deta_cont_at_zero : ContinuousAt deta 0 := by
@@ -96,13 +93,9 @@ lemma deta_cont_at_zero : ContinuousAt deta 0 := by
       have : -( (1/100 : ℝ) / ε) < 0 := neg_lt_zero.2 hη
       exact hlog.trans this
     have habslog : abs (Real.log t) = - Real.log t := abs_of_neg hneglog
-    have hL : (1/100 : ℝ) / ε < abs (Real.log t) := by
-      rw [habslog]
-      linarith
+    have hL : (1/100 : ℝ) / ε < abs (Real.log t) := by grind
     have hden : (1/100 : ℝ) / ε < 1 + abs (Real.log t) := by linarith
-    have hdenpos : 0 < 1 + abs (Real.log t) := by
-      have := abs_nonneg (Real.log t)
-      linarith
+    have hdenpos : 0 < 1 + abs (Real.log t) := by grind
     have hde : deta t = (1/100 : ℝ) / (1 + abs (Real.log t)) := by simp [deta, h0]
     rw [hde, abs_of_nonneg (by positivity)]
     apply (div_lt_iff₀ hdenpos).2
@@ -119,9 +112,7 @@ lemma deta_cont : Continuous deta := by
   · have hlog : ContinuousAt Real.log t := Real.continuousAt_log h0
     have hden : ContinuousAt (fun u => 1 + abs (Real.log u)) t := by
       exact continuousAt_const.add hlog.abs
-    have hdenpos : 1 + abs (Real.log t) ≠ 0 := by
-      have := abs_nonneg (Real.log t)
-      linarith
+    have hdenpos : 1 + abs (Real.log t) ≠ 0 := by grind
     have hdiv : ContinuousAt (fun u => (1/100 : ℝ) / (1 + abs (Real.log u))) t :=
       continuousAt_const.div hden hdenpos
     -- deta agrees with this in a neighborhood of t (since t≠0)
@@ -155,7 +146,6 @@ lemma phi_lipschitz (t : ℝ) : |phi t| ≤ (1/100 : ℝ) * |t| := by
   simpa [phi, Real.norm_eq_abs, sub_zero] using h
 
 def sfun (z : Ambient 2) : ℝ := z 0 - (1/4 : ℝ) • z 1
-def Afun (z : Ambient 2) : Ambient 2 := ![(2 : ℝ) • z 0, (1/2 : ℝ) • z 1]
 def Ffun (z : Ambient 2) : Ambient 2 := ![(2 : ℝ) • z 0 + phi (sfun z), (1/2 : ℝ) • z 1 + phi (sfun z)]
 
 def slin : Ambient 2 →L[ℝ] ℝ :=
@@ -172,21 +162,9 @@ def Flin (z : Ambient 2) : Ambient 2 →L[ℝ] Ambient 2 :=
       (2 : ℝ) • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) 0) + deta (sfun z) • slin
     else (1/2 : ℝ) • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) 1) + deta (sfun z) • slin)
 
-lemma slin_apply (z : Ambient 2) : slin z = sfun z - 0 := by
-  simp [slin, sfun]
-
 lemma sfun_hasFDerivAt (z : Ambient 2) : HasFDerivAt sfun slin z := by
   unfold sfun slin
   exact (hasFDerivAt_apply 0 z).sub ((hasFDerivAt_apply 1 z).const_smul (1/4 : ℝ))
-
-lemma Afun_hasFDerivAt (z : Ambient 2) : HasFDerivAt Afun Alin z := by
-  apply hasFDerivAt_pi.2
-  intro i
-  fin_cases i
-  · dsimp [Afun, Alin]
-    exact (hasFDerivAt_apply 0 z).const_smul (2 : ℝ)
-  · dsimp [Afun, Alin]
-    exact (hasFDerivAt_apply 1 z).const_smul (1/2 : ℝ)
 
 lemma Ffun_hasFDerivAt (z : Ambient 2) : HasFDerivAt Ffun (Flin z) z := by
   have hphi : HasFDerivAt (fun w => phi (sfun w)) (deta (sfun z) • slin) z := by
@@ -205,20 +183,9 @@ lemma Ffun_hasFDerivAt (z : Ambient 2) : HasFDerivAt Ffun (Flin z) z := by
     exact h
 
 lemma Ffun_fderiv (z : Ambient 2) : fderiv ℝ Ffun z = Flin z := (Ffun_hasFDerivAt z).fderiv
-lemma Afun_fderiv (z : Ambient 2) : fderiv ℝ Afun z = Alin := (Afun_hasFDerivAt z).fderiv
-
 lemma sfun_contDiff : ContDiff ℝ 1 sfun := by
   unfold sfun
   exact (contDiff_apply ℝ ℝ 0).sub ((contDiff_apply ℝ ℝ 1).const_smul (1/4 : ℝ))
-
-lemma Afun_contDiff : ContDiff ℝ 1 Afun := by
-  apply contDiff_pi.2
-  intro i
-  fin_cases i
-  · dsimp [Afun]
-    exact (contDiff_apply ℝ ℝ 0).const_smul (2 : ℝ)
-  · dsimp [Afun]
-    exact (contDiff_apply ℝ ℝ 1).const_smul (1/2 : ℝ)
 
 lemma Ffun_contDiff : ContDiff ℝ 1 Ffun := by
   apply contDiff_pi.2
@@ -245,9 +212,7 @@ lemma Flin_det (z : Ambient 2) : (Flin z).det = 1 := by
 
 lemma Flin_zero : Flin 0 = Alin := by
   ext v i
-  fin_cases i
-  · simp [Flin, Alin, sfun, deta_zero]
-  · simp [Flin, Alin, sfun, deta_zero]
+  fin_cases i <;> simp [Flin, Alin, sfun, deta_zero]
 
 lemma Alin_charpoly : LinearMap.charpoly Alin.toLinearMap =
     (Polynomial.X - Polynomial.C (2:ℝ)) * (Polynomial.X - Polynomial.C (1/2:ℝ)) := by
@@ -289,11 +254,10 @@ lemma pv_of_det_one {n : ℕ} (e : OpenPartialHomeomorph (Ambient n) (Ambient n)
   unfold Src.S_mo_231510.PreservesVolume
   have hs : MeasurableSet e.source := e.open_source.measurableSet
   let g : Ambient n → Ambient n →L[ℝ] Ambient n := fun x => if x ∈ e.source then fderiv ℝ (fun y : Ambient n => e y) x else ContinuousLinearMap.id ℝ (Ambient n)
-  have hg : ∀ x ∈ e.source, HasFDerivWithinAt (fun y : Ambient n => e y) (g x) e.source x := by
-    intro x hx; simpa [g, hx] using hf x hx
+  have hg : ∀ x ∈ e.source, HasFDerivWithinAt (fun y : Ambient n => e y) (g x) e.source x := by grind
   have hdet' : ∀ x, |(g x).det| = 1 := by
     intro x; by_cases hx : x ∈ e.source
-    · simpa [g, hx] using hdet x hx
+    · grind
     · have hid : (ContinuousLinearMap.id ℝ (Ambient n)).det = 1 := by
         change LinearMap.det (ContinuousLinearMap.id ℝ (Ambient n)).toLinearMap = 1
         rw [ContinuousLinearMap.coe_id, LinearMap.det_id]
@@ -312,7 +276,6 @@ lemma pv_of_det_one {n : ℕ} (e : OpenPartialHomeomorph (Ambient n) (Ambient n)
   · have hfun : (fun y : e.source => e y) = e.source.domRestrict (fun y => e y) := rfl
     rw [hfun]
     exact h
-
 
 lemma Alin_det : Alin.det = 1 := by
   have := Flin_det 0
@@ -463,9 +426,7 @@ lemma loc_step (z : Ambient 2) (hxy : (1/8 : ℝ) * |z 1| ≤ |z 0|) :
       norm_num
     have htri := abs_sub (z 0) ((1/4 : ℝ) • z 1)
     rw [h1] at htri
-    have h2 : (1/4 : ℝ) * |z 1| ≤ 2 * |z 0| := by
-      have : |z 1| ≤ 8 * |z 0| := by nlinarith
-      nlinarith
+    have h2 : (1/4 : ℝ) * |z 1| ≤ 2 * |z 0| := by grind
     linarith
   have hphi : |phi (sfun z)| ≤ (3/100 : ℝ) * |z 0| := by
     have := phi_lipschitz (sfun z)
@@ -474,36 +435,14 @@ lemma loc_step (z : Ambient 2) (hxy : (1/8 : ℝ) * |z 1| ≤ |z 0|) :
     linarith
   have hx0 : Ffun z 0 = 2 * z 0 + phi (sfun z) := by simp [Ffun, smul_eq_mul]
   have hy0 : Ffun z 1 = (1/2 : ℝ) * z 1 + phi (sfun z) := by simp [Ffun, smul_eq_mul]
-  have hxlower : (197/100 : ℝ) * |z 0| ≤ |Ffun z 0| := by
-    rw [hx0]
-    have habs : |2 * z 0| = 2 * |z 0| := by rw [abs_mul]; norm_num
-    have h := abs_sub_abs_le_abs_add (2 * z 0) (phi (sfun z))
-    rw [habs] at h
-    -- h : 2|x| - |φ| ≤ |2x + φ|
-    have hphi' : |phi (sfun z)| ≤ (3/100 : ℝ) * |z 0| := hphi
-    linarith
-  have hx : (3/2 : ℝ) * |z 0| ≤ |Ffun z 0| := by
-    have : (3/2 : ℝ) * |z 0| ≤ (197/100 : ℝ) * |z 0| := by
-      apply mul_le_mul_of_nonneg_right _ (abs_nonneg _)
-      norm_num
-    exact this.trans hxlower
+  have hxlower : (197/100 : ℝ) * |z 0| ≤ |Ffun z 0| := by grind
+  have hx : (3/2 : ℝ) * |z 0| ≤ |Ffun z 0| := by grind
   refine ⟨hx, ?_⟩
-  have hyupper : |Ffun z 1| ≤ (403/100 : ℝ) * |z 0| := by
-    rw [hy0]
-    have htri := abs_add_le ((1/2 : ℝ) * z 1) (phi (sfun z))
-    have habs : |(1/2 : ℝ) * z 1| = (1/2 : ℝ) * |z 1| := by rw [abs_mul]; norm_num
-    rw [habs] at htri
-    have h1 : (1/2 : ℝ) * |z 1| ≤ 4 * |z 0| := by
-      have : |z 1| ≤ 8 * |z 0| := by nlinarith
-      nlinarith
-    linarith
+  have hyupper : |Ffun z 1| ≤ (403/100 : ℝ) * |z 0| := by grind
   -- (1/8)|y'| ≤ (1/8)(403/100)|x| = 403/800 |x| ≤ 3/2 |x| ≤ |x'|
   have h18 : (1/8 : ℝ) * |Ffun z 1| ≤ (1/8 : ℝ) * ((403/100 : ℝ) * |z 0|) :=
     mul_le_mul_of_nonneg_left hyupper (by norm_num)
-  have h2 : (1/8 : ℝ) * ((403/100 : ℝ) * |z 0|) ≤ (3/2 : ℝ) * |z 0| := by
-    have hc : (1/8 : ℝ) * (403/100 : ℝ) ≤ 3/2 := by norm_num
-    calc (1/8 : ℝ) * ((403/100 : ℝ) * |z 0|) = ((1/8 : ℝ) * (403/100 : ℝ)) * |z 0| := by ring
-      _ ≤ (3/2 : ℝ) * |z 0| := mul_le_mul_of_nonneg_right hc (abs_nonneg _)
+  have h2 : (1/8 : ℝ) * ((403/100 : ℝ) * |z 0|) ≤ (3/2 : ℝ) * |z 0| := by grind
   exact (h18.trans h2).trans hx
 
 lemma loc_exp (z : Ambient 2) (j d : ℕ)
@@ -581,31 +520,13 @@ lemma distortion_step (z : Ambient 2) (r σ : ℝ) (k J i : ℕ) (hJ : J ≤ k) 
     (1/4 : ℝ)^(i+1) * σ ≤ |(Ffun^[i+1] z) 1| := by
   have htail_i := tail_le z r σ k J i hi hR htail
   have hloc := loc_lemma z r k i (le_trans hi hJ) hR
-  have htail_y : (1/16 : ℝ) * (1/4 : ℝ)^i * σ ≤ (1/16 : ℝ) * |(Ffun^[i] z) 1| := by
-    have := mul_le_mul_of_nonneg_left hy_i (by norm_num : (0:ℝ) ≤ 1/16)
-    simpa [mul_assoc] using this
-  have hx : |(Ffun^[i] z) 0| ≤ (3/16 : ℝ) * |(Ffun^[i] z) 1| := by
-    have h1 : (2/3 : ℝ)^(k-i) * r ≤ (1/16 : ℝ) * |(Ffun^[i] z) 1| := htail_i.trans htail_y
-    linarith [hloc, h1]
+  have htail_y : (1/16 : ℝ) * (1/4 : ℝ)^i * σ ≤ (1/16 : ℝ) * |(Ffun^[i] z) 1| := by grind
+  have hx : |(Ffun^[i] z) 0| ≤ (3/16 : ℝ) * |(Ffun^[i] z) 1| := by grind
   have hsdef : sfun (Ffun^[i] z) = (Ffun^[i] z) 0 - (1/4 : ℝ) * (Ffun^[i] z) 1 := by
     simp [sfun, smul_eq_mul]
-  have habs4 : |(1/4 : ℝ) * (Ffun^[i] z) 1| = (1/4 : ℝ) * |(Ffun^[i] z) 1| := by
-    rw [abs_mul]
-    norm_num
-  have hslow : (1/16 : ℝ) * |(Ffun^[i] z) 1| ≤ |sfun (Ffun^[i] z)| := by
-    have h := abs_sub_abs_le_abs_sub ((1/4 : ℝ) * (Ffun^[i] z) 1) ((Ffun^[i] z) 0)
-    rw [habs4] at h
-    have hcomm : |(1/4 : ℝ) * (Ffun^[i] z) 1 - (Ffun^[i] z) 0| = |sfun (Ffun^[i] z)| := by
-      rw [hsdef, abs_sub_comm]
-    rw [hcomm] at h
-    have hy0 : 0 ≤ |(Ffun^[i] z) 1| := abs_nonneg _
-    linarith
-  have hsup : |sfun (Ffun^[i] z)| ≤ |(Ffun^[i] z) 1| := by
-    rw [hsdef]
-    have h := abs_sub ((Ffun^[i] z) 0) ((1/4 : ℝ) * (Ffun^[i] z) 1)
-    rw [habs4] at h
-    have hy0 : 0 ≤ |(Ffun^[i] z) 1| := abs_nonneg _
-    linarith
+  have habs4 : |(1/4 : ℝ) * (Ffun^[i] z) 1| = (1/4 : ℝ) * |(Ffun^[i] z) 1| := by grind
+  have hslow : (1/16 : ℝ) * |(Ffun^[i] z) 1| ≤ |sfun (Ffun^[i] z)| := by grind
+  have hsup : |sfun (Ffun^[i] z)| ≤ |(Ffun^[i] z) 1| := by grind
   have hynext : (1/4 : ℝ)^(i+1) * σ ≤ |(Ffun^[i+1] z) 1| := by
     have hiter : Ffun^[i+1] z = Ffun (Ffun^[i] z) := Function.iterate_succ_apply' Ffun i z
     have hFy : Ffun (Ffun^[i] z) 1 = (1/2 : ℝ) * (Ffun^[i] z) 1 + phi (sfun (Ffun^[i] z)) := by
@@ -616,14 +537,9 @@ lemma distortion_step (z : Ambient 2) (r σ : ℝ) (k J i : ℕ) (hJ : J ≤ k) 
         mul_le_mul_of_nonneg_left hsup (by norm_num)
       linarith
     have h := abs_sub_abs_le_abs_add ((1/2 : ℝ) * (Ffun^[i] z) 1) (phi (sfun (Ffun^[i] z)))
-    have habs2 : |(1/2 : ℝ) * (Ffun^[i] z) 1| = (1/2 : ℝ) * |(Ffun^[i] z) 1| := by
-      rw [abs_mul]
-      norm_num
+    have habs2 : |(1/2 : ℝ) * (Ffun^[i] z) 1| = (1/2 : ℝ) * |(Ffun^[i] z) 1| := by grind
     rw [habs2] at h
-    have hge : (1/4 : ℝ) * |(Ffun^[i] z) 1| ≤ |Ffun (Ffun^[i] z) 1| := by
-      rw [hFy]
-      have hy0 : 0 ≤ |(Ffun^[i] z) 1| := abs_nonneg _
-      linarith
+    have hge : (1/4 : ℝ) * |(Ffun^[i] z) 1| ≤ |Ffun (Ffun^[i] z) 1| := by grind
     have hpow : (1/4 : ℝ)^(i+1) * σ = (1/4 : ℝ) * ((1/4 : ℝ)^i * σ) := by ring
     have hmul := mul_le_mul_of_nonneg_left hy_i (by norm_num : (0:ℝ) ≤ 1/4)
     rw [hiter]
@@ -664,21 +580,13 @@ lemma deta_lower_of_abs_ge (s : ℝ) (σ : ℝ) (j : ℕ) (hs8 : |s| ≤ 1/8)
   have ha_pos : 0 < a := by
     exact mul_pos (by norm_num) (mul_pos (pow_pos (by norm_num) j) hσ)
   have hs_pos : 0 < |s| := lt_of_lt_of_le ha_pos ha
-  have hs0 : s ≠ 0 := by
-    intro h
-    rw [h, abs_zero] at hs_pos
-    exact lt_irrefl 0 hs_pos
+  have hs0 : s ≠ 0 := by grind
   have hlog : Real.log (1/|s|) ≤ Real.log (1/a) := by
     apply Real.log_le_log (by positivity)
     exact one_div_le_one_div_of_le ha_pos ha
   have hp4 : (1/4 : ℝ)^j = 1/(4^j) := by rw [div_pow, one_pow]
-  have ha_eq : a = σ / (16 * 4^j) := by
-    dsimp [a]
-    rw [hp4]
-    field_simp
-  have h1a : 1/a = (16/σ) * 4^j := by
-    rw [ha_eq]
-    field_simp [hσ.ne']
+  have ha_eq : a = σ / (16 * 4^j) := by grind
+  have h1a : 1/a = (16/σ) * 4^j := by grind
   have hlog_a : Real.log (1/a) = Real.log (16/σ) + (j : ℝ) * Real.log 4 := by
     rw [h1a]
     rw [Real.log_mul (div_ne_zero (by norm_num) hσ.ne') (pow_ne_zero j (by norm_num))]
@@ -688,10 +596,7 @@ lemma deta_lower_of_abs_ge (s : ℝ) (σ : ℝ) (j : ℕ) (hs8 : |s| ≤ 1/8)
   have hj0 : (0:ℝ) ≤ j := by positivity
   have hjC : (j : ℝ) * Real.log 4 ≤ (j : ℝ) * Dconst σ :=
     mul_le_mul_of_nonneg_left hC2 hj0
-  have hC : Real.log (1/a) ≤ Dconst σ * ((j : ℝ) + 1) := by
-    rw [hlog_a]
-    calc Real.log (16/σ) + (j : ℝ) * Real.log 4 ≤ Dconst σ + (j : ℝ) * Dconst σ := add_le_add hC1 hjC
-      _ = Dconst σ * ((j : ℝ) + 1) := by ring
+  have hC : Real.log (1/a) ≤ Dconst σ * ((j : ℝ) + 1) := by grind
   have hlog_le : Real.log (1/|s|) ≤ Dconst σ * ((j : ℝ) + 1) := hlog.trans hC
   have hlt : |s| < 1 := lt_of_le_of_lt hs8 (by norm_num)
   have hlogneg : Real.log s < 0 := by
@@ -709,15 +614,10 @@ lemma deta_lower_of_abs_ge (s : ℝ) (σ : ℝ) (j : ℕ) (hs8 : |s| ≤ 1/8)
   have hCpos : 0 < Dconst σ := lt_of_lt_of_le hlog16 hC1
   have hden_le : 1 + abs (Real.log s) ≤ (Dconst σ + 1) * ((j : ℝ) + 1) := by
     rw [hlog_abs]
-    have h1 : 1 + Dconst σ * ((j : ℝ) + 1) ≤ (Dconst σ + 1) * ((j : ℝ) + 1) := by
-      nlinarith
+    have h1 : 1 + Dconst σ * ((j : ℝ) + 1) ≤ (Dconst σ + 1) * ((j : ℝ) + 1) := by grind
     exact (add_le_add_right hlog_le 1).trans h1
-  have hden_pos : 0 < 1 + abs (Real.log s) := by
-    have := abs_nonneg (Real.log s)
-    linarith
-  have hD_pos : 0 < (Dconst σ + 1) * ((j : ℝ) + 1) := by
-    have : 0 < (j : ℝ) + 1 := by positivity
-    exact mul_pos (by linarith) this
+  have hden_pos : 0 < 1 + abs (Real.log s) := by grind
+  have hD_pos : 0 < (Dconst σ + 1) * ((j : ℝ) + 1) := by grind
   have hdeta : deta s = (1/100 : ℝ) / (1 + abs (Real.log s)) := by
     simp [deta, hs0]
   have hdiv := div_le_div_of_nonneg_left (by norm_num : (0:ℝ) ≤ 1/100) hden_pos hden_le
@@ -737,25 +637,8 @@ lemma s_abs_lower (z : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hJ : J ≤ k) (hj 
 lemma abs_le_of_mem_uIoo {sp sq c : ℝ} (hc : c ∈ Set.uIoo sp sq) : |c| ≤ max |sp| |sq| := by
   dsimp [Set.uIoo] at hc
   rcases le_total sp sq with hle | hle
-  · rw [min_eq_left hle, max_eq_right hle] at hc
-    exact abs_le_max_abs_abs hc.1.le hc.2.le
-  · rw [min_eq_right hle, max_eq_left hle] at hc
-    have h := abs_le_max_abs_abs hc.1.le hc.2.le
-    rwa [max_comm] at h
-
-lemma delta_lower (z : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hr8 : r ≤ 1/8)
-    (hσ : 0 < σ) (hσr : σ ≤ r) (hJ : J ≤ k) (hj : j ≤ J)
-    (hR : ∀ i ≤ k, ∀ l, |(Ffun^[i] z) l| ≤ r)
-    (htail : (2/3 : ℝ)^(k-J) * r ≤ (1/16) * (1/4)^J * σ)
-    (hout : σ ≤ |z 1|) :
-    (1/100 : ℝ) / ((Dconst σ + 1) * ((j : ℝ) + 1)) ≤ deta (sfun (Ffun^[j] z)) := by
-  obtain ⟨hy, hx, hslow, hsup⟩ := distortion z r σ k J j hJ hj hR htail hout
-  have hR_j : ∀ l, |(Ffun^[j] z) l| ≤ r := fun l => hR j (le_trans hj hJ) l
-  have hy_r : |(Ffun^[j] z) 1| ≤ r := hR_j 1
-  have hs_r : |sfun (Ffun^[j] z)| ≤ r := hsup.trans hy_r
-  have hs_8 : |sfun (Ffun^[j] z)| ≤ 1/8 := hs_r.trans hr8
-  have hσ8 : σ ≤ 1/8 := hσr.trans hr8
-  exact deta_lower_of_abs_ge _ _ _ hs_8 hσ hσ8 (s_abs_lower z r σ k J j hJ hj hR htail hout)
+  · grind
+  · grind
 
 lemma deta_neg (t : ℝ) : deta (-t) = deta t := by
   by_cases h : t = 0
@@ -809,9 +692,7 @@ lemma y_sign_pos (z : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hJ : J ≤ k) (hj :
       have hdist := distortion z r σ k J j hJ hj' hR htail (le_trans hout (le_abs_self (z 1)))
       obtain ⟨hy, hx, hslow, hsup⟩ := hdist
       have habs : |(Ffun^[j] z) 1| = (Ffun^[j] z) 1 := abs_of_pos ihy
-      have hs : |sfun (Ffun^[j] z)| ≤ (Ffun^[j] z) 1 := by
-        rw [← habs]
-        exact hsup
+      have hs : |sfun (Ffun^[j] z)| ≤ (Ffun^[j] z) 1 := by grind
       have hphi : |phi (sfun (Ffun^[j] z))| ≤ (1/100 : ℝ) * (Ffun^[j] z) 1 := by
         have := phi_lipschitz (sfun (Ffun^[j] z))
         have h1 : (1/100 : ℝ) * |sfun (Ffun^[j] z)| ≤ (1/100 : ℝ) * (Ffun^[j] z) 1 :=
@@ -841,10 +722,7 @@ lemma s_mul_y_neg (z : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hJ : J ≤ k) (hj 
     (hR : ∀ i ≤ k, ∀ l, |(Ffun^[i] z) l| ≤ r)
     (htail : (2/3 : ℝ)^(k-J) * r ≤ (1/16) * (1/4)^J * σ)
     (hσ : 0 < σ) (hout : σ ≤ |z 1|) : sfun (Ffun^[j] z) * z 1 < 0 := by
-  have hz0 : z 1 ≠ 0 := by
-    intro h
-    rw [h, abs_zero] at hout
-    linarith
+  have hz0 : z 1 ≠ 0 := by grind
   have hdist := distortion z r σ k J j hJ hj hR htail hout
   obtain ⟨hy, hx, hslow, hsup⟩ := hdist
   have hsdef : sfun (Ffun^[j] z) = (Ffun^[j] z) 0 - (1/4 : ℝ) * (Ffun^[j] z) 1 := by
@@ -858,50 +736,26 @@ lemma s_mul_y_neg (z : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hJ : J ≤ k) (hj 
       simpa using hR i hi l
     have hyj : (Ffun^[j] z) 1 < 0 := y_sign_neg z r σ k J j hJ hj hRneg htail hσ houtneg
     have habs : |(Ffun^[j] z) 1| = - (Ffun^[j] z) 1 := abs_of_neg hyj
-    have hx' : |(Ffun^[j] z) 0| ≤ (3/16 : ℝ) * (- (Ffun^[j] z) 1) := by
-      rw [habs] at hx
-      exact hx
+    have hx' : |(Ffun^[j] z) 0| ≤ (3/16 : ℝ) * (- (Ffun^[j] z) 1) := by grind
     have hxl : - |(Ffun^[j] z) 0| ≤ (Ffun^[j] z) 0 := neg_abs_le _
-    have hspos : 0 < sfun (Ffun^[j] z) := by
-      rw [hsdef]
-      linarith
+    have hspos : 0 < sfun (Ffun^[j] z) := by grind
     exact mul_neg_of_pos_of_neg hspos hneg
   · have hyj : 0 < (Ffun^[j] z) 1 := y_sign_pos z r σ k J j hJ hj hR htail hσ (by
       have habs0 : |z 1| = z 1 := abs_of_pos hpos
       rw [habs0] at hout
       exact hout)
     have habs : |(Ffun^[j] z) 1| = (Ffun^[j] z) 1 := abs_of_pos hyj
-    have hx' : |(Ffun^[j] z) 0| ≤ (3/16 : ℝ) * (Ffun^[j] z) 1 := by
-      rw [habs] at hx
-      exact hx
+    have hx' : |(Ffun^[j] z) 0| ≤ (3/16 : ℝ) * (Ffun^[j] z) 1 := by grind
     have hxu : (Ffun^[j] z) 0 ≤ |(Ffun^[j] z) 0| := le_abs_self _
-    have hsneg : sfun (Ffun^[j] z) < 0 := by
-      rw [hsdef]
-      linarith
+    have hsneg : sfun (Ffun^[j] z) < 0 := by grind
     exact mul_neg_of_neg_of_pos hsneg hpos
 
 lemma abs_ge_of_mem_uIoo {sp sq c a : ℝ} (hc : c ∈ Set.uIoo sp sq)
     (hp : a ≤ |sp|) (hq : a ≤ |sq|) (hs : 0 < sp * sq) : a ≤ |c| := by
   dsimp [Set.uIoo] at hc
   rcases (mul_pos_iff.1 hs) with ⟨hsp, hsq⟩ | ⟨hsp, hsq⟩
-  · have hpa : a ≤ sp := by rwa [abs_of_pos hsp] at hp
-    have hqa : a ≤ sq := by rwa [abs_of_pos hsq] at hq
-    have hmin : a ≤ sp ⊓ sq := le_min hpa hqa
-    have hposmin : 0 < sp ⊓ sq := lt_min hsp hsq
-    have hcpos : 0 < c := hposmin.trans hc.1
-    have hac : a < c := hmin.trans_lt hc.1
-    rw [abs_of_pos hcpos]
-    exact hac.le
-  · have hpa : a ≤ -sp := by rwa [abs_of_neg hsp] at hp
-    have hqa : a ≤ -sq := by rwa [abs_of_neg hsq] at hq
-    have hsp' : sp ≤ -a := by linarith
-    have hsq' : sq ≤ -a := by linarith
-    have hmax : sp ⊔ sq ≤ -a := max_le hsp' hsq'
-    have hmaxneg : sp ⊔ sq < 0 := max_lt hsp hsq
-    have hcneg : c < 0 := hc.2.trans hmaxneg
-    have hac : c < -a := hc.2.trans_le hmax
-    rw [abs_of_neg hcneg]
-    linarith
+  · grind
+  · grind
 
 lemma mvt_delta_lower (p q : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hr8 : r ≤ 1/8)
     (hσ : 0 < σ) (hσr : σ ≤ r) (hJ : J ≤ k) (hj : j ≤ J)
@@ -926,17 +780,11 @@ lemma mvt_delta_lower (p q : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hr8 : r ≤ 
     · simp [hs]
     · exact deta_lower_of_abs_ge _ _ _ hsp8 hσ hσ8 (s_abs_lower p r σ k J j hJ hj hpR htail hout)
   · obtain ⟨c, hc, hcd⟩ := phi_mvt_ne hs
-    have hdenom : sfun (Ffun^[j] q) - sfun (Ffun^[j] p) ≠ 0 := by
-      intro h
-      apply hs
-      linarith
+    have hdenom : sfun (Ffun^[j] q) - sfun (Ffun^[j] p) ≠ 0 := by grind
     have hsp := s_mul_y_neg p r σ k J j hJ hj hpR htail hσ hout
     have hsq := s_mul_y_neg q r σ k J j hJ hj hqR htail hσ houtq
     have hsq' : sfun (Ffun^[j] q) * p 1 < 0 := by rwa [← hyeq] at hsq
-    have hY0 : p 1 ≠ 0 := by
-      intro h
-      rw [h, abs_zero] at hout
-      linarith
+    have hY0 : p 1 ≠ 0 := by grind
     have hY2 : 0 < (p 1)^2 := sq_pos_of_ne_zero hY0
     have hprodpos : 0 < (sfun (Ffun^[j] p) * p 1) * (sfun (Ffun^[j] q) * p 1) :=
       mul_pos_of_neg_of_neg hsp hsq'
@@ -950,8 +798,7 @@ lemma mvt_delta_lower (p q : Ambient 2) (r σ : ℝ) (k J j : ℕ) (hr8 : r ≤ 
       (s_abs_lower q r σ k J j hJ hj hqR htail houtq) hss
     have hc8 : |c| ≤ 1/8 := (abs_le_of_mem_uIoo hc).trans (max_le hsp8 hsq8)
     refine ⟨c, ?_, ?_⟩
-    · rw [hcd]
-      field_simp [hdenom]
+    · grind
     · exact deta_lower_of_abs_ge c σ j hc8 hσ hσ8 ha
 
 lemma mvt_eq (p q : Ambient 2) : ∃ c, deta c * (sfun q - sfun p) = phi (sfun q) - phi (sfun p) := by
@@ -974,10 +821,7 @@ lemma cone_step (p q : Ambient 2) (c : ℝ) (hc0 : 0 ≤ deta c) (hc100 : deta c
   have hss : sfun p - sfun q = X - (1/4)*Y := by
     simp [sfun, X, Y, smul_eq_mul]
     ring
-  have hφ : phi (sfun p) - phi (sfun q) = δ*(X - (1/4)*Y) := by
-    have h := heq
-    rw [← hss]
-    linarith
+  have hφ : phi (sfun p) - phi (sfun q) = δ*(X - (1/4)*Y) := by grind
   have hFx : Ffun p 0 - Ffun q 0 = (2+δ)*X - (δ/4)*Y := by
     have h1 : Ffun p 0 = 2*p 0 + phi (sfun p) := by simp [Ffun, smul_eq_mul]
     have h2 : Ffun q 0 = 2*q 0 + phi (sfun q) := by simp [Ffun, smul_eq_mul]
@@ -1010,9 +854,7 @@ lemma cone_step (p q : Ambient 2) (c : ℝ) (hc0 : 0 ≤ deta c) (hc100 : deta c
     have hYle : (1/2 - δ/4)*|Y| ≤ (1/2 - δ/4)*|X| := mul_le_mul_of_nonneg_left hcone hcoef
     have heq2 : (1/2 + (3/4)*δ)*|X| = δ*|X| + (1/2 - δ/4)*|X| := by ring
     linarith
-  have hle : (1/2 + (3/4)*δ)*|X| ≤ (2 + (3/4)*δ)*|X| := by
-    apply mul_le_mul_of_nonneg_right _ hX
-    linarith
+  have hle : (1/2 + (3/4)*δ)*|X| ≤ (2 + (3/4)*δ)*|X| := by grind
   rw [hFx]
   refine ⟨hexpand, ?_⟩
   rw [hFy]
@@ -1031,13 +873,9 @@ lemma width_gen (p q : Ambient 2) (g : ℕ → ℝ) (n : ℕ)
   | zero => intro hg0 hstep; exact ⟨by simp, hcone0⟩
   | succ n ih =>
       intro hg0 hstep
-      have hg0' : ∀ i ∈ Finset.range n, 0 ≤ g i := by
-        intro i hi
-        exact hg0 i (Finset.mem_range.2 (lt_trans (Finset.mem_range.1 hi) (Nat.lt_succ_self n)))
+      have hg0' : ∀ i ∈ Finset.range n, 0 ≤ g i := by grind
       have hstep' : ∀ i ∈ Finset.range n, ∃ c, deta c * (sfun (Ffun^[i] q) - sfun (Ffun^[i] p)) =
-          phi (sfun (Ffun^[i] q)) - phi (sfun (Ffun^[i] p)) ∧ g i ≤ deta c := by
-        intro i hi
-        exact hstep i (Finset.mem_range.2 (lt_trans (Finset.mem_range.1 hi) (Nat.lt_succ_self n)))
+          phi (sfun (Ffun^[i] q)) - phi (sfun (Ffun^[i] p)) ∧ g i ≤ deta c := by grind
       obtain ⟨hprod, hcone⟩ := ih hg0' hstep'
       have hgn : 0 ≤ g n := hg0 n (Finset.mem_range.2 (Nat.lt_succ_self n))
       obtain ⟨c, hc_eq, hc_ge⟩ := hstep n (Finset.mem_range.2 (Nat.lt_succ_self n))
@@ -1239,9 +1077,6 @@ lemma exists_cube_subset {U : Set (Ambient 2)} (hU : IsOpen U) (h0 : 0 ∈ U) :
 def Stay (T : Ambient 2 → Ambient 2) (k : ℕ) (R : Set (Ambient 2)) : Set (Ambient 2) :=
   {z | ∀ j ≤ k, T^[j] z ∈ R}
 
-lemma Stay_mem {T : Ambient 2 → Ambient 2} {k : ℕ} {R : Set (Ambient 2)} {z : Ambient 2} :
-    z ∈ Stay T k R ↔ ∀ j ≤ k, T^[j] z ∈ R := Iff.rfl
-
 lemma Stay_eq_iInter (T : Ambient 2 → Ambient 2) (k : ℕ) (R : Set (Ambient 2)) :
     Stay T k R = ⋂ j : ℕ, if j ≤ k then T^[j] ⁻¹' R else Set.univ := by
   ext z
@@ -1263,12 +1098,6 @@ lemma Stay_closed (T : Ambient 2 → Ambient 2) (k : ℕ) (R : Set (Ambient 2))
   by_cases hj : j ≤ k
   · simp [hj, hR.preimage (hT.iterate j)]
   · simp [hj]
-
-lemma Stay_compact (T : Ambient 2 → Ambient 2) (k : ℕ) (R : Set (Ambient 2))
-    (hT : Continuous T) (hR : IsClosed R) (hRc : IsCompact R) : IsCompact (Stay T k R) := by
-  apply hRc.of_isClosed_subset (Stay_closed T k R hT hR)
-  intro z hz
-  exact hz 0 (Nat.zero_le k)
 
 lemma Stay_measurable (T : Ambient 2 → Ambient 2) (k : ℕ) (R : Set (Ambient 2))
     (hT : Continuous T) (hR : IsClosed R) : MeasurableSet (Stay T k R) :=

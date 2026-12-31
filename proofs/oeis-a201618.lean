@@ -4,10 +4,6 @@ namespace OMA.S_oeis_a201618
 
 open PowerSeries
 
-
-
-
-
 /-- Number of columns of length m that pass the scan from the state (p, s). -/
 def N (p : Fin 4) (s : Bool) (m : ℕ) : ℕ :=
   ∑ y : Fin m → Fin 4, if ok p s (List.ofFn y) = true then 1 else 0
@@ -36,71 +32,47 @@ theorem N_succ (p : Fin 4) (s : Bool) (m : ℕ) :
     · cases s <;> simp [ok, hpc, hc]
   · simp [ok, hpc]
 
-/-- Counts by state: t i from (i, true) and f i from (i, false). -/
-structure S where
-  t0 : ℕ
-  t1 : ℕ
-  t2 : ℕ
-  t3 : ℕ
-  f0 : ℕ
-  f1 : ℕ
-  f2 : ℕ
-  f3 : ℕ
+/-- Evaluate suffix counts directly on the eight scan states. -/
+def step (m : ℕ) : Fin 4 → Bool → ℕ :=
+  m.rec (fun _ s => if s then 1 else 0) fun _ f p s =>
+    ∑ c : Fin 4, if p ≤ c then (if c = p then f c true else
+      (if s then f c false else 0)) else 0
 
-def st : ℕ → S
-  | 0 => ⟨1, 1, 1, 1, 0, 0, 0, 0⟩
-  | m + 1 =>
-    let s := st m
-    ⟨s.t0 + s.f1 + s.f2 + s.f3, s.t1 + s.f2 + s.f3, s.t2 + s.f3, s.t3, s.t0, s.t1, s.t2, s.t3⟩
-
-def Tv (m : ℕ) (p : Fin 4) : ℕ :=
-  if p = 0 then (st m).t0 else if p = 1 then (st m).t1 else if p = 2 then (st m).t2 else (st m).t3
-
-def Fv (m : ℕ) (p : Fin 4) : ℕ :=
-  if p = 0 then (st m).f0 else if p = 1 then (st m).f1 else if p = 2 then (st m).f2 else (st m).f3
-
-theorem N_eq (m : ℕ) : ∀ p, N p true m = Tv m p ∧ N p false m = Fv m p := by
+theorem N_eq (m : ℕ) : ∀ p s, N p s m = step m p s := by
   induction m with
-  | zero => intro p; fin_cases p <;> simp [N_zero, Tv, Fv, st]
+  | zero => exact N_zero
+  | succ m ih => intro p s; rw [N_succ]; simp only [ih]; rfl
+
+/-- The order-four recurrence holds at every scan state and propagates through the sum. -/
+theorem N_rec (m : ℕ) : ∀ p s, (N p s (m + 8) : ℤ) =
+    4 * N p s (m + 7) - 6 * N p s (m + 6) + 4 * N p s (m + 5) - N p s (m + 4) := by
+  induction m with
+  | zero =>
+    simp only [N_eq]
+    decide +kernel
   | succ m ih =>
-    intro p
-    have ht : ∀ q, N q true m = Tv m q := fun q => (ih q).1
-    have hf : ∀ q, N q false m = Fv m q := fun q => (ih q).2
-    constructor
-    · rw [N_succ]
-      fin_cases p <;> simp [Fin.sum_univ_four, ht, hf, Tv, Fv, st]
-    · rw [N_succ]
-      fin_cases p <;> simp [Fin.sum_univ_four, ht, Tv, Fv, st]
+    intro p s
+    simp only [N_succ p s, Nat.cast_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
+      ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro w _
+    split_ifs <;> first | exact ih _ _ | simp
 
-/-- The sum over the first element. -/
-def T (m : ℕ) : ℕ := (st m).f0 + (st m).f1 + (st m).f2 + (st m).f3
-
-theorem a_succ (n : ℕ) : a (n + 1) = T n := by
-  have h := sum_cons n (fun l => if valid l = true then 1 else 0)
+theorem a_succ (n : ℕ) : a (n + 1) = ∑ c, N c false n := by
   unfold a
-  rw [Finset.card_filter, h, Fin.sum_univ_four]
-  have e : ∀ c : Fin 4,
-      (∑ y : Fin n → Fin 4, if valid (c :: List.ofFn y) = true then 1 else 0) = N c false n :=
-    fun c => rfl
-  rw [e 0, e 1, e 2, e 3, (N_eq n 0).2, (N_eq n 1).2, (N_eq n 2).2, (N_eq n 3).2]
-  simp [Fv, T]
-
-theorem T_rec (m : ℕ) :
-    (T (m + 8) : ℤ) = 4 * T (m + 7) - 6 * T (m + 6) + 4 * T (m + 5) - T (m + 4) := by
-  simp only [T, st]
-  push_cast
-  ring
+  rw [Finset.card_filter, sum_cons n (fun l => if valid l = true then 1 else 0)]
+  rfl
 
 theorem recurrence (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 9 ≤ n)
-  have e := T_rec m
-  simp only [← a_succ] at e
-  exact e
+  simp only [Nat.reduceSubDiff, a_succ, Nat.cast_sum, N_rec m, Finset.sum_sub_distrib,
+    Finset.sum_add_distrib, ← Finset.mul_sum]
 
 theorem a_vals : a 1 = 0 ∧ a 2 = 4 ∧ a 3 = 4 ∧ a 4 = 10 ∧ a 5 = 16 ∧ a 6 = 26 ∧ a 7 = 40 ∧
     a 8 = 59 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_succ] <;> rfl
+  simp only [a_succ, N_eq]
+  decide +kernel
 
 end OMA.S_oeis_a201618
 

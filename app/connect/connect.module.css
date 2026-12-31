@@ -1,0 +1,8 @@
+/* Text to copy that has several lines (the block of config.toml) keeps them. */
+.lines :global(.prompt code) { white-space: pre-wrap; }
+/* The names of the tools stay whole on a computer; on a phone the table becomes cards (.action-table). */
+@media (min-width: 641px) { .page td:first-child { white-space: nowrap; } }
+/* There, each card has its own border: none around them all. */
+@media (max-width: 640px) { .page :global(.tablewrap) { border: 0; border-radius: 0; overflow: visible; } }
+/* A click on a sentence to say selects it whole, ready to copy. */
+.say span { -webkit-user-select: all; user-select: all; }

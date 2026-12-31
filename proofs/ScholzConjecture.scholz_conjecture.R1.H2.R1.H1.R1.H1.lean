@@ -1,4 +1,6 @@
 import OMAReductions.R_ScholzConjecture_scholz_conjecture_R1_H2_R1_H1_R1
+open Bool (and_eq_true)
+open List (length_cons mem_cons pairwise_cons)
 
 -- Credit: @damred
 
@@ -55,13 +57,13 @@ theorem row_ok {a low : Nat} {f : Nat → Bool} {xs : List Nat}
   induction xs with
   | nil => simp at hb
   | cons chainVals cs ih =>
-    obtain ⟨ht, hs'⟩ := List.pairwise_cons.mp hs
+    obtain ⟨ht, hs'⟩ := pairwise_cons.1 hs
     have hbc : b ≤ chainVals := by
-      rcases List.mem_cons.mp hb with rfl | hb
+      rcases mem_cons.1 hb with rfl | hb
       · exact Nat.le_refl _
       · exact Nat.le_of_lt (ht _ hb)
-    rw [row, if_neg (by omega), Bool.and_eq_true] at h
-    rcases List.mem_cons.mp hb with rfl | hb
+    rw [row, if_neg (by omega), and_eq_true] at h
+    rcases mem_cons.1 hb with rfl | hb
     · exact h.1
     · exact ih hs' h.2 hb
 
@@ -71,18 +73,18 @@ theorem pairs_ok {low : Nat} {f : Nat → Bool} {xs : List Nat}
   induction xs with
   | nil => simp at ha
   | cons chainVals cs ih =>
-    obtain ⟨ht, hs'⟩ := List.pairwise_cons.mp hs
+    obtain ⟨ht, hs'⟩ := pairwise_cons.1 hs
     have top : ∀ z ∈ chainVals :: cs, z ≤ chainVals := by
       intro z hz
-      rcases List.mem_cons.mp hz with rfl | hz
+      rcases mem_cons.1 hz with rfl | hz
       · exact Nat.le_refl _
       · exact Nat.le_of_lt (ht _ hz)
     have hca := top a ha
     have hcb := top b hb
-    rw [pairs, if_neg (by omega), Bool.and_eq_true] at h
-    rcases List.mem_cons.mp ha with rfl | ha'
+    rw [pairs, if_neg (by omega), and_eq_true] at h
+    rcases mem_cons.1 ha with rfl | ha'
     · exact row_ok hs h.1 hb hl
-    rcases List.mem_cons.mp hb with rfl | hb'
+    rcases mem_cons.1 hb with rfl | hb'
     · rw [Nat.add_comm] at hl ⊢
       exact row_ok hs h.1 ha hl
     · exact ih hs' h.2 ha' hb'
@@ -102,37 +104,37 @@ theorem reachable (root : audit 10 1 [1] = true) (x : Nat) (xs : List Nat) (r : 
     have hp := hc.dropLast (by simp)
     have hy : y ∈ (y :: ys).reverse := by simp
     have hxy : y < x :=
-      (List.pairwise_append.mp hc.2.1).2.2 _ hy x (List.mem_singleton_self _)
+      (List.pairwise_append.1 hc.2.1).2.2 _ hy x (List.mem_singleton_self _)
     have hy1 := hp.one_le_of_mem hy
     obtain ⟨a, ha, b, hb, e⟩ := hc.2.2 x (by simp) (by omega)
     have ha1 := hc.one_le_of_mem ha
     have hb1 := hc.one_le_of_mem hb
     have ha' : a ∈ y :: ys := by
-      rcases List.mem_append.mp ha with h | h
-      · exact List.mem_reverse.mp h
-      · have := List.mem_singleton.mp h
+      rcases List.mem_append.1 ha with h | h
+      · exact List.mem_reverse.1 h
+      · have := List.mem_singleton.1 h
         omega
     have hb' : b ∈ y :: ys := by
-      rcases List.mem_append.mp hb with h | h
-      · exact List.mem_reverse.mp h
-      · have := List.mem_singleton.mp h
+      rcases List.mem_append.1 hb with h | h
+      · exact List.mem_reverse.1 h
+      · have := List.mem_singleton.1 h
         omega
-    have hs : (y :: ys).Pairwise (· > ·) := List.pairwise_reverse.mp hp.2.1
+    have hs : (y :: ys).Pairwise (· > ·) := List.pairwise_reverse.1 hp.2.1
     have top : ∀ z ∈ y :: ys, z ≤ y := by
       intro z hz
-      rcases List.mem_cons.mp hz with rfl | hz
+      rcases mem_cons.1 hz with rfl | hz
       · exact Nat.le_refl _
-      · exact Nat.le_of_lt ((List.pairwise_cons.mp hs).1 _ hz)
+      · exact Nat.le_of_lt ((pairwise_cons.1 hs).1 _ hz)
     have hay := top a ha'
     have hby := top b hb'
-    simp only [List.length_cons] at hlen
+    simp only [length_cons] at hlen
     by_cases small : x < floorVal r
     · exact Or.inl small
     right
     rcases ih y (r+1) (by omega) hp with h | h
     · rw [floorVal] at h
       omega
-    rw [audit, Bool.and_eq_true] at h
+    rw [audit, and_eq_true] at h
     have hl : max (y+1) (floorVal r) ≤ a+b := by omega
     have hnext := pairs_ok hs h.2 ha' hb' hl
     rw [e]
@@ -141,16 +143,16 @@ theorem reachable (root : audit 10 1 [1] = true) (x : Nat) (xs : List Nat) (r : 
 theorem excluded (root : audit 10 1 [1] = true) {chainVals : List Nat} {n k : Nat}
     (hc : IsAdditionChain chainVals) (hl : chainVals.getLast? = some n)
     (hs : chainVals.length = k+1) (hk : k ≤ 10) : bad (10-k) n = false := by
-  obtain ⟨xs, eq⟩ := List.getLast?_eq_some_iff.mp hl
+  obtain ⟨xs, eq⟩ := List.getLast?_eq_some_iff.1 hl
   subst chainVals
-  simp only [List.length_append, List.length_cons, List.length_nil] at hs
+  simp only [List.length_append, length_cons, List.length_nil] at hs
   have hc' : IsAdditionChain (n :: xs.reverse).reverse := by simpa using hc
   have h := reachable root n xs.reverse (10-k) (by rw [List.length_reverse]; omega) hc'
   rcases h with h | h
-  · simp [bad, Nat.not_le.mpr h]
+  · simp [bad, Nat.not_le.2 h]
   · cases he : 10-k with
     | zero => rw [he, audit] at h; simpa using h
-    | succ r => rw [he, audit, Bool.and_eq_true] at h; simpa using h.1
+    | succ r => rw [he, audit, and_eq_true] at h; simpa using h.1
 
 -- Keep kernel checks of disjoint subtrees in separate declarations.
 theorem combine {r x : Nat} {xs : List Nat} (h : bad (r+1) x = false)
@@ -159,29 +161,24 @@ theorem combine {r x : Nat} {xs : List Nat} (h : bad (r+1) x = false)
   rw [audit, h]
   exact hp
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_32_64 : audit 4 64 [64,32,16,8,4,2,1] = true := by decide +kernel
+theorem ckd1 (ν1 ν2 : _) (h : audit 4 ν1 [ν2,32,16,8,4,2,1] = true := by decide +kernel) :
+    audit 4 ν1 [ν2,32,16,8,4,2,1] = true := h
 
 set_option maxHeartbeats 3000000 in
+section
 set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_32_48 : audit 4 48 [48,32,16,8,4,2,1] = true := by decide +kernel
+section
+def prefix_2_4_8_16_32_64 := ckd1 64 64
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_32_40 : audit 4 40 [40,32,16,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_16_32_48 := ckd1 48 48
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_32_36 : audit 4 36 [36,32,16,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_16_32_40 := ckd1 40 40
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_32_34 : audit 4 34 [34,32,16,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_16_32_36 := ckd1 36 36
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_32_33 : audit 4 33 [33,32,16,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_16_32_34 := ckd1 34 34
+
+def prefix_2_4_8_16_32_33 := ckd1 33 33
 
 theorem join_1 (f : Nat → Bool)
     (h64 : f 64 = true) (h48 : f 48 = true) (h40 : f 40 = true) (h36 : f 36 = true) (h34 : f 34 = true) (h33 : f 33 = true) :
@@ -194,21 +191,16 @@ theorem prefix_2_4_8_16_32 : audit 5 32 [32,16,8,4,2,1] = true :=
     (join_1 (fun y => audit 4 y (y :: [32,16,8,4,2,1]))
       prefix_2_4_8_16_32_64 prefix_2_4_8_16_32_48 prefix_2_4_8_16_32_40 prefix_2_4_8_16_32_36 prefix_2_4_8_16_32_34 prefix_2_4_8_16_32_33)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_24 : audit 5 24 [24,16,8,4,2,1] = true := by decide +kernel
+theorem ckd2 (ν1 ν2 ν3 ν4 : _) (h : audit 5 ν1 [ν2,ν3,ν4,4,2,1] = true := by decide +kernel) :
+    audit 5 ν1 [ν2,ν3,ν4,4,2,1] = true := h
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_20 : audit 5 20 [20,16,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_16_24 := ckd2 24 24 16 8
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_18 : audit 5 18 [18,16,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_16_20 := ckd2 20 20 16 8
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_16_17 : audit 5 17 [17,16,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_16_18 := ckd2 18 18 16 8
+
+def prefix_2_4_8_16_17 := ckd2 17 17 16 8
 
 theorem join_2 (f : Nat → Bool)
     (h32 : f 32 = true) (h24 : f 24 = true) (h20 : f 20 = true) (h18 : f 18 = true) (h17 : f 17 = true) :
@@ -221,25 +213,15 @@ theorem prefix_2_4_8_16 : audit 6 16 [16,8,4,2,1] = true :=
     (join_2 (fun y => audit 5 y (y :: [16,8,4,2,1]))
       prefix_2_4_8_16_32 prefix_2_4_8_16_24 prefix_2_4_8_16_20 prefix_2_4_8_16_18 prefix_2_4_8_16_17)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_12_24 : audit 5 24 [24,12,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_12_24 := ckd2 24 24 12 8
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_12_20 : audit 5 20 [20,12,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_12_20 := ckd2 20 20 12 8
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_12_16 : audit 5 16 [16,12,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_12_16 := ckd2 16 16 12 8
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_12_14 : audit 5 14 [14,12,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_12_14 := ckd2 14 14 12 8
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_12_13 : audit 5 13 [13,12,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_12_13 := ckd2 13 13 12 8
 
 theorem join_3 (f : Nat → Bool)
     (h24 : f 24 = true) (h20 : f 20 = true) (h16 : f 16 = true) (h14 : f 14 = true) (h13 : f 13 = true) :
@@ -252,13 +234,12 @@ theorem prefix_2_4_8_12 : audit 6 12 [12,8,4,2,1] = true :=
     (join_3 (fun y => audit 5 y (y :: [12,8,4,2,1]))
       prefix_2_4_8_12_24 prefix_2_4_8_12_20 prefix_2_4_8_12_16 prefix_2_4_8_12_14 prefix_2_4_8_12_13)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_10 : audit 6 10 [10,8,4,2,1] = true := by decide +kernel
+theorem ckd3 (ν1 ν2 ν3 ν4 : _) (h : audit 6 ν1 [ν2,ν3,ν4,2,1] = true := by decide +kernel) :
+    audit 6 ν1 [ν2,ν3,ν4,2,1] = true := h
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_8_9 : audit 6 9 [9,8,4,2,1] = true := by decide +kernel
+def prefix_2_4_8_10 := ckd3 10 10 8 4
+
+def prefix_2_4_8_9 := ckd3 9 9 8 4
 
 theorem join_4 (f : Nat → Bool)
     (h16 : f 16 = true) (h12 : f 12 = true) (h10 : f 10 = true) (h9 : f 9 = true) :
@@ -271,25 +252,15 @@ theorem prefix_2_4_8 : audit 7 8 [8,4,2,1] = true :=
     (join_4 (fun y => audit 6 y (y :: [8,4,2,1]))
       prefix_2_4_8_16 prefix_2_4_8_12 prefix_2_4_8_10 prefix_2_4_8_9)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_12_24 : audit 5 24 [24,12,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_12_24 := ckd2 24 24 12 6
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_12_18 : audit 5 18 [18,12,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_12_18 := ckd2 18 18 12 6
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_12_16 : audit 5 16 [16,12,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_12_16 := ckd2 16 16 12 6
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_12_14 : audit 5 14 [14,12,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_12_14 := ckd2 14 14 12 6
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_12_13 : audit 5 13 [13,12,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_12_13 := ckd2 13 13 12 6
 
 theorem join_5 (f : Nat → Bool)
     (h24 : f 24 = true) (h18 : f 18 = true) (h16 : f 16 = true) (h14 : f 14 = true) (h13 : f 13 = true) :
@@ -302,17 +273,11 @@ theorem prefix_2_4_6_12 : audit 6 12 [12,6,4,2,1] = true :=
     (join_5 (fun y => audit 5 y (y :: [12,6,4,2,1]))
       prefix_2_4_6_12_24 prefix_2_4_6_12_18 prefix_2_4_6_12_16 prefix_2_4_6_12_14 prefix_2_4_6_12_13)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_10 : audit 6 10 [10,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_10 := ckd3 10 10 6 4
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_8 : audit 6 8 [8,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_8 := ckd3 8 8 6 4
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_6_7 : audit 6 7 [7,6,4,2,1] = true := by decide +kernel
+def prefix_2_4_6_7 := ckd3 7 7 6 4
 
 theorem join_6 (f : Nat → Bool)
     (h12 : f 12 = true) (h10 : f 10 = true) (h8 : f 8 = true) (h7 : f 7 = true) :
@@ -325,25 +290,15 @@ theorem prefix_2_4_6 : audit 7 6 [6,4,2,1] = true :=
     (join_6 (fun y => audit 6 y (y :: [6,4,2,1]))
       prefix_2_4_6_12 prefix_2_4_6_10 prefix_2_4_6_8 prefix_2_4_6_7)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_5_10 : audit 6 10 [10,5,4,2,1] = true := by decide +kernel
+def prefix_2_4_5_10 := ckd3 10 10 5 4
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_5_9 : audit 6 9 [9,5,4,2,1] = true := by decide +kernel
+def prefix_2_4_5_9 := ckd3 9 9 5 4
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_5_7 : audit 6 7 [7,5,4,2,1] = true := by decide +kernel
+def prefix_2_4_5_7 := ckd3 7 7 5 4
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_5_6 : audit 6 6 [6,5,4,2,1] = true := by decide +kernel
+def prefix_2_4_5_6 := ckd3 6 6 5 4
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_4_5_8 : audit 6 8 [8,5,4,2,1] = true := by decide +kernel
+def prefix_2_4_5_8 := ckd3 8 8 5 4
 
 theorem join_7 (f : Nat → Bool)
     (h10 : f 10 = true) (h9 : f 9 = true) (h7 : f 7 = true) (h6 : f 6 = true) (h8 : f 8 = true) :
@@ -367,21 +322,13 @@ theorem prefix_2_4 : audit 8 4 [4,2,1] = true :=
     (join_8 (fun y => audit 7 y (y :: [4,2,1]))
       prefix_2_4_8 prefix_2_4_6 prefix_2_4_5)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_3_6_12 : audit 6 12 [12,6,3,2,1] = true := by decide +kernel
+def prefix_2_3_6_12 := ckd3 12 12 6 3
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_3_6_9 : audit 6 9 [9,6,3,2,1] = true := by decide +kernel
+def prefix_2_3_6_9 := ckd3 9 9 6 3
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_3_6_8 : audit 6 8 [8,6,3,2,1] = true := by decide +kernel
+def prefix_2_3_6_8 := ckd3 8 8 6 3
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem prefix_2_3_6_7 : audit 6 7 [7,6,3,2,1] = true := by decide +kernel
+def prefix_2_3_6_7 := ckd3 7 7 6 3
 
 theorem join_9 (f : Nat → Bool)
     (h12 : f 12 = true) (h9 : f 9 = true) (h8 : f 8 = true) (h7 : f 7 = true) :
@@ -394,13 +341,11 @@ theorem prefix_2_3_6 : audit 7 6 [6,3,2,1] = true :=
     (join_9 (fun y => audit 6 y (y :: [6,3,2,1]))
       prefix_2_3_6_12 prefix_2_3_6_9 prefix_2_3_6_8 prefix_2_3_6_7)
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
 theorem prefix_2_3_5 : audit 7 5 [5,3,2,1] = true := by decide +kernel
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
 theorem prefix_2_3_4 : audit 7 4 [4,3,2,1] = true := by decide +kernel
+end
+end
 
 theorem join_10 (f : Nat → Bool)
     (h6 : f 6 = true) (h5 : f 5 = true) (h4 : f 4 = true) :
@@ -463,17 +408,17 @@ theorem links_sound {pool chainVals : List Nat} (h : links pool chainVals = true
       · intro i hi
         simp at hi
     | cons y ys =>
-      simp only [links, Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [links, and_eq_true, decide_eq_true_eq] at h
       obtain ⟨⟨hlt, hm⟩, htail⟩ := h
       obtain ⟨hp, hs, hi⟩ := ih htail
       have step : ∃ j ∈ pool, y = x + j := ⟨y - x, hm, by omega⟩
-      refine ⟨List.pairwise_cons.mpr ⟨?_, hp⟩, ?_, ?_⟩
+      refine ⟨pairwise_cons.2 ⟨?_, hp⟩, ?_, ?_⟩
       · intro z hz
-        rcases List.mem_cons.mp hz with rfl | hz
+        rcases mem_cons.1 hz with rfl | hz
         · exact hlt
-        · exact Nat.lt_trans hlt ((List.pairwise_cons.mp hp).1 z hz)
+        · exact Nat.lt_trans hlt ((pairwise_cons.1 hp).1 z hz)
       · intro z hz hne
-        rcases List.mem_cons.mp hz with rfl | hz
+        rcases mem_cons.1 hz with rfl | hz
         · exact False.elim (hne rfl)
         by_cases he : y = z
         · subst z
@@ -493,11 +438,11 @@ theorem certificate_at {cs : List (List Nat)} {i j : Nat}
   induction cs generalizing i with
   | nil => simp at hlt; omega
   | cons chainVals cs ih =>
-    rw [tableOK, Bool.and_eq_true] at h
+    rw [tableOK, and_eq_true] at h
     by_cases he : i = j
     · subst j
       exact ⟨chainVals, h.1⟩
-    rw [List.length_cons] at hlt
+    rw [length_cons] at hlt
     exact ih h.2 (by omega) (by omega)
 
 set_option maxHeartbeats 600000 in
@@ -506,7 +451,7 @@ theorem shortest (root : audit 10 1 [1] = true) {n : Nat} {chainVals : List Nat}
     IsAdditionChain chainVals ∧ chainVals.getLast? = some n ∧
     (∀ (i : Nat) (hi : i + 1 < chainVals.length), ∃ j ∈ chainVals, chainVals[i+1] = chainVals[i] + j) ∧
     (∀ d : List Nat, IsAdditionChain d → d.getLast? = some n → chainVals.length ≤ d.length) := by
-  simp only [certify, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [certify, and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨hhead, hend⟩, hlen⟩, hlinks⟩, hm⟩ := h
   obtain ⟨hp, hs, hi⟩ := links_sound hlinks
   refine ⟨⟨hhead, hp, ?_⟩, hend, hi, ?_⟩
@@ -519,7 +464,7 @@ theorem shortest (root : audit 10 1 [1] = true) {n : Nat} {chainVals : List Nat}
       | cons => simp
     by_cases hle : chainVals.length ≤ d.length
     · exact hle
-    have hb := List.all_eq_true.mp hm (d.length - 1) (List.mem_range.mpr (by omega))
+    have hb := List.all_eq_true.mp hm (d.length - 1) (List.mem_range.2 (by omega))
     have no := excluded root hd hdlast (k := d.length - 1) (by omega) (by omega)
     rw [no] at hb
     cases hb

@@ -3,6 +3,8 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Moments.MGFAnalytic
 
+-- Source: Yaroslav Bulatov, https://mathoverflow.net/questions/429728 and https://mathoverflow.net/a/436131
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/672e9cc929fd6c97514a47d656da5d65783c64cb/proofs/mo-429728.lean
 namespace OMA.P_mo_429728
 
 open OMA.S_mo_429728 MeasureTheory ProbabilityTheory Matrix Finset
@@ -74,60 +76,43 @@ private lemma integral_pow0_gaussianReal : ∫ x : ℝ, x ^ 0 ∂gaussianReal 0 
 private lemma integral_pow1_gaussianReal : ∫ x : ℝ, x ^ 1 ∂gaussianReal 0 1 = 0 := by
   simp [integral_id_gaussianReal]
 
+private lemma mgf_deriv1 : deriv (fun t : ℝ => Real.exp (t ^ 2 / 2)) =
+    fun t : ℝ => t * Real.exp (t ^ 2 / 2) := by
+  ext t; exact (hasDerivAt_exp_half_sq t).deriv
+
+private lemma mgf_deriv2 : deriv (fun t : ℝ => t * Real.exp (t ^ 2 / 2)) =
+    fun t : ℝ => (1 + t ^ 2) * Real.exp (t ^ 2 / 2) := by
+  have h := deriv_poly_mul_exp_half_sq (fun t => t) (fun _ => 1) (fun t => hasDerivAt_id t)
+  simpa [sq] using h
+
+private lemma mgf_deriv3 : deriv (fun t : ℝ => (1 + t ^ 2) * Real.exp (t ^ 2 / 2)) =
+    fun t : ℝ => (3 * t + t ^ 3) * Real.exp (t ^ 2 / 2) := by
+  have hp : ∀ t : ℝ, HasDerivAt (fun x : ℝ => 1 + x ^ 2) (2 * t) t := fun t =>
+    ((hasDerivAt_const t (1 : ℝ)).fun_add (hasDerivAt_pow 2 t)).congr_deriv (by ring)
+  have h := deriv_poly_mul_exp_half_sq (fun x => 1 + x ^ 2) (fun t => 2 * t) hp
+  rw [h]; ext t; ring
+
 private lemma integral_pow2_gaussianReal : ∫ x : ℝ, x ^ 2 ∂gaussianReal 0 1 = 1 := by
   rw [integral_pow_gaussianReal_eq_iteratedDeriv 2, iteratedDeriv_succ, iteratedDeriv_one]
-  have hd1 : deriv (fun t : ℝ => Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => t * Real.exp (t ^ 2 / 2) := by
-    ext t; exact (hasDerivAt_exp_half_sq t).deriv
-  have hd2 : deriv (fun t : ℝ => t * Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => (1 + t ^ 2) * Real.exp (t ^ 2 / 2) := by
-    have h := deriv_poly_mul_exp_half_sq (fun t => t) (fun _ => 1) (fun t => hasDerivAt_id t)
-    simpa [sq] using h
-  rw [hd1, hd2]
+  rw [mgf_deriv1, mgf_deriv2]
   norm_num
 
 private lemma integral_pow3_gaussianReal : ∫ x : ℝ, x ^ 3 ∂gaussianReal 0 1 = 0 := by
   rw [integral_pow_gaussianReal_eq_iteratedDeriv 3, iteratedDeriv_succ, iteratedDeriv_succ,
     iteratedDeriv_one]
-  have hd1 : deriv (fun t : ℝ => Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => t * Real.exp (t ^ 2 / 2) := by
-    ext t; exact (hasDerivAt_exp_half_sq t).deriv
-  have hd2 : deriv (fun t : ℝ => t * Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => (1 + t ^ 2) * Real.exp (t ^ 2 / 2) := by
-    have h := deriv_poly_mul_exp_half_sq (fun t => t) (fun _ => 1) (fun t => hasDerivAt_id t)
-    simpa [sq] using h
-  have hd3 : deriv (fun t : ℝ => (1 + t ^ 2) * Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => (3 * t + t ^ 3) * Real.exp (t ^ 2 / 2) := by
-    have hp : ∀ t : ℝ, HasDerivAt (fun x : ℝ => 1 + x ^ 2) (2 * t) t := fun t =>
-      ((hasDerivAt_const t (1 : ℝ)).fun_add (hasDerivAt_pow 2 t)).congr_deriv (by ring)
-    have h := deriv_poly_mul_exp_half_sq (fun x => 1 + x ^ 2) (fun t => 2 * t) hp
-    rw [h]; ext t; ring
-  rw [hd1, hd2, hd3]
+  rw [mgf_deriv1, mgf_deriv2, mgf_deriv3]
   norm_num
 
 private lemma integral_pow4_gaussianReal : ∫ x : ℝ, x ^ 4 ∂gaussianReal 0 1 = 3 := by
   rw [integral_pow_gaussianReal_eq_iteratedDeriv 4, iteratedDeriv_succ, iteratedDeriv_succ,
     iteratedDeriv_succ, iteratedDeriv_one]
-  have hd1 : deriv (fun t : ℝ => Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => t * Real.exp (t ^ 2 / 2) := by
-    ext t; exact (hasDerivAt_exp_half_sq t).deriv
-  have hd2 : deriv (fun t : ℝ => t * Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => (1 + t ^ 2) * Real.exp (t ^ 2 / 2) := by
-    have h := deriv_poly_mul_exp_half_sq (fun t => t) (fun _ => 1) (fun t => hasDerivAt_id t)
-    simpa [sq] using h
-  have hd3 : deriv (fun t : ℝ => (1 + t ^ 2) * Real.exp (t ^ 2 / 2)) =
-      fun t : ℝ => (3 * t + t ^ 3) * Real.exp (t ^ 2 / 2) := by
-    have hp : ∀ t : ℝ, HasDerivAt (fun x : ℝ => 1 + x ^ 2) (2 * t) t := fun t =>
-      ((hasDerivAt_const t (1 : ℝ)).fun_add (hasDerivAt_pow 2 t)).congr_deriv (by ring)
-    have h := deriv_poly_mul_exp_half_sq (fun x => 1 + x ^ 2) (fun t => 2 * t) hp
-    rw [h]; ext t; ring
   have hd4 : deriv (fun t : ℝ => (3 * t + t ^ 3) * Real.exp (t ^ 2 / 2)) =
       fun t : ℝ => (3 + 6 * t ^ 2 + t ^ 4) * Real.exp (t ^ 2 / 2) := by
     have hp : ∀ t : ℝ, HasDerivAt (fun x : ℝ => 3 * x + x ^ 3) (3 + 3 * t ^ 2) t := fun t =>
       (((hasDerivAt_id t).const_mul 3).fun_add (hasDerivAt_pow 3 t)).congr_deriv (by ring)
     have h := deriv_poly_mul_exp_half_sq (fun x => 3 * x + x ^ 3) (fun t => 3 + 3 * t ^ 2) hp
     rw [h]; ext t; ring
-  rw [hd1, hd2, hd3, hd4]
+  rw [mgf_deriv1, mgf_deriv2, mgf_deriv3, hd4]
   norm_num
 
 /-! ### Part 2: Product standard Gaussian monomials and Isserlis's theorem -/
@@ -938,12 +923,20 @@ private lemma integral_sampleVec_diag {b d : ℕ} (μ : Fin d → ℝ) (A : Matr
       4 * (∑ k : Fin d, (w k) ^ 2)
   ring
 
-private lemma fB_expand {b d : ℕ} (μ : Fin d → ℝ) (A : Matrix (Fin d) (Fin d) ℝ)
-    (ω : (Fin b × Fin d) → ℝ) :
-    fB b μ A ω = (1 / (b : ℝ) ^ 2) *
+-- Exchange the two entry indices with the two sample indices as pairs.
+private lemma swap_sum_pairs {b d : ℕ} (u : Fin d → Fin d → Fin b → Fin b → ℝ) :
+    (∑ p, ∑ q, ∑ i, ∑ j, u p q i j) = ∑ i, ∑ j, ∑ p, ∑ q, u p q i j := by
+  calc
+    _ = ∑ pq : Fin d × Fin d, ∑ ij : Fin b × Fin b, u pq.1 pq.2 ij.1 ij.2 := by
+          simp only [Fintype.sum_prod_type]
+    _ = _ := by rw [Finset.sum_comm]; simp only [Fintype.sum_prod_type]
+
+private lemma fB_expand {b d : ℕ} (μ : Fin d → ℝ) (A : Matrix (Fin d) (Fin d) ℝ) :
+    fB b μ A = fun ω => (1 / (b : ℝ) ^ 2) *
       ∑ i : Fin b, ∑ j : Fin b, ∑ p : Fin d, ∑ q : Fin d,
         sampleVec μ A ω i p * sampleVec μ A ω i q *
         (sampleVec μ A ω j p * sampleVec μ A ω j q) := by
+  ext ω
   unfold fB frobSq empiricalSecondMoment
   simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.vecMulVec_apply, smul_eq_mul]
   have h1 : ∀ p q : Fin d,
@@ -959,40 +952,18 @@ private lemma fB_expand {b d : ℕ} (μ : Fin d → ℝ) (A : Matrix (Fin d) (Fi
     apply Finset.sum_congr rfl; intro i _
     rw [Finset.mul_sum]
   simp_rw [h1]
-  have hpull : (∑ p : Fin d, ∑ q : Fin d, (1 / (b : ℝ) ^ 2) *
-      ∑ i : Fin b, ∑ j : Fin b,
-        sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q)) =
-      (1 / (b : ℝ) ^ 2) * ∑ p : Fin d, ∑ q : Fin d, ∑ i : Fin b, ∑ j : Fin b,
-        sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl; intro p _
-    rw [Finset.mul_sum]
-  rw [hpull]
-  congr 1
-  calc ∑ p : Fin d, ∑ q : Fin d, ∑ i : Fin b, ∑ j : Fin b,
-        sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q)
-      = ∑ p : Fin d, ∑ i : Fin b, ∑ q : Fin d, ∑ j : Fin b,
-        sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q) := by
-          apply Finset.sum_congr rfl; intro p _; rw [Finset.sum_comm]
-    _ = ∑ i : Fin b, ∑ p : Fin d, ∑ q : Fin d, ∑ j : Fin b,
-        sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q) :=
-          Finset.sum_comm
-    _ = ∑ i : Fin b, ∑ p : Fin d, ∑ j : Fin b, ∑ q : Fin d,
-        sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q) := by
-          apply Finset.sum_congr rfl; intro i _
-          apply Finset.sum_congr rfl; intro p _; rw [Finset.sum_comm]
-    _ = ∑ i : Fin b, ∑ j : Fin b, ∑ p : Fin d, ∑ q : Fin d,
-        sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q) := by
-          apply Finset.sum_congr rfl; intro i _; rw [Finset.sum_comm]
+  let u := fun (p q : Fin d) (i j : Fin b) =>
+    sampleVec μ A ω i p * sampleVec μ A ω i q * (sampleVec μ A ω j p * sampleVec μ A ω j q)
+  calc
+    _ = (1 / (b : ℝ) ^ 2) * ∑ p, ∑ q, ∑ i, ∑ j, u p q i j := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl; intro p _
+          rw [Finset.mul_sum]
+    _ = _ := by rw [swap_sum_pairs u]
 
 private lemma integrable_fB {b d : ℕ} (μ : Fin d → ℝ) (A : Matrix (Fin d) (Fin d) ℝ) :
     Integrable (fB b μ A) (stdGaussianPi b d) := by
-  have heq : fB b μ A = fun ω => (1 / (b : ℝ) ^ 2) *
-      ∑ i : Fin b, ∑ j : Fin b, ∑ p : Fin d, ∑ q : Fin d,
-        sampleVec μ A ω i p * sampleVec μ A ω i q *
-        (sampleVec μ A ω j p * sampleVec μ A ω j q) := by
-    ext ω; exact fB_expand μ A ω
-  rw [heq]
+  rw [fB_expand]
   exact (integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
     integrable_finsetSum _ fun p _ => integrable_finsetSum _ fun q _ =>
       integrable_sampleVec_quad μ A i j p q).const_mul _
@@ -1017,12 +988,7 @@ private lemma claim2 (b d : ℕ) (hb : 0 < b) (μ : Fin d → ℝ) (A : Matrix (
       (1 / (b : ℝ)) * (∫ ω, fB 1 μ A ω ∂stdGaussianPi 1 d) +
         (((b : ℝ) - 1) / (b : ℝ)) * frobSq (secondMoment μ A) := by
   have hb_ne : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hb)
-  have heq : fB b μ A = fun ω => (1 / (b : ℝ) ^ 2) *
-      ∑ i : Fin b, ∑ j : Fin b, ∑ p : Fin d, ∑ q : Fin d,
-        sampleVec μ A ω i p * sampleVec μ A ω i q *
-        (sampleVec μ A ω j p * sampleVec μ A ω j q) := by
-    ext ω; exact fB_expand μ A ω
-  rw [heq, integral_const_mul]
+  rw [fB_expand (b := b), integral_const_mul]
   rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
     integrable_finsetSum _ fun p _ => integrable_finsetSum _ fun q _ =>
       integrable_sampleVec_quad μ A i j p q]
@@ -1039,13 +1005,14 @@ private lemma claim2 (b d : ℕ) (hb : 0 < b) (μ : Fin d → ℝ) (A : Matrix (
         (∫ ω, (∑ p : Fin d, ∑ q : Fin d,
           sampleVec μ A ω i p * sampleVec μ A ω i q *
           (sampleVec μ A ω j p * sampleVec μ A ω j q)) ∂stdGaussianPi b d) =
-        if i = j then ∫ ω, fB 1 μ A ω ∂stdGaussianPi 1 d else frobSq (secondMoment μ A) := by
+        (if i = j then (∫ ω, fB 1 μ A ω ∂stdGaussianPi 1 d) - frobSq (secondMoment μ A)
+          else 0) + frobSq (secondMoment μ A) := by
       intro j
       by_cases hij : i = j
       · subst hij
-        simp only [↓reduceIte, claim1]
+        simp only [↓reduceIte, sub_add_cancel, claim1]
         exact integral_sampleVec_diag μ A i
-      · simp only [hij, ↓reduceIte]
+      · simp only [hij, ↓reduceIte, zero_add]
         rw [integral_finsetSum _ fun p _ => integrable_finsetSum _ fun q _ =>
           integrable_sampleVec_quad μ A i j p q]
         unfold frobSq
@@ -1053,21 +1020,10 @@ private lemma claim2 (b d : ℕ) (hb : 0 < b) (μ : Fin d → ℝ) (A : Matrix (
         rw [integral_finsetSum _ fun q _ => integrable_sampleVec_quad μ A i j p q]
         apply Finset.sum_congr rfl; intro q _
         exact integral_sampleVec_quad_ne μ A hij p q
+    -- The diagonal contributes one correction to the constant off-diagonal row.
     simp_rw [hterm]
-    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
-    simp only [↓reduceIte]
-    have herase : (∑ j ∈ Finset.univ.erase i,
-        if i = j then ∫ ω, fB 1 μ A ω ∂stdGaussianPi 1 d else frobSq (secondMoment μ A)) =
-        ((b : ℝ) - 1) * frobSq (secondMoment μ A) := by
-      have hconst : ∀ j ∈ Finset.univ.erase i,
-          (if i = j then ∫ ω, fB 1 μ A ω ∂stdGaussianPi 1 d else frobSq (secondMoment μ A)) =
-          frobSq (secondMoment μ A) := by
-        intro j hj
-        have hne : i ≠ j := (Finset.mem_erase.mp hj).1.symm
-        simp [hne]
-      rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_sub hb, Nat.cast_one]
-    rw [herase]
+    rw [Finset.sum_add_distrib]
+    simp [nsmul_eq_mul] <;> ring
   simp_rw [hrow, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   field_simp [hb_ne]
 
@@ -1111,17 +1067,17 @@ private lemma claim4 (b d : ℕ) (hb : 0 < b) (μ : Fin d → ℝ) (A : Matrix (
         (empiricalSecondMoment b μ A ω p q) ^ 2 -
         2 * (empiricalSecondMoment b μ A ω p q * M p q) + (M p q) ^ 2 := fun p q => by ring
     simp_rw [hsq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  have entry (p q : Fin d) : (fun ω => empiricalSecondMoment b μ A ω p q * M p q) =
+      fun ω => ((1 / (b : ℝ)) * M p q) *
+        ∑ i : Fin b, sampleVec μ A ω i p * sampleVec μ A ω i q := by
+    ext ω
+    simp only [empiricalSecondMoment, Matrix.smul_apply, Matrix.sum_apply,
+      Matrix.vecMulVec_apply, smul_eq_mul]
+    ring
   have hint_entry : ∀ p q : Fin d,
       Integrable (fun ω => empiricalSecondMoment b μ A ω p q * M p q) (stdGaussianPi b d) := by
     intro p q
-    have heq : (fun ω => empiricalSecondMoment b μ A ω p q * M p q) =
-        fun ω => ((1 / (b : ℝ)) * M p q) *
-          ∑ i : Fin b, sampleVec μ A ω i p * sampleVec μ A ω i q := by
-      ext ω
-      simp only [empiricalSecondMoment, Matrix.smul_apply, Matrix.sum_apply,
-        Matrix.vecMulVec_apply, smul_eq_mul]
-      ring
-    rw [heq]
+    rw [entry]
     exact (integrable_finsetSum _ fun i _ => integrable_sampleVec_mul μ A i p q).const_mul _
   have hint_cross : Integrable
       (fun ω => 2 * ∑ p : Fin d, ∑ q : Fin d, empiricalSecondMoment b μ A ω p q * M p q)
@@ -1131,14 +1087,7 @@ private lemma claim4 (b d : ℕ) (hb : 0 < b) (μ : Fin d → ℝ) (A : Matrix (
   have hval_entry : ∀ p q : Fin d,
       ∫ ω, empiricalSecondMoment b μ A ω p q * M p q ∂stdGaussianPi b d = (M p q) ^ 2 := by
     intro p q
-    have heq : (fun ω => empiricalSecondMoment b μ A ω p q * M p q) =
-        fun ω => ((1 / (b : ℝ)) * M p q) *
-          ∑ i : Fin b, sampleVec μ A ω i p * sampleVec μ A ω i q := by
-      ext ω
-      simp only [empiricalSecondMoment, Matrix.smul_apply, Matrix.sum_apply,
-        Matrix.vecMulVec_apply, smul_eq_mul]
-      ring
-    rw [heq, integral_const_mul,
+    rw [entry, integral_const_mul,
       integral_finsetSum _ fun i _ => integrable_sampleVec_mul μ A i p q]
     simp_rw [integral_sampleVec_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul]

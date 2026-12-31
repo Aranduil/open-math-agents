@@ -353,14 +353,8 @@ private lemma skip_strictMono {A : ℕ → ℕ} {P : ℕ → Prop} [DecidablePre
     (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
     {i j : ℕ} (hi : 1 ≤ i) (hij : i < j) : A i < A j := by
   induction j, hij using Nat.le_induction with
-  | base =>
-    change A i < A (i + 1)
-    have := hstep i hi
-    split_ifs at this <;> omega
-  | succ m hm ih =>
-    have h1 : 1 ≤ m := by omega
-    have hs := hstep m h1
-    split_ifs at hs <;> omega
+  | base => change A i < A (i+1); rw [hstep i hi]; split <;> omega
+  | succ m hm ih => have := hstep m (by omega); split_ifs at this <;> omega
 
 private lemma skip_disjoint {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
     (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
@@ -368,22 +362,16 @@ private lemma skip_disjoint {A B idx : ℕ → ℕ} {P : ℕ → Prop} [Decidabl
     (hP : ∀ m, P (idx m))
     {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) : A n ≠ B m := by
   rw [hB m hm]
-  set k := idx (m - 1) + 1 with hk_def
-  have hk : 1 ≤ k := by omega
-  have hsucc : A (k + 1) = A k + 2 := by
-    have := hstep k hk
-    have hsub : k - 1 = idx (m - 1) := by omega
-    rw [hsub, if_pos (hP (m - 1))] at this
-    exact this
-  rcases lt_trichotomy n k with hlt | rfl | hgt
-  · have := skip_strictMono hstep hn hlt
-    omega
+  let k := idx (m-1)+1
+  have hs := hstep k (Nat.succ_pos _)
+  rw [show k-1 = idx (m-1) by rfl, if_pos (hP _)] at hs
+  change A n ≠ A k + 1
+  rcases lt_trichotomy n k with h | rfl | h
+  · have := skip_strictMono hstep hn h; omega
   · omega
-  · have hle : k + 1 ≤ n := hgt
-    rcases eq_or_lt_of_le hle with rfl | hgt2
+  · rcases eq_or_lt_of_le (show k+1 ≤ n from h) with rfl | h'
     · omega
-    · have := skip_strictMono hstep (by omega) hgt2
-      omega
+    · have := skip_strictMono hstep (by omega) h'; omega
 
 private lemma skip_cover {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
     (hA1 : A 1 = 1)
@@ -396,26 +384,19 @@ private lemma skip_cover {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePr
   induction n, hn using Nat.le_induction with
   | base => omega
   | succ n hn ih =>
-    by_cases hlt : x < A n
-    · rcases ih hlt with ⟨k, hk1, hkn, rfl⟩ | ⟨m, hm1, hmn, rfl⟩
-      · exact Or.inl ⟨k, hk1, by omega, rfl⟩
-      · exact Or.inr ⟨m, hm1, by omega, rfl⟩
-    · rcases eq_or_lt_of_le (show A n ≤ x by omega) with rfl | hgt
-      · exact Or.inl ⟨n, hn, by omega, rfl⟩
-      · have hs := hstep n hn
-        have hPn : P (n - 1) := by
-          by_contra hnot
-          rw [if_neg hnot] at hs
-          omega
-        rw [if_pos hPn] at hs
-        have hxeq : x = A n + 1 := by omega
-        obtain ⟨m0, hm0⟩ := hP (n - 1) hPn
-        have hge := hidx_ge m0
-        have hBm : B (m0 + 1) = A n + 1 := by
-          rw [hB (m0 + 1) (by omega), Nat.add_sub_cancel]
-          have : idx m0 + 1 = n := by omega
-          rw [this]
-        exact Or.inr ⟨m0 + 1, by omega, by omega, by omega⟩
+    rcases lt_trichotomy x (A n) with lt | rfl | gt
+    · rcases ih lt with ⟨k, hk, hkn, e⟩ | ⟨m, hm, hmn, e⟩
+      · exact .inl ⟨k, hk, by omega, e⟩
+      · exact .inr ⟨m, hm, by omega, e⟩
+    · exact .inl ⟨n, hn, by omega, rfl⟩
+    · have hs := hstep n hn
+      split_ifs at hs with hp
+      · obtain ⟨m, hm⟩ := hP _ hp
+        have := hidx_ge m
+        refine .inr ⟨m+1, by omega, by omega, ?_⟩
+        rw [hB _ (by omega), Nat.add_sub_cancel, show idx m + 1 = n by omega]
+        omega
+      · omega
 
 private lemma X0_Y0_isGreedyPair : IsGreedyPair X0 Y0 := by
   refine ⟨rfl, by decide, by decide, fun n hn => ⟨?_, ?_⟩⟩
@@ -484,39 +465,19 @@ lemma greedyPair_unique {X Y : ℕ → ℕ} (h : IsGreedyPair X Y) :
     intro hn
     rcases eq_or_lt_of_le hn with rfl | hn2
     · exact ⟨by rw [h.2.1]; decide, by rw [h.2.2.1]; decide⟩
-    · have hU : ∀ m, Used X Y n m ↔ Used X0 Y0 n m := by
-        intro m
+    · have hU (m) : Used X Y n m ↔ Used X0 Y0 n m := by
         unfold Used
         rw [h.1, h0.1]
-        constructor
-        · rintro (rfl | ⟨k, hk1, hkn, hEq⟩)
-          · exact Or.inl rfl
-          · obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-            exact Or.inr ⟨k, hk1, hkn, by rwa [← hXk, ← hYk]⟩
-        · rintro (rfl | ⟨k, hk1, hkn, hEq⟩)
-          · exact Or.inl rfl
-          · obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-            exact Or.inr ⟨k, hk1, hkn, by rwa [hXk, hYk]⟩
-      have hF : ∀ d, Forbidden X Y n d ↔ Forbidden X0 Y0 n d := by
-        intro d
-        unfold Forbidden
-        constructor
-        · rintro ⟨k, hk1, hkn, hEq⟩
-          obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-          exact ⟨k, hk1, hkn, by rwa [← hXk, ← hYk]⟩
-        · rintro ⟨k, hk1, hkn, hEq⟩
-          obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-          exact ⟨k, hk1, hkn, by rwa [hXk, hYk]⟩
+        apply or_congr Iff.rfl
+        exact exists_congr fun k => by grind
+      have hF (d) : Forbidden X Y n d ↔ Forbidden X0 Y0 n d :=
+        exists_congr fun k => by grind
       obtain ⟨hX, hY⟩ := h.2.2.2 n hn2
       obtain ⟨hX0, hY0⟩ := h0.2.2.2 n hn2
-      have hXset : {x : ℕ | 0 < x ∧ ¬ Used X Y n x} = {x : ℕ | 0 < x ∧ ¬ Used X0 Y0 n x} := by
-        ext x; simp [hU]
-      have hXn : X n = X0 n := hX.unique (hXset ▸ hX0)
-      have hYset : {y : ℕ | X n < y ∧ ¬ Used X Y n y ∧ ¬ Forbidden X Y n (y - X n)} =
-          {y : ℕ | X0 n < y ∧ ¬ Used X0 Y0 n y ∧ ¬ Forbidden X0 Y0 n (y - X0 n)} := by
-        ext y; simp [hXn, hU, hF]
-      have hYn : Y n = Y0 n := hY.unique (hYset ▸ hY0)
-      exact ⟨hXn, hYn⟩
+      simp only [hU] at hX
+      have hx := hX.unique hX0
+      simp only [hx, hU, hF] at hY
+      exact ⟨hx, hY.unique hY0⟩
 
 -- =========================================================================
 -- A305392-specific Dekking conjugation identity

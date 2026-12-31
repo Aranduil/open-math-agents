@@ -21,21 +21,17 @@ lemma B_step (k d j : ℕ) (hd : d ≤ 2 * k) (hj : j ≤ 3) : B (k * k + d + j)
     rw [show k * k + d + j = (k + 1) * (k + 1) + (d + j - (2 * k + 1)) by omega,
       B_kd _ _ (by omega)]
 
-lemma key' (k d : ℕ) (hd : d ≤ 2 * k) :
-    (B (k * k + d + 3) : ℤ) = |(B (k * k + d + 2) : ℤ) - B (k * k + d + 1) - B (k * k + d + 0)| := by
-  rw [B_step k d 3 hd (by norm_num), B_step k d 2 hd (by norm_num), B_step k d 1 hd (by norm_num),
-    B_step k d 0 hd (by norm_num)]
+lemma squares (x : ℕ) : ∃ k d, d ≤ 2*k ∧ x = k*k + d := by
+  have := sqrt_le_add x
+  exact ⟨sqrt x, x - sqrt x * sqrt x, by omega, (Nat.add_sub_of_le (sqrt_le x)).symm⟩
+
+lemma key (x : ℕ) : (B (x + 3) : ℤ) = |(B (x + 2) : ℤ) - B (x + 1) - B x| := by
+  obtain ⟨k, d, hd, rfl⟩ := squares x
+  rw [B_step k d 3 hd (by decide), B_step k d 2 hd (by decide),
+    B_step k d 1 hd (by decide), B_kd _ _ hd]
   unfold f
   rw [eq_comm, abs_eq (by positivity)]
   split_ifs <;> omega
-
-lemma key (x : ℕ) : (B (x + 3) : ℤ) = |(B (x + 2) : ℤ) - B (x + 1) - B x| := by
-  have h1 := sqrt_le x
-  have h2 := lt_succ_sqrt x
-  have e : (sqrt x).succ * (sqrt x).succ = sqrt x * sqrt x + 2 * sqrt x + 1 := by
-    simp only [succ_eq_add_one]; ring
-  have := key' (sqrt x) (x - sqrt x * sqrt x) (by omega)
-  rwa [show sqrt x * sqrt x + (x - sqrt x * sqrt x) = x by omega, add_zero] at this
 
 lemma a_eq (x : ℕ) : a (x + 1) = B x ∧ a (x + 2) = B (x + 1) ∧ a (x + 3) = B (x + 2) := by
   induction x with
@@ -45,8 +41,8 @@ lemma a_eq (x : ℕ) : a (x + 1) = B x ∧ a (x + 2) = B (x + 1) ∧ a (x + 3) =
   | succ x ih =>
     obtain ⟨h1, h2, h3⟩ := ih
     refine ⟨h2, h3, ?_⟩
-    rw [show x + 1 + 3 = x + 4 by ring, show a (x + 4) = |a (x + 3) - a (x + 2) - a (x + 1)| from rfl,
-      h1, h2, h3, show x + 1 + 2 = x + 3 by ring, key]
+    change a (x + 4) = B (x + 3)
+    rw [a, h1, h2, h3, key]
 
 lemma m_kd (k d : ℕ) (hd : d ≤ 2 * k) : m (k * k + d) = 2 * f k d := by
   unfold m
@@ -63,30 +59,25 @@ lemma m_kd (k d : ℕ) (hd : d ≤ 2 * k) : m (k * k + d) = 2 * f k d := by
     unfold Nat.dist at hs; rw [sq] at hs
     unfold f
     rcases lt_or_ge s k with h | h
-    · have h3 := mul_le_mul (le_sub_one_of_lt h) (le_sub_one_of_lt h)
-      have e2 : (k - 1) * (k - 1) + 2 * k = k * k + 1 := by
-        obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-        simp only [Nat.add_sub_cancel]; ring
+    · have bound : s * s + 2 * k ≤ k * k + 1 := by
+        cases k with
+        | zero => omega
+        | succ k => nlinarith [Nat.mul_self_le_mul_self (show s ≤ k by omega)]
       split_ifs <;> omega
     · rcases lt_or_ge s (k + 2) with h' | h'
       · obtain rfl | rfl : s = k ∨ s = k + 1 := by omega
-        · split_ifs <;> omega
-        · split_ifs <;> omega
-      · have h3 := mul_le_mul h' h'
-        have e2 : (k + 2) * (k + 2) = k * k + 4 * k + 4 := by ring
+        all_goals split_ifs <;> omega
+      · have bound : k*k + 4*k + 4 ≤ s*s := by
+          nlinarith [Nat.mul_self_le_mul_self h']
         split_ifs <;> omega
 
 lemma m_eq (x : ℕ) : m x = 2 * B x := by
-  have h1 := sqrt_le x
-  have h2 := lt_succ_sqrt x
-  have e : (sqrt x).succ * (sqrt x).succ = sqrt x * sqrt x + 2 * sqrt x + 1 := by
-    simp only [succ_eq_add_one]; ring
-  have := m_kd (sqrt x) (x - sqrt x * sqrt x) (by omega)
-  rwa [show sqrt x * sqrt x + (x - sqrt x * sqrt x) = x by omega] at this
+  obtain ⟨k, d, hd, rfl⟩ := squares x
+  rw [m_kd _ _ hd, B_kd _ _ hd]
 
 theorem a088226 : type_of% @OMA.S_oeis_a088226.main := by
-  intro n hn
-  obtain ⟨x, rfl⟩ : ∃ x, n = x + 1 := ⟨n - 1, by omega⟩
+  rintro (_ | x) hn
+  · omega
   rw [Nat.add_sub_cancel, m_eq, Nat.mul_div_cancel_left _ (by norm_num)]
   exact (a_eq x).1
 

@@ -1,20 +1,17 @@
 import OMAStatements.S_arxiv_2103_06930
-
-open OMA.S_arxiv_2103_06930 (classOf)
-
+import Mathlib
+open OMA.S_arxiv_2103_06930 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2103_06930.main := by
-  intro G _ K U _ hU
+  intro G _ K U _ _
   apply le_antisymm
-  · exact Submodule.span_mono (Set.image_mono (show (↑(K ⊓ U) : Set G) ⊆ ↑K from inf_le_left))
+  · exact Submodule.span_mono (Set.image_mono (by intro x hx; exact hx.1))
   · apply Submodule.span_le.mpr
-    rintro _ ⟨g, hg, rfl⟩
-    obtain ⟨n, hn, _, hpowU⟩ := U.exists_pow_mem_of_index_ne_zero hU.index_ne_zero g
-    have hnq : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
-    apply (Submodule.smul_mem_iff _ hnq).mp
-    have hclass : classOf (g ^ n) = (n : ℚ) • classOf g := by
-      simp only [classOf, map_pow, ofMul_pow, Nat.cast_smul_eq_nsmul]
-      simpa only [TensorProduct.mk_apply] using
-        map_nsmul (TensorProduct.mk ℤ ℚ (Additive (Abelianization G)) 1) n
-          (Additive.ofMul (Abelianization.of g))
-    rw [← hclass]
-    exact Submodule.subset_span ⟨g ^ n, ⟨K.pow_mem hg n, hpowU⟩, rfl⟩
+    rintro _ ⟨k, hk, rfl⟩
+    obtain ⟨n, hn, hkn⟩ := Subgroup.exists_pow_mem_of_index_ne_zero (Subgroup.FiniteIndex.index_ne_zero (H := U)) k
+    have h1 : classOf (k^n) = (n:ℚ) • classOf k := by
+      unfold classOf
+      rw [map_pow, ofMul_pow, TensorProduct.tmul_smul, Nat.cast_smul_eq_nsmul]
+    have h2 : classOf k = ((n:ℚ)⁻¹) • classOf (k^n) := by
+      rw [h1, smul_smul, inv_mul_cancel₀ (by exact_mod_cast hn.ne'), one_smul]
+    rw [SetLike.mem_coe, h2]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k^n, ⟨K.pow_mem hk n, hkn.2⟩, rfl⟩)

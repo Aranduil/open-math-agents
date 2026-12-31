@@ -15,23 +15,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a022917.main := by
   have t (N : ℕ) : (a (N + 1) : ℚ) = ((N + 1 : ℕ) : ℚ) * (a N : ℚ) / ((N / 4 + 1 : ℕ) : ℚ) := by
     have s : D (N + 1) = (N / 4 + 1) * D N := by
       unfold D
-      rw [show (N + 1 + 1) / 4 = (N + 2) / 4 by omega,
-        show (N + 1 + 2) / 4 = (N + 3) / 4 by omega,
-        show (N + 1 + 3) / 4 = N / 4 + 1 by omega, Nat.factorial_succ]
+      rw [show (N + 1 + 3) / 4 = N / 4 + 1 by omega, Nat.factorial_succ]
+      simp only [Nat.add_assoc, Nat.reduceAdd]
       ring
     rw [r (N + 1), r N, s, Nat.factorial_succ]
     push_cast
     rw [mul_div_assoc', div_div, mul_comm (D N : ℚ)]
   intro n h
-  obtain ⟨N, rfl⟩ : ∃ N, n = N + 5 := ⟨n - 5, by omega⟩
+  obtain ⟨N, rfl⟩ := Nat.exists_eq_add_of_le' h
   apply Int.cast_injective (α := ℚ)
   simp only [Nat.reduceSubDiff, Nat.add_sub_cancel]
   push_cast
   rw [t (N + 4), t (N + 3), t (N + 2), t (N + 1), t N]
-  obtain ⟨q, rfl | rfl | rfl | rfl⟩ : ∃ q, N = 4 * q ∨ N = 4 * q + 1 ∨ N = 4 * q + 2 ∨
-      N = 4 * q + 3 := ⟨N / 4, by omega⟩ <;>
-  · simp only [Nat.add_assoc, Nat.reduceAdd, Nat.mul_add_div (by decide : 0 < 4),
-      Nat.mul_div_cancel_left _ (by decide : 0 < 4), Nat.reduceDiv, Nat.add_zero]
-    push_cast
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 4 ∧ N = 4*q+r := ⟨N/4, N%4, by omega⟩
+  interval_cases r <;>
+  · simp [Nat.add_assoc, Nat.mul_add_div (by decide : 0 < 4)]
     field_simp
     ring

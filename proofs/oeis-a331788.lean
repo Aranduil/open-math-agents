@@ -3,11 +3,11 @@ import Mathlib
 
 open OMA.S_oeis_a331788 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a331788.main := by
+  have step (n : ℕ) : a (n+10) = 10 * a (n+1) + 9 := by
+    simp [a, Nat.add_div_right, pow_succ]
+    ring
   have h (n : ℕ) : a (n+11) = a (n+10) + 10 * a (n+2) - 10 * a (n+1) := by
-    obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 9 ∧ n = 9*q+r := ⟨n/9, n%9, by omega⟩
-    interval_cases r <;>
-    simp [a, add_assoc, pow_succ, show ∀ c, (9*q+c)%9 = c%9 by omega,
-      show ∀ c, (9*q+c)/9 = q+c/9 by omega] <;> ring
+    linarith [step (n+1), step n]
   constructor
   · rw [show ((1 - X) * (1 - 10 * X ^ 9) : ℤ⟦X⟧) = 1 - X - 10*X^9 + 10*X^10 by ring]
     ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>

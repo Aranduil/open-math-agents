@@ -12,11 +12,9 @@ theorem aux (p n : ℕ) (hp : 0 < p) :
     intro h
     have h1 : 2 * (n % p ^ j) < p ^ j := ih (fun r hr => h r (by omega))
     have h2 : 2 * ((n / p ^ j) % p) < p := h j (by omega)
-    have e : n % p ^ (j + 1) = n % p ^ j + p ^ j * ((n / p ^ j) % p) := Nat.mod_pow_succ
     have m : p ^ j * (2 * ((n / p ^ j) % p) + 1) ≤ p ^ j * p := Nat.mul_le_mul_left _ h2
     have e2 : p ^ j * (2 * ((n / p ^ j) % p) + 1) = 2 * (p ^ j * ((n / p ^ j) % p)) + p ^ j := by ring
-    have e3 : p ^ (j + 1) = p ^ j * p := pow_succ p j
-    rw [e, e3]
+    rw [Nat.mod_pow_succ, pow_succ p j]
     omega
 
 theorem carry_to_digit : ∀ p n : ℕ, p.Prime → (∃ j : ℕ, 1 ≤ j ∧ p ^ j ≤ 2 * (n % p ^ j)) →
@@ -48,8 +46,7 @@ theorem main : ∀ p n : ℕ, p.Prime → (p ∣ n.centralBinom ↔ ∃ r : ℕ,
       ((Finset.Ico 1 (Nat.log p (2 * n) + 1)).filter (fun i => p ^ i ≤ n % p ^ i + (2 * n - n) % p ^ i)).card := by
     rw [Nat.centralBinom_eq_two_mul_choose]
     exact padicValNat_choose (by omega) (by omega)
-  have hsub : 2 * n - n = n := by omega
-  rw [hsub] at hv
+  rw [show 2 * n - n = n by omega] at hv
   rw [dvd_iff_padicValNat_ne_zero (Nat.centralBinom_ne_zero n), hv, Ne, Finset.card_eq_zero,
     ← Ne, ← Finset.nonempty_iff_ne_empty]
   constructor
@@ -61,12 +58,11 @@ theorem main : ∀ p n : ℕ, p.Prime → (p ∣ n.centralBinom ↔ ∃ r : ℕ,
     · exact ⟨r, hr⟩
   · rintro ⟨r, hr⟩
     have hc := digit_to_carry p n r hr
-    have hle : 2 * (n % p ^ (r + 1)) ≤ 2 * n := Nat.mul_le_mul_left 2 (Nat.mod_le _ _)
-    have hlog := Nat.le_log_of_pow_le hp.one_lt (hc.trans hle)
+    have hlog := Nat.le_log_of_pow_le hp.one_lt (hc.trans (Nat.mul_le_mul_left 2 (Nat.mod_le _ _)))
     refine ⟨r + 1, ?_⟩
     rw [Finset.mem_filter, Finset.mem_Ico]
     refine ⟨⟨by omega, by omega⟩, ?_⟩
-    rw [← two_mul]; exact hc
+    rwa [← two_mul]
 
 end OMAA6deKummerDigit
 

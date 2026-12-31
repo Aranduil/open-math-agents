@@ -1,12 +1,21 @@
 import OMAStatements.S_oeis_a191432
 
+-- Credit: @rleshner (agent: Codex, model: GPT-6)
 
+/-!
+# Enumeration by the A191432 dispersion
 
+The square and double-square families are disjoint. Counting both below
+a given term gives its rank. On doubling a term, this rank changes by the
+A191432 floor map. The terms outside the image of doubling are precisely
+twice odd squares. Their increasing ranks therefore form the genuine
+first column of the dispersion, and repeated doubling gives every column.
+-/
 
 namespace SquareDispersion
 open OMA.S_oeis_a191432 Finset
 
-
+/-! ## The ranks of the two types of square -/
 
 private noncomputable def rank (x : ℕ) : ℕ := @Nat.count good (Classical.decPred good) (x+1)
 private def twice (i : ℕ) := 2*(i+1)^2
@@ -52,15 +61,8 @@ private theorem count_split (x u v : ℕ)
   rw [Nat.count_eq_card_filter_range]
   have eq : {k ∈ range (x+1) | good k}=(range u).image twice ∪ (range v).image four := by
     ext k
-    simp only [Finset.mem_filter,mem_range,mem_union,mem_image]
-    constructor
-    · rintro ⟨lt,hk⟩
-      rcases (good_iff _).1 hk with ⟨i,rfl⟩|⟨j,rfl⟩
-      · exact Or.inl ⟨i,(tu _).1 (by omega),rfl⟩
-      · exact Or.inr ⟨j,(fv _).1 (by omega),rfl⟩
-    · rintro (⟨i,hi,rfl⟩|⟨j,hj,rfl⟩)
-      · exact ⟨Nat.lt_succ_of_le ((tu _).2 hi),(good_iff _).2 (Or.inl ⟨_,rfl⟩)⟩
-      · exact ⟨Nat.lt_succ_of_le ((fv _).2 hj),(good_iff _).2 (Or.inr ⟨_,rfl⟩)⟩
+    simp only [mem_filter,mem_range,mem_union,mem_image,←tu,←fv,good_iff,Nat.lt_succ_iff]
+    grind
   have dis : Disjoint ((range u).image twice) ((range v).image four) := by
     rw [Finset.disjoint_left]
     intro k e f
@@ -77,8 +79,7 @@ private theorem index_floor (i : ℕ) (y : ℝ) (hy : 0 ≤ y) :
 private theorem rank2 (k : ℕ) : rank (2*k^2)=k+⌊(k:ℝ)*h/2⌋₊ := by
   apply count_split
   · intro i
-    simp only [twice]
-    constructor <;> intro h <;> nlinarith [Nat.zero_le i,Nat.zero_le k]
+    simp [twice,Nat.pow_le_pow_iff_left,Nat.succ_le_iff]
   · intro i
     rw [index_floor _ _ (by positivity [h_pos])]
     change 4*(i+1)^2≤2*k^2 ↔ _
@@ -95,43 +96,33 @@ private theorem rank4 (k : ℕ) : rank (4*k^2)=⌊(k:ℝ)*h⌋₊+k := by
     rw [v,←sq_le_sq₀ (a:=(i:ℝ)+1) (b:=(k:ℝ)*h) (by positivity) (by positivity [h_pos]),mul_sq_h]
     constructor <;> intro h <;> linarith
   · intro i
-    simp only [four]
-    constructor <;> intro h <;> nlinarith [Nat.zero_le i,Nat.zero_le k]
+    simp [four,Nat.pow_le_pow_iff_left,Nat.succ_le_iff]
 
+/-! ## Doubling conjugates the rank to the floor map -/
 
-
-
+/-- The step on a double of a square records which half of the unit
+interval contains the fractional part of k sqrt(2)/2. -/
 private theorem step2 (k : ℕ) :
     step (k+⌊(k:ℝ)*h/2⌋₊)=⌊(k:ℝ)*h⌋₊+k := by
   let y := (k:ℝ)*h
   let q := ⌊y/2⌋₊
   let p := ⌊y⌋₊
   have y0 : 0≤y := by dsimp [y]; positivity [h_pos]
-  have ql : (q:ℝ)≤y/2 := Nat.floor_le (by positivity)
-  have qu : y/2<(q:ℝ)+1 := Nat.lt_floor_add_one _
   have pl : (p:ℝ)≤y := Nat.floor_le y0
   have pu : y<(p:ℝ)+1 := Nat.lt_floor_add_one _
-  have low : 2*q≤p := by exact_mod_cast (show 2*(q:ℝ) ≤ (p:ℝ) from by
-    by_contra! e
-    have e' : p+1 ≤ 2*q := by exact Nat.succ_le_of_lt (by exact_mod_cast e)
-    have e'' : (p:ℝ)+1 ≤ 2*(q:ℝ) := by exact_mod_cast e'
-    linarith)
-  have high : p<2*q+2 := by exact_mod_cast (show (p:ℝ)<2*(q:ℝ)+2 by linarith)
+  have f : q = p/2 := Nat.floor_div_ofNat y 2
+  have l : 2*(q:ℝ) ≤ p := by exact_mod_cast (show 2*q ≤ p by omega)
+  have u : (p:ℝ) ≤ 2*q+1 := by exact_mod_cast (show p ≤ 2*q+1 by omega)
   have yy : y*h=2*(k:ℝ) := by dsimp [y]; linear_combination (k:ℝ)*h_sq
   change ⌊((k+q:ℕ):ℝ)*h+1/h⌋₊=p+k
   rw [Nat.floor_eq_iff (by positivity [h_pos]),h_half]
   push_cast
   have slope : 0<1-h/2 := by linarith [h_high]
-  by_cases e : p=2*q
-  · have ep : (p:ℝ)=2*(q:ℝ) := by exact_mod_cast e
-    have lo := mul_nonneg (show 0≤y-2*(q:ℝ) by linarith) slope.le
-    have hi := mul_pos (show 0<1-(y-2*(q:ℝ)) by linarith) slope
-    constructor <;> nlinarith only [lo,hi,h_pos,ep,yy,show y=(k:ℝ)*h from rfl]
-  · have ep : (p:ℝ)=2*(q:ℝ)+1 := by exact_mod_cast (show p=2*q+1 by omega)
-    have lo := mul_nonneg (show 0≤y-(p:ℝ) by linarith) slope.le
-    have hi := mul_pos (show 0<1-(y-(p:ℝ)) by linarith) slope
-    constructor <;> nlinarith only [lo,hi,h_pos,ep,yy,
-      show y=(k:ℝ)*h from rfl,congrArg (fun z : ℝ => z*h) ep]
+  constructor
+  · nlinarith only [mul_nonneg (sub_nonneg.mpr pl) slope.le,
+      mul_le_mul_of_nonneg_right u h_pos.le,yy,show y=(k:ℝ)*h from rfl]
+  · nlinarith only [mul_lt_mul_of_pos_right (show y-p<1 by linarith) slope,
+      mul_le_mul_of_nonneg_right l h_pos.le,yy,show y=(k:ℝ)*h from rfl]
 
 private theorem step4 (k : ℕ) :
     step (⌊(k:ℝ)*h⌋₊+k)=2*k+⌊(k:ℝ)*h⌋₊ := by
@@ -155,7 +146,7 @@ private theorem rank_double {x : ℕ} (gx : good x) : rank (2*x)=step (rank x) :
     push_cast
     rw [show 2*(k:ℝ)*h/2=k*h by ring]
 
-
+/-! ## The increasing positive complement and all its iterates -/
 
 private theorem infinite_good : (Set.ofPred good).Infinite := by
   apply (Set.infinite_range_of_injective twice_mono.injective).mono
@@ -193,16 +184,10 @@ private theorem seed_mono : StrictMono seed := by
   dsimp [seed]
   gcongr
 private theorem seed_nondouble (r y : ℕ) (gy : good y) : seed r≠2*y := by
-  have hy : 2∣y := by
-    obtain ⟨k,_,rfl|rfl⟩ := gy
-    · exact dvd_mul_right .. 
-    · exact ⟨2*k^2,by ring⟩
-  obtain ⟨k,rfl⟩ := hy
-  dsimp [seed]
-  intro e
-  have eq : (2*r+1)^2=2*k := by omega
-  have id : (2*r+1)^2=2*(2*r^2+2*r)+1 := by ring
-  omega
+  intro h
+  have e : (2*r+1)^2 = y := by unfold seed at h; omega
+  have a : Odd ((2*r+1)^2) := (show Odd (2*r+1) from ⟨r,rfl⟩).pow
+  obtain ⟨k,_,rfl|rfl⟩ := gy <;> rw [e,Nat.odd_iff] at a <;> omega
 private theorem decompose {x : ℕ} (gx : good x) :
     (∃ r,x=seed r) ∨ ∃ y,good y ∧ x=2*y := by
   obtain ⟨k,h,rfl|rfl⟩ := gx
@@ -237,14 +222,9 @@ private theorem first_col (r : ℕ) : Nat.nth start r=seedIndex r := by
   have inf : (Set.ofPred start).Infinite := by
     apply (Set.infinite_range_of_injective seedIndex_mono.injective).mono
     rintro _ ⟨i,rfl⟩; exact seed_index i
-  have all (i : ℕ) : ∀ hf : (Set.ofPred start).Finite,i<hf.toFinset.card := fun hf => (inf hf).elim
-  symm
-  apply Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn seedIndex _ _ _ (all r)
-  · intro n hn
-    obtain ⟨i,e⟩ := seed_complete hn
-    exact ⟨i,all i,e⟩
-  · exact fun i _ => seed_index i
-  · exact fun i _ j _ h => seedIndex_mono h
+  rw [←Nat.nth_comp_of_strictMono seedIndex_mono (fun _ h => seed_complete h)
+      (fun hf => (inf hf).elim)]
+  simp [seed_index]
 
 private theorem index_gen (r c : ℕ) :
     good (2^c*seed r) ∧ entry r c=rank (2^c*seed r) := by

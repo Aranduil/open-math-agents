@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a371798
-import Mathlib.RingTheory.PowerSeries.Binomial
+import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.Tactic.FieldSimp
@@ -7,70 +7,6 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
 import Mathlib.Data.Nat.Choose.Central
-
-/-! # Generalized binomial series and their normalized square roots over ℚ -/
-
-namespace SpeziaBinomial
-open PowerSeries
-
-/-- The generalized binomial expansion of (1 + cX)^r. -/
-noncomputable def binom (c r : ℚ) : ℚ⟦X⟧ := rescale c (PowerSeries.binomialSeries ℚ r)
-
-theorem binom_coeff (c r : ℚ) (n : ℕ) :
-    coeff n (binom c r) = c ^ n * Ring.choose r n := by
-  simp [binom, coeff_rescale, smul_eq_mul]
-
-theorem binom_add (c r s : ℚ) :
-    binom c (r + s) = binom c r * binom c s := by
-  simp [binom]
-
-private theorem binom_one (c : ℚ) : binom c 1 = 1 + C c * X := by
-  have h : PowerSeries.binomialSeries ℚ (1 : ℚ) = 1 + X := by
-    ext n
-    rw [binomialSeries_coeff, smul_eq_mul, mul_one, map_add, coeff_one, coeff_X,
-      show (1 : ℚ) = ((1 : ℕ) : ℚ) by rfl, Ring.choose_natCast]
-    rcases n with _ | _ | n <;> simp [Nat.choose]
-  simp [binom, h, rescale_X]
-
-theorem binom_zero (c : ℚ) : binom c 0 = 1 := by
-  ext n
-  cases n <;> simp [binom_coeff, coeff_one, Ring.choose_zero_right]
-
-/-- Square root with constant term one. -/
-noncomputable def root (c : ℚ) : ℚ⟦X⟧ := binom c (1 / 2)
-
-theorem root_sq (c : ℚ) : root c ^ 2 = 1 + C c * X := by
-  rw [root, pow_two, ← binom_add, show (1 / 2 + 1 / 2 : ℚ) = 1 by norm_num, binom_one]
-
-theorem root_constant (c : ℚ) : constantCoeff (root c) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, root, binom_coeff, Ring.choose_zero_right]
-  simp
-
-private theorem choose_step (r : ℚ) (n : ℕ) :
-    ((n : ℚ) + 1) * Ring.choose r (n + 1) = (r - n) * Ring.choose r n := by
-  apply mul_left_cancel₀ (a := (n.factorial : ℚ)) (by exact_mod_cast Nat.factorial_ne_zero n)
-  have h := Ring.descPochhammer_eq_factorial_smul_choose r (n + 1)
-  rw [descPochhammer_succ_right, Polynomial.smeval_mul, Polynomial.smeval_sub,
-    Polynomial.smeval_X, Polynomial.smeval_natCast, Ring.descPochhammer_eq_factorial_smul_choose,
-    Nat.factorial_succ] at h
-  simp only [pow_zero, nsmul_eq_mul, mul_one, Nat.cast_mul, Nat.cast_succ] at h
-  linear_combination -h
-
-theorem binom_step (c r : ℚ) (n : ℕ) :
-    coeff (n + 1) (binom c r) = (c * (r - n) / (n + 1)) * coeff n (binom c r) := by
-  simp only [binom_coeff, pow_succ]
-  have h : (n : ℚ) + 1 ≠ 0 := by positivity
-  field_simp
-  linear_combination (c ^ n * c) * choose_step r n
-
-theorem root_unique {c : ℚ} {t : ℚ⟦X⟧}
-    (hsq : t ^ 2 = 1 + C c * X) (hc : coeff 0 t = 1) : t = root c := by
-  obtain h | h := sq_eq_sq_iff_eq_or_eq_neg.mp (hsq.trans (root_sq c).symm)
-  · exact h
-  · rw [coeff_zero_eq_constantCoeff_apply, h, map_neg, root_constant] at hc
-    norm_num at hc
-
-end SpeziaBinomial
 
 /-!
 # Spezia's generating function for OEIS A371798
@@ -81,7 +17,7 @@ linear combination of three successive sums into two ordinary binomial coefficie
 -/
 
 namespace A371798
-open PowerSeries SpeziaBinomial
+open PowerSeries
 open scoped PowerSeries
 
 /-- The original sequence, with a(0) = 1. -/
@@ -160,22 +96,6 @@ private theorem adjacent (k : ℕ) :
     ← diagonal, L_coeff] at h
   simpa only [show k+1+1+(k+3)=2*k+5 by omega, show k+(k+3)=2*k+3 by omega] using h
 
-private def B : ℚ⟦X⟧ := binom (-4) (-(1/2))
-
-private theorem B_coeff (n : ℕ) : coeff n B = (n.centralBinom : ℚ) := by
-  induction n with
-  | zero => simp [B, binom_coeff, Nat.centralBinom, Ring.choose_zero_right]
-  | succ n ih =>
-    rw [B, binom_step]
-    change _ * coeff n B = _
-    rw [ih]
-    have hn : (n:ℚ)+1 ≠ 0 := by positivity
-    have h : ((n:ℚ)+1) * ((n+1).centralBinom : ℚ) =
-        2*(2*(n:ℚ)+1)*(n.centralBinom : ℚ) := by
-      exact_mod_cast Nat.succ_mul_centralBinom_succ n
-    field_simp
-    linear_combination -2*h
-
 private theorem pascal (k : ℕ) :
     2*((2*k+5).choose (k+3) + (2*k+3).choose (k+3)) + 3*(k+2).centralBinom =
     2*(k+3).centralBinom := by
@@ -189,16 +109,13 @@ private theorem pascal (k : ℕ) :
   have h₂ := Nat.choose_succ_succ (2*k+4) (k+2)
   have h₃ := Nat.choose_succ_succ (2*k+3) (k+2)
   have h₄ := Nat.choose_succ_succ (2*k+3) (k+1)
-  change (2*k+6).choose (k+3) = (2*k+5).choose (k+2) + (2*k+5).choose (k+3) at h₁
-  change (2*k+5).choose (k+3) = (2*k+4).choose (k+2) + (2*k+4).choose (k+3) at h₂
-  change (2*k+4).choose (k+3) = (2*k+3).choose (k+2) + (2*k+3).choose (k+3) at h₃
-  change (2*k+4).choose (k+2) = (2*k+3).choose (k+1) + (2*k+3).choose (k+2) at h₄
+  simp only [Nat.succ_eq_add_one, Nat.add_assoc, Nat.reduceAdd] at h₁ h₂ h₃ h₄
   omega
 
 /-- Ordinary generating function of the finite sum in the OEIS definition. -/
 def A : ℚ⟦X⟧ := mk fun n => (a n : ℚ)
 
-private theorem rationalized :
+private theorem rationalized (B : ℚ⟦X⟧) (B_coeff : ∀ n, coeff n B = (n.centralBinom : ℚ)) :
     (4-4*X+2*X^2)*A = 2-X+(2-3*X)*B := by
   have eq' :
       C 4*A-C 4*(X*A)+C 2*(X^2*A) =
@@ -207,8 +124,7 @@ private theorem rationalized :
     rcases n with _ | _ | _ | k
     · norm_num [A, a, OMA.S_oeis_a371798.a, B_coeff, coeff_zero_eq_constantCoeff_apply,
         show constantCoeff B = 1 by simpa using B_coeff 0]
-    · norm_num [coeff_succ_X_mul, coeff_X_pow_mul', A, a, OMA.S_oeis_a371798.a, B_coeff, Nat.centralBinom, coeff_C, coeff_X, Finset.sum_range_succ, Nat.choose]
-    · norm_num [coeff_succ_X_mul, coeff_X_pow_mul', A, a, OMA.S_oeis_a371798.a, B_coeff, Nat.centralBinom, coeff_C, coeff_X, Finset.sum_range_succ, Nat.choose]
+    all_goals try solve | norm_num [coeff_succ_X_mul, coeff_X_pow_mul', A, a, OMA.S_oeis_a371798.a, B_coeff, Nat.centralBinom, coeff_C, coeff_X, Finset.sum_range_succ, Nat.choose]
     · have shift (f : ℚ⟦X⟧) : coeff (k+3) (X^2*f) = coeff (k+1) f :=
         coeff_X_pow_mul f 2 (k+1)
       have h : 2*(((2*k+5).choose (k+3):ℚ) + ((2*k+3).choose (k+3):ℚ)) +
@@ -224,12 +140,38 @@ private theorem rationalized :
 theorem generating_function (S : ℚ⟦X⟧) (hs : S^2=1-4*X) (hc : constantCoeff S = 1) :
     A*(2-11*X+14*X^2-8*X^3+(2-3*X)*S) =
     (2-11*X+14*X^2-8*X^3+(2-3*X)*S)+X*(4-10*X+8*X^2) := by
-  have bs : B*S = 1 := by
-    have hr : S = root (-4) := root_unique (by simpa [map_ofNat, sub_eq_add_neg] using hs)
-      (by simpa using hc)
-    rw [hr, B, root, ← binom_add, neg_add_cancel, binom_zero]
+  let B := S⁻¹
+  have bs : B*S = 1 := PowerSeries.inv_mul_cancel _ (by simp [hc])
+  have ode : (1-4*X)*derivative ℚ B = 2*B := by
+    have d := congrArg (derivative ℚ) hs
+    have e := congrArg (derivative ℚ) bs
+    simp only [pow_two, map_sub, ← map_ofNat C, Derivation.leibniz, smul_eq_mul,
+      derivative_X, derivative_C, Derivation.map_one_eq_zero] at d e
+    simp only [map_ofNat] at d
+    apply mul_left_cancel₀ (a := (2 : ℚ⟦X⟧)) (by
+      intro he
+      have h := congrArg constantCoeff he
+      rw [map_ofNat,map_zero] at h
+      norm_num at h)
+    linear_combination 2*S*e - B*d - 2*derivative ℚ B*hs
+  have hb (n : ℕ) : coeff n B = (n.centralBinom : ℚ) := by
+    induction n with
+    | zero => simp [B,hc,Nat.centralBinom]
+    | succ n ih =>
+      have e := congrArg (coeff n) ode
+      simp only [sub_mul, one_mul, mul_assoc, map_sub, ←map_ofNat C, coeff_C_mul] at e
+      have f : ((n:ℚ)+1) * ((n+1).centralBinom : ℚ) =
+          2*(2*(n:ℚ)+1)*(n.centralBinom : ℚ) := by
+        exact_mod_cast Nat.succ_mul_centralBinom_succ n
+      apply mul_left_cancel₀ (a := (n:ℚ)+1) (by positivity)
+      have v : coeff n (X * derivative ℚ B) = (n : ℚ)*coeff n B := by
+        cases n <;> simp [coeff_derivative] <;> ring
+      rw [v,coeff_derivative,ih] at e
+      push_cast at e
+      linear_combination e - f
+  have h := rationalized B hb
   have hA : ((4-4*X+2*X^2)*S)*A = (2-X)*S+(2-3*X) := by
-    linear_combination S*rationalized + (2-3*X)*bs
+    linear_combination S*h + (2-3*X)*bs
   have hp : (4-4*X+2*X^2)*S ≠ 0 := by
     intro hz
     have h := congrArg (constantCoeff) hz

@@ -560,54 +560,18 @@ lemma mixedRow_iff_exampleMatrix (b : Fin 4 → Bool) (i : Fin 8) :
       Int.cast_ne_zero]
   rw [hmem]
   fin_cases i
-  · constructor
+  all_goals
+    constructor
     · rintro ⟨j, l, hj, hl, hne⟩
       fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
       · exact hne
       · exact Ne.symm hne
-    · intro h; exact ⟨0, 1, by simp [exampleInt], by simp [exampleInt], h⟩
-  · constructor
-    · rintro ⟨j, l, hj, hl, hne⟩
-      fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
-      · exact hne
-      · exact Ne.symm hne
-    · intro h; exact ⟨0, 1, by simp [exampleInt], by simp [exampleInt], h⟩
-  · constructor
-    · rintro ⟨j, l, hj, hl, hne⟩
-      fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
-      · exact hne
-      · exact Ne.symm hne
-    · intro h; exact ⟨2, 3, by simp [exampleInt], by simp [exampleInt], h⟩
-  · constructor
-    · rintro ⟨j, l, hj, hl, hne⟩
-      fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
-      · exact hne
-      · exact Ne.symm hne
-    · intro h; exact ⟨2, 3, by simp [exampleInt], by simp [exampleInt], h⟩
-  · constructor
-    · rintro ⟨j, l, hj, hl, hne⟩
-      fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
-      · exact hne
-      · exact Ne.symm hne
-    · intro h; exact ⟨0, 2, by simp [exampleInt], by simp [exampleInt], h⟩
-  · constructor
-    · rintro ⟨j, l, hj, hl, hne⟩
-      fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
-      · exact hne
-      · exact Ne.symm hne
-    · intro h; exact ⟨1, 3, by simp [exampleInt], by simp [exampleInt], h⟩
-  · constructor
-    · rintro ⟨j, l, hj, hl, hne⟩
-      fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
-      · exact hne
-      · exact Ne.symm hne
-    · intro h; exact ⟨0, 2, by simp [exampleInt], by simp [exampleInt], h⟩
-  · constructor
-    · rintro ⟨j, l, hj, hl, hne⟩
-      fin_cases j <;> fin_cases l <;> simp [exampleInt] at hj hl hne ⊢
-      · exact hne
-      · exact Ne.symm hne
-    · intro h; exact ⟨1, 3, by simp [exampleInt], by simp [exampleInt], h⟩
+    · intro h
+      first
+      | exact ⟨0, 1, by simp [exampleInt], by simp [exampleInt], h⟩
+      | exact ⟨2, 3, by simp [exampleInt], by simp [exampleInt], h⟩
+      | exact ⟨0, 2, by simp [exampleInt], by simp [exampleInt], h⟩
+      | exact ⟨1, 3, by simp [exampleInt], by simp [exampleInt], h⟩
 
 lemma card_mixedRows_exampleMatrix (b : Fin 4 → Bool) :
     (mixedRows exampleMatrix b).card = mixedCount (b 0) (b 1) (b 2) (b 3) := by

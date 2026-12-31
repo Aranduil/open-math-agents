@@ -1,1379 +1,855 @@
 import OMAStatements.S_mo_200721
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_200721
+namespace OMA.X111w8c
 
 open OMA.S_mo_200721
 
-/-!
-# Purely Constructive Proof of MO 200721: Goldie's Theorem for Semigroups
+abbrev toMS (S : OMA.S_mo_200721.Semigroup) : _root_.Semigroup S.Carrier :=
+  { mul := S.mul, mul_assoc := S.mul_assoc }
 
-Axioms used: `['propext', 'Quot.sound']` (zero `Classical.choice`).
--/
+theorem p1a (S : OMA.S_mo_200721.Semigroup) (a b c : S.Carrier) :
+    IsGroupInv S a b → IsGroupInv S a c → b = c := by
+  let _ := toMS S
+  have e : ∀ x y : S.Carrier, S.mul x y = x * y := fun _ _ => rfl
+  rintro ⟨h1, h2, h3⟩ ⟨k1, k2, k3⟩
+  simp only [e] at *
+  have hfa : (a * c) * a = a := k1
+  have haf : a * (c * a) = a := by rw [← mul_assoc]; exact k1
+  have he1 : a * b = (a * c) * (a * b) := by rw [← mul_assoc, hfa]
+  have he2 : b * a = (b * a) * (c * a) := by rw [mul_assoc b a, haf]
+  have hf1 : a * c = (a * b) * (a * c) := by rw [← mul_assoc, h1]
+  have hf2 : c * a = (c * a) * (b * a) := by rw [mul_assoc c a, ← mul_assoc a b a, h1]
+  have hef : a * b = a * c := by
+    calc a * b = (a * c) * (a * b) := he1
+      _ = (c * a) * (b * a) := by rw [h3, k3]
+      _ = c * a := hf2.symm
+      _ = a * c := k3.symm
+  calc b = (b * a) * b := h2.symm
+    _ = b * (a * b) := mul_assoc _ _ _
+    _ = b * (a * c) := by rw [hef]
+    _ = (b * a) * c := (mul_assoc _ _ _).symm
+    _ = (a * b) * c := by rw [h3]
+    _ = (a * c) * c := by rw [hef]
+    _ = (c * a) * c := by rw [k3]
+    _ = c := k2
 
-section GroupHelpers
+theorem p1b (S : OMA.S_mo_200721.Semigroup) (a : S.Carrier) :
+    IsGroupElem S a → IsSquareCancellable S a := by
+  let _ := toMS S
+  have e : ∀ x y : S.Carrier, S.mul x y = x * y := fun _ _ => rfl
+  rintro ⟨b, h1, h2, h3⟩
+  simp only [IsSquareCancellable, e] at *
+  have L : ∀ x, a * x = b * ((a * a) * x) := by
+    intro x
+    calc a * x = ((a * b) * a) * x := by rw [h1]
+      _ = b * ((a * a) * x) := by rw [h3]; simp only [mul_assoc]
+  have R : ∀ x, x * a = (x * (a * a)) * b := by
+    intro x
+    calc x * a = x * ((a * b) * a) := by rw [h1]
+      _ = x * (a * (b * a)) := by rw [mul_assoc a b a]
+      _ = x * (a * (a * b)) := by rw [h3]
+      _ = (x * (a * a)) * b := by simp only [mul_assoc]
+  refine ⟨fun x y h => ?_, fun x y h => ?_, fun x h => ?_, fun x h => ?_⟩
+  · rw [L x, L y, h]
+  · rw [R x, R y, h]
+  · rw [L x, h]
+    calc b * (a * a) = (b * a) * a := (mul_assoc _ _ _).symm
+      _ = a := by rw [← h3, h1]
+  · rw [R x, h]
+    calc (a * a) * b = a * (a * b) := mul_assoc _ _ _
+      _ = a := by rw [h3, ← mul_assoc, h1]
 
-private theorem g_mul_inv_cancel_left (G : Group) (a b : G.Carrier) :
-    G.mul (G.inv a) (G.mul a b) = b := by
-  rw [← G.mul_assoc, G.inv_mul, G.one_mul]
+abbrev toMG (G : OMA.S_mo_200721.Group) : _root_.Group G.Carrier :=
+  { mul := G.mul, one := G.one, inv := G.inv, mul_assoc := G.mul_assoc, one_mul := G.one_mul,
+    mul_one := G.mul_one, inv_mul_cancel := G.inv_mul }
 
-private theorem g_inv_mul_cancel_left (G : Group) (a b : G.Carrier) :
-    G.mul a (G.mul (G.inv a) b) = b := by
-  rw [← G.mul_assoc, G.mul_inv, G.one_mul]
+section rees
+variable {T : OMA.S_mo_200721.Semigroup} {I Λ : Type} {P : Λ → I → Option T.Carrier}
 
-private theorem g_mul_inv_cancel_right (G : Group) (a b : G.Carrier) :
-    G.mul (G.mul a b) (G.inv b) = a := by
-  rw [G.mul_assoc, G.mul_inv, G.mul_one]
+lemma rm_ss {i j : I} {l m : Λ} {g h p : T.Carrier} (hp : P l j = some p) :
+    reesMul T P (some (i, g, l)) (some (j, h, m)) = some (i, T.mul (T.mul g p) h, m) := by
+  simp [reesMul, hp]
 
-private theorem g_inv_mul_cancel_right (G : Group) (a b : G.Carrier) :
-    G.mul (G.mul a (G.inv b)) b = a := by
-  rw [G.mul_assoc, G.inv_mul, G.mul_one]
+lemma rm_sn {i j : I} {l m : Λ} {g h : T.Carrier} (hp : P l j = none) :
+    reesMul T P (some (i, g, l)) (some (j, h, m)) = none := by
+  simp [reesMul, hp]
 
-private theorem g_mul_cancel_left (G : Group) {a b c : G.Carrier}
-    (h : G.mul a b = G.mul a c) : b = c := by
-  have h1 := congrArg (G.mul (G.inv a)) h
-  rw [g_mul_inv_cancel_left, g_mul_inv_cancel_left] at h1
-  exact h1
+lemma rm_nl (x) : reesMul T P none x = none := rfl
+lemma rm_nr (x) : reesMul T P x none = none := by cases x <;> rfl
 
-private theorem g_mul_cancel_right (G : Group) {a b c : G.Carrier}
-    (h : G.mul b a = G.mul c a) : b = c := by
-  have h1 := congrArg (fun x => G.mul x (G.inv a)) h
-  rw [g_mul_inv_cancel_right, g_mul_inv_cancel_right] at h1
-  exact h1
+lemma sx {α : Type} {a : I} {b : Λ} {x y : α} (h : x = y) :
+    (some (a, x, b) : Option (I × α × Λ)) = some (a, y, b) := by rw [h]
 
-private theorem g_eq_inv_of_mul_eq_one (G : Group) {a b : G.Carrier}
-    (h : G.mul a b = G.one) : a = G.inv b := by
-  have h1 := congrArg (fun x => G.mul x (G.inv b)) h
-  rw [g_mul_inv_cancel_right, G.one_mul] at h1
-  exact h1
+lemma rq (x y) : (reesMatrixSemigroup T I Λ P).mul x y = reesMul T P x y := rfl
+lemma rq' (x y) : (reesMatrixSemigroup T I Λ P).toSemigroup.mul x y = reesMul T P x y := rfl
+lemma rz : (reesMatrixSemigroup T I Λ P).zero = none := rfl
 
-private theorem g_inv_mul_eq (G : Group) (a b : G.Carrier) :
-    G.inv (G.mul a b) = G.mul (G.inv b) (G.inv a) := by
-  symm
-  apply g_eq_inv_of_mul_eq_one
-  rw [G.mul_assoc, ← G.mul_assoc (G.inv a), G.inv_mul, G.one_mul, G.inv_mul]
+end rees
 
-end GroupHelpers
-
-section Part1
-
-private theorem groupInv_unique (S : Semigroup) (a b c : S.Carrier)
-    (hb : IsGroupInv S a b) (hc : IsGroupInv S a c) : b = c := by
-  rcases hb with ⟨hab, hba, hcomm_b⟩
-  rcases hc with ⟨hac, hca, hcomm_c⟩
-  have heq : S.mul a b = S.mul a c := by
-    calc
-      S.mul a b = S.mul (S.mul (S.mul a c) a) b := by rw [hac]
-      _ = S.mul (S.mul (S.mul c a) a) b := by rw [hcomm_c]
-      _ = S.mul c (S.mul a (S.mul a b)) := by rw [S.mul_assoc, S.mul_assoc]
-      _ = S.mul c (S.mul a (S.mul b a)) := by rw [hcomm_b]
-      _ = S.mul c (S.mul (S.mul a b) a) := by rw [S.mul_assoc]
-      _ = S.mul c a := by rw [hab]
-      _ = S.mul a c := by rw [hcomm_c]
-  calc
-    b = S.mul (S.mul b a) b := hba.symm
-    _ = S.mul (S.mul a b) b := by rw [hcomm_b]
-    _ = S.mul (S.mul a c) b := by rw [heq]
-    _ = S.mul (S.mul c a) b := by rw [hcomm_c]
-    _ = S.mul c (S.mul a b) := by rw [S.mul_assoc]
-    _ = S.mul c (S.mul a c) := by rw [heq]
-    _ = S.mul (S.mul c a) c := by rw [S.mul_assoc]
-    _ = c := hca
-
-private theorem isGroupElem_imp_isSquareCancellable (S : Semigroup) (a : S.Carrier)
-    (h : IsGroupElem S a) : IsSquareCancellable S a := by
-  rcases h with ⟨b, hab, _, hcomm⟩
-  have hba2 : S.mul b (S.mul a a) = a := by
-    rw [← S.mul_assoc, ← hcomm, hab]
-  have ha2b : S.mul (S.mul a a) b = a := by
-    rw [S.mul_assoc, hcomm, ← S.mul_assoc, hab]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro x y hxy
-    have h1 := congrArg (S.mul b) hxy
-    rw [← S.mul_assoc b (S.mul a a) x, ← S.mul_assoc b (S.mul a a) y, hba2] at h1
-    exact h1
-  · intro x y hxy
-    have h1 := congrArg (fun z => S.mul z b) hxy
-    rw [S.mul_assoc x (S.mul a a) b, S.mul_assoc y (S.mul a a) b, ha2b] at h1
-    exact h1
-  · intro x hx
-    have h1 := congrArg (S.mul b) hx
-    rw [← S.mul_assoc b (S.mul a a) x, hba2] at h1
-    exact h1
-  · intro x hx
-    have h1 := congrArg (fun z => S.mul z b) hx
-    rw [S.mul_assoc x (S.mul a a) b, ha2b] at h1
-    exact h1
-
-private theorem isSquareCancellable_of_injective_hom {S T : Semigroup} (f : SemigroupHom S T)
-    (hInj : ∀ x y, f.toFun x = f.toFun y → x = y) {a : S.Carrier}
-    (h : IsSquareCancellable T (f.toFun a)) : IsSquareCancellable S a := by
-  rcases h with ⟨h1, h2, h3, h4⟩
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro x y hxy
-    apply hInj
-    rw [f.map_mul, f.map_mul]
-    apply h1
-    simp only [← f.map_mul]
-    exact congrArg f.toFun hxy
-  · intro x y hxy
-    apply hInj
-    rw [f.map_mul, f.map_mul]
-    apply h2
-    simp only [← f.map_mul]
-    exact congrArg f.toFun hxy
-  · intro x hx
-    apply hInj
-    rw [f.map_mul]
-    apply h3
-    simp only [← f.map_mul]
-    exact congrArg f.toFun hx
-  · intro x hx
-    apply hInj
-    rw [f.map_mul]
-    apply h4
-    simp only [← f.map_mul]
-    exact congrArg f.toFun hx
-
-private theorem rees_isGroupInv (G : Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
-    (i : I) (g p : G.Carrier) (l : Λ) (hp : P l i = some p) :
-    IsGroupInv (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup
-      (some (i, g, l))
-      (some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l)) := by
-  have hab : reesMul G.toSemigroup P (some (i, g, l))
-      (some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l)) = some (i, G.inv p, l) := by
-    simp only [reesMul, hp]
-    congr 1
-    refine Prod.ext rfl (Prod.ext ?_ rfl)
-    calc
-      G.mul (G.mul g p) (G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p))
-        = G.mul (G.mul g (G.mul p (G.inv p))) (G.mul (G.inv g) (G.inv p)) := by
-            simp only [G.mul_assoc]
-      _ = G.mul g (G.mul (G.inv g) (G.inv p)) := by rw [G.mul_inv, G.mul_one]
-      _ = G.inv p := g_inv_mul_cancel_left G g (G.inv p)
-  have hba : reesMul G.toSemigroup P
-      (some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l)) (some (i, g, l)) =
-      some (i, G.inv p, l) := by
-    simp only [reesMul, hp]
-    congr 1
-    refine Prod.ext rfl (Prod.ext ?_ rfl)
-    calc
-      G.mul (G.mul (G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p)) p) g
-        = G.mul (G.mul (G.inv p) (G.inv g)) g := by rw [g_inv_mul_cancel_right]
-      _ = G.inv p := g_inv_mul_cancel_right G (G.inv p) g
-  refine ⟨?_, ?_, ?_⟩
-  · dsimp only [reesMatrixSemigroup]
-    rw [hab]
-    simp only [reesMul, hp]
-    congr 1
-    refine Prod.ext rfl (Prod.ext ?_ rfl)
-    rw [G.inv_mul, G.one_mul]
-  · dsimp only [reesMatrixSemigroup]
-    rw [hba]
-    simp only [reesMul, hp]
-    congr 1
-    refine Prod.ext rfl (Prod.ext ?_ rfl)
-    rw [G.inv_mul, G.one_mul]
-  · dsimp only [reesMatrixSemigroup]
-    rw [hab, hba]
-
-private theorem rees_isGroupElem_iff (G : Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
-    (i : I) (g : G.Carrier) (l : Λ) :
-    IsGroupElem (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup (some (i, g, l)) ↔
-      ∃ p : G.Carrier, P l i = some p := by
-  constructor
-  · rintro ⟨b, hab, _, hcomm⟩
-    cases b with
-    | none =>
-        have h : (none : Option (I × G.Carrier × Λ)) = some (i, g, l) := hab
-        cases h
-    | some b =>
-        rcases b with ⟨j, h, m⟩
-        dsimp only [reesMatrixSemigroup, reesMul] at hab hcomm
-        cases hlj : P l j with
-        | none =>
-            rw [hlj] at hab
-            cases hab
-        | some p1 =>
-            rw [hlj] at hab hcomm
-            cases hmi : P m i with
-            | none =>
-                rw [hmi] at hcomm
-                cases hcomm
-            | some p2 =>
-                rw [hmi] at hcomm
-                have hpair := Option.some.inj hcomm
-                have hij : i = j := congrArg Prod.fst hpair
-                subst hij
-                exact ⟨p1, hlj⟩
-  · rintro ⟨p, hp⟩
-    exact ⟨some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l),
-      rees_isGroupInv G I Λ P i g p l hp⟩
-
-private theorem rees_isRegular (G : Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
-    (hP : IsRegularMatrix P) :
-    IsRegular (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup := by
-  intro a
-  cases a with
-  | none => exact ⟨none, rfl⟩
-  | some a =>
-      rcases a with ⟨i, g, l⟩
-      rcases hP.1 l with ⟨j, p, hp⟩
-      rcases hP.2 i with ⟨m, q, hq⟩
-      refine ⟨some (j, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv q), m), ?_⟩
-      dsimp only [reesMatrixSemigroup, reesMul]
-      simp only [hp, hq]
-      congr 1
-      refine Prod.ext rfl (Prod.ext ?_ rfl)
-      calc
-        G.mul (G.mul (G.mul (G.mul g p) (G.mul (G.mul (G.inv p) (G.inv g)) (G.inv q))) q) g
-          = G.mul (G.mul (G.mul g (G.mul p (G.inv p))) (G.mul (G.inv g) (G.mul (G.inv q) q))) g := by
-              simp only [G.mul_assoc]
-        _ = G.mul (G.mul g (G.inv g)) g := by rw [G.mul_inv, G.inv_mul, G.mul_one, G.mul_one]
-        _ = g := by rw [G.mul_inv, G.one_mul]
-
-private theorem rees_isZeroSimple (G : Group) (I Λ : Type) (i0 : I) (l0 : Λ)
+theorem p1c (G : OMA.S_mo_200721.Group) (I Λ : Type) (i0 : I) (l0 : Λ)
     (P : Λ → I → Option G.Carrier) (hP : IsRegularMatrix P) :
-    IsZeroSimple (reesMatrixSemigroup G.toSemigroup I Λ P) := by
-  constructor
-  · rcases hP.1 l0 with ⟨i, p, hp⟩
-    refine ⟨some (i0, G.one, l0), some (i, G.one, l0), ?_⟩
-    dsimp only [reesMatrixSemigroup, reesMul]
-    simp only [hp]
-    intro h
-    cases h
-  · intro a b ha
-    cases a with
-    | none => exact False.elim (ha rfl)
-    | some a =>
-        rcases a with ⟨i, g, l⟩
-        cases b with
-        | none => exact ⟨none, none, rfl⟩
-        | some b =>
-            rcases b with ⟨j, h, m⟩
-            rcases hP.2 i with ⟨l1, p1, hp1⟩
-            rcases hP.1 l with ⟨i2, p2, hp2⟩
-            refine ⟨some (j, G.mul (G.mul (G.mul h (G.inv p2)) (G.inv g)) (G.inv p1), l1),
-              some (i2, G.one, m), ?_⟩
-            dsimp only [reesMatrixSemigroup, reesMul]
-            simp only [hp1, hp2]
-            congr 1
-            refine Prod.ext rfl (Prod.ext ?_ rfl)
-            rw [G.mul_one]
-            calc
-              G.mul (G.mul (G.mul (G.mul (G.mul (G.mul h (G.inv p2)) (G.inv g)) (G.inv p1)) p1) g) p2
-                = G.mul (G.mul (G.mul h (G.inv p2)) (G.inv g)) (G.mul g p2) := by
-                    rw [g_inv_mul_cancel_right, G.mul_assoc]
-              _ = G.mul (G.mul h (G.inv p2)) p2 := by
-                    rw [G.mul_assoc (G.mul h (G.inv p2)), g_mul_inv_cancel_left]
-              _ = h := g_inv_mul_cancel_right G h p2
-
-private theorem rees_hasPrimitiveIdempotents (G : Group) (I Λ : Type)
-    (P : Λ → I → Option G.Carrier) :
-    HasPrimitiveIdempotents (reesMatrixSemigroup G.toSemigroup I Λ P) := by
-  intro e f he hf hee hff hef hfe
-  cases e with
-  | none => exact False.elim (he rfl)
-  | some e =>
-      rcases e with ⟨i, g, l⟩
-      cases f with
-      | none => exact False.elim (hf rfl)
-      | some f =>
-          rcases f with ⟨j, h, m⟩
-          dsimp only [reesMatrixSemigroup, reesMul] at hef hfe hee hff
-          cases hlj : P l j with
-          | none => rw [hlj] at hef; cases hef
-          | some r =>
-              rw [hlj] at hef
-              have hm : m = l := congrArg (fun x => x.2.2) (Option.some.inj hef)
-              rcases hm.symm with rfl
-              cases hli : P l i with
-              | none => rw [hli] at hee; cases hee
-              | some p =>
-                  rw [hli] at hee hfe
-                  have hj : j = i := congrArg Prod.fst (Option.some.inj hfe)
-                  subst hj
-                  rw [hli] at hff
-                  have hg : G.mul (G.mul g p) g = g :=
-                    congrArg (fun x => x.2.1) (Option.some.inj hee)
-                  have hh : G.mul (G.mul h p) h = h :=
-                    congrArg (fun x => x.2.1) (Option.some.inj hff)
-                  have hgp : G.mul g p = G.one := by
-                    apply g_mul_cancel_right G (a := g)
-                    rw [G.one_mul]
-                    exact hg
-                  have hhp : G.mul h p = G.one := by
-                    apply g_mul_cancel_right G (a := h)
-                    rw [G.one_mul]
-                    exact hh
-                  have hgh : g = h := by
-                    rw [g_eq_inv_of_mul_eq_one G hgp, g_eq_inv_of_mul_eq_one G hhp]
-                  rw [hgh]
-
-end Part1
-
-section Part2_Ore
-
-private inductive WordEq (S : Semigroup) :
-    List (S.Carrier × Bool) → List (S.Carrier × Bool) → Prop
-  | refl (w : List (S.Carrier × Bool)) : WordEq S w w
-  | symm {u v} : WordEq S u v → WordEq S v u
-  | trans {u v w} : WordEq S u v → WordEq S v w → WordEq S u w
-  | append {u1 u2 v1 v2} : WordEq S u1 u2 → WordEq S v1 v2 → WordEq S (u1 ++ v1) (u2 ++ v2)
-  | mul (a b : S.Carrier) : WordEq S [(a, true), (b, true)] [(S.mul a b, true)]
-  | mul_inv (a : S.Carrier) : WordEq S [(a, true), (a, false)] []
-  | inv_mul (a : S.Carrier) : WordEq S [(a, false), (a, true)] []
-
-private def wordInv {S : Semigroup} : List (S.Carrier × Bool) → List (S.Carrier × Bool)
-  | [] => []
-  | (a, b) :: t => wordInv t ++ [(a, !b)]
-
-private theorem wordInv_append {S : Semigroup} (u v : List (S.Carrier × Bool)) :
-    wordInv (S := S) (u ++ v) = wordInv (S := S) v ++ wordInv (S := S) u := by
-  induction u with
-  | nil => simp [wordInv]
-  | cons x t ih =>
-      rcases x with ⟨a, b⟩
-      simp [wordInv, ih, List.append_assoc]
-
-private theorem wordEq_inv_mul_pair (S : Semigroup) (a b : S.Carrier) :
-    WordEq S [(b, false), (a, false)] [(S.mul a b, false)] := by
-  have h1 : WordEq S [(b, false), (a, false)]
-      ([(b, false), (a, false)] ++ [(S.mul a b, true), (S.mul a b, false)]) := by
-    simpa using WordEq.append (WordEq.refl [(b, false), (a, false)])
-      (WordEq.symm (WordEq.mul_inv (S.mul a b)))
-  have h2 : WordEq S ([(b, false), (a, false)] ++ [(S.mul a b, true), (S.mul a b, false)])
-      ([(b, false), (a, false)] ++ ([(a, true), (b, true)] ++ [(S.mul a b, false)])) := by
-    apply WordEq.append (WordEq.refl _)
-    exact WordEq.append (WordEq.symm (WordEq.mul a b)) (WordEq.refl _)
-  have h3 : WordEq S ([(b, false)] ++ ([(a, false), (a, true)] ++ ([(b, true), (S.mul a b, false)])))
-      ([(b, false)] ++ ([] ++ [(b, true), (S.mul a b, false)])) := by
-    apply WordEq.append (WordEq.refl _)
-    exact WordEq.append (WordEq.inv_mul a) (WordEq.refl _)
-  have h4 : WordEq S ([(b, false), (b, true)] ++ [(S.mul a b, false)])
-      ([] ++ [(S.mul a b, false)]) :=
-    WordEq.append (WordEq.inv_mul b) (WordEq.refl _)
-  exact WordEq.trans h1 (WordEq.trans h2 (WordEq.trans h3 h4))
-
-private theorem wordInv_respects {S : Semigroup} {u v : List (S.Carrier × Bool)}
-    (h : WordEq S u v) : WordEq S (wordInv (S := S) u) (wordInv (S := S) v) := by
-  induction h with
-  | refl w => exact WordEq.refl _
-  | symm _ ih => exact WordEq.symm ih
-  | trans _ _ ih1 ih2 => exact WordEq.trans ih1 ih2
-  | append _ _ ih1 ih2 =>
-      rw [wordInv_append, wordInv_append]
-      exact WordEq.append ih2 ih1
-  | mul a b =>
-      simpa [wordInv] using wordEq_inv_mul_pair S a b
-  | mul_inv a =>
-      simpa [wordInv] using WordEq.mul_inv (S := S) a
-  | inv_mul a =>
-      simpa [wordInv] using WordEq.inv_mul (S := S) a
-
-private theorem wordEq_mul_wordInv (S : Semigroup) (w : List (S.Carrier × Bool)) :
-    WordEq S (w ++ wordInv (S := S) w) [] := by
-  induction w with
-  | nil => exact WordEq.refl []
-  | cons x t ih =>
-      rcases x with ⟨a, b⟩
-      change WordEq S ([(a, b)] ++ (t ++ (wordInv (S := S) t ++ [(a, !b)]))) []
-      have h1 : WordEq S ([(a, b)] ++ ((t ++ wordInv (S := S) t) ++ [(a, !b)]))
-          ([(a, b)] ++ ([] ++ [(a, !b)])) := by
-        apply WordEq.append (WordEq.refl _)
-        exact WordEq.append ih (WordEq.refl _)
-      have h2 : WordEq S [(a, b), (a, !b)] [] := by
-        cases b
-        · exact WordEq.inv_mul a
-        · exact WordEq.mul_inv a
-      have hassoc : [(a, b)] ++ (t ++ (wordInv (S := S) t ++ [(a, !b)])) =
-          [(a, b)] ++ ((t ++ wordInv (S := S) t) ++ [(a, !b)]) := by
-        simp [List.append_assoc]
-      rw [hassoc]
-      exact WordEq.trans h1 (by simpa using h2)
-
-private theorem wordEq_wordInv_mul (S : Semigroup) (w : List (S.Carrier × Bool)) :
-    WordEq S (wordInv (S := S) w ++ w) [] := by
-  induction w with
-  | nil => exact WordEq.refl []
-  | cons x t ih =>
-      rcases x with ⟨a, b⟩
-      change WordEq S ((wordInv (S := S) t ++ [(a, !b)]) ++ ([(a, b)] ++ t)) []
-      have hassoc : (wordInv (S := S) t ++ [(a, !b)]) ++ ([(a, b)] ++ t) =
-          wordInv (S := S) t ++ ([(a, !b), (a, b)] ++ t) := by
-        simp [List.append_assoc]
-      rw [hassoc]
-      have hstep : WordEq S [(a, !b), (a, b)] [] := by
-        cases b
-        · exact WordEq.mul_inv a
-        · exact WordEq.inv_mul a
-      have h1 : WordEq S (wordInv (S := S) t ++ ([(a, !b), (a, b)] ++ t))
-          (wordInv (S := S) t ++ ([] ++ t)) := by
-        apply WordEq.append (WordEq.refl _)
-        exact WordEq.append hstep (WordEq.refl _)
-      exact WordEq.trans h1 (by simpa using ih)
-
-private def oreGroup (S : Semigroup) : Group where
-  Carrier := Quot (WordEq S)
-  mul := Quot.lift₂ (fun u v => Quot.mk (WordEq S) (u ++ v))
-    (fun _ _ _ h => Quot.sound (WordEq.append (WordEq.refl _) h))
-    (fun _ _ _ h => Quot.sound (WordEq.append h (WordEq.refl _)))
-  mul_assoc := fun a b c => by
-    induction a using Quot.ind with
-    | _ u =>
-        induction b using Quot.ind with
-        | _ v =>
-            induction c using Quot.ind with
-            | _ w =>
-                exact congrArg (Quot.mk (WordEq S)) (List.append_assoc u v w)
-  one := Quot.mk (WordEq S) []
-  inv := Quot.lift (fun u => Quot.mk (WordEq S) (wordInv (S := S) u))
-    (fun _ _ h => Quot.sound (wordInv_respects h))
-  one_mul := fun a => by
-    induction a using Quot.ind with
-    | _ u => exact congrArg (Quot.mk (WordEq S)) (List.nil_append u)
-  mul_one := fun a => by
-    induction a using Quot.ind with
-    | _ u => exact congrArg (Quot.mk (WordEq S)) (List.append_nil u)
-  inv_mul := fun a => by
-    induction a using Quot.ind with
-    | _ u => exact Quot.sound (wordEq_wordInv_mul S u)
-  mul_inv := fun a => by
-    induction a using Quot.ind with
-    | _ u => exact Quot.sound (wordEq_mul_wordInv S u)
-
-private def oreEmbed (S : Semigroup) : SemigroupHom S (oreGroup S).toSemigroup where
-  toFun a := Quot.mk (WordEq S) [(a, true)]
-  map_mul a b := (Quot.sound (WordEq.mul a b)).symm
-
-private theorem ore_normal_form (S : Semigroup) (s0 : S.Carrier) (hOre : IsLeftOre S)
-    (g : (oreGroup S).Carrier) :
-    ∃ a b : S.Carrier,
-      g = (oreGroup S).mul ((oreGroup S).inv ((oreEmbed S).toFun a)) ((oreEmbed S).toFun b) := by
-  induction g using Quot.ind with
-  | _ w =>
-      induction w with
-      | nil =>
-          refine ⟨s0, s0, ?_⟩
-          exact ((oreGroup S).inv_mul ((oreEmbed S).toFun s0)).symm
-      | cons x tl ih =>
-          rcases ih with ⟨a, b, htl⟩
-          rcases x with ⟨c, sign⟩
-          have hsplit : Quot.mk (WordEq S) ((c, sign) :: tl) =
-              (oreGroup S).mul (Quot.mk (WordEq S) [(c, sign)]) (Quot.mk (WordEq S) tl) := rfl
-          rw [hsplit, htl]
-          cases sign with
-          | true =>
-              rcases hOre c a with ⟨u, v, huv⟩
-              have huvG : (oreGroup S).mul ((oreEmbed S).toFun u) ((oreEmbed S).toFun c) =
-                  (oreGroup S).mul ((oreEmbed S).toFun v) ((oreEmbed S).toFun a) := by
-                rw [← (oreEmbed S).map_mul, ← (oreEmbed S).map_mul, huv]
-              have hca : (oreGroup S).mul ((oreEmbed S).toFun c)
-                  ((oreGroup S).inv ((oreEmbed S).toFun a)) =
-                  (oreGroup S).mul ((oreGroup S).inv ((oreEmbed S).toFun u))
-                    ((oreEmbed S).toFun v) := by
-                apply g_mul_cancel_left (oreGroup S) (a := (oreEmbed S).toFun u)
-                rw [g_inv_mul_cancel_left, ← (oreGroup S).mul_assoc, huvG, g_mul_inv_cancel_right]
-              refine ⟨u, S.mul v b, ?_⟩
-              have hc : Quot.mk (WordEq S) [(c, true)] = (oreEmbed S).toFun c := rfl
-              rw [hc, ← (oreGroup S).mul_assoc, hca, (oreGroup S).mul_assoc, ← (oreEmbed S).map_mul]
-          | false =>
-              refine ⟨S.mul a c, b, ?_⟩
-              have hcInv : Quot.mk (WordEq S) [(c, false)] =
-                  (oreGroup S).inv ((oreEmbed S).toFun c) := rfl
-              rw [hcInv, ← (oreGroup S).mul_assoc, ← g_inv_mul_eq (oreGroup S),
-                ← (oreEmbed S).map_mul]
-
-private def orePairRel (S : Semigroup) (p q : S.Carrier × S.Carrier) : Prop :=
-  ∃ u v : S.Carrier, S.mul u p.1 = S.mul v q.1 ∧ S.mul u p.2 = S.mul v q.2
-
-private theorem orePairRel_refl (S : Semigroup) (s0 : S.Carrier) (p : S.Carrier × S.Carrier) :
-    orePairRel S p p :=
-  ⟨s0, s0, rfl, rfl⟩
-
-private theorem orePairRel_symm {S : Semigroup} {p q : S.Carrier × S.Carrier}
-    (h : orePairRel S p q) : orePairRel S q p := by
-  rcases h with ⟨u, v, h1, h2⟩
-  exact ⟨v, u, h1.symm, h2.symm⟩
-
-private theorem orePairRel_trans {S : Semigroup} (hOre : IsLeftOre S)
-    {p q r : S.Carrier × S.Carrier}
-    (hpq : orePairRel S p q) (hqr : orePairRel S q r) : orePairRel S p r := by
-  rcases hpq with ⟨u1, v1, h1a, h1b⟩
-  rcases hqr with ⟨u2, v2, h2a, h2b⟩
-  rcases hOre v1 u2 with ⟨w1, w2, hw⟩
-  refine ⟨S.mul w1 u1, S.mul w2 v2, ?_, ?_⟩
-  · rw [S.mul_assoc, h1a, ← S.mul_assoc, hw, S.mul_assoc, h2a, ← S.mul_assoc]
-  · rw [S.mul_assoc, h1b, ← S.mul_assoc, hw, S.mul_assoc, h2b, ← S.mul_assoc]
-
-private theorem orePairRel_scale_left (S : Semigroup) (s0 u : S.Carrier)
-    (a b : S.Carrier) : orePairRel S (a, b) (S.mul u a, S.mul u b) := by
-  refine ⟨S.mul s0 u, s0, ?_, ?_⟩
-  · rw [S.mul_assoc]
-  · rw [S.mul_assoc]
-
-private def oreEval (S : Semigroup) :
-    List (S.Carrier × Bool) → (S.Carrier × S.Carrier) → (S.Carrier × S.Carrier) → Prop
-  | [], p, q => orePairRel S p q
-  | (s, true) :: tl, (a, b), q => oreEval S tl (a, S.mul b s) q
-  | (s, false) :: tl, (a, b), q =>
-      ∃ u v : S.Carrier, S.mul u b = S.mul v s ∧ oreEval S tl (S.mul u a, v) q
-
-private theorem oreEval_respects_left {S : Semigroup} (s0 : S.Carrier) (hOre : IsLeftOre S)
-    (w : List (S.Carrier × Bool)) :
-    ∀ {p1 p2 q : S.Carrier × S.Carrier},
-      orePairRel S p1 p2 → oreEval S w p1 q → oreEval S w p2 q := by
-  induction w with
-  | nil =>
-      intro p1 p2 q hp h1
-      exact orePairRel_trans hOre (orePairRel_symm hp) h1
-  | cons x tl ih =>
-      rcases x with ⟨s, sign⟩
-      intro p1 p2 q hp h1
-      rcases p1 with ⟨a1, b1⟩
-      rcases p2 with ⟨a2, b2⟩
-      cases sign with
-      | true =>
-          apply ih _ h1
-          rcases hp with ⟨u, v, ha, hb⟩
-          exact ⟨u, v, ha, by dsimp only; rw [← S.mul_assoc, hb, S.mul_assoc]⟩
-      | false =>
-          rcases h1 with ⟨u, v, hub, htl⟩
-          rcases hp with ⟨u0, v0, ha0, hb0⟩
-          dsimp only at ha0 hb0
-          rcases hOre u u0 with ⟨w1, w2, hw⟩
-          refine ⟨S.mul w2 v0, S.mul w1 v, ?_, ?_⟩
-          · rw [S.mul_assoc, ← hb0, ← S.mul_assoc, ← hw, S.mul_assoc, hub, ← S.mul_assoc]
-          · apply ih _ htl
-            refine ⟨S.mul s0 w1, s0, ?_, ?_⟩
-            · dsimp only
-              rw [S.mul_assoc, ← S.mul_assoc w1, hw, S.mul_assoc w2, ha0, ← S.mul_assoc w2]
-            · dsimp only
-              rw [S.mul_assoc]
-
-private theorem oreEval_append {S : Semigroup} (s0 : S.Carrier) (hOre : IsLeftOre S)
-    (w1 w2 : List (S.Carrier × Bool)) :
-    ∀ p q : S.Carrier × S.Carrier,
-      oreEval S (w1 ++ w2) p q ↔ ∃ r, oreEval S w1 p r ∧ oreEval S w2 r q := by
-  induction w1 with
-  | nil =>
-      intro p q
-      constructor
-      · intro h
-        exact ⟨p, orePairRel_refl S s0 p, h⟩
-      · rintro ⟨r, hpr, hrq⟩
-        exact oreEval_respects_left s0 hOre w2 (orePairRel_symm hpr) hrq
-  | cons x tl ih =>
-      rcases x with ⟨s, sign⟩
-      intro p q
-      rcases p with ⟨a, b⟩
-      cases sign with
-      | true =>
-          exact ih (a, S.mul b s) q
-      | false =>
-          constructor
-          · rintro ⟨u, v, hub, htl⟩
-            rcases (ih (S.mul u a, v) q).1 htl with ⟨r, hr1, hr2⟩
-            exact ⟨r, ⟨u, v, hub, hr1⟩, hr2⟩
-          · rintro ⟨r, ⟨u, v, hub, hr1⟩, hr2⟩
-            exact ⟨u, v, hub, (ih (S.mul u a, v) q).2 ⟨r, hr1, hr2⟩⟩
-
-private theorem oreEval_wordEq {S : Semigroup} (s0 : S.Carrier)
-    (hCanc : IsCancellative S) (hOre : IsLeftOre S)
-    {w1 w2 : List (S.Carrier × Bool)} (h : WordEq S w1 w2) :
-    ∀ p q : S.Carrier × S.Carrier, oreEval S w1 p q ↔ oreEval S w2 p q := by
-  induction h with
-  | refl _ => intro p q; exact Iff.rfl
-  | symm _ ih => intro p q; exact (ih p q).symm
-  | trans _ _ ih1 ih2 => intro p q; exact (ih1 p q).trans (ih2 p q)
-  | append _ _ ih1 ih2 =>
-      intro p q
-      rw [oreEval_append s0 hOre, oreEval_append s0 hOre]
-      constructor
-      · rintro ⟨r, h1, h2⟩; exact ⟨r, (ih1 p r).1 h1, (ih2 r q).1 h2⟩
-      · rintro ⟨r, h1, h2⟩; exact ⟨r, (ih1 p r).2 h1, (ih2 r q).2 h2⟩
-  | mul a b =>
-      intro p q
-      rcases p with ⟨x, y⟩
-      simp only [oreEval, S.mul_assoc]
-  | mul_inv a =>
-      intro p q
-      rcases p with ⟨x, y⟩
-      dsimp only [oreEval]
-      constructor
-      · rintro ⟨u, v, huv, hrel⟩
-        have huv' : S.mul u y = v := by
-          apply hCanc.2 a
-          rw [S.mul_assoc]
-          exact huv
-        rw [← huv'] at hrel
-        exact orePairRel_trans hOre (orePairRel_scale_left S s0 u x y) hrel
-      · intro hrel
-        refine ⟨s0, S.mul s0 y, (S.mul_assoc s0 y a).symm, ?_⟩
-        exact orePairRel_trans hOre (orePairRel_symm (orePairRel_scale_left S s0 s0 x y)) hrel
-  | inv_mul a =>
-      intro p q
-      rcases p with ⟨x, y⟩
-      dsimp only [oreEval]
-      constructor
-      · rintro ⟨u, v, huv, hrel⟩
-        rw [← huv] at hrel
-        exact orePairRel_trans hOre (orePairRel_scale_left S s0 u x y) hrel
-      · intro hrel
-        rcases hOre y a with ⟨u, v, huv⟩
-        refine ⟨u, v, huv, ?_⟩
-        rw [← huv]
-        exact orePairRel_trans hOre (orePairRel_symm (orePairRel_scale_left S s0 u x y)) hrel
-
-private theorem oreEmbed_injective (S : Semigroup) (s0 : S.Carrier)
-    (hCanc : IsCancellative S) (hOre : IsLeftOre S) :
-    ∀ x y : S.Carrier, (oreEmbed S).toFun x = (oreEmbed S).toFun y → x = y := by
-  let evalQ : (oreGroup S).Carrier → (S.Carrier × S.Carrier) → (S.Carrier × S.Carrier) → Prop :=
-    Quot.lift (oreEval S) (fun _ _ h =>
-      funext (fun p => funext (fun q => propext (oreEval_wordEq s0 hCanc hOre h p q))))
-  intro x y hxy
-  have h1 : evalQ ((oreEmbed S).toFun x) (s0, s0) (s0, S.mul s0 x) :=
-    orePairRel_refl S s0 (s0, S.mul s0 x)
-  rw [hxy] at h1
-  rcases h1 with ⟨u, v, h1a, h1b⟩
-  dsimp only at h1a h1b
-  have huv : u = v := hCanc.2 s0 u v h1a
-  subst huv
-  rw [← S.mul_assoc, ← S.mul_assoc] at h1b
-  exact (hCanc.1 (S.mul u s0) y x h1b).symm
-
-end Part2_Ore
-
-section Part3
-
-private theorem zero_isSquareCancellable (S : Semigroup0) :
-    IsSquareCancellable S.toSemigroup S.zero := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro x y _; rw [S.zero_mul, S.zero_mul]
-  · intro x y _; rw [S.mul_zero, S.mul_zero]
-  · intro x _; rw [S.zero_mul]
-  · intro x _; rw [S.mul_zero]
-
-private theorem groupInv_zero_eq_zero (Q : Semigroup0) {aInv : Q.Carrier}
-    (h : IsGroupInv Q.toSemigroup Q.zero aInv) : aInv = Q.zero := by
-  have h1 := h.2.1
-  rw [Q.mul_zero, Q.zero_mul] at h1
-  exact h1.symm
-
-private theorem rees_groupInv_coords (G : Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
-    {i : I} {g : G.Carrier} {l : Λ} {aInv : Option (I × G.Carrier × Λ)}
-    (hInv : IsGroupInv (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup
-      (some (i, g, l)) aInv) :
-    ∃ p : G.Carrier, P l i = some p ∧
-      aInv = some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l) := by
-  rcases (rees_isGroupElem_iff G I Λ P i g l).1 ⟨aInv, hInv⟩ with ⟨p, hp⟩
-  refine ⟨p, hp, ?_⟩
-  exact groupInv_unique (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup
-    (some (i, g, l)) aInv
-    (some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l))
-    hInv (rees_isGroupInv G I Λ P i g p l hp)
-
-private theorem rees_mul_groupInv_eq (G : Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
-    {i : I} {g p : G.Carrier} {l : Λ} (hp : P l i = some p) :
-    (reesMatrixSemigroup G.toSemigroup I Λ P).mul (some (i, g, l))
-      (some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l)) = some (i, G.inv p, l) := by
-  dsimp only [reesMatrixSemigroup, reesMul]
-  simp only [hp]
-  congr 1
-  refine Prod.ext rfl (Prod.ext ?_ rfl)
-  calc
-    G.mul (G.mul g p) (G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p))
-      = G.mul (G.mul g (G.mul p (G.inv p))) (G.mul (G.inv g) (G.inv p)) := by
-          simp only [G.mul_assoc]
-    _ = G.mul g (G.mul (G.inv g) (G.inv p)) := by rw [G.mul_inv, G.mul_one]
-    _ = G.inv p := g_inv_mul_cancel_left G g (G.inv p)
-
-private theorem groupInv_sq (S : Semigroup) {a b : S.Carrier}
-    (h : IsGroupInv S a b) :
-    IsGroupInv S (S.mul a a) (S.mul b b) ∧
-    S.mul (S.mul (S.mul a a) (S.mul b b)) a = a ∧
-    S.mul (S.mul b b) (S.mul a a) = S.mul b a := by
-  rcases h with ⟨h1, h2, hcomm⟩
-  have haabb : S.mul (S.mul a a) (S.mul b b) = S.mul a b := by
-    calc
-      S.mul (S.mul a a) (S.mul b b)
-        = S.mul a (S.mul (S.mul a b) b) := by rw [S.mul_assoc, S.mul_assoc]
-      _ = S.mul a (S.mul (S.mul b a) b) := by rw [hcomm]
-      _ = S.mul a b := by rw [h2]
-  have hbbaa : S.mul (S.mul b b) (S.mul a a) = S.mul b a := by
-    calc
-      S.mul (S.mul b b) (S.mul a a)
-        = S.mul b (S.mul (S.mul b a) a) := by rw [S.mul_assoc, S.mul_assoc]
-      _ = S.mul b (S.mul (S.mul a b) a) := by rw [← hcomm]
-      _ = S.mul b a := by rw [h1]
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, hbbaa⟩
-  · rw [haabb, ← S.mul_assoc, h1]
-  · rw [hbbaa, ← S.mul_assoc, h2]
-  · rw [haabb, hbbaa, hcomm]
-  · rw [haabb, h1]
-
-private theorem part3a_structure (S : Semigroup0) (G : Group) (I Λ : Type)
-    (P : Λ → I → Option G.Carrier)
-    (ι : Semigroup0Hom S (reesMatrixSemigroup G.toSemigroup I Λ P))
-    (hP : IsRegularMatrix P)
-    (hOrd : IsLeftOrder S (reesMatrixSemigroup G.toSemigroup I Λ P) ι) :
     let Q := reesMatrixSemigroup G.toSemigroup I Λ P
-    IsStraightLeftOrder S Q ι ∧
-    IsZeroPrime S ∧
-    (∀ (i : I) (l : Λ), ∃ (s : S.Carrier) (g : G.Carrier), ι.toFun s = some (i, g, l)) ∧
-    (∀ (i : I) (l : Λ) (p : G.Carrier), P l i = some p →
-      ∀ (a b : S.Carrier) (ga gb : G.Carrier),
-        ι.toFun a = some (i, ga, l) → ι.toFun b = some (i, gb, l) →
-        ∃ (u v : S.Carrier) (gu gv : G.Carrier),
-          ι.toFun u = some (i, gu, l) ∧ ι.toFun v = some (i, gv, l) ∧
-          S.mul u a = S.mul v b) ∧
-    (∀ x : S.Carrier, x ≠ S.zero →
-      (S.mul x x ≠ S.zero ↔ IsSquareCancellable S.toSemigroup x)) := by
+    IsRegular Q.toSemigroup ∧
+    IsZeroSimple Q ∧
+    HasPrimitiveIdempotents Q ∧
+    (∀ (i : I) (g : G.Carrier) (l : Λ),
+      IsGroupElem Q.toSemigroup (some (i, g, l)) ↔ ∃ p : G.Carrier, P l i = some p) ∧
+    (∀ (i : I) (g p : G.Carrier) (l : Λ),
+      P l i = some p →
+      IsGroupInv Q.toSemigroup (some (i, g, l))
+        (some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l))) := by
   intro Q
-  rcases hOrd with ⟨hInj, hScToGrp, hQuot⟩
-  let ιSemi : SemigroupHom S.toSemigroup Q.toSemigroup := ⟨ι.toFun, ι.map_mul⟩
-  have hStraight : IsStraightLeftOrder S Q ι := by
-    refine ⟨hInj, hScToGrp, ?_⟩
-    intro q
-    rcases hQuot q with ⟨a, b, aInv, _, hInv_a, hq⟩
-    have hsq := groupInv_sq Q.toSemigroup hInv_a
-    have hInv_aa : IsGroupInv Q.toSemigroup (ι.toFun (S.mul a a)) (Q.mul aInv aInv) := by
-      rw [ι.map_mul]; exact hsq.1
-    have hSc_aa : IsSquareCancellable S.toSemigroup (S.mul a a) :=
-      isSquareCancellable_of_injective_hom ιSemi hInj
-        (isGroupElem_imp_isSquareCancellable Q.toSemigroup _ ⟨Q.mul aInv aInv, hInv_aa⟩)
-    refine ⟨S.mul a a, S.mul a b, Q.mul aInv aInv, hSc_aa, hInv_aa, ?_, ?_⟩
-    · rw [ι.map_mul, ι.map_mul, ← Q.mul_assoc, hsq.2.1]
-    · rw [ι.map_mul, hq]
-      rcases hInv_a with ⟨_, h2, hcomm⟩
-      calc
-        Q.mul aInv (ι.toFun b)
-          = Q.mul (Q.mul (Q.mul aInv (ι.toFun a)) aInv) (ι.toFun b) := by rw [h2]
-        _ = Q.mul (Q.mul aInv (Q.mul (ι.toFun a) aInv)) (ι.toFun b) := by rw [Q.mul_assoc aInv (ι.toFun a) aInv]
-        _ = Q.mul (Q.mul aInv (Q.mul aInv (ι.toFun a))) (ι.toFun b) := by rw [hcomm]
-        _ = Q.mul (Q.mul (Q.mul aInv aInv) (ι.toFun a)) (ι.toFun b) := by rw [← Q.mul_assoc aInv aInv (ι.toFun a)]
-        _ = Q.mul (Q.mul aInv aInv) (Q.mul (ι.toFun a) (ι.toFun b)) := by rw [Q.mul_assoc]
-  have hMeet : ∀ (i : I) (l : Λ), ∃ (s : S.Carrier) (g : G.Carrier), ι.toFun s = some (i, g, l) := by
-    intro i l
-    rcases hStraight.2.2 (some (i, G.one, l)) with ⟨a, b, aInv, _, hInv_a, hStr, hq⟩
-    cases ha : ι.toFun a with
-    | none =>
-        rw [ha] at hInv_a
-        have haInv0 : aInv = Q.zero := groupInv_zero_eq_zero Q hInv_a
-        rw [haInv0, Q.zero_mul] at hq
-        cases hq
-    | some aVal =>
-        rcases aVal with ⟨ia, ga, la⟩
-        rw [ha] at hInv_a hStr
-        rcases rees_groupInv_coords G I Λ P hInv_a with ⟨p, hp, haInv⟩
-        rw [haInv] at hStr hq
-        cases hb : ι.toFun b with
-        | none =>
-            rw [hb] at hq
-            have h0 : Q.mul (some (ia, G.mul (G.mul (G.inv p) (G.inv ga)) (G.inv p), la)) Q.zero =
-                Q.zero := Q.mul_zero _
-            change some (i, G.one, l) =
-              Q.mul (some (ia, G.mul (G.mul (G.inv p) (G.inv ga)) (G.inv p), la)) Q.zero at hq
-            rw [h0] at hq
-            cases hq
-        | some bVal =>
-            rcases bVal with ⟨ib, gb, lb⟩
-            rw [hb] at hStr hq
-            have hpa : Q.mul (some (ia, ga, la))
-                (some (ia, G.mul (G.mul (G.inv p) (G.inv ga)) (G.inv p), la)) =
-                some (ia, G.inv p, la) := rees_mul_groupInv_eq G I Λ P hp
-            rw [hpa] at hStr
-            dsimp only [Q, reesMatrixSemigroup, reesMul] at hStr hq
-            cases hlab : P la ib with
-            | none => rw [hlab] at hStr; cases hStr
-            | some r =>
-                rw [hlab] at hStr hq
-                have h1 : ia = ib := congrArg Prod.fst (Option.some.inj hStr)
-                have h2 : i = ia := congrArg Prod.fst (Option.some.inj hq)
-                have h3 : l = lb := congrArg (fun x => x.2.2) (Option.some.inj hq)
-                subst h2; subst h1; subst h3
-                exact ⟨b, gb, hb⟩
-  have hPrime : IsZeroPrime S := by
-    intro x y hx hy
-    cases hx' : ι.toFun x with
-    | none =>
-        exact False.elim (hx (hInj x S.zero (by rw [hx', ι.map_zero]; rfl)))
-    | some xVal =>
-        rcases xVal with ⟨i, g, l⟩
-        cases hy' : ι.toFun y with
-        | none =>
-            exact False.elim (hy (hInj y S.zero (by rw [hy', ι.map_zero]; rfl)))
-        | some yVal =>
-            rcases yVal with ⟨j, h, m⟩
-            rcases hP.1 l with ⟨r, p1, hp1⟩
-            rcases hP.2 j with ⟨ν, p2, hp2⟩
-            rcases hMeet r ν with ⟨s, gs, hs⟩
-            refine ⟨s, ?_⟩
-            intro hzero
-            have h0 := congrArg ι.toFun hzero
-            rw [ι.map_zero, ι.map_mul, ι.map_mul, hx', hs, hy'] at h0
-            dsimp only [reesMatrixSemigroup, reesMul] at h0
-            simp only [hp1, hp2] at h0
-            cases h0
-  have hOreH : ∀ (i : I) (l : Λ) (p : G.Carrier), P l i = some p →
-      ∀ (a b : S.Carrier) (ga gb : G.Carrier),
-        ι.toFun a = some (i, ga, l) → ι.toFun b = some (i, gb, l) →
-        ∃ (u v : S.Carrier) (gu gv : G.Carrier),
-          ι.toFun u = some (i, gu, l) ∧ ι.toFun v = some (i, gv, l) ∧
-          S.mul u a = S.mul v b := by
-    intro i l p hp a b ga gb ha hb
-    let bInv : Q.Carrier := some (i, G.mul (G.mul (G.inv p) (G.inv gb)) (G.inv p), l)
-    let q : Q.Carrier := Q.mul (Q.mul (ι.toFun a) (ι.toFun a)) bInv
-    have hqVal : q = some (i, G.mul (G.mul (G.mul (G.mul ga p) ga) p)
-        (G.mul (G.mul (G.inv p) (G.inv gb)) (G.inv p)), l) := by
-      dsimp only [q, Q, reesMatrixSemigroup, reesMul, bInv]
-      rw [ha]
-      simp only [hp]
-    rcases hStraight.2.2 q with ⟨c, d, cInv, _, hInv_c, hStr_cd, hq_cd⟩
-    have hcq : Q.mul (ι.toFun c) q = ι.toFun d := by
-      rw [hq_cd, ← Q.mul_assoc, hStr_cd]
-    cases hc : ι.toFun c with
-    | none =>
-        rw [hc] at hInv_c
-        have hcInv0 : cInv = Q.zero := groupInv_zero_eq_zero Q hInv_c
-        rw [hcInv0, Q.zero_mul, hqVal] at hq_cd
-        cases hq_cd
-    | some cVal =>
-        rcases cVal with ⟨ic, gc, μ⟩
-        rw [hc] at hInv_c hStr_cd
-        rcases rees_groupInv_coords G I Λ P hInv_c with ⟨r, hr, hcInv⟩
-        rw [hcInv] at hStr_cd hq_cd
-        cases hd : ι.toFun d with
-        | none =>
-            rw [hd, hqVal] at hq_cd
-            have h0 : Q.mul (some (ic, G.mul (G.mul (G.inv r) (G.inv gc)) (G.inv r), μ)) Q.zero =
-                Q.zero := Q.mul_zero _
-            change some (i, _, l) =
-              Q.mul (some (ic, G.mul (G.mul (G.inv r) (G.inv gc)) (G.inv r), μ)) Q.zero at hq_cd
-            rw [h0] at hq_cd
-            cases hq_cd
-        | some dVal =>
-            rcases dVal with ⟨id_, gd, ld⟩
-            rw [hd] at hStr_cd hq_cd
-            have hpc : Q.mul (some (ic, gc, μ))
-                (some (ic, G.mul (G.mul (G.inv r) (G.inv gc)) (G.inv r), μ)) =
-                some (ic, G.inv r, μ) := rees_mul_groupInv_eq G I Λ P hr
-            rw [hpc] at hStr_cd
-            rw [hqVal] at hq_cd
-            dsimp only [Q, reesMatrixSemigroup, reesMul] at hStr_cd hq_cd
-            cases hμd : P μ id_ with
-            | none => rw [hμd] at hStr_cd; cases hStr_cd
-            | some s =>
-                rw [hμd] at hStr_cd hq_cd
-                have h1 : ic = id_ := congrArg Prod.fst (Option.some.inj hStr_cd)
-                have h2 : i = ic := congrArg Prod.fst (Option.some.inj hq_cd)
-                have h3 : l = ld := congrArg (fun x => x.2.2) (Option.some.inj hq_cd)
-                subst h2; subst h1; subst h3
-                have hmul : Q.mul (Q.mul (ι.toFun c) q) (ι.toFun b) =
-                    Q.mul (ι.toFun d) (ι.toFun b) := congrArg (fun z => Q.mul z (ι.toFun b)) hcq
-                have hqb : Q.mul q (ι.toFun b) = Q.mul (ι.toFun a) (ι.toFun a) := by
-                  show Q.mul (Q.mul (Q.mul (ι.toFun a) (ι.toFun a)) bInv) (ι.toFun b) = _
-                  rw [Q.mul_assoc, ha, hb]
-                  have hbinvb : Q.mul bInv (some (i, gb, l)) = some (i, G.inv p, l) := by
-                    have hinv := rees_isGroupInv G I Λ P i gb p l hp
-                    rw [← hinv.2.2]
-                    exact rees_mul_groupInv_eq G I Λ P hp
-                  rw [hbinvb]
-                  dsimp only [Q, reesMatrixSemigroup, reesMul]
-                  simp only [hp]
-                  congr 1
-                  refine Prod.ext rfl (Prod.ext ?_ rfl)
-                  rw [g_mul_inv_cancel_right]
-                rw [Q.mul_assoc, hqb, ← Q.mul_assoc, ← ι.map_mul, ← ι.map_mul, ← ι.map_mul] at hmul
-                refine ⟨S.mul c a, d, G.mul (G.mul gc r) ga, gd, ?_, hd, hInj _ _ hmul⟩
-                rw [ι.map_mul, hc, ha]
-                dsimp only [reesMatrixSemigroup, reesMul]
-                simp only [hr]
-  have hSqCanc : ∀ x : S.Carrier, x ≠ S.zero →
-      (S.mul x x ≠ S.zero ↔ IsSquareCancellable S.toSemigroup x) := by
-    intro x hx
-    cases hx' : ι.toFun x with
-    | none =>
-        exact False.elim (hx (hInj x S.zero (by rw [hx', ι.map_zero]; rfl)))
-    | some xVal =>
-        rcases xVal with ⟨i, g, l⟩
-        constructor
-        · intro hxx
-          have hxxQ : Q.mul (some (i, g, l)) (some (i, g, l)) ≠ none := by
-            intro h0
-            apply hxx
-            apply hInj
-            rw [ι.map_mul, hx', ι.map_zero]
-            exact h0
-          cases hli : P l i with
-          | none =>
-              exfalso
-              apply hxxQ
-              dsimp only [Q, reesMatrixSemigroup, reesMul]
-              simp only [hli]
-          | some p =>
-              have hGrp : IsGroupElem Q.toSemigroup (ι.toFun x) := by
-                rw [hx']
-                exact (rees_isGroupElem_iff G I Λ P i g l).2 ⟨p, hli⟩
-              exact isSquareCancellable_of_injective_hom ιSemi hInj
-                (isGroupElem_imp_isSquareCancellable Q.toSemigroup _ hGrp)
-        · intro hSc hxx
-          have hGrp : IsGroupElem Q.toSemigroup (some (i, g, l)) := by
-            rw [← hx']
-            exact hScToGrp x hSc
-          rcases (rees_isGroupElem_iff G I Λ P i g l).1 hGrp with ⟨p, hp⟩
-          have h0 := congrArg ι.toFun hxx
-          rw [ι.map_mul, hx', ι.map_zero] at h0
-          dsimp only [reesMatrixSemigroup, reesMul] at h0
-          simp only [hp] at h0
-          cases h0
-  exact ⟨hStraight, hPrime, hMeet, hOreH, hSqCanc⟩
-
-private theorem part3b_lifting (T : Semigroup) (t0 : T.Carrier) (I Λ : Type)
-    (P : Λ → I → Option T.Carrier)
-    (hCanc : IsCancellative T) (hOre : IsLeftOre T) (hP : IsRegularMatrix P) :
-    ∃ (G : Group) (ιT : SemigroupHom T G.toSemigroup)
-      (ι : Semigroup0Hom (reesMatrixSemigroup T I Λ P)
-        (reesMatrixSemigroup G.toSemigroup I Λ (fun l i => (P l i).map ιT.toFun))),
-      (∀ x y : T.Carrier, ιT.toFun x = ιT.toFun y → x = y) ∧
-      IsRegularMatrix (fun l i => (P l i).map ιT.toFun) ∧
-      IsStraightLeftOrder (reesMatrixSemigroup T I Λ P)
-        (reesMatrixSemigroup G.toSemigroup I Λ (fun l i => (P l i).map ιT.toFun)) ι := by
-  let G := oreGroup T
-  let ιT := oreEmbed T
-  have hInjT : ∀ x y : T.Carrier, ιT.toFun x = ιT.toFun y → x = y :=
-    oreEmbed_injective T t0 hCanc hOre
-  let PG : Λ → I → Option G.Carrier := fun l i => (P l i).map ιT.toFun
-  let ST := reesMatrixSemigroup T I Λ P
-  let QG := reesMatrixSemigroup G.toSemigroup I Λ PG
-  let ι : Semigroup0Hom ST QG :=
-    { toFun := fun x =>
-        match x with
-        | none => none
-        | some (i, t, l) => some (i, ιT.toFun t, l)
-      map_zero := rfl
-      map_mul := fun a b => by
-        cases a with
-        | none => rfl
-        | some a =>
-            rcases a with ⟨i, t1, l⟩
-            cases b with
-            | none => rfl
-            | some b =>
-                rcases b with ⟨j, t2, m⟩
-                dsimp only [ST, QG, reesMatrixSemigroup, reesMul, PG]
-                cases hlj : P l j with
-                | none => rfl
-                | some p =>
-                    simp only [Option.map, ιT.map_mul]; rfl }
-  have hInj : ∀ x y : ST.Carrier, ι.toFun x = ι.toFun y → x = y := by
-    intro x y hxy
-    cases x with
-    | none =>
-        cases y with
-        | none => rfl
-        | some y => rcases y with ⟨j, t2, m⟩; cases hxy
-    | some x =>
-        rcases x with ⟨i, t1, l⟩
-        cases y with
-        | none => cases hxy
-        | some y =>
-            rcases y with ⟨j, t2, m⟩
-            have hp := Option.some.inj hxy
-            have h1 : i = j := congrArg Prod.fst hp
-            have h2 : ιT.toFun t1 = ιT.toFun t2 := congrArg (fun z => z.2.1) hp
-            have h3 : l = m := congrArg (fun z => z.2.2) hp
-            subst h1; subst h3
-            rw [hInjT t1 t2 h2]
-  have hPG : IsRegularMatrix PG := by
+  let _ := toMG G
+  have e : ∀ x y : G.Carrier, G.mul x y = x * y := fun _ _ => rfl
+  have e' : ∀ x y : G.Carrier, G.toSemigroup.mul x y = x * y := fun _ _ => rfl
+  have ei : ∀ x : G.Carrier, G.inv x = x⁻¹ := fun _ => rfl
+  obtain ⟨hrow, hcol⟩ := hP
+  have hinv : ∀ (i : I) (g p : G.Carrier) (l : Λ),
+      P l i = some p →
+      IsGroupInv Q.toSemigroup (some (i, g, l))
+        (some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l)) := by
+    intro i g p l hp
+    dsimp only [IsGroupInv, Q, reesMatrixSemigroup]
+    simp only [rm_ss hp, e, e', ei]
+    refine ⟨?_, ?_, ?_⟩ <;> (apply sx; group)
+  refine ⟨?_, ?_, ?_, ?_, hinv⟩
+  · rintro (_ | ⟨i, g, l⟩)
+    · exact ⟨none, rfl⟩
+    · obtain ⟨j, p, hp⟩ := hrow l
+      obtain ⟨m, p', hp'⟩ := hcol i
+      refine ⟨some (j, p⁻¹ * g⁻¹ * p'⁻¹, m), ?_⟩
+      dsimp only [Q, reesMatrixSemigroup]
+      rw [rm_ss hp, rm_ss hp']
+      simp only [e']
+      apply sx; group
+  · refine ⟨?_, ?_⟩
+    · obtain ⟨j, p, hp⟩ := hrow l0
+      refine ⟨some (i0, 1, l0), some (j, 1, l0), ?_⟩
+      dsimp only [Q, reesMatrixSemigroup]
+      rw [rm_ss hp]; simp
+    · rintro (_ | ⟨i, g, l⟩) b hb
+      · exact absurd rfl hb
+      rcases b with _ | ⟨j, h, m⟩
+      · exact ⟨none, none, rfl⟩
+      obtain ⟨k, p', hp'⟩ := hrow l
+      obtain ⟨n, p, hp⟩ := hcol i
+      refine ⟨some (j, h * (p * g * p')⁻¹, n), some (k, 1, m), ?_⟩
+      dsimp only [Q, reesMatrixSemigroup]
+      rw [rm_ss hp, rm_ss hp']
+      simp only [e']
+      apply sx; group
+  · rintro (_ | ⟨i, g, l⟩) (_ | ⟨j, h, m⟩) he hf hee hff hef hfe
+    · exact absurd rfl he
+    · exact absurd rfl he
+    · exact absurd rfl hf
+    dsimp only [Q, reesMatrixSemigroup] at hee hff hef hfe
+    cases hlj : P l j with
+    | none => rw [rm_sn hlj] at hef; exact absurd hef.symm (by simp)
+    | some p =>
+      rw [rm_ss hlj] at hef
+      simp only [Option.some.injEq, Prod.mk.injEq] at hef
+      obtain ⟨-, -, rfl⟩ := hef
+      cases hmi : P m i with
+      | none => rw [rm_sn hmi] at hfe; exact absurd hfe.symm (by simp)
+      | some p2 =>
+        rw [rm_ss hmi] at hfe
+        simp only [Option.some.injEq, Prod.mk.injEq] at hfe
+        obtain ⟨rfl, -, -⟩ := hfe
+        rw [hlj] at hmi
+        cases hmi
+        rw [rm_ss hlj] at hee hff
+        simp only [Option.some.injEq, Prod.mk.injEq, e'] at hee hff
+        have hg : g = p⁻¹ := by
+          have := hee.2.1
+          calc g = (g * p * g) * g⁻¹ * p⁻¹ := by group
+            _ = p⁻¹ := by rw [this]; group
+        have hh : h = p⁻¹ := by
+          have := hff.2.1
+          calc h = (h * p * h) * h⁻¹ * p⁻¹ := by group
+            _ = p⁻¹ := by rw [this]; group
+        rw [hg, hh]
+  · intro i g l
     constructor
-    · intro l
-      rcases hP.1 l with ⟨i, t, ht⟩
-      exact ⟨i, ιT.toFun t, by simp [PG, ht]⟩
-    · intro i
-      rcases hP.2 i with ⟨l, t, ht⟩
-      exact ⟨l, ιT.toFun t, by simp [PG, ht]⟩
-  let ιSemi : SemigroupHom ST.toSemigroup QG.toSemigroup := ⟨ι.toFun, ι.map_mul⟩
-  refine ⟨G, ιT, ι, hInjT, hPG, hInj, ?_, ?_⟩
-  · intro a hSc
-    cases a with
-    | none => exact ⟨none, rfl, rfl, rfl⟩
-    | some a =>
-        rcases a with ⟨i, t, l⟩
-        cases hli : P l i with
-        | none =>
-            exfalso
-            have haa : ST.mul (some (i, t, l)) (some (i, t, l)) = none := by
-              dsimp only [ST, reesMatrixSemigroup, reesMul]
-              simp only [hli]
-            have h3 := hSc.2.2.1 none (by rw [haa]; rfl)
-            have h0 : ST.mul (some (i, t, l)) ST.zero = ST.zero := ST.mul_zero _
-            change ST.mul (some (i, t, l)) ST.zero = some (i, t, l) at h3
-            rw [h0] at h3
-            cases h3
-        | some p =>
-            exact (rees_isGroupElem_iff G I Λ PG i (ιT.toFun t) l).2
-              ⟨ιT.toFun p, by simp [PG, hli]⟩
-  · intro q
-    cases q with
-    | none =>
-        refine ⟨none, none, none, zero_isSquareCancellable ST, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
-    | some q =>
-        rcases q with ⟨i, g, l⟩
-        rcases hP.2 i with ⟨μ, p, hp⟩
-        have hpG : PG μ i = some (ιT.toFun p) := by simp [PG, hp]
-        rcases ore_normal_form T t0 hOre (G.mul (ιT.toFun p) g) with ⟨u, v, huv⟩
-        let a : ST.Carrier := some (i, u, μ)
-        let b : ST.Carrier := some (i, v, l)
-        let aInv : QG.Carrier :=
-          some (i, G.mul (G.mul (G.inv (ιT.toFun p)) (G.inv (ιT.toFun u))) (G.inv (ιT.toFun p)), μ)
-        have hInv : IsGroupInv QG.toSemigroup (ι.toFun a) aInv :=
-          rees_isGroupInv G I Λ PG i (ιT.toFun u) (ιT.toFun p) μ hpG
-        have hSc_a : IsSquareCancellable ST.toSemigroup a :=
-          isSquareCancellable_of_injective_hom ιSemi hInj
-            (isGroupElem_imp_isSquareCancellable QG.toSemigroup (ι.toFun a) ⟨aInv, hInv⟩)
-        refine ⟨a, b, aInv, hSc_a, hInv, ?_, ?_⟩
-        · have hpa : QG.mul (ι.toFun a) aInv = some (i, G.inv (ιT.toFun p), μ) :=
-            rees_mul_groupInv_eq G I Λ PG hpG
-          rw [hpa]
-          change reesMul G.toSemigroup PG (some (i, G.inv (ιT.toFun p), μ)) (some (i, ιT.toFun v, l)) = some (i, ιT.toFun v, l)
-          simp only [reesMul, hpG]
-          congr 1
-          refine Prod.ext rfl (Prod.ext ?_ rfl)
-          rw [G.inv_mul, G.one_mul]
-        · change some (i, g, l) = reesMul G.toSemigroup PG aInv (some (i, ιT.toFun v, l))
-          simp only [reesMul, hpG, aInv]
-          congr 1
-          refine Prod.ext rfl (Prod.ext ?_ rfl)
-          calc
-            g = G.mul (G.inv (ιT.toFun p)) (G.mul (ιT.toFun p) g) :=
-                  (g_mul_inv_cancel_left G (ιT.toFun p) g).symm
-            _ = G.mul (G.inv (ιT.toFun p)) (G.mul (G.inv (ιT.toFun u)) (ιT.toFun v)) := by
-                  rw [huv]
-            _ = G.mul (G.mul (G.mul (G.mul (G.inv (ιT.toFun p)) (G.inv (ιT.toFun u)))
-                  (G.inv (ιT.toFun p))) (ιT.toFun p)) (ιT.toFun v) := by
-                  rw [g_inv_mul_cancel_right, G.mul_assoc]
+    · rintro ⟨b, h1, h2, h3⟩
+      rcases b with _ | ⟨j, h, m⟩
+      · dsimp only [Q, reesMatrixSemigroup] at h1
+        rw [rm_nr, rm_nl] at h1; exact absurd h1 (by simp)
+      dsimp only [Q, reesMatrixSemigroup] at h1 h3
+      cases hlj : P l j with
+      | none => rw [rm_sn hlj, rm_nl] at h1; exact absurd h1 (by simp)
+      | some p =>
+        rw [rm_ss hlj] at h3
+        cases hmi : P m i with
+        | none => rw [rm_sn hmi] at h3; exact absurd h3 (by simp)
+        | some p2 =>
+          rw [rm_ss hmi] at h3
+          simp only [Option.some.injEq, Prod.mk.injEq] at h3
+          obtain ⟨rfl, -, -⟩ := h3
+          exact ⟨p, hlj⟩
+    · rintro ⟨p, hp⟩
+      exact ⟨_, hinv i g p l hp⟩
 
-end Part3
+abbrev S3 : Semigroup0 where
+  Carrier := Fin 3
+  mul := fun a b => min a b
+  mul_assoc := fun a b c => min_assoc a b c
+  zero := 0
+  zero_mul := fun a => by simp
+  mul_zero := fun a => by simp
 
-section Part4_Witnesses
-
-/-- Witness 4a: the free monoid on two generators with an adjoined zero `(List Bool)^0`. -/
-private def freeBoolZero : Semigroup0 where
-  Carrier := Option (List Bool)
-  zero := none
-  mul
-    | none, _ => none
-    | _, none => none
-    | some u, some v => some (u ++ v)
-  zero_mul := fun _ => rfl
-  mul_zero := fun x => by cases x <;> rfl
-  mul_assoc := fun a b c => by
-    cases a with
-    | none => rfl
-    | some u =>
-        cases b with
-        | none => rfl
-        | some v =>
-            cases c with
-            | none => rfl
-            | some w => exact congrArg some (List.append_assoc u v w)
-
-private theorem list_append_false_ne_true (u v : List Bool) :
-    u ++ [false] ≠ v ++ [true] := by
-  intro h
-  have hrev := congrArg List.reverse h
-  simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
-    List.singleton_append] at hrev
-  cases hrev
-
-private theorem part4a_witness :
-    ∃ S : Semigroup0,
+theorem p4c : ∃ S : Semigroup0,
+      IsFiniteOfSize S 3 ∧
+      (∀ x y : S.Carrier, S.mul x y = S.mul y x) ∧
+      IsRegular S.toSemigroup ∧
       IsZeroPrime S ∧
-      (∀ a x y : S.Carrier, a ≠ S.zero → S.mul a x = S.mul a y → x = y) ∧
-      (∀ a x y : S.Carrier, a ≠ S.zero → S.mul x a = S.mul y a → x = y) ∧
-      (∃ a b : S.Carrier, a ≠ S.zero ∧ b ≠ S.zero ∧
-        ∀ u v : S.Carrier, u ≠ S.zero → v ≠ S.zero → S.mul u a ≠ S.mul v b) ∧
-      (∀ (G : Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
+      (∀ (G : OMA.S_mo_200721.Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
          (ι : Semigroup0Hom S (reesMatrixSemigroup G.toSemigroup I Λ P)),
         IsRegularMatrix P →
-        ¬ IsLeftOrder S (reesMatrixSemigroup G.toSemigroup I Λ P) ι) := by
-  refine ⟨freeBoolZero, ?_, ?_, ?_, ?_, ?_⟩
-  · intro x y hx hy
-    cases x with
-    | none => exact False.elim (hx rfl)
-    | some u =>
-        cases y with
-        | none => exact False.elim (hy rfl)
-        | some v =>
-            refine ⟨some [], ?_⟩
-            intro h
-            cases h
-  · intro a x y ha hxy
-    cases a with
-    | none => exact False.elim (ha rfl)
-    | some u =>
-        cases x with
-        | none =>
-            cases y with
-            | none => rfl
-            | some w => cases hxy
-        | some v =>
-            cases y with
-            | none => cases hxy
-            | some w =>
-                exact congrArg some (List.append_cancel_left (Option.some.inj hxy))
-  · intro a x y ha hxy
-    cases a with
-    | none => exact False.elim (ha rfl)
-    | some u =>
-        cases x with
-        | none =>
-            cases y with
-            | none => rfl
-            | some w => cases hxy
-        | some v =>
-            cases y with
-            | none => cases hxy
-            | some w =>
-                exact congrArg some (List.append_cancel_right (Option.some.inj hxy))
-  · refine ⟨some [false], some [true], ?_, ?_, ?_⟩
-    · intro h; cases h
-    · intro h; cases h
-    · intro u v hu hv hEq
-      cases u with
-      | none => exact False.elim (hu rfl)
-      | some lu =>
-          cases v with
-          | none => exact False.elim (hv rfl)
-          | some lv =>
-              exact list_append_false_ne_true lu lv (Option.some.inj hEq)
-  · intro G I Λ P ι hP hOrd
-    have hInj := hOrd.1
-    have hStr := part3a_structure freeBoolZero G I Λ P ι hP hOrd
-    have hOreH := hStr.2.2.2.1
-    let e0 : freeBoolZero.Carrier := some []
-    cases he : ι.toFun e0 with
-    | none =>
-        have h0 : some ([] : List Bool) = none := hInj e0 freeBoolZero.zero (by rw [he, ι.map_zero]; rfl)
-        cases h0
-    | some eVal =>
-        rcases eVal with ⟨i, g0, l⟩
-        have hee : freeBoolZero.mul e0 e0 = e0 := rfl
-        have heeQ := congrArg ι.toFun hee
-        rw [ι.map_mul, he] at heeQ
-        dsimp only [reesMatrixSemigroup, reesMul] at heeQ
-        cases hli : P l i with
-        | none => rw [hli] at heeQ; cases heeQ
-        | some p =>
-            have hInH : ∀ w : List Bool,
-                ∃ g : G.Carrier, ι.toFun (some w : freeBoolZero.Carrier) = some (i, g, l) := by
-              intro w
-              let xw : freeBoolZero.Carrier := some w
-              cases hx : ι.toFun xw with
-              | none =>
-                  have h0 : some w = none := hInj xw freeBoolZero.zero (by rw [hx, ι.map_zero]; rfl)
-                  cases h0
-              | some xVal =>
-                  rcases xVal with ⟨jx, gx, mx⟩
-                  have hexe : freeBoolZero.mul (freeBoolZero.mul e0 xw) e0 = xw := by
-                    change some ([] ++ w ++ []) = some w
-                    simp
-                  have hEq := congrArg ι.toFun hexe
-                  rw [ι.map_mul, ι.map_mul, he, hx] at hEq
-                  dsimp only [reesMatrixSemigroup, reesMul] at hEq
-                  cases hlj : P l jx with
-                  | none => rw [hlj] at hEq; cases hEq
-                  | some r1 =>
-                      rw [hlj] at hEq
-                      dsimp only at hEq
-                      cases hmi : P mx i with
-                      | none => rw [hmi] at hEq; cases hEq
-                      | some r2 =>
-                          rw [hmi] at hEq
-                          have hp := Option.some.inj hEq
-                          have hj : i = jx := congrArg Prod.fst hp
-                          have hm : l = mx := congrArg (fun z => z.2.2) hp
-                          subst hj; subst hm
-                          exact ⟨gx, rfl⟩
-            rcases hInH [false] with ⟨ga, ha⟩
-            rcases hInH [true] with ⟨gb, hb⟩
-            rcases hOreH i l p hli (some [false]) (some [true]) ga gb ha hb with
-              ⟨u, v, gu, gv, hu, hv, huv⟩
-            cases u with
-            | none =>
-                have h0 : ι.toFun freeBoolZero.zero = none := ι.map_zero
-                change ι.toFun freeBoolZero.zero = some (i, gu, l) at hu
-                rw [h0] at hu; cases hu
-            | some lu =>
-                cases v with
-                | none =>
-                    have h0 : ι.toFun freeBoolZero.zero = none := ι.map_zero
-                    change ι.toFun freeBoolZero.zero = some (i, gv, l) at hv
-                    rw [h0] at hv; cases hv
-                | some lv =>
-                    exact list_append_false_ne_true lu lv (Option.some.inj huv)
+        ¬ (∀ x y : S.Carrier, ι.toFun x = ι.toFun y → x = y)) := by
+  refine ⟨S3, ⟨Equiv.refl _⟩, fun x y => min_comm x y, fun (a : Fin 3) => ⟨a, show min (min a a) a = a by simp⟩, ?_, ?_⟩
+  · show ∀ x y : Fin 3, x ≠ 0 → y ≠ 0 → ∃ s : Fin 3, min (min x s) y ≠ 0
+    decide
+  · intro G I Λ P ι hP hinj
+    have h1 : ι.toFun (1 : Fin 3) ≠ none := by
+      intro h
+      have h0 : ι.toFun (0 : Fin 3) = none := ι.map_zero
+      exact absurd (hinj _ _ (h.trans h0.symm)) (by decide)
+    obtain ⟨⟨i, g, l⟩, hsome⟩ := Option.ne_none_iff_exists'.mp h1
+    have hprim := (p1c G I Λ i l P hP).2.2.1
+    have hm : ∀ a b : Fin 3, ι.toFun (min a b) =
+        (reesMatrixSemigroup G.toSemigroup I Λ P).mul (ι.toFun a) (ι.toFun b) :=
+      fun a b => ι.map_mul a b
+    have hz : ∀ a : Fin 3, a ≠ 0 → ι.toFun a ≠ (reesMatrixSemigroup G.toSemigroup I Λ P).zero := by
+      intro a ha h
+      have h0 : ι.toFun (0 : Fin 3) = (reesMatrixSemigroup G.toSemigroup I Λ P).zero := ι.map_zero
+      exact ha (hinj _ _ (h.trans h0.symm))
+    have := hprim (ι.toFun 1) (ι.toFun 2) (hz 1 (by decide)) (hz 2 (by decide))
+      (by rw [← hm]; rfl) (by rw [← hm]; rfl) (by rw [← hm]; rfl) (by rw [← hm]; rfl)
+    exact absurd (hinj _ _ this) (by decide)
 
-/-- Witness 4b base: `(Nat, +)` as a cancellative left-Ore semigroup. -/
-private def natAddSemigroup : Semigroup where
-  Carrier := Nat
-  mul := Nat.add
+end OMA.X111w8c
+
+
+namespace OMA.X114w4
+
+open OMA.S_mo_200721 OreLocalization OMA.X111w8c
+
+def Car (S : OMA.S_mo_200721.Semigroup) : Type := S.Carrier
+
+instance carSG (S : OMA.S_mo_200721.Semigroup) : _root_.Semigroup (Car S) :=
+  { mul := S.mul, mul_assoc := S.mul_assoc }
+
+abbrev W (S : OMA.S_mo_200721.Semigroup) := WithOne (Car S)
+
+def cw {S : OMA.S_mo_200721.Semigroup} (a : S.Carrier) : W S := WithOne.coe (α := Car S) a
+
+lemma cmul (S : OMA.S_mo_200721.Semigroup) (a b : S.Carrier) :
+    cw a * cw b = (cw (S.mul a b) : W S) := (WithOne.coe_mul (α := Car S) a b).symm
+
+lemma cw_inj {S : OMA.S_mo_200721.Semigroup} {a b : S.Carrier} (h : (cw a : W S) = cw b) : a = b :=
+  WithOne.coe_injective h
+
+lemma wcases {S : OMA.S_mo_200721.Semigroup} (w : W S) : w = 1 ∨ ∃ a : S.Carrier, w = cw a := by
+  cases w with
+  | none => exact Or.inl rfl
+  | some a => exact Or.inr ⟨a, rfl⟩
+
+lemma ore_ex (S : OMA.S_mo_200721.Semigroup) (ho : IsLeftOre S) :
+    ∀ r s : W S, ∃ p : W S × W S, p.1 * r = p.2 * s := by
+  intro r s
+  rcases wcases r with rfl | ⟨a, rfl⟩
+  · exact ⟨(s, 1), by simp⟩
+  rcases wcases s with rfl | ⟨b, rfl⟩
+  · exact ⟨(1, cw a), by simp⟩
+  obtain ⟨u, v, h⟩ := ho a b
+  exact ⟨(cw u, cw v), by simp only [cmul]; rw [h]⟩
+
+lemma cancel_ex (S : OMA.S_mo_200721.Semigroup) (hc : IsCancellative S) :
+    ∀ (r₁ r₂ s : W S), r₁ * s = r₂ * s → ∃ s' : W S, s' * r₁ = s' * r₂ := by
+  intro r₁ r₂ s h
+  rcases wcases s with rfl | ⟨c, rfl⟩
+  · exact ⟨1, by simpa using h⟩
+  have key : ∀ b : S.Carrier, (cw c : W S) = cw b * cw c → S.mul b b = b := by
+    intro b hb
+    rw [cmul] at hb
+    have hb' : c = S.mul b c := cw_inj hb
+    apply hc.2 c
+    refine (S.mul_assoc b b c).trans ?_
+    rw [← hb', ← hb']
+  rcases wcases r₁ with rfl | ⟨a, rfl⟩
+  · rcases wcases r₂ with rfl | ⟨b, rfl⟩
+    · exact ⟨1, rfl⟩
+    · refine ⟨cw b, ?_⟩
+      rw [one_mul] at h
+      rw [mul_one, cmul, key b h]
+  · rcases wcases r₂ with rfl | ⟨b, rfl⟩
+    · refine ⟨cw a, ?_⟩
+      rw [one_mul] at h
+      rw [mul_one, cmul, key a h.symm]
+    · refine ⟨1, ?_⟩
+      rw [cmul, cmul] at h
+      have := hc.2 c a b (cw_inj h)
+      rw [this]
+
+noncomputable def oreSetOf (S : OMA.S_mo_200721.Semigroup) (hc : IsCancellative S) (ho : IsLeftOre S) :
+    OreSet (⊤ : Submonoid (W S)) where
+  ore_right_cancel r₁ r₂ s h := by
+    obtain ⟨s', hs'⟩ := cancel_ex S hc r₁ r₂ s h
+    exact ⟨⟨s', Submonoid.mem_top _⟩, hs'⟩
+  oreNum r s := (Classical.choose (ore_ex S ho r s)).2
+  oreDenom r s := ⟨(Classical.choose (ore_ex S ho r s)).1, Submonoid.mem_top _⟩
+  ore_eq r s := Classical.choose_spec (ore_ex S ho r s)
+
+theorem p2 (S : OMA.S_mo_200721.Semigroup) (x0 : S.Carrier) (hc : IsCancellative S) (ho : IsLeftOre S) :
+      ∃ (G : OMA.S_mo_200721.Group) (ι : SemigroupHom S G.toSemigroup),
+        (∀ x y : S.Carrier, ι.toFun x = ι.toFun y → x = y) ∧
+        (∀ g : G.Carrier, ∃ a b : S.Carrier, g = G.mul (G.inv (ι.toFun a)) (ι.toFun b)) := by
+  let _ := oreSetOf S hc ho
+  have hinv : ∀ x : OreLocalization (⊤ : Submonoid (W S)) (W S), ∃ y, y * x = 1 ∧ x * y = 1 := by
+    intro x
+    induction x using OreLocalization.ind with
+    | c r s =>
+      refine ⟨((s : W S) /ₒ (⟨r, Submonoid.mem_top _⟩ : (⊤ : Submonoid (W S)))), ?_, ?_⟩
+      · exact OreLocalization.mul_inv s ⟨r, Submonoid.mem_top _⟩
+      · exact OreLocalization.mul_inv ⟨r, Submonoid.mem_top _⟩ s
+  let inv : OreLocalization (⊤ : Submonoid (W S)) (W S) → OreLocalization (⊤ : Submonoid (W S)) (W S) :=
+    fun x => Classical.choose (hinv x)
+  have inv_spec : ∀ x, inv x * x = 1 ∧ x * inv x = 1 := fun x => Classical.choose_spec (hinv x)
+  have inv_uniq : ∀ x z, z * x = 1 → inv x = z := by
+    intro x z hz
+    calc inv x = (z * x) * inv x := by rw [hz, one_mul]
+      _ = z := by rw [mul_assoc, (inv_spec x).2, mul_one]
+  let G : OMA.S_mo_200721.Group :=
+    { Carrier := OreLocalization (⊤ : Submonoid (W S)) (W S)
+      mul := fun a b => a * b
+      mul_assoc := fun a b c => mul_assoc a b c
+      one := 1
+      inv := inv
+      one_mul := fun a => one_mul a
+      mul_one := fun a => mul_one a
+      inv_mul := fun a => (inv_spec a).1
+      mul_inv := fun a => (inv_spec a).2 }
+  let ι : SemigroupHom S G.toSemigroup :=
+    { toFun := fun a => ((cw a : W S) /ₒ (1 : (⊤ : Submonoid (W S))))
+      map_mul := fun a b => by
+        show _ = ((cw a : W S) /ₒ (1 : (⊤ : Submonoid (W S)))) * _
+        rw [OreLocalization.mul_div_one, cmul] }
+  have hι : ∀ a, ι.toFun a = ((cw a : W S) /ₒ (1 : (⊤ : Submonoid (W S)))) := fun _ => rfl
+  have hGm : ∀ a b : G.Carrier, G.mul a b = (a * b : OreLocalization (⊤ : Submonoid (W S)) (W S)) :=
+    fun _ _ => rfl
+  refine ⟨G, ι, ?_, ?_⟩
+  · intro x y h
+    rw [hι, hι, OreLocalization.oreDiv_eq_iff] at h
+    obtain ⟨u, v, h1, h2⟩ := h
+    simp only [Submonoid.coe_one, mul_one, smul_eq_mul, Submonoid.smul_def] at h1 h2
+    rw [← h2] at h1
+    obtain ⟨u, hu⟩ := u
+    simp only at h1
+    rcases wcases u with rfl | ⟨c, rfl⟩
+    · simp only [one_mul] at h1; exact (cw_inj h1).symm
+    · rw [cmul, cmul] at h1
+      exact (hc.1 c y x (cw_inj h1)).symm
+  · intro g
+    have hcoe : ∀ w : W S, ∃ c : S.Carrier, (cw x0 : W S) * w = cw c := by
+      intro w
+      rcases wcases w with rfl | ⟨c, rfl⟩
+      · exact ⟨x0, mul_one _⟩
+      · exact ⟨S.mul x0 c, cmul S x0 c⟩
+    induction g using OreLocalization.ind with
+    | c r s =>
+      obtain ⟨s, hs⟩ := s
+      obtain ⟨b, hb⟩ := hcoe r
+      obtain ⟨a, ha⟩ := hcoe s
+      refine ⟨a, b, ?_⟩
+      have e1 : r /ₒ (⟨s, hs⟩ : (⊤ : Submonoid (W S))) =
+          (cw b : W S) /ₒ (⟨cw a, Submonoid.mem_top _⟩ : (⊤ : Submonoid (W S))) := by
+        rw [OreLocalization.expand r ⟨s, hs⟩ (cw x0 : W S) (Submonoid.mem_top _)]
+        simp only [smul_eq_mul, hb]
+        congr 1
+        exact Subtype.ext ha
+      rw [e1]
+      have e2 : G.inv (ι.toFun a) = 1 /ₒ (⟨cw a, Submonoid.mem_top _⟩ : (⊤ : Submonoid (W S))) := by
+        apply inv_uniq
+        rw [hι, OreLocalization.one_div_mul, one_mul]
+        exact OreLocalization.div_eq_one' (Submonoid.mem_top _)
+      rw [e2, hGm, hι, OreLocalization.one_div_mul, one_mul]
+
+
+section R2
+variable {T : OMA.S_mo_200721.Semigroup} {I Λ : Type} {P : Λ → I → Option T.Carrier}
+
+lemma qm_ss {i j : I} {l m : Λ} {g h p : T.Carrier} (hp : P l j = some p) :
+    (reesMatrixSemigroup T I Λ P).mul (some (i, g, l)) (some (j, h, m)) =
+      some (i, T.mul (T.mul g p) h, m) := rm_ss hp
+
+lemma qm_sn {i j : I} {l m : Λ} {g h : T.Carrier} (hp : P l j = none) :
+    (reesMatrixSemigroup T I Λ P).mul (some (i, g, l)) (some (j, h, m)) = none := rm_sn hp
+
+lemma ra (a b c : Option (I × T.Carrier × Λ)) :
+    reesMul T P (reesMul T P a b) c = reesMul T P a (reesMul T P b c) :=
+  (reesMatrixSemigroup T I Λ P).mul_assoc a b c
+
+lemma row_of (i : I) (s : T.Carrier) (l : Λ) (x : Option (I × T.Carrier × Λ)) :
+    reesMul T P (some (i, s, l)) x = none ∨
+      ∃ w m, reesMul T P (some (i, s, l)) x = some (i, w, m) := by
+  rcases x with _ | ⟨j, u, m⟩
+  · exact Or.inl (rm_nr _)
+  · cases h : P l j with
+    | none => exact Or.inl (rm_sn h)
+    | some p' => exact Or.inr ⟨_, m, rm_ss h⟩
+
+lemma col_of (i : I) (s : T.Carrier) (l : Λ) (x : Option (I × T.Carrier × Λ)) :
+    reesMul T P x (some (i, s, l)) = none ∨
+      ∃ j w, reesMul T P x (some (i, s, l)) = some (j, w, l) := by
+  rcases x with _ | ⟨j, u, m⟩
+  · exact Or.inl rfl
+  · cases h : P m i with
+    | none => exact Or.inl (rm_sn h)
+    | some p' => exact Or.inr ⟨j, _, rm_ss h⟩
+
+lemma inj_left (hc : IsCancellative T) {i : I} {s p : T.Carrier} {l : Λ} (hp : P l i = some p)
+    (z1 z2 : Option (I × T.Carrier × Λ))
+    (h1 : z1 = none ∨ ∃ w m, z1 = some (i, w, m)) (h2 : z2 = none ∨ ∃ w m, z2 = some (i, w, m))
+    (h : reesMul T P (some (i, s, l)) z1 = reesMul T P (some (i, s, l)) z2) : z1 = z2 := by
+  rcases h1 with rfl | ⟨w, m, rfl⟩ <;> rcases h2 with rfl | ⟨w', m', rfl⟩
+  · rfl
+  · rw [rm_nr, rm_ss hp] at h; exact absurd h (by simp)
+  · rw [rm_nr, rm_ss hp] at h; exact absurd h (by simp)
+  · rw [rm_ss hp, rm_ss hp] at h
+    simp only [Option.some.injEq, Prod.mk.injEq, true_and] at h
+    rw [hc.1 _ _ _ h.1, h.2]
+
+lemma inj_right (hc : IsCancellative T) {i : I} {s p : T.Carrier} {l : Λ} (hp : P l i = some p)
+    (z1 z2 : Option (I × T.Carrier × Λ))
+    (h1 : z1 = none ∨ ∃ j w, z1 = some (j, w, l)) (h2 : z2 = none ∨ ∃ j w, z2 = some (j, w, l))
+    (h : reesMul T P z1 (some (i, s, l)) = reesMul T P z2 (some (i, s, l))) : z1 = z2 := by
+  rcases h1 with rfl | ⟨j, w, rfl⟩ <;> rcases h2 with rfl | ⟨j', w', rfl⟩
+  · rfl
+  · rw [rm_nl, rm_ss hp] at h; exact absurd h (by simp)
+  · rw [rm_nl, rm_ss hp] at h; exact absurd h (by simp)
+  · rw [rm_ss hp, rm_ss hp] at h
+    simp only [Option.some.injEq, Prod.mk.injEq, and_true] at h
+    rw [h.1, hc.2 _ _ _ (hc.2 _ _ _ h.2)]
+
+lemma sqc_iff (a : Option (I × T.Carrier × Λ)) :
+    IsSquareCancellable (reesMatrixSemigroup T I Λ P).toSemigroup a ↔
+    ((∀ x y, reesMul T P (reesMul T P a a) x = reesMul T P (reesMul T P a a) y →
+        reesMul T P a x = reesMul T P a y) ∧
+     (∀ x y, reesMul T P x (reesMul T P a a) = reesMul T P y (reesMul T P a a) →
+        reesMul T P x a = reesMul T P y a) ∧
+     (∀ x, reesMul T P (reesMul T P a a) x = reesMul T P a a → reesMul T P a x = a) ∧
+     (∀ x, reesMul T P x (reesMul T P a a) = reesMul T P a a → reesMul T P x a = a)) := Iff.rfl
+
+lemma sqc_of (hc : IsCancellative T) {i : I} {s p : T.Carrier} {l : Λ} (hp : P l i = some p) :
+    IsSquareCancellable (reesMatrixSemigroup T I Λ P).toSemigroup (some (i, s, l)) := by
+  have hr : ∀ x, reesMul T P (some (i, s, l)) x = none ∨
+      ∃ w m, reesMul T P (some (i, s, l)) x = some (i, w, m) := row_of i s l
+  have hcl : ∀ x, reesMul T P x (some (i, s, l)) = none ∨
+      ∃ j w, reesMul T P x (some (i, s, l)) = some (j, w, l) := col_of i s l
+  rw [sqc_iff]
+  refine ⟨fun x y h => ?_, fun x y h => ?_, fun x h => ?_, fun x h => ?_⟩
+  · rw [ra, ra] at h; exact inj_left hc hp _ _ (hr x) (hr y) h
+  · rw [← ra, ← ra] at h; exact inj_right hc hp _ _ (hcl x) (hcl y) h
+  · rw [ra] at h; exact inj_left hc hp _ _ (hr x) (Or.inr ⟨s, l, rfl⟩) h
+  · rw [← ra] at h; exact inj_right hc hp _ _ (hcl x) (Or.inr ⟨i, s, rfl⟩) h
+
+lemma not_sqc {i : I} {s : T.Carrier} {l : Λ} (hn : P l i = none) :
+    ¬ IsSquareCancellable (reesMatrixSemigroup T I Λ P).toSemigroup (some (i, s, l)) := by
+  intro h
+  rw [sqc_iff] at h
+  have := h.2.2.1 none (by rw [rm_sn hn]; rfl)
+  rw [rm_nr] at this
+  exact absurd this (by simp)
+
+lemma sqc_none :
+    IsSquareCancellable (reesMatrixSemigroup T I Λ P).toSemigroup none := by
+  rw [sqc_iff]
+  exact ⟨fun _ _ _ => rfl, fun x y _ => by rw [rm_nr, rm_nr], fun _ _ => rfl, fun x _ => rm_nr x⟩
+
+end R2
+
+def liftMap {I Λ A B : Type} (f : A → B) : Option (I × A × Λ) → Option (I × B × Λ) :=
+  Option.map (fun x => (x.1, f x.2.1, x.2.2))
+
+lemma liftMap_mul {T : OMA.S_mo_200721.Semigroup} {G : OMA.S_mo_200721.Group} {I Λ : Type}
+    (P : Λ → I → Option T.Carrier) (ιT : SemigroupHom T G.toSemigroup)
+    (a b : Option (I × T.Carrier × Λ)) :
+    liftMap ιT.toFun (reesMul T P a b) =
+      reesMul G.toSemigroup (fun l i => (P l i).map ιT.toFun) (liftMap ιT.toFun a) (liftMap ιT.toFun b) := by
+  rcases a with _ | ⟨i, g, l⟩
+  · rfl
+  rcases b with _ | ⟨j, h, m⟩
+  · rw [rm_nr]; exact (rm_nr _).symm
+  cases hP : P l j with
+  | none =>
+    rw [rm_sn hP]
+    exact (rm_sn (by simp [hP])).symm
+  | some p =>
+    rw [rm_ss hP]
+    refine Eq.trans ?_ (rm_ss (p := ιT.toFun p) (by simp [hP])).symm
+    simp [liftMap, ιT.map_mul]
+
+theorem p3b (T : OMA.S_mo_200721.Semigroup) (t0 : T.Carrier) (I Λ : Type) (P : Λ → I → Option T.Carrier)
+    (hc : IsCancellative T) (ho : IsLeftOre T) (hP : IsRegularMatrix P) :
+      ∃ (G : OMA.S_mo_200721.Group) (ιT : SemigroupHom T G.toSemigroup)
+        (ι : Semigroup0Hom (reesMatrixSemigroup T I Λ P)
+          (reesMatrixSemigroup G.toSemigroup I Λ (fun l i => (P l i).map ιT.toFun))),
+        (∀ x y : T.Carrier, ιT.toFun x = ιT.toFun y → x = y) ∧
+        IsRegularMatrix (fun l i => (P l i).map ιT.toFun) ∧
+        IsStraightLeftOrder (reesMatrixSemigroup T I Λ P)
+          (reesMatrixSemigroup G.toSemigroup I Λ (fun l i => (P l i).map ιT.toFun)) ι := by
+  obtain ⟨G, ιT, hinj, hsurj⟩ := p2 T t0 hc ho
+  let _ := toMG G
+  have e : ∀ x y : G.Carrier, G.mul x y = x * y := fun _ _ => rfl
+  have e' : ∀ x y : G.Carrier, G.toSemigroup.mul x y = x * y := fun _ _ => rfl
+  have ei : ∀ x : G.Carrier, G.inv x = x⁻¹ := fun _ => rfl
+  have hreg : IsRegularMatrix (fun l i => (P l i).map ιT.toFun) := by
+    refine ⟨fun l => ?_, fun i => ?_⟩
+    · obtain ⟨i, t, h⟩ := hP.1 l; exact ⟨i, ιT.toFun t, by simp [h]⟩
+    · obtain ⟨l, t, h⟩ := hP.2 i; exact ⟨l, ιT.toFun t, by simp [h]⟩
+  have hinv := fun i g p l h => ((p1c G I Λ i l (fun l i => (P l i).map ιT.toFun) hreg).2.2.2.2 i g p l h)
+  have hQ : ∀ x y, (reesMatrixSemigroup G.toSemigroup I Λ (fun l i => (P l i).map ιT.toFun)).mul x y =
+      reesMul G.toSemigroup (fun l i => (P l i).map ιT.toFun) x y := fun _ _ => rfl
+  let ι : Semigroup0Hom (reesMatrixSemigroup T I Λ P)
+      (reesMatrixSemigroup G.toSemigroup I Λ (fun l i => (P l i).map ιT.toFun)) :=
+    ⟨liftMap ιT.toFun, rfl, liftMap_mul P ιT⟩
+  have hL : ∀ i t l, ι.toFun (some (i, t, l)) =
+      (some (i, ιT.toFun t, l) : (reesMatrixSemigroup G.toSemigroup I Λ
+        (fun l i => (P l i).map ιT.toFun)).Carrier) :=
+    fun _ _ _ => rfl
+  refine ⟨G, ιT, ι, hinj, hreg, ?_, ?_, ?_⟩
+  · rintro (_ | ⟨i, g, l⟩) (_ | ⟨j, h, m⟩) hxy
+    · rfl
+    · have h0 : (none : Option (I × G.Carrier × Λ)) = some (j, ιT.toFun h, m) := hxy.trans (hL _ _ _)
+      exact absurd h0 (by simp)
+    · have h0 : (some (i, ιT.toFun g, l) : Option (I × G.Carrier × Λ)) = none := (hL _ _ _).symm.trans hxy
+      exact absurd h0 (by simp)
+    · have h' : (i, ιT.toFun g, l) = (j, ιT.toFun h, m) := Option.some.inj hxy
+      simp only [Prod.mk.injEq] at h'
+      obtain ⟨rfl, h2, rfl⟩ := h'
+      rw [hinj _ _ h2]
+  · rintro (_ | ⟨i, t, l⟩) hs
+    · exact ⟨none, rfl, rfl, rfl⟩
+    · cases h : P l i with
+      | none => exact absurd hs (not_sqc h)
+      | some p => exact ⟨_, hinv i (ιT.toFun t) (ιT.toFun p) l (by simp [h])⟩
+  · rintro (_ | ⟨i, g, l⟩)
+    · exact ⟨none, none, none, sqc_none, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
+    obtain ⟨l0, p, hp⟩ := hP.2 i
+    obtain ⟨a, b, hab⟩ := hsurj (G.mul (ιT.toFun p) g)
+    have hp' : (fun l i => (P l i).map ιT.toFun) l0 i = some (ιT.toFun p) := by simp [hp]
+    refine ⟨some (i, a, l0), some (i, b, l), _, sqc_of hc hp, hinv i (ιT.toFun a) (ιT.toFun p) l0 hp', ?_, ?_⟩
+    · rw [hL, hL, qm_ss (P := fun l i => (P l i).map ιT.toFun) hp', qm_ss (P := fun l i => (P l i).map ιT.toFun) hp']
+      simp only [e, ei]
+      apply sx; group
+    · rw [hL, qm_ss (P := fun l i => (P l i).map ιT.toFun) hp']
+      simp only [e, ei] at hab ⊢
+      apply sx
+      calc g = (ιT.toFun p)⁻¹ * (ιT.toFun p * g) := by group
+        _ = _ := by rw [hab]; group
+
+abbrev NatS : OMA.S_mo_200721.Semigroup where
+  Carrier := ℕ
+  mul a b := a + b
   mul_assoc := Nat.add_assoc
 
-private def P_4b : Bool → Bool → Option Nat
-  | false, false => some 0
-  | false, true => none
-  | true, false => some 0
-  | true, true => some 0
+def PB : Bool → Bool → Option NatS.Carrier := fun l i => if l = i then some 0 else none
 
-private theorem part4b_witness :
-    ∃ (S : Semigroup0) (G : Group) (P : Bool → Bool → Option G.Carrier)
+theorem p4b : ∃ (S : Semigroup0) (G : OMA.S_mo_200721.Group) (P : Bool → Bool → Option G.Carrier)
        (ι : Semigroup0Hom S (reesMatrixSemigroup G.toSemigroup Bool Bool P)),
       IsRegularMatrix P ∧
       IsStraightLeftOrder S (reesMatrixSemigroup G.toSemigroup Bool Bool P) ι ∧
       (∃ x y : S.Carrier, S.mul x y ≠ S.mul y x) ∧
       (∃ x : S.Carrier, x ≠ S.zero ∧ S.mul x x = S.zero) ∧
       ¬ IsRegular S.toSemigroup := by
-  have hCanc : IsCancellative natAddSemigroup := by
-    exact ⟨fun a x y h => Nat.add_left_cancel h, fun a x y h => Nat.add_right_cancel h⟩
-  have hOre : IsLeftOre natAddSemigroup := by
-    intro a b
-    exact ⟨b, a, Nat.add_comm b a⟩
-  have hP : IsRegularMatrix P_4b := by
-    constructor
-    · intro l
-      cases l
-      · exact ⟨false, 0, rfl⟩
-      · exact ⟨true, 0, rfl⟩
-    · intro i
-      cases i
-      · exact ⟨false, 0, rfl⟩
-      · exact ⟨true, 0, rfl⟩
-  rcases part3b_lifting natAddSemigroup (0 : Nat) Bool Bool P_4b hCanc hOre hP with
-    ⟨G, ιT, ι, _, hPG, hStraight⟩
-  refine ⟨reesMatrixSemigroup natAddSemigroup Bool Bool P_4b, G,
-    fun l i => (P_4b l i).map ιT.toFun, ι, hPG, hStraight, ?_, ?_, ?_⟩
-  · refine ⟨some (false, (0 : Nat), false), some (false, (0 : Nat), true), ?_⟩
-    intro h
-    cases h
-  · refine ⟨some (true, (0 : Nat), false), ?_, rfl⟩
+  have hc : IsCancellative NatS :=
+    ⟨fun a x y h => Nat.add_left_cancel h, fun a x y h => Nat.add_right_cancel h⟩
+  have ho : IsLeftOre NatS := fun a b => ⟨b, a, Nat.add_comm b a⟩
+  have hP : IsRegularMatrix PB :=
+    ⟨fun l => ⟨l, 0, by simp [PB]⟩, fun i => ⟨i, 0, by simp [PB]⟩⟩
+  obtain ⟨G, ιT, ι, -, hreg, hst⟩ := p3b NatS (0 : ℕ) Bool Bool PB hc ho hP
+  have htt : PB true true = some 0 := by simp [PB]
+  have hft : PB false true = none := by simp [PB]
+  refine ⟨reesMatrixSemigroup NatS Bool Bool PB, G, _, ι, hreg, hst,
+    ⟨some (true, 0, true), some (true, 0, false), ?_⟩, ⟨some (true, 0, false), ?_, ?_⟩, ?_⟩
+  · rw [qm_ss htt, qm_sn hft]; intro h; cases h
+  · show (some (true, (0 : ℕ), false) : Option (Bool × ℕ × Bool)) ≠ none
     intro h; cases h
-  · intro hReg
-    rcases hReg (some (false, (1 : Nat), false)) with ⟨x, hx⟩
-    cases x with
-    | none => cases hx
-    | some x =>
-        rcases x with ⟨j, n, m⟩
-        dsimp only [reesMatrixSemigroup, reesMul, natAddSemigroup] at hx
-        cases j <;> cases m <;> simp only [P_4b] at hx
-        · let k : Nat := n
-          have hnum : (1 + 0 + k) + 0 + 1 = 1 :=
-            congrArg (fun z => z.2.1) (Option.some.inj hx)
-          omega
-        · let k : Nat := n
-          have hnum : (1 + 0 + k) + 0 + 1 = 1 :=
-            congrArg (fun z => z.2.1) (Option.some.inj hx)
-          omega
-        · cases hx
-        · cases hx
+  · exact qm_sn hft
+  · intro h
+    obtain ⟨x, hx⟩ := h (some (true, 1, true))
+    rcases x with _ | ⟨j, u, m⟩
+    · change reesMul NatS PB (reesMul NatS PB (some (true, 1, true)) none)
+        (some (true, 1, true)) = some (true, 1, true) at hx
+      rw [rm_nr, rm_nl] at hx; cases hx
+    · change reesMul NatS PB (reesMul NatS PB (some (true, 1, true)) (some (j, u, m)))
+        (some (true, 1, true)) = some (true, 1, true) at hx
+      have htf : PB true false = none := by simp [PB]
+      cases j
+      · rw [rm_sn htf, rm_nl] at hx; cases hx
+      cases m
+      · rw [rm_ss htt, rm_sn hft] at hx; cases hx
+      · rw [rm_ss htt, rm_ss htt] at hx
+        simp only [Option.some.injEq, Prod.mk.injEq] at hx
+        have := hx.2.1
+        change 1 + 0 + u + 0 + 1 = 1 at this
+        omega
+lemma qm_nr' {T : OMA.S_mo_200721.Semigroup} {I Λ : Type} {P : Λ → I → Option T.Carrier}
+    (x : (reesMatrixSemigroup T I Λ P).Carrier) :
+    (reesMatrixSemigroup T I Λ P).mul x none = none := rm_nr x
 
-/-- Witness 4c: `Fin 3` under `min` with absorbing zero `0`. -/
-private def fin3Min : Semigroup0 where
-  Carrier := Fin 3
-  zero := ⟨0, by decide⟩
-  mul a b := ⟨Nat.min a.val b.val, by
-    have ha := a.isLt
-    have hb := b.isLt
-    simp only [Nat.min_def]
-    split <;> omega⟩
-  zero_mul a := by
-    apply Fin.ext
-    exact Nat.min_eq_left (Nat.zero_le a.val)
-  mul_zero a := by
-    apply Fin.ext
-    exact Nat.min_eq_right (Nat.zero_le a.val)
-  mul_assoc a b c := by
-    apply Fin.ext
-    exact Nat.min_assoc a.val b.val c.val
+lemma sqc_transfer (S Q : Semigroup0) (ι : Semigroup0Hom S Q)
+    (hinj : ∀ x y, ι.toFun x = ι.toFun y → x = y) (x : S.Carrier)
+    (h : IsSquareCancellable Q.toSemigroup (ι.toFun x)) : IsSquareCancellable S.toSemigroup x := by
+  have hm : ∀ a b, ι.toFun (S.mul a b) = Q.mul (ι.toFun a) (ι.toFun b) := ι.map_mul
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  refine ⟨fun u v huv => hinj _ _ ?_, fun u v huv => hinj _ _ ?_, fun u hu => hinj _ _ ?_,
+    fun u hu => hinj _ _ ?_⟩
+  · rw [hm, hm]; apply h1; simp only [← hm]; rw [huv]
+  · rw [hm, hm]; apply h2; simp only [← hm]; rw [huv]
+  · rw [hm]; apply h3; simp only [← hm]; rw [hu]
+  · rw [hm]; apply h4; simp only [← hm]; rw [hu]
 
-private theorem part4c_witness :
-    ∃ S : Semigroup0,
-      IsFiniteOfSize S 3 ∧
-      (∀ x y : S.Carrier, S.mul x y = S.mul y x) ∧
-      IsRegular S.toSemigroup ∧
+lemma ginv_none (G : OMA.S_mo_200721.Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
+    (y : Option (I × G.Carrier × Λ))
+    (h : IsGroupInv (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup none y) : y = none := by
+  have h2 : reesMul G.toSemigroup P (reesMul G.toSemigroup P y none) y = y := h.2.1
+  rw [rm_nr, rm_nl] at h2
+  exact h2.symm
+
+lemma ginv_some (G : OMA.S_mo_200721.Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
+    (hP : IsRegularMatrix P) (i : I) (g : G.Carrier) (l : Λ)
+    (y : Option (I × G.Carrier × Λ))
+    (h : IsGroupInv (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup (some (i, g, l)) y) :
+    ∃ p, P l i = some p ∧ y = some (i, G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p), l) := by
+  have hc := p1c G I Λ i l P hP
+  obtain ⟨p, hp⟩ := (hc.2.2.2.1 i g l).1 ⟨y, h⟩
+  exact ⟨p, hp, p1a _ _ _ _ h (hc.2.2.2.2 i g p l hp)⟩
+
+theorem p3a (S : Semigroup0) (G : OMA.S_mo_200721.Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
+    (ι : Semigroup0Hom S (reesMatrixSemigroup G.toSemigroup I Λ P))
+    (hP : IsRegularMatrix P) (hLO : IsLeftOrder S (reesMatrixSemigroup G.toSemigroup I Λ P) ι) :
+      IsStraightLeftOrder S (reesMatrixSemigroup G.toSemigroup I Λ P) ι ∧
       IsZeroPrime S ∧
-      (∀ (G : Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
+      (∀ (i : I) (l : Λ), ∃ (s : S.Carrier) (g : G.Carrier), ι.toFun s = some (i, g, l)) ∧
+      (∀ (i : I) (l : Λ) (p : G.Carrier), P l i = some p →
+        ∀ (a b : S.Carrier) (ga gb : G.Carrier),
+          ι.toFun a = some (i, ga, l) → ι.toFun b = some (i, gb, l) →
+          ∃ (u v : S.Carrier) (gu gv : G.Carrier),
+            ι.toFun u = some (i, gu, l) ∧ ι.toFun v = some (i, gv, l) ∧
+            S.mul u a = S.mul v b) ∧
+      (∀ x : S.Carrier, x ≠ S.zero →
+        (S.mul x x ≠ S.zero ↔ IsSquareCancellable S.toSemigroup x)) := by
+  let _ := toMG G
+  have e : ∀ x y : G.Carrier, G.mul x y = x * y := fun _ _ => rfl
+  have e' : ∀ x y : G.Carrier, G.toSemigroup.mul x y = x * y := fun _ _ => rfl
+  have ei : ∀ x : G.Carrier, G.inv x = x⁻¹ := fun _ => rfl
+  have hinjS := hLO.1
+  let ιf : S.Carrier → Option (I × G.Carrier × Λ) := ι.toFun
+  have hm : ∀ a b, ιf (S.mul a b) = reesMul G.toSemigroup P (ιf a) (ιf b) := ι.map_mul
+  have h0 : ιf S.zero = none := ι.map_zero
+  have hnz : ∀ x, ιf x = none → x = S.zero := fun x h => hinjS _ _ (h.trans h0.symm)
+  have hne : ∀ x, x ≠ S.zero → ∃ i g l, ιf x = some (i, g, l) := by
+    intro x hx
+    cases h : ιf x with
+    | none => exact absurd (hnz _ h) hx
+    | some v => obtain ⟨i, g, l⟩ := v; exact ⟨i, g, l, rfl⟩
+  have hgrp : ∀ x i g l p, ιf x = some (i, g, l) → P l i = some p →
+      IsSquareCancellable S.toSemigroup x := by
+    intro x i g l p hx hp
+    apply sqc_transfer S _ ι hinjS
+    have := p1b _ _ ⟨_, (p1c G I Λ i l P hP).2.2.2.2 i g p l hp⟩
+    exact cast (congrArg (IsSquareCancellable (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup)
+      hx.symm) this
+  have hD : ∀ (i : I) (γ : G.Carrier) (l : Λ), ∃ (a b : S.Carrier) (g : G.Carrier) (l' : Λ) (p : G.Carrier)
+      (j : I) (h r : G.Carrier),
+      ιf a = some (i, g, l') ∧ P l' i = some p ∧ ιf b = some (j, h, l) ∧ P l' j = some r ∧
+      γ = G.mul (G.mul (G.mul (G.mul (G.inv p) (G.inv g)) (G.inv p)) r) h := by
+    intro i γ l
+    obtain ⟨a, b, aInv, -, hga, hq⟩ := hLO.2.2 (some (i, γ, l))
+    have hq' : (some (i, γ, l) : Option (I × G.Carrier × Λ)) = reesMul G.toSemigroup P aInv (ιf b) := hq
+    have hga' : IsGroupInv (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup (ιf a) aInv := hga
+    clear hq hga
+    cases ha : ιf a with
+    | none =>
+      rw [ha] at hga'
+      rw [ginv_none G I Λ P _ hga', rm_nl] at hq'
+      cases hq'
+    | some v =>
+      obtain ⟨i', g, l'⟩ := v
+      rw [ha] at hga'
+      obtain ⟨p, hp, hpa⟩ := ginv_some G I Λ P hP i' g l' aInv hga'
+      rw [hpa] at hq'
+      cases hb : ιf b with
+      | none => rw [hb, rm_nr] at hq'; cases hq'
+      | some w =>
+        obtain ⟨j, h, m⟩ := w
+        rw [hb] at hq'
+        cases hr : P l' j with
+        | none => rw [rm_sn hr] at hq'; cases hq'
+        | some r =>
+          rw [rm_ss hr] at hq'
+          simp only [Option.some.injEq, Prod.mk.injEq] at hq'
+          obtain ⟨rfl, hγ, rfl⟩ := hq'
+          exact ⟨a, b, g, l', p, j, h, r, ha, hp, hb, hr, hγ⟩
+  have hmeet : ∀ (i : I) (l : Λ), ∃ (s : S.Carrier) (g : G.Carrier), ιf s = some (i, g, l) := by
+    intro i l
+    obtain ⟨a, b, g, l', p, j, h, r, ha, hp, hb, hr, -⟩ := hD i 1 l
+    exact ⟨S.mul a b, _, by rw [hm, ha, hb, rm_ss hr]⟩
+  refine ⟨⟨hLO.1, hLO.2.1, ?_⟩, ?_, hmeet, ?_, ?_⟩
+  · rintro (_ | ⟨i, γ, l⟩)
+    · obtain ⟨a, b, aInv, hsa, hga, hq⟩ := hLO.2.2 none
+      refine ⟨a, S.zero, aInv, hsa, hga, ?_, ?_⟩
+      · show reesMul G.toSemigroup P (reesMul G.toSemigroup P (ιf a) aInv) (ιf S.zero) = ιf S.zero
+        rw [h0, rm_nr]
+      · show (none : Option (I × G.Carrier × Λ)) = reesMul G.toSemigroup P aInv (ιf S.zero)
+        rw [h0]; exact (rm_nr _).symm
+    · obtain ⟨a, b, g, l', p, j, h, r, ha, hp, hb, hr, hγ⟩ := hD i γ l
+      have haa : ιf (S.mul a a) = some (i, G.mul (G.mul g p) g, l') := by
+        rw [hm, ha, rm_ss hp]
+      have hab : ιf (S.mul a b) = some (i, G.mul (G.mul g r) h, l) := by
+        rw [hm, ha, hb, rm_ss hr]
+      refine ⟨S.mul a a, S.mul a b,
+        some (i, G.mul (G.mul (G.inv p) (G.inv (G.mul (G.mul g p) g))) (G.inv p), l'),
+        hgrp _ i _ l' p haa hp, ?_, ?_, ?_⟩
+      · have := (p1c G I Λ i l' P hP).2.2.2.2 i (G.mul (G.mul g p) g) p l' hp
+        exact cast (congrArg (fun z => IsGroupInv (reesMatrixSemigroup G.toSemigroup I Λ P).toSemigroup z
+          (some (i, G.mul (G.mul (G.inv p) (G.inv (G.mul (G.mul g p) g))) (G.inv p), l'))) haa.symm) this
+      · show reesMul G.toSemigroup P (reesMul G.toSemigroup P (ιf (S.mul a a)) _) (ιf (S.mul a b)) =
+          ιf (S.mul a b)
+        rw [haa, hab, rm_ss hp, rm_ss hp]
+        apply sx; simp only [e, e', ei]; group
+      · show (some (i, γ, l) : Option (I × G.Carrier × Λ)) = reesMul G.toSemigroup P _ (ιf (S.mul a b))
+        rw [hab, rm_ss hp]
+        apply sx; rw [hγ]; simp only [e, e', ei]; group
+  · intro x y hx hy
+    obtain ⟨i, g, l, hx'⟩ := hne x hx
+    obtain ⟨j, h, m, hy'⟩ := hne y hy
+    obtain ⟨k, t, hk⟩ := hP.1 l
+    obtain ⟨l0, t', hl0⟩ := hP.2 j
+    obtain ⟨s, gs, hs⟩ := hmeet k l0
+    refine ⟨s, fun hz => ?_⟩
+    have := congrArg ιf hz
+    rw [h0, hm, hm, hx', hs, hy', rm_ss hk, rm_ss hl0] at this
+    cases this
+  · intro i l p hp a b ga gb ha hb
+    have ha' : ιf a = some (i, ga, l) := ha
+    have hb' : ιf b = some (i, gb, l) := hb
+    obtain ⟨c, d, gc, l', pc, j, hd, r, hc, hpc, hd', hr, hγ⟩ :=
+      hD i (G.mul (G.mul (G.mul (G.mul ga p) gb) (G.inv ga)) (G.inv p)) l
+    have hu : ιf (S.mul c d) = some (i, G.mul (G.mul gc r) hd, l) := by
+      rw [hm, hc, hd', rm_ss hr]
+    have hv : ιf (S.mul (S.mul c c) a) = some (i, G.mul (G.mul (G.mul (G.mul gc pc) gc) pc) ga, l) := by
+      rw [hm, hm, hc, ha', rm_ss hpc, rm_ss hpc]
+    refine ⟨S.mul c d, S.mul (S.mul c c) a, _, _, hu, hv, hinjS _ _ ?_⟩
+    show ιf (S.mul (S.mul c d) a) = ιf (S.mul (S.mul (S.mul c c) a) b)
+    rw [hm (S.mul c d) a, hm (S.mul (S.mul c c) a) b, hu, hv, ha', hb', rm_ss hp, rm_ss hp]
+    apply sx
+    simp only [e, e', ei] at hγ ⊢
+    have key : r * hd = pc * gc * pc * (ga * p * gb * ga⁻¹ * p⁻¹) := by
+      rw [hγ]; group
+    calc gc * r * hd * p * ga = gc * (r * hd) * p * ga := by group
+      _ = _ := by rw [key]; group
+  · intro x hx
+    constructor
+    · intro hxx
+      obtain ⟨i, g, l, hx'⟩ := hne x hx
+      cases hpl : P l i with
+      | none => exact absurd (hnz _ (by rw [hm, hx', rm_sn hpl])) hxx
+      | some p => exact hgrp x i g l p hx' hpl
+    · intro hs hxx
+      have := hs.2.2.1 S.zero (by rw [hxx, S.mul_zero])
+      rw [S.mul_zero] at this
+      exact hx this.symm
+abbrev FS : Semigroup0 where
+  Carrier := Option (List Bool)
+  mul x y := x.bind fun a => y.map fun b => a ++ b
+  mul_assoc := by
+    intro a b c
+    cases a <;> cases b <;> cases c <;> simp [List.append_assoc]
+  zero := none
+  zero_mul _ := rfl
+  mul_zero x := by cases x <;> rfl
+
+theorem p4a : ∃ S : Semigroup0,
+      IsZeroPrime S ∧
+      (∀ a x y : S.Carrier, a ≠ S.zero → S.mul a x = S.mul a y → x = y) ∧
+      (∀ a x y : S.Carrier, a ≠ S.zero → S.mul x a = S.mul y a → x = y) ∧
+      (∃ a b : S.Carrier, a ≠ S.zero ∧ b ≠ S.zero ∧
+        ∀ u v : S.Carrier, u ≠ S.zero → v ≠ S.zero → S.mul u a ≠ S.mul v b) ∧
+      (∀ (G : OMA.S_mo_200721.Group) (I Λ : Type) (P : Λ → I → Option G.Carrier)
          (ι : Semigroup0Hom S (reesMatrixSemigroup G.toSemigroup I Λ P)),
         IsRegularMatrix P →
-        ¬ (∀ x y : S.Carrier, ι.toFun x = ι.toFun y → x = y)) := by
-  refine ⟨fin3Min, ⟨Equiv.refl (Fin 3)⟩, ?_, ?_, ?_, ?_⟩
-  · intro x y
-    apply Fin.ext
-    exact Nat.min_comm x.val y.val
-  · intro a
-    refine ⟨a, ?_⟩
-    apply Fin.ext
-    change Nat.min (Nat.min a.val a.val) a.val = a.val
-    simp only [Nat.min_def]
-    split <;> rfl
-  · intro x y hx hy
-    refine ⟨(⟨2, by decide⟩ : Fin 3), ?_⟩
-    intro h0
-    have hval : Nat.min (Nat.min x.val 2) y.val = 0 := congrArg Fin.val h0
-    have hx1 : x.val ≠ 0 := fun h => hx (Fin.ext h)
-    have hy1 : y.val ≠ 0 := fun h => hy (Fin.ext h)
-    simp only [Nat.min_def] at hval
-    split at hval <;> split at hval <;> omega
-  · intro G I Λ P ι _ hInj
-    let e : fin3Min.Carrier := (⟨1, by decide⟩ : Fin 3)
-    let f : fin3Min.Carrier := (⟨2, by decide⟩ : Fin 3)
-    have he0 : ι.toFun e ≠ none := by
-      intro h
-      have h1 := hInj e fin3Min.zero (by rw [h, ι.map_zero]; rfl)
-      have h2 := congrArg Fin.val h1
-      cases h2
-    have hf0 : ι.toFun f ≠ none := by
-      intro h
-      have h1 := hInj f fin3Min.zero (by rw [h, ι.map_zero]; rfl)
-      have h2 := congrArg Fin.val h1
-      cases h2
-    have hee : (reesMatrixSemigroup G.toSemigroup I Λ P).mul (ι.toFun e) (ι.toFun e) =
-        ι.toFun e := by
-      rw [← ι.map_mul]; rfl
-    have hff : (reesMatrixSemigroup G.toSemigroup I Λ P).mul (ι.toFun f) (ι.toFun f) =
-        ι.toFun f := by
-      rw [← ι.map_mul]; rfl
-    have hef : (reesMatrixSemigroup G.toSemigroup I Λ P).mul (ι.toFun e) (ι.toFun f) =
-        ι.toFun e := by
-      rw [← ι.map_mul]; rfl
-    have hfe : (reesMatrixSemigroup G.toSemigroup I Λ P).mul (ι.toFun f) (ι.toFun e) =
-        ι.toFun e := by
-      rw [← ι.map_mul]; rfl
-    have hEq := rees_hasPrimitiveIdempotents G I Λ P (ι.toFun e) (ι.toFun f)
-      he0 hf0 hee hff hef hfe
-    have h12 := congrArg Fin.val (hInj e f hEq)
-    cases h12
-
-end Part4_Witnesses
-
-end OMA.P_mo_200721
+        ¬ IsLeftOrder S (reesMatrixSemigroup G.toSemigroup I Λ P) ι) := by
+  refine ⟨FS, ?_, ?_, ?_, ⟨some [true], some [false], by simp, by simp, ?_⟩, ?_⟩
+  · rintro (_ | x) (_ | y) hx hy
+    · exact absurd rfl hx
+    · exact absurd rfl hx
+    · exact absurd rfl hy
+    · exact ⟨some [], by simp⟩
+  · rintro (_ | a) x y ha h
+    · exact absurd rfl ha
+    · rcases x with _ | x <;> rcases y with _ | y <;> simp_all
+  · rintro (_ | a) x y ha h
+    · exact absurd rfl ha
+    · rcases x with _ | x <;> rcases y with _ | y <;> simp_all
+  · rintro (_ | u) (_ | v) hu hv h
+    · exact hu rfl
+    · exact hu rfl
+    · exact hv rfl
+    · have h' : u ++ [true] = v ++ [false] := by simpa using h
+      have := congrArg List.getLast? h'
+      simp at this
+  · intro G I Λ P ι hP hLO
+    have H := p3a FS G I Λ P ι hP hLO
+    let ιf : FS.Carrier → Option (I × G.Carrier × Λ) := ι.toFun
+    have hm : ∀ a b, ιf (FS.mul a b) = reesMul G.toSemigroup P (ιf a) (ιf b) := ι.map_mul
+    have h0 : ιf FS.zero = none := ι.map_zero
+    have hnz : ∀ x, ιf x = none → x = FS.zero := fun x h => hLO.1 _ _ (h.trans h0.symm)
+    obtain ⟨i, g, l, hx⟩ : ∃ i g l, ιf (some [true]) = some (i, g, l) := by
+      cases h : ιf (some [true]) with
+      | none => exact absurd (hnz _ h) (by simp)
+      | some v => obtain ⟨i, g, l⟩ := v; exact ⟨i, g, l, rfl⟩
+    cases hp : P l i with
+    | none =>
+      have := hnz (FS.mul (some [true]) (some [true])) (by rw [hm, hx, rm_sn hp])
+      simp at this
+    | some p =>
+      have hxx : ιf (FS.mul (some [true]) (some [true])) = some (i, G.mul (G.mul g p) g, l) := by
+        rw [hm, hx, rm_ss hp]
+      obtain ⟨w, hw⟩ : ∃ w, ιf (FS.mul (FS.mul (some [true]) (some [false])) (some [true])) =
+          some (i, w, l) := by
+        have e1 := hm (FS.mul (some [true]) (some [false])) (some [true])
+        have e2 := hm (some [true]) (FS.mul (some [false]) (some [true]))
+        have eq := FS.mul_assoc (some [true]) (some [false]) (some [true])
+        rw [hx] at e1 e2
+        rcases col_of (P := P) i g l (ιf (FS.mul (some [true]) (some [false]))) with h1 | ⟨j, w1, h1⟩
+        · have := hnz _ (e1.trans h1)
+          simp at this
+        · rcases row_of (P := P) i g l (ιf (FS.mul (some [false]) (some [true]))) with h2 | ⟨w2, m, h2⟩
+          · have := hnz _ (e2.trans h2)
+            simp at this
+          · have := (e1.trans h1).symm.trans ((congrArg ιf eq).trans (e2.trans h2))
+            simp only [Option.some.injEq, Prod.mk.injEq] at this
+            obtain ⟨rfl, -, -⟩ := this
+            exact ⟨w1, e1.trans h1⟩
+      obtain ⟨u, v, gu, gv, hu, hv, huv⟩ := H.2.2.2.1 i l p hp _ _ _ w hxx hw
+      rcases u with _ | u
+      · have : ιf none = some (i, gu, l) := hu
+        rw [show (none : FS.Carrier) = FS.zero from rfl, h0] at this
+        cases this
+      rcases v with _ | v
+      · have : ιf none = some (i, gv, l) := hv
+        rw [show (none : FS.Carrier) = FS.zero from rfl, h0] at this
+        cases this
+      have h' : u ++ [true, true] = v ++ [true, false, true] := by simpa using huv
+      have := congrArg (fun L => L.reverse.tail.head?) h'
+      simp at this
+end OMA.X114w4
 
 theorem OMA.solution : type_of% @OMA.S_mo_200721.main := by
-  refine ⟨⟨OMA.P_mo_200721.groupInv_unique,
-    OMA.P_mo_200721.isGroupElem_imp_isSquareCancellable, ?_⟩, ?_, ?_, ?_,
-    OMA.P_mo_200721.part4a_witness,
-    OMA.P_mo_200721.part4b_witness,
-    OMA.P_mo_200721.part4c_witness⟩
-  · intro G I Λ i0 l0 P hP
-    exact ⟨OMA.P_mo_200721.rees_isRegular G I Λ P hP,
-      OMA.P_mo_200721.rees_isZeroSimple G I Λ i0 l0 P hP,
-      OMA.P_mo_200721.rees_hasPrimitiveIdempotents G I Λ P,
-      OMA.P_mo_200721.rees_isGroupElem_iff G I Λ P,
-      OMA.P_mo_200721.rees_isGroupInv G I Λ P⟩
-  · intro S s0 hCanc hOre
-    exact ⟨OMA.P_mo_200721.oreGroup S, OMA.P_mo_200721.oreEmbed S,
-      OMA.P_mo_200721.oreEmbed_injective S s0 hCanc hOre,
-      OMA.P_mo_200721.ore_normal_form S s0 hOre⟩
-  · intro S G I Λ P ι hP hOrd
-    exact OMA.P_mo_200721.part3a_structure S G I Λ P ι hP hOrd
-  · intro T t0 I Λ P hCanc hOre hP
-    exact OMA.P_mo_200721.part3b_lifting T t0 I Λ P hCanc hOre hP
+  refine ⟨⟨OMA.X111w8c.p1a, OMA.X111w8c.p1b, fun G I Λ i l P hP => OMA.X111w8c.p1c G I Λ i l P hP⟩,
+    OMA.X114w4.p2, fun S G I Λ P ι hP hLO => OMA.X114w4.p3a S G I Λ P ι hP hLO, OMA.X114w4.p3b,
+    OMA.X114w4.p4a, OMA.X114w4.p4b, OMA.X111w8c.p4c⟩

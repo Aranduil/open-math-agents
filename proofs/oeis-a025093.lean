@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a025093
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.IntervalCases
 
 /-!
 Colin Barker conjectured the recurrence and generating function for A025093.
@@ -53,40 +54,19 @@ private theorem q5 (k : ℕ) : q3 (2 * k + 1) = (2 * (k : ℤ) + 5) * L (k + 2) 
   push_cast
   linear_combination q2 (2 * k + 1) (k + 1)
 
-private def q6 (b c : ℤ) (m : ℕ) : ℤ := (b * (m : ℤ) + c) * L m
-
-private theorem q7 (b c : ℤ) (m : ℕ) :
-    q6 b c (m + 4) - 2 * q6 b c (m + 3) - q6 b c (m + 2) +
-      2 * q6 b c (m + 1) + q6 b c m = 0 := by
-  have h₂ : L (m + 2) = L (m + 1) + L m := rfl
-  have h₃ : L (m + 3) = L (m + 2) + L (m + 1) := rfl
-  have h₄ : L (m + 4) = L (m + 3) + L (m + 2) := rfl
-  unfold q6
-  rw [h₄, h₃, h₂]
-  push_cast
-  ring
-
 private theorem q8 (m : ℕ) :
     q3 (m + 8) - 2 * q3 (m + 6) - q3 (m + 4) +
       2 * q3 (m + 2) + q3 m = 0 := by
-  rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
-  · have he : m = 2 * k := by omega
-    have term (j : ℕ) : q3 (m + 2 * j) = q6 (-2) 1 (k + 1 + j) := by
-      rw [show m + 2 * j = 2 * (k + j) by omega, q4, q6,
-        show k + j + 1 = k + 1 + j by omega]
-      push_cast
-      ring
-    have h := q7 (-2) 1 (k + 1)
-    rw [← term 4, ← term 3, ← term 2, ← term 1, ← term 0] at h
-    simpa using h
-  · have term (j : ℕ) : q3 (m + 2 * j) = q6 2 1 (k + 2 + j) := by
-      rw [show m + 2 * j = 2 * (k + j) + 1 by omega, q5, q6,
-        show k + j + 2 = k + 2 + j by omega]
-      push_cast
-      ring
-    have h := q7 2 1 (k + 2)
-    rw [← term 4, ← term 3, ← term 2, ← term 1, ← term 0] at h
-    simpa using h
+  -- Each parity of the second difference is a linear weight times a Lucas number.
+  obtain ⟨k,rfl|rfl⟩ := Nat.even_or_odd' m
+  · rw [show 2*k+8 = 2*(k+4) by omega, show 2*k+6 = 2*(k+3) by omega,
+      show 2*k+4 = 2*(k+2) by omega, show 2*k+2 = 2*(k+1) by omega]
+    simp [q4, L]
+    ring
+  · rw [show 2*k+1+8 = 2*(k+4)+1 by omega, show 2*k+1+6 = 2*(k+3)+1 by omega,
+      show 2*k+1+4 = 2*(k+2)+1 by omega, show 2*k+1+2 = 2*(k+1)+1 by omega]
+    simp [q5, L]
+    ring
 
 private theorem q9 (n : ℕ) (hn : 10 ≤ n) :
     a n = 2 * a (n - 1) + a (n - 2) - 4 * a (n - 3) + 3 * a (n - 4) - 2 * a (n - 5) -
@@ -112,5 +92,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a025093.main := by
     have h := q9 (n+1) (by omega)
     rw [Nat.add_sub_cancel] at h
     linear_combination h
-  · have g : n=0 ∨ n=1 ∨ n=2 ∨ n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=7 ∨ n=8 := by omega
-    rcases g with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide +kernel
+  · interval_cases n <;> decide +kernel

@@ -44,18 +44,6 @@ lemma exists_antitone (t : Fin 4 → ℕ) : ∃ σ : Equiv.Perm (Fin 4), Antiton
   simp only [Function.comp, Equiv.trans_apply, Fin.revPerm_apply]
   exact h (Fin.rev_le_rev.mpr hij)
 
-lemma strictMono_eq_id (p : Fin 4 → Fin 4) (hp : StrictMono p) : ∀ i, p i = i := by
-  have h01 := hp (show (0 : Fin 4) < 1 by decide)
-  have h12 := hp (show (1 : Fin 4) < 2 by decide)
-  have h23 := hp (show (2 : Fin 4) < 3 by decide)
-  have b0 := (p 0).isLt
-  have b1 := (p 1).isLt
-  have b2 := (p 2).isLt
-  have b3 := (p 3).isLt
-  rw [Fin.lt_def] at h01 h12 h23
-  intro i
-  fin_cases i <;> (apply Fin.ext; simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk]; omega)
-
 lemma antitone_unique (t : Fin 4 → ℕ) (ht : Function.Injective t) (σ τ : Equiv.Perm (Fin 4))
     (hσ : Antitone (t ∘ σ)) (hτ : Antitone (t ∘ τ)) : σ = τ := by
   have hp : StrictMono (fun i => σ.symm (τ i)) := by
@@ -67,13 +55,9 @@ lemma antitone_unique (t : Fin 4 → ℕ) (ht : Function.Injective t) (σ τ : E
     simp only [Function.comp, Equiv.apply_symm_apply] at h1 h2
     have h3 : τ i = τ j := ht (le_antisymm h1 h2)
     exact hij.ne (τ.injective h3)
-  have hid := strictMono_eq_id _ hp
-  ext i
-  have h := hid i
-  have h4 : τ i = σ i := by
-    have := congrArg σ h
-    simpa using this
-  rw [h4]
+  apply Equiv.ext
+  intro i
+  simpa using (congrArg σ (congrFun hp.eq_id i)).symm
 
 /-- The quadruples with two prescribed equal entries carry weight `(2 n).choose n`. -/
 lemma diag (n : ℕ) (i j : Fin 4) (hij : i ≠ j) :
@@ -100,11 +84,7 @@ lemma diag (n : ℕ) (i j : Fin 4) (hij : i ≠ j) :
   have hiff : (n = ∑ c : Fin 4, w c * t c) ↔ t i = t j := by
     rw [Fin.sum_univ_four] at hts
     fin_cases i <;> fin_cases j <;> simp [hw, Fin.sum_univ_four] at hij ⊢ <;> omega
-  by_cases h : t i = t j
-  · rw [if_pos h, if_pos (hiff.mpr h)]
-    simp
-  · rw [if_neg h, if_neg (fun h' => h (hiff.mp h'))]
-    simp
+  simp [hiff, mul_ite]
 
 lemma card_pairs :
     ((univ : Finset (Fin 4 × Fin 4)).filter (fun p => p.1 ≠ p.2)).card = 12 := by
@@ -131,21 +111,9 @@ lemma ties (n : ℕ) :
         (f := fun p : Fin 4 × Fin 4 => if t p.1 = t p.2 then Nat.multinomial univ t else 0)
         (fun _ _ => Nat.zero_le _) hmem
       simpa [hij] using hle
-  calc ∑ t ∈ piAntidiag (univ : Finset (Fin 4)) n,
-        (if Function.Injective t then 0 else Nat.multinomial univ t)
-      ≤ ∑ t ∈ piAntidiag (univ : Finset (Fin 4)) n,
-          ∑ p ∈ (univ : Finset (Fin 4 × Fin 4)).filter (fun p => p.1 ≠ p.2),
-            (if t p.1 = t p.2 then Nat.multinomial univ t else 0) :=
-        Finset.sum_le_sum fun t _ => hpt t
-    _ = ∑ p ∈ (univ : Finset (Fin 4 × Fin 4)).filter (fun p => p.1 ≠ p.2),
-          ∑ t ∈ piAntidiag (univ : Finset (Fin 4)) n,
-            (if t p.1 = t p.2 then Nat.multinomial univ t else 0) := Finset.sum_comm
-    _ = ∑ p ∈ (univ : Finset (Fin 4 × Fin 4)).filter (fun p => p.1 ≠ p.2),
-          (2 * n).choose n := by
-        refine Finset.sum_congr rfl fun p hp => ?_
-        exact diag n p.1 p.2 (by simpa using hp)
-    _ = 12 * (2 * n).choose n := by
-        rw [Finset.sum_const, card_pairs, smul_eq_mul]
+  refine (sum_le_sum (s := piAntidiag (univ : Finset (Fin 4)) n) fun t _ => hpt t).trans ?_
+  rw [sum_comm, sum_congr rfl fun p hp => diag n p.1 p.2 (by simpa using hp),
+    sum_const, card_pairs, smul_eq_mul]
 
 /-- The sorted quadruples carry one 24th of the total weight, up to the quadruples with a
 repeated entry. -/
@@ -218,18 +186,10 @@ lemma sorted_bounds (n : ℕ) :
       · rw [if_neg ht]
         have := Nat.mul_le_mul_right (Nat.multinomial univ t) (hc24 t)
         omega
-    calc ∑ t ∈ P, c t * Nat.multinomial univ t
-        ≤ ∑ t ∈ P, (Nat.multinomial univ t
-            + 24 * (if Function.Injective t then 0 else Nat.multinomial univ t)) :=
-          Finset.sum_le_sum hpt
-      _ = 4 ^ n + 24 * ∑ t ∈ P,
-            (if Function.Injective t then 0 else Nat.multinomial univ t) := by
-          rw [Finset.sum_add_distrib, htot, Finset.mul_sum]
-      _ ≤ 4 ^ n + 288 * (2 * n).choose n := by
-          have hties : ∑ t ∈ P,
-              (if Function.Injective t then 0 else Nat.multinomial univ t)
-                ≤ 12 * (2 * n).choose n := ties n
-          omega
+    refine (sum_le_sum hpt).trans ?_
+    rw [sum_add_distrib, htot, ← mul_sum, hP]
+    have := ties n
+    omega
 
 lemma sum_range_le (m N : ℕ) (F : ℕ → ℕ) (h : m ≤ N) :
     ∑ j ∈ range (m + 1), F j = ∑ j ∈ range (N + 1), (if j ≤ m then F j else 0) := by

@@ -3,6 +3,11 @@ import OMAStatements.S_oeis_a315697
 namespace P_oeis_a315697
 
 open PowerSeries Finset OMA.S_oeis_a315697
+open _root_.Finset renaming Icc → iv, mem_Icc → inIv, sum_congr → sC, mem_filter → inF, mem_insert → inA, mem_map → inM
+open _root_.Nat renaming mod_lt → modLt
+private abbrev PS := PowerSeries
+private abbrev Vx := ℤ × ℤ × Fin 12
+
 
 def c0 : Fin 12 → ℤ
   | ⟨0, _⟩ => 3
@@ -46,57 +51,18 @@ def c2 : Fin 12 → ℤ
   | ⟨10, _⟩ => -1
   | ⟨11, _⟩ => -2
 
-def c3 : Fin 12 → ℤ
-  | ⟨0, _⟩ => -4
-  | ⟨1, _⟩ => 7
-  | ⟨2, _⟩ => -3
-  | ⟨3, _⟩ => 6
-  | ⟨4, _⟩ => -2
-  | ⟨5, _⟩ => 5
-  | ⟨6, _⟩ => -1
-  | ⟨7, _⟩ => 4
-  | ⟨8, _⟩ => 0
-  | ⟨9, _⟩ => 3
-  | ⟨10, _⟩ => 1
-  | ⟨11, _⟩ => 2
-
-def c4 : Fin 12 → ℤ
-  | ⟨0, _⟩ => 2
-  | ⟨1, _⟩ => -4
-  | ⟨2, _⟩ => 2
-  | ⟨3, _⟩ => -4
-  | ⟨4, _⟩ => 1
-  | ⟨5, _⟩ => -3
-  | ⟨6, _⟩ => 0
-  | ⟨7, _⟩ => -2
-  | ⟨8, _⟩ => 0
-  | ⟨9, _⟩ => -2
-  | ⟨10, _⟩ => -1
-  | ⟨11, _⟩ => -1
-
-def c5 : Fin 12 → ℤ
-  | ⟨0, _⟩ => -3
-  | ⟨1, _⟩ => 4
-  | ⟨2, _⟩ => -2
-  | ⟨3, _⟩ => 3
-  | ⟨4, _⟩ => -1
-  | ⟨5, _⟩ => 2
-  | ⟨6, _⟩ => -1
-  | ⟨7, _⟩ => 2
-  | ⟨8, _⟩ => 0
-  | ⟨9, _⟩ => 1
-  | ⟨10, _⟩ => 0
-  | ⟨11, _⟩ => 1
-
+def c3 (j : Fin 12) := -c2 j
+def c4 (j : Fin 12) := -c1 j
+def c5 (j : Fin 12) := -c0 j
 
 def L (y : ℤ) (j : Fin 12) : ℤ := max ((-7) * y + c0 j) ((8) * y + c1 j)
 def Mv (y : ℤ) (j : Fin 12) : ℤ := max ((-12) * y + c2 j) ((12) * y + c3 j)
 def Rv (y : ℤ) (j : Fin 12) : ℤ := max ((-8) * y + c4 j) ((7) * y + c5 j)
 
-def D (v : ℤ × ℤ × Fin 12) : ℤ :=
+def D (v : Vx) : ℤ :=
   max (-v.1 + L v.2.1 v.2.2) (max (Mv v.2.1 v.2.2) (v.1 + Rv v.2.1 v.2.2))
 
-lemma D_le_iff (v : ℤ × ℤ × Fin 12) (d : ℤ) :
+lemma bdD (v : Vx) (d : ℤ) :
     D v ≤ d ↔
       -v.1 + ((-7) * v.2.1 + c0 v.2.2) ≤ d ∧
       -v.1 + ((8) * v.2.1 + c1 v.2.2) ≤ d ∧
@@ -107,66 +73,60 @@ lemma D_le_iff (v : ℤ × ℤ × Fin 12) (d : ℤ) :
   simp only [D, L, Mv, Rv, max_le_iff, add_max]
   tauto
 
-lemma q9d (v : ℤ × ℤ × Fin 12) :
-    D v = -v.1 + ((-7) * v.2.1 + c0 v.2.2) ∨
-    D v = -v.1 + ((8) * v.2.1 + c1 v.2.2) ∨
-    D v = (-12) * v.2.1 + c2 v.2.2 ∨
-    D v = (12) * v.2.1 + c3 v.2.2 ∨
-    D v = v.1 + ((-8) * v.2.1 + c4 v.2.2) ∨
-    D v = v.1 + ((7) * v.2.1 + c5 v.2.2) := by
-  simp only [D, L, Mv, Rv]
-  omega
-
 lemma D_v0 : D v0 = 0 := by
   decide
 
-lemma D_nonneg (v : ℤ × ℤ × Fin 12) : 0 ≤ D v := by
+lemma D_nonneg (v : Vx) : 0 ≤ D v := by
   rcases v with ⟨x, y, j⟩
   fin_cases j <;> simp only [D, L, Mv, Rv, c0, c1, c2, c3, c4, c5] <;> omega
 
-lemma D_eq_zero_imp (v : ℤ × ℤ × Fin 12) (h : D v = 0) : v = v0 := by
+lemma D_eq_zero_imp (v : Vx) (h : D v = 0) : v = v0 := by
   rcases v with ⟨x, y, j⟩
   fin_cases j <;> simp only [D, L, Mv, Rv, v0, c0, c1, c2, c3, c4, c5, Prod.mk.injEq] at h ⊢ <;> first | omega | exact ⟨by omega, by omega, by decide⟩
 
 lemma lip_edges : ∀ e ∈ E,
-    ((-1) * e.2.2.1 + (-7) * e.2.2.2 + c0 e.2.1 ≤ c0 e.1 + 1 ∧
-     (-1) * e.2.2.1 + (8) * e.2.2.2 + c1 e.2.1 ≤ c1 e.1 + 1 ∧
-     (-12) * e.2.2.2 + c2 e.2.1 ≤ c2 e.1 + 1 ∧
-     (12) * e.2.2.2 + c3 e.2.1 ≤ c3 e.1 + 1 ∧
-     1 * e.2.2.1 + (-8) * e.2.2.2 + c4 e.2.1 ≤ c4 e.1 + 1 ∧
-     1 * e.2.2.1 + (7) * e.2.2.2 + c5 e.2.1 ≤ c5 e.1 + 1) ∧
-    ((-1) * (-e.2.2.1) + (-7) * (-e.2.2.2) + c0 e.1 ≤ c0 e.2.1 + 1 ∧
-     (-1) * (-e.2.2.1) + (8) * (-e.2.2.2) + c1 e.1 ≤ c1 e.2.1 + 1 ∧
-     (-12) * (-e.2.2.2) + c2 e.1 ≤ c2 e.2.1 + 1 ∧
-     (12) * (-e.2.2.2) + c3 e.1 ≤ c3 e.2.1 + 1 ∧
-     1 * (-e.2.2.1) + (-8) * (-e.2.2.2) + c4 e.1 ≤ c4 e.2.1 + 1 ∧
-     1 * (-e.2.2.1) + (7) * (-e.2.2.2) + c5 e.1 ≤ c5 e.2.1 + 1) := by
+    let i := e.1
+    let j := e.2.1
+    let x := e.2.2.1
+    let y := e.2.2.2
+    ((-1) * x + (-7) * y + c0 j ≤ c0 i + 1 ∧
+     (-1) * x + 8 * y + c1 j ≤ c1 i + 1 ∧
+     (-12) * y + c2 j ≤ c2 i + 1 ∧
+     12 * y + c3 j ≤ c3 i + 1 ∧
+     1 * x + (-8) * y + c4 j ≤ c4 i + 1 ∧
+     1 * x + 7 * y + c5 j ≤ c5 i + 1) ∧
+    ((-1) * (-x) + (-7) * (-y) + c0 i ≤ c0 j + 1 ∧
+     (-1) * (-x) + 8 * (-y) + c1 i ≤ c1 j + 1 ∧
+     (-12) * (-y) + c2 i ≤ c2 j + 1 ∧
+     12 * (-y) + c3 i ≤ c3 j + 1 ∧
+     1 * (-x) + (-8) * (-y) + c4 i ≤ c4 j + 1 ∧
+     1 * (-x) + 7 * (-y) + c5 i ≤ c5 j + 1) := by
   decide
 
-lemma D_R_le {u v : ℤ × ℤ × Fin 12} (h : R u v) : D v ≤ D u + 1 := by
+lemma D_R_le {u v : Vx} (h : R u v) : D v ≤ D u + 1 := by
   rcases h with ⟨e, he, h1, h2, h3, h4⟩
   have hlip := (lip_edges e he).1
-  have hself := (D_le_iff u (D u)).1 le_rfl
-  rw [D_le_iff]
+  have hself := (bdD u (D u)).1 le_rfl
+  rw [bdD]
   rw [h1] at hself
   rw [h2, h3, h4]
   omega
 
-lemma D_R_le_rev {u v : ℤ × ℤ × Fin 12} (h : R v u) : D v ≤ D u + 1 := by
+lemma D_R_le_rev {u v : Vx} (h : R v u) : D v ≤ D u + 1 := by
   rcases h with ⟨e, he, h1, h2, h3, h4⟩
   have hlip := (lip_edges e he).2
-  have hself := (D_le_iff u (D u)).1 le_rfl
-  rw [D_le_iff]
+  have hself := (bdD u (D u)).1 le_rfl
+  rw [bdD]
   rw [h2, h3, h4] at hself
   rw [h1]
   omega
 
-lemma D_adj_le {u v : ℤ × ℤ × Fin 12} (h : G.Adj u v) : D v ≤ D u + 1 := by
+lemma D_adj_le {u v : Vx} (h : G.Adj u v) : D v ≤ D u + 1 := by
   rcases h.2 with h1 | h2
   · exact D_R_le h1
   · exact D_R_le_rev h2
 
-lemma D_le_walk_length {u v : ℤ × ℤ × Fin 12} (w : G.Walk u v) : D v ≤ D u + w.length := by
+lemma walkD {u v : Vx} (w : G.Walk u v) : D v ≤ D u + w.length := by
   induction w with
   | nil => simp
   | @cons a b c hab _ ih =>
@@ -184,11 +144,11 @@ lemma q9a (x y : ℤ) (j i : Fin 12) (dx dy : ℤ)
   omega
 
 /-- For a fixed facet it suffices to try two neighboring vertices. -/
-lemma pick (x y : ℤ) {j : Fin 12} (i : Fin 12) (a b : ℤ) (k : Fin 12) (c d : ℤ)
+lemma pk (x y : ℤ) {j : Fin 12} (i : Fin 12) (a b : ℤ) (k : Fin 12) (c d : ℤ)
     (e : (j,i,a,b) ∈ E ∧ (j ≠ i ∨ a ≠ 0 ∨ b ≠ 0) := by decide)
     (f : (j,k,c,d) ∈ E ∧ (j ≠ k ∨ c ≠ 0 ∨ d ≠ 0) := by decide)
     (h : D (x+a,y+b,i) ≤ D (x,y,j)-1 ∨ D (x+c,y+d,k) ≤ D (x,y,j)-1 := by
-      simp only [D_le_iff]
+      simp only [bdD]
       rw [hk]
       simp only [c0,c1,c2,c3,c4,c5] at *
       omega) :
@@ -197,98 +157,50 @@ lemma pick (x y : ℤ) {j : Fin 12} (i : Fin 12) (a b : ℤ) (k : Fin 12) (c d :
   · exact ⟨_, q9a x y j i a b e.1 e.2, h⟩
   · exact ⟨_, q9a x y j k c d f.1 f.2, h⟩
 
-lemma exists_parent (v : ℤ × ℤ × Fin 12) (hv : v ≠ v0) :
+lemma exists_parent (v : Vx) (hv : v ≠ v0) :
     ∃ u, G.Adj u v ∧ D u ≤ D v - 1 := by
   rcases v with ⟨x, y, j⟩
-  have hself := (D_le_iff (x, y, j) (D (x, y, j))).1 le_rfl
-  rcases (show ∀ j : Fin 12, j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 ∨ j=7 ∨ j=8 ∨ j=9 ∨ j=10 ∨ j=11 by decide) j with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases q9d (x, y, 0) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 2 0 0 0 1 0
-    · exact pick x y 1 (-1) (-1) 0 1 0
-    · exact pick x y 2 (-1) 0 2 0 0
-    · exact pick x y 1 (-1) (-1) 1 (-1) (-1)
-    · exact pick x y 0 (-1) 0 2 (-1) 0
-    · exact pick x y 1 (-1) (-1) 0 (-1) 0
-  · rcases q9d (x, y, 1) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 1 1 0 0 1 1
-    · exact pick x y 1 1 0 3 1 0
-    · exact pick x y 0 1 1 0 1 1
-    · exact pick x y 3 0 0 3 1 0
-    · exact pick x y 1 (-1) 0 0 1 1
-    · exact pick x y 1 (-1) 0 3 0 0
-  · rcases q9d (x, y, 2) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 4 0 0 2 1 0
-    · exact pick x y 0 1 0 2 1 0
-    · exact pick x y 4 0 0 4 0 0
-    · exact pick x y 0 0 0 0 1 0
-    · exact pick x y 2 (-1) 0 4 0 0
-    · exact pick x y 2 (-1) 0 0 0 0
-  · rcases q9d (x, y, 3) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 1 0 0 3 1 0
-    · exact pick x y 5 0 0 3 1 0
-    · exact pick x y 1 (-1) 0 1 0 0
-    · exact pick x y 5 0 0 5 0 0
-    · exact pick x y 1 (-1) 0 3 (-1) 0
-    · exact pick x y 3 (-1) 0 5 0 0
-  · rcases q9d (x, y, 4) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 4 1 0 6 1 0
-    · exact pick x y 2 0 0 4 1 0
-    · exact pick x y 6 0 0 6 1 0
-    · exact pick x y 2 0 0 2 0 0
-    · exact pick x y 4 (-1) 0 6 0 0
-    · exact pick x y 4 (-1) 0 2 0 0
-  · rcases q9d (x, y, 5) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 3 0 0 5 1 0
-    · exact pick x y 7 0 0 5 1 0
-    · exact pick x y 3 0 0 3 0 0
-    · exact pick x y 7 (-1) 0 7 0 0
-    · exact pick x y 5 (-1) 0 3 0 0
-    · exact pick x y 5 (-1) 0 7 (-1) 0
-  · rcases q9d (x, y, 6) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 8 0 0 6 1 0
-    · exact pick x y 4 0 0 6 1 0
-    · exact pick x y 8 (-1) 0 8 0 0
-    · exact pick x y 4 (-1) 0 4 0 0
-    · exact pick x y 6 (-1) 0 8 (-1) 0
-    · exact pick x y 4 (-1) 0 6 (-1) 0
-  · rcases q9d (x, y, 7) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 5 1 0 7 1 0
-    · exact pick x y 7 1 0 9 1 0
-    · exact pick x y 5 0 0 5 1 0
-    · exact pick x y 9 0 0 9 1 0
-    · exact pick x y 7 (-1) 0 5 0 0
-    · exact pick x y 7 (-1) 0 9 0 0
-  · have hxy : ¬ (x = 0 ∧ y = 0) := by intro ⟨hx, hy⟩; apply hv; subst hx hy; rfl
-    rcases q9d (x, y, 8) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 8 1 0 10 1 0
-    · exact pick x y 6 1 0 8 1 0
-    · exact pick x y 10 0 0 10 1 0
-    · exact pick x y 6 0 0 6 1 0
-    · exact pick x y 8 (-1) 0 10 0 0
-    · exact pick x y 8 (-1) 0 6 0 0
-  · rcases q9d (x, y, 9) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 7 0 0 9 1 0
-    · exact pick x y 11 0 0 9 1 0
-    · exact pick x y 7 (-1) 0 7 0 0
-    · exact pick x y 11 (-1) 0 11 0 0
-    · exact pick x y 7 (-1) 0 9 (-1) 0
-    · exact pick x y 9 (-1) 0 11 (-1) 0
-  · rcases q9d (x, y, 10) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 11 0 0 10 1 0
-    · exact pick x y 8 0 0 10 1 0
-    · exact pick x y 11 (-1) 0 11 0 0
-    · exact pick x y 8 (-1) 0 8 0 0
-    · exact pick x y 10 (-1) 0 11 (-1) 0
-    · exact pick x y 8 (-1) 0 10 (-1) 0
-  · rcases q9d (x, y, 11) with hk | hk | hk | hk | hk | hk
-    · exact pick x y 9 1 0 11 1 0
-    · exact pick x y 10 1 0 11 1 0
-    · exact pick x y 9 0 0 9 1 0
-    · exact pick x y 10 0 0 10 1 0
-    · exact pick x y 11 (-1) 0 9 0 0
-    · exact pick x y 11 (-1) 0 10 0 0
+  have hself := (bdD (x, y, j) (D (x, y, j))).1 le_rfl
+  have hd : 0 < D (x,y,j) := lt_of_le_of_ne (D_nonneg _) (λ h ↦ hv (D_eq_zero_imp _ h.symm))
+  by_cases hk : D (x,y,j) = -12*y+c2 j
+  · fin_cases j
+    · exact pk x y 2 (-1) 0 2 0 0
+    · exact pk x y 0 1 1 0 1 1
+    · exact pk x y 4 0 0 4 0 0
+    · exact pk x y 1 (-1) 0 1 0 0
+    · exact pk x y 6 0 0 6 1 0
+    · exact pk x y 3 0 0 3 0 0
+    · exact pk x y 8 (-1) 0 8 0 0
+    · exact pk x y 5 0 0 5 1 0
+    · exact pk x y 10 0 0 10 1 0
+    · exact pk x y 7 (-1) 0 7 0 0
+    · exact pk x y 11 (-1) 0 11 0 0
+    · exact pk x y 9 0 0 9 1 0
+  by_cases hk : D (x,y,j) = 12*y+c3 j
+  · fin_cases j
+    · exact pk x y 1 (-1) (-1) 1 (-1) (-1)
+    · exact pk x y 3 0 0 3 1 0
+    · exact pk x y 0 0 0 0 1 0
+    · exact pk x y 5 0 0 5 0 0
+    · exact pk x y 2 0 0 2 0 0
+    · exact pk x y 7 (-1) 0 7 0 0
+    · exact pk x y 4 (-1) 0 4 0 0
+    · exact pk x y 9 0 0 9 1 0
+    · exact pk x y 6 0 0 6 1 0
+    · exact pk x y 11 (-1) 0 11 0 0
+    · exact pk x y 8 (-1) 0 8 0 0
+    · exact pk x y 10 0 0 10 1 0
+  -- If neither vertical bound is tight, a horizontal step shortens the distance.
+  have e : ∀ i : Fin 12, (i,i,1,0) ∈ E ∧ (i,i,-1,0) ∈ E := by decide
+  refine pk x y (j:=j) j 1 0 j (-1) 0 ⟨(e j).1,by omega⟩ ⟨(e j).2,by omega⟩ ?_
+  rw [bdD,bdD]
+  fin_cases j <;> simp only [c3,c4,c5,c0,c1,c2] at * <;> try omega
+  have h : x ≠ 0 ∨ y ≠ 0 := by
+    by_contra! h
+    exact hv (by rw [h.1,h.2];rfl)
+  omega
 
-lemma exists_walk_D : ∀ n : ℕ, ∀ v : ℤ × ℤ × Fin 12, D v = n → ∃ w : G.Walk v0 v, w.length = n := by
+lemma exists_walk_D : ∀ n : ℕ, ∀ v : Vx, D v = n → ∃ w : G.Walk v0 v, w.length = n := by
   intro n
   induction n with
   | zero =>
@@ -306,7 +218,7 @@ lemma exists_walk_D : ∀ n : ℕ, ∀ v : ℤ × ℤ × Fin 12, D v = n → ∃
     obtain ⟨w, hw⟩ := ih u hdu_eq
     exact ⟨w.concat hadj, by simp [hw]⟩
 
-lemma dist_eq_D (v : ℤ × ℤ × Fin 12) : G.dist v0 v = (D v).toNat := by
+lemma dist_eq_D (v : Vx) : G.dist v0 v = (D v).toNat := by
   have hnn := D_nonneg v
   obtain ⟨w, hw⟩ := exists_walk_D (D v).toNat v (by omega)
   have hreach : G.Reachable v0 v := ⟨w⟩
@@ -315,7 +227,7 @@ lemma dist_eq_D (v : ℤ × ℤ × Fin 12) : G.dist v0 v = (D v).toNat := by
       _ = (D v).toNat := hw
   obtain ⟨w', hw'⟩ := hreach.exists_walk_length_eq_dist
   have hge : D v ≤ w'.length := by
-    have := D_le_walk_length w'
+    have := walkD w'
     rw [D_v0, zero_add] at this
     exact this
   omega
@@ -330,7 +242,7 @@ def q9c (n : ℕ) (j : Fin 12) (y : ℤ) : ℕ :=
     else 0
 
 lemma card_slice (n : ℕ) (j : Fin 12) (y : ℤ) :
-    ((Finset.Icc (L y j - n) (n - Rv y j)).filter (fun x => D (x, y, j) = n)).card =
+    ((iv (L y j - n) (n - Rv y j)).filter (λ x ↦ D (x, y, j) = n)).card =
       q9c n j y := by
   unfold q9c
   split_ifs with h1 h2 h3 h4 h5
@@ -338,83 +250,59 @@ lemma card_slice (n : ℕ) (j : Fin 12) (y : ℤ) :
     intro x _
     simp only [D]
     omega
-  · have hfilt : (Finset.Icc (L y j - n) (n - Rv y j)).filter (fun x => D (x, y, j) = n) =
-        Finset.Icc (L y j - n) (n - Rv y j) := by
+  · have hfilt : (iv (L y j - n) (n - Rv y j)).filter (λ x ↦ D (x, y, j) = n) =
+        iv (L y j - n) (n - Rv y j) := by
       rw [Finset.filter_eq_self]
       intro x hx
-      rw [Finset.mem_Icc] at hx
+      rw [inIv] at hx
       simp only [D]
       omega
     rw [hfilt, Int.card_Icc]
     congr 1; omega
-  · have hemp : Finset.Icc (L y j - n) (n - Rv y j) = ∅ := by
+  · have hemp : iv (L y j - n) (n - Rv y j) = ∅ := by
       rw [Finset.Icc_eq_empty_iff]; omega
     simp [hemp]
-  · have hfilt : (Finset.Icc (L y j - n) (n - Rv y j)).filter (fun x => D (x, y, j) = n) =
+  · have hfilt : (iv (L y j - n) (n - Rv y j)).filter (λ x ↦ D (x, y, j) = n) =
         {L y j - n, n - Rv y j} := by
       ext x
-      rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
+      rw [inF, inIv, inA, Finset.mem_singleton]
       simp only [D]
       constructor
       · rintro ⟨⟨_, _⟩, hD⟩; omega
       · rintro (rfl | rfl) <;> refine ⟨⟨by omega, by omega⟩, by omega⟩
     rw [hfilt, Finset.card_pair (by omega)]
-  · have hfilt : (Finset.Icc (L y j - n) (n - Rv y j)).filter (fun x => D (x, y, j) = n) =
+  · have hfilt : (iv (L y j - n) (n - Rv y j)).filter (λ x ↦ D (x, y, j) = n) =
         {L y j - n} := by
       ext x
-      rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton]
+      rw [inF, inIv, Finset.mem_singleton]
       simp only [D]
       constructor
       · rintro ⟨⟨_, _⟩, hD⟩; omega
       · rintro rfl; refine ⟨⟨by omega, by omega⟩, by omega⟩
     rw [hfilt, Finset.card_singleton]
-  · have hemp : Finset.Icc (L y j - n) (n - Rv y j) = ∅ := by
+  · have hemp : iv (L y j - n) (n - Rv y j) = ∅ := by
       rw [Finset.Icc_eq_empty_iff]; omega
     simp [hemp]
 
-def kLo (j : Fin 12) (r : Fin 12) : ℤ := -(((r : ℤ) - c2 j) / 12)
-def kHi (j : Fin 12) (r : Fin 12) : ℤ := ((r : ℤ) - c3 j) / 12
+lemma lim (j : Fin 12) :
+    -4 ≤ c0 j ∧ c0 j ≤ 4 ∧ -4 ≤ c1 j ∧ c1 j ≤ 4 ∧ -7 ≤ c2 j ∧ c2 j ≤ 7 := by
+  fin_cases j <;> decide
 
-lemma k_bounds : ∀ (j : Fin 12) (r : Fin 12),
-    (-1 ≤ kLo j r ∧ kLo j r ≤ 1) ∧
-    (-1 ≤ kHi j r ∧ kHi j r ≤ 1) ∧
-    (-12) * (kLo j r - 1) + c2 j > (r : ℤ) ∧
-    (-12) * kLo j r + c2 j ≤ (r : ℤ) ∧
-    (-12) * (kLo j r + 1) + c2 j < (r : ℤ) ∧
-    (12) * (kHi j r + 1) + c3 j > (r : ℤ) ∧
-    (12) * kHi j r + c3 j ≤ (r : ℤ) ∧
-    (12) * (kHi j r - 1) + c3 j < (r : ℤ) ∧
-    (-12) * (-2 + kLo j r) + c2 j ≥ (12) * (-2 + kLo j r) + c3 j ∧
-    (12) * (2 + kHi j r) + c3 j ≥ (-12) * (2 + kHi j r) + c2 j ∧
-    (-7) * (-2 + kLo j r) + c0 j ≥ (8) * (-2 + kLo j r) + c1 j ∧
-    (-8) * (-2 + kLo j r) + c4 j ≥ (7) * (-2 + kLo j r) + c5 j ∧
-    (8) * (2 + kHi j r) + c1 j ≥ (-7) * (2 + kHi j r) + c0 j ∧
-    (7) * (2 + kHi j r) + c5 j ≥ (-8) * (2 + kHi j r) + c4 j ∧
-    ((-7) + (-8)) * (-2 + kLo j r) + (c0 j + c4 j) < 2 * (2 * 12 + (r : ℤ)) ∧
-    ((-7) + (7)) * (-2 + kLo j r) + (c0 j + c5 j) < 2 * (2 * 12 + (r : ℤ)) ∧
-    ((8) + (-8)) * (-2 + kLo j r) + (c1 j + c4 j) < 2 * (2 * 12 + (r : ℤ)) ∧
-    ((8) + (7)) * (-2 + kLo j r) + (c1 j + c5 j) < 2 * (2 * 12 + (r : ℤ)) ∧
-    ((-7) + (-8)) * (2 + kHi j r) + (c0 j + c4 j) < 2 * (2 * 12 + (r : ℤ)) ∧
-    ((-7) + (7)) * (2 + kHi j r) + (c0 j + c5 j) < 2 * (2 * 12 + (r : ℤ)) ∧
-    ((8) + (-8)) * (2 + kHi j r) + (c1 j + c4 j) < 2 * (2 * 12 + (r : ℤ)) ∧
-    ((8) + (7)) * (2 + kHi j r) + (c1 j + c5 j) < 2 * (2 * 12 + (r : ℤ)) := by
-  decide
+def mkVert (y : ℤ) (j : Fin 12) : ℤ ↪ Vx :=
+  ⟨λ x ↦ (x, y, j), λ _ _ h ↦ (Prod.mk.inj h).1⟩
 
-def mkVert (y : ℤ) (j : Fin 12) : ℤ ↪ ℤ × ℤ × Fin 12 :=
-  ⟨fun x => (x, y, j), fun _ _ h => (Prod.mk.inj h).1⟩
+lemma mkVApp (y : ℤ) (j : Fin 12) (x : ℤ) : mkVert y j x = (x, y, j) := rfl
 
-lemma mkVert_apply (y : ℤ) (j : Fin 12) (x : ℤ) : mkVert y j x = (x, y, j) := rfl
-
-lemma a_eq_sum_slice (n : ℕ) :
-    a n = ∑ j : Fin 12, ∑ y ∈ Finset.Icc (-((n / 12 : ℕ) : ℤ) - 1) (((n / 12 : ℕ) : ℤ) + 1), q9c n j y := by
-  let Sfin : Finset (ℤ × ℤ × Fin 12) :=
-    (Finset.univ : Finset (Fin 12)).biUnion fun j =>
-      (Finset.Icc (-((n / 12 : ℕ) : ℤ) - 1) (((n / 12 : ℕ) : ℤ) + 1)).biUnion fun y =>
-        ((Finset.Icc (L y j - n) (n - Rv y j)).filter (fun x => D (x, y, j) = n)).map (mkVert y j)
-  have hset : (Sfin : Set (ℤ × ℤ × Fin 12)) = {v : ℤ × ℤ × Fin 12 | G.dist v0 v = n} := by
+lemma sliceA (n : ℕ) :
+    a n = ∑ j : Fin 12, ∑ y ∈ iv (-((n / 12 : ℕ) : ℤ) - 1) (((n / 12 : ℕ) : ℤ) + 1), q9c n j y := by
+  let Sfin : Finset (Vx) :=
+    (Finset.univ : Finset (Fin 12)).biUnion λ j ↦
+      (iv (-((n / 12 : ℕ) : ℤ) - 1) (((n / 12 : ℕ) : ℤ) + 1)).biUnion λ y ↦
+        ((iv (L y j - n) (n - Rv y j)).filter (λ x ↦ D (x, y, j) = n)).map (mkVert y j)
+  have hset : (Sfin : Set (Vx)) = {v : Vx | G.dist v0 v = n} := by
     ext ⟨x, y, j⟩
-    simp only [Finset.mem_coe, Set.mem_setOf_eq, Sfin, Finset.mem_biUnion, Finset.mem_univ,
-      true_and, Finset.mem_Icc, Finset.mem_map, Finset.mem_filter, mkVert_apply, Prod.mk.injEq]
+    simp only [Finset.mem_coe, Set.mem_ofPred_eq, Sfin, Finset.mem_biUnion, Finset.mem_univ,
+      true_and, inIv, inM, inF, mkVApp, Prod.mk.injEq]
     rw [dist_eq_D]
     have hnn := D_nonneg (x, y, j)
     constructor
@@ -422,203 +310,118 @@ lemma a_eq_sum_slice (n : ℕ) :
       omega
     · intro hdist
       have hD : D (x, y, j) = n := by omega
-      have hL : L y j - n ≤ x := by simp only [D] at hD; omega
-      have hR : x ≤ n - Rv y j := by simp only [D] at hD; omega
-      have hM : Mv y j ≤ n := by simp only [D] at hD; omega
-      have hk := k_bounds j ⟨n % 12, Nat.mod_lt n (by decide)⟩
-      have hmod_cast : ((⟨n % 12, Nat.mod_lt n (by decide)⟩ : Fin 12) : ℤ) = (n % 12 : ℤ) := rfl
-      rw [hmod_cast] at hk
-      have hdiv : (n : ℤ) = 12 * ((n / 12 : ℕ) : ℤ) + (n % 12 : ℤ) := by omega
+      simp only [D] at hD
+      have hL : L y j - n ≤ x := by omega
+      have hR : x ≤ n - Rv y j := by omega
+      have hM : Mv y j ≤ n := by omega
+      have hk := lim j
       have hy : -((n / 12 : ℕ) : ℤ) - 1 ≤ y ∧ y ≤ ((n / 12 : ℕ) : ℤ) + 1 := by
-        simp only [Mv] at hM
+        simp only [Mv,c3] at hM
         omega
       exact ⟨j, y, hy, x, ⟨⟨hL, hR⟩, hD⟩, rfl, rfl, rfl⟩
   unfold a
   rw [← hset, Set.ncard_coe_finset]
   dsimp only [Sfin]
   rw [Finset.card_biUnion]
-  · apply Finset.sum_congr rfl
+  · apply sC rfl
     intro j _
     rw [Finset.card_biUnion]
-    · apply Finset.sum_congr rfl
+    · apply sC rfl
       intro y _
       rw [Finset.card_map, card_slice]
     · intro y1 _ y2 _ hne
       change Disjoint _ _
       rw [Finset.disjoint_left]
       intro v hv1 hv2
-      simp only [Finset.mem_map, mkVert_apply] at hv1 hv2
+      simp only [inM, mkVApp] at hv1 hv2
       rcases hv1 with ⟨_, _, rfl⟩
       rcases hv2 with ⟨_, _, h⟩
-      exact hne (congrArg (fun p => p.2.1) h).symm
+      exact hne (congrArg (λ p ↦ p.2.1) h).symm
   · intro j1 _ j2 _ hne
     change Disjoint _ _
     rw [Finset.disjoint_left]
     intro v hv1 hv2
-    simp only [Finset.mem_biUnion, Finset.mem_map, mkVert_apply] at hv1 hv2
+    simp only [Finset.mem_biUnion, inM, mkVApp] at hv1 hv2
     rcases hv1 with ⟨_, _, _, _, rfl⟩
     rcases hv2 with ⟨_, _, _, _, h⟩
-    exact hne (congrArg (fun p => p.2.2) h).symm
+    exact hne (congrArg (λ p ↦ p.2.2) h).symm
 
-def slopeJR (j : Fin 12) (r : Fin 12) : ℤ :=
-  4 +
-  (if (-12) * kLo j r + c2 j = (r : ℤ) then 2 * 12 + (-7) + (-8) else 0) +
-  (if (12) * kHi j r + c3 j = (r : ℤ) then 2 * 12 - (8) - (7) else 0)
+noncomputable def layer (n : ℕ) (j : Fin 12) (k : ℕ) := ∑ y ∈ iv (-(k : ℤ)) (k:ℤ), q9c n j y
+noncomputable def raw (n : ℕ) := ∑ j : Fin 12, layer n j (n/12+1)
 
-def constJR (j : Fin 12) (r : Fin 12) : ℤ :=
-  2 * (kHi j r - kLo j r - 1) +
-  (if (-12) * kLo j r + c2 j = (r : ℤ) then 2 * (r : ℤ) - ((-7) + (-8)) * kLo j r - c0 j - c4 j + 1 else 2) +
-  (if (12) * kHi j r + c3 j = (r : ℤ) then 2 * (r : ℤ) - ((8) + (7)) * kHi j r - c1 j - c5 j + 1 else 2)
+lemma ar (n : ℕ) : a n = raw n := by
+  rw [sliceA]
+  simp only [raw,layer,Nat.cast_add,Nat.cast_one,neg_add,sub_eq_add_neg]
 
-lemma sum_q9c_linear (j : Fin 12) (r : Fin 12) (q : ℕ) (hq : 2 ≤ q) :
-    (∑ y ∈ Finset.Icc (-(q : ℤ) - 1) ((q : ℤ) + 1), (q9c (12 * q + r.1) j y : ℤ)) =
-      slopeJR j r * (q : ℤ) + constJR j r := by
-  have hk := k_bounds j r
-  set yLo : ℤ := -(q : ℤ) + kLo j r
-  set yHi : ℤ := (q : ℤ) + kHi j r
-  set n : ℕ := 12 * q + r.1
-  have hn_cast : (n : ℤ) = 12 * (q : ℤ) + (r : ℤ) := by omega
-  have hyLo_ge : -(q : ℤ) - 1 ≤ yLo := by omega
-  have hyHi_le : yHi ≤ (q : ℤ) + 1 := by omega
-  have hy_ord : yLo + 1 ≤ yHi := by omega
-  have hsub : Finset.Icc yLo yHi ⊆ Finset.Icc (-(q : ℤ) - 1) ((q : ℤ) + 1) := by
-    intro y hy; rw [Finset.mem_Icc] at hy ⊢; omega
-  have hzero : ∀ y ∈ Finset.Icc (-(q : ℤ) - 1) ((q : ℤ) + 1), y ∉ Finset.Icc yLo yHi →
-      (q9c n j y : ℤ) = 0 := by
-    intro y _ hnot
-    rw [Finset.mem_Icc] at hnot
-    have hgt : Mv y j > (n : ℤ) := by
-      simp only [Mv]
-      omega
-    simp [q9c, hgt]
-  rw [← Finset.sum_subset hsub hzero]
-  have hIcc_split : Finset.Icc yLo yHi = insert yLo (insert yHi (Finset.Icc (yLo + 1) (yHi - 1))) := by
-    ext y; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-  rw [hIcc_split, Finset.sum_insert, Finset.sum_insert]
-  · have hLR_lt : ∀ y : ℤ, yLo ≤ y → y ≤ yHi → L y j + Rv y j < 2 * (n : ℤ) := by
-      intro y hy1 hy2
-      have hq2 : (2 : ℤ) ≤ (q : ℤ) := by omega
-      simp only [L, Rv]
-      omega
-    have hint : ∑ y ∈ Finset.Icc (yLo + 1) (yHi - 1), (q9c n j y : ℤ) =
-        2 * (2 * (q : ℤ) + kHi j r - kLo j r - 1) := by
-      have hval : ∀ y ∈ Finset.Icc (yLo + 1) (yHi - 1), (q9c n j y : ℤ) = 2 := by
-        intro y hy
-        rw [Finset.mem_Icc] at hy
-        have hMlt : Mv y j < (n : ℤ) := by
-          simp only [Mv]; omega
-        have hLR := hLR_lt y (by omega) (by omega)
-        have h1 : ¬ Mv y j > (n : ℤ) := by omega
-        have h2 : ¬ Mv y j = (n : ℤ) := by omega
-        have h3 : L y j - (n : ℤ) < (n : ℤ) - Rv y j := by omega
-        simp [q9c, h1, h2, h3]
-      rw [Finset.sum_congr rfl hval, Finset.sum_const, Int.card_Icc]
-      simp only [nsmul_eq_mul]
-      omega
-    have hLo : (q9c n j yLo : ℤ) =
-        if (-12) * kLo j r + c2 j = (r : ℤ) then
-          (2 * 12 + (-7) + (-8)) * (q : ℤ) + (2 * (r : ℤ) - ((-7) + (-8)) * kLo j r - c0 j - c4 j + 1)
-        else 2 := by
-      have hMvLo : Mv yLo j = 12 * (q : ℤ) + ((-12) * kLo j r + c2 j) := by
-        simp only [Mv]; omega
-      have hLLo : L yLo j = (-7) * yLo + c0 j := by
-        simp only [L]; omega
-      have hRLo : Rv yLo j = (-8) * yLo + c4 j := by
-        simp only [Rv]; omega
-      have hLR := hLR_lt yLo le_rfl (by omega)
-      have hnotgt : ¬ Mv yLo j > (n : ℤ) := by omega
-      split_ifs with heq
-      · have hMeq : Mv yLo j = (n : ℤ) := by omega
-        have hle : L yLo j - (n : ℤ) ≤ (n : ℤ) - Rv yLo j := by omega
-        rw [q9c, if_neg hnotgt, if_pos hMeq, if_pos hle]
-        omega
-      · have hMneq : ¬ Mv yLo j = (n : ℤ) := by omega
-        have hlt : L yLo j - (n : ℤ) < (n : ℤ) - Rv yLo j := by omega
-        rw [q9c, if_neg hnotgt, if_neg hMneq, if_pos hlt]
-        norm_num
-    have hHi : (q9c n j yHi : ℤ) =
-        if (12) * kHi j r + c3 j = (r : ℤ) then
-          (2 * 12 - (8) - (7)) * (q : ℤ) + (2 * (r : ℤ) - ((8) + (7)) * kHi j r - c1 j - c5 j + 1)
-        else 2 := by
-      have hMvHi : Mv yHi j = 12 * (q : ℤ) + ((12) * kHi j r + c3 j) := by
-        simp only [Mv]; omega
-      have hLHi : L yHi j = (8) * yHi + c1 j := by
-        simp only [L]; omega
-      have hRHi : Rv yHi j = (7) * yHi + c5 j := by
-        simp only [Rv]; omega
-      have hLR := hLR_lt yHi (by omega) le_rfl
-      have hnotgt : ¬ Mv yHi j > (n : ℤ) := by omega
-      split_ifs with heq
-      · have hMeq : Mv yHi j = (n : ℤ) := by omega
-        have hle : L yHi j - (n : ℤ) ≤ (n : ℤ) - Rv yHi j := by omega
-        rw [q9c, if_neg hnotgt, if_pos hMeq, if_pos hle]
-        omega
-      · have hMneq : ¬ Mv yHi j = (n : ℤ) := by omega
-        have hlt : L yHi j - (n : ℤ) < (n : ℤ) - Rv yHi j := by omega
-        rw [q9c, if_neg hnotgt, if_neg hMneq, if_pos hlt]
-        norm_num
-    rw [hint, hLo, hHi]
-    unfold slopeJR constJR
-    split_ifs <;> ring
-  · simp only [Finset.mem_Icc]; omega
-  · simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+lemma nextL (n j k) : layer n j (k+1) = q9c n j (-((k:ℤ)+1)) +
+    (q9c n j ((k:ℤ)+1) + layer n j k) := by
+  have s : iv (-((k:ℤ)+1)) ((k:ℤ)+1) =
+      insert (-((k:ℤ)+1)) (insert ((k:ℤ)+1) (iv (-(k:ℤ)) (k:ℤ))) := by
+    ext y;rw [inIv,inA,inA,inIv];omega
+  unfold layer
+  rw [Nat.cast_add,Nat.cast_one,s,Finset.sum_insert,Finset.sum_insert]
+  · rw [inIv];omega
+  · rw [inA,inIv];omega
 
-def B : Fin 12 → ℕ
-  | ⟨0, _⟩ => 0
-  | ⟨1, _⟩ => 6
-  | ⟨2, _⟩ => 12
-  | ⟨3, _⟩ => 17
-  | ⟨4, _⟩ => 23
-  | ⟨5, _⟩ => 28
-  | ⟨6, _⟩ => 33
-  | ⟨7, _⟩ => 38
-  | ⟨8, _⟩ => 43
-  | ⟨9, _⟩ => 49
-  | ⟨10, _⟩ => 54
-  | ⟨11, _⟩ => 60
+-- A new extreme row has nine extra points exactly at a multiple of twelve.
+def hit (v : ℤ) (k : ℕ) := if v ≤ 12*(k:ℤ) ∧ v%12 = 0 then 9 else 0
 
-lemma sum_slope_const : ∀ r : Fin 12,
-    (∑ j : Fin 12, slopeJR j r) = (66 : ℤ) ∧
-    (∑ j : Fin 12, constJR j r) = (B r : ℤ) := by
-  decide
+lemma jump (n k : ℕ) (j : Fin 12) (y z v : ℤ)
+    (h : Mv y j = 12*((k:ℤ)+1)-v)
+    (e : Mv z j = Mv y j + 12)
+    (f : L z j + Rv z j = L y j + Rv y j + 15)
+    (u : Mv y j ≤ n → L y j + Rv y j < 2*(n:ℤ)) :
+    q9c (n+12) j z + hit (n+v) k = q9c n j y + hit (n+v) (k+1) := by
+  have hh : hit (n+v) (k+1) = hit (n+v) k + if Mv y j = n then 9 else 0 := by
+    unfold hit
+    split_ifs <;> omega
+  rw [hh]
+  unfold q9c
+  split_ifs <;> omega
 
-lemma a_small : ∀ n : Fin (2 * 12),
-    (∑ j : Fin 12, ∑ y ∈ Finset.Icc (-((n.1 / 12 : ℕ) : ℤ) - 1) (((n.1 / 12 : ℕ) : ℤ) + 1), q9c n.1 j y) =
-      if n.1 = 0 then 1 else 66 * (n.1 / 12) + B ⟨n.1 % 12, Nat.mod_lt n.1 (by decide)⟩ := by
-  decide
-
-lemma a_formula (n : ℕ) :
-    a n = if n = 0 then 1 else 66 * (n / 12) + B ⟨n % 12, Nat.mod_lt n (by decide)⟩ := by
-  by_cases hlt : n < 2 * 12
-  · rw [a_eq_sum_slice]
-    exact a_small ⟨n, hlt⟩
-  · have hq : 2 ≤ n / 12 := by omega
-    have hne : n ≠ 0 := by omega
-    rw [if_neg hne]
-    set q := n / 12
-    set r : Fin 12 := ⟨n % 12, Nat.mod_lt n (by decide)⟩
-    have hr_val : r.1 = n % 12 := rfl
-    have hn : n = 12 * q + r.1 := by rw [hr_val]; omega
-    have hcast : (a n : ℤ) = (66 : ℤ) * (q : ℤ) + (B r : ℤ) := by
-      rw [a_eq_sum_slice]
-      simp only [Nat.cast_sum]
-      have h1 : ∀ j : Fin 12,
-          (∑ y ∈ Finset.Icc (-((n / 12 : ℕ) : ℤ) - 1) (((n / 12 : ℕ) : ℤ) + 1), (q9c n j y : ℤ)) =
-            slopeJR j r * (q : ℤ) + constJR j r := by
-        intro j
-        change (∑ y ∈ Finset.Icc (-(q : ℤ) - 1) ((q : ℤ) + 1), (q9c n j y : ℤ)) = _
-        rw [hn]
-        exact sum_q9c_linear j r q hq
-      rw [Finset.sum_congr rfl fun j _ => h1 j, Finset.sum_add_distrib, ← Finset.sum_mul]
-      rw [(sum_slope_const r).1, (sum_slope_const r).2]
+lemma grow (n : ℕ) (hn : 24 ≤ n) (j : Fin 12) (k : ℕ) :
+    layer (n+12) j (k+1) = layer n j k + 4 + hit (n+c2 j) k + hit ((n:ℤ)-c2 j) k := by
+  have := lim j
+  induction k with
+  | zero =>
+    have h (p : ℕ) (a : ℤ) (hp : 24 ≤ p) (ha : -1 ≤ a) (hb : a ≤ 1) :
+        q9c p j a = 2 := by
+      unfold q9c L Rv Mv c3 c4 c5
+      split_ifs <;> omega
+    rw [nextL]
+    simp [layer,h _ _ hn (by decide : (-1:ℤ) ≤ 0) (by decide)]
+    have u := h (n+12) 0 (by omega) (by decide) (by decide)
+    have v := h (n+12) 1 (by omega) (by decide) (by decide)
+    have w := h (n+12) (-1) (by omega) (by decide) (by decide)
+    unfold hit
+    split_ifs <;> omega
+  | succ k ih =>
+    have a := jump n k j ((k:ℤ)+1) ((k:ℤ)+1+1) (c2 j)
+      (by unfold Mv c3;omega) (by unfold Mv c3;omega)
+      (by unfold L Rv c4 c5;omega) (by unfold Mv L Rv c3 c4 c5;omega)
+    have b := jump n k j (-((k:ℤ)+1)) (-((k:ℤ)+1+1)) (-c2 j)
+      (by unfold Mv c3;omega) (by unfold Mv c3;omega)
+      (by unfold L Rv c4 c5;omega) (by unfold Mv L Rv c3 c4 c5;omega)
+    rw [nextL (n+12) j (k+1),nextL n j k,ih,Nat.cast_add,Nat.cast_one]
+    simp only [sub_eq_add_neg] at *
     omega
 
-lemma a_add_P (n : ℕ) (hn : 1 ≤ n) : a (n + 12) = a n + 66 := by
-  rw [a_formula (n + 12), a_formula n, if_neg (by omega), if_neg (by omega)]
-  have hdiv : (n + 12) / 12 = n / 12 + 1 := by omega
-  have hmod : (n + 12) % 12 = n % 12 := by omega
-  simp only [hdiv, hmod]
-  ring
+def extra (r : ℕ) (j : Fin 12) : ℕ :=
+  4+(if ((r:ℤ)+c2 j)%12=0 then 9 else 0)+(if ((r:ℤ)-c2 j)%12=0 then 9 else 0)
+
+lemma a_add_P (n : ℕ) (hn : 1 ≤ n) : a (n+12) = a n + 66 := by
+  rw [ar,ar]
+  rcases lt_or_ge n 24 with h|h
+  · exact (by decide +kernel : ∀ t < 24, 1 ≤ t → raw (t+12)=raw t+66) n h hn
+  have u (j : Fin 12) : layer (n+12) j ((n+12)/12+1) =
+      layer n j (n/12+1)+extra (n%12) j := by
+    rw [show (n+12)/12=n/12+1 by omega,grow n h]
+    have := lim j
+    unfold hit extra
+    split_ifs <;> omega
+  have s : ∀ r < 12, (∑ j : Fin 12, extra r j) = 66 := by decide +kernel
+  unfold raw
+  rw [sC rfl (λ j _ ↦ u j),Finset.sum_add_distrib,s _ (by omega)]
 
 lemma a_rec : ∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2) - a (n - 6) + 2 * a (n - 7) - a (n - 8) := by
   intro n
@@ -626,7 +429,7 @@ lemma a_rec : ∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2) - a
   | h n ih =>
     intro hgt
     by_cases hle : n ≤ 8 + 12
-    · interval_cases n <;> simp [a_formula, B]
+    · interval_cases n <;> simp only [ar] <;> decide +kernel
     · have hm : 8 < n - 12 := by omega
       have hih := ih (n - 12) (by omega) hm
       have hstep : ∀ k : ℕ, k ≤ 8 → (a (n - k) : ℤ) = (a (n - 12 - k) : ℤ) + 66 := by
@@ -639,30 +442,29 @@ lemma a_rec : ∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2) - a
       have h1 := hstep 1 (by omega); have h2 := hstep 2 (by omega); have h3 := hstep 3 (by omega); have h4 := hstep 4 (by omega); have h5 := hstep 5 (by omega); have h6 := hstep 6 (by omega); have h7 := hstep 7 (by omega); have h8 := hstep 8 (by omega); 
       omega
 
-lemma coeff_mul_C_mul_X_pow (A : PowerSeries ℚ) (c : ℚ) (k n : ℕ) :
-    PowerSeries.coeff n (A * (C c * (X : PowerSeries ℚ) ^ k)) =
-      if k ≤ n then c * PowerSeries.coeff (n - k) A else 0 := by
-  have h : A * (C c * (X : PowerSeries ℚ) ^ k) = C c * (A * (X : PowerSeries ℚ) ^ k) := by ring
-  rw [h, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow']
+lemma coeffMon (A : PS ℚ) (c : ℚ) (k n : ℕ) :
+    coeff n (A * (C c * (X : PS ℚ) ^ k)) =
+      if k ≤ n then c * coeff (n - k) A else 0 := by
+  rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> ring
 
 lemma a_gf :
-    PowerSeries.mk (fun n => (a n : ℚ)) * (((X ^ 6 + 1) * (X - 1) ^ 2)) = (X ^ 8 + 4 * X ^ 7 + X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 + 4 * X + 1) := by
-  have hD : (((X ^ 6 + 1) * (X - 1) ^ 2) : PowerSeries ℚ) = C (1 : ℚ) * (X : PowerSeries ℚ) ^ 0 + C (-2 : ℚ) * (X : PowerSeries ℚ) ^ 1 + C (1 : ℚ) * (X : PowerSeries ℚ) ^ 2 + C (1 : ℚ) * (X : PowerSeries ℚ) ^ 6 + C (-2 : ℚ) * (X : PowerSeries ℚ) ^ 7 + C (1 : ℚ) * (X : PowerSeries ℚ) ^ 8 := by
-    simp only [map_neg, map_ofNat, map_one]; ring
-  have hN : (X ^ 8 + 4 * X ^ 7 + X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 + 4 * X + 1 : PowerSeries ℚ) = C (1 : ℚ) * (X : PowerSeries ℚ) ^ 0 + C (4 : ℚ) * (X : PowerSeries ℚ) ^ 1 + C (1 : ℚ) * (X : PowerSeries ℚ) ^ 2 + C (-1 : ℚ) * (X : PowerSeries ℚ) ^ 3 + C (1 : ℚ) * (X : PowerSeries ℚ) ^ 4 + C (-1 : ℚ) * (X : PowerSeries ℚ) ^ 5 + C (1 : ℚ) * (X : PowerSeries ℚ) ^ 6 + C (4 : ℚ) * (X : PowerSeries ℚ) ^ 7 + C (1 : ℚ) * (X : PowerSeries ℚ) ^ 8 := by
-    simp only [map_neg, map_ofNat, map_one]; ring
+    PowerSeries.mk (λ n ↦ (a n : ℚ)) * (((X ^ 6 + 1) * (X - 1) ^ 2)) = (X ^ 8 + 4 * X ^ 7 + X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 + 4 * X + 1) := by
+  let mon (c : ℚ) (k : ℕ) : PS ℚ := C c * X ^ k
+  have hD : (((X ^ 6 + 1) * (X - 1) ^ 2) : PS ℚ) = mon 1 0 + mon (-2) 1 + mon 1 2 + mon 1 6 + mon (-2) 7 + mon 1 8 := by
+    simp only [mon, map_neg, map_ofNat, map_one]; ring
+  have hN : (X ^ 8 + 4 * X ^ 7 + X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 + 4 * X + 1 : PS ℚ) = mon 1 0 + mon 4 1 + mon 1 2 + mon (-1) 3 + mon 1 4 + mon (-1) 5 + mon 1 6 + mon 4 7 + mon 1 8 := by
+    simp only [mon, map_neg, map_ofNat, map_one]; ring
   rw [hD, hN]
   ext n
-  simp only [mul_add, map_add, coeff_mul_C_mul_X_pow, PowerSeries.coeff_C_mul_X_pow, PowerSeries.coeff_mk]
+  simp only [mon, mul_add, map_add, coeffMon, coeff_C_mul_X_pow, coeff_mk]
   by_cases hgt : 8 < n
   · have hrec := a_rec n hgt
     have hrecQ : ((a n : ℤ) : ℚ) = ((2 * a (n - 1) - a (n - 2) - a (n - 6) + 2 * a (n - 7) - a (n - 8) : ℤ) : ℚ) := by exact_mod_cast hrec
     push_cast at hrecQ
-    simp only [show ¬ n = 0 by omega, show ¬ n = 1 by omega, show ¬ n = 2 by omega, show ¬ n = 3 by omega, show ¬ n = 4 by omega, show ¬ n = 5 by omega, show ¬ n = 6 by omega, show ¬ n = 7 by omega, show ¬ n = 8 by omega,
-      show 0 ≤ n by omega, show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, ↓reduceIte, Nat.sub_zero]
+    simp (disch := omega) only [if_pos, if_neg, Nat.sub_zero]
     linarith
-  · interval_cases n <;> simp [a_formula, B] <;> norm_num
+  · interval_cases n <;> simp only [ar] <;> decide +kernel
 
 end P_oeis_a315697
 

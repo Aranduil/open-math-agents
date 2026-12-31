@@ -1,6 +1,11 @@
 import FormalConjectures.OEIS.«396843»
 
-open PowerSeries
+-- The series construction follows the accepted OeisA396843.a_2 proof (original solve by @zhenzhis).
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/OeisA396843.a_2.lean
+-- Credit: @hb6026-blip (shorter perturbation calculation)
+-- The truncated series agree through degree k+1. Factoring X from the
+-- perturbed input leaves t, so both substitutions contain the factor X^2.
+open PowerSeries OeisA396843
 
 namespace G396843
 noncomputable section
@@ -20,6 +25,7 @@ lemma K (h : ℤ⟦X⟧) {a b : ℤ⟦X⟧} {e : ℕ} (ha : HasSubst a) (hb : Ha
   rw [sub_eq_iff_eq_add.1 hq]
   simp [coeff_X_pow_mul', hn.not_ge]
 
+set_option maxHeartbeats 1600000 in
 lemma L {f g : ℤ⟦X⟧} {k : ℕ} (hg : constantCoeff g = 0) (hg1 : coeff 1 g = 1)
     (H : X ^ (k + 2) ∣ f - g) : X ^ (k + 4) ∣ o f - o g - X * (f - g) := by
   obtain ⟨q, hq⟩ := H
@@ -27,26 +33,23 @@ lemma L {f g : ℤ⟦X⟧} {k : ℕ} (hg : constantCoeff g = 0) (hg1 : coeff 1 g
   obtain ⟨r, hr⟩ : X ^ 2 ∣ X * g - X := X_pow_dvd_iff.2 fun n hn => by
     interval_cases n <;> simp_all [coeff_succ_X_mul]
   obtain rfl := eq_add_of_sub_eq hq
-  obtain ⟨E, hE⟩ := K r (hs (X ^ (k + 2) * q + X * g)) (hs (X * g)) (e := k + 3) ⟨q * (1 - 3 * (X ^ (k + 2) * q + 2 * X * g)),
-    by unfold u; ring⟩
-  have e1 := congrArg (fun p => p.subst (u (X ^ (k + 2) * q + X * g))) hr
+  let t := X ^ (k + 1) * q + g
+  let f := X ^ (k + 2) * q + X * g
+  let v := t - 3 * X * t ^ 2
+  let w := g - 3 * X * g ^ 2
+  let d := q * (1 - 3 * (f + X * g))
+  obtain ⟨E, hE⟩ := K r (hs f) (hs (X * g)) (e := k + 3) ⟨d, by dsimp only [d, f, u]; ring⟩
+  have e1 := congrArg (fun p => p.subst (u f)) hr
   have e2 := congrArg (fun p => p.subst (u (X * g))) hr
   simp only [o, subst_mul (hs _), subst_sub (hs _), subst_pow (hs _), subst_X (hs _),
     subst_add (hs _)] at e1 e2 ⊢
-  generalize subst (u (X ^ (k + 2) * q + X * g)) r = A at *
-  generalize subst (u (X * g)) r = B at *
-  refine ⟨X ^ k * (X ^ (k + 1) * q + g - 3 * X * (X ^ (k + 1) * q + g) ^ 2) ^ (k + 2) *
-      subst (u (X ^ (k + 2) * q + X * g)) q - 3 * q * (X ^ (k + 1) * q + 2 * g) +
-      q * (1 - 3 * (X ^ (k + 2) * q + 2 * X * g)) * X *
-        (X ^ (k + 1) * q + g - 3 * X * (X ^ (k + 1) * q + g) ^ 2 + g - 3 * X * g ^ 2) * A +
-      X ^ 3 * (g - 3 * X * g ^ 2) ^ 2 * E, ?_⟩
-  have hp : u (X ^ (k + 2) * q + X * g) ^ (k + 2) = X ^ (2 * (k + 2)) *
-      (X ^ (k + 1) * q + g - 3 * X * (X ^ (k + 1) * q + g) ^ 2) ^ (k + 2) := by
-    rw [pow_mul, ← mul_pow]; unfold u; ring
-  unfold u at *
-  linear_combination e1 - e2 + (X * (X * g) - 3 * X * (X * g) ^ 2) ^ 2 * hE +
-    subst (X * (X ^ (k + 2) * q + X * g) - 3 * X * (X ^ (k + 2) * q + X * g) ^ 2) q * hp
-
+  refine ⟨X ^ k * v ^ (k + 2) * subst (u f) q - 3 * q * (t + g) +
+    d * X * (v + w) * subst (u f) r + X ^ 3 * w ^ 2 * E, ?_⟩
+  have hp : u f ^ (k + 2) = X ^ (2 * (k + 2)) * v ^ (k + 2) := by
+    rw [pow_mul, ← mul_pow]; dsimp only [u, f, v, t]; ring
+  linear_combination (norm := skip) e1 - e2 + u (X * g) ^ 2 * hE + subst (u f) q * hp
+  dsimp only [u, f, d, v, t, w]
+  ring
 
 def st : ℕ → ℤ⟦X⟧
   | 0 => X
@@ -88,28 +91,17 @@ lemma seo : o se = X ^ 2 := by
     linear_combination hW + hq + X * hp
   simpa [sub_eq_zero, coeff_X_pow_mul'] using congrArg (coeff n) this
 
-lemma U {f g : ℤ⟦X⟧} (hf : constantCoeff f = 0) (hf1 : coeff 1 f = 1) (hg : constantCoeff g = 0)
-    (hg1 : coeff 1 g = 1) (k : ℕ) (h : X ^ (k + 3) ∣ o f - o g) : X ^ (k + 2) ∣ f - g := by
-  induction k with
-  | zero => exact X_pow_dvd_iff.2 fun n hn => by interval_cases n <;> simp [*]
-  | succ k ih =>
-    obtain ⟨W, hW⟩ := L hg hg1 (ih ((pow_dvd_pow X (by omega)).trans h))
-    have : X * X ^ (k + 3) ∣ X * (f - g) := by
-      rw [← pow_succ', show X * (f - g) = o f - o g - X ^ (k + 4) * W by linear_combination -hW]
-      exact dvd_sub h (dvd_mul_right _ _)
-    exact (mul_dvd_mul_iff_left X_ne_zero).1 this
-
-lemma hS : OeisA396843.SourceEquation OeisA396843.series :=
+lemma hS : SourceEquation series :=
   Classical.epsilon_spec ⟨se, by simp [se, st], by simpa [se] using (st0 1).2, seo⟩
 
 end
 end G396843
 
-open PowerSeries G396843 in
+open G396843 in
 theorem OMA.solution : type_of% @OeisA396843.a_2 := by
-  have h := U hS.1 hS.2.1 (g := X + 3 * X ^ 2) (by simp) (by simp [coeff_mul_X_pow']) 1 ?_
-  · simpa [OeisA396843.a, coeff_X, coeff_mul_X_pow', sub_eq_zero, map_ofNat] using
-      X_pow_dvd_iff.1 h 2 (by norm_num)
-  rw [show o OeisA396843.series = X ^ 2 from hS.2.2, o, ← coe_substAlgHom (hs _)]
-  simp only [map_add, map_mul, map_pow, map_ofNat, coe_substAlgHom, subst_X (hs _)]
-  exact ⟨18 + 27 * X - 3 * (1 - 18 * X ^ 2 - 27 * X ^ 3) ^ 2, by unfold u; ring⟩
+  have low : X ^ 2 ∣ series - X := X_pow_dvd_iff.2 fun n hn => by
+    interval_cases n <;> simp [coeff_zero_eq_constantCoeff, hS.1, hS.2.1]
+  have h := X_pow_dvd_iff.1 (L (k := 0) (by simp) (by simp) low) 3 (by decide)
+  rw [show o series = X ^ 2 from hS.2.2, o, subst_X (hs _)] at h
+  simp [u, mul_assoc, ← pow_succ', coeff_X_pow, coeff_succ_X_mul, coeff_mul_X_pow', map_ofNat] at h
+  exact (sub_eq_zero.mp h).symm

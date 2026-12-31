@@ -71,7 +71,8 @@ lu=$(sed -n '/^lu_fetch() {/,/^}/p' "$here/tools/site_batch.sh"); [[ $lu == *git
   G=(false); land_until=1; LAND_REFUSED=4; timeout() { shift 3; "$@"; }; ! lu_fetch && [[ $LAND_REFUSED == 4 ]] || exit 1
   G=(true); lu_fetch && [[ $LAND_REFUSED == 0 ]] || exit 1
   land_pause "$T/429" && (( LAND_PAUSE >= 60 && LAND_PAUSE <= 90 )) ) || fail "3: a read of main does not set the waits back (site)"
-n=$(grep -A1 'fetch -q .*land_pause "$BC.main.err"' "$here/tools/batch_pr.sh" | grep -c '^ *LAND_REFUSED=0 LAND_WAITED=0$')
+# (the group landing's goes through tools/batch_lib.sh gmr_fetch)
+n=$(grep -EA1 '(fetch -q|gmr_fetch) .*land_pause "\$BC\.main\.err"' "$here/tools/batch_pr.sh" | grep -c '^ *LAND_REFUSED=0 LAND_WAITED=0$')
 [[ $n == 3 ]] || fail "3: $n of the 3 fetches of [batch] landings set the waits back"
 # 4. the heads: a server that fails is asked again after longer and longer pauses, within the map's budget; every head
 # not read is unread (it holds later files; nothing is turned away for it)

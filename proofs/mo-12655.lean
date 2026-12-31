@@ -18,10 +18,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_12655.main := by
     rw [adjR.homEquiv_naturality_left_symm, Equiv.symm_apply_apply, hr]
   have cover (X : A) : ∃ Y, IsProjective D' Y ∧ ∃ e : L.obj Y ⟶ X, D e := by
     obtain ⟨Y, hy, f, hf⟩ := ep' (F.obj X)
-    exact ⟨Y, hy, L.map f ≫ adjL.counit.app X, dc _ _ (ld _ hf) (hEpi X)⟩
+    tauto
   have hull (X : A) : ∃ Y, IsInjective M' Y ∧ ∃ i : X ⟶ R.obj Y, M i := by
     obtain ⟨Y, hy, f, hf⟩ := ei' (F.obj X)
-    exact ⟨Y, hy, adjR.unit.app X ≫ R.map f, mc _ _ (hMono X) (rm _ hf)⟩
+    tauto
   have hp : ∀ X : A, IsProjective D X ↔ RetractClosure L (IsProjective D') X := by
     intro X
     constructor
@@ -32,7 +32,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_12655.main := by
     · rintro ⟨Y, hy, i, r, hir⟩ U V f hf g
       obtain ⟨h, hh⟩ := hLProj Y hy f hf (r ≫ g)
       refine ⟨i ≫ h, ?_⟩
-      rw [Category.assoc, hh, ← Category.assoc, hir, Category.id_comp]
+      grind
   have hi : ∀ X : A, IsInjective M X ↔ RetractClosure R (IsInjective M') X := by
     intro X
     constructor
@@ -43,7 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_12655.main := by
     · rintro ⟨Y, hy, i, r, hir⟩ U V f hf g
       obtain ⟨h, hh⟩ := hRInj Y hy f hf (g ≫ i)
       refine ⟨h ≫ r, ?_⟩
-      rw [← Category.assoc, hh, Category.assoc, hir, Category.comp_id]
+      grind
   have ep : EnoughProjectives D := by
     intro X
     obtain ⟨Y, hy, e, he⟩ := cover X

@@ -80,20 +80,18 @@ theorem R {s k : ℕ} (hs : s%4 ≠ 0) (x h) (he : 4^x*s = 4^h*k^2) : ∃ t r, k
 theorem sq_power {a b r : ℕ} (hab : a ≤ b)
     (he : r^2 = 1+4^a+4^b) : b+1 = 2*a ∧ r=2^b+1 := by
   have ha : 0 < a := by
-    by_contra hh
-    have haz : a=0 := by omega
-    have hr : r^2%4=0 ∨ r^2%4=1 := by
-      rw [pow_two, Nat.mul_mod]
-      have ht : r%4 = 0 ∨ r%4 = 1 ∨ r%4 = 2 ∨ r%4 = 3 := by omega
-      rcases ht with h | h | h | h <;> norm_num [h]
-    by_cases hb : b=0
-    · rw [he,haz,hb] at hr
-      norm_num at hr
-    · have hbm := F (n := b) (by omega)
-      rw [he,haz,pow_zero] at hr
-      omega
+    by_contra! hz
+    obtain rfl : a = 0 := by omega
+    have hr : r^2 % 4 ≤ 1 := by
+      rw [Nat.pow_mod]
+      have := Nat.mod_lt r (by decide : 0 < 4)
+      interval_cases r % 4 <;> decide
+    rw [he, pow_zero] at hr
+    cases b with
+    | zero => norm_num at hr
+    | succ b => have := F (Nat.succ_pos b); omega
   have hbb : 0 < b := by omega
-  have hf : (4^b : ℕ) = (2^b)^2 := by rw [← pow_mul, mul_comm b 2,pow_mul]; norm_num
+  have hf := E b
   have hPa : (4^a : ℕ) = 2^(2*a) := by rw [pow_mul]; norm_num
   let P : ℕ := 2^b
   have hP : 0 < P := by positivity
@@ -115,26 +113,18 @@ theorem sq_power {a b r : ℕ} (hab : a ≤ b)
     have ha2 : 2 ≤ a := by omega
     have hp4 : 4 ≤ P := by
       simpa [P] using Nat.pow_le_pow_right (by decide : 0 < 2) (show 2 ≤ b by omega)
-    have heo : r%2=1 := by
-      have hm : (r*r)%2=1 := by
-        rw [← pow_two, he, ← hpf]
-        have ha4 := F ha
-        have hb4 := F hbb
-        omega
-      by_contra h0
-      have hr0 : r%2=0 := by omega
-      rw [Nat.mul_mod, hr0] at hm
-      contradiction
+    have heo : r % 2 = 1 := by
+      have hodd : r^2 % 2 = 1 := by
+        rw [he, ← hpf]; have := F ha; have := F hbb; omega
+      rw [Nat.pow_mod] at hodd
+      rcases Nat.mod_two_eq_zero_or_one r with h | h
+      · simp [h] at hodd
+      · exact h
     let u := (r-1)/2
     have hu : 0 < u := by dsimp [u]; omega
     have hru : r = 2*u+1 := by dsimp [u]; omega
     let A : ℕ := 4^(a-1)
-    have hAs : IsPrimePow A := by
-      unfold A
-      rw [isPrimePow_nat_iff]
-      refine ⟨2,2*(a-1),Nat.prime_two,by omega,?_⟩
-      rw [pow_mul]
-      norm_num
+    have hAs : IsPrimePow A := (isPrimePow_pow_iff (by omega : a - 1 ≠ 0)).2 (by decide)
     have h4a : (4^a : ℕ) = 4*A := by
       dsimp [A]
       conv_lhs => rw [show a = (a-1)+1 by omega,pow_succ,mul_comm]
@@ -147,20 +137,13 @@ theorem sq_power {a b r : ℕ} (hab : a ≤ b)
     have huA : u+1 < A := by
       have ha_le : (4^a : ℕ) ≤ 4^b := Nat.pow_le_pow_right (by decide) hab
       rw [hpf] at ha_le
-      have hr2 : r ≤ 2*P := by
-        by_contra h
-        have hs2 : (2*P)^2 ≤ r^2 := Nat.pow_le_pow_left (by omega) _
-        nlinarith only [hs2, he, ha_le, hp4, sq_nonneg ((P : ℤ)-4)]
-      have hrhi : r+1 < 2*P := by
-        by_contra h
-        have hh : (2*P)^2 ≤ (r+1)^2 := Nat.pow_le_pow_left (by omega) _
-        nlinarith only [hh, he, ha_le, hr2, hp4, sq_nonneg ((P : ℤ)-4)]
-      have hcap : 2*P ≤ 2*A := by
-        have hab' : b ≤ 2*(a-1) := by omega
-        have h := Nat.pow_le_pow_right (by decide : 0 < 2) hab'
-        rw [pow_mul] at h
-        exact Nat.mul_le_mul_left _ (by simpa [P,A] using h)
-      omega
+      have hcap : P ≤ A := by
+        have h := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : b ≤ 2*(a-1))
+        simpa [P, A, pow_mul] using h
+      apply lt_of_lt_of_le _ hcap
+      by_contra! h
+      have hsq := Nat.pow_le_pow_left h 2
+      nlinarith only [hsq, he, ha_le, hru, h, hp4]
     rcases (hcop.isPrimePow_dvd_mul hAs).mp hdiv with h | h
     · have hh := Nat.le_of_dvd hu h
       omega
@@ -171,13 +154,11 @@ theorem sq_power {a b r : ℕ} (hab : a ≤ b)
     rw [hPa, ← heq, pow_succ]
     dsimp [P]
     omega
-  have hr : r = P+1 := by
-    rw [hs] at he
-    by_contra h
-    have ht : P+2 ≤ r := by omega
-    have hsq : (P+2)^2 ≤ r^2 := Nat.pow_le_pow_left ht _
-    nlinarith only [he,hsq,hP]
-  exact ⟨heq,hr⟩
+  refine ⟨heq, ?_⟩
+  apply Nat.pow_left_injective (by decide : 2 ≠ 0)
+  change r^2 = (P + 1)^2
+  rw [he, hs]
+  ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a173195.main := by
   intro k hk

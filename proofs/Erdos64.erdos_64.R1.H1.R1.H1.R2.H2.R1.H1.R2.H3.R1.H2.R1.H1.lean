@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos64_erdos_64_R1_H1_R1_H1_R2_H2_R1_H1_R2_H3_R1_H2_R1
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/71d2e1c8e9cad7f98543575ef1028afa1da9631c/proofs/Erdos64.erdos_64.R1.H1.R1.H1.R2.H2.R1.H1.R2.H3.R1.H2.R1.H1.lean
+
 /-!
 A 3-regular C4-free graph on 10 vertices cannot have a vertex r avoiding
 both 3-cycles and 6-cycles: BFS from r partitions V into {r}, {u1,u2,u3},
@@ -11,59 +13,15 @@ namespace OMA.Erdos64Cubic10
 
 open SimpleGraph Finset
 
-private def mkCopy3 {V : Type} {G : SimpleGraph V} {a b c : V}
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (e1 : G.Adj a b) (e2 : G.Adj b c) (e3 : G.Adj c a) :
-    (cycleGraph 3).Copy G :=
-  { toHom :=
-      { toFun := ![a, b, c]
-        map_rel' := by
-          intro i j hij
-          fin_cases i <;> fin_cases j <;>
-            first
-            | (exfalso; revert hij; decide)
-            | exact e1 | exact e1.symm | exact e2 | exact e2.symm | exact e3 | exact e3.symm }
-    injective' := by
-      intro i j hij
-      fin_cases i <;> fin_cases j <;> simp_all }
-
-private def mkCopy4 {V : Type} {G : SimpleGraph V} {a b c d : V}
-    (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
-    (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d)
-    (e1 : G.Adj a b) (e2 : G.Adj b c) (e3 : G.Adj c d) (e4 : G.Adj d a) :
-    (cycleGraph 4).Copy G :=
-  { toHom :=
-      { toFun := ![a, b, c, d]
-        map_rel' := by
-          intro i j hij
-          fin_cases i <;> fin_cases j <;>
-            first
-            | (exfalso; revert hij; decide)
-            | exact e1 | exact e1.symm | exact e2 | exact e2.symm
-            | exact e3 | exact e3.symm | exact e4 | exact e4.symm }
-    injective' := by
-      intro i j hij
-      fin_cases i <;> fin_cases j <;> simp_all }
-
-private def mkCopy6 {V : Type} {G : SimpleGraph V} {x0 x1 x2 x3 x4 x5 : V}
-    (hnodup : ([x0, x1, x2, x3, x4, x5] : List V).Nodup)
-    (e0 : G.Adj x0 x1) (e1 : G.Adj x1 x2) (e2 : G.Adj x2 x3)
-    (e3 : G.Adj x3 x4) (e4 : G.Adj x4 x5) (e5 : G.Adj x5 x0) :
-    (cycleGraph 6).Copy G :=
-  { toHom :=
-      { toFun := ![x0, x1, x2, x3, x4, x5]
-        map_rel' := by
-          intro i j hij
-          fin_cases i <;> fin_cases j <;>
-            first
-            | (exfalso; revert hij; decide)
-            | exact e0 | exact e0.symm | exact e1 | exact e1.symm | exact e2 | exact e2.symm
-            | exact e3 | exact e3.symm | exact e4 | exact e4.symm | exact e5 | exact e5.symm }
-    injective' := by
-      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-        List.nodup_nil, and_true] at hnodup
-      intro i j hij
-      fin_cases i <;> fin_cases j <;> simp_all }
+-- On a cycle, preserving successor edges suffices for both orientations.
+private def cyclicCopy {V : Type} {G : SimpleGraph V} {n : ℕ}
+    (f : Fin (n + 2) → V) (inj : Function.Injective f)
+    (step : ∀ i, G.Adj (f i) (f (i+1))) : (cycleGraph (n + 2)).Copy G :=
+  ⟨⟨f, by
+    intro i j h
+    rcases cycleGraph_adj.mp h with h | h
+    · exact (sub_eq_iff_eq_add'.mp h) ▸ (step j).symm
+    · exact (sub_eq_iff_eq_add'.mp h) ▸ step i⟩, inj⟩
 
 end OMA.Erdos64Cubic10
 
@@ -73,14 +31,29 @@ theorem OMA.solution : OMA.R_Erdos64_erdos_64_R1_H1_R1_H1_R2_H2_R1_H1_R2_H3_R1_H
   exfalso
   have hno3 : ∀ a b : V, G.Adj r a → G.Adj r b → ¬ G.Adj a b := by
     intro a b hra hrb hab
-    let c := OMA.Erdos64Cubic10.mkCopy3 (G.ne_of_adj hra) (G.ne_of_adj hrb)
-      (G.ne_of_adj hab) hra hab hrb.symm
+    have nd : ([r,a,b] : List V).Nodup := by simp [hra.ne, hrb.ne, hab.ne]
+    let c := OMA.Erdos64Cubic10.cyclicCopy (G := G) (n := 1) ([r,a,b] : List V).get
+      (List.nodup_iff_injective_get.mp nd) (by
+        intro i
+        fin_cases i
+        · exact hra
+        · exact hab
+        · exact hrb.symm)
     exact hno36 3 (Or.inl rfl) c ⟨0, rfl⟩
   have hno2 : ∀ a b : V, a ≠ b → ∀ x y : V, x ≠ y →
       G.Adj a x → G.Adj b x → G.Adj a y → G.Adj b y → False := by
     intro a b hab x y hxy hax hbx hay hby
-    exact hnoC4 ⟨OMA.Erdos64Cubic10.mkCopy4 (G.ne_of_adj hax) hab (G.ne_of_adj hay)
-      (G.ne_of_adj hbx).symm hxy (G.ne_of_adj hby) hax hbx.symm hby hay.symm⟩
+    have nd : ([a,x,b,y] : List V).Nodup := by
+      simp [hax.ne, hab, hay.ne, hbx.ne.symm, hxy, hby.ne]
+    apply hnoC4
+    refine ⟨OMA.Erdos64Cubic10.cyclicCopy (n := 2) ([a,x,b,y] : List V).get
+      (List.nodup_iff_injective_get.mp nd) ?_⟩
+    intro i
+    fin_cases i
+    · exact hax
+    · exact hbx.symm
+    · exact hby
+    · exact hay.symm
   have hdr : (G.neighborFinset r).card = 3 := by
     rw [SimpleGraph.card_neighborFinset_eq_degree]; exact hdeg r
   obtain ⟨u1, u2, u3, hu12, hu13, hu23, hNr⟩ := Finset.card_eq_three.mp hdr
@@ -202,7 +175,16 @@ theorem OMA.solution : OMA.R_Erdos64_erdos_64_R1_H1_R1_H1_R2_H2_R1_H1_R2_H3_R1_H
         ⟨(G.ne_of_adj hya).symm, hab, (hT_W uj hujT a haW).symm⟩,
         ⟨G.ne_of_adj hyb, (hT_W uj hujT y hyW).symm⟩,
         ⟨(hT_W uj hujT b hbW).symm, not_false⟩⟩
-    let c := OMA.Erdos64Cubic10.mkCopy6 hnd hi haui hya.symm hyb hbuj.symm hj.symm
+    let c := OMA.Erdos64Cubic10.cyclicCopy (G := G) (n := 4)
+      ([r,ui,a,y,b,uj] : List V).get (List.nodup_iff_injective_get.mp hnd) (by
+        intro i
+        fin_cases i
+        · exact hi
+        · exact haui
+        · exact hya.symm
+        · exact hyb
+        · exact hbuj.symm
+        · exact hj.symm)
     exact hno36 6 (Or.inr rfl) c ⟨0, rfl⟩
   have hxW : x ∈ S1 ∨ x ∈ S2 ∨ x ∈ S3 := by simpa [W, Finset.mem_union] using hxW_mem
   have hzW : z ∈ S1 ∨ z ∈ S2 ∨ z ∈ S3 := by simpa [W, Finset.mem_union] using hzW_mem

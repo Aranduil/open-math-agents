@@ -18,7 +18,7 @@ private theorem supports {R : Type} [Ring R] (U V : R) :
         _ = X^2 := by rw [hx,pow_two]
     obtain ⟨hP,hPU,hUP⟩ := H U hu
     obtain ⟨hQ,hQV,hVQ⟩ := H V hv
-    exact ⟨U^2,V^2,hP,hQ,h,rfl,rfl,hPU,hUP,hQV,hVQ⟩
+    grind
   · rintro ⟨P,Q,_,_,h,hu,hv,hPU,_,hQV,_⟩
     exact ⟨by rw [pow_succ,hu,hPU],by rw [pow_succ,hv,hQV],hu ▸ hv ▸ h⟩
 
@@ -30,9 +30,9 @@ private theorem select_comm {R : Type} [Ring R] (P Q : R) (h : Commute P Q) (a b
     Commute (selectBlock P a) (selectBlock Q b) := by
   cases a <;> cases b <;>
     simp only [selectBlock, Bool.false_eq_true, if_false, if_true]
-  · exact (Commute.one_right (1-P)).sub_right ((Commute.one_left Q).sub_left h)
-  · exact (Commute.one_left Q).sub_left h
-  · exact (Commute.one_right P).sub_right h
+  · simp_all
+  · simp_all
+  · simp_all
   · exact h
 
 private theorem block_product {R : Type} [Ring R] (P Q : R) (hP : P*P=P) (hQ : Q*Q=Q)
@@ -43,12 +43,10 @@ private theorem block_product {R : Type} [Ring R] (P Q : R) (hP : P*P=P) (hQ : Q
   unfold blocks
   have H := (select_comm P Q h c b).symm.eq
   calc
-    _ = (selectBlock P a * selectBlock P c)*(selectBlock Q b * selectBlock Q d) := by
-      rw [← mul_assoc, mul_assoc (selectBlock P a) (selectBlock Q b), H,
-        ← mul_assoc (selectBlock P a) (selectBlock P c), mul_assoc]
+    _ = (selectBlock P a * selectBlock P c)*(selectBlock Q b * selectBlock Q d) := by grind
     _ = _ := by
       simp only [Prod.mk.injEq, select_mul P hP, select_mul Q hQ]
-      by_cases h1 : a=c <;> by_cases h2 : b=d <;> simp [h1,h2]
+      grind
 
 private theorem block_sum {R : Type} [Ring R] (P Q : R) :
     (∑ i : BlockIndex, blocks P Q i) = 1 := by
@@ -185,7 +183,7 @@ private theorem intertwine_one (U : Module.End k E) (U' : Module.End k F) (s : E
       change (U'*U'^2) (s x) = U' (s x)
       rw [← pow_succ',hu']
     have H := h ((U^2) x) ⟨x,rfl⟩
-    simpa only [h₁,hP,h₂] using H
+    grind
 
 private theorem algebra_data (k R : Type) [Field k] [Ring R] [Algebra k R] :
     relations (generator k false) (generator k true) ∧
@@ -228,8 +226,8 @@ private theorem algebra_data (k R : Type) [Field k] [Ring R] [Algebra k R] :
     apply FreeAlgebra.hom_ext
     funext b
     cases b
-    · exact hG.1.trans ((hf u).trans hu).symm
-    · exact hG.2.trans ((hf v).trans hv).symm
+    · aesop
+    · aesop
   · rintro ⟨f,⟨hu,hv⟩,_⟩
     refine ⟨?_,?_,?_⟩
     · simpa only [map_pow,hu] using congrArg f gen.1

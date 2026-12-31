@@ -20,36 +20,25 @@ theorem coverage (n t : ℕ) (hn : 9 ≤ n) (ht : 1 ≤ t) (hu : t ≤ n) :
       ∃ i j : ℕ, P n i ∧ P n j ∧ i+j=2*t := ⟨x,2*t-x,hx.2.1,hx.2.2,by have := hx.1; omega⟩
   rcases (by omega : n%4 = 0 ∨ n%4 = 1 ∨ n%4 = 2 ∨ n%4 = 3) with h|h|h|h <;>
     rcases (by omega : t%2 = 0 ∨ t%2 = 1) with g|g
-  · exact wit (W n t 2 2 2 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
-  · exact wit (W n t ((t+1)/2) 4 4 n) (by unfold pairAt P W; split_ifs <;> omega)
-  · exact wit (W n t 1 1 1 n) (by unfold pairAt P W; split_ifs <;> omega)
-  · exact wit (W n t t 3 3 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
-  · exact wit (W n t 2 4 4 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
-  · exact wit (W n t ((t+1)/2) 2 2 n) (by unfold pairAt P W; split_ifs <;> omega)
-  · exact wit (W n t 1 3 3 n) (by unfold pairAt P W; split_ifs <;> omega)
-  · exact wit (W n t 1 1 1 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
+  <;> [apply wit (W n t 2 2 2 (n-2)); apply wit (W n t ((t+1)/2) 4 4 n);
+       apply wit (W n t 1 1 1 n); apply wit (W n t t 3 3 (n-2));
+       apply wit (W n t 2 4 4 (n-2)); apply wit (W n t ((t+1)/2) 2 2 n);
+       apply wit (W n t 1 3 3 n); apply wit (W n t 1 1 1 (n-2))]
+  all_goals unfold pairAt P W; split_ifs <;> omega
 
 def below (n x i : ℕ) : Prop := 1 ≤ i ∧ (i < x ∨ (x < i ∧ P n i))
 
 set_option maxHeartbeats 2000000 in
 theorem obstruction (n x : ℕ) (hn : 9≤n) (hx : P n x) :
     ∃ t : ℕ, 1≤t ∧ t≤n ∧ ∀ i j : ℕ, below n x i → below n x j → i+j ≠ 2*t := by
-  by_cases small : x ≤ 4
-  · have hxpos := hx.1
-    interval_cases x
-    · exact ⟨1,by omega,by omega,by intro i j hi hj; unfold below P at hi hj; omega⟩
-    · exact ⟨2,by omega,by omega,by intro i j hi hj; unfold below P at hi hj; unfold P at hx; omega⟩
-    · by_cases rn : n%4=3
-      · exact ⟨4,by omega,by omega,by intro i j hi hj; unfold below P at hi hj; omega⟩
-      · exact ⟨(n+3)/2,by omega,by omega,by intro i j hi hj; unfold below P at hi hj; unfold P at hx; omega⟩
-    · by_cases rn : n%4=0
-      · exact ⟨5,by omega,by omega,by intro i j hi hj; unfold below P at hi hj; omega⟩
-      · exact ⟨(n+4)/2,by omega,by omega,by intro i j hi hj; unfold below P at hi hj; unfold P at hx; omega⟩
-  · refine ⟨(n+x)/2,by omega,by have := hx.2.1; omega,?_⟩
-    intro i j hi hj
+  unfold P at hx
+  refine ⟨if x = 1 then 1 else if x = 2 then 2 else if x = 3 ∧ n%4 = 3 then 4
+    else if x = 4 ∧ n%4 = 0 then 5 else (n+x)/2, ?_, ?_, ?_⟩
+  · split_ifs <;> omega
+  · split_ifs <;> omega
+  · intro i j hi hj
     unfold below P at hi hj
-    unfold P at hx
-    omega
+    split_ifs <;> omega
 
 end BitCover
 
@@ -75,10 +64,7 @@ private theorem mask_minimum (n : ℕ) (hn : 9 ≤ n) :
   let m := ∑ i ∈ mask n, 2^i
   have eqbits : m.bitIndices.toFinset = mask n := Finset.toFinset_bitIndices_sum_two_pow _
   have nonempty : 0∈mask n := mem_mask.mpr ⟨by omega,by omega,Or.inl rfl⟩
-  have pos : 0 < m := by
-    have := Finset.single_le_sum (f:=fun i : ℕ => (2:ℕ)^i) (fun _ _=>Nat.zero_le _) nonempty
-    change 0 < ∑ i ∈ mask n, 2^i
-    exact lt_of_lt_of_le (by decide : 0<2^0) this
+  have pos : 0 < m := Finset.sum_pos (fun _ _ => by positivity) ⟨_, nonempty⟩
   apply minimum_eq n m pos
   · rw [eqbits]
     intro t ht hu

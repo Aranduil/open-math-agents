@@ -69,8 +69,8 @@ private lemma powMod_eq (a e m : ℕ) (hm : 1 < m) :
   rw [← Nat.mod_eq_of_lt hlt]
   exact hmeq
 
-private lemma dvd_two_pow_add_one_of_powMod {d p : ℕ} (hp : 1 < p)
-    (h : powMod 2 d p = p - 1) : p ∣ 2 ^ d + 1 := by
+private lemma dvd_two_pow_add_one_of_powMod {d p : ℕ} (hp : 1 < p := by decide)
+    (h : powMod 2 d p = p - 1 := by decide +kernel) : p ∣ 2 ^ d + 1 := by
   have hmod : 2 ^ d % p = p - 1 := by rwa [← powMod_eq 2 d p hp]
   have h1 : (2 ^ d + 1) % p = 0 := by
     rw [Nat.add_mod, hmod]
@@ -106,13 +106,13 @@ private lemma dvd_facProd_imp_mem (L : List (ℕ × ℕ)) (hL : ∀ qe ∈ L, qe
       exact ⟨qe, List.mem_cons_of_mem _ hmem, heq⟩
 
 private lemma prime_of_pocklington (N a : ℕ) (L : List (ℕ × ℕ))
-    (hN : 1 < N)
+    
     (hL : ∀ qe ∈ L, qe.1.Prime)
-    (hFdvd : facProd L ∣ N - 1)
-    (hF2 : N < facProd L * facProd L)
-    (ha1 : powMod a (N - 1) N = 1)
+    
+    
+    
     (hag : ∀ qe ∈ L, 1 < powMod a ((N - 1) / qe.1) N ∧
-      Nat.gcd (powMod a ((N - 1) / qe.1) N - 1) N = 1) :
+      Nat.gcd (powMod a ((N - 1) / qe.1) N - 1) N = 1) (hN : 1 < N := by decide) (hFdvd : facProd L ∣ N - 1 := by decide +kernel) (hF2 : N < facProd L * facProd L := by decide +kernel) (ha1 : powMod a (N - 1) N = 1 := by decide +kernel) :
     N.Prime := by
   by_contra hnot
   set p := N.minFac
@@ -199,8 +199,8 @@ private lemma prime_of_pocklington (N a : ℕ) (L : List (ℕ × ℕ))
 private lemma prime_mem_of_dvd_lhs {m e : ℕ} {P : Finset ℕ}
     (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
-    {q : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hq3 : q ≠ 3)
-    (hd : q ∣ (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1)) :
+    {q : ℕ} (hq : q.Prime) (hq2 : q ≠ 2)
+    (hd : q ∣ (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1)) (hq3 : q ≠ 3 := by decide) :
     q ∈ P := by
   rw [E] at hd
   have hc2 : Nat.Coprime q (2 ^ (m + 1)) :=
@@ -218,7 +218,7 @@ private lemma not_sq_dvd_lhs {m e : ℕ} {P : Finset ℕ}
     {q : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hq3 : q ≠ 3)
     (hsq : q * q ∣ (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1)) :
     False := by
-  have hqP : q ∈ P := prime_mem_of_dvd_lhs hP E hq hq2 hq3 ((dvd_mul_right q q).trans hsq)
+  have hqP : q ∈ P := prime_mem_of_dvd_lhs hP E hq hq2 ((dvd_mul_right q q).trans hsq) hq3
   rw [E] at hsq
   have hc2 : Nat.Coprime (q * q) (2 ^ (m + 1)) :=
     ((hq.coprime_iff_not_dvd.mpr fun h => hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)).mul_left
@@ -268,19 +268,14 @@ private lemma pair_dvd_prod {P : Finset ℕ} {a b : ℕ} (ha : a ∈ P) (hb : b 
   rw [← h1]
   exact Finset.prod_dvd_prod_of_subset _ P (fun p => p + 1) hsub
 
-
 private def q20 : ℕ := 10272247
 private def f19 : List (ℕ × ℕ) := [(2, 1), (3, 1), (83, 1), (20627, 1)]
 private lemma r20 : Nat.Prime q20 := by
-  refine prime_of_pocklington q20 3 f19 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q20 3 f19 ?_
+    ?_
   · intro qe h
     simp only [f19, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f19, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl <;> decide +kernel
@@ -288,8 +283,8 @@ private lemma r20 : Nat.Prime q20 := by
 private def q19 : ℕ := 41088989
 private def f20 : List (ℕ × ℕ) := [(2, 2), (10272247, 1)]
 private lemma r21 : Nat.Prime q19 := by
-  refine prime_of_pocklington q19 2 f20 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q19 2 f20 ?_
+    ?_
   · intro qe h
     simp only [f20, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl
@@ -302,8 +297,8 @@ private lemma r21 : Nat.Prime q19 := by
 private def q18 : ℕ := 23913791599
 private def f17 : List (ℕ × ℕ) := [(2, 1), (3, 1), (97, 1), (41088989, 1)]
 private lemma r18 : Nat.Prime q18 := by
-  refine prime_of_pocklington q18 3 f17 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q18 3 f17 ?_
+    ?_
   · intro qe h
     simp only [f17, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl
@@ -318,14 +313,11 @@ private lemma r18 : Nat.Prime q18 := by
 private def q17 : ℕ := 30003977429
 private def f18 : List (ℕ × ℕ) := [(2, 2), (107, 1), (1051, 1)]
 private lemma r17 : Nat.Prime q17 := by
-  refine prime_of_pocklington q17 2 f18 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q17 2 f18 ?_
+    ?_
   · intro qe h
     simp only [f18, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f18, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl <;> decide +kernel
@@ -333,16 +325,11 @@ private lemma r17 : Nat.Prime q17 := by
 private def q21 : ℕ := 11795239
 private def f21 : List (ℕ × ℕ) := [(2, 1), (3, 2), (7, 1), (13, 1), (19, 1)]
 private lemma r19 : Nat.Prime q21 := by
-  refine prime_of_pocklington q21 6 f21 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q21 6 f21 ?_
+    ?_
   · intro qe h
     simp only [f21, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f21, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
@@ -350,8 +337,8 @@ private lemma r19 : Nat.Prime q21 := by
 private def q12 : ℕ := 39654649898881
 private def f11 : List (ℕ × ℕ) := [(2, 7), (3, 1), (5, 1), (17, 1), (103, 1), (11795239, 1)]
 private lemma r11 : Nat.Prime q12 := by
-  refine prime_of_pocklington q12 11 f11 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q12 11 f11 ?_
+    ?_
   · intro qe h
     simp only [f11, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl
@@ -368,8 +355,8 @@ private lemma r11 : Nat.Prime q12 := by
 private def q6 : ℕ := 406910649418155548474076559
 private def f6 : List (ℕ × ℕ) := [(2, 1), (3, 2), (19, 1), (30003977429, 1), (39654649898881, 1)]
 private lemma r6 : Nat.Prime q6 := by
-  refine prime_of_pocklington q6 3 f6 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q6 3 f6 ?_
+    ?_
   · intro qe h
     simp only [f6, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl
@@ -385,8 +372,8 @@ private lemma r6 : Nat.Prime q6 := by
 private def q2 : ℕ := 1035817877926014488587133818491976759389034764353
 private def f2 : List (ℕ × ℕ) := [(2, 6), (23, 1), (29, 1), (61, 1), (40879, 1), (23913791599, 1), (406910649418155548474076559, 1)]
 private lemma r2 : Nat.Prime q2 := by
-  refine prime_of_pocklington q2 3 f2 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q2 3 f2 ?_
+    ?_
   · intro qe h
     simp only [f2, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -404,15 +391,11 @@ private lemma r2 : Nat.Prime q2 := by
 private def q11 : ℕ := 29039512946627
 private def f12 : List (ℕ × ℕ) := [(2, 1), (7, 1), (13, 2), (7043, 1)]
 private lemma r12 : Nat.Prime q11 := by
-  refine prime_of_pocklington q11 2 f12 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q11 2 f12 ?_
+    ?_
   · intro qe h
     simp only [f12, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f12, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl <;> decide +kernel
@@ -420,16 +403,11 @@ private lemma r12 : Nat.Prime q11 := by
 private def q8 : ℕ := 34905874893880942231853
 private def f8 : List (ℕ × ℕ) := [(2, 2), (11, 1), (13, 1), (20327, 1), (22739, 1)]
 private lemma r8 : Nat.Prime q8 := by
-  refine prime_of_pocklington q8 2 f8 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q8 2 f8 ?_
+    ?_
   · intro qe h
     simp only [f8, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f8, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
@@ -437,8 +415,8 @@ private lemma r8 : Nat.Prime q8 := by
 private def q5 : ℕ := 981624360245576690649742817048370330199387
 private def f5 : List (ℕ × ℕ) := [(2, 1), (3, 1), (103, 1), (1567, 1), (29039512946627, 1), (34905874893880942231853, 1)]
 private lemma r5 : Nat.Prime q5 := by
-  refine prime_of_pocklington q5 2 f5 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q5 2 f5 ?_
+    ?_
   · intro qe h
     simp only [f5, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl
@@ -455,8 +433,8 @@ private lemma r5 : Nat.Prime q5 := by
 private def q4 : ℕ := 151170151477818810360060393825449030850705599
 private def f4 : List (ℕ × ℕ) := [(2, 1), (7, 1), (11, 1), (981624360245576690649742817048370330199387, 1)]
 private lemma r4 : Nat.Prime q4 := by
-  refine prime_of_pocklington q4 11 f4 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q4 11 f4 ?_
+    ?_
   · intro qe h
     simp only [f4, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl
@@ -471,8 +449,8 @@ private lemma r4 : Nat.Prime q4 := by
 private def q3 : ℕ := 172636312987669081431188969748662793231505794059
 private def f3 : List (ℕ × ℕ) := [(2, 1), (571, 1), (151170151477818810360060393825449030850705599, 1)]
 private lemma r3 : Nat.Prime q3 := by
-  refine prime_of_pocklington q3 2 f3 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q3 2 f3 ?_
+    ?_
   · intro qe h
     simp only [f3, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl
@@ -486,14 +464,11 @@ private lemma r3 : Nat.Prime q3 := by
 private def q22 : ℕ := 2030299
 private def f23 : List (ℕ × ℕ) := [(2, 1), (3, 1), (338383, 1)]
 private lemma r22 : Nat.Prime q22 := by
-  refine prime_of_pocklington q22 2 f23 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q22 2 f23 ?_
+    ?_
   · intro qe h
     simp only [f23, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f23, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl <;> decide +kernel
@@ -501,15 +476,11 @@ private lemma r22 : Nat.Prime q22 := by
 private def q14 : ℕ := 128729044789
 private def f15 : List (ℕ × ℕ) := [(2, 2), (3, 1), (43, 1), (1723, 1)]
 private lemma r14 : Nat.Prime q14 := by
-  refine prime_of_pocklington q14 2 f15 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q14 2 f15 ?_
+    ?_
   · intro qe h
     simp only [f15, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f15, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl <;> decide +kernel
@@ -517,8 +488,8 @@ private lemma r14 : Nat.Prime q14 := by
 private def q13 : ℕ := 1544748537469
 private def f13 : List (ℕ × ℕ) := [(2, 2), (3, 1), (128729044789, 1)]
 private lemma r13 : Nat.Prime q13 := by
-  refine prime_of_pocklington q13 2 f13 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q13 2 f13 ?_
+    ?_
   · intro qe h
     simp only [f13, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl
@@ -532,15 +503,11 @@ private lemma r13 : Nat.Prime q13 := by
 private def q15 : ℕ := 397523845063
 private def f16 : List (ℕ × ℕ) := [(2, 1), (3, 2), (173, 1), (521, 1)]
 private lemma r16 : Nat.Prime q15 := by
-  refine prime_of_pocklington q15 5 f16 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q15 5 f16 ?_
+    ?_
   · intro qe h
     simp only [f16, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f16, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl <;> decide +kernel
@@ -548,8 +515,8 @@ private lemma r16 : Nat.Prime q15 := by
 private def q9 : ℕ := 50781286063727873
 private def f9 : List (ℕ × ℕ) := [(2, 8), (499, 1), (397523845063, 1)]
 private lemma r9 : Nat.Prime q9 := by
-  refine prime_of_pocklington q9 3 f9 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q9 3 f9 ?_
+    ?_
   · intro qe h
     simp only [f9, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl
@@ -563,14 +530,11 @@ private lemma r9 : Nat.Prime q9 := by
 private def q23 : ℕ := 2628107
 private def f22 : List (ℕ × ℕ) := [(2, 1), (13, 1), (101081, 1)]
 private lemma r23 : Nat.Prime q23 := by
-  refine prime_of_pocklington q23 2 f22 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q23 2 f22 ?_
+    ?_
   · intro qe h
     simp only [f22, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [f22, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl <;> decide +kernel
@@ -578,8 +542,8 @@ private lemma r23 : Nat.Prime q23 := by
 private def q16 : ℕ := 159342127411
 private def f14 : List (ℕ × ℕ) := [(2, 1), (3, 1), (5, 1), (43, 1), (47, 1), (2628107, 1)]
 private lemma r15 : Nat.Prime q16 := by
-  refine prime_of_pocklington q16 2 f14 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q16 2 f14 ?_
+    ?_
   · intro qe h
     simp only [f14, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl
@@ -596,8 +560,8 @@ private lemma r15 : Nat.Prime q16 := by
 private def q10 : ℕ := 439465587399539
 private def f10 : List (ℕ × ℕ) := [(2, 1), (7, 1), (197, 1), (159342127411, 1)]
 private lemma r10 : Nat.Prime q10 := by
-  refine prime_of_pocklington q10 6 f10 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q10 6 f10 ?_
+    ?_
   · intro qe h
     simp only [f10, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl
@@ -612,8 +576,8 @@ private lemma r10 : Nat.Prime q10 := by
 private def q7 : ℕ := 1051271418580174672049443
 private def f7 : List (ℕ × ℕ) := [(2, 1), (3, 1), (7, 1), (13, 1), (1373, 1), (3191, 1), (439465587399539, 1)]
 private lemma r7 : Nat.Prime q7 := by
-  refine prime_of_pocklington q7 2 f7 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q7 2 f7 ?_
+    ?_
   · intro qe h
     simp only [f7, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -631,8 +595,8 @@ private lemma r7 : Nat.Prime q7 := by
 private def q1 : ℕ := 3002073757428777382273857922385512797763792723266417656025021527116989779952950182556537541850817
 private def f1 : List (ℕ × ℕ) := [(2, 6), (61, 1), (10559, 1), (66949, 1), (2030299, 1), (1544748537469, 1), (50781286063727873, 1), (1051271418580174672049443, 1)]
 private lemma r1 : Nat.Prime q1 := by
-  refine prime_of_pocklington q1 3 f1 (by decide) ?_ (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) ?_
+  refine prime_of_pocklington q1 3 f1 ?_
+    ?_
   · intro qe h
     simp only [f1, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -657,17 +621,17 @@ private lemma refute_488 {n e : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   set m := padicValNat 2 n
   have h2m : 2 ^ 488 + 1 ∣ 2 ^ m + 1 := two_pow_add_one_dvd_of_mod hmod
   have hmem_succ : ∀ {p q : ℕ}, p ∈ P → q.Prime → q ≠ 2 → q ≠ 3 → q ∣ p + 1 → q ∈ P :=
-    fun hpP hq hq2 hq3 hqp => prime_mem_of_dvd_lhs hP E hq hq2 hq3
-      ((hqp.trans (Finset.dvd_prod_of_mem (fun r => r + 1) hpP)).trans (dvd_mul_left _ _))
+    fun hpP hq hq2 hq3 hqp => prime_mem_of_dvd_lhs hP E hq hq2
+      ((hqp.trans (Finset.dvd_prod_of_mem (fun r => r + 1) hpP)).trans (dvd_mul_left _ _)) hq3
   have hp49_dvd : q2 ∣ 2 ^ 488 + 1 :=
-    dvd_two_pow_add_one_of_powMod (by decide) (by decide +kernel)
+    dvd_two_pow_add_one_of_powMod
   have hp97_dvd : q1 ∣ 2 ^ 488 + 1 :=
-    dvd_two_pow_add_one_of_powMod (by decide) (by decide +kernel)
+    dvd_two_pow_add_one_of_powMod
   have hp49_P : q2 ∈ P :=
-    prime_mem_of_dvd_lhs hP E r2 (by decide) (by decide)
+    prime_mem_of_dvd_lhs hP E r2 (by decide)
       (((hp49_dvd.trans h2m).trans (dvd_mul_right _ _)).trans (dvd_mul_right _ _))
   have hp97_P : q1 ∈ P :=
-    prime_mem_of_dvd_lhs hP E r1 (by decide) (by decide)
+    prime_mem_of_dvd_lhs hP E r1 (by decide)
       (((hp97_dvd.trans h2m).trans (dvd_mul_right _ _)).trans (dvd_mul_right _ _))
   have hp48_P : q3 ∈ P :=
     hmem_succ hp49_P r3 (by decide) (by decide) (by decide +kernel)

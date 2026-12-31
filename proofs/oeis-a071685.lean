@@ -44,14 +44,8 @@ private lemma carry_bound (k left right : ℤ) (word : List ℕ)
   unfold Carry at h
   unfold Bounded at hl ⊢
   constructor
-  · by_contra! hneg
-    have hsmall := mul_le_mul_of_nonneg_right (show right ≤ -10 by omega) hp.le
-    have hmul := mul_le_mul_of_nonneg_right hk.2 hv0
-    linarith only [h, hsmall, hmul, hl.1, hr0, show value word ≤ 10^word.length-1 by omega, hp]
-  · by_contra! hpos
-    have hbig := mul_le_mul_of_nonneg_right (show 1 ≤ right by omega) hp.le
-    have hmul : 0 ≤ k * value word := mul_nonneg (by omega) hv0
-    linarith only [h,hbig,hmul,hl.2,hr]
+  · nlinarith
+  · nlinarith
 
 private lemma peel (k left right : ℤ) (x y : ℕ) (word : List ℕ)
     (hk : 2 ≤ k ∧ k ≤ 9) (hl : Bounded left) (hx : x < 10) (hy : y < 10)
@@ -185,17 +179,13 @@ private lemma endings_of_word (word : List ℕ) (good : ∀ d ∈ word, d < 10)
   cases word using List.bidirectionalRec with
   | nil => simp at ha
   | singleton d =>
-      have hdp : 0 < d := by simpa using (Option.some.inj ha ▸ hapos)
+      have hdp : 0 < d := by grind
       simp [Carry,value] at carry
       have hmul := mul_le_mul_of_nonneg_right hk.1 (Int.natCast_nonneg d)
       omega
   | cons_append x mid y =>
-      have hx0 : 0 < x := by
-        have hd : x = a := by simpa using ha
-        omega
-      have hy0 : 0 < y := by
-        have hd : y = b := by simpa [List.getLast?_cons, List.getLast?_concat] using hb
-        omega
+      have hx0 : 0 < x := by grind
+      have hy0 : 0 < y := by grind
       have hx : x < 10 := good x (by simp)
       have hy : y < 10 := good y (by simp)
       have hm : ∀ d ∈ mid, d < 10 := fun d hd => good d (by simp [hd])
@@ -228,7 +218,7 @@ private lemma endings_of_word (word : List ℕ) (good : ∀ d ∈ word, d < 10)
           · rw [show (x :: ((u :: (core ++ [v])) ++ [y])).reverse =
                   y :: v :: (core.reverse ++ [u,x]) by simp [List.reverse_append, List.append_assoc],
                 mod_two y v _ hy hv]
-            simpa only [hys,hvs] using large
+            grind
 
 private lemma length_bound (w : List ℕ) (h : w.getLast? ≠ some 0) (ne : w ≠ []) :
     (10:ℕ)^w.length ≤ 10 * Nat.ofDigits 10 w := by
@@ -244,19 +234,16 @@ private lemma word_multiple (w : List ℕ) (good : ∀ d ∈ w, d < 10) (ends : 
   have hw : w ≠ [] := by intro eq; simp [eq] at hx
   have hwrev : w.reverse ≠ [] := by simpa using hw
   have last : w.getLast? ≠ some 0 := by rw [hy]; simp [hyp.ne']
-  have revlast : w.reverse.getLast? ≠ some 0 := by rw [List.getLast?_reverse,hx]; simp [hxp.ne']
+  have revlast : w.reverse.getLast? ≠ some 0 := by grind
   have low := length_bound w last hw
   have lowRev := length_bound w.reverse revlast hwrev
   rw [List.length_reverse] at lowRev
   have highRev := Nat.ofDigits_lt_base_pow_length (by decide : 1 < 10) (show ∀ d ∈ w.reverse, d < 10 by simpa using good)
   rw [List.length_reverse] at highRev
   have powpos : 0 < (10:ℕ)^w.length := by positivity
-  have hpos : k ≠ 0 := by intro eq; rw [eq,zero_mul] at multiple; omega
+  have hpos : k ≠ 0 := by grind
   have hkLo : 2 ≤ k := by omega
-  have hkHi : k ≤ 9 := by
-    by_contra! h
-    have hp := Nat.mul_le_mul_right (Nat.ofDigits 10 w) (show 10 ≤ k by omega)
-    omega
+  have hkHi : k ≤ 9 := by nlinarith
   have eq : value w.reverse = (k:ℤ) * value w := by
     unfold value
     exact_mod_cast multiple
@@ -271,12 +258,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a071685.main := by
   obtain ⟨pos, neq, nondiv, orient⟩ := hn
   let w := Nat.digits 10 n
   have good : ∀ d ∈ w, d < 10 := fun d hd => Nat.digits_lt_base (by decide) hd
-  have head : w.head? = some (n%10) := by
-    unfold w
-    rw [Nat.digits_def' (by decide : 1<10) pos]
-    rfl
-  have hhead : 0 < n%10 := by
-    exact Nat.pos_of_ne_zero (fun h => nondiv (Nat.dvd_iff_mod_eq_zero.mpr h))
+  have head : w.head? = some (n%10) := by aesop
+  have hhead : 0 < n%10 := by omega
   have ne : w ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr pos.ne'
   have last : w.getLast? = some (w.getLast ne) := List.getLast?_eq_some_getLast ne
   have hlast : 0 < w.getLast ne := Nat.pos_of_ne_zero (Nat.getLast_digit_ne_zero 10 pos.ne')
@@ -284,11 +267,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a071685.main := by
   have revval : Nat.ofDigits 10 w.reverse = R n := rfl
   rcases orient with ⟨k,hk⟩ | ⟨k,hk⟩
   · have nontrivial : k ≠ 1 := fun h => neq (by simpa [h] using hk)
-    have mult : Nat.ofDigits 10 w.reverse = k*Nat.ofDigits 10 w := by simpa [val,revval,mul_comm] using hk
+    have mult : Nat.ofDigits 10 w.reverse = k*Nat.ofDigits 10 w := by grind
     simpa [val,endings] using (word_multiple w good ⟨_,_,head,hhead,last,hlast⟩ k nontrivial mult).1
   · have nontrivial : k ≠ 1 := fun h => neq (by simpa [h] using hk.symm)
-    have mult : Nat.ofDigits 10 w.reverse.reverse = k*Nat.ofDigits 10 w.reverse := by
-      simpa [val,revval,mul_comm] using hk
+    have mult : Nat.ofDigits 10 w.reverse.reverse = k*Nat.ofDigits 10 w.reverse := by grind
     have ends : EndsNonzero w.reverse := ⟨_,_,by simpa using last,hlast,by simpa using head,hhead⟩
     have h := (word_multiple w.reverse (by simpa using good) ends k nontrivial mult).2
     simpa [val,endings] using h

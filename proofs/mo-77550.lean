@@ -48,6 +48,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_77550.main := by
             split_ifs at q ⊢ <;> simp only [map_sub, map_zero] at q <;> linear_combination -q
         simpa [hc, he, hl, pre, act, a] using aux s [] (by simpa using hs)
   constructor
-  · intro l
-    simpa [eig, invariant, Matrix.diagonal_apply] using hP l
-  · simp only [map_sum, map_smul, smul_eq_mul, ← calcWord _ _ List.length_ofFn]
+  · tauto
+  · simp_all

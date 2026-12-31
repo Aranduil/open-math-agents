@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a237819_R1_H2_R1_H2_R1_H2_R1_H2_R1
 
 -- Step oeis-a237819.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1
 -- Credit: @oneski
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/70ea347f41b26c96efffb695162b58f1d69943df/proofs/oeis-a237819.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
 
 /-!
 A Sophie Germain prime above q bounds r by consecutiveness. The resulting
@@ -12,23 +13,11 @@ of a block works throughout it, since 539 + 31 ≤ 2q.
 set_option maxRecDepth 8000 in
 private theorem nextSG (q : ℕ) (lo : 300 < q) (hi : q ≤ 600) :
     ∃ t : ℕ, q < t ∧ t.Prime ∧ (2*t+1).Prime ∧ t^2 ≤ q^2 + 92568 := by
-  by_cases h359 : q < 359
-  · have hs := Nat.pow_le_pow_left (show 301 ≤ q by omega) 2
-    exact ⟨359, by omega, by decide +kernel, by decide +kernel, by omega⟩
   by_cases h419 : q < 419
-  · have hs := Nat.pow_le_pow_left (show 359 ≤ q by omega) 2
+  · have hs := Nat.pow_le_pow_left (show 301 ≤ q by omega) 2
     exact ⟨419, by omega, by decide +kernel, by decide +kernel, by omega⟩
-  by_cases h431 : q < 431
-  · have hs := Nat.pow_le_pow_left (show 419 ≤ q by omega) 2
-    exact ⟨431, by omega, by decide +kernel, by decide +kernel, by omega⟩
-  by_cases h443 : q < 443
-  · have hs := Nat.pow_le_pow_left (show 431 ≤ q by omega) 2
-    exact ⟨443, by omega, by decide +kernel, by decide +kernel, by omega⟩
-  by_cases h491 : q < 491
-  · have hs := Nat.pow_le_pow_left (show 443 ≤ q by omega) 2
-    exact ⟨491, by omega, by decide +kernel, by decide +kernel, by omega⟩
   by_cases h509 : q < 509
-  · have hs := Nat.pow_le_pow_left (show 491 ≤ q by omega) 2
+  · have hs := Nat.pow_le_pow_left (show 419 ≤ q by omega) 2
     exact ⟨509, by omega, by decide +kernel, by decide +kernel, by omega⟩
   by_cases h593 : q < 593
   · have hs := Nat.pow_le_pow_left (show 509 ≤ q by omega) 2

@@ -6,34 +6,14 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H1_R3
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H1_R3.H1 := by
   classical
-  intro τ hτ S T hTS F hT h
-  choose A hA using h
-  refine ⟨T.attach.biUnion (fun p => (A p.1 p.2).image (fun L => (p.1, L))), ?_, ?_⟩
-  · have hcard : (T.attach.biUnion (fun p => (A p.1 p.2).image (fun L => (p.1, L)))).card =
-        ∑ p ∈ T.attach, (A p.1 p.2).card := by
-      rw [Finset.card_biUnion]
-      · exact Finset.sum_congr rfl (fun p _ =>
-          Finset.card_image_of_injective _ (fun a b hab => (Prod.mk.inj hab).2))
-      · intro p _ q _ hpq
-        refine Finset.disjoint_left.mpr ?_
-        intro e he he'
-        rw [Finset.mem_image] at he he'
-        obtain ⟨L, _, rfl⟩ := he
-        obtain ⟨L', _, h'⟩ := he'
-        exact hpq (Subtype.ext (Prod.mk.inj h').1.symm)
-    rw [hcard]
-    push_cast
-    have hsum : (T.card : ℝ) * (τ * S.card) ≤ ∑ p ∈ T.attach, ((A p.1 p.2).card : ℝ) := by
-      have h1 := Finset.card_nsmul_le_sum T.attach (fun p => ((A p.1 p.2).card : ℝ))
-        (τ * S.card) (fun p _ => (hA p.1 p.2).1)
-      simpa using h1
-    have h0 : 0 ≤ τ * (S.card : ℝ) := by positivity
-    nlinarith [mul_le_mul_of_nonneg_right hT h0]
-  · intro e he
-    rw [Finset.mem_biUnion] at he
-    obtain ⟨p, _, he⟩ := he
-    rw [Finset.mem_image] at he
-    obtain ⟨L, hL, rfl⟩ := he
-    obtain ⟨_, h2⟩ := hA p.1 p.2
-    obtain ⟨h3, h4, h5⟩ := h2 L hL
-    exact ⟨p.2, h3, h4, h5⟩
+  intro τ hτ S T _ F hT h
+  choose! A hA using h
+  refine ⟨(T.sigma A).map (Equiv.sigmaEquivProd _ _).toEmbedding, ?_, fun e he => ?_⟩
+  · rw [Finset.card_map, Finset.card_sigma, Nat.cast_sum]
+    calc τ ^ 2 * (S.card : ℝ) ^ 2 = τ * S.card * (τ * S.card) := by ring
+      _ ≤ T.card * (τ * S.card) := by gcongr
+      _ = T.card • (τ * S.card) := (nsmul_eq_mul _ _).symm
+      _ ≤ _ := Finset.card_nsmul_le_sum _ _ _ fun p hp => (hA p hp).1
+  · obtain ⟨⟨p, L⟩, hx, rfl⟩ := Finset.mem_map.1 he
+    obtain ⟨hp, hL⟩ := Finset.mem_sigma.1 hx
+    exact ⟨hp, (hA p hp).2 L hL⟩

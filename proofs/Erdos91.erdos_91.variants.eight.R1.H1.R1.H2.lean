@@ -9,13 +9,10 @@ line perpendicular to the difference of the centres. A line through a point
 of a circle contains at most one further point of that circle.
 -/
 
-namespace OMA.TwoCircles
-
 open EuclideanGeometry InnerProductSpace Finset
 
-theorem solution (p q : ℝ²) (r d : ℝ) (hne : p ≠ q) (W : Finset ℝ²)
-    (hW : ∀ w ∈ W, dist p w = r ∧ dist q w = d) :
-    W.card ≤ 2 := by
+theorem OMA.solution : OMA.R_Erdos91_erdos_91_variants_eight_R1_H1_R1.H2 := by
+  intro p q r d hne W hW
   classical
   by_cases hn : W.Nonempty
   swap
@@ -57,8 +54,3 @@ theorem solution (p q : ℝ²) (r d : ℝ) (hne : p ≠ q) (W : Finset ℝ²)
     have h := (Sphere.eq_or_eq_secondInter_of_mem_mk'_span_singleton_iff_mem (hs a ha) hLine).mpr (hs x hx)
     exact mem_insert.mpr (h.imp_right mem_singleton.mpr)
   exact (card_le_card hSub).trans card_le_two
-
-end OMA.TwoCircles
-
-theorem OMA.solution : OMA.R_Erdos91_erdos_91_variants_eight_R1_H1_R1.H2 :=
-  OMA.TwoCircles.solution

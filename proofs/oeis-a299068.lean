@@ -18,11 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a299068.main := by
     rw [show n ^ 2 - 1 = m * (n + 1) by rw [hm]; exact Nat.sub_eq_of_eq_add (by ring)]
     dsimp [N, T]
     ring
-  have pos : N ≠ 0 := by
-    have hmpos : 0 < m := by omega
-    have hnpos : 0 < n := by omega
-    dsimp [N, T]
-    positivity
+  have pos : N ≠ 0 := by aesop
   have six : 6 ∣ T := by
     simpa [T, hm, Nat.ascFactorial_succ, Nat.factorial_succ, mul_comm, mul_left_comm,
       mul_assoc] using Nat.factorial_dvd_ascFactorial m 3
@@ -35,8 +31,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a299068.main := by
   have mid : n*n ∣ N := ⟨m*(n+1), by dsimp [N,T]; ring⟩
   have hi : n*(n+1) ∣ N := ⟨m*n, by dsimp [N,T]; ring⟩
   obtain ⟨b, hb⟩ : 2 ∣ m*n := hm ▸ m.two_dvd_mul_add_one
-  have hu : n*(n+1) = 2*(b+n) := by nlinarith [congrArg (· * n) hm]
-  have bg : 3*n < b := by nlinarith [Nat.mul_le_mul_right n (show 7 ≤ m by omega)]
+  have hu : n*(n+1) = 2*(b+n) := by grind
+  have bg : 3*n < b := by nlinarith
   obtain ⟨x, hx, dx, ex⟩ : ∃ x, (1 < x ∧ x < n ∨ 2*n < x ∧ x < b) ∧ x ∣ N ∧ x+n ∣ N := by
     rcases Nat.even_or_odd' n with ⟨k, hk | hk⟩
     · exact ⟨k, Or.inl ⟨by omega, by omega⟩, (show k ∣ n from ⟨2, by omega⟩).trans d1,

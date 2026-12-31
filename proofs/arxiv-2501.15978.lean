@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2501_15978
-import Mathlib
 
 open OMA.S_arxiv_2501_15978
 open Equiv
@@ -51,11 +50,7 @@ lemma sign_inv {n : ℕ} (σ : Equiv.Perm (Fin n)) (h : σ * σ = 1) :
   rw [Perm.sign_of_pow_two_eq_one h2, Perm.card_fixedPoints, Perm.sum_cycleType, Fintype.card_fin,
     Nat.sub_sub_self (by simpa using σ.support.card_le_univ)]
 
-theorem X_main : ∀ (n : ℕ) (τR τG τB : Equiv.Perm (Fin n)),
-    τR * τR = 1 → τG * τG = 1 → τB * τB = 1 →
-    (∀ i j : Fin n, ∃ g ∈ Subgroup.closure ({τR, τG, τB} : Set (Equiv.Perm (Fin n))), g i = j) →
-    3 * (n : ℤ) - (k τR τG τB : ℤ) ≡ 2 * ∑ i ∈ Finset.Icc 1 n, (mu τR τG τB (2 * i) : ℤ)
-      [ZMOD 4] := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2501_15978.main := by
   intro n R G B hR hG hB _
   set P := R * G * B
   have hct : ∀ a ∈ P.partition.parts, 1 ≤ a ∧ a ≤ 2 * n := by
@@ -107,6 +102,3 @@ theorem X_main : ∀ (n : ℕ) (τR τG τB : Equiv.Perm (Fin n)),
   have : ((P.cycleType.filter Even).card : ℤ) % 2 = ((mR + mG + mB : ℕ) : ℤ) % 2 := by
     exact_mod_cast hpar
   omega
-
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2501_15978.main := X_main

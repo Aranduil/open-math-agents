@@ -76,7 +76,7 @@ private theorem diff_scalar_divisible {A : Type u} [Ring A] (c : A)
   · simp [differential, f]
   · change differential (scalar c) 1 v = (2 : ℤ) • (hc (v 0)).choose
     rw [diff_scalar_one]
-    exact (hc (v 0)).choose_spec
+    grind
   · change differential (scalar c) (n + 2) v = (2 : ℤ) • (0 : A)
     rw [diff_scalar_many, smul_zero]
 
@@ -95,8 +95,7 @@ private theorem vanish_of_smul {M : Type u} [AddCommGroup M]
     T (Function.update x i ((2 : ℤ) • z)) = 0 := by
   rw [T.map_update_smul]
   let y := Function.update x i z
-  have hy : (2 : ℤ) • y j = 0 := by
-    simpa only [y, Function.update_of_ne (Ne.symm hij)] using h
+  have hy : (2 : ℤ) • y j = 0 := by grind
   have hmap := T.map_update_smul y j (2 : ℤ) (y j)
   rw [hy, T.map_update_zero, Function.update_eq_self] at hmap
   exact hmap.symm
@@ -203,17 +202,8 @@ private instance : Ring CounterRing :=
 private def leftGenerator : CounterRing := (0, 1, 0)
 private def rightGenerator : CounterRing := (0, 0, 1)
 
-private theorem twice_left : (2 : ℤ) • leftGenerator = 0 := by decide
-private theorem twice_right : (2 : ℤ) • rightGenerator = 0 := by decide
 private theorem noncommuting : rightGenerator * leftGenerator ≠ leftGenerator * rightGenerator :=
   by decide
-private theorem left_commutator :
-    ∀ z : CounterRing, ∃ t : CounterRing,
-      z * leftGenerator - leftGenerator * z = (2 : ℤ) • t := by decide
-private theorem right_commutator :
-    ∀ z : CounterRing, ∃ t : CounterRing,
-      z * rightGenerator - rightGenerator * z = (2 : ℤ) • t := by decide
-
 end DeligneDisproof
 
 open DeligneDisproof in
@@ -223,13 +213,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_wp_deligne_s_conjecture_on_hochschild
   let a : A := ULift.up leftGenerator
   let b : A := ULift.up rightGenerator
   refine no_action (action A) (haction A) a b ?_ ?_ ?_ ?_ ?_
-  · exact congrArg ULift.up twice_left
-  · exact congrArg ULift.up twice_right
-  · intro z
-    obtain ⟨t, ht⟩ := left_commutator z.down
-    exact ⟨ULift.up t, congrArg ULift.up ht⟩
-  · intro z
-    obtain ⟨t, ht⟩ := right_commutator z.down
-    exact ⟨ULift.up t, congrArg ULift.up ht⟩
+  · aesop
+  · aesop
+  · decide
+  · decide
   · intro h
     exact noncommuting (congrArg ULift.down h)

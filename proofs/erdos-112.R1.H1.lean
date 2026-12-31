@@ -1,5 +1,6 @@
 import OMAReductions.R_erdos_112_R1
 import Mathlib
+open Finset
 
 /-!
 # Erdős Problem 112: the recorded upper bounds
@@ -52,7 +53,7 @@ theorem Indep.mono {V : Type} {G : Digraph V} {T U : Finset V} (h : Indep G U) (
 
 theorem Q_base (n : ℕ) : Q n 1 1 := by
   intro V G S hS
-  obtain ⟨x, hx⟩ := Finset.card_pos.mp hS
+  obtain ⟨x, hx⟩ := card_pos.mp hS
   exact Or.inr ⟨[x], rfl, List.nodup_singleton x, List.pairwise_singleton _ _, by simpa using hx⟩
 
 /-- The Erdős–Rado step. -/
@@ -61,59 +62,59 @@ theorem Q_step {n m N : ℕ} (h : Q n m N) :
   classical
   intro V G S hS
   -- a maximum independent subset of S
-  obtain ⟨I, hI, hmax⟩ := Finset.exists_max_image (S.powerset.filter (fun T => Indep G T))
-    Finset.card ⟨∅, by
-      rw [Finset.mem_filter, Finset.mem_powerset]
-      exact ⟨Finset.empty_subset _, fun u hu => absurd hu (Finset.notMem_empty u)⟩⟩
-  rw [Finset.mem_filter, Finset.mem_powerset] at hI
+  obtain ⟨I, hI, hmax⟩ := exists_max_image (S.powerset.filter (fun T => Indep G T))
+    card ⟨∅, by
+      rw [mem_filter, mem_powerset]
+      exact ⟨empty_subset _, fun u hu => absurd hu (notMem_empty u)⟩⟩
+  rw [mem_filter, mem_powerset] at hI
   obtain ⟨hIS, hIind⟩ := hI
   by_cases hIc : n ≤ I.card
-  · obtain ⟨T, hTI, hTc⟩ := Finset.exists_subset_card_eq hIc
+  · obtain ⟨T, hTI, hTc⟩ := exists_subset_card_eq hIc
     exact Or.inl ⟨T, hTI.trans hIS, hTc, hIind.mono hTI⟩
   -- every w in S \ I is joined to some v in I
   have hcover : ∀ w ∈ S \ I, ∃ v ∈ I, G.Adj v w ∨ G.Adj w v := by
     intro w hw
-    rw [Finset.mem_sdiff] at hw
+    rw [mem_sdiff] at hw
     by_contra hcon
     have hind : Indep G (insert w I) := by
       intro a ha b hb hab
-      rcases Finset.mem_insert.mp ha with ha' | ha' <;>
-        rcases Finset.mem_insert.mp hb with hb' | hb'
+      rcases mem_insert.mp ha with ha' | ha' <;>
+        rcases mem_insert.mp hb with hb' | hb'
       · exact absurd (ha'.trans hb'.symm) hab
       · rw [ha']; exact fun hadj => hcon ⟨b, hb', Or.inr hadj⟩
       · rw [hb']; exact fun hadj => hcon ⟨a, ha', Or.inl hadj⟩
       · exact hIind a ha' b hb' hab
     have hmem : insert w I ∈ S.powerset.filter (fun T => Indep G T) := by
-      rw [Finset.mem_filter, Finset.mem_powerset]
-      exact ⟨Finset.insert_subset hw.1 hIS, hind⟩
+      rw [mem_filter, mem_powerset]
+      exact ⟨insert_subset hw.1 hIS, hind⟩
     have hle := hmax _ hmem
-    rw [Finset.card_insert_of_notMem hw.2] at hle
+    rw [card_insert_of_notMem hw.2] at hle
     omega
   by_cases hbig : ∃ v ∈ I, N ≤ ((S \ I).filter (fun w => G.Adj v w)).card ∨
       N ≤ ((S \ I).filter (fun w => G.Adj w v)).card
   · obtain ⟨v, hvI, hv | hv⟩ := hbig
     · rcases h V G _ hv with ⟨T, hTS, hTc, hTI⟩ | ⟨l, hl, hnd, hp, hmem⟩
-      · exact Or.inl ⟨T, hTS.trans ((Finset.filter_subset _ _).trans Finset.sdiff_subset),
+      · exact Or.inl ⟨T, hTS.trans ((filter_subset _ _).trans sdiff_subset),
           hTc, hTI⟩
       · refine Or.inr ⟨v :: l, by simp [hl], ?_, ?_, ?_⟩
         · rw [List.nodup_cons]
           refine ⟨fun hvl => ?_, hnd⟩
           have h1 := hmem v hvl
-          rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+          rw [mem_filter, mem_sdiff] at h1
           exact h1.1.2 hvI
         · rw [List.pairwise_cons]
           refine ⟨fun a ha => ?_, hp⟩
           have h1 := hmem a ha
-          rw [Finset.mem_filter] at h1
+          rw [mem_filter] at h1
           exact h1.2
         · intro x hx
           rcases List.mem_cons.mp hx with hx' | hx'
           · rw [hx']; exact hIS hvI
           · have h1 := hmem x hx'
-            rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+            rw [mem_filter, mem_sdiff] at h1
             exact h1.1.1
     · rcases h V G _ hv with ⟨T, hTS, hTc, hTI⟩ | ⟨l, hl, hnd, hp, hmem⟩
-      · exact Or.inl ⟨T, hTS.trans ((Finset.filter_subset _ _).trans Finset.sdiff_subset),
+      · exact Or.inl ⟨T, hTS.trans ((filter_subset _ _).trans sdiff_subset),
           hTc, hTI⟩
       · refine Or.inr ⟨l ++ [v], by simp [hl], ?_, ?_, ?_⟩
         · rw [List.nodup_append]
@@ -121,7 +122,7 @@ theorem Q_step {n m N : ℕ} (h : Q n m N) :
           intro a ha b hb hab
           rw [List.mem_singleton] at hb
           have h1 := hmem a ha
-          rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+          rw [mem_filter, mem_sdiff] at h1
           rw [hab, hb] at h1
           exact h1.1.2 hvI
         · rw [List.pairwise_append]
@@ -129,13 +130,13 @@ theorem Q_step {n m N : ℕ} (h : Q n m N) :
           intro a ha b hb
           rw [List.mem_singleton] at hb
           have h1 := hmem a ha
-          rw [Finset.mem_filter] at h1
+          rw [mem_filter] at h1
           rw [hb]
           exact h1.2
         · intro x hx
           rcases List.mem_append.mp hx with hx' | hx'
           · have h1 := hmem x hx'
-            rw [Finset.mem_filter, Finset.mem_sdiff] at h1
+            rw [mem_filter, mem_sdiff] at h1
             exact h1.1.1
           · rw [List.mem_singleton] at hx'
             rw [hx']; exact hIS hvI
@@ -144,29 +145,29 @@ theorem Q_step {n m N : ℕ} (h : Q n m N) :
         (S \ I).filter (fun w => G.Adj w v)) := by
       intro w hw
       obtain ⟨v, hvI, hadj⟩ := hcover w hw
-      rw [Finset.mem_biUnion]
+      rw [mem_biUnion]
       refine ⟨v, hvI, ?_⟩
-      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+      rw [mem_union, mem_filter, mem_filter]
       rcases hadj with h' | h'
       · exact Or.inl ⟨hw, h'⟩
       · exact Or.inr ⟨hw, h'⟩
     have h2 : (S \ I).card ≤ I.card * (2 * (N - 1)) := by
       calc (S \ I).card ≤ (I.biUnion (fun v => (S \ I).filter (fun w => G.Adj v w) ∪
-              (S \ I).filter (fun w => G.Adj w v))).card := Finset.card_le_card h1
+              (S \ I).filter (fun w => G.Adj w v))).card := card_le_card h1
         _ ≤ ∑ v ∈ I, ((S \ I).filter (fun w => G.Adj v w) ∪
-              (S \ I).filter (fun w => G.Adj w v)).card := Finset.card_biUnion_le
+              (S \ I).filter (fun w => G.Adj w v)).card := card_biUnion_le
         _ ≤ ∑ _v ∈ I, 2 * (N - 1) := by
-            apply Finset.sum_le_sum
+            apply sum_le_sum
             intro v hv
             have h3 : ¬ N ≤ ((S \ I).filter (fun w => G.Adj v w)).card :=
               fun hh => hbig ⟨v, hv, Or.inl hh⟩
             have h3' : ¬ N ≤ ((S \ I).filter (fun w => G.Adj w v)).card :=
               fun hh => hbig ⟨v, hv, Or.inr hh⟩
-            have h4 := Finset.card_union_le ((S \ I).filter (fun w => G.Adj v w))
+            have h4 := card_union_le ((S \ I).filter (fun w => G.Adj v w))
               ((S \ I).filter (fun w => G.Adj w v))
             omega
         _ = I.card * (2 * (N - 1)) := by simp
-    have h3 : S.card - I.card ≤ (S \ I).card := Finset.le_card_sdiff _ _
+    have h3 : S.card - I.card ≤ (S \ I).card := le_card_sdiff _ _
     have h4 : I.card * (2 * (N - 1)) ≤ (n - 1) * (2 * (N - 1)) :=
       Nat.mul_le_mul_right _ (by omega)
     have e : 2 * (n - 1) * (N - 1) = (n - 1) * (2 * (N - 1)) := by ring
@@ -178,23 +179,23 @@ theorem Q_three (n : ℕ) : Q n 3 (n ^ 2) := by
   induction n with
   | zero =>
     intro V G S _
-    exact Or.inl ⟨∅, Finset.empty_subset _, rfl, by intro u hu; simp at hu⟩
+    exact Or.inl ⟨∅, empty_subset _, rfl, by intro u hu; simp at hu⟩
   | succ n ih =>
     intro V G S hS
     have hpos : 0 < S.card := lt_of_lt_of_le (by positivity) hS
-    obtain ⟨v, hv⟩ := Finset.card_pos.mp hpos
+    obtain ⟨v, hv⟩ := card_pos.mp hpos
     set A := S.filter (fun a => a ≠ v ∧ G.Adj v a) with hA
     set B := S.filter (fun b => b ≠ v ∧ G.Adj b v) with hB
     by_cases h1 : ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ G.Adj a b
     · obtain ⟨a, ha, b, hb, hab, hadj⟩ := h1
-      simp only [hA, Finset.mem_filter] at ha hb
+      simp only [hA, mem_filter] at ha hb
       refine Or.inr ⟨[v, a, b], rfl, ?_, ?_, ?_⟩
       · simp [ha.2.1.symm, hb.2.1.symm, hab]
       · simp [ha.2.2, hb.2.2, hadj]
       · simp [hv, ha.1, hb.1]
     by_cases h2 : ∃ a ∈ B, ∃ b ∈ B, a ≠ b ∧ G.Adj a b
     · obtain ⟨a, ha, b, hb, hab, hadj⟩ := h2
-      simp only [hB, Finset.mem_filter] at ha hb
+      simp only [hB, mem_filter] at ha hb
       refine Or.inr ⟨[a, b, v], rfl, ?_, ?_, ?_⟩
       · simp [ha.2.1, hb.2.1, hab]
       · simp [ha.2.2, hb.2.2, hadj]
@@ -202,19 +203,19 @@ theorem Q_three (n : ℕ) : Q n 3 (n ^ 2) := by
     have hAI : Indep G A := fun a ha b hb hab hadj => h1 ⟨a, ha, b, hb, hab, hadj⟩
     have hBI : Indep G B := fun a ha b hb hab hadj => h2 ⟨a, ha, b, hb, hab, hadj⟩
     by_cases hAc : n + 1 ≤ A.card
-    · obtain ⟨T, hTA, hTc⟩ := Finset.exists_subset_card_eq hAc
-      exact Or.inl ⟨T, hTA.trans (Finset.filter_subset _ _), hTc, hAI.mono hTA⟩
+    · obtain ⟨T, hTA, hTc⟩ := exists_subset_card_eq hAc
+      exact Or.inl ⟨T, hTA.trans (filter_subset _ _), hTc, hAI.mono hTA⟩
     by_cases hBc : n + 1 ≤ B.card
-    · obtain ⟨T, hTB, hTc⟩ := Finset.exists_subset_card_eq hBc
-      exact Or.inl ⟨T, hTB.trans (Finset.filter_subset _ _), hTc, hBI.mono hTB⟩
+    · obtain ⟨T, hTB, hTc⟩ := exists_subset_card_eq hBc
+      exact Or.inl ⟨T, hTB.trans (filter_subset _ _), hTc, hBI.mono hTB⟩
     set R := S \ insert v (A ∪ B) with hR
-    have hRS : R ⊆ S := Finset.sdiff_subset
+    have hRS : R ⊆ S := sdiff_subset
     have hcard : n ^ 2 ≤ R.card := by
       have h3 : (insert v (A ∪ B)).card ≤ 1 + (A.card + B.card) := by
-        calc (insert v (A ∪ B)).card ≤ (A ∪ B).card + 1 := Finset.card_insert_le _ _
-          _ ≤ A.card + B.card + 1 := by gcongr; exact Finset.card_union_le _ _
+        calc (insert v (A ∪ B)).card ≤ (A ∪ B).card + 1 := card_insert_le _ _
+          _ ≤ A.card + B.card + 1 := by gcongr; exact card_union_le _ _
           _ = 1 + (A.card + B.card) := by ring
-      have h4 : S.card - (insert v (A ∪ B)).card ≤ R.card := Finset.le_card_sdiff _ _
+      have h4 : S.card - (insert v (A ∪ B)).card ≤ R.card := le_card_sdiff _ _
       have h5 : (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by ring
       omega
     rcases ih V G R hcard with ⟨T, hTR, hTc, hTI⟩ | ⟨l, hl, hnd, hp, hmem⟩
@@ -223,21 +224,21 @@ theorem Q_three (n : ℕ) : Q n 3 (n ^ 2) := by
         simp [hR] at this
       refine Or.inl ⟨insert v T, ?_, ?_, ?_⟩
       · intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hx
+        rcases mem_insert.mp hx with rfl | hx
         · exact hv
         · exact hRS (hTR hx)
-      · rw [Finset.card_insert_of_notMem hvT, hTc]
+      · rw [card_insert_of_notMem hvT, hTc]
       · have key : ∀ w ∈ T, ¬ G.Adj v w ∧ ¬ G.Adj w v := by
           intro w hw
           have hwR := hTR hw
           have hwS := hRS hwR
-          simp only [hR, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_union, hA, hB,
-            Finset.mem_filter, not_or, not_and] at hwR
+          simp only [hR, mem_sdiff, mem_insert, mem_union, hA, hB,
+            mem_filter, not_or, not_and] at hwR
           obtain ⟨-, hwv, hwA, hwB⟩ := hwR
           exact ⟨hwA hwS hwv, hwB hwS hwv⟩
         intro u hu w hw huw
-        rcases Finset.mem_insert.mp hu with hu' | hu' <;>
-          rcases Finset.mem_insert.mp hw with hw' | hw'
+        rcases mem_insert.mp hu with hu' | hu' <;>
+          rcases mem_insert.mp hw with hw' | hw'
         · exact absurd (hu'.trans hw'.symm) huw
         · rw [hu']; exact (key w hw').1
         · rw [hw']; exact (key u hu').2
@@ -247,7 +248,7 @@ theorem Q_three (n : ℕ) : Q n 3 (n ^ 2) := by
 /-- `Q n m N` gives the forcing property of the statement on `Fin N`. -/
 theorem Q_forces {n m N : ℕ} (h : Q n m N) : OMA.S_erdos_112.Forces n m N := by
   intro G
-  rcases h (Fin N) G Finset.univ (by simp) with ⟨T, -, hT, hI⟩ | ⟨l, hl, hnd, hp, -⟩
+  rcases h (Fin N) G univ (by simp) with ⟨T, -, hT, hI⟩ | ⟨l, hl, hnd, hp, -⟩
   · exact Or.inl ⟨T, hT, hI⟩
   · right
     subst hl

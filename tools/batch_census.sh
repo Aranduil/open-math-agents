@@ -551,6 +551,21 @@ def active_holds():
         if not os.path.getsize(path):
             return {}
         rev = git("rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        # The owner's release list (.github/merger-flag-release, tools/flagged_hold.sh): a pull request and head it
+        # releases at this same commit is no longer held by the merger, so its accept is a lost verdict like any other
+        # and is listed for its recheck. Asked of the merger's own parser (flaghold_released_set: the one reader of the
+        # list); any failure, no REPO or no list means nothing is released: every hold stays skipped as before.
+        released = set()
+        try:
+            listed = subprocess.run(
+                ["bash", "-c", 'source "$1" && flaghold_released_set "$2" "$3" "$4"', "census",
+                 os.path.join(sys.argv[4], "flagged_hold.sh"), os.environ["GITHUB_WORKSPACE"], rev, os.environ.get("REPO", "")],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+            if listed.returncode == 0:
+                released = {m.groups() for m in (re.fullmatch(r"([1-9][0-9]{0,8}) ([0-9a-f]{40}) ([A-Za-z0-9_.'-]+)", line)
+                                                  for line in listed.stdout.decode("ascii").split("\n")) if m}
+        except (OSError, subprocess.SubprocessError, ValueError):
+            released = set()
         proofs = set(git("ls-tree", "-z", "--name-only", rev + ":proofs").split(b"\0"))
         flagged = set()
         for name in ("open_review", "community_review"):
@@ -613,7 +628,7 @@ def active_holds():
                             raise
                         continue
                 if (problem in flagged and f"{problem}.lean".encode() not in proofs
-                        and not current_fault_receipt(key, stamp)):
+                        and (pr, head, problem) not in released and not current_fault_receipt(key, stamp)):
                     held[key] = stamp
         return held
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError):

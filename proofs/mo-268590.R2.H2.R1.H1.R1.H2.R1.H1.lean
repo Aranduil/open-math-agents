@@ -24,8 +24,10 @@ theorem OMA_dig_eq (b : ℕ) (hb : 2 ≤ b) : ∀ f n, n < b ^ f → OMA_dig f b
       rw [pow_succ, mul_comm] at h
       exact Nat.div_lt_of_lt_mul h
 
+-- Every number in the interval exceeds every tested base.
+-- It suffices to rule out four reversal equalities.
 def OMA_pal (b N : ℕ) : Bool :=
-  decide (2 ≤ (OMA_dig 12 b N).length) && ((OMA_dig 12 b N).reverse == OMA_dig 12 b N)
+  (OMA_dig 10 b N).reverse == OMA_dig 10 b N
 
 theorem OMA_all : (List.range' 301 300).all (fun N => (List.range' 2 25).all (fun b =>
     !((List.range 4).all (fun i => OMA_pal (b + i) N)))) = true := by
@@ -41,15 +43,10 @@ theorem OMA.solution : OMA.R_mo_268590_R2_H2_R1_H1_R1_H2_R1.H1 := by
   have hmem := List.all_eq_true.mp OMA_all N (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
   have hb' := List.all_eq_true.mp hmem b (List.mem_range'_1.mpr ⟨hb, by omega⟩)
   have key : (List.range 4).all (fun i => OMA_pal (b + i) N) = true := by
-    rw [List.all_eq_true]
+    apply List.all_eq_true.mpr
     intro i hi
-    rw [List.mem_range] at hi
-    obtain ⟨hl, hr⟩ := hall i hi
-    have hN : N < (b + i) ^ 12 :=
-      lt_of_lt_of_le (by norm_num; omega : N < 2 ^ 12) (Nat.pow_le_pow_left (by omega) 12)
     unfold OMA_pal
-    rw [OMA_dig_eq (b + i) (by omega) 12 N hN]
-    simp [hl, hr]
-  rw [key] at hb'
-  exact absurd hb' (by decide)
-
+    rw [OMA_dig_eq (b + i) (by omega) 10 N
+      (lt_of_lt_of_le (by omega : N < 2 ^ 10) (Nat.pow_le_pow_left (by omega : 2 ≤ b + i) 10))]
+    simp [(hall i (List.mem_range.mp hi)).2]
+  simp [key] at hb'

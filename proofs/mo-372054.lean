@@ -62,14 +62,7 @@ private theorem blocks_small (w : List Bool) :
   | nil => simp [safe, blocks]
   | cons b w ih =>
     rw [safe_cons, ih, ← blocks_head_zero]
-    cases b
-    · simp only [Bool.false_eq_true, false_or, blocks]
-      constructor
-      · rintro ⟨h, _, ht⟩
-        exact ⟨by omega, ht⟩
-      · rintro ⟨h, ht⟩
-        exact ⟨by omega, by omega, ht⟩
-    · simp [blocks]
+    cases b <;> simp [blocks] <;> omega
 
 private def rightFail (w : List Bool) : Prop := w.head? = some true ∧ safe w
 
@@ -82,13 +75,8 @@ private theorem rightFailure (w : List Bool) : ¬ rightUC w ↔ rightFail w := b
     cases b <;> simp [blocks]
 
 private theorem sumExt {n : ℕ} (f g : List Bool → ℕ)
-    (h : ∀ w, w.length = n → f w = g w) : wordSum n f = wordSum n g := by
-  induction n generalizing f g with
-  | zero => exact h [] rfl
-  | succ n ih =>
-    exact congrArg₂ (· + ·)
-      (ih _ _ (fun w hw => h (true :: w) (by simp [hw])))
-      (ih _ _ (fun w hw => h (false :: w) (by simp [hw])))
+    (h : ∀ w, f w = g w) : wordSum n f = wordSum n g :=
+  congrArg (wordSum n) (funext h)
 
 private theorem sumConst (n c : ℕ) : wordSum n (fun _ => c) = 2 ^ n * c := by
   induction n with
@@ -100,9 +88,8 @@ private theorem sumAdd (n : ℕ) (f g : List Bool → ℕ) :
   induction n generalizing f g with
   | zero => rfl
   | succ n ih =>
-    change (wordSum n (fun w => f (true :: w) + g (true :: w)) +
-      wordSum n (fun w => f (false :: w) + g (false :: w))) = _
-    rw [ih, ih]; simp only [wordSum]; omega
+    rw [wordSum,ih,ih]
+    simp only [wordSum];omega
 
 private theorem sumSnoc (n : ℕ) (f : List Bool → ℕ) :
     wordSum (n + 1) f = wordSum n (fun w => f (w ++ [true])) +
@@ -110,9 +97,8 @@ private theorem sumSnoc (n : ℕ) (f : List Bool → ℕ) :
   induction n generalizing f with
   | zero => rfl
   | succ n ih =>
-    change wordSum (n+1) (fun w => f (true :: w)) +
-      wordSum (n+1) (fun w => f (false :: w)) = _
-    rw [ih, ih]; simp only [wordSum, List.cons_append]; omega
+    rw [wordSum,ih,ih]
+    simp only [wordSum,List.cons_append];omega
 
 private theorem sumReverse (n : ℕ) (f : List Bool → ℕ) :
     wordSum n (fun w => f w.reverse) = wordSum n f := by
@@ -128,18 +114,11 @@ private theorem indFalse : indicator False = 0 := by simp [indicator]
 private theorem safeTrue (w : List Bool) : safe (true :: w) ↔ safe w := by
   simp [safe_cons]
 
-private theorem safeFalseTrue (w : List Bool) : safe (false :: true :: w) ↔ safe w := by
-  simp [safe_cons]
-
-private theorem safeFalseFalse (w : List Bool) : ¬ safe (false :: false :: w) := by
-  simp [safe_cons]
-
 private theorem countSafeInitialFalse (n : ℕ) :
     wordSum (n + 1) (fun w => indicator (safe (false :: w))) =
       wordSum n (fun w => indicator (safe w)) := by
-  change wordSum n (fun w => indicator (safe (false :: true :: w))) +
-    wordSum n (fun w => indicator (safe (false :: false :: w))) = _
-  simp only [safeFalseTrue, safeFalseFalse, indFalse, sumConst, Nat.mul_zero, Nat.add_zero]
+  rw [wordSum]
+  simp [safe_cons,indFalse,sumConst]
 
 private theorem countSafe : ∀ n, wordSum n (fun w => indicator (safe w)) = Nat.fib (n + 2)
   | 0 => by simp [wordSum, indicator, safe]
@@ -147,40 +126,31 @@ private theorem countSafe : ∀ n, wordSum n (fun w => indicator (safe w)) = Nat
     simp [wordSum, indicator, safe, List.infix_cons_iff, List.cons_prefix_cons]
     decide
   | n + 2 => by
-    change wordSum (n + 1) (fun w => indicator (safe (true :: w))) +
-      wordSum (n + 1) (fun w => indicator (safe (false :: w))) = _
+    rw [wordSum]
     simp only [safeTrue, countSafeInitialFalse, countSafe (n + 1), countSafe n]
     rw [Nat.fib_add_two (n := n + 2)]
     exact Nat.add_comm _ _
 
-private theorem failTrue (w : List Bool) : rightFail (true :: w) ↔ safe w := by
-  simp [rightFail, safeTrue]
-
-private theorem failFalse (w : List Bool) : ¬ rightFail (false :: w) := by
-  simp [rightFail]
-
 private theorem countFail (n : ℕ) :
     wordSum (n+1) (fun w => indicator (rightFail w)) = Nat.fib (n+2) := by
-  change wordSum n (fun w => indicator (rightFail (true :: w))) +
-    wordSum n (fun w => indicator (rightFail (false :: w))) = _
-  simp only [failTrue, failFalse, indFalse, sumConst, Nat.mul_zero, Nat.add_zero, countSafe]
+  rw [wordSum]
+  simp [rightFail,safeTrue,indFalse,sumConst,countSafe]
 
 private def failBoth (w : List Bool) : Prop := rightFail w ∧ rightFail w.reverse
 
 private theorem commonFalse (w : List Bool) : ¬ failBoth (false :: w) := by
-  simp [failBoth, failFalse]
+  simp [failBoth, rightFail]
 
 private theorem commonTrueTrue (w : List Bool) :
     failBoth (true :: (w ++ [true])) ↔ safe w := by
-  simp [failBoth, List.reverse_cons, List.reverse_append, failTrue, safe_snoc_true, safe_reverse]
+  simp [failBoth, List.reverse_cons, List.reverse_append, rightFail,safeTrue, safe_snoc_true, safe_reverse]
 
 private theorem commonTrueFalse (w : List Bool) : ¬ failBoth (true :: (w ++ [false])) := by
-  simp [failBoth, List.reverse_cons, List.reverse_append, failFalse]
+  simp [failBoth, List.reverse_cons, List.reverse_append, rightFail]
 
 private theorem countCommon (n : ℕ) :
     wordSum (n+2) (fun w => indicator (failBoth w)) = Nat.fib (n+2) := by
-  change wordSum (n+1) (fun w => indicator (failBoth (true :: w))) +
-    wordSum (n+1) (fun w => indicator (failBoth (false :: w))) = _
+  rw [wordSum]
   simp only [commonFalse, indFalse, sumConst, Nat.mul_zero, Nat.add_zero]
   rw [sumSnoc]
   simp only [commonTrueTrue, commonTrueFalse, indFalse, sumConst, Nat.mul_zero, Nat.add_zero,
@@ -191,7 +161,7 @@ private theorem rightBalance (n : ℕ) :
       wordSum n (fun w => indicator (rightFail w)) = 2 ^ n := by
   have h := sumExt (n := n) (fun w => indicator (rightUC w) + indicator (rightFail w))
     (fun _ => 1) (by
-      intro w _
+      intro w
       by_cases h : rightUC w <;> simp [← rightFailure, indicator, h])
   simpa only [sumAdd, sumConst, Nat.mul_one] using h
 
@@ -202,7 +172,7 @@ private theorem bothBalance (n : ℕ) :
   have h := sumExt (n := n)
     (fun w => indicator (bothUC w) + indicator (rightFail w) + indicator (rightFail w.reverse))
     (fun w => 1 + indicator (failBoth w)) (by
-      intro w _
+      intro w
       by_cases h : rightUC w <;> by_cases hr : rightUC w.reverse <;>
         simp [bothUC, failBoth, ← rightFailure, indicator, h, hr])
   simpa only [sumAdd, sumConst, Nat.mul_one, sumReverse n (fun w => indicator (rightFail w))]
@@ -215,12 +185,12 @@ open OMA.S_mo_372054 BouncingDyckProof
 theorem OMA.solution : type_of% @OMA.S_mo_372054.main := by
   constructor
   · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
     have h := rightBalance (k+1)
     rw [countFail] at h
     simpa using h
   · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
     have h := bothBalance (k+2)
     rw [countCommon, countFail (k+1)] at h
     change wordSum (k+2) (fun w => indicator (bothUC w)) +

@@ -124,9 +124,8 @@ theorem mx_eq (a b : Nat) : mx a b = max a b := by
   show a + (b - a) = max a b
   omega
 
-
-theorem ub_step (X Y P P' G R : Nat) (hP : P' = P * 10) (hG : ∀ y, Pz y ≤ G * Pz (y / P))
-    (hc : ∀ u, X ≤ u → u ≤ Y → u / P = Y / P → Pz u ≤ Pz (Y / P) * R) :
+theorem ub_step (X Y P P' G R : Nat) (hG : ∀ y, Pz y ≤ G * Pz (y / P))
+    (hc : ∀ u, X ≤ u → u ≤ Y → u / P = Y / P → Pz u ≤ Pz (Y / P) * R) (hP : P' = P * 10 := by norm_num) :
     ∀ u, X ≤ u → u ≤ Y → u / P' = Y / P' →
       Pz u ≤ Pz (Y / P') * mx ((Y / P % 10 + (1 - Y / P)) * R)
         (ind (Y / P - X / P) * mx (Y / P % 10 - 1) (1 - Y / P') * G) := by
@@ -165,19 +164,19 @@ theorem ub_step (X Y P P' G R : Nat) (hP : P' = P * 10) (hG : ∀ y, Pz y ≤ G 
       _ = Pz (Yi / 10) * (max (Yi % 10 - 1) (1 - Yi / 10) * G) := by ring
       _ ≤ _ := Nat.mul_le_mul_left _ (le_max_right _ _)
 
-theorem pg (i : Nat) (P G : Nat) (hP : P = 10 ^ i) (hG : G = 9 ^ i) : ∀ y, Pz y ≤ G * Pz (y / P) := by
+theorem pg (i : Nat) (P G : Nat) (hP : P = 10 ^ i := by norm_num) (hG : G = 9 ^ i := by norm_num) : ∀ y, Pz y ≤ G * Pz (y / P) := by
   subst hP hG; exact Pz_le_pow i
 
 theorem ub_sound (X Y u : Nat) (hY : Y < 10000000) (hXu : X ≤ u) (huY : u ≤ Y) : Pz u ≤ ub X Y := by
   have c0 : ∀ u, X ≤ u → u ≤ Y → u / 1 = Y / 1 → Pz u ≤ Pz (Y / 1) * 1 := by
     intro u _ _ h; simp at h; subst h; simp
-  have c1 := ub_step X Y 1 10 1 _ (by norm_num) (pg 0 _ _ (by norm_num) (by norm_num)) c0
-  have c2 := ub_step X Y 10 100 9 _ (by norm_num) (pg 1 _ _ (by norm_num) (by norm_num)) c1
-  have c3 := ub_step X Y 100 1000 81 _ (by norm_num) (pg 2 _ _ (by norm_num) (by norm_num)) c2
-  have c4 := ub_step X Y 1000 10000 729 _ (by norm_num) (pg 3 _ _ (by norm_num) (by norm_num)) c3
-  have c5 := ub_step X Y 10000 100000 6561 _ (by norm_num) (pg 4 _ _ (by norm_num) (by norm_num)) c4
-  have c6 := ub_step X Y 100000 1000000 59049 _ (by norm_num) (pg 5 _ _ (by norm_num) (by norm_num)) c5
-  have c7 := ub_step X Y 1000000 10000000 531441 _ (by norm_num) (pg 6 _ _ (by norm_num) (by norm_num)) c6
+  have c1 := ub_step X Y 1 10 1 _ (pg 0 _ _) c0
+  have c2 := ub_step X Y 10 100 9 _ (pg 1 _ _) c1
+  have c3 := ub_step X Y 100 1000 81 _ (pg 2 _ _) c2
+  have c4 := ub_step X Y 1000 10000 729 _ (pg 3 _ _) c3
+  have c5 := ub_step X Y 10000 100000 6561 _ (pg 4 _ _) c4
+  have c6 := ub_step X Y 100000 1000000 59049 _ (pg 5 _ _) c5
+  have c7 := ub_step X Y 1000000 10000000 531441 _ (pg 6 _ _) c6
   have h := c7 u hXu huY (by rw [Nat.div_eq_of_lt hY, Nat.div_eq_of_lt (lt_of_le_of_lt huY hY)])
   have h0 : Pz (Y / 10000000) = 1 := by rw [Nat.div_eq_of_lt hY, Pz_zero]
   rw [h0, Nat.one_mul] at h
@@ -203,8 +202,6 @@ theorem lchk_sound (f : Nat → Nat) (B : Nat) : ∀ (l : List Nat) (acc : Nat),
     omega
 
 theorem lsum_cons (f : Nat → Nat) (a : Nat) (l : List Nat) : lsum f (a :: l) = f a + lsum f l := rfl
-theorem lsum_nil (f : Nat → Nat) : lsum f [] = 0 := rfl
-
 theorem lsum_le (f g : Nat → Nat) : ∀ (l : List Nat), (∀ a ∈ l, f a ≤ g a) → lsum f l ≤ lsum g l
   | [], _ => le_refl _
   | a :: l, h => by
@@ -215,7 +212,7 @@ theorem lsum_eq_map (f : Nat → Nat) : ∀ (l : List Nat), lsum f l = (l.map f)
   | [] => rfl
   | a :: l => by rw [lsum_cons, lsum_eq_map f l]; simp
 
-theorem not_prime_of_div (p e : Nat) (h1 : e < p) (h2 : p % e = 0) (he : 2 ≤ e) : ¬ p.Prime := by
+theorem not_prime_of_div (p e : Nat) (h2 : p % e = 0) (h1 : e < p := by omega) (he : 2 ≤ e := by norm_num) : ¬ p.Prime := by
   intro hp
   have hd : e ∣ p := Nat.dvd_of_mod_eq_zero h2
   rcases hp.eq_one_or_self_of_dvd e hd with h | h <;> omega
@@ -223,16 +220,16 @@ theorem not_prime_of_div (p e : Nat) (h1 : e < p) (h2 : p % e = 0) (he : 2 ≤ e
 theorem hasDiv_sound (p : Nat) (h : hasDiv p = true) : ¬ p.Prime := by
   simp only [hasDiv, bor_t, band_t, ble_t, beq_t] at h
   rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    exact not_prime_of_div p _ (by nlinarith [h.1]) h.2 (by norm_num)
+    exact not_prime_of_div p _ h.2 (by nlinarith [h.1])
 
 theorem wheel_sound (u : Nat) (h : wheel u = true) : ¬ u.Prime := by
   simp only [wheel, bor_t, band_t, blt_t, beq_t] at h
   obtain ⟨h7, h⟩ := h
   rcases h with h | h | h | h
-  · exact not_prime_of_div u 2 (by omega) h (by norm_num)
-  · exact not_prime_of_div u 3 (by omega) h (by norm_num)
-  · exact not_prime_of_div u 5 (by omega) h (by norm_num)
-  · exact not_prime_of_div u 7 (by omega) h (by norm_num)
+  · exact not_prime_of_div u 2 h
+  · exact not_prime_of_div u 3 h
+  · exact not_prime_of_div u 5 h
+  · exact not_prime_of_div u 7 h
 
 -- sums over H of the digit products of a*u
 def HS (H : List Nat) (u : Nat) : Nat := lsum (fun a => Pz (a * u)) H
@@ -293,7 +290,6 @@ theorem all10_sound (F : Nat → Bool) (q : Nat) (h : all10 F q = true) : ∀ j,
   all_goals first
     | exact h.2.1 | exact h.2.2.1 | exact h.2.2.2.1 | exact h.2.2.2.2.1 | exact h.2.2.2.2.2.1
     | exact h.2.2.2.2.2.2.1 | exact h.2.2.2.2.2.2.2.1 | exact h.2.2.2.2.2.2.2.2.1 | exact h.2.2.2.2.2.2.2.2.2
-
 
 theorem boolrec_t (f t c : Bool) :
     (Bool.rec (motive := fun _ => Bool) f t c = true) ↔ ((c = false ∧ f = true) ∨ (c = true ∧ t = true)) := by
@@ -456,10 +452,6 @@ theorem inv_toFinset {s : Nat} {D : List Nat} {dsum : Nat} (hI : Inv s D dsum) :
 theorem sum_D (f : Nat → Nat) {s : Nat} {D : List Nat} {dsum : Nat} (hI : Inv s D dsum) :
     ∑ d ∈ s.divisors, f d = lsum f D := by
   rw [← inv_toFinset hI, List.sum_toFinset _ hI.2.1, lsum_eq_map]
-
-theorem dps_inv {s : Nat} {D : List Nat} {dsum : Nat} (hI : Inv s D dsum) : dps s = dsum := by
-  unfold dps
-  rw [sum_D Pz hI, hI.2.2.2]
 
 theorem dps_le (s u : Nat) {D : List Nat} {dsum : Nat} (hI : Inv s D dsum) (hp : u.Prime) :
     dps (s * u) ≤ dsum + lsum (fun a => Pz (a * u)) D := by
@@ -794,8 +786,8 @@ def InvS (st : Nat × List Nat × Nat) : Prop := Inv st.1 st.2.1 st.2.2
 def KR (N T s a b : Nat) : Prop :=
   ∀ p, p.Prime → a ≤ p → p < b → s * (p * p) ≤ N → Cov N T (s * p) p
 
-theorem KR_range (N T : Nat) (st : Nat × List Nat × Nat) (n a b : Nat) (hN : N < 10000000) (hab : a + n = b)
-    (h : rangeL (kidG (node N T 24) N st.1 st.2.1 st.2.2) n a = true) (hI : InvS st) : KR N T st.1 a b := by
+theorem KR_range (N T : Nat) (st : Nat × List Nat × Nat) (n a b : Nat)
+    (h : rangeL (kidG (node N T 24) N st.1 st.2.1 st.2.2) n a = true) (hI : InvS st) (hN : N < 10000000 := by norm_num) (hab : a + n = b := by norm_num) : KR N T st.1 a b := by
   intro p hp h1 h2 hsp
   have hk := rangeL_sound _ n a h p h1 (by omega)
   exact node_sound N T hN 24 _ _ _ p (inv_step _ p _ _ hI hp (sp_lt N _ p hN hsp))
@@ -807,15 +799,13 @@ theorem KR_trans (N T s a b c : Nat) (h1 : KR N T s a b) (h2 : KR N T s b c) : K
   · exact h1 p hp ha hb hsp
   · exact h2 p hp (by omega) hc hsp
 
-theorem KR_nil (N T s a : Nat) : KR N T s a a := fun p _ h1 h2 _ => absurd h2 (by omega)
-
 theorem stOf_snoc (fs : List Nat) (p : Nat) : stOf (fs ++ [p]) = stepSt (stOf fs) p := by
   unfold stOf
   rw [List.foldl_append]
   rfl
 
-theorem KR_heavy (N T : Nat) (fs : List Nat) (p q : Nat) (hN : N < 10000000) (hq : p + 1 = q)
-    (hc : InvS (stOf (fs ++ [p])) → Cov N T (stOf (fs ++ [p])).1 p) (hI : InvS (stOf fs)) :
+theorem KR_heavy (N T : Nat) (fs : List Nat) (p q : Nat)
+    (hc : InvS (stOf (fs ++ [p])) → Cov N T (stOf (fs ++ [p])).1 p) (hI : InvS (stOf fs)) (hN : N < 10000000 := by norm_num) (hq : p + 1 = q := by norm_num) :
     KR N T (stOf fs).1 p q := by
   intro r hr h1 h2 hsp
   have hrp : r = p := by omega
@@ -823,9 +813,9 @@ theorem KR_heavy (N T : Nat) (fs : List Nat) (p q : Nat) (hN : N < 10000000) (hq
   rw [stOf_snoc] at hc
   exact hc (inv_step _ r _ _ hI hr (sp_lt N _ r hN hsp))
 
-theorem cov_split (N T lo b : Nat) (st : Nat × List Nat × Nat) (hN : N < 10000000) (hI : InvS st)
+theorem cov_split (N T lo b : Nat) (st : Nat × List Nat × Nat) (hI : InvS st)
     (hL : band (leaf N T st.1 lo st.2.2 st.2.1) (Nat.blt N (Nat.mul st.1 (Nat.mul b b))) = true)
-    (hK : KR N T st.1 lo b) : Cov N T st.1 lo := by
+    (hK : KR N T st.1 lo b) (hN : N < 10000000 := by norm_num) : Cov N T st.1 lo := by
   rw [band_t, blt_t] at hL
   apply cov_of N T st.1 lo st.2.2 st.2.1 hN hI hL.1
   intro m hm hlo hsm
@@ -1062,326 +1052,326 @@ def R7_163 : rangeL (kidG (node 9999997 6377292 24) 9999997 (stOf []).1 (stOf []
 def R7_164 : rangeL (kidG (node 9999997 6377292 24) 9999997 (stOf []).1 (stOf []).2.1 (stOf []).2.2) 3146 17 = true := by decide +kernel
 
 theorem C5_0 (hI : InvS (stOf [2, 2])) : Cov 99997 78732 (stOf [2, 2]).1 2 :=
-  cov_split 99997 78732 2 159 (stOf [2, 2]) (by norm_num) hI L5_0
-    (KR_trans 99997 78732 _ _ _ _ (KR_range 99997 78732 (stOf [2, 2]) 3 2 5 (by norm_num) (by norm_num) R5_1 hI)
-    (KR_range 99997 78732 (stOf [2, 2]) 154 5 159 (by norm_num) (by norm_num) R5_2 hI))
+  cov_split 99997 78732 2 159 (stOf [2, 2]) hI L5_0
+    (KR_trans 99997 78732 _ _ _ _ (KR_range 99997 78732 (stOf [2, 2]) 3 2 5 R5_1 hI)
+    (KR_range 99997 78732 (stOf [2, 2]) 154 5 159 R5_2 hI))
 theorem C5_1 (hI : InvS (stOf [2])) : Cov 99997 78732 (stOf [2]).1 2 :=
-  cov_split 99997 78732 2 224 (stOf [2]) (by norm_num) hI L5_3
-    (KR_trans 99997 78732 _ _ _ _ (KR_heavy 99997 78732 [2] 2 3 (by norm_num) (by norm_num) C5_0 hI)
-    (KR_range 99997 78732 (stOf [2]) 221 3 224 (by norm_num) (by norm_num) R5_4 hI))
+  cov_split 99997 78732 2 224 (stOf [2]) hI L5_3
+    (KR_trans 99997 78732 _ _ _ _ (KR_heavy 99997 78732 [2] 2 3 C5_0 hI)
+    (KR_range 99997 78732 (stOf [2]) 221 3 224 R5_4 hI))
 theorem C5_2 (hI : InvS (stOf [])) : Cov 99997 78732 (stOf []).1 2 :=
-  cov_split 99997 78732 2 317 (stOf []) (by norm_num) hI L5_5
-    (KR_trans 99997 78732 _ _ _ _ (KR_heavy 99997 78732 [] 2 3 (by norm_num) (by norm_num) C5_1 hI)
-    (KR_range 99997 78732 (stOf []) 314 3 317 (by norm_num) (by norm_num) R5_6 hI))
+  cov_split 99997 78732 2 317 (stOf []) hI L5_5
+    (KR_trans 99997 78732 _ _ _ _ (KR_heavy 99997 78732 [] 2 3 C5_1 hI)
+    (KR_range 99997 78732 (stOf []) 314 3 317 R5_6 hI))
 theorem hT5 : 78732 ≤ dps (10 ^ 5 - 2) := le_trans (by norm_num) (Digit93811.two_main 4)
 theorem C6_0 (hI : InvS (stOf [2, 2, 2, 2, 2, 2])) : Cov 999997 708588 (stOf [2, 2, 2, 2, 2, 2]).1 2 :=
-  cov_split 999997 708588 2 125 (stOf [2, 2, 2, 2, 2, 2]) (by norm_num) hI L6_0
-    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 2, 2, 2, 2]) 1 2 3 (by norm_num) (by norm_num) R6_1 hI)
-    (KR_range 999997 708588 (stOf [2, 2, 2, 2, 2, 2]) 122 3 125 (by norm_num) (by norm_num) R6_2 hI))
+  cov_split 999997 708588 2 125 (stOf [2, 2, 2, 2, 2, 2]) hI L6_0
+    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 2, 2, 2, 2]) 1 2 3 R6_1 hI)
+    (KR_range 999997 708588 (stOf [2, 2, 2, 2, 2, 2]) 122 3 125 R6_2 hI))
 theorem C6_1 (hI : InvS (stOf [2, 2, 2, 2, 2])) : Cov 999997 708588 (stOf [2, 2, 2, 2, 2]).1 2 :=
-  cov_split 999997 708588 2 177 (stOf [2, 2, 2, 2, 2]) (by norm_num) hI L6_3
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C6_0 hI)
-    (KR_range 999997 708588 (stOf [2, 2, 2, 2, 2]) 174 3 177 (by norm_num) (by norm_num) R6_4 hI))
+  cov_split 999997 708588 2 177 (stOf [2, 2, 2, 2, 2]) hI L6_3
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2, 2, 2] 2 3 C6_0 hI)
+    (KR_range 999997 708588 (stOf [2, 2, 2, 2, 2]) 174 3 177 R6_4 hI))
 theorem C6_2 (hI : InvS (stOf [2, 2, 2, 2])) : Cov 999997 708588 (stOf [2, 2, 2, 2]).1 2 :=
-  cov_split 999997 708588 2 250 (stOf [2, 2, 2, 2]) (by norm_num) hI L6_5
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C6_1 hI)
-    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 2, 2]) 4 3 7 (by norm_num) (by norm_num) R6_6 hI)
-    (KR_range 999997 708588 (stOf [2, 2, 2, 2]) 243 7 250 (by norm_num) (by norm_num) R6_7 hI)))
+  cov_split 999997 708588 2 250 (stOf [2, 2, 2, 2]) hI L6_5
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2, 2] 2 3 C6_1 hI)
+    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 2, 2]) 4 3 7 R6_6 hI)
+    (KR_range 999997 708588 (stOf [2, 2, 2, 2]) 243 7 250 R6_7 hI)))
 theorem C6_3 (hI : InvS (stOf [2, 2, 2, 3])) : Cov 999997 708588 (stOf [2, 2, 2, 3]).1 3 :=
-  cov_split 999997 708588 3 205 (stOf [2, 2, 2, 3]) (by norm_num) hI L6_8
-    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 2, 3]) 16 3 19 (by norm_num) (by norm_num) R6_9 hI)
-    (KR_range 999997 708588 (stOf [2, 2, 2, 3]) 186 19 205 (by norm_num) (by norm_num) R6_10 hI))
+  cov_split 999997 708588 3 205 (stOf [2, 2, 2, 3]) hI L6_8
+    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 2, 3]) 16 3 19 R6_9 hI)
+    (KR_range 999997 708588 (stOf [2, 2, 2, 3]) 186 19 205 R6_10 hI))
 theorem C6_4 (hI : InvS (stOf [2, 2, 2])) : Cov 999997 708588 (stOf [2, 2, 2]).1 2 :=
-  cov_split 999997 708588 2 354 (stOf [2, 2, 2]) (by norm_num) hI L6_11
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2] 2 3 (by norm_num) (by norm_num) C6_2 hI)
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2] 3 4 (by norm_num) (by norm_num) C6_3 hI)
-    (KR_range 999997 708588 (stOf [2, 2, 2]) 350 4 354 (by norm_num) (by norm_num) R6_12 hI)))
+  cov_split 999997 708588 2 354 (stOf [2, 2, 2]) hI L6_11
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2] 2 3 C6_2 hI)
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2, 2] 3 4 C6_3 hI)
+    (KR_range 999997 708588 (stOf [2, 2, 2]) 350 4 354 R6_12 hI)))
 theorem C6_5 (hI : InvS (stOf [2, 2, 3])) : Cov 999997 708588 (stOf [2, 2, 3]).1 3 :=
-  cov_split 999997 708588 3 289 (stOf [2, 2, 3]) (by norm_num) hI L6_13
-    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 3]) 2 3 5 (by norm_num) (by norm_num) R6_14 hI)
-    (KR_range 999997 708588 (stOf [2, 2, 3]) 284 5 289 (by norm_num) (by norm_num) R6_15 hI))
+  cov_split 999997 708588 3 289 (stOf [2, 2, 3]) hI L6_13
+    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 2, 3]) 2 3 5 R6_14 hI)
+    (KR_range 999997 708588 (stOf [2, 2, 3]) 284 5 289 R6_15 hI))
 theorem C6_6 (hI : InvS (stOf [2, 2])) : Cov 999997 708588 (stOf [2, 2]).1 2 :=
-  cov_split 999997 708588 2 500 (stOf [2, 2]) (by norm_num) hI L6_16
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2] 2 3 (by norm_num) (by norm_num) C6_4 hI)
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2] 3 4 (by norm_num) (by norm_num) C6_5 hI)
-    (KR_range 999997 708588 (stOf [2, 2]) 496 4 500 (by norm_num) (by norm_num) R6_17 hI)))
+  cov_split 999997 708588 2 500 (stOf [2, 2]) hI L6_16
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2] 2 3 C6_4 hI)
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2, 2] 3 4 C6_5 hI)
+    (KR_range 999997 708588 (stOf [2, 2]) 496 4 500 R6_17 hI)))
 theorem C6_7 (hI : InvS (stOf [2, 3])) : Cov 999997 708588 (stOf [2, 3]).1 3 :=
-  cov_split 999997 708588 3 409 (stOf [2, 3]) (by norm_num) hI L6_18
-    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 3]) 2 3 5 (by norm_num) (by norm_num) R6_19 hI)
-    (KR_range 999997 708588 (stOf [2, 3]) 404 5 409 (by norm_num) (by norm_num) R6_20 hI))
+  cov_split 999997 708588 3 409 (stOf [2, 3]) hI L6_18
+    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [2, 3]) 2 3 5 R6_19 hI)
+    (KR_range 999997 708588 (stOf [2, 3]) 404 5 409 R6_20 hI))
 theorem C6_8 (hI : InvS (stOf [2])) : Cov 999997 708588 (stOf [2]).1 2 :=
-  cov_split 999997 708588 2 708 (stOf [2]) (by norm_num) hI L6_21
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2] 2 3 (by norm_num) (by norm_num) C6_6 hI)
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2] 3 4 (by norm_num) (by norm_num) C6_7 hI)
-    (KR_range 999997 708588 (stOf [2]) 704 4 708 (by norm_num) (by norm_num) R6_22 hI)))
+  cov_split 999997 708588 2 708 (stOf [2]) hI L6_21
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2] 2 3 C6_6 hI)
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [2] 3 4 C6_7 hI)
+    (KR_range 999997 708588 (stOf [2]) 704 4 708 R6_22 hI)))
 theorem C6_9 (hI : InvS (stOf [3])) : Cov 999997 708588 (stOf [3]).1 3 :=
-  cov_split 999997 708588 3 578 (stOf [3]) (by norm_num) hI L6_23
-    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [3]) 4 3 7 (by norm_num) (by norm_num) R6_24 hI)
-    (KR_range 999997 708588 (stOf [3]) 571 7 578 (by norm_num) (by norm_num) R6_25 hI))
+  cov_split 999997 708588 3 578 (stOf [3]) hI L6_23
+    (KR_trans 999997 708588 _ _ _ _ (KR_range 999997 708588 (stOf [3]) 4 3 7 R6_24 hI)
+    (KR_range 999997 708588 (stOf [3]) 571 7 578 R6_25 hI))
 theorem C6_10 (hI : InvS (stOf [])) : Cov 999997 708588 (stOf []).1 2 :=
-  cov_split 999997 708588 2 1000 (stOf []) (by norm_num) hI L6_26
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [] 2 3 (by norm_num) (by norm_num) C6_8 hI)
-    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [] 3 4 (by norm_num) (by norm_num) C6_9 hI)
-    (KR_range 999997 708588 (stOf []) 996 4 1000 (by norm_num) (by norm_num) R6_27 hI)))
+  cov_split 999997 708588 2 1000 (stOf []) hI L6_26
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [] 2 3 C6_8 hI)
+    (KR_trans 999997 708588 _ _ _ _ (KR_heavy 999997 708588 [] 3 4 C6_9 hI)
+    (KR_range 999997 708588 (stOf []) 996 4 1000 R6_27 hI)))
 theorem hT6 : 708588 ≤ dps (10 ^ 6 - 2) := le_trans (by norm_num) (Digit93811.two_main 5)
 theorem C7_0 (hI : InvS (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 99 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) (by norm_num) hI L7_0
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) 5 2 7 (by norm_num) (by norm_num) R7_1 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) 92 7 99 (by norm_num) (by norm_num) R7_2 hI))
+  cov_split 9999997 6377292 2 99 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) hI L7_0
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) 5 2 7 R7_1 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) 92 7 99 R7_2 hI))
 theorem C7_1 (hI : InvS (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 140 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2]) (by norm_num) hI L7_3
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C7_0 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2]) 137 3 140 (by norm_num) (by norm_num) R7_4 hI))
+  cov_split 9999997 6377292 2 140 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2]) hI L7_3
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2, 2, 2] 2 3 C7_0 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2, 2]) 137 3 140 R7_4 hI))
 theorem C7_2 (hI : InvS (stOf [2, 2, 2, 2, 2, 2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 198 (stOf [2, 2, 2, 2, 2, 2, 2, 2]) (by norm_num) hI L7_5
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C7_1 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2]) 4 3 7 (by norm_num) (by norm_num) R7_6 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2]) 191 7 198 (by norm_num) (by norm_num) R7_7 hI)))
+  cov_split 9999997 6377292 2 198 (stOf [2, 2, 2, 2, 2, 2, 2, 2]) hI L7_5
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2, 2] 2 3 C7_1 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2]) 4 3 7 R7_6 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 2]) 191 7 198 R7_7 hI)))
 theorem C7_3 (hI : InvS (stOf [2, 2, 2, 2, 2, 2, 2, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 3]).1 3 :=
-  cov_split 9999997 6377292 3 162 (stOf [2, 2, 2, 2, 2, 2, 2, 3]) (by norm_num) hI L7_8
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 3]) 4 3 7 (by norm_num) (by norm_num) R7_9 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 3]) 155 7 162 (by norm_num) (by norm_num) R7_10 hI))
+  cov_split 9999997 6377292 3 162 (stOf [2, 2, 2, 2, 2, 2, 2, 3]) hI L7_8
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 3]) 4 3 7 R7_9 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2, 3]) 155 7 162 R7_10 hI))
 theorem C7_4 (hI : InvS (stOf [2, 2, 2, 2, 2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 280 (stOf [2, 2, 2, 2, 2, 2, 2]) (by norm_num) hI L7_11
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C7_2 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2] 3 4 (by norm_num) (by norm_num) C7_3 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2]) 276 4 280 (by norm_num) (by norm_num) R7_12 hI)))
+  cov_split 9999997 6377292 2 280 (stOf [2, 2, 2, 2, 2, 2, 2]) hI L7_11
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2] 2 3 C7_2 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 2] 3 4 C7_3 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 2]) 276 4 280 R7_12 hI)))
 theorem C7_5 (hI : InvS (stOf [2, 2, 2, 2, 2, 2, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 132 (stOf [2, 2, 2, 2, 2, 2, 3, 3]) (by norm_num) hI L7_13
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3, 3]) 50 3 53 (by norm_num) (by norm_num) R7_14 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3, 3]) 79 53 132 (by norm_num) (by norm_num) R7_15 hI))
+  cov_split 9999997 6377292 3 132 (stOf [2, 2, 2, 2, 2, 2, 3, 3]) hI L7_13
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3, 3]) 50 3 53 R7_14 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3, 3]) 79 53 132 R7_15 hI))
 theorem C7_6 (hI : InvS (stOf [2, 2, 2, 2, 2, 2, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3]).1 3 :=
-  cov_split 9999997 6377292 3 229 (stOf [2, 2, 2, 2, 2, 2, 3]) (by norm_num) hI L7_16
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 3] 3 4 (by norm_num) (by norm_num) C7_5 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3]) 225 4 229 (by norm_num) (by norm_num) R7_17 hI))
+  cov_split 9999997 6377292 3 229 (stOf [2, 2, 2, 2, 2, 2, 3]) hI L7_16
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2, 3] 3 4 C7_5 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2, 3]) 225 4 229 R7_17 hI))
 theorem C7_7 (hI : InvS (stOf [2, 2, 2, 2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 396 (stOf [2, 2, 2, 2, 2, 2]) (by norm_num) hI L7_18
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C7_4 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2] 3 4 (by norm_num) (by norm_num) C7_6 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2]) 235 4 239 (by norm_num) (by norm_num) R7_19 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2]) 157 239 396 (by norm_num) (by norm_num) R7_20 hI))))
+  cov_split 9999997 6377292 2 396 (stOf [2, 2, 2, 2, 2, 2]) hI L7_18
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2] 2 3 C7_4 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 2] 3 4 C7_6 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2]) 235 4 239 R7_19 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 2]) 157 239 396 R7_20 hI))))
 theorem C7_8 (hI : InvS (stOf [2, 2, 2, 2, 2, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 187 (stOf [2, 2, 2, 2, 2, 3, 3]) (by norm_num) hI L7_21
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3, 3]) 2 3 5 (by norm_num) (by norm_num) R7_22 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3, 3]) 182 5 187 (by norm_num) (by norm_num) R7_23 hI))
+  cov_split 9999997 6377292 3 187 (stOf [2, 2, 2, 2, 2, 3, 3]) hI L7_21
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3, 3]) 2 3 5 R7_22 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3, 3]) 182 5 187 R7_23 hI))
 theorem C7_9 (hI : InvS (stOf [2, 2, 2, 2, 2, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3]).1 3 :=
-  cov_split 9999997 6377292 3 323 (stOf [2, 2, 2, 2, 2, 3]) (by norm_num) hI L7_24
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 3] 3 4 (by norm_num) (by norm_num) C7_8 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3]) 7 4 11 (by norm_num) (by norm_num) R7_25 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3]) 312 11 323 (by norm_num) (by norm_num) R7_26 hI)))
+  cov_split 9999997 6377292 3 323 (stOf [2, 2, 2, 2, 2, 3]) hI L7_24
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2, 3] 3 4 C7_8 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3]) 7 4 11 R7_25 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2, 3]) 312 11 323 R7_26 hI)))
 theorem C7_10 (hI : InvS (stOf [2, 2, 2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 560 (stOf [2, 2, 2, 2, 2]) (by norm_num) hI L7_27
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C7_7 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2] 3 4 (by norm_num) (by norm_num) C7_9 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2]) 7 4 11 (by norm_num) (by norm_num) R7_28 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2]) 549 11 560 (by norm_num) (by norm_num) R7_29 hI))))
+  cov_split 9999997 6377292 2 560 (stOf [2, 2, 2, 2, 2]) hI L7_27
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2] 2 3 C7_7 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 2] 3 4 C7_9 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2]) 7 4 11 R7_28 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 2]) 549 11 560 R7_29 hI))))
 theorem C7_11 (hI : InvS (stOf [2, 2, 2, 2, 3, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 153 (stOf [2, 2, 2, 2, 3, 3, 3]) (by norm_num) hI L7_30
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3, 3]) 8 3 11 (by norm_num) (by norm_num) R7_31 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3, 3]) 142 11 153 (by norm_num) (by norm_num) R7_32 hI))
+  cov_split 9999997 6377292 3 153 (stOf [2, 2, 2, 2, 3, 3, 3]) hI L7_30
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3, 3]) 8 3 11 R7_31 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3, 3]) 142 11 153 R7_32 hI))
 theorem C7_12 (hI : InvS (stOf [2, 2, 2, 2, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 264 (stOf [2, 2, 2, 2, 3, 3]) (by norm_num) hI L7_33
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 3, 3] 3 4 (by norm_num) (by norm_num) C7_11 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3]) 9 4 13 (by norm_num) (by norm_num) R7_34 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3]) 251 13 264 (by norm_num) (by norm_num) R7_35 hI)))
+  cov_split 9999997 6377292 3 264 (stOf [2, 2, 2, 2, 3, 3]) hI L7_33
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 3, 3] 3 4 C7_11 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3]) 9 4 13 R7_34 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3, 3]) 251 13 264 R7_35 hI)))
 theorem C7_13 (hI : InvS (stOf [2, 2, 2, 2, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2, 3]).1 3 :=
-  cov_split 9999997 6377292 3 457 (stOf [2, 2, 2, 2, 3]) (by norm_num) hI L7_36
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 3] 3 4 (by norm_num) (by norm_num) C7_12 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3]) 3 4 7 (by norm_num) (by norm_num) R7_37 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3]) 10 7 17 (by norm_num) (by norm_num) R7_38 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3]) 440 17 457 (by norm_num) (by norm_num) R7_39 hI))))
+  cov_split 9999997 6377292 3 457 (stOf [2, 2, 2, 2, 3]) hI L7_36
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2, 3] 3 4 C7_12 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3]) 3 4 7 R7_37 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3]) 10 7 17 R7_38 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2, 3]) 440 17 457 R7_39 hI))))
 theorem C7_14 (hI : InvS (stOf [2, 2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 791 (stOf [2, 2, 2, 2]) (by norm_num) hI L7_40
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2] 2 3 (by norm_num) (by norm_num) C7_10 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2] 3 4 (by norm_num) (by norm_num) C7_13 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2]) 3 4 7 (by norm_num) (by norm_num) R7_41 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2]) 12 7 19 (by norm_num) (by norm_num) R7_42 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2]) 772 19 791 (by norm_num) (by norm_num) R7_43 hI)))))
+  cov_split 9999997 6377292 2 791 (stOf [2, 2, 2, 2]) hI L7_40
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2] 2 3 C7_10 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 2] 3 4 C7_13 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2]) 3 4 7 R7_41 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 2]) 12 7 19 R7_42 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 2]) 772 19 791 R7_43 hI)))))
 theorem C7_15 (hI : InvS (stOf [2, 2, 2, 3, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 216 (stOf [2, 2, 2, 3, 3, 3]) (by norm_num) hI L7_44
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3, 3]) 2 3 5 (by norm_num) (by norm_num) R7_45 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3, 3]) 176 5 181 (by norm_num) (by norm_num) R7_46 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3, 3]) 35 181 216 (by norm_num) (by norm_num) R7_47 hI)))
+  cov_split 9999997 6377292 3 216 (stOf [2, 2, 2, 3, 3, 3]) hI L7_44
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3, 3]) 2 3 5 R7_45 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3, 3]) 176 5 181 R7_46 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3, 3]) 35 181 216 R7_47 hI)))
 theorem C7_16 (hI : InvS (stOf [2, 2, 2, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 373 (stOf [2, 2, 2, 3, 3]) (by norm_num) hI L7_48
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 3, 3] 3 4 (by norm_num) (by norm_num) C7_15 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3]) 3 4 7 (by norm_num) (by norm_num) R7_49 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3]) 12 7 19 (by norm_num) (by norm_num) R7_50 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3]) 354 19 373 (by norm_num) (by norm_num) R7_51 hI))))
+  cov_split 9999997 6377292 3 373 (stOf [2, 2, 2, 3, 3]) hI L7_48
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 3, 3] 3 4 C7_15 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3]) 3 4 7 R7_49 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3]) 12 7 19 R7_50 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 3]) 354 19 373 R7_51 hI))))
 theorem C7_17 (hI : InvS (stOf [2, 2, 2, 3, 5])) : Cov 9999997 6377292 (stOf [2, 2, 2, 3, 5]).1 5 :=
-  cov_split 9999997 6377292 5 289 (stOf [2, 2, 2, 3, 5]) (by norm_num) hI L7_52
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 5]) 42 5 47 (by norm_num) (by norm_num) R7_53 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 5]) 242 47 289 (by norm_num) (by norm_num) R7_54 hI))
+  cov_split 9999997 6377292 5 289 (stOf [2, 2, 2, 3, 5]) hI L7_52
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 5]) 42 5 47 R7_53 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3, 5]) 242 47 289 R7_54 hI))
 theorem C7_18 (hI : InvS (stOf [2, 2, 2, 3])) : Cov 9999997 6377292 (stOf [2, 2, 2, 3]).1 3 :=
-  cov_split 9999997 6377292 3 646 (stOf [2, 2, 2, 3]) (by norm_num) hI L7_55
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 3] 3 4 (by norm_num) (by norm_num) C7_16 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 1 4 5 (by norm_num) (by norm_num) R7_56 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 3] 5 6 (by norm_num) (by norm_num) C7_17 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 5 6 11 (by norm_num) (by norm_num) R7_57 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 18 11 29 (by norm_num) (by norm_num) R7_58 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 617 29 646 (by norm_num) (by norm_num) R7_59 hI))))))
+  cov_split 9999997 6377292 3 646 (stOf [2, 2, 2, 3]) hI L7_55
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 3] 3 4 C7_16 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 1 4 5 R7_56 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2, 3] 5 6 C7_17 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 5 6 11 R7_57 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 18 11 29 R7_58 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 3]) 617 29 646 R7_59 hI))))))
 theorem C7_19 (hI : InvS (stOf [2, 2, 2, 5])) : Cov 9999997 6377292 (stOf [2, 2, 2, 5]).1 5 :=
-  cov_split 9999997 6377292 5 500 (stOf [2, 2, 2, 5]) (by norm_num) hI L7_60
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 5]) 8 5 13 (by norm_num) (by norm_num) R7_61 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2, 5]) 487 13 500 (by norm_num) (by norm_num) R7_62 hI))
+  cov_split 9999997 6377292 5 500 (stOf [2, 2, 2, 5]) hI L7_60
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2, 5]) 8 5 13 R7_61 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2, 5]) 487 13 500 R7_62 hI))
 theorem C7_20 (hI : InvS (stOf [2, 2, 2])) : Cov 9999997 6377292 (stOf [2, 2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 1119 (stOf [2, 2, 2]) (by norm_num) hI L7_63
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2] 2 3 (by norm_num) (by norm_num) C7_14 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2] 3 4 (by norm_num) (by norm_num) C7_18 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2]) 1 4 5 (by norm_num) (by norm_num) R7_64 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2] 5 6 (by norm_num) (by norm_num) C7_19 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2]) 5 6 11 (by norm_num) (by norm_num) R7_65 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2]) 50 11 61 (by norm_num) (by norm_num) R7_66 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 2]) 1058 61 1119 (by norm_num) (by norm_num) R7_67 hI)))))))
+  cov_split 9999997 6377292 2 1119 (stOf [2, 2, 2]) hI L7_63
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2] 2 3 C7_14 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2] 3 4 C7_18 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2]) 1 4 5 R7_64 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 2] 5 6 C7_19 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2]) 5 6 11 R7_65 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 2]) 50 11 61 R7_66 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 2]) 1058 61 1119 R7_67 hI)))))))
 theorem C7_21 (hI : InvS (stOf [2, 2, 3, 3, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 3, 3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 176 (stOf [2, 2, 3, 3, 3, 3]) (by norm_num) hI L7_68
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3, 3]) 14 3 17 (by norm_num) (by norm_num) R7_69 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3, 3]) 159 17 176 (by norm_num) (by norm_num) R7_70 hI))
+  cov_split 9999997 6377292 3 176 (stOf [2, 2, 3, 3, 3, 3]) hI L7_68
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3, 3]) 14 3 17 R7_69 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3, 3]) 159 17 176 R7_70 hI))
 theorem C7_22 (hI : InvS (stOf [2, 2, 3, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 305 (stOf [2, 2, 3, 3, 3]) (by norm_num) hI L7_71
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3, 3, 3] 3 4 (by norm_num) (by norm_num) C7_21 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3]) 13 4 17 (by norm_num) (by norm_num) R7_72 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3]) 288 17 305 (by norm_num) (by norm_num) R7_73 hI)))
+  cov_split 9999997 6377292 3 305 (stOf [2, 2, 3, 3, 3]) hI L7_71
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3, 3, 3] 3 4 C7_21 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3]) 13 4 17 R7_72 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 3, 3, 3]) 288 17 305 R7_73 hI)))
 theorem C7_23 (hI : InvS (stOf [2, 2, 3, 3])) : Cov 9999997 6377292 (stOf [2, 2, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 528 (stOf [2, 2, 3, 3]) (by norm_num) hI L7_74
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3, 3] 3 4 (by norm_num) (by norm_num) C7_22 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3]) 3 4 7 (by norm_num) (by norm_num) R7_75 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3]) 6 7 13 (by norm_num) (by norm_num) R7_76 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 3, 3]) 515 13 528 (by norm_num) (by norm_num) R7_77 hI))))
+  cov_split 9999997 6377292 3 528 (stOf [2, 2, 3, 3]) hI L7_74
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3, 3] 3 4 C7_22 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3]) 3 4 7 R7_75 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 3]) 6 7 13 R7_76 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 3, 3]) 515 13 528 R7_77 hI))))
 theorem C7_24 (hI : InvS (stOf [2, 2, 3, 5])) : Cov 9999997 6377292 (stOf [2, 2, 3, 5]).1 5 :=
-  cov_split 9999997 6377292 5 409 (stOf [2, 2, 3, 5]) (by norm_num) hI L7_78
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 5]) 6 5 11 (by norm_num) (by norm_num) R7_79 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 3, 5]) 398 11 409 (by norm_num) (by norm_num) R7_80 hI))
+  cov_split 9999997 6377292 5 409 (stOf [2, 2, 3, 5]) hI L7_78
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 5]) 6 5 11 R7_79 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 3, 5]) 398 11 409 R7_80 hI))
 theorem C7_25 (hI : InvS (stOf [2, 2, 3, 7])) : Cov 9999997 6377292 (stOf [2, 2, 3, 7]).1 7 :=
-  cov_split 9999997 6377292 7 346 (stOf [2, 2, 3, 7]) (by norm_num) hI L7_81
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 7]) 156 7 163 (by norm_num) (by norm_num) R7_82 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 3, 7]) 183 163 346 (by norm_num) (by norm_num) R7_83 hI))
+  cov_split 9999997 6377292 7 346 (stOf [2, 2, 3, 7]) hI L7_81
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3, 7]) 156 7 163 R7_82 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 3, 7]) 183 163 346 R7_83 hI))
 theorem C7_26 (hI : InvS (stOf [2, 2, 3])) : Cov 9999997 6377292 (stOf [2, 2, 3]).1 3 :=
-  cov_split 9999997 6377292 3 913 (stOf [2, 2, 3]) (by norm_num) hI L7_84
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3] 3 4 (by norm_num) (by norm_num) C7_23 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 1 4 5 (by norm_num) (by norm_num) R7_85 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3] 5 6 (by norm_num) (by norm_num) C7_24 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 1 6 7 (by norm_num) (by norm_num) R7_86 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3] 7 8 (by norm_num) (by norm_num) C7_25 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 9 8 17 (by norm_num) (by norm_num) R7_87 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 150 17 167 (by norm_num) (by norm_num) R7_88 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 3]) 746 167 913 (by norm_num) (by norm_num) R7_89 hI))))))))
+  cov_split 9999997 6377292 3 913 (stOf [2, 2, 3]) hI L7_84
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3] 3 4 C7_23 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 1 4 5 R7_85 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3] 5 6 C7_24 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 1 6 7 R7_86 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2, 3] 7 8 C7_25 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 9 8 17 R7_87 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 3]) 150 17 167 R7_88 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 3]) 746 167 913 R7_89 hI))))))))
 theorem C7_27 (hI : InvS (stOf [2, 2, 5])) : Cov 9999997 6377292 (stOf [2, 2, 5]).1 5 :=
-  cov_split 9999997 6377292 5 708 (stOf [2, 2, 5]) (by norm_num) hI L7_90
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 5]) 2 5 7 (by norm_num) (by norm_num) R7_91 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 5]) 30 7 37 (by norm_num) (by norm_num) R7_92 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2, 5]) 671 37 708 (by norm_num) (by norm_num) R7_93 hI)))
+  cov_split 9999997 6377292 5 708 (stOf [2, 2, 5]) hI L7_90
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 5]) 2 5 7 R7_91 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2, 5]) 30 7 37 R7_92 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2, 5]) 671 37 708 R7_93 hI)))
 theorem C7_28 (hI : InvS (stOf [2, 2])) : Cov 9999997 6377292 (stOf [2, 2]).1 2 :=
-  cov_split 9999997 6377292 2 1582 (stOf [2, 2]) (by norm_num) hI L7_94
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2] 2 3 (by norm_num) (by norm_num) C7_20 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2] 3 4 (by norm_num) (by norm_num) C7_26 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2]) 1 4 5 (by norm_num) (by norm_num) R7_95 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2] 5 6 (by norm_num) (by norm_num) C7_27 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2]) 5 6 11 (by norm_num) (by norm_num) R7_96 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2]) 12 11 23 (by norm_num) (by norm_num) R7_97 hI)
-    (KR_range 9999997 6377292 (stOf [2, 2]) 1559 23 1582 (by norm_num) (by norm_num) R7_98 hI)))))))
+  cov_split 9999997 6377292 2 1582 (stOf [2, 2]) hI L7_94
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2] 2 3 C7_20 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2] 3 4 C7_26 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2]) 1 4 5 R7_95 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 2] 5 6 C7_27 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2]) 5 6 11 R7_96 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 2]) 12 11 23 R7_97 hI)
+    (KR_range 9999997 6377292 (stOf [2, 2]) 1559 23 1582 R7_98 hI)))))))
 theorem C7_29 (hI : InvS (stOf [2, 3, 3, 3, 3])) : Cov 9999997 6377292 (stOf [2, 3, 3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 249 (stOf [2, 3, 3, 3, 3]) (by norm_num) hI L7_99
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3, 3, 3]) 4 3 7 (by norm_num) (by norm_num) R7_100 hI)
-    (KR_range 9999997 6377292 (stOf [2, 3, 3, 3, 3]) 242 7 249 (by norm_num) (by norm_num) R7_101 hI))
+  cov_split 9999997 6377292 3 249 (stOf [2, 3, 3, 3, 3]) hI L7_99
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3, 3, 3]) 4 3 7 R7_100 hI)
+    (KR_range 9999997 6377292 (stOf [2, 3, 3, 3, 3]) 242 7 249 R7_101 hI))
 theorem C7_30 (hI : InvS (stOf [2, 3, 3, 3])) : Cov 9999997 6377292 (stOf [2, 3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 431 (stOf [2, 3, 3, 3]) (by norm_num) hI L7_102
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3, 3, 3] 3 4 (by norm_num) (by norm_num) C7_29 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3, 3]) 7 4 11 (by norm_num) (by norm_num) R7_103 hI)
-    (KR_range 9999997 6377292 (stOf [2, 3, 3, 3]) 420 11 431 (by norm_num) (by norm_num) R7_104 hI)))
+  cov_split 9999997 6377292 3 431 (stOf [2, 3, 3, 3]) hI L7_102
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3, 3, 3] 3 4 C7_29 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3, 3]) 7 4 11 R7_103 hI)
+    (KR_range 9999997 6377292 (stOf [2, 3, 3, 3]) 420 11 431 R7_104 hI)))
 theorem C7_31 (hI : InvS (stOf [2, 3, 3, 5])) : Cov 9999997 6377292 (stOf [2, 3, 3, 5]).1 5 :=
-  cov_split 9999997 6377292 5 334 (stOf [2, 3, 3, 5]) (by norm_num) hI L7_105
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3, 5]) 134 5 139 (by norm_num) (by norm_num) R7_106 hI)
-    (KR_range 9999997 6377292 (stOf [2, 3, 3, 5]) 195 139 334 (by norm_num) (by norm_num) R7_107 hI))
+  cov_split 9999997 6377292 5 334 (stOf [2, 3, 3, 5]) hI L7_105
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3, 5]) 134 5 139 R7_106 hI)
+    (KR_range 9999997 6377292 (stOf [2, 3, 3, 5]) 195 139 334 R7_107 hI))
 theorem C7_32 (hI : InvS (stOf [2, 3, 3])) : Cov 9999997 6377292 (stOf [2, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 746 (stOf [2, 3, 3]) (by norm_num) hI L7_108
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3, 3] 3 4 (by norm_num) (by norm_num) C7_30 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3]) 1 4 5 (by norm_num) (by norm_num) R7_109 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3, 3] 5 6 (by norm_num) (by norm_num) C7_31 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3]) 7 6 13 (by norm_num) (by norm_num) R7_110 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3]) 696 13 709 (by norm_num) (by norm_num) R7_111 hI)
-    (KR_range 9999997 6377292 (stOf [2, 3, 3]) 37 709 746 (by norm_num) (by norm_num) R7_112 hI))))))
+  cov_split 9999997 6377292 3 746 (stOf [2, 3, 3]) hI L7_108
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3, 3] 3 4 C7_30 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3]) 1 4 5 R7_109 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3, 3] 5 6 C7_31 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3]) 7 6 13 R7_110 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 3]) 696 13 709 R7_111 hI)
+    (KR_range 9999997 6377292 (stOf [2, 3, 3]) 37 709 746 R7_112 hI))))))
 theorem C7_33 (hI : InvS (stOf [2, 3, 5])) : Cov 9999997 6377292 (stOf [2, 3, 5]).1 5 :=
-  cov_split 9999997 6377292 5 578 (stOf [2, 3, 5]) (by norm_num) hI L7_113
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 5]) 2 5 7 (by norm_num) (by norm_num) R7_114 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 5]) 36 7 43 (by norm_num) (by norm_num) R7_115 hI)
-    (KR_range 9999997 6377292 (stOf [2, 3, 5]) 535 43 578 (by norm_num) (by norm_num) R7_116 hI)))
+  cov_split 9999997 6377292 5 578 (stOf [2, 3, 5]) hI L7_113
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 5]) 2 5 7 R7_114 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 5]) 36 7 43 R7_115 hI)
+    (KR_range 9999997 6377292 (stOf [2, 3, 5]) 535 43 578 R7_116 hI)))
 theorem C7_34 (hI : InvS (stOf [2, 3, 7])) : Cov 9999997 6377292 (stOf [2, 3, 7]).1 7 :=
-  cov_split 9999997 6377292 7 488 (stOf [2, 3, 7]) (by norm_num) hI L7_117
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 7]) 150 7 157 (by norm_num) (by norm_num) R7_118 hI)
-    (KR_range 9999997 6377292 (stOf [2, 3, 7]) 331 157 488 (by norm_num) (by norm_num) R7_119 hI))
+  cov_split 9999997 6377292 7 488 (stOf [2, 3, 7]) hI L7_117
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3, 7]) 150 7 157 R7_118 hI)
+    (KR_range 9999997 6377292 (stOf [2, 3, 7]) 331 157 488 R7_119 hI))
 theorem C7_35 (hI : InvS (stOf [2, 3])) : Cov 9999997 6377292 (stOf [2, 3]).1 3 :=
-  cov_split 9999997 6377292 3 1291 (stOf [2, 3]) (by norm_num) hI L7_120
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3] 3 4 (by norm_num) (by norm_num) C7_32 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 1 4 5 (by norm_num) (by norm_num) R7_121 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3] 5 6 (by norm_num) (by norm_num) C7_33 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 1 6 7 (by norm_num) (by norm_num) R7_122 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3] 7 8 (by norm_num) (by norm_num) C7_34 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 9 8 17 (by norm_num) (by norm_num) R7_123 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 56 17 73 (by norm_num) (by norm_num) R7_124 hI)
-    (KR_range 9999997 6377292 (stOf [2, 3]) 1218 73 1291 (by norm_num) (by norm_num) R7_125 hI))))))))
+  cov_split 9999997 6377292 3 1291 (stOf [2, 3]) hI L7_120
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3] 3 4 C7_32 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 1 4 5 R7_121 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3] 5 6 C7_33 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 1 6 7 R7_122 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2, 3] 7 8 C7_34 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 9 8 17 R7_123 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 3]) 56 17 73 R7_124 hI)
+    (KR_range 9999997 6377292 (stOf [2, 3]) 1218 73 1291 R7_125 hI))))))))
 theorem C7_36 (hI : InvS (stOf [2, 5])) : Cov 9999997 6377292 (stOf [2, 5]).1 5 :=
-  cov_split 9999997 6377292 5 1000 (stOf [2, 5]) (by norm_num) hI L7_126
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 5]) 2 5 7 (by norm_num) (by norm_num) R7_127 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 5]) 10 7 17 (by norm_num) (by norm_num) R7_128 hI)
-    (KR_range 9999997 6377292 (stOf [2, 5]) 983 17 1000 (by norm_num) (by norm_num) R7_129 hI)))
+  cov_split 9999997 6377292 5 1000 (stOf [2, 5]) hI L7_126
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 5]) 2 5 7 R7_127 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 5]) 10 7 17 R7_128 hI)
+    (KR_range 9999997 6377292 (stOf [2, 5]) 983 17 1000 R7_129 hI)))
 theorem C7_37 (hI : InvS (stOf [2, 7])) : Cov 9999997 6377292 (stOf [2, 7]).1 7 :=
-  cov_split 9999997 6377292 7 846 (stOf [2, 7]) (by norm_num) hI L7_130
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 7]) 16 7 23 (by norm_num) (by norm_num) R7_131 hI)
-    (KR_range 9999997 6377292 (stOf [2, 7]) 823 23 846 (by norm_num) (by norm_num) R7_132 hI))
+  cov_split 9999997 6377292 7 846 (stOf [2, 7]) hI L7_130
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2, 7]) 16 7 23 R7_131 hI)
+    (KR_range 9999997 6377292 (stOf [2, 7]) 823 23 846 R7_132 hI))
 theorem C7_38 (hI : InvS (stOf [2])) : Cov 9999997 6377292 (stOf [2]).1 2 :=
-  cov_split 9999997 6377292 2 2237 (stOf [2]) (by norm_num) hI L7_133
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 2 3 (by norm_num) (by norm_num) C7_28 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 3 4 (by norm_num) (by norm_num) C7_35 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2]) 1 4 5 (by norm_num) (by norm_num) R7_134 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 5 6 (by norm_num) (by norm_num) C7_36 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2]) 1 6 7 (by norm_num) (by norm_num) R7_135 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 7 8 (by norm_num) (by norm_num) C7_37 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2]) 9 8 17 (by norm_num) (by norm_num) R7_136 hI)
-    (KR_range 9999997 6377292 (stOf [2]) 2220 17 2237 (by norm_num) (by norm_num) R7_137 hI))))))))
+  cov_split 9999997 6377292 2 2237 (stOf [2]) hI L7_133
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 2 3 C7_28 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 3 4 C7_35 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2]) 1 4 5 R7_134 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 5 6 C7_36 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2]) 1 6 7 R7_135 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [2] 7 8 C7_37 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [2]) 9 8 17 R7_136 hI)
+    (KR_range 9999997 6377292 (stOf [2]) 2220 17 2237 R7_137 hI))))))))
 theorem C7_39 (hI : InvS (stOf [3, 3, 3, 3])) : Cov 9999997 6377292 (stOf [3, 3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 352 (stOf [3, 3, 3, 3]) (by norm_num) hI L7_138
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3, 3, 3]) 28 3 31 (by norm_num) (by norm_num) R7_139 hI)
-    (KR_range 9999997 6377292 (stOf [3, 3, 3, 3]) 321 31 352 (by norm_num) (by norm_num) R7_140 hI))
+  cov_split 9999997 6377292 3 352 (stOf [3, 3, 3, 3]) hI L7_138
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3, 3, 3]) 28 3 31 R7_139 hI)
+    (KR_range 9999997 6377292 (stOf [3, 3, 3, 3]) 321 31 352 R7_140 hI))
 theorem C7_40 (hI : InvS (stOf [3, 3, 3])) : Cov 9999997 6377292 (stOf [3, 3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 609 (stOf [3, 3, 3]) (by norm_num) hI L7_141
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3, 3, 3] 3 4 (by norm_num) (by norm_num) C7_39 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3, 3]) 19 4 23 (by norm_num) (by norm_num) R7_142 hI)
-    (KR_range 9999997 6377292 (stOf [3, 3, 3]) 586 23 609 (by norm_num) (by norm_num) R7_143 hI)))
+  cov_split 9999997 6377292 3 609 (stOf [3, 3, 3]) hI L7_141
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3, 3, 3] 3 4 C7_39 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3, 3]) 19 4 23 R7_142 hI)
+    (KR_range 9999997 6377292 (stOf [3, 3, 3]) 586 23 609 R7_143 hI)))
 theorem C7_41 (hI : InvS (stOf [3, 3, 5])) : Cov 9999997 6377292 (stOf [3, 3, 5]).1 5 :=
-  cov_split 9999997 6377292 5 472 (stOf [3, 3, 5]) (by norm_num) hI L7_144
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3, 5]) 344 5 349 (by norm_num) (by norm_num) R7_145 hI)
-    (KR_range 9999997 6377292 (stOf [3, 3, 5]) 123 349 472 (by norm_num) (by norm_num) R7_146 hI))
+  cov_split 9999997 6377292 5 472 (stOf [3, 3, 5]) hI L7_144
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3, 5]) 344 5 349 R7_145 hI)
+    (KR_range 9999997 6377292 (stOf [3, 3, 5]) 123 349 472 R7_146 hI))
 theorem C7_42 (hI : InvS (stOf [3, 3])) : Cov 9999997 6377292 (stOf [3, 3]).1 3 :=
-  cov_split 9999997 6377292 3 1055 (stOf [3, 3]) (by norm_num) hI L7_147
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3, 3] 3 4 (by norm_num) (by norm_num) C7_40 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3]) 1 4 5 (by norm_num) (by norm_num) R7_148 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3, 3] 5 6 (by norm_num) (by norm_num) C7_41 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3]) 55 6 61 (by norm_num) (by norm_num) R7_149 hI)
-    (KR_range 9999997 6377292 (stOf [3, 3]) 994 61 1055 (by norm_num) (by norm_num) R7_150 hI)))))
+  cov_split 9999997 6377292 3 1055 (stOf [3, 3]) hI L7_147
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3, 3] 3 4 C7_40 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3]) 1 4 5 R7_148 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3, 3] 5 6 C7_41 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 3]) 55 6 61 R7_149 hI)
+    (KR_range 9999997 6377292 (stOf [3, 3]) 994 61 1055 R7_150 hI)))))
 theorem C7_43 (hI : InvS (stOf [3, 5])) : Cov 9999997 6377292 (stOf [3, 5]).1 5 :=
-  cov_split 9999997 6377292 5 817 (stOf [3, 5]) (by norm_num) hI L7_151
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 5]) 6 5 11 (by norm_num) (by norm_num) R7_152 hI)
-    (KR_range 9999997 6377292 (stOf [3, 5]) 806 11 817 (by norm_num) (by norm_num) R7_153 hI))
+  cov_split 9999997 6377292 5 817 (stOf [3, 5]) hI L7_151
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3, 5]) 6 5 11 R7_152 hI)
+    (KR_range 9999997 6377292 (stOf [3, 5]) 806 11 817 R7_153 hI))
 theorem C7_44 (hI : InvS (stOf [3])) : Cov 9999997 6377292 (stOf [3]).1 3 :=
-  cov_split 9999997 6377292 3 1826 (stOf [3]) (by norm_num) hI L7_154
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3] 3 4 (by norm_num) (by norm_num) C7_42 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3]) 1 4 5 (by norm_num) (by norm_num) R7_155 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3] 5 6 (by norm_num) (by norm_num) C7_43 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3]) 11 6 17 (by norm_num) (by norm_num) R7_156 hI)
-    (KR_range 9999997 6377292 (stOf [3]) 1809 17 1826 (by norm_num) (by norm_num) R7_157 hI)))))
+  cov_split 9999997 6377292 3 1826 (stOf [3]) hI L7_154
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3] 3 4 C7_42 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3]) 1 4 5 R7_155 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [3] 5 6 C7_43 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [3]) 11 6 17 R7_156 hI)
+    (KR_range 9999997 6377292 (stOf [3]) 1809 17 1826 R7_157 hI)))))
 theorem C7_45 (hI : InvS (stOf [5])) : Cov 9999997 6377292 (stOf [5]).1 5 :=
-  cov_split 9999997 6377292 5 1415 (stOf [5]) (by norm_num) hI L7_158
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [5]) 8 5 13 (by norm_num) (by norm_num) R7_159 hI)
-    (KR_range 9999997 6377292 (stOf [5]) 1402 13 1415 (by norm_num) (by norm_num) R7_160 hI))
+  cov_split 9999997 6377292 5 1415 (stOf [5]) hI L7_158
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf [5]) 8 5 13 R7_159 hI)
+    (KR_range 9999997 6377292 (stOf [5]) 1402 13 1415 R7_160 hI))
 theorem C7_46 (hI : InvS (stOf [])) : Cov 9999997 6377292 (stOf []).1 2 :=
-  cov_split 9999997 6377292 2 3163 (stOf []) (by norm_num) hI L7_161
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [] 2 3 (by norm_num) (by norm_num) C7_38 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [] 3 4 (by norm_num) (by norm_num) C7_44 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf []) 1 4 5 (by norm_num) (by norm_num) R7_162 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [] 5 6 (by norm_num) (by norm_num) C7_45 hI)
-    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf []) 11 6 17 (by norm_num) (by norm_num) R7_163 hI)
-    (KR_range 9999997 6377292 (stOf []) 3146 17 3163 (by norm_num) (by norm_num) R7_164 hI))))))
+  cov_split 9999997 6377292 2 3163 (stOf []) hI L7_161
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [] 2 3 C7_38 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [] 3 4 C7_44 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf []) 1 4 5 R7_162 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_heavy 9999997 6377292 [] 5 6 C7_45 hI)
+    (KR_trans 9999997 6377292 _ _ _ _ (KR_range 9999997 6377292 (stOf []) 11 6 17 R7_163 hI)
+    (KR_range 9999997 6377292 (stOf []) 3146 17 3163 R7_164 hI))))))
 theorem hT7 : 6377292 ≤ dps (10 ^ 7 - 2) := le_trans (by norm_num) (Digit93811.two_main 6)
 
 end A93811Blocks

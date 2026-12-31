@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a399970_R1_H4_R1_H4_R1_H4_R1_H4_R1_H4_R1_H4_R1
 import Mathlib
+set_option maxHeartbeats 1000000 in
+section
+set_option maxRecDepth 8192 in
+section
 namespace QuadBig
 
 theorem triple {a b c r s t : ℤ} (ha : 0 < a) (ab : a < b) (cg : a+b < c)
@@ -217,7 +221,6 @@ private lemma walk {a c q r : ℤ} (ha : 0<a) (hc : 0<c) (hr : 0<r) (rq : r<q)
     · linarith only [step.1,mul_le_mul_of_nonneg_left h.1 (show 0≤4*a*c by positivity)]
     linarith only [step.2,mul_le_mul_of_nonneg_left h.2 (show 0≤7*a*c by positivity)]
 
-set_option maxHeartbeats 600000 in
 private lemma short {a b c q r : ℤ} {m n : ℕ} (ha : 0<a) (ab : a<b) (bc : b<c)
     (hr : 0<r) (rq : r<q) (hm : 4≤ m) (mn : m<n) (small : 10*(n-m)≤ m)
     (au : 4*a*((n:ℤ)-m)≤3*(m:ℤ)^2) (cl : c<4*b^2*(m:ℤ)^4)
@@ -292,7 +295,6 @@ private lemma short {a b c q r : ℤ} {m n : ℕ} (ha : 0<a) (ab : a<b) (bc : b<
 
 end QuadSharp
 namespace QuadSharp
-set_option maxHeartbeats 600000 in
 private lemma mainBound {a b e f h A K L m : ℤ}
     (ha : 0<a) (ab : a<b) (hf : 0<f) (far : 4*a*b*f<e)
     (big : 4*b<e) (ea : A=4*a*f+2)
@@ -362,7 +364,6 @@ private lemma mainBound {a b e f h A K L m : ℤ}
 end QuadSharp
 namespace QuadSharp
 open QuadBig
-set_option maxHeartbeats 900000 in
 theorem large {a b c r s t v U V : ℤ} {P Q : ℕ → ℤ} {n m : ℕ}
     (ha : 0<a) (ab : a<b) (cg : a+b<c) (hr : 0<r) (hs : 0<s) (ht : 0<t)
     (er : r^2=a*b+1) (es : s^2=a*c+1) (et : t^2=b*c+1)
@@ -470,100 +471,15 @@ end QuadSharp
 
 namespace QuadDisc
 
-theorem triple {a b c r s t : ℤ} (ha : 0 < a) (ab : a < b) (cg : a+b < c)
-    (hr : 0 < r) (hs : 0 < s) (ht : 0 < t)
-    (er : r^2=a*b+1) (es : s^2=a*c+1) (et : t^2=b*c+1) :
-    c=a+b+2*r ∨
-    ∃ (e u v : ℤ), 0<e ∧ 0<u ∧ 0<v ∧ u^2=a*e+1 ∧ v^2=b*e+1 ∧
-      e=a+b-c+2*r*(r*c-s*t) ∧ c*e+1=(r*c-s*t)^2 ∧ 4*a*b*e<c := by
-  have hb : 0 < b := by omega
-  have hc : 0 < c := by omega
-  let e := a+b+c+2*a*b*c-2*r*s*t
-  have good : c*e+1=(r*c-s*t)^2 := by
-    unfold e
-    rw [sub_sq,mul_pow,mul_pow,er,es,et]
-    ring
-  have nn : 0 ≤ e := by
-    by_contra! h
-    nlinarith only [good,sq_nonneg (r*c-s*t),mul_le_mul_of_nonneg_left
-      (show e ≤  -1 by omega) hc.le,show 1 < c by omega]
-  have ident : e*(a+b+c+2*a*b*c+2*r*s*t)=(c-a-b)^2-4*r^2 := by
-    unfold e
-    rw [mul_comm,←sq_sub_sq,mul_pow (2*r*s),mul_pow (2*r),mul_pow 2,er,es,et]
-    ring
-  rcases nn.eq_or_lt with q|q
-  · rw [←q,zero_mul] at ident
-    left
-    nlinarith only [ident,cg,hr]
-  have g : a*b*c  <  r*s*t := by
-    have h : (a*b*c)^2  <  (r*s*t)^2 := by
-      calc
-        (a*b*c)^2 = (a*b)*(a*c)*(b*c) := by ring
-        _  <  r^2*s^2*t^2 := by
-          rw [er,es,et]
-          gcongr  <;> nlinarith
-        _ = (r*s*t)^2 := by ring
-    exact lt_of_not_ge (fun w => (not_le_of_gt h) (pow_le_pow_left₀ (by positivity) w 2))
-  have small : (c-a-b)^2 < c*(c-a-b) :=
-    by rw [sq];exact mul_lt_mul_of_pos_right (by omega) (by omega)
-  right
-  refine ⟨e,|r*s-a*t|,|r*t-b*s|,q,?_,?_,?_,?_,?_,good,?_⟩
-  · have eq : (r*s-a*t)^2=a*e+1 := by
-      unfold e
-      rw [sub_sq,mul_pow,mul_pow,er,es,et]
-      ring
-    exact abs_pos.mpr fun h => by rw [h] at eq; nlinarith only [eq,mul_pos ha q]
-  · have eq : (r*t-b*s)^2=b*e+1 := by
-      unfold e
-      rw [sub_sq,mul_pow,mul_pow,er,et,es]
-      ring
-    exact abs_pos.mpr fun h => by rw [h] at eq; nlinarith only [eq,mul_pos hb q]
-  · unfold e
-    rw [sq_abs,sub_sq,mul_pow,mul_pow,er,es,et]
-    ring
-  · unfold e
-    rw [sq_abs,sub_sq,mul_pow,mul_pow,er,et,es]
-    ring
-  · unfold e
-    linear_combination -2*c*er
-  apply lt_of_mul_lt_mul_left _ hc.le
-  nlinarith only [ident,small,mul_lt_mul_of_pos_right g q,
-    mul_pos (show 0 < a+b+c by omega) q,mul_pos ha hc,mul_pos hb hc,sq_nonneg r]
+alias triple := QuadBig.triple
 
-theorem nextGap {a b e r u v : ℤ} (ha : 0<a) (ab : a<b) (e4 : 4*b<e)
-    (hr : 0<r) (hu : 0<u) (hv : 0<v)
-    (er : r^2=a*b+1) (eu : u^2=a*e+1) (ev : v^2=b*e+1) : 4*a*b<e := by
-  rcases triple ha ab (show a+b<e by omega) hr hu hv er eu ev with h|⟨f,_,_,hp,_,_,_,_,_,_,d⟩
-  · have rb : r<b := by
-      nlinarith only [er,mul_le_mul_of_nonneg_right (show a+1≤b by omega)
-        (show 0≤b by omega),show 2≤b by omega,hr]
-    omega
-  have hb := ha.trans ab
-  nlinarith only [d,mul_le_mul_of_nonneg_left (show 1≤f by omega) (show 0≤4*a*b by positivity)]
+alias nextGap := QuadBig.nextGap
 
 end QuadDisc
 
 namespace QuadDisc
 
-theorem separation {a b n m : ℤ} (ha : 0 < a)
-    (hm : 3 ≤ m) (mn : m<n) (nm : n<2*m) (ratio : a*n^3<b*m^3) :
-    (n+m)*(b-a)<2*(b*m^2-a*n^2) := by
-  have mp : 0 < m := by omega
-  have np : 0 < n := by omega
-  have mm := hm
-  have pos : 0 < 2*m^2*n^2-(n+m)*(n^2+n*m+m^2) := by
-    by_cases q : m=3
-    · subst m
-      interval_cases n <;> norm_num
-    have j := mul_le_mul_of_nonneg_right (show 4≤ m by omega) (show 0≤ m*n^2 by positivity)
-    have j1 := mul_le_mul_of_nonneg_right nm.le (sq_nonneg n)
-    have j2 := mul_le_mul_of_nonneg_right mn.le (show 0≤ m*n by positivity)
-    have j3 := mul_le_mul_of_nonneg_right mn.le (sq_nonneg m)
-    nlinarith only [j,j1,j2,j3,show 0< m*n^2 by positivity]
-  have p := mul_pos pos (sub_pos.mpr mn)
-  have l : 0<2*m^2-n-m := by nlinarith only [mm,nm]
-  apply lt_of_mul_lt_mul_left _ (show 0 ≤ m^3 by positivity)
-  linarith only [mul_lt_mul_of_pos_left ratio l,mul_pos ha p]
+alias separation := QuadBig.separation
 
 theorem limited {a b c e n m ε : ℤ}
     (ha : 0<a) (ab : a<b) (cg : a+b<c) (he : 0<e) (gap : 4*a*b*e<c)
@@ -619,13 +535,7 @@ theorem limited {a b c e n m ε : ℤ}
 end QuadDisc
 
 namespace QuadDisc
-theorem transfer {a b c q e r ε m n : ℤ}
-    (ep : e=a+b-c+2*r*q) (eq : c*e+1=q^2)
-    (dv : c ∣ (n^2*a-m^2*b)*(ε*q)+n*(r+a*q)-m*(r+b*q)) :
-    c ∣ 2*ε*(n^2*a-m^2*b)+(n+m)*(a-b)+(n-m)*e := by
-  obtain ⟨k,hk⟩:=dv
-  refine ⟨2*q*k-(n-m)-2*e*(ε*(n^2*a-m^2*b)+n*a-m*b),?_⟩
-  linear_combination 2*q*hk+2*(ε*(n^2*a-m^2*b)+n*a-m*b)*eq+(n-m)*ep
+alias transfer := QuadBig.transfer
 
 end QuadDisc
 
@@ -661,8 +571,6 @@ def table (m : ℕ) : Bool :=
   (List.range ((m-1)/2)).all fun i =>
     (List.range m).all fun j => row m (i+1) (j+2)
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 8192 in
 theorem verified : (List.range 17).all (fun i => table (i+4)) = true := by decide +kernel
 
 end QuadSieve
@@ -742,7 +650,6 @@ private lemma halfGap {a b c : ℤ} {m n : ℕ} (ha : 0<a) (hb : 0<b)
     _ ≤ (4*a*c+1)^(n-m) := pow_le_pow_left₀ (sq_nonneg _) x _
     _ ≤ _ := le_mul_of_one_le_right (by positivity) (one_le_pow₀ (by omega))
 
-set_option maxHeartbeats 600000 in
 private lemma discharge {m h a b e f u : ℤ} (hm : 4≤ m) (mx : m≤20)
     (hp : 0<h) (hl : 2*h< m) (ha : 0<a) (ab : a<b)
     (hf : 0<f) (hu : 0<u) (eu : u^2=a*f+1)
@@ -788,7 +695,6 @@ private lemma discharge {m h a b e f u : ℤ} (hm : 4≤ m) (mx : m≤20)
   linear_combination -4*g*main
 
 open QuadDisc
-set_option maxHeartbeats 800000 in
 theorem large {a b c r s t v U V : ℤ} {n m : ℕ}
     (ha : 0<a) (ab : a<b) (cg : a+b<c) (hr : 0<r) (hs : 0<s) (ht : 0<t)
     (er : r^2=a*b+1) (es : s^2=a*c+1) (et : t^2=b*c+1)

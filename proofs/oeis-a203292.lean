@@ -1,13 +1,11 @@
 import OMAStatements.S_oeis_a203292
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
-import Mathlib.Data.Int.Interval
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
 
-namespace A203292Proof
+-- Use the original bijection into pairs having the same sum.
 
 open Finset
 
@@ -30,11 +28,11 @@ private def build : Params → Quad
   | .inr ⟨s,x,y⟩ => ((x : ℤ)-s,-(x : ℤ),y,(s : ℤ)-y)
 
 private def params (n : ℕ) := (range (n+1)).disjSum
-  ((Icc 2 (2*n)).sigma fun s => pairChoices n s ×ˢ pairChoices n s)
+  ((range (n+2+(n+1))).sigma fun s => pairChoices n s ×ˢ pairChoices n s)
 
 set_option maxHeartbeats 1500000 in
 private theorem cardinal (n : ℕ) :
-    a n = 1 + n + ∑ s ∈ Icc 2 (2*n), (pairChoices n s).card ^ 2 := by
+    a n = 1 + n + ∑ s ∈ range (n+2+(n+1)), (pairChoices n s).card ^ 2 := by
   have h : (params n).card = (arrays n).card := by
     apply card_bij (fun p _ => build p)
     · rintro (u|⟨s,x,y⟩) h <;> simp [params,pairChoices,build,mem] at h ⊢ <;> omega
@@ -48,66 +46,23 @@ private theorem cardinal (n : ℕ) :
   rw [a,← h]
   simp [params,card_sigma,pow_two,add_comm]
 
-private theorem low_card {n s : ℕ} (hs : s ≤ n + 1) : (pairChoices n s).card = s / 2 := by
-  rw [pairChoices, Nat.card_Icc, max_eq_left (by omega : s - n ≤ 1)]
-  omega
+-- Pad the range with the empty outer fibers. Splitting at n+2
+-- makes the upper half the exact reverse of the lower one.
+def squares (n : ℕ) := ∑ s ∈ range (n+1), (s/2)^2
 
-private theorem high_card {n s : ℕ} (hs : n + 2 ≤ s) (ht : s ≤ 2 * n) :
-    (pairChoices n s).card = (2 * n + 2 - s) / 2 := by
-  rw [pairChoices, Nat.card_Icc, max_eq_right (by omega : 1 ≤ s - n)]
-  omega
-
-private theorem reflection (n : ℕ) :
-    (∑ s ∈ Icc (n + 2) (2*n), (pairChoices n s).card ^ 2) =
-      ∑ s ∈ Icc 2 n, (s / 2) ^ 2 := by
-  apply sum_bij (fun s _ => 2*n+2-s)
-  · intro s hs
-    simp only [mem_Icc] at hs ⊢
-    omega
-  · intro s hs t ht he
-    simp only [mem_Icc] at hs ht
-    omega
-  · intro s hs
-    simp only [mem_Icc] at hs
-    refine ⟨2*n+2-s, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-  · intro s hs
-    obtain ⟨hs₁,hs₂⟩ := mem_Icc.mp hs
-    rw [high_card hs₁ hs₂]
-
-private def squares (n : ℕ) : ℕ := ∑ s ∈ range (n+1), (s/2)^2
-
-private theorem squares_eq_interval (n : ℕ) : ∑ s ∈ Icc 2 n, (s/2)^2 = squares n := by
-  unfold squares
-  apply sum_subset
-  · intro s hs
-    simp only [mem_Icc, mem_range] at hs ⊢
-    omega
-  · intro s hs hnot
-    simp only [mem_Icc, mem_range] at hs hnot
-    have h : s < 2 := by omega
-    interval_cases s <;> decide
-
-private theorem count_formula (n : ℕ) (hn : 1 ≤ n) :
-    a n = 1 + n + ((n+1)/2)^2 + 2 * squares n := by
-  have hpartition : Icc 2 (2*n) = (Icc 2 n ∪ {n+1}) ∪ Icc (n+2) (2*n) := by
-    ext s
-    simp only [mem_union, mem_Icc, mem_singleton]
-    omega
-  have hdis₁ : Disjoint (Icc 2 n) {n+1} := by
-    rw [Finset.disjoint_left]
-    simp only [mem_Icc, mem_singleton]
-    omega
-  have hdis₂ : Disjoint (Icc 2 n ∪ {n+1}) (Icc (n+2) (2*n)) := by
-    rw [Finset.disjoint_left]
-    simp only [mem_union, mem_Icc, mem_singleton]
-    omega
-  have hl : (∑ s ∈ Icc 2 n, (pairChoices n s).card^2) = squares n := by
-    rw [← squares_eq_interval]
-    apply sum_congr rfl
-    intro s hs
-    rw [low_card (by have := (mem_Icc.mp hs).2; omega)]
-  rw [cardinal, hpartition, sum_union hdis₂, sum_union hdis₁, sum_singleton, hl,
-    reflection, squares_eq_interval, low_card (le_refl _)]
+lemma count_formula (n : ℕ) : a n = 1+n+((n+1)/2)^2+2*squares n := by
+  have l : ∑ s ∈ range (n+2), (pairChoices n s).card^2 = squares (n+1) := by
+    refine sum_congr rfl fun s hs => ?_
+    rw [mem_range] at hs
+    rw [pairChoices,Nat.card_Icc,max_eq_left (by omega : s-n ≤ 1)]
+    congr 1 <;> omega
+  have r : ∑ k ∈ range (n+1), (pairChoices n (n+2+k)).card^2 = squares n := by
+    rw [squares,← sum_range_reflect]
+    refine sum_congr rfl fun k hk => ?_
+    rw [mem_range] at hk
+    rw [pairChoices,Nat.card_Icc]
+    congr 1 <;> omega
+  rw [cardinal,sum_range_add,l,r,squares,squares,sum_range_succ _ (n+1)]
   omega
 
 private theorem squares_succ (n : ℕ) : squares (n+1) = squares n + ((n+1)/2)^2 := by
@@ -133,7 +88,7 @@ private theorem squares_parity (m : ℕ) :
 theorem closed_even (n : ℕ) (hn : 1 ≤ n) (h : n % 2 = 0) :
     24 * a n = 24 + 32*n + 6*n^2 + 4*n^3 := by
   obtain ⟨m,rfl⟩ : ∃ m, n = 2*m := ⟨n/2, by omega⟩
-  rw [count_formula _ hn, show (2*m+1)/2 = m by omega]
+  rw [count_formula _, show (2*m+1)/2 = m by omega]
   calc
     _ = 24 + 48*m + 24*m^2 + 16*(3*squares (2*m)) := by ring
     _ = _ := by rw [(squares_parity m).1]; ring
@@ -141,7 +96,7 @@ theorem closed_even (n : ℕ) (hn : 1 ≤ n) (h : n % 2 = 0) :
 theorem closed_odd (n : ℕ) (hn : 1 ≤ n) (h : n % 2 = 1) :
     24 * a n = 30 + 32*n + 6*n^2 + 4*n^3 := by
   obtain ⟨m,rfl⟩ : ∃ m, n = 2*m+1 := ⟨n/2, by omega⟩
-  rw [count_formula _ hn, show (2*m+1+1)/2 = m+1 by omega]
+  rw [count_formula _, show (2*m+1+1)/2 = m+1 by omega]
   calc
     _ = 24*(1+(2*m+1)+(m+1)^2) + 16*(3*squares (2*m+1)) := by ring
     _ = _ := by rw [(squares_parity m).2]; ring
@@ -163,37 +118,19 @@ theorem linear_recurrence (n : ℕ) (hn : 1 ≤ n) :
       simp (disch := omega) only [closed_scaled,if_pos,if_neg] <;> push_cast <;> ring
   omega
 
-private theorem initial_values : a 1 = 3 ∧ a 2 = 6 ∧ a 3 = 12 ∧ a 4 = 21 ∧ a 5 = 35 := by
-  have h1 := closed_odd 1 (by decide) (by decide)
-  have h2 := closed_even 2 (by decide) (by decide)
-  have h3 := closed_odd 3 (by decide) (by decide)
-  have h4 := closed_even 4 (by decide) (by decide)
-  have h5 := closed_odd 5 (by decide) (by decide)
-  norm_num at h1 h2 h3 h4 h5
-  omega
-
 open PowerSeries in
-theorem generating_function :
-    ((1 - X) ^ 4 * (1 + X) : ℤ⟦X⟧) * mk seriesCoeff =
-      X * (3 - 3 * X + 3 * X ^ 3 - X ^ 4) := by
-  obtain ⟨h1,h2,h3,h4,h5⟩ := initial_values
+theorem OMA.solution : type_of% @OMA.S_oeis_a203292.main := by
+  refine ⟨closed_even,closed_odd,?_⟩
+  have h1 := closed_scaled 1 (by decide)
+  have h2 := closed_scaled 2 (by decide)
+  have h3 := closed_scaled 3 (by decide)
+  have h4 := closed_scaled 4 (by decide)
+  have h5 := closed_scaled 5 (by decide)
+  norm_num at h1 h2 h3 h4 h5
   rw [mul_comm _ (mk seriesCoeff)]
   ext (_|_|_|_|_|_|m) <;>
-    simp [seriesCoeff,h1,h2,h3,h4,h5,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
-      coeff_succ_mul_X,coeff_X,coeff_mul_C,-eq_intCast,← map_ofNat C]
-  try norm_num
+    simp [seriesCoeff,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      coeff_succ_mul_X,coeff_X,coeff_mul_C,-eq_intCast,← map_ofNat C] <;> try omega
   have h := linear_recurrence (m+1) (by omega)
   simp only [Nat.add_assoc,Nat.reduceAdd] at h ⊢
   omega
-
-open PowerSeries in
-theorem main :
-    (∀ n : ℕ, 1 ≤ n → n % 2 = 0 → 24 * a n = 24 + 32*n + 6*n^2 + 4*n^3) ∧
-    (∀ n : ℕ, 1 ≤ n → n % 2 = 1 → 24 * a n = 30 + 32*n + 6*n^2 + 4*n^3) ∧
-    (((1 - X)^4 * (1 + X) : ℤ⟦X⟧) * mk seriesCoeff =
-      X * (3 - 3*X + 3*X^3 - X^4)) :=
-  ⟨closed_even, closed_odd, generating_function⟩
-
-end A203292Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a203292.main := A203292Proof.main

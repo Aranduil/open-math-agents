@@ -34,10 +34,8 @@ private lemma small_prime {r p q : ℕ} (hr : r.Prime) (hq : q.Prime) (hle : q �
   have hpow : (p : ZMod q)^r = 1 := by
     have h := geom_sum_mul (p : ZMod q) r
     rw [hzero, zero_mul] at h
-    exact sub_eq_zero.mp h.symm
-  have hp0 : (p : ZMod q) ≠ 0 := by
-    intro hp
-    simp [hp, hr.ne_zero] at hpow
+    grind
+  have hp0 : (p : ZMod q) ≠ 0 := by aesop
   have ho := hr.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hpow)
   have hp1 : (p : ZMod q) = 1 := by
     rcases ho with ho | ho
@@ -57,7 +55,7 @@ private lemma larger_prime {r p : ℕ} (hr : r.Prime) (hr2 : 2 < r) (hp : 1 < p)
       r = ∑ _i ∈ range r, (1 : ℕ) := by simp
       _ < geom p r := by
         apply sum_lt_sum (fun i _ => Nat.one_le_pow i p (by omega))
-        exact ⟨1, mem_range.mpr (by omega), by simpa using hp⟩
+        aesop
   have only : ∀ {q : ℕ}, q.Prime → q ∣ geom p r → q = r := by
     intro q hq hd
     exact (small_prime hr hq (le_of_not_gt (fun hg => h q hq hg hd)) hd).1
@@ -108,9 +106,7 @@ private lemma classify_factor {n p K L : ℕ} (hn : n ≠ 0) (hp : p ∈ n.prime
       | zero => rfl
       | succ k =>
         exfalso
-        have h4 : 4 ∣ n.factorization p + 1 := by
-          rw [hk]
-          exact pow_dvd_pow 2 (by omega : 2 ≤ k + 1 + 1)
+        have h4 : 4 ∣ n.factorization p + 1 := by omega
         have hpd : p^2+1 ∣ geom p 4 := by
           use p+1
           simp [geom, sum_range_succ]
@@ -124,14 +120,12 @@ private lemma classify_factor {n p K L : ℕ} (hn : n ≠ 0) (hp : p ∈ n.prime
           cases j with
           | zero => rw [hj] at hgt; norm_num at hgt
           | succ j =>
-            have hbad : 4 ∣ p^2 + 1 := by
-              rw [hj]
-              exact pow_dvd_pow 2 (by omega : 2 ≤ j + 1 + 1)
+            have hbad : 4 ∣ p^2 + 1 := by omega
             have hz := Nat.mod_eq_zero_of_dvd hbad
             rw [Nat.add_mod, Nat.pow_mod] at hz
             have hlt := Nat.mod_lt p (by decide : 0 < 4)
             interval_cases p % 4 <;> norm_num at hz
-  have he : n.factorization p = 1 := by rw [hk1] at hk; simp at hk; omega
+  have he : n.factorization p = 1 := by grind
   rw [he] at hσ
   have hpd : p+1 ∣ 2^L := by simpa [geom, sum_range_succ, add_comm] using hσ
   obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hpd
@@ -146,7 +140,7 @@ private lemma backward {n : ℕ} (hn : n ≠ 0) {a b : ℕ} (_ha : 1 ≤ a) (hb 
   have hS : 0 < S := by
     dsimp [S]
     rw [← ArithmeticFunction.sigma_one_apply, ArithmeticFunction.sigma_pos_iff]
-    exact Nat.pos_of_ne_zero hn
+    omega
   have transfer {q : ℕ} (hq : q.Prime) : q ∣ S → q ∣ T := by
     intro hd
     apply hq.dvd_of_dvd_pow (n := a)
@@ -190,30 +184,19 @@ private lemma forward {n : ℕ} (hn : n ≠ 0) (h : IsProdDistinctMersenne n) :
   classical
   obtain ⟨s, hs, rfl⟩ := h
   rcases s.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨1,1,by decide,by decide,by simp⟩
+  · tauto
   have primes (q : ℕ) (hq : q ∈ s) := (hs q hq).1
   have expone (q : ℕ) (hq : q ∈ s) : (∏ p ∈ s, p).factorization q = 1 := by
     rw [Nat.factorization_prod_apply (fun p hp => (primes p hp).ne_zero)]
     rw [sum_eq_single q]
     · simp [primes q hq]
-    · intro p hp hpq
-      exact Nat.factorization_eq_zero_of_not_dvd fun hd => hpq
-        ((Nat.prime_dvd_prime_iff_eq (primes q hq) (primes p hp)).mp hd).symm
+    · simp_all
     · simp [hq]
   let k (p : ℕ) := if hp : p ∈ s then ((hs p hp).2).choose else 0
-  have hk (p : ℕ) (hp : p ∈ s) : p + 1 = 2 ^ k p := by
-    have h := ((hs p hp).2).choose_spec
-    have hpos := Nat.two_pow_pos ((hs p hp).2).choose
-    simp only [k, dif_pos hp]
-    omega
+  have hk (p : ℕ) (hp : p ∈ s) : p + 1 = 2 ^ k p := by grind
   have ht : (∏ p ∈ s, p).divisors.card = 2 ^ s.card := by
     rw [Nat.card_divisors hn, Nat.primeFactors_prod primes]
-    calc
-      _ = ∏ _p ∈ s, (2 : ℕ) := by
-        apply prod_congr rfl
-        intro p hp
-        rw [expone p hp]
-      _ = _ := Finset.prod_const 2
+    simp_all
   have hσ : (∑ d ∈ (∏ p ∈ s, p).divisors, d) = 2 ^ (∑ p ∈ s, k p) := by
     rw [sigma_prod hn, Nat.primeFactors_prod primes, ← prod_pow_eq_pow_sum]
     apply prod_congr rfl

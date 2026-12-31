@@ -1,7 +1,8 @@
 import OMAReductions.R_oeis_a383586_R1_H2_R1
+open Bool (and_eq_true or_eq_false_iff)
+open Nat (beq ble blt blt_eq)
 
 -- Step oeis-a383586.R1.H2.R1.H1: tails of depths 3, 5 and 6.
--- Far tails: reservoir_tail and bad_state of the merged reduction (@dzako, @Air-crypto).
 -- Near ranges: one witness family (x,y,z,W) per W-interval; a paired search over the two
 -- interval ends refutes every state in between (pours preserve convex combinations).
 
@@ -40,69 +41,69 @@ lemma fchk_succ (k x y z w : ℕ) : fchk (k+1) x y z w =
   decide (w ≤ z) && fchk k x y (z-w) (2*w))) := rfl
 
 def pchk : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool := Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool)
-  (fun x y z w x' y' z' w' => (Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0 || Nat.beq x' 0 || Nat.beq y' 0 || Nat.beq z' 0 || Nat.beq w' 0) || !((Nat.blt x y && Nat.blt x' y') || (Nat.blt y x && Nat.blt y' x')) || !((Nat.blt x z && Nat.blt x' z') || (Nat.blt z x && Nat.blt z' x')) || !((Nat.blt x w && Nat.blt x' w') || (Nat.blt w x && Nat.blt w' x')) || !((Nat.blt y z && Nat.blt y' z') || (Nat.blt z y && Nat.blt z' y')) || !((Nat.blt y w && Nat.blt y' w') || (Nat.blt w y && Nat.blt w' y')) || !((Nat.blt z w && Nat.blt z' w') || (Nat.blt w z && Nat.blt w' z')))
-  (fun _ rec x y z w x' y' z' w' => (Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0 || Nat.beq x' 0 || Nat.beq y' 0 || Nat.beq z' 0 || Nat.beq w' 0) || ((bif Nat.ble x y then (bif Nat.ble x' y' then rec (2*x) (y-x) z w (2*x') (y'-x') z' w' else true) else Nat.ble x' y') ||
-    (bif Nat.ble x z then (bif Nat.ble x' z' then rec (2*x) y (z-x) w (2*x') y' (z'-x') w' else true) else Nat.ble x' z') ||
-    (bif Nat.ble x w then (bif Nat.ble x' w' then rec (2*x) y z (w-x) (2*x') y' z' (w'-x') else true) else Nat.ble x' w') ||
-    (bif Nat.ble y x then (bif Nat.ble y' x' then rec (x-y) (2*y) z w (x'-y') (2*y') z' w' else true) else Nat.ble y' x') ||
-    (bif Nat.ble y z then (bif Nat.ble y' z' then rec x (2*y) (z-y) w x' (2*y') (z'-y') w' else true) else Nat.ble y' z') ||
-    (bif Nat.ble y w then (bif Nat.ble y' w' then rec x (2*y) z (w-y) x' (2*y') z' (w'-y') else true) else Nat.ble y' w') ||
-    (bif Nat.ble z x then (bif Nat.ble z' x' then rec (x-z) y (2*z) w (x'-z') y' (2*z') w' else true) else Nat.ble z' x') ||
-    (bif Nat.ble z y then (bif Nat.ble z' y' then rec x (y-z) (2*z) w x' (y'-z') (2*z') w' else true) else Nat.ble z' y') ||
-    (bif Nat.ble z w then (bif Nat.ble z' w' then rec x y (2*z) (w-z) x' y' (2*z') (w'-z') else true) else Nat.ble z' w') ||
-    (bif Nat.ble w x then (bif Nat.ble w' x' then rec (x-w) y z (2*w) (x'-w') y' z' (2*w') else true) else Nat.ble w' x') ||
-    (bif Nat.ble w y then (bif Nat.ble w' y' then rec x (y-w) z (2*w) x' (y'-w') z' (2*w') else true) else Nat.ble w' y') ||
-    (bif Nat.ble w z then (bif Nat.ble w' z' then rec x y (z-w) (2*w) x' y' (z'-w') (2*w') else true) else Nat.ble w' z')))
+  (fun x y z w x' y' z' w' => (beq x 0 || beq y 0 || beq z 0 || beq w 0 || beq x' 0 || beq y' 0 || beq z' 0 || beq w' 0) || !((blt x y && blt x' y') || (blt y x && blt y' x')) || !((blt x z && blt x' z') || (blt z x && blt z' x')) || !((blt x w && blt x' w') || (blt w x && blt w' x')) || !((blt y z && blt y' z') || (blt z y && blt z' y')) || !((blt y w && blt y' w') || (blt w y && blt w' y')) || !((blt z w && blt z' w') || (blt w z && blt w' z')))
+  (fun _ rec x y z w x' y' z' w' => (beq x 0 || beq y 0 || beq z 0 || beq w 0 || beq x' 0 || beq y' 0 || beq z' 0 || beq w' 0) || ((bif ble x y then (bif ble x' y' then rec (2*x) (y-x) z w (2*x') (y'-x') z' w' else true) else ble x' y') ||
+    (bif ble x z then (bif ble x' z' then rec (2*x) y (z-x) w (2*x') y' (z'-x') w' else true) else ble x' z') ||
+    (bif ble x w then (bif ble x' w' then rec (2*x) y z (w-x) (2*x') y' z' (w'-x') else true) else ble x' w') ||
+    (bif ble y x then (bif ble y' x' then rec (x-y) (2*y) z w (x'-y') (2*y') z' w' else true) else ble y' x') ||
+    (bif ble y z then (bif ble y' z' then rec x (2*y) (z-y) w x' (2*y') (z'-y') w' else true) else ble y' z') ||
+    (bif ble y w then (bif ble y' w' then rec x (2*y) z (w-y) x' (2*y') z' (w'-y') else true) else ble y' w') ||
+    (bif ble z x then (bif ble z' x' then rec (x-z) y (2*z) w (x'-z') y' (2*z') w' else true) else ble z' x') ||
+    (bif ble z y then (bif ble z' y' then rec x (y-z) (2*z) w x' (y'-z') (2*z') w' else true) else ble z' y') ||
+    (bif ble z w then (bif ble z' w' then rec x y (2*z) (w-z) x' y' (2*z') (w'-z') else true) else ble z' w') ||
+    (bif ble w x then (bif ble w' x' then rec (x-w) y z (2*w) (x'-w') y' z' (2*w') else true) else ble w' x') ||
+    (bif ble w y then (bif ble w' y' then rec x (y-w) z (2*w) x' (y'-w') z' (2*w') else true) else ble w' y') ||
+    (bif ble w z then (bif ble w' z' then rec x y (z-w) (2*w) x' y' (z'-w') (2*w') else true) else ble w' z')))
 
-lemma pchk_zero (x y z w x' y' z' w' : ℕ) : pchk 0 x y z w x' y' z' w' = ((Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0 || Nat.beq x' 0 || Nat.beq y' 0 || Nat.beq z' 0 || Nat.beq w' 0) || !((Nat.blt x y && Nat.blt x' y') || (Nat.blt y x && Nat.blt y' x')) || !((Nat.blt x z && Nat.blt x' z') || (Nat.blt z x && Nat.blt z' x')) || !((Nat.blt x w && Nat.blt x' w') || (Nat.blt w x && Nat.blt w' x')) || !((Nat.blt y z && Nat.blt y' z') || (Nat.blt z y && Nat.blt z' y')) || !((Nat.blt y w && Nat.blt y' w') || (Nat.blt w y && Nat.blt w' y')) || !((Nat.blt z w && Nat.blt z' w') || (Nat.blt w z && Nat.blt w' z'))) := rfl
+lemma pchk_zero (x y z w x' y' z' w' : ℕ) : pchk 0 x y z w x' y' z' w' = ((beq x 0 || beq y 0 || beq z 0 || beq w 0 || beq x' 0 || beq y' 0 || beq z' 0 || beq w' 0) || !((blt x y && blt x' y') || (blt y x && blt y' x')) || !((blt x z && blt x' z') || (blt z x && blt z' x')) || !((blt x w && blt x' w') || (blt w x && blt w' x')) || !((blt y z && blt y' z') || (blt z y && blt z' y')) || !((blt y w && blt y' w') || (blt w y && blt w' y')) || !((blt z w && blt z' w') || (blt w z && blt w' z'))) := rfl
 
 lemma pchk_succ (k x y z w x' y' z' w' : ℕ) : pchk (k+1) x y z w x' y' z' w' =
-    ((Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0 || Nat.beq x' 0 || Nat.beq y' 0 || Nat.beq z' 0 || Nat.beq w' 0) || ((bif Nat.ble x y then (bif Nat.ble x' y' then pchk k (2*x) (y-x) z w (2*x') (y'-x') z' w' else true) else Nat.ble x' y') ||
-    (bif Nat.ble x z then (bif Nat.ble x' z' then pchk k (2*x) y (z-x) w (2*x') y' (z'-x') w' else true) else Nat.ble x' z') ||
-    (bif Nat.ble x w then (bif Nat.ble x' w' then pchk k (2*x) y z (w-x) (2*x') y' z' (w'-x') else true) else Nat.ble x' w') ||
-    (bif Nat.ble y x then (bif Nat.ble y' x' then pchk k (x-y) (2*y) z w (x'-y') (2*y') z' w' else true) else Nat.ble y' x') ||
-    (bif Nat.ble y z then (bif Nat.ble y' z' then pchk k x (2*y) (z-y) w x' (2*y') (z'-y') w' else true) else Nat.ble y' z') ||
-    (bif Nat.ble y w then (bif Nat.ble y' w' then pchk k x (2*y) z (w-y) x' (2*y') z' (w'-y') else true) else Nat.ble y' w') ||
-    (bif Nat.ble z x then (bif Nat.ble z' x' then pchk k (x-z) y (2*z) w (x'-z') y' (2*z') w' else true) else Nat.ble z' x') ||
-    (bif Nat.ble z y then (bif Nat.ble z' y' then pchk k x (y-z) (2*z) w x' (y'-z') (2*z') w' else true) else Nat.ble z' y') ||
-    (bif Nat.ble z w then (bif Nat.ble z' w' then pchk k x y (2*z) (w-z) x' y' (2*z') (w'-z') else true) else Nat.ble z' w') ||
-    (bif Nat.ble w x then (bif Nat.ble w' x' then pchk k (x-w) y z (2*w) (x'-w') y' z' (2*w') else true) else Nat.ble w' x') ||
-    (bif Nat.ble w y then (bif Nat.ble w' y' then pchk k x (y-w) z (2*w) x' (y'-w') z' (2*w') else true) else Nat.ble w' y') ||
-    (bif Nat.ble w z then (bif Nat.ble w' z' then pchk k x y (z-w) (2*w) x' y' (z'-w') (2*w') else true) else Nat.ble w' z'))) := rfl
+    ((beq x 0 || beq y 0 || beq z 0 || beq w 0 || beq x' 0 || beq y' 0 || beq z' 0 || beq w' 0) || ((bif ble x y then (bif ble x' y' then pchk k (2*x) (y-x) z w (2*x') (y'-x') z' w' else true) else ble x' y') ||
+    (bif ble x z then (bif ble x' z' then pchk k (2*x) y (z-x) w (2*x') y' (z'-x') w' else true) else ble x' z') ||
+    (bif ble x w then (bif ble x' w' then pchk k (2*x) y z (w-x) (2*x') y' z' (w'-x') else true) else ble x' w') ||
+    (bif ble y x then (bif ble y' x' then pchk k (x-y) (2*y) z w (x'-y') (2*y') z' w' else true) else ble y' x') ||
+    (bif ble y z then (bif ble y' z' then pchk k x (2*y) (z-y) w x' (2*y') (z'-y') w' else true) else ble y' z') ||
+    (bif ble y w then (bif ble y' w' then pchk k x (2*y) z (w-y) x' (2*y') z' (w'-y') else true) else ble y' w') ||
+    (bif ble z x then (bif ble z' x' then pchk k (x-z) y (2*z) w (x'-z') y' (2*z') w' else true) else ble z' x') ||
+    (bif ble z y then (bif ble z' y' then pchk k x (y-z) (2*z) w x' (y'-z') (2*z') w' else true) else ble z' y') ||
+    (bif ble z w then (bif ble z' w' then pchk k x y (2*z) (w-z) x' y' (2*z') (w'-z') else true) else ble z' w') ||
+    (bif ble w x then (bif ble w' x' then pchk k (x-w) y z (2*w) (x'-w') y' z' (2*w') else true) else ble w' x') ||
+    (bif ble w y then (bif ble w' y' then pchk k x (y-w) z (2*w) x' (y'-w') z' (2*w') else true) else ble w' y') ||
+    (bif ble w z then (bif ble w' z' then pchk k x y (z-w) (2*w) x' y' (z'-w') (2*w') else true) else ble w' z'))) := rfl
 
 def cchk : ℕ → ℕ → ℕ → ℕ → ℕ → Bool := Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ → Bool)
-  (fun x y z w => Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0 || Nat.beq x y || Nat.beq x z || Nat.beq x w || Nat.beq y z || Nat.beq y w || Nat.beq z w)
-  (fun _ rec x y z w => (Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0) || ((bif Nat.ble x y then rec (2*x) (y-x) z w else false) ||
-    (bif Nat.ble x z then rec (2*x) y (z-x) w else false) ||
-    (bif Nat.ble x w then rec (2*x) y z (w-x) else false) ||
-    (bif Nat.ble y x then rec (x-y) (2*y) z w else false) ||
-    (bif Nat.ble y z then rec x (2*y) (z-y) w else false) ||
-    (bif Nat.ble y w then rec x (2*y) z (w-y) else false) ||
-    (bif Nat.ble z x then rec (x-z) y (2*z) w else false) ||
-    (bif Nat.ble z y then rec x (y-z) (2*z) w else false) ||
-    (bif Nat.ble z w then rec x y (2*z) (w-z) else false) ||
-    (bif Nat.ble w x then rec (x-w) y z (2*w) else false) ||
-    (bif Nat.ble w y then rec x (y-w) z (2*w) else false) ||
-    (bif Nat.ble w z then rec x y (z-w) (2*w) else false)))
+  (fun x y z w => beq x 0 || beq y 0 || beq z 0 || beq w 0 || beq x y || beq x z || beq x w || beq y z || beq y w || beq z w)
+  (fun _ rec x y z w => (beq x 0 || beq y 0 || beq z 0 || beq w 0) || ((bif ble x y then rec (2*x) (y-x) z w else false) ||
+    (bif ble x z then rec (2*x) y (z-x) w else false) ||
+    (bif ble x w then rec (2*x) y z (w-x) else false) ||
+    (bif ble y x then rec (x-y) (2*y) z w else false) ||
+    (bif ble y z then rec x (2*y) (z-y) w else false) ||
+    (bif ble y w then rec x (2*y) z (w-y) else false) ||
+    (bif ble z x then rec (x-z) y (2*z) w else false) ||
+    (bif ble z y then rec x (y-z) (2*z) w else false) ||
+    (bif ble z w then rec x y (2*z) (w-z) else false) ||
+    (bif ble w x then rec (x-w) y z (2*w) else false) ||
+    (bif ble w y then rec x (y-w) z (2*w) else false) ||
+    (bif ble w z then rec x y (z-w) (2*w) else false)))
 
-lemma cchk_zero (x y z w : ℕ) : cchk 0 x y z w = (Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0 || Nat.beq x y || Nat.beq x z || Nat.beq x w || Nat.beq y z || Nat.beq y w || Nat.beq z w) := rfl
+lemma cchk_zero (x y z w : ℕ) : cchk 0 x y z w = (beq x 0 || beq y 0 || beq z 0 || beq w 0 || beq x y || beq x z || beq x w || beq y z || beq y w || beq z w) := rfl
 
 lemma cchk_succ (k x y z w : ℕ) : cchk (k+1) x y z w =
-    ((Nat.beq x 0 || Nat.beq y 0 || Nat.beq z 0 || Nat.beq w 0) || ((bif Nat.ble x y then cchk k (2*x) (y-x) z w else false) ||
-    (bif Nat.ble x z then cchk k (2*x) y (z-x) w else false) ||
-    (bif Nat.ble x w then cchk k (2*x) y z (w-x) else false) ||
-    (bif Nat.ble y x then cchk k (x-y) (2*y) z w else false) ||
-    (bif Nat.ble y z then cchk k x (2*y) (z-y) w else false) ||
-    (bif Nat.ble y w then cchk k x (2*y) z (w-y) else false) ||
-    (bif Nat.ble z x then cchk k (x-z) y (2*z) w else false) ||
-    (bif Nat.ble z y then cchk k x (y-z) (2*z) w else false) ||
-    (bif Nat.ble z w then cchk k x y (2*z) (w-z) else false) ||
-    (bif Nat.ble w x then cchk k (x-w) y z (2*w) else false) ||
-    (bif Nat.ble w y then cchk k x (y-w) z (2*w) else false) ||
-    (bif Nat.ble w z then cchk k x y (z-w) (2*w) else false))) := rfl
+    ((beq x 0 || beq y 0 || beq z 0 || beq w 0) || ((bif ble x y then cchk k (2*x) (y-x) z w else false) ||
+    (bif ble x z then cchk k (2*x) y (z-x) w else false) ||
+    (bif ble x w then cchk k (2*x) y z (w-x) else false) ||
+    (bif ble y x then cchk k (x-y) (2*y) z w else false) ||
+    (bif ble y z then cchk k x (2*y) (z-y) w else false) ||
+    (bif ble y w then cchk k x (2*y) z (w-y) else false) ||
+    (bif ble z x then cchk k (x-z) y (2*z) w else false) ||
+    (bif ble z y then cchk k x (y-z) (2*z) w else false) ||
+    (bif ble z w then cchk k x y (2*z) (w-z) else false) ||
+    (bif ble w x then cchk k (x-w) y z (2*w) else false) ||
+    (bif ble w y then cchk k x (y-w) z (2*w) else false) ||
+    (bif ble w z then cchk k x y (z-w) (2*w) else false))) := rfl
 
 lemma zero_ok {a a' A s t : ℕ} (hs : 0 < s + t) (hA : (s+t)*A = s*a + t*a')
-    (h : Nat.beq a 0 = false) (h' : Nat.beq a' 0 = false) : (A == 0) = false := by
+    (h : beq a 0 = false) (h' : beq a' 0 = false) : (A == 0) = false := by
   have ha := Nat.ne_of_beq_eq_false h
   have ha' := Nat.ne_of_beq_eq_false h'
   rw [beq_eq_false_iff_ne]
@@ -128,9 +129,9 @@ lemma lt_ok {a a' b b' A B s t : ℕ} (hs : 0 < s + t) (hA : (s+t)*A = s*a + t*a
 
 lemma sep_ok {a a' b b' A B s t : ℕ} (hs : 0 < s + t) (hA : (s+t)*A = s*a + t*a')
     (hB : (s+t)*B = s*b + t*b')
-    (h : (!((Nat.blt a b && Nat.blt a' b') || (Nat.blt b a && Nat.blt b' a'))) = false) :
+    (h : (!((blt a b && blt a' b') || (blt b a && blt b' a'))) = false) :
     (A == B) = false := by
-  simp only [Bool.not_eq_false', Bool.or_eq_true, Bool.and_eq_true, Nat.blt_eq] at h
+  simp only [Bool.not_eq_false', Bool.or_eq_true, and_eq_true, blt_eq] at h
   rw [beq_eq_false_iff_ne]
   rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · have := lt_ok hs hA hB h1 h2; omega
@@ -138,12 +139,12 @@ lemma sep_ok {a a' b b' A B s t : ℕ} (hs : 0 < s + t) (hA : (s+t)*A = s*a + t*
 
 lemma mv_ok {a a' b b' A B s t : ℕ} {r R : Bool} (hs : 0 < s + t)
     (hA : (s+t)*A = s*a + t*a') (hB : (s+t)*B = s*b + t*b')
-    (h : (bif Nat.ble a b then (bif Nat.ble a' b' then r else true) else Nat.ble a' b') = false)
+    (h : (bif ble a b then (bif ble a' b' then r else true) else ble a' b') = false)
     (ih : r = false → (s+t)*(2*A) = s*(2*a) + t*(2*a') →
       (s+t)*(B-A) = s*(b-a) + t*(b'-a') → R = false) :
     (decide (A ≤ B) && R) = false := by
-  cases hab : Nat.ble a b
-  · cases hab' : Nat.ble a' b'
+  cases hab : ble a b
+  · cases hab' : ble a' b'
     · have h1 : b < a := Nat.lt_of_not_le (fun e => by rw [Nat.ble_eq_true_of_le e] at hab; cases hab)
       have h2 : b' < a' := Nat.lt_of_not_le (fun e => by rw [Nat.ble_eq_true_of_le e] at hab'; cases hab')
       have hlt := lt_ok hs hB hA h1 h2
@@ -151,7 +152,7 @@ lemma mv_ok {a a' b b' A B s t : ℕ} {r R : Bool} (hs : 0 < s + t)
       rw [hd, Bool.false_and]
     · rw [hab, hab'] at h
       simp at h
-  · cases hab' : Nat.ble a' b'
+  · cases hab' : ble a' b'
     · rw [hab, hab'] at h
       simp at h
     · rw [hab, hab'] at h
@@ -179,7 +180,7 @@ theorem psound (k : ℕ) : ∀ (x y z w x' y' z' w' X Y Z W s t : ℕ), 0 < s + 
     intro x y z w x' y' z' w' X Y Z W s t hs hX hY hZ hW hp
     rw [pchk_zero] at hp
     rw [fchk_zero]
-    simp only [Bool.or_eq_false_iff, and_assoc] at hp ⊢
+    simp only [or_eq_false_iff, and_assoc] at hp ⊢
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, s01, s02, s03, s12, s13, s23⟩ := hp
     exact ⟨zero_ok hs hX h1 h5, zero_ok hs hY h2 h6, zero_ok hs hZ h3 h7, zero_ok hs hW h4 h8,
       sep_ok hs hX hY s01, sep_ok hs hX hZ s02, sep_ok hs hX hW s03,
@@ -188,22 +189,11 @@ theorem psound (k : ℕ) : ∀ (x y z w x' y' z' w' X Y Z W s t : ℕ), 0 < s + 
     intro x y z w x' y' z' w' X Y Z W s t hs hX hY hZ hW hp
     rw [pchk_succ] at hp
     rw [fchk_succ]
-    simp only [Bool.or_eq_false_iff, and_assoc] at hp ⊢
+    simp only [or_eq_false_iff, and_assoc] at hp ⊢
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, m01, m02, m03, m10, m12, m13, m20, m21, m23, m30, m31, m32⟩ := hp
     refine ⟨zero_ok hs hX h1 h5, zero_ok hs hY h2 h6, zero_ok hs hZ h3 h7, zero_ok hs hW h4 h8,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact mv_ok hs hX hY m01 (fun hr e1 e2 => ih (2*x) (y-x) z w (2*x') (y'-x') z' w' (2*X) (Y-X) Z W s t hs e1 e2 hZ hW hr)
-    · exact mv_ok hs hX hZ m02 (fun hr e1 e2 => ih (2*x) y (z-x) w (2*x') y' (z'-x') w' (2*X) Y (Z-X) W s t hs e1 hY e2 hW hr)
-    · exact mv_ok hs hX hW m03 (fun hr e1 e2 => ih (2*x) y z (w-x) (2*x') y' z' (w'-x') (2*X) Y Z (W-X) s t hs e1 hY hZ e2 hr)
-    · exact mv_ok hs hY hX m10 (fun hr e1 e2 => ih (x-y) (2*y) z w (x'-y') (2*y') z' w' (X-Y) (2*Y) Z W s t hs e2 e1 hZ hW hr)
-    · exact mv_ok hs hY hZ m12 (fun hr e1 e2 => ih x (2*y) (z-y) w x' (2*y') (z'-y') w' X (2*Y) (Z-Y) W s t hs hX e1 e2 hW hr)
-    · exact mv_ok hs hY hW m13 (fun hr e1 e2 => ih x (2*y) z (w-y) x' (2*y') z' (w'-y') X (2*Y) Z (W-Y) s t hs hX e1 hZ e2 hr)
-    · exact mv_ok hs hZ hX m20 (fun hr e1 e2 => ih (x-z) y (2*z) w (x'-z') y' (2*z') w' (X-Z) Y (2*Z) W s t hs e2 hY e1 hW hr)
-    · exact mv_ok hs hZ hY m21 (fun hr e1 e2 => ih x (y-z) (2*z) w x' (y'-z') (2*z') w' X (Y-Z) (2*Z) W s t hs hX e2 e1 hW hr)
-    · exact mv_ok hs hZ hW m23 (fun hr e1 e2 => ih x y (2*z) (w-z) x' y' (2*z') (w'-z') X Y (2*Z) (W-Z) s t hs hX hY e1 e2 hr)
-    · exact mv_ok hs hW hX m30 (fun hr e1 e2 => ih (x-w) y z (2*w) (x'-w') y' z' (2*w') (X-W) Y Z (2*W) s t hs e2 hY hZ e1 hr)
-    · exact mv_ok hs hW hY m31 (fun hr e1 e2 => ih x (y-w) z (2*w) x' (y'-w') z' (2*w') X (Y-W) Z (2*W) s t hs hX e2 hZ e1 hr)
-    · exact mv_ok hs hW hZ m32 (fun hr e1 e2 => ih x y (z-w) (2*w) x' y' (z'-w') (2*w') X Y (Z-W) (2*W) s t hs hX hY e2 e1 hr)
+    exacts [mv_ok hs hX hY m01 (fun hr e1 e2 => ih (2*x) (y-x) z w (2*x') (y'-x') z' w' (2*X) (Y-X) Z W s t hs e1 e2 hZ hW hr), mv_ok hs hX hZ m02 (fun hr e1 e2 => ih (2*x) y (z-x) w (2*x') y' (z'-x') w' (2*X) Y (Z-X) W s t hs e1 hY e2 hW hr), mv_ok hs hX hW m03 (fun hr e1 e2 => ih (2*x) y z (w-x) (2*x') y' z' (w'-x') (2*X) Y Z (W-X) s t hs e1 hY hZ e2 hr), mv_ok hs hY hX m10 (fun hr e1 e2 => ih (x-y) (2*y) z w (x'-y') (2*y') z' w' (X-Y) (2*Y) Z W s t hs e2 e1 hZ hW hr), mv_ok hs hY hZ m12 (fun hr e1 e2 => ih x (2*y) (z-y) w x' (2*y') (z'-y') w' X (2*Y) (Z-Y) W s t hs hX e1 e2 hW hr), mv_ok hs hY hW m13 (fun hr e1 e2 => ih x (2*y) z (w-y) x' (2*y') z' (w'-y') X (2*Y) Z (W-Y) s t hs hX e1 hZ e2 hr), mv_ok hs hZ hX m20 (fun hr e1 e2 => ih (x-z) y (2*z) w (x'-z') y' (2*z') w' (X-Z) Y (2*Z) W s t hs e2 hY e1 hW hr), mv_ok hs hZ hY m21 (fun hr e1 e2 => ih x (y-z) (2*z) w x' (y'-z') (2*z') w' X (Y-Z) (2*Z) W s t hs hX e2 e1 hW hr), mv_ok hs hZ hW m23 (fun hr e1 e2 => ih x y (2*z) (w-z) x' y' (2*z') (w'-z') X Y (2*Z) (W-Z) s t hs hX hY e1 e2 hr), mv_ok hs hW hX m30 (fun hr e1 e2 => ih (x-w) y z (2*w) (x'-w') y' z' (2*w') (X-W) Y Z (2*W) s t hs e2 hY hZ e1 hr), mv_ok hs hW hY m31 (fun hr e1 e2 => ih x (y-w) z (2*w) x' (y'-w') z' (2*w') X (Y-W) Z (2*W) s t hs hX e2 hZ e1 hr), mv_ok hs hW hZ m32 (fun hr e1 e2 => ih x y (z-w) (2*w) x' y' (z'-w') (2*w') X Y (Z-W) (2*W) s t hs hX hY e2 e1 hr)]
 
 lemma piece_ok (k x y z W0 W1 W : ℕ) (h : pchk k x y z W0 x y z W1 = false) (h0 : W0 ≤ W)
     (h1 : W ≤ W1) : fchk k x y z W = false := by
@@ -219,8 +209,8 @@ lemma piece_ok (k x y z W0 W1 W : ℕ) (h : pchk k x y z W0 x y z W1 = false) (h
       (by ring) (by ring) h
 
 def cov : ℕ → List (ℕ × ℕ × ℕ × ℕ × ℕ) → ℕ → Bool
-  | S, [], hi => Nat.blt hi S
-  | S, p :: L, hi => Nat.beq (p.1 + p.2.1 + p.2.2.1 + p.2.2.2.1) S &&
+  | S, [], hi => blt hi S
+  | S, p :: L, hi => beq (p.1 + p.2.1 + p.2.2.1 + p.2.2.2.1) S &&
       cov (p.1 + p.2.1 + p.2.2.1 + p.2.2.2.2 + 1) L hi
 
 lemma cov_ok (L : List (ℕ × ℕ × ℕ × ℕ × ℕ)) : ∀ S hi, cov S L hi = true → ∀ T, S ≤ T → T ≤ hi →
@@ -228,23 +218,23 @@ lemma cov_ok (L : List (ℕ × ℕ × ℕ × ℕ × ℕ)) : ∀ S hi, cov S L hi
   induction L with
   | nil =>
     intro S hi h T h1 h2
-    simp only [cov, Nat.blt_eq] at h
+    simp only [cov, blt_eq] at h
     omega
   | cons p L ih =>
     intro S hi h T h1 h2
-    simp only [cov, Bool.and_eq_true] at h
+    simp only [cov, and_eq_true] at h
     have he := Nat.eq_of_beq_eq_true h.1
     by_cases hT : T ≤ p.1 + p.2.1 + p.2.2.1 + p.2.2.2.2
     · exact ⟨p, List.mem_cons_self .., by omega, hT⟩
     · obtain ⟨q, hq, hq1, hq2⟩ := ih _ hi h.2 T (by omega) h2
       exact ⟨q, List.mem_cons_of_mem _ hq, hq1, hq2⟩
 
-lemma bq_ok {a b : ℕ} (h : Nat.beq a b = false) : (a == b) = false :=
-  beq_eq_false_iff_ne.mpr (Nat.ne_of_beq_eq_false h)
+lemma bq_ok {a b : ℕ} (h : beq a b = false) : (a == b) = false :=
+  beq_eq_false_iff_ne.2 (Nat.ne_of_beq_eq_false h)
 
-lemma cm_ok {a b : ℕ} {r R : Bool} (h : (bif Nat.ble a b then r else false) = false)
+lemma cm_ok {a b : ℕ} {r R : Bool} (h : (bif ble a b then r else false) = false)
     (ih : r = false → R = false) : (decide (a ≤ b) && R) = false := by
-  cases hab : Nat.ble a b
+  cases hab : ble a b
   · have h1 : ¬ a ≤ b := fun e => by rw [Nat.ble_eq_true_of_le e] at hab; cases hab
     rw [decide_eq_false h1, Bool.false_and]
   · rw [hab] at h
@@ -257,7 +247,7 @@ theorem csound (k : ℕ) : ∀ (x y z w : ℕ), cchk k x y z w = false → fchk 
     intro x y z w hp
     rw [cchk_zero] at hp
     rw [fchk_zero]
-    simp only [Bool.or_eq_false_iff, and_assoc] at hp ⊢
+    simp only [or_eq_false_iff, and_assoc] at hp ⊢
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hp
     exact ⟨bq_ok h1, bq_ok h2, bq_ok h3, bq_ok h4, bq_ok h5, bq_ok h6, bq_ok h7, bq_ok h8,
       bq_ok h9, bq_ok h10⟩
@@ -265,7 +255,7 @@ theorem csound (k : ℕ) : ∀ (x y z w : ℕ), cchk k x y z w = false → fchk 
     intro x y z w hp
     rw [cchk_succ] at hp
     rw [fchk_succ]
-    simp only [Bool.or_eq_false_iff, and_assoc] at hp ⊢
+    simp only [or_eq_false_iff, and_assoc] at hp ⊢
     obtain ⟨h1, h2, h3, h4, m01, m02, m03, m10, m12, m13, m20, m21, m23, m30, m31, m32⟩ := hp
     exact ⟨bq_ok h1, bq_ok h2, bq_ok h3, bq_ok h4,
       cm_ok m01 (ih (2*x) (y-x) z w),
@@ -282,13 +272,13 @@ theorem csound (k : ℕ) : ∀ (x y z w : ℕ), cchk k x y z w = false → fchk 
       cm_ok m32 (ih x y (z-w) (2*w))⟩
 
 def pgood (k : ℕ) (p : ℕ × ℕ × ℕ × ℕ × ℕ) : Bool :=
-  bif Nat.beq p.2.2.2.1 p.2.2.2.2 then !cchk k p.1 p.2.1 p.2.2.1 p.2.2.2.1
+  bif beq p.2.2.2.1 p.2.2.2.2 then !cchk k p.1 p.2.1 p.2.2.1 p.2.2.2.1
   else !pchk k p.1 p.2.1 p.2.2.1 p.2.2.2.1 p.1 p.2.1 p.2.2.1 p.2.2.2.2
 
 lemma pgood_ok (k : ℕ) (p : ℕ × ℕ × ℕ × ℕ × ℕ) (h : pgood k p = true) (W : ℕ)
     (h0 : p.2.2.2.1 ≤ W) (h1 : W ≤ p.2.2.2.2) : fchk k p.1 p.2.1 p.2.2.1 W = false := by
   unfold pgood at h
-  cases he : Nat.beq p.2.2.2.1 p.2.2.2.2
+  cases he : beq p.2.2.2.1 p.2.2.2.2
   · rw [he] at h
     simp only [cond_false, Bool.not_eq_true'] at h
     exact piece_ok k _ _ _ _ _ W h h0 h1
@@ -308,9 +298,9 @@ lemma allbad_ok (k : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ × ℕ)) (h : allb
   induction L with
   | nil => intro p hp; cases hp
   | cons q L ih =>
-    simp only [allbad, Bool.and_eq_true] at h
+    simp only [allbad, and_eq_true] at h
     intro p hp
-    rcases List.mem_cons.mp hp with rfl | hp
+    rcases List.mem_cons.1 hp with rfl | hp
     · exact h.1
     · exact ih h.2 p hp
 
@@ -325,7 +315,7 @@ lemma near_ok (k lo hi : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ × ℕ)) (hc :
 lemma bstate (d w x y z : ℕ) (cert : fchk d w x y z = false) :
     ¬ canEmptyWithin (d+1) ![w,x,y,z] := by
   intro h
-  have yes := (OMA.PouringTail.fast_iff d _).mpr h
+  have yes := (OMA.PouringTail.fast_iff d _).2 h
   exact Bool.false_ne_true (cert.symm.trans yes)
 lemma nd (k x y z W S : ℕ) (hS : x + y + z + W = S) (h : fchk k x y z W = false) :
     ¬ diameterAtMost S (k+1) := by
@@ -353,12 +343,15 @@ def L3_0 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (3, 4, 14, 50, 97),
   (1, 8, 13, 97, 147)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL3_0 : allbad 2 L3_0 = true := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : allbad ν0 ν1 = true := by decide +kernel) :
+    allbad ν0 ν1 = true := h
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
+section
+def bL3_0 := ckd1 2 L3_0
+
 lemma cov3 : cov 40 (L3_0) 168 = true := by decide +kernel
 
 lemma bad3 : ∀ p ∈ (L3_0), pgood 2 p = true := by
@@ -369,8 +362,6 @@ lemma near3 (S : ℕ) (h1 : 40 ≤ S) (h2 : S ≤ 168) : ¬ diameterAtMost S 3 :
   obtain ⟨x, y, z, W, hS, hf⟩ := near_ok 2 40 168 _ cov3 bad3 S h1 h2
   exact nd 2 x y z W S hS hf
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 lemma far3 (S : ℕ) (hS : 168 < S) : ¬ diameterAtMost S 3 := by
   apply OMA.PouringTail.reservoir_tail 3 4 14 3 _ S (by norm_num; omega)
   exact bstate 2 3 4 14 148 (by decide +kernel)
@@ -477,12 +468,8 @@ def L5_0 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (5, 37, 41, 670, 1109),
   (13, 23, 27, 1130, 1954)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL5_0 : allbad 4 L5_0 = true := by decide +kernel
+def bL5_0 := ckd1 4 L5_0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 lemma cov5 : cov 205 (L5_0) 2016 = true := by decide +kernel
 
 lemma bad5 : ∀ p ∈ (L5_0), pgood 4 p = true := by
@@ -493,8 +480,6 @@ lemma near5 (S : ℕ) (h1 : 205 ≤ S) (h2 : S ≤ 2016) : ¬ diameterAtMost S 5
   obtain ⟨x, y, z, W, hS, hf⟩ := near_ok 4 205 2016 _ cov5 bad5 S h1 h2
   exact nd 4 x y z W S hS hf
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 lemma far5 (S : ℕ) (hS : 2016 < S) : ¬ diameterAtMost S 5 := by
   apply OMA.PouringTail.reservoir_tail 13 23 27 5 _ S (by norm_num; omega)
   exact bstate 4 13 23 27 1954 (by decide +kernel)
@@ -526,9 +511,7 @@ def L6_0 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (4, 17, 181, 294, 294),
   (13, 21, 103, 360, 360)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_0 : allbad 5 L6_0 = true := by decide +kernel
+def bL6_0 := ckd1 5 L6_0
 
 def L6_1 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (9, 17, 166, 306, 306),
@@ -557,9 +540,7 @@ def L6_1 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 395, 395),
   (37, 41, 79, 365, 365)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_1 : allbad 5 L6_1 = true := by decide +kernel
+def bL6_1 := ckd1 5 L6_1
 
 def L6_2 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 386, 386),
@@ -588,9 +569,7 @@ def L6_2 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (8, 17, 148, 374, 374),
   (27, 46, 53, 422, 422)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_2 : allbad 5 L6_2 = true := by decide +kernel
+def bL6_2 := ckd1 5 L6_2
 
 def L6_3 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 412, 412),
@@ -619,9 +598,7 @@ def L6_3 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 438, 438),
   (23, 55, 93, 405, 405)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_3 : allbad 5 L6_3 = true := by decide +kernel
+def bL6_3 := ckd1 5 L6_3
 
 def L6_4 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (11, 35, 137, 394, 394),
@@ -650,9 +627,7 @@ def L6_4 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (32, 44, 79, 447, 447),
   (13, 21, 103, 466, 466)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_4 : allbad 5 L6_4 = true := by decide +kernel
+def bL6_4 := ckd1 5 L6_4
 
 def L6_5 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 478, 478),
@@ -681,9 +656,7 @@ def L6_5 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 58, 68, 481, 481),
   (7, 67, 89, 472, 472)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_5 : allbad 5 L6_5 = true := by decide +kernel
+def bL6_5 := ckd1 5 L6_5
 
 def L6_6 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 499, 499),
@@ -712,9 +685,7 @@ def L6_6 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 547, 548),
   (13, 21, 103, 538, 538)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_6 : allbad 5 L6_6 = true := by decide +kernel
+def bL6_6 := ckd1 5 L6_6
 
 def L6_7 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 550, 550),
@@ -743,9 +714,7 @@ def L6_7 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 572, 572),
   (41, 47, 75, 547, 547)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_7 : allbad 5 L6_7 = true := by decide +kernel
+def bL6_7 := ckd1 5 L6_7
 
 def L6_8 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 585, 586),
@@ -774,9 +743,7 @@ def L6_8 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (41, 47, 75, 583, 584),
   (13, 21, 103, 611, 611)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_8 : allbad 5 L6_8 = true := by decide +kernel
+def bL6_8 := ckd1 5 L6_8
 
 def L6_9 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 61, 65, 596, 596),
@@ -805,9 +772,7 @@ def L6_9 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 657, 657),
   (27, 46, 53, 669, 669)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_9 : allbad 5 L6_9 = true := by decide +kernel
+def bL6_9 := ckd1 5 L6_9
 
 def L6_10 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 659, 660),
@@ -836,9 +801,7 @@ def L6_10 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 712, 713),
   (33, 37, 79, 691, 694)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_10 : allbad 5 L6_10 = true := by decide +kernel
+def bL6_10 := ckd1 5 L6_10
 
 def L6_11 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 718, 721),
@@ -867,9 +830,7 @@ def L6_11 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (13, 21, 103, 772, 772),
   (33, 37, 79, 761, 763)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_11 : allbad 5 L6_11 = true := by decide +kernel
+def bL6_11 := ckd1 5 L6_11
 
 def L6_12 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 787, 787),
@@ -898,9 +859,7 @@ def L6_12 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 881, 882),
   (13, 21, 103, 872, 874)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_12 : allbad 5 L6_12 = true := by decide +kernel
+def bL6_12 := ckd1 5 L6_12
 
 def L6_13 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 46, 53, 886, 886),
@@ -924,42 +883,25 @@ def L6_13 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
   (27, 61, 65, 2079, 3781),
   (27, 46, 53, 3809, 7939)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma bL6_13 : allbad 5 L6_13 = true := by decide +kernel
+def bL6_13 := ckd1 5 L6_13
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 lemma cov6 : cov 473 (L6_0 ++ L6_1 ++ L6_2 ++ L6_3 ++ L6_4 ++ L6_5 ++ L6_6 ++ L6_7 ++ L6_8 ++ L6_9 ++ L6_10 ++ L6_11 ++ L6_12 ++ L6_13) 8064 = true := by decide +kernel
 
 lemma bad6 : ∀ p ∈ (L6_0 ++ L6_1 ++ L6_2 ++ L6_3 ++ L6_4 ++ L6_5 ++ L6_6 ++ L6_7 ++ L6_8 ++ L6_9 ++ L6_10 ++ L6_11 ++ L6_12 ++ L6_13), pgood 5 p = true := by
   intro p hp
   simp only [List.mem_append] at hp
   rcases hp with (((((((((((((h0 | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8) | h9) | h10) | h11) | h12) | h13)
-  · exact allbad_ok 5 L6_0 bL6_0 p h0
-  · exact allbad_ok 5 L6_1 bL6_1 p h1
-  · exact allbad_ok 5 L6_2 bL6_2 p h2
-  · exact allbad_ok 5 L6_3 bL6_3 p h3
-  · exact allbad_ok 5 L6_4 bL6_4 p h4
-  · exact allbad_ok 5 L6_5 bL6_5 p h5
-  · exact allbad_ok 5 L6_6 bL6_6 p h6
-  · exact allbad_ok 5 L6_7 bL6_7 p h7
-  · exact allbad_ok 5 L6_8 bL6_8 p h8
-  · exact allbad_ok 5 L6_9 bL6_9 p h9
-  · exact allbad_ok 5 L6_10 bL6_10 p h10
-  · exact allbad_ok 5 L6_11 bL6_11 p h11
-  · exact allbad_ok 5 L6_12 bL6_12 p h12
-  · exact allbad_ok 5 L6_13 bL6_13 p h13
+  exacts [allbad_ok 5 L6_0 bL6_0 p h0, allbad_ok 5 L6_1 bL6_1 p h1, allbad_ok 5 L6_2 bL6_2 p h2, allbad_ok 5 L6_3 bL6_3 p h3, allbad_ok 5 L6_4 bL6_4 p h4, allbad_ok 5 L6_5 bL6_5 p h5, allbad_ok 5 L6_6 bL6_6 p h6, allbad_ok 5 L6_7 bL6_7 p h7, allbad_ok 5 L6_8 bL6_8 p h8, allbad_ok 5 L6_9 bL6_9 p h9, allbad_ok 5 L6_10 bL6_10 p h10, allbad_ok 5 L6_11 bL6_11 p h11, allbad_ok 5 L6_12 bL6_12 p h12, allbad_ok 5 L6_13 bL6_13 p h13]
 
 lemma near6 (S : ℕ) (h1 : 473 ≤ S) (h2 : S ≤ 8064) : ¬ diameterAtMost S 6 := by
   obtain ⟨x, y, z, W, hS, hf⟩ := near_ok 5 473 8064 _ cov6 bad6 S h1 h2
   exact nd 5 x y z W S hS hf
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 lemma far6 (S : ℕ) (hS : 8064 < S) : ¬ diameterAtMost S 6 := by
   apply OMA.PouringTail.reservoir_tail 27 46 53 6 _ S (by norm_num; omega)
   exact bstate 5 27 46 53 7939 (by decide +kernel)
+end
+end
 
 end OMA.A383586T
 

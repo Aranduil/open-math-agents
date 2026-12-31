@@ -32,11 +32,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267235.main := by
     push_cast
     ring
   refine ⟨fun n h => by obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' h; qify; simp [H]; ring, ?_⟩
-  rw [show ((1 - X)^7 : ℚ⟦X⟧) = 1 - C 7 * X^1 + C 21 * X^2 - C 35 * X^3 + C 35 * X^4 - C 21 * X^5 + C 7 * X^6 - X^7 by
-      simp only [map_ofNat]; ring,
-    show (X * (8 + 167 * X + 397 * X ^ 2 + 147 * X ^ 3 + X ^ 4) : ℚ⟦X⟧) =
-      C 8 * X^1 + C 167 * X^2 + C 397 * X^3 + C 147 * X^4 + X^5 by simp only [map_ofNat]; ring]
-  ext n
-  simp only [mul_add, mul_sub, mul_one, ← mul_assoc, map_add, map_sub, coeff_mul_C, coeff_mul_X_pow',
-    coeff_mk, coeff_X_pow]
-  rcases n with _|_|_|_|_|_|_|m <;> simp [H] <;> ring
+  ring_nf
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',coeff_X_pow_mul',H] <;> norm_num <;> ring

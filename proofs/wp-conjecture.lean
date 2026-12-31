@@ -1,4 +1,8 @@
 import OMAStatements.S_wp_conjecture
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 The construction is the complement of the 243-vertex ternary Golay graph used by
@@ -24,10 +28,10 @@ lemma mem_directions {x : Vertex} :
   constructor
   · rintro (h | ⟨y, hy, he⟩)
     · exact Or.inl h
-    · exact Or.inr (by rwa [← he, neg_neg])
+    · grind
   · rintro (h | h)
     · exact Or.inl h
-    · exact Or.inr ⟨-x, h, neg_neg _⟩
+    · grind
 
 lemma neg_mem_directions {x : Vertex} : -x ∈ directions ↔ x ∈ directions := by
   rw [mem_directions, mem_directions, neg_neg, or_comm]
@@ -79,56 +83,38 @@ private def expectedCount (d : Vertex) : ℕ :=
 
 -- The first two coordinates partition the finite count into nine checks, each with 27 cases.
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_zero_zero : ∀ c d e : ZMod 3,
     differenceCount ![0,0,c,d,e] = expectedCount ![0,0,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_zero_one : ∀ c d e : ZMod 3,
     differenceCount ![0,1,c,d,e] = expectedCount ![0,1,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_zero_two : ∀ c d e : ZMod 3,
     differenceCount ![0,2,c,d,e] = expectedCount ![0,2,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_one_zero : ∀ c d e : ZMod 3,
     differenceCount ![1,0,c,d,e] = expectedCount ![1,0,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_one_one : ∀ c d e : ZMod 3,
     differenceCount ![1,1,c,d,e] = expectedCount ![1,1,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_one_two : ∀ c d e : ZMod 3,
     differenceCount ![1,2,c,d,e] = expectedCount ![1,2,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_two_zero : ∀ c d e : ZMod 3,
     differenceCount ![2,0,c,d,e] = expectedCount ![2,0,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_two_one : ∀ c d e : ZMod 3,
     differenceCount ![2,1,c,d,e] = expectedCount ![2,1,c,d,e] := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private lemma differenceCount_two_two : ∀ c d e : ZMod 3,
     differenceCount ![2,2,c,d,e] = expectedCount ![2,2,c,d,e] := by
   decide +kernel
@@ -166,10 +152,7 @@ lemma card_both (a b : Vertex) (hne : a ≠ b) :
     simp only [Finset.mem_map, Finset.mem_filter, shift_apply,
       mem_both, adj_iff]
     constructor
-    · rintro ⟨d, ⟨hd, hd'⟩, rfl⟩
-      have h1 : a + d - a = d := by abel
-      have h2 : a + d - b = d - (b - a) := by abel
-      rwa [h1, h2, and_iff_right hd]
+    · grind
     · rintro ⟨h1, h2⟩
       refine ⟨z - a, ⟨h1, ?_⟩, by abel⟩
       convert h2 using 1
@@ -177,7 +160,6 @@ lemma card_both (a b : Vertex) (hne : a ≠ b) :
   rw [← hc, Finset.card_map, ← differenceCount, differenceCount_eq]
   rw [if_neg (sub_ne_zero.mpr hne.symm)]
   rfl
-
 
 lemma common_exists {a b : Vertex} (hne : a ≠ b) :
     ∃ z, H.Adj a z ∧ H.Adj b z := by
@@ -236,21 +218,11 @@ lemma common_pair_sum {a b x y : Vertex} (hab : a ≠ b) (hxy : x ≠ y)
   rcases two_mem_exhaust hc hxy hx hy hrx with hxx | hyy
   · rcases two_mem_exhaust hc hxy hx hy hry with hyx | hyy
     · have he : a + b - x = a + b - y := hxx.trans hyx.symm
-      have h : x = y := by
-        calc
-          x = a + b - (a + b - x) := by abel
-          _ = a + b - (a + b - y) := by rw [he]
-          _ = y := by abel
+      have h : x = y := by grind
       exact (hxy h).elim
-    · have hdouble : x + x = y + y := by
-        calc
-          x + x = (a + b - x) + x := by rw [hxx]
-          _ = a + b := by abel
-          _ = (a + b - y) + y := by abel
-          _ = y + y := by rw [hyy]
+    · have hdouble : x + x = y + y := by grind
       exact (hxy (doubled_injective hdouble)).elim
   · exact hyy.symm
-
 
 open OMA.S_wp_conjecture
 
@@ -391,21 +363,17 @@ lemma dominates_three_guard_family :
   rcases choose_defender hra hrb hrc hab hac hbc hdom with ha | hb | hc
   · refine ⟨a, by simp, flipMove a hra ha.1, ?_⟩
     change (insert r (({a,b,c} : Finset Vertex).erase a)).card = 3 ∧ _
-    have he : ({a,b,c} : Finset Vertex).erase a = {b,c} := by
-      simp [Finset.erase_insert, Finset.erase_eq_of_notMem, hab, hac]
+    have he : ({a,b,c} : Finset Vertex).erase a = {b,c} := by grind
     simpa only [he] using And.intro
       (Finset.card_eq_three.mpr ⟨r,b,c,hrb,hrc,hbc,rfl⟩) ha.2
   · refine ⟨b, by simp, flipMove b hrb hb.1, ?_⟩
     change (insert r (({a,b,c} : Finset Vertex).erase b)).card = 3 ∧ _
-    have he : ({a,b,c} : Finset Vertex).erase b = {a,c} := by
-      simp [Finset.erase_insert_of_ne, Finset.erase_insert, Finset.erase_eq_of_notMem,
-        hab, hbc]
+    have he : ({a,b,c} : Finset Vertex).erase b = {a,c} := by grind
     simpa only [he] using And.intro
       (Finset.card_eq_three.mpr ⟨r,a,c,hra,hrc,hac,rfl⟩) hb.2
   · refine ⟨c, by simp, flipMove c hrc hc.1, ?_⟩
     change (insert r (({a,b,c} : Finset Vertex).erase c)).card = 3 ∧ _
-    have he : ({a,b,c} : Finset Vertex).erase c = {a,b} := by
-      simp [Finset.erase_insert_of_ne, hac, hbc]
+    have he : ({a,b,c} : Finset Vertex).erase c = {a,b} := by grind
     simpa only [he] using And.intro
       (Finset.card_eq_three.mpr ⟨r,a,b,hra,hrb,hab,rfl⟩) hc.2
 
@@ -444,7 +412,6 @@ lemma everlasting_three : eternalDominationNumber G = 3 := by
     exact hc ▸ card_ge_three_of_dom hd
 
 end OMA.GolayCounterexample
-
 
 /-! Two incidence counts ruling out a three-coloring of the ternary Golay graph. -/
 
@@ -560,14 +527,9 @@ theorem no_three_coloring (hsize : Fintype.card V = 243) :
   have hpart : C.card + O.card = 243 := by
     simpa [C, O, hsize] using
       (Finset.card_filter_add_card_filter_not (s := (univ : Finset V)) (fun y => c y = i))
-  have hInside (y : V) (hy : y ∈ C) : nbr y ∩ O = nbr y := by
-    apply Finset.inter_eq_left.mpr
-    intro u hu
-    exact (hO u).mpr (fun he => (hc _ _ (hmem.mp hu)) (((hC y).mp hy).trans he.symm))
+  have hInside (y : V) (hy : y ∈ C) : nbr y ∩ O = nbr y := by grind
   have hOutside (u : V) (hu : u ∈ O) : (nbr u ∩ C).card = 11 := by
-    have he : nbr u ∩ C = (nbr u).filter (fun y => c y = i) := by
-      ext y
-      simp only [Finset.mem_inter, Finset.mem_filter, hC]
+    have he : nbr u ∩ C = (nbr u).filter (fun y => c y = i) := by grind
     rw [he]
     exact card_neighbors_of_other_color H nbr hmem hdeg hcommon c hc u i ((hO u).mp hu)
   have hh := sum_card_inter_comm H nbr hmem C O
@@ -577,23 +539,15 @@ theorem no_three_coloring (hsize : Fintype.card V = 243) :
   have hLeft (u : V) (hu : u ∈ nbr x) : (nbr u ∩ C.erase x).card = 10 := by
     have huo : u ∈ O := (hO u).mpr (fun he => hc _ _ (hmem.mp hu) he.symm)
     have hxe : x ∈ nbr u ∩ C := Finset.mem_inter.mpr ⟨hmem.mpr ((hmem.mp hu).symm), hXC⟩
-    have hEr : nbr u ∩ C.erase x = (nbr u ∩ C).erase x := by
-      ext v
-      simp only [Finset.mem_inter, Finset.mem_erase]
-      tauto
+    have hEr : nbr u ∩ C.erase x = (nbr u ∩ C).erase x := by grind
     rw [hEr, Finset.card_erase_of_mem hxe, hOutside u huo]
-  have hRight (v : V) (hv : v ∈ C.erase x) : (nbr v ∩ nbr x).card = 2 := by
-    obtain ⟨hvx, hvC⟩ := Finset.mem_erase.mp hv
-    have hn : ¬ H.Adj v x := fun ha => (hc _ _ ha) ((hC v).mp hvC)
-    rw [hcommon v x hvx, if_neg hn]
+  have hRight (v : V) (hv : v ∈ C.erase x) : (nbr v ∩ nbr x).card = 2 := by grind
   have h₂ := sum_card_inter_comm H nbr hmem (nbr x) (C.erase x)
   rw [Finset.sum_const_nat (m := 10) hLeft, Finset.sum_const_nat (m := 2) hRight,
     hdeg, Finset.card_erase_of_mem hXC, hCcard] at h₂
   norm_num at h₂
 
 end OMA.GolayColoring
-
-
 
 /-! A lower clique-cover bound from the non-colorability of the complementary graph. -/
 
@@ -623,8 +577,6 @@ theorem clique_cover_gt_three (H : SimpleGraph V)
   exact ((H.compl_adj u v).mp (hf u v (H.ne_of_adj hadj) hfEq)).2 hadj
 
 end GammaThetaCliqueBound
-
-
 
 open OMA.GolayCounterexample
 

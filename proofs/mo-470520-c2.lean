@@ -1,553 +1,625 @@
 import OMAStatements.S_mo_470520_c2
 
-namespace OMA.P_mo_470520_c2
+namespace OMA.S_mo_470520_c2
 
-open Filter Topology MeasureTheory OMA.S_mo_470520_c2
+open Filter Topology MeasureTheory Classical
+open scoped ENNReal
 
-theorem lowerSigma_singleton {P : Type} [PartialOrder P] [Countable P] (p : P) :
-    @MeasurableSet P (lowerSigma P) {p} := by
-  let _ := lowerSigma P
-  have hI : ∀ q : P, MeasurableSet (Set.Iic q) := fun q =>
-    MeasurableSpace.measurableSet_generateFrom ⟨q, rfl⟩
-  have : ({p} : Set P) = Set.Iic p \ ⋃ q ∈ {q : P | q < p}, Set.Iic q := by
-    ext x
-    simp only [Set.mem_singleton_iff, Set.mem_sdiff, Set.mem_Iic, Set.mem_iUnion, Set.mem_ofPred_eq,
-      not_exists]
-    constructor
-    · rintro rfl
-      exact ⟨le_rfl, fun q hq h => absurd hq (not_lt_of_ge h)⟩
-    · rintro ⟨h1, h2⟩
-      by_contra hne
-      exact h2 x (lt_of_le_of_ne h1 hne) le_rfl
-  rw [this]
-  exact (hI p).diff (MeasurableSet.biUnion (Set.to_countable _) fun q _ => hI q)
+section
 
-/-- `f` is a CDF iff it is given by nonnegative weights with sum one. -/
-theorem isCdf_iff {P : Type} [PartialOrder P] [Countable P] (f : P → ℝ) :
-    IsCdf f ↔ ∃ m : P → ℝ, (∀ p, 0 ≤ m p) ∧ HasSum m 1 ∧
-      ∀ p, HasSum ((Set.Iic p).indicator m) (f p) := by
-  let _ := lowerSigma P
-  have : MeasurableSingletonClass P := ⟨lowerSigma_singleton⟩
+variable {P : Type} [Lattice P]
+
+lemma lower_meas (p : P) : MeasurableSet[lowerSigma P] (Set.Iic p) :=
+  MeasurableSpace.measurableSet_generateFrom
+    (s := Set.range fun q : P => Set.Iic q) ⟨p, rfl⟩
+
+-- A bounded below set gives a test function by taking its upward closure.
+noncomputable def upValue (S : Set P) (p : P) : ℝ :=
+  if ∃ x ∈ S, x ≤ p then 1 else 0
+
+lemma up_like {S : Set P} (hs : S.Nonempty) (hb : BddBelow S) :
+    CdfLike (upValue S) := by
+  obtain ⟨a, ha⟩ := hs
+  obtain ⟨b, hb⟩ := hb
   constructor
-  · rintro ⟨μ, hμ, hf⟩
-    have key : ∀ s : Set P, HasSum (s.indicator fun p => (μ {p}).toReal) (μ s).toReal := by
-      intro s
-      have h1 := μ.tsum_indicator_apply_singleton s (Set.to_countable s).measurableSet
-      have h2 := ENNReal.hasSum_toReal (f := s.indicator fun x => μ {x})
-        (by rw [h1]; exact measure_ne_top _ _)
-      rw [← ENNReal.tsum_toReal_eq, h1] at h2
-      · convert h2 using 1
-        ext x
-        by_cases hx : x ∈ s <;> simp [hx]
-      · intro x
-        by_cases hx : x ∈ s <;> simp [hx]
-    refine ⟨fun p => (μ {p}).toReal, fun p => ENNReal.toReal_nonneg, ?_, fun p => ?_⟩
-    · simpa using key Set.univ
-    · rw [← hf p]; exact key _
-  · rintro ⟨m, h0, h1, hf⟩
-    have hs : HasSum (fun p => ENNReal.ofReal (m p)) 1 := by
-      have := ENNReal.ofReal_tsum_of_nonneg h0 h1.summable
-      rw [h1.tsum_eq, ENNReal.ofReal_one] at this
-      rw [this]
-      exact ENNReal.summable.hasSum
-    let ν : PMF P := ⟨_, hs⟩
-    refine ⟨ν.toMeasure, inferInstance, fun p => ?_⟩
-    rw [PMF.toMeasure_apply _ (Set.to_countable _).measurableSet]
-    have h2 : ∀ x, 0 ≤ (Set.Iic p).indicator m x := fun x =>
-      Set.indicator_nonneg (fun x _ => h0 x) x
-    have h3 := ENNReal.ofReal_tsum_of_nonneg h2 (hf p).summable
-    rw [(hf p).tsum_eq] at h3
-    have h4 : (fun x => (Set.Iic p).indicator ν x) =
-        fun x => ENNReal.ofReal ((Set.Iic p).indicator m x) := by
-      ext x
-      by_cases hx : x ∈ Set.Iic p
-      · simp only [Set.indicator_of_mem hx]; rfl
-      · simp only [Set.indicator_of_notMem hx, ENNReal.ofReal_zero]
-    rw [h4, ← h3, ENNReal.toReal_ofReal]
-    exact (hf p).nonneg h2
-
-/-- Möbius inversion for inclusion-exclusion combinations. -/
-theorem hasSum_inclExcl {P : Type} [Lattice P] (f g : P → ℝ) (C : Set P)
-    (hC : ∀ a ∈ C, ∀ b ∈ C, a ⊓ b ∈ C)
-    (hf : ∀ x ∈ C, HasSum ((Set.Iic x).indicator g) (f x))
-    (F : Finset P) (p : P) (hp : p ∈ C) (hF : ∀ q ∈ F, q ∈ C) :
-    HasSum ({r | r ≤ p ∧ ∀ q ∈ F, ¬ r ≤ q}.indicator g) (inclExcl f F p) := by
-  classical
-  have h1 : ∀ T ∈ F.powerset, HasSum (fun r => (-1 : ℝ) ^ T.card *
-      (Set.Iic ((insert p T).inf' (Finset.insert_nonempty p T) id)).indicator g r)
-      ((-1 : ℝ) ^ T.card * f ((insert p T).inf' (Finset.insert_nonempty p T) id)) := by
-    intro T hT
-    refine (hf _ ?_).mul_left _
-    refine Finset.inf'_mem C (fun a ha b hb => hC a ha b hb) _ _ _ ?_
+  · intro p
+    unfold upValue
+    split
+    · exact ⟨zero_le_one, le_rfl⟩
+    · exact ⟨le_rfl, zero_le_one⟩
+  · intro p q hpq
+    unfold upValue
+    by_cases h : ∃ x ∈ S, x ≤ p
+    · obtain ⟨x, hx, hxp⟩ := h
+      rw [if_pos (show ∃ y ∈ S, y ≤ p from ⟨x, hx, hxp⟩),
+          if_pos (show ∃ y ∈ S, y ≤ q from ⟨x, hx, le_trans hxp hpq⟩)] <;> exact le_rfl
+    · rw [if_neg h]
+      split
+      · exact zero_le_one
+      · exact le_rfl
+  · intro u hu hu'
+    have hm : a ∈ ⋃ n, Set.Iic (u n) := by
+      rw [hu']
+      exact Set.mem_univ _
+    obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hm
+    apply tendsto_atTop_of_eventually_const (i₀ := n)
     intro i hi
-    rcases Finset.mem_insert.1 hi with rfl | hi
-    · exact hp
-    · exact hF _ (Finset.mem_powerset.1 hT hi)
-  have h2 := hasSum_sum h1
-  have h3 : inclExcl f F p = ∑ T ∈ F.powerset, (-1 : ℝ) ^ T.card *
-      f ((insert p T).inf' (Finset.insert_nonempty p T) id) := by
-    unfold inclExcl
-    refine Finset.sum_congr rfl fun T _ => ?_
-    congr!
-  rw [h3]
-  convert h2 using 1
-  ext r
-  have hmem : ∀ T : Finset P, r ∈ Set.Iic ((insert p T).inf' (Finset.insert_nonempty p T) id) ↔
-      r ≤ p ∧ ∀ q ∈ T, r ≤ q := by
-    intro T; simp
-  by_cases hr : r ≤ p
-  · have h4 : ∀ T ∈ F.powerset, (-1 : ℝ) ^ T.card *
-        (Set.Iic ((insert p T).inf' (Finset.insert_nonempty p T) id)).indicator g r =
-        if T ⊆ F.filter (r ≤ ·) then (-1 : ℝ) ^ T.card * g r else 0 := by
-      intro T hT
-      have h5 : T ⊆ F.filter (r ≤ ·) ↔ ∀ q ∈ T, r ≤ q := by
-        constructor
-        · intro h q hq; exact (Finset.mem_filter.1 (h hq)).2
-        · intro h q hq; exact Finset.mem_filter.2 ⟨Finset.mem_powerset.1 hT hq, h q hq⟩
-      by_cases h6 : ∀ q ∈ T, r ≤ q
-      · rw [if_pos (h5.2 h6), Set.indicator_of_mem ((hmem T).2 ⟨hr, h6⟩)]
-      · rw [if_neg (fun h => h6 (h5.1 h)),
-          Set.indicator_of_notMem (fun h => h6 ((hmem T).1 h).2), mul_zero]
-    rw [Finset.sum_congr rfl h4, ← Finset.sum_filter]
-    have h7 : F.powerset.filter (· ⊆ F.filter (r ≤ ·)) = (F.filter (r ≤ ·)).powerset := by
-      ext T
-      simp only [Finset.mem_filter, Finset.mem_powerset]
-      exact ⟨fun h => h.2, fun h => ⟨h.trans (Finset.filter_subset _ _), h⟩⟩
-    rw [h7, ← Finset.sum_mul]
-    have h8 : ∑ T ∈ (F.filter (r ≤ ·)).powerset, (-1 : ℝ) ^ T.card =
-        if F.filter (r ≤ ·) = ∅ then 1 else 0 := by
-      have := Finset.sum_powerset_neg_one_pow_card (x := F.filter (r ≤ ·))
-      exact_mod_cast this
-    rw [h8]
-    by_cases h9 : F.filter (r ≤ ·) = ∅
-    · rw [if_pos h9, one_mul, Set.indicator_of_mem]
-      exact ⟨hr, fun q hq h => by
-        have : q ∈ F.filter (r ≤ ·) := Finset.mem_filter.2 ⟨hq, h⟩
-        rw [h9] at this; simp at this⟩
-    · rw [if_neg h9, zero_mul, Set.indicator_of_notMem]
-      rintro ⟨_, h⟩
-      exact h9 (Finset.filter_eq_empty_iff.2 fun q hq => h q hq)
-  · rw [Set.indicator_of_notMem (fun h => hr h.1)]
-    symm
-    refine Finset.sum_eq_zero fun T _ => ?_
-    rw [Set.indicator_of_notMem (fun h => hr ((hmem T).1 h).1), mul_zero]
+    unfold upValue
+    exact if_pos (show ∃ x ∈ S, x ≤ u i from ⟨a, ha, hu hi hn⟩)
+  · intro u hu hu'
+    have hex : ∃ n, b ∉ Set.Iic (u n) := by
+      by_contra h
+      have hm : b ∈ ⋂ n, Set.Iic (u n) := by
+        apply Set.mem_iInter.mpr
+        intro n
+        by_contra hn
+        exact h ⟨n, hn⟩
+      rw [hu'] at hm
+      exact Set.notMem_empty b hm
+    obtain ⟨n, hn⟩ := hex
+    apply tendsto_atTop_of_eventually_const (i₀ := n)
+    intro i hi
+    unfold upValue
+    apply if_neg
+    rintro ⟨x, hx, hxi⟩
+    exact hn (hu hi (show b ∈ Set.Iic (u i) from le_trans (hb hx) hxi))
 
-/-- Möbius inversion on a finite set. -/
-theorem exists_weights {P : Type} [PartialOrder P] (f : P → ℝ) (n : ℕ) :
-    ∀ G : Finset P, G.card = n → ∃ g : P → ℝ, (∀ r, r ∉ G → g r = 0) ∧
-      ∀ x ∈ G, HasSum ((Set.Iic x).indicator g) (f x) := by
-  classical
-  induction n with
-  | zero =>
-    intro G hG
-    rw [Finset.card_eq_zero] at hG
-    subst hG
-    exact ⟨0, fun _ _ => rfl, by simp⟩
-  | succ n ih =>
-    intro G hG
-    obtain ⟨x, hx⟩ := G.exists_maximal (Finset.card_pos.1 (by omega))
-    obtain ⟨g, hg0, hg⟩ := ih (G.erase x) (by rw [Finset.card_erase_of_mem hx.1]; omega)
-    have hgx : g x = 0 := hg0 x (by simp)
-    have hsum : Summable ((Set.Iic x).indicator g) := by
-      refine summable_of_ne_finset_zero (s := G.erase x) fun r hr => ?_
-      rw [Set.indicator_apply, hg0 r hr, ite_self]
-    refine ⟨Function.update g x (f x - ∑' r, (Set.Iic x).indicator g r), ?_, ?_⟩
-    · intro r hr
-      have hne : r ≠ x := fun h => hr (h ▸ hx.1)
-      rw [Function.update_of_ne hne]
-      exact hg0 r (fun h => hr (Finset.mem_of_mem_erase h))
-    · intro y hy
-      by_cases hyx : y = x
-      · subst hyx
-        have h1 := hsum.hasSum.update y (f y - ∑' r, (Set.Iic y).indicator g r)
-        rw [Set.indicator_of_mem (Set.mem_Iic.2 le_rfl), hgx] at h1
-        have e1 : (Set.Iic y).indicator
-            (Function.update g y (f y - ∑' r, (Set.Iic y).indicator g r)) =
-            Function.update ((Set.Iic y).indicator g) y
-              (f y - ∑' r, (Set.Iic y).indicator g r) := by
-          ext r
-          by_cases hr : r = y
-          · subst hr; simp
-          · simp [Function.update_of_ne hr, Set.indicator_apply]
-        rw [e1]
-        rwa [sub_zero, sub_add_cancel] at h1
-      · convert hg y (Finset.mem_erase.2 ⟨hyx, hy⟩) using 1
-        ext r
-        by_cases hr : r = x
-        · subst hr
-          have : r ∉ Set.Iic y := fun h => hyx (le_antisymm (hx.2 hy h) h)
-          simp [this]
-        · simp [Function.update_of_ne hr, Set.indicator_apply]
+-- A countable family of zero-one events is simultaneously determined almost surely.
+lemma up_principal [Countable P] {S : Set P} (h : IsCdf (upValue S)) :
+    ∃ x : P, ∀ p, x ≤ p ↔ ∃ y ∈ S, y ≤ p := by
+  letI : MeasurableSpace P := lowerSigma P
+  obtain ⟨μ, hμ, he⟩ := h
+  letI : IsProbabilityMeasure μ := hμ
+  have hall : ∀ᵐ x ∂μ, ∀ p, x ≤ p ↔ ∃ y ∈ S, y ≤ p := by
+    apply ae_all_iff.mpr
+    intro p
+    have e := he p
+    unfold upValue at e
+    by_cases hp : ∃ y ∈ S, y ≤ p
+    · rw [if_pos hp] at e
+      have em : μ (Set.Iic p) = 1 := (ENNReal.toReal_eq_one_iff _).mp e
+      have ha : ∀ᵐ x ∂μ, x ∈ Set.Iic p :=
+        (mem_ae_iff_prob_eq_one (μ := μ) (lower_meas p)).mpr em
+      exact ha.mono fun _ hx => ⟨fun _ => hp, fun _ => hx⟩
+    · rw [if_neg hp] at e
+      have em : μ (Set.Iic p) = 0 :=
+        ((ENNReal.toReal_eq_zero_iff _).mp e).resolve_right (measure_ne_top μ _)
+      have ha : ∀ᵐ x ∂μ, x ∉ Set.Iic p := measure_eq_zero_iff_ae_notMem.mp em
+      exact ha.mono fun _ hx => ⟨fun hle => (hx hle).elim, fun hy => (hp hy).elim⟩
+  exact hall.exists
 
-theorem exists_closed {P : Type} [Lattice P] (S : Finset P) :
-    ∃ G : Finset P, S ⊆ G ∧ ∀ a ∈ G, ∀ b ∈ G, a ⊓ b ∈ G := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => exact ⟨∅, by simp, by simp⟩
-  | insert x S _ ih =>
-    obtain ⟨G, h1, h2⟩ := ih
-    refine ⟨insert x (G ∪ G.image (x ⊓ ·)), ?_, ?_⟩
-    · intro y hy
-      rcases Finset.mem_insert.1 hy with rfl | hy
-      · simp
-      · simp [h1 hy]
-    · have hx : ∀ b ∈ G, x ⊓ b ∈ insert x (G ∪ G.image (x ⊓ ·)) := fun b hb =>
-        Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hb))
-      intro a ha b hb
-      simp only [Finset.mem_insert, Finset.mem_union, Finset.mem_image] at ha hb
-      rcases ha with rfl | ha | ⟨a, ha, rfl⟩ <;> rcases hb with rfl | hb | ⟨b, hb, rfl⟩
-      · simp
-      · exact hx b hb
-      · rw [← inf_assoc, inf_idem]; exact hx b hb
-      · rw [inf_comm]; exact hx a ha
-      · exact Finset.mem_insert_of_mem (Finset.mem_union_left _ (h2 a ha b hb))
-      · rw [inf_left_comm]; exact hx _ (h2 a ha b hb)
-      · rw [inf_comm, ← inf_assoc, inf_idem]; exact hx a ha
-      · rw [inf_assoc]; exact hx _ (h2 a ha b hb)
-      · rw [← inf_inf_distrib_left]; exact hx _ (h2 a ha b hb)
+lemma least_of_all_cdf [Countable P] (H : ∀ f : P → ℝ, CdfLike f → IsCdf f)
+    (S : Set P) (hs : S.Nonempty) (hb : BddBelow S) : ∃ x, IsLeast S x := by
+  obtain ⟨x, hx⟩ := up_principal (H _ (up_like hs hb))
+  obtain ⟨a, ha, hax⟩ := (hx x).mp le_rfl
+  exact ⟨a, ha, fun b h => le_trans hax ((hx b).mpr ⟨b, h, le_rfl⟩)⟩
 
-/-- The condition of part 2 on nonnegativity. -/
-def Pos {P : Type} [Lattice P] (f : P → ℝ) : Prop :=
-  ∀ (p : P) (F : Finset P), (∀ q ∈ F, q < p) → 0 ≤ inclExcl f F p
-
-theorem pos_bdd {P : Type} [Lattice P] {f : P → ℝ} (h : Pos f) (p : P) :
-    BddBelow (Set.range fun F : {F : Finset P // ∀ q ∈ F, q < p} => inclExcl f F.1 p) :=
-  ⟨0, by rintro _ ⟨F, rfl⟩; exact h p F.1 F.2⟩
-
-theorem pointMass_nonneg {P : Type} [Lattice P] {f : P → ℝ} (h : Pos f) (p : P) :
-    0 ≤ pointMass f p :=
-  have : Nonempty {F : Finset P // ∀ q ∈ F, q < p} := ⟨⟨∅, by simp⟩⟩
-  le_ciInf fun F => h p F.1 F.2
-
-/-- Weights on a finite set closed under meets dominate the point masses. -/
-theorem weights_ge {P : Type} [Lattice P] {f : P → ℝ} (h : Pos f) (G : Finset P)
-    (hG : ∀ a ∈ G, ∀ b ∈ G, a ⊓ b ∈ G) (g : P → ℝ) (hg0 : ∀ r, r ∉ G → g r = 0)
-    (hg : ∀ x ∈ G, HasSum ((Set.Iic x).indicator g) (f x)) :
-    (∀ r, 0 ≤ g r) ∧ ∀ r ∈ G, pointMass f r ≤ g r := by
-  classical
-  have key : ∀ q ∈ G, inclExcl f (G.filter (· < q)) q = g q := by
-    intro q hq
-    have h1 := hasSum_inclExcl f g G hG hg (G.filter (· < q)) q hq
-      (fun r hr => (Finset.mem_filter.1 hr).1)
-    refine h1.unique ?_
-    have h2 : {r | r ≤ q ∧ ∀ s ∈ G.filter (· < q), ¬ r ≤ s}.indicator g =
-        fun r => if r = q then g q else 0 := by
-      ext r
-      by_cases hrq : r = q
-      · subst hrq
-        rw [if_pos rfl, Set.indicator_of_mem]
-        exact ⟨le_rfl, fun s hs => not_le_of_gt (Finset.mem_filter.1 hs).2⟩
-      · rw [if_neg hrq]
-        by_cases hrG : r ∈ G
-        · rw [Set.indicator_of_notMem]
-          rintro ⟨h3, h4⟩
-          exact h4 r (Finset.mem_filter.2 ⟨hrG, lt_of_le_of_ne h3 hrq⟩) le_rfl
-        · rw [Set.indicator_apply, hg0 r hrG, ite_self]
-    rw [h2]
-    exact hasSum_ite_eq q (g q)
-  constructor
-  · intro r
-    by_cases hr : r ∈ G
-    · rw [← key r hr]; exact h r _ fun q hq => (Finset.mem_filter.1 hq).2
-    · rw [hg0 r hr]
-  · intro r hr
-    rw [← key r hr]
-    exact ciInf_le (pos_bdd h r) ⟨G.filter (· < r), fun q hq => (Finset.mem_filter.1 hq).2⟩
-
-theorem isCdf_of_pos {P : Type} [Lattice P] [Countable P] {f : P → ℝ} (h1 : ∀ p, f p ≤ 1)
-    (h : Pos f) (hs : HasSum (pointMass f) 1) : IsCdf f := by
-  classical
-  refine (isCdf_iff f).2 ⟨pointMass f, pointMass_nonneg h, hs, fun p => ?_⟩
-  have hA : Summable ((Set.Iic p).indicator (pointMass f)) := hs.summable.indicator _
-  have hB : Summable ((Set.Iic p)ᶜ.indicator (pointMass f)) := hs.summable.indicator _
-  have hAB : ∑' r, (Set.Iic p).indicator (pointMass f) r +
-      ∑' r, (Set.Iic p)ᶜ.indicator (pointMass f) r = 1 := by
-    rw [← hA.tsum_add hB, ← hs.tsum_eq]
-    congr 1; ext r
-    exact congrFun (Set.indicator_self_add_compl (Set.Iic p) (pointMass f)) r
-  have key : ∀ G0 : Finset P, ∑ r ∈ G0, (Set.Iic p).indicator (pointMass f) r ≤ f p ∧
-      ∑ r ∈ G0, (Set.Iic p)ᶜ.indicator (pointMass f) r ≤ 1 - f p := by
-    intro G0
-    let t := (insert p G0).sup' (Finset.insert_nonempty p G0) id
-    have ht : ∀ r ∈ insert p G0, r ≤ t := fun r hr => Finset.le_sup' id hr
-    obtain ⟨G, hG1, hG2⟩ := exists_closed (insert t (insert p G0))
-    obtain ⟨g, hg0, hg⟩ := exists_weights f _ G rfl
-    obtain ⟨hpos, hge⟩ := weights_ge h G hG2 g hg0 hg
-    have hpG : p ∈ G := hG1 (by simp)
-    have htG : t ∈ G := hG1 (by simp)
-    have hG0 : ∀ r ∈ G0, r ∈ G := fun r hr => hG1 (by simp [hr])
-    have e1 := hg p hpG
-    have e2 := (hg t htG).sub e1
-    constructor
-    · refine le_trans (Finset.sum_le_sum fun r hr => ?_)
-        (sum_le_hasSum G0 (fun r _ => Set.indicator_nonneg (fun r _ => hpos r) r) e1)
-      exact Set.indicator_le_indicator (hge r (hG0 r hr))
-    · have hpt : p ≤ t := ht p (by simp)
-      have e3 : ∀ r, (Set.Iic t).indicator g r - (Set.Iic p).indicator g r =
-          (Set.Iic t \ Set.Iic p).indicator g r := by
-        intro r
-        by_cases a1 : r ≤ p
-        · simp [Set.indicator_apply, a1, a1.trans hpt]
-        · simp [Set.indicator_apply, a1]
-      simp only [e3] at e2
-      refine le_trans (le_trans (Finset.sum_le_sum fun r hr => ?_)
-        (sum_le_hasSum G0 (fun r _ => Set.indicator_nonneg (fun r _ => hpos r) r) e2))
-        (sub_le_sub_right (h1 t) _)
-      have hrt : r ≤ t := ht r (by simp [hr])
-      by_cases a1 : r ≤ p
-      · simp [Set.indicator_apply, a1]
-      · simp only [Set.indicator_apply, Set.mem_compl_iff, Set.mem_Iic, a1, not_false_eq_true,
-          if_true, Set.mem_sdiff, hrt, and_self]
-        exact hge r (hG0 r hr)
-  have k1 := hasSum_le_of_sum_le hA.hasSum fun s => (key s).1
-  have k2 := hasSum_le_of_sum_le hB.hasSum fun s => (key s).2
-  have : f p = ∑' r, (Set.Iic p).indicator (pointMass f) r := by linarith
-  rw [this]
-  exact hA.hasSum
-
-theorem pos_of_isCdf {P : Type} [Lattice P] [Countable P] {f : P → ℝ} (hc : IsCdf f) :
-    (∀ p, f p ≤ 1) ∧ Pos f ∧ HasSum (pointMass f) 1 := by
-  classical
-  obtain ⟨m, h0, h1, hf⟩ := (isCdf_iff f).1 hc
-  have hD : ∀ (p : P) (F : Finset P), HasSum ({r | r ≤ p ∧ ∀ q ∈ F, ¬ r ≤ q}.indicator m)
-      (inclExcl f F p) := fun p F =>
-    hasSum_inclExcl f m Set.univ (by simp) (fun x _ => hf x) F p trivial (by simp)
-  have hpos : Pos f := fun p F _ => (hD p F).nonneg fun r => Set.indicator_nonneg (fun r _ => h0 r) r
-  refine ⟨fun p => ?_, hpos, ?_⟩
-  · exact hasSum_le (fun r => Set.indicator_le_self' (fun r _ => h0 r) r) (hf p) h1
-  · have : pointMass f = m := by
-      ext p
-      have : Nonempty {F : Finset P // ∀ q ∈ F, q < p} := ⟨⟨∅, by simp⟩⟩
-      apply le_antisymm
-      · have hI : Summable ((Set.Iio p).indicator m) := h1.summable.indicator _
-        have e1 : f p = m p + ∑' r, (Set.Iio p).indicator m r := by
-          refine (hf p).unique ?_
-          convert (hasSum_ite_eq p (m p)).add hI.hasSum using 1
-          ext r
-          by_cases hr : r = p
-          · subst hr; simp
-          · simp [Set.indicator_apply, hr, le_iff_lt_or_eq]
-        have e2 : ∑' r, (Set.Iio p).indicator m r ≤ f p - pointMass f p := by
-          refine hasSum_le_of_sum_le hI.hasSum fun s => ?_
-          have e3 := (hf p).sub (hD p (s.filter (· < p)))
-          have e4 : pointMass f p ≤ inclExcl f (s.filter (· < p)) p :=
-            ciInf_le (pos_bdd hpos p) ⟨s.filter (· < p), fun q hq => (Finset.mem_filter.1 hq).2⟩
-          have e5 : ∀ r, 0 ≤ (Set.Iic p).indicator m r -
-              {r | r ≤ p ∧ ∀ q ∈ s.filter (· < p), ¬ r ≤ q}.indicator m r := by
-            intro r
-            rw [sub_nonneg]
-            exact Set.indicator_le_indicator_of_subset (fun x hx => hx.1) h0 r
-          have e6 := sum_le_hasSum s (fun r _ => e5 r) e3
-          refine le_trans (le_trans (Finset.sum_le_sum fun r hr => ?_) e6) (by linarith)
-          by_cases hrp : r < p
-          · rw [Set.indicator_of_mem (Set.mem_Iio.2 hrp), Set.indicator_of_mem (Set.mem_Iic.2 hrp.le),
-              Set.indicator_of_notMem, sub_zero]
-            rintro ⟨_, h⟩
-            exact h r (Finset.mem_filter.2 ⟨hr, hrp⟩) le_rfl
-          · rw [Set.indicator_of_notMem (show r ∉ Set.Iio p from hrp)]
-            exact e5 r
-        linarith
-      · refine le_ciInf fun F => ?_
-        have := le_hasSum (hD p F.1) p fun r _ => Set.indicator_nonneg (fun r _ => h0 r) r
-        rwa [Set.indicator_of_mem] at this
-        exact ⟨le_rfl, fun q hq => not_le_of_gt (F.2 q hq)⟩
-    rw [this]; exact h1
-
-theorem pointMass_eq_covers {P : Type} [Lattice P] {f : P → ℝ} (h : Pos f)
-    (hfin : ∀ p : P, {q : P | q ⋖ p}.Finite)
-    (hcov : ∀ p q : P, q < p → ∃ c, q ≤ c ∧ c ⋖ p) (p : P) :
-    pointMass f p = inclExcl f (hfin p).toFinset p := by
-  classical
-  have : Nonempty {F : Finset P // ∀ q ∈ F, q < p} := ⟨⟨∅, by simp⟩⟩
-  apply le_antisymm
-  · exact ciInf_le (pos_bdd h p) ⟨(hfin p).toFinset, fun q hq => ((hfin p).mem_toFinset.1 hq).lt⟩
-  · refine le_ciInf fun F => ?_
-    obtain ⟨G, hG1, hG2⟩ := exists_closed (insert p (F.1 ∪ (hfin p).toFinset))
-    obtain ⟨g, hg0, hg⟩ := exists_weights f _ G rfl
-    obtain ⟨hpos, -⟩ := weights_ge h G hG2 g hg0 hg
-    have hpG : p ∈ G := hG1 (by simp)
-    have a1 := hasSum_inclExcl f g G hG2 hg (hfin p).toFinset p hpG
-      (fun q hq => hG1 (Finset.mem_insert_of_mem (Finset.mem_union_right _ hq)))
-    have a2 := hasSum_inclExcl f g G hG2 hg F.1 p hpG
-      (fun q hq => hG1 (Finset.mem_insert_of_mem (Finset.mem_union_left _ hq)))
-    refine hasSum_le (Set.indicator_le_indicator_of_subset ?_ hpos) a1 a2
-    rintro r ⟨hr, hr2⟩
-    refine ⟨hr, fun q hq hrq => ?_⟩
-    obtain ⟨c, hc1, hc2⟩ := hcov p q (F.2 q hq)
-    exact hr2 c ((hfin p).mem_toFinset.2 hc2) (hrq.trans hc1)
-
-/-- An upper set that is bounded below and whose indicator is a CDF has a least element. -/
-theorem least_of_forall {P : Type} [Lattice P] [Countable P]
-    (H : ∀ f : P → ℝ, CdfLike f → IsCdf f) (U : Set P) (hU : IsUpperSet U) (hne : U.Nonempty)
-    (z : P) (hz : ∀ u ∈ U, z ≤ u) : ∃ r ∈ U, ∀ u ∈ U, r ≤ u := by
-  classical
-  have hlike : CdfLike (U.indicator (1 : P → ℝ)) := by
-    refine ⟨fun p => ?_, fun a b hab => ?_, fun p hp hall => ?_, fun p hp hall => ?_⟩
-    · by_cases hp : p ∈ U <;> simp [hp]
-    · by_cases ha : a ∈ U
-      · simp [ha, hU hab ha]
-      · by_cases hb : b ∈ U <;> simp [ha, hb]
-    · obtain ⟨u, hu⟩ := hne
-      have : u ∈ ⋃ n, Set.Iic (p n) := by rw [hall]; trivial
-      obtain ⟨N, hN⟩ := Set.mem_iUnion.1 this
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_ge_atTop N] with n hn
-      have : u ≤ p n := hp hn hN
-      simp [hU this hu]
-    · have : ∃ N, p N ∉ U := by
-        by_contra hcon
-        push Not at hcon
-        have : z ∈ ⋂ n, Set.Iic (p n) := Set.mem_iInter.2 fun n => hz _ (hcon n)
-        rw [hall] at this
-        exact this
-      obtain ⟨N, hN⟩ := this
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_ge_atTop N] with n hn
-      have h1 : p n ≤ p N := hp hn (Set.mem_Iic.2 le_rfl)
-      have : p n ∉ U := fun h => hN (hU h1 h)
-      simp [this]
-  obtain ⟨m, h0, h1, hf⟩ := (isCdf_iff _).1 (H _ hlike)
-  by_contra hcon
-  push Not at hcon
-  have hz0 : ∀ r, m r = 0 := by
-    intro r
-    by_cases hr : r ∈ U
-    · obtain ⟨u, hu, hru⟩ := hcon r hr
-      have h2 := hf u
-      rw [Set.indicator_of_mem hu, Pi.one_apply] at h2
-      have h3 := h1.sub h2
-      rw [sub_self] at h3
-      have h4 := le_hasSum h3 r fun s _ => sub_nonneg.2
-        (Set.indicator_le_self' (fun s _ => h0 s) s)
-      rw [Set.indicator_of_notMem (show r ∉ Set.Iic u from hru), sub_zero] at h4
-      exact le_antisymm h4 (h0 r)
-    · have h2 := hf r
-      rw [Set.indicator_of_notMem hr] at h2
-      have h4 := le_hasSum h2 r fun s _ => Set.indicator_nonneg (fun s _ => h0 s) s
-      rw [Set.indicator_of_mem (Set.mem_Iic.2 le_rfl)] at h4
-      exact le_antisymm h4 (h0 r)
-  have : m = fun _ => 0 := funext hz0
-  rw [this] at h1
-  exact zero_ne_one (hasSum_zero.unique h1)
-
-theorem volume_aux (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) :
-    volume (Set.Ioo (0 : ℝ) 1 ∩ Set.Iic x) = ENNReal.ofReal x := by
-  apply le_antisymm
-  · refine (measure_mono (t := Set.Ioc 0 x) fun u hu => ⟨hu.1.1, hu.2⟩).trans ?_
-    simp
-  · refine le_trans ?_ (measure_mono (s := Set.Ioo 0 x)
-      fun u hu => ⟨⟨hu.1, hu.2.trans_le h1⟩, hu.2.le⟩)
-    simp
-
-/-- The quantile transform. -/
-theorem isCdf_of_chain {P : Type} [Lattice P] [Countable P] [Nonempty P]
-    (htot : ∀ a b : P, a ≤ b ∨ b ≤ a) (hwf : ∀ p : P, (Set.Ici p).IsWF) (f : P → ℝ)
-    (hf : CdfLike f) : IsCdf f := by
-  classical
-  have hlow : ∀ u : Set.Ioo (0 : ℝ) 1, ∃ q : P, ∀ p, u.1 ≤ f p → q ≤ p := by
-    intro u
-    by_cases hbot : ∃ b : P, ∀ p, b ≤ p
-    · obtain ⟨b, hb⟩ := hbot
-      exact ⟨b, fun p _ => hb p⟩
-    · push Not at hbot
-      have : IsCodirectedOrder P := inferInstance
-      obtain ⟨s, hs1, hs2⟩ := exists_seq_antitone_tendsto_atTop_atBot P
-      have h1 := hf.to_zero s (fun a b hab => Set.Iic_subset_Iic.2 (hs1 hab)) (by
-        rw [Set.eq_empty_iff_forall_notMem]
-        intro x hx
-        obtain ⟨y, hy⟩ := hbot x
-        obtain ⟨n, hn⟩ := (hs2.eventually (eventually_le_atBot y)).exists
-        exact hy ((Set.mem_iInter.1 hx n).trans hn))
-      obtain ⟨n, hn⟩ := (h1.eventually (gt_mem_nhds u.2.1)).exists
-      refine ⟨s n, fun p hp => ?_⟩
-      rcases htot (s n) p with h | h
-      · exact h
-      · exact absurd (hp.trans (hf.mono h)) (not_le_of_gt hn)
-  have hex : ∀ u : Set.Ioo (0 : ℝ) 1, ∃ p, u.1 ≤ f p := by
-    intro u
-    obtain ⟨s, hs1, hs2⟩ := exists_seq_monotone_tendsto_atTop_atTop P
-    have h1 := hf.to_one s (fun a b hab => Set.Iic_subset_Iic.2 (hs1 hab)) (by
-      rw [Set.eq_univ_iff_forall]
-      intro x
-      obtain ⟨n, hn⟩ := (hs2.eventually (eventually_ge_atTop x)).exists
-      exact Set.mem_iUnion.2 ⟨n, hn⟩)
-    obtain ⟨n, hn⟩ := (h1.eventually (lt_mem_nhds u.2.2)).exists
-    exact ⟨s n, hn.le⟩
-  have hT : ∀ u : Set.Ioo (0 : ℝ) 1, ∃ t : P, ∀ p, t ≤ p ↔ u.1 ≤ f p := by
-    intro u
-    obtain ⟨q, hq⟩ := hlow u
-    have hw : {p | u.1 ≤ f p}.IsWF := (hwf q).mono fun p hp => hq p hp
-    rw [Set.isWF_iff_no_descending_seq] at hw
-    by_contra hcon
-    push Not at hcon
-    have step : ∀ t : {p | u.1 ≤ f p}, ∃ t' : {p | u.1 ≤ f p}, t'.1 < t.1 := by
-      intro t
-      obtain ⟨p, hp⟩ := hcon t.1
-      rcases hp with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact absurd (t.2.trans (hf.mono h1)) (not_le_of_gt h2)
-      · rcases htot t.1 p with h | h
-        · exact absurd h h1
-        · exact ⟨⟨p, h2⟩, lt_of_le_of_ne h fun e => h1 e.ge⟩
-    choose next hnext using step
-    obtain ⟨p0, hp0⟩ := hex u
-    let a : ℕ → {p | u.1 ≤ f p} := fun n => next^[n] ⟨p0, hp0⟩
-    have ha : StrictAnti fun n => (a n).1 := strictAnti_nat_of_succ_lt fun n => by
-      simp only [a, Function.iterate_succ_apply']
-      exact hnext _
-    exact hw _ ha fun n => (a n).2
-  choose T hT using hT
-  let _ := lowerSigma P
-  have hmeas : Measurable T := by
-    refine measurable_generateFrom ?_
-    rintro _ ⟨p, rfl⟩
-    have : T ⁻¹' Set.Iic p = Subtype.val ⁻¹' Set.Iic (f p) := by
-      ext u; exact hT u p
-    rw [this]
-    exact measurable_subtype_coe measurableSet_Iic
-  let ν : Measure (Set.Ioo (0 : ℝ) 1) := Measure.comap Subtype.val (volume : Measure ℝ)
-  have hvol : ∀ s : Set ℝ, MeasurableSet s →
-      ν (Subtype.val ⁻¹' s) = volume (Set.Ioo (0 : ℝ) 1 ∩ s) := by
-    intro s _
-    rw [comap_subtype_coe_apply measurableSet_Ioo,
-      Subtype.image_preimage_coe]
-  refine ⟨Measure.map T ν, ⟨?_⟩, fun p => ?_⟩
-  · rw [Measure.map_apply hmeas MeasurableSet.univ]
-    have := hvol Set.univ MeasurableSet.univ
-    simpa using this
-  · rw [Measure.map_apply hmeas (MeasurableSpace.measurableSet_generateFrom ⟨p, rfl⟩)]
-    have : T ⁻¹' Set.Iic p = Subtype.val ⁻¹' Set.Iic (f p) := by
-      ext u; exact hT u p
-    rw [this, hvol _ measurableSet_Iic, volume_aux _ (hf.mem_unit p).1 (hf.mem_unit p).2,
-      ENNReal.toReal_ofReal (hf.mem_unit p).1]
-
-theorem chain_of_forall {P : Type} [Lattice P] [Countable P]
-    (H : ∀ f : P → ℝ, CdfLike f → IsCdf f) :
+lemma order_necessary [Countable P] (H : ∀ f : P → ℝ, CdfLike f → IsCdf f) :
     (∀ a b : P, a ≤ b ∨ b ≤ a) ∧ ∀ p : P, (Set.Ici p).IsWF := by
   constructor
   · intro a b
-    obtain ⟨r, hr, hr2⟩ := least_of_forall H {p | a ≤ p ∨ b ≤ p}
-      (fun x y hxy hx => hx.imp (·.trans hxy) (·.trans hxy)) ⟨a, Or.inl le_rfl⟩ (a ⊓ b)
-      (fun u hu => hu.elim inf_le_left.trans inf_le_right.trans)
-    rcases hr with h | h
-    · exact Or.inl (h.trans (hr2 b (Or.inr le_rfl)))
-    · exact Or.inr (h.trans (hr2 a (Or.inl le_rfl)))
+    let S : Set P := {x | x = a ∨ x = b}
+    have hb : BddBelow S := by
+      refine ⟨a ⊓ b, ?_⟩
+      intro x hx
+      rcases (show x = a ∨ x = b from hx) with rfl | rfl
+      · exact inf_le_left
+      · exact inf_le_right
+    obtain ⟨x, hx, hmin⟩ := least_of_all_cdf H S ⟨a, Or.inl rfl⟩ hb
+    have hxa : x ≤ a := hmin (show a ∈ S from Or.inl rfl)
+    have hxb : x ≤ b := hmin (show b ∈ S from Or.inr rfl)
+    rcases (show x = a ∨ x = b from hx) with rfl | rfl
+    · exact Or.inl hxb
+    · exact Or.inr hxa
   · intro p
-    rw [Set.isWF_iff_no_descending_seq]
-    intro s hs hmem
-    obtain ⟨r, ⟨n, hn⟩, hr2⟩ := least_of_forall H {x | ∃ n, s n ≤ x}
-      (fun x y hxy ⟨n, hn⟩ => ⟨n, hn.trans hxy⟩) ⟨s 0, 0, le_rfl⟩ p
-      (fun u ⟨n, hn⟩ => (hmem n).trans hn)
-    exact absurd (hn.trans (hr2 _ ⟨n + 1, le_rfl⟩)) (not_le_of_gt (hs (Nat.lt_succ_self n)))
+    apply Set.isWF_iff_no_descending_seq.mpr
+    intro u hu hpu
+    have hb : BddBelow (Set.range u) := by
+      refine ⟨p, ?_⟩
+      rintro _ ⟨n, rfl⟩
+      exact hpu n
+    obtain ⟨x, ⟨n, rfl⟩, hmin⟩ :=
+      least_of_all_cdf H (Set.range u) ⟨u 0, 0, rfl⟩ hb
+    exact not_le_of_gt (hu (Nat.lt_succ_self n))
+      (hmin (show u (n + 1) ∈ Set.range u from ⟨n + 1, rfl⟩))
 
-end OMA.P_mo_470520_c2
+-- The two end conditions control every cut of height strictly between zero and one.
+lemma cut_nonempty [Countable P] [Nonempty P] {f : P → ℝ} (hf : CdfLike f)
+    {t : ℝ} (ht : t < 1) : {p | t < f p}.Nonempty := by
+  obtain ⟨u, hu, htop⟩ := exists_seq_monotone_tendsto_atTop_atTop P
+  have he : ⋃ n, Set.Iic (u n) = Set.univ := by
+    apply Set.eq_univ_of_forall
+    intro x
+    obtain ⟨n, hn⟩ := (htop.eventually_ge_atTop x).exists
+    exact Set.mem_iUnion.mpr ⟨n, hn⟩
+  have hlim := hf.to_one u (fun _ _ hij => Set.Iic_subset_Iic.mpr (hu hij)) he
+  obtain ⟨n, hn⟩ := (hlim.eventually (eventually_gt_nhds ht)).exists
+  exact ⟨u n, hn⟩
 
-open OMA.P_mo_470520_c2 in
-theorem OMA.solution : type_of% @OMA.S_mo_470520_c2.main := by
-  refine ⟨fun P _ _ _ => ⟨chain_of_forall, fun h f hf => isCdf_of_chain h.1 h.2 f hf⟩,
-    fun P _ _ f => ⟨pos_of_isCdf, fun h => isCdf_of_pos h.1 h.2.1 h.2.2⟩,
-    fun P _ _ hfin hcov f => ⟨fun h => ?_, fun h => ?_⟩⟩
-  · obtain ⟨h1, h2, h3⟩ := pos_of_isCdf h
-    exact ⟨h1, h2, (funext (pointMass_eq_covers h2 hfin hcov)) ▸ h3⟩
-  · refine isCdf_of_pos h.1 h.2.1 ?_
-    rw [funext (pointMass_eq_covers h.2.1 hfin hcov)]
-    exact h.2.2
+lemma cut_bounded [Countable P] [Nonempty P] {f : P → ℝ} (hf : CdfLike f)
+    (htot : ∀ a b : P, a ≤ b ∨ b ≤ a) {t : ℝ} (ht : 0 < t) :
+    BddBelow {p | t < f p} := by
+  obtain ⟨u, hu, hbot⟩ := exists_seq_antitone_tendsto_atTop_atBot P
+  by_cases he : ⋂ n, Set.Iic (u n) = ∅
+  · have hlim := hf.to_zero u (fun _ _ hij => Set.Iic_subset_Iic.mpr (hu hij)) he
+    obtain ⟨n, hn⟩ := (hlim.eventually (eventually_lt_nhds ht)).exists
+    refine ⟨u n, ?_⟩
+    intro p hp
+    rcases htot (u n) p with h | h
+    · exact h
+    · have htp : t < f p := hp
+      exact (not_le_of_gt hn (lt_of_lt_of_le htp (hf.mono h)).le).elim
+  · obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr he
+    refine ⟨x, ?_⟩
+    intro p _
+    obtain ⟨n, hn⟩ := (hbot.eventually_le_atBot p).exists
+    exact le_trans (Set.mem_iInter.mp hx n) hn
+
+lemma cut_minimum [Countable P] [Nonempty P] {f : P → ℝ} (hf : CdfLike f)
+    (htot : ∀ a b : P, a ≤ b ∨ b ≤ a) (hw : ∀ p : P, (Set.Ici p).IsWF)
+    {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) : ∃ x, ∀ p, x ≤ p ↔ t < f p := by
+  let S := {p | t < f p}
+  have hs : S.Nonempty := cut_nonempty hf ht.2
+  obtain ⟨b, hb⟩ := cut_bounded hf htot ht.1
+  have hwf : S.IsWF := (hw b).mono fun _ h => hb h
+  refine ⟨hwf.min hs, ?_⟩
+  intro p
+  constructor
+  · intro h
+    have hm : t < f (hwf.min hs) := hwf.min_mem hs
+    exact lt_of_lt_of_le hm (hf.mono h)
+  · intro h
+    by_contra hn
+    exact hwf.not_lt_min hs (show p ∈ S from h)
+      (lt_of_le_not_ge ((htot (hwf.min hs) p).resolve_left hn) hn)
+
+-- Extend the choice of a minimum by a fixed value off the unit interval.
+lemma quantile_exists [Countable P] [Nonempty P] {f : P → ℝ} (hf : CdfLike f)
+    (htot : ∀ a b : P, a ≤ b ∨ b ≤ a) (hw : ∀ p : P, (Set.Ici p).IsWF) (d : P) :
+    ∃ g : ℝ → P, ∀ p, g ⁻¹' Set.Iic p =
+      Set.Ioo 0 (f p) ∪ ((Set.Ioo (0 : ℝ) 1)ᶜ ∩ {t : ℝ | d ≤ p}) := by
+  have hc : ∀ t : ℝ, ∃ x : P, ∀ p : P, x ≤ p ↔
+      t ∈ Set.Ioo 0 (f p) ∨ (t ∉ Set.Ioo 0 1 ∧ d ≤ p) := by
+    intro t
+    by_cases ht : t ∈ Set.Ioo (0 : ℝ) 1
+    · obtain ⟨x, hx⟩ := cut_minimum hf htot hw ht
+      refine ⟨x, fun p => ⟨fun h => Or.inl ⟨ht.1, (hx p).mp h⟩, ?_⟩⟩
+      rintro (h | h)
+      · exact (hx p).mpr h.2
+      · exact (h.1 ht).elim
+    · refine ⟨d, fun p => ⟨fun h => Or.inr ⟨ht, h⟩, ?_⟩⟩
+      rintro (h | h)
+      · exact (ht ⟨h.1, lt_of_lt_of_le h.2 (hf.mem_unit p).2⟩).elim
+      · exact h.2
+  choose g hg using hc
+  exact ⟨g, fun p => Set.ext fun t => hg t p⟩
+
+lemma quantile_law {f : P → ℝ} (hf : CdfLike f) (d : P) (g : ℝ → P)
+    (hg : ∀ p, g ⁻¹' Set.Iic p =
+      Set.Ioo 0 (f p) ∪ ((Set.Ioo (0 : ℝ) 1)ᶜ ∩ {t : ℝ | d ≤ p})) : IsCdf f := by
+  letI : MeasurableSpace P := lowerSigma P
+  have hm : Measurable g := by
+    apply measurable_generateFrom (f := g) (s := Set.range fun q : P => Set.Iic q)
+    rintro _ ⟨p, rfl⟩
+    rw [hg p]
+    exact measurableSet_Ioo.union (measurableSet_Ioo.compl.inter (MeasurableSet.const (d ≤ p)))
+  let ν : Measure ℝ := volume.restrict (Set.Ioo (0 : ℝ) 1)
+  haveI : IsProbabilityMeasure ν := by
+    constructor
+    unfold ν
+    rw [Measure.restrict_apply_univ, Real.volume_Ioo, sub_zero, ENNReal.ofReal_one]
+  refine ⟨ν.map g, Measure.isProbabilityMeasure_map (μ := ν) hm.aemeasurable, ?_⟩
+  intro p
+  have he : (g ⁻¹' Set.Iic p) ∩ Set.Ioo 0 1 = Set.Ioo 0 (f p) := by
+    rw [hg p]
+    apply Set.ext
+    intro t
+    constructor
+    · rintro ⟨h | h, ht⟩
+      · exact h
+      · exact (h.1 ht).elim
+    · intro h
+      exact ⟨Or.inl h, h.1, lt_of_lt_of_le h.2 (hf.mem_unit p).2⟩
+  unfold ν
+  rw [Measure.map_apply hm (lower_meas p), Measure.restrict_apply' measurableSet_Ioo,
+      he, Real.volume_Ioo, sub_zero, ENNReal.toReal_ofReal (hf.mem_unit p).1]
+
+lemma order_sufficient [Countable P] [Nonempty P]
+    (htot : ∀ a b : P, a ≤ b ∨ b ≤ a) (hw : ∀ p : P, (Set.Ici p).IsWF)
+    (f : P → ℝ) (hf : CdfLike f) : IsCdf f := by
+  let d := Classical.choice (inferInstance : Nonempty P)
+  obtain ⟨g, hg⟩ := quantile_exists hf htot hw d
+  exact quantile_law hf d g hg
+
+-- Finite differences of the inclusion-exclusion expression.
+lemma inf_insert_pair (p q : P) (T : Finset P) :
+    (insert p (insert q T)).inf' (Finset.insert_nonempty _ _) id =
+      (insert (p ⊓ q) T).inf' (Finset.insert_nonempty _ _) id := by
+  apply eq_of_forall_le_iff
+  intro x
+  simp only [Finset.le_inf'_iff, Finset.forall_mem_insert, id, le_inf_iff, and_assoc]
+
+lemma diff_empty (f : P → ℝ) (p : P) : inclExcl f ∅ p = f p := by
+  unfold inclExcl
+  rw [Finset.powerset_empty, Finset.sum_singleton, Finset.card_empty, pow_zero, one_mul] <;> rfl
+
+lemma diff_insert_new (f : P → ℝ) (F : Finset P) (p q : P) (hq : q ∉ F) :
+    inclExcl f (insert q F) p = inclExcl f F p - inclExcl f F (p ⊓ q) := by
+  unfold inclExcl
+  rw [Finset.sum_powerset_insert hq, sub_eq_add_neg, add_right_inj, ← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro T hT
+  have ht : q ∉ T := fun h => hq (Finset.mem_powerset.mp hT h)
+  rw [Finset.card_insert_of_notMem ht, inf_insert_pair, pow_succ, mul_neg_one, neg_mul]
+
+lemma diff_zero (f : P → ℝ) {F : Finset P} {p q : P} (hq : q ∈ F) (hpq : p ≤ q) :
+    inclExcl f F p = 0 := by
+  rw [← Finset.insert_erase hq, diff_insert_new f (F.erase q) p q (Finset.notMem_erase q F),
+      inf_eq_left.mpr hpq, sub_self]
+
+lemma diff_insert (f : P → ℝ) (F : Finset P) (p q : P) :
+    inclExcl f (insert q F) p = inclExcl f F p - inclExcl f F (p ⊓ q) := by
+  by_cases h : q ∈ F
+  · rw [Finset.insert_eq_of_mem h, diff_zero f h (show p ⊓ q ≤ q from inf_le_right), sub_zero]
+  · exact diff_insert_new f F p q h
+
+-- Exclusions already accounted for inside the lower set of p can be dropped.
+lemma diff_absorb (f : P → ℝ) (p : P) (F G : Finset P)
+    (h : ∀ q ∈ G, ∃ c ∈ F, p ⊓ q ≤ c) :
+    inclExcl f (F ∪ G) p = inclExcl f F p := by
+  induction G using Finset.induction_on with
+  | empty => rw [Finset.union_empty]
+  | insert q G _ ih =>
+    obtain ⟨c, hc, hle⟩ := h q (Finset.mem_insert_self _ _)
+    rw [Finset.union_insert, diff_insert, diff_zero f (Finset.mem_union_left G hc) hle,
+        sub_zero]
+    exact ih fun a ha => h a (Finset.mem_insert_of_mem ha)
+
+lemma diff_clip (f : P → ℝ) (p : P) (F : Finset P) :
+    inclExcl f F p = inclExcl f (F.image fun q => p ⊓ q) p := by
+  let G := F.image fun q => p ⊓ q
+  have h₁ : ∀ q ∈ G, ∃ c ∈ F, p ⊓ q ≤ c := by
+    intro q hq
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hq
+    exact ⟨a, ha, le_trans inf_le_right inf_le_right⟩
+  have h₂ : ∀ q ∈ F, ∃ c ∈ G, p ⊓ q ≤ c :=
+    fun q hq => ⟨p ⊓ q, Finset.mem_image_of_mem (fun a => p ⊓ a) hq, le_rfl⟩
+  exact (diff_absorb f p F G h₁).symm.trans
+    (by rw [Finset.union_comm, diff_absorb f p G F h₂])
+
+abbrev Tests (p : P) := {F : Finset P // ∀ q ∈ F, q < p}
+
+def noTests (p : P) : Tests p :=
+  ⟨∅, fun q h => (Finset.notMem_empty q h).elim⟩
+
+abbrev PositiveDiff (f : P → ℝ) : Prop :=
+  ∀ (p : P) (F : Finset P), (∀ q ∈ F, q < p) → 0 ≤ inclExcl f F p
+
+variable {f : P → ℝ}
+
+lemma mass_nonneg (h : PositiveDiff f) (p : P) : 0 ≤ pointMass f p := by
+  letI : Nonempty (Tests p) := ⟨noTests p⟩
+  unfold pointMass
+  exact le_ciInf fun F : Tests p => h p F.val F.property
+
+lemma mass_le_test (h : PositiveDiff f) (p : P) (F : Finset P) (hF : ∀ q ∈ F, q < p) :
+    pointMass f p ≤ inclExcl f F p := by
+  have hb : BddBelow (Set.range fun G : Tests p => inclExcl f G.val p) := by
+    refine ⟨0, ?_⟩
+    rintro _ ⟨G, rfl⟩
+    exact h p G.val G.property
+  exact ciInf_le hb (⟨F, hF⟩ : Tests p)
+
+lemma mass_le_diff (h : PositiveDiff f) (p : P) (F : Finset P)
+    (hF : ∀ q ∈ F, ¬p ≤ q) : pointMass f p ≤ inclExcl f F p := by
+  rw [diff_clip f p F]
+  apply mass_le_test h
+  intro x hx
+  obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hx
+  exact lt_of_le_not_ge inf_le_left fun he => hF q hq (le_trans he inf_le_right)
+
+lemma diff_nonneg (h : PositiveDiff f) (p : P) (F : Finset P) : 0 ≤ inclExcl f F p := by
+  by_cases hd : ∃ q ∈ F, p ≤ q
+  · obtain ⟨q, hq, hpq⟩ := hd
+    rw [diff_zero f hq hpq] <;> exact le_rfl
+  · exact le_trans (mass_nonneg h p) (mass_le_diff h p F fun q hq hpq => hd ⟨q, hq, hpq⟩)
+
+lemma diff_union_le (h : PositiveDiff f) (p : P) (F G : Finset P) :
+    inclExcl f (F ∪ G) p ≤ inclExcl f F p := by
+  induction G using Finset.induction_on with
+  | empty => rw [Finset.union_empty] <;> exact le_rfl
+  | insert q G _ ih =>
+    rw [Finset.union_insert, diff_insert]
+    exact le_trans (sub_le_self _ (diff_nonneg h _ _)) ih
+
+lemma mass_of_cofinal (h : PositiveDiff f) (p : P) (C : Finset P)
+    (hc : ∀ c ∈ C, c < p) (hco : ∀ q, q < p → ∃ c ∈ C, q ≤ c) :
+    pointMass f p = inclExcl f C p := by
+  apply le_antisymm (mass_le_test h p C hc)
+  letI : Nonempty (Tests p) := ⟨noTests p⟩
+  unfold pointMass
+  apply le_ciInf
+  intro F
+  have hd : ∀ q ∈ F.val, ∃ c ∈ C, p ⊓ q ≤ c := by
+    intro q hq
+    obtain ⟨c, hc', hqc⟩ := hco q (F.property q hq)
+    exact ⟨c, hc', le_trans inf_le_right hqc⟩
+  have he := diff_union_le h p F.val C
+  rw [Finset.union_comm, diff_absorb f p C F.val hd] at he
+  exact he
+
+lemma cover_masses (h : PositiveDiff f) (hfin : ∀ p : P, {q : P | q ⋖ p}.Finite)
+    (hc : ∀ p q : P, q < p → ∃ c, q ≤ c ∧ c ⋖ p) :
+    pointMass f = fun p => inclExcl f (hfin p).toFinset p := by
+  funext p
+  apply mass_of_cofinal h
+  · intro c hmem
+    have hcov : c ⋖ p := (hfin p).mem_toFinset.mp hmem
+    exact hcov.lt
+  · intro q hq
+    obtain ⟨c, hqc, hcov⟩ := hc p q hq
+    exact ⟨c, (hfin p).mem_toFinset.mpr hcov, hqc⟩
+
+-- The region left over after all the exclusions in F.
+def region (p : P) (F : Finset P) : Set P :=
+  {x | x ≤ p ∧ ∀ q ∈ F, ¬x ≤ q}
+
+lemma region_empty (p : P) : region p ∅ = Set.Iic p := by
+  apply Set.ext
+  intro x
+  exact ⟨fun h => h.1, fun h => ⟨h, fun q hq => (Finset.notMem_empty q hq).elim⟩⟩
+
+lemma region_insert (p q : P) (F : Finset P) :
+    region p (insert q F) = region p F \ Set.Iic q := by
+  apply Set.ext
+  intro x
+  constructor
+  · intro h
+    exact ⟨⟨h.1, fun a ha => h.2 a (Finset.mem_insert_of_mem ha)⟩,
+      h.2 q (Finset.mem_insert_self _ _)⟩
+  · rintro ⟨h, hn⟩
+    refine ⟨h.1, ?_⟩
+    intro a ha
+    rcases Finset.mem_insert.mp ha with rfl | hmem
+    · exact hn
+    · exact h.2 a hmem
+
+lemma region_inf (p q : P) (F : Finset P) :
+    region (p ⊓ q) F = region p F ∩ Set.Iic q := by
+  apply Set.ext
+  intro x
+  exact ⟨fun h => ⟨⟨le_trans h.1 inf_le_left, h.2⟩, le_trans h.1 inf_le_right⟩,
+    fun h => ⟨le_inf h.1.1 h.2, h.1.2⟩⟩
+
+lemma region_anti (p : P) {F G : Finset P} (h : F ⊆ G) : region p G ⊆ region p F :=
+  fun _ hx => ⟨hx.1, fun q hq => hx.2 q (h hq)⟩
+
+lemma region_directed (p : P) : Directed (· ⊇ ·) (fun F : Tests p => region p F.val) := by
+  intro F G
+  have h : ∀ q ∈ F.val ∪ G.val, q < p := by
+    intro q hq
+    rcases Finset.mem_union.mp hq with hq | hq
+    · exact F.property q hq
+    · exact G.property q hq
+  exact ⟨⟨F.val ∪ G.val, h⟩, region_anti p Finset.subset_union_left,
+    region_anti p Finset.subset_union_right⟩
+
+lemma region_inter (p : P) : (⋂ F : Tests p, region p F.val) = {p} := by
+  apply Set.ext
+  intro x
+  rw [Set.mem_iInter, Set.mem_singleton_iff]
+  constructor
+  · intro hx
+    have hxp : x ≤ p := (hx (noTests p)).1
+    by_contra hn
+    have hF : ∀ a ∈ ({x} : Finset P), a < p := by
+      intro a ha
+      rw [Finset.mem_singleton.mp ha]
+      exact lt_of_le_of_ne hxp hn
+    exact (hx ⟨{x}, hF⟩).2 x (Finset.mem_singleton_self x) le_rfl
+  · rintro rfl F
+    exact ⟨le_rfl, fun q hq => not_le_of_gt (F.property q hq)⟩
+
+section MeasureLemmas
+
+variable [MeasurableSpace P]
+
+lemma region_meas (hm : ∀ p : P, MeasurableSet (Set.Iic p)) (p : P) (F : Finset P) :
+    MeasurableSet (region p F) := by
+  induction F using Finset.induction_on with
+  | empty =>
+    rw [region_empty]
+    exact hm p
+  | insert q F _ ih =>
+    rw [region_insert]
+    exact ih.diff (hm q)
+
+lemma singleton_meas [Countable P] (hm : ∀ p : P, MeasurableSet (Set.Iic p)) :
+    MeasurableSingletonClass P := by
+  constructor
+  intro p
+  rw [← region_inter p]
+  exact MeasurableSet.iInter fun F : Tests p => region_meas hm p F.val
+
+variable (μ : Measure P) [IsProbabilityMeasure μ]
+
+lemma diff_measure (hm : ∀ p : P, MeasurableSet (Set.Iic p))
+    (he : ∀ p, (μ (Set.Iic p)).toReal = f p) (p : P) (F : Finset P) :
+    inclExcl f F p = μ.real (region p F) := by
+  induction F using Finset.induction_on generalizing p with
+  | empty =>
+    rw [diff_empty, region_empty]
+    exact (he p).symm
+  | insert q F _ ih =>
+    rw [diff_insert, ih p, ih (p ⊓ q), region_insert, region_inf, sub_eq_iff_eq_add]
+    exact (measureReal_sdiff_add_inter (μ := μ) (s := region p F) (hm q)
+      (measure_ne_top μ _)).symm
+
+lemma mass_measure [Countable P] (hm : ∀ p : P, MeasurableSet (Set.Iic p))
+    (he : ∀ p, (μ (Set.Iic p)).toReal = f p) (p : P) :
+    pointMass f p = (μ {p}).toReal := by
+  have hfin : ∀ F : Tests p, μ (region p F.val) ≠ ∞ := fun _ => measure_ne_top μ _
+  have hi : μ {p} = ⨅ F : Tests p, μ (region p F.val) := by
+    rw [← region_inter p]
+    exact Directed.measure_iInter (μ := μ) (s := fun F : Tests p => region p F.val)
+      (fun F : Tests p => (region_meas hm p F.val).nullMeasurableSet)
+      (region_directed p) ⟨noTests p, hfin _⟩
+  rw [hi, ENNReal.toReal_iInf hfin]
+  unfold pointMass
+  apply iInf_congr
+  intro F
+  exact diff_measure μ hm he p F.val
+
+end MeasureLemmas
+
+lemma pmf_real_sum (w : PMF P) : HasSum (fun p => (w p).toReal) 1 := by
+  have hs := ENNReal.hasSum_toReal w.tsum_coe_ne_top
+  rw [← ENNReal.tsum_toReal_eq w.apply_ne_top, w.tsum_coe, ENNReal.toReal_one] at hs
+  exact hs
+
+lemma cdf_conditions [Countable P] (hc : IsCdf f) :
+    (∀ p, f p ≤ 1) ∧ PositiveDiff f ∧ HasSum (pointMass f) 1 := by
+  letI : MeasurableSpace P := lowerSigma P
+  obtain ⟨μ, hμ, he⟩ := hc
+  letI : IsProbabilityMeasure μ := hμ
+  refine ⟨?_, ?_, ?_⟩
+  · intro p
+    rw [← he p]
+    exact measureReal_le_one (μ := μ) (s := Set.Iic p)
+  · intro p F _
+    rw [diff_measure μ lower_meas he p F]
+    exact measureReal_nonneg
+  · letI : MeasurableSingletonClass P := singleton_meas lower_meas
+    have hm : pointMass f = fun p => (μ.toPMF p).toReal := by
+      funext p
+      rw [Measure.toPMF_apply]
+      exact mass_measure μ lower_meas he p
+    rw [hm]
+    exact pmf_real_sum μ.toPMF
+
+-- Remove a minimal sample point first. No remaining point is lost when its ideal is excluded.
+lemma sum_region_le (h : PositiveDiff f) (p : P) (s F : Finset P)
+    (hs : ∀ x ∈ s, x ∈ region p F) :
+    (∑ x ∈ s, pointMass f x) ≤ inclExcl f F p := by
+  induction s using Finset.strongInductionOn generalizing F with
+  | _ s ih =>
+    rcases s.eq_empty_or_nonempty with h0 | hne
+    · rw [h0, Finset.sum_empty]
+      exact diff_nonneg h p F
+    obtain ⟨x, hx, hmin⟩ := Finset.exists_minimal hne
+    have hs' : ∀ y ∈ s.erase x, y ∈ region p (insert x F) := by
+      rw [region_insert]
+      intro y hy
+      obtain ⟨hn, hym⟩ := Finset.mem_erase.mp hy
+      exact ⟨hs y hym, fun hyx => hn (le_antisymm hyx (hmin hym hyx))⟩
+    have hrest := ih (s.erase x) (Finset.erase_ssubset hx) (insert x F) hs'
+    have hx' : x ≤ p := (hs x hx).1
+    rw [diff_insert, inf_eq_right.mpr hx'] at hrest
+    have hxmass := mass_le_diff h x F (hs x hx).2
+    rw [← Finset.add_sum_erase s (pointMass f) hx]
+    linarith only [hrest, hxmass]
+
+lemma sum_inside_le (h : PositiveDiff f) (p : P) (s : Finset P)
+    (hs : ∀ x ∈ s, x ∈ Set.Iic p) : (∑ x ∈ s, pointMass f x) ≤ f p := by
+  have hr : ∀ x ∈ s, x ∈ region p ∅ := by
+    rw [region_empty]
+    exact hs
+  have he := sum_region_le h p s ∅ hr
+  rw [diff_empty] at he
+  exact he
+
+lemma sum_outside_le (h1 : ∀ x, f x ≤ 1) (h : PositiveDiff f) (p : P) (s : Finset P)
+    (hs : ∀ x ∈ s, x ∈ (Set.Iic p)ᶜ) :
+    (∑ x ∈ s, pointMass f x) ≤ 1 - f p := by
+  let b := (insert p s).sup' (Finset.insert_nonempty p s) id
+  have hpb : p ≤ b := Finset.le_sup' id (Finset.mem_insert_self p s)
+  have hr : ∀ x ∈ s, x ∈ region b (insert p ∅) := by
+    rw [region_insert, region_empty]
+    intro x hx
+    have hxb : x ≤ b := Finset.le_sup' id (Finset.mem_insert_of_mem (b := p) hx)
+    exact ⟨hxb, hs x hx⟩
+  have he := sum_region_le h b s (insert p ∅) hr
+  rw [diff_insert, diff_empty f b, diff_empty f (b ⊓ p), inf_eq_right.mpr hpb] at he
+  linarith only [he, h1 b]
+
+-- Pass bounds for finite subsamples of a set to its probability.
+lemma pmf_bound [MeasurableSpace P] (w : PMF P) (m : P → ℝ)
+    (hw : ∀ x, (w x).toReal = m x) {S : Set P} (hS : MeasurableSet S)
+    {c : ℝ} (hb : ∀ s : Finset P, (∀ x ∈ s, x ∈ S) → (∑ x ∈ s, m x) ≤ c) :
+    w.toMeasure.real S ≤ c := by
+  have hfin := ENNReal.ne_top_of_tsum_ne_top (w.tsum_coe_indicator_ne_top S)
+  rw [measureReal_def, w.toMeasure_apply hS, ENNReal.tsum_toReal_eq hfin]
+  apply Real.tsum_le_of_sum_le
+  · exact fun _ => ENNReal.toReal_nonneg
+  intro s
+  have he : (∑ x ∈ s, (S.indicator w x).toReal) = ∑ x ∈ s.filter (· ∈ S), m x := by
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro x _
+    by_cases hx : x ∈ S
+    · rw [Set.indicator_of_mem hx, if_pos hx, hw x]
+    · rw [Set.indicator_of_notMem hx, if_neg hx, ENNReal.toReal_zero]
+  rw [he]
+  exact hb _ fun _ hx => (Finset.mem_filter.mp hx).2
+
+lemma mass_pmf (h : PositiveDiff f) (hs : HasSum (pointMass f) 1) :
+    ∃ w : PMF P, ∀ x, (w x).toReal = pointMass f x := by
+  have ht : HasSum (fun x => ENNReal.ofReal (pointMass f x)) 1 := by
+    apply ENNReal.summable.hasSum_iff.mpr
+    rw [← ENNReal.ofReal_tsum_of_nonneg (mass_nonneg h) hs.summable,
+        hs.tsum_eq, ENNReal.ofReal_one]
+  exact ⟨⟨fun x => ENNReal.ofReal (pointMass f x), ht⟩,
+    fun x => ENNReal.toReal_ofReal (mass_nonneg h x)⟩
+
+lemma cdf_of_conditions (h1 : ∀ p, f p ≤ 1) (h : PositiveDiff f)
+    (hs : HasSum (pointMass f) 1) : IsCdf f := by
+  letI : MeasurableSpace P := lowerSigma P
+  obtain ⟨w, hw⟩ := mass_pmf h hs
+  refine ⟨w.toMeasure, inferInstance, ?_⟩
+  intro p
+  change w.toMeasure.real (Set.Iic p) = f p
+  have hi := pmf_bound w _ hw (lower_meas p) (sum_inside_le h p)
+  have ho := pmf_bound w _ hw (lower_meas p).compl (sum_outside_le h1 h p)
+  have hu := probReal_add_probReal_compl (μ := w.toMeasure) (lower_meas p)
+  linarith only [hi, ho, hu]
+
+end
+
+theorem main_proof :
+    -- 1. the condition on the poset
+    (∀ (P : Type) [Lattice P] [Countable P] [Nonempty P],
+      (∀ f : P → ℝ, CdfLike f → IsCdf f) ↔
+        (∀ a b : P, a ≤ b ∨ b ≤ a) ∧ ∀ p : P, (Set.Ici p).IsWF) ∧
+    -- 2. the condition on the function
+    (∀ (P : Type) [Lattice P] [Countable P] (f : P → ℝ),
+      IsCdf f ↔
+        (∀ p, f p ≤ 1) ∧
+        (∀ (p : P) (F : Finset P), (∀ q ∈ F, q < p) → 0 ≤ inclExcl f F p) ∧
+        HasSum (pointMass f) 1) ∧
+    -- 3. the same when each element covers finitely many others
+    (∀ (P : Type) [Lattice P] [Countable P] (hfin : ∀ p : P, {q : P | q ⋖ p}.Finite),
+      (∀ p q : P, q < p → ∃ c, q ≤ c ∧ c ⋖ p) →
+      ∀ f : P → ℝ,
+        IsCdf f ↔
+          (∀ p, f p ≤ 1) ∧
+          (∀ (p : P) (F : Finset P), (∀ q ∈ F, q < p) → 0 ≤ inclExcl f F p) ∧
+          HasSum (fun p => inclExcl f (hfin p).toFinset p) 1) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro P instL instC instN
+    exact ⟨order_necessary, fun h => order_sufficient h.1 h.2⟩
+  · intro P instL instC f
+    exact ⟨cdf_conditions, fun h => cdf_of_conditions h.1 h.2.1 h.2.2⟩
+  · intro P instL instC hfin hc f
+    constructor
+    · intro hf
+      obtain ⟨h1, h, hs⟩ := cdf_conditions hf
+      rw [cover_masses h hfin hc] at hs
+      exact ⟨h1, h, hs⟩
+    · rintro ⟨h1, h, hs⟩
+      apply cdf_of_conditions h1 h
+      rw [cover_masses h hfin hc]
+      exact hs
+
+end OMA.S_mo_470520_c2
+
+theorem OMA.solution : type_of% @OMA.S_mo_470520_c2.main := OMA.S_mo_470520_c2.main_proof

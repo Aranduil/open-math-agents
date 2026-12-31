@@ -19,7 +19,7 @@ theorem count01 : ∀ l : List ℕ, (∀ d ∈ l, d < 2) → l.count 1 + l.count
   | d :: l, h => by
     have hd : d < 2 := h d (by simp)
     have ih := count01 l (fun x hx => h x (by simp [hx]))
-    rcases (by omega : d = 0 ∨ d = 1) with rfl | rfl <;> simp <;> omega
+    grind
 
 theorem ones_add_zeros (x : ℕ) : ones x + zeros x = (Nat.digits 2 x).length :=
   count01 _ (fun _ hd => Nat.digits_lt_base (by norm_num) hd)
@@ -29,20 +29,17 @@ theorem ones_bit (r q : ℕ) (hr : r < 2) : ones (r + 2 * q) = r + ones q := by
   · interval_cases r <;> simp [ones]
   · unfold ones
     rw [Nat.digits_add 2 (by norm_num) r q hr (Or.inr hq.ne')]
-    interval_cases r <;> simp <;> omega
+    grind
 
 theorem ones_compl : ∀ a y : ℕ, y < 2 ^ a → ones y + ones (2 ^ a - 1 - y) = a
-  | 0, y, h => by
-    have hy : y = 0 := by rw [pow_zero] at h; omega
-    subst hy
-    simp [ones]
+  | 0, y, h => by aesop
   | a + 1, y, h => by
     have hp : 2 ^ (a + 1) = 2 * 2 ^ a := by ring
     have h2 : y / 2 < 2 ^ a := by omega
     have ih := ones_compl a (y / 2) h2
     have hy : ones y = y % 2 + ones (y / 2) := by
       have := ones_bit (y % 2) (y / 2) (Nat.mod_lt _ (by norm_num))
-      rwa [Nat.mod_add_div] at this
+      grind
     have e2 : 2 ^ (a + 1) - 1 - y = (1 - y % 2) + 2 * (2 ^ a - 1 - y / 2) := by omega
     rw [hy, e2, ones_bit (1 - y % 2) (2 ^ a - 1 - y / 2) (by omega)]
     omega
@@ -59,9 +56,8 @@ theorem blk2 {x y k : ℕ} (hx : 0 < x) (hy : y < 2 ^ k) :
   unfold ones
   rw [← h]
   constructor
-  · simp [List.count_append, List.count_replicate]
-  · simp only [List.length_append, List.length_replicate]
-    omega
+  · grind
+  · grind
 
 theorem ones_mul (a m : ℕ) (h1 : 1 ≤ m) (h2 : m ≤ 2 ^ a) : ones ((2 ^ a - 1) * m) = a := by
   have h0 : ones 0 = 0 := by simp [ones]
@@ -92,7 +88,7 @@ theorem shift_sq {Z : ℕ} (hZ : 0 < Z) (t : ℕ) :
   unfold ones zeros
   rw [Nat.digits_base_pow_mul (b := 2) (k := 2 * t) (by norm_num) hZ2]
   constructor
-  · simp [List.count_append, List.count_replicate]
+  · grind
   · simp [List.count_append]
 
 theorem len_eq {x j : ℕ} (h1 : 2 ^ j ≤ x) (h2 : x < 2 ^ (j + 1)) :
@@ -102,9 +98,7 @@ theorem len_eq {x j : ℕ} (h1 : 2 ^ j ≤ x) (h2 : x < 2 ^ (j + 1)) :
   omega
 
 theorem famA (n : ℕ) (hn : 2 ≤ n) : ones ((2 ^ n - 1) ^ 2) = n ∧ zeros ((2 ^ n - 1) ^ 2) = n := by
-  have hpos : 2 ≤ 2 ^ n := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hpos : 2 ≤ 2 ^ n := by grind
   have ho : ones ((2 ^ n - 1) ^ 2) = n := by
     rw [sq]
     exact ones_mul n (2 ^ n - 1) (by omega) (by omega)
@@ -112,9 +106,7 @@ theorem famA (n : ℕ) (hn : 2 ≤ n) : ones ((2 ^ n - 1) ^ 2) = n ∧ zeros ((2
     obtain ⟨s, rfl⟩ : ∃ s, n = s + 2 := ⟨n - 2, by omega⟩
     have hs : 0 < 2 ^ s := by positivity
     obtain ⟨R, hR⟩ : ∃ R, 2 ^ s = R + 1 := ⟨2 ^ s - 1, by omega⟩
-    have e1 : 2 ^ (s + 2) - 1 = 4 * R + 3 := by
-      have : 2 ^ (s + 2) = 4 * 2 ^ s := by ring
-      omega
+    have e1 : 2 ^ (s + 2) - 1 = 4 * R + 3 := by grind
     have e2 : 2 ^ (2 * s + 3) = 8 * (R + 1) ^ 2 := by rw [← hR]; ring
     have e3 : 2 ^ (2 * s + 3 + 1) = 16 * (R + 1) ^ 2 := by rw [← hR]; ring
     rw [e1, len_eq (x := (4 * R + 3) ^ 2) (j := 2 * s + 3) (by rw [e2]; nlinarith)
@@ -155,9 +147,7 @@ theorem famB {M j : ℕ} (_hM : 0 < M) (hj : M < 2 ^ j) :
   exact ⟨by omega, by omega⟩
 
 theorem f_mersenne (a : ℕ) (ha : 1 ≤ a) : ones (2 ^ a - 1) = a ∧ ones ((2 ^ a - 1) ^ 2) = a := by
-  have h2 : 2 ≤ 2 ^ a := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) ha
+  have h2 : 2 ≤ 2 ^ a := by grind
   constructor
   · have := ones_mul a 1 le_rfl (by omega)
     rwa [mul_one] at this
@@ -168,9 +158,7 @@ theorem f_two_block (a b : ℕ) (hb : 1 ≤ b) (hba : b ≤ a) :
     0 < (2 ^ b - 1) + 2 ^ (2 * a + 1) * (2 ^ a - 1) ∧
       ones ((2 ^ b - 1) + 2 ^ (2 * a + 1) * (2 ^ a - 1)) +
         ones (((2 ^ b - 1) + 2 ^ (2 * a + 1) * (2 ^ a - 1)) ^ 2) = 3 * a + 2 * b := by
-  have hb2 : 2 ≤ 2 ^ b := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ b := Nat.pow_le_pow_right (by norm_num) hb
+  have hb2 : 2 ≤ 2 ^ b := by grind
   have hab : 2 ^ b ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) hba
   have ha1 : 2 ^ a ≤ 2 ^ (2 * a + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
   obtain ⟨oA, oA2⟩ := f_mersenne a (by omega)
@@ -218,16 +206,16 @@ theorem exists_M (n : ℕ) (h3 : 3 ≤ n) (h4 : n ≠ 4) :
     have : 2 ≤ 2 ^ (n / 2) := by
       calc 2 = 2 ^ 1 := by norm_num
         _ ≤ 2 ^ (n / 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    exact ⟨2 ^ (n / 2) - 1, by omega, by omega⟩
+    grind
 
 theorem hasK_of {n X Y : ℕ} (hX : 0 < X) (hY : 0 < Y) (h1 : ones (X ^ 2) = n)
     (h2 : ones (Y ^ 2) = n) (hp : zeros (X ^ 2) % 2 ≠ zeros (Y ^ 2) % 2) : HasK n := by
   refine ⟨zeros (X ^ 2) + zeros (Y ^ 2), fun m hm => ?_⟩
   by_cases hm2 : m % 2 = zeros (X ^ 2) % 2
   · obtain ⟨h3, h4⟩ := shift_sq hX ((m - zeros (X ^ 2)) / 2)
-    exact ⟨2 ^ ((m - zeros (X ^ 2)) / 2) * X, by rw [h3, h1], by rw [h4]; omega⟩
+    grind
   · obtain ⟨h3, h4⟩ := shift_sq hY ((m - zeros (Y ^ 2)) / 2)
-    exact ⟨2 ^ ((m - zeros (Y ^ 2)) / 2) * Y, by rw [h3, h2], by rw [h4]; omega⟩
+    grind
 
 theorem hasK_main (n : ℕ) (h1 : 1 ≤ n) (hn1 : n ≠ 1) (hn2 : n ≠ 2) (hn4 : n ≠ 4) : HasK n := by
   obtain ⟨M, hM, hf⟩ := exists_M n (by omega) hn4
@@ -235,9 +223,7 @@ theorem hasK_main (n : ℕ) (h1 : 1 ≤ n) (hn1 : n ≠ 1) (hn2 : n ≠ 2) (hn4 
   obtain ⟨oB, lB⟩ := famB hM hj
   obtain ⟨oA, zA⟩ := famA n (by omega)
   have hzB := ones_add_zeros ((M + 2 ^ (2 * M + 1) * 1) ^ 2)
-  have hpos : 2 ≤ 2 ^ n := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hpos : 2 ≤ 2 ^ n := by grind
   exact hasK_of (X := 2 ^ n - 1) (Y := M + 2 ^ (2 * M + 1) * 1) (by omega) (by positivity) oA
     (by omega) (by omega)
 

@@ -9,30 +9,30 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ)
+    (hL : ∀ q ∈ L, q.Prime := by norm_num) (h : p - 1 = L.prod := by norm_num) (h1 : a ^ (p - 1) = 1 := by reduce_mod_char) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1 := by simp; reduce_mod_char; decide) : p.Prime := by
   refine lucas_primality p a h1 fun q hq hd => ?_
   obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
   rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
   exact h2 x hx
 
 private theorem prime_33756563 : Nat.Prime 33756563 :=
-  lcert 2 [2, 7, 311, 7753] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 7, 311, 7753]
 
 private theorem prime_1080210017 : Nat.Prime 1080210017 :=
-  lcert 3 [2, 2, 2, 2, 2, 33756563] (by norm_num) (by reduce_mod_char) (by simp [prime_33756563] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 3 [2, 2, 2, 2, 2, 33756563] (by simp [prime_33756563] <;> norm_num)
 
 private theorem prime_47529240749 : Nat.Prime 47529240749 :=
-  lcert 2 [2, 2, 11, 1080210017] (by norm_num) (by reduce_mod_char) (by simp [prime_1080210017] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 2, 11, 1080210017] (by simp [prime_1080210017] <;> norm_num)
 
 private theorem prime_3178641606717935496778334833 : Nat.Prime 3178641606717935496778334833 :=
-  lcert 11 [2, 2, 2, 2, 3, 31, 59, 401, 6451, 294479, 47529240749] (by norm_num) (by reduce_mod_char) (by simp [prime_47529240749] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 11 [2, 2, 2, 2, 3, 31, 59, 401, 6451, 294479, 47529240749] (by simp [prime_47529240749] <;> norm_num)
 
 private theorem prime_18885983617 : Nat.Prime 18885983617 :=
-  lcert 15 [2, 2, 2, 2, 2, 2, 2, 3, 3, 401, 40883] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 15 [2, 2, 2, 2, 2, 2, 2, 3, 3, 401, 40883]
 
 private theorem prime_304612639 : Nat.Prime 304612639 :=
-  lcert 7 [2, 3, 11, 37, 124739] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 7 [2, 3, 11, 37, 124739]
 
 private theorem k_step {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)

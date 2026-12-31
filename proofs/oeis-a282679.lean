@@ -28,8 +28,8 @@ lemma L (r) (h : r = 499 ∨ r = 497) (t) : ∀ (k : ℕ) (x y : ℤ), x.natAbs 
   t.rec (by grind [state, G]) fun t i k x y _ _ => by
     have : 1 ≤ k ∧ 99 ≤ k ∧ k < 19999 := by lia
     rw [state, step, i k, i (k - 1), i (1 + k), i (k - 99), i (99 + k), G] <;> try lia
-    rcases h with rfl | rfl <;> simp [this] <;> generalize (G _ t).testBit = f <;>
-    cases f k <;> cases f (k - 1) <;> cases f (1 + k) <;> cases f (k - 99) <;> cases f (99 + k) <;> rfl
+    rcases h with rfl | rfl <;> simp [this,Bool.toNat,Bool.cond_eq_ite] <;>
+      split_ifs <;> simp_all <;> rfl
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a282679.main) := fun h =>
   absurd (h 39 (by simp)) (by

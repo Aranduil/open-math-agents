@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a038663
+import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.PSeries
 import Mathlib.Tactic
@@ -36,25 +37,11 @@ lemma summable_reciprocal : Summable reciprocal := by
   rw [← mul_div_assoc, mul_one, div_le_div_iff₀ (fib_positive k) (by positivity)]
   simpa only [one_mul] using hk
 
-lemma scaled_bounds (n k : ℕ) (hn : 0 < n) :
-    reciprocal k - 1/(n:ℝ) ≤ scaled n k ∧ scaled n k ≤ reciprocal k := by
-  let d := Nat.fib (k+2)
-  have hd : 0 < d := Nat.fib_pos.mpr (by omega)
-  have hf := fib_positive k
-  have h := congrArg (Nat.cast : ℕ → ℝ) (Nat.mod_add_div n d)
-  push_cast only [Nat.cast_add,Nat.cast_mul] at h
-  have l : (↑(n%d):ℝ) < d := by exact_mod_cast Nat.mod_lt n hd
-  have u : (0:ℝ) ≤ ↑(n%d) := by positivity
-  have hn' : (0:ℝ) < n := by positivity
-  unfold reciprocal scaled
-  dsimp only [d] at *
-  constructor <;> field_simp <;> nlinarith
-
+-- Each quotient is a floor sampled along the natural numbers.
 lemma pointwise (k : ℕ) : Tendsto (fun n => scaled n k) atTop (𝓝 (reciprocal k)) := by
-  have lo := (tendsto_const_nhds (x := reciprocal k)).sub (tendsto_const_div_atTop_nhds_zero_nat 1)
-  rw [sub_zero] at lo
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' lo tendsto_const_nhds
-  all_goals filter_upwards [eventually_gt_atTop 0] with n hn; exact (by have := scaled_bounds n k hn; tauto)
+  have h := (tendsto_nat_floor_mul_div_atTop (show 0 ≤ reciprocal k by
+    unfold reciprocal; positivity)).comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  simpa [Function.comp_def, scaled, reciprocal, one_div, inv_mul_eq_div, Nat.floor_div_natCast] using h
 
 lemma summed_limit : Tendsto (fun n : ℕ => value n / (n:ℝ)) atTop (𝓝 (∑' k, reciprocal k)) := by
   have ht := tendsto_tsum_of_dominated_convergence (f := scaled) (g := reciprocal)
@@ -62,7 +49,9 @@ lemma summed_limit : Tendsto (fun n : ℕ => value n / (n:ℝ)) atTop (𝓝 (∑
       filter_upwards [eventually_gt_atTop 0] with n hn
       intro k
       rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ scaled n k by unfold scaled; positivity)]
-      exact (scaled_bounds n k hn).2)
+      unfold scaled reciprocal
+      rw [div_le_div_iff₀ (by positivity) (fib_positive k), one_mul]
+      exact_mod_cast Nat.div_mul_le_self n (Nat.fib (k+2)))
   simpa only [scaled, tsum_div_const, value] using ht
 
 lemma identify : reciprocalConstant - 1 = ∑' k, reciprocal k := by

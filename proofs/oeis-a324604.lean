@@ -33,11 +33,7 @@ lemma upto_succ (m : ℕ) : upto (m + 1) =
 lemma count_branches (ws : List (List Bool)) (f : List Bool → Bool) :
     (ws.flatMap (fun w => [true :: w, false :: w])).countP f =
       ws.countP (fun w => f (true :: w)) + ws.countP (fun w => f (false :: w)) := by
-  induction ws with
-  | nil => simp
-  | cons w ws ih =>
-    simp only [List.flatMap_cons, List.countP_append, List.countP_cons, List.countP_nil, ih]
-    omega
+  induction ws <;> simp_all [List.countP_cons] <;> omega
 
 lemma total_count (n m : ℕ) (seen : List Point) (p : Point) :
     total n m seen p = (upto m).countP (good n seen p) := by
@@ -45,12 +41,7 @@ lemma total_count (n m : ℕ) (seen : List Point) (p : Point) :
   | zero => simp [total, upto_zero, good]
   | succ m ih =>
     rw [upto_succ, List.countP_cons, count_branches]
-    by_cases hp : p ∈ seen
-    · simp [total, good, hp]
-    · by_cases hz : p = (0, 0)
-      · subst p
-        simp [total, hp, good, ih, Nat.add_comm]
-      · simp [total, hp, good, ih, hz, Nat.add_comm]
+    by_cases hp : p ∈ seen <;> simp [total, good, hp, ih, Nat.add_comm]
 
 lemma scan_ne_nil (n : ℕ) (p : Point) (w : List Bool) :
     w.scanl (step n 2) p ≠ [] := by
@@ -70,29 +61,13 @@ lemma good_spec (n : ℕ) (seen : List Point) (p : Point) (w : List Bool) :
     by_cases hp : p ∈ seen
     · simp [hp]
     · rw [if_neg hp, ih]
-      simp only [List.nodup_cons]
-      constructor
-      · rintro ⟨hL, hN, hD⟩
-        refine ⟨hL, ⟨?_, hN⟩, ?_⟩
-        · intro h; exact hD p h (by simp)
-        · intro q hq
-          rcases List.mem_cons.mp hq with rfl | hq
-          · exact hp
-          · intro h; exact hD q hq (List.mem_cons_of_mem p h)
-      · rintro ⟨hL, ⟨hpn, hN⟩, hD⟩
-        refine ⟨hL, hN, ?_⟩
-        intro q hq h
-        rcases List.mem_cons.mp h with he | hs
-        · subst q; exact hpn hq
-        · exact hD q (List.mem_cons_of_mem p hq) hs
+      simp only [List.nodup_cons, List.mem_cons]
+      grind
 
 lemma good_start (n : ℕ) (w : List Bool) :
     good n [] (0, 0) w = true ↔ w = [] ∨ IsLoop n 2 w := by
   rw [good_spec]
-  simp only [List.not_mem_nil]
-  by_cases hw : w = []
-  · subst w; simp
-  · simp [hw, IsLoop, path]
+  cases w <;> simp [IsLoop, path]
 
 lemma total_origin (n m : ℕ) (seen : List Point) (h : (0, 0) ∈ seen) :
     total n m seen (0, 0) = 1 := by
@@ -108,9 +83,7 @@ def Covers (n : ℕ) (seen : List Point) : Prop :=
 lemma covers_cons {n : ℕ} {seen : List Point} (h : Covers n seen) (p : Point) :
     Covers n (p :: seen) := by
   intro x hx
-  rcases h x hx with h | h
-  · exact Or.inl (List.mem_cons_of_mem _ h)
-  · exact Or.inr (List.mem_cons_of_mem _ h)
+  exact (h x hx).imp (List.mem_cons_of_mem _) (List.mem_cons_of_mem _)
 
 lemma total_blocked (n m : ℕ) (seen : List Point) (x : ℕ)
     (hn : 0 < n) (hx : x < n) (hc : Covers n seen)
@@ -156,36 +129,17 @@ def Past (x : ℕ) (seen : List Point) : Prop :=
 
 lemma past_not_mem {x y : ℕ} {seen : List Point} (h : Past x seen) :
     (x, y) ∉ seen := by
-  intro hp
-  have := h.1 (x, y) hp
-  omega
+  exact fun hm => (Nat.lt_irrefl x) (h.1 _ hm)
 
 lemma past_succ {x y : ℕ} {seen : List Point} (h : Past x seen) (hy : y < 2) :
     Past (x + 1) ((x, y) :: seen) := by
-  constructor
-  · intro p hp
-    rcases List.mem_cons.mp hp with rfl | hp
-    · simp
-    · have := h.1 p hp; omega
-  · intro j hj
-    by_cases he : j = x
-    · subst j
-      rcases (show y = 0 ∨ y = 1 by omega) with rfl | rfl <;> simp
-    · rcases h.2 j (by omega) with h0 | h1
-      · exact Or.inl (by simp [h0])
-      · exact Or.inr (by simp [h1])
+  simp only [Past, List.mem_cons, Prod.mk.injEq] at *
+  grind
 
 lemma past_cons {x : ℕ} {seen : List Point} (h : Past x seen) (p : Point)
     (hp : p.1 < x) : Past x (p :: seen) := by
-  constructor
-  · intro q hq
-    rcases List.mem_cons.mp hq with rfl | hq
-    · exact hp
-    · exact h.1 q hq
-  · intro j hj
-    rcases h.2 j hj with h0 | h1
-    · exact Or.inl (by simp [h0])
-    · exact Or.inr (by simp [h1])
+  simp only [Past, List.mem_cons] at *
+  grind
 
 lemma step_up (n x y : ℕ) (hy : y < 2) :
     step n 2 (x, y) false = (x, 1 - y) := by
@@ -230,16 +184,13 @@ lemma total_column (d : ℕ) : ∀ (n x m y : ℕ) (seen : List Point),
   | zero =>
     intro n x m y seen hn hx hy hp ho hm
     have hnpos : 0 < n := by omega
-    obtain ⟨t, rfl⟩ : ∃ t, m = t + 2 := by exact ⟨m - 2, by omega⟩
+    obtain ⟨t,rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ m by omega)
     rw [total_column_expand n t x y seen hx hy hp]
     have hnx : x + 1 = n := by omega
     rw [hnx, Nat.mod_self]
     have hc1 : Covers n ((x, y) :: seen) := by
       simpa only [Covers, hnx] using (past_succ hp hy).2
-    have hp2 : Past (x + 1) ((x, 1 - y) :: (x, y) :: seen) :=
-      past_cons (past_succ hp hy) _ (by simp)
-    have hc2 : Covers n ((x, 1 - y) :: (x, y) :: seen) := by
-      simpa only [Covers, hnx] using hp2.2
+    have hc2 := covers_cons hc1 (x,1-y)
     have he1 : (0, 1) ∈ ((x, y) :: seen) ↔ (0, 1) ∈ seen := by
       simp [(Nat.ne_of_gt hx).symm]
     have he2 : (0, 1) ∈ ((x, 1 - y) :: (x, y) :: seen) ↔ (0, 1) ∈ seen := by
@@ -252,7 +203,7 @@ lemma total_column (d : ℕ) : ∀ (n x m y : ℕ) (seen : List Point),
       by_cases hv : (0, 1) ∈ seen <;> simp [hv]
   | succ d ih =>
     intro n x m y seen hn hx hy hp ho hm
-    obtain ⟨t, rfl⟩ : ∃ t, m = t + 2 := by exact ⟨m - 2, by omega⟩
+    obtain ⟨t,rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ m by omega)
     rw [total_column_expand n t x y seen hx hy hp]
     have hxn : x + 1 < n := by omega
     rw [Nat.mod_eq_of_lt hxn]
@@ -275,17 +226,11 @@ lemma loop_count (n m : ℕ) :
   | zero => simp [upto_zero, good, IsLoop]
   | succ m =>
     rw [upto_succ, List.countP_cons, List.countP_cons, count_branches, count_branches]
-    have ht : (fun w => good n [] (0, 0) (true :: w)) =
-        (fun w => decide (IsLoop n 2 (true :: w))) := by
+    have hb (b : Bool) : (fun w => good n [] (0, 0) (b :: w)) =
+        (fun w => decide (IsLoop n 2 (b :: w))) := by
       funext w
-      apply Bool.eq_iff_iff.mpr
-      simp [good_start]
-    have hf : (fun w => good n [] (0, 0) (false :: w)) =
-        (fun w => decide (IsLoop n 2 (false :: w))) := by
-      funext w
-      apply Bool.eq_iff_iff.mpr
-      simp [good_start]
-    rw [ht, hf]
+      exact Bool.eq_iff_iff.mpr (by simp [good_start])
+    rw [hb, hb]
     simp [good, IsLoop]
 
 lemma total_start (d : ℕ) : total (d + 2) (2 * (d + 2)) [] (0, 0) =
@@ -297,12 +242,7 @@ lemma total_start (d : ℕ) : total (d + 2) (2 * (d + 2)) [] (0, 0) =
     rw [show 2 * (d + 2) = (2 * d + 3) + 1 by omega, total]
     simp [step, hmod]
   rw [he]
-  have hp : Past 1 [(0, 0)] := by
-    constructor
-    · simp
-    · intro j hj
-      have : j = 0 := by omega
-      subst j; simp
+  have hp : Past 1 [(0, 0)] := by simp [Past]
   rw [total_column d (d + 2) 1 (2 * d + 3) 0 [(0, 0)] (by omega) (by omega)
     (by omega) hp (by simp) (by simp)]
   have hU : total (d + 2) (2 * d + 3) [(0, 0)] (0, 1) =
@@ -321,7 +261,7 @@ lemma total_start (d : ℕ) : total (d + 2) (2 * (d + 2)) [] (0, 0) =
 
 theorem result : ∀ n : ℕ, 2 ≤ n → T n 2 = a181565 (n - 2) := by
   intro n hn
-  obtain ⟨d, rfl⟩ : ∃ d, n = d + 2 := by exact ⟨n - 2, by omega⟩
+  obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le' hn
   have hc := loop_count (d + 2) (2 * (d + 2))
   rw [total_start] at hc
   have hT : T (d + 2) 2 = (upto (2 * (d + 2))).countP

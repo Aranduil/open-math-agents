@@ -3,8 +3,7 @@ import Mathlib
 
 open Finset PowerSeries OMA.S_oeis_a024469
 theorem R (n m) (h : m ≤ n + 1) : weightedSum (n + 2) m = weightedSum (n + 1) m + weightedSum n m := by
-  simp only [weightedSum, ← sum_add_distrib, ← mul_add]
-  exact sum_congr rfl fun k h => by rw [Nat.sub_add_comm, Nat.sub_add_comm] <;> grind [lucas]
+  exact (sum_congr rfl fun k hk => by grind [lucas.eq_3 (n-k)]).trans sum_add_distrib
 theorem E (n) : a (2 * n + 2) = a (2 * n + 1) + a (2 * n) + lucas (n + 1) * lucas n ∧ a (2 * n + 3) = a (2 * n + 2) + a (2 * n + 1) + lucas (n + 2) ^ 2 := by
   have := R (2 * n) n
   have := R (2 * n + 1) (n + 1)

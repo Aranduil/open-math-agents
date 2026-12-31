@@ -78,7 +78,7 @@ private def allOnes (r : ℕ) : Matrix (Fin r) (Fin r) ℚ := fun _ _ => 1
 private theorem reduced_trace (r s : ℕ) (hr : 0 < r) (k : ℕ) :
     ((reduced r s) ^ k).trace = ((s : ℚ) * ((r : ℚ) - 1)) ^ k +
       ((r : ℚ) - 1) * (-(s : ℚ)) ^ k := by
-  have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast (by omega : r ≠ 0)
+  have hrQ : (r : ℚ) ≠ 0 := by positivity
   let B := reduced r s
   let J := allOnes r
   let P : Matrix (Fin r) (Fin r) ℚ := (1 / (r : ℚ)) • J
@@ -89,19 +89,13 @@ private theorem reduced_trace (r s : ℕ) (hr : 0 < r) (k : ℕ) :
     dsimp only [B, reduced]
     rw [Matrix.sub_apply, Matrix.sub_apply, Matrix.scalar_apply]
     by_cases hij : i = j
-    · subst j
-      simp [J, allOnes, Matrix.vecMulVec]
-    · simp [J, allOnes, Matrix.vecMulVec, hij, Matrix.one_apply_ne hij]
+    · aesop
+    · aesop
   have hJJ : J * J = (r : ℚ) • J := by
     ext i j
     simp [J, allOnes, Matrix.mul_apply]
-  have hJP : J * P = J := by
-    change J * ((1 / (r : ℚ)) • J) = J
-    rw [Matrix.mul_smul, hJJ, smul_smul]
-    rw [show (1 / (r : ℚ)) * (r : ℚ) = 1 by field_simp, one_smul]
-  have hJ : J = (r : ℚ) • P := by
-    change J = (r : ℚ) • ((1 / (r : ℚ)) • J)
-    rw [smul_smul, show (r : ℚ) * (1 / (r : ℚ)) = 1 by field_simp, one_smul]
+  have hJP : J * P = J := by aesop
+  have hJ : J = (r : ℚ) • P := by aesop
   have hP : B * P = eigTop • P := by
     rw [hB, sub_mul, Matrix.smul_mul, Matrix.smul_mul, hJP, one_mul, hJ, smul_smul, ← sub_smul]
     congr 1
@@ -120,10 +114,7 @@ private theorem reduced_trace (r s : ℕ) (hr : 0 < r) (k : ℕ) :
         Matrix.mul_smul B (eigOther ^ k) (1 - P), hP, hQ]
       simp only [pow_succ, P, smul_smul, mul_assoc]
   have hTraceJ : J.trace = (r : ℚ) := by simp [J, allOnes, Matrix.trace]
-  have hTraceP : P.trace = 1 := by
-    change Matrix.trace ((1 / (r : ℚ)) • J) = 1
-    rw [Matrix.trace_smul, hTraceJ, smul_eq_mul]
-    field_simp
+  have hTraceP : P.trace = 1 := by simp_all
   change (B ^ k).trace = eigTop ^ k + ((r : ℚ) - 1) * eigOther ^ k
   rw [hpow, Matrix.trace_add, Matrix.trace_smul (eigTop ^ k) P,
     Matrix.trace_smul (eigOther ^ k) (1 - P), Matrix.trace_sub, hTraceP, Matrix.trace_one]

@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_408619
-import Mathlib
 
+/-! Evaluate the two by two singular matrix by finite cases and a determinant expansion.
+Based on the earlier proof in the Left to Solve repository. -/
 open OMA.S_mo_408619
 
 theorem OMA.solution : type_of% @OMA.S_mo_408619.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i; fin_cases i <;> simp [A]
-  · intro i j h; fin_cases i <;> fin_cases j <;> simp_all [A]
-  · intro i; fin_cases i <;> simp [A, Finset.filter_ne', Fin.sum_univ_two]
-  · simp [A, Matrix.det_fin_two]
+  norm_num [Fin.forall_fin_two, A, Matrix.det_fin_two, Finset.filter_ne', Fin.sum_univ_two]

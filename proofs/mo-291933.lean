@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_291933
 import Mathlib
 
+-- Source: https://mathoverflow.net/questions/291933 (Mike Shulman's monoidal interpretation)
+-- Source: Ahman, Chapman and Uustalu, https://arxiv.org/abs/1408.5809, Propositions 2.8 and 2.9
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/f92b19a7ac77136f1604dbafca5be7ac37629161/proofs/mo-291933.lean
+
 universe u
 open OMA.S_mo_291933
 
@@ -36,64 +40,12 @@ private theorem same_diag {A B : Container.{u}} (f g : Wire A B) : Same f g ↔ 
     cases wire_unique h
     tauto
 
-private theorem m_laws (A : Container.{u}) (η : Wire I A) (μ : Wire (tensor A A) A) :
-    (Diag (seq (par η (wid A)) μ) (left A) ∧
-     Diag (seq (par (wid A) η) μ) (right A) ∧
-     Diag (seq (par μ (wid A)) μ) (seq (assoc A A A) (seq (par (wid A) μ) μ))) ↔
-    MonadLaws A η μ := by
-  apply and_congr
-  · constructor
-    · intro h X v
-      exact h X (run (leftInv A) v)
-    · intro h X v
-      obtain ⟨⟨⟨⟨⟩⟩,s⟩,k⟩ := v
-      exact h X (run (left A) ⟨⟨star,s⟩,k⟩)
-  · apply and_congr
-    · constructor
-      · intro h X v
-        exact h X (run (rightInv A) v)
-      · intro h X v
-        exact h X (run (right A) v)
-    · constructor
-      · intro h X v
-        exact h X ((unpack (tensor A A) A X).symm ((unpack A A (Eval A X)).symm v))
-      · intro h X v
-        exact h X (unpack A A (Eval A X) (unpack (tensor A A) A X v))
-
-private theorem c_laws (A : Container.{u}) (ε : Wire A I) (δ : Wire A (tensor A A)) :
-    (Diag (seq δ (par ε (wid A))) (leftInv A) ∧
-     Diag (seq δ (par (wid A) ε)) (rightInv A) ∧
-     Diag (seq δ (seq (par δ (wid A)) (assoc A A A))) (seq δ (par (wid A) δ))) ↔
-    ComonadLaws A ε δ := by
-  apply and_congr
-  · constructor
-    · intro h X v
-      exact congrArg (run (left A)) (h X v)
-    · intro h X v
-      apply (unpack I A X).injective
-      apply (unitEval (Eval A X)).injective
-      tauto
-  · apply and_congr
-    · constructor
-      · intro h X v
-        exact congrArg (run (right A)) (h X v)
-      · intro h X v
-        apply (unpack A I X).injective
-        have he : Function.Injective (act A (unitEval X)) := by
-          intro a b hab
-          have hh := congrArg (act A (unitEval X).symm) hab
-          tauto
-        tauto
-    · constructor
-      · intro h X v
-        exact congrArg (act A (unpack A A X) ∘ unpack A (tensor A A) X) (h X v)
-      · intro h X v
-        apply (unpack A (tensor A A) X).injective
-        have he : Function.Injective (act A (unpack A A X)) := by
-          intro a b hab
-          have hh := congrArg (act A (unpack A A X).symm) hab
-          tauto
-        tauto
+/-- Relabeling by an equivalence can be undone independently at every position. -/
+private theorem act_injective (A : Container.{u}) {X Y : Type u} (e : X ≃ Y) :
+    Function.Injective (act A e) := by
+  apply Function.LeftInverse.injective (g := act A e.symm)
+  rintro ⟨s,k⟩
+  exact congrArg (Sigma.mk s) (funext fun p => e.symm_apply_apply (k p))
 
 theorem OMA.solution : type_of% @OMA.S_mo_291933.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -102,7 +54,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_291933.main := by
     · intro ht
       let w : Wire A B := ⟨fun s => (t (A.Pos s) ⟨s,id⟩).1,
         fun s => (t (A.Pos s) ⟨s,id⟩).2⟩
-      have hw (X : Type _) (v : Eval A X) : run w v = t X v := by tauto
+      have hw (X : Type _) (v : Eval A X) : run w v = t X v := by
+        obtain ⟨s,k⟩ := v
+        exact ht _ _ k ⟨s,id⟩
       exact ⟨w, hw, fun g hg => wire_unique fun X v => (hg X v).trans (hw X v).symm⟩
     · rintro ⟨w, hw, _⟩ X Y f v
       rw [← hw X v, ← hw Y (act A f v)]
@@ -113,6 +67,47 @@ theorem OMA.solution : type_of% @OMA.S_mo_291933.main := by
   · tauto
   · tauto
   · intro A η μ
-    simpa only [← same_diag] using m_laws A η μ
+    simp only [same_diag]
+    apply and_congr
+    · constructor
+      · intro h X v
+        exact h X (run (leftInv A) v)
+      · intro h X v
+        obtain ⟨⟨⟨⟨⟩⟩,s⟩,k⟩ := v
+        exact h X (run (left A) ⟨⟨star,s⟩,k⟩)
+    · apply and_congr
+      · constructor
+        · intro h X v
+          exact h X (run (rightInv A) v)
+        · intro h X v
+          exact h X (run (right A) v)
+      · constructor
+        · intro h X v
+          exact h X ((unpack (tensor A A) A X).symm ((unpack A A (Eval A X)).symm v))
+        · intro h X v
+          exact h X (unpack A A (Eval A X) (unpack (tensor A A) A X v))
   · intro A ε δ
-    simpa only [← same_diag] using c_laws A ε δ
+    simp only [same_diag]
+    apply and_congr
+    · constructor
+      · intro h X v
+        exact congrArg (run (left A)) (h X v)
+      · intro h X v
+        apply (unpack I A X).injective
+        apply (unitEval (Eval A X)).injective
+        exact h X v
+    · apply and_congr
+      · constructor
+        · intro h X v
+          exact congrArg (run (right A)) (h X v)
+        · intro h X v
+          apply (unpack A I X).injective
+          apply act_injective A (unitEval X)
+          exact h X v
+      · constructor
+        · intro h X v
+          exact congrArg (act A (unpack A A X) ∘ unpack A (tensor A A) X) (h X v)
+        · intro h X v
+          apply (unpack A (tensor A A) X).injective
+          apply act_injective A (unpack A A X)
+          exact h X v

@@ -59,9 +59,7 @@ open Finset
 theorem sum_shift (f : ℤ → ℤ) (l r c : ℤ) :
     (∑ i ∈ Icc l r, f (i+c)) = ∑ i ∈ Icc (l+c) (r+c), f i := by
   refine Finset.sum_bij (fun i _ => i+c) ?_ ?_ ?_ ?_
-  · intro i hi
-    simp only [mem_Icc] at hi ⊢
-    omega
+  · simp
   · intro a ha b hb h
     omega
   · intro b hb
@@ -72,10 +70,7 @@ theorem sum_shift (f : ℤ → ℤ) (l r c : ℤ) :
 
 theorem sum_top (f : ℤ → ℤ) (l r : ℤ) (h : l ≤ r+1) :
     (∑ i ∈ Icc l (r+1), f i) = (∑ i ∈ Icc l r, f i) + f (r+1) := by
-  have he : Icc l (r+1) = insert (r+1) (Icc l r) := by
-    ext i
-    simp only [mem_Icc, mem_insert]
-    omega
+  have he : Icc l (r+1) = insert (r+1) (Icc l r) := by grind
   rw [he, sum_insert (by simp)]
   ring
 
@@ -145,14 +140,6 @@ def distance : ℕ → ℤ → ℤ
   | 0, z => |z|
   | m+1, z => distance m (z-1) + distance m z + distance m (z+1)
 
-theorem distance_mirror (m : ℕ) (z : ℤ) : distance m (-z) = distance m z := by
-  induction m generalizing z with
-  | zero => simp [distance]
-  | succ m ih =>
-    rw [distance,distance,show -z-1=-(z+1) by ring,show -z+1=-(z-1) by ring,
-      ih (z+1),ih z,ih (z-1)]
-    ring
-
 theorem distance_laplacian (m : ℕ) (z : ℤ) :
     distance m (z-1) + distance m (z+1) = 2*distance m z + 2*Walk026084.tri m z := by
   induction m generalizing z with
@@ -160,11 +147,7 @@ theorem distance_laplacian (m : ℕ) (z : ℤ) :
     simp only [distance, Walk026084.tri]
     by_cases hz : z=0
     · simp [hz]
-    · by_cases hp : 0<z
-      · rw [if_neg hz, abs_of_nonneg (by omega : 0≤z-1), abs_of_nonneg (by omega : 0≤z+1), abs_of_nonneg (by omega : 0≤z)]
-        ring
-      · rw [if_neg hz, abs_of_nonpos (by omega : z-1≤0), abs_of_nonpos (by omega : z+1≤0), abs_of_nonpos (by omega : z≤0)]
-        ring
+    · grind
   | succ m ih =>
     have h1 := ih (z-1)
     have h2 := ih z
@@ -204,10 +187,8 @@ theorem row_linear (n m : ℕ) (z : ℤ) (h : m+z.natAbs<n) :
     rw [Nat.cast_sub (by omega)]
     simp
   | succ m ih =>
-    have hm : (z-1).natAbs ≤ z.natAbs+1 := by
-      simpa only [sub_eq_add_neg, Int.natAbs_neg, Int.natAbs_one] using Int.natAbs_add_le z (-1)
-    have hp : (z+1).natAbs ≤ z.natAbs+1 := by
-      simpa only [Int.natAbs_one] using Int.natAbs_add_le z 1
+    have hm : (z-1).natAbs ≤ z.natAbs+1 := by omega
+    have hp : (z+1).natAbs ≤ z.natAbs+1 := by omega
     rw [row, Nat.cast_add, Nat.cast_add, ih (z-1) (by omega), ih z (by omega), ih (z+1) (by omega), distance, pow_succ]
     ring
 
@@ -220,11 +201,7 @@ theorem a_succ_int (m : ℕ) : (a (m+1) : ℤ) = ((m:ℤ)+1)*3^m - 2*(b m : ℤ)
 theorem pyramid_identity (n : ℕ) (hn : 1≤n) : a n = n*3^(n-1)-2*b (n-1) := by
   have h := a_succ_int (n-1)
   rw [show n-1+1=n by omega] at h
-  have he : (a n : ℤ) + 2*(b (n-1) : ℤ) = (n:ℤ)*3^(n-1) := by
-    have hc : (n-1:ℕ)=n-1 := rfl
-    have hcast : ((n-1:ℕ):ℤ)+1 = (n:ℤ) := by omega
-    rw [hcast] at h
-    omega
+  have he : (a n : ℤ) + 2*(b (n-1) : ℤ) = (n:ℤ)*3^(n-1) := by grind
   have heNat : a n + 2*b (n-1) = n*3^(n-1) := by exact_mod_cast he
   omega
 
@@ -355,17 +332,15 @@ theorem israel_gf :
     simp only [smul_eq_mul,mul_one]
     dsimp [q]
     linear_combination central_ode
-  have hls : (q * derivative ℤ (central+central*X))*s = 2 := by
-    rw [hl,mul_assoc,inverse,mul_one]
+  have hls : (q * derivative ℤ (central+central*X))*s = 2 := by grind
   refine ⟨s,?_,?_,?_⟩
   · simp [s,D,q,central_constant]
-  · change (D*central)^2=D
-    linear_combination D*hsq
+  · grind
   · rw [pyramid_series]
     change (major*X - ((derivative ℤ (central + central*X))*X)*X)*q^2*s =
         X*s - 2*X^2*q
     have hq : major*q^2=1 := major_geometric
-    linear_combination X*s*hq - X^2*q*hls
+    grind
 
 end PyramidReflection
 

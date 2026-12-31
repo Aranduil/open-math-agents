@@ -12,8 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a082382.main := by
   | _ n ih =>
     intro hn
     by_cases h : n < 200
-    · obtain ⟨a, b, k, -, c⟩ := base n h hn
-      exact ⟨a, b, k, c⟩
+    · grind
     have e : sumSqDigits n = n % 10 * (n % 10) + sumSqDigits (n / 10) := by
       simp [sumSqDigits, Nat.digits_def' (by norm_num : 1 < 10) hn]
     have := ih (n / 10) (by omega) (by omega)

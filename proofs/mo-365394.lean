@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_365394
 
+-- Source: https://mathoverflow.net/questions/365394 (algebraic part)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/fc7aa0533b1e9349cd7b43dab72d6ac7872f9999/proofs/mo-365394.lean
+-- Background: Milnor, Introduction to Algebraic K-Theory, §5.
+
 namespace OMA.P_mo_365394
 
 open OMA.S_mo_365394 commutatorElement
@@ -9,13 +13,16 @@ lemma perfect_of_surj {A B : Type} [Group A] [Group B] (f : A →* B)
     (hf : Function.Surjective f) (hA : commutator A = ⊤) : commutator B = ⊤ :=
   (@Group.IsPerfect.ofSurjective _ _ _ _ _ ⟨hA⟩ hf).1
 
-/-- Central factors do not change a commutator. -/
-lemma comm_mul {X : Type} [Group X] {x y x' y' : X} (hz : x⁻¹ * x' ∈ Subgroup.center X)
-    (hw : y⁻¹ * y' ∈ Subgroup.center X) : ⁅x', y'⁆ = ⁅x, y⁆ := by
-  rw [Subgroup.mem_center_iff] at hz hw
-  rw [← mul_inv_cancel_left x x', ← mul_inv_cancel_left y y',
-    commutatorElement_mul_left_eq_conj_mul, commutatorElement_eq_one_iff_mul_comm.2 (hz _).symm,
-    commutatorElement_mul_right_eq_mul_conj, commutatorElement_eq_one_iff_mul_comm.2 (hw _)]
+/-- An endomorphism trivial modulo the centre fixes the derived subgroup pointwise. -/
+lemma fixes_derived {X : Type} [Group X] (f : X →* X)
+    (h : ∀ x, x⁻¹ * f x ∈ Subgroup.center X) : commutator X ≤ f.eqLocus (MonoidHom.id X) := by
+  refine Subgroup.commutator_le.2 fun x _ y _ => ?_
+  change f ⁅x, y⁆ = ⁅x, y⁆
+  rw [map_commutatorElement, ← mul_inv_cancel_left x (f x), ← mul_inv_cancel_left y (f y),
+    commutatorElement_mul_left_eq_conj_mul,
+    commutatorElement_eq_one_iff_mul_comm.2 (Subgroup.mem_center_iff.1 (h x) _).symm,
+    commutatorElement_mul_right_eq_mul_conj,
+    commutatorElement_eq_one_iff_mul_comm.2 (Subgroup.mem_center_iff.1 (h y) _)]
   group
 
 /-- The source of a universal central extension is perfect. -/
@@ -29,30 +36,29 @@ lemma perfect_source {E P : Type} [Group E] [Group P] (u : E →* P)
   rw [eq_top_iff, ← Abelianization.ker_of]
   exact fun e _ => MonoidHom.mem_ker.2 (congrArg Prod.snd (DFunLike.congr_fun this e)).symm
 
-/-- Composite of a central extension of a perfect group with a central extension. -/
-lemma comp_central {X E P : Type} [Group X] [Group E] [Group P] (u : E →* P) (ψ : X →* E)
-    (hu : IsCentralExt u) (hψ : IsCentralExt ψ) (hE : commutator E = ⊤) :
-    IsCentralExt (u.comp ψ) := by
-  refine ⟨hu.1.comp hψ.1, fun x hx => Subgroup.mem_center_iff.2 fun y => ?_⟩
-  have hx' : ψ x ∈ Subgroup.center E := hu.2 hx
-  have hc : ∀ a, a⁻¹ * (x * a * x⁻¹) ∈ Subgroup.center X := fun a =>
-    hψ.2 (by simp [← Subgroup.mem_center_iff.1 hx'])
-  obtain ⟨c, hc', hcy⟩ : ψ y ∈ (commutator X).map ψ := by
-    rw [commutator_def, Subgroup.map_commutator, ← MonoidHom.range_eq_map,
-      MonoidHom.range_eq_top.2 hψ.1, ← commutator_def, hE]
-    exact Subgroup.mem_top _
-  rw [← Subgroup.mem_centralizer_singleton_iff, ← mul_inv_cancel_left c y]
-  exact mul_mem (Subgroup.commutator_le.2 (fun a _ b _ => Subgroup.mem_centralizer_singleton_iff.2
-    (mul_inv_eq_iff_eq_mul.1 ((conjugate_commutatorElement _ _ _).trans (comm_mul (hc a) (hc b)))).symm) hc')
-    (Subgroup.center_le_centralizer _ (hψ.2 (by simp [hcy])))
+/-- A lift from a universal central extension to itself is the identity. -/
+lemma rigid {E P : Type} [Group E] [Group P] {u : E →* P} (hu : IsUniversalCentralExt u)
+    {f : E →* E} (hf : u.comp f = u) : f = MonoidHom.id E :=
+  (hu.2 E u hu.1).unique hf rfl
 
 /-- Idempotence. -/
 lemma idem {E P : Type} [Group E] [Group P] (u : E →* P) (hu : IsUniversalCentralExt u) :
     IsUniversalCentralExt (MonoidHom.id E) := by
   refine ⟨⟨fun e => ⟨e, rfl⟩, MonoidHom.ker_id.trans_le bot_le⟩, fun X _ ψ hψ => ?_⟩
-  obtain ⟨h, hh, hu'⟩ := hu.2 X (u.comp ψ) (comp_central u ψ hu.1 hψ (perfect_source u hu))
-  exact ⟨h, (hu.2 E u hu.1).unique hh (MonoidHom.comp_id u), fun h' hh' =>
-    hu' h' ((congrArg u.comp hh').trans (MonoidHom.comp_id u))⟩
+  have central : IsCentralExt (u.comp ψ) := by
+    refine ⟨hu.1.1.comp hψ.1, fun x hx => Subgroup.mem_center_iff.2 fun y => ?_⟩
+    have hx' : ψ x ∈ Subgroup.center E := hu.1.2 hx
+    have fixed := fixes_derived (MulAut.conj x).toMonoidHom fun a =>
+      hψ.2 (by simp [← Subgroup.mem_center_iff.1 hx'])
+    obtain ⟨c, hc, hcy⟩ : ψ y ∈ (commutator X).map ψ := by
+      rw [map_commutator_eq, MonoidHom.range_eq_top.2 hψ.1, ← commutator_def, perfect_source u hu]
+      exact Subgroup.mem_top _
+    rw [← Subgroup.mem_centralizer_singleton_iff, ← mul_inv_cancel_left c y]
+    have he : x * c * x⁻¹ = c := fixed hc
+    exact mul_mem (Subgroup.mem_centralizer_singleton_iff.2 (mul_inv_eq_iff_eq_mul.1 he).symm)
+      (Subgroup.center_le_centralizer _ (hψ.2 (by simp [hcy])))
+  obtain ⟨h, hh, uniq⟩ := hu.2 X _ central
+  exact ⟨h, rigid hu (f := ψ.comp h) hh, fun h' hh' => uniq h' (congrArg u.comp hh')⟩
 
 end OMA.P_mo_365394
 
@@ -63,9 +69,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_365394.main := by
   · obtain ⟨a, ha, h⟩ := hu.2 E' u' hu'.1
     obtain ⟨b, hb, -⟩ := hu'.2 E u hu.1
     exact ⟨a, ⟨ha, (a.toMulEquiv b
-      ((hu.2 E u hu.1).unique (by simp only [← MonoidHom.comp_assoc, hb, ha]) (MonoidHom.comp_id u))
-      ((hu'.2 E' u' hu'.1).unique (by simp only [← MonoidHom.comp_assoc, ha, hb])
-        (MonoidHom.comp_id u'))).bijective⟩, fun e he => h e he.1⟩
+      (rigid hu (by rw [← MonoidHom.comp_assoc, hb, ha]))
+      (rigid hu' (by rw [← MonoidHom.comp_assoc, ha, hb]))).bijective⟩, fun e he => h e he.1⟩
   rintro K _ h2 ⟨t, ht, ht2⟩
   have hP := Matrix.SL2.commutator_eq_top ht ht2
   have hext : IsCentralExt (QuotientGroup.mk' (Subgroup.center (G K))) :=
@@ -78,13 +83,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_365394.main := by
   refine ⟨hP, perfect_of_surj _ (QuotientGroup.mk'_surjective _) hP, hext,
     fun h => hne (Subgroup.mem_bot.1 (h ▸ hc)), fun hu => ?_⟩
   obtain ⟨s, hs, -⟩ := hu.2 _ _ hext
-  have hz : ∀ x : G K, x⁻¹ * s (QuotientGroup.mk' _ x) ∈ Subgroup.center (G K) := fun x =>
+  have key := fixes_derived (s.comp (QuotientGroup.mk' (Subgroup.center (G K)))) fun x =>
     QuotientGroup.eq.1 (DFunLike.congr_fun hs _).symm
-  have key : commutator (G K) ≤ (s.comp (QuotientGroup.mk' _)).eqLocus (MonoidHom.id _) :=
-    Subgroup.commutator_le.2 fun a _ b _ => by
-      show s (QuotientGroup.mk' _ ⁅a, b⁆) = ⁅a, b⁆
-      rw [map_commutatorElement, map_commutatorElement]
-      exact comm_mul (hz a) (hz b)
   have e : s (QuotientGroup.mk' _ (-1)) = -1 := key (hP.ge (Subgroup.mem_top (-1 : G K)))
   rw [QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff _).2 hc, map_one] at e
   exact hne e.symm

@@ -24,61 +24,8 @@ open OMA.S_oeis_a295470
 namespace OMA.A295470Proof
 
 -- Reduction of rational floor sums to a finite common-denominator certificate.
-lemma floor_scale (L c m q : ℕ) (hL : 0 < L) (hc : 0 < c) (hd : c ∣ L) :
-    c * m / q = (L * m / q) / (L / c) := by
-  have hdpos : 0 < L / c := Nat.div_pos (Nat.le_of_dvd hL hd) hc
-  have he : L / c * c = L := Nat.div_mul_cancel hd
-  rw [Nat.div_div_eq_div_mul]
-  calc
-    c * m / q = (L / c) * (c * m) / ((L / c) * q) :=
-      (Nat.mul_div_mul_left (c * m) q hdpos).symm
-    _ = L * m / (q * (L / c)) := by rw [← mul_assoc, he, mul_comm (L / c) q]
-
-lemma floor_period (L c J : ℕ) (hL : 0 < L) (hc : 0 < c) (hd : c ∣ L) :
-    J / (L / c) = J % L / (L / c) + c * (J / L) := by
-  have hdpos : 0 < L / c := Nat.div_pos (Nat.le_of_dvd hL hd) hc
-  have he : L / c * c = L := Nat.div_mul_cancel hd
-  calc
-    J / (L / c) = (J % L + (L / c) * (c * (J / L))) / (L / c) := by
-      rw [← mul_assoc, he, Nat.mod_add_div]
-    _ = J % L / (L / c) + c * (J / L) := by
-      rw [Nat.add_mul_div_left _ _ hdpos]
-
-lemma floor_sum_period (C : List ℕ) (L J : ℕ) (hL : 0 < L)
-    (hC : ∀ c ∈ C, 0 < c ∧ c ∣ L) :
-    (C.map fun c => J / (L / c)).sum =
-      (C.map fun c => J % L / (L / c)).sum + C.sum * (J / L) := by
-  induction C with
-  | nil => simp
-  | cons c C ih =>
-    have hc := hC c (by simp)
-    have ht : ∀ x ∈ C, 0 < x ∧ x ∣ L := fun x hx => hC x (by simp [hx])
-    simp only [List.map_cons, List.sum_cons]
-    rw [floor_period L c J hL hc.1 hc.2, ih ht]
-    ring
-
-lemma landau_floor (A B : List ℕ) (L : ℕ) (hL : 0 < L)
-    (hA : ∀ c ∈ A, 0 < c ∧ c ∣ L) (hB : ∀ c ∈ B, 0 < c ∧ c ∣ L)
-    (hs : A.sum = B.sum)
-    (hcheck : ∀ j < L, (B.map fun c => j / (L / c)).sum ≤
-      (A.map fun c => j / (L / c)).sum)
-    (m q : ℕ) :
-    (B.map fun c => c * m / q).sum ≤ (A.map fun c => c * m / q).sum := by
-  have hmap (C : List ℕ) (hC : ∀ c ∈ C, 0 < c ∧ c ∣ L) :
-      C.map (fun c => c * m / q) = C.map (fun c => (L * m / q) / (L / c)) := by
-    apply List.map_congr_left
-    intro c hc
-    exact floor_scale L c m q hL (hC c hc).1 (hC c hc).2
-  rw [hmap A hA, hmap B hB, floor_sum_period A L _ hL hA,
-    floor_sum_period B L _ hL hB, hs]
-  exact Nat.add_le_add_right (hcheck _ (Nat.mod_lt _ hL)) _
-
 lemma factorial_prod_ne_zero (C : List ℕ) : (C.map Nat.factorial).prod ≠ 0 := by
-  induction C with
-  | nil => simp
-  | cons c C ih =>
-    simpa only [List.map_cons, List.prod_cons] using
-      (mul_ne_zero (Nat.factorial_ne_zero c) ih)
+  simp [List.prod_eq_zero_iff, Nat.factorial_ne_zero]
 
 lemma factorial_prod_valuation (C : List ℕ) (p b : ℕ) (hp : p.Prime)
     (hb : ∀ c ∈ C, Nat.log p c < b) :
@@ -120,55 +67,43 @@ lemma gamma_half_factorial (k : ℕ) :
     push_cast
     ring
   rw [harg, Real.Gamma_nat_add_half]
-  have hi : 2 * (k + 1) - 1 = 2 * k + 1 := by omega
-  rw [hi, Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul]
+  rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul]
   push_cast
   rw [show 2 * k + 1 = k + (k + 1) by omega, pow_add]
-  have hk : (k.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
   field_simp
   ring
 
 lemma landau_factorial_dvd (A B : List ℕ) (L : ℕ) (hL : 0 < L)
     (hA : ∀ c ∈ A, 0 < c ∧ c ∣ L) (hB : ∀ c ∈ B, 0 < c ∧ c ∣ L)
     (hs : A.sum = B.sum)
-    (hcheck : ∀ j < L, (B.map fun c => j / (L / c)).sum ≤
-      (A.map fun c => j / (L / c)).sum)
+    (hcheck : ∀ j : Fin L, (B.map fun c => j.val / (L / c)).sum ≤
+      (A.map fun c => j.val / (L / c)).sum)
     (n d : ℕ) :
     (B.map fun c => (c * n / d).factorial).prod ∣
       (A.map fun c => (c * n / d).factorial).prod := by
-  have hf : ∀ q : ℕ, 0 < q →
-      ((B.map fun c => c * n / d).map fun x => x / q).sum ≤
-      ((A.map fun c => c * n / d).map fun x => x / q).sum := by
-    intro q _
-    simpa only [List.map_map, Function.comp_def, Nat.div_div_eq_div_mul] using
-      landau_floor A B L hL hA hB hs hcheck n (d * q)
-  simpa only [List.map_map, Function.comp_def] using
-    factorial_prod_dvd (A.map fun c => c * n / d) (B.map fun c => c * n / d) hf
-
-lemma even_divisibility (m : ℕ) :
-    ((12 * m).factorial * (10 * m).factorial * (3 * m).factorial * (2 * m).factorial) ∣
-      ((20 * m).factorial * (6 * m).factorial * m.factorial) := by
-  have hc : ∀ j : Fin 60,
-      ([12, 10, 3, 2].map fun c => j.val / (60 / c)).sum ≤
-      ([20, 6, 1].map fun c => j.val / (60 / c)).sum := by decide +kernel
-  have hd := landau_factorial_dvd [20, 6, 1] [12, 10, 3, 2] 60 (by decide)
-    (by norm_num) (by norm_num) (by norm_num)
-    (fun j hj => hc ⟨j, hj⟩) m 1
-  simpa [List.map_cons, List.prod_cons, mul_assoc] using hd
-
-lemma odd_divisibility (n : ℕ) :
-    ((6 * n).factorial * (5 * n).factorial * (n / 2).factorial) ∣
-      ((10 * n).factorial * (3 * n / 2).factorial) := by
-  have hc : ∀ j : Fin 60,
-      ([12, 10, 1].map fun c => j.val / (60 / c)).sum ≤
-      ([20, 3].map fun c => j.val / (60 / c)).sum := by decide +kernel
-  have hd := landau_factorial_dvd [20, 3] [12, 10, 1] 60 (by decide)
-    (by norm_num) (by norm_num) (by norm_num)
-    (fun j hj => hc ⟨j, hj⟩) n 2
-  have h20 : 20 * n / 2 = 10 * n := by omega
-  have h12 : 12 * n / 2 = 6 * n := by omega
-  have h10 : 10 * n / 2 = 5 * n := by omega
-  simpa [h20, h12, h10, mul_assoc] using hd
+  have red (m q : ℕ) (C : List ℕ) (h : ∀ c ∈ C, 0 < c ∧ c ∣ L) :
+      (C.map fun c => c*m/q).sum =
+        (C.map fun c => L*m/q%L/(L/c)).sum + C.sum*(L*m/q/L) := by
+    induction C with
+    | nil => simp
+    | cons c C ih =>
+      obtain ⟨p,d⟩ := h c (by simp)
+      have a : 0 < L/c := Nat.div_pos (Nat.le_of_dvd hL d) p
+      have b := Nat.div_mul_cancel d
+      have g : c*m/q = L*m/q/(L/c) := by
+        rw [Nat.div_div_eq_div_mul,mul_comm q,← Nat.mul_div_mul_left (c*m) q a,← mul_assoc,b]
+      have f (j) : j/(L/c) = j%L/(L/c) + c*(j/L) := by
+        rw [← Nat.add_mul_div_left _ _ a,←mul_assoc,b,Nat.mod_add_div]
+      simp only [List.map_cons,List.sum_cons]
+      rw [g, f, ih (fun k hk => h k (by simp [hk]))]; ring
+  have hf (q : ℕ) (_ : 0<q) :
+      ((B.map fun c => c*n/d).map fun x => x/q).sum ≤
+        ((A.map fun c => c*n/d).map fun x => x/q).sum := by
+    simp only [List.map_map,Function.comp_def,Nat.div_div_eq_div_mul]
+    rw [red n _ B hB,red n _ A hA,hs]
+    exact Nat.add_le_add_right (hcheck ⟨_,Nat.mod_lt _ hL⟩) _
+  simpa only [List.map_map,Function.comp_def] using
+    factorial_prod_dvd (A.map fun c => c*n/d) (B.map fun c => c*n/d) hf
 
 lemma fac_nat (k : ℕ) : fac (k : ℝ) = (k.factorial : ℝ) :=
   Real.Gamma_nat_eq_factorial k
@@ -176,83 +111,51 @@ lemma fac_nat (k : ℕ) : fac (k : ℝ) = (k.factorial : ℝ) :=
 lemma fac_half_odd (n : ℕ) (hn : n % 2 = 1) :
     fac ((n : ℝ) / 2) = (n.factorial : ℝ) * Real.sqrt Real.pi /
       ((2 : ℝ) ^ n * ((n / 2).factorial : ℝ)) := by
-  have he : 2 * (n / 2) + 1 = n := by omega
-  simpa only [he, fac] using gamma_half_factorial (n / 2)
+  simpa only [show 2 * (n / 2) + 1 = n by omega, fac] using gamma_half_factorial (n / 2)
 
-lemma integer_of_dvd (N D : ℕ) (hD : D ≠ 0) (h : D ∣ N) :
-    ∃ z : ℤ, (N : ℝ) / D = (z : ℝ) := by
-  obtain ⟨k, rfl⟩ := h
-  refine ⟨(k : ℤ), ?_⟩
-  have hd : (D : ℝ) ≠ 0 := by exact_mod_cast hD
-  push_cast
-  field_simp
+lemma int {x : ℝ} {N D : ℕ} (h : D ∣ N) (p : D ≠ 0) (e : x=(N:ℝ)/D) :
+    ∃ z : ℤ, x=(z:ℝ) := by
+  obtain ⟨k,rfl⟩ := h
+  exact ⟨k,by rw [e];push_cast;exact mul_div_cancel_left₀ _ (by exact_mod_cast p)⟩
 
-lemma even_value (m : ℕ) :
-    a (((2 * m : ℕ) : ℝ) / 2) =
-      ((20 * m).factorial * (6 * m).factorial * m.factorial : ℕ) /
-        (((12 * m).factorial * (10 * m).factorial * (3 * m).factorial *
-          (2 * m).factorial : ℕ) : ℝ) := by
-  have hm : ((2 * m : ℕ) : ℝ) / 2 = (m : ℝ) := by push_cast; ring
-  rw [hm, a]
-  have hfac (c : ℕ) : fac ((c : ℝ) * m) = ((c * m).factorial : ℝ) := by
-    rw [← Nat.cast_mul, fac_nat]
-  have h20 := hfac 20
-  have h6 := hfac 6
-  have h12 := hfac 12
-  have h10 := hfac 10
-  have h3 := hfac 3
-  have h2 := hfac 2
-  norm_num only [Nat.cast_ofNat] at h20 h6 h12 h10 h3 h2
-  rw [h20, h6, h12, h10, h3, h2, fac_nat]
-  push_cast
-  rfl
-
-lemma half_value (n : ℕ) :
-    a ((n : ℝ) / 2) =
-      ((10 * n).factorial : ℝ) * (3 * n).factorial * fac ((n : ℝ) / 2) /
-        ((6 * n).factorial * (5 * n).factorial * fac (((3 * n : ℕ) : ℝ) / 2) *
-          (n.factorial : ℝ)) := by
-  have he (c : ℕ) : fac ((2 * c : ℕ) * ((n : ℝ) / 2)) = ((c * n).factorial : ℝ) := by
-    have hi : ((2 * c : ℕ) : ℝ) * ((n : ℝ) / 2) = ((c * n : ℕ) : ℝ) := by
-      push_cast
-      ring
-    rw [hi, fac_nat]
-  have h3 : (3 : ℝ) * ((n : ℝ) / 2) = ((3 * n : ℕ) : ℝ) / 2 := by
-    push_cast
-    ring
-  have h20 := he 10
-  have h6 := he 3
-  have h12 := he 6
-  have h10 := he 5
-  have h2 := he 1
-  norm_num only [Nat.cast_ofNat, Nat.reduceMul, one_mul] at h20 h6 h12 h10 h2
-  rw [a, h20, h6, h12, h10, h2, h3]
-
-lemma odd_value (n : ℕ) (hn : n % 2 = 1) :
-    a ((n : ℝ) / 2) =
-      ((2 ^ (2 * n) * ((10 * n).factorial * (3 * n / 2).factorial) : ℕ) : ℝ) /
-        (((6 * n).factorial * (5 * n).factorial * (n / 2).factorial : ℕ) : ℝ) := by
-  have h3 : (3 * n) % 2 = 1 := by omega
-  rw [half_value, fac_half_odd n hn, fac_half_odd (3 * n) h3]
-  have hp : (2 : ℝ) ^ (3 * n) = 2 ^ n * 2 ^ (2 * n) := by
-    rw [show 3 * n = n + 2 * n by omega, pow_add]
-  rw [hp]
-  have hf (k : ℕ) : (k.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-  have hs : Real.sqrt Real.pi ≠ 0 := Real.sqrt_ne_zero'.mpr Real.pi_pos
-  push_cast
-  field_simp
+lemma half (n : ℕ) (hn : n % 2=1) (c : ℕ) :
+    fac ((c:ℝ)*(n/2)) = if c%2=0 then (((c/2)*n).factorial:ℝ)
+      else ((c*n).factorial:ℝ) * Real.sqrt Real.pi /
+        ((2:ℝ)^(c*n) * ((c*n/2).factorial:ℝ)) := by
+  split_ifs with e
+  · rw [← fac_nat]
+    congr 1
+    have h : ((c:ℝ))=2*↑(c/2:ℕ) := by exact_mod_cast (show c=2*(c/2) by omega)
+    rw [h]; push_cast; ring
+  rw [← fac_half_odd (c*n) (by rw [Nat.mul_mod,hn]; omega)]
+  congr 1; push_cast; ring
 
 end OMA.A295470Proof
 
+open OMA.A295470Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a295470.main := by
   intro n
-  obtain ⟨m, he | ho⟩ := Nat.even_or_odd' n
+  obtain ⟨m,h|h⟩ := Nat.even_or_odd' n
   · subst n
-    rw [OMA.A295470Proof.even_value]
-    exact OMA.A295470Proof.integer_of_dvd _ _ (by positivity)
-      (OMA.A295470Proof.even_divisibility m)
-  · have hn : n % 2 = 1 := by omega
-    rw [OMA.A295470Proof.odd_value n hn]
-    exact OMA.A295470Proof.integer_of_dvd _ _ (by positivity)
-      (dvd_mul_of_dvd_right (OMA.A295470Proof.odd_divisibility n) (2 ^ (2 * n)))
-
+    have r := landau_factorial_dvd [20, 6, 1] [12, 10, 3, 2] 60 (by decide)
+      (by decide) (by decide) (by decide) (by decide +kernel) m 1
+    simp at r
+    refine int r (by positivity) ?_
+    rw [show ((2*m:ℕ):ℝ)/2=(m:ℝ) by push_cast;ring,a]
+    simp only [← Nat.cast_ofNat (R := ℝ),← Nat.cast_mul,fac_nat]
+    push_cast
+    ring
+  have r := landau_factorial_dvd [20, 3] [12, 10, 1] 60 (by decide)
+    (by decide) (by decide) (by decide) (by decide +kernel) n 2
+  simp [show 20*n/2=10*n by omega,show 12*n/2=6*n by omega,show 10*n/2=5*n by omega] at r
+  refine int (dvd_mul_of_dvd_right r (2^(2*n))) (by positivity) ?_
+  have odd : n%2=1 := by omega
+  rw [a]
+  have f := half n odd
+  have g := fac_half_odd n odd
+  simp only [← Nat.cast_ofNat (R := ℝ)] at f g ⊢
+  simp only [f,g]
+  norm_num only [Nat.reduceMod,Nat.reduceDiv,ite_true,ite_false,one_mul,Nat.cast_ofNat]
+  push_cast
+  simp only [pow_mul']
+  field_simp

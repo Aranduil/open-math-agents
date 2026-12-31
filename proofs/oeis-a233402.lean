@@ -1,11 +1,11 @@
 import OMAStatements.S_oeis_a233402
 
+-- Source: https://oeis.org/A233402
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/26568
+
 namespace OMA.S_oeis_a233402
 
 open PowerSeries Finset
-
-
-
 
 /-- The row sum. -/
 def rs (r : Fin 2 → Fin 3) : ℕ := (r 0).val + (r 1).val
@@ -71,47 +71,22 @@ lemma V_cons (r : Fin 2 → Fin 3) (d : ℤ) {m : ℕ} (w : Fin 2 → Fin 3) (h 
 def W (m : ℕ) (r : Fin 2 → Fin 3) (d : ℤ) : ℕ :=
   ((univ : Finset (Fin m → Fin 2 → Fin 3)).filter (V r d)).card
 
+lemma splitRows {j : ℕ} (G : (Fin (j + 1) → Fin 2 → Fin 3) → ℕ) :
+    ∑ v, G v = ∑ x : Fin 2 → Fin 3, ∑ w : Fin j → Fin 2 → Fin 3, G (Fin.cons x w) := by
+  rw [← Fintype.sum_prod_type']
+  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 2 → Fin 3) _ _ (fun p => rfl)).symm
+
 lemma W_zero (r : Fin 2 → Fin 3) (d : ℤ) : W 0 r d = if 0 ≤ d then 1 else 0 := by
-  have e : ∀ g : Fin 0 → Fin 2 → Fin 3, V r d g ↔ 0 ≤ d := by
-    intro g
-    simp [V, chain]
-  unfold W
-  simp only [e]
-  split_ifs with hd <;> simp [hd]
+  rw [W, card_filter, Fintype.sum_unique]
+  simp [V, chain]
 
 lemma W_succ (m : ℕ) (r : Fin 2 → Fin 3) (d : ℤ) :
     W (m + 1) r d = ∑ w : Fin 2 → Fin 3, if step r w then W m w (d + dl w) else 0 := by
   unfold W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun w _ => ?_)
-  split_ifs with hw
-  · refine Finset.card_bij' (fun g _ => Fin.tail g) (fun g' _ => Fin.cons w g') ?_ ?_ ?_ ?_
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg ⊢
-      have e : g = Fin.cons w (Fin.tail g) := by
-        rw [← hg.2]
-        exact (Fin.cons_self_tail g).symm
-      have h1 := hg.1
-      rw [e, V_cons] at h1
-      exact h1.2
-    · intro g' hg'
-      simp only [mem_filter, mem_univ, true_and] at hg' ⊢
-      exact ⟨(V_cons r d w g').2 ⟨hw, hg'⟩, by simp⟩
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg
-      rw [← hg.2]
-      exact Fin.cons_self_tail g
-    · intro g' _
-      simp
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false, not_and]
-    intro hg h0
-    have e : g = Fin.cons w (Fin.tail g) := by
-      rw [← h0]
-      exact (Fin.cons_self_tail g).symm
-    rw [e, V_cons] at hg
-    exact hw hg.1
+  rw [card_filter, splitRows]
+  refine sum_congr rfl fun w _ => ?_
+  rw [card_filter]
+  by_cases hw : step r w <;> simp [V_cons, hw]
 
 lemma good_cons {n : ℕ} (v : Fin 2 → Fin 3) (g : Fin n → Fin 2 → Fin 3) :
     good (Fin.cons v g : Fin (n + 1) → Fin 2 → Fin 3) ↔ v 0 ≠ v 1 ∧ V v (dl v) g := by
@@ -162,266 +137,120 @@ lemma good_cons {n : ℕ} (v : Fin 2 → Fin 3) (g : Fin n → Fin 2 → Fin 3) 
 
 lemma a_eq (n : ℕ) : a n = ∑ v : Fin 2 → Fin 3, if v 0 ≠ v 1 then W n v (dl v) else 0 := by
   unfold a W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  split_ifs with hv
-  · refine Finset.card_bij' (fun f _ => Fin.tail f) (fun g _ => Fin.cons v g) ?_ ?_ ?_ ?_
-    · intro f hf
-      simp only [mem_filter, mem_univ, true_and] at hf ⊢
-      have e : f = Fin.cons v (Fin.tail f) := by
-        rw [← hf.2]
-        exact (Fin.cons_self_tail f).symm
-      have h1 := hf.1
-      rw [e, good_cons] at h1
-      exact h1.2
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg ⊢
-      exact ⟨(good_cons v g).2 ⟨hv, hg⟩, by simp⟩
-    · intro f hf
-      simp only [mem_filter, mem_univ, true_and] at hf
-      rw [← hf.2]
-      exact Fin.cons_self_tail f
-    · intro g _
-      simp
-  · rw [Finset.card_eq_zero]
-    ext f
-    simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false, not_and]
-    intro hf h0
-    have e : f = Fin.cons v (Fin.tail f) := by
-      rw [← h0]
-      exact (Fin.cons_self_tail f).symm
-    rw [e, good_cons] at hf
-    exact hv hf.1
+  rw [card_filter, splitRows]
+  refine sum_congr rfl fun v _ => ?_
+  rw [card_filter]
+  by_cases h : v 0 ≠ v 1 <;> simp [good_cons, h]
 
-/-- The reachable states (r, d) with d in -2..2, indexed by r 0, r 1 and d + 2. -/
-def reach : Fin 3 → Fin 3 → Fin 5 → Bool :=
-  ![![![false, false, false, false, false], ![false, false, true, true, false], ![false, false, true, true, true]], ![![false, true, true, false, false], ![false, false, false, false, false], ![false, true, true, true, true]], ![![true, true, true, false, false], ![true, true, true, true, false], ![false, false, false, false, false]]]
+private abbrev Row := Fin 2 → Fin 3
+private abbrev Family := ℕ → Row → ℤ → ℤ
 
-/-- The index d + 2 of a difference d in -2..2. -/
-def dfin (d : ℤ) : Fin 5 := ⟨(d + 2).toNat % 5, Nat.mod_lt _ (by norm_num)⟩
+private def revRow (r : Row) : Row := ![r 1,r 0]
 
-/-- Reachability as a Boolean, for the kernel. -/
-def Rb (x y : Fin 3) (d : ℤ) : Bool := decide (-2 ≤ d ∧ d ≤ 2) && reach x y (dfin d)
+private def Follows (F : Family) : Prop :=
+  ∀ m r d, F (m+1) r d = ∑ w : Row, if step r w then F m w (d + dl w) else 0
 
-/-- Reachable states. -/
-def R (r : Fin 2 → Fin 3) (d : ℤ) : Prop := ∃ e : Fin 5, d = ((e : ℕ) : ℤ) - 2 ∧ reach (r 0) (r 1) e = true
+private def vanishes (F : Family) (p : ℕ) : Prop :=
+  ∀ m r d, r 0 ≠ r 1 → p ≤ rs r → F m r d = 0
 
-lemma Rb_spec (r : Fin 2 → Fin 3) (d : ℤ) (h : Rb (r 0) (r 1) d = true) : R r d := by
-  unfold Rb at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine ⟨dfin d, ?_, h3⟩
-  unfold dfin
-  simp only
+private def diffTwo (F : Family) : Family := fun m r d => F (m+2) r d - F m r d
+
+private lemma follows_diff {F : Family} (h : Follows F) : Follows (diffTwo F) := by
+  intro m r d
+  change F (m+2+1) r d - F (m+1) r d = _
+  rw [h, h m, ← Finset.sum_sub_distrib]
+  refine sum_congr rfl fun w _ => ?_
+  by_cases hw : step r w <;> simp [diffTwo, hw]
+
+/-- At the highest remaining row sum, the only possible contribution comes
+from swapping the two entries. In two rows both the row and the running
+difference return to their original values. -/
+private lemma lower {F : Family} {p : ℕ} (h : Follows F) (z : vanishes F (p+1)) :
+    vanishes (diffTwo F) p := by
+  have single (m : ℕ) (r : Row) (d : ℤ) (hr : r 0 ≠ r 1) (hp : p ≤ rs r) :
+      F (m+1) r d = F m (revRow r) (d + dl (revRow r)) := by
+    rw [h, sum_eq_single (revRow r)]
+    · rw [if_pos]
+      simp [step, okv, revRow, rs, hr, Ne.symm hr, Nat.add_comm]
+    · intro w _ hne
+      split_ifs with hw
+      · apply z _ _ _ hw.1
+        rcases hw with ⟨hw, h₁, h₂, h₃⟩
+        by_contra! hlt
+        apply hne
+        unfold rs at *
+        funext j
+        fin_cases j
+        · change w 0 = r 1
+          omega
+        · change w 1 = r 0
+          omega
+      · rfl
+    · simp
+  intro m r d hr hp
+  have hs : rs (revRow r) = rs r := by simp [rs, revRow, Nat.add_comm]
+  have hd : d + dl (revRow r) + dl r = d := by simp [dl, revRow]; ring
+  have he : revRow (revRow r) = r := by funext j; fin_cases j <;> rfl
+  unfold diffTwo
+  rw [single (m+1) r d hr hp, single m (revRow r) _ (Ne.symm hr) (hs.symm ▸ hp),
+    he, hd, sub_self]
+
+/-- The row sums are 1, 2, 3. Three two-step differences suffice for all
+integer column differences, without enumerating the reachable ones. -/
+lemma W_rec (n : ℕ) (r : Row) (d : ℤ) (hr : r 0 ≠ r 1) :
+    W (n+6) r d + 3 * W (n+2) r d = W n r d + 3 * W (n+4) r d := by
+  let F : Family := fun k s e => W k s e
+  have h : Follows F := by
+    intro m s e
+    dsimp [F]
+    rw [W_succ, Nat.cast_sum]
+    refine sum_congr rfl fun w _ => ?_
+    split <;> simp
+  have z : vanishes F 4 := by intro _ s _ hs hp; unfold rs at hp; omega
+  have u := lower (p := 3) h z
+  have v := lower (p := 2) (follows_diff h) u
+  have w := lower (p := 1) (follows_diff (follows_diff h)) v n r d hr (by unfold rs; omega)
+  norm_num [F,diffTwo,Nat.add_assoc] at w
   omega
-
-def tab1 : Fin 3 → Fin 3 → Fin 5 → ℕ :=
-  ![![![0, 0, 0, 0, 0], ![0, 0, 1, 2, 0], ![0, 0, 0, 1, 2]], ![![0, 2, 2, 0, 0], ![0, 0, 0, 0, 0], ![0, 0, 0, 1, 1]], ![![1, 2, 2, 0, 0], ![0, 1, 1, 1, 0], ![0, 0, 0, 0, 0]]]
-
-def tab2 : Fin 3 → Fin 3 → Fin 5 → ℕ :=
-  ![![![0, 0, 0, 0, 0], ![0, 0, 4, 5, 0], ![0, 0, 2, 3, 3]], ![![0, 2, 5, 0, 0], ![0, 0, 0, 0, 0], ![0, 0, 1, 1, 1]], ![![0, 1, 3, 0, 0], ![0, 0, 1, 1, 0], ![0, 0, 0, 0, 0]]]
-
-def tab3 : Fin 3 → Fin 3 → Fin 5 → ℕ :=
-  ![![![0, 0, 0, 0, 0], ![0, 0, 3, 7, 0], ![0, 0, 0, 2, 4]], ![![0, 7, 8, 0, 0], ![0, 0, 0, 0, 0], ![0, 0, 0, 1, 1]], ![![2, 4, 4, 0, 0], ![0, 1, 1, 1, 0], ![0, 0, 0, 0, 0]]]
-
-def tab4 : Fin 3 → Fin 3 → Fin 5 → ℕ :=
-  ![![![0, 0, 0, 0, 0], ![0, 0, 10, 13, 0], ![0, 0, 3, 5, 5]], ![![0, 5, 12, 0, 0], ![0, 0, 0, 0, 0], ![0, 0, 1, 1, 1]], ![![0, 2, 5, 0, 0], ![0, 0, 1, 1, 0], ![0, 0, 0, 0, 0]]]
-
-def tab5 : Fin 3 → Fin 3 → Fin 5 → ℕ :=
-  ![![![0, 0, 0, 0, 0], ![0, 0, 6, 15, 0], ![0, 0, 0, 3, 6]], ![![0, 15, 18, 0, 0], ![0, 0, 0, 0, 0], ![0, 0, 0, 1, 1]], ![![3, 6, 6, 0, 0], ![0, 1, 1, 1, 0], ![0, 0, 0, 0, 0]]]
-
-def T1 (x y : Fin 3) (d : ℤ) : ℕ := tab1 x y (dfin d)
-def T2 (x y : Fin 3) (d : ℤ) : ℕ := tab2 x y (dfin d)
-def T3 (x y : Fin 3) (d : ℤ) : ℕ := tab3 x y (dfin d)
-def T4 (x y : Fin 3) (d : ℤ) : ℕ := tab4 x y (dfin d)
-def T5 (x y : Fin 3) (d : ℤ) : ℕ := tab5 x y (dfin d)
-
-lemma sum_cons {j : ℕ} (G : (Fin (j + 1) → Fin 3) → ℕ) :
-    ∑ v, G v = ∑ x : Fin 3, ∑ w : Fin j → Fin 3, G (Fin.cons x w) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3) _ _ (fun p => rfl)).symm
-
-/-- The sum over Fin 3 written out, for cheap kernel evaluation. -/
-def sum3 (g : Fin 3 → ℕ) : ℕ := g 0 + g 1 + g 2
-
-lemma sum3_eq (g : Fin 3 → ℕ) : sum3 g = ∑ x, g x := by
-  unfold sum3
-  rw [Fin.sum_univ_three]
-
-/-- The sum over all rows of length j, entry by entry. -/
-def nest : (j : ℕ) → ((Fin j → Fin 3) → ℕ) → ℕ
-  | 0, F => F Fin.elim0
-  | j + 1, F => sum3 fun x => nest j (fun w => F (Fin.cons x w))
-
-lemma ssum_nest : ∀ (j : ℕ) (F : (Fin j → Fin 3) → ℕ), (∑ v, F v) = nest j F := by
-  intro j
-  induction j with
-  | zero =>
-    intro F
-    rw [Fintype.sum_unique]
-    exact congrArg F (Subsingleton.elim _ _)
-  | succ j ih =>
-    intro F
-    rw [sum_cons]
-    simp only [nest]
-    rw [sum3_eq]
-    exact Finset.sum_congr rfl (fun x _ => ih _)
-
-lemma vec_eta (r : Fin 2 → Fin 3) : r = ![r 0, r 1] := by
-  ext j
-  fin_cases j <;> rfl
-
-set_option maxHeartbeats 4000000 in
-/-- Every kernel computation in one theorem: the closure of the reachable states, the tables
-W(1), ..., W(5), and the base relation W(6) + 3 W(2) = W(0) + 3 W(4). -/
-lemma check_all : ∀ (x y : Fin 3) (e : Fin 5), reach x y e = true →
-    (nest 2 (fun w => if step ![x, y] w then (if Rb (w 0) (w 1) (((e : ℕ) : ℤ) - 2 + dl w) = true then 0 else 1) else 0) = 0) ∧
-    (nest 2 (fun w => if step ![x, y] w then (if 0 ≤ ((e : ℕ) : ℤ) - 2 + dl w then 1 else 0) else 0) = T1 x y (((e : ℕ) : ℤ) - 2)) ∧
-    (nest 2 (fun w => if step ![x, y] w then T1 (w 0) (w 1) (((e : ℕ) : ℤ) - 2 + dl w) else 0) = T2 x y (((e : ℕ) : ℤ) - 2)) ∧
-    (nest 2 (fun w => if step ![x, y] w then T2 (w 0) (w 1) (((e : ℕ) : ℤ) - 2 + dl w) else 0) = T3 x y (((e : ℕ) : ℤ) - 2)) ∧
-    (nest 2 (fun w => if step ![x, y] w then T3 (w 0) (w 1) (((e : ℕ) : ℤ) - 2 + dl w) else 0) = T4 x y (((e : ℕ) : ℤ) - 2)) ∧
-    (nest 2 (fun w => if step ![x, y] w then T4 (w 0) (w 1) (((e : ℕ) : ℤ) - 2 + dl w) else 0) = T5 x y (((e : ℕ) : ℤ) - 2)) ∧
-    (nest 2 (fun w => if step ![x, y] w then T5 (w 0) (w 1) (((e : ℕ) : ℤ) - 2 + dl w) else 0) + 3 * T2 x y (((e : ℕ) : ℤ) - 2) = (if 0 ≤ ((e : ℕ) : ℤ) - 2 then 1 else 0) + 3 * T4 x y (((e : ℕ) : ℤ) - 2)) := by
-  decide +kernel
-
-lemma R_nxt (r : Fin 2 → Fin 3) (d : ℤ) (w : Fin 2 → Fin 3) (hR : R r d) (hw : step r w) :
-    R w (d + dl w) := by
-  obtain ⟨e, rfl, he⟩ := hR
-  have h := (check_all (r 0) (r 1) e he).1
-  rw [← ssum_nest, ← vec_eta r] at h
-  have h' := (Finset.sum_eq_zero_iff.mp h) w (Finset.mem_univ w)
-  rw [if_pos hw] at h'
-  apply Rb_spec
-  by_contra hc
-  rw [if_neg hc] at h'
-  exact one_ne_zero h'
-
-lemma W_succ_R (m : ℕ) (r : Fin 2 → Fin 3) (d : ℤ) (F : (Fin 2 → Fin 3) → ℤ → ℕ)
-    (hF : ∀ w d', R w d' → W m w d' = F w d') (hR : R r d) :
-    W (m + 1) r d = nest 2 (fun w => if step r w then F w (d + dl w) else 0) := by
-  rw [W_succ, ← ssum_nest]
-  refine Finset.sum_congr rfl (fun w _ => ?_)
-  split_ifs with hw
-  · exact hF _ _ (R_nxt r d w hR hw)
-  · rfl
-
-lemma W1 (r : Fin 2 → Fin 3) (d : ℤ) (hR : R r d) : W 1 r d = T1 (r 0) (r 1) d := by
-  rw [W_succ_R 0 r d (fun w d' => if 0 ≤ d' then 1 else 0) (fun w d' _ => W_zero w d') hR]
-  obtain ⟨e, rfl, he⟩ := hR
-  rw [vec_eta r]
-  exact (check_all _ _ e he).2.1
-
-lemma W2 (r : Fin 2 → Fin 3) (d : ℤ) (hR : R r d) : W 2 r d = T2 (r 0) (r 1) d := by
-  rw [W_succ_R 1 r d (fun w d' => T1 (w 0) (w 1) d') W1 hR]
-  obtain ⟨e, rfl, he⟩ := hR
-  rw [vec_eta r]
-  exact (check_all _ _ e he).2.2.1
-
-lemma W3 (r : Fin 2 → Fin 3) (d : ℤ) (hR : R r d) : W 3 r d = T3 (r 0) (r 1) d := by
-  rw [W_succ_R 2 r d (fun w d' => T2 (w 0) (w 1) d') W2 hR]
-  obtain ⟨e, rfl, he⟩ := hR
-  rw [vec_eta r]
-  exact (check_all _ _ e he).2.2.2.1
-
-lemma W4 (r : Fin 2 → Fin 3) (d : ℤ) (hR : R r d) : W 4 r d = T4 (r 0) (r 1) d := by
-  rw [W_succ_R 3 r d (fun w d' => T3 (w 0) (w 1) d') W3 hR]
-  obtain ⟨e, rfl, he⟩ := hR
-  rw [vec_eta r]
-  exact (check_all _ _ e he).2.2.2.2.1
-
-lemma W5 (r : Fin 2 → Fin 3) (d : ℤ) (hR : R r d) : W 5 r d = T5 (r 0) (r 1) d := by
-  rw [W_succ_R 4 r d (fun w d' => T4 (w 0) (w 1) d') W4 hR]
-  obtain ⟨e, rfl, he⟩ := hR
-  rw [vec_eta r]
-  exact (check_all _ _ e he).2.2.2.2.2.1
-
-lemma W_rec (n : ℕ) (r : Fin 2 → Fin 3) (d : ℤ) (hR : R r d) :
-    W (n + 6) r d + 3 * W (n + 2) r d = W n r d + 3 * W (n + 4) r d := by
-  induction n generalizing r d with
-  | zero =>
-    rw [show (0 : ℕ) + 6 = 5 + 1 from rfl, W_succ_R 5 r d (fun w d' => T5 (w 0) (w 1) d') W5 hR,
-      show (0 : ℕ) + 2 = 2 from rfl, W2 r d hR, W_zero, show (0 : ℕ) + 4 = 4 from rfl, W4 r d hR]
-    obtain ⟨e, rfl, he⟩ := hR
-    rw [vec_eta r]
-    exact (check_all _ _ e he).2.2.2.2.2.2
-  | succ n ih =>
-    rw [W_succ (n + 6), W_succ (n + 2), W_succ n, W_succ (n + 4)]
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun w _ => ?_)
-    by_cases hw : step r w
-    · simp only [if_pos hw]
-      exact ih _ _ (R_nxt r d w hR hw)
-    · simp [hw]
-
-lemma start_Rb : ∀ x y : Fin 3, x ≠ y → Rb x y (dl ![x, y]) = true := by
-  decide
-
-lemma start_R (v : Fin 2 → Fin 3) (hv : v 0 ≠ v 1) : R v (dl v) := by
-  apply Rb_spec
-  have h := start_Rb (v 0) (v 1) hv
-  rwa [← vec_eta v] at h
 
 lemma a_rec (n : ℕ) : a (n + 6) + 3 * a (n + 2) = a n + 3 * a (n + 4) := by
   rw [a_eq, a_eq, a_eq, a_eq, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl (fun v _ => ?_)
   split_ifs with hv
-  · exact W_rec n v (dl v) (start_R v hv)
+  · exact W_rec n v (dl v) hv
   · rfl
 
-lemma a_0 : a 0 = 3 := by
-  rw [a_eq, show (∑ v : Fin 2 → Fin 3, if v 0 ≠ v 1 then W 0 v (dl v) else 0) =
-      ∑ v : Fin 2 → Fin 3, (if v 0 ≠ v 1 then (if 0 ≤ dl v then 1 else 0) else 0) from
-    Finset.sum_congr rfl (fun v _ => by
-      by_cases hv : v 0 ≠ v 1
-      · rw [if_pos hv, if_pos hv, W_zero]
-      · rw [if_neg hv, if_neg hv])]
-  decide +kernel
+/-- Evaluate just the initial six counts by the transfer on rows. -/
+private def shortCount : ℕ → Row → ℤ → ℕ
+  | 0, _, d => if 0 ≤ d then 1 else 0
+  | m+1, r, d => ∑ x : Fin 3, ∑ y : Fin 3,
+      if step r ![x,y] then shortCount m ![x,y] (d + dl ![x,y]) else 0
 
-lemma a_1 : a 1 = 9 := by
-  rw [a_eq, show (∑ v : Fin 2 → Fin 3, if v 0 ≠ v 1 then W 1 v (dl v) else 0) =
-      ∑ v : Fin 2 → Fin 3, (if v 0 ≠ v 1 then T1 (v 0) (v 1) (dl v) else 0) from
-    Finset.sum_congr rfl (fun v _ => by
-      by_cases hv : v 0 ≠ v 1
-      · rw [if_pos hv, if_pos hv, W1 v _ (start_R v hv)]
-      · rw [if_neg hv, if_neg hv])]
-  decide +kernel
+private lemma rows (f : Row → ℕ) :
+    ∑ r, f r = ∑ x : Fin 3, ∑ y : Fin 3, f ![x,y] := by
+  let e : Fin 3 × Fin 3 ≃ Row :=
+    ⟨fun p => ![p.1,p.2], fun r => (r 0,r 1), fun p => rfl,
+      fun r => by funext i; fin_cases i <;> rfl⟩
+  rw [← e.sum_comp f, Fintype.sum_prod_type]
+  rfl
 
-lemma a_2 : a 2 = 11 := by
-  rw [a_eq, show (∑ v : Fin 2 → Fin 3, if v 0 ≠ v 1 then W 2 v (dl v) else 0) =
-      ∑ v : Fin 2 → Fin 3, (if v 0 ≠ v 1 then T2 (v 0) (v 1) (dl v) else 0) from
-    Finset.sum_congr rfl (fun v _ => by
-      by_cases hv : v 0 ≠ v 1
-      · rw [if_pos hv, if_pos hv, W2 v _ (start_R v hv)]
-      · rw [if_neg hv, if_neg hv])]
-  decide +kernel
+private lemma evalCount (n : ℕ) : W n = shortCount n := by
+  induction n with
+  | zero => funext r d; exact W_zero r d
+  | succ n ih => funext r d; rw [W_succ, ih, rows, shortCount]
 
-lemma a_3 : a 3 = 22 := by
-  rw [a_eq, show (∑ v : Fin 2 → Fin 3, if v 0 ≠ v 1 then W 3 v (dl v) else 0) =
-      ∑ v : Fin 2 → Fin 3, (if v 0 ≠ v 1 then T3 (v 0) (v 1) (dl v) else 0) from
-    Finset.sum_congr rfl (fun v _ => by
-      by_cases hv : v 0 ≠ v 1
-      · rw [if_pos hv, if_pos hv, W3 v _ (start_R v hv)]
-      · rw [if_neg hv, if_neg hv])]
-  decide +kernel
+private lemma evalRow (n : ℕ) :
+    a n = ∑ x : Fin 3, ∑ y : Fin 3, if x ≠ y then shortCount n ![x,y] (dl ![x,y]) else 0 := by
+  rw [a_eq, evalCount, rows]
+  rfl
 
-lemma a_4 : a 4 = 24 := by
-  rw [a_eq, show (∑ v : Fin 2 → Fin 3, if v 0 ≠ v 1 then W 4 v (dl v) else 0) =
-      ∑ v : Fin 2 → Fin 3, (if v 0 ≠ v 1 then T4 (v 0) (v 1) (dl v) else 0) from
-    Finset.sum_congr rfl (fun v _ => by
-      by_cases hv : v 0 ≠ v 1
-      · rw [if_pos hv, if_pos hv, W4 v _ (start_R v hv)]
-      · rw [if_neg hv, if_neg hv])]
-  decide +kernel
-
-lemma a_5 : a 5 = 41 := by
-  rw [a_eq, show (∑ v : Fin 2 → Fin 3, if v 0 ≠ v 1 then W 5 v (dl v) else 0) =
-      ∑ v : Fin 2 → Fin 3, (if v 0 ≠ v 1 then T5 (v 0) (v 1) (dl v) else 0) from
-    Finset.sum_congr rfl (fun v _ => by
-      by_cases hv : v 0 ≠ v 1
-      · rw [if_pos hv, if_pos hv, W5 v _ (start_R v hv)]
-      · rw [if_neg hv, if_neg hv])]
-  decide +kernel
+lemma a_0 : a 0 = 3 := by rw [evalRow]; decide +kernel
+lemma a_1 : a 1 = 9 := by rw [evalRow]; decide +kernel
+lemma a_2 : a 2 = 11 := by rw [evalRow]; decide +kernel
+lemma a_3 : a 3 = 22 := by rw [evalRow]; decide +kernel
+lemma a_4 : a 4 = 24 := by rw [evalRow]; decide +kernel
+lemma a_5 : a 5 = 41 := by rw [evalRow]; decide +kernel
 
 lemma a_6 : a 6 = 42 := by
   have h := a_rec 0

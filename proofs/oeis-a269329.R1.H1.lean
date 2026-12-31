@@ -1,32 +1,20 @@
 import OMAReductions.R_oeis_a269329_R1
+import Mathlib
 -- Step oeis-a269329.R1.H1: hypothesis H1 of reduction oeis-a269329.R1
 -- Credit: @muhuuh
 
-/-!
-A finite check: for each `6 < n ≤ 300` explicit distinct primes with `n = p + q` (even `n`)
-or `n = 2p + q` (odd `n`); the other parity case is vacuous.
--/
--- Primality is certified by trial division up to the square root; the witnesses come from a kernel-checked search.
+def pr (x : ℕ) : Bool := Nat.ble 2 x && (List.range' 2 (x.sqrt - 1)).all fun m => Nat.blt 0 (x % m)
+theorem pr_prime (x : ℕ) (h : pr x = true) : x.Prime := by
+  simp only [pr, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, List.mem_range'_1, Nat.blt_eq] at h
+  exact Nat.prime_def_le_sqrt.2 ⟨h.1, fun m a b d => (h.2 m ⟨a, by omega⟩).ne' (Nat.mod_eq_zero_of_dvd d)⟩
 
-def Q (p : ℕ) : Prop := 1 < p ∧ p < 1000 ∧ ∀ d < 32, 1 < d → d * d ≤ p → p % d ≠ 0
 
-instance : DecidablePred Q := fun p =>
-  inferInstanceAs (Decidable (1 < p ∧ p < 1000 ∧ ∀ d < 32, 1 < d → d * d ≤ p → p % d ≠ 0))
 
-lemma P {p : ℕ} (h : Q p) : p.Prime := by
-  obtain ⟨h1, h2, h3⟩ := h
-  by_contra hn
-  have := Nat.minFac_sq_le_self (by omega) hn
-  have := (Nat.minFac_prime (by omega : p ≠ 1)).two_le
-  exact h3 _ (by nlinarith) this (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd p))
-
-theorem OMA.solution : OMA.R_oeis_a269329_R1.H1 := by
-  have h : ∀ n < 301, n % 2 = 0 → 6 < n → ∃ p < n, Q p ∧ Q (n - p) ∧ p ≠ n - p := by decide +kernel
-  have g : ∀ n < 301, n % 2 = 1 → 6 < n → ∃ p < n, Q p ∧ Q (n - 2 * p) ∧ p ≠ n - 2 * p := by
-    decide +kernel
-  intro n hn h6
-  refine ⟨fun he => ?_, fun ho => ?_⟩
-  · obtain ⟨p, hp, h1, h2, h3⟩ := h n (by omega) (Nat.even_iff.1 he) h6
-    exact ⟨p, n - p, P h1, P h2, h3, by omega⟩
-  · obtain ⟨p, hp, h1, h2, h3⟩ := g n (by omega) (Nat.odd_iff.1 ho) h6
-    exact ⟨p, n - 2 * p, P h1, P h2, h3, by have := h2.1; omega⟩
+theorem OMA.solution : OMA.R_oeis_a269329_R1.H1 := fun n h h1 => by
+  obtain ⟨p, -, a, b, c, d⟩ := ((by decide +kernel : ∀ n ≤ 300, n ≤ 6 ∨ ∃ p < 24, 2 * p < n ∧ pr p = true ∧
+    pr (n - (1 + n % 2) * p) = true ∧ n - (1 + n % 2) * p ≠ p) n h).resolve_left (by omega)
+  constructor <;> intro e
+  · rw [Nat.even_iff.1 e] at c d
+    exact ⟨p, _, pr_prime _ b, pr_prime _ c, by omega, by omega⟩
+  · rw [Nat.odd_iff.1 e] at c d
+    exact ⟨p, _, pr_prime _ b, pr_prime _ c, by omega, by omega⟩

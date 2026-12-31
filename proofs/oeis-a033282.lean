@@ -29,21 +29,14 @@ private lemma sum_count_eq_card (s : Multiset ℕ) :
       rw [her, Multiset.count_cons_self, Multiset.card_cons]
       have hsplit := Finset.add_sum_erase s.toFinset (fun y => s.count y) ham
       omega
-    · have ham : a ∉ s.toFinset := fun h => ha (Multiset.mem_toFinset.mp h)
-      rw [Multiset.toFinset_cons, Finset.sum_insert ham]
-      have her : ∑ y ∈ s.toFinset, (a ::ₘ s).count y = ∑ y ∈ s.toFinset, s.count y := by
-        refine Finset.sum_congr rfl fun y hy => ?_
-        have hne : y ≠ a := fun h => ha (h ▸ Multiset.mem_toFinset.mp hy)
-        exact Multiset.count_cons_of_ne hne s
-      rw [her, ih, Multiset.count_cons_self, Multiset.count_eq_zero.mpr ha, Multiset.card_cons]
-      omega
+    · simp
 
 private def multFact (s : Multiset ℕ) : ℕ :=
   ∏ y ∈ s.toFinset, (s.count y).factorial
 
 private lemma multFact_ne_zero (s : Multiset ℕ) : multFact s ≠ 0 := by
   unfold multFact
-  exact Finset.prod_ne_zero_iff.mpr fun y _ => Nat.factorial_ne_zero _
+  positivity
 
 private lemma multFact_eq_count_mul_erase (s : Multiset ℕ) {x : ℕ} (hx : x ∈ s) :
     multFact s = s.count x * multFact (s.erase x) := by
@@ -53,7 +46,7 @@ private lemma multFact_eq_count_mul_erase (s : Multiset ℕ) {x : ℕ} (hx : x �
     unfold multFact
     refine Finset.prod_subset hsub fun y _ hy => ?_
     have hnot : y ∉ s.erase x := fun h => hy (Multiset.mem_toFinset.mpr h)
-    rw [Multiset.count_eq_zero.mpr hnot, Nat.factorial_zero]
+    simp_all
   have hxm : x ∈ s.toFinset := Multiset.mem_toFinset.mpr hx
   have hs_split :
       multFact s = (s.count x).factorial * ∏ y ∈ s.toFinset.erase x, (s.count y).factorial := by
@@ -92,8 +85,7 @@ private lemma permsOf_ne_zero {s : Multiset ℕ} (hs : s ≠ 0) :
   rw [permsOf]
   split_ifs with h
   · exact absurd h hs
-  · ext l
-    simp only [Finset.mem_biUnion, Finset.mem_attach, true_and, Subtype.exists, exists_prop]
+  · aesop
 
 private lemma mem_permsOf (s : Multiset ℕ) (l : List ℕ) :
     l ∈ permsOf s ↔ (l : Multiset ℕ) = s := by
@@ -110,7 +102,7 @@ private lemma mem_permsOf (s : Multiset ℕ) (l : List ℕ) :
         have hlt : (s.erase x).card < m := hn ▸ card_erase_lt hx
         have hteq : (t : Multiset ℕ) = s.erase x := (ih _ hlt (s.erase x) t rfl).mp ht
         change x ::ₘ (t : Multiset ℕ) = s
-        rw [hteq, Multiset.cons_erase hx]
+        simp_all
       · intro h
         cases l with
         | nil =>
@@ -119,8 +111,7 @@ private lemma mem_permsOf (s : Multiset ℕ) (l : List ℕ) :
         | cons x t =>
           have hxt : x ::ₘ (t : Multiset ℕ) = s := h
           have hx : x ∈ s := hxt ▸ Multiset.mem_cons_self x _
-          have ht_eq : (t : Multiset ℕ) = s.erase x := by
-            rw [← hxt, Multiset.erase_cons_head]
+          have ht_eq : (t : Multiset ℕ) = s.erase x := by aesop
           have hlt : (s.erase x).card < m := hn ▸ card_erase_lt hx
           exact ⟨x, hx, t, (ih _ hlt (s.erase x) t rfl).mpr ht_eq, rfl⟩
 
@@ -159,10 +150,7 @@ private lemma card_permsOf_mul (s : Multiset ℕ) :
         have hxm : x ∈ s := Multiset.mem_toFinset.mp hx
         have hlt : (s.erase x).card < m := hn ▸ card_erase_lt hxm
         have hih := ih _ hlt (s.erase x) rfl
-        have hcard_er : (s.erase x).card = r := by
-          have h := congrArg Multiset.card (Multiset.cons_erase hxm)
-          rw [Multiset.card_cons] at h
-          omega
+        have hcard_er : (s.erase x).card = r := by aesop
         rw [hcard_er] at hih
         rw [multFact_eq_count_mul_erase s hxm]
         calc
@@ -213,13 +201,7 @@ private lemma mem_compList (n k : ℕ) (l : List ℕ) :
       simp only [compList, Finset.mem_union, Finset.mem_image]
       constructor
       · rintro (⟨t, ht, rfl⟩ | ⟨u, hu, rfl⟩)
-        · rcases (ih k t).mp ht with ⟨hlen, hpos, hsum⟩
-          refine ⟨by simp [hlen], ?_, by simp [hsum]; omega⟩
-          intro x hx
-          simp only [List.mem_cons] at hx
-          rcases hx with rfl | hx
-          · omega
-          · exact hpos x hx
+        · grind
         · rcases (ih (k + 1) u).mp hu with ⟨hlen, hpos, hsum⟩
           cases u with
           | nil => simp at hlen
@@ -237,20 +219,11 @@ private lemma mem_compList (n k : ℕ) (l : List ℕ) :
         | cons a t =>
           have ha : 1 ≤ a := hpos a (by simp)
           by_cases ha1 : a = 1
-          · subst ha1
-            left
-            refine ⟨t, (ih k t).mpr ⟨by simpa using hlen, fun x hx => hpos x (by simp [hx]), ?_⟩, rfl⟩
-            simp only [List.sum_cons] at hsum
-            omega
+          · grind
           · right
             refine ⟨(a - 1) :: t, (ih (k + 1) ((a - 1) :: t)).mpr ⟨by simpa using hlen, ?_, ?_⟩, ?_⟩
-            · intro x hx
-              simp only [List.mem_cons] at hx
-              rcases hx with rfl | hx
-              · omega
-              · exact hpos x (by simp [hx])
-            · simp only [List.sum_cons] at hsum ⊢
-              omega
+            · grind
+            · grind
             · simp only [incHead, List.cons.injEq, and_true]
               omega
 
@@ -317,7 +290,7 @@ private lemma card_compList_eq_sum_permsOf (n k : ℕ) :
       refine ⟨⟨(l : Multiset ℕ), ?_, by simpa using hsum⟩, by simpa using hlen, rfl⟩
       intro i hi
       have him : i ∈ l := Multiset.mem_coe.mp hi
-      exact Nat.pos_of_ne_zero (by have := hpos i him; omega)
+      grind
     · rintro ⟨p, hcard, heq⟩
       refine ⟨?_, ?_, ?_⟩
       · have h := congrArg Multiset.card heq
@@ -390,14 +363,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a033282.main := by
     show n' + 1 + 2 + k' - 1 = n' + k' + 2 by omega]
   have hk_cast : (k' : ℚ) + 1 = ((k' + 1 : ℕ) : ℚ) := by push_cast; ring
   rw [hk_cast]
-  calc
-    (-1 : ℚ) ^ (k' + 1) * (((n'.choose k' : ℚ) * ((n' + k' + 2).choose k' : ℚ)) /
-        ((k' + 1 : ℕ) : ℚ))
-      = (-1 : ℚ) ^ (k' + 1) * (n'.choose k' : ℚ) *
-          (((n' + k' + 2).choose k' : ℚ) / ((k' + 1 : ℕ) : ℚ)) := by ring
-    _ = (-1 : ℚ) ^ (k' + 1) * (n'.choose k' : ℚ) *
-          (((n' + k' + 2).factorial : ℚ) /
-            (((n' + 2).factorial : ℚ) * ((k' + 1).factorial : ℚ))) := by rw [hchoose_q]
-    _ = C * (n'.choose k' : ℚ) := by
-          dsimp only [C]
-          ring
+  grind

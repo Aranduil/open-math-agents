@@ -1,8 +1,8 @@
 import OMAStatements.S_oeis_a087208
 
-open OMA.S_oeis_a087208 in
+/-! Subtract the defining recurrence at consecutive indices. The two constant terms cancel.
+Based on the earlier proof in the Left to Solve repository. -/
+open OMA.S_oeis_a087208
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a087208.main := by
-  intro n hn
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  simp [a]
-  ring
+  rintro (_|_|_|n) h <;> simp_all [a] <;> ring

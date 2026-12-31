@@ -6,6 +6,10 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.List.OfFn
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.ReduceModChar
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 1000000 in
+section
 
 namespace A245211New
 
@@ -298,9 +302,7 @@ theorem allocate_prime_tokens {ι : Type*} [Fintype ι] [DecidableEq ι]
   | cons q L ih =>
       intro hL d hprod
       have hq : q.Prime := hL q (by simp)
-      have htailprime : ∀ t ∈ L, t.Prime := by
-        intro t ht
-        exact hL t (by simp [ht])
+      have htailprime : ∀ t ∈ L, t.Prime := by grind
       have hqdiv : q ∣ ∏ i, d i := by
         rw [hprod, List.prod_cons]
         exact dvd_mul_right q L.prod
@@ -309,8 +311,7 @@ theorem allocate_prime_tokens {ι : Type*} [Fintype ι] [DecidableEq ι]
       let rest : ι → ℕ := fun i => if a = i then c else d i
       have hpoint (i : ι) : d i = (if a = i then q else 1) * rest i := by
         by_cases hai : a = i
-        · subst i
-          simpa [rest] using hc
+        · grind
         · simp [rest, hai]
       have hsplit : (∏ i, d i) = q * ∏ i, rest i := by
         calc
@@ -394,8 +395,6 @@ namespace A245211New
 
 open Finset
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem exactSeed_relation (r : Nat) (p d : Nat → Nat)
     (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j) :
     ∀ k ≤ r, 2 ^ k * p k + exactSeed d k =
@@ -410,15 +409,11 @@ theorem exactSeed_relation (r : Nat) (p d : Nat → Nat)
             2 ^ k * (2 * p (k + 1) + 1) + d k * exactSeed d k := by
               simp only [exactSeed, pow_succ]
               ring
-        _ = d k * (2 ^ k * p k + exactSeed d k) := by
-              rw [hrec k (by omega)]
-              ring
+        _ = d k * (2 ^ k * p k + exactSeed d k) := by grind
         _ = (∏ j ∈ range (k + 1), d j) * p 0 := by
               rw [ih (by omega), prod_range_succ]
               ring
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem exactSeed_closed (r : Nat) (p d : Nat → Nat)
     (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
     (hclose : p r = p 0)
@@ -428,8 +423,6 @@ theorem exactSeed_closed (r : Nat) (p d : Nat → Nat)
   rw [hclose, hprod] at h
   nlinarith only [h]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem seedStep_correct (r q : Nat) (hq : 1 < q) (c d : Nat → Nat)
     (hc : ∀ j < r, c j % q = d j % q) :
     ∀ k ≤ r, seedStep q c k = (exactSeed d k % q, 2 ^ k % q) := by
@@ -444,29 +437,21 @@ theorem seedStep_correct (r q : Nat) (hq : 1 < q) (c d : Nat → Nat)
         rw [hc k (by omega)]
       · simp [pow_succ, Nat.mul_mod, Nat.mul_comm]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextResidue_correct (q d x y : Nat) (hq : 1 < q) (hodd : Odd q)
     (hrec : 2 * y + 1 = d * x) :
     nextResidue q (d % q) (x % q) = y % q := by
-  have hinv : 2 * ((q + 1) / 2) = q + 1 := by
-    obtain ⟨k, hk⟩ := hodd
-    omega
+  have hinv : 2 * ((q + 1) / 2) = q + 1 := by grind
   have hsum : d * x + (q - 1) = 2 * y + q := by omega
   calc
     nextResidue q (d % q) (x % q) =
         ((d * x + (q - 1)) * ((q + 1) / 2)) % q := by
           simp [nextResidue, Nat.add_mod, Nat.mul_mod]
     _ = ((2 * y + q) * ((q + 1) / 2)) % q := by rw [hsum]
-    _ = ((2 * ((q + 1) / 2)) * y + q * ((q + 1) / 2)) % q := by
-          congr 1
-          ring
+    _ = ((2 * ((q + 1) / 2)) * y + q * ((q + 1) / 2)) % q := by grind
     _ = y % q := by
           rw [hinv]
           simp [Nat.add_mul, Nat.add_mod, Nat.mul_mod]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem walkOK_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (p c d : Nat → Nat)
     (hc : ∀ j < r, c j % q = d j % q)
@@ -491,8 +476,6 @@ theorem walkOK_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
       simp only [hunit, Bool.true_and, hnext]
       exact ih (j + 1) (by omega)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem positionTest_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (spec : List (Nat × Nat)) (p d : Nat → Nat)
     (hc : ∀ j < r, coefficient q spec j % q = d j % q)
@@ -509,14 +492,10 @@ theorem positionTest_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
 def cyclicValue {r : Nat} (hr : 0 < r) (f : Fin r → Nat) (j : Nat) : Nat :=
   f ⟨j % r, Nat.mod_lt j hr⟩
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem cyclicValue_at {r : Nat} (hr : 0 < r) (f : Fin r → Nat) (i : Fin r) :
     cyclicValue hr f i.val = f i := by
   simp [cyclicValue, Nat.mod_eq_of_lt i.isLt]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem positionTest_of_cycle {r : Nat} (hr : 0 < r)
     (q : Nat) (hq : 1 < q) (hodd : Odd q)
     (spec : List (Nat × Nat)) (p d : Fin r → Nat)
@@ -695,8 +674,6 @@ abbrev test69 (q a b c d : Nat) : Bool :=
   positionTest 69 q
     [(3, 0), (3, a), (139, b), (2796203, c), (168749965921, d)]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private def classify69_3 :
     ∀ a c : Fin 69, test69_3 a.val c.val = true →
       (a.val = 0 ∧ c.val = 1) ∨
@@ -704,42 +681,30 @@ private def classify69_3 :
       (a.val = 68 ∧ c.val = 1) := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private def reject69_5_zero :
     ∀ b : Fin 69, test69_5 0 b.val 1 = true → False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private def classify69_5_one :
     ∀ b : Fin 69, test69_5 1 b.val 2 = true → b.val = 4 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private def classify69_5_last :
     ∀ b : Fin 69, test69_5 68 b.val 1 = true → b.val = 3 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private def reject69_one :
     ∀ d : Fin 69,
       test69 7 1 4 2 d.val = true →
       test69 11 1 4 2 d.val = true → False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private def reject69_last :
     ∀ d : Fin 69,
       test69 7 68 3 1 d.val = true →
       test69 11 68 3 1 d.val = true → False := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem exclude69 (a b c d : Fin 69)
     (h3 : test69_3 a.val c.val = true)
     (h5 : test69_5 a.val b.val c.val = true)
@@ -774,8 +739,6 @@ abbrev factors69 : List Nat := [3, 3, 139, 2796203, 168749965921]
 
 /- A short Lucas certificate avoids trial division of the 38-bit factor.
 Its predecessor is `2^5 * 3 * 5 * 23 * 15285323` and 17 is a witness. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem prime168749965921 : Nat.Prime 168749965921 := by
   apply lucas_primality 168749965921 (17 : ZMod 168749965921)
   · reduce_mod_char <;> norm_num
@@ -794,8 +757,6 @@ private theorem prime168749965921 : Nat.Prime 168749965921 := by
     rcases hcases with rfl | rfl | rfl | rfl | rfl <;>
       reduce_mod_char <;> decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem no_fixed_count69 {n : Nat} (hs : Squarefree n)
     (hr : n.primeFactors.card = 69) : OeisA245211.a n ≠ n := by
   intro ha
@@ -807,13 +768,11 @@ theorem no_fixed_count69 {n : Nat} (hs : Squarefree n)
     · norm_num
     · norm_num
     · exact prime168749965921
-  have hfactor : factors69.prod = 2 ^ 69 + 1 := by
-    norm_num [factors69]
+  have hfactor : factors69.prod = 2 ^ 69 + 1 := by grind
   obtain ⟨pos, p, hzero, hp, hrec⟩ :=
     squarefree_token_cycle hs ha hr (by decide)
       factors69 hprime hfactor (0 : Fin 5)
-  have hlarge (i : Fin 69) : 11 < p i := by
-    exact lt_trans (by norm_num : 11 < 2 ^ (69 - 1)) (hp i).2
+  have hlarge (i : Fin 69) : 11 < p i := by grind
   have hspec : tokenSpec factors69 pos =
       [(3, 0), (3, (pos 1).val), (139, (pos 2).val),
         (2796203, (pos 3).val), (168749965921, (pos 4).val)] := by
@@ -848,13 +807,9 @@ theorem no_fixed_count69 {n : Nat} (hs : Squarefree n)
     have hh := hprojected 5 (by decide) (by decide) (by decide)
     rw [hfiltered] at hh
     exact hh
-  · simpa only [test69, hspec] using
-      hfull 7 (by decide) (by decide) (by decide)
-  · simpa only [test69, hspec] using
-      hfull 11 (by decide) (by decide) (by decide)
+  · grind
+  · grind
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem squarefree_no_fixed_count69 :
     ∀ n : Nat, Squarefree n → n.primeFactors.card = 69 →
       OeisA245211.a n ≠ n := by

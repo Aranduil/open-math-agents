@@ -75,9 +75,7 @@ private theorem split_six {m : ℕ} (hm : 0 < m) (hc : Coprime 6 m) :
     · have e1 : f (1*q) = -(q:ℤ) := by
         rw [hval (i := 1) (by decide) hq, if_pos ⟨h₁,hu⟩]
         norm_num
-      have e2 : f (2*q) = -(2*(q:ℤ)) := by
-        rw [hval (i := 2) (by decide) hq, if_pos ⟨h₂,hu⟩]
-        norm_num
+      have e2 : f (2*q) = -(2*(q:ℤ)) := by grind
       rw [hsum,e1,e2,hval (i := 3) (by decide) hq, if_pos ⟨h₃,hu⟩,
         hval (i := 6) (by decide) hq]
       by_cases he : q = m
@@ -88,16 +86,9 @@ private theorem split_six {m : ℕ} (hm : 0 < m) (hc : Coprime 6 m) :
         rw [if_neg h₆, if_pos (show (3:ℕ) = 6 ∨ (3:ℕ) = 3 ∧ 3*q = 3*m from Or.inr ⟨rfl, by omega⟩)]
         push_cast
         ring
-      · have h₆ : 6*q < 6*m := by omega
-        have hne : ¬ ((3:ℕ) = 6 ∨ (3:ℕ) = 3 ∧ 3*q = 3*m) := by omega
-        have hpass : 6*q < 6*m ∧ Coprime q (m/q) := ⟨h₆,hu⟩
-        have hside : (6:ℕ) = 6 ∨ (6:ℕ) = 3 ∧ 6*q = 3*m := Or.inl rfl
-        rw [if_neg hne, if_pos hpass, if_pos hside]
-        push_cast
-        ring
+      · omega
     · rw [hsum]
-      have e {i : ℕ} (hi : i ∈ divisors 6) : f (i*q) = 0 := by
-        rw [hval hi hq, if_neg (fun h => hu h.2)]
+      have e {i : ℕ} (hi : i ∈ divisors 6) : f (i*q) = 0 := by grind
       rw [e (i := 1) (by decide), e (i := 2) (by decide),
         e (i := 3) (by decide), e (i := 6) (by decide)]
       rfl
@@ -111,10 +102,7 @@ private theorem split_six {m : ℕ} (hm : 0 < m) (hc : Coprime 6 m) :
     rw [sum_product, sum_comm]
     exact sum_eq_zero hrow
   let S := U.filter side
-  have hcomp : U \ S = U.filter (fun d => ¬ side d) := by
-    ext d
-    simp only [S,mem_filter,mem_sdiff]
-    tauto
+  have hcomp : U \ S = U.filter (fun d => ¬ side d) := by grind
   have hs : ∑ d ∈ U, g d = (∑ d ∈ S, (d:ℤ)) - ∑ d ∈ (U \ S), (d:ℤ) := by
     rw [hcomp]
     simp only [S,sum_filter,← sum_sub_distrib]

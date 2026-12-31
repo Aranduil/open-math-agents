@@ -133,7 +133,7 @@ lemma card_odd (n : ℕ) (p : Fin 4) : (odd n p).card = (S n).card := by
         omega
       · exact h1
     · have := sum_odd n p x (n - 3 * x.val)
-      simp only [apply_ite Fin.val, Fin.val_mk] at this ⊢
+      simp only [apply_ite Fin.val] at this ⊢
       rw [this]
       omega
     · rw [if_neg hi, if_pos trivial]
@@ -254,20 +254,14 @@ lemma a_formula (n : ℕ) (hn : 1 ≤ n) : a n + 3 * (if n % 4 = 0 then 1 else 0
   split_ifs at this ⊢ with h1 h2 h2 <;> omega
 
 lemma a_small : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 1 ∧ a 5 = 4 ∧ a 6 = 4 ∧ a 7 = 8 := by
-  have h1 := a_formula 1 (by norm_num)
-  have h2 := a_formula 2 (by norm_num)
-  have h3 := a_formula 3 (by norm_num)
-  have h4 := a_formula 4 (by norm_num)
-  have h5 := a_formula 5 (by norm_num)
-  have h6 := a_formula 6 (by norm_num)
-  have h7 := a_formula 7 (by norm_num)
-  rw [if_neg (show ¬ (1 % 4 = 0) by norm_num)] at h1
-  rw [if_neg (show ¬ (2 % 4 = 0) by norm_num)] at h2
-  rw [if_neg (show ¬ (3 % 4 = 0) by norm_num)] at h3
-  rw [if_pos (show 4 % 4 = 0 by norm_num)] at h4
-  rw [if_neg (show ¬ (5 % 4 = 0) by norm_num)] at h5
-  rw [if_neg (show ¬ (6 % 4 = 0) by norm_num)] at h6
-  rw [if_neg (show ¬ (7 % 4 = 0) by norm_num)] at h7
+  have h1 := a_formula 1 (by decide)
+  have h2 := a_formula 2 (by decide)
+  have h3 := a_formula 3 (by decide)
+  have h4 := a_formula 4 (by decide)
+  have h5 := a_formula 5 (by decide)
+  have h6 := a_formula 6 (by decide)
+  have h7 := a_formula 7 (by decide)
+  norm_num at *
   omega
 
 lemma ind_eq (m : ℕ) : (if m % 4 = 0 then 1 else 0) = 1 - min 1 (m % 4) := by
@@ -283,69 +277,19 @@ lemma a_rec (n : ℕ) : (a (n + 8) : ℤ) = a (n + 5) + a (n + 4) - a (n + 1) :=
     at h8
   rw [show (n + 4 - 1) / 3 = (n + 1 - 1) / 3 + 1 by omega] at h4
   rw [show (n + 5) % 4 = (n + 1) % 4 by omega] at h5
-  have : (a (n + 8) : ℤ) + a (n + 1) = a (n + 5) + a (n + 4) := by
-    have : a (n + 8) + a (n + 1) = a (n + 5) + a (n + 4) := by omega
-    exact_mod_cast this
-  linarith
-
-/-- The recurrence of the entry, for n > 10. -/
-theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 3) + a (n - 4) - a (n - 7) := by
-  intro n hn
-  obtain ⟨j, rfl⟩ : ∃ j, n = j + 11 := ⟨n - 11, by omega⟩
-  have h := a_rec (j + 3)
-  rw [show j + 3 + 8 = j + 11 by omega, show j + 3 + 5 = j + 8 by omega,
-    show j + 3 + 4 = j + 7 by omega, show j + 3 + 1 = j + 4 by omega] at h
-  rw [show j + 11 - 3 = j + 8 by omega, show j + 11 - 4 = j + 7 by omega,
-    show j + 11 - 7 = j + 4 by omega]
-  exact h
-
-/-- Barker's g.f. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-    ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2) * (1 + X + X ^ 2)) =
-      X ^ 4 * (1 + 4 * X + 4 * X ^ 2 + 7 * X ^ 3) := by
-  obtain ⟨v1, v2, v3, v4, v5, v6, v7⟩ := a_small
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2) * (1 + X + X ^ 2)) =
-      A - A * X ^ 3 - A * X ^ 4 + A * X ^ 7 := by
-    ring
-  have e2 : (X ^ 4 * (1 + 4 * X + 4 * X ^ 2 + 7 * X ^ 3) : ℚ⟦X⟧) =
-      X ^ 4 + X ^ 5 * C 4 + X ^ 6 * C 4 + X ^ 7 * C 7 := by
-    rw [show (C (4 : ℚ) : ℚ⟦X⟧) = 4 from map_ofNat C 4, show (C (7 : ℚ) : ℚ⟦X⟧) = 7 from map_ofNat C 7]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [v1]
-  · simp [v2]
-  · simp [v3]
-  · simp [v1, v4] <;> norm_num
-  · simp [v1, v2, v5] <;> norm_num
-  · simp [v2, v3, v6] <;> norm_num
-  · simp [v3, v4, v7] <;> norm_num
-  · have h := a_rec n
-    have hq : (a (n + 8) : ℚ) = a (n + 5) + a (n + 4) - a (n + 1) := by exact_mod_cast h
-    simp only [show ¬ (n + 8 = 0) by omega,
-      show 3 ≤ n + 8 by omega, show ¬ (n + 8 - 3 = 0) by omega, show n + 8 - 3 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 4 ≤ n + 8 by omega, show ¬ (n + 8 - 4 = 0) by omega, show n + 8 - 4 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 7 ≤ n + 8 by omega, show ¬ (n + 8 - 7 = 0) by omega, show n + 8 - 7 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 8 = 4) by omega, show ¬ (n + 8 = 5) by omega, show ¬ (n + 8 = 6) by omega,
-      show ¬ (n + 8 = 7) by omega, if_false, if_true]
-    linear_combination hq
-
-/-- Barker's conjectures: the g.f. and the recurrence. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2) * (1 + X + X ^ 2)) =
-        X ^ 4 * (1 + 4 * X + 4 * X ^ 2 + 7 * X ^ 3) ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 3) + a (n - 4) - a (n - 7) :=
-  ⟨gf, recur⟩
+  omega
 
 end OMA.S_oeis_a321774
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a321774.main :=
-  OMA.S_oeis_a321774.conjecture
+open PowerSeries OMA.S_oeis_a321774 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a321774.main := by
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|m) <;>
+      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,a_small] <;> try norm_num
+    have h := a_rec m
+    qify at h
+    linear_combination h
+  · intro n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 8 ≤ n by omega)
+    exact a_rec m

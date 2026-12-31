@@ -5,14 +5,12 @@ import OMAReductions.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1
 -- Proof: write both quotients as geometric sums. Since q = 1 mod p, the sum of q^i for i < p is
 -- p = 0 mod p, while the sum of p^i for i < q is 1 mod p. So the first cannot divide the second.
 
-
 open Finset
 
 theorem geom (m n : ℕ) (hm : 2 ≤ m) : (m ^ n - 1) / (m - 1) = ∑ i ∈ range n, m ^ i :=
   (Nat.geomSum_eq hm n).symm
 
-theorem key : ∀ (p q : ℕ), p.Prime → q.Prime → p < q → q % p = 1 →
-    ¬ (q ^ p - 1) / (q - 1) ∣ (p ^ q - 1) / (p - 1) := by
+theorem OMA.solution : OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1.H1 := by
   intro p q hp hq hpq hqp hdvd
   rw [geom q p hq.two_le, geom p q hp.two_le] at hdvd
   have hA : p ∣ ∑ i ∈ range p, q ^ i := by
@@ -33,8 +31,3 @@ theorem key : ∀ (p q : ℕ), p.Prime → q.Prime → p < q → q % p = 1 →
   have := (Nat.dvd_trans hA hdvd)
   rw [Nat.dvd_iff_mod_eq_zero, hB] at this
   exact one_ne_zero this
-
-
-theorem OMA.solution : OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1.H1 := by
-  exact key
-

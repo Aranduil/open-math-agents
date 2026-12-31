@@ -70,9 +70,7 @@ lemma fuss_mul (n : ℕ) : fuss n * (3 * n + 1) = (4 * n).choose n := by
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
     have h := Nat.choose_succ_right_eq (4 * (k + 1)) k
     rw [show 4 * (k + 1) - k = 3 * (k + 1) + 1 by omega] at h
-    have hc : Nat.Coprime (3 * (k + 1) + 1) (k + 1) := by
-      rw [Nat.coprime_mul_right_add_left]
-      exact Nat.coprime_one_left _
+    have hc : Nat.Coprime (3 * (k + 1) + 1) (k + 1) := by simp
     exact hc.dvd_of_dvd_mul_right ⟨_, by rw [h]; ring⟩
 
 lemma jac_eq (k : ℕ) : 3 * jac (2 * k) + 1 = 4 ^ k ∧ 3 * jac (2 * k + 1) = 2 * 4 ^ k + 1 := by
@@ -91,7 +89,7 @@ lemma two_pow_mod (e : ℕ) : 2 ^ e % 3 = if e % 2 = 0 then 1 else 2 := by
     rw [pow_succ, Nat.mul_mod, ih]
     rcases Nat.mod_two_eq_zero_or_one e with h | h
     · rw [if_pos h, if_neg (by omega)]
-    · rw [if_neg (by omega), if_pos (by omega)]
+    · grind
 
 end OMA.A113049
 
@@ -101,8 +99,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a113049.main := by
   have hf0 : fuss n ≠ 0 := fun h => by rw [h] at hn; omega
   have hv : padicValNat 2 (fuss n) = 1 := by
     obtain ⟨q, hq⟩ : ∃ q, fuss n = 2 * (2 * q + 1) := ⟨fuss n / 4, by omega⟩
-    rw [hq, padicValNat.mul (by norm_num) (by omega), padicValNat.self (by norm_num),
-      padicValNat.eq_zero_of_not_dvd (by omega)]
+    simp_all
   have h1 := congrArg (padicValNat 2) (fuss_mul n)
   rw [padicValNat.mul hf0 (by omega), hv] at h1
   have h2 := sub_one_mul_padicValNat_choose_eq_sub_sum_digits (p := 2) (k := n) (n := 4 * n) (by omega)
@@ -113,14 +110,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a113049.main := by
   obtain ⟨i, j, hij, e⟩ := shape (3 * n) (by omega)
   have m1 := two_pow_mod i
   have m2 := two_pow_mod j
-  have hi : i % 2 = 1 := by
-    by_contra h
-    rw [if_pos (by omega)] at m1
-    split_ifs at m2 <;> omega
-  have hj : j % 2 = 1 := by
-    by_contra h
-    rw [if_pos (by omega)] at m2
-    split_ifs at m1 <;> omega
+  have hi : i % 2 = 1 := by grind
+  have hj : j % 2 = 1 := by grind
   obtain ⟨J, rfl⟩ : ∃ J, j = 2 * J + 1 := ⟨j / 2, by omega⟩
   obtain ⟨I, rfl⟩ : ∃ I, i = 2 * I + 3 := ⟨(i - 3) / 2, by omega⟩
   refine ⟨I, J, by omega, ?_⟩

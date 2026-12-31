@@ -1,8 +1,6 @@
 import OMAReductions.R_PartitionParity_parkin_shanks_R2
 import Mathlib
 
-namespace PartitionParityR2H1
-
 open Filter
 
 private lemma hasDensity_half_of_int_core (S : Set ℕ)
@@ -41,11 +39,6 @@ private lemma hasDensity_half_of_int_core (S : Set ℕ)
     linarith
   linarith
 
-private theorem solve_H1 : OMA.R_PartitionParity_parkin_shanks_R2.H1 := by
+theorem OMA.solution : OMA.R_PartitionParity_parkin_shanks_R2.H1 := by
   rintro ⟨heven, hodd⟩
   exact ⟨hasDensity_half_of_int_core _ heven, hasDensity_half_of_int_core _ hodd⟩
-
-end PartitionParityR2H1
-
-theorem OMA.solution : OMA.R_PartitionParity_parkin_shanks_R2.H1 :=
-  PartitionParityR2H1.solve_H1

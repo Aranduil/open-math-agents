@@ -236,25 +236,18 @@ private theorem value (n : ℕ) : (a n : ℚ) = P n := by
 private theorem recurrence (n : ℕ) (hn : 8 ≤ n) :
     (a n : ℚ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
   obtain ⟨m,rfl⟩ : ∃ m, n=m+8 := ⟨n-8,by omega⟩
-  simp only [show m+8-1 = m+7 by omega,show m+8-2 = m+6 by omega,show m+8-3 = m+5 by omega,show m+8-4 = m+4 by omega,show m+8-5 = m+3 by omega,show m+8-6 = m+2 by omega,show m+8-7 = m+1 by omega,value,P,Q]
-  push_cast
+  simp [value, P, Q]
   ring
 
 private theorem generating :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 7 : PowerSeries ℚ) = X * (107 + 703 * X + 1243 * X ^ 2 + 432 * X ^ 3 + 41 * X ^ 4 - 7 * X ^ 5 + X ^ 6) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*(1-X)^7 = S - (7:ℕ) • (S*X^1) + (21:ℕ) • (S*X^2) - (35:ℕ) • (S*X^3) + (35:ℕ) • (S*X^4) - (21:ℕ) • (S*X^5) + (7:ℕ) • (S*X^6) - (S*X^7) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (X * (107 + 703 * X + 1243 * X ^ 2 + 432 * X ^ 3 + 41 * X ^ 4 - 7 * X ^ 5 + X ^ 6) : PowerSeries ℚ) = (107:ℕ) • X^1 + (703:ℕ) • X^2 + (1243:ℕ) • X^3 + (432:ℕ) • X^4 + (41:ℕ) • X^5 - (7:ℕ) • X^6 + X^7 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
-  ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
-  by_cases h : 8 ≤ n
-  · have recn := recurrence n h
-    simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
-    norm_num
-    linarith
-  · interval_cases n <;> norm_num [value,P,Q]
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  all_goals try solve | norm_num [value, P, Q]
+  have r := recurrence (k + 8) (by omega)
+  simp at r
+  linarith
 
 theorem result : type_of% @OMA.S_oeis_a250155.main := ⟨generating,recurrence⟩
 

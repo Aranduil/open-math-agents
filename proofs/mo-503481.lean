@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_503481
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.SetTheory.Cardinal.Order
+import Mathlib.SetTheory.Cardinal.Continuum
 
 /-!
 # Implicit definition over quantifier-free logic
@@ -15,163 +15,162 @@ fixed base by testing equality with individual families.
 
 namespace OMA.S_mo_503481
 
+open Bool renaming false → fB, true → tB
+open Option renaming none → oN, some → sO
+open OMA.S_mo_503481 renaming Quant → Qt
+open Function renaming Injective → injF
+open Sum renaming inl → sL, inr → sR, elim → sE
+open Subtype renaming ext → eqS
+open Iff renaming rfl → ii
+open Fin renaming cast → fC
+
+section
 abbrev Row (X : Type) := X → X → Prop
-abbrev Table (X : Type) := (Fin 5 → X) → Prop
+abbrev Tb (X : Type) := (Fin 5 → X) → Prop
 abbrev Bits := Set ℕ
-abbrev Families := Set Bits
+abbrev Fs := Set Bits
 
 variable {X : Type}
 
-def HasSize (U : X → Prop) (n : ℕ) : Prop :=
+def Sz (U : X → Prop) (n : ℕ) : Prop :=
   Nonempty ({x // U x} ≃ Fin n)
 
-def PairTest (P : ℕ → ℕ → Prop) (U V : X → Prop) : Prop :=
-  ∃ n m, HasSize U n ∧ HasSize V m ∧ P n m
+def PT (P : ℕ → ℕ → Prop) (U V : X → Prop) : Prop :=
+  ∃ n m, Sz U n ∧ Sz V m ∧ P n m
 
-def color (a b c : Bool) (v : Fin 5 → X) : Prop :=
-  (v 2 = v 0 ↔ a = true) ∧ (v 3 = v 0 ↔ b = true) ∧ (v 4 = v 0 ↔ c = true)
+def cl (a b c : Bool) (v : Fin 5 → X) : Prop :=
+  (v 2 = v 0 ↔ a = tB) ∧ (v 3 = v 0 ↔ b = tB) ∧ (v 4 = v 0 ↔ c = tB)
 
-def slot (a b c : Bool) (R : Table X) (x y : X) : Prop :=
-  ∃ v, v 0 = x ∧ v 1 = y ∧ color a b c v ∧ R v
+def sl (a b c : Bool) (R : Tb X) (x y : X) : Prop :=
+  ∃ v, v 0 = x ∧ v 1 = y ∧ cl a b c v ∧ R v
 
 def pack (A B : Row X) (U : X → Prop) (v : Fin 5 → X) : Prop :=
-  color false false true v ∨
-  (color false true false v ∧ A (v 0) (v 1)) ∨
-  (color false true true v ∧ B (v 0) (v 1)) ∨
-  (color true false false v ∧ U (v 0))
+  cl fB fB tB v ∨
+  (cl fB tB fB v ∧ A (v 0) (v 1)) ∨
+  (cl fB tB tB v ∧ B (v 0) (v 1)) ∨
+  (cl tB fB fB v ∧ U (v 0))
 
-def leftSlot := @slot X false true false
-def rightSlot := @slot X false true true
-def singleSlot (R : Table X) (x : X) := slot true false false R x x
+def ls := @sl X fB tB fB
+def rs := @sl X fB tB tB
+def ss (R : Tb X) (x : X) := sl tB fB fB R x x
 
-def mode (R : Table X) : Prop :=
-  (∀ x y, ¬slot false false false R x y) ∧ (∀ x y, slot false false true R x y)
+def mode (R : Tb X) : Prop :=
+  (∀ x y, ¬sl fB fB fB R x y) ∧ (∀ x y, sl fB fB tB R x y)
 
-def pairRun (P : ℕ → ℕ → Prop) (X : Type) (R : Table X) : Prop :=
+def Rn (P : ℕ → ℕ → Prop) (X : Type) (R : Tb X) : Prop :=
   Nonempty X ∧ ((∀ v, R v) ∨ (mode R ∧
-    PairTest P (fun x => leftSlot R x x) (fun x => rightSlot R x x)))
+    PT P (λ x ↦ ls R x x) (λ x ↦ rs R x x)))
+end
 
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
-
-def Valid {X : Type} (A B : Row X) : Prop :=
-  (∃ x, HasSize (A x) 0) ∧
-  (∀ x, ∃ y, PairTest (fun n m => m = n+1) (A x) (A y)) ∧
-  (∀ z x y, PairTest (fun n m => n=m) (A x) (A y) → (B z x ↔ B z y))
+def Vd {X : Type} (A B : Row X) : Prop :=
+  (∃ x, Sz (A x) 0) ∧
+  (∀ x, ∃ y, PT (λ n m ↦ m = n+1) (A x) (A y)) ∧
+  (∀ z x y, PT (λ n m ↦ n=m) (A x) (A y) → (B z x ↔ B z y))
 
 def code {X : Type} (A : Row X) (U : X → Prop) : Bits :=
-  {n | ∃ x, HasSize (A x) n ∧ U x}
+  {n | ∃ x, Sz (A x) n ∧ U x}
 
-def family {X : Type} (A B : Row X) : Families :=
-  Set.range (fun z => code A (B z))
+def fam {X : Type} (A B : Row X) : Fs :=
+  Set.range (λ z ↦ code A (B z))
 
-lemma size_unique {X : Type} {U : X → Prop} {n m : ℕ}
-    (h : HasSize U n) (k : HasSize U m) : n = m := by
-  obtain ⟨e⟩ := h
-  obtain ⟨f⟩ := k
+lemma su {X : Type} {U : X → Prop} {n m : ℕ}
+    (h : Sz U n) (k : Sz U m) : n = m := by
+  have ⟨e⟩ := h
+  have ⟨f⟩ := k
   simpa using Fintype.card_congr (e.symm.trans f)
 
-end OMA.S_mo_503481
+section
+abbrev Old (A : Qt → Prop) := ℕ → Option {q // A q}
+abbrev CS := (X : Type) → Tb X → Prop
+abbrev Cn := (X : Type) → (Tb X → Prop) → Prop
+abbrev Ts (I : Type) := (X : Type) → Val X → (Tb X → Prop) → (I → X) → Prop
 
-namespace OMA.S_mo_503481
+def As5 (q : Qt) {X : Type} (D : Tb X → Prop) : Prop :=
+  ∃ h : q.arity = 5, ∀ R : Tb X, q.run X (λ v ↦ R (v ∘ fC h.symm)) ↔ D R
 
-abbrev Old (A : Quant → Prop) := ℕ → Option {q // A q}
-abbrev ConditionSlot := (X : Type) → Table X → Prop
-abbrev Condition := (X : Type) → (Table X → Prop) → Prop
-abbrev Test (I : Type) := (X : Type) → Val X → (Table X → Prop) → (I → X) → Prop
+def Cyl : Cn :=
+  λ X D ↦ ∀ U : X → Prop, D (λ v ↦ U (v 0)) ↔ ∀ x, U x
 
-def As5 (q : Quant) {X : Type} (D : Table X → Prop) : Prop :=
-  ∃ h : q.arity = 5, ∀ R : Table X, q.run X (fun v => R (v ∘ Fin.cast h.symm)) ↔ D R
+def AQ : Cn := λ _ _ ↦ True
 
-def Cyl : Condition :=
-  fun X D => ∀ U : X → Prop, D (fun v => U (v 0)) ↔ ∀ x, U x
-
-def AnyQ : Condition := fun _ _ => True
-
-variable {A : Quant → Prop} {I J X : Type} {o : Old A} {H : Condition}
-  {f g : Test I}
+variable {A : Qt → Prop} {I J X : Type} {o : Old A} {H : Cn}
+  {f g : Ts I}
 
 /-- The semantic map of a finite formula, allowing any renaming of variables. -/
-def Formula (o : Old A) (H : Condition) (f : Test I) : Prop :=
+def Fm (o : Old A) (H : Cn) (f : Ts I) : Prop :=
   ∀ i : I → ℕ, ∃ p : Expr, ∀ (X : Type), Nonempty X → ∀ (M : Val X)
-    (Q : Quant) (D : Table X → Prop), As5 Q D → H X D → ∀ σ : ℕ → X,
+    (Q : Qt) (D : Tb X → Prop), As5 Q D → H X D → ∀ σ : ℕ → X,
     denote M Q o p σ ↔ f X M D (σ ∘ i)
 
-lemma Formula.eq (x y : I) : Formula o H (fun _ _ _ σ => σ x = σ y) :=
-  fun i => ⟨.eq (i x) (i y), fun _ _ _ _ _ _ _ _ => Iff.rfl⟩
+lemma Fm.eq (x y : I) : Fm o H (λ _ _ _ σ ↦ σ x = σ y) :=
+  λ i ↦ ⟨.eq (i x) (i y), λ _ _ _ _ _ _ _ _ ↦ ii⟩
 
-lemma Formula.rel (k id : ℕ) (v : Fin k → I) :
-    Formula o H (fun _ M _ σ => M.rel k id (σ ∘ v)) :=
-  fun i => ⟨.rel k id (i ∘ v), fun _ _ _ _ _ _ _ _ => Iff.rfl⟩
+lemma Fm.rel (k id : ℕ) (v : Fin k → I) :
+    Fm o H (λ _ M _ σ ↦ M.rel k id (σ ∘ v)) :=
+  λ i ↦ ⟨.rel k id (i ∘ v), λ _ _ _ _ _ _ _ _ ↦ ii⟩
 
-lemma Formula.neg (hf : Formula o H f) :
-    Formula o H (fun X M D σ => ¬f X M D σ) := by
-  intro i
-  obtain ⟨p, hp⟩ := hf i
-  exact ⟨.neg p, fun X h M Q D hq hh σ => not_congr (hp X h M Q D hq hh σ)⟩
+lemma Fm.neg (hf : Fm o H f) :
+    Fm o H (λ X M D σ ↦ ¬f X M D σ) := λ i ↦ by
+  have ⟨p, hp⟩ := hf i
+  exact ⟨.neg p, λ X h M Q D hq hh σ ↦ not_congr (hp X h M Q D hq hh σ)⟩
 
-lemma Formula.conj (hf : Formula o H f) (hg : Formula o H g) :
-    Formula o H (fun X M D σ => f X M D σ ∧ g X M D σ) := by
-  intro i
-  obtain ⟨p, hp⟩ := hf i
-  obtain ⟨q, hq⟩ := hg i
-  exact ⟨.conj p q, fun X h M Q D ha hh σ =>
+lemma Fm.conj (hf : Fm o H f) (hg : Fm o H g) :
+    Fm o H (λ X M D σ ↦ f X M D σ ∧ g X M D σ) := λ i ↦ by
+  have ⟨p, hp⟩ := hf i
+  have ⟨q, hq⟩ := hg i
+  exact ⟨.conj p q, λ X h M Q D ha hh σ ↦
     and_congr (hp X h M Q D ha hh σ) (hq X h M Q D ha hh σ)⟩
 
-lemma Formula.congr (hf : Formula o H f)
+lemma Fm.congr (hf : Fm o H f)
     (he : ∀ X, Nonempty X → ∀ M D, H X D → ∀ σ, f X M D σ ↔ g X M D σ) :
-    Formula o H g := by
-  intro i
-  obtain ⟨p, hp⟩ := hf i
-  exact ⟨p, fun X h M Q D ha hh σ => (hp X h M Q D ha hh σ).trans (he X h M D hh _)⟩
+    Fm o H g := λ i ↦ by
+  have ⟨p, hp⟩ := hf i
+  exact ⟨p, λ X h M Q D ha hh σ ↦ (hp X h M Q D ha hh σ).trans (he X h M D hh _)⟩
 
-lemma Formula.disj (hf : Formula o H f) (hg : Formula o H g) :
-    Formula o H (fun X M D σ => f X M D σ ∨ g X M D σ) :=
-  (hf.neg.conj hg.neg).neg.congr (fun _ _ _ _ _ _ => by rw [← not_or, not_not])
+lemma Fm.disj (hf : Fm o H f) (hg : Fm o H g) :
+    Fm o H (λ X M D σ ↦ f X M D σ ∨ g X M D σ) :=
+  (hf.neg.conj hg.neg).neg.congr (λ _ _ _ _ _ _ ↦ by rw [← not_or, not_not])
 
-lemma Formula.imp (hf : Formula o H f) (hg : Formula o H g) :
-    Formula o H (fun X M D σ => f X M D σ → g X M D σ) :=
-  (hf.conj hg.neg).neg.congr (fun _ _ _ _ _ _ => by simp)
+lemma Fm.imp (hf : Fm o H f) (hg : Fm o H g) :
+    Fm o H (λ X M D σ ↦ f X M D σ → g X M D σ) :=
+  (hf.conj hg.neg).neg.congr (λ _ _ _ _ _ _ ↦ by simp)
 
-lemma Formula.iff (hf : Formula o H f) (hg : Formula o H g) :
-    Formula o H (fun X M D σ => f X M D σ ↔ g X M D σ) :=
-  ((hf.imp hg).conj (hg.imp hf)).congr (fun _ _ _ _ _ _ => iff_iff_implies_and_implies.symm)
+lemma Fm.iff (hf : Fm o H f) (hg : Fm o H g) :
+    Fm o H (λ X M D σ ↦ f X M D σ ↔ g X M D σ) :=
+  ((hf.imp hg).conj (hg.imp hf)).congr (λ _ _ _ _ _ _ ↦ iff_iff_implies_and_implies.symm)
 
-lemma Formula.sub (hf : Formula o H f) (v : I → J) :
-    Formula o H (fun X M D σ => f X M D (σ ∘ v)) := fun i => hf (i ∘ v)
+lemma Fm.sub (hf : Fm o H f) (v : I → J) :
+    Fm o H (λ X M D σ ↦ f X M D (σ ∘ v)) := λ i ↦ hf (i ∘ v)
 
-lemma Formula.truth : Formula o H (I := I) (fun _ _ _ _ => True) := by
-  intro i
-  exact ⟨.eq 0 0, fun _ _ _ _ _ _ _ _ => iff_true_intro rfl⟩
+lemma Fm.truth : Fm o H (I := I) (λ _ _ _ _ ↦ True) :=
+  λ i ↦ ⟨.eq 0 0, λ _ _ _ _ _ _ _ _ ↦ iff_true_intro rfl⟩
 
-lemma Formula.finAll {n : ℕ} (f : Fin n → Test I) (hf : ∀ i, Formula o H (f i)) :
-    Formula o H (I := I) (fun X M D σ => ∀ i, f i X M D σ) := by
+lemma Fm.finAll {n : ℕ} (f : Fin n → Ts I) (hf : ∀ i, Fm o H (f i)) :
+    Fm o H (I := I) (λ X M D σ ↦ ∀ i, f i X M D σ) := by
   induction n with
-  | zero => exact Formula.truth.congr (fun _ _ _ _ _ _ => ⟨fun _ i => Fin.elim0 i, fun _ => trivial⟩)
+  | zero => exact Fm.truth.congr (λ _ _ _ _ _ _ ↦ ⟨λ _ i ↦ Fin.elim0 i, λ _ ↦ trivial⟩)
   | succ n ih =>
-    exact ((hf 0).conj (ih (fun i => f i.succ) (fun i => hf i.succ))).congr
-      (fun _ _ _ _ _ _ => by rw [Fin.forall_fin_succ])
+    exact ((hf 0).conj (ih (λ i ↦ f i.succ) (λ i ↦ hf i.succ))).congr
+      (λ _ _ _ _ _ _ ↦ by rw [Fin.forall_fin_succ])
 
-def ext5 (σ : I → X) (v : Fin 5 → X) : Fin 5 ⊕ I → X := Sum.elim v σ
+def ext5 (σ : I → X) (v : Fin 5 → X) : Fin 5 ⊕ I → X := sE v σ
 
 lemma bind5 (v : Fin 5 → X) (σ : ℕ → X) (i : I → ℕ) :
-    bindEnv v σ ∘ (Sum.elim Fin.val (fun x => i x + 5) : Fin 5 ⊕ I → ℕ) =
+    bindEnv v σ ∘ (sE Fin.val (λ x ↦ i x + 5) : Fin 5 ⊕ I → ℕ) =
       ext5 (σ ∘ i) v := by
   funext x
   cases x with
   | inl k => exact dif_pos k.isLt
   | inr j =>
     change bindEnv v σ (i j + 5) = σ (i j)
-    rw [bindEnv, dif_neg (Nat.not_lt.mpr (Nat.le_add_left _ _)), Nat.add_sub_cancel]
+    rw [bindEnv, dif_neg (Nat.not_lt.2 (Nat.le_add_left _ _)), Nat.add_sub_cancel]
 
-lemma Formula.query {f : Test (Fin 5 ⊕ I)} (hf : Formula o H f) :
-    Formula o H (I := I) (fun X M D σ => D (fun v => f X M D (ext5 σ v))) := by
-  intro i
-  obtain ⟨p, hp⟩ := hf (Sum.elim Fin.val (fun x => i x + 5))
+lemma Fm.query {f : Ts (Fin 5 ⊕ I)} (hf : Fm o H f) :
+    Fm o H (I := I) (λ X M D σ ↦ D (λ v ↦ f X M D (ext5 σ v))) := λ i ↦ by
+  have ⟨p, hp⟩ := hf (sE Fin.val (λ x ↦ i x + 5))
   refine ⟨.new p, ?_⟩
   intro X h M Q D ha hh σ
-  obtain ⟨e,he⟩ := ha
+  have ⟨e,he⟩ := ha
   simp only [denote]
   rw [← he]
   apply iff_of_eq
@@ -186,18 +185,17 @@ lemma Formula.query {f : Test (Fin 5 ⊕ I)} (hf : Formula o H f) :
     rw [bind5]
     rfl
 
-def HasOld (o : Old A) (id : ℕ) (F : ConditionSlot) : Prop :=
-  ∃ q, o id = some q ∧ ∀ X : Type, Nonempty X → As5 q.val (F X)
+def HO (o : Old A) (id : ℕ) (F : CS) : Prop :=
+  ∃ q, o id = sO q ∧ ∀ X : Type, Nonempty X → As5 q.val (F X)
 
-lemma Formula.oldQuery {f : Test (Fin 5 ⊕ I)} {id : ℕ} {F : ConditionSlot}
-    (hf : Formula o H f) (ho : HasOld o id F) :
-    Formula o H (I := I) (fun X M D σ => F X (fun v => f X M D (ext5 σ v))) := by
-  intro i
-  obtain ⟨p, hp⟩ := hf (Sum.elim Fin.val (fun x => i x + 5))
+lemma Fm.oldQuery {f : Ts (Fin 5 ⊕ I)} {id : ℕ} {F : CS}
+    (hf : Fm o H f) (ho : HO o id F) :
+    Fm o H (I := I) (λ X M D σ ↦ F X (λ v ↦ f X M D (ext5 σ v))) := λ i ↦ by
+  have ⟨p, hp⟩ := hf (sE Fin.val (λ x ↦ i x + 5))
   refine ⟨.old id p, ?_⟩
   intro X h M Q D ha hh σ
-  obtain ⟨⟨q,hq⟩, eq, hval⟩ := ho
-  obtain ⟨e, he⟩ := hval X h
+  have ⟨⟨q,hq⟩, eq, hval⟩ := ho
+  have ⟨e, he⟩ := hval X h
   rw [denote, eq]
   simp only [← he]
   apply iff_of_eq
@@ -212,20 +210,20 @@ lemma Formula.oldQuery {f : Test (Fin 5 ⊕ I)} {id : ℕ} {F : ConditionSlot}
     rw [bind5]
     rfl
 
-def CanAll (o : Old A) (H : Condition) : Prop :=
-  (∀ X D, H X D → Cyl X D) ∨ ∃ id, HasOld o id (fun _ R => ∀ v, R v)
+def CA (o : Old A) (H : Cn) : Prop :=
+  (∀ X D, H X D → Cyl X D) ∨ ∃ id, HO o id (λ _ R ↦ ∀ v, R v)
 
-lemma canCyl (o : Old A) : CanAll o Cyl := Or.inl (fun _ _ h => h)
+lemma canCyl (o : Old A) : CA o Cyl := Or.inl (λ _ _ h ↦ h)
 
 def ext1 (σ : I → X) (x : X) : Option I → X
-  | none => x
-  | some i => σ i
+  | oN => x
+  | sO i => σ i
 
-lemma Formula.all {f : Test (Option I)} (hf : Formula o H f) (hc : CanAll o H) :
-    Formula o H (I := I) (fun X M D σ => ∀ x, f X M D (ext1 σ x)) := by
-  let v : Option I → Fin 5 ⊕ I := fun i => match i with
-    | none => Sum.inl 0
-    | some j => Sum.inr j
+lemma Fm.all {f : Ts (Option I)} (hf : Fm o H f) (hc : CA o H) :
+    Fm o H (I := I) (λ X M D σ ↦ ∀ x, f X M D (ext1 σ x)) := by
+  let v : Option I → Fin 5 ⊕ I := λ i ↦ match i with
+    | oN => sL 0
+    | sO j => sR j
   have he {X} (σ : I → X) (a : Fin 5 → X) : ext5 σ a ∘ v = ext1 σ (a 0) := by
     funext i
     cases i <;> rfl
@@ -233,39 +231,45 @@ lemma Formula.all {f : Test (Option I)} (hf : Formula o H f) (hc : CanAll o H) :
   · apply ((hf.sub v).query).congr
     intro X h M D hd σ
     simp only [he]
-    exact hc X D hd (fun x => f X M D (ext1 σ x))
+    exact hc X D hd (λ x ↦ f X M D (ext1 σ x))
   · apply ((hf.sub v).oldQuery ho).congr
     intro X h M D hd σ
     simp only [he]
-    exact ⟨fun hv x => hv (fun _ => x), fun hx a => hx (a 0)⟩
+    exact ⟨λ hv x ↦ hv (λ _ ↦ x), λ hx a ↦ hx (a 0)⟩
 
-lemma Formula.ex {f : Test (Option I)} (hf : Formula o H f) (hc : CanAll o H) :
-    Formula o H (I := I) (fun X M D σ => ∃ x, f X M D (ext1 σ x)) :=
-  (hf.neg.all hc).neg.congr (fun _ _ _ _ _ _ => by simp)
+lemma Fm.ex {f : Ts (Option I)} (hf : Fm o H f) (hc : CA o H) :
+    Fm o H (I := I) (λ X M D σ ↦ ∃ x, f X M D (ext1 σ x)) :=
+  (hf.neg.all hc).neg.congr (λ _ _ _ _ _ _ ↦ by simp)
 
-lemma slot_eqv (e : X ≃ X) (a b c : Bool) (R : Table X) (x y : X) :
-    slot a b c (fun v => R (e ∘ v)) x y ↔ slot a b c R (e x) (e y) := by
+lemma se (e : X ≃ X) (a b c : Bool) (R : Tb X) (x y : X) :
+    sl a b c (λ v ↦ R (e ∘ v)) x y ↔ sl a b c R (e x) (e y) := by
   constructor
   · rintro ⟨v, rfl, rfl, hc, hr⟩
-    exact ⟨e ∘ v, rfl, rfl, by simpa [color] using hc, hr⟩
+    exact ⟨e ∘ v, rfl, rfl, by simpa [cl] using hc, hr⟩
   · rintro ⟨v, hx, hy, hc, hr⟩
     refine ⟨e.symm ∘ v, ?_, ?_, ?_, ?_⟩
     · simp [hx]
     · simp [hy]
-    · simpa [color] using hc
+    · simpa [cl] using hc
     · simpa [Function.comp_def] using hr
 
-end OMA.S_mo_503481
+lemma lpS (e : X ≃ X) (R : Tb X) : ls (λ v ↦ R (e ∘ v)) =
+      λ x y ↦ ls R (e x) (e y) :=
+    funext λ x ↦ funext λ y ↦ propext (se e _ _ _ R x y)
 
-namespace OMA.S_mo_503481
+lemma rpS (e : X ≃ X) (R : Tb X) : rs (λ v ↦ R (e ∘ v)) =
+      λ x y ↦ rs R (e x) (e y) :=
+    funext λ x ↦ funext λ y ↦ propext (se e _ _ _ R x y)
+end
 
-variable {A : Quant → Prop} {I : Type} {o : Old A} {H : Condition}
+section
+variable {A : Qt → Prop} {I : Type} {o : Old A} {H : Cn}
 
-lemma Formula.ex5 {f : Test (Fin 5 ⊕ I)} (hf : Formula o H f) (hc : CanAll o H) :
-    Formula o H (I := I) (fun X M D σ => ∃ v, f X M D (ext5 σ v)) := by
+lemma Fm.ex5 {f : Ts (Fin 5 ⊕ I)} (hf : Fm o H f) (hc : CA o H) :
+    Fm o H (I := I) (λ X M D σ ↦ ∃ v, f X M D (ext5 σ v)) := by
   let g : Fin 5 ⊕ I → Option (Option (Option (Option (Option I)))) :=
-    Sum.elim ![none, some none, some (some none), some (some (some none)),
-      some (some (some (some none)))] (fun i => some (some (some (some (some i)))))
+    sE ![oN, sO oN, sO (sO oN), sO (sO (sO oN)),
+      sO (sO (sO (sO oN)))] (λ i ↦ sO (sO (sO (sO (sO i)))))
   have e {X : Type} (σ : I → X) (a b c d e : X) :
       ext1 (ext1 (ext1 (ext1 (ext1 σ a) b) c) d) e ∘ g = ext5 σ ![e,d,c,b,a] := by
     funext i
@@ -285,197 +289,145 @@ lemma Formula.ex5 {f : Test (Fin 5 ⊕ I)} (hf : Formula o H f) (hc : CanAll o H
       fin_cases i <;> rfl
     rwa [eq]
 
-lemma color_form (a b c : Bool) (v : Fin 5 → I) :
-    Formula o H (fun _ _ _ σ => color a b c (σ ∘ v)) := by
-  have cst (t : Bool) : Formula o H (I := I) (fun _ _ _ _ => t = true) := by
+lemma cf (a b c : Bool) (v : Fin 5 → I) :
+    Fm o H (λ _ _ _ σ ↦ cl a b c (σ ∘ v)) := by
+  have cst (t : Bool) : Fm o H (I := I) (λ _ _ _ _ ↦ t = tB) := by
     cases t
-    · exact Formula.truth.neg.congr (fun _ _ _ _ _ _ => by simp)
-    · exact Formula.truth.congr (fun _ _ _ _ _ _ => by simp)
-  exact ((Formula.eq (v 2) (v 0)).iff (cst a)).conj
-    (((Formula.eq (v 3) (v 0)).iff (cst b)).conj
-      ((Formula.eq (v 4) (v 0)).iff (cst c)))
+    · exact Fm.truth.neg.congr (λ _ _ _ _ _ _ ↦ by simp)
+    · exact Fm.truth.congr (λ _ _ _ _ _ _ ↦ by simp)
+  exact ((Fm.eq (v 2) (v 0)).iff (cst a)).conj
+    (((Fm.eq (v 3) (v 0)).iff (cst b)).conj
+      ((Fm.eq (v 4) (v 0)).iff (cst c)))
 
-lemma slot_form (hc : CanAll o H) (a b c : Bool) (id : ℕ) (x y : I) :
-    Formula o H (fun _ M _ σ => slot a b c (M.rel 5 id) (σ x) (σ y)) := by
-  let p : Fin 5 → Fin 5 ⊕ I := Sum.inl
-  exact ((Formula.eq (p 0) (Sum.inr x)).conj
-    ((Formula.eq (p 1) (Sum.inr y)).conj
-      ((color_form a b c p).conj (Formula.rel 5 id p)))).ex5 hc
+lemma sf (hc : CA o H) (a b c : Bool) (id : ℕ) (x y : I) :
+    Fm o H (λ _ M _ σ ↦ sl a b c (M.rel 5 id) (σ x) (σ y)) := by
+  let p : Fin 5 → Fin 5 ⊕ I := sL
+  exact ((Fm.eq (p 0) (sR x)).conj
+    ((Fm.eq (p 1) (sR y)).conj
+      ((cf a b c p).conj (Fm.rel 5 id p)))).ex5 hc
 
 /-- A single expression suffices for all candidates satisfying a prior condition. -/
-lemma Formula.as_law {f : Test ℕ} (hf : Formula o H f) :
-    ∃ p : Law A, ∀ (Q : Quant) (D : ConditionSlot),
+lemma Fm.as_law {f : Ts ℕ} (hf : Fm o H f) :
+    ∃ p : Law A, ∀ (Q : Qt) (D : CS),
       (∀ X, Nonempty X → As5 Q (D X)) → (∀ X, Nonempty X → H X (D X)) →
       (taut p Q ↔ ∀ X, Nonempty X → ∀ M σ, f X M (D X) σ) := by
-  obtain ⟨p,hp⟩ := hf id
+  have ⟨p,hp⟩ := hf id
   refine ⟨(p,o), ?_⟩
-  intro Q D hD hH
-  exact forall_congr' fun X => forall_congr' fun hx =>
-    forall_congr' fun M => forall_congr' fun σ => hp X hx M Q _ (hD X hx) (hH X hx) σ
+  exact λ Q D hD hH ↦ forall_congr' λ X ↦ forall_congr' λ hx ↦
+    forall_congr' λ M ↦ forall_congr' λ σ ↦ hp X hx M Q _ (hD X hx) (hH X hx) σ
+end
 
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
-
-private abbrev Blank : Quant → Prop := fun _ => False
+abbrev Bk : Qt → Prop := λ _ ↦ False
 
 /-- A set of axioms witnessing uniqueness is recovered up to its consequences
 by asking which individual laws are tautologies. -/
-private theorem detected {A : Quant → Prop} {q q' : Quant} (h : Step A q)
+lemma detected {A : Qt → Prop} {q q' : Qt} (h : Step A q)
     (arity : q'.arity = q.arity)
     (more : ∀ p : Law A, taut p q → taut p q') : q = q' := by
-  obtain ⟨Φ,hΦ⟩ := h
-  have sat := (hΦ q rfl).mpr rfl
-  exact ((hΦ q' arity).mp (fun p hp => more p (sat p hp))).symm
+  have ⟨Φ,hΦ⟩ := h
+  have sat := (hΦ q rfl).2 rfl
+  exact ((hΦ q' arity).1 (λ p hp ↦ more p (sat p hp))).symm
 
-private theorem blank_count : Countable (Law Blank) := by
-  have only (x : Option {q // Blank q}) : x = none := by
-    cases x with
-    | none => rfl
-    | some q => exact False.elim q.property
-  have inj : Function.Injective (fun p : Law Blank => p.1) := by
-    rintro ⟨p,f⟩ ⟨q,g⟩ eq
-    exact Prod.ext eq (funext fun i => (only (f i)).trans (only (g i)).symm)
-  exact inj.countable
+lemma blank_count : Countable (Law Bk) := by
+  have : IsEmpty {q // Bk q} := ⟨λ q ↦ q.property⟩
+  unfold Law
+  infer_instance
 
-private theorem one_bound : ∃ f : {q // One q} → Set ℕ, Function.Injective f := by
-  have : Countable (Law Blank) := blank_count
-  obtain ⟨index,hindex⟩ := Countable.exists_injective_nat (ℕ ⊕ Law Blank)
-  let record : {q // One q} → Set (ℕ ⊕ Law Blank) := fun (q : {q // One q}) =>
-    (Sum.elim (fun n => q.val.arity = n) (fun p => taut p q.val) : Set (ℕ ⊕ Law Blank))
-  refine ⟨fun q => index '' record q, ?_⟩
+lemma one_bound : ∃ f : {q // One q} → Set ℕ, injF f := by
+  have : Countable (Law Bk) := blank_count
+  have ⟨index,hindex⟩ := Countable.exists_injective_nat (ℕ ⊕ Law Bk)
+  let record : {q // One q} → Set (ℕ ⊕ Law Bk) := λ (q : {q // One q}) =>
+    (sE (λ n ↦ q.val.arity = n) (λ p ↦ taut p q.val) : Set (ℕ ⊕ Law Bk))
+  refine ⟨λ q ↦ index '' record q, ?_⟩
   intro q r he
-  have ee := Set.image_injective.mpr hindex he
-  apply Subtype.ext
+  have ee := Set.image_injective.2 hindex he
+  apply eqS
   apply detected q.property
-  · change Sum.inl q.val.arity ∈ record r
+  · change sL q.val.arity ∈ record r
     rw [← ee]
     exact rfl
   · intro p hp
-    change Sum.inr p ∈ record r
+    change sR p ∈ record r
     rw [← ee]
     exact hp
 
-private abbrev Tests := (ℕ ⊕ Law Blank) ⊕ Law One
+abbrev Tests := (ℕ ⊕ Law Bk) ⊕ Law One
 
-private def recordBoth (q : Quant) : Set Tests :=
-  Sum.elim (Sum.elim (fun n => q.arity = n) (fun p => taut p q)) (fun p => taut p q)
+def rb (q : Qt) : Set Tests :=
+  sE (sE (λ n ↦ q.arity = n) (λ p ↦ taut p q)) (λ p ↦ taut p q)
 
-private theorem record_inj :
-    Function.Injective (fun q : {q // One q ∨ Two q} => recordBoth q.val) := by
-  intro q r eq
-  change recordBoth q.val = recordBoth r.val at eq
+lemma ri :
+    injF (λ q : {q // One q ∨ Two q} => rb q.val) := λ q r eq ↦ by
+  change rb q.val = rb r.val at eq
   have ar : r.val.arity = q.val.arity := by
-    change Sum.inl (Sum.inl q.val.arity) ∈ recordBoth r.val
+    change sL (sL q.val.arity) ∈ rb r.val
     rw [← eq]
     exact rfl
-  apply Subtype.ext
+  apply eqS
   rcases q.property with h | h
   · apply detected h ar
     intro p hp
-    change Sum.inl (Sum.inr p) ∈ recordBoth r.val
+    change sL (sR p) ∈ rb r.val
     rw [← eq]
     exact hp
   · apply detected h ar
     intro p hp
-    change Sum.inr p ∈ recordBoth r.val
+    change sR p ∈ rb r.val
     rw [← eq]
     exact hp
 
-/-- A present symbol is marked at none, and its code is read at
-the positions some n. This also distinguishes an empty code from
-an absent symbol. -/
-private def stamp (f : {q // One q} → Set ℕ) :
-    Option {q // One q} → Set (Option ℕ)
-  | none => ∅
-  | some a => fun t => match t with
-    | none => True
-    | some n => n ∈ f a
+open Cardinal in
+lemma upper : ∃ f : {q // One q ∨ Two q} → Set (Set ℕ), injF f := by
+  have : Countable (Law Bk) := blank_count
+  have ⟨f,hf⟩ := one_bound
+  have hq : #{q // One q} ≤ 𝔠 := by
+    simpa only [lift_uzero, mk_set_nat, lift_continuum] using lift_mk_le_lift_mk_of_injective hf
+  have ho : #(Option {q // One q}) ≤ 𝔠 := by
+    rw [mk_option]
+    exact (add_le_add hq one_le_aleph0).trans continuum_add_aleph0.le
+  have hl : #(Law One) ≤ 𝔠 := by
+    unfold Law
+    rw [mk_prod, lift_uzero, mk_arrow, lift_uzero, mk_nat, lift_aleph0]
+    exact (mul_le_mul' (lift_le_aleph0.2 mk_le_aleph0) (power_le_power_right ho)).trans
+      (by rw [continuum_power_aleph0, aleph0_mul_continuum])
+  have ht : #Tests ≤ 𝔠 := by
+    rw [Tests, mk_sum, lift_id, lift_id]
+    exact (add_le_add mk_le_aleph0 hl).trans aleph0_add_continuum.le
+  have ⟨i⟩ : Nonempty (Tests ↪ Set ℕ) :=
+    lift_mk_le'.mp (by simpa only [lift_uzero, mk_set_nat, lift_continuum] using ht)
+  exact ⟨_,(Set.image_injective.2 i.injective).comp ri⟩
 
-private theorem stamp_inj {f : {q // One q} → Set ℕ} (hf : Function.Injective f) :
-    Function.Injective (stamp f) := by
-  rintro (_|x) (_|y) he
-  · rfl
-  · exact False.elim (show none ∈ stamp f none from he.symm ▸ (show none ∈ stamp f (some y) from trivial))
-  · exact False.elim (show none ∈ stamp f none from he ▸ (show none ∈ stamp f (some x) from trivial))
-  · apply congrArg some
-    apply hf
-    ext n
-    change some n ∈ stamp f (some x) ↔ some n ∈ stamp f (some y)
-    rw [he]
+abbrev Base := ℕ × Bits
 
-private abbrev UpperBits := (ℕ ⊕ Law Blank) ⊕ (Expr ⊕ (ℕ × Option ℕ))
+def sizes : Row Base := λ x y ↦ y.1 < x.1 ∧ y.2 = ∅
 
-private def encodeTest (f : {q // One q} → Set ℕ) : Tests → Set UpperBits
-  | .inl z => {Sum.inl z}
-  | .inr p => Sum.elim (fun _ => False)
-      (Sum.elim (fun e => e = p.1) (fun s => s.2 ∈ stamp f (p.2 s.1)))
-
-private theorem encode_inj {f : {q // One q} → Set ℕ} (hf : Function.Injective f) :
-    Function.Injective (encodeTest f) := by
-  rintro (x|p) (y|q) he
-  · exact congrArg Sum.inl (Sum.inl.inj (Set.singleton_injective he))
-  · have h : Sum.inl x ∈ encodeTest f (.inr q) := by rw [← he];exact rfl
-    exact False.elim h
-  · have h : Sum.inl y ∈ encodeTest f (.inr p) := by rw [he];exact rfl
-    exact False.elim h
-  · apply congrArg Sum.inr
-    apply Prod.ext
-    · change Sum.inr (Sum.inl p.1) ∈ encodeTest f (.inr q)
-      rw [← he]
-      exact rfl
-    · funext i
-      apply stamp_inj hf
-      ext j
-      change Sum.inr (Sum.inr (i,j)) ∈ encodeTest f (.inr p) ↔
-        Sum.inr (Sum.inr (i,j)) ∈ encodeTest f (.inr q)
-      rw [he]
-
-theorem upper : ∃ f : {q // One q ∨ Two q} → Set (Set ℕ), Function.Injective f := by
-  have : Countable (Law Blank) := blank_count
-  obtain ⟨index,hindex⟩ := Countable.exists_injective_nat UpperBits
-  obtain ⟨f,hf⟩ := one_bound
-  have inj := (Set.image_injective.mpr hindex).comp (encode_inj hf)
-  exact ⟨_, (Set.image_injective.mpr inj).comp record_inj⟩
-
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
-
-private abbrev Base := ℕ × Bits
-
-private def sizes : Row Base := fun x y => y.1 < x.1 ∧ y.2 = ∅
-
-private theorem sizes_card (x : Base) : HasSize (sizes x) x.1 := by
-  refine ⟨⟨fun y => ⟨y.val.1,y.property.1⟩,
-    fun n => ⟨(n.val,∅),n.isLt,rfl⟩, ?_, ?_⟩⟩
-  · intro y
-    exact Subtype.ext (Prod.ext rfl y.property.2.symm)
+lemma sc (x : Base) : Sz (sizes x) x.1 := by
+  refine ⟨⟨λ y ↦ ⟨y.val.1,y.property.1⟩,
+    λ n ↦ ⟨(n.val,∅),n.isLt,rfl⟩, ?_, ?_⟩⟩
+  · exact λ y ↦ eqS (Prod.ext rfl y.property.2.symm)
   · intro n
     rfl
 
 /-- In the second coordinate of a point write its real, redirecting
 points outside the requested family to one fixed member. -/
-private theorem represent (S : Families) (h : S.Nonempty) :
-    ∃ B : Row Base, Valid sizes B ∧ family sizes B = S := by
+lemma represent (S : Fs) (h : S.Nonempty) :
+    ∃ B : Row Base, Vd sizes B ∧ fam sizes B = S := by
   classical
-  obtain ⟨s,hs⟩ := h
-  let value := fun z : Base => if z.2 ∈ S then z.2 else s
-  let B : Row Base := fun z x => x.1 ∈ value z
+  have ⟨s,hs⟩ := h
+  let value := λ z : Base => if z.2 ∈ S then z.2 else s
+  let B : Row Base := λ z x ↦ x.1 ∈ value z
   have encoded (z : Base) : code sizes (B z) = value z := by
     ext n
     constructor
     · rintro ⟨x,hx,hb⟩
-      rw [size_unique hx (sizes_card x)]
+      rw [su hx (sc x)]
       exact hb
-    · intro hn
-      exact ⟨(n,∅),sizes_card _,hn⟩
-  refine ⟨B,⟨⟨(0,∅),sizes_card _⟩,?_,?_⟩,?_⟩
-  · intro x
-    exact ⟨(x.1+1,∅),_,_,sizes_card x,sizes_card _,rfl⟩
+    · exact λ hn ↦ ⟨(n,∅),sc _,hn⟩
+  refine ⟨B,⟨⟨(0,∅),sc _⟩,?_,?_⟩,?_⟩
+  · exact λ x ↦ ⟨(x.1+1,∅),_,_,sc x,sc _,rfl⟩
   · rintro z x y ⟨n,m,hx,hy,eq⟩
     have e : x.1 = y.1 :=
-      (size_unique (sizes_card x) hx).trans (eq.trans (size_unique hy (sizes_card y)))
+      (su (sc x) hx).trans (eq.trans (su hy (sc y)))
     change x.1 ∈ value z ↔ y.1 ∈ value z
     rw [e]
   · ext t
@@ -487,228 +439,218 @@ private theorem represent (S : Families) (h : S.Nonempty) :
       split
       · assumption
       · exact hs
-    · intro ht
-      exact ⟨(0,t), by change code sizes (B (0,t)) = t; rw [encoded];exact if_pos ht⟩
+    · exact λ ht ↦ ⟨(0,t), by change code sizes (B (0,t)) = t; rw [encoded];exact if_pos ht⟩
 
 /-- Add a marker to every real, leaving the empty real available
 to guarantee that every encoded family is nonempty. -/
-private def marked (s : Bits) : Bits :=
+def marked (s : Bits) : Bits :=
   {n | n = 0 ∨ ∃ i ∈ s, i+1 = n}
 
-private def expand (S : Families) : Families := insert ∅ (marked '' S)
+def expand (S : Fs) : Fs := insert ∅ (marked '' S)
 
-private theorem expand_inj : Function.Injective expand := by
-  have mark_inj : Function.Injective marked := by
-    intro s t e
+lemma expand_inj : injF expand := by
+  have mark_inj : injF marked := λ s t e ↦ by
     ext n
     have h : n+1 ∈ marked s ↔ n+1 ∈ marked t := by rw [e]
     simpa [marked] using h
-  have occurs (s : Bits) (S : Families) : marked s ∈ expand S ↔ s ∈ S := by
+  have occurs (s : Bits) (S : Fs) : marked s ∈ expand S ↔ s ∈ S := by
     constructor
     · rintro (e|⟨t,ht,eq⟩)
       · have h : 0 ∈ marked s := Or.inl rfl
         rw [e] at h
         exact False.elim h
       · exact mark_inj eq ▸ ht
-    · exact fun hs => Or.inr ⟨s,hs,rfl⟩
+    · exact λ hs ↦ Or.inr ⟨s,hs,rfl⟩
   intro S T e
   ext s
   rw [← occurs s S,← occurs s T,e]
 
-theorem diagonal
-    (h : ∀ F : Set Families, ∃ q : Quant, Three q ∧ ∃ e : q.arity = 5,
-      ∀ X (A B : Row X), Valid A B →
-        (q.run X (fun v => pack A B (fun _ => False) (v ∘ Fin.cast e.symm)) ↔
-          family A B ∈ F)) :
-    ∃ q : Quant, Three q ∧ ¬ (One q ∨ Two q) := by
+lemma diagonal
+    (h : ∀ F : Set Fs, ∃ q : Qt, Three q ∧ ∃ e : q.arity = 5,
+      ∀ X (A B : Row X), Vd A B →
+        (q.run X (λ v ↦ pack A B (λ _ ↦ False) (v ∘ fC e.symm)) ↔
+          fam A B ∈ F)) :
+    ∃ q : Qt, Three q ∧ ¬ (One q ∨ Two q) := by
   classical
-  obtain ⟨f,hf⟩ := upper
+  have ⟨f,hf⟩ := upper
   let W := {q // One q ∨ Two q}
   have re (w : W) := represent (expand (f w)) ⟨∅,Set.mem_insert _ _⟩
   choose B good matchB using re
-  let accepts := fun w : W => ∃ e : w.val.arity = 5, w.val.run Base
-    (fun v => pack sizes (B w) (fun _ => False) (v ∘ Fin.cast e.symm))
-  let F : Set Families := {S | ∃ w : W, expand (f w) = S ∧ ¬ accepts w}
-  obtain ⟨q,hq,e,test⟩ := h F
-  refine ⟨q,hq,?_⟩
-  intro early
+  let ac := λ w : W => ∃ e : w.val.arity = 5, w.val.run Base
+    (λ v ↦ pack sizes (B w) (λ _ ↦ False) (v ∘ fC e.symm))
+  let F : Set Fs := {S | ∃ w : W, expand (f w) = S ∧ ¬ ac w}
+  have ⟨q,hq,e,test⟩ := h F
+  refine ⟨q,hq,λ early ↦ ?_⟩
   let w : W := ⟨q,early⟩
-  have ans : accepts w ↔ expand (f w) ∈ F := by
+  have ans : ac w ↔ expand (f w) ∈ F := by
     rw [← matchB w]
     have t := test Base sizes (B w) (good w)
-    exact ⟨fun ⟨_,hp⟩ => t.mp hp, fun hp => ⟨e,t.mpr hp⟩⟩
-  have neg : ¬accepts w := by
-    intro yes
-    obtain ⟨u,eq,no⟩ := ans.mp yes
+    exact ⟨λ ⟨_,hp⟩ ↦ t.1 hp, λ hp ↦ ⟨e,t.2 hp⟩⟩
+  have neg : ¬ac w := λ yes ↦ by
+    have ⟨u,eq,no⟩ := ans.1 yes
     exact no ((hf (expand_inj eq)).symm ▸ yes)
-  exact neg (ans.mpr ⟨w,rfl,neg⟩)
+  exact neg (ans.2 ⟨w,rfl,neg⟩)
 
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
+section
 variable {X : Type}
 
-private lemma color_exists [Nontrivial X] (x y : X) (a b c : Bool) :
-    ∃ v, v 0 = x ∧ v 1 = y ∧ color a b c v := by
-  obtain ⟨z,hz⟩ := exists_ne x
-  let t : Bool → X := fun i => if i then x else z
-  have bit (i : Bool) : t i = x ↔ i = true := by cases i <;> simp [t,hz]
+lemma exC [Nontrivial X] (x y : X) (a b c : Bool) :
+    ∃ v, v 0 = x ∧ v 1 = y ∧ cl a b c v := by
+  have ⟨z,hz⟩ := exists_ne x
+  let t : Bool → X := λ i ↦ if i then x else z
+  have bit (i : Bool) : t i = x ↔ i = tB := by cases i <;> simp [t,hz]
   exact ⟨![x,y,t a,t b,t c],rfl,rfl,bit a,bit b,bit c⟩
 
-private lemma unpack_slot [Nontrivial X] (A B : Row X) (U : X → Prop)
+lemma us [Nontrivial X] (A B : Row X) (U : X → Prop)
     (a b c : Bool) (x y : X) :
-    slot a b c (pack A B U) x y ↔
-      (a = false ∧ b = false ∧ c = true) ∨
-      ((a = false ∧ b = true ∧ c = false) ∧ A x y) ∨
-      ((a = false ∧ b = true ∧ c = true) ∧ B x y) ∨
-      ((a = true ∧ b = false ∧ c = false) ∧ U x) := by
-  have same (t u : Bool) : (t = true ↔ u = true) ↔ t = u := by
+    sl a b c (pack A B U) x y ↔
+      (a = fB ∧ b = fB ∧ c = tB) ∨
+      ((a = fB ∧ b = tB ∧ c = fB) ∧ A x y) ∨
+      ((a = fB ∧ b = tB ∧ c = tB) ∧ B x y) ∨
+      ((a = tB ∧ b = fB ∧ c = fB) ∧ U x) := by
+  have same (t u : Bool) : (t = tB ↔ u = tB) ↔ t = u := by
     cases t <;> cases u <;> simp
   constructor
   · rintro ⟨v,rfl,rfl,⟨h₁,h₂,h₃⟩,hp⟩
-    simpa only [pack,color,h₁,h₂,h₃,same,iff_true] using hp
+    simpa only [pack,cl,h₁,h₂,h₃,same,iff_true] using hp
   · intro h
-    obtain ⟨v,rfl,rfl,hc⟩ := color_exists x y a b c
-    exact ⟨v,rfl,rfl,hc,by simpa only [pack,color,hc.1,hc.2.1,hc.2.2,same,iff_true] using h⟩
+    obtain ⟨v,rfl,rfl,hc⟩ := exC x y a b c
+    exact ⟨v,rfl,rfl,hc,by simpa only [pack,cl,hc.1,hc.2.1,hc.2.2,same,iff_true] using h⟩
 
-lemma packLeft [Nontrivial X] (A B : Row X) (U : X → Prop) :
-    leftSlot (pack A B U) = A := by
+lemma pL [Nontrivial X] (A B : Row X) (U : X → Prop) :
+    ls (pack A B U) = A := by
   funext x y
-  simp [leftSlot,unpack_slot]
+  simp [ls,us]
 
-lemma packRight [Nontrivial X] (A B : Row X) (U : X → Prop) :
-    rightSlot (pack A B U) = B := by
+lemma pR [Nontrivial X] (A B : Row X) (U : X → Prop) :
+    rs (pack A B U) = B := by
   funext x y
-  simp [rightSlot,unpack_slot]
+  simp [rs,us]
 
-lemma packSingle [Nontrivial X] (A B : Row X) (U : X → Prop) :
-    singleSlot (pack A B U) = U := by
+lemma pS [Nontrivial X] (A B : Row X) (U : X → Prop) :
+    ss (pack A B U) = U := by
   funext x
-  simp [singleSlot,unpack_slot]
+  simp [ss,us]
 
-lemma packMode [Nontrivial X] (A B : Row X) (U : X → Prop) :
+lemma pM [Nontrivial X] (A B : Row X) (U : X → Prop) :
     mode (pack A B U) := by
-  simp [mode,unpack_slot]
+  simp [mode,us]
 
-lemma packPair [Nontrivial X] (P : ℕ → ℕ → Prop) (U V : X → Prop) :
-    pairRun P X (pack (fun x _ => U x) (fun x _ => V x) (fun _ => False)) ↔
-      PairTest P U V := by
-  let A : Row X := fun x _ => U x
-  let B : Row X := fun x _ => V x
-  have hm := packMode A B (fun _ => False)
-  unfold pairRun
-  rw [packLeft,packRight]
+lemma pP [Nontrivial X] (P : ℕ → ℕ → Prop) (U V : X → Prop) :
+    Rn P X (pack (λ x _ ↦ U x) (λ x _ ↦ V x) (λ _ ↦ False)) ↔
+      PT P U V := by
+  let A : Row X := λ x _ ↦ U x
+  let B : Row X := λ x _ ↦ V x
+  have hm := pM A B (λ _ ↦ False)
+  unfold Rn
+  rw [pL,pR]
   constructor
   · rintro ⟨_,hall|⟨_,h⟩⟩
-    · obtain ⟨x⟩ := ‹Nontrivial X›.to_nonempty
-      obtain ⟨v,h₀,h₁,hc⟩ := color_exists x x false false false
-      exact False.elim (hm.1 x x ⟨v,h₀,h₁,hc,hall v⟩)
+    · have ⟨x⟩ := ‹Nontrivial X›.to_nonempty
+      have ⟨v,h₀,h₁,hc⟩ := exC x x fB fB fB
+      exact (hm.1 x x ⟨v,h₀,h₁,hc,hall v⟩).elim
     · exact h
-  · intro h
-    exact ⟨inferInstance,Or.inr ⟨hm,h⟩⟩
+  · exact λ h ↦ ⟨inferInstance,Or.inr ⟨hm,h⟩⟩
 
-lemma size_perm (e : X ≃ X) (U : X → Prop) (n : ℕ) :
-    HasSize (fun x => U (e x)) n ↔ HasSize U n := by
-  let f : {x // U (e x)} ≃ {x // U x} := Equiv.subtypeEquiv e (fun _ => Iff.rfl)
-  exact ⟨fun ⟨h⟩ => ⟨f.symm.trans h⟩, fun ⟨h⟩ => ⟨f.trans h⟩⟩
+lemma szP (e : X ≃ X) (U : X → Prop) (n : ℕ) :
+    Sz (λ x ↦ U (e x)) n ↔ Sz U n := by
+  let f : {x // U (e x)} ≃ {x // U x} := Equiv.subtypeEquiv e (λ _ ↦ ii)
+  exact ⟨λ ⟨h⟩ ↦ ⟨f.symm.trans h⟩, λ ⟨h⟩ ↦ ⟨f.trans h⟩⟩
 
-lemma pair_perm (e : X ≃ X) (P : ℕ → ℕ → Prop) (U V : X → Prop) :
-    PairTest P (fun x => U (e x)) (fun x => V (e x)) ↔ PairTest P U V := by
-  simp only [PairTest,size_perm]
+lemma pperm (e : X ≃ X) (P : ℕ → ℕ → Prop) (U V : X → Prop) :
+    PT P (λ x ↦ U (e x)) (λ x ↦ V (e x)) ↔ PT P U V := by
+  simp only [PT,szP]
 
-private lemma pull_ex (e : X ≃ X) {P Q : X → Prop}
+lemma exP (e : X ≃ X) {P Q : X → Prop}
     (h : ∀ x, P x ↔ Q (e x)) : (∃ x, P x) ↔ ∃ x, Q x := by
   constructor
   · rintro ⟨x,hx⟩
-    exact ⟨_,(h x).mp hx⟩
+    exact ⟨_,(h x).1 hx⟩
   · rintro ⟨y,hy⟩
     obtain ⟨x,rfl⟩ := e.surjective y
-    exact ⟨_,(h x).mpr hy⟩
+    exact ⟨_,(h x).2 hy⟩
 
-private lemma pull_all (e : X ≃ X) {P Q : X → Prop}
+lemma allP (e : X ≃ X) {P Q : X → Prop}
     (h : ∀ x, P x ↔ Q (e x)) : (∀ x, P x) ↔ ∀ x, Q x := by
   constructor
   · intro hp y
     obtain ⟨x,rfl⟩ := e.surjective y
-    exact (h x).mp (hp x)
-  · exact fun hq x => (h x).mpr (hq _)
+    exact (h x).1 (hp x)
+  · exact λ hq x ↦ (h x).2 (hq _)
 
-lemma valid_perm (e : X ≃ X) (A B : Row X) :
-    Valid (fun x y => A (e x) (e y)) (fun x y => B (e x) (e y)) ↔ Valid A B := by
-  simp only [Valid,size_perm,pair_perm]
-  exact and_congr (pull_ex e fun _ => Iff.rfl)
-    (and_congr (pull_all e fun _ => pull_ex e fun _ => Iff.rfl)
-      (pull_all e fun _ => pull_all e fun _ => pull_all e fun _ => Iff.rfl))
+lemma vdP (e : X ≃ X) (A B : Row X) :
+    Vd (λ x y ↦ A (e x) (e y)) (λ x y ↦ B (e x) (e y)) ↔ Vd A B := by
+  simp only [Vd,szP,pperm]
+  exact and_congr (exP e λ _ ↦ ii)
+    (and_congr (allP e λ _ ↦ exP e λ _ ↦ ii)
+      (allP e λ _ ↦ allP e λ _ ↦ allP e λ _ ↦ ii))
 
-lemma code_perm (e : X ≃ X) (A : Row X) (U : X → Prop) :
-    code (fun x y => A (e x) (e y)) (fun x => U (e x)) = code A U := by
+lemma coP (e : X ≃ X) (A : Row X) (U : X → Prop) :
+    code (λ x y ↦ A (e x) (e y)) (λ x ↦ U (e x)) = code A U := by
   ext n
-  simp only [code,Set.mem_ofPred_eq,size_perm]
-  exact pull_ex e fun _ => Iff.rfl
+  simp only [code,Set.mem_ofPred_eq,szP]
+  exact exP e λ _ ↦ ii
 
-lemma family_perm (e : X ≃ X) (A B : Row X) :
-    family (fun x y => A (e x) (e y)) (fun x y => B (e x) (e y)) = family A B := by
+lemma fmP (e : X ≃ X) (A B : Row X) :
+    fam (λ x y ↦ A (e x) (e y)) (λ x y ↦ B (e x) (e y)) = fam A B := by
   ext s
-  simp only [family,Set.mem_range,code_perm]
-  exact pull_ex e fun _ => Iff.rfl
+  simp only [fam,Set.mem_range,coP]
+  exact exP e λ _ ↦ ii
+end
 
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
-namespace PairLaws
+section
+namespace PL
 
 variable {X : Type}
 
 /-- Exact cardinality, certified by finitely many arbitrary parameters. -/
-private def Enumerates {n : ℕ} (s : Fin n → X) (U : X → Prop) :=
+def Em {n : ℕ} (s : Fin n → X) (U : X → Prop) :=
   (∀ i j, s i = s j → i = j) ∧ ∀ x, U x ↔ ∃ i, s i = x
 
-private theorem enumerates_iff (U : X → Prop) (n : ℕ) :
-    (∃ s : Fin n → X, Enumerates s U) ↔ HasSize U n := by
+lemma ei (U : X → Prop) (n : ℕ) :
+    (∃ s : Fin n → X, Em s U) ↔ Sz U n := by
   constructor
   · rintro ⟨s,h,hs⟩
-    let f (i : Fin n) : Subtype U := ⟨s i,(hs _).mpr ⟨i,rfl⟩⟩
-    have inj : Function.Injective f := fun i j e => h i j (congrArg Subtype.val e)
-    have sur : Function.Surjective f := by
-      intro x
-      obtain ⟨i,hi⟩ := (hs x.val).mp x.property
-      exact ⟨i,Subtype.ext hi⟩
+    let f (i : Fin n) : Subtype U := ⟨s i,(hs _).2 ⟨i,rfl⟩⟩
+    have inj : injF f := λ i j e ↦ h i j (congrArg Subtype.val e)
+    have sur : Function.Surjective f := λ x ↦ by
+      have ⟨i,hi⟩ := (hs x.val).1 x.property
+      exact ⟨i,eqS hi⟩
     exact ⟨(Equiv.ofBijective f ⟨inj,sur⟩).symm⟩
   · rintro ⟨e⟩
-    refine ⟨fun i => (e.symm i).val, fun _ _ he => e.symm.injective (Subtype.ext he),
-      fun x => ⟨fun hx => ?_,?_⟩⟩
+    refine ⟨λ i ↦ (e.symm i).val, λ _ _ he ↦ e.symm.injective (eqS he),
+      λ x ↦ ⟨λ hx ↦ ?_,?_⟩⟩
     · exact ⟨e ⟨x,hx⟩,congrArg Subtype.val (e.symm_apply_apply _)⟩
     · rintro ⟨i,rfl⟩
       exact (e.symm i).property
 
-private theorem pairSizeUnique {n m : ℕ} {U : X → Prop} (h : HasSize U n)
-    (k : HasSize U m) : n = m := by
-  obtain ⟨e⟩ := h
-  obtain ⟨f⟩ := k
+lemma pu {n m : ℕ} {U : X → Prop} (h : Sz U n)
+    (k : Sz U m) : n = m := by
+  have ⟨e⟩ := h
+  have ⟨f⟩ := k
   simpa only [Fintype.card_fin] using Fintype.card_congr (e.symm.trans f)
 
 /-- A nonempty directed graph on a subset of U, with a source, no
 dead ends and indegree at most one, certifies infinitude. -/
-private def Endless (r : Row X) (U : X → Prop) :=
+def Ed (r : Row X) (U : X → Prop) :=
   (∀ x y, r x y → U x ∧ ∃ z, r y z) ∧
   (∀ x y z, r x z → r y z → x = y) ∧ (∃ x y, r x y ∧ ∀ z, ¬ r z x)
 
-private theorem endless_iff (U : X → Prop) :
-    (∃ r : Row X, Endless r U) ↔ ¬ ∃ n, HasSize U n := by
+lemma endless_iff (U : X → Prop) :
+    (∃ r : Row X, Ed r U) ↔ ¬ ∃ n, Sz U n := by
   constructor
   · rintro ⟨r,h,h1,x,y,hxy,h2⟩ ⟨n,⟨e⟩⟩
     let D := {a : X // ∃ b, r a b}
-    let g : D → Subtype U := fun a =>
-      ⟨a.val,by obtain ⟨b,hb⟩ := a.property; exact (h _ b hb).1⟩
-    have gi : Function.Injective g := fun _ _ eq => Subtype.ext (congrArg (fun v : Subtype U => v.val) eq)
+    let g : D → Subtype U := λ a ↦
+      ⟨a.val,by have ⟨b,hb⟩ := a.property; exact (h _ b hb).1⟩
+    have gi : injF g := λ _ _ eq ↦ eqS (congrArg (λ v : Subtype U => v.val) eq)
     let _ : Finite (Subtype U) := Finite.of_equiv _ e.symm
     let _ : Finite D := Finite.of_injective g gi
-    let f : D → D := fun a => ⟨a.property.choose,(h _ _ a.property.choose_spec).2⟩
+    let f : D → D := λ a ↦ ⟨a.property.choose,(h _ _ a.property.choose_spec).2⟩
     have edge (a : D) : r a.val (f a).val := a.property.choose_spec
-    have inj : Function.Injective f := by
-      intro a b he
-      exact Subtype.ext (h1 _ _ _ (edge a) (by rw [he]; exact edge b))
-    obtain ⟨a,ha⟩ := Finite.surjective_of_injective inj ⟨x,y,hxy⟩
+    have inj : injF f :=
+      λ a b he ↦ eqS (h1 _ _ _ (edge a) (by rw [he]; exact edge b))
+    have ⟨a,ha⟩ := Finite.surjective_of_injective inj ⟨x,y,hxy⟩
     have hr := edge a
     rw [ha] at hr
     exact h2 _ hr
@@ -720,8 +662,8 @@ private theorem endless_iff (U : X → Prop) :
       exact h ⟨_,⟨Fintype.equivFin (Subtype U)⟩⟩
     let e := Infinite.natEmbedding (Subtype U)
     let a (n : ℕ) := (e n).val
-    have inj : Function.Injective a := fun _ _ eq => e.injective (Subtype.ext eq)
-    refine ⟨fun x y => ∃ n : ℕ, a n = x ∧ a (n+1) = y,?_,?_,?_⟩
+    have inj : injF a := λ _ _ eq ↦ e.injective (eqS eq)
+    refine ⟨λ x y ↦ ∃ n : ℕ, a n = x ∧ a (n+1) = y,?_,?_,?_⟩
     · rintro x y ⟨n,rfl,rfl⟩
       exact ⟨(e n).property,_,n+1,rfl,rfl⟩
     · rintro x y z ⟨n,rfl,rfl⟩ ⟨m,rfl,eq⟩
@@ -730,73 +672,70 @@ private theorem endless_iff (U : X → Prop) :
       rintro z ⟨n,_,eq⟩
       exact Nat.succ_ne_zero n (inj eq)
 
-private theorem no_mode [Nonempty X] (U : X → Prop) :
-    ¬ mode (fun v => U (v 0)) := by
-  intro h
-  obtain ⟨x⟩ := ‹Nonempty X›
-  obtain ⟨v,_,_,col,yes⟩ := h.2 x x
+lemma nm [Nonempty X] (U : X → Prop) :
+    ¬ mode (λ v ↦ U (v 0)) := λ h ↦ by
+  have ⟨x⟩ := ‹Nonempty X›
+  have ⟨v,_,_,col,yes⟩ := h.2 x x
   let w (i : Fin 5) := if i = 0 then v 0 else v 2
-  have ne : v 2 ≠ v 0 := fun e => Bool.false_ne_true (col.1.mp e)
-  have c : color false false false w := by
-    simp [color,w,ne]
+  have ne : v 2 ≠ v 0 := λ e ↦ Bool.false_ne_true (col.1.1 e)
+  have c : cl fB fB fB w := by
+    simp [cl,w,ne]
   exact h.1 (w 0) (w 1) ⟨w,rfl,rfl,c,yes⟩
 
-private theorem pair_cyl (P : ℕ → ℕ → Prop) [Nonempty X] (U : X → Prop) :
-    pairRun P X (fun v => U (v 0)) ↔ ∀ x, U x := by
+lemma pc (P : ℕ → ℕ → Prop) [Nonempty X] (U : X → Prop) :
+    Rn P X (λ v ↦ U (v 0)) ↔ ∀ x, U x := by
   constructor
   · rintro ⟨_,h | h⟩
-    · exact fun x => h (fun _ => x)
-    · exact False.elim (no_mode U h.1)
-  · exact fun h => ⟨inferInstance,Or.inl fun v => h (v 0)⟩
+    · exact λ x ↦ h (λ _ ↦ x)
+    · exact (nm U h.1).elim
+  · exact λ h ↦ ⟨inferInstance,Or.inl λ v ↦ h (v 0)⟩
 
-private theorem pair_full [Nonempty X] (R : Table X) (h : mode R) : ¬ ∀ v, R v := by
-  intro all
-  obtain ⟨x⟩ := ‹Nonempty X›
-  obtain ⟨v,_,_,col,_⟩ := h.2 x x
+lemma pfull [Nonempty X] (R : Tb X) (h : mode R) : ¬ ∀ v, R v := λ all ↦ by
+  have ⟨x⟩ := ‹Nonempty X›
+  have ⟨v,_,_,col,_⟩ := h.2 x x
   let w (i : Fin 5) := if i = 0 then v 0 else v 2
-  have ne : v 2 ≠ v 0 := fun e => Bool.false_ne_true (col.1.mp e)
-  have c : color false false false w := by simp [color,w,ne]
+  have ne : v 2 ≠ v 0 := λ e ↦ Bool.false_ne_true (col.1.1 e)
+  have c : cl fB fB fB w := by simp [cl,w,ne]
   exact h.1 (w 0) (w 1) ⟨w,rfl,rfl,c,all w⟩
 
-private def plain : Old (fun _ => False) := fun _ => none
+def pl : Old (λ _ ↦ False) := λ _ ↦ oN
 
-private def TrueFor (T : ConditionSlot) (f : Test ℕ) : Prop :=
+def TF (T : CS) (f : Ts ℕ) : Prop :=
   ∀ X, Nonempty X → ∀ M σ, f X M (T X) σ
 
-private def Transfer (T D : ConditionSlot) (H : Condition) : Prop :=
-  ∀ {f : Test ℕ}, Formula plain H f → TrueFor T f → TrueFor D f
+def Tr (T D : CS) (H : Cn) : Prop :=
+  ∀ {f : Ts ℕ}, Fm pl H f → TF T f → TF D f
 
-private def AllCyl (T : ConditionSlot) : Prop := ∀ X, Nonempty X → Cyl X (T X)
+def AllCyl (T : CS) : Prop := ∀ X, Nonempty X → Cyl X (T X)
 
-private theorem defined_by (T : ConditionSlot)
+lemma db (T : CS)
     (empty : ∀ X, IsEmpty X → ∀ R, ¬ T X R)
-    (perm : ∀ X (e : X ≃ X) R, T X (fun a => R (e ∘ a)) ↔ T X R)
+    (perm : ∀ X (e : X ≃ X) R, T X (λ a ↦ R (e ∘ a)) ↔ T X R)
     (hc : AllCyl T)
-    (force : ∀ D : ConditionSlot, Transfer T D AnyQ →
-      (AllCyl D → Transfer T D Cyl) → ∀ X, Nonempty X → ∀ R, D X R ↔ T X R) :
-    ∃ q : Quant, One q ∧ ∃ h : q.arity = 5,
-      ∀ X (R : Table X), q.run X (fun v => R (v ∘ Fin.cast h.symm)) ↔ T X R := by
-  let Q : Quant := ⟨5,T,empty,perm⟩
-  refine ⟨Q,?_,rfl,fun _ _ => Iff.rfl⟩
+    (force : ∀ D : CS, Tr T D AQ →
+      (AllCyl D → Tr T D Cyl) → ∀ X, Nonempty X → ∀ R, D X R ↔ T X R) :
+    ∃ q : Qt, One q ∧ ∃ h : q.arity = 5,
+      ∀ X (R : Tb X), q.run X (λ v ↦ R (v ∘ fC h.symm)) ↔ T X R := by
+  let Q : Qt := ⟨5,T,empty,perm⟩
+  refine ⟨Q,?_,rfl,λ _ _ ↦ ii⟩
   refine ⟨{p | taut p Q},?_⟩
   rintro ⟨n,D,he,hp⟩ eq
   change n = 5 at eq
   subst n
   constructor
   · intro tr
-    have pass (H : Condition) (ht : ∀ X, Nonempty X → H X (T X))
-        (hd : ∀ X, Nonempty X → H X (D X)) : Transfer T D H := by
-      intro f hf htau
-      obtain ⟨p,hs⟩ := hf.as_law
-      have hq := (hs Q T (fun _ _ => ⟨rfl,fun _ => Iff.rfl⟩) ht).mpr htau
-      exact (hs ⟨5,D,he,hp⟩ D (fun _ _ => ⟨rfl,fun _ => Iff.rfl⟩) hd).mp (tr p hq)
+    have pass (H : Cn) (ht : ∀ X, Nonempty X → H X (T X))
+        (hd : ∀ X, Nonempty X → H X (D X)) : Tr T D H := λ {f} hf htau ↦ by
+      have ⟨p,hs⟩ := hf.as_law
+      have hq := (hs Q T (λ _ _ ↦ ⟨rfl,λ _ ↦ ii⟩) ht).2 htau
+      exact (hs ⟨5,D,he,hp⟩ D (λ _ _ ↦ ⟨rfl,λ _ ↦ ii⟩) hd).1 (tr p hq)
     have dd : D = T := by
       funext X R
       apply propext
       cases isEmpty_or_nonempty X with
       | inl h => exact iff_of_false (he X h R) (empty X h R)
       | inr h =>
-        exact force D (pass AnyQ (fun _ _ => trivial) (fun _ _ => trivial))
+        exact force D (pass AQ (λ _ _ ↦ trivial) (λ _ _ ↦ trivial))
           (pass Cyl hc) X h R
     subst D
     rfl
@@ -804,106 +743,104 @@ private theorem defined_by (T : ConditionSlot)
     rw [e]
     exact ht
 
-private def pairInput (R : Table X) (U : X → Prop) (r : Row X) (x : X) : Val X where
+def pairInput (R : Tb X) (U : X → Prop) (r : Row X) (x : X) : Val X where
   rel k _ v :=
-    if h : k = 5 then R (v ∘ Fin.cast h.symm)
-    else if h : k = 2 then r (v (Fin.cast h.symm 0)) (v (Fin.cast h.symm 1))
-    else if h : k = 1 then U (v (Fin.cast h.symm 0)) else False
+    if h : k = 5 then R (v ∘ fC h.symm)
+    else if h : k = 2 then r (v (fC h.symm 0)) (v (fC h.symm 1))
+    else if h : k = 1 then U (v (fC h.symm 0)) else False
   fn _ _ _ := x
 
-private def edge (M : Val X) (x y : X) := M.rel 2 0 ![x,y]
-private def un (M : Val X) (x : X) := M.rel 1 0 (fun _ => x)
+def edge (M : Val X) (x y : X) := M.rel 2 0 ![x,y]
+def un (M : Val X) (x : X) := M.rel 1 0 (λ _ ↦ x)
 
-private theorem forced_cyl {T D : ConditionSlot} (hc : AllCyl T)
-    (pass : Transfer T D AnyQ) : AllCyl D := by
-  have top : Formula plain AnyQ (I := ℕ) (fun _ _ d _ => d (fun _ => True)) :=
-    Formula.truth.query
-  have test : Formula plain AnyQ (I := ℕ)
-      (fun _ M d σ => d (fun v => un M (v 0)) → un M (σ 0)) :=
-    (Formula.rel 1 0 (fun _ => Sum.inl (0 : Fin 5))).query.imp
-      (Formula.rel 1 0 (fun _ => 0))
+lemma fcyl {T D : CS} (hc : AllCyl T)
+    (pass : Tr T D AQ) : AllCyl D := by
+  have top : Fm pl AQ (I := ℕ) (λ _ _ d _ ↦ d (λ _ ↦ True)) :=
+    Fm.truth.query
+  have test : Fm pl AQ (I := ℕ)
+      (λ _ M d σ ↦ d (λ v ↦ un M (v 0)) → un M (σ 0)) :=
+    (Fm.rel 1 0 (λ _ ↦ sL (0 : Fin 5))).query.imp
+      (Fm.rel 1 0 (λ _ ↦ 0))
   intro X h U
-  obtain ⟨x⟩ := h
-  let M := pairInput (fun _ => False) U (fun _ _ => False) x
+  have ⟨x⟩ := h
+  let M := pairInput (λ _ ↦ False) U (λ _ _ ↦ False) x
   constructor
-  · intro hu y
-    exact pass test (fun Y hy m _ ht => (hc Y hy (un m)).mp ht _) X ⟨x⟩ M (fun _ => y) hu
+  · exact λ hu y ↦ pass test (λ Y hy m _ ht ↦ (hc Y hy (un m)).1 ht _) X ⟨x⟩ M (λ _ ↦ y) hu
   · intro hall
-    have e : (fun v : Fin 5 → X => U (v 0)) = (fun _ => True) :=
-      funext fun v => propext (iff_true_intro (hall _))
+    have e : (λ v : Fin 5 → X => U (v 0)) = (λ _ ↦ True) :=
+      funext λ v ↦ propext (iff_true_intro (hall _))
     rw [e]
-    exact pass top (fun Y hy _ _ => (hc Y hy (fun _ => True)).mpr (fun _ => trivial))
-      X ⟨x⟩ M (fun _ => x)
+    exact pass top (λ Y hy _ _ ↦ (hc Y hy (λ _ ↦ True)).2 (λ _ ↦ trivial))
+      X ⟨x⟩ M (λ _ ↦ x)
 
-private theorem query {I : Type} {H : Condition} :
-    Formula plain H (I := I) (fun _ M d _ => d (M.rel 5 0)) :=
-  (Formula.rel 5 0 (fun i => Sum.inl i)).query
+lemma query {I : Type} {H : Cn} :
+    Fm pl H (I := I) (λ _ M d _ ↦ d (M.rel 5 0)) :=
+  (Fm.rel 5 0 (λ i ↦ sL i)).query
 
-private theorem full_form {I : Type} :
-    Formula plain Cyl (I := I) (fun _ M _ _ => ∀ v, M.rel 5 0 v) := by
-  apply ((Formula.rel 5 0 (fun i => Sum.inl i)).neg.ex5 (canCyl plain)).neg.congr
-  intro X h M D hc σ
-  exact not_exists_not
+lemma ff {I : Type} :
+    Fm pl Cyl (I := I) (λ _ M _ _ ↦ ∀ v, M.rel 5 0 v) := by
+  apply ((Fm.rel 5 0 (λ i ↦ sL i)).neg.ex5 (canCyl pl)).neg.congr
+  exact λ X h M D hc σ ↦ not_exists_not
 
-private theorem mode_form {I : Type} :
-    Formula plain Cyl (I := I) (fun _ M _ _ => mode (M.rel 5 0)) := by
-  let hc := canCyl plain
-  let x : Option (Option I) := some none
-  let y : Option (Option I) := none
-  exact (((slot_form hc false false false 0 x y).neg.all hc).all hc).conj
-    (((slot_form hc false false true 0 x y).all hc).all hc)
+lemma mF {I : Type} :
+    Fm pl Cyl (I := I) (λ _ M _ _ ↦ mode (M.rel 5 0)) := by
+  let hc := canCyl pl
+  let x : Option (Option I) := sO oN
+  let y : Option (Option I) := oN
+  exact (((sf hc fB fB fB 0 x y).neg.all hc).all hc).conj
+    (((sf hc fB fB tB 0 x y).all hc).all hc)
 
-private theorem pairRun_perm (P : ℕ → ℕ → Prop) (X : Type) (e : X ≃ X) (R : Table X) :
-    pairRun P X (fun v => R (e ∘ v)) ↔ pairRun P X R := by
+lemma pp (P : ℕ → ℕ → Prop) (X : Type) (e : X ≃ X) (R : Tb X) :
+    Rn P X (λ v ↦ R (e ∘ v)) ↔ Rn P X R := by
   have h (a b c : Bool) (n : ℕ) :
-      HasSize (fun x => slot a b c (fun v => R (e ∘ v)) x x) n ↔
-      HasSize (fun x => slot a b c R x x) n := by
-    let j : {x // slot a b c (fun v => R (e ∘ v)) x x} ≃ {x // slot a b c R x x} :=
-      Equiv.subtypeEquiv e (fun x => slot_eqv e a b c R x x)
-    exact ⟨fun ⟨f⟩ => ⟨j.symm.trans f⟩,fun ⟨f⟩ => ⟨j.trans f⟩⟩
+      Sz (λ x ↦ sl a b c (λ v ↦ R (e ∘ v)) x x) n ↔
+      Sz (λ x ↦ sl a b c R x x) n := by
+    let j : {x // sl a b c (λ v ↦ R (e ∘ v)) x x} ≃ {x // sl a b c R x x} :=
+      Equiv.subtypeEquiv e (λ x ↦ se e a b c R x x)
+    exact ⟨λ ⟨f⟩ ↦ ⟨j.symm.trans f⟩,λ ⟨f⟩ ↦ ⟨j.trans f⟩⟩
   have all : (∀ v, R (e ∘ v)) ↔ ∀ v, R v := by
     constructor
     · intro h v
       simpa [Function.comp_def] using h (e.symm ∘ v)
-    · exact fun h v => h _
+    · exact λ h v ↦ h _
   have sur (f : Row X) : (∀ x y, f (e x) (e y)) ↔ ∀ x y, f x y := by
     constructor
     · intro h x y
       simpa using h (e.symm x) (e.symm y)
-    · exact fun h _ _ => h _ _
-  have md : mode (fun v => R (e ∘ v)) ↔ mode R := by
+    · exact λ h _ _ ↦ h _ _
+  have md : mode (λ v ↦ R (e ∘ v)) ↔ mode R := by
     unfold mode
-    simp only [slot_eqv]
-    exact and_congr (sur (fun x y => ¬ slot false false false R x y))
-      (sur (slot false false true R))
-  simp only [pairRun,PairTest,leftSlot,rightSlot,h,all,md]
+    simp only [se]
+    exact and_congr (sur (λ x y ↦ ¬ sl fB fB fB R x y))
+      (sur (sl fB fB tB R))
+  simp only [Rn,PT,ls,rs,h,all,md]
 
-private theorem const_form {I : Type} (p : Prop) :
-    Formula plain Cyl (I := I) (fun _ _ _ _ => p) := by
+lemma cF {I : Type} (p : Prop) :
+    Fm pl Cyl (I := I) (λ _ _ _ _ ↦ p) := by
   by_cases hp : p
-  · exact Formula.truth.congr (fun _ _ _ _ _ _ => by simp [hp])
-  · exact Formula.truth.neg.congr (fun _ _ _ _ _ _ => by simp [hp])
+  · exact Fm.truth.congr (λ _ _ _ _ _ _ ↦ by simp [hp])
+  · exact Fm.truth.neg.congr (λ _ _ _ _ _ _ ↦ by simp [hp])
 
-private theorem enumerates_form {n : ℕ} (s : Fin n → ℕ) (c : Bool) :
-    Formula plain Cyl (I := ℕ) (fun _ M _ σ =>
-      Enumerates (σ ∘ s) (fun x => slot false true c (M.rel 5 0) x x)) := by
-  have inj : Formula plain Cyl (I := ℕ)
-      (fun _ _ _ σ => ∀ i j, σ (s i) = σ (s j) → i = j) :=
-    Formula.finAll (fun i _ _ _ σ => ∀ j, σ (s i) = σ (s j) → i = j)
-      (fun i => Formula.finAll (fun j _ _ _ σ => σ (s i) = σ (s j) → i = j)
-        (fun j => (Formula.eq (s i) (s j)).imp (const_form (i = j))))
-  let x : Option ℕ := none
-  have mem : Formula plain Cyl (I := Option ℕ)
-      (fun _ _ _ σ => ∃ i, σ (some (s i)) = σ x) := by
-    apply (Formula.finAll (fun i _ _ _ σ => ¬ σ (some (s i)) = σ x)
-      (fun i => (Formula.eq (some (s i)) x).neg)).neg.congr
+lemma enF {n : ℕ} (s : Fin n → ℕ) (c : Bool) :
+    Fm pl Cyl (I := ℕ) (λ _ M _ σ ↦
+      Em (σ ∘ s) (λ x ↦ sl fB tB c (M.rel 5 0) x x)) := by
+  have inj : Fm pl Cyl (I := ℕ)
+      (λ _ _ _ σ ↦ ∀ i j, σ (s i) = σ (s j) → i = j) :=
+    Fm.finAll (λ i _ _ _ σ ↦ ∀ j, σ (s i) = σ (s j) → i = j)
+      (λ i ↦ Fm.finAll (λ j _ _ _ σ ↦ σ (s i) = σ (s j) → i = j)
+        (λ j ↦ (Fm.eq (s i) (s j)).imp (cF (i = j))))
+  let x : Option ℕ := oN
+  have mem : Fm pl Cyl (I := Option ℕ)
+      (λ _ _ _ σ ↦ ∃ i, σ (sO (s i)) = σ x) := by
+    apply (Fm.finAll (λ i _ _ _ σ ↦ ¬ σ (sO (s i)) = σ x)
+      (λ i ↦ (Fm.eq (sO (s i)) x).neg)).neg.congr
     intro X _ M D _ σ
     simp
-  exact inj.conj (((slot_form (canCyl plain) false true c 0 x x).iff mem).all (canCyl plain))
+  exact inj.conj (((sf (canCyl pl) fB tB c 0 x x).iff mem).all (canCyl pl))
 
-private theorem edge_form {I : Type} (x y : I) :
-    Formula plain Cyl (fun _ M _ σ => edge M (σ x) (σ y)) := by
-  apply (Formula.rel 2 0 ![x,y]).congr
+lemma ef {I : Type} (x y : I) :
+    Fm pl Cyl (λ _ M _ σ ↦ edge M (σ x) (σ y)) := by
+  apply (Fm.rel 2 0 ![x,y]).congr
   intro X _ M D _ σ
   have e : σ ∘ ![x,y] = ![σ x,σ y] := by
     funext i
@@ -911,74 +848,74 @@ private theorem edge_form {I : Type} (x y : I) :
   rw [e]
   rfl
 
-private theorem endless_form (c : Bool) :
-    Formula plain Cyl (I := ℕ) (fun _ M _ _ =>
-      Endless (edge M) (fun x => slot false true c (M.rel 5 0) x x)) := by
-  let x : Option (Option ℕ) := some none
-  let y : Option (Option ℕ) := none
-  let z : Option (Option (Option ℕ)) := none
-  let hc := canCyl plain
-  have first := (edge_form x y).imp
-    ((slot_form hc false true c 0 x x).conj ((edge_form (some y) z).ex hc))
-  have second := (edge_form (some x) z).imp
-    ((edge_form (some y) z).imp (Formula.eq (some x) (some y)))
-  have third := (edge_form x y).conj ((edge_form z (some x)).neg.all hc)
+lemma endF (c : Bool) :
+    Fm pl Cyl (I := ℕ) (λ _ M _ _ ↦
+      Ed (edge M) (λ x ↦ sl fB tB c (M.rel 5 0) x x)) := by
+  let x : Option (Option ℕ) := sO oN
+  let y : Option (Option ℕ) := oN
+  let z : Option (Option (Option ℕ)) := oN
+  let hc := canCyl pl
+  have first := (ef x y).imp
+    ((sf hc fB tB c 0 x x).conj ((ef (sO y) z).ex hc))
+  have second := (ef (sO x) z).imp
+    ((ef (sO y) z).imp (Fm.eq (sO x) (sO y)))
+  have third := (ef x y).conj ((ef z (sO x)).neg.all hc)
   exact ((first.all hc).all hc).conj
     ((((second.all hc).all hc).all hc).conj ((third.ex hc).ex hc))
 
-private theorem pair_test {P : ℕ → ℕ → Prop} [Nonempty X] {R : Table X} (h : mode R) :
-    pairRun P X R ↔ PairTest P (fun x => leftSlot R x x) (fun x => rightSlot R x x) :=
-  ⟨fun ht => (ht.2.resolve_left (pair_full R h)).2,
-   fun ht => ⟨inferInstance,Or.inr ⟨h,ht⟩⟩⟩
+lemma pt {P : ℕ → ℕ → Prop} [Nonempty X] {R : Tb X} (h : mode R) :
+    Rn P X R ↔ PT P (λ x ↦ ls R x x) (λ x ↦ rs R x x) :=
+  ⟨λ ht ↦ (ht.2.resolve_left (pfull R h)).2,
+   λ ht ↦ ⟨inferInstance,Or.inr ⟨h,ht⟩⟩⟩
 
-private theorem pair_finite {P : ℕ → ℕ → Prop} [Nonempty X] {R : Table X} (h : mode R)
-    {n m : ℕ} (hs : HasSize (fun x => leftSlot R x x) n)
-    (ht : HasSize (fun x => rightSlot R x x) m) : pairRun P X R ↔ P n m := by
-  rw [pair_test h]
+lemma pfin {P : ℕ → ℕ → Prop} [Nonempty X] {R : Tb X} (h : mode R)
+    {n m : ℕ} (hs : Sz (λ x ↦ ls R x x) n)
+    (ht : Sz (λ x ↦ rs R x x) m) : Rn P X R ↔ P n m := by
+  rw [pt h]
   constructor
   · rintro ⟨i,j,hi,hj,hp⟩
-    rwa [← pairSizeUnique hi hs,← pairSizeUnique hj ht]
-  · exact fun hp => ⟨n,m,hs,ht,hp⟩
+    rwa [← pu hi hs,← pu hj ht]
+  · exact λ hp ↦ ⟨n,m,hs,ht,hp⟩
 
-private theorem endless_reject {P : ℕ → ℕ → Prop} {D : ConditionSlot}
-    (pass : Transfer (pairRun P) D Cyl) [Nonempty X] (R : Table X)
+lemma er {P : ℕ → ℕ → Prop} {D : CS}
+    (pass : Tr (Rn P) D Cyl) [Nonempty X] (R : Tb X)
     (hm : mode R) (c : Bool)
-    (bad : ¬ ∃ n, HasSize (fun x => slot false true c R x x) n) : ¬ D X R := by
-  obtain ⟨r,hr⟩ := (endless_iff _).mpr bad
+    (bad : ¬ ∃ n, Sz (λ x ↦ sl fB tB c R x x) n) : ¬ D X R := by
+  have ⟨r,hr⟩ := (endless_iff _).2 bad
   let x := Classical.choice ‹Nonempty X›
-  refine pass (mode_form.imp ((endless_form c).imp query.neg)) ?_ X inferInstance
-    (pairInput R (fun _ => False) r x) (fun _ => x) hm hr
+  refine pass (mF.imp ((endF c).imp query.neg)) ?_ X inferInstance
+    (pairInput R (λ _ ↦ False) r x) (λ _ ↦ x) hm hr
   intro Y hy M σ md en t
-  obtain ⟨n,m,hs,ht,_⟩ := (pair_test md).mp t
-  have no := (endless_iff _).mp ⟨_,en⟩
+  have ⟨n,m,hs,ht,_⟩ := (pt md).1 t
+  have no := (endless_iff _).1 ⟨_,en⟩
   cases c
   · exact no ⟨n,hs⟩
   · exact no ⟨m,ht⟩
 
-private theorem force_pair {P : ℕ → ℕ → Prop} {D : ConditionSlot}
-    (pass : Transfer (pairRun P) D Cyl) [Nonempty X] (R : Table X) :
-    D X R ↔ pairRun P X R := by
+lemma fp {P : ℕ → ℕ → Prop} {D : CS}
+    (pass : Tr (Rn P) D Cyl) [Nonempty X] (R : Tb X) :
+    D X R ↔ Rn P X R := by
   let x := Classical.choice ‹Nonempty X›
-  let M := pairInput R (fun _ => False) (fun _ _ => False) x
+  let M := pairInput R (λ _ ↦ False) (λ _ _ ↦ False) x
   by_cases hm : mode R
   case neg =>
     have out : D X R ↔ ∀ v, R v := by
-      refine pass (mode_form.neg.imp (query.iff full_form)) ?_ X inferInstance M (fun _ => x) hm
+      refine pass (mF.neg.imp (query.iff ff)) ?_ X inferInstance M (λ _ ↦ x) hm
       intro Y hy N σ hn
-      simp [pairRun,hn,hy]
-    simpa [pairRun,hm,‹Nonempty X›] using out
-  have self : Transfer (pairRun P) (pairRun P) Cyl := fun {_} _ h => h
-  by_cases a : ∃ n, HasSize (fun z => leftSlot R z z) n
+      simp [Rn,hn,hy]
+    simpa [Rn,hm,‹Nonempty X›] using out
+  have self : Tr (Rn P) (Rn P) Cyl := λ {_} _ h ↦ h
+  by_cases a : ∃ n, Sz (λ z ↦ ls R z z) n
   case neg =>
-    exact iff_of_false (endless_reject pass R hm false a) (endless_reject self R hm false a)
-  by_cases b : ∃ m, HasSize (fun z => rightSlot R z z) m
+    exact iff_of_false (er pass R hm fB a) (er self R hm fB a)
+  by_cases b : ∃ m, Sz (λ z ↦ rs R z z) m
   case neg =>
-    exact iff_of_false (endless_reject pass R hm true b) (endless_reject self R hm true b)
-  obtain ⟨n,hn⟩ := a
-  obtain ⟨m,hm'⟩ := b
-  rw [pair_finite hm hn hm']
-  obtain ⟨a,ha⟩ := (enumerates_iff _ _).mpr hn
-  obtain ⟨b,hb⟩ := (enumerates_iff _ _).mpr hm'
+    exact iff_of_false (er pass R hm tB b) (er self R hm tB b)
+  have ⟨n,hn⟩ := a
+  have ⟨m,hm'⟩ := b
+  rw [pfin hm hn hm']
+  have ⟨a,ha⟩ := (ei _ _).2 hn
+  have ⟨b,hb⟩ := (ei _ _).2 hm'
   let s (i : Fin n) := i.val
   let t (j : Fin m) := n + j.val
   let σ (k : ℕ) :=
@@ -988,89 +925,84 @@ private theorem force_pair {P : ℕ → ℕ → Prop} {D : ConditionSlot}
     simp [σ,s,i.isLt]
   have ht : σ ∘ t = b := by
     funext j
-    simp [σ,t,Nat.not_lt.mpr (Nat.le_add_right n j.val),j.isLt]
-  refine pass (mode_form.imp ((enumerates_form s false).imp
-    ((enumerates_form t true).imp (query.iff (const_form (P n m)))))) ?_ X inferInstance
+    simp [σ,t,Nat.not_lt.2 (Nat.le_add_right n j.val),j.isLt]
+  refine pass (mF.imp ((enF s fB).imp
+    ((enF t tB).imp (query.iff (cF (P n m)))))) ?_ X inferInstance
       M σ hm ?_ ?_
-  · intro Y hy N τ hn hu hv
-    exact pair_finite hn ((enumerates_iff _ _).mp ⟨_,hu⟩) ((enumerates_iff _ _).mp ⟨_,hv⟩)
+  · exact λ Y hy N τ hn hu hv ↦ pfin hn ((ei _ _).1 ⟨_,hu⟩) ((ei _ _).1 ⟨_,hv⟩)
   · rw [hs]
     exact ha
   · rw [ht]
     exact hb
 
-end PairLaws
-open PairLaws
+end PL
+open PL
 
-theorem pairs (P : ℕ → ℕ → Prop) :
-    ∃ q : Quant, One q ∧ ∃ h : q.arity = 5,
-      ∀ X (R : Table X), q.run X (fun v => R (v ∘ Fin.cast h.symm)) ↔ pairRun P X R := by
-  have hc : AllCyl (pairRun P) := fun _ _ U => pair_cyl P U
-  refine defined_by (pairRun P) (fun _ h _ t => ?_) (pairRun_perm P) hc ?_
-  · obtain ⟨x⟩ := t.1
+lemma pairs (P : ℕ → ℕ → Prop) :
+    ∃ q : Qt, One q ∧ ∃ h : q.arity = 5,
+      ∀ X (R : Tb X), q.run X (λ v ↦ R (v ∘ fC h.symm)) ↔ Rn P X R := by
+  have hc : AllCyl (Rn P) := λ _ _ U ↦ pc P U
+  refine db (Rn P) (λ _ h _ t ↦ ?_) (pp P) hc ?_
+  · have ⟨x⟩ := t.1
     exact h.false x
-  · intro D base conditional X h R
-    exact force_pair (conditional (forced_cyl hc base)) R
+  · exact λ D base conditional X h R ↦ fp (conditional (fcyl hc base)) R
 
-theorem universal :
-    ∃ q : Quant, One q ∧ ∃ h : q.arity = 5,
-      ∀ X (R : Table X), q.run X (fun v => R (v ∘ Fin.cast h.symm)) ↔
+lemma univP :
+    ∃ q : Qt, One q ∧ ∃ h : q.arity = 5,
+      ∀ X (R : Tb X), q.run X (λ v ↦ R (v ∘ fC h.symm)) ↔
         Nonempty X ∧ ∀ v, R v := by
-  let T : ConditionSlot := fun X R => Nonempty X ∧ ∀ v, R v
-  have hc : AllCyl T := fun _ h _ =>
-    ⟨fun ht x => ht.2 (fun _ => x),fun hall => ⟨h,fun _ => hall _⟩⟩
-  refine defined_by T ?_ ?_ hc ?_
+  let T : CS := λ X R ↦ Nonempty X ∧ ∀ v, R v
+  have hc : AllCyl T := λ _ h _ ↦
+    ⟨λ ht x ↦ ht.2 (λ _ ↦ x),λ hall ↦ ⟨h,λ _ ↦ hall _⟩⟩
+  refine db T ?_ ?_ hc ?_
   · intro X h R t
-    obtain ⟨x⟩ := t.1
+    have ⟨x⟩ := t.1
     exact h.false x
   · intro X e R
-    refine and_congr Iff.rfl ⟨?_,fun h _ => h _⟩
+    refine and_congr ii ⟨?_,λ h _ ↦ h _⟩
     intro h v
     simpa [Function.comp_def] using h (e.symm ∘ v)
   · intro D base conditional X h R
-    have pass : Transfer T D Cyl := conditional (forced_cyl hc base)
+    have pass : Tr T D Cyl := conditional (fcyl hc base)
     let x := Classical.choice h
     have eq : D X R ↔ ∀ v, R v := by
-      refine pass (query.iff full_form) ?_ X h
-        (pairInput R (fun _ => False) (fun _ _ => False) x) (fun _ => x)
-      exact fun _ hy _ _ => ⟨fun t => t.2,fun t => ⟨hy,t⟩⟩
-    exact eq.trans ⟨fun ht => ⟨h,ht⟩,fun ht => ht.2⟩
+      refine pass (query.iff ff) ?_ X h
+        (pairInput R (λ _ ↦ False) (λ _ _ ↦ False) x) (λ _ ↦ x)
+      exact λ _ hy _ _ ↦ ⟨λ t ↦ t.2,λ t ↦ ⟨hy,t⟩⟩
+    exact eq.trans ⟨λ ht ↦ ⟨h,ht⟩,λ ht ↦ ht.2⟩
+end
 
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
-
-variable {A : Quant → Prop} {I : Type} {o : Old A}
+section
+variable {A : Qt → Prop} {I : Type} {o : Old A}
 
 /-- Suffices to characterize an operator among all operators of the same
 arity satisfying all its laws. -/
-def Entails (A : Quant → Prop) (F G : ConditionSlot) : Prop :=
-  ∀ o : Old A, ∀ f : Test ℕ, Formula o AnyQ f →
+def En (A : Qt → Prop) (F G : CS) : Prop :=
+  ∀ o : Old A, ∀ f : Ts ℕ, Fm o AQ f →
     (∀ X, Nonempty X → ∀ M σ, f X M (F X) σ) →
     ∀ X, Nonempty X → ∀ M σ, f X M (G X) σ
 
-def Identified (A : Quant → Prop) (F : ConditionSlot) : Prop :=
-  ∀ G, Entails A F G → ∀ X, Nonempty X → ∀ R, G X R ↔ F X R
+def ID (A : Qt → Prop) (F : CS) : Prop :=
+  ∀ G, En A F G → ∀ X, Nonempty X → ∀ R, G X R ↔ F X R
 
-lemma step_of_identified {F : ConditionSlot}
+lemma si {F : CS}
     (hempty : ∀ X : Type, IsEmpty X → ∀ R, ¬F X R)
-    (hperm : ∀ X (e : X ≃ X) (R : Table X), F X (fun v => R (e ∘ v)) ↔ F X R)
-    (hi : Identified A F) :
-    ∃ q : Quant, Step A q ∧ ∀ X, As5 q (F X) := by
-  let q : Quant := ⟨5,F,hempty,hperm⟩
-  have hq : ∀ X, As5 q (F X) := fun _ => ⟨rfl, fun _ => Iff.rfl⟩
+    (hperm : ∀ X (e : X ≃ X) (R : Tb X), F X (λ v ↦ R (e ∘ v)) ↔ F X R)
+    (hi : ID A F) :
+    ∃ q : Qt, Step A q ∧ ∀ X, As5 q (F X) := by
+  let q : Qt := ⟨5,F,hempty,hperm⟩
+  have hq : ∀ X, As5 q (F X) := λ _ ↦ ⟨rfl, λ _ ↦ ii⟩
   refine ⟨q, ⟨{p | taut p q}, ?_⟩, hq⟩
   rintro ⟨n,G,hG,gp⟩ hn
   change n = 5 at hn
   subst n
   constructor
   · intro hh
-    have ent : Entails A F G := by
-      intro o f hf h
-      obtain ⟨p,hp⟩ := hf.as_law
-      have hpq : taut p q := (hp q F (fun X _ => hq X) (fun _ _ => trivial)).mpr h
-      exact (hp ⟨5,G,hG,gp⟩ G (fun _ _ => ⟨rfl, fun _ => Iff.rfl⟩)
-        (fun _ _ => trivial)).mp (hh p hpq)
+    have ent : En A F G := λ o f hf h ↦ by
+      have ⟨p,hp⟩ := hf.as_law
+      have hpq : taut p q := (hp q F (λ X _ ↦ hq X) (λ _ _ ↦ trivial)).2 h
+      exact (hp ⟨5,G,hG,gp⟩ G (λ _ _ ↦ ⟨rfl, λ _ ↦ ii⟩)
+        (λ _ _ ↦ trivial)).1 (hh p hpq)
     have eg : G = F := by
       funext X R
       apply propext
@@ -1083,322 +1015,315 @@ lemma step_of_identified {F : ConditionSlot}
     rw [h]
     exact hp
 
-def input {X : Type} (M : Val X) : Table X := M.rel 5 0
+def input {X : Type} (M : Val X) : Tb X := M.rel 5 0
 
-def fromInput {X : Type} (x : X) (R : Table X) : Val X where
-  rel := fun n _ v => if h : n = 5 then R (v ∘ Fin.cast h.symm) else False
-  fn := fun _ _ _ => x
+def fi {X : Type} (x : X) (R : Tb X) : Val X where
+  rel := λ n _ v ↦ if h : n = 5 then R (v ∘ fC h.symm) else False
+  fn := λ _ _ _ ↦ x
 
-lemma Entails.onInput {F G : ConditionSlot} (he : Entails A F G)
-    {P : (X : Type) → Table X → (Table X → Prop) → Prop}
-    (hf : Formula o AnyQ (I := ℕ) (fun X M D _ => P X (input M) D))
+lemma En.onInput {F G : CS} (he : En A F G)
+    {P : (X : Type) → Tb X → (Tb X → Prop) → Prop}
+    (hf : Fm o AQ (I := ℕ) (λ X M D _ ↦ P X (input M) D))
     (h : ∀ X, Nonempty X → ∀ R, P X R (F X)) :
     ∀ X, Nonempty X → ∀ R, P X R (G X) := by
   rintro X ⟨x⟩ R
-  exact he o _ hf (fun Y n M _ => h Y n (input M)) X ⟨x⟩ (fromInput x R) (fun _ => x)
+  exact he o _ hf (λ Y n M _ ↦ h Y n (input M)) X ⟨x⟩ (fi x R) (λ _ ↦ x)
 
-abbrev L {X : Type} (M : Val X) := leftSlot (input M)
-abbrev Bv {X : Type} (M : Val X) := rightSlot (input M)
-abbrev Uv {X : Type} (M : Val X) := singleSlot (input M)
+abbrev L {X : Type} (M : Val X) := ls (input M)
+abbrev Bv {X : Type} (M : Val X) := rs (input M)
+abbrev Uv {X : Type} (M : Val X) := ss (input M)
 
-lemma lForm (hc : CanAll o AnyQ) (x y : I) :
-    Formula o AnyQ (fun _ M _ σ => L M (σ x) (σ y)) :=
-  slot_form hc false true false 0 x y
+lemma lForm (hc : CA o AQ) (x y : I) :
+    Fm o AQ (λ _ M _ σ ↦ L M (σ x) (σ y)) :=
+  sf hc fB tB fB 0 x y
 
-lemma bForm (hc : CanAll o AnyQ) (x y : I) :
-    Formula o AnyQ (fun _ M _ σ => Bv M (σ x) (σ y)) :=
-  slot_form hc false true true 0 x y
+lemma bForm (hc : CA o AQ) (x y : I) :
+    Fm o AQ (λ _ M _ σ ↦ Bv M (σ x) (σ y)) :=
+  sf hc fB tB tB 0 x y
 
-lemma uForm (hc : CanAll o AnyQ) (x : I) :
-    Formula o AnyQ (fun _ M _ σ => Uv M (σ x)) :=
-  slot_form hc true false false 0 x x
+lemma uForm (hc : CA o AQ) (x : I) :
+    Fm o AQ (λ _ M _ σ ↦ Uv M (σ x)) :=
+  sf hc tB fB fB 0 x x
 
-lemma inputQuery : Formula o AnyQ (I := I) (fun _ M D _ => D (input M)) :=
-  (Formula.rel 5 0 (Sum.inl : Fin 5 → Fin 5 ⊕ I)).query
+lemma iq : Fm o AQ (I := I) (λ _ M D _ ↦ D (input M)) :=
+  (Fm.rel 5 0 (sL : Fin 5 → Fin 5 ⊕ I)).query
 
-lemma packForm {a b : (X : Type) → Val X → (I → X) → Row X}
+lemma pF {a b : (X : Type) → Val X → (I → X) → Row X}
     {u : (X : Type) → Val X → (I → X) → X → Prop}
-    (ha : Formula o AnyQ (I := Fin 5 ⊕ I) (fun X M _ σ =>
-      a X M (σ ∘ Sum.inr) (σ (.inl 0)) (σ (.inl 1))))
-    (hb : Formula o AnyQ (I := Fin 5 ⊕ I) (fun X M _ σ =>
-      b X M (σ ∘ Sum.inr) (σ (.inl 0)) (σ (.inl 1))))
-    (hu : Formula o AnyQ (I := Fin 5 ⊕ I) (fun X M _ σ =>
-      u X M (σ ∘ Sum.inr) (σ (.inl 0)))) :
-    Formula o AnyQ (I := Fin 5 ⊕ I) (fun X M _ σ =>
-      pack (a X M (σ ∘ Sum.inr)) (b X M (σ ∘ Sum.inr))
-        (u X M (σ ∘ Sum.inr)) (σ ∘ Sum.inl)) :=
-  (color_form false false true Sum.inl).disj
-    (((color_form false true false Sum.inl).conj ha).disj
-    (((color_form false true true Sum.inl).conj hb).disj
-      ((color_form true false false Sum.inl).conj hu)))
+    (ha : Fm o AQ (I := Fin 5 ⊕ I) (λ X M _ σ ↦
+      a X M (σ ∘ sR) (σ (.inl 0)) (σ (.inl 1))))
+    (hb : Fm o AQ (I := Fin 5 ⊕ I) (λ X M _ σ ↦
+      b X M (σ ∘ sR) (σ (.inl 0)) (σ (.inl 1))))
+    (hu : Fm o AQ (I := Fin 5 ⊕ I) (λ X M _ σ ↦
+      u X M (σ ∘ sR) (σ (.inl 0)))) :
+    Fm o AQ (I := Fin 5 ⊕ I) (λ X M _ σ ↦
+      pack (a X M (σ ∘ sR)) (b X M (σ ∘ sR))
+        (u X M (σ ∘ sR)) (σ ∘ sL)) :=
+  (cf fB fB tB sL).disj
+    (((cf fB tB fB sL).conj ha).disj
+    (((cf fB tB tB sL).conj hb).disj
+      ((cf tB fB fB sL).conj hu)))
 
-lemma falseForm : Formula o AnyQ (I := I) (fun _ _ _ _ => False) :=
-  Formula.truth.neg.congr (fun _ _ _ _ _ _ => by simp)
+lemma fF : Fm o AQ (I := I) (λ _ _ _ _ ↦ False) :=
+  Fm.truth.neg.congr (λ _ _ _ _ _ _ ↦ by simp)
 
-lemma packFull (hc : CanAll o AnyQ) {u : (X : Type) → (I → X) → X → Prop}
-    (hu : Formula o AnyQ (I := Fin 5 ⊕ I) (fun X _ _ σ => u X (σ ∘ Sum.inr) (σ (.inl 0)))) :
-    Formula o AnyQ (I := Fin 5 ⊕ I) (fun X M _ σ =>
-      pack (L M) (Bv M) (u X (σ ∘ Sum.inr)) (σ ∘ Sum.inl)) :=
-  packForm (a := fun _ M _ => L M) (b := fun _ M _ => Bv M) (u := fun X _ => u X)
+lemma pA (hc : CA o AQ) {u : (X : Type) → (I → X) → X → Prop}
+    (hu : Fm o AQ (I := Fin 5 ⊕ I) (λ X _ _ σ ↦ u X (σ ∘ sR) (σ (.inl 0)))) :
+    Fm o AQ (I := Fin 5 ⊕ I) (λ X M _ σ ↦
+      pack (L M) (Bv M) (u X (σ ∘ sR)) (σ ∘ sL)) :=
+  pF (a := λ _ M _ ↦ L M) (b := λ _ M _ ↦ Bv M) (u := λ X _ ↦ u X)
     (lForm (I := Fin 5 ⊕ I) hc (.inl 0) (.inl 1)) (bForm (I := Fin 5 ⊕ I) hc (.inl 0) (.inl 1)) hu
+end
 
-end OMA.S_mo_503481
+section
+variable {A : Qt → Prop} {o : Old A} {I X : Type}
 
-namespace OMA.S_mo_503481
+def PP : Prop :=
+  (∃ q : Qt, One q ∧ ∀ X, As5 q (X := X) (λ R ↦ Nonempty X ∧ ∀ v, R v)) ∧
+  ∀ P, ∃ q : Qt, One q ∧ ∀ X, As5 q (Rn P X)
 
-variable {A : Quant → Prop} {o : Old A} {I X : Type}
+def Ry (o : Old A) : Prop :=
+  CA o AQ ∧
+  HO o 1 (Rn (λ n _ ↦ n = 0)) ∧
+  HO o 2 (Rn (λ n m ↦ m = n + 1)) ∧
+  HO o 3 (Rn (λ n m ↦ n = m))
 
-def PairsPresent : Prop :=
-  (∃ q : Quant, One q ∧ ∀ X, As5 q (X := X) (fun R => Nonempty X ∧ ∀ v, R v)) ∧
-  ∀ P, ∃ q : Quant, One q ∧ ∀ X, As5 q (pairRun P X)
+def Kn (o : Old A) (s : Bits) : Prop :=
+  ∃ i, HO o i (Rn (λ n _ ↦ n ∈ s))
 
-def Ready (o : Old A) : Prop :=
-  CanAll o AnyQ ∧
-  HasOld o 1 (pairRun (fun n _ => n = 0)) ∧
-  HasOld o 2 (pairRun (fun n m => m = n + 1)) ∧
-  HasOld o 3 (pairRun (fun n m => n = m))
-
-def Knows (o : Old A) (s : Bits) : Prop :=
-  ∃ i, HasOld o i (pairRun (fun n _ => n ∈ s))
-
-lemma stock (base : PairsPresent) (hA : ∀ q, One q → A q)
+lemma stock (base : PP) (hA : ∀ q, One q → A q)
     (s t : Bits) (extra : Option {q // A q}) :
-    ∃ o : Old A, Ready o ∧ Knows o s ∧ Knows o t ∧ o 6 = extra := by
-  obtain ⟨⟨u, hu, univ⟩, pairs⟩ := base
-  obtain ⟨a, ha, ca⟩ := pairs (fun n _ => n = 0)
-  obtain ⟨b, hb, cb⟩ := pairs (fun n m => m = n + 1)
-  obtain ⟨c, hC, cc⟩ := pairs (fun n m => n = m)
-  obtain ⟨d, hd, cd⟩ := pairs (fun n _ => n ∈ s)
-  obtain ⟨e, he, ce⟩ := pairs (fun n _ => n ∈ t)
-  let o : Old A := fun i => match i with
-    | 0 => some ⟨u,hA u hu⟩
-    | 1 => some ⟨a,hA a ha⟩
-    | 2 => some ⟨b,hA b hb⟩
-    | 3 => some ⟨c,hA c hC⟩
-    | 4 => some ⟨d,hA d hd⟩
-    | 5 => some ⟨e,hA e he⟩
+    ∃ o : Old A, Ry o ∧ Kn o s ∧ Kn o t ∧ o 6 = extra := by
+  have ⟨⟨u, hu, univ⟩, pairs⟩ := base
+  have ⟨a, ha, ca⟩ := pairs (λ n _ ↦ n = 0)
+  have ⟨b, hb, cb⟩ := pairs (λ n m ↦ m = n + 1)
+  have ⟨c, hC, cc⟩ := pairs (λ n m ↦ n = m)
+  have ⟨d, hd, cd⟩ := pairs (λ n _ ↦ n ∈ s)
+  have ⟨e, he, ce⟩ := pairs (λ n _ ↦ n ∈ t)
+  let o : Old A := λ i ↦ match i with
+    | 0 => sO ⟨u,hA u hu⟩
+    | 1 => sO ⟨a,hA a ha⟩
+    | 2 => sO ⟨b,hA b hb⟩
+    | 3 => sO ⟨c,hA c hC⟩
+    | 4 => sO ⟨d,hA d hd⟩
+    | 5 => sO ⟨e,hA e he⟩
     | _ => extra
   refine ⟨o, ⟨Or.inr ⟨0, ⟨u,hA u hu⟩, rfl, ?_⟩,
-    ⟨⟨a,hA a ha⟩, rfl, fun X _ => ca X⟩,
-    ⟨⟨b,hA b hb⟩, rfl, fun X _ => cb X⟩,
-    ⟨⟨c,hA c hC⟩, rfl, fun X _ => cc X⟩⟩,
-    ⟨4, ⟨d,hA d hd⟩, rfl, fun X _ => cd X⟩,
-    ⟨5, ⟨e,hA e he⟩, rfl, fun X _ => ce X⟩, rfl⟩
+    ⟨⟨a,hA a ha⟩, rfl, λ X _ ↦ ca X⟩,
+    ⟨⟨b,hA b hb⟩, rfl, λ X _ ↦ cb X⟩,
+    ⟨⟨c,hA c hC⟩, rfl, λ X _ ↦ cc X⟩⟩,
+    ⟨4, ⟨d,hA d hd⟩, rfl, λ X _ ↦ cd X⟩,
+    ⟨5, ⟨e,hA e he⟩, rfl, λ X _ ↦ ce X⟩, rfl⟩
   intro X ne
-  obtain ⟨h,hh⟩ := univ X
-  exact ⟨h, fun R => (hh R).trans (and_iff_right ne)⟩
+  have ⟨h,hh⟩ := univ X
+  exact ⟨h, λ R ↦ (hh R).trans (and_iff_right ne)⟩
 
-lemma Valid.allSizes {A B : Row X} (h : Valid A B) (n : ℕ) :
-    ∃ x, HasSize (A x) n := by
+lemma Vd.allSizes {A B : Row X} (h : Vd A B) (n : ℕ) :
+    ∃ x, Sz (A x) n := by
   induction n with
   | zero => exact h.1
   | succ n ih =>
-    obtain ⟨x,hx⟩ := ih
+    have ⟨x,hx⟩ := ih
     obtain ⟨y,k,l,hk,hl,rfl⟩ := h.2.1 x
-    rw [size_unique hx hk]
+    rw [su hx hk]
     exact ⟨y,hl⟩
 
-lemma Valid.sized {A B : Row X} (h : Valid A B) (x : X) :
-    ∃ n, HasSize (A x) n := by
-  obtain ⟨_,k,_,hk,_⟩ := h.2.1 x
+lemma Vd.sized {A B : Row X} (h : Vd A B) (x : X) :
+    ∃ n, Sz (A x) n := by
+  have ⟨_,k,_,hk,_⟩ := h.2.1 x
   exact ⟨k,hk⟩
 
-lemma Valid.nt {A B : Row X} (h : Valid A B) : Nontrivial X := by
-  obtain ⟨x,hx⟩ := h.allSizes 0
-  obtain ⟨y,hy⟩ := h.allSizes 1
-  exact ⟨x,y, fun eq => Nat.zero_ne_one (size_unique hx (eq.symm ▸ hy))⟩
+lemma Vd.nt {A B : Row X} (h : Vd A B) : Nontrivial X := by
+  have ⟨x,hx⟩ := h.allSizes 0
+  have ⟨y,hy⟩ := h.allSizes 1
+  exact ⟨x,y, λ eq ↦ Nat.zero_ne_one (su hx (eq.symm ▸ hy))⟩
 
-def Readable (P : ℕ → ℕ → Prop) (U V : X → Prop) := Nontrivial X ∧ PairTest P U V
-def SizeIn (U : X → Prop) (s : Bits) := Readable (fun n _ => n ∈ s) U U
+def Rd (P : ℕ → ℕ → Prop) (U V : X → Prop) := Nontrivial X ∧ PT P U V
+def SI (U : X → Prop) (s : Bits) := Rd (λ n _ ↦ n ∈ s) U U
 
-def ReadLaw : Prop :=
+def RL : Prop :=
   ∀ (X : Type) [Nontrivial X] (P : ℕ → ℕ → Prop) (U V : X → Prop),
-    pairRun P X (pack (fun x _ => U x) (fun x _ => V x) (fun _ => False)) ↔
-      PairTest P U V
+    Rn P X (pack (λ x _ ↦ U x) (λ x _ ↦ V x) (λ _ ↦ False)) ↔
+      PT P U V
 
-lemma readPair {P : ℕ → ℕ → Prop} {id : ℕ} (pr : ReadLaw) (hc : CanAll o AnyQ)
-    (known : HasOld o id (pairRun P)) (x y : I) :
-    Formula o AnyQ (fun _ M _ σ => Readable P (L M (σ x)) (L M (σ y))) := by
-  have hp := packForm (I := I) (o := o)
-    (a := fun _ M σ z _ => L M (σ x) z) (b := fun _ M σ z _ => L M (σ y) z)
-    (u := fun _ _ _ _ => False)
+lemma readPair {P : ℕ → ℕ → Prop} {id : ℕ} (pr : RL) (hc : CA o AQ)
+    (known : HO o id (Rn P)) (x y : I) :
+    Fm o AQ (λ _ M _ σ ↦ Rd P (L M (σ x)) (L M (σ y))) := by
+  have hp := pF (I := I) (o := o)
+    (a := λ _ M σ z _ ↦ L M (σ x) z) (b := λ _ M σ z _ ↦ L M (σ y) z)
+    (u := λ _ _ _ _ ↦ False)
     (lForm (I := Fin 5 ⊕ I) hc (.inr x) (.inl 0))
-    (lForm (I := Fin 5 ⊕ I) hc (.inr y) (.inl 0)) falseForm
-  have big : Formula o AnyQ (I := I) (fun X _ _ _ => Nontrivial X) := by
-    apply (((Formula.eq (I := Option (Option I)) none (some none)).neg.ex hc).ex hc).congr
-    intro X _ _ _ _ _
-    exact ⟨fun ⟨x,y,e⟩ => ⟨y,x,e⟩, fun ⟨y,x,e⟩ => ⟨x,y,e⟩⟩
+    (lForm (I := Fin 5 ⊕ I) hc (.inr y) (.inl 0)) fF
+  have big : Fm o AQ (I := I) (λ X _ _ _ ↦ Nontrivial X) := by
+    apply (((Fm.eq (I := Option (Option I)) oN (sO oN)).neg.ex hc).ex hc).congr
+    exact λ X _ _ _ _ _ ↦ ⟨λ ⟨x,y,e⟩ ↦ ⟨y,x,e⟩, λ ⟨y,x,e⟩ ↦ ⟨x,y,e⟩⟩
   apply (big.conj (hp.oldQuery known)).congr
   intro X h M D hd σ
   change (Nontrivial X ∧ _) ↔ (Nontrivial X ∧ _)
   apply and_congr_right
-  intro nt
-  exact pr X P (L M (σ x)) (L M (σ y))
+  exact λ nt ↦ pr X P (L M (σ x)) (L M (σ y))
 
-lemma sizeKnown {s : Bits} (pr : ReadLaw) (hc : CanAll o AnyQ) (hk : Knows o s) (x : I) :
-    Formula o AnyQ (fun _ M _ σ => SizeIn (L M (σ x)) s) := by
-  obtain ⟨_,hk⟩ := hk
+lemma sk {s : Bits} (pr : RL) (hc : CA o AQ) (hk : Kn o s) (x : I) :
+    Fm o AQ (λ _ M _ σ ↦ SI (L M (σ x)) s) := by
+  have ⟨_,hk⟩ := hk
   exact readPair pr hc hk x x
 
-lemma validForm (pr : ReadLaw) (h : Ready o) :
-    Formula o AnyQ (I := I) (fun _ M _ _ => Valid (L M) (Bv M)) := by
-  obtain ⟨hc, hz, hs, he⟩ := h
-  have z := (readPair (I := Option I) pr hc hz none none).ex hc
-  have s := ((readPair (I := Option (Option I)) pr hc hs (some none) none).ex hc).all hc
-  let j : Option (Option (Option I)) := some (some none)
-  have b := ((((readPair pr hc he (some none) none).imp
-    ((bForm hc j (some none)).iff (bForm hc j none))).all hc).all hc).all hc
+lemma vf (pr : RL) (h : Ry o) :
+    Fm o AQ (I := I) (λ _ M _ _ ↦ Vd (L M) (Bv M)) := by
+  have ⟨hc, hz, hs, he⟩ := h
+  have z := (readPair (I := Option I) pr hc hz oN oN).ex hc
+  have s := ((readPair (I := Option (Option I)) pr hc hs (sO oN) oN).ex hc).all hc
+  let j : Option (Option (Option I)) := sO (sO oN)
+  have b := ((((readPair pr hc he (sO oN) oN).imp
+    ((bForm hc j (sO oN)).iff (bForm hc j oN))).all hc).all hc).all hc
   apply (z.conj (s.conj b)).congr
   intro X _ M _ _ _
   constructor
   · rintro ⟨⟨x, nt, n, m, hn, _, rfl⟩,hs,hb⟩
-    refine ⟨⟨x,hn⟩, ?_, fun z x y h => hb z x y ⟨nt,h⟩⟩
+    refine ⟨⟨x,hn⟩, ?_, λ z x y h ↦ hb z x y ⟨nt,h⟩⟩
     intro y
-    obtain ⟨k,_,hk⟩ := hs y
+    have ⟨k,_,hk⟩ := hs y
     exact ⟨k,hk⟩
   · intro h
-    obtain ⟨x,hx⟩ := h.1
-    refine ⟨⟨x,h.nt,0,0,hx,hx,rfl⟩, ?_, fun z x y hxy => h.2.2 z x y hxy.2⟩
+    have ⟨x,hx⟩ := h.1
+    refine ⟨⟨x,h.nt,0,0,hx,hx,rfl⟩, ?_, λ z x y hxy ↦ h.2.2 z x y hxy.2⟩
     intro y
-    obtain ⟨k,hk⟩ := h.2.1 y
+    have ⟨k,hk⟩ := h.2.1 y
     exact ⟨k,h.nt,hk⟩
+end
 
-end OMA.S_mo_503481
+section
+namespace L2
 
-namespace OMA.S_mo_503481
-namespace Level2
+variable {X : Type} {a b : Row X} {u : X → Prop} {S H : Fs} {s t : Bits}
 
-variable {X : Type} {a b : Row X} {u : X → Prop} {S H : Families} {s t : Bits}
+def Ch (a : Row X) (u : X → Prop) : Prop :=
+  ∀ x y, Rd (λ n m ↦ n = m) (a x) (a y) → (u x ↔ u y)
 
-def Coherent (a : Row X) (u : X → Prop) : Prop :=
-  ∀ x y, Readable (fun n m => n = m) (a x) (a y) → (u x ↔ u y)
+def Pt (a : Row X) (u : X → Prop) (s : Bits) : Prop :=
+  ∀ x, u x ↔ SI (a x) s
 
-def Pattern (a : Row X) (u : X → Prop) (s : Bits) : Prop :=
-  ∀ x, u x ↔ SizeIn (a x) s
-
-lemma sizeBit (h : Valid a b) {x : X} {n : ℕ} (hn : HasSize (a x) n) :
-    SizeIn (a x) s ↔ n ∈ s := by
+lemma sb (h : Vd a b) {x : X} {n : ℕ} (hn : Sz (a x) n) :
+    SI (a x) s ↔ n ∈ s := by
   constructor
   · rintro ⟨_,k,_,hk,_,hs⟩
-    exact (size_unique hk hn) ▸ hs
-  · exact fun hs => ⟨h.nt,n,n,hn,hn,hs⟩
+    exact (su hk hn) ▸ hs
+  · exact λ hs ↦ ⟨h.nt,n,n,hn,hn,hs⟩
 
-lemma hasPattern (h : Valid a b) (hu : Coherent a u) : Pattern a u (code a u) := by
-  intro x
-  obtain ⟨n,hn⟩ := h.sized x
-  rw [sizeBit h hn]
+lemma HP (h : Vd a b) (hu : Ch a u) : Pt a u (code a u) := λ x ↦ by
+  have ⟨n,hn⟩ := h.sized x
+  rw [sb h hn]
   constructor
-  · exact fun hx => ⟨x,hn,hx⟩
+  · exact λ hx ↦ ⟨x,hn,hx⟩
   · rintro ⟨y,hy,huy⟩
-    exact (hu x y ⟨h.nt,n,n,hn,hy,rfl⟩).mpr huy
+    exact (hu x y ⟨h.nt,n,n,hn,hy,rfl⟩).2 huy
 
-lemma uniquePattern (h : Valid a b) (hs : Pattern a u s) (ht : Pattern a u t) : s = t := by
+lemma uP (h : Vd a b) (hs : Pt a u s) (ht : Pt a u t) : s = t := by
   ext n
-  obtain ⟨x,hx⟩ := h.allSizes n
-  rw [← sizeBit h hx, ← hs x, ← sizeBit h hx, ← ht x]
+  have ⟨x,hx⟩ := h.allSizes n
+  rw [← sb h hx, ← hs x, ← sb h hx, ← ht x]
 
-lemma found (h : Valid a b) :
-    s ∈ family a b ↔ ∃ z, Pattern a (b z) s := by
-  have row (z) : Pattern a (b z) (code a (b z)) :=
-    hasPattern h (fun x y he => h.2.2 z x y he.2)
+lemma found (h : Vd a b) :
+    s ∈ fam a b ↔ ∃ z, Pt a (b z) s := by
+  have row (z) : Pt a (b z) (code a (b z)) :=
+    HP h (λ x y he ↦ h.2.2 z x y he.2)
   constructor
   · rintro ⟨z,rfl⟩
     exact ⟨z,row z⟩
   · rintro ⟨z,hz⟩
-    exact ⟨z,uniquePattern h (row z) hz⟩
+    exact ⟨z,uP h (row z) hz⟩
 
-def Agree (H S : Families) (s : Bits) : Prop := s ∈ H ↔ s ∈ S
-def First (H S : Families) (s : Bits) : Prop :=
-  ¬Agree H S s ∧ ∀ t, WellOrderingRel t s → Agree H S t
+def Ag (H S : Fs) (s : Bits) : Prop := s ∈ H ↔ s ∈ S
+def Ft (H S : Fs) (s : Bits) : Prop :=
+  ¬Ag H S s ∧ ∀ t, WellOrderingRel t s → Ag H S t
 
-lemma first_of_ne (h : H ≠ S) : ∃ s, First H S s := by
-  have ne : {s | ¬Agree H S s}.Nonempty := by
+lemma neF (h : H ≠ S) : ∃ s, Ft H S s := by
+  have ne : {s | ¬Ag H S s}.Nonempty := by
     by_contra no
     apply h
-    exact Set.ext (fun s => by_contra fun n => no ⟨s,n⟩)
-  obtain ⟨s,hs,he⟩ := (IsWellFounded.wf (α := Bits) (r := WellOrderingRel)).has_min _ ne
-  exact ⟨s, hs, fun t lt => by_contra (fun hn => he t hn lt)⟩
+    exact Set.ext (λ s ↦ by_contra λ n ↦ no ⟨s,n⟩)
+  have ⟨s,hs,he⟩ := (IsWellFounded.wf (α := Bits) (r := WellOrderingRel)).has_min _ ne
+  exact ⟨s, hs, λ t lt ↦ by_contra (λ hn ↦ he t hn lt)⟩
 
-lemma first_unique (hs : First H S s) (ht : First H S t) : s = t := by
+lemma fu (hs : Ft H S s) (ht : Ft H S t) : s = t := by
   rcases trichotomous_of WellOrderingRel s t with lt|e|gt
-  · exact False.elim (hs.1 (ht.2 s lt))
+  · exact (hs.1 (ht.2 s lt)).elim
   · exact e
-  · exact False.elim (ht.1 (hs.2 t gt))
+  · exact (ht.1 (hs.2 t gt)).elim
 
-def aux (S : Families) (a b : Row X) (x : X) : Prop :=
-  ∃ s, First (family a b) S s ∧ SizeIn (a x) s
+def aux (S : Fs) (a b : Row X) (x : X) : Prop :=
+  ∃ s, Ft (fam a b) S s ∧ SI (a x) s
 
-lemma aux_pattern (hs : First (family a b) S s) :
-    Pattern a (aux S a b) s := by
-  intro x
+lemma auxP (hs : Ft (fam a b) S s) :
+    Pt a (aux S a b) s := λ x ↦ by
   constructor
   · rintro ⟨t,ht,hx⟩
-    rwa [first_unique hs ht]
-  · exact fun hx => ⟨s,hs,hx⟩
+    rwa [fu hs ht]
+  · exact λ hx ↦ ⟨s,hs,hx⟩
 
 /-- The marker slot requests either the verdict or one bit of the first discrepancy. -/
-def Reply (u : X → Prop) (e : Prop) (w : X → Prop) : Prop :=
+def Rp (u : X → Prop) (e : Prop) (w : X → Prop) : Prop :=
   ((∀ x, ¬u x) ∧ e) ∨ (∃ x, (∀ y, u y ↔ y = x) ∧ w x)
 
-def run (S : Families) (X : Type) (R : Table X) : Prop :=
-  Valid (leftSlot R) (rightSlot R) ∧
-    Reply (singleSlot R) (family (leftSlot R) (rightSlot R) = S)
-      (aux S (leftSlot R) (rightSlot R))
+def run (S : Fs) (X : Type) (R : Tb X) : Prop :=
+  Vd (ls R) (rs R) ∧
+    Rp (ss R) (fam (ls R) (rs R) = S)
+      (aux S (ls R) (rs R))
 
-abbrev answer (D : Table X → Prop) (a b : Row X) : Prop :=
-  D (pack a b (fun _ => False))
+abbrev answer (D : Tb X → Prop) (a b : Row X) : Prop :=
+  D (pack a b (λ _ ↦ False))
 
-abbrev bit (D : Table X → Prop) (a b : Row X) (x : X) : Prop :=
-  D (pack a b (fun y => y = x))
+abbrev bit (D : Tb X → Prop) (a b : Row X) (x : X) : Prop :=
+  D (pack a b (λ y ↦ y = x))
 
-lemma answer_iff (S) (h : Valid a b) :
-    answer (run S X) a b ↔ family a b = S := by
+lemma ai (S) (h : Vd a b) :
+    answer (run S X) a b ↔ fam a b = S := by
   let _ := h.nt
   unfold answer run
-  rw [packLeft,packRight,packSingle,and_iff_right h]
-  exact ⟨fun e => e.elim (fun t => t.2) (fun ⟨x,hx,_⟩ => False.elim ((hx x).mpr rfl)),
-    fun e => Or.inl ⟨fun _ => id,e⟩⟩
+  rw [pL,pR,pS,and_iff_right h]
+  exact ⟨λ e ↦ e.elim (λ t ↦ t.2) (λ ⟨x,hx,_⟩ ↦ False.elim ((hx x).2 rfl)),
+    λ e ↦ Or.inl ⟨λ _ ↦ id,e⟩⟩
 
-lemma bit_eq (S) (h : Valid a b) : bit (run S X) a b = aux S a b := by
+lemma be (S) (h : Vd a b) : bit (run S X) a b = aux S a b := by
   let _ := h.nt
   funext x
   apply propext
   unfold bit run
-  rw [packLeft,packRight,packSingle,and_iff_right h]
+  rw [pL,pR,pS,and_iff_right h]
   constructor
   · rintro (⟨ne,_⟩|⟨y,hy,haux⟩)
-    · exact False.elim (ne x rfl)
-    · exact ((hy x).mp rfl).symm ▸ haux
-  · exact fun hx => Or.inr ⟨x,fun _ => Iff.rfl,hx⟩
+    · exact (ne x rfl).elim
+    · exact ((hy x).1 rfl).symm ▸ haux
+  · exact λ hx ↦ Or.inr ⟨x,λ _ ↦ ii,hx⟩
 
-structure Protocol (S : Families) (a b : Row X) (e : Prop) (w : X → Prop) : Prop where
-  stable : Coherent a w
+structure Pc (S : Fs) (a b : Row X) (e : Prop) (w : X → Prop) : Prop where
+  stable : Ch a w
   off : e → ∀ x, ¬w x
-  positive : ∀ s, e → Agree (family a b) S s
-  negative : ∀ s, ¬e → Pattern a w s → First (family a b) S s
+  positive : ∀ s, e → Ag (fam a b) S s
+  negative : ∀ s, ¬e → Pt a w s → Ft (fam a b) S s
 
-lemma protocol (S) (h : Valid a b) :
-    Protocol S a b (answer (run S X) a b) (bit (run S X) a b) := by
-  rw [bit_eq S h, propext (answer_iff S h)]
+lemma pC (S) (h : Vd a b) :
+    Pc S a b (answer (run S X) a b) (bit (run S X) a b) := by
+  rw [be S h, propext (ai S h)]
   constructor
   · rintro x y ⟨_,n,m,hx,hy,rfl⟩
-    exact exists_congr fun s => and_congr_right fun _ =>
-      (sizeBit h hx).trans (sizeBit h hy).symm
+    exact exists_congr λ s ↦ and_congr_right λ _ ↦
+      (sb h hx).trans (sb h hy).symm
   · rintro e x ⟨s,hs,_⟩
     apply hs.1
     rw [e]
-    exact Iff.rfl
+    exact ii
   · intro s e
     rw [e]
-    exact Iff.rfl
+    exact ii
   · intro s ne hs
-    obtain ⟨t,ht⟩ := first_of_ne ne
-    exact (uniquePattern h (aux_pattern ht) hs) ▸ ht
+    have ⟨t,ht⟩ := neF ne
+    exact (uP h (auxP ht) hs) ▸ ht
 
-lemma Protocol.unique {e : Prop} {w : X → Prop} (h : Valid a b)
-    (hp : Protocol S a b e w) : e = (family a b = S) ∧ w = aux S a b := by
+lemma Pc.unique {e : Prop} {w : X → Prop} (h : Vd a b)
+    (hp : Pc S a b e w) : e = (fam a b = S) ∧ w = aux S a b := by
   by_cases he : e
-  · have eq : family a b = S := Set.ext (fun s => hp.positive s he)
+  · have eq : fam a b = S := Set.ext (λ s ↦ hp.positive s he)
     refine ⟨propext (iff_of_true he eq),?_⟩
     funext x
     apply propext
@@ -1406,291 +1331,262 @@ lemma Protocol.unique {e : Prop} {w : X → Prop} (h : Valid a b)
     rintro ⟨s,hs,_⟩
     apply hs.1
     rw [eq]
-    exact Iff.rfl
-  · have hw := hasPattern h hp.stable
+    exact ii
+  · have hw := HP h hp.stable
     have hs := hp.negative _ he hw
     refine ⟨propext (iff_of_false he ?_), ?_⟩
     · intro eq
       apply hs.1
       rw [eq]
-      exact Iff.rfl
-    · exact funext fun x => propext ((hw x).trans (aux_pattern hs x).symm)
+      exact ii
+    · exact funext λ x ↦ propext ((hw x).trans (auxP hs x).symm)
 
-end Level2
-end OMA.S_mo_503481
+end L2
+end
 
-namespace OMA.S_mo_503481
+section
+def SK : Prop :=
+  ∀ S : Fs, ∃ q : Qt, Two q ∧ ∃ h : q.arity = 5,
+    ∀ X (A B : Row X), Vd A B →
+      (q.run X (λ v ↦ pack A B (λ _ ↦ False) (v ∘ fC h.symm)) ↔
+        fam A B = S)
 
-def SecondKnown : Prop :=
-  ∀ S : Families, ∃ q : Quant, Two q ∧ ∃ h : q.arity = 5,
-    ∀ X (A B : Row X), Valid A B →
-      (q.run X (fun v => pack A B (fun _ => False) (v ∘ Fin.cast h.symm)) ↔
-        family A B = S)
+namespace LS
 
-namespace LastStep
+def early (q : Qt) := One q ∨ Two q
 
-private def early (q : Quant) := One q ∨ Two q
+def ac (F : Set Fs) : CS :=
+  λ _ R ↦ Vd (ls R) (rs R) ∧ fam (ls R) (rs R) ∈ F
 
-private def accepts (F : Set Families) : ConditionSlot :=
-  fun _ R => Valid (leftSlot R) (rightSlot R) ∧ family (leftSlot R) (rightSlot R) ∈ F
-
-private lemma empty (F : Set Families) (X : Type) (he : IsEmpty X)
-    (R : Table X) : ¬ accepts F X R := by
-  intro h
-  obtain ⟨x,_⟩ := h.1.1
+lemma empty (F : Set Fs) (X : Type) (he : IsEmpty X)
+    (R : Tb X) : ¬ ac F X R := λ h ↦ by
+  have ⟨x,_⟩ := h.1.1
   exact he.false x
 
-private lemma perm (F : Set Families) (X : Type) (e : X ≃ X) (R : Table X) :
-    accepts F X (fun v => R (e ∘ v)) ↔ accepts F X R := by
-  have left : leftSlot (fun v => R (e ∘ v)) =
-      fun x y => leftSlot R (e x) (e y) :=
-    funext fun x => funext fun y => propext (slot_eqv e _ _ _ R x y)
-  have right : rightSlot (fun v => R (e ∘ v)) =
-      fun x y => rightSlot R (e x) (e y) :=
-    funext fun x => funext fun y => propext (slot_eqv e _ _ _ R x y)
-  unfold accepts
-  rw [left,right,valid_perm,family_perm]
+lemma perm (F : Set Fs) (X : Type) (e : X ≃ X) (R : Tb X) :
+    ac F X (λ v ↦ R (e ∘ v)) ↔ ac F X R := by
+  unfold ac
+  rw [lpS e R,rpS e R,vdP,fmP]
 
 /-- Each comparison with one specified family is a single finite test.
 Its true/false requirement is fixed when choosing the sentence. -/
-private def clause (F : Set Families) (S : Families) (X : Type)
-    (R : Table X) (D : Table X → Prop) : Prop :=
-  (D R → Valid (leftSlot R) (rightSlot R)) ∧
-    (Valid (leftSlot R) (rightSlot R) ∧ family (leftSlot R) (rightSlot R) = S →
+def clause (F : Set Fs) (S : Fs) (X : Type)
+    (R : Tb X) (D : Tb X → Prop) : Prop :=
+  (D R → Vd (ls R) (rs R)) ∧
+    (Vd (ls R) (rs R) ∧ fam (ls R) (rs R) = S →
       (D R ↔ S ∈ F))
 
-private lemma familyClause (base : PairsPresent) (hk : SecondKnown)
-    (F : Set Families) (S : Families) :
-    ∃ o : Old early, Formula o AnyQ (I := ℕ) (fun X M D _ => clause F S X (input M) D) := by
-  obtain ⟨q,hq,h,test⟩ := hk S
-  obtain ⟨o,hr,_,_,ho⟩ := stock base (A := early) (fun _ t => Or.inl t)
-    ∅ ∅ (some ⟨q,Or.inr hq⟩)
-  have val := validForm (I := ℕ) (fun _ _ => packPair) hr
-  let check : ConditionSlot := fun X R => q.run X (fun v => R (v ∘ Fin.cast h.symm))
-  have known : HasOld o 6 check :=
-    ⟨⟨q,Or.inr hq⟩,ho,fun X _ => ⟨h,fun R => Iff.rfl⟩⟩
-  have packed := packFull (I := ℕ) hr.1 (u := fun _ _ _ => False) falseForm
-  have entry : Formula o AnyQ (I := ℕ) (fun _ M _ _ =>
-      Valid (L M) (Bv M) ∧ family (L M) (Bv M) = S) := by
+lemma fc (base : PP) (hk : SK)
+    (F : Set Fs) (S : Fs) :
+    ∃ o : Old early, Fm o AQ (I := ℕ) (λ X M D _ ↦ clause F S X (input M) D) := by
+  have ⟨q,hq,h,test⟩ := hk S
+  have ⟨o,hr,_,_,ho⟩ := stock base (A := early) (λ _ t ↦ Or.inl t)
+    ∅ ∅ (sO ⟨q,Or.inr hq⟩)
+  have val := vf (I := ℕ) (λ _ _ ↦ pP) hr
+  let check : CS := λ X R ↦ q.run X (λ v ↦ R (v ∘ fC h.symm))
+  have known : HO o 6 check :=
+    ⟨⟨q,Or.inr hq⟩,ho,λ X _ ↦ ⟨h,λ R ↦ ii⟩⟩
+  have packed := pA (I := ℕ) hr.1 (u := λ _ _ _ ↦ False) fF
+  have entry : Fm o AQ (I := ℕ) (λ _ M _ _ ↦
+      Vd (L M) (Bv M) ∧ fam (L M) (Bv M) = S) := by
     apply (val.conj (packed.oldQuery known)).congr
-    intro X _ M D _ σ
-    exact and_congr_right (fun valid => test X (L M) (Bv M) valid)
-  have bit : Formula o AnyQ (I := ℕ) (fun _ _ _ _ => S ∈ F) := by
+    exact λ X _ M D _ σ ↦ and_congr_right (λ valid ↦ test X (L M) (Bv M) valid)
+  have bit : Fm o AQ (I := ℕ) (λ _ _ _ _ ↦ S ∈ F) := by
     by_cases yes : S ∈ F
-    · exact Formula.truth.congr (fun _ _ _ _ _ _ => (iff_true_intro yes).symm)
-    · exact falseForm.congr (fun _ _ _ _ _ _ => (iff_false_intro yes).symm)
-  exact ⟨o,(inputQuery.imp val).conj (entry.imp (inputQuery.iff bit))⟩
+    · exact Fm.truth.congr (λ _ _ _ _ _ _ ↦ (iff_true_intro yes).symm)
+    · exact fF.congr (λ _ _ _ _ _ _ ↦ (iff_false_intro yes).symm)
+  exact ⟨o,(iq.imp val).conj (entry.imp (iq.iff bit))⟩
 
-private lemma identified (base : PairsPresent) (hk : SecondKnown)
-    (F : Set Families) : Identified early (accepts F) := by
-  intro G he X hx R
-  let S := family (leftSlot R) (rightSlot R)
-  obtain ⟨o,ho⟩ := familyClause base hk F S
-  have ok (Y : Type) (_ : Nonempty Y) (T : Table Y) : clause F S Y T (accepts F Y) := by
-    refine ⟨fun h => h.1, ?_⟩
+lemma identified (base : PP) (hk : SK)
+    (F : Set Fs) : ID early (ac F) := λ G he X hx R ↦ by
+  let S := fam (ls R) (rs R)
+  have ⟨o,ho⟩ := fc base hk F S
+  have ok (Y : Type) (_ : Nonempty Y) (T : Tb Y) : clause F S Y T (ac F Y) := by
+    refine ⟨λ h ↦ h.1, ?_⟩
     rintro ⟨valid,eq⟩
-    unfold accepts
+    unfold ac
     rw [eq]
     exact and_iff_right valid
   have c := he.onInput (P := clause F S) ho ok X hx R
-  exact ⟨fun h => ⟨c.1 h,(c.2 ⟨c.1 h,rfl⟩).mp h⟩,
-    fun h => (c.2 ⟨h.1,rfl⟩).mpr h.2⟩
+  exact ⟨λ h ↦ ⟨c.1 h,(c.2 ⟨c.1 h,rfl⟩).1 h⟩,
+    λ h ↦ (c.2 ⟨h.1,rfl⟩).2 h.2⟩
 
-lemma arbitrary (base : PairsPresent) (hk : SecondKnown) (F : Set Families) :
-    ∃ q : Quant, Three q ∧ ∃ e : q.arity = 5,
-      ∀ X (A B : Row X), Valid A B →
-        (q.run X (fun v => pack A B (fun _ => False) (v ∘ Fin.cast e.symm)) ↔
-          family A B ∈ F) := by
-  obtain ⟨q,hq,h⟩ := step_of_identified (empty F) (perm F) (identified base hk F)
-  obtain ⟨e,_⟩ := h ℕ
-  refine ⟨q,hq,e,?_⟩
-  intro X A B good
+lemma arbitrary (base : PP) (hk : SK) (F : Set Fs) :
+    ∃ q : Qt, Three q ∧ ∃ e : q.arity = 5,
+      ∀ X (A B : Row X), Vd A B →
+        (q.run X (λ v ↦ pack A B (λ _ ↦ False) (v ∘ fC e.symm)) ↔
+          fam A B ∈ F) := by
+  have ⟨q,hq,h⟩ := si (empty F) (perm F) (identified base hk F)
+  have ⟨e,_⟩ := h ℕ
+  refine ⟨q,hq,e,λ X A B good ↦ ?_⟩
   have : Nontrivial X := good.nt
-  obtain ⟨_,eval⟩ := h X
-  apply (eval (pack A B (fun _ => False))).trans
-  unfold accepts
-  rw [packLeft,packRight]
+  have ⟨_,eval⟩ := h X
+  apply (eval (pack A B (λ _ ↦ False))).trans
+  unfold ac
+  rw [pL,pR]
   exact and_iff_right good
 
-end LastStep
+end LS
 
-theorem finish (base : PairsPresent) (hk : SecondKnown) :
-    ∃ q : Quant, Three q ∧ ¬ (One q ∨ Two q) :=
-  diagonal (LastStep.arbitrary base hk)
+lemma finish (base : PP) (hk : SK) :
+    ∃ q : Qt, Three q ∧ ¬ (One q ∨ Two q) :=
+  diagonal (LS.arbitrary base hk)
+end
 
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
-namespace Level2
+section
+namespace L2
 
 variable {X I : Type} {o : Old One} {s t : Bits}
 
-lemma answerForm (h : Ready o) :
-    Formula o AnyQ (I := I) (fun _ M D _ => answer D (L M) (Bv M)) :=
-  (packFull (I := I) h.1 (u := fun _ _ _ => False) falseForm).query
+lemma af (h : Ry o) :
+    Fm o AQ (I := I) (λ _ M D _ ↦ answer D (L M) (Bv M)) :=
+  (pA (I := I) h.1 (u := λ _ _ _ ↦ False) fF).query
 
-lemma bitForm (h : Ready o) (i : I) :
-    Formula o AnyQ (fun _ M D σ => bit D (L M) (Bv M) (σ i)) :=
-  (packFull (I := I) h.1 (u := fun _ σ y => y = σ i)
-    (Formula.eq (Sum.inl (0 : Fin 5)) (Sum.inr i))).query
+lemma bf (h : Ry o) (i : I) :
+    Fm o AQ (λ _ M D σ ↦ bit D (L M) (Bv M) (σ i)) :=
+  (pA (I := I) h.1 (u := λ _ σ y ↦ y = σ i)
+    (Fm.eq (sL (0 : Fin 5)) (sR i))).query
 
-lemma replyForm (h : Ready o) :
-    Formula o AnyQ (I := I) (fun _ M D _ => Reply (Uv M)
+lemma rf (h : Ry o) :
+    Fm o AQ (I := I) (λ _ M D _ ↦ Rp (Uv M)
       (answer D (L M) (Bv M)) (bit D (L M) (Bv M))) := by
-  have noneF := (uForm (I := Option I) h.1 none).neg.all h.1
-  have sing := ((uForm (I := Option (Option I)) h.1 none).iff
-    (Formula.eq none (some none))).all h.1
-  exact (noneF.conj (answerForm h)).disj ((sing.conj (bitForm h none)).ex h.1)
+  have noneF := (uForm (I := Option I) h.1 oN).neg.all h.1
+  have sing := ((uForm (I := Option (Option I)) h.1 oN).iff
+    (Fm.eq oN (sO oN))).all h.1
+  exact (noneF.conj (af h)).disj ((sing.conj (bf h oN)).ex h.1)
 
-def format (X : Type) (R : Table X) (D : Table X → Prop) : Prop :=
-  D R ↔ Valid (leftSlot R) (rightSlot R) ∧ Reply (singleSlot R)
-    (answer D (leftSlot R) (rightSlot R)) (bit D (leftSlot R) (rightSlot R))
+def format (X : Type) (R : Tb X) (D : Tb X → Prop) : Prop :=
+  D R ↔ Vd (ls R) (rs R) ∧ Rp (ss R)
+    (answer D (ls R) (rs R)) (bit D (ls R) (rs R))
 
-lemma format_ok (S) (X : Type) (_ : Nonempty X) (R : Table X) : format X R (run S X) := by
+lemma fo (S) (X : Type) (_ : Nonempty X) (R : Tb X) : format X R (run S X) := by
   unfold format
-  change (Valid _ _ ∧ _) ↔ _
+  change (Vd _ _ ∧ _) ↔ _
   apply and_congr_right
   intro h
-  rw [propext (answer_iff S h),bit_eq S h]
+  rw [propext (ai S h),be S h]
 
-lemma stableForm (h : Ready o) :
-    Formula o AnyQ (I := I) (fun _ M D _ => Coherent (L M) (bit D (L M) (Bv M))) := by
-  have pair := readPair (I := Option (Option I)) (fun _ _ => packPair)
-    h.1 h.2.2.2 (some none) none
-  exact ((pair.imp ((bitForm h (some none)).iff (bitForm h none))).all h.1).all h.1
+lemma stF (h : Ry o) :
+    Fm o AQ (I := I) (λ _ M D _ ↦ Ch (L M) (bit D (L M) (Bv M))) := by
+  have pair := readPair (I := Option (Option I)) (λ _ _ ↦ pP)
+    h.1 h.2.2.2 (sO oN) oN
+  exact ((pair.imp ((bf h (sO oN)).iff (bf h oN))).all h.1).all h.1
 
-lemma patternForm (h : Ready o) (hs : Knows o s) :
-    Formula o AnyQ (I := I) (fun _ M D _ => Pattern (L M) (bit D (L M) (Bv M)) s) :=
-  ((bitForm (I := Option I) h none).iff
-    (sizeKnown (fun _ _ => packPair) h.1 hs none)).all h.1
+lemma pf (h : Ry o) (hs : Kn o s) :
+    Fm o AQ (I := I) (λ _ M D _ ↦ Pt (L M) (bit D (L M) (Bv M)) s) :=
+  ((bf (I := Option I) h oN).iff
+    (sk (λ _ _ ↦ pP) h.1 hs oN)).all h.1
 
-lemma matchForm (h : Ready o) (hs : Knows o s) :
-    Formula o AnyQ (I := I) (fun _ M _ _ => ∃ z, Pattern (L M) (Bv M z) s) :=
-  (((bForm (I := Option (Option I)) h.1 (some none) none).iff
-    (sizeKnown (fun _ _ => packPair) h.1 hs none)).all h.1).ex h.1
+lemma mf (h : Ry o) (hs : Kn o s) :
+    Fm o AQ (I := I) (λ _ M _ _ ↦ ∃ z, Pt (L M) (Bv M z) s) :=
+  (((bForm (I := Option (Option I)) h.1 (sO oN) oN).iff
+    (sk (λ _ _ ↦ pP) h.1 hs oN)).all h.1).ex h.1
 
-lemma constantForm (p : Prop) : Formula o AnyQ (I := I) (fun _ _ _ _ => p) := by
+lemma kf (p : Prop) : Fm o AQ (I := I) (λ _ _ _ _ ↦ p) := by
   by_cases hp : p
-  · exact Formula.truth.congr (fun _ _ _ _ _ _ => (iff_true_intro hp).symm)
-  · exact falseForm.congr (fun _ _ _ _ _ _ => (iff_false_intro hp).symm)
+  · exact Fm.truth.congr (λ _ _ _ _ _ _ ↦ (iff_true_intro hp).symm)
+  · exact fF.congr (λ _ _ _ _ _ _ ↦ (iff_false_intro hp).symm)
 
 /-- The indices s and t are parameters of the schema. Each use translates
 into one finite expression containing only finitely many old symbols. -/
-def clause (S : Families) (s t : Bits) (X : Type) (R : Table X)
-    (D : Table X → Prop) : Prop :=
-  let a := leftSlot R
-  let b := rightSlot R
+def clause (S : Fs) (s t : Bits) (X : Type) (R : Tb X)
+    (D : Tb X → Prop) : Prop :=
+  let a := ls R
+  let b := rs R
   let e := answer D a b
   let w := bit D a b
-  Valid a b → Coherent a w ∧
+  Vd a b → Ch a w ∧
     (e → ∀ x, ¬w x) ∧
-    (e → Agree (family a b) S s) ∧
-    ((¬e ∧ Pattern a w s) → ¬ Agree (family a b) S s ∧
-      (WellOrderingRel t s → Agree (family a b) S t))
+    (e → Ag (fam a b) S s) ∧
+    ((¬e ∧ Pt a w s) → ¬ Ag (fam a b) S s ∧
+      (WellOrderingRel t s → Ag (fam a b) S t))
 
-lemma clauseForm (S) (h : Ready o) (hs : Knows o s) (ht : Knows o t) :
-    Formula o AnyQ (I := ℕ) (fun X M D _ => clause S s t X (input M) D) := by
-  have hv := validForm (I := ℕ) (fun _ _ => packPair) h
-  have st := stableForm (I := ℕ) h
-  have e := answerForm (I := ℕ) h
-  have off := (bitForm (I := Option ℕ) h none).neg.all h.1
-  have checkS := (matchForm (I := ℕ) h hs).iff (constantForm (s ∈ S))
-  have checkT := (matchForm (I := ℕ) h ht).iff (constantForm (t ∈ S))
-  have test := (e.neg.conj (patternForm h hs)).imp (checkS.neg.conj
-      ((constantForm (WellOrderingRel t s)).imp checkT))
+lemma clF (S) (h : Ry o) (hs : Kn o s) (ht : Kn o t) :
+    Fm o AQ (I := ℕ) (λ X M D _ ↦ clause S s t X (input M) D) := by
+  have hv := vf (I := ℕ) (λ _ _ ↦ pP) h
+  have st := stF (I := ℕ) h
+  have e := af (I := ℕ) h
+  have off := (bf (I := Option ℕ) h oN).neg.all h.1
+  have checkS := (mf (I := ℕ) h hs).iff (kf (s ∈ S))
+  have checkT := (mf (I := ℕ) h ht).iff (kf (t ∈ S))
+  have test := (e.neg.conj (pf h hs)).imp (checkS.neg.conj
+      ((kf (WellOrderingRel t s)).imp checkT))
   apply (hv.imp (st.conj ((e.imp off).conj ((e.imp checkS).conj test)))).congr
   intro X _ M D _ σ
-  simp only [clause, L, Bv, Agree, ext1]
+  simp only [clause, L, Bv, Ag, ext1]
   apply imp_congr_right
   intro good
   rw [found good,found good]
 
-lemma clause_ok (S : Families) (s t : Bits) (X : Type) (_ : Nonempty X) (R : Table X) :
-    clause S s t X R (run S X) := by
-  intro hv
-  have h := protocol S hv
+lemma cok (S : Fs) (s t : Bits) (X : Type) (_ : Nonempty X) (R : Tb X) :
+    clause S s t X R (run S X) := λ hv ↦ by
+  have h := pC S hv
   refine ⟨h.stable,h.off,h.positive s,?_⟩
   rintro ⟨ne,hs⟩
   exact ⟨(h.negative s ne hs).1, (h.negative s ne hs).2 t⟩
 
-lemma identified (base : PairsPresent) (S : Families) : Identified One (run S) := by
-  intro G he X hx R
-  obtain ⟨o, ready, _⟩ := stock base (A := One) (fun _ h => h) ∅ ∅ none
-  have law : Formula o AnyQ (I := ℕ) (fun X M D _ => format X (input M) D) :=
-    inputQuery.iff ((validForm (fun _ _ => packPair) ready).conj (replyForm ready))
+lemma identified (base : PP) (S : Fs) : ID One (run S) := λ G he X hx R ↦ by
+  have ⟨o, ready, _⟩ := stock base (A := One) (λ _ h ↦ h) ∅ ∅ oN
+  have law : Fm o AQ (I := ℕ) (λ X M D _ ↦ format X (input M) D) :=
+    iq.iff ((vf (λ _ _ ↦ pP) ready).conj (rf ready))
   have ht (s t : Bits) : clause S s t X R (G X) := by
-    obtain ⟨_,hr,hs,hk,_⟩ := stock base (A := One) (fun _ h => h) s t none
-    exact he.onInput (P := clause S s t) (clauseForm S hr hs hk)
-      (clause_ok S s t) X hx R
-  rw [show G X R ↔ _ from he.onInput (P := format) law (format_ok S) X hx R]
+    have ⟨_,hr,hs,hk,_⟩ := stock base (A := One) (λ _ h ↦ h) s t oN
+    exact he.onInput (P := clause S s t) (clF S hr hs hk)
+      (cok S s t) X hx R
+  rw [show G X R ↔ _ from he.onInput (P := format) law (fo S) X hx R]
   unfold run
   apply and_congr_right
   intro hv
-  let a := leftSlot R
-  let b := rightSlot R
-  have hp : Protocol S a b (answer (G X) a b) (bit (G X) a b) := by
-    refine ⟨(ht ∅ ∅ hv).1,(ht ∅ ∅ hv).2.1,fun s => (ht s ∅ hv).2.2.1,?_⟩
-    exact fun s ne hs => ⟨((ht s s hv).2.2.2 ⟨ne,hs⟩).1,
-      fun t => ((ht s t hv).2.2.2 ⟨ne,hs⟩).2⟩
-  obtain ⟨he,hb⟩ := hp.unique hv
+  let a := ls R
+  let b := rs R
+  have hp : Pc S a b (answer (G X) a b) (bit (G X) a b) := by
+    refine ⟨(ht ∅ ∅ hv).1,(ht ∅ ∅ hv).2.1,λ s ↦ (ht s ∅ hv).2.2.1,?_⟩
+    exact λ s ne hs ↦ ⟨((ht s s hv).2.2.2 ⟨ne,hs⟩).1,
+      λ t ↦ ((ht s t hv).2.2.2 ⟨ne,hs⟩).2⟩
+  have ⟨he,hb⟩ := hp.unique hv
   rw [he,hb]
 
-end Level2
-end OMA.S_mo_503481
+end L2
+end
 
-namespace OMA.S_mo_503481
-
-lemma baseProvided : PairsPresent := by
-  obtain ⟨u,h,e,hu⟩ := universal
-  refine ⟨⟨u,h,fun X => ⟨e,hu X⟩⟩, ?_⟩
+lemma bp : PP := by
+  have ⟨u,h,e,hu⟩ := univP
+  refine ⟨⟨u,h,λ X ↦ ⟨e,hu X⟩⟩, ?_⟩
   intro P
-  obtain ⟨q,hq,eq,h⟩ := pairs P
-  exact ⟨q,hq,fun X => ⟨eq,h X⟩⟩
+  have ⟨q,hq,eq,h⟩ := pairs P
+  exact ⟨q,hq,λ X ↦ ⟨eq,h X⟩⟩
 
-lemma run_perm (S : Families) (X : Type) (e : X ≃ X) (R : Table X) :
-    Level2.run S X (fun v => R (e ∘ v)) ↔ Level2.run S X R := by
-  have left : leftSlot (fun v => R (e ∘ v)) =
-      fun x y => leftSlot R (e x) (e y) :=
-    funext fun x => funext fun y => propext (slot_eqv e _ _ _ R x y)
-  have right : rightSlot (fun v => R (e ∘ v)) =
-      fun x y => rightSlot R (e x) (e y) :=
-    funext fun x => funext fun y => propext (slot_eqv e _ _ _ R x y)
-  have u : singleSlot (fun v => R (e ∘ v)) = fun x => singleSlot R (e x) :=
-    funext fun x => propext (slot_eqv e _ _ _ R x x)
-  unfold Level2.run
-  rw [left,right,u,valid_perm,family_perm]
+lemma run_perm (S : Fs) (X : Type) (e : X ≃ X) (R : Tb X) :
+    L2.run S X (λ v ↦ R (e ∘ v)) ↔ L2.run S X R := by
+  have u : ss (λ v ↦ R (e ∘ v)) = λ x ↦ ss R (e x) :=
+    funext λ x ↦ propext (se e _ _ _ R x x)
+  unfold L2.run
+  rw [lpS e R,rpS e R,u,vdP,fmP]
   apply and_congr_right
   intro _
-  simp only [Level2.Reply,Level2.aux,SizeIn,Readable,pair_perm,family_perm]
+  simp only [L2.Rp,L2.aux,SI,Rd,pperm,fmP]
   apply or_congr
-  · exact and_congr (e.forall_congr_right (q := fun x => ¬singleSlot R x)) Iff.rfl
+  · exact and_congr (e.forall_congr_right (q := λ x ↦ ¬ss R x)) ii
   · have sp (x : X) :
-        (∀ y, singleSlot R (e y) ↔ y = x) ↔ (∀ y, singleSlot R y ↔ y = e x) := by
+        (∀ y, ss R (e y) ↔ y = x) ↔ (∀ y, ss R y ↔ y = e x) := by
       conv_rhs => rw [← e.forall_congr_right]
       simp
     simp only [sp]
     conv_rhs => rw [← e.exists_congr_right]
 
-end OMA.S_mo_503481
-
-namespace OMA.S_mo_503481
-
-lemma secondKnown (base : PairsPresent) : SecondKnown := by
-  intro S
-  have hempty (X : Type) (he : IsEmpty X) (R : Table X) : ¬Level2.run S X R := by
-    intro h
-    obtain ⟨x,_⟩ := h.1.1
+lemma sK (base : PP) : SK := λ S ↦ by
+  have hempty (X : Type) (he : IsEmpty X) (R : Tb X) : ¬L2.run S X R := λ h ↦ by
+    have ⟨x,_⟩ := h.1.1
     exact he.false x
-  obtain ⟨q,hq,h⟩ := step_of_identified hempty (run_perm S) (Level2.identified base S)
-  obtain ⟨e,_⟩ := h ℕ
-  refine ⟨q,hq,e,?_⟩
-  intro X A B good
-  obtain ⟨_,eval⟩ := h X
-  exact (eval _).trans (Level2.answer_iff S good)
+  have ⟨q,hq,h⟩ := si hempty (run_perm S) (L2.identified base S)
+  have ⟨e,_⟩ := h ℕ
+  refine ⟨q,hq,e,λ X A B good ↦ ?_⟩
+  have ⟨_,eval⟩ := h X
+  exact (eval _).trans (L2.ai S good)
 
 end OMA.S_mo_503481
 
 open OMA.S_mo_503481
 
-theorem OMA.solution : type_of% @OMA.S_mo_503481.main := by
-  exact finish baseProvided (secondKnown baseProvided)
+theorem OMA.solution : type_of% @OMA.S_mo_503481.main :=
+  finish bp (sK bp)

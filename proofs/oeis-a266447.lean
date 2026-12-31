@@ -49,10 +49,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266447.main := by
   · rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
     generalize hg : (fun n => (a n : ℚ)) = g
     have hz : ∀ n, 3 < n → g n = n - (-1) ^ n * (n - 4) := fun n h => by
-      rw [← hg]; have := congrArg (Int.cast : ℤ → ℚ) (cf n h); push_cast at this; exact this
+      rw [← hg]
+      have hq := cf n h
+      qify at hq
+      exact hq
     obtain ⟨h0, h1, h2, h3⟩ : g 0 = 1 ∧ g 1 = 1 ∧ g 2 = 2 ∧ g 3 = 3 := by simp [← hg, v]
-    have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-      fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
     ext k
     rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) ^ 2 * (1 + X) ^ 2) = g - 2 * (g * X ^ 2) + g * X ^ 4 by intro; ring]
-    rcases k with _|_|_|_|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, h0, h1, h2, h3, hz, -coeff_zero_eq_constantCoeff] <;> ring
+    rcases k with _|_|_|_|_|_|_|_|k <;> simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, h0, h1, h2, h3, hz, -coeff_zero_eq_constantCoeff] <;> ring

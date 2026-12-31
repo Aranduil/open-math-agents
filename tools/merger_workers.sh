@@ -55,6 +55,8 @@ running_reviews() {
       WRITER_WAITING=$(( WRITER_WAITING + 1 ))
       (( ${HANDOFF_LIMIT:-0} > 0 )) && continue
     fi
+    # (parked, its copy already another slot's: tools/merger_park.sh)
+    if [[ -e "$ROOT/work_$slot/parked" && ! -d "$ROOT/base_$slot" ]]; then continue; fi
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
 }
@@ -71,7 +73,7 @@ can_admit_review_slot() {
       return 0
     fi
   fi
-  (( slot <= TARGET_SLOTS )) || return 1
+  (( slot <= TARGET_SLOTS + ${PARK_SLOTS:-0} )) || return 1
   # Additional concurrency can change the first solver on competing files.
   # The same-path ordering trial must cover each additional admission.
   [[ ${OMA_ORDER_MODE:-off} = use ]] || return 1
@@ -486,6 +488,7 @@ start_slot_copy() {  # $1 an idle slot: true once its copy is started
   if [[ -n ${SPID[$slot]:-} ]] && kill -0 "${SPID[$slot]}" 2>/dev/null; then return 1; fi
   [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
   (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
+  ! declare -F park_copy_allowed >/dev/null || park_copy_allowed "$slot" || return 1
   # The dispatcher's refresh has found base.lock busy three times running: start no new copy until it gets the lock.
   (( ! ${REFRESH_YIELD:-0} )) || return 1
   (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || can_overlap_first_copy "$slot" || return 1
@@ -514,7 +517,7 @@ REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv ba
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
   batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
-  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_standby_prefetch.sh merger_hz1.py merger_hz1.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_standby_prefetch.sh merger_hz1.py merger_hz1.sh merger_second.py
   mirror_snapshot.sh mirror_artifact.py mirror_workflow.py mirror_publish_dir.sh mirror_manifest.py ws_mirror_fetch.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list

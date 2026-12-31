@@ -1,5 +1,6 @@
 import OMAStatements.S_boolean_identity_or_not_19
 
+-- Original proof: @pankajarm, Left to Solve PR #364646.
 open OMA.S_boolean_identity_or_not_19
 
 private theorem eval_eq_of_not_hasVar0 :
@@ -156,19 +157,11 @@ private theorem eval_stdB3_coords :
          eval boolAlg (fun v => (ρ v).2.2) t)
   | .var _, _ => rfl
   | .neg u, ρ => by
-    change b3Neg (eval stdB3Alg ρ u) =
-      (Bool.not (eval boolAlg (fun v => (ρ v).1) u),
-       Bool.not (eval boolAlg (fun v => (ρ v).2.1) u),
-       Bool.not (eval boolAlg (fun v => (ρ v).2.2) u))
-    rw [eval_stdB3_coords u ρ]
-    rfl
+    simp only [eval]
+    rw [eval_stdB3_coords u ρ] <;> rfl
   | .or u v, ρ => by
-    change b3Or (eval stdB3Alg ρ u) (eval stdB3Alg ρ v) =
-      (Bool.or (eval boolAlg (fun v => (ρ v).1) u) (eval boolAlg (fun v => (ρ v).1) v),
-       Bool.or (eval boolAlg (fun v => (ρ v).2.1) u) (eval boolAlg (fun v => (ρ v).2.1) v),
-       Bool.or (eval boolAlg (fun v => (ρ v).2.2) u) (eval boolAlg (fun v => (ρ v).2.2) v))
-    rw [eval_stdB3_coords u ρ, eval_stdB3_coords v ρ]
-    rfl
+    simp only [eval]
+    rw [eval_stdB3_coords u ρ, eval_stdB3_coords v ρ] <;> rfl
 
 private theorem must_have_otherVar (t : OrNotTerm) (h : isSingleBooleanAxiom t) :
     hasOtherVar 0 t := by

@@ -92,17 +92,13 @@ private theorem candidates {t d k : ℕ} (ht : 0 < t) (hd : 0 < d) (hk : 0 < k) 
   have eqn : t*(d*k) = (k-d)*q.den := by exact_mod_cast he
   have cop : Nat.Coprime t q.den := by
     have h := q.reduced
-    simpa only [hnum, Int.natAbs_natCast] using h
+    grind
   have dvd : t ∣ k-d := cop.dvd_of_dvd_mul_right ⟨d*k, eqn.symm⟩
   obtain ⟨h, hdiff⟩ := dvd
   have hform : k = d+t*h := by omega
   rw [hdiff, Nat.mul_assoc] at eqn
   have prod : d*k = h*q.den := Nat.eq_of_mul_eq_mul_left ht eqn
-  have hpos : 0 < h := by
-    by_contra! hz
-    have hh : h = 0 := by omega
-    rw [hh, zero_mul] at prod
-    exact (Nat.mul_pos hd hk).ne' prod
+  have hpos : 0 < h := by nlinarith
   have hdvd : h ∣ d*d := by
     have htotal : h ∣ d*k := ⟨_,prod⟩
     rw [hform, Nat.mul_add] at htotal
@@ -120,7 +116,7 @@ private theorem trial_spec (n f j : ℕ) (bound : n < (j+2*f)^2) :
     trial n f j = Nat.minFacAux n j := by
   induction f generalizing j with
   | zero =>
-    have hj : n < j*j := by simpa [pow_two] using bound
+    have hj : n < j*j := by grind
     rw [trial,Nat.minFacAux]; simp [hj]
   | succ f ih =>
     rw [trial,Nat.minFacAux]
@@ -170,7 +166,7 @@ private theorem factorList_spec (f n : ℕ) (hf : f ≤ 28) (hn : n < 2^f) :
       apply ih ((k+2)/(k+2).minFac) (by omega)
       apply (Nat.div_lt_iff_lt_mul (Nat.minFac_pos _)).2
       have hp : 2 ≤ (k+2).minFac := Nat.minFac_prime (by omega) |>.two_le
-      have hx : k+2 < 2^f*2 := by simpa only [pow_succ] using hn
+      have hx : k+2 < 2^f*2 := by omega
       exact hx.trans_le (Nat.mul_le_mul_left _ hp)
 
 private def fastTau (k : ℕ) : ℕ :=
@@ -220,10 +216,7 @@ private theorem row_excludes {d h : ℕ} (hd : 0 < d) (hl : d ≤ 1423) (hh : h 
   have heq : (d.primeFactorsList.dedup.map (fun p => p^(d.primeFactorsList.count p*2))).prod =
       d*d := by
     rw [← List.prod_toFinset _ (List.nodup_dedup _)]
-    have hs : d.primeFactorsList.dedup.toFinset = d.primeFactors := by
-      change d.primeFactorsList.dedup.toFinset = d.primeFactorsList.toFinset
-      ext p
-      simp only [List.mem_toFinset,List.mem_dedup]
+    have hs : d.primeFactorsList.dedup.toFinset = d.primeFactors := by aesop
     rw [hs]
     simp only [Nat.primeFactorsList_count_eq,pow_mul]
     rw [Finset.prod_pow, ← Nat.prod_primeFactors_pow_factorization hd.ne', pow_two]
@@ -235,16 +228,9 @@ private theorem row_excludes {d h : ℕ} (hd : 0 < d) (hl : d ≤ 1423) (hh : h 
 private theorem square_bound {t k d h : ℕ} (hd : 0 < d) (hh : h ∣ d*d)
     (hf : k = d+t*h) (hτ : d^4 ≤ 19680*k) : d^2 ≤ 19680*(t+1) := by
   have hle : h ≤ d*d := Nat.le_of_dvd (Nat.mul_pos hd hd) hh
-  have dd : d ≤ d*d := by simpa using Nat.mul_le_mul_left d hd
-  have kt : k ≤ (t+1)*d^2 := by
-    rw [hf, pow_two]
-    nlinarith only [Nat.mul_le_mul_left t hle,dd]
-  have bound : d^2*d^2 ≤ (19680*(t+1))*d^2 := by
-    calc
-      _ = d^4 := by ring
-      _ ≤ 19680*k := hτ
-      _ ≤ 19680*((t+1)*d^2) := Nat.mul_le_mul_left _ kt
-      _ = _ := by ring
+  have dd : d ≤ d*d := by aesop
+  have kt : k ≤ (t+1)*d^2 := by nlinarith
+  have bound : d^2*d^2 ≤ (19680*(t+1))*d^2 := by grind
   exact Nat.le_of_mul_le_mul_right bound (by positivity)
 
 private def block (b : ℕ) : Bool :=
@@ -269,10 +255,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a351913.main := by
   obtain ⟨h,hh,hform,hcop⟩ := A351913Proof.candidates (t := 102) (by decide) hd hk (Nat.card_divisors_le_self k) hnum
   have hτ : d^4 ≤ 19680*k := A351913Proof.divisor_bound (by omega)
   have hsq := A351913Proof.square_bound hd hh hform hτ
-  have hdlim : d ≤ 1423 := by
-    by_contra! hx
-    have b := Nat.pow_le_pow_left (show 1424 ≤ d by omega) 2
-    omega
+  have hdlim : d ≤ 1423 := by nlinarith
   have hmax : d*d ≤ 1423*1423 := Nat.mul_le_mul hdlim hdlim
   have hkbound : k < 2^28 := by
     have := Nat.le_of_dvd (Nat.mul_pos hd hd) hh

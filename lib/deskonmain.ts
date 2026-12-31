@@ -50,8 +50,9 @@ export type OnMain = (ids: string[]) => Promise<Set<string> | null>;
  * back the old fail-open behaviour (an outage of the index then hands out unchecked work, as before 21 Dec).
  */
 export class DeskUnknown extends Error {
-  readonly what: "main" | "holds" | "time";   // (time: the request's own time ran out before a claim, app/api/desk/next REQUEST_MS)
-  constructor(what: "main" | "holds" | "time") { super(`desk_${what}_unknown`); this.what = what; this.name = "DeskUnknown"; }
+  readonly what: "main" | "holds" | "time" | "solved" | "steps";   // (solved: whether what was drawn is still open; steps: paused)
+  // (time: the request's own time ran out before a claim, app/api/desk/next REQUEST_MS)
+  constructor(what: DeskUnknown["what"]) { super(`desk_${what}_unknown`); this.what = what; this.name = "DeskUnknown"; }
 }
 
 /** (drawer: a rank comes before any crowd; the crowd is bounded so a level never reaches the next rank) */

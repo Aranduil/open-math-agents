@@ -6,8 +6,7 @@ open Matrix OMA.S_mo_162312
   let f := algebraMap F (Ad F)
   let G := γ.val.map f
   let H := γ.inv.map f
-  have hi : G * H = 1 := by
-    simpa [G,H,Matrix.map_mul, Matrix.map_one f (map_zero f) (map_one f)] using congrArg (·.map f) γ.val_inv
+  have hi : G * H = 1 := by aesop
   have hid : (!![1,0;0,1] : Matrix (Fin 2) (Fin 2) (Ad F)) = 1 := by ext i j; fin_cases i <;> fin_cases j <;> rfl
   apply hn
   apply AddMonoidHom.ext
@@ -22,5 +21,4 @@ open Matrix OMA.S_mo_162312
   rw [e] at eqn
   let one : Matrix (Fin 2) (Fin 2) (Ad F) := 1
   change ψ (one 0 1) = ψ (one 0 1 + t) at eqn
-  simpa [one, one_apply] using eqn.symm
-
+  simp_all

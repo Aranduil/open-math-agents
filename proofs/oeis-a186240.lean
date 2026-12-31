@@ -28,20 +28,16 @@ private theorem differential (Y : ℚ⟦X⟧) (root : Y = X*(1+Y+Y^2+3*Y^3)) :
     linear_combination X*d
   have clearD : D^3*eulerD (eulerD Y) = (2-D)*D*Y + X*(2+18*Y)*Y^2 := by
     linear_combination D^2*second + ((2-D)*D + X*(2+18*Y)*(D*eulerD Y+Y))*first
-  let A : ℚ⟦X⟧ := 12+277*X-930*X^2-724*X^3-5304*X^4
-  let B : ℚ⟦X⟧ := 6-191*X-30*X^2-668*X^3-5304*X^4
-  have cert : A*((2-D)*D*Y + X*(2+18*Y)*Y^2) + B*D^2*Y
-      + ((144*X^2-162*X)*Y - (18*X-16*X^2))*D^3 = 0 := by
-    unfold A B D
-    linear_combination (18 + X*(-70+18*Y+162*Y^2) + X^2*(102+2862*Y+12636*Y^2)
-      + X^3*(-66+7560*Y-27216*Y^2-17496*Y^3-39366*Y^4)
-      + X^4*(16-10440*Y+1080*Y^2+15552*Y^3+34992*Y^4))*root
   have hn : D ≠ 0 := by
     intro h
     simpa [D] using congrArg constantCoeff h
   apply mul_left_cancel₀ (pow_ne_zero 3 hn)
-  change D^3*(A*eulerD (eulerD Y)+B*eulerD Y+(144*X^2-162*X)*Y) = _
-  linear_combination A*clearD + B*D^2*first + cert
+  dsimp only [D] at first clearD ⊢
+  linear_combination (12+277*X-930*X^2-724*X^3-5304*X^4)*clearD +
+    (6-191*X-30*X^2-668*X^3-5304*X^4)*(1-X*(1+2*Y+9*Y^2))^2*first +
+    (18 + X*(-70+18*Y+162*Y^2) + X^2*(102+2862*Y+12636*Y^2)
+      + X^3*(-66+7560*Y-27216*Y^2-17496*Y^3-39366*Y^4)
+      + X^4*(16-10440*Y+1080*Y^2+15552*Y^3+34992*Y^4))*root
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a186240.main := by
   intro G h n hn

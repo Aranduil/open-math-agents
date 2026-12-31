@@ -30,7 +30,7 @@ theorem exp_conj_iff (x : ℝ) :
   constructor
   · rintro ⟨m, hm⟩
     refine ⟨m, ?_⟩
-    have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+    have hpi : (Real.pi : ℂ) ≠ 0 := by simp
     have h2x : (2 * x : ℂ) = m := by
       have h2 : (2 * Real.pi * Complex.I) * (2 * x - m) = 0 := by linear_combination hm
       rcases mul_eq_zero.1 h2 with h | h
@@ -40,7 +40,7 @@ theorem exp_conj_iff (x : ℝ) :
   · rintro ⟨m, hm⟩
     refine ⟨m, ?_⟩
     have h2x : (2 * x : ℂ) = m := by exact_mod_cast hm
-    linear_combination (2 * Real.pi * Complex.I) * h2x
+    grind
 
 /-- Membership in `C n` as an integrality condition on `2 K`. -/
 theorem mem_C (n d : ℕ) : d ∈ C n ↔ d ∣ n ∧ ∀ e, e ∣ n → ∃ m : ℤ, 2 * K n d e = m :=
@@ -92,10 +92,7 @@ theorem arith (a i : ℕ) (hi : i ≤ a) :
     have hi' : (i : ℤ) ≤ a := by exact_mod_cast hi
     have hp' : (1 : ℤ) ≤ i := by exact_mod_cast hpos
     have h0 : (0 : ℤ) ≤ a := by positivity
-    have hm1 : m = 1 := by
-      have : 0 < m := by nlinarith
-      have : m < 2 := by nlinarith
-      omega
+    have hm1 : m = 1 := by nlinarith
     subst hm1
     omega
   · rintro (h0 | h2) j _
@@ -135,19 +132,7 @@ theorem C_pow (p a : ℕ) (hp : p.Prime) :
       rw [if_neg hodd]
       obtain rfl : i = (a + 1) / 2 := by omega
       simp
-  · intro hd
-    split_ifs at hd with he
-    · rw [Set.mem_singleton_iff] at hd
-      subst hd
-      exact one_mem
-    · rcases hd with rfl | hd
-      · exact one_mem
-      · rw [Set.mem_singleton_iff] at hd
-        subst hd
-        obtain ⟨k, hk⟩ := Nat.not_even_iff_odd.1 he
-        apply (key _ (by omega)).2
-        right
-        omega
+  · grind
 
 /-- Over coprime factors `d, d₂`, `K` splits as a sum. -/
 theorem K_mul (d d₂ x y e₁ e₂ : ℕ) (hd : d ≠ 0) (hd₂ : d₂ ≠ 0) (hc : Nat.Coprime d d₂)
@@ -168,7 +153,7 @@ theorem K_mul (d d₂ x y e₁ e₂ : ℕ) (hd : d ≠ 0) (hd₂ : d₂ ≠ 0) (
     have hpd₂ : ¬ p ∣ d₂ := fun h => by
       have := Nat.dvd_gcd hpd h
       rw [hc.gcd_eq_one] at this
-      exact hpp.one_lt.ne' (Nat.dvd_one.1 this)
+      aesop
     rw [padicValNat.mul hx0 hy0, padicValNat.mul he₁0 he₂0, padicValNat.mul hd hd₂,
       padicValNat.eq_zero_of_not_dvd (fun h => hpd₂ (h.trans hy)),
       padicValNat.eq_zero_of_not_dvd (fun h => hpd₂ (h.trans he₂)),
@@ -181,7 +166,7 @@ theorem K_mul (d d₂ x y e₁ e₂ : ℕ) (hd : d ≠ 0) (hd₂ : d₂ ≠ 0) (
     have hpd : ¬ p ∣ d := fun h => by
       have := Nat.dvd_gcd h hpd₂
       rw [hc.gcd_eq_one] at this
-      exact hpp.one_lt.ne' (Nat.dvd_one.1 this)
+      aesop
     rw [padicValNat.mul hx0 hy0, padicValNat.mul he₁0 he₂0, padicValNat.mul hd hd₂,
       padicValNat.eq_zero_of_not_dvd (fun h => hpd (h.trans hx)),
       padicValNat.eq_zero_of_not_dvd (fun h => hpd (h.trans he₁)),

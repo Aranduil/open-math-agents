@@ -18,11 +18,11 @@ numerator is paired with one of the denominator with the same fractional part; t
 a power of 3 times a product of an arithmetic progression with difference 3 (`ffact_prog`).
 For a prime p not dividing 3, the p-adic valuation of such a progression counts the multiples of
 p^k in a residue class of an interval (`cnt_closed`); the resulting local inequality is reduced
-modulo 3*p^k to a finite grid checked by `decide +kernel` (`core`, `local_ineq`). For p dividing
+to a common grid in local_ineq. For p dividing
 3 the progressions are prime to p and the integer factorials satisfy Landau's inequality.
 
-Attribution. The lemmas factorial_prod_ne_zero, padic_prod_factorial, factorial_prod_dvd_of_floor,
-quotient_cast_integral, mul_div_reduce and grid_floor, and the proof of ffact_half_odd, are adapted
+Attribution. The original factorial valuation argument, the quotient and grid lemmas,
+and the half-integer formula are adapted
 from the-omega-institute/trureturing, file
 D5/S3/Arith/FactorialRatio/OeisA347854BalaHalfIndexIntegral.lean, and
 padic_eq_card, padic_finset_prod and the bijection in cnt_closed from
@@ -35,54 +35,33 @@ namespace A295456P
 
 open OMA.S_oeis_a295456
 
-lemma factorial_prod_ne_zero (L : List ℕ) : (L.map Nat.factorial).prod ≠ 0 := by
+lemma prod_ne (L : List ℕ) : (L.map Nat.factorial).prod ≠ 0 := by
   simp [Nat.factorial_ne_zero]
 
-lemma padic_prod_factorial (p : ℕ) [hp : Fact p.Prime] (L : List ℕ) :
-    padicValNat p (L.map Nat.factorial).prod = (L.map (fun n => padicValNat p n.factorial)).sum := by
-  rw [← Fin.prod_univ_fun_getElem L Nat.factorial, ← Fin.sum_univ_fun_getElem L (fun n => padicValNat p n.factorial)]
-  have hf (i : Fin L.length) (_hi : i ∈ Finset.univ) : (L[i.val]).factorial ≠ 0 := Nat.factorial_ne_zero _
-  have hh : (padicValNat p (∏ i : Fin L.length, (L[i.val]).factorial) : ℕ∞) =
-      ((∑ i : Fin L.length, padicValNat p (L[i.val]).factorial : ℕ) : ℕ∞) := by
-    rw [padicValNat_eq_emultiplicity (Finset.prod_ne_zero_iff.mpr hf), Nat.cast_sum]
-    exact (Finset.emultiplicity_prod (Nat.prime_iff.mp hp.out) Finset.univ (fun i : Fin L.length => (L[i.val]).factorial)).trans
-      (Finset.sum_congr rfl (fun i hi => (padicValNat_eq_emultiplicity (hf i hi)).symm))
-  exact_mod_cast hh
-
-lemma factorial_prod_dvd_of_floor (A B : List ℕ)
+lemma byFloor (A B : List ℕ)
     (h : ∀ q : ℕ, 0 < q →
       (B.map (fun n => n / q)).sum ≤ (A.map (fun n => n / q)).sum) :
     (B.map Nat.factorial).prod ∣ (A.map Nat.factorial).prod := by
-  classical
-  apply (Nat.factorization_prime_le_iff_dvd (factorial_prod_ne_zero B)
-    (factorial_prod_ne_zero A)).mp
+  apply (Nat.factorization_prime_le_iff_dvd (prod_ne B) (prod_ne A)).mp
   intro p hp
-  letI : Fact p.Prime := ⟨hp⟩
-  rw [Nat.factorization_def _ hp, Nat.factorization_def _ hp,
-    padic_prod_factorial, padic_prod_factorial]
-  let bound := (A ++ B).sum + 1
-  have vf (m : ℕ) (hm : m ∈ A ++ B) :
-      padicValNat p m.factorial = ∑ j ∈ Finset.Ico 1 bound, m / p^j := by
-    apply padicValNat_factorial
-    have hh : m ≤ (A ++ B).sum := List.le_sum_of_mem hm
-    exact lt_of_le_of_lt (p.log_le_self m) (by dsimp [bound]; omega)
-  have swap (L : List ℕ) (hL : ∀ x ∈ L, x ∈ A ++ B) :
-      (L.map (fun n => padicValNat p n.factorial)).sum =
-        ∑ j ∈ Finset.Ico 1 bound, (L.map (fun n => n / p^j)).sum := by
-    calc
-      _ = (L.map (fun n => ∑ j ∈ Finset.Ico 1 bound, n / p^j)).sum := by
-        congr 1
-        apply List.map_congr_left
-        intro n hn
-        exact vf n (hL n hn)
-      _ = _ := by
-        simpa only [Multiset.map_coe, Multiset.sum_coe] using
-          (Multiset.sum_map_sum (m := (L : Multiset ℕ)) (s := Finset.Ico 1 bound) (f := fun n j => n / p^j))
-  rw [swap B (by intro x hx; exact List.mem_append_right A hx),
-    swap A (by intro x hx; exact List.mem_append_left B hx)]
-  exact Finset.sum_le_sum (fun j _ => h (p^j) (pow_pos hp.pos j))
+  have : Fact p.Prime := ⟨hp⟩
+  let b := A.sum+B.sum+1
+  have val (C : List ℕ) (hC : C.sum < b) :
+      padicValNat p (C.map Nat.factorial).prod =
+        ∑ j ∈ Finset.Ico 1 b, (C.map fun c => c / p^j).sum := by
+    induction C with
+    | nil => simp
+    | cons c C ih =>
+      simp only [List.sum_cons] at hC
+      simp only [List.map_cons,List.prod_cons,List.sum_cons]
+      rw [padicValNat.mul (Nat.factorial_ne_zero c) (prod_ne C),
+        padicValNat_factorial ((Nat.log_le_self p c).trans_lt (show c < b by omega)),
+        ih (by omega),Finset.sum_add_distrib]
+  rw [Nat.factorization_def _ hp,Nat.factorization_def _ hp,
+    val B (by unfold b;omega),val A (by unfold b;omega)]
+  exact Finset.sum_le_sum fun j _ => h _ (pow_pos hp.pos j)
 
-lemma quotient_cast_integral {A B : ℕ} (h : B ∣ A) (hB : B ≠ 0) :
+lemma quotZ {A B : ℕ} (h : B ∣ A) (hB : B ≠ 0) :
     ∃ z : ℤ, (z : ℝ) = (A : ℝ) / (B : ℝ) := by
   obtain ⟨k, hk⟩ := h
   refine ⟨(k : ℤ), ?_⟩
@@ -90,58 +69,41 @@ lemma quotient_cast_integral {A B : ℕ} (h : B ∣ A) (hB : B ≠ 0) :
   push_cast
   field_simp
 
-lemma mul_div_reduce (c n q : ℕ) (hq : 0 < q) :
-    c*n/q = c*(n/q)+c*(n%q)/q := by
-  calc
-    c*n/q = (q*(c*(n/q))+c*(n%q))/q := by
-      congr 1
-      have := Nat.div_add_mod n q
-      nlinarith
-    _ = c*(n/q)+c*(n%q)/q := by rw [Nat.mul_add_div hq]
-
 lemma grid_floor (L c d r q : ℕ) (hd : 0 < d) (hcd : L = c*d) :
     c*r/q = (L*r/q)/d := by
   rw [Nat.div_div_eq_div_mul, hcd,
     show c*d*r = d*(c*r) by ring,
     show q*d = d*q by ring, Nat.mul_div_mul_left _ _ hd]
 
-lemma sum_split (L Q n : ℕ) (hL : 0 < L) (hQ : 0 < Q) (cs : List ℕ) (hc : ∀ c ∈ cs, c ∣ L) :
-    (cs.map (fun c => c * n / Q)).sum =
-      cs.sum * (n / Q) + (cs.map (fun c => (L * (n % Q) / Q) / (L / c))).sum := by
-  induction cs with
-  | nil => simp
-  | cons c cs ih =>
-    have hcL : c ∣ L := hc c (by simp)
-    have ih' := ih (fun x hx => hc x (by simp [hx]))
-    have hpos : 0 < L / c := Nat.div_pos (Nat.le_of_dvd hL hcL) (Nat.pos_of_dvd_of_pos hcL hL)
-    have h1 : c * n / Q = c * (n / Q) + (L * (n % Q) / Q) / (L / c) := by
-      rw [mul_div_reduce c n Q hQ, grid_floor L c (L / c) (n % Q) Q hpos (Nat.mul_div_cancel' hcL).symm]
-    simp only [List.map_cons, List.sum_cons]
-    rw [ih', h1]
-    ring
-
 lemma grid_landau (L : ℕ) (hL : 0 < L) (cs ds : List ℕ) (hc : ∀ c ∈ cs ++ ds, c ∣ L)
     (hs : ds.sum ≤ cs.sum)
     (hg : ∀ v < L, (ds.map (fun d => v / (L / d))).sum ≤ (cs.map (fun c => v / (L / c))).sum)
     (n Q : ℕ) (hQ : 0 < Q) :
     (ds.map (fun d => d * n / Q)).sum ≤ (cs.map (fun c => c * n / Q)).sum := by
-  rw [sum_split L Q n hL hQ cs (fun c h => hc c (List.mem_append_left _ h)),
-    sum_split L Q n hL hQ ds (fun c h => hc c (List.mem_append_right _ h))]
-  have hv : L * (n % Q) / Q < L := by
-    apply (Nat.div_lt_iff_lt_mul hQ).mpr
-    exact Nat.mul_lt_mul_of_pos_left (Nat.mod_lt n hQ) hL
-  have := hg _ hv
-  have := Nat.mul_le_mul_right (n / Q) hs
-  omega
+  have splitSum (C : List ℕ) (h : ∀ c ∈ C, c ∣ L) :
+      (C.map fun c => c*n/Q).sum =
+        (C.map fun c => L*n/Q%L/(L/c)).sum + C.sum*(L*n/Q/L) := by
+    induction C with
+    | nil => simp
+    | cons c C ih =>
+      have d := h c (by simp)
+      have a := Nat.div_pos (Nat.le_of_dvd hL d) (Nat.pos_of_dvd_of_pos d hL)
+      have f (j) : j/(L/c) = j%L/(L/c) + c*(j/L) := by
+        rw [← Nat.add_mul_div_left _ _ a,←mul_assoc,Nat.div_mul_cancel d,Nat.mod_add_div]
+      simp only [List.map_cons,List.sum_cons]
+      rw [grid_floor L c _ n Q a (Nat.mul_div_cancel' d).symm, f,
+        ih (fun k hk => h k (by simp [hk]))]; ring
+  rw [splitSum ds (fun _ h => hc _ (List.mem_append_right _ h)),
+    splitSum cs (fun _ h => hc _ (List.mem_append_left _ h))]
+  exact Nat.add_le_add (hg _ (Nat.mod_lt _ hL)) (Nat.mul_le_mul_right _ hs)
 
-/-- Landau-type divisibility for factorials of `k * n / 2`. -/
 lemma half_dvd (L : ℕ) (hL : 0 < L) (cs ds : List ℕ) (hc : ∀ c ∈ cs ++ ds, c ∣ L)
     (hs : ds.sum ≤ cs.sum)
     (hg : ∀ v < L, (ds.map (fun d => v / (L / d))).sum ≤ (cs.map (fun c => v / (L / c))).sum)
     (n : ℕ) :
     ((ds.map (fun k => k * n / 2)).map Nat.factorial).prod ∣
       ((cs.map (fun k => k * n / 2)).map Nat.factorial).prod := by
-  apply factorial_prod_dvd_of_floor
+  apply byFloor
   intro q hq
   simp only [List.map_map, Function.comp_def, Nat.div_div_eq_div_mul]
   exact grid_landau L hL cs ds hc hs hg n (2 * q) (by omega)
@@ -149,12 +111,12 @@ lemma half_dvd (L : ℕ) (hL : 0 < L) (cs ds : List ℕ) (hc : ∀ c ∈ cs ++ d
 lemma ffact_nat (n : ℕ) : ffact (n : ℝ) = (n.factorial : ℝ) := by
   simp [ffact, Real.Gamma_nat_eq_factorial]
 
-lemma ffact_half_even (t : ℕ) (ht : t % 2 = 0) : ffact ((t : ℝ) / 2) = ((t / 2).factorial : ℝ) := by
+lemma even (t : ℕ) (ht : t % 2 = 0) : ffact ((t : ℝ) / 2) = ((t / 2).factorial : ℝ) := by
   have he : (t : ℝ) / 2 = ((t / 2 : ℕ) : ℝ) := by
     rw [Nat.cast_div (Nat.dvd_of_mod_eq_zero ht) (by norm_num)]; norm_num
   rw [he, ffact_nat]
 
-lemma ffact_half_odd (t : ℕ) (ht : t % 2 = 1) :
+lemma odd (t : ℕ) (ht : t % 2 = 1) :
     ffact ((t : ℝ) / 2) = (t.factorial : ℝ) * Real.Gamma (1/2) / (2^t * ((t/2).factorial : ℝ)) := by
   obtain ⟨h, rfl⟩ : ∃ h, t = 2*h+1 := ⟨t/2, by omega⟩
   rw [show (2*h+1)/2 = h by omega]
@@ -357,32 +319,30 @@ lemma cnt_zero (a m k : ℕ) (hk : 1 ≤ k) (ha : a % 3 ≠ 0) : cntp a m (3 ^ k
 lemma pow_mod_D (p k : ℕ) (hp : p.Prime) (hp0 : p ≠ 3) : (p ^ k) % 3 = 1 ∨ (p ^ k) % 3 = 2 := by
   have h : ¬ 3 ∣ p ^ k := by
     intro h
-    have := (Nat.prime_dvd_prime_iff_eq (by norm_num) hp).mp (Nat.Prime.dvd_of_dvd_pow (by norm_num) h)
+    have := (Nat.prime_dvd_prime_iff_eq (by decide) hp).mp (Nat.Prime.dvd_of_dvd_pow (by decide) h)
     exact hp0 this.symm
   omega
 
 set_option maxRecDepth 20000 in
 lemma half_case : ∀ n : ℕ, ∃ z : ℤ, ffact (15 * (n : ℝ)) * ffact (5 * (n : ℝ) / 2) * ffact (2 * (n : ℝ)) / (ffact (15 * (n : ℝ) / 2) * ffact (6 * (n : ℝ)) * ffact (5 * (n : ℝ)) * ffact ((n : ℝ))) = z := by
   intro n
-  rw [show (2 : ℝ) * n = ((2 * n : ℕ) : ℝ) by push_cast; ring, show (5 : ℝ) * n = ((5 * n : ℕ) : ℝ) by push_cast; ring, show (6 : ℝ) * n = ((6 * n : ℕ) : ℝ) by push_cast; ring, show (15 : ℝ) * n = ((15 * n : ℕ) : ℝ) by push_cast; ring]
-  simp only [ffact_nat]
+  simp only [← Nat.cast_ofNat (R := ℝ),← Nat.cast_mul,ffact_nat]
+  simp only [Nat.cast_ofNat]
   rcases Nat.mod_two_eq_zero_or_one n with hn | hn
   · -- n even: the integral factorial ratio at n / 2
-    rw [ffact_half_even (5 * n) (by omega), ffact_half_even (15 * n) (by omega)]
-    have hd := half_dvd 60 (by norm_num) [30, 5, 4] [15, 12, 10, 2] (by decide) (by decide) (by decide) n
-    simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hd
-    rw [show 2 * n / 2 = n by omega, show 4 * n / 2 = 2 * n by omega, show 10 * n / 2 = 5 * n by omega, show 12 * n / 2 = 6 * n by omega, show 30 * n / 2 = 15 * n by omega] at hd
-    obtain ⟨z, hz⟩ := quotient_cast_integral hd (by positivity)
+    rw [even (5 * n) (by omega), even (15 * n) (by omega)]
+    have hd := half_dvd 60 (by decide) [30, 5, 4] [15, 12, 10, 2] (by decide) (by decide) (by decide) n
+    simp [show 4 * n / 2 = 2 * n by omega, show 10 * n / 2 = 5 * n by omega, show 12 * n / 2 = 6 * n by omega, show 30 * n / 2 = 15 * n by omega] at hd
+    obtain ⟨z, hz⟩ := quotZ hd (by positivity)
     refine ⟨z, ?_⟩
     rw [hz]
     push_cast
     field_simp
   · -- n odd: Legendre duplication turns each half-integer factorial into integer ones
-    rw [ffact_half_odd (5 * n) (by omega), ffact_half_odd (15 * n) (by omega)]
-    have hd := half_dvd 60 (by norm_num) [30, 10, 4, 15] [5, 30, 12, 10, 2] (by decide) (by decide) (by decide) n
-    simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hd
-    rw [show 2 * n / 2 = n by omega, show 4 * n / 2 = 2 * n by omega, show 10 * n / 2 = 5 * n by omega, show 12 * n / 2 = 6 * n by omega, show 30 * n / 2 = 15 * n by omega] at hd
-    obtain ⟨z, hz⟩ := quotient_cast_integral hd (by positivity)
+    rw [odd (5 * n) (by omega), odd (15 * n) (by omega)]
+    have hd := half_dvd 60 (by decide) [30, 10, 4, 15] [5, 30, 12, 10, 2] (by decide) (by decide) (by decide) n
+    simp [show 4 * n / 2 = 2 * n by omega, show 10 * n / 2 = 5 * n by omega, show 12 * n / 2 = 6 * n by omega, show 30 * n / 2 = 15 * n by omega] at hd
+    obtain ⟨z, hz⟩ := quotZ hd (by positivity)
     refine ⟨2 ^ (10 * n) * z, ?_⟩
     push_cast
     rw [hz]
@@ -436,115 +396,18 @@ set_option maxRecDepth 20000 in
 lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 3 = 1 ∨ q % 3 = 2)
     (hnD : n % 3 = 1 ∨ n % 3 = 2) :
     (5 * n / q + 4 * n / q) + (((10 * n / q + 3 - 4 * n * q % 3) / 3 - (4 * n / q + 3 - 4 * n * q % 3) / 3)) ≤ (10 * n / q) + (((5 * n / q + 3 - 2 * n * q % 3) / 3 - (2 * n / q + 3 - 2 * n * q % 3) / 3)) := by
-  rcases hqD with hq' | hq' <;> rcases hnD with hn | hn
-  · -- q % 3 = 1, n % 3 = 1
-    have hr2 : 2 * n * q % 3 = 2 := by rw [Nat.mul_mod, Nat.mul_mod 2 n, hn, hq'] <;> decide
-    have hr4 : 4 * n * q % 3 = 1 := by rw [Nat.mul_mod, Nat.mul_mod 4 n, hn, hq'] <;> decide
-    rw [hr2, hr4]
-    obtain ⟨t, s, hs, rfl⟩ : ∃ t s, s < 3 * q ∧ n = 3 * q * t + s :=
-      ⟨n / (3 * q), n % (3 * q), Nat.mod_lt _ (by omega), (Nat.div_add_mod n (3 * q)).symm⟩
-    have e2 : 2 * (3 * q * t + s) / q = 6 * t + 20 * s / q / 10 := by
-      rw [show 2 * (3 * q * t + s) = 2 * s + q * (6 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 2 10 s q (by norm_num) (by norm_num)]
-      ring
-    have e4 : 4 * (3 * q * t + s) / q = 12 * t + 20 * s / q / 5 := by
-      rw [show 4 * (3 * q * t + s) = 4 * s + q * (12 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 4 5 s q (by norm_num) (by norm_num)]
-      ring
-    have e5 : 5 * (3 * q * t + s) / q = 15 * t + 20 * s / q / 4 := by
-      rw [show 5 * (3 * q * t + s) = 5 * s + q * (15 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 5 4 s q (by norm_num) (by norm_num)]
-      ring
-    have e10 : 10 * (3 * q * t + s) / q = 30 * t + 20 * s / q / 2 := by
-      rw [show 10 * (3 * q * t + s) = 10 * s + q * (30 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 10 2 s q (by norm_num) (by norm_num)]
-      ring
-    try simp only [Nat.one_mul] at *
-    rw [e2, e4, e5, e10]
-    have hv : 20 * s / q < 60 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
-    generalize 20 * s / q = v at hv ⊢
-    exact core0 t v hv
-  · -- q % 3 = 1, n % 3 = 2
-    have hr2 : 2 * n * q % 3 = 1 := by rw [Nat.mul_mod, Nat.mul_mod 2 n, hn, hq'] <;> decide
-    have hr4 : 4 * n * q % 3 = 2 := by rw [Nat.mul_mod, Nat.mul_mod 4 n, hn, hq'] <;> decide
-    rw [hr2, hr4]
-    obtain ⟨t, s, hs, rfl⟩ : ∃ t s, s < 3 * q ∧ n = 3 * q * t + s :=
-      ⟨n / (3 * q), n % (3 * q), Nat.mod_lt _ (by omega), (Nat.div_add_mod n (3 * q)).symm⟩
-    have e2 : 2 * (3 * q * t + s) / q = 6 * t + 20 * s / q / 10 := by
-      rw [show 2 * (3 * q * t + s) = 2 * s + q * (6 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 2 10 s q (by norm_num) (by norm_num)]
-      ring
-    have e4 : 4 * (3 * q * t + s) / q = 12 * t + 20 * s / q / 5 := by
-      rw [show 4 * (3 * q * t + s) = 4 * s + q * (12 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 4 5 s q (by norm_num) (by norm_num)]
-      ring
-    have e5 : 5 * (3 * q * t + s) / q = 15 * t + 20 * s / q / 4 := by
-      rw [show 5 * (3 * q * t + s) = 5 * s + q * (15 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 5 4 s q (by norm_num) (by norm_num)]
-      ring
-    have e10 : 10 * (3 * q * t + s) / q = 30 * t + 20 * s / q / 2 := by
-      rw [show 10 * (3 * q * t + s) = 10 * s + q * (30 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 10 2 s q (by norm_num) (by norm_num)]
-      ring
-    try simp only [Nat.one_mul] at *
-    rw [e2, e4, e5, e10]
-    have hv : 20 * s / q < 60 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
-    generalize 20 * s / q = v at hv ⊢
-    exact core1 t v hv
-  · -- q % 3 = 2, n % 3 = 1
-    have hr2 : 2 * n * q % 3 = 1 := by rw [Nat.mul_mod, Nat.mul_mod 2 n, hn, hq'] <;> decide
-    have hr4 : 4 * n * q % 3 = 2 := by rw [Nat.mul_mod, Nat.mul_mod 4 n, hn, hq'] <;> decide
-    rw [hr2, hr4]
-    obtain ⟨t, s, hs, rfl⟩ : ∃ t s, s < 3 * q ∧ n = 3 * q * t + s :=
-      ⟨n / (3 * q), n % (3 * q), Nat.mod_lt _ (by omega), (Nat.div_add_mod n (3 * q)).symm⟩
-    have e2 : 2 * (3 * q * t + s) / q = 6 * t + 20 * s / q / 10 := by
-      rw [show 2 * (3 * q * t + s) = 2 * s + q * (6 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 2 10 s q (by norm_num) (by norm_num)]
-      ring
-    have e4 : 4 * (3 * q * t + s) / q = 12 * t + 20 * s / q / 5 := by
-      rw [show 4 * (3 * q * t + s) = 4 * s + q * (12 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 4 5 s q (by norm_num) (by norm_num)]
-      ring
-    have e5 : 5 * (3 * q * t + s) / q = 15 * t + 20 * s / q / 4 := by
-      rw [show 5 * (3 * q * t + s) = 5 * s + q * (15 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 5 4 s q (by norm_num) (by norm_num)]
-      ring
-    have e10 : 10 * (3 * q * t + s) / q = 30 * t + 20 * s / q / 2 := by
-      rw [show 10 * (3 * q * t + s) = 10 * s + q * (30 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 10 2 s q (by norm_num) (by norm_num)]
-      ring
-    try simp only [Nat.one_mul] at *
-    rw [e2, e4, e5, e10]
-    have hv : 20 * s / q < 60 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
-    generalize 20 * s / q = v at hv ⊢
-    exact core1 t v hv
-  · -- q % 3 = 2, n % 3 = 2
-    have hr2 : 2 * n * q % 3 = 2 := by rw [Nat.mul_mod, Nat.mul_mod 2 n, hn, hq'] <;> decide
-    have hr4 : 4 * n * q % 3 = 1 := by rw [Nat.mul_mod, Nat.mul_mod 4 n, hn, hq'] <;> decide
-    rw [hr2, hr4]
-    obtain ⟨t, s, hs, rfl⟩ : ∃ t s, s < 3 * q ∧ n = 3 * q * t + s :=
-      ⟨n / (3 * q), n % (3 * q), Nat.mod_lt _ (by omega), (Nat.div_add_mod n (3 * q)).symm⟩
-    have e2 : 2 * (3 * q * t + s) / q = 6 * t + 20 * s / q / 10 := by
-      rw [show 2 * (3 * q * t + s) = 2 * s + q * (6 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 2 10 s q (by norm_num) (by norm_num)]
-      ring
-    have e4 : 4 * (3 * q * t + s) / q = 12 * t + 20 * s / q / 5 := by
-      rw [show 4 * (3 * q * t + s) = 4 * s + q * (12 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 4 5 s q (by norm_num) (by norm_num)]
-      ring
-    have e5 : 5 * (3 * q * t + s) / q = 15 * t + 20 * s / q / 4 := by
-      rw [show 5 * (3 * q * t + s) = 5 * s + q * (15 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 5 4 s q (by norm_num) (by norm_num)]
-      ring
-    have e10 : 10 * (3 * q * t + s) / q = 30 * t + 20 * s / q / 2 := by
-      rw [show 10 * (3 * q * t + s) = 10 * s + q * (30 * t) by ring, Nat.add_mul_div_left _ _ hq,
-        grid_floor 20 10 2 s q (by norm_num) (by norm_num)]
-      ring
-    try simp only [Nat.one_mul] at *
-    rw [e2, e4, e5, e10]
-    have hv : 20 * s / q < 60 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
-    generalize 20 * s / q = v at hv ⊢
-    exact core0 t v hv
+  rw [grid_floor 20 2 10 n q (by decide) (by decide),
+    grid_floor 20 4 5 n q (by decide) (by decide),
+    grid_floor 20 5 4 n q (by decide) (by decide),
+    grid_floor 20 10 2 n q (by decide) (by decide)]
+  generalize 20 * n / q = v
+  rw [Nat.mul_mod (2*n) q, Nat.mul_mod 2 n,Nat.mul_mod (4*n) q, Nat.mul_mod 4 n]
+  obtain ⟨t,r,hr,rfl⟩ : ∃ t r, r<60 ∧ v=60*t+r :=
+    ⟨_,_,Nat.mod_lt v (by decide : 0<60),(Nat.div_add_mod v 60).symm⟩
+  rw [show (60*t+r)/2=30*t+r/2 by omega, show (60*t+r)/4=15*t+r/4 by omega,
+    show (60*t+r)/5=12*t+r/5 by omega, show (60*t+r)/10=6*t+r/10 by omega]
+  rcases hqD with a|a <;> rcases hnD with b|b <;> rw [a,b] <;>
+    first | exact core0 t r hr | exact core1 t r hr
 
 lemma frac_case : ∀ n : ℕ, ∃ z : ℤ, ffact (10 * (n : ℝ)) * ffact (5 * (n : ℝ) / 3) * ffact (4 * (n : ℝ) / 3) / (ffact (5 * (n : ℝ)) * ffact (4 * (n : ℝ)) * ffact (10 * (n : ℝ) / 3) * ffact (2 * (n : ℝ) / 3)) = z := by
   intro n
@@ -573,7 +436,7 @@ lemma frac_case : ∀ n : ℕ, ∃ z : ℤ, ffact (10 * (n : ℝ)) * ffact (5 * 
       rw [cnt_closed 2 1 5 n (p ^ k) (pow_pos hp.pos k) hq (by ring), cnt_closed 4 2 10 n (p ^ k) (pow_pos hp.pos k) hq (by ring)]
       exact local_ineq n (p ^ k) (pow_pos hp.pos k) hq hnD)
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hd
-  obtain ⟨z, hz⟩ := quotient_cast_integral hd (by simp [Nat.factorial_ne_zero, prog_ne_zero])
+  obtain ⟨z, hz⟩ := quotZ hd (by simp [Nat.factorial_ne_zero, prog_ne_zero])
   have hf0 : ffact (((2 * n : ℕ) : ℝ) / 3) ≠ 0 := (ffact_pos _ (by positivity)).ne'
   generalize ffact (((2 * n : ℕ) : ℝ) / 3) = F0 at hf0 ⊢
   have hf1 : ffact (((4 * n : ℕ) : ℝ) / 3) ≠ 0 := (ffact_pos _ (by positivity)).ne'

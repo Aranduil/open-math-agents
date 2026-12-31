@@ -30,15 +30,10 @@ private theorem sound (n fuel x u t k : ℕ) (hit : collatzStep^[k] x = 1)
       subst x
       simpa [walk] using ok
     | succ k =>
-      have hx : x ≠ 1 := first 0 (by omega)
-      rw [walk, if_neg hx] at ok
-      rw [Function.iterate_succ_apply] at hit
-      have next : ∀ i < k, collatzStep^[i] (collatzStep x) ≠ 1 := by
-        intro i hi
-        simpa only [Function.iterate_succ_apply] using first (i+1) (by omega)
+      rw [walk, if_neg (show x ≠ 1 from first 0 (by omega))] at ok
       rw [card_shift, Nat.add_comm (Finset.card _), ← Nat.add_assoc,
         show t + (k+1) = t+1+k by omega]
-      exact ih _ _ _ _ hit next ok
+      exact ih (collatzStep x) _ _ k hit (fun i hi => first (i+1) (by omega)) ok
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 8000000 in
@@ -49,9 +44,6 @@ private theorem rows : ∀ i : Fin 300,
 theorem OMA.solution : OMA.R_OeisA153330_conjecture2_R2_H1_R1_H2_R1.H1 := by
   intro n k lo hi _ hk
   obtain ⟨_, hit, first⟩ := steps_spec hk
-  have cert := rows ⟨n-301, by omega⟩
-  dsimp only at cert
-  rw [Nat.sub_add_cancel (by omega : 301 ≤ n)] at cert
-  have h := sound n 220 _ 0 0 k hit first cert
-  rw [Nat.zero_add, Nat.zero_add, check] at h
-  exact of_decide_eq_true h
+  have cert : walk n 220 n 0 0 = true := by
+    simpa only [Nat.sub_add_cancel (show 301 ≤ n from lo)] using rows ⟨n-301, by omega⟩
+  simpa [check] using sound n 220 n 0 0 k hit first cert

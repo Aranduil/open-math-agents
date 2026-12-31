@@ -30,22 +30,8 @@ theorem N_succ (q : Option (Fin 5)) (p : Fin 5) (k m : ℕ) :
   rw [h]
   apply Finset.sum_congr rfl
   intro c _
-  by_cases hc : (decide (c.val ≤ k) && (q.all fun v => decide (c ≠ v))) = true
-  · rw [if_pos hc]
-    apply Finset.sum_congr rfl
-    intro y _
-    have hk : ok q p k (c :: List.ofFn y) = ok (some p) c (max k (c.val + 1)) (List.ofFn y) := by
-      show ((decide (c.val ≤ k) && (q.all fun v => decide (c ≠ v))) && _) = _
-      rw [hc, Bool.true_and]
-    rw [hk]
-  · rw [if_neg hc]
-    apply Finset.sum_eq_zero
-    intro y _
-    have hc' := Bool.eq_false_iff.mpr hc
-    have hk : ok q p k (c :: List.ofFn y) = false := by
-      show ((decide (c.val ≤ k) && (q.all fun v => decide (c ≠ v))) && _) = false
-      rw [hc', Bool.false_and]
-    simp [hk]
+  simp only [ok, Bool.and_eq_true, decide_eq_true_eq, ← and_assoc]
+  split <;> rename_i hc <;> simp only [hc,true_and,false_and,if_false,Finset.sum_const_zero]
 
 /-- Counts by class: g0 from (none, 0, 1), g1 from (some 0, 0, 1), g2 from (some q, p, 2) with
 q, p < 2, g3 from (some q, p, 3) with q, p < 3, g4 from (some q, p, k) with k >= 4. -/
@@ -54,6 +40,7 @@ def st : ℕ → ℕ × ℕ × ℕ × ℕ × ℕ
   | m + 1 => ((st m).2.1 + (st m).2.2.1, (st m).2.2.1, (st m).2.2.1 + (st m).2.2.2.1,
       2 * (st m).2.2.2.1 + (st m).2.2.2.2, 4 * (st m).2.2.2.2)
 
+set_option maxHeartbeats 700000 in
 theorem N_eq (m : ℕ) :
     N none 0 1 m = (st m).1 ∧ N (some 0) 0 1 m = (st m).2.1 ∧
       (∀ q p : Fin 5, q.val < 2 → p.val < 2 → N (some q) p 2 m = (st m).2.2.1) ∧
@@ -66,31 +53,10 @@ theorem N_eq (m : ℕ) :
   | succ m ih =>
     obtain ⟨h0, h1, h2, h3, h4⟩ := ih
     refine ⟨?_, ?_, fun q p hq hp => ?_, fun q p hq hp => ?_, fun q p k hk => ?_⟩
-    · rw [N_succ]
-      simp [Fin.sum_univ_succ, h1, h2 0 1 (by decide) (by decide), st]
-    · rw [N_succ]
-      simp [Fin.sum_univ_succ, h2 0 1 (by decide) (by decide), st]
-    · rw [N_succ]
-      fin_cases q <;> fin_cases p <;> simp at hq hp ⊢ <;>
-        simp [Fin.sum_univ_succ, h2 0 0 (by decide) (by decide), h2 0 1 (by decide) (by decide),
-          h2 1 0 (by decide) (by decide), h2 1 1 (by decide) (by decide),
-          h3 0 2 (by decide) (by decide), h3 1 2 (by decide) (by decide), st] <;> ring
-    · rw [N_succ]
-      fin_cases q <;> fin_cases p <;> simp at hq hp ⊢ <;>
-        simp [Fin.sum_univ_succ, h3 0 0 (by decide) (by decide), h3 0 1 (by decide) (by decide),
-          h3 0 2 (by decide) (by decide), h3 1 0 (by decide) (by decide),
-          h3 1 1 (by decide) (by decide), h3 1 2 (by decide) (by decide),
-          h3 2 0 (by decide) (by decide), h3 2 1 (by decide) (by decide),
-          h3 2 2 (by decide) (by decide), h4 _ 3 4 (le_refl 4), st] <;> ring
-    · rw [N_succ]
-      have k1 : 0 < k := by omega
-      have k2 : 1 < k := by omega
-      have k3 : 2 < k := by omega
-      have k4 : 3 < k := by omega
-      have k5 : 4 ≤ k := hk
-      fin_cases q <;>
-        simp [Fin.sum_univ_succ, k1, k2, k3, k4, k5, h4 _ _ (max k _) (le_max_of_le_left hk),
-          st] <;> ring
+    all_goals rw [N_succ]
+    all_goals try fin_cases q <;> simp at hq
+    all_goals try fin_cases q
+    all_goals simp (disch:=first | decide | omega) [Fin.sum_univ_succ,h1,h2,h3,h4,st] <;> (try split_ifs) <;> omega
 
 theorem a_succ (n : ℕ) : a (n + 1) = (st n).1 := by
   have h := sum_cons n (fun l => if valid l = true then 1 else 0)
@@ -101,13 +67,13 @@ theorem a_succ (n : ℕ) : a (n + 1) = (st n).1 := by
   rw [← (N_eq n).1, N, Finset.card_filter]
 
 theorem g0_rec (m : ℕ) :
-    ((st (m + 5)).1 : ℤ) = 7 * (st (m + 4)).1 - 14 * (st (m + 3)).1 + 8 * (st (m + 2)).1 := by
+    ((st (m + 5)).1 : ℚ) = 7 * (st (m + 4)).1 - 14 * (st (m + 3)).1 + 8 * (st (m + 2)).1 := by
   simp only [st]
   push_cast
   ring
 
 theorem recurrence (n : ℕ) (hn : 6 ≤ n) :
-    (a n : ℤ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3) := by
+    (a n : ℚ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
   rw [show m + 6 - 1 = m + 4 + 1 by omega, show m + 6 - 2 = m + 3 + 1 by omega,
     show m + 6 - 3 = m + 2 + 1 by omega, show m + 6 = m + 5 + 1 by omega]
@@ -137,23 +103,15 @@ theorem gf_eq : gf = X * (1 + X) * (1 - 6 * X + 9 * X ^ 2 - 3 * X ^ 3) *
     rcases Nat.lt_or_ge n 6 with hn | hn
     · interval_cases n <;> simp [v1, v2, v3, v4, v5] <;> norm_num
     · have hr := recurrence n hn
-      have hq : (a n : ℚ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3) := by
-        exact_mod_cast hr
-      simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
-        show 4 ≤ n by omega, show 5 ≤ n by omega, if_true, show n ≠ 0 by omega,
-        show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega,
-        show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega, if_false, show n ≠ 1 by omega,
-        coeff_C]
+      simp (disch:=omega) only [if_pos,if_neg,coeff_C]
       linarith
-  calc gf = gf * (D * D⁻¹) := by rw [PowerSeries.mul_inv_cancel _ hden, mul_one]
-    _ = (gf * D) * D⁻¹ := (mul_assoc gf _ _).symm
-    _ = _ := by rw [key]
+  rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
 
 theorem closed_int (m : ℕ) :
-    ((st m).2.2.2.2 : ℤ) = 4 ^ m ∧ 2 * ((st m).2.2.2.1 : ℤ) = 4 ^ m + 2 ^ m ∧
-      6 * ((st m).2.2.1 : ℤ) = 4 ^ m + 3 * 2 ^ m + 2 := by
+    ((st m).2.2.2.2 : ℚ) = 4 ^ m ∧ 2 * ((st m).2.2.2.1 : ℚ) = 4 ^ m + 2 ^ m ∧
+      6 * ((st m).2.2.1 : ℚ) = 4 ^ m + 3 * 2 ^ m + 2 := by
   induction m with
-  | zero => refine ⟨?_, ?_, ?_⟩ <;> decide
+  | zero => norm_num [st]
   | succ m ih =>
     obtain ⟨h4, h3, h2⟩ := ih
     simp only [st]
@@ -172,12 +130,9 @@ theorem closed_form (n : ℕ) (hn : 2 < n) :
   have h1 := (closed_int (m + 1)).2.2
   have hq : 6 * (a (m + 3) : ℚ) = 5 * 4 ^ m + 9 * 2 ^ m + 4 := by
     rw [ha]
-    have h0' : 6 * ((st m).2.2.1 : ℚ) = 4 ^ m + 3 * 2 ^ m + 2 := by exact_mod_cast h0
-    have h1' : 6 * ((st (m + 1)).2.2.1 : ℚ) = 4 ^ (m + 1) + 3 * 2 ^ (m + 1) + 2 := by
-      exact_mod_cast h1
     push_cast
-    rw [pow_succ, pow_succ] at h1'
-    linear_combination h0' + h1'
+    rw [pow_succ, pow_succ] at h1
+    linear_combination h0 + h1
   rw [show 3 + (m + 3) = m + 6 by ring, pow_add, pow_add]
   linear_combination hq / 6
 

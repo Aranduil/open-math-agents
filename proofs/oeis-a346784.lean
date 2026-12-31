@@ -70,23 +70,23 @@ private lemma pair_not_both_strict (p₁ p₂ : Site) (o : Center) (s : ℝ) (nu
     ¬ (QR (subC (siteR p₁) o) ≤ s ∧ QR (subC (siteR p₂) o) ≤ s) := by
   rintro ⟨h1, h2⟩
   have hle := pair_incompat p₁ p₂ o s h1 h2
-  have hdenR : (0 : ℝ) < (den : ℝ) := by exact_mod_cast hden
-  have hdR : 4 * (num : ℝ) ≤ (den : ℝ) * (QZ (p₁.1 - p₂.1, p₁.2 - p₂.2) : ℝ) := by exact_mod_cast hd
+  have hdenR : (0 : ℝ) < (den : ℝ) := mod_cast hden
+  have hdR : 4 * (num : ℝ) ≤ (den : ℝ) * (QZ (p₁.1 - p₂.1, p₁.2 - p₂.2) : ℝ) := mod_cast hd
   have hlt : (den : ℝ) * s < (num : ℝ) := by
     have := (lt_div_iff₀ hdenR).mp hs
     linarith
   nlinarith
 
 private lemma triple_incompat (p₀ p₁ p₂ : Site) (o : Center) (s w₀ w₁ w₂ mx my R2 : ℝ)
-    (hw0 : 0 ≤ w₀) (hw1 : 0 ≤ w₁) (hw2 : 0 ≤ w₂) (hwsum : w₀ + w₁ + w₂ = 1)
-    (hmx : w₀ * (p₀.1 : ℝ) + w₁ * (p₁.1 : ℝ) + w₂ * (p₂.1 : ℝ) = mx)
-    (hmy : w₀ * (p₀.2 : ℝ) + w₁ * (p₁.2 : ℝ) + w₂ * (p₂.2 : ℝ) = my)
-    (hr0 : QR (subC (siteR p₀) (mx, my)) = R2)
-    (hr1 : QR (subC (siteR p₁) (mx, my)) = R2)
-    (hr2 : QR (subC (siteR p₂) (mx, my)) = R2)
+    
+    
+    
+    
+    
+    
     (h0 : QR (subC (siteR p₀) o) ≤ s)
     (h1 : QR (subC (siteR p₁) o) ≤ s)
-    (h2 : QR (subC (siteR p₂) o) ≤ s) : R2 ≤ s := by
+    (h2 : QR (subC (siteR p₂) o) ≤ s) (hw0 : 0 ≤ w₀ := by norm_num) (hw1 : 0 ≤ w₁ := by norm_num) (hw2 : 0 ≤ w₂ := by norm_num) (hwsum : w₀ + w₁ + w₂ = 1 := by norm_num) (hmx : w₀ * (p₀.1 : ℝ) + w₁ * (p₁.1 : ℝ) + w₂ * (p₂.1 : ℝ) = mx := by norm_num) (hmy : w₀ * (p₀.2 : ℝ) + w₁ * (p₁.2 : ℝ) + w₂ * (p₂.2 : ℝ) = my := by norm_num) (hr0 : QR (subC (siteR p₀) (mx, my)) = R2 := by unfold QR subC siteR; norm_num) (hr1 : QR (subC (siteR p₁) (mx, my)) = R2 := by unfold QR subC siteR; norm_num) (hr2 : QR (subC (siteR p₂) (mx, my)) = R2 := by unfold QR subC siteR; norm_num) : R2 ≤ s := by
   have hQom := QR_nonneg (subC o (mx, my))
   have hid : w₀ * QR (subC (siteR p₀) o) + w₁ * QR (subC (siteR p₁) o) + w₂ * QR (subC (siteR p₂) o) =
       QR (subC o (mx, my)) + R2 := by
@@ -139,9 +139,6 @@ private lemma triple_excl_1 (o : Center) (s : ℝ) (hs : s < 1 / 3) :
     ¬ (QR (subC (siteR (0, 0)) o) ≤ s ∧ QR (subC (siteR (0, 1)) o) ≤ s ∧ QR (subC (siteR (1, 0)) o) ≤ s) := by
   rintro ⟨h0, h1, h2⟩
   have hle := triple_incompat (0, 0) (0, 1) (1, 0) o s (1/3) (1/3) (1/3) (1/3) (1/3) (1/3)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)
-    (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num)
     h0 h1 h2
   linarith
 
@@ -149,9 +146,6 @@ private lemma triple_excl_2 (o : Center) (s : ℝ) (hs : s < 49 / 25) :
     ¬ (QR (subC (siteR (-1, 0)) o) ≤ s ∧ QR (subC (siteR (1, 1)) o) ≤ s ∧ QR (subC (siteR (2, -1)) o) ≤ s) := by
   rintro ⟨h0, h1, h2⟩
   have hle := triple_incompat (-1, 0) (1, 1) (2, -1) o s (11/25) (7/25) (7/25) (2/5) 0 (49/25)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)
-    (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num)
     h0 h1 h2
   linarith
 
@@ -159,9 +153,6 @@ private lemma triple_excl_3 (o : Center) (s : ℝ) (hs : s < 7 / 3) :
     ¬ (QR (subC (siteR (-1, 0)) o) ≤ s ∧ QR (subC (siteR (-1, 2)) o) ≤ s ∧ QR (subC (siteR (2, -1)) o) ≤ s) := by
   rintro ⟨h0, h1, h2⟩
   have hle := triple_incompat (-1, 0) (-1, 2) (2, -1) o s (1/6) (7/18) (4/9) (1/3) (1/3) (7/3)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)
-    (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num)
     h0 h1 h2
   linarith
 
@@ -169,9 +160,6 @@ private lemma triple_excl_4 (o : Center) (s : ℝ) (hs : s < 7 / 3) :
     ¬ (QR (subC (siteR (0, -1)) o) ≤ s ∧ QR (subC (siteR (0, 2)) o) ≤ s ∧ QR (subC (siteR (2, 0)) o) ≤ s) := by
   rintro ⟨h0, h1, h2⟩
   have hle := triple_incompat (0, -1) (0, 2) (2, 0) o s (4/9) (7/18) (1/6) (1/3) (1/3) (7/3)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)
-    (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num)
     h0 h1 h2
   linarith
 
@@ -179,9 +167,6 @@ private lemma triple_excl_5 (o : Center) (s : ℝ) (hs : s ≤ 13 / 4) :
     ¬ (QR (subC (siteR (-2, 1)) o) ≤ s ∧ QR (subC (siteR (-1, -1)) o) ≤ s ∧ QR (subC (siteR (2, 0)) o) ≤ s) := by
   rintro ⟨h0, h1, h2⟩
   have hle := triple_incompat (-2, 1) (-1, -1) (2, 0) o s (13/49) (13/49) (23/49) (1/7) 0 (169/49)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)
-    (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num) (by unfold QR subC siteR; norm_num)
     h0 h1 h2
   linarith
 
@@ -198,13 +183,6 @@ private structure Sym where
   compat : ∀ p : Site, mapR (siteR p) = siteR (mapZ p)
   injZ : Function.Injective mapZ
   presQ : ∀ u v : Center, QR (subC (mapR u) (mapR v)) = QR (subC u v)
-
-private def Sym.id : Sym where
-  mapZ := fun p => p
-  mapR := fun u => u
-  compat := fun _ => rfl
-  injZ := Function.injective_id
-  presQ := fun _ _ => rfl
 
 private def Sym.comp (g f : Sym) : Sym where
   mapZ := g.mapZ ∘ f.mapZ
@@ -255,7 +233,7 @@ private lemma Sym.pres_unitStep (g : Sym) (p q : Site) :
       (QZ (p.1 - q.1, p.2 - q.2) : ℝ) := by
     rw [← QR_siteR_sub, ← QR_siteR_sub, ← g.compat p, ← g.compat q, g.presQ]
   have hqi : QZ ((g.mapZ p).1 - (g.mapZ q).1, (g.mapZ p).2 - (g.mapZ q).2) =
-      QZ (p.1 - q.1, p.2 - q.2) := by exact_mod_cast hq
+      QZ (p.1 - q.1, p.2 - q.2) := mod_cast hq
   simp only [unitStep]
   change QZ ((g.mapZ p).1 - (g.mapZ q).1, (g.mapZ p).2 - (g.mapZ q).2) = 1 ↔
     QZ (p.1 - q.1, p.2 - q.2) = 1
@@ -370,7 +348,7 @@ private lemma mem_U31_of_inT0 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s ≤ 1
     simp only [QZ, QR, siteR]; push_cast; ring
   have hlt : (QZ p : ℝ) < 8 := by linarith
   have hle : QZ p ≤ 7 := by
-    have hlti : QZ p < 8 := by exact_mod_cast hlt
+    have hlti : QZ p < 8 := mod_cast hlt
     omega
   exact mem_U31_of_QZ_le_7 p hle
 
@@ -451,18 +429,12 @@ private lemma certOutsideZ_sound (p : Site) (D : ℤ) (u₀ u₁ u₂ : Site) (n
       ⟨of_decide_eq_true hb0, ?_⟩,
       ⟨of_decide_eq_true hb1, ?_⟩,
       ⟨of_decide_eq_true hb2, ?_⟩⟩
-    · cases strict
-      · exact of_decide_eq_true (by simpa using hc0)
-      · exact of_decide_eq_true (by simpa using hc0)
-    · cases strict
-      · exact of_decide_eq_true (by simpa using hc1)
-      · exact of_decide_eq_true (by simpa using hc1)
-    · cases strict
-      · exact of_decide_eq_true (by simpa using hc2)
-      · exact of_decide_eq_true (by simpa using hc2)
+    · cases strict <;> exact of_decide_eq_true (by simpa using hc0)
+    · cases strict <;> exact of_decide_eq_true (by simpa using hc1)
+    · cases strict <;> exact of_decide_eq_true (by simpa using hc2)
   have hqaR : (0 : ℝ) < (qa : ℝ) := by exact_mod_cast hcert'.1
-  have hDR : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
-  have hdenR : (0 : ℝ) < (den : ℝ) := by exact_mod_cast hden
+  have hDR : (0 : ℝ) < (D : ℝ) := mod_cast hD
+  have hdenR : (0 : ℝ) < (den : ℝ) := mod_cast hden
   have hlin : (D : ℝ) * B2R (subC (siteR p) o) (siteR a) =
       l₀ * (b₀ : ℝ) + l₁ * (b₁ : ℝ) + l₂ * (b₂ : ℝ) := by
     have hdx : (D : ℝ) * ((p.1 : ℝ) - o.1) =
@@ -581,9 +553,9 @@ private def checkRem (rem : List Site) (D : ℤ) (u₀ u₁ u₂ : Site) (num de
 private lemma subset_rem_of_checkRem (rem : List Site) (D : ℤ) (u₀ u₁ u₂ : Site) (num den : ℤ)
     (strict : Bool) (hD : 0 < D) (hden : 0 < den)
     (o : Center) (s : ℝ) (hoT : inT0 o) (hs13 : s ≤ 13 / 4) (ho : inTriZ D u₀ u₁ u₂ o)
-    (hs : if strict then s < (num : ℝ) / (den : ℝ) else s ≤ (num : ℝ) / (den : ℝ))
-    (hchk : checkRem rem D u₀ u₁ u₂ num den strict = true)
-    (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) :
+    
+    
+    (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) (hchk : checkRem rem D u₀ u₁ u₂ num den strict = true := by decide) (hs : if strict then s < (num : ℝ) / (den : ℝ) else s ≤ (num : ℝ) / (den : ℝ) := by simpa using hs) :
     S ⊆ rem.toFinset := by
   intro p hpS
   have hpU : p ∈ U31 := mem_U31_of_inT0 hoT hs13 p (hS p hpS)
@@ -595,8 +567,8 @@ private lemma subset_rem_of_checkRem (rem : List Site) (D : ℤ) (u₀ u₁ u₂
 private lemma card_le_of_blocks (rem : List Site) (Bs : List (List Site)) (S : Finset Site)
     (hsub : S ⊆ rem.toFinset)
     (hnodup : Bs.flatten.Nodup)
-    (hin : ∀ x ∈ Bs.flatten, x ∈ rem)
-    (hmiss : ∀ B ∈ Bs, ∃ x ∈ B, x ∉ S) :
+    
+    (hmiss : ∀ B ∈ Bs, ∃ x ∈ B, x ∉ S) (hin : ∀ x ∈ Bs.flatten, x ∈ rem := by decide) :
     S.card + Bs.length ≤ rem.length := by
   have hchoose : ∀ i : Fin Bs.length, ∃ x : Site, x ∈ Bs[i] ∧ x ∉ S :=
     fun i => hmiss Bs[i] (List.getElem_mem i.2)
@@ -614,31 +586,31 @@ private lemma card_le_of_blocks (rem : List Site) (Bs : List (List Site)) (S : F
       · have hd := List.pairwise_iff_getElem.mp hpw j.1 i.1 j.2 i.2 hgt
         exact fun a ha b hb hab => hd hb (hab ▸ ha)
     exact hdisj (f i) (hf_mem i) (f j) (hf_mem j) hij
-  have himg_sub : (Finset.univ.image f) ⊆ rem.toFinset \ S := by
+  have himg_sub : (univ.image f) ⊆ rem.toFinset \ S := by
     intro x hx
-    rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
-    rw [Finset.mem_sdiff, List.mem_toFinset]
+    rcases mem_image.mp hx with ⟨i, _, rfl⟩
+    rw [mem_sdiff, List.mem_toFinset]
     refine ⟨hin (f i) (List.mem_flatten.mpr ⟨Bs[i], List.getElem_mem i.2, hf_mem i⟩), hf_notS i⟩
   have hcard1 : Bs.length ≤ (rem.toFinset \ S).card := by
-    have h1 := Finset.card_le_card himg_sub
-    rwa [Finset.card_image_of_injective _ hfinj, Finset.card_fin] at h1
+    have h1 := card_le_card himg_sub
+    rwa [card_image_of_injective _ hfinj, card_fin] at h1
   have hcard2 : (rem.toFinset \ S).card + S.card = rem.toFinset.card :=
-    Finset.card_sdiff_add_card_eq_card hsub
+    card_sdiff_add_card_eq_card hsub
   have hcard3 : rem.toFinset.card ≤ rem.length := List.toFinset_card_le rem
   omega
 
 private lemma card_le_of_pair_cert (rem : List Site) (pairs : List (Site × Site))
-    (D : ℤ) (u₀ u₁ u₂ : Site) (num den : ℤ) (hD : 0 < D) (hden : 0 < den)
-    (o : Center) (s : ℝ) (hoT : inT0 o) (hs13 : s ≤ 13 / 4) (ho : inTriZ D u₀ u₁ u₂ o)
-    (hs : s < (num : ℝ) / (den : ℝ))
-    (hchk : checkRem rem D u₀ u₁ u₂ num den true = true)
-    (hnodup : (pairs.map (fun pr => [pr.1, pr.2])).flatten.Nodup)
-    (hin : ∀ x ∈ (pairs.map (fun pr => [pr.1, pr.2])).flatten, x ∈ rem)
-    (hpairs : ∀ pr ∈ pairs, 4 * num ≤ den * QZ (pr.1.1 - pr.2.1, pr.1.2 - pr.2.2))
-    (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) :
+    (D : ℤ) (u₀ u₁ u₂ : Site) (num den : ℤ)
+    (o : Center) (s : ℝ) (hoT : inT0 o) (ho : inTriZ D u₀ u₁ u₂ o)
+    
+    
+    
+    
+    
+    (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) (hD : 0 < D := by omega) (hden : 0 < den := by omega) (hs13 : s ≤ 13 / 4 := by linarith) (hs : s < (num : ℝ) / (den : ℝ) := by norm_num; linarith) (hchk : checkRem rem D u₀ u₁ u₂ num den true = true := by decide) (hnodup : (pairs.map (fun pr => [pr.1, pr.2])).flatten.Nodup := by decide) (hin : ∀ x ∈ (pairs.map (fun pr => [pr.1, pr.2])).flatten, x ∈ rem := by decide) (hpairs : ∀ pr ∈ pairs, 4 * num ≤ den * QZ (pr.1.1 - pr.2.1, pr.1.2 - pr.2.2) := by decide) :
     S.card + pairs.length ≤ rem.length := by
   have hsub := subset_rem_of_checkRem rem D u₀ u₁ u₂ num den true hD hden o s hoT hs13 ho
-    (by simpa using hs) hchk S hS
+    S hS hchk
   have hmiss : ∀ B ∈ pairs.map (fun pr => [pr.1, pr.2]), ∃ x ∈ B, x ∉ S := by
     intro B hB
     rcases List.mem_map.mp hB with ⟨⟨p₁, p₂⟩, hmem, rfl⟩
@@ -647,7 +619,7 @@ private lemma card_le_of_pair_cert (rem : List Site) (pairs : List (Site × Site
     have h1 : p₁ ∈ S := hall p₁ (by simp)
     have h2 : p₂ ∈ S := hall p₂ (by simp)
     exact pair_not_both_strict p₁ p₂ o s num den hden hs (hpairs (p₁, p₂) hmem) ⟨hS p₁ h1, hS p₂ h2⟩
-  have hle := card_le_of_blocks rem (pairs.map (fun pr => [pr.1, pr.2])) S hsub hnodup hin hmiss
+  have hle := card_le_of_blocks rem (pairs.map (fun pr => [pr.1, pr.2])) S hsub hnodup hmiss hin
   simpa using hle
 
 -- ============================================================================
@@ -661,29 +633,29 @@ private def D13_list : List Site :=
 private lemma bound_T1 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 1 / 4)
     (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) : S.card ≤ 1 := by
   have h := card_le_of_pair_cert [(0, 0), (1, 0)] [((0, 0), (1, 0))]
-    6 (0, 0) (3, 0) (2, 2) 1 4 (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho)
-    (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+    6 (0, 0) (3, 0) (2, 2) 1 4 o s ho (inTriZ_T0 ho)
+    S hS
   simp only [List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T2 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 1 / 3)
     (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) : S.card ≤ 2 := by
   set rem : List Site := [(0, 0), (0, 1), (1, 0)]
   have hsub := subset_rem_of_checkRem rem 6 (0, 0) (3, 0) (2, 2) 1 3 true
-    (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho) (by simpa using hs) (by decide) S hS
+    (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho) S hS
   have hmiss : ∀ B ∈ ([[(0, 0), (0, 1), (1, 0)]] : List (List Site)), ∃ x ∈ B, x ∉ S := by
     intro B hB
     simp only [List.mem_singleton] at hB; subst hB
     by_contra hall; push Not at hall
     exact triple_excl_1 o s hs
       ⟨hS _ (hall (0, 0) (by simp)), hS _ (hall (0, 1) (by simp)), hS _ (hall (1, 0) (by simp))⟩
-  have h := card_le_of_blocks rem [[(0, 0), (0, 1), (1, 0)]] S hsub (by decide) (by decide) hmiss
+  have h := card_le_of_blocks rem [[(0, 0), (0, 1), (1, 0)]] S hsub (by decide) hmiss
   simp only [rem, List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T3 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 3 / 4)
     (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) : S.card ≤ 3 := by
   have h := card_le_of_pair_cert [(0, 0), (0, 1), (1, -1), (1, 0)] [((0, 1), (1, -1))]
-    6 (0, 0) (3, 0) (2, 2) 3 4 (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho)
-    (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+    6 (0, 0) (3, 0) (2, 2) 3 4 o s ho (inTriZ_T0 ho)
+    S hS
   simp only [List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T4 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 1)
@@ -691,8 +663,8 @@ private lemma bound_T4 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 1)
   have h := card_le_of_pair_cert
     [(-1, 0), (-1, 1), (0, -1), (0, 0), (0, 1), (1, -1), (1, 0)]
     [((-1, 0), (1, 0)), ((-1, 1), (1, -1)), ((0, -1), (0, 1))]
-    6 (0, 0) (3, 0) (2, 2) 1 1 (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho)
-    (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+    6 (0, 0) (3, 0) (2, 2) 1 1 o s ho (inTriZ_T0 ho)
+    S hS
   simp only [List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T5 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 7 / 4)
@@ -700,22 +672,22 @@ private lemma bound_T5 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 7 / 4)
   have h := card_le_of_pair_cert
     [(-1, 0), (-1, 1), (0, -1), (0, 0), (0, 1), (1, -1), (1, 0), (1, 1), (2, -1)]
     [((-1, 0), (1, 1)), ((-1, 1), (2, -1))]
-    6 (0, 0) (3, 0) (2, 2) 7 4 (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho)
-    (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+    6 (0, 0) (3, 0) (2, 2) 7 4 o s ho (inTriZ_T0 ho)
+    S hS
   simp only [List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T6 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 49 / 25)
     (S : Finset Site) (hS : ∀ p ∈ S, QR (subC (siteR p) o) ≤ s) : S.card ≤ 8 := by
   set rem : List Site := [(-1, 0), (-1, 1), (0, -1), (0, 0), (0, 1), (1, -1), (1, 0), (1, 1), (2, -1)]
   have hsub := subset_rem_of_checkRem rem 6 (0, 0) (3, 0) (2, 2) 49 25 true
-    (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho) (by simpa using hs) (by decide) S hS
+    (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho) S hS
   have hmiss : ∀ B ∈ ([[(-1, 0), (1, 1), (2, -1)]] : List (List Site)), ∃ x ∈ B, x ∉ S := by
     intro B hB
     simp only [List.mem_singleton] at hB; subst hB
     by_contra hall; push Not at hall
     exact triple_excl_2 o s hs
       ⟨hS _ (hall (-1, 0) (by simp)), hS _ (hall (1, 1) (by simp)), hS _ (hall (2, -1) (by simp))⟩
-  have h := card_le_of_blocks rem [[(-1, 0), (1, 1), (2, -1)]] S hsub (by decide) (by decide) hmiss
+  have h := card_le_of_blocks rem [[(-1, 0), (1, 1), (2, -1)]] S hsub (by decide) hmiss
   simp only [rem, List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T7 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 9 / 4)
@@ -723,8 +695,8 @@ private lemma bound_T7 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 9 / 4)
   have h := card_le_of_pair_cert
     [(-1, 0), (-1, 1), (0, -1), (0, 0), (0, 1), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
     [((-1, 0), (2, 0))]
-    6 (0, 0) (3, 0) (2, 2) 9 4 (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho)
-    (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+    6 (0, 0) (3, 0) (2, 2) 9 4 o s ho (inTriZ_T0 ho)
+    S hS
   simp only [List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T8 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 7 / 3)
@@ -732,7 +704,7 @@ private lemma bound_T8 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 7 / 3)
   set rem : List Site :=
     [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
   have hsub := subset_rem_of_checkRem rem 6 (0, 0) (3, 0) (2, 2) 7 3 true
-    (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho) (by simpa using hs) (by decide) S hS
+    (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho) S hS
   set Bs : List (List Site) := [[(-1, 0), (-1, 2), (2, -1)], [(0, -1), (0, 2), (2, 0)]]
   have hmiss : ∀ B ∈ Bs, ∃ x ∈ B, x ∉ S := by
     intro B hB
@@ -744,7 +716,7 @@ private lemma bound_T8 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 7 / 3)
     · by_contra hall; push Not at hall
       exact triple_excl_4 o s hs
         ⟨hS _ (hall (0, -1) (by simp)), hS _ (hall (0, 2) (by simp)), hS _ (hall (2, 0) (by simp))⟩
-  have h := card_le_of_blocks rem Bs S hsub (by decide) (by decide) hmiss
+  have h := card_le_of_blocks rem Bs S hsub (by decide) hmiss
   simp only [rem, Bs, List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T9 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 3)
@@ -753,8 +725,8 @@ private lemma bound_T9 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 3)
     [(-2, 1), (-1, -1), (-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2),
      (1, -2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
     [((-2, 1), (2, -1)), ((-1, -1), (0, 2)), ((-1, 2), (1, -2))]
-    6 (0, 0) (3, 0) (2, 2) 3 1 (by omega) (by omega) o s ho (by linarith) (inTriZ_T0 ho)
-    (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+    6 (0, 0) (3, 0) (2, 2) 3 1 o s ho (inTriZ_T0 ho)
+    S hS
   simp only [List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T10 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 13 / 4)
@@ -776,46 +748,46 @@ private lemma bound_T10 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s < 13 / 4)
     rcases hsub2 with h00 | h01 | h02 | h03
     · right
       exact subset_rem_of_checkRem D13_list 24 (0, 0) (3, 0) (2, 2) 13 4 true
-        (by omega) (by omega) o s ho (by linarith) h00 (by simpa using hs) (by decide) S hS
+        (by omega) (by omega) o s ho (by linarith) h00 S hS
     · left
       have h := card_le_of_pair_cert
         [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (1, -2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
-        [] 24 (3, 0) (6, 0) (5, 2) 13 4 (by omega) (by omega) o s ho (by linarith) h01
-        (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+        [] 24 (3, 0) (6, 0) (5, 2) 13 4 o s ho h01
+        S hS
       simpa using h
     · left
       have h := card_le_of_pair_cert
         [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
-        [] 24 (2, 2) (5, 2) (4, 4) 13 4 (by omega) (by omega) o s ho (by linarith) h02
-        (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+        [] 24 (2, 2) (5, 2) (4, 4) 13 4 o s ho h02
+        S hS
       simpa using h
     · left
       have h := card_le_of_pair_cert
         [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (1, -2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
-        [] 24 (3, 0) (5, 2) (2, 2) 13 4 (by omega) (by omega) o s ho (by linarith) h03
-        (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+        [] 24 (3, 0) (5, 2) (2, 2) 13 4 o s ho h03
+        S hS
       simpa using h
   · left
     have h := card_le_of_pair_cert
       [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2),
        (1, -2), (1, -1), (1, 0), (1, 1), (2, -2), (2, -1), (2, 0)]
       [((-1, 2), (2, -2)), ((0, 2), (1, -2))]
-      12 (3, 0) (6, 0) (5, 2) 13 4 (by omega) (by omega) o s ho (by linarith) hD1
-      (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+      12 (3, 0) (6, 0) (5, 2) 13 4 o s ho hD1
+      S hS
     simpa using h
   · left
     have h := card_le_of_pair_cert
       [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
-      [] 12 (2, 2) (5, 2) (4, 4) 13 4 (by omega) (by omega) o s ho (by linarith) hD2
-      (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+      [] 12 (2, 2) (5, 2) (4, 4) 13 4 o s ho hD2
+      S hS
     simpa using h
   · left
     have h := card_le_of_pair_cert
       [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2),
        (1, -2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
       [((0, 2), (1, -2))]
-      12 (3, 0) (5, 2) (2, 2) 13 4 (by omega) (by omega) o s ho (by linarith) hD3
-      (by norm_num; linarith) (by decide) (by decide) (by decide) (by decide) S hS
+      12 (3, 0) (5, 2) (2, 2) 13 4 o s ho hD3
+      S hS
     simp only [List.length_cons, List.length_nil] at h; omega
 
 private lemma bound_T11 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s ≤ 13 / 4)
@@ -831,36 +803,36 @@ private lemma bound_T11 {o : Center} {s : ℝ} (ho : inT0 o) (hs : s ≤ 13 / 4)
       [(-2, 1), (-1, -1), (-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2),
        (1, -2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
     have hsub := subset_rem_of_checkRem rem 12 (0, 0) (3, 0) (2, 2) 13 4 false
-      (by omega) (by omega) o s ho hs hD0 (by simpa using hs) (by decide) S hS
+      (by omega) (by omega) o s ho hs hD0 S hS
     have hmiss : ∀ B ∈ ([[(-2, 1), (-1, -1), (2, 0)]] : List (List Site)), ∃ x ∈ B, x ∉ S := by
       intro B hB
       simp only [List.mem_singleton] at hB; subst hB
       by_contra hall; push Not at hall
       exact triple_excl_5 o s hs
         ⟨hS _ (hall (-2, 1) (by simp)), hS _ (hall (-1, -1) (by simp)), hS _ (hall (2, 0) (by simp))⟩
-    have h := card_le_of_blocks rem [[(-2, 1), (-1, -1), (2, 0)]] S hsub (by decide) (by decide) hmiss
+    have h := card_le_of_blocks rem [[(-2, 1), (-1, -1), (2, 0)]] S hsub (by decide) hmiss
     simp only [rem, List.length_cons, List.length_nil] at h; omega
   · set rem : List Site :=
       [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2),
        (1, -2), (1, -1), (1, 0), (1, 1), (2, -2), (2, -1), (2, 0)]
     have hsub := subset_rem_of_checkRem rem 12 (3, 0) (6, 0) (5, 2) 13 4 false
-      (by omega) (by omega) o s ho hs hD1 (by simpa using hs) (by decide) S hS
-    have hle := Finset.card_le_card hsub
+      (by omega) (by omega) o s ho hs hD1 S hS
+    have hle := card_le_card hsub
     have hcard : rem.toFinset.card ≤ 14 := by decide
     omega
   · set rem : List Site :=
       [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
     have hsub := subset_rem_of_checkRem rem 12 (2, 2) (5, 2) (4, 4) 13 4 false
-      (by omega) (by omega) o s ho hs hD2 (by simpa using hs) (by decide) S hS
-    have hle := Finset.card_le_card hsub
+      (by omega) (by omega) o s ho hs hD2 S hS
+    have hle := card_le_card hsub
     have hcard : rem.toFinset.card ≤ 14 := by decide
     omega
   · set rem : List Site :=
       [(-1, 0), (-1, 1), (-1, 2), (0, -1), (0, 0), (0, 1), (0, 2),
        (1, -2), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0)]
     have hsub := subset_rem_of_checkRem rem 12 (3, 0) (5, 2) (2, 2) 13 4 false
-      (by omega) (by omega) o s ho hs hD3 (by simpa using hs) (by decide) S hS
-    have hle := Finset.card_le_card hsub
+      (by omega) (by omega) o s ho hs hD3 S hS
+    have hle := card_le_card hsub
     have hcard : rem.toFinset.card ≤ 14 := by decide
     omega
 
@@ -872,12 +844,12 @@ private lemma pointsFit_card_le_of_T0 {k N : ℕ} {s : ℝ}
   obtain ⟨g, ho'⟩ := exists_sym_inT0 o
   set p' : Fin k → Site := fun i => g.mapZ (p i)
   have hinj' : Function.Injective p' := g.injZ.comp hinj
-  set S : Finset Site := Finset.univ.image p'
+  set S : Finset Site := univ.image p'
   have hcardS : S.card = k := by
-    rw [Finset.card_image_of_injective _ hinj', Finset.card_fin]
+    rw [card_image_of_injective _ hinj', card_fin]
   have hS : ∀ q ∈ S, QR (subC (siteR q) (g.mapR o)) ≤ s := by
     intro q hq
-    rcases Finset.mem_image.mp hq with ⟨i, _, rfl⟩
+    rcases mem_image.mp hq with ⟨i, _, rfl⟩
     rw [← g.compat (p i), g.presQ]
     exact hfit i
   rw [← hcardS]
@@ -893,7 +865,7 @@ private lemma pointsFit_mono {k : ℕ} {s₁ s₂ : ℝ} (hle : s₁ ≤ s₂) (
   rcases h with ⟨p, o, hinj, hfit⟩
   exact ⟨p, o, hinj, fun i => (hfit i).trans hle⟩
 
-private lemma pointsFit_anti_k {k₁ k₂ : ℕ} {s : ℝ} (hle : k₁ ≤ k₂) (h : pointsFit k₂ s) :
+private lemma pointsFit_anti_k {k₁ k₂ : ℕ} {s : ℝ} (h : pointsFit k₂ s) (hle : k₁ ≤ k₂ := by omega) :
     pointsFit k₁ s := by
   rcases h with ⟨p, o, hinj, hfit⟩
   refine ⟨fun i => p ⟨i.1, Nat.lt_of_lt_of_le i.2 hle⟩, o, ?_, fun i => hfit _⟩
@@ -955,12 +927,12 @@ private lemma not_attainable_13_of_lt {s : ℝ} (hs : s < 13 / 4) : ¬ attainabl
     rcases lt_or_gt_of_ne (fun h => hne (Fin.ext h)) with hlt | hgt
     · have := hv'.2.1 i.1 j.1 hlt (Nat.le_of_lt j.2) hij; omega
     · have := hv'.2.1 j.1 i.1 hgt (Nat.le_of_lt i.2) hij.symm; omega
-  set S : Finset Site := Finset.univ.image (fun i : Fin 13 => p' i.1)
+  set S : Finset Site := univ.image (fun i : Fin 13 => p' i.1)
   have hcardS : S.card = 13 := by
-    rw [Finset.card_image_of_injective _ hinj13, Finset.card_fin]
+    rw [card_image_of_injective _ hinj13, card_fin]
   have hSfit : ∀ q ∈ S, QR (subC (siteR q) (g.mapR o)) ≤ s := by
     intro q hq
-    rcases Finset.mem_image.mp hq with ⟨i, _, rfl⟩
+    rcases mem_image.mp hq with ⟨i, _, rfl⟩
     exact hf' i.1 (Nat.le_of_lt i.2)
   have hD13_sub : S ⊆ D13_list.toFinset := by
     rcases bound_T10 ho' hs S hSfit with hle | hsub
@@ -968,22 +940,22 @@ private lemma not_attainable_13_of_lt {s : ℝ} (hs : s < 13 / 4) : ¬ attainabl
     · exact hsub
   have hD13_card : D13_list.toFinset.card = 13 := by decide
   have hSeq : S = D13_list.toFinset :=
-    Finset.eq_of_subset_of_card_le hD13_sub (by omega)
+    eq_of_subset_of_card_le hD13_sub (by omega)
   -- Show p' 13 = p' 0 by including p' 13 in S_plus
   have hp13_mem : p' 13 ∈ S := by
     set Splus : Finset Site := insert (p' 13) S
     have hSpfit : ∀ q ∈ Splus, QR (subC (siteR q) (g.mapR o)) ≤ s := by
       intro q hq
-      rcases Finset.mem_insert.mp hq with rfl | hqS
+      rcases mem_insert.mp hq with rfl | hqS
       · exact hf' 13 le_rfl
       · exact hSfit q hqS
     rcases bound_T10 ho' hs Splus hSpfit with hle | hsub
-    · have : S.card ≤ Splus.card := Finset.card_le_card (Finset.subset_insert _ _)
+    · have : S.card ≤ Splus.card := card_le_card (subset_insert _ _)
       omega
     · rw [hSeq]
-      exact hsub (Finset.mem_insert_self _ _)
+      exact hsub (mem_insert_self _ _)
   have hp013 : p' 0 = p' 13 := by
-    rcases Finset.mem_image.mp hp13_mem with ⟨i, _, hi⟩
+    rcases mem_image.mp hp13_mem with ⟨i, _, hi⟩
     have h0 := hv'.2.1 i.1 13 i.2 le_rfl hi
     rw [← h0.1]
     exact hi
@@ -999,38 +971,38 @@ private lemma not_attainable_13_of_lt {s : ℝ} (hs : s < 13 / 4) : ¬ attainabl
       rw [hp013]
       exact hv'.1 12 (by omega)
   -- Partition Fin 13 into IW and I_notW: |IW| = 7, |I_notW| = 6
-  set IW : Finset (Fin 13) := Finset.univ.filter (fun i : Fin 13 => p' i.1 ∈ W7_list)
-  set InotW : Finset (Fin 13) := Finset.univ.filter (fun i : Fin 13 => p' i.1 ∉ W7_list)
+  set IW : Finset (Fin 13) := univ.filter (fun i : Fin 13 => p' i.1 ∈ W7_list)
+  set InotW : Finset (Fin 13) := univ.filter (fun i : Fin 13 => p' i.1 ∉ W7_list)
   have hWsub : W7_list.toFinset ⊆ D13_list.toFinset := by decide
   have hIW_card : IW.card = 7 := by
     have himg : IW.image (fun i : Fin 13 => p' i.1) = W7_list.toFinset := by
       ext q
-      simp only [Finset.mem_image, IW, Finset.mem_filter, Finset.mem_univ, true_and,
+      simp only [mem_image, IW, mem_filter, mem_univ, true_and,
         List.mem_toFinset]
       constructor
       · rintro ⟨i, hi, rfl⟩; exact hi
       · intro hq
         have hqS : q ∈ S := by rw [hSeq]; exact hWsub (List.mem_toFinset.mpr hq)
-        rcases Finset.mem_image.mp hqS with ⟨i, _, rfl⟩
+        rcases mem_image.mp hqS with ⟨i, _, rfl⟩
         exact ⟨i, hq, rfl⟩
     have h1 : (IW.image (fun i : Fin 13 => p' i.1)).card = IW.card :=
-      Finset.card_image_of_injective IW hinj13
+      card_image_of_injective IW hinj13
     rw [himg] at h1
     have hW7 : W7_list.toFinset.card = 7 := by decide
     omega
   have hInotW_card : InotW.card = 6 := by
     have hdisj : Disjoint IW InotW := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro i hi1 hi2
-      simp only [IW, InotW, Finset.mem_filter] at hi1 hi2
+      simp only [IW, InotW, mem_filter] at hi1 hi2
       exact hi2.2 hi1.2
-    have hunion : IW ∪ InotW = Finset.univ := by
+    have hunion : IW ∪ InotW = univ := by
       ext i
-      simp only [IW, InotW, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+      simp only [IW, InotW, mem_union, mem_filter, mem_univ, true_and, iff_true]
       exact em _
-    have hadd : IW.card + InotW.card = (Finset.univ : Finset (Fin 13)).card := by
-      rw [← Finset.card_union_of_disjoint hdisj, hunion]
-    simp only [Finset.card_fin] at hadd
+    have hadd : IW.card + InotW.card = (univ : Finset (Fin 13)).card := by
+      rw [← card_union_of_disjoint hdisj, hunion]
+    simp only [card_fin] at hadd
     omega
   -- Map i |-> ⟨(i + 1) % 13, _⟩ sends IW injectively into InotW
   set nxt : Fin 13 → Fin 13 := fun i => ⟨(i.1 + 1) % 13, Nat.mod_lt _ (by decide)⟩
@@ -1041,12 +1013,12 @@ private lemma not_attainable_13_of_lt {s : ℝ} (hs : s < 13 / 4) : ¬ attainabl
     omega
   have hnxt_maps : IW.image nxt ⊆ InotW := by
     intro j hj
-    rcases Finset.mem_image.mp hj with ⟨i, hi, rfl⟩
-    simp only [IW, InotW, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+    rcases mem_image.mp hj with ⟨i, hi, rfl⟩
+    simp only [IW, InotW, mem_filter, mem_univ, true_and] at hi ⊢
     intro hnextW
     exact W7_indep (p' i.1) hi (p' ((i.1 + 1) % 13)) hnextW (hcyc i)
-  have hle := Finset.card_le_card hnxt_maps
-  rw [Finset.card_image_of_injective IW hnxt_inj, hIW_card, hInotW_card] at hle
+  have hle := card_le_card hnxt_maps
+  rw [card_image_of_injective IW hnxt_inj, hIW_card, hInotW_card] at hle
   omega
 
 -- ============================================================================
@@ -1058,13 +1030,13 @@ private def checkPointsDisk (L : List Site) (D ox oy num den : ℤ) : Bool :=
   L.all (fun p => decide (den * QZ (D * p.1 - ox, D * p.2 - oy) ≤ num * D * D))
 
 private lemma pointsFit_of_list (L : List Site) (D ox oy num den : ℤ)
-    (hD : 0 < D) (hden : 0 < den)
-    (hchk : checkPointsDisk L D ox oy num den = true) :
+    (hD : 0 < D := by omega) (hden : 0 < den := by omega)
+    (hchk : checkPointsDisk L D ox oy num den = true := by decide) :
     pointsFit L.length ((num : ℝ) / (den : ℝ)) := by
   simp only [checkPointsDisk, Bool.and_eq_true, List.all_eq_true] at hchk
   have hnodup : L.Nodup := of_decide_eq_true hchk.1
-  have hD0 : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
-  have hden0 : (0 : ℝ) < (den : ℝ) := by exact_mod_cast hden
+  have hD0 : (0 : ℝ) < (D : ℝ) := mod_cast hD
+  have hden0 : (0 : ℝ) < (den : ℝ) := mod_cast hden
   refine ⟨fun i => L[i.1], ((ox : ℝ) / (D : ℝ), (oy : ℝ) / (D : ℝ)), ?_, ?_⟩
   · intro i j hij
     exact (List.nodup_iff_injective_getElem.mp hnodup) hij
@@ -1073,7 +1045,7 @@ private lemma pointsFit_of_list (L : List Site) (D ox oy num den : ℤ)
     have hleZ : den * QZ (D * L[i.1].1 - ox, D * L[i.1].2 - oy) ≤ num * D * D :=
       of_decide_eq_true (hchk.2 L[i.1] hmem)
     have hleR : (den : ℝ) * (QZ (D * L[i.1].1 - ox, D * L[i.1].2 - oy) : ℝ) ≤
-        (num : ℝ) * (D : ℝ) * (D : ℝ) := by exact_mod_cast hleZ
+        (num : ℝ) * (D : ℝ) * (D : ℝ) := mod_cast hleZ
     have hscale : (D : ℝ) ^ 2 *
         (((L[i.1].1 : ℝ) - (ox : ℝ) / (D : ℝ)) ^ 2 +
          ((L[i.1].1 : ℝ) - (ox : ℝ) / (D : ℝ)) * ((L[i.1].2 : ℝ) - (oy : ℝ) / (D : ℝ)) +
@@ -1092,8 +1064,8 @@ private def checkCycleDisk (L : List Site) (D ox oy num den : ℤ) : Bool :=
     decide (QZ (L[i.1].1 - q.1, L[i.1].2 - q.2) = 1)
 
 private lemma attainable_of_cycle (L : List Site) (D ox oy num den : ℤ)
-    (hD : 0 < D) (hden : 0 < den)
-    (hchk : checkCycleDisk L D ox oy num den = true) :
+    (hD : 0 < D := by omega) (hden : 0 < den := by omega)
+    (hchk : checkCycleDisk L D ox oy num den = true := by decide) :
     attainable L.length ((num : ℝ) / (den : ℝ)) := by
   simp only [checkCycleDisk, Bool.and_eq_true, List.all_eq_true] at hchk
   rcases hchk with ⟨⟨hpts, hlen3⟩, hsteps⟩
@@ -1101,8 +1073,8 @@ private lemma attainable_of_cycle (L : List Site) (D ox oy num den : ℤ)
   have hpos : 0 < L.length := by omega
   simp only [checkPointsDisk, Bool.and_eq_true, List.all_eq_true] at hpts
   have hnodup : L.Nodup := of_decide_eq_true hpts.1
-  have hD0 : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
-  have hden0 : (0 : ℝ) < (den : ℝ) := by exact_mod_cast hden
+  have hD0 : (0 : ℝ) < (D : ℝ) := mod_cast hD
+  have hden0 : (0 : ℝ) < (den : ℝ) := mod_cast hden
   set p : ℕ → Site := fun i => L[i % L.length]'(Nat.mod_lt i hpos)
   refine ⟨p, ((ox : ℝ) / (D : ℝ), (oy : ℝ) / (D : ℝ)), ⟨?_, ?_, ?_⟩, ?_⟩
   · intro i hi
@@ -1130,7 +1102,7 @@ private lemma attainable_of_cycle (L : List Site) (D ox oy num den : ℤ)
     have hleZ : den * QZ (D * (p i).1 - ox, D * (p i).2 - oy) ≤ num * D * D :=
       of_decide_eq_true (hpts.2 (p i) hmem)
     have hleR : (den : ℝ) * (QZ (D * (p i).1 - ox, D * (p i).2 - oy) : ℝ) ≤
-        (num : ℝ) * (D : ℝ) * (D : ℝ) := by exact_mod_cast hleZ
+        (num : ℝ) * (D : ℝ) * (D : ℝ) := mod_cast hleZ
     have hscale : (D : ℝ) ^ 2 *
         ((((p i).1 : ℝ) - (ox : ℝ) / (D : ℝ)) ^ 2 +
          (((p i).1 : ℝ) - (ox : ℝ) / (D : ℝ)) * (((p i).2 : ℝ) - (oy : ℝ) / (D : ℝ)) +
@@ -1151,8 +1123,8 @@ private lemma attainable_prefix_of_cycle (L : List Site) (D ox oy num den : ℤ)
   have hpos : 0 < L.length := by omega
   simp only [checkPointsDisk, Bool.and_eq_true, List.all_eq_true] at hpts
   have hnodup : L.Nodup := of_decide_eq_true hpts.1
-  have hD0 : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
-  have hden0 : (0 : ℝ) < (den : ℝ) := by exact_mod_cast hden
+  have hD0 : (0 : ℝ) < (D : ℝ) := mod_cast hD
+  have hden0 : (0 : ℝ) < (den : ℝ) := mod_cast hden
   set p : ℕ → Site := fun i => L[i % L.length]'(Nat.mod_lt i hpos)
   refine ⟨p, ((ox : ℝ) / (D : ℝ), (oy : ℝ) / (D : ℝ)), ⟨?_, ?_, ?_⟩, ?_⟩
   · intro i hi
@@ -1181,7 +1153,7 @@ private lemma attainable_prefix_of_cycle (L : List Site) (D ox oy num den : ℤ)
     have hleZ : den * QZ (D * (p i).1 - ox, D * (p i).2 - oy) ≤ num * D * D :=
       of_decide_eq_true (hpts.2 (p i) hmem)
     have hleR : (den : ℝ) * (QZ (D * (p i).1 - ox, D * (p i).2 - oy) : ℝ) ≤
-        (num : ℝ) * (D : ℝ) * (D : ℝ) := by exact_mod_cast hleZ
+        (num : ℝ) * (D : ℝ) * (D : ℝ) := mod_cast hleZ
     have hscale : (D : ℝ) ^ 2 *
         ((((p i).1 : ℝ) - (ox : ℝ) / (D : ℝ)) ^ 2 +
          (((p i).1 : ℝ) - (ox : ℝ) / (D : ℝ)) * (((p i).2 : ℝ) - (oy : ℝ) / (D : ℝ)) +
@@ -1194,10 +1166,10 @@ private lemma attainable_prefix_of_cycle (L : List Site) (D ox oy num den : ℤ)
 
 -- The 11 explicit rational witnesses
 private lemma wit_pts_1 : pointsFit 1 0 := by
-  simpa using pointsFit_of_list [(0, 0)] 1 0 0 0 1 (by omega) (by omega) (by decide)
+  simpa using pointsFit_of_list [(0, 0)] 1 0 0 0 1
 
 private lemma wit_pts_2 : pointsFit 2 (1 / 4) := by
-  simpa using pointsFit_of_list [(0, 0), (1, 0)] 2 1 0 1 4 (by omega) (by omega) (by decide)
+  simpa using pointsFit_of_list [(0, 0), (1, 0)] 2 1 0 1 4
 
 private lemma wit_att_1 : attainable 1 (1 / 4) := by
   refine ⟨fun i => if i = 0 then (0, 0) else (1, 0), (1 / 2, 0), ⟨?_, ?_, ?_⟩, ?_⟩
@@ -1212,10 +1184,10 @@ private lemma wit_att_1 : attainable 1 (1 / 4) := by
     rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;> norm_num
 
 private lemma wit_att_3 : attainable 3 (1 / 3) := by
-  simpa using attainable_of_cycle [(0, 0), (1, 0), (0, 1)] 3 1 1 1 3 (by omega) (by omega) (by decide)
+  simpa using attainable_of_cycle [(0, 0), (1, 0), (0, 1)] 3 1 1 1 3
 
 private lemma wit_att_4 : attainable 4 (3 / 4) := by
-  simpa using attainable_of_cycle [(0, 0), (0, 1), (1, 0), (1, -1)] 2 1 0 3 4 (by omega) (by omega) (by decide)
+  simpa using attainable_of_cycle [(0, 0), (0, 1), (1, 0), (1, -1)] 2 1 0 3 4
 
 private def cyc7 : List Site :=
   [(-1, 0), (0, 0), (-1, 1), (0, 1), (1, 0), (1, -1), (0, -1)]
@@ -1224,36 +1196,36 @@ private lemma wit_att_6 : attainable 6 1 := by
   simpa using attainable_prefix_of_cycle cyc7 1 0 0 1 1 6 (by omega) (by decide) (by omega) (by omega) (by decide)
 
 private lemma wit_att_7 : attainable 7 1 := by
-  simpa [cyc7] using attainable_of_cycle cyc7 1 0 0 1 1 (by omega) (by omega) (by decide)
+  simpa [cyc7] using attainable_of_cycle cyc7 1 0 0 1 1
 
 private lemma wit_att_8 : attainable 8 (7 / 4) := by
   simpa using attainable_of_cycle
     [(-1, 0), (0, 0), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 2), (-1, 1)]
-    2 0 1 7 4 (by omega) (by omega) (by decide)
+    2 0 1 7 4
 
 private lemma wit_att_9 : attainable 9 (49 / 25) := by
   simpa using attainable_of_cycle
     [(-1, 0), (0, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (2, -1), (1, -1), (0, -1)]
-    5 2 0 49 25 (by omega) (by omega) (by decide)
+    5 2 0 49 25
 
 private lemma wit_att_10 : attainable 10 (9 / 4) := by
   simpa using attainable_of_cycle
     [(-1, 0), (0, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (2, 0), (2, -1), (1, -1), (0, -1)]
-    2 1 0 9 4 (by omega) (by omega) (by decide)
+    2 1 0 9 4
 
 private lemma wit_att_12 : attainable 12 (7 / 3) := by
   simpa using attainable_of_cycle
     [(-1, 0), (0, 0), (1, 0), (0, 1), (-1, 1), (-1, 2), (0, 2), (1, 1), (2, 0), (2, -1), (1, -1), (0, -1)]
-    3 1 1 7 3 (by omega) (by omega) (by decide)
+    3 1 1 7 3
 
 private lemma wit_pts_13 : pointsFit 13 3 := by
-  simpa [D13_list] using pointsFit_of_list D13_list 1 0 0 3 1 (by omega) (by omega) (by decide)
+  simpa [D13_list] using pointsFit_of_list D13_list 1 0 0 3 1
 
 private lemma wit_att_14 : attainable 14 (13 / 4) := by
   simpa using attainable_of_cycle
     [(-1, 0), (0, 0), (1, 0), (0, 1), (-1, 1), (-1, 2), (0, 2), (1, 1),
      (2, 0), (2, -1), (1, -1), (2, -2), (1, -2), (0, -1)]
-    2 1 0 13 4 (by omega) (by omega) (by decide)
+    2 1 0 13 4
 
 -- ============================================================================
 -- Step 7: Exact Record Classification on 0..14 and Final Refutation
@@ -1290,7 +1262,7 @@ private lemma not_pts_14_at_3 : ¬ pointsFit 14 3 :=
   not_pointsFit_of_T0 fun _ ho S hS => by
     rcases bound_T10 ho (by norm_num) S hS with hle | hsub
     · omega
-    · have h1 := Finset.card_le_card hsub
+    · have h1 := card_le_card hsub
       have h2 : D13_list.toFinset.card = 13 := by decide
       omega
 
@@ -1298,10 +1270,10 @@ private lemma not_pts_15_at_13_4 : ¬ pointsFit 15 (13 / 4) :=
   not_pointsFit_of_T0 fun _ ho S hS => bound_T11 ho (by norm_num) S hS
 
 private lemma recordSize_pointsFit_set {inst : DecidablePred (recordSize pointsFit)} :
-    @Finset.filter ℕ (recordSize pointsFit) inst (Finset.range 14) =
+    @filter ℕ (recordSize pointsFit) inst (range 14) =
       ({1, 2, 3, 4, 7, 8, 9, 10, 12, 13} : Finset ℕ) := by
   ext j
-  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton]
+  simp only [mem_filter, mem_range, mem_insert, mem_singleton]
   constructor
   · rintro ⟨hj, hrec⟩
     rcases hrec with ⟨hjpos, s, _, hfit, hnofit⟩
@@ -1314,11 +1286,11 @@ private lemma recordSize_pointsFit_set {inst : DecidablePred (recordSize pointsF
       have hs1 : 1 ≤ s := by
         by_contra hlt; push Not at hlt
         exact not_pointsFit_of_T0 (fun _ ho S hS => bound_T4 ho hlt S hS) hfit
-      exact hnofit (pointsFit_anti_k (by omega) (pointsFit_mono hs1 (pointsFit_of_attainable wit_att_7)))
+      exact hnofit (pointsFit_anti_k (pointsFit_mono hs1 (pointsFit_of_attainable wit_att_7)))
     · exfalso
       have hs1 : 1 ≤ s := by
         by_contra hlt; push Not at hlt
-        exact not_pointsFit_of_T0 (fun _ ho S hS => bound_T4 ho hlt S hS) (pointsFit_anti_k (by omega) hfit)
+        exact not_pointsFit_of_T0 (fun _ ho S hS => bound_T4 ho hlt S hS) (pointsFit_anti_k hfit)
       exact hnofit (pointsFit_mono hs1 (pointsFit_of_attainable wit_att_7))
     · right; right; right; right; left; rfl
     · right; right; right; right; right; left; rfl
@@ -1344,10 +1316,10 @@ private lemma recordSize_pointsFit_set {inst : DecidablePred (recordSize pointsF
     · exact ⟨by omega, by omega, 3, by norm_num, wit_pts_13, not_pts_14_at_3⟩
 
 private lemma recordSize_attainable_set {inst : DecidablePred (recordSize attainable)} :
-    @Finset.filter ℕ (recordSize attainable) inst (Finset.range 15) =
+    @filter ℕ (recordSize attainable) inst (range 15) =
       ({1, 3, 4, 7, 8, 9, 10, 12, 14} : Finset ℕ) := by
   ext j
-  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton]
+  simp only [mem_filter, mem_range, mem_insert, mem_singleton]
   constructor
   · rintro ⟨hj, hrec⟩
     rcases hrec with ⟨hjpos, s, _, hatt, hnoatt⟩
@@ -1371,7 +1343,7 @@ private lemma recordSize_attainable_set {inst : DecidablePred (recordSize attain
       have hs1 : 1 ≤ s := by
         by_contra hlt; push Not at hlt
         exact not_pointsFit_of_T0 (fun _ ho S hS => bound_T4 ho hlt S hS)
-          (pointsFit_anti_k (by omega) (pointsFit_of_attainable hatt))
+          (pointsFit_anti_k (pointsFit_of_attainable hatt))
       exact hnoatt (attainable_mono hs1 wit_att_7)
     · right; right; right; left; rfl
     · right; right; right; right; left; rfl

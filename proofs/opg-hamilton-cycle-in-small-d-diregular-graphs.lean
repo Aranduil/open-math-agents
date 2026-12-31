@@ -1,5 +1,8 @@
 import OMAStatements.S_opg_hamilton_cycle_in_small_d_diregular_graphs
 
+-- Locke and Witte, Theorem 4.6, and Guninski (arXiv:1602.06380), following @marcusbuffett, @jagraj28 and @sjengelbrecht.
+-- Translate any putative cyclic labeling to start at zero before the rooted search.
+
 open OMA.S_opg_hamilton_cycle_in_small_d_diregular_graphs
 
 abbrev V := Fin 12
@@ -16,7 +19,7 @@ def closes (s : V) : Nat → V → List V → Bool
 
 theorem nc : closes 0 11 0 [0] = false := by decide +kernel
 
-theorem fl (a : V ↪ V) (edge : ∀ i, a (finRotate 12 i) ∈ nb (a i))
+theorem fl (a : V ≃ V) (edge : ∀ i, a (finRotate 12 i) ∈ nb (a i))
     (k : ℕ) (i : V) (hi : ↑i + k = 11) (used : List V)
     (past : ∀ j, a j ∈ used → j ≤ i) :
     closes (a 0) k (a i) used := by
@@ -39,12 +42,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_hamilton_cycle_in_small_d_diregul
   intro claim
   obtain ⟨c, hc⟩ := claim V graph 3 (by decide) (by unfold IsOriented; decide +kernel)
     (by decide +kernel) (by decide)
-  let a : V ↪ V := ⟨fun i => c i - c 0, fun _ _ h => c.injective (sub_left_inj.mp h)⟩
+  let a : V ≃ V := c.trans (Equiv.subRight (c 0))
+  have ha (i : V) : a i = c i - c 0 := rfl
   have hmove (i) : a (finRotate 12 i) ∈ nb (a i) := by
-    change c (finRotate 12 i) - c 0 ∈ nb (c i - c 0)
-    have h : c (finRotate 12 i) ∈ nb (c i) := hc i
-    simpa [nb, sub_add_eq_add_sub, sub_left_inj] using h
-  have found := fl a hmove 11 0 rfl [a 0] fun j hj =>
-    (a.injective (List.mem_singleton.mp hj)).le
+    simpa [ha, nb, sub_add_eq_add_sub] using (show c (finRotate 12 i) ∈ nb (c i) from hc i)
+  have found := fl a hmove 11 0 rfl [a 0] (by simp)
   have e : a 0 = 0 := sub_self _
   simp [e, nc] at found

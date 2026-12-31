@@ -24,11 +24,9 @@ lemma monotoneStep : ∀ d, binaryBall d ⊆ binaryBall (d+1)
   | 0 => by decide
   | 1 => by decide
   | d+2 => by
-    intro x hx
-    rcases (decompose d x).mp hx with h | ⟨y, hy, he⟩ | ⟨y, hy, he⟩
-    · exact (decompose (d+1) x).mpr (Or.inl h)
-    · exact (decompose (d+1) x).mpr (Or.inr (Or.inl ⟨y, monotoneStep (d+1) hy, he⟩))
-    · exact (decompose (d+1) x).mpr (Or.inr (Or.inr ⟨y, monotoneStep d hy, he⟩))
+    rw [binaryBall.eq_3 d, binaryBall.eq_3 (d+1)]
+    exact Finset.insert_subset_insert _ (Finset.union_subset_union
+      (Finset.image_mono _ (monotoneStep (d+1))) (Finset.image_mono _ (monotoneStep d)))
 
 lemma monotoneBall : Monotone binaryBall :=
   monotone_nat_of_le_succ monotoneStep
@@ -138,33 +136,25 @@ lemma reached : ∀ d x, x ∈ through d ↔
 
 lemma disjointImages (s t : Finset ℕ) :
     Disjoint (s.image (fun y => 2*y)) (t.image (fun y => 2*y+1)) := by
-  apply Finset.disjoint_left.mpr
-  intro x hx hy
-  obtain ⟨u, _, hu⟩ := Finset.mem_image.mp hx
-  obtain ⟨v, _, hv⟩ := Finset.mem_image.mp hy
-  omega
+  simp only [Finset.disjoint_left, Finset.mem_image]
+  grind
 
 lemma doubleInjective : Function.Injective (fun y : ℕ => 2*y) := by
   intro a b h
-  change 2*a = 2*b at h
+  dsimp at h
   omega
 
 lemma oddInjective : Function.Injective (fun y : ℕ => 2*y+1) := by
   intro a b h
-  change 2*a+1 = 2*b+1 at h
+  dsimp at h
   omega
 
 lemma cardStep (d : ℕ) :
     (binaryBall (d+2)).card = (binaryBall (d+1)).card + (binaryBall d).card + 1 := by
   have h : 1 ∉ ((binaryBall (d+1)).image (fun y => 2*y) ∪
       (binaryBall d).image (fun y => 2*y+1)) := by
-    intro h
-    rcases Finset.mem_union.mp h with he | ho
-    · obtain ⟨y, _, eq⟩ := Finset.mem_image.mp he
-      omega
-    · obtain ⟨y, hy, eq⟩ := Finset.mem_image.mp ho
-      have := positive d y hy
-      omega
+    simp only [Finset.mem_union, Finset.mem_image]
+    grind [→ positive]
   rw [binaryBall, Finset.card_insert_of_notMem h, Finset.card_union_of_disjoint (disjointImages _ _),
     Finset.card_image_of_injective _ doubleInjective, Finset.card_image_of_injective _ oddInjective]
 
@@ -183,15 +173,7 @@ lemma throughCard (d : ℕ) : (through d).toFinset.card = d+1+(binaryBall d).car
   have setEq : (through d).toFinset =
       (Finset.range (d+1)).image (fun y => 2*y+1) ∪ (binaryBall d).image (fun y => 2*y) := by
     ext x
-    rw [List.mem_toFinset, reached, Finset.mem_union]
-    simp only [Finset.mem_image, Finset.mem_range]
-    constructor
-    · rintro (⟨k, hk, e⟩ | ⟨k, hk, e⟩)
-      · exact Or.inl ⟨k, by omega, e.symm⟩
-      · exact Or.inr ⟨k, hk, e.symm⟩
-    · rintro (⟨k, hk, e⟩ | ⟨k, hk, e⟩)
-      · exact Or.inl ⟨k, by omega, e.symm⟩
-      · exact Or.inr ⟨k, hk, e.symm⟩
+    simp [reached, Nat.lt_succ_iff, eq_comm]
   rw [setEq, Finset.card_union_of_disjoint (disjointImages _ _).symm,
     Finset.card_image_of_injective _ oddInjective, Finset.card_image_of_injective _ doubleInjective,
     Finset.card_range]
@@ -211,12 +193,7 @@ lemma nextLayer : ∀ d, ∃ tail : List ℕ,
 
 lemma prefixBefore (xs ys : List ℕ) (t : ℕ) (h : t ∉ xs) :
     (xs ++ t::ys).takeWhile (fun y => decide (y ≠ t)) = xs := by
-  have all : ∀ v ∈ xs, decide (v ≠ t) = true := by
-    intro v hv
-    apply decide_eq_true
-    rintro rfl
-    exact h hv
-  rw [List.takeWhile_append_of_pos all]
+  rw [List.takeWhile_append_of_pos (by simp; grind)]
   simp
 
 lemma explicitTerm : ∀ d : ℕ, term d = (d : ℤ) + (Nat.fib (d+2) : ℤ)

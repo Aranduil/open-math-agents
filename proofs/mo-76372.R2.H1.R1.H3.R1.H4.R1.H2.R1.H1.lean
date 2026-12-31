@@ -1,0 +1,12 @@
+import OMAReductions.R_mo_76372_R2_H1_R1_H3_R1_H4_R1_H2_R1
+
+/-!
+-- Source: https://github.com/openai/math/tree/0a7d702/lean/OAI/NumberTheory/Transcendence
+-- Credit: OpenAI (openai/math, commit 0a7d702, Apache License 2.0)
+Adapted under Apache License 2.0 into a shallow 4-ary reduction tree (<= 4 levels below H1).
+-/
+
+
+
+theorem OMA.solution : OMA.R_mo_76372_R2_H1_R1_H3_R1_H4_R1_H2_R1.H1 :=
+  OAI.NumberTheory.Transcendence.Curves.Bipartite.assemblyStepFreeLine

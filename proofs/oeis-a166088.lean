@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a166088
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 50000 in
+section
 
 -- Problem: A166088: Odd integers (that is, of the form 2n+1) for which Sum_{i=1..u} J(i,2n+1) obtains value zero exactly 8 times, when u ranges from 1
 -- Disproof via explicit counterexample k = 2041105 = 5 * 11 * 17 * 37 * 59,
@@ -97,8 +101,6 @@ def scan (d lo pos neg : ℕ) (s0 : ℤ) : ℤ × ℕ :=
       let r2 := scan d' (lo + half) (pos >>> half) (neg >>> half) r1.1
       (r2.1, r1.2 + r2.2)
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 50000 in
 lemma scan_result : scan 20 0 jAll.1 jAll.2 0 = (0, 4) := by
   rfl
 
@@ -155,11 +157,11 @@ def q5 (pos neg : ℕ) (f : ℕ → ℤ) (N : ℕ) : Prop :=
     neg.testBit i = decide (f i = -1) ∧
     (f i = 1 ∨ f i = -1 ∨ f i = 0)
 
-lemma q9 (p t mp mn N : ℕ) (hp : 0 < p) (hmp : mp < 2 ^ p) (hmn : mn < 2 ^ p)
-    (hN : N ≤ p * 2 ^ t)
+lemma q9 (p t mp mn N : ℕ)
+    
     (hcheck : ∀ r : Fin p,
       mp.testBit r.1 = decide (jacobiSym (r.1 : ℤ) p = 1) ∧
-      mn.testBit r.1 = decide (jacobiSym (r.1 : ℤ) p = -1)) :
+      mn.testBit r.1 = decide (jacobiSym (r.1 : ℤ) p = -1)) (hp : 0 < p := by norm_num) (hmp : mp < 2 ^ p := by decide) (hmn : mn < 2 ^ p := by decide) (hN : N ≤ p * 2 ^ t := by norm_num) :
     q5 (rep2 p t mp) (rep2 p t mn) (fun i => jacobiSym (i : ℤ) p) N := by
   intro i hi
   dsimp only
@@ -219,12 +221,12 @@ lemma jacobi_nsq_mod (p g x r : ℕ) (hp : Nat.Prime p) (hg : jacobiSym (g : ℤ
   · rw [h]; norm_num
   · rw [h]; norm_num
 
-lemma q7 (p g mp mn : ℕ) (hp : Nat.Prime p) (hg : jacobiSym (g : ℤ) p = -1)
+lemma q7 (p g mp mn : ℕ) (hg : jacobiSym (g : ℤ) p = -1) (hp : Nat.Prime p := by norm_num)
     (hdec : ∀ r : Fin p,
       if r.1 = 0 then mp.testBit 0 = false ∧ mn.testBit 0 = false
       else
         (mp.testBit r.1 = true ∧ mn.testBit r.1 = false ∧ ∃ x : Fin p, 0 < x.1 ∧ (x.1 * x.1) % p = r.1) ∨
-        (mp.testBit r.1 = false ∧ mn.testBit r.1 = true ∧ ∃ x : Fin p, 0 < x.1 ∧ (g * x.1 * x.1) % p = r.1)) :
+        (mp.testBit r.1 = false ∧ mn.testBit r.1 = true ∧ ∃ x : Fin p, 0 < x.1 ∧ (g * x.1 * x.1) % p = r.1) := by decide) :
     ∀ r : Fin p,
       mp.testBit r.1 = decide (jacobiSym (r.1 : ℤ) p = 1) ∧
       mn.testBit r.1 = decide (jacobiSym (r.1 : ℤ) p = -1) := by
@@ -241,7 +243,7 @@ lemma q7 (p g mp mn : ℕ) (hp : Nat.Prime p) (hg : jacobiSym (g : ℤ) p = -1)
     · have hj := jacobi_nsq_mod p g x.1 r.1 hp hg hx1 x.2 hnsq
       simp [h1, h2, hj]
 
-lemma q15 (p : ℕ) (hodd : Odd p) (hmod : p % 8 = 3 ∨ p % 8 = 5) :
+lemma q15 (p : ℕ) (hodd : Odd p := by decide) (hmod : p % 8 = 3 ∨ p % 8 = 5 := by omega) :
     jacobiSym (2 : ℤ) p = -1 := by
   rw [jacobiSym.at_two hodd, ZMod.χ₈_nat_eq_if_mod_eight]
   rcases hmod with h | h <;> simp [h, show p % 2 = 1 by omega]
@@ -256,43 +258,40 @@ lemma jacobi_3_17 : jacobiSym (3 : ℤ) 17 = -1 := by
 lemma check5 : ∀ r : Fin 5,
     p5.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 5 = 1) ∧
     n5.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 5 = -1) :=
-  q7 5 2 p5 n5 (by norm_num) (q15 5 (by decide) (by omega)) (by decide)
+  q7 5 2 p5 n5 (q15 5)
 
 lemma check11 : ∀ r : Fin 11,
     p11.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 11 = 1) ∧
     n11.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 11 = -1) :=
-  q7 11 2 p11 n11 (by norm_num) (q15 11 (by decide) (by omega)) (by decide)
+  q7 11 2 p11 n11 (q15 11)
 
 lemma check17 : ∀ r : Fin 17,
     p17.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 17 = 1) ∧
     n17.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 17 = -1) :=
-  q7 17 3 p17 n17 (by norm_num) jacobi_3_17 (by decide)
+  q7 17 3 p17 n17 jacobi_3_17
 
-set_option maxHeartbeats 1000000 in
 lemma check37 : ∀ r : Fin 37,
     p37.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 37 = 1) ∧
     n37.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 37 = -1) :=
-  q7 37 2 p37 n37 (by norm_num) (q15 37 (by decide) (by omega)) (by decide)
+  q7 37 2 p37 n37 (q15 37)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
 lemma check59 : ∀ r : Fin 59,
     p59.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 59 = 1) ∧
     n59.testBit r.1 = decide (jacobiSym (r.1 : ℤ) 59 = -1) :=
-  q7 59 2 p59 n59 (by norm_num) (q15 59 (by decide) (by omega)) (by decide)
+  q7 59 2 p59 n59 (q15 59)
 
 lemma signEncoded_jRaw :
     q5 jRaw.1 jRaw.2 (fun i => jacobiSym (i : ℤ) K) (2 ^ 20) := by
   have h5 : q5 j5.1 j5.2 (fun i => jacobiSym (i : ℤ) 5) (2 ^ 20) :=
-    q9 5 18 p5 n5 (2 ^ 20) (by norm_num) (by decide) (by decide) (by norm_num) check5
+    q9 5 18 p5 n5 (2 ^ 20) check5
   have h11 : q5 j11.1 j11.2 (fun i => jacobiSym (i : ℤ) 11) (2 ^ 20) :=
-    q9 11 17 p11 n11 (2 ^ 20) (by norm_num) (by decide) (by decide) (by norm_num) check11
+    q9 11 17 p11 n11 (2 ^ 20) check11
   have h17 : q5 j17.1 j17.2 (fun i => jacobiSym (i : ℤ) 17) (2 ^ 20) :=
-    q9 17 16 p17 n17 (2 ^ 20) (by norm_num) (by decide) (by decide) (by norm_num) check17
+    q9 17 16 p17 n17 (2 ^ 20) check17
   have h37 : q5 j37.1 j37.2 (fun i => jacobiSym (i : ℤ) 37) (2 ^ 20) :=
-    q9 37 15 p37 n37 (2 ^ 20) (by norm_num) (by decide) (by decide) (by norm_num) check37
+    q9 37 15 p37 n37 (2 ^ 20) check37
   have h59 : q5 j59.1 j59.2 (fun i => jacobiSym (i : ℤ) 59) (2 ^ 20) :=
-    q9 59 15 p59 n59 (2 ^ 20) (by norm_num) (by decide) (by decide) (by norm_num) check59
+    q9 59 15 p59 n59 (2 ^ 20) check59
   have hprod := q8 (q18 (q18 (q18 j5 j11) j17) j37) j59 _ _ (2 ^ 20)
     (q8 (q18 (q18 j5 j11) j17) j37 _ _ (2 ^ 20)
       (q8 (q18 j5 j11) j17 _ _ (2 ^ 20)
@@ -345,7 +344,7 @@ lemma valAll_zero : q10 0 = 0 := by
   have h0 : jacobiSym (0 : ℤ) K = 0 := jacobiSym.zero_left (by norm_num [K])
   simp [H, h0]
 
-lemma q29 (i : ℕ) (hi1 : H < i) (hi2 : i < 2 ^ 20) : q10 i = 0 := by
+lemma q29 (i : ℕ) (hi1 : H < i) (hi2 : i < 2 ^ 20 := by omega) : q10 i = 0 := by
   rw [q33 i hi2]
   simp [Nat.not_le.mpr hi1]
 
@@ -362,15 +361,6 @@ lemma q32 (x a len1 len2 : ℕ) :
   apply Finset.sum_congr rfl
   intro i _
   rw [Nat.add_assoc]
-
-lemma bitSum_le (x a len : ℕ) : q14 x a len ≤ len := by
-  dsimp only [q14]
-  calc ∑ i ∈ Finset.range len, (if x.testBit (a + i) then 1 else 0)
-      ≤ ∑ _i ∈ Finset.range len, 1 := by
-        apply Finset.sum_le_sum
-        intro i _
-        split_ifs <;> omega
-    _ = len := by simp
 
 lemma q22 (B : ℕ) (hB : 0 < B) :
     ∀ j u v : ℕ, (∀ m < j, u / B ^ m % B + v / B ^ m % B < B) →
@@ -413,9 +403,9 @@ lemma q6 (a s w i : ℕ) :
 lemma q19 (a n : ℕ) (h : a < 2 ^ n) : a / 2 ^ n = 0 :=
   Nat.div_eq_of_lt h
 
-lemma q0 (x d k y M : ℕ) (hd : d ≤ 10) (hk : k < d)
+lemma q0 (x d k y M : ℕ)
     (hinv : q37 x d k y)
-    (hM : ∀ i < 2 ^ 10, M.testBit i = decide (i % (2 * 2 ^ k) < 2 ^ k)) :
+    (hM : ∀ i < 2 ^ 10, M.testBit i = decide (i % (2 * 2 ^ k) < 2 ^ k)) (hd : d ≤ 10 := by norm_num) (hk : k < d := by norm_num) :
     q37 x d (k + 1) (q1 (2 ^ k) M y) := by
   set w := 2 ^ k
   set B := 2 ^ (2 * w)
@@ -560,9 +550,7 @@ lemma q0 (x d k y M : ℕ) (hd : d ≤ 10) (hk : k < d)
   have hj2 : 2 * j + 1 < 2 ^ (d - k) := by rw [hpow_split]; omega
   rw [hinv.2 (2 * j) hj1, hinv.2 (2 * j + 1) hj2]
   rw [show 2 * w = w + w by ring, q32]
-  congr 1
-  · congr 1; ring
-  · congr 1; ring
+  congr 1 <;> (congr 1; ring)
 
 lemma q11 : ∀ i < 2 ^ 10, m0.testBit i = decide (i % (2 * 2 ^ 0) < 2 ^ 0) := by
   intro i hi
@@ -570,7 +558,7 @@ lemma q11 : ∀ i < 2 ^ 10, m0.testBit i = decide (i % (2 * 2 ^ 0) < 2 ^ 0) := b
   have hmod : i % 2 < 2 := Nat.mod_lt i (by norm_num)
   interval_cases (i % 2) <;> decide
 
-lemma q17 (k t : ℕ) (hkt : 2 ^ (k + 1) * 2 ^ t = 2 ^ 10) (i : ℕ) (hi : i < 2 ^ 10) :
+lemma q17 (k t : ℕ) (i : ℕ) (hi : i < 2 ^ 10) (hkt : 2 ^ (k + 1) * 2 ^ t = 2 ^ 10 := by norm_num) :
     (rep2 (2 ^ (k + 1)) t ((1 <<< (2 ^ k)) - 1)).testBit i = decide (i % (2 * 2 ^ k) < 2 ^ k) := by
   have hm : (1 <<< (2 ^ k)) - 1 < 2 ^ (2 ^ (k + 1)) := by
     rw [q2, one_mul]
@@ -582,35 +570,35 @@ lemma q17 (k t : ℕ) (hkt : 2 ^ (k + 1) * 2 ^ t = 2 ^ 10) (i : ℕ) (hi : i < 2
 
 lemma q13 : ∀ i < 2 ^ 10, m1.testBit i = decide (i % (2 * 2 ^ 1) < 2 ^ 1) := by
   intro i hi
-  simpa [m1] using q17 1 8 (by norm_num) i hi
+  simpa [m1] using q17 1 8 i hi
 
 lemma q16 : ∀ i < 2 ^ 10, m2.testBit i = decide (i % (2 * 2 ^ 2) < 2 ^ 2) := by
   intro i hi
-  simpa [m2] using q17 2 7 (by norm_num) i hi
+  simpa [m2] using q17 2 7 i hi
 
 lemma q20 : ∀ i < 2 ^ 10, m3.testBit i = decide (i % (2 * 2 ^ 3) < 2 ^ 3) := by
   intro i hi
-  simpa [m3] using q17 3 6 (by norm_num) i hi
+  simpa [m3] using q17 3 6 i hi
 
 lemma q23 : ∀ i < 2 ^ 10, m4.testBit i = decide (i % (2 * 2 ^ 4) < 2 ^ 4) := by
   intro i hi
-  simpa [m4] using q17 4 5 (by norm_num) i hi
+  simpa [m4] using q17 4 5 i hi
 
 lemma q26 : ∀ i < 2 ^ 10, m5.testBit i = decide (i % (2 * 2 ^ 5) < 2 ^ 5) := by
   intro i hi
-  simpa [m5] using q17 5 4 (by norm_num) i hi
+  simpa [m5] using q17 5 4 i hi
 
 lemma q28 : ∀ i < 2 ^ 10, m6.testBit i = decide (i % (2 * 2 ^ 6) < 2 ^ 6) := by
   intro i hi
-  simpa [m6] using q17 6 3 (by norm_num) i hi
+  simpa [m6] using q17 6 3 i hi
 
 lemma q31 : ∀ i < 2 ^ 10, m7.testBit i = decide (i % (2 * 2 ^ 7) < 2 ^ 7) := by
   intro i hi
-  simpa [m7] using q17 7 2 (by norm_num) i hi
+  simpa [m7] using q17 7 2 i hi
 
 lemma q35 : ∀ i < 2 ^ 10, m8.testBit i = decide (i % (2 * 2 ^ 8) < 2 ^ 8) := by
   intro i hi
-  simpa [m8] using q17 8 1 (by norm_num) i hi
+  simpa [m8] using q17 8 1 i hi
 
 lemma testBit_m9 : ∀ i < 2 ^ 10, m9.testBit i = decide (i % (2 * 2 ^ 9) < 2 ^ 9) := by
   intro i hi
@@ -626,70 +614,70 @@ lemma q34 (d x : ℕ) (hd : d ≤ 10) (hx : x < 2 ^ (2 ^ d)) :
     q30 d x = q14 x 0 (2 ^ d) := by
   interval_cases d
   · exact q3 x 0 _ (q4 x 0 hx)
-  · exact q3 x 1 _ (q0 x 1 0 _ m0 (by norm_num) (by norm_num) (q4 x 1 hx) q11)
+  · exact q3 x 1 _ (q0 x 1 0 _ m0 (q4 x 1 hx) q11)
   · exact q3 x 2 _
-      (q0 x 2 1 _ m1 (by norm_num) (by norm_num)
-        (q0 x 2 0 _ m0 (by norm_num) (by norm_num) (q4 x 2 hx) q11) q13)
+      (q0 x 2 1 _ m1
+        (q0 x 2 0 _ m0 (q4 x 2 hx) q11) q13)
   · exact q3 x 3 _
-      (q0 x 3 2 _ m2 (by norm_num) (by norm_num)
-        (q0 x 3 1 _ m1 (by norm_num) (by norm_num)
-          (q0 x 3 0 _ m0 (by norm_num) (by norm_num) (q4 x 3 hx) q11) q13) q16)
+      (q0 x 3 2 _ m2
+        (q0 x 3 1 _ m1
+          (q0 x 3 0 _ m0 (q4 x 3 hx) q11) q13) q16)
   · exact q3 x 4 _
-      (q0 x 4 3 _ m3 (by norm_num) (by norm_num)
-        (q0 x 4 2 _ m2 (by norm_num) (by norm_num)
-          (q0 x 4 1 _ m1 (by norm_num) (by norm_num)
-            (q0 x 4 0 _ m0 (by norm_num) (by norm_num) (q4 x 4 hx) q11) q13) q16) q20)
+      (q0 x 4 3 _ m3
+        (q0 x 4 2 _ m2
+          (q0 x 4 1 _ m1
+            (q0 x 4 0 _ m0 (q4 x 4 hx) q11) q13) q16) q20)
   · exact q3 x 5 _
-      (q0 x 5 4 _ m4 (by norm_num) (by norm_num)
-        (q0 x 5 3 _ m3 (by norm_num) (by norm_num)
-          (q0 x 5 2 _ m2 (by norm_num) (by norm_num)
-            (q0 x 5 1 _ m1 (by norm_num) (by norm_num)
-              (q0 x 5 0 _ m0 (by norm_num) (by norm_num) (q4 x 5 hx) q11) q13) q16) q20) q23)
+      (q0 x 5 4 _ m4
+        (q0 x 5 3 _ m3
+          (q0 x 5 2 _ m2
+            (q0 x 5 1 _ m1
+              (q0 x 5 0 _ m0 (q4 x 5 hx) q11) q13) q16) q20) q23)
   · exact q3 x 6 _
-      (q0 x 6 5 _ m5 (by norm_num) (by norm_num)
-        (q0 x 6 4 _ m4 (by norm_num) (by norm_num)
-          (q0 x 6 3 _ m3 (by norm_num) (by norm_num)
-            (q0 x 6 2 _ m2 (by norm_num) (by norm_num)
-              (q0 x 6 1 _ m1 (by norm_num) (by norm_num)
-                (q0 x 6 0 _ m0 (by norm_num) (by norm_num) (q4 x 6 hx) q11) q13) q16) q20) q23) q26)
+      (q0 x 6 5 _ m5
+        (q0 x 6 4 _ m4
+          (q0 x 6 3 _ m3
+            (q0 x 6 2 _ m2
+              (q0 x 6 1 _ m1
+                (q0 x 6 0 _ m0 (q4 x 6 hx) q11) q13) q16) q20) q23) q26)
   · exact q3 x 7 _
-      (q0 x 7 6 _ m6 (by norm_num) (by norm_num)
-        (q0 x 7 5 _ m5 (by norm_num) (by norm_num)
-          (q0 x 7 4 _ m4 (by norm_num) (by norm_num)
-            (q0 x 7 3 _ m3 (by norm_num) (by norm_num)
-              (q0 x 7 2 _ m2 (by norm_num) (by norm_num)
-                (q0 x 7 1 _ m1 (by norm_num) (by norm_num)
-                  (q0 x 7 0 _ m0 (by norm_num) (by norm_num) (q4 x 7 hx) q11) q13) q16) q20) q23) q26) q28)
+      (q0 x 7 6 _ m6
+        (q0 x 7 5 _ m5
+          (q0 x 7 4 _ m4
+            (q0 x 7 3 _ m3
+              (q0 x 7 2 _ m2
+                (q0 x 7 1 _ m1
+                  (q0 x 7 0 _ m0 (q4 x 7 hx) q11) q13) q16) q20) q23) q26) q28)
   · exact q3 x 8 _
-      (q0 x 8 7 _ m7 (by norm_num) (by norm_num)
-        (q0 x 8 6 _ m6 (by norm_num) (by norm_num)
-          (q0 x 8 5 _ m5 (by norm_num) (by norm_num)
-            (q0 x 8 4 _ m4 (by norm_num) (by norm_num)
-              (q0 x 8 3 _ m3 (by norm_num) (by norm_num)
-                (q0 x 8 2 _ m2 (by norm_num) (by norm_num)
-                  (q0 x 8 1 _ m1 (by norm_num) (by norm_num)
-                    (q0 x 8 0 _ m0 (by norm_num) (by norm_num) (q4 x 8 hx) q11) q13) q16) q20) q23) q26) q28) q31)
+      (q0 x 8 7 _ m7
+        (q0 x 8 6 _ m6
+          (q0 x 8 5 _ m5
+            (q0 x 8 4 _ m4
+              (q0 x 8 3 _ m3
+                (q0 x 8 2 _ m2
+                  (q0 x 8 1 _ m1
+                    (q0 x 8 0 _ m0 (q4 x 8 hx) q11) q13) q16) q20) q23) q26) q28) q31)
   · exact q3 x 9 _
-      (q0 x 9 8 _ m8 (by norm_num) (by norm_num)
-        (q0 x 9 7 _ m7 (by norm_num) (by norm_num)
-          (q0 x 9 6 _ m6 (by norm_num) (by norm_num)
-            (q0 x 9 5 _ m5 (by norm_num) (by norm_num)
-              (q0 x 9 4 _ m4 (by norm_num) (by norm_num)
-                (q0 x 9 3 _ m3 (by norm_num) (by norm_num)
-                  (q0 x 9 2 _ m2 (by norm_num) (by norm_num)
-                    (q0 x 9 1 _ m1 (by norm_num) (by norm_num)
-                      (q0 x 9 0 _ m0 (by norm_num) (by norm_num) (q4 x 9 hx) q11) q13) q16) q20) q23) q26) q28) q31) q35)
+      (q0 x 9 8 _ m8
+        (q0 x 9 7 _ m7
+          (q0 x 9 6 _ m6
+            (q0 x 9 5 _ m5
+              (q0 x 9 4 _ m4
+                (q0 x 9 3 _ m3
+                  (q0 x 9 2 _ m2
+                    (q0 x 9 1 _ m1
+                      (q0 x 9 0 _ m0 (q4 x 9 hx) q11) q13) q16) q20) q23) q26) q28) q31) q35)
   · exact q3 x 10 _
-      (q0 x 10 9 _ m9 (by norm_num) (by norm_num)
-        (q0 x 10 8 _ m8 (by norm_num) (by norm_num)
-          (q0 x 10 7 _ m7 (by norm_num) (by norm_num)
-            (q0 x 10 6 _ m6 (by norm_num) (by norm_num)
-              (q0 x 10 5 _ m5 (by norm_num) (by norm_num)
-                (q0 x 10 4 _ m4 (by norm_num) (by norm_num)
-                  (q0 x 10 3 _ m3 (by norm_num) (by norm_num)
-                    (q0 x 10 2 _ m2 (by norm_num) (by norm_num)
-                      (q0 x 10 1 _ m1 (by norm_num) (by norm_num)
-                        (q0 x 10 0 _ m0 (by norm_num) (by norm_num) (q4 x 10 hx) q11) q13) q16) q20) q23) q26) q28) q31) q35) testBit_m9)
+      (q0 x 10 9 _ m9
+        (q0 x 10 8 _ m8
+          (q0 x 10 7 _ m7
+            (q0 x 10 6 _ m6
+              (q0 x 10 5 _ m5
+                (q0 x 10 4 _ m4
+                  (q0 x 10 3 _ m3
+                    (q0 x 10 2 _ m2
+                      (q0 x 10 1 _ m1
+                        (q0 x 10 0 _ m0 (q4 x 10 hx) q11) q13) q16) q20) q23) q26) q28) q31) q35) testBit_m9)
 
 -- Part 3: Correctness of `scan`
 
@@ -807,7 +795,7 @@ lemma scan_spec :
     by_cases hgt : lo > H
     · rw [if_pos hgt]
       refine ⟨?_, ?_⟩
-      · rw [hs0, pow_zero, Finset.sum_range_succ, q29 lo hgt (by omega), add_zero]
+      · rw [hs0, pow_zero, Finset.sum_range_succ, q29 lo hgt, add_zero]
       · symm
         rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
         intro u hu
@@ -839,9 +827,7 @@ lemma scan_spec :
       rw [hs1, Finset.filter_singleton]
       have hleH : lo ≤ H := Nat.le_of_not_lt hgt
       by_cases h1 : 1 ≤ lo
-      · by_cases hz : (∑ i ∈ Finset.range (lo + 1), q10 i) = 0
-        · simp [h1, hleH, hz]
-        · simp [h1, hleH, hz]
+      · by_cases hz : (∑ i ∈ Finset.range (lo + 1), q10 i) = 0 <;> simp [h1, hleH, hz]
       · simp [h1]
   | succ d' ih =>
     intro lo pos neg s0 hd hhi hpos_lt hneg_lt hpos hneg hs0
@@ -854,7 +840,7 @@ lemma scan_spec :
           apply Finset.sum_eq_zero
           intro x hx
           have hxlt := Finset.mem_range.mp hx
-          exact q29 (lo + x) (by omega) (by omega)
+          exact q29 (lo + x) (by omega)
         rw [hzero, add_zero]
       · symm
         rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
@@ -934,7 +920,7 @@ lemma S_H_zero_and_half_count :
         apply Finset.sum_eq_zero
         intro x hx
         have hxlt := Finset.mem_range.mp hx
-        exact q29 (H + 1 + x) (by omega) (by omega)
+        exact q29 (H + 1 + x) (by omega)
       rw [hz, add_zero]
     rw [← hsum']
     simpa using hsum.symm

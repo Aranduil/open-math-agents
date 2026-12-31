@@ -1,165 +1,92 @@
 import OMAStatements.S_oeis_a183586
-import Mathlib
 
-namespace OMA.S_oeis_a183586
+-- Adapted from the existing transfer-matrix proof.
+open OMA.S_oeis_a183586 Finset PowerSeries
+private abbrev R := Fin 2 → Fin 4
+private instance (u v : R) : Decidable (BlockOK u v) := by unfold BlockOK; infer_instance
+private abbrev Edge := BlockOK
 
-section generic
-variable {S : Type} [Fintype S] [DecidableEq S] (R : S → S → Prop) [DecidableRel R]
+private abbrev Walk {n : ℕ} (x : Fin (n+1) → R) :=
+  ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
-def Chain (n : ℕ) := {y : Fin (n + 1) → S // ∀ i : Fin n, R (y i.castSucc) (y i.succ)}
+private def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-instance (n : ℕ) : Fintype (Chain R n) := by unfold Chain; infer_instance
+private def P (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-def V : ℕ → S → ℕ
-  | 0, _ => 1
-  | n + 1, s => ∑ t, if R s t then V n t else 0
+-- Removing the first row transfers its weight to the next.
+private lemma step (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (P f) := by
+  unfold count
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
+  have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
+    simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
+      ← Fin.succ_castSucc, Fin.cons_succ]
+  by_cases h : Walk x
+  · simp only [e,iff_true_intro h,and_true,if_true,P]
+  · simp only [e,h,and_false,if_false,sum_const_zero]
 
-theorem cardStart (n : ℕ) (s : S) :
-    Fintype.card {y : Chain R n // y.1 0 = s} = V R n s := by
-  induction n generalizing s with
-  | zero =>
-    simp only [V]
-    rw [Fintype.card_eq_one_iff]
-    refine ⟨⟨⟨fun _ => s, fun i => i.elim0⟩, rfl⟩, ?_⟩
-    rintro ⟨⟨y, hy⟩, h0⟩
-    apply Subtype.ext; apply Subtype.ext
-    funext j
-    have : j = 0 := Fin.ext (by have := j.2; omega)
-    subst this; exact h0
-  | succ n ih =>
-    have e : {y : Chain R (n + 1) // y.1 0 = s} ≃
-        Σ t : S, {z : Chain R n // z.1 0 = t ∧ R s t} :=
-      { toFun := fun y => ⟨y.1.1 1, ⟨⟨fun j => y.1.1 j.succ, fun i => y.1.2 i.succ⟩, rfl, by
-          have h := y.1.2 0
-          have h0 : y.1.1 (Fin.castSucc 0) = s := y.2
-          rw [h0] at h
-          exact h⟩⟩
-        invFun := fun p => ⟨⟨Fin.cons s p.2.1.1, by
-          intro i
-          refine Fin.cases ?_ (fun j => ?_) i
-          · have h2 := p.2.2.2
-            rw [← p.2.2.1] at h2
-            simpa using h2
-          · simpa using p.2.1.2 j⟩, rfl⟩
-        left_inv := by
-          rintro ⟨⟨y, hy⟩, h0⟩
-          apply Subtype.ext; apply Subtype.ext
-          funext j
-          refine Fin.cases ?_ (fun k => ?_) j
-          · simpa using h0.symm
-          · simp
-        right_inv := by
-          rintro ⟨t, ⟨⟨z, hz⟩, h1, h2⟩⟩
-          simp only [Fin.cons_succ]
-          have : (Fin.cons s z : Fin (n + 2) → S) 1 = t := by
-            have : (1 : Fin (n + 2)) = Fin.succ 0 := rfl
-            rw [this, Fin.cons_succ]; exact h1
-          subst this
-          rfl }
-    rw [Fintype.card_congr e, Fintype.card_sigma]
-    simp only [V]
-    apply Finset.sum_congr rfl
-    intro t _
-    by_cases h : R s t
-    · simp only [h, if_true, and_true]
-      exact ih t
-    · simp only [h, if_false, and_false]
-      simp
+private lemma single (f : R → ℕ) : count 0 f = ∑ s, f s := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [Walk]
 
-theorem cardChain (n : ℕ) : Fintype.card (Chain R n) = ∑ s, V R n s := by
-  rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv (fun y : Chain R n => y.1 0)), Fintype.card_sigma]
-  apply Finset.sum_congr rfl
-  intro s _
-  exact cardStart R n s
+private lemma total (m) : N m = count m 1 := by
+  unfold N count
+  rw [Nat.card_eq_fintype_card,Fintype.card_subtype,card_filter]
+  rfl
 
-end generic
+private lemma recN (n : ℕ) : N (n+2) = 8 * N (n+1) + 12 * N n := by
+  have h : ∀ v, P (P 1) v = 8 * P 1 v + 12 := by decide +kernel
+  simp only [total,step]
+  unfold count
+  simp only [mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · simpa using h (x 0)
+  · simp
 
-abbrev Rel := BlockOK
+private lemma one : N 1 = 144 := by simp only [total,step,single]; decide +kernel
+private lemma two : N 2 = 1344 := by simp only [total,step,single]; decide +kernel
 
-instance : DecidableRel Rel := fun u v => by unfold Rel BlockOK; infer_instance
-
-theorem N_eq (n : ℕ) : N n = ∑ s, V Rel n s := by
-  change Nat.card (Chain Rel n) = _
-  rw [Nat.card_eq_fintype_card, cardChain]
-
--- The same recurrence holds for chains starting in each of the sixteen rows.
-theorem row_rec (n : ℕ) (s : Fin 2 → Fin 4) :
-    V Rel (n + 2) s = 8 * V Rel (n + 1) s + 12 * V Rel n s := by
-  induction n generalizing s with
-  | zero => revert s; decide +kernel
-  | succ n ih =>
-    conv_lhs => rw [V]
-    conv_rhs => congr <;> (arg 2; rw [V])
-    rw [Finset.mul_sum, Finset.mul_sum,
-      ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro t _
-    split_ifs <;> simp_all
-
-theorem total_rec (n : ℕ) : N (n + 2) = 8 * N (n + 1) + 12 * N n := by
-  simp only [N_eq, row_rec n, Finset.sum_add_distrib, ← Finset.mul_sum]
-
-theorem N1 : N 1 = 144 := by rw [N_eq]; decide +kernel
-theorem N2 : N 2 = 1344 := by rw [N_eq]; decide +kernel
-
-theorem scale (n : ℕ) : N (n + 1) = 24 * a (n + 1) := by
+private lemma scale (n : ℕ) : N (n+1) = 24 * a (n+1) := by
   unfold a
   induction n using Nat.twoStepInduction with
-  | zero => rw [N1]
-  | one => rw [N2]
-  | more n h₁ h₂ =>
-    have := total_rec (n + 1)
-    simp only [Nat.add_assoc, Nat.reduceAdd] at *
-    omega
+  | zero => rw [one]
+  | one => rw [two]
+  | more n h k => have := recN (n+1); simp only [Nat.add_assoc,Nat.reduceAdd] at *; omega
 
-theorem v1 : a 1 = 6 := by simp [a, N1]
-theorem v2 : a 2 = 56 := by simp [a, N2]
+private lemma v1 : a 1 = 6 := by simp [a,one]
+private lemma v2 : a 2 = 56 := by simp [a,two]
 
-theorem hrec (k : ℕ) : a (k + 3) = 8 * a (k + 2) + 12 * a (k + 1) := by
-  have := total_rec (k + 1)
-  have := scale k
-  have := scale (k + 1)
-  have := scale (k + 2)
-  simp only [Nat.add_assoc, Nat.reduceAdd] at *
+private lemma recA (n : ℕ) : a (n+3) = 8*a (n+2) + 12*a (n+1) := by
+  have := recN (n+1)
+  have := scale n
+  have := scale (n+1)
+  have := scale (n+2)
+  simp only [Nat.add_assoc,Nat.reduceAdd] at *
   omega
 
-open PowerSeries
-
-theorem gen : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
-  let B := mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-  change B = _
-  unfold G
-  rw [eq_mul_inv_iff_mul_eq (by simp)]
-  have den : B * (1 - 8 * X - 12 * X ^ 2) =
-      B - C (8 : ℚ) * (B * X ^ 1) - C (12 : ℚ) * (B * X ^ 2) := by simp only [map_ofNat]; ring
-  have num : 2 * X * (3 + 4 * X) = C (6 : ℚ) * X ^ 1 + C (8 : ℚ) * X ^ 2 := by simp only [map_ofNat]; ring
-  rw [den, num]
-  ext n
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', B, coeff_mk]
-  rcases n with _ | _ | _ | k
-  all_goals simp [v1, v2] <;> try norm_num
-  have h : (a (k + 3) : ℚ) = 8 * a (k + 2) + 12 * a (k + 1) := by exact_mod_cast hrec k
-  linarith
-
-theorem uform (k : ℕ) : (4 - 2 * Real.sqrt 7) ^ (k + 1) * (-5 + 2 * Real.sqrt 7) +
-    (2 * (2 + Real.sqrt 7)) ^ (k + 1) * (5 + 2 * Real.sqrt 7) = 6 * Real.sqrt 7 * (a (k + 1) : ℝ) := by
-  have hs : Real.sqrt 7 ^ 2 = 7 := Real.sq_sqrt (by norm_num)
-  induction k using Nat.twoStepInduction with
-  | zero => rw [v1]; push_cast; ring
-  | one => rw [v2]; push_cast; linear_combination (16 * Real.sqrt 7) * hs
-  | more k h₁ h₂ =>
-    rw [hrec]
-    push_cast
-    linear_combination (4 * (4 - 2 * Real.sqrt 7) ^ (k + 1) * (-5 + 2 * Real.sqrt 7) +
-      4 * (2 * (2 + Real.sqrt 7)) ^ (k + 1) * (5 + 2 * Real.sqrt 7)) * hs + 8 * h₂ + 12 * h₁
-
-end OMA.S_oeis_a183586
-
-open OMA.S_oeis_a183586 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a183586.main := by
-  refine ⟨?_, gen, ?_⟩
-  · rintro (_ | _ | _ | n) hn <;> first | omega | exact hrec n
-  · rintro (_ | n) hn
+  refine ⟨?_,?_,?_⟩
+  · rintro (_|_|_|n) h <;> first | omega | exact recA n
+  · rw [G,eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|n) <;> simp [← map_ofNat C, coeff_mul_X_pow',coeff_X_pow,coeff_X,v1,v2] <;> try norm_num
+    have r : (a (n+3) : ℚ) = 8*a (n+2) + 12*a (n+1) := by exact_mod_cast recA n
+    linear_combination r
+  · rintro (_|n) h
     · omega
+    clear h
     rw [eq_div_iff (by positivity)]
-    linarith [uform n]
+    have hs : Real.sqrt 7 ^ 2 = 7 := Real.sq_sqrt (by norm_num)
+    induction n using Nat.twoStepInduction with
+    | zero => rw [v1]; push_cast; grind
+    | one => rw [v2]; push_cast; grind
+    | more n h k =>
+      have r : (a (n+3) : ℝ) = 8*a (n+2) + 12*a (n+1) := by exact_mod_cast recA n
+      simp only [Nat.add_assoc,Nat.reduceAdd] at *
+      rw [r]
+      simp only [pow_succ] at h k ⊢
+      grind

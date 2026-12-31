@@ -20,45 +20,42 @@ lemma st (t : ℕ) : ∀ i j : ℤ, i + j = t → state 107 t i = V (N t) j := b
       omega
   | succ t g =>
     intro i j h
-    rw [show N (t + 1) = if N t = 10 then 7 else N t + 1 by unfold N; split_ifs <;> omega]
-    have l : N t < 11 := by unfold N; split_ifs <;> omega
-    simp only [state, step]
-    rw [g _ j (by omega), g _ (j - 1) (by omega), g _ (j - 2) (by omega)]
+    rw [show N (t + 1) = if N t = 10 then 7 else N t + 1 by grind [N]]
+    have l : N t < 11 := by grind [N]
+    rw [state, step, g _ j (by omega), g _ (j - 1) (by omega), g _ (j - 2) (by omega)]
     generalize N t = s at *
     by_cases k : 0 ≤ j ∧ j < 15
     · obtain ⟨k, m⟩ := k
       interval_cases s <;> interval_cases j <;> rfl
     · unfold V
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+      repeat rw [if_neg (by omega)]
       interval_cases s <;> rfl
 
 lemma e (n : ℕ) : a n = ∑ j ∈ range (2*n+1), (V (N n) j).toNat * 10^j := by
   unfold a rowDigits
-  exact sum_congr rfl fun j _ => by rw [st n _ j (by omega)]
+  exact sum_congr rfl λ j _ ↦ by rw [st n _ j (by omega)]
 
 def extra (p : ℕ) := ∑ j ∈ range 8, (decide (p = 1)).toNat * 10^j
 
 lemma r (n : ℕ) (h : 7 ≤ n) :
     a (n+4) = a n + 10^(2*n+1) * extra (n%2) := by
-  rw [e, e, show N (n+4) = N n by unfold N; split_ifs <;> omega,
+  rw [e, e, show N (n+4) = N n by grind [N],
     show 2*(n+4)+1 = 2*n+1+8 by omega, sum_range_add, extra, mul_sum]
   congr 1
-  refine sum_congr rfl fun j _ => ?_
-  rw [V, if_neg (by omega), show N n % 2 = n % 2 by unfold N; split_ifs <;> omega, pow_add]
+  refine sum_congr rfl λ j _ ↦ ?_
+  rw [V, if_neg (by omega), show N n % 2 = n % 2 by grind [N], pow_add]
   ring
 
 lemma q (n : ℕ) (h : 12 < n) :
     (a n : ℤ) = 10000 * a (n-2) + a (n-4) - 10000 * a (n-6) := by
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' (show 13 ≤ n from h)
   have b := r (m+7) (by omega)
   have c := r (m+9) (by omega)
   rw [show 2*(m+9)+1=2*(m+7)+1+4 by omega, pow_add,
     show (m+9)%2 = (m+7)%2 by omega] at c
   zify at b c
-  change (a (m+13) : ℤ) = 10000 * a (m+11) + a (m+9) - 10000 * a (m+7)
+  simp only [Nat.reduceSubDiff]
   linear_combination c - 10000*b
-
-lemma v : ∀ k < 13, a k = [1, 100, 1011, 1101110, 1110111, 11110111010, 111011011, 111111011111110, 11100000111, 1111111101011111010, 1101100011011, 11111111111111011111110, 11100000111].getD k 0 := fun k h => by rw [e]; interval_cases k <;> decide +kernel
 
 set_option maxHeartbeats 1400000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267153.main := by
@@ -71,9 +68,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267153.main := by
   simp only [← map_ofNat C, mul_add, mul_sub, mul_one, ← mul_assoc, map_sub, map_add,
     coeff_mul_X_pow', coeff_C_mul, coeff_mul_C, coeff_mk, coeff_one, coeff_C, coeff_X]
   by_cases h : n < 13
-  · have v := v
-    generalize a = f at v ⊢
-    interval_cases n <;> norm_num [v]
+  · simp only [e]
+    interval_cases n <;> decide +kernel
   · have := congrArg (Int.cast (R:=ℚ)) (q n (by omega))
     push_cast at this
     simp (disch := omega) only [if_pos,if_neg]

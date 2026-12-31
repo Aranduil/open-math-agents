@@ -43,9 +43,7 @@ private lemma cotransverse_of_card {m n : ℕ} {f : Cube m → Cube n} {k : ℕ}
     omega
   · rintro x _ ⟨i, hi, rfl⟩
     have hsub := hf (subset_insert i x)
-    have hcard : ((f (insert i x)) \ f x).card = 1 := by
-      rw [card_sdiff_of_subset hsub, hc, hc, card_insert_of_notMem hi]
-      omega
+    have hcard : ((f (insert i x)) \ f x).card = 1 := by grind
     obtain ⟨j, hj⟩ := card_eq_one.mp hcard
     have hjm : j ∈ f (insert i x) \ f x := by rw [hj]; simp
     obtain ⟨hjy, hjx⟩ := mem_sdiff.mp hjm
@@ -63,7 +61,7 @@ private lemma cotransverse_face {m n : ℕ} {f : Cube m → Cube n}
   rw [show f = (fun x => c ∪ x.map e.toEmbedding) from funext he]
   apply cotransverse_of_card (k := c.card)
   · intro x y h
-    exact union_subset_union_right (map_subset_map.mpr h)
+    grind
   · intro x
     rw [card_union_of_disjoint (hd.mono_right (map_subset_map.mpr (subset_univ x))),
       card_map]
@@ -96,7 +94,7 @@ private lemma injective_of_distinct_atoms {m n : ℕ} {f : Cube m → Cube n}
       obtain ⟨i, hi', rfl⟩ := mem_map.mp hx
       have h := hf.1.monotone (singleton_subset_iff.mpr hi')
       rw [he i] at h
-      exact h (mem_insert_self _ _)
+      aesop
     · rw [card_apply hf, card_union_of_disjoint (hd x), card_map]
   intro x y hxy
   apply map_injective e
@@ -114,8 +112,7 @@ private lemma wide_eq_id {n : ℕ} {g : Cube n → Cube n}
   obtain ⟨e, c, hd, he⟩ := hg.2 n id hid hi
   have hmap : e.toEmbedding = Function.Embedding.refl (Fin n) :=
     Function.Embedding.ext_iff.mpr (congrFun e.strictMono.eq_id)
-  have hc : c = ∅ := by
-    simpa [hmap, Finset.disjoint_iff_inter_eq_empty] using hd
+  have hc : c = ∅ := by aesop
   funext x
   simpa [hc, hmap] using he x
 
@@ -130,10 +127,10 @@ private def squareEmbedding {n : ℕ} {i j : Fin n} (hij : i < j) : Fin 2 ↪o F
   OrderEmbedding.ofStrictMono ![i, j] (by
     intro x y h
     fin_cases x <;> fin_cases y
-    · exact (show ¬ (0 : Fin 2) < 0 by decide) h |>.elim
+    · omega
     · change i < j
       exact hij
-    · exact (show ¬ (1 : Fin 2) < 0 by decide) h |>.elim
+    · grind
     · exact (show ¬ (1 : Fin 2) < 1 by decide) h |>.elim)
 
 /-- On an injective square restriction, a wide map preserves the order of the two axes. -/
@@ -156,10 +153,8 @@ private lemma wide_square_order {m n : ℕ} {g : Cube m → Cube n} (hg : Wide g
     fin_cases z
     · exact hci (hz.symm.trans he0)
     · exact hcj (hz.symm.trans he1)
-  have h0 : (g ∘ δ) {0} = {a, r} := by
-    simpa [δ, he0, Function.comp_apply] using hi
-  have h1 : (g ∘ δ) {1} = {a, s} := by
-    simpa [δ, he1, Function.comp_apply] using hj
+  have h0 : (g ∘ δ) {0} = {a, r} := by tauto
+  have h1 : (g ∘ δ) {1} = {a, s} := by tauto
   have hne : ({a, r} : Cube n) ≠ {a, s} := by
     intro h
     have hmem : r ∈ ({a, s} : Cube n) := h ▸ (by simp : r ∈ ({a, r} : Cube n))
@@ -169,8 +164,8 @@ private lemma wide_square_order {m n : ℕ} {g : Cube m → Cube n} (hg : Wide g
     intro x y hxy
     fin_cases x <;> fin_cases y
     · rfl
-    · exact (hne (h0.symm.trans (hxy.trans h1))).elim
-    · exact (hne (h0.symm.trans (hxy.symm.trans h1))).elim
+    · grind
+    · grind
     · rfl
   obtain ⟨e', b, _, hface⟩ := hg.2 2 δ hδ hinj
   have hb : b = {a} := by
@@ -178,11 +173,11 @@ private lemma wide_square_order {m n : ℕ} {g : Cube m → Cube n} (hg : Wide g
   have hmap0 : e' 0 = r := by
     have hmem : r ∈ (g ∘ δ) {0} := by rw [h0]; simp
     rw [hface, hb] at hmem
-    simpa [hr, eq_comm] using hmem
+    simp_all
   have hmap1 : e' 1 = s := by
     have hmem : s ∈ (g ∘ δ) {1} := by rw [h1]; simp
     rw [hface, hb] at hmem
-    simpa [hs, eq_comm] using hmem
+    simp_all
   simpa [hmap0, hmap1] using e'.strictMono (show (0 : Fin 2) < 1 by decide)
 
 private lemma wide_square_compare {m n : ℕ} {g : Cube m → Cube n} (hg : Wide g)
@@ -227,11 +222,8 @@ private lemma label_eq_of_triangle {n : ℕ} {a x y z : Fin n} {t : Cube n} (ht 
     (hx : x ≠ a) (hy : y ≠ a) (hz : z ≠ a) (hxz : x ≠ z) (hyz : y ≠ z)
     (hxt : {a, x} ⊆ t) (hyt : {a, y} ⊆ t) (hzt : {a, z} ⊆ t) : x = y := by
   by_contra hxy
-  have hsub : ({a, x, y, z} : Cube n) ⊆ t := by
-    simp only [insert_subset_iff, singleton_subset_iff] at hxt hyt hzt ⊢
-    exact ⟨hxt.1, hxt.2, hyt.2, hzt.2⟩
-  have hcard : ({a, x, y, z} : Cube n).card = 4 := by
-    simp [card_insert_of_notMem, hx.symm, hy.symm, hz.symm, hxy, hxz, hyz]
+  have hsub : ({a, x, y, z} : Cube n) ⊆ t := by grind
+  have hcard : ({a, x, y, z} : Cube n).card = 4 := by grind
   have hle := card_le_card hsub
   omega
 
@@ -271,8 +263,7 @@ private lemma wide_injective_of_separates {g : Cube 4 → Cube 4} (hg : Wide g)
     have hinv (x : Cube 4) : symmetry e (symmetry e.symm x) = x := by
       unfold symmetry
       rw [map_map]
-      have h : e.symm.toEmbedding.trans e.toEmbedding = Function.Embedding.refl _ := by
-        exact Function.Embedding.ext_iff.mpr (fun i => e.apply_symm_apply i)
+      have h : e.symm.toEmbedding.trans e.toEmbedding = Function.Embedding.refl _ := by simp
       rw [h, map_refl]
     intro x y heq
     have hxy : f (symmetry e.symm x) = f (symmetry e.symm y) := by
@@ -374,18 +365,14 @@ private def counterexample (x : Cube 4) : Cube 4 :=
 
 private lemma counterexample_cotransverse : Cotransverse counterexample := by
   apply cotransverse_of_card (k := 0)
-  · change ∀ x y : Cube 4, x ⊆ y → counterexample x ⊆ counterexample y
-    decide +kernel
+  · decide
   · decide +kernel
 
 private lemma counterexample_separates : Separates counterexample (Equiv.refl (Fin 4)) := by
   unfold Separates
   decide +kernel
 
-private lemma counterexample_not_injective : ¬ Function.Injective counterexample := by
-  intro h
-  have e : counterexample {0} = counterexample {1} := by decide
-  exact (by decide : ({0} : Cube 4) ≠ {1}) (h e)
+private lemma counterexample_not_injective : ¬ Function.Injective counterexample := by tauto
 
 end OMA.Mo508907
 

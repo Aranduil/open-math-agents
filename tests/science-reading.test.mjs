@@ -16,9 +16,9 @@ state.glob["/data/cs_lean.json"]["/data/cs_lean.json"].twins["example-lean-unlis
 registerHooks({
   resolve(s, context, next) {
     if (s === "next/server") return next("data:text/javascript,export const NextResponse=Response", context);
-    if (s === "@/lib/flags") return next("data:text/javascript,export const PHYSICS_ENABLED=true,CS_ENABLED=true,CHEMISTRY_ENABLED=true", context);
+    if (s === "@/lib/flags") return next("data:text/javascript,export const PHYSICS_ENABLED=true,CS_ENABLED=true,CHEMISTRY_ENABLED=true,BIOLOGY_ENABLED=false,NEUROLOGY_ENABLED=false", context);
     if (s === "@/lib/physics") return next(new URL("../lib/physics.ts", import.meta.url).href, context);
-    if (s === "@/lib/site") return next("data:text/javascript,export const SITE='https://example.invalid',REPO_URL='',decodeParam=decodeURIComponent", context);
+    if (s === "@/lib/site") return next("data:text/javascript,export const SITE='https://example.invalid',REPO='o/r',REPO_URL='',decodeParam=decodeURIComponent", context);
     return next(s, context);
   },
   load(url, context, next) {

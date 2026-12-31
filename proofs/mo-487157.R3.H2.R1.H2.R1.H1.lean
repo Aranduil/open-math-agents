@@ -2,19 +2,6 @@ import OMAReductions.R_mo_487157_R3_H2_R1_H2_R1
 
 open OMA.S_mo_487157 Finset
 
-lemma OMA.exit_step (piece T : Finset Cell) (a : Cell) (ha : a ∈ T) :
-    ∀ w, Relation.ReflTransGen (λ a b : Cell =>
-      a ∈ piece ∧ b ∈ piece ∧ |a.1 - b.1| + |a.2 - b.2| = 1) a w → w ∉ T →
-      ∃ y ∈ T, ∃ z, z ∉ T ∧ z ∈ piece ∧ |y.1 - z.1| + |y.2 - z.2| = 1 := by
-  intro w h
-  induction h with
-  | refl => exact fun h => (h ha).elim
-  | @tail b c hab hbc ih =>
-    intro hc
-    by_cases hb : b ∈ T
-    · exact ⟨b, hb, c, hc, hbc.2.1, hbc.2.2⟩
-    · exact ih hb
-
 lemma OMA.box (piece : Finset Cell) (hconn : SideConnected piece) (a : Cell) (ha : a ∈ piece) :
     ∀ k : ℕ, k + 1 ≤ piece.card → ∃ T : Finset Cell, T ⊆ piece ∧ a ∈ T ∧ T.card = k + 1 ∧
       ∃ x0 x1 y0 y1 : ℤ, (∀ z ∈ T, x0 ≤ z.1 ∧ z.1 ≤ x1 ∧ y0 ≤ z.2 ∧ z.2 ≤ y1) ∧
@@ -29,7 +16,17 @@ lemma OMA.box (piece : Finset Cell) (hconn : SideConnected piece) (a : Cell) (ha
     intro hk
     obtain ⟨T, hT, haT, hcard, x0, x1, y0, y1, hbox, hper⟩ := ih (by omega)
     obtain ⟨w, hw, hwT⟩ := exists_mem_notMem_of_card_lt_card (s := T) (t := piece) (by omega)
-    obtain ⟨y, hy, z, hz, hzp, hadj⟩ := OMA.exit_step piece T a haT w (hconn.2 a ha w hw) hwT
+    have e : w ∉ T → ∃ y ∈ T, ∃ z, z ∉ T ∧ z ∈ piece ∧ |y.1 - z.1| + |y.2 - z.2| = 1 := by
+      have e := hconn.2 a ha w hw
+      clear hw hwT
+      induction e with
+      | refl => exact λ h ↦ (h haT).elim
+      | @tail b c _ h ih =>
+        intro hc
+        by_cases hb : b ∈ T
+        · exact ⟨b, hb, c, hc, h.2⟩
+        · exact ih hb
+    obtain ⟨y, hy, z, hz, hzp, hadj⟩ := e hwT
     have := hbox y hy
     refine ⟨insert z T, insert_subset hzp hT, by simp [haT], by rw [card_insert_of_notMem hz, hcard], ?_⟩
     refine ⟨min x0 z.1, max x1 z.1, min y0 z.2, max y1 z.2, ?_, ?_⟩
@@ -45,8 +42,7 @@ lemma OMA.box (piece : Finset Cell) (hconn : SideConnected piece) (a : Cell) (ha
 theorem OMA.solution : OMA.R_mo_487157_R3_H2_R1_H2_R1.H1 := by
   intro piece vertical hcard hconn a ha b hb
   obtain ⟨T, hT, haT, hTc, x0, x1, y0, y1, hbox, hper⟩ := OMA.box piece hconn a ha 12 (by omega)
-  have hTe : T = piece := eq_of_subset_of_card_le hT (by omega)
-  subst hTe
+  obtain rfl := eq_of_subset_of_card_le hT (by omega)
   cases vertical
   all_goals
     intro q r hw hin c hc e he

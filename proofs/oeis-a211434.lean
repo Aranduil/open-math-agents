@@ -145,45 +145,26 @@ lemma recur (n : ℕ) (hn : 6 < n) :
   have h3 : f (k + 5) = f k + 8 * k + 24 := step k
   omega
 
-/-- The numerator of the g.f., with its coefficients written as constants. -/
-lemma rhs_eq : (1 - X + 4 * X ^ 2 + 4 * X ^ 4 - X ^ 5 + X ^ 6 : PowerSeries ℤ) =
-    C 1 - C 1 * X ^ 1 + C 4 * X ^ 2 + C 4 * X ^ 4 - C 1 * X ^ 5 + C 1 * X ^ 6 := by
-  simp
-
 /-- A sequence with these seven first terms and this recurrence has the stated g.f. -/
 lemma gf_of (g : ℕ → ℤ) (h0 : g 0 = 1) (h1 : g 1 = 1) (h2 : g 2 = 5) (h3 : g 3 = 9)
     (h4 : g 4 = 17) (h5 : g 5 = 25) (h6 : g 6 = 33)
     (hr : ∀ j : ℕ, g (j + 7) = 2 * g (j + 6) - g (j + 5) + g (j + 2) - 2 * g (j + 1) + g j) :
     PowerSeries.mk g * ((1 - X) ^ 3 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) : PowerSeries ℤ) =
       1 - X + 4 * X ^ 2 + 4 * X ^ 4 - X ^ 5 + X ^ 6 := by
-  have e : PowerSeries.mk g * ((1 - X) ^ 3 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) : PowerSeries ℤ)
-      = PowerSeries.mk g - (PowerSeries.mk g * X ^ 1 + PowerSeries.mk g * X ^ 1)
-        + PowerSeries.mk g * X ^ 2 - PowerSeries.mk g * X ^ 5
-        + (PowerSeries.mk g * X ^ 6 + PowerSeries.mk g * X ^ 6) - PowerSeries.mk g * X ^ 7 := by
-    ring
-  rw [e, rhs_eq]
-  ext m
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mk, coeff_C]
-  obtain hm | hm : m ≤ 6 ∨ 7 ≤ m := by omega
-  · interval_cases m <;> simp [h0, h1, h2, h3, h4, h5, h6]
-  · grind
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | _ | j) <;>
+    simp (disch := omega) [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow,
+      coeff_succ_mul_X, coeff_X, coeff_one, h0, h1, h2, h3, h4, h5, h6]
+  linarith [hr j]
 
 theorem sol : type_of% @OMA.S_oeis_a211434.main := by
   obtain ⟨h0, h1, h2, h3, h4⟩ := f_small
   have h5 : f 5 = 25 := by rfl
   have h6 : f 6 = 33 := by rfl
   refine ⟨?_, recur⟩
-  apply gf_of
-  · simp [a_eq_f, h0]
-  · simp [a_eq_f, h1]
-  · simp [a_eq_f, h2]
-  · simp [a_eq_f, h3]
-  · simp [a_eq_f, h4]
-  · simp [a_eq_f, h5]
-  · simp [a_eq_f, h6]
-  · intro j
-    have := recur (j + 7) (by omega)
-    grind
+  apply gf_of <;> simp [a_eq_f, h0, h1, h2, h3, h4, h5, h6]
+  intro j
+  simpa [a_eq_f] using recur (j + 7) (by omega)
 
 end OMA.P211434
 

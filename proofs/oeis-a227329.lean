@@ -25,19 +25,8 @@ instance {r c : ℕ} (A : Fin r → Fin c → Fin 2) : Decidable (IsSorted A) :=
 
 theorem cons_le_cons_iff' {α : Type*} [LinearOrder α] (x y : α) (l l' : List α) :
     x :: l ≤ y :: l' ↔ x < y ∨ (x = y ∧ l ≤ l') := by
-  rw [le_iff_lt_or_eq, le_iff_lt_or_eq]
-  constructor
-  · rintro (h | h)
-    · have h' : List.Lex (· < ·) (x :: l) (y :: l') := h
-      cases h' with
-      | cons h => exact Or.inr ⟨rfl, Or.inl h⟩
-      | rel h => exact Or.inl h
-    · obtain ⟨rfl, rfl⟩ := List.cons_eq_cons.mp h
-      exact Or.inr ⟨rfl, Or.inr rfl⟩
-  · rintro (h | ⟨rfl, h | rfl⟩)
-    · exact Or.inl (List.Lex.rel h)
-    · exact Or.inl (List.Lex.cons h)
-    · exact Or.inr rfl
+  rw [le_iff_lt_or_eq, le_iff_lt_or_eq, List.cons_lt_cons_iff, List.cons.injEq]
+  tauto
 
 theorem ofFn_le_iff {α : Type*} [LinearOrder α] : ∀ {m : ℕ} (f g : Fin m → α),
     List.ofFn f ≤ List.ofFn g ↔ ∀ k : Fin m, (∀ k' : Fin m, k' < k → f k' = g k') → f k ≤ g k
@@ -99,91 +88,43 @@ theorem lexOK_iff {k : ℕ} (r r' : Fin k → Fin 2) : List.ofFn r ≤ List.ofFn
 theorem image_iff {n : ℕ} (B : Fin n → Fin w → Fin 2) :
     B ∈ (univ.filter (fun A : Fin (n + 1) → Fin (w + 1) → Fin 2 => IsSorted A)).image (indG w pN) ↔
       ∃ q : Fin (n + 1) → Q w, Init w (q 0) ∧ ∀ i : Fin n, T w pN (q i.castSucc) (B i) (q i.succ) := by
-  constructor
-  · simp only [mem_image, mem_filter, mem_univ, true_and]
-    rintro ⟨A, ⟨hrow, hcol⟩, rfl⟩
-    rw [Fin.monotone_iff_le_succ] at hrow hcol
-    have hc : ∀ (j : Fin w) (k : Fin (n + 1)), (∀ k' : Fin (n + 1), k' < k →
-        A k' j.castSucc = A k' j.succ) → A k j.castSucc ≤ A k j.succ := fun j =>
-      (ofFn_le_iff _ _).mp (hcol j)
-    let E : Fin (n + 1) → Fin w → Fin 2 := fun i j =>
-      if ∀ i' : Fin (n + 1), i' ≤ i → A i' j.castSucc = A i' j.succ then 1 else 0
-    refine ⟨fun i => (finFunctionFinEquiv (A i), finFunctionFinEquiv (E i)), ?_, ?_⟩
-    · simp only [Init, dR, Equiv.symm_apply_apply]
-      refine ⟨fun j _ => hc j 0 (fun k' hk' => absurd hk' (Fin.not_lt_zero k')), ?_⟩
-      congr 1
-      funext j
-      simp only [nfF, E, true_and]
-      congr 1
-      apply propext
+  let E (A : Fin (n + 1) → Fin (w + 1) → Fin 2) (i : Fin (n + 1)) (j : Fin w) : Fin 2 :=
+    if ∀ k ≤ i, A k j.castSucc = A k j.succ then 1 else 0
+  have first (A) : E A 0 = nfF w (fun _ => 1) (A 0) := by
+    funext j
+    simp [nfF, E, nonpos_iff_eq_zero]
+  have step (A) (i : Fin n) : E A i.succ = nfF w (E A i.castSucc) (A i.succ) := by
+    funext j
+    have key (P : Fin (n + 1) → Prop) :
+        (∀ k ≤ i.succ, P k) ↔ (∀ k ≤ i.castSucc, P k) ∧ P i.succ := by
       constructor
-      · intro h; exact h 0 le_rfl
-      · intro h i' hi'
-        rw [nonpos_iff_eq_zero.mp hi'] at *; exact h
+      · exact fun h => ⟨fun k hk => h k (hk.trans Fin.castSucc_lt_succ.le), h _ le_rfl⟩
+      · rintro ⟨h, e⟩ k hk
+        rcases lt_or_eq_of_le hk with hl | rfl
+        · exact h k (Fin.le_castSucc_iff.mpr hl)
+        · exact e
+    simp [nfF, E, key]
+  simp only [mem_image, mem_filter, mem_univ, true_and]
+  constructor
+  · rintro ⟨A, ⟨hrow, hcol⟩, rfl⟩
+    rw [Fin.monotone_iff_le_succ] at hrow hcol
+    refine ⟨fun i => (finFunctionFinEquiv (A i), finFunctionFinEquiv (E A i)), ?_, ?_⟩
+    · simp only [Init, dR, Equiv.symm_apply_apply, first, and_true]
+      exact fun j _ => (ofFn_le_iff _ _).mp (hcol j) 0 (by simp)
     · intro i
-      simp only [T, dR, dF, Equiv.symm_apply_apply]
-      refine ⟨(lexOK_iff _ _).mp (hrow i), ?_, ?_, rfl⟩
-      · intro j hj
-        apply hc j i.succ
-        intro k' hk'
-        simp only [E] at hj
-        split_ifs at hj with h
-        · exact h k' (Fin.le_castSucc_iff.mpr hk')
-        · exact absurd hj (by decide)
-      · congr 1
-        funext j
-        simp only [nfF, E]
-        have key : (∀ i' : Fin (n + 1), i' ≤ i.succ → A i' j.castSucc = A i' j.succ) ↔
-            (∀ i' : Fin (n + 1), i' ≤ i.castSucc → A i' j.castSucc = A i' j.succ) ∧
-              A i.succ j.castSucc = A i.succ j.succ := by
-          constructor
-          · intro h
-            exact ⟨fun i' hi' => h i' (hi'.trans Fin.castSucc_lt_succ.le), h _ le_rfl⟩
-          · rintro ⟨h1, h2⟩ i' hi'
-            rcases lt_or_eq_of_le hi' with h3 | h3
-            · exact h1 i' (Fin.le_castSucc_iff.mpr h3)
-            · rw [h3]; exact h2
-        by_cases h1 : ∀ i' : Fin (n + 1), i' ≤ i.castSucc → A i' j.castSucc = A i' j.succ <;>
-          by_cases h2 : A i.succ j.castSucc = A i.succ j.succ <;> simp [h1, h2, key]
+      simp only [T, dR, dF, Equiv.symm_apply_apply, step]
+      refine ⟨(lexOK_iff _ _).mp (hrow i), ?_, trivial, rfl⟩
+      intro j hj
+      simp [E] at hj
+      exact (ofFn_le_iff _ _).mp (hcol j) i.succ fun k hk => hj k (Fin.le_castSucc_iff.mpr hk)
   · rintro ⟨q, h0, hT⟩
-    simp only [mem_image, mem_filter, mem_univ, true_and]
-    let A : Fin (n + 1) → Fin (w + 1) → Fin 2 := fun i => dR w (q i).1
-    have hE : ∀ (i : Fin (n + 1)) (j : Fin w), dF w (q i).2 j =
-        if ∀ i' : Fin (n + 1), i' ≤ i → A i' j.castSucc = A i' j.succ then 1 else 0 := by
-      intro i
+    let A := fun i => dR w (q i).1
+    have hE (i) : dF w (q i).2 = E A i := by
       induction i using Fin.induction with
-      | zero =>
-        intro j
-        rw [h0.2]
-        simp only [dF, Equiv.symm_apply_apply, nfF, true_and]
-        congr 1
-        apply propext
-        constructor
-        · intro h i' hi'; rw [nonpos_iff_eq_zero.mp hi']; exact h
-        · intro h; exact h 0 le_rfl
-      | succ i ih =>
-        intro j
-        rw [(hT i).2.2.1]
-        simp only [dF, Equiv.symm_apply_apply, nfF]
-        have key : (∀ i' : Fin (n + 1), i' ≤ i.succ → A i' j.castSucc = A i' j.succ) ↔
-            (∀ i' : Fin (n + 1), i' ≤ i.castSucc → A i' j.castSucc = A i' j.succ) ∧
-              A i.succ j.castSucc = A i.succ j.succ := by
-          constructor
-          · intro h
-            exact ⟨fun i' hi' => h i' (hi'.trans Fin.castSucc_lt_succ.le), h _ le_rfl⟩
-          · rintro ⟨h1, h2⟩ i' hi'
-            rcases lt_or_eq_of_le hi' with h3 | h3
-            · exact h1 i' (Fin.le_castSucc_iff.mpr h3)
-            · rw [h3]; exact h2
-        have ih' := ih j
-        simp only [dF] at ih'
-        rw [ih']
-        by_cases h1 : ∀ i' : Fin (n + 1), i' ≤ i.castSucc → A i' j.castSucc = A i' j.succ <;>
-          by_cases h2 : A i.succ j.castSucc = A i.succ j.succ <;> simp [h1, h2, key, A]
+      | zero => rw [first, h0.2]; exact Equiv.symm_apply_apply _ _
+      | succ i ih => rw [step, ← ih, (hT i).2.2.1]; exact Equiv.symm_apply_apply _ _
     refine ⟨A, ⟨?_, ?_⟩, ?_⟩
-    · rw [Fin.monotone_iff_le_succ]
-      intro i
-      exact (lexOK_iff _ _).mpr (hT i).1
+    · exact Fin.monotone_iff_le_succ.mpr fun i => (lexOK_iff _ _).mpr (hT i).1
     · rw [Fin.monotone_iff_le_succ]
       intro j
       rw [ofFn_le_iff]
@@ -193,12 +134,9 @@ theorem image_iff {n : ℕ} (B : Fin n → Fin w → Fin 2) :
       | succ i =>
         apply (hT i).2.1 j
         rw [hE]
-        rw [if_pos]
-        intro i' hi'
-        exact hk i' (lt_of_le_of_lt hi' Fin.castSucc_lt_succ)
-    · funext i j
-      rw [(hT i).2.2.2]
-      rfl
+        exact if_pos fun k h => hk k (Fin.le_castSucc_iff.mp h)
+    · funext i
+      exact (hT i).2.2.2.symm
 
 /-! ### Subset construction and counting -/
 
@@ -823,26 +761,18 @@ theorem gf :
       X * (4 - 21 * X + 58 * X ^ 2 - 84 * X ^ 3 + 69 * X ^ 4 - 43 * X ^ 5 + 37 * X ^ 6 - 30 * X ^ 7 + 13 * X ^ 8 - 2 * X ^ 9) := by
   apply gf_of_rec _ ce nm 8 10 (by decide)
   · intro n hn
-    have h := rec_all n hn
-    have h' : ∀ j ∈ range (8 + 1), (ce.getD j 0 : ℚ) *
-        (if j ≤ n then (if n - j = 0 then (0 : ℚ) else (myA (n - j) : ℚ)) else 0) =
-        ((ce.getD j 0 * (myA (n - j) : ℤ) : ℤ) : ℚ) := by
-      intro j hj
-      have := mem_range.mp hj
-      rw [if_pos (by omega), if_neg (by omega)]
-      push_cast; ring
-    rw [Finset.sum_congr rfl h', ← Int.cast_sum, h, Int.cast_zero]
+    conv_rhs => rw [← Int.cast_zero (R := ℚ), ← rec_all n hn, Int.cast_sum]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    have := mem_range.mp hj
+    rw [if_pos (by omega), if_neg (by omega)]
+    push_cast <;> rfl
   · intro n hn
-    have h := hsm n hn
-    have h' : ∀ j ∈ range (8 + 1), (ce.getD j 0 : ℚ) *
-        (if j ≤ n then (if n - j = 0 then (0 : ℚ) else (myA (n - j) : ℚ)) else 0) =
-        ((ce.getD j 0 * (if j ≤ n then (if n - j = 0 then 0 else (aT (n - j) : ℤ)) else 0) : ℤ) : ℚ) := by
-      intro j hj
-      split_ifs with h1 h2
-      · simp
-      · rw [a_VT _ (by omega)]; push_cast; ring
-      · simp
-    rw [Finset.sum_congr rfl h', ← Int.cast_sum, h]
+    rw [← hsm n hn, Int.cast_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    split_ifs
+    · simp
+    · rw [a_VT _ (by omega)]; push_cast <;> rfl
+    · simp
   · simp only [Finset.sum_range_succ, Finset.sum_range_zero, ce, List.getD_cons_zero,
       List.getD_cons_succ]
     simp only [map_neg, map_one, map_ofNat, Int.cast_neg, Int.cast_one, Int.cast_ofNat]

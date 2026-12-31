@@ -34,13 +34,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a262267.main := by
     have hcol : ∀ (b : Fin (n + 2) → Fin 2) (c : Fin 3),
         colVal n (fun r c' => if c' = 1 then 0 else b r) c = if c = 1 then 0 else V b := by
       intro b c
-      by_cases hc : c = 1
-      · rw [if_pos hc]
-        unfold colVal
-        simp [hc]
-      · rw [if_neg hc, hV]
-        unfold colVal
-        simp [hc]
+      by_cases h : c = 1 <;> simp [h, colVal, hV]
     have step1 : a n = (Finset.univ.filter (fun b : Fin (n + 2) → Fin 2 => 5 ∣ V b)).card := by
       unfold a
       refine Finset.card_bij' (fun (M : Fin (n + 2) → Fin 3 → Fin 2) _ => fun r => M r 0)
@@ -127,33 +121,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a262267.main := by
   have hrecN : ∀ j : ℕ, a (j + 5) + 3 * a (j + 3) + 2 * a (j + 1) =
       3 * a (j + 4) + 3 * a (j + 2) := by
     intro j
-    rw [hA (j + 5), hA (j + 4), hA (j + 3), hA (j + 2), hA (j + 1),
-      show 2 ^ (j + 5 + 2) = 2 ^ j * 128 by ring, show 2 ^ (j + 4 + 2) = 2 ^ j * 64 by ring,
-      show 2 ^ (j + 3 + 2) = 2 ^ j * 32 by ring, show 2 ^ (j + 2 + 2) = 2 ^ j * 16 by ring,
-      show 2 ^ (j + 1 + 2) = 2 ^ j * 8 by ring]
-    obtain ⟨Y, hY⟩ : ∃ Y, 2 ^ j = Y := ⟨_, rfl⟩
-    rw [hY]
-    rcases (show Y % 5 = 0 ∨ Y % 5 = 1 ∨ Y % 5 = 2 ∨ Y % 5 = 3 ∨ Y % 5 = 4 by omega) with
-      h | h | h | h | h
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
+    simp only [hA, pow_add]
+    generalize 2 ^ j = y
+    have := Nat.mod_lt y (by decide : 0 < 5)
+    interval_cases hy : y % 5 <;> norm_num <;> omega
   have hrecQ : ∀ j : ℕ, (a (j + 5) : ℚ) - 3 * a (j + 4) + 3 * a (j + 3) - 3 * a (j + 2) +
       2 * a (j + 1) = 0 := by
     intro j
-    have h : (a (j + 5) : ℚ) + 3 * a (j + 3) + 2 * a (j + 1) =
-        3 * a (j + 4) + 3 * a (j + 2) := by
-      exact_mod_cast hrecN j
+    have h := hrecN j
+    qify at h
     linarith
   have a1 : a 1 = 2 := (hA 1).trans (by norm_num)
   have a2 : a 2 = 4 := (hA 2).trans (by norm_num)
   have a3 : a 3 = 7 := (hA 3).trans (by norm_num)
   have a4 : a 4 = 13 := (hA 4).trans (by norm_num)
-  have hI4 : Complex.I ^ 4 = 1 := by
-    rw [show Complex.I ^ 4 = (Complex.I ^ 2) ^ 2 by ring, Complex.I_sq]
-    norm_num
+  have hI4 := Complex.I_pow_four
   have hIp : ∀ k r : ℕ, Complex.I ^ (4 * k + r) = Complex.I ^ r := by
     intro k r
     rw [pow_add, pow_mul, hI4, one_pow, one_mul]
@@ -190,47 +172,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a262267.main := by
   have hAD : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) *
       ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 + PowerSeries.X ^ 2)) =
       2 - 2 * PowerSeries.X + PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3 := by
-    have e : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) *
-        ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 + PowerSeries.X ^ 2)) =
-        PowerSeries.mk (fun n => (a (n + 1) : ℚ))
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * PowerSeries.X ^ 1)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * PowerSeries.X ^ 2)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * PowerSeries.X ^ 3)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-            (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * PowerSeries.X ^ 4) := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
-      ring
-    have e2 : (2 - 2 * PowerSeries.X + PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3 :
-        PowerSeries ℚ) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 * PowerSeries.X ^ 1
-          + PowerSeries.X ^ 2
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 * PowerSeries.X ^ 3 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
-      ring
-    rw [e, e2]
-    ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow]
-    rcases Nat.lt_or_ge m 4 with hm | hm
-    · interval_cases m
-      · norm_num [a1]
-      · norm_num [a1, a2]
-      · norm_num [a1, a2, a3]
-      · norm_num [a1, a2, a3, a4]
-    · obtain ⟨j, rfl⟩ : ∃ j, m = j + 4 := ⟨m - 4, by omega⟩
-      rw [if_pos (show 1 ≤ j + 4 by omega), if_pos (show 2 ≤ j + 4 by omega),
-        if_pos (show 3 ≤ j + 4 by omega), if_pos (show 4 ≤ j + 4 by omega),
-        if_neg (show ¬ (j + 4 = 0) by omega), if_pos (show 1 ≤ j + 4 by omega),
-        if_neg (show ¬ (j + 4 - 1 = 0) by omega), if_neg (show ¬ (j + 4 = 2) by omega),
-        if_pos (show 3 ≤ j + 4 by omega), if_neg (show ¬ (j + 4 - 3 = 0) by omega),
-        show j + 4 - 1 + 1 = j + 4 by omega, show j + 4 - 2 + 1 = j + 3 by omega,
-        show j + 4 - 3 + 1 = j + 2 by omega, show j + 4 - 4 + 1 = j + 1 by omega,
-        show j + 4 + 1 = j + 5 by omega]
-      linarith [hrecQ j]
+    -- Each factor of X shifts the coefficient index by one.
+    open PowerSeries in
+      ext (_ | _ | _ | _ | j) <;>
+        simp [pow_succ, mul_sub, mul_add, add_mul, sub_mul, ← mul_assoc,
+          coeff_succ_mul_X, coeff_X, coeff_mul_C, ← map_ofNat (C : ℚ →+* _), -eq_intCast] <;>
+        first | linarith [hrecQ j] | norm_num [a1, a2, a3, a4]
   refine ⟨?_, fun n _ => hC n⟩
   rw [mul_assoc, hAD]

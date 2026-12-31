@@ -1,14 +1,6 @@
 import OMAStatements.S_arxiv_2410_17129
-import Mathlib
-
-namespace A241017129
 open OMA.S_arxiv_2410_17129
-
-theorem final :
-    ∀ n : ℕ, 1 ≤ n →
-      ∃ e : PresentedGroup (relDA n) ≃* PresentedGroup (relBS n),
-        e (PresentedGroup.of 0) = PresentedGroup.of 0 * (PresentedGroup.of 1)⁻¹ ∧
-        e (PresentedGroup.of 1) = PresentedGroup.of 1 := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2410_17129.main := by
   intro n _
   have relB : (PresentedGroup.of 0 : PresentedGroup (relBS n)) ^ n *
       (PresentedGroup.of 1 * PresentedGroup.of 0 ^ n * (PresentedGroup.of 1)⁻¹)⁻¹ = 1 := by
@@ -58,7 +50,3 @@ theorem final :
     simp [φ, PresentedGroup.toGroup.of, f]
   · show φ (PresentedGroup.of 1) = _
     simp [φ, PresentedGroup.toGroup.of, f]
-
-end A241017129
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2410_17129.main := A241017129.final

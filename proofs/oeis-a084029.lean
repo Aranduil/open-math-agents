@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a084029
 
+-- Source: https://oeis.org/A084029
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/7346
+
 namespace OMA.S_oeis_a084029
 
 private abbrev width (a : ℕ) := (Nat.digits 10 a).length
@@ -89,7 +92,8 @@ private theorem largeRow {n : ℕ} (hn : 20 ≤ n) :
           Nat.digits_def' (by decide : 1 < 10) (show 0 < n / 10 by omega),
           show n / 10 / 10 = 0 by omega, Nat.digits_zero, Nat.mod_eq_of_lt (show n / 10 < 10 by omega)]
       right
-      simp [d, width, ds, e] <;> omega
+      simp [d, width, ds, e]
+      omega
   have h9 : ds n ≤ 9*d := digitBound n
   have hmod : n%9 = ds n%9 := Nat.modEq_nine_digits_sum n
   have htotal : ds n + 9*u = n := by dsimp [u]; omega
@@ -151,31 +155,16 @@ private theorem largeRow {n : ℕ} (hn : 20 ≤ n) :
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hm
     exact (spec i).1
 
--- Offsets from the first n-digit integer in the finitely many short rows.
-private def offsets : ℕ → List ℕ
-  | 1 => [0]
-  | 3 => [2, 11, 20]
-  | 4 => [12, 120, 300, 1020]
-  | 5 => [40, 130, 220, 310, 400]
-  | 6 => [14, 32, 50, 104, 122, 140]
-  | 7 => [6, 132, 321, 510, 1014, 1140, 1203]
-  | 8 => [16, 160, 232, 304, 520, 1024, 1240, 1312]
-  | 9 => [8, 17, 26, 35, 44, 53, 62, 71, 80]
-  | 10 => [90, 180, 270, 360, 450, 540, 630, 720, 810, 900]
-  | 11 => [109, 208, 307, 406, 505, 604, 703, 802, 901, 10009, 10108]
-  | 12 => [56, 92, 128, 164, 236, 272, 308, 344, 380, 416, 452, 524]
-  | 13 => [129, 246, 363, 480, 714, 831, 1065, 1182, 1416, 1533, 1650, 2118, 2235]
-  | 14 => [256, 382, 508, 634, 760, 1138, 1264, 1390, 1516, 1642, 2146, 2272, 2524, 2650]
-  | 15 => [95, 185, 275, 365, 455, 545, 590, 635, 680, 725, 770, 815, 860, 905, 950]
-  | 16 => [96, 384, 528, 672, 816, 960, 1248, 1392, 1536, 1680, 1824, 2256, 2544, 2832, 3264, 3408]
-  | 17 => [169, 475, 628, 781, 934, 1087, 1393, 1546, 1852, 2158, 2464, 2617, 2770, 2923, 3076, 3229, 3382]
-  | 18 => [98, 188, 278, 296, 368, 386, 458, 476, 494, 548, 566, 584, 638, 656, 674, 692, 728, 746]
-  | 19 => [189, 873, 1386, 1557, 1728, 2583, 2754, 2925, 3096, 3267, 3438, 3609, 3780, 3951, 4293, 4464, 4635, 4806, 5148]
-  | _ => []
-
+/-- Multiples of n with digit sum n must equal n modulo nine. Search only
+this progression, starting with its first n-digit element. -/
 private def shortEntries (n : ℕ) : Finset ℕ :=
-  ((offsets n).map (fun i => 10^(n-1) + i)).toFinset
+  let step := Nat.lcm 9 n
+  let first := (10^(n-1)-n+step-1) / step
+  let xs := (List.range (if n=11 then 103 else 42)).map fun j => n + step*(first+j)
+  ((xs.filter fun m => ds m == n).take n).toFinset
 
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 2000000 in
 private theorem shortRows (j : Fin 20) : 0 < j.val → j.val ≠ 2 →
     j.val ≤ (shortEntries j.val).card ∧ ∀ m ∈ shortEntries j.val, qualifies j.val m := by
   revert j

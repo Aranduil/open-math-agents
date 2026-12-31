@@ -107,6 +107,18 @@ const sid = () => `sync-${++sidN}-xxxx`;
 const store = () => { const db = new sqlite.DatabaseSync(":memory:"); return [new D1SubmitStore(d1(db)), db]; };
 const files = async (s, paths, now) => { const x = await s.mainSnapshot(paths, now); return x && Object.fromEntries(x.files); };
 
+test("mainSplit: the problems with a reduction in the index, any number, own id only; null when the index cannot be used", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const [s] = store(), ids = ["a", "b", "c.d", "e", "a.R1.H1", "it's", ...Array.from({ length: 1200 }, (_, i) => `x${i}`)];
+  assert.equal(await s.mainSplit(ids, T0), null);   // (no index)
+  const files = ["reductions/a.R1.lean", "reductions/c.d.R41.lean", "reductions/bb.R1.lean", "reductions/e.Rx.lean", "reductions/it's.R2.lean", "reductions/x1100.R9.lean", "proofs/b.lean"];
+  assert.equal(await s.mainSync(chunk({ commit: C1, syncId: sid(), added: files.map((f, i) => e(f, "abcdef0"[i], null, "2026-11-01T00:00:00.000Z")) }), T0), "ok");
+  assert.deepEqual((await s.mainSplit(ids, later(1))).sort(), ["a", "c.d", "it's", "x1100"]);
+  assert.deepEqual(await s.mainSplit([], later(1)), []);
+  assert.equal(await s.mainSplit(ids, later(61), 3600_000), null);   // (observed over an hour ago)
+  assert.equal(await s.mainSync(chunk({ commit: C2, base: C1, syncId: sid(), observedAt: iso(later(2)), more: true, added: [e("reductions/b.R1.lean", "f", null, "2026-11-01T00:00:00.000Z")] }), later(2)), "ok");
+  assert.equal(await s.mainSplit(ids, later(2)), null);   // (a sync in progress)
+});
+
 test("the D1 store: a full load in chunks, deltas, the base check, a sync in progress", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const [s] = store();
   assert.equal(await s.mainIndex(), null);

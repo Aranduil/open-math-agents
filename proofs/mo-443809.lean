@@ -2,20 +2,17 @@ import OMAStatements.S_mo_443809
 import Mathlib
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_443809.main) := by
-  intro H
-  have hu : IsUnit (Matrix.diagonal ![(1 : ℂ), -1]) := by
-    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_diagonal]
-    simp
-  obtain ⟨c, hc⟩ := H 2 _ hu
-  have he : (1 : Matrix (Fin 2) (Fin 2) ℂ) - c • Matrix.diagonal ![(1 : ℂ), -1] =
-      Matrix.diagonal ![1 - c, 1 + c] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.one_apply, Matrix.diagonal_apply] <;> ring
-  rw [he, spectrum_diagonal] at hc
-  have h1 := hc (1 - c) ⟨0, rfl⟩
-  have h2 := hc (1 + c) ⟨1, rfl⟩
-  have h3 : ‖(1 - c) + (1 + c)‖ ≤ ‖1 - c‖ + ‖1 + c‖ := norm_add_le _ _
-  have h4 : (1 - c) + (1 + c) = (2 : ℂ) := by ring
-  rw [h4] at h3
-  norm_num at h3
+  intro h
+  obtain ⟨c, hc⟩ := h 2 !![1, 0; 0, -1]
+    ((Matrix.isUnit_iff_isUnit_det _).mpr (by simp [Matrix.det_fin_two]))
+  have h1 := hc (1 - c) (by
+    rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det]
+    simp [Matrix.det_fin_two, Algebra.algebraMap_eq_smul_one])
+  have h2 := hc (1 + c) (by
+    rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det]
+    simp [Matrix.det_fin_two, Algebra.algebraMap_eq_smul_one])
+  have h3 := norm_add_le (1 - c) (1 + c)
+  have e : (1 - c) + (1 + c) = 2 := by ring
+  have e2 : ‖(2 : ℂ)‖ = 2 := by simp
+  rw [e, e2] at h3
   linarith

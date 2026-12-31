@@ -22,29 +22,17 @@ lemma qpow_pos (k : ℕ) : 0 < q ^ k := pow_pos q_pos k
 lemma qpow_nonneg (k : ℕ) : 0 ≤ q ^ k := (qpow_pos k).le
 
 lemma A_formula (n : ℕ) : (A003500 n : ℝ) = q ^ n + (q ^ n)⁻¹ := by
-  have hq := q_pos
-  set p := q⁻¹ with hp
-  have hqp : q * p = 1 := mul_inv_cancel₀ hq.ne'
-  have hp2 : p ^ 2 = 4 * p - 1 := by
-    linear_combination p ^ 2 * q_sq + (4 * p - p * q - 1) * hqp
-  have key : ∀ n, (A003500 n : ℝ) = q ^ n + p ^ n ∧
-      (A003500 (n + 1) : ℝ) = q ^ (n + 1) + p ^ (n + 1) := by
-    intro n
-    induction n with
-    | zero =>
-      refine ⟨by simp [A003500]; norm_num, ?_⟩
-      simp only [A003500, zero_add, pow_one]
-      push_cast
-      linear_combination (-p) * q_sq + (q - 4) * hqp
-    | succ k ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [show k + 1 + 1 = k + 2 from rfl, A003500]
-      push_cast
-      rw [ih.1, ih.2]
-      linear_combination (-q ^ k) * q_sq + (-p ^ k) * hp2
-  rw [(key n).1, hp, inv_pow]
+  have h : q*q⁻¹ = 1 := mul_inv_cancel₀ q_pos.ne'
+  have e : q+q⁻¹ = 4 := by linear_combination q⁻¹*q_sq - (q-4)*h
+  rw [← inv_pow]
+  induction n using Nat.twoStepInduction with
+  | zero => norm_num [A003500]
+  | one => simpa [A003500] using e.symm
+  | more n l r =>
+    rw [A003500]; push_cast
+    simp only [pow_add,pow_one,pow_two] at r ⊢
+    grind
 
-/-- Coefficients of the auxiliary q-series. -/
 noncomputable def c (a : ℝ) : ℕ → ℝ
   | 0 => 1
   | j + 1 => c a j * q ^ (2 * j) * (1 - a * q ^ (2 * j + 1)) / (1 - q ^ (2 * j + 2))
@@ -61,56 +49,25 @@ lemma c_nonneg {a : ℝ} (_ha0 : 0 ≤ a) (ha1 : a ≤ 1) (j : ℕ) : 0 ≤ c a 
   induction j with
   | zero => simp [c]
   | succ j ih =>
-    simp only [c]
-    have : a * q ^ (2 * j + 1) ≤ 1 := by
-      calc a * q ^ (2 * j + 1) ≤ 1 * 1 :=
-            mul_le_mul ha1 (qpow_lt_one _ (by omega)).le (qpow_nonneg _) (by norm_num)
-        _ = 1 := by norm_num
-    have := den_pos j
-    have : 0 ≤ q ^ (2 * j) := qpow_nonneg _
-    apply div_nonneg _ (by linarith)
-    apply mul_nonneg (mul_nonneg ih this) (by linarith)
+    rw [c]
+    exact div_nonneg (mul_nonneg (mul_nonneg ih (qpow_nonneg _))
+      (sub_nonneg.mpr (mul_le_one₀ ha1 (qpow_nonneg _) (qpow_lt_one _ (by omega)).le))) (den_pos _).le
 
-/-- Uniform bound `c a j ≤ 4 (1/2)^j` for `0 ≤ a ≤ 1`. -/
+-- A single geometric bound controls both convergence and the limit in a.
 lemma c_le {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (j : ℕ) : c a j ≤ 4 * (1 / 2) ^ j := by
-  have hq := q_pos
-  have hql := q_lt
-  have step : ∀ j, c a (j + 1) ≤ 2 * (1 / 2) ^ j := by
-    intro j
-    induction j with
-    | zero =>
-      simp only [c]
-      have := den_pos 0
-      rw [div_le_iff₀ this]
-      have : 0 ≤ a * q ^ (2 * 0 + 1) := mul_nonneg ha0 (qpow_nonneg _)
-      have : q ^ (2 * 0 + 2) ≤ 1 / 4 := by norm_num; nlinarith
-      norm_num at *; nlinarith
-    | succ j ih =>
-      rw [show c a (j + 1 + 1) = c a (j + 1) * q ^ (2 * (j + 1)) * (1 - a * q ^ (2 * (j + 1) + 1)) /
-        (1 - q ^ (2 * (j + 1) + 2)) from rfl]
-      have hd := den_pos (j + 1)
-      rw [div_le_iff₀ hd]
-      have h1 : q ^ (2 * (j + 1)) ≤ q ^ 2 := pow_le_pow_of_le_one hq.le (by linarith) (by omega)
-      have h2 : q ^ (2 * (j + 1) + 2) ≤ q ^ 2 := pow_le_pow_of_le_one hq.le (by linarith) (by omega)
-      have h3 : 0 ≤ a * q ^ (2 * (j + 1) + 1) := mul_nonneg ha0 (qpow_nonneg _)
-      have h4 : a * q ^ (2 * (j + 1) + 1) ≤ 1 :=
-        calc a * q ^ (2 * (j + 1) + 1) ≤ 1 * 1 :=
-              mul_le_mul ha1 (qpow_lt_one _ (by omega)).le (qpow_nonneg _) (by norm_num)
-          _ = 1 := by norm_num
-      have hc := c_nonneg ha0 ha1 (j + 1)
-      have hq2 : q ^ 2 ≤ 1 / 9 := by nlinarith
-      have hp : (0 : ℝ) ≤ (1 / 2) ^ j := by positivity
-      have e : (2 : ℝ) * (1 / 2) ^ (j + 1) = (1 / 2) ^ j := by ring
-      rw [e]
-      have hqq : 0 ≤ q ^ (2 * (j + 1)) := qpow_nonneg _
-      calc c a (j + 1) * q ^ (2 * (j + 1)) * (1 - a * q ^ (2 * (j + 1) + 1))
-          ≤ (2 * (1 / 2) ^ j) * (1 / 9) * 1 := by
-            apply mul_le_mul (mul_le_mul ih (h1.trans hq2) hqq (by positivity)) (by linarith)
-              (by linarith) (by positivity)
-        _ ≤ (1 / 2) ^ j * (1 - q ^ (2 * (j + 1) + 2)) := by nlinarith
-  cases j with
-  | zero => simp [c]
-  | succ j => have := step j; rw [pow_succ]; linarith
+  have q0 := q_pos
+  have h (m : ℕ) (p : 2 ≤ m) : q^m ≤ 1/4 :=
+    (pow_le_pow_of_le_one q0.le (by linarith [q_lt]) p).trans (by nlinarith [q_lt])
+  induction j with
+  | zero => norm_num [c]
+  | succ j ih =>
+    rw [c,div_le_iff₀ (den_pos j),pow_succ (1/2:ℝ)]
+    have := c_nonneg ha0 ha1 j
+    refine (mul_le_of_le_one_right (mul_nonneg this (qpow_nonneg (2*j))) (sub_le_self _ (mul_nonneg ha0 (qpow_nonneg (2*j+1))))).trans ?_
+    by_cases p : j=0
+    · subst j; norm_num [c]; nlinarith [q_lt]
+    exact (mul_le_mul ih (h (2*j) (by omega)) (qpow_nonneg _) (by positivity)).trans
+      (by nlinarith [h (2*j+2) (by omega),show (0:ℝ) ≤ (1/2)^j by positivity])
 
 lemma term_nonneg {a z : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hz0 : 0 ≤ z) (j : ℕ) :
     0 ≤ c a j * z ^ j := mul_nonneg (c_nonneg ha0 ha1 j) (pow_nonneg hz0 j)
@@ -237,29 +194,19 @@ open Filter Topology Finset
 lemma a4_unit (N : ℕ) : 0 ≤ q ^ (4 * N) ∧ q ^ (4 * N) ≤ 1 :=
   ⟨qpow_nonneg _, pow_le_one₀ q_pos.le (by linarith [q_lt])⟩
 
-lemma K_prod (N : ℕ) :
-    H 1 (q ^ 2) = (∏ m ∈ range N, (1 - q ^ (4 * m + 3))) * H (q ^ (4 * N)) (q ^ 2) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [ih, K_step (a4_unit N).1 (a4_unit N).2, prod_range_succ]
-    rw [show q ^ (4 * N) * q ^ 3 = q ^ (4 * N + 3) by ring,
-      show q ^ (4 * N) * q ^ 4 = q ^ (4 * (N + 1)) by ring]
-    ring
-
-/-- `M a = H a (q^2) - a q H a (q^4)`. -/
 noncomputable def M (a : ℝ) : ℝ := H a (q ^ 2) - a * q * H a (q ^ 4)
 
-lemma M_prod (N : ℕ) :
-    M 1 = (∏ m ∈ range N, (1 - q ^ (4 * m + 1))) * M (q ^ (4 * N)) := by
+lemma prod_step (f : ℝ → ℝ) (j : ℕ)
+    (h : ∀ a, 0 ≤ a → a ≤ 1 → f a = (1-a*q^j)*f (a*q^4)) (N : ℕ) :
+    f 1 = (∏ m ∈ range N, (1-q^(4*m+j))) * f (q^(4*N)) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [ih]; unfold M
-    rw [M_step (a4_unit N).1 (a4_unit N).2, prod_range_succ]
-    rw [show q ^ (4 * N) * q = q ^ (4 * N + 1) by ring,
-      show q ^ (4 * N) * q ^ 4 = q ^ (4 * (N + 1)) by ring]
-    ring
+    rw [ih,h _ (a4_unit N).1 (a4_unit N).2,prod_range_succ,
+        ← pow_add,← pow_add,show 4*N+4=4*(N+1) by ring,mul_assoc]
+
+lemma K_prod : ∀ N, H 1 (q^2) = (∏ m ∈ range N, (1-q^(4*m+3))) * H (q^(4*N)) (q^2) := prod_step (fun a => H a (q^2)) 3 (fun _ => K_step)
+lemma M_prod : ∀ N, M 1 = (∏ m ∈ range N, (1-q^(4*m+1))) * M (q^(4*N)) := prod_step M 1 (fun _ h g => by simpa [M] using M_step h g)
 
 lemma M_pos {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) : 0 < M a := by
   obtain ⟨hb0, hb1⟩ := unit_aq2 ha0 ha1
@@ -411,27 +358,27 @@ lemma x_eq : x = H 1 (q ^ 2) / M 1 := by
     simp only [Function.comp, exp_partial]
   exact tendsto_nhds_unique h3 partial_prod_tendsto
 
-lemma cf_step {v w : ℝ} {b : ℤ} (hw : 1 < w) (hv : v = b + 1 / w) :
-    (GenContFract.of v).h = b ∧
-    (GenContFract.of v).partDens.get? 0 = some (GenContFract.of w).h ∧
-    ∀ n, (GenContFract.of v).partDens.get? (n + 1) = (GenContFract.of w).partDens.get? n := by
-  have hw0 : 0 < w := by linarith
-  have h1 : 0 < 1 / w := by positivity
-  have h2 : 1 / w < 1 := by rw [div_lt_one hw0]; exact hw
-  have hfl : ⌊v⌋ = b := by
-    rw [Int.floor_eq_iff, hv]; constructor <;> linarith
-  have hfr : Int.fract v = 1 / w := by
-    rw [Int.fract, hfl, hv]; ring
-  refine ⟨by rw [GenContFract.of_h_eq_floor, hfl], ?_, ?_⟩
-  · have hs := GenContFract.of_s_head (v := v) (by rw [hfr]; exact h1.ne')
-    unfold GenContFract.partDens
-    rw [Stream'.Seq.map_get?]
+-- Include the integer part at position zero, so each step just shifts the index.
+noncomputable def digit (v : ℝ) : ℕ → Option ℝ
+  | 0 => some (GenContFract.of v).h
+  | n+1 => (GenContFract.of v).partDens.get? n
+
+lemma shift {v w : ℝ} {b : ℤ} (hw : 1 < w) (hv : v = b + 1 / w) :
+    digit v 0 = some (b : ℝ) ∧ ∀ n, digit v (n+1) = digit w n := by
+  have pw : 0 < w := by linarith
+  have hp : 0 < 1/w := by positivity
+  have hf : ⌊v⌋ = b := by
+    rw [Int.floor_eq_iff,hv]; constructor <;> linarith [(div_lt_one pw).mpr hw]
+  have he : Int.fract v = 1/w := by rw [Int.fract,hf,hv]; ring
+  refine ⟨by rw [digit,GenContFract.of_h_eq_floor,hf],?_⟩
+  rintro (_|n)
+  · have hs := GenContFract.of_s_head (v := v) (by rw [he];exact hp.ne')
     change (GenContFract.of v).s.get? 0 = _ at hs
-    rw [hs, hfr, one_div, inv_inv, GenContFract.of_h_eq_floor]
+    rw [digit,digit,GenContFract.partDens,Stream'.Seq.map_get?,hs,he,one_div,inv_inv,GenContFract.of_h_eq_floor]
     rfl
-  · intro n
-    unfold GenContFract.partDens
-    rw [Stream'.Seq.map_get?, Stream'.Seq.map_get?, GenContFract.of_s_succ, hfr, one_div, inv_inv]
+  rw [digit,digit]
+  unfold GenContFract.partDens
+  rw [Stream'.Seq.map_get?,Stream'.Seq.map_get?,GenContFract.of_s_succ,he,one_div,inv_inv]
 
 /-- Tails of the negative continued fraction `A(1) - 1/(A(2) - 1/(A(3) - ...))`. -/
 noncomputable def u (n : ℕ) : ℝ := H 1 (q ^ (2 * n + 2)) / (q ^ (n + 1) * H 1 (q ^ (2 * n + 4)))
@@ -467,55 +414,6 @@ lemma u_rec (n : ℕ) : u n = (A003500 (n + 1) : ℝ) - 1 / u (n + 1) := by
   field_simp
   ring
 
-lemma tail_dec (n : ℕ) :
-    u n - 1 = (((A003500 (n + 1) - 2 : ℤ)) : ℝ) + 1 / (u (n + 1) / (u (n + 1) - 1)) := by
-  have := u_gt (n + 1)
-  have hne : u (n + 1) ≠ 0 := by linarith
-  rw [u_rec n]; push_cast
-  field_simp
-  ring
-
-lemma tail_dec2 (n : ℕ) :
-    u (n + 1) / (u (n + 1) - 1) = ((1 : ℤ) : ℝ) + 1 / (u (n + 1) - 1) := by
-  have := u_gt (n + 1)
-  have hne : u (n + 1) - 1 ≠ 0 := by linarith
-  push_cast
-  field_simp
-  ring
-
-lemma z_gt (n : ℕ) : 1 < u (n + 1) / (u (n + 1) - 1) := by
-  have := u_gt (n + 1)
-  rw [one_lt_div (by linarith)]; linarith
-
-lemma tail_h (n : ℕ) : (GenContFract.of (u n - 1)).h = ((A003500 (n + 1) - 2 : ℤ) : ℝ) :=
-  (cf_step (z_gt n) (tail_dec n)).1
-
-lemma tail_cf (k : ℕ) : ∀ n : ℕ,
-    (GenContFract.of (u n - 1)).partDens.get? (2 * k) = some 1 ∧
-    (GenContFract.of (u n - 1)).partDens.get? (2 * k + 1) =
-      some ((A003500 (n + k + 2) : ℝ) - 2) := by
-  have key : ∀ n m, (GenContFract.of (u n - 1)).partDens.get? (m + 2) =
-      (GenContFract.of (u (n + 1) - 1)).partDens.get? m := by
-    intro n m
-    have s1 := cf_step (z_gt n) (tail_dec n)
-    have s2 := cf_step (show 1 < u (n + 1) - 1 by linarith [u_gt (n + 1)]) (tail_dec2 n)
-    rw [s1.2.2 (m + 1), s2.2.2 m]
-  induction k with
-  | zero =>
-    intro n
-    have s1 := cf_step (z_gt n) (tail_dec n)
-    have s2 := cf_step (show 1 < u (n + 1) - 1 by linarith [u_gt (n + 1)]) (tail_dec2 n)
-    refine ⟨?_, ?_⟩
-    · rw [s1.2.1, s2.1]; simp
-    · rw [s1.2.2 0, s2.2.1, tail_h (n + 1)]; push_cast; ring_nf
-  | succ k ih =>
-    intro n
-    obtain ⟨i1, i2⟩ := ih (n + 1)
-    refine ⟨?_, ?_⟩
-    · rw [show 2 * (k + 1) = 2 * k + 2 by ring, key]; exact i1
-    · rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by ring, key, i2]
-      rw [show n + 1 + k + 2 = n + (k + 1) + 2 by ring]
-
 lemma x_dec : x = ((1 : ℤ) : ℝ) + 1 / (u 0 - 1) := by
   have hu := u_gt 0
   have hM := M_pos zero_le_one le_rfl
@@ -529,51 +427,40 @@ lemma x_dec : x = ((1 : ℤ) : ℝ) + 1 / (u 0 - 1) := by
   field_simp
   ring
 
-lemma main_proved : ∀ n : ℕ, 1 ≤ n →
-    oeisTerm x (2 * n - 1) = some 1 ∧
-    oeisTerm x (2 * n) = some ((A003500 n : ℝ) - 2) := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have s0 := cf_step (show 1 < u 0 - 1 by linarith [u_gt 0]) x_dec
-  refine ⟨?_, ?_⟩
-  · rcases m with _ | m
-    · unfold oeisTerm
-      rw [if_neg (by omega), if_pos (by omega), s0.1]
-      simp
-    · rw [show 2 * (m + 1 + 1) - 1 = (2 * m + 1) + 2 by omega]
-      unfold oeisTerm
-      rw [if_neg (by omega), if_neg (by omega), show 2 * m + 1 + 2 - 2 = 2 * m + 1 by omega,
-        s0.2.2 (2 * m)]
-      exact (tail_cf m 0).1
-  · rcases m with _ | m
-    · unfold oeisTerm
-      rw [if_neg (by omega), if_neg (by omega), show 2 * (0 + 1) - 2 = 0 by omega, s0.2.1,
-        tail_h 0]
-      push_cast; ring_nf
-    · unfold oeisTerm
-      rw [if_neg (by omega), if_neg (by omega), show 2 * (m + 1 + 1) - 2 = 2 * m + 1 + 1 by omega,
-        s0.2.2 (2 * m + 1), (tail_cf m 0).2]
-      ring_nf
+noncomputable def v (n : ℕ) := 1 + 1/(u n-1)
 
--- Control checks against listed OEIS A174500 terms: 1, 2, 1, 12, 1, 50, 1, 192
-lemma control_terms :
-    oeisTerm x 1 = some 1 ∧
-    oeisTerm x 2 = some 2 ∧
-    oeisTerm x 3 = some 1 ∧
-    oeisTerm x 4 = some 12 ∧
-    oeisTerm x 5 = some 1 ∧
-    oeisTerm x 6 = some 50 ∧
-    oeisTerm x 7 = some 1 ∧
-    oeisTerm x 8 = some 192 := by
-  have h1 := main_proved 1 (by omega)
-  have h2 := main_proved 2 (by omega)
-  have h3 := main_proved 3 (by omega)
-  have h4 := main_proved 4 (by omega)
-  norm_num [A003500] at h1 h2 h3 h4
-  exact ⟨h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2⟩
+lemma pair (k n : ℕ) : digit (v n) (2*k) = some 1 ∧
+    digit (v n) (2*k+1) = some ((A003500 (n+k+1):ℝ)-2) := by
+  have steps (n : ℕ) : digit (v n) 0 = some 1 ∧ digit (v n) 1 = some ((A003500 (n+1):ℝ)-2) ∧
+      ∀ j, digit (v n) (j+1+1) = digit (v (n+1)) j := by
+    have s := shift (show 1 < u n-1 by linarith [u_gt n]) (v := v n) (b := 1) (by simp [v])
+    have h : 1 < u (n+1)-1 := by linarith [u_gt (n+1)]
+    have h0 := u_gt (n+1)
+    have t := shift (show 1 < v (n+1) by unfold v; exact lt_add_of_pos_right _ (by positivity))
+      (v := u n-1) (b := A003500 (n+1)-2) (by
+        rw [u_rec n]; unfold v; push_cast
+        have p : u (n+1)-1 ≠ 0 := by linarith
+        have q : u (n+1) ≠ 0 := by linarith
+        have r : 1+1/(u (n+1)-1) ≠ 0 := by positivity
+        field_simp; ring)
+    refine ⟨by simpa using s.1,by rw [s.2,t.1]; push_cast; rfl,?_⟩
+    intro j; rw [s.2,t.2]
+  induction k generalizing n with
+  | zero => simpa using And.intro (steps n).1 (steps n).2.1
+  | succ k ih =>
+    rw [show 2*(k+1)=2*k+1+1 by omega,(steps n).2.2,(steps n).2.2,
+      show n+(k+1)+1=n+1+k+1 by omega]
+    exact ih (n+1)
+
+theorem main_proved : type_of% @OMA.S_oeis_a174500.main := by
+  rintro (_|n) h
+  · omega
+  rw [show x=v 0 by simpa [v] using x_dec]
+  have d (j) : oeisTerm (v 0) (j+1) = digit (v 0) j := by
+    cases j <;> simp [oeisTerm,digit]
+  rw [show 2*(n+1)-1=2*n+1 by omega,show 2*(n+1)=2*n+1+1 by omega,d,d]
+  simpa using pair n 0
 
 end OMA.S_oeis_a174500
 
-open OMA.S_oeis_a174500
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a174500.main := main_proved
+theorem OMA.solution : type_of% @OMA.S_oeis_a174500.main := OMA.S_oeis_a174500.main_proved

@@ -1,254 +1,247 @@
 import OMAStatements.S_mo_439503
 
-open MeasureTheory
-open OMA.S_mo_439503
+section
 
-namespace OMA.MO439503
+open MeasureTheory OMA.S_mo_439503
 
-def u : ZPoint := (1, 0)
-def v : ZPoint := (0, 1)
+private abbrev e₁ : ZPoint := (1, 0)
+private abbrev e₂ : ZPoint := (0, 1)
+private abbrev d : ZPoint := (1, 1)
+private noncomputable abbrev η : ℝ := 1 / 2
 
-theorem quadrant : cone u v = {x | 0 ≤ x 0} ∩ {x | 0 ≤ x 1} := by
+private theorem mem_quadrant (x : E) :
+    x ∈ cone e₁ e₂ ↔ 0 ≤ x 0 ∧ 0 ≤ x 1 := by
+  change (∃ a b : ℝ, 0 ≤ a ∧ 0 ≤ b ∧
+    x 0 = a * (1 : ℤ) + b * (0 : ℤ) ∧ x 1 = a * (0 : ℤ) + b * (1 : ℤ)) ↔ _
+  constructor
+  · rintro ⟨a, b, ha, hb, hx, hy⟩
+    norm_num at hx hy
+    exact ⟨hx ▸ ha, hy ▸ hb⟩
+  · rintro ⟨hx, hy⟩
+    exact ⟨x 0, x 1, hx, hy, by norm_num, by norm_num⟩
+
+private theorem mem_lower (x : E) :
+    x ∈ cone e₁ d ↔ 0 ≤ x 1 ∧ x 1 ≤ x 0 := by
+  change (∃ a b : ℝ, 0 ≤ a ∧ 0 ≤ b ∧
+    x 0 = a * (1 : ℤ) + b * (1 : ℤ) ∧ x 1 = a * (0 : ℤ) + b * (1 : ℤ)) ↔ _
+  constructor
+  · rintro ⟨a, b, ha, hb, hx, hy⟩
+    norm_num at hx hy
+    constructor <;> linarith
+  · rintro ⟨hy, hxy⟩
+    refine ⟨x 0 - x 1, x 1, sub_nonneg.mpr hxy, hy, ?_, by norm_num⟩
+    norm_num
+
+private theorem mem_upper (x : E) :
+    x ∈ cone d e₂ ↔ 0 ≤ x 0 ∧ x 0 ≤ x 1 := by
+  change (∃ a b : ℝ, 0 ≤ a ∧ 0 ≤ b ∧
+    x 0 = a * (1 : ℤ) + b * (0 : ℤ) ∧ x 1 = a * (1 : ℤ) + b * (1 : ℤ)) ↔ _
+  constructor
+  · rintro ⟨a, b, ha, hb, hx, hy⟩
+    norm_num at hx hy
+    constructor <;> linarith
+  · rintro ⟨hx, hxy⟩
+    refine ⟨x 0, x 1 - x 0, hx, sub_nonneg.mpr hxy, by norm_num, ?_⟩
+    norm_num
+
+private theorem cone_union : cone e₁ d ∪ cone d e₂ = cone e₁ e₂ := by
   ext x
-  simp [cone, u, v]
+  simp only [Set.mem_union, mem_lower, mem_upper, mem_quadrant]
+  constructor
+  · rintro (⟨hy, hxy⟩ | ⟨hx, hxy⟩)
+    · exact ⟨hy.trans hxy, hy⟩
+    · exact ⟨hx, hx.trans hxy⟩
+  · rintro ⟨hx, hy⟩
+    rcases le_total (x 1) (x 0) with h | h
+    · exact Or.inl ⟨hy, h⟩
+    · exact Or.inr ⟨hx, h⟩
 
-theorem loc_coord (z : ZPoint) :
-    loc z 0 = (z.1 : ℝ) ∧ loc z 1 = (z.2 : ℝ) := by
-  constructor <;> rfl
+private theorem loc_zero (z : ZPoint) : loc z 0 = (z.1 : ℝ) := rfl
+private theorem loc_one (z : ZPoint) : loc z 1 = (z.2 : ℝ) := rfl
 
-theorem shell_mem {m : ℕ} {z : ZPoint} (hx : 0 ≤ z.1) (hy : 0 ≤ z.2)
-    (h : z.1 ^ 2 + z.2 ^ 2 = (m : ℤ)) : z ∈ shell u v m := by
-  have hx' : z.1 ≤ z.1 ^ 2 := by
-    by_cases h0 : z.1 = 0
-    · simp [h0]
-    · nlinarith [mul_nonneg hx (show 0 ≤ z.1 - 1 by omega)]
-  have hy' : z.2 ≤ z.2 ^ 2 := by
-    by_cases h0 : z.2 = 0
-    · simp [h0]
-    · nlinarith [mul_nonneg hy (show 0 ≤ z.2 - 1 by omega)]
-  have hm : (0 : ℤ) ≤ (m : ℤ) := by positivity
-  unfold shell
-  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-  exact ⟨⟨⟨by linarith, by linarith [sq_nonneg z.2]⟩,
-    ⟨by linarith, by linarith [sq_nonneg z.1]⟩⟩, h,
-    by simpa [quadrant, (loc_coord z).1, (loc_coord z).2] using And.intro hx hy⟩
-
-def gp : GaussianInt := ⟨2, 1⟩
-def gm : GaussianInt := ⟨2, -1⟩
--- Reduce modulo 5 with the imaginary unit sent to 2.
-def red : GaussianInt →+* ZMod 5 := Zsqrtd.lift ⟨2, by decide +kernel⟩
-
-theorem red_gp : red gp = 4 := by decide +kernel
-theorem red_gm : red gm = 0 := by decide +kernel
-theorem gp_nz : gp ≠ 0 := by decide +kernel
-theorem gm_nz : gm ≠ 0 := by decide +kernel
-
-def candidate (k j : ℕ) : GaussianInt := gp ^ j * gm ^ (k - j)
-
-theorem candidate_ne {k i j : ℕ} (hi : i < j) (hj : j ≤ k) :
-    candidate k i ≠ candidate k j := by
+private theorem half_noninteger (k : ℤ) : η ≠ (k : ℝ) := by
   intro h
-  let d := j - i
-  have hd : d ≠ 0 := by dsimp [d]; omega
-  have h₁ : j = i + d := by dsimp [d]; omega
-  have h₂ : k - i = (k - j) + d := by dsimp [d]; omega
-  -- Cancel the common powers and compare the remaining powers modulo 5.
-  have h' : (gp ^ i * gm ^ (k - j)) * gm ^ d =
-      (gp ^ i * gm ^ (k - j)) * gp ^ d := calc
-    _ = candidate k i := by rw [candidate, h₂, pow_add, mul_assoc]
-    _ = candidate k j := h
-    _ = _ := by
-      unfold candidate
-      conv_lhs => lhs; rw [h₁, pow_add]
-      ac_rfl
-  have hc := mul_left_cancel₀ (mul_ne_zero (pow_ne_zero _ gp_nz) (pow_ne_zero _ gm_nz)) h'
-  have hr := congrArg red hc
-  rw [map_pow, map_pow, red_gm, red_gp, zero_pow hd] at hr
-  have h4 : (4 : ZMod 5) ≠ 0 := by decide +kernel
-  have : Fact (Nat.Prime 5) := ⟨by decide +kernel⟩
-  exact (pow_ne_zero d h4) hr.symm
-
-theorem candidate_inj (k : ℕ) : Function.Injective (fun j : Fin (k + 1) => candidate k j) := by
-  intro i j h
-  apply Fin.ext
-  rcases lt_trichotomy i.val j.val with hij | hij | hij
-  · exact False.elim (candidate_ne hij (by omega : j.val ≤ k) h)
-  · exact hij
-  · exact False.elim (candidate_ne hij (by omega : i.val ≤ k) h.symm)
-
-theorem candidate_norm (k j : ℕ) (hj : j ≤ k) :
-    (candidate k j).re ^ 2 + (candidate k j).im ^ 2 = ((5 ^ k : ℕ) : ℤ) := by
-  have hn (z : GaussianInt) : Zsqrtd.norm z = z.re ^ 2 + z.im ^ 2 := by
-    rw [Zsqrtd.norm_def]
-    ring
-  have hp : Zsqrtd.norm gp = 5 := by decide +kernel
-  have hm : Zsqrtd.norm gm = 5 := by decide +kernel
-  have he : j + (k-j) = k := by omega
-  rw [← hn]
-  change Zsqrtd.normMonoidHom (candidate k j) = _
-  rw [candidate, map_mul, map_pow, map_pow]
-  change Zsqrtd.norm gp ^ j * Zsqrtd.norm gm ^ (k-j) = _
-  rw [hp, hm, ← pow_add, he]
-  norm_cast
-
-def signedCode (z : GaussianInt) : Bool × Bool := (decide (0 ≤ z.re), decide (0 ≤ z.im))
-
-theorem eq_of_abs_sign {x y : ℤ} (ha : |x| = |y|)
-    (hs : decide (0 ≤ x) = decide (0 ≤ y)) : x = y := by
-  by_cases hx : 0 ≤ x
-  · have hy : 0 ≤ y := by simpa [hx, eq_comm] using hs
-    simpa [abs_of_nonneg hx, abs_of_nonneg hy] using ha
-  · have hy : ¬ 0 ≤ y := by simpa [hx, eq_comm] using hs
-    simpa [abs_of_neg (lt_of_not_ge hx), abs_of_neg (lt_of_not_ge hy)] using ha
-
-theorem shell_card (k : ℕ) : k + 1 ≤ 4 * (shell u v (5 ^ k)).card := by
-  classical
-  -- The absolute coordinates and the two signs recover the signed point.
-  let f (j : Fin (k + 1)) : (shell u v (5 ^ k)) × (Bool × Bool) :=
-    let z := candidate k j
-    (⟨(|z.re|, |z.im|), shell_mem (abs_nonneg _) (abs_nonneg _) (by
-      rw [sq_abs, sq_abs]
-      exact candidate_norm k j (by omega : j.val ≤ k))⟩, signedCode z)
-  have hf : Function.Injective f := by
-    intro i j h
-    apply candidate_inj k
-    have ha := congrArg (fun p => (p.1.val : ZPoint)) h
-    have hs := congrArg Prod.snd h
-    apply Zsqrtd.ext
-    · exact eq_of_abs_sign (congrArg Prod.fst ha) (congrArg Prod.fst hs)
-    · exact eq_of_abs_sign (congrArg Prod.snd ha) (congrArg Prod.snd hs)
-  simpa [Fintype.card_prod, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using
-    Fintype.card_le_of_injective f hf
-
-theorem phase_odd {m : ℕ} (hm : Odd (m : ℤ)) {z : ZPoint}
-    (hz : z.1 ^ 2 + z.2 ^ 2 = (m : ℤ)) : phase (1/2) (1/2) (loc z) = -1 := by
-  have ho : Odd (z.1 + z.2) := by
-    rw [← hz, Int.odd_add, ← Int.not_odd_iff_even, Int.odd_pow, Int.odd_pow] at hm
-    simpa [Int.odd_add, ← Int.not_odd_iff_even] using hm
-  unfold phase
-  rw [(loc_coord z).1, (loc_coord z).2]
-  have he : 2 * (Real.pi : ℂ) * Complex.I *
-      (((1 / 2 : ℝ) : ℂ) * ((z.1 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * ((z.2 : ℝ) : ℂ)) =
-      ((z.1 + z.2 : ℤ) : ℂ) * ((Real.pi : ℂ) * Complex.I) := by
-    push_cast
-    ring
-  rw [he, Complex.exp_int_mul, Complex.exp_pi_mul_I, ho.neg_one_zpow]
-
-theorem norm_shellSum (k : ℕ) :
-    ‖shellSum u v (1/2) (1/2) (5 ^ k)‖ = ((shell u v (5 ^ k)).card : ℝ) := by
-  classical
-  have hodd : Odd ((5 ^ k : ℕ) : ℤ) := by
-    rw [Nat.cast_pow, Nat.cast_ofNat]
-    exact (show Odd (5 : ℤ) from ⟨2, by norm_num⟩).pow
-  unfold shellSum
-  rw [Finset.sum_congr rfl (g := fun _ => (-1 : ℂ))]
-  · simp
-  · intro z hz
-    apply phase_odd hodd
-    unfold shell at hz
-    exact (Finset.mem_filter.mp hz).2.1
-
-theorem phase_continuous (a b : ℝ) : Continuous (phase a b) := by
-  have h₀ : Continuous (fun x : E => x 0) := PiLp.continuous_apply _ _ _
-  have h₁ : Continuous (fun x : E => x 1) := PiLp.continuous_apply _ _ _
-  unfold phase
-  fun_prop
-
-theorem phase_norm (a b : ℝ) (x : E) : ‖phase a b x‖ = 1 := by
-  norm_num [phase, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
-
-theorem integral_bound {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
-    ‖regionIntegral u v (1/2) (1/2) t - regionIntegral u v (1/2) (1/2) s‖ ≤
-      Real.pi * (t - s) := by
-  let ball (r : ℝ) := Metric.closedBall (0 : E) (Real.sqrt r)
-  let region (r : ℝ) := cone u v ∩ ball r
-  have hball : ball s ⊆ ball t := Metric.closedBall_subset_closedBall (Real.sqrt_le_sqrt hst)
-  have hreg : region s ⊆ region t := Set.inter_subset_inter_right _ hball
-  have hclosed : IsClosed (cone u v) := by
-    rw [quadrant]
-    exact (isClosed_le continuous_const (PiLp.continuous_apply _ _ _)).inter
-      (isClosed_le continuous_const (PiLp.continuous_apply _ _ _))
-  have hmeas : MeasurableSet (region s) := hclosed.measurableSet.inter measurableSet_closedBall
-  have hint : IntegrableOn (phase (1/2) (1/2)) (region t) volume :=
-    ((phase_continuous _ _).continuousOn.integrableOn_compact
-      (isCompact_closedBall (0 : E) (Real.sqrt t))).mono_set Set.inter_subset_right
-  -- The difference of the cone regions lies in the full annulus.
-  have hsub : region t \ region s ⊆ ball t \ ball s := by
-    rintro x ⟨⟨hc, ht⟩, hn⟩
-    exact ⟨ht, fun hx => hn ⟨hc, hx⟩⟩
-  have hfin (r : ℝ) : volume (ball r) < ⊤ :=
-    (isCompact_closedBall (0 : E) (Real.sqrt r)).measure_lt_top
-  have hann : volume (ball t \ ball s) < ⊤ :=
-    (measure_mono Set.sdiff_subset).trans_lt (hfin t)
-  change ‖(∫ x in region t, phase (1/2) (1/2) x) -
-      (∫ x in region s, phase (1/2) (1/2) x)‖ ≤ _
-  rw [← setIntegral_sdiff hmeas hint hreg]
-  calc
-    _ ≤ volume.real (region t \ region s) := by
-      simpa only [one_mul] using norm_setIntegral_le_of_norm_le_const
-        ((measure_mono hsub).trans_lt hann) (fun x _ => (phase_norm _ _ x).le)
-    _ ≤ volume.real (ball t \ ball s) := ENNReal.toReal_mono hann.ne (measure_mono hsub)
-    _ = _ := by
-      have hv (r : ℝ) (hr : 0 ≤ r) : volume.real (ball r) = r * Real.pi := by
-        simp only [ball, Measure.real, EuclideanSpace.volume_closedBall_fin_two,
-          ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal (Real.sqrt_nonneg _),
-          ENNReal.toReal_ofReal Real.pi_pos.le, Real.sq_sqrt hr]
-      have hd : volume.real (ball t \ ball s) = volume.real (ball t) - volume.real (ball s) := by
-        simp only [Measure.real, measure_sdiff hball measurableSet_closedBall.nullMeasurableSet
-          (hfin s).ne, ENNReal.toReal_sub_of_le (measure_mono hball) (hfin t).ne]
-      rw [hd, hv s hs, hv t (hs.trans hst)]
-      ring
-
-theorem half_nonint (z : ℤ) : (1/2 : ℝ) ≠ (z : ℝ) := by
-  intro h
-  have hh : ((2 * z : ℤ) : ℝ) = 1 := by push_cast; linarith
-  have hh' : 2 * z = 1 := by exact_mod_cast hh
+  unfold η at h
+  have he : (2 : ℝ) * (k : ℝ) = (1 : ℝ) := by linarith
+  have hi : 2 * k = 1 := by exact_mod_cast he
   omega
 
-theorem floor_before {m : ℕ} (hm : 0 < m) : ⌊(m : ℝ) - 1/2⌋₊ + 1 = m := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-  have hh : (0 : ℝ) ≤ (n.succ : ℝ) - 1/2 := by
-    rw [Nat.cast_succ]
-    linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hf : ⌊(n.succ : ℝ) - 1/2⌋₊ = n := by
-    apply (Nat.floor_eq_iff hh).mpr
-    rw [Nat.cast_succ]
-    constructor <;> linarith
-  rw [hf]
+private theorem phase_diagonal (z : ZPoint) (hz : z.1 = z.2) : phase η η (loc z) = 1 := by
+  rw [phase, η, loc_zero, loc_one, ← hz]
+  push_cast
+  apply Complex.exp_eq_one_iff.mpr
+  exact ⟨z.1, by ring⟩
 
-end OMA.MO439503
+private theorem diagonal_null : volume {x : E | x 0 = x 1} = 0 := by
+  let f : E →L[ℝ] ℝ := EuclideanSpace.proj 0 - EuclideanSpace.proj 1
+  have hf (x : E) : f x = x 0 - x 1 := rfl
+  have hker : (↑f.toLinearMap.ker : Set E) = {x : E | x 0 = x 1} := by
+    ext x
+    change (f x = 0) ↔ x 0 = x 1
+    rw [hf, sub_eq_zero]
+  rw [← hker]
+  apply Measure.addHaar_submodule
+  intro h
+  have hx : loc e₁ ∈ f.toLinearMap.ker := h.symm ▸ Submodule.mem_top
+  change f (loc e₁) = 0 at hx
+  rw [hf, loc_zero, loc_one] at hx
+  norm_num [e₁] at hx
 
-open OMA.MO439503
+private theorem integral_split (s : ℝ) :
+    regionIntegral e₁ e₂ η η s =
+      regionIntegral e₁ d η η s + regionIntegral d e₂ η η s := by
+  let B : Set E := Metric.closedBall 0 (Real.sqrt s)
+  let L : Set E := cone e₁ d ∩ B
+  let R : Set E := cone d e₂ ∩ B
+  have h₀ : Continuous (fun x : E => x 0) := (EuclideanSpace.proj 0).continuous
+  have h₁ : Continuous (fun x : E => x 1) := (EuclideanSpace.proj 1).continuous
+  have hR : MeasurableSet R := by
+    have hc : cone d e₂ = {x : E | 0 ≤ x 0} ∩ {x : E | x 0 ≤ x 1} :=
+      Set.ext mem_upper
+    simpa only [R, hc] using
+      (((isClosed_le continuous_const h₀).inter (isClosed_le h₀ h₁)).measurableSet.inter
+        (Metric.isClosed_closedBall : IsClosed B).measurableSet)
+  have hp : Continuous (phase η η) := by
+    unfold phase
+    exact Complex.continuous_exp.comp
+      (continuous_const.mul
+        ((continuous_const.mul (Complex.continuous_ofReal.comp h₀)).add
+          (continuous_const.mul (Complex.continuous_ofReal.comp h₁))))
+  have hB : IntegrableOn (phase η η) B volume :=
+    hp.continuousOn.integrableOn_compact (isCompact_closedBall _ _)
+  have hdisj : AEDisjoint volume L R := by
+    apply measure_mono_null _ diagonal_null
+    rintro x ⟨⟨hl, _⟩, ⟨hr, _⟩⟩
+    exact le_antisymm ((mem_upper x).mp hr).2 ((mem_lower x).mp hl).2
+  have hu : L ∪ R = cone e₁ e₂ ∩ B := by
+    change (cone e₁ d ∩ B) ∪ (cone d e₂ ∩ B) = _
+    rw [← Set.union_inter_distrib_right, cone_union]
+  have hi := setIntegral_union₀ hdisj hR.nullMeasurableSet
+    (hB.mono_set (Set.inter_subset_right : L ⊆ B))
+    (hB.mono_set (Set.inter_subset_right : R ⊆ B))
+  rw [hu] at hi
+  exact hi
 
+private theorem shell_union (m : ℕ) :
+    shell e₁ d m ∪ shell d e₂ m = shell e₁ e₂ m := by
+  ext z
+  have hc : loc z ∈ cone e₁ d ∨ loc z ∈ cone d e₂ ↔ loc z ∈ cone e₁ e₂ := by
+    rw [← Set.mem_union, cone_union]
+  simp only [shell, Finset.mem_union, Finset.mem_filter, ← hc]
+  tauto
+
+private noncomputable def diagonalShell (m : ℕ) : Finset ZPoint :=
+  shell e₁ d m ∩ shell d e₂ m
+
+private theorem shell_split (m : ℕ) :
+    shellSum e₁ d η η m + shellSum d e₂ η η m =
+      shellSum e₁ e₂ η η m + ((diagonalShell m).card : ℂ) := by
+  classical
+  have hphase : ∀ z ∈ diagonalShell m, phase η η (loc z) = 1 := by
+    intro z hz
+    obtain ⟨hl, hr⟩ := Finset.mem_inter.mp hz
+    have hlc : loc z ∈ cone e₁ d := (Finset.mem_filter.mp hl).2.2
+    have hrc : loc z ∈ cone d e₂ := (Finset.mem_filter.mp hr).2.2
+    apply phase_diagonal
+    have he := le_antisymm ((mem_upper _).mp hrc).2 ((mem_lower _).mp hlc).2
+    rw [loc_zero, loc_one] at he
+    exact Int.cast_injective he
+  have hsum : ∑ z ∈ diagonalShell m, phase η η (loc z) =
+      ((diagonalShell m).card : ℂ) := by
+    rw [Finset.sum_congr rfl hphase]
+    simp
+  unfold shellSum
+  rw [← hsum, ← shell_union m]
+  exact Finset.sum_union_inter.symm
+
+private theorem diagonal_mem (k : ℕ) :
+    ((k : ℤ), (k : ℤ)) ∈ diagonalShell (2 * k ^ 2) := by
+  classical
+  have hk : (0 : ℤ) ≤ k := Int.natCast_nonneg k
+  have hbox : (k : ℤ) ∈ Finset.Icc (-((2 * k ^ 2 : ℕ) : ℤ) - 1)
+      (((2 * k ^ 2 : ℕ) : ℤ) + 1) := by
+    rw [Finset.mem_Icc]
+    push_cast
+    constructor
+    · nlinarith [sq_nonneg (k : ℤ)]
+    · nlinarith [sq_nonneg ((k : ℤ) - 1)]
+  have hs : (k : ℤ) ^ 2 + (k : ℤ) ^ 2 = ((2 * k ^ 2 : ℕ) : ℤ) := by
+    push_cast
+    ring
+  have hr : (0 : ℝ) ≤ ((k : ℤ) : ℝ) := by exact_mod_cast hk
+  unfold diagonalShell
+  rw [Finset.mem_inter]
+  constructor
+  · apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_product.mpr ⟨hbox, hbox⟩, hs, (mem_lower _).mpr ?_⟩
+    rw [loc_one, loc_zero]
+    exact ⟨hr, le_rfl⟩
+  · apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_product.mpr ⟨hbox, hbox⟩, hs, (mem_upper _).mpr ?_⟩
+    rw [loc_zero, loc_one]
+    exact ⟨hr, le_rfl⟩
+
+private theorem diagonal_count (n : ℕ) :
+    n + 1 ≤ ∑ m ∈ Finset.range (2 * n ^ 2 + 1), (diagonalShell m).card := by
+  let f (k : ℕ) := 2 * k ^ 2
+  have hinj : Function.Injective f := by
+    intro i j hij
+    apply Nat.pow_left_injective (n := 2) (by decide)
+    change i ^ 2 = j ^ 2
+    change 2 * i ^ 2 = 2 * j ^ 2 at hij
+    omega
+  have hsub : (Finset.range (n + 1)).image f ⊆ Finset.range (2 * n ^ 2 + 1) := by
+    intro m hm
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hm
+    have hkn : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
+    apply Finset.mem_range.mpr
+    exact Nat.lt_succ_of_le (Nat.mul_le_mul_left 2 (Nat.pow_le_pow_left hkn 2))
+  calc
+    n + 1 = ∑ _k ∈ Finset.range (n + 1), (1 : ℕ) := by simp
+    _ ≤ ∑ k ∈ Finset.range (n + 1), (diagonalShell (f k)).card :=
+      Finset.sum_le_sum fun k _ => Finset.card_pos.mpr ⟨_, diagonal_mem k⟩
+    _ = ∑ m ∈ (Finset.range (n + 1)).image f, (diagonalShell m).card := by
+      rw [Finset.sum_image (fun _ _ _ _ h => hinj h)]
+    _ ≤ ∑ m ∈ Finset.range (2 * n ^ 2 + 1), (diagonalShell m).card :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
+
+private noncomputable def discrepancy (u v : ZPoint) (s : ℝ) : ℂ :=
+  (∑ m ∈ Finset.range (⌊s⌋₊ + 1), shellSum u v η η m) - regionIntegral u v η η s
+
+private theorem discrepancy_split (s : ℝ) :
+    discrepancy e₁ d s + discrepancy d e₂ s - discrepancy e₁ e₂ s =
+      ((∑ m ∈ Finset.range (⌊s⌋₊ + 1), (diagonalShell m).card : ℕ) : ℂ) := by
+  have hs := Finset.sum_congr
+    (rfl : Finset.range (⌊s⌋₊ + 1) = Finset.range (⌊s⌋₊ + 1))
+    (fun m _ => shell_split m)
+  simp only [Finset.sum_add_distrib] at hs
+  unfold discrepancy
+  rw [integral_split]
+  push_cast
+  linear_combination hs
+
+/-- At frequency `(1/2, 1/2)`, splitting the first quadrant along its diagonal
+leaves one unit of discrepancy for each lattice point on the shared ray. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_439503.main) := by
   intro h
-  obtain ⟨K, hK⟩ := h u v (by norm_num [u, v]) (1/2) (1/2) half_nonint half_nonint
-  obtain ⟨k, hk⟩ := exists_nat_gt (4 * (2 * K + Real.pi / 2))
-  let m : ℕ := 5 ^ k
-  have hm : 0 < m := by dsimp [m]; positivity
-  have hm' : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast (show 1 ≤ m from hm)
-  have hs : (0 : ℝ) ≤ (m : ℝ) - 1/2 := by linarith
-  let P := ∑ n ∈ Finset.range m, shellSum u v (1/2) (1/2) n
-  let A := shellSum u v (1/2) (1/2) m
-  let Q := regionIntegral u v (1/2) (1/2) (m : ℝ)
-  let R := regionIntegral u v (1/2) (1/2) ((m : ℝ) - 1/2)
-  have hQ : ‖P + A - Q‖ ≤ K := by
-    simpa only [Nat.floor_natCast, Finset.sum_range_succ, P, A, Q] using
-      hK (m : ℝ) (Nat.cast_nonneg m)
-  have hR : ‖P - R‖ ≤ K := by
-    simpa only [floor_before hm, P, R] using hK ((m : ℝ) - 1/2) hs
-  have hI : ‖Q - R‖ ≤ Real.pi / 2 := by
-    have hd := integral_bound hs (show (m : ℝ) - 1/2 ≤ (m : ℝ) by linarith)
-    change ‖Q - R‖ ≤ _ at hd
-    convert hd using 1
-    ring
-  have hA : ‖A‖ ≤ 2 * K + Real.pi / 2 := calc
-    ‖A‖ = ‖((P + A - Q) - (P - R)) + (Q - R)‖ := by congr 1; abel
-    _ ≤ ‖(P + A - Q) - (P - R)‖ + ‖Q - R‖ := norm_add_le _ _
-    _ ≤ (‖P + A - Q‖ + ‖P - R‖) + ‖Q - R‖ := add_le_add (norm_sub_le _ _) le_rfl
-    _ ≤ 2 * K + Real.pi / 2 := by linarith
-  change ‖shellSum u v (1/2) (1/2) (5 ^ k)‖ ≤ _ at hA
-  rw [norm_shellSum] at hA
-  have hc : (k : ℝ) + 1 ≤ 4 * ((shell u v (5 ^ k)).card : ℝ) := by
-    exact_mod_cast shell_card k
-  linarith
+  obtain ⟨Kl, hl⟩ := h e₁ d (by norm_num [e₁, d]) η η half_noninteger half_noninteger
+  obtain ⟨Kr, hr⟩ := h d e₂ (by norm_num [d, e₂]) η η half_noninteger half_noninteger
+  obtain ⟨Kq, hq⟩ := h e₁ e₂ (by norm_num [e₁, e₂]) η η half_noninteger half_noninteger
+  obtain ⟨n, hn⟩ := exists_nat_gt (Kl + Kr + Kq)
+  let s : ℝ := ((2 * n ^ 2 : ℕ) : ℝ)
+  have hs : 0 ≤ s := Nat.cast_nonneg _
+  have hb₁ : ‖discrepancy e₁ d s‖ ≤ Kl := hl s hs
+  have hb₂ : ‖discrepancy d e₂ s‖ ≤ Kr := hr s hs
+  have hb₃ : ‖discrepancy e₁ e₂ s‖ ≤ Kq := hq s hs
+  have hb : ‖discrepancy e₁ d s + discrepancy d e₂ s - discrepancy e₁ e₂ s‖ ≤ Kl + Kr + Kq :=
+    (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add hb₁ hb₂)) hb₃)
+  have hfloor : ⌊s⌋₊ = 2 * n ^ 2 := Nat.floor_natCast _
+  rw [discrepancy_split, RCLike.norm_natCast, hfloor] at hb
+  have hcount : ((n + 1 : ℕ) : ℝ) ≤
+      ((∑ m ∈ Finset.range (2 * n ^ 2 + 1), (diagonalShell m).card : ℕ) : ℝ) := by
+    exact_mod_cast diagonal_count n
+  have hle := hcount.trans hb
+  rw [Nat.cast_add, Nat.cast_one] at hle
+  linarith only [hn, hle]
+
+end

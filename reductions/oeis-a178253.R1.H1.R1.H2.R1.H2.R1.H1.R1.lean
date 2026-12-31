@@ -1,0 +1,27 @@
+import OMAReductions.R_oeis_a178253_R1_H1_R1_H2_R1_H2_R1
+
+/-!
+Bisect H1 at a = 150.
+-/
+
+namespace OMA.R_oeis_a178253_R1_H1_R1_H2_R1_H2_R1_H1_R1
+
+open Finset OMA.R_oeis_a178253_R1_H1_R1
+
+def H1 : Prop :=
+  ∀ a b c : ℕ, a ≤ 150 → 42 ≤ a → a < b → b < c →
+    (∃ i j : ℕ, 0 < i ∧ i ≤ 24 ∧ 0 < j ∧ j ≤ 24 ∧ Nat.dist (i*a) (j*b) < 42) →
+    ∃ m : ℕ, 0 < m ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum
+
+def H2 : Prop :=
+  ∀ a b c : ℕ, 150 < a → a ≤ 300 → 42 ≤ a → a < b → b < c →
+    (∃ i j : ℕ, 0 < i ∧ i ≤ 24 ∧ 0 < j ∧ j ≤ 24 ∧ Nat.dist (i*a) (j*b) < 42) →
+    ∃ m : ℕ, 0 < m ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum
+
+theorem main : H1 → H2 → OMA.R_oeis_a178253_R1_H1_R1_H2_R1_H2_R1.H1 := by
+  intro h1 h2 a b c hhi
+  by_cases h : a ≤ 150
+  · exact h1 a b c h
+  · exact h2 a b c (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_oeis_a178253_R1_H1_R1_H2_R1_H2_R1_H1_R1

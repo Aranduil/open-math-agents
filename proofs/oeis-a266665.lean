@@ -48,16 +48,9 @@ lemma R (n : ℕ) (hn : 5 < n) :
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a266665.main := by
   refine ⟨K, R, ?_⟩
-  have v : a 0 = 0 ∧ a 1 = 1 ∧ a 2 = 4 ∧ a 3 = 6 ∧ a 4 = 13 ∧ a 5 = 15 := by decide
-  set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) ^ 3 * (1 + X) ^ 2) = F - F * X ^ 1 - (2 : ℤ) • (F * X ^ 2) +
-      (2 : ℤ) • (F * X ^ 3) + F * X ^ 4 - F * X ^ 5 by simp only [zsmul_eq_mul]; push_cast; ring,
-    show (X * (1 + 3 * X + X ^ 3 - X ^ 4) : ℤ⟦X⟧) =
-      X ^ 1 + (3 : ℤ) • X ^ 2 + X ^ 4 - X ^ 5 by
-      simp only [zsmul_eq_mul]; push_cast; ring]
-  ext n
-  simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
-  rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [v]
-  · have := R n (by omega)
-    split_ifs <;> omega
+  ring_nf
+  ext (_|_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide
+  have h := R (m+6) (by omega)
+  simp at h
+  omega

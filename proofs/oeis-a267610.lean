@@ -20,15 +20,13 @@ mathematics; no first-discovery claim is made.
 
 open OMA.S_oeis_a267610 Finset PowerSeries
 /-- Cells outside the light cone remain OFF. -/
-lemma outside (n : ℕ) (x : ℤ) (h : x < -(n:ℤ) ∨ (n:ℤ) < x) : cell 182 n x = false := by
+lemma outside (n : ℕ) (x : ℤ) (h : x < -n ∨ n < x) : cell 182 n x = false := by
   induction n generalizing x with
   | zero => simp [cell, show x ≠ 0 by omega]
   | succ n ih =>
     simp (disch := omega) only [cell, ih]
     decide
 
-lemma even_rule : ∀ c : Bool, ruleOut 182 true c true = true := by decide
-lemma odd_rule : ∀ l r : Bool, ruleOut 182 l true r = !(xor l r) := by decide
 
 /-- Even cells are ON. The odd-cell formula includes the OFF cell at each end
 of the crop, corresponding to the two endpoint entries of the Pascal row. -/
@@ -39,17 +37,14 @@ lemma rows (n : ℕ) :
   | zero => constructor <;> intro k x hk hx <;> subst x <;> interval_cases k <;> decide
   | succ n ih =>
     constructor <;> intro k x hk hx
+    · rcases (by omega : k=0 ∨ k=n+1 ∨ 0<k∧k≤n) with h|h|h <;>
+        simp (disch := omega) only [cell, outside, ih.1 k, ih.1 (k-1), (by decide : ∀ c, ruleOut 182 true c true)] <;> decide
     · rcases k with _ | k
-      · simp (disch := omega) only [cell, outside, ih.1 0]; decide
-      · by_cases h : k=n
-        · simp (disch := omega) only [cell, outside, ih.1 k]; decide
-        · simp (disch := omega) only [cell, ih.1 k, ih.1 (k+1), even_rule]
-    · rcases k with _ | k
-      · rw [outside _ _ (by omega)]; simp
+      · simp (disch := omega) [outside]
       · by_cases h : k=n+1
-        · subst k; rw [outside _ _ (by omega)]; simp
+        · subst k; simp (disch := omega) [outside]
         · conv_rhs => rw [Nat.choose_succ_succ]
-          simp (disch := omega) only [cell, ih.1 k, ih.2 k, ih.2 (k+1), odd_rule]
+          simp (disch := omega) only [cell, ih.1 k, ih.2 k, ih.2 (k+1), (by decide : ∀ l r, ruleOut 182 l true r = !(xor l r))]
           rw [Bool.eq_iff_iff]
           simp
           omega
@@ -64,14 +59,14 @@ lemma sum_pairs (f : ℕ → ℕ) (m : ℕ) :
 /-- Each interior odd position contributes once to the ON count or Pascal count.
 The last even cell and the two endpoints of the Pascal row contribute three. -/
 lemma row_count (n : ℕ) : onCount 182 n +
-    ((range (n+2)).filter (fun k => Odd ((n+1).choose k))).card = 2*n+3 := by
+    ((range (n+2)).filter (λ k ↦ Odd ((n+1).choose k))).card = 2*n+3 := by
   unfold onCount
   rw [sum_range_succ, sum_pairs, card_eq_sum_ones, sum_filter,
     sum_range_succ' _ (n+1), sum_range_succ]
   push_cast
   simp [(rows n).1 n _ le_rfl rfl, -sum_boole]
   rw [show ∀ u v : ℕ, u+1+(v+1+1)=u+v+3 by omega,
-    ← sum_add_distrib, sum_congr rfl (g := fun _ => 2) ?_]
+    ← sum_add_distrib, sum_congr rfl (g := λ _ ↦ 2) ?_]
   · simp [Nat.mul_comm]
   · intro k hk
     have h := mem_range.mp hk

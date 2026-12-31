@@ -1,14 +1,9 @@
 import OMAStatements.S_mo_134654
-import Mathlib
-
-
 
 universe v
 
 open CategoryTheory OMA.S_mo_134654 in
-theorem h12 : ∀ (E : TopCat.{v}ᵒᵖ ⥤ AddCommGrpCat.{v}) (X : TopCat.{v}) (x : X),
-    (∃ e : E.obj (.op X) ≃+ (res E X x).ker × E.obj (.op pt), ∀ a, (e a).2 = res E X x a) ∧
-    Subsingleton (res E pt PUnit.unit).ker := by
+theorem OMA.solution : type_of% @OMA.S_mo_134654.main := by
   intro E X x
   let c : X ⟶ pt := TopCat.ofHom (ContinuousMap.const X PUnit.unit)
   have h1 : incl X x ≫ c = 𝟙 pt := by ext <;> rfl
@@ -50,5 +45,3 @@ theorem h12 : ∀ (E : TopCat.{v}ᵒᵖ ⥤ AddCommGrpCat.{v}) (X : TopCat.{v}) 
   rw [hid] at ha hb
   subst ha hb
   rfl
-
-theorem OMA.solution : type_of% @OMA.S_mo_134654.main := h12

@@ -22,8 +22,7 @@ lemma isSquare_of_odd_card {m : ℕ} (hm : m ≠ 0) (h : Odd m.divisors.card) : 
     push Not at hall
     obtain ⟨p, hp⟩ := hall
     rw [Nat.not_even_iff_odd] at hp
-    have hne : m.factorization p ≠ 0 := by
-      rintro h0; rw [h0] at hp; exact absurd hp (by decide)
+    have hne : m.factorization p ≠ 0 := by grind
     have hmem : p ∈ m.primeFactors := by
       rw [← Nat.support_factorization]; exact Finsupp.mem_support_iff.mpr hne
     have hdvd : (m.factorization p + 1) ∣ m.divisors.card := by
@@ -31,12 +30,11 @@ lemma isSquare_of_odd_card {m : ℕ} (hm : m ≠ 0) (h : Odd m.divisors.card) : 
       exact Finset.dvd_prod_of_mem _ hmem
     have hev : Even (m.factorization p + 1) := hp.add_one
     have : Even m.divisors.card := (even_iff_two_dvd.mpr ((even_iff_two_dvd.mp hev).trans hdvd))
-    exact (Nat.not_even_iff_odd.mpr h) this
+    grind
 
 lemma eq_prime_pow_of_card_prime {m p : ℕ} (hm : m ≠ 0) (hp : p.Prime) (h : m.divisors.card = p) :
     ∃ q, q.Prime ∧ m = q ^ (p - 1) := by
-  have hm1 : m ≠ 1 := by
-    rintro rfl; simp at h; exact hp.one_lt.ne h
+  have hm1 : m ≠ 1 := by aesop
   obtain ⟨q, hq⟩ : m.primeFactors.Nonempty := by
     rw [Finset.nonempty_iff_ne_empty]
     intro he
@@ -46,8 +44,7 @@ lemma eq_prime_pow_of_card_prime {m p : ℕ} (hm : m ≠ 0) (hp : p.Prime) (h : 
   have honly : ∀ r ∈ m.primeFactors, r = q := by
     intro r hr
     by_contra hrq
-    have hsub : ({q, r} : Finset ℕ) ⊆ m.primeFactors := by
-      intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption
+    have hsub : ({q, r} : Finset ℕ) ⊆ m.primeFactors := by grind
     have hd := Finset.prod_dvd_prod_of_subset _ _ (fun x => m.factorization x + 1) hsub
     rw [← Nat.card_divisors hm, h, Finset.prod_pair (Ne.symm hrq)] at hd
     have h1 : m.factorization q ≠ 0 := by
@@ -55,7 +52,7 @@ lemma eq_prime_pow_of_card_prime {m p : ℕ} (hm : m ≠ 0) (hp : p.Prime) (h : 
     have h2 : m.factorization r ≠ 0 := by
       rw [← Finsupp.mem_support_iff, Nat.support_factorization]; exact hr
     rcases (Nat.dvd_prime hp).mp hd with h3 | h3
-    · have := Nat.eq_one_of_mul_eq_one_right h3; omega
+    · grind
     · have hpp := hp
       rw [← h3] at hpp
       rcases Nat.prime_mul_iff.mp hpp with ⟨_, h4⟩ | ⟨_, h4⟩ <;> omega
@@ -116,10 +113,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343144.main := by
         unfold a; rw [hreq]
         exact Nat.pow_le_pow_left (Nat.sInf_le hr) _
     · intro hno
-      have he : {m : ℕ | 0 < m ∧ tau m = p ∧ tau (m + 1) = p + 1} = ∅ := by
-        ext m
-        simp only [Set.mem_empty_iff_false, iff_false]
-        intro hm
-        obtain ⟨q, hq, _⟩ := (hS m).mp hm
-        exact hno ⟨q, hq⟩
+      have he : {m : ℕ | 0 < m ∧ tau m = p ∧ tau (m + 1) = p + 1} = ∅ := by grind
       unfold a; rw [he, Nat.sInf_empty]

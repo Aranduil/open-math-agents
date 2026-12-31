@@ -21,12 +21,11 @@ open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a200753.main := by
   intro G hG n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  have d : ∀ (k : ℕ) [k.AtLeastTwo], d⁄dX ℚ (OfNat.ofNat k : ℚ⟦X⟧) = 0 := fun k _ => by
-    rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]; exact Derivation.map_natCast _ k
   have c0 : constantCoeff G = 1 := by simpa using congrArg constantCoeff hG
   have h1 := congrArg (d⁄dX ℚ) hG
   have h2 := congrArg (d⁄dX ℚ) h1
-  simp [Derivation.leibniz, Derivation.leibniz_pow, d] at h1 h2
+  simp [←map_ofNat C] at h1 h2
+  simp only [map_ofNat] at h1 h2
   have h1' : d⁄dX ℚ G * (1 - 3 * X * G ^ 2 + 3 * X ^ 2 * G ^ 2) = (G ^ 3 - 2 * X * G ^ 3) := by linear_combination h1
   have h2' : d⁄dX ℚ (d⁄dX ℚ G) * (1 - 3 * X * G ^ 2 + 3 * X ^ 2 * G ^ 2) = (-2 * G ^ 3) + (6 * G ^ 2 - 12 * X * G ^ 2) * d⁄dX ℚ G + (6 * X * G - 6 * X ^ 2 * G) * d⁄dX ℚ G ^ 2 := by
     linear_combination h2
@@ -35,6 +34,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a200753.main := by
     linear_combination elim_oeis_a200753 (4 * X ^ 2 - 39 * X ^ 3 + 116 * X ^ 4 - 135 * X ^ 5 + 54 * X ^ 6) (6 * X - 70 * X ^ 2 + 232 * X ^ 3 - 324 * X ^ 4 + 162 * X ^ 5) ((-6 * X + 36 * X ^ 2 - 72 * X ^ 3 + 48 * X ^ 4) * G) _ _ _ _ _ _ _ _ h1' h2'
       (PowerSeries.mul_inv_cancel _ (by simp [c0])) (ident_oeis_a200753 X G hG)
   have := congrArg (coeff (m + 4)) key
-  simp [← map_ofNat (C (R := ℚ)), coeff_derivative, -Derivation.leibniz] at this
+  simp [←map_ofNat C, coeff_derivative, -Derivation.leibniz] at this
   push_cast at this ⊢
   linear_combination this

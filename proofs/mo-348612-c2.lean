@@ -1,1186 +1,1159 @@
 import OMAStatements.S_mo_348612_c2
-import Mathlib
 
-namespace OMA.P_mo_348612_c2
-open Module OMA.S_mo_348612_c2
+namespace OMA.S_mo_348612_c2
 
-theorem finrank_inj {V V' : Type} [AddCommGroup V] [Module ℂ V] [AddCommGroup V'] [Module ℂ V']
-    (W : Submodule ℂ V) (f : V →ₗ[ℂ] V') (hf : Function.Injective f) :
-    Module.finrank ℂ W = Module.finrank ℂ (W.map f) :=
-  LinearEquiv.finrank_eq (Submodule.equivMapOfInjective f hf W)
+noncomputable section
 
-theorem common_eigen (n : ℕ) : ∀ (V : Type) [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    (_ : finrank ℂ V = n) (_ : Nontrivial V) (S : Set (End ℂ V))
-    (_ : ∀ f ∈ S, ∀ g ∈ S, f * g = g * f), ∃ v : V, v ≠ 0 ∧ ∀ f ∈ S, ∃ c : ℂ, f v = c • v := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro V _ _ _ hn _ S hS
-  by_cases hall : ∀ f ∈ S, ∃ c : ℂ, ∀ v, f v = c • v
-  · obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    exact ⟨v, hv, fun f hf => (hall f hf).imp fun c hc => hc v⟩
-  · push Not at hall
-    obtain ⟨f, hf, hfs⟩ := hall
-    obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue f
-    let E := End.eigenspace f μ
-    have hE : ∀ g ∈ S, ∀ x ∈ E, g x ∈ E := by
-      intro g hg x hx
-      rw [End.mem_eigenspace_iff] at hx ⊢
-      have := LinearMap.congr_fun (hS f hf g hg) x
-      simp only [Module.End.mul_apply] at this
-      rw [this, hx, map_smul]
-    have hlt : finrank ℂ E < n := by
-      rw [← hn]
-      apply Submodule.finrank_lt
-      intro h
-      obtain ⟨v, hv⟩ := hfs μ
-      exact hv (End.mem_eigenspace_iff.1 (by change v ∈ E; rw [h]; trivial))
-    have hnt : Nontrivial E := (Submodule.nontrivial_iff_ne_bot).2 hμ
-    obtain ⟨v, hv, h⟩ := ih _ hlt E rfl hnt {g | ∃ f ∈ S, ∀ x : E, (g x : V) = f x} (by
-      rintro g ⟨g', hg', hg⟩ k ⟨k', hk', hk⟩
-      ext x
-      simp only [Module.End.mul_apply, hg, hk]
-      exact LinearMap.congr_fun (hS g' hg' k' hk') x)
-    refine ⟨v, fun h0 => hv (Subtype.ext h0), fun g hg => ?_⟩
-    obtain ⟨c, hc⟩ := h (g.restrict (hE g hg)) ⟨g, hg, fun x => rfl⟩
-    exact ⟨c, by simpa using congrArg Subtype.val hc⟩
+open Module
 
-/-- Schur: a commuting space of endomorphisms has dimension at most `n² / 4 + 1`. -/
-theorem schur_bound (n : ℕ) : ∀ (V : Type) [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    (_ : finrank ℂ V = n) (W : Submodule ℂ (End ℂ V))
-    (_ : ∀ f ∈ W, ∀ g ∈ W, f * g = g * f), finrank ℂ W ≤ n ^ 2 / 4 + 1 := by
-  induction n with
-  | zero =>
-    intro V _ _ _ hn W _
-    have := Submodule.finrank_le W
-    rw [Module.finrank_linearMap, hn] at this
-    omega
-  | succ n ih =>
-  intro V _ _ _ hn W hW
-  rcases Nat.eq_zero_or_pos n with rfl | hpos
-  · have := Submodule.finrank_le W
-    rw [Module.finrank_linearMap, hn] at this
-    omega
-  have hnt : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℂ) (by omega)
-  obtain ⟨v, hv, hvW⟩ := common_eigen _ V rfl hnt W hW
-  obtain ⟨φ, hφ, hφW⟩ := common_eigen _ (Dual ℂ V) rfl inferInstance
-    {g | ∃ f ∈ W, g = LinearMap.dualMap f} (by
-      rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
-      ext α x
-      have := LinearMap.congr_fun (hW f hf g hg) x
-      simp only [Module.End.mul_apply] at this
-      simp [this])
-  have hφW : ∀ f ∈ W, ∃ c : ℂ, ∀ x, φ (f x) = c * φ x := by
-    intro f hf
-    obtain ⟨c, hc⟩ := hφW _ ⟨f, hf, rfl⟩
-    exact ⟨c, fun x => by simpa using LinearMap.congr_fun hc x⟩
-  -- the two families of rank one maps
-  let K : Submodule ℂ (Dual ℂ V) := W.comap ((LinearMap.smulRightₗ (R := ℂ) (M := V) (M₂ := V)).flip v)
-  let L : Submodule ℂ V := W.comap (LinearMap.smulRightₗ (R := ℂ) (M := V) (M₂ := V) φ)
-  have hK : ∀ α, α ∈ K ↔ LinearMap.smulRight α v ∈ W := fun α => Iff.rfl
-  have hL : ∀ w, w ∈ L ↔ LinearMap.smulRight φ w ∈ W := fun α => Iff.rfl
-  -- quotient by v
-  let S : Submodule ℂ V := ℂ ∙ v
-  have hS : ∀ f ∈ W, S ≤ S.comap f := by
-    intro f hf
-    rw [Submodule.span_singleton_le_iff_mem]
-    obtain ⟨c, hc⟩ := hvW f hf
-    exact Submodule.mem_span_singleton.2 ⟨c, hc.symm⟩
-  let q : W →ₗ[ℂ] End ℂ (V ⧸ S) :=
-    { toFun := fun f => S.mapQ S f.1 (hS _ f.2)
-      map_add' := fun f g => by ext x; simp
-      map_smul' := fun c g => by ext x; simp }
-  have hq : ∀ (f : W) x, q f (S.mkQ x) = S.mkQ (f.1 x) := fun f x => rfl
-  have h1 : finrank ℂ (LinearMap.range q) ≤ n ^ 2 / 4 + 1 := by
-    apply ih (V ⧸ S)
-    · have := S.finrank_quotient_add_finrank
-      rw [finrank_span_singleton hv] at this
-      omega
-    · rintro _ ⟨f, rfl⟩ _ ⟨g, rfl⟩
-      ext x
-      have := LinearMap.congr_fun (hW f f.2 g g.2) x
-      simp only [Module.End.mul_apply] at this
-      simp only [LinearMap.comp_apply, Module.End.mul_apply, hq, this]
-  have h2 : finrank ℂ (LinearMap.ker q) ≤ finrank ℂ K := by
-    have : (LinearMap.ker q).map W.subtype ≤ K.map ((LinearMap.smulRightₗ (R := ℂ) (M := V) (M₂ := V)).flip v) := by
-      rintro _ ⟨f, hf, rfl⟩
-      obtain ⟨β, hβ⟩ := Module.Projective.exists_dual_eq_one ℂ hv
-      have key : ∀ x, f.1 x = β (f.1 x) • v := by
-        intro x
-        have : S.mkQ (f.1 x) = 0 := by rw [← hq, LinearMap.mem_ker.1 hf]; rfl
-        rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton] at this
-        obtain ⟨c, hc⟩ := this
-        rw [← hc]; simp [hβ]
-      have e : LinearMap.smulRight (β ∘ₗ f.1) v = f.1 := by
-        ext x; exact (key x).symm
-      exact ⟨β ∘ₗ f.1, (hK _).2 (by rw [e]; exact f.2), e⟩
-    calc finrank ℂ (LinearMap.ker q) = finrank ℂ ((LinearMap.ker q).map W.subtype) :=
-          finrank_inj _ _ W.subtype_injective
-      _ ≤ _ := Submodule.finrank_mono this
-      _ ≤ _ := Submodule.finrank_map_le _ _
-  -- restriction to ker φ
-  let T : Submodule ℂ V := LinearMap.ker φ
-  have hT : ∀ f ∈ W, ∀ x ∈ T, f x ∈ T := by
-    intro f hf x hx
-    obtain ⟨c, hc⟩ := hφW f hf
-    rw [LinearMap.mem_ker] at hx ⊢
-    rw [hc, hx, mul_zero]
-  let ρ : W →ₗ[ℂ] End ℂ T :=
-    { toFun := fun f => f.1.restrict (hT _ f.2)
-      map_add' := fun f g => by ext x; simp
-      map_smul' := fun c g => by ext x; simp }
-  have hρ : ∀ (f : W) x, (ρ f x : V) = f.1 x := fun f x => rfl
-  have h3 : finrank ℂ (LinearMap.range ρ) ≤ n ^ 2 / 4 + 1 := by
-    apply ih T
-    · have := φ.finrank_range_add_finrank_ker
-      rw [LinearMap.range_eq_top.2 (LinearMap.surjective hφ), finrank_top, finrank_self] at this
-      change finrank ℂ (LinearMap.ker φ) = n
-      omega
-    · rintro _ ⟨f, rfl⟩ _ ⟨g, rfl⟩
-      ext x
-      have := LinearMap.congr_fun (hW f f.2 g g.2) x
-      simp only [Module.End.mul_apply] at this
-      simp only [Module.End.mul_apply, hρ, this]
-  obtain ⟨u, hu⟩ : ∃ u, φ u = 1 := LinearMap.surjective hφ 1
-  have h4 : finrank ℂ (LinearMap.ker ρ) ≤ finrank ℂ L := by
-    have : (LinearMap.ker ρ).map W.subtype ≤ L.map (LinearMap.smulRightₗ (R := ℂ) (M := V) (M₂ := V) φ) := by
-      rintro _ ⟨f, hf, rfl⟩
-      have key : ∀ x, f.1 x = φ x • f.1 u := by
-        intro x
-        have hx : x - φ x • u ∈ T := by
-          rw [LinearMap.mem_ker]; simp [hu]
-        have : f.1 (x - φ x • u) = 0 := by
-          have := hρ f ⟨_, hx⟩
-          rw [LinearMap.mem_ker.1 hf] at this
-          exact this.symm
-        rw [map_sub, sub_eq_zero, map_smul] at this
-        exact this
-      have e : LinearMap.smulRight φ (f.1 u) = f.1 := by
-        ext x; exact (key x).symm
-      exact ⟨f.1 u, (hL _).2 (by rw [e]; exact f.2), e⟩
-    calc finrank ℂ (LinearMap.ker ρ) = finrank ℂ ((LinearMap.ker ρ).map W.subtype) :=
-          finrank_inj _ _ W.subtype_injective
-      _ ≤ _ := Submodule.finrank_mono this
-      _ ≤ _ := Submodule.finrank_map_le _ _
-  have h5 := q.finrank_range_add_finrank_ker
-  have h6 := ρ.finrank_range_add_finrank_ker
-  have key : ∀ α ∈ K, ∀ w ∈ L, ∀ x, (φ x * α w) • v = (α x * φ v) • w := by
-    intro α hα w hw x
-    have := LinearMap.congr_fun (hW _ ((hK α).1 hα) _ ((hL w).1 hw)) x
-    simpa [mul_smul] using this
-  have h7 : finrank ℂ K ≤ (n + 1) / 2 ∨ finrank ℂ L ≤ (n + 1) / 2 := by
-    by_cases h0 : φ v = 0
-    · have hle : L ≤ K.dualCoannihilator := by
-        intro w hw
-        rw [Submodule.mem_dualCoannihilator]
-        intro α hα
-        have := key α hα w hw u
-        rw [h0, hu, mul_zero, zero_smul, one_mul, smul_eq_zero] at this
-        exact this.resolve_right hv
-      have := Submodule.finrank_mono hle
-      have := Subspace.finrank_add_finrank_dualCoannihilator_eq K
-      omega
-    · by_cases hL0 : L = ⊥
-      · right; rw [hL0]; simp
-      · left
-        obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hL0
-        have : K ≤ ℂ ∙ φ := by
-          intro α hα
-          refine Submodule.mem_span_singleton.2 ⟨α u, ?_⟩
-          ext x
-          have hh := key α hα w hw (x - φ x • u)
-          simp only [map_sub, map_smul, hu, smul_eq_mul, mul_one, sub_self, zero_mul, zero_smul] at hh
-          have := (smul_eq_zero.1 hh.symm).resolve_right hw0
-          have := (mul_eq_zero.1 this).resolve_right h0
-          simp only [LinearMap.smul_apply, smul_eq_mul]
-          linear_combination -this
-        have := Submodule.finrank_mono this
-        rw [finrank_span_singleton hφ] at this
-        omega
-  have h8 : (n + 1) ^ 2 / 4 = n ^ 2 / 4 + (n + 1) / 2 := by
-    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-    · have : (2 * k + 1) ^ 2 = 4 * (k ^ 2 + k) + 1 := by ring
-      have : (2 * k) ^ 2 = 4 * k ^ 2 := by ring
-      omega
-    · have : (2 * k + 1) ^ 2 = 4 * (k ^ 2 + k) + 1 := by ring
-      have : (2 * k + 1 + 1) ^ 2 = 4 * (k ^ 2 + 2 * k + 1) := by ring
-      omega
-  omega
-abbrev Lo (n : ℕ) := {a : Fin n // (a : ℕ) < n / 2}
-abbrev Hi (n : ℕ) := {b : Fin n // n / 2 ≤ (b : ℕ)}
-abbrev Idx {ι : Type} (m : ι → ℕ) := Σ p : {p : ι // m p ≠ 0}, Option (Lo (m p) × Hi (m p))
+/-! Schur's bound, using an orbit of largest dimension. -/
 
-noncomputable def fam {ι : Type} [DecidableEq ι] (m : ι → ℕ) : Idx m → MatProd m
-  | ⟨p, none⟩ => Pi.single p.1 1
-  | ⟨p, some (a, b)⟩ => Pi.single p.1 (Matrix.single a.1 b.1 1)
+section Schur
 
-theorem range_fam {ι : Type} [DecidableEq ι] (m : ι → ℕ) : Set.range (fam m) = schurSet m := by
-  ext x
-  constructor
-  · rintro ⟨⟨p, _ | ⟨a, b⟩⟩, rfl⟩
-    · exact Or.inl ⟨p.1, p.2, rfl⟩
-    · exact Or.inr ⟨p.1, a.1, b.1, a.2, b.2, rfl⟩
-  · rintro (⟨p, hp, rfl⟩ | ⟨p, a, b, ha, hb, rfl⟩)
-    · exact ⟨⟨⟨p, hp⟩, none⟩, rfl⟩
-    · exact ⟨⟨⟨p, fun h => by have := a.2; omega⟩, some (⟨a, ha⟩, ⟨b, hb⟩)⟩, rfl⟩
+variable {V : Type} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+variable (A : Subalgebra ℂ (Module.End ℂ V))
 
-def ent {ι : Type} (m : ι → ℕ) (p : ι) (a b : Fin (m p)) : Dual ℂ (MatProd m) where
-  toFun x := x p a b
+def atVec (v : V) : A →ₗ[ℂ] V where
+  toFun a := (a : Module.End ℂ V) v
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-theorem ent_same {ι : Type} [DecidableEq ι] (m : ι → ℕ) (p : ι) (a b : Fin (m p))
-    (x : Matrix (Fin (m p)) (Fin (m p)) ℂ) : ent m p a b (Pi.single p x) = x a b := by
-  change (Pi.single p x : MatProd m) p a b = _
-  rw [Pi.single_eq_same]
+def atKer (v w : V) : LinearMap.ker (atVec A v) →ₗ[ℂ] V :=
+  (atVec A w).comp (LinearMap.ker (atVec A v)).subtype
 
-theorem ent_ne {ι : Type} [DecidableEq ι] (m : ι → ℕ) (p q : ι) (h : p ≠ q) (a b : Fin (m p))
-    (x : Matrix (Fin (m q)) (Fin (m q)) ℂ) : ent m p a b (Pi.single q x) = 0 := by
-  change (Pi.single q x : MatProd m) p a b = _
-  rw [Pi.single_eq_of_ne h]
-  rfl
+lemma exists_max_vec :
+    ∃ v : V, ∀ w : V, finrank ℂ (LinearMap.range (atVec A w)) ≤
+      finrank ℂ (LinearMap.range (atVec A v)) := by
+  let f := fun w => finrank ℂ (LinearMap.range (atVec A w))
+  have hf : (Set.range f).Finite := (Set.finite_le_nat (finrank ℂ V)).subset (by
+    rintro _ ⟨w, rfl⟩
+    exact Submodule.finrank_le (LinearMap.range (atVec A w)))
+  obtain ⟨_, ⟨v, rfl⟩, h⟩ := Set.exists_max_image _ id hf ⟨f 0, 0, rfl⟩
+  exact ⟨v, fun w => h (f w) ⟨w, rfl⟩⟩
 
-def dualFam {ι : Type} (m : ι → ℕ) : Idx m → Dual ℂ (MatProd m)
-  | ⟨p, none⟩ => ent m p.1 ⟨0, Nat.pos_of_ne_zero p.2⟩ ⟨0, Nat.pos_of_ne_zero p.2⟩
-  | ⟨p, some (a, b)⟩ => ent m p.1 a.1 b.1
+lemma kills_orbit [IsMulCommutative A] {v w : V}
+    (a : LinearMap.ker (atVec A v)) (hw : w ∈ LinearMap.range (atVec A v)) :
+    atKer A v w a = 0 := by
+  obtain ⟨b, rfl⟩ := LinearMap.mem_range.mp hw
+  have ha : atVec A v a.val = 0 := a.property
+  change atVec A v (a.val * b) = 0
+  rw [mul_comm' a.val b]
+  change (b : Module.End ℂ V) (atVec A v a.val) = 0
+  rw [ha, map_zero]
 
-theorem fam_li {ι : Type} [DecidableEq ι] (m : ι → ℕ) : LinearIndependent ℂ (fam m) := by
-  apply LinearIndependent.of_pairwise_dual_eq_zero_one (fam m) (dualFam m)
-  · rintro ⟨p, x⟩ ⟨q, y⟩ hne
-    by_cases hpq : p = q
-    · subst hpq
-      rcases x with _ | ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ <;> rcases y with _ | ⟨⟨a', ha'⟩, ⟨b', hb'⟩⟩
-      · exact absurd rfl hne
-      · simp only [dualFam, fam, ent_same]
-        rw [Matrix.single_apply_of_ne]
-        rintro ⟨h1, h2⟩
-        rw [Fin.ext_iff] at h1 h2
-        simp only at h1 h2
-        omega
-      · simp only [dualFam, fam, ent_same]
-        rw [Matrix.one_apply_ne]
-        intro h
-        rw [h] at ha
-        omega
-      · simp only [dualFam, fam, ent_same]
-        rw [Matrix.single_apply_of_ne]
-        rintro ⟨h1, h2⟩
-        subst h1 h2
-        exact hne rfl
-    · have hpq' : p.1 ≠ q.1 := fun h => hpq (Subtype.ext h)
-      rcases x with _ | ⟨a, b⟩ <;> rcases y with _ | ⟨a', b'⟩ <;>
-        simp [dualFam, fam, ent_ne _ _ _ hpq']
-  · rintro ⟨p, _ | ⟨a, b⟩⟩ <;> simp [dualFam, fam, ent_same]
+lemma ker_rank_lt [IsMulCommutative A] {v : V}
+    (hm : ∀ w : V, finrank ℂ (LinearMap.range (atVec A w)) ≤
+      finrank ℂ (LinearMap.range (atVec A v))) {w : V} (hw : w ≠ 0) :
+    finrank ℂ (LinearMap.range (atKer A v w)) <
+      finrank ℂ (LinearMap.range (atVec A v)) := by
+  by_contra! h
+  have hle : LinearMap.range (atKer A v w) ≤ LinearMap.range (atVec A w) := by
+    rintro _ ⟨b, rfl⟩
+    exact ⟨b.val, rfl⟩
+  have he := Submodule.eq_of_le_of_finrank_le hle ((hm w).trans h)
+  have hmem : w ∈ LinearMap.range (atKer A v w) := by
+    rw [he]
+    exact ⟨1, rfl⟩
+  obtain ⟨b, hb⟩ := LinearMap.mem_range.mp hmem
+  have bv : (b.val : Module.End ℂ V) v = 0 := b.property
+  change (b.val : Module.End ℂ V) w = w at hb
+  have step : LinearMap.range (atVec A v) ≤ LinearMap.range (atVec A (v + w)) := by
+    rintro _ ⟨a, rfl⟩
+    refine ⟨a * (1 - b.val), ?_⟩
+    change (a : Module.End ℂ V) (v + w - (b.val : Module.End ℂ V) (v + w)) =
+      (a : Module.End ℂ V) v
+    rw [map_add, bv, hb, zero_add, add_sub_cancel_right]
+  have eq := Submodule.eq_of_le_of_finrank_le step (hm (v + w))
+  have hw' : w ∈ LinearMap.range (atVec A v) := by
+    rw [eq]
+    refine ⟨b.val, ?_⟩
+    change (b.val : Module.End ℂ V) (v + w) = w
+    rw [map_add, bv, hb, zero_add]
+  exact hw (hb.symm.trans (kills_orbit A b hw'))
 
-theorem fam_comm {ι : Type} [DecidableEq ι] (m : ι → ℕ) (i j : Idx m) :
-    fam m i * fam m j = fam m j * fam m i := by
-  obtain ⟨p, x⟩ := i
-  obtain ⟨q, y⟩ := j
-  by_cases hpq : p = q
-  · subst hpq
-    rcases x with _ | ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ <;> rcases y with _ | ⟨⟨a', ha'⟩, ⟨b', hb'⟩⟩
-    · rfl
-    · simp [fam, ← Pi.single_mul]
-    · simp [fam, ← Pi.single_mul]
-    · simp only [fam, ← Pi.single_mul]
-      rw [Matrix.single_mul_single_of_ne, Matrix.single_mul_single_of_ne]
-      · intro h; rw [h] at hb'; omega
-      · intro h; rw [h] at hb; omega
-  · have hpq' : p.1 ≠ q.1 := fun h => hpq (Subtype.ext h)
-    have key : ∀ (a : Matrix (Fin (m p.1)) (Fin (m p.1)) ℂ) (b : Matrix (Fin (m q.1)) (Fin (m q.1)) ℂ),
-        (Pi.single p.1 a : MatProd m) * Pi.single q.1 b = Pi.single q.1 b * Pi.single p.1 a := by
-      intro a b
-      ext1 k
-      by_cases hk : k = p.1
-      · subst hk
-        simp [Pi.single_eq_of_ne hpq']
-      · simp [Pi.single_eq_of_ne hk]
-    rcases x with _ | ⟨a, b⟩ <;> rcases y with _ | ⟨a', b'⟩ <;> exact key _ _
-
-theorem card_lohi (n : ℕ) : Fintype.card (Lo n) * Fintype.card (Hi n) = n ^ 2 / 4 := by
-  have h1 : Fintype.card (Lo n) = n / 2 := by
-    have e : Lo n ≃ Fin (n / 2) :=
-      { toFun := fun a => ⟨a.1, a.2⟩
-        invFun := fun a => ⟨⟨a, by omega⟩, a.2⟩
-        left_inv := fun a => rfl
-        right_inv := fun a => rfl }
-    rw [Fintype.card_congr e, Fintype.card_fin]
-  have h2 : Fintype.card (Hi n) = n - n / 2 := by
-    have h3 := Fintype.card_subtype_compl (fun a : Fin n => (a : ℕ) < n / 2)
-    rw [Fintype.card_fin, h1] at h3
-    rw [← h3]
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun a => not_lt.symm)
-  rw [h1, h2]
-  rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-  · have e1 : 2 * k / 2 = k := by omega
-    have e2 : 2 * k - k = k := by omega
-    rw [e1, e2]
-    have : (2 * k) ^ 2 = 4 * (k * k) := by ring
-    omega
-  · have e1 : (2 * k + 1) / 2 = k := by omega
-    have e2 : 2 * k + 1 - k = k + 1 := by omega
-    rw [e1, e2]
-    have : (2 * k + 1) ^ 2 = 4 * (k * (k + 1)) + 1 := by ring
-    omega
-
-theorem card_idx {ι : Type} [Fintype ι] (m : ι → ℕ) : Fintype.card (Idx m) = schurSum m := by
-  classical
-  rw [Fintype.card_sigma]
-  simp only [Fintype.card_option, Fintype.card_prod, card_lohi]
-  unfold schurSum
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun p => m p ≠ 0)]
-  rw [Finset.sum_subtype (Finset.univ.filter fun p => m p ≠ 0) (p := fun p => m p ≠ 0) (by simp)]
-  rw [Finset.sum_eq_zero (s := Finset.univ.filter fun p => ¬ (m p ≠ 0)) (by
-    intro p hp
-    simp only [Finset.mem_filter, ne_eq, not_not] at hp
-    simp [hp.2]), add_zero]
-  exact Finset.sum_congr rfl fun p _ => (if_neg p.2).symm
-
-theorem mat_bound (n : ℕ) (W : Submodule ℂ (Matrix (Fin n) (Fin n) ℂ))
-    (hW : ∀ f ∈ W, ∀ g ∈ W, f * g = g * f) :
-    finrank ℂ W ≤ if n = 0 then 0 else n ^ 2 / 4 + 1 := by
-  split_ifs with h
-  · subst h
-    have h0 : finrank ℂ (Matrix (Fin 0) (Fin 0) ℂ) = 0 := Module.finrank_zero_of_subsingleton
-    exact (Submodule.finrank_le W).trans h0.le
-  · have := schur_bound n (Fin n → ℂ) (by simp)
-      (W.map (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin n)).toLinearMap) (by
-        rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
-        have := congrArg (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin n)) (hW f hf g hg)
-        rw [map_mul, map_mul] at this
-        exact this)
-    exact (finrank_inj W (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin n)).toLinearMap (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin n)).injective).le.trans this
-
-theorem prod_bound {ι : Type} [Fintype ι] (m : ι → ℕ) (W : Submodule ℂ (MatProd m))
-    (hW : ∀ f ∈ W, ∀ g ∈ W, f * g = g * f) : finrank ℂ W ≤ schurSum m := by
-  classical
-  let F : W →ₗ[ℂ] (∀ p, W.map (LinearMap.proj (R := ℂ) (φ := fun p => Matrix (Fin (m p)) (Fin (m p)) ℂ) p)) :=
-    LinearMap.pi fun p => (LinearMap.proj (R := ℂ) (φ := fun p => Matrix (Fin (m p)) (Fin (m p)) ℂ) p).submoduleMap W
-  have hF : Function.Injective F := by
+set_option maxHeartbeats 400000 in
+lemma ker_rank_bound [IsMulCommutative A] {v : V}
+    (hm : ∀ w : V, finrank ℂ (LinearMap.range (atVec A w)) ≤
+      finrank ℂ (LinearMap.range (atVec A v))) (W : Submodule ℂ V)
+    (hc : IsCompl (LinearMap.range (atVec A v)) W) :
+    finrank ℂ (LinearMap.ker (atVec A v)) ≤
+      finrank ℂ W * (finrank ℂ (LinearMap.range (atVec A v)) - 1) := by
+  let b := Module.finBasis ℂ W
+  let f := fun i => atKer A v (b i : V)
+  let L : LinearMap.ker (atVec A v) →ₗ[ℂ] (∀ i, LinearMap.range (f i)) :=
+    LinearMap.pi fun i => (f i).rangeRestrict
+  have hi : Function.Injective L := by
     intro x y h
+    have he : (x.val : Module.End ℂ V).comp W.subtype =
+        (y.val : Module.End ℂ V).comp W.subtype := by
+      apply b.ext
+      intro i
+      exact congrArg Subtype.val (congrFun h i)
     apply Subtype.ext
-    funext p
-    exact congrArg Subtype.val (congrFun h p)
-  refine (LinearMap.finrank_le_finrank_of_injective hF).trans ?_
-  rw [Module.finrank_pi_fintype]
-  refine Finset.sum_le_sum fun p _ => mat_bound _ _ ?_
-  rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
-  exact congrFun (hW f hf g hg) p
-theorem root_eq (N k : ℕ) : root N k = Complex.exp (2 * Real.pi * Complex.I / N) ^ k := by
-  rw [root, ← Complex.exp_nat_mul]
+    apply Subtype.ext
+    apply LinearMap.ext
+    intro z
+    have hz : z ∈ LinearMap.range (atVec A v) ⊔ W := by
+      rw [hc.codisjoint.eq_top]
+      exact Submodule.mem_top
+    obtain ⟨u, hu, t, ht, rfl⟩ := Submodule.mem_sup.mp hz
+    rw [map_add, map_add]
+    have hx : (x.val : Module.End ℂ V) u = 0 := kills_orbit A x hu
+    have hy : (y.val : Module.End ℂ V) u = 0 := kills_orbit A y hu
+    rw [hx, hy, zero_add, zero_add]
+    exact DFunLike.congr_fun he ⟨t, ht⟩
+  have hd := LinearMap.finrank_le_finrank_of_injective hi
+  rw [Module.finrank_pi_fintype] at hd
+  refine hd.trans ?_
+  calc
+    _ ≤ ∑ _ : Fin (finrank ℂ W), (finrank ℂ (LinearMap.range (atVec A v)) - 1) := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hne : (b i : V) ≠ 0 := fun e => b.ne_zero i (Subtype.ext e)
+      have hi' := ker_rank_lt A hm hne
+      change finrank ℂ (LinearMap.range (atKer A v (b i : V))) ≤ _
+      omega
+    _ = _ := by simp
+
+lemma schur_arith (r s k n : ℕ) (h : k ≤ s * (r - 1)) (he : r + s = n) :
+    r + k ≤ n ^ 2 / 4 + 1 := by
+  subst n
+  cases r with
+  | zero =>
+    simp at h
+    omega
+  | succ t =>
+    rw [Nat.add_sub_cancel] at h
+    have ht : t + s * t ≤ (t + 1 + s) ^ 2 / 4 := by
+      rw [Nat.le_div_iff_mul_le (by omega : 0 < 4)]
+      zify
+      nlinarith [sq_nonneg ((t : ℤ) - (s : ℤ) - 1)]
+    omega
+
+lemma schur_bound [IsMulCommutative A] :
+    finrank ℂ A ≤ if finrank ℂ V = 0 then 0 else finrank ℂ V ^ 2 / 4 + 1 := by
+  split
+  next h =>
+    haveI : Subsingleton V := (Module.finrank_eq_zero_iff_of_free ℂ V).mp h
+    haveI : Subsingleton A := ⟨fun x y => Subtype.ext (LinearMap.ext fun _ =>
+      Subsingleton.elim _ _)⟩
+    exact (Module.finrank_eq_zero_of_subsingleton ℂ A).le
+  next =>
+    obtain ⟨v, hm⟩ := exists_max_vec A
+    obtain ⟨W, hc⟩ := (LinearMap.range (atVec A v)).exists_isCompl
+    rw [← (atVec A v).finrank_range_add_finrank_ker]
+    exact schur_arith _ _ _ _ (ker_rank_bound A hm W hc)
+      (Submodule.finrank_add_eq_of_isCompl hc)
+
+end Schur
+
+/-! The decomposition and the finite order operator in each component. -/
+
+abbrev Vec (n : ℕ) := Fin n → ℂ
+abbrev Sq (n : ℕ) := Matrix (Fin n) (Fin n) ℂ
+abbrev PermN (N : ℕ) := Equiv.Perm (Fin N)
+abbrev unitG {N : ℕ} (g : PermN N) : CS N := MonoidAlgebra.single g 1
+abbrev shift (N : ℕ) : CS N := unitG (finRotate N)
+
+set_option maxHeartbeats 400000 in
+lemma wedderburn (N : ℕ) :
+    ∃ (r : ℕ) (d : Fin r → ℕ), Nonempty (CS N ≃ₐ[ℂ] MatProd d) := by
+  haveI : FiniteDimensional ℂ (CS N) :=
+    Module.Finite.of_basis (MonoidAlgebra.basis (PermN N) ℂ)
+  haveI : NeZero (Nat.card (PermN N) : ℂ) :=
+    ⟨Nat.cast_ne_zero.mpr (by rw [Nat.card_eq_fintype_card]; exact Fintype.card_pos.ne')⟩
+  obtain ⟨r, d, _, e⟩ :=
+    IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed ℂ (CS N)
+  exact ⟨r, d, e⟩
+
+variable {N r : ℕ} {d : Fin r → ℕ}
+
+lemma unit_mul (g h : PermN N) : unitG g * unitG h = unitG (g * h) := by
+  simp only [unitG, MonoidAlgebra.single_mul_single, one_mul]
+
+lemma shift_pow (N j : ℕ) : shift N ^ j = unitG (finRotate N ^ j) := by
+  simp only [shift, unitG, MonoidAlgebra.single_pow, one_pow]
+
+open scoped Fin.NatCast in
+lemma shift_order (N : ℕ) [NeZero N] : shift N ^ N = 1 := by
+  have hp (i : Fin N) (j : ℕ) : (finRotate N ^ j) i = i + (j : Fin N) := by
+    induction j with
+    | zero => rw [pow_zero, Equiv.Perm.one_apply, Fin.natCast_zero, add_zero]
+    | succ j ih =>
+      rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, ih, Nat.cast_add_one, add_assoc]
+  have he : finRotate N ^ N = 1 := by
+    apply Equiv.ext
+    intro i
+    change (finRotate N ^ N) i = i
+    rw [hp, Fin.natCast_self, add_zero]
+  rw [shift_pow, he] <;> rfl
+
+lemma cent_iff (x : CS N) : x ∈ Cent N ↔ Commute (shift N) x := by
+  rw [Subalgebra.mem_centralizer_iff ℂ]
+  constructor
+  · exact fun h => h _ ⟨finRotate N, Subgroup.mem_zpowers _, rfl⟩
+  · rintro h _ ⟨g, hg, rfl⟩
+    obtain ⟨j, rfl⟩ := (Submonoid.mem_powers_iff _ _).mp (mem_powers_iff_mem_zpowers.mpr hg)
+    simpa only [shift_pow] using (h.pow_left j).eq
+
+def rep (φ : CS N ≃ₐ[ℂ] MatProd d) (i : Fin r) : CS N →ₐ[ℂ] Module.End ℂ (Vec (d i)) :=
+  Matrix.toLinAlgEquiv'.toAlgHom.comp
+    ((Pi.evalAlgHom ℂ (fun j => Sq (d j)) i).comp φ.toAlgHom)
+
+lemma rep_ext (φ : CS N ≃ₐ[ℂ] MatProd d) {x y : CS N}
+    (h : ∀ i, rep φ i x = rep φ i y) : x = y := by
+  apply φ.injective
+  funext i
+  exact (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin (d i))).injective (h i)
+
+lemma rep_surj (φ : CS N ≃ₐ[ℂ] MatProd d)
+    (T : ∀ i, Module.End ℂ (Vec (d i))) : ∃ x, ∀ i, rep φ i x = T i := by
+  obtain ⟨x, hx⟩ := φ.surjective (fun i => LinearMap.toMatrixAlgEquiv' (T i))
+  refine ⟨x, fun i => ?_⟩
+  change Matrix.toLinAlgEquiv' (φ x i) = T i
+  rw [hx]
+  exact Matrix.toLinAlgEquiv'_toMatrixAlgEquiv' _
+
+lemma root_pow (N k : ℕ) :
+    root N k = Complex.exp (2 * Real.pi * Complex.I / N) ^ k := by
+  rw [← Complex.exp_nat_mul]
+  unfold root
   congr 1
   ring
 
-theorem geom (N : ℕ) (w : ℂ) (h : w ^ N = 1) :
-    ∑ j ∈ Finset.range N, w ^ j = if w = 1 then (N : ℂ) else 0 := by
-  split_ifs with h1
-  · simp [h1]
-  · rw [geom_sum_eq h1, h, sub_self, zero_div]
+lemma root_mul (N j k : ℕ) : root N (j * k) = root N k ^ j := by
+  rw [root_pow, root_pow, pow_mul']
 
-section
-variable {N : ℕ} (hN : N ≠ 0) {V : Type} [AddCommGroup V] [Module ℂ V] (f : End ℂ V)
+lemma root_order (N k : ℕ) [NeZero N] : root N k ^ N = 1 := by
+  rw [root_pow, ← pow_mul, pow_mul', (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).pow_eq_one,
+    one_pow]
 
-noncomputable def pr (N : ℕ) (f : End ℂ V) (k : ℕ) : End ℂ V :=
-  (N : ℂ)⁻¹ • ∑ j ∈ Finset.range N, (root N (j * k))⁻¹ • f ^ j
+lemma root_inj (N : ℕ) [NeZero N] : Function.Injective (fun k : Fin N => root N k) := by
+  intro i j h
+  simp only [root_pow] at h
+  exact Fin.ext ((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).pow_inj i.isLt j.isLt h)
 
-include hN in
-theorem root_pow (k : ℕ) : root N k ^ N = 1 := by
-  rw [root_eq, ← pow_mul, mul_comm k N, pow_mul, (Complex.isPrimitiveRoot_exp N hN).pow_eq_one, one_pow]
+section Periodic
 
-theorem root_ne (k : ℕ) : root N k ≠ 0 := Complex.exp_ne_zero _
+variable {V : Type} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+variable [NeZero N] {T : Module.End ℂ V}
 
-theorem root_mul (j k : ℕ) : root N (j * k) = root N k ^ j := by
-  rw [root_eq, root_eq, ← pow_mul, mul_comm j k]
+set_option maxHeartbeats 400000 in
+lemma periodic_internal (hT : T ^ N = 1) :
+    DirectSum.IsInternal (fun k : Fin N => T.eigenspace (root N k)) := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have hs : T.IsSemisimple := by
+    apply Module.End.isSemisimple_of_squarefree_aeval_eq_zero
+      (Polynomial.separable_X_pow_sub_C (1 : ℂ) hN one_ne_zero).squarefree
+    rw [map_sub, Polynomial.aeval_X_pow, Polynomial.aeval_C, map_one, hT, sub_self]
+  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+  · exact T.eigenspaces_iSupIndep.comp (root_inj N)
+  apply top_unique
+  rw [← hs.iSup_eigenspace_eq_top]
+  apply iSup_le
+  intro z
+  by_cases hz : T.eigenspace z = ⊥
+  · rw [hz]
+    exact bot_le
+  obtain ⟨v, hv⟩ := (Module.End.hasEigenvalue_iff.mpr hz).exists_hasEigenvector
+  have he : z ^ N = 1 := by
+    apply smul_left_injective ℂ hv.2
+    change z ^ N • v = (1 : ℂ) • v
+    rw [← hv.pow_apply N, hT, Module.End.one_apply, one_smul]
+  obtain ⟨j, hj, rfl⟩ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).eq_pow_of_pow_eq_one he
+  have h := le_iSup (fun k : Fin N => T.eigenspace (root N k)) (⟨j, hj⟩ : Fin N)
+  simpa only [root_pow] using h
 
-include hN in
-theorem root_inj {k l : ℕ} (hk : k < N) (hl : l < N) (h : root N k = root N l) : k = l := by
-  rw [root_eq, root_eq] at h
-  exact (Complex.isPrimitiveRoot_exp N hN).pow_inj hk hl h
-
-include hN in
-theorem f_pr (hf : f ^ N = 1) (k : ℕ) : f * pr N f k = root N k • pr N f k := by
-  have h0 := root_ne (N := N) k
-  have e : pr N f k = (N : ℂ)⁻¹ • ∑ j ∈ Finset.range N, ((root N k)⁻¹ • f) ^ j := by
-    unfold pr
-    congr 1
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [smul_pow, root_mul, inv_pow]
-  have h1 := mul_geom_sum ((root N k)⁻¹ • f) N
-  rw [smul_pow, hf, inv_pow, root_pow hN, inv_one, one_smul, sub_self, sub_mul, one_mul,
-    sub_eq_zero] at h1
-  have h2 : ∀ g : End ℂ V, f * g = root N k • ((root N k)⁻¹ • f * g) := by
-    intro g
-    rw [smul_mul_assoc, smul_smul, mul_inv_cancel₀ h0, one_smul]
-  rw [e, h2, mul_smul_comm, h1]
-
-theorem pr_f (k : ℕ) : pr N f k * f = f * pr N f k := by
-  unfold pr
-  rw [smul_mul_assoc, mul_smul_comm, Finset.sum_mul, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [smul_mul_assoc, mul_smul_comm, ← pow_succ, ← pow_succ']
-
-include hN in
-theorem pr_mem (hf : f ^ N = 1) (k : ℕ) (v : V) : pr N f k v ∈ End.eigenspace f (root N k) := by
-  rw [End.mem_eigenspace_iff]
-  exact LinearMap.congr_fun (f_pr hN f hf k) v
-
-include hN in
-theorem pr_apply {k l : ℕ} (hk : k < N) (hl : l < N) {v : V}
-    (hv : v ∈ End.eigenspace f (root N l)) : pr N f k v = if k = l then v else 0 := by
-  rw [End.mem_eigenspace_iff] at hv
-  have hj : ∀ j : ℕ, (f ^ j) v = root N l ^ j • v := by
-    intro j
-    induction j with
-    | zero => simp
-    | succ j ih => rw [pow_succ', Module.End.mul_apply, ih, map_smul, hv, smul_smul, pow_succ]
-  have h1 : pr N f k v = ((N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, ((root N k)⁻¹ * root N l) ^ j) • v := by
-    unfold pr
-    rw [LinearMap.smul_apply, LinearMap.sum_apply, mul_smul, Finset.sum_smul]
-    congr 1
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [LinearMap.smul_apply, hj, smul_smul, mul_pow, root_mul, inv_pow]
-  rw [h1, geom _ _ (by rw [mul_pow, inv_pow, root_pow hN, root_pow hN]; simp)]
-  have hN' : (N : ℂ) ≠ 0 := by exact_mod_cast hN
-  by_cases h : k = l
-  · subst h
-    rw [inv_mul_cancel₀ (root_ne k), if_pos rfl, if_pos rfl, inv_mul_cancel₀ hN', one_smul]
-  · rw [if_neg h, if_neg, mul_zero, zero_smul]
-    intro h2
-    apply h
-    apply root_inj hN hk hl
-    rw [inv_mul_eq_one₀ (root_ne k)] at h2
-    exact h2
-
-include hN in
-theorem pr_sum : ∑ k : Fin N, pr N f k = 1 := by
-  have hN' : (N : ℂ) ≠ 0 := by exact_mod_cast hN
-  unfold pr
-  rw [← Finset.smul_sum, Finset.sum_comm]
-  have h1 : ∀ j ∈ Finset.range N, ∑ k : Fin N, (root N (j * k))⁻¹ • f ^ j =
-      if j = 0 then (N : ℂ) • (1 : End ℂ V) else 0 := by
-    intro j hj
-    rw [← Finset.sum_smul, Fin.sum_univ_eq_sum_range (fun k => (root N (j * k))⁻¹) N]
-    have : ∀ k ∈ Finset.range N, (root N (j * k))⁻¹ = ((root N j)⁻¹) ^ k := by
-      intro k _
-      rw [mul_comm, root_mul, inv_pow]
-    rw [Finset.sum_congr rfl this, geom _ _ (by rw [inv_pow, root_pow hN, inv_one])]
-    by_cases h : j = 0
-    · subst h
-      have : root N 0 = 1 := by simp [root]
-      simp [this]
-    · rw [if_neg h, if_neg, zero_smul]
-      intro h2
-      apply h
-      apply root_inj hN (Finset.mem_range.1 hj) (Nat.pos_of_ne_zero hN)
-      rw [inv_eq_one] at h2
-      rw [h2]
-      simp [root]
-  rw [Finset.sum_congr rfl h1, Finset.sum_ite_eq' (Finset.range N) 0,
-    if_pos (Finset.mem_range.2 (Nat.pos_of_ne_zero hN)), smul_smul, inv_mul_cancel₀ hN', one_smul]
-
-include hN in
-theorem finrank_eig [FiniteDimensional ℂ V] (hf : f ^ N = 1) {k : ℕ} (hk : k < N) :
-    (finrank ℂ (End.eigenspace f (root N k)) : ℂ) = LinearMap.trace ℂ V (pr N f k) := by
-  have h : LinearMap.IsProj (End.eigenspace f (root N k)) (pr N f k) :=
-    ⟨pr_mem hN f hf k, fun v hv => by rw [pr_apply hN f hk hk hv, if_pos rfl]⟩
-  exact h.trace.symm
-end
-
-theorem sigma_pow (N : ℕ) : finRotate N ^ N = 1 := by
-  rcases Nat.lt_or_ge N 2 with h | h
-  · interval_cases N
-    · rfl
-    · exact Subsingleton.elim _ _
-  · have h1 := (isCycle_finRotate_of_le h).orderOf
-    rw [support_finRotate_of_le h, Finset.card_univ, Fintype.card_fin] at h1
-    have h2 := pow_orderOf_eq_one (finRotate N)
-    rwa [h1] at h2
-
-noncomputable abbrev s (N : ℕ) : CS N := MonoidAlgebra.single (finRotate N) 1
-
-theorem s_pow (N j : ℕ) : s N ^ j = MonoidAlgebra.single (finRotate N ^ j) 1 := by
-  rw [MonoidAlgebra.single_pow, one_pow]
-
-theorem mem_cent {N : ℕ} (x : CS N) : (∀ h ∈ H N, h * x = x * h) ↔ s N * x = x * s N := by
+set_option maxHeartbeats 400000 in
+lemma average_proj (hT : T ^ N = 1) {z : ℂ} (hz : z ^ N = 1) (hne : z ≠ 0) :
+    LinearMap.IsProj (T.eigenspace z)
+      ((1 / (N : ℂ)) • ∑ j ∈ Finset.range N, (z⁻¹ • T) ^ j) := by
+  let S := z⁻¹ • T
+  have hs : S ^ N = 1 := by
+    unfold S
+    rw [smul_pow, inv_pow, hz, inv_one, one_smul, hT]
+  let P := ∑ j ∈ Finset.range N, S ^ j
+  have he : S * P = P := by
+    have h : (S - 1) * P = 0 := by
+      unfold P
+      rw [mul_geom_sum, hs, sub_self]
+    rwa [sub_mul, one_mul, sub_eq_zero] at h
   constructor
-  · intro h
-    exact h _ ⟨_, Subgroup.mem_zpowers _, rfl⟩
-  · rintro h _ ⟨g, hg, rfl⟩
-    have hg' := (mem_powers_iff_mem_zpowers (x := finRotate N) (y := g)).2 hg
-    obtain ⟨j, rfl⟩ := hg'
-    have : Commute (s N) x := h
-    have := (this.pow_left j).eq
-    rwa [s_pow] at this
+  · intro x
+    apply Module.End.mem_eigenspace_iff.mpr
+    change T ((1 / (N : ℂ)) • P x) = z • ((1 / (N : ℂ)) • P x)
+    have h : z⁻¹ • T (P x) = P x := DFunLike.congr_fun he x
+    have h' : T (P x) = z • P x :=
+      (smul_inv_smul₀ hne (T (P x))).symm.trans (congrArg (z • ·) h)
+    rw [map_smul, h', smul_comm z]
+  · intro x hx
+    have hx' : S x = x := by
+      change z⁻¹ • T x = x
+      rw [Module.End.mem_eigenspace_iff.mp hx, inv_smul_smul₀ hne]
+    have hp (j : ℕ) : (S ^ j) x = x := by
+      induction j with
+      | zero => rw [pow_zero, Module.End.one_apply]
+      | succ j ih => rw [pow_succ', Module.End.mul_apply, ih, hx']
+    change ((1 / (N : ℂ)) • P) x = x
+    rw [LinearMap.smul_apply]
+    simp only [P, LinearMap.sum_apply, hp, Finset.sum_const, Finset.card_range, one_div]
+    have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+    rw [← Nat.cast_smul_eq_nsmul ℂ, inv_smul_smul₀ hN]
 
-section
-variable {N r : ℕ} (hN : N ≠ 0) {d : Fin r → ℕ} (φ : CS N ≃ₐ[ℂ] MatProd d)
+lemma periodic_trace (hT : T ^ N = 1) (k : ℕ) :
+    (finrank ℂ (T.eigenspace (root N k)) : ℂ) =
+      (1 / N : ℂ) * ∑ j ∈ Finset.range N, (root N (j * k))⁻¹ * LinearMap.trace ℂ V (T ^ j) := by
+  have hn : root N k ≠ 0 := Complex.exp_ne_zero _
+  rw [← (average_proj hT (root_order N k) hn).trace, map_smul, map_sum]
+  simp only [smul_pow, map_smul, smul_eq_mul, root_mul, inv_pow]
 
-noncomputable def rep (i : Fin r) : CS N →ₐ[ℂ] End ℂ (Fin (d i) → ℂ) :=
-  ((Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin (d i))).toAlgHom.comp
-    (Pi.evalAlgHom ℂ (fun i => Matrix (Fin (d i)) (Fin (d i)) ℂ) i)).comp φ.toAlgHom
+end Periodic
 
-theorem rep_apply (i : Fin r) (x : CS N) (v : Fin (d i) → ℂ) : rep φ i x v = (φ x i).mulVec v := rfl
+abbrev Bases (φ : CS N ≃ₐ[ℂ] MatProd d) :=
+  ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p)
 
-theorem rep_lin (i : Fin r) (x : CS N) : rep φ i x = Matrix.toLin' (φ x i) := rfl
+section Blocks
 
-theorem rep_pow (i : Fin r) : rep φ i (s N) ^ N = 1 := by
-  rw [← map_pow, s_pow, sigma_pow]
-  exact map_one _
+variable (φ : CS N ≃ₐ[ℂ] MatProd d)
 
-theorem eig_eq (p : Fin r × Fin N) : eig φ p = End.eigenspace (rep φ p.1 (s N)) (root N p.2) := rfl
+lemma multiplicity [NeZero N] (p : Fin r × Fin N) :
+    (mult φ p : ℂ) = (1 / N : ℂ) * ∑ j ∈ Finset.range N,
+      (root N (j * p.2))⁻¹ * (φ (MonoidAlgebra.single (finRotate N ^ j) 1) p.1).trace := by
+  have hp : rep φ p.1 (shift N) ^ N = 1 := by rw [← map_pow, shift_order, map_one]
+  refine (periodic_trace hp p.2.val).trans ?_
+  apply congrArg ((1 / (N : ℂ)) * ·)
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [← map_pow, shift_pow]
+  exact congrArg ((root N (j * p.2))⁻¹ * ·)
+    (Matrix.trace_toLin'_eq (φ (unitG (finRotate N ^ j)) p.1))
 
-include hN in
-theorem mult_eq (p : Fin r × Fin N) : (mult φ p : ℂ) = (1 / N : ℂ) * ∑ j ∈ Finset.range N,
-        (root N (j * p.2))⁻¹ * (φ (MonoidAlgebra.single (finRotate N ^ j) 1) p.1).trace := by
-  unfold mult
-  rw [eig_eq, finrank_eig hN _ (rep_pow φ p.1) p.2.2]
-  unfold pr
-  rw [map_smul, map_sum, one_div, smul_eq_mul]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_smul, smul_eq_mul, ← map_pow, s_pow, rep_lin, LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ _),
-    LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
+lemma eig_internal [NeZero N] (i : Fin r) :
+    DirectSum.IsInternal (M := Vec (d i)) (S := Submodule ℂ (Vec (d i)))
+      (fun k : Fin N => eig φ (i, k)) := by
+  have hp : rep φ i (shift N) ^ N = 1 := by rw [← map_pow, shift_order, map_one]
+  exact periodic_internal (N := N) (T := rep φ i (shift N)) hp
 
-theorem rep_mem (x : Cent N) (p : Fin r × Fin N) : ∀ v ∈ eig φ p, rep φ p.1 x v ∈ eig φ p := by
-  intro v hv
-  rw [eig_eq, End.mem_eigenspace_iff] at hv ⊢
-  have h := (mem_cent (x : CS N)).1 (Subalgebra.mem_centralizer_iff ℂ |>.1 x.2)
-  have h := LinearMap.congr_fun (congrArg (rep φ p.1) h) v
-  rw [map_mul, map_mul, Module.End.mul_apply, Module.End.mul_apply, hv, map_smul] at h
-  exact h
+def allBasis (b : Bases φ) [NeZero N] (i : Fin r) :
+    Module.Basis (Σ k : Fin N, Fin (mult φ (i, k))) ℂ (Vec (d i)) :=
+  (eig_internal φ i).collectedBasis (α := fun k => Fin (mult φ (i, k))) (fun k => b (i, k))
 
-noncomputable def res (p : Fin r × Fin N) : Cent N →ₐ[ℂ] End ℂ (eig φ p) :=
-  AlgHom.ofLinearMap
-    { toFun := fun x => (rep φ p.1 x).restrict (rep_mem φ x p)
-      map_add' := fun x y => by ext v; simp
-      map_smul' := fun c y => by ext v; simp }
-    (by ext v; simp)
-    (by intro x y; ext v; simp)
+variable (b : Bases φ)
 
-theorem res_apply (p : Fin r × Fin N) (x : Cent N) (v : eig φ p) :
-    (res φ p x v : Fin (d p.1) → ℂ) = rep φ p.1 x v := rfl
+lemma allBasis_apply [NeZero N] (i : Fin r) (k : Fin N) (j : Fin (mult φ (i, k))) :
+    allBasis φ b i ⟨k, j⟩ = (b (i, k) j : Vec (d i)) := by
+  exact congrFun ((eig_internal φ i).collectedBasis_coe
+    (α := fun k => Fin (mult φ (i, k))) (fun k => b (i, k))) ⟨k, j⟩
 
-noncomputable def Phi (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p)) :
-    Cent N →ₐ[ℂ] MatProd (mult φ) :=
-  AlgHom.pi fun p => (LinearMap.toMatrixAlgEquiv (b p)).toAlgHom.comp (res φ p)
+lemma sum_mult [NeZero N] : ∑ p, mult φ p = ∑ i, d i := by
+  let c : Bases φ := fun p => Module.finBasis ℂ (eig φ p)
+  rw [Fintype.sum_prod_type]
+  apply Finset.sum_congr rfl
+  intro i _
+  have h := Module.finrank_eq_card_basis (allBasis φ c i)
+  simp only [Vec, Module.finrank_pi, Fintype.card_fin, Fintype.card_sigma] at h
+  exact h.symm
 
-theorem Phi_apply (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p)) (x : Cent N)
-    (p : Fin r × Fin N) : Phi φ b x p = LinearMap.toMatrixAlgEquiv (b p) (res φ p x) := rfl
+lemma on_eig (p : Fin r × Fin N) (v : eig φ p) :
+    rep φ p.1 (shift N) v = root N p.2 • (v : Vec (d p.1)) := by
+  apply Module.End.mem_eigenspace_iff.mp
+  exact v.property
 
-include hN in
-theorem ext_eig (i : Fin r) (g h : End ℂ (Fin (d i) → ℂ))
-    (H : ∀ k : Fin N, ∀ v ∈ eig φ (i, k), g v = h v) : g = h := by
-  have e := pr_sum hN (rep φ i (s N))
-  rw [← mul_one g, ← mul_one h, ← e, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  refine LinearMap.ext fun v => ?_
-  exact H k _ (pr_mem hN _ (rep_pow φ i) k v)
+lemma preserves (p : Fin r × Fin N) (x : Cent N) :
+    ∀ u ∈ eig φ p, rep φ p.1 x u ∈ eig φ p := by
+  have h := (cent_iff _).mp x.property
+  have hc : Commute (rep φ p.1 (shift N)) (rep φ p.1 x) := h.map (rep φ p.1)
+  exact Module.End.mapsTo_genEigenspace_of_comm hc (root N p.2) 1
 
-include hN in
-theorem Phi_inj (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p)) :
-    Function.Injective (Phi φ b) := by
+set_option maxHeartbeats 400000 in
+def restricted (p : Fin r × Fin N) : Cent N →ₐ[ℂ] Module.End ℂ (eig φ p) where
+  toFun x := (rep φ p.1 x).restrict (preserves φ p x)
+  map_zero' := by
+    apply LinearMap.ext
+    intro v
+    apply Subtype.ext
+    change rep φ p.1 0 v = 0
+    rw [map_zero, LinearMap.zero_apply]
+  map_add' x y := by
+    apply LinearMap.ext
+    intro v
+    apply Subtype.ext
+    change rep φ p.1 (x.val + y.val) v = rep φ p.1 x v + rep φ p.1 y v
+    rw [map_add, LinearMap.add_apply]
+  map_one' := by
+    apply LinearMap.ext
+    intro v
+    apply Subtype.ext
+    change rep φ p.1 1 v = v.val
+    rw [map_one, Module.End.one_apply]
+  map_mul' x y := by
+    apply LinearMap.ext
+    intro v
+    apply Subtype.ext
+    change rep φ p.1 (x.val * y.val) v = rep φ p.1 x (rep φ p.1 y v)
+    rw [map_mul, Module.End.mul_apply]
+  commutes' z := by
+    apply LinearMap.ext
+    intro v
+    apply Subtype.ext
+    change rep φ p.1 (algebraMap ℂ (CS N) z) v = z • v.val
+    rw [AlgHom.commutes, Module.algebraMap_end_apply]
+
+def blockMap : Cent N →ₐ[ℂ] MatProd (mult φ) :=
+  AlgHom.pi fun p => (LinearMap.toMatrixAlgEquiv (b p)).toAlgHom.comp (restricted φ p)
+
+lemma blockMap_inj [NeZero N] : Function.Injective (blockMap φ b) := by
   intro x y h
   apply Subtype.ext
-  apply φ.injective
-  funext i
-  apply (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin (d i))).injective
-  change rep φ i x = rep φ i y
-  apply ext_eig hN φ
-  intro k v hv
-  have h1 := (LinearMap.toMatrixAlgEquiv (b (i, k))).injective (congrFun h (i, k))
-  exact congrArg Subtype.val (LinearMap.congr_fun h1 ⟨v, hv⟩)
+  apply rep_ext φ
+  intro i
+  apply (allBasis φ b i).ext
+  rintro ⟨k, j⟩
+  rw [allBasis_apply φ b i k j]
+  have he : restricted φ (i, k) x = restricted φ (i, k) y :=
+    (LinearMap.toMatrixAlgEquiv (b (i, k))).injective (congrFun h (i, k))
+  have hv := congrArg Subtype.val (DFunLike.congr_fun he (b (i, k) j))
+  exact hv
 
-include hN in
-theorem Phi_surj (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p)) :
-    Function.Surjective (Phi φ b) := by
+lemma assemble [NeZero N] (T : ∀ p, Module.End ℂ (eig φ p)) :
+    ∃ x : CS N, ∀ (p : Fin r × Fin N) (j : Fin (mult φ p)),
+      rep φ p.1 x (b p j) = (T p (b p j) : Vec (d p.1)) := by
+  let f (i : Fin r) (a : Σ k : Fin N, Fin (mult φ (i, k))) : Vec (d i) :=
+    (T (i, a.1) (b (i, a.1) a.2) : Vec (d i))
+  let F (i : Fin r) : Module.End ℂ (Vec (d i)) := (allBasis φ b i).constr ℂ (f i)
+  obtain ⟨x, hx⟩ := rep_surj φ F
+  refine ⟨x, ?_⟩
+  rintro ⟨i, k⟩ j
+  change rep φ i x (b (i, k) j) = (T (i, k) (b (i, k) j) : Vec (d i))
+  rw [hx i, ← allBasis_apply φ b i k j]
+  exact (allBasis φ b i).constr_basis ℂ (f i) ⟨k, j⟩
+
+lemma assembled_mem [NeZero N] (T : ∀ p, Module.End ℂ (eig φ p)) (x : CS N)
+    (hx : ∀ (p : Fin r × Fin N) (j : Fin (mult φ p)),
+      rep φ p.1 x (b p j) = (T p (b p j) : Vec (d p.1))) : x ∈ Cent N := by
+  apply (cent_iff _).mpr
+  show shift N * x = x * shift N
+  apply rep_ext φ
+  intro i
+  rw [map_mul, map_mul]
+  apply (allBasis φ b i).ext
+  rintro ⟨k, j⟩
+  rw [allBasis_apply φ b i k j, Module.End.mul_apply, Module.End.mul_apply, hx (i, k) j,
+    on_eig φ (i, k) (T (i, k) (b (i, k) j)), on_eig φ (i, k) (b (i, k) j),
+    map_smul, hx (i, k) j]
+
+lemma blockMap_surj [NeZero N] : Function.Surjective (blockMap φ b) := by
   intro M
-  let g : ∀ p : Fin r × Fin N, End ℂ (eig φ p) := fun p => (LinearMap.toMatrixAlgEquiv (b p)).symm (M p)
-  let A : ∀ i, End ℂ (Fin (d i) → ℂ) := fun i => ∑ k : Fin N, (eig φ (i, k)).subtype ∘ₗ g (i, k) ∘ₗ
-    (pr N (rep φ i (s N)) k).codRestrict (eig φ (i, k)) (pr_mem hN _ (rep_pow φ i) k)
-  have hA : ∀ i, ∀ l : Fin N, ∀ v (hv : v ∈ eig φ (i, l)), A i v = g (i, l) ⟨v, hv⟩ := by
-    intro i l v hv
-    simp only [A, LinearMap.sum_apply, LinearMap.comp_apply]
-    rw [Finset.sum_eq_single l]
-    · have : (pr N (rep φ i (s N)) l).codRestrict (eig φ (i, l)) (pr_mem hN _ (rep_pow φ i) l) v = ⟨v, hv⟩ := by
-        apply Subtype.ext
-        exact (pr_apply hN _ l.2 l.2 hv).trans (if_pos rfl)
-      rw [this]
-      rfl
-    · intro k _ hk
-      have : (pr N (rep φ i (s N)) k).codRestrict (eig φ (i, k)) (pr_mem hN _ (rep_pow φ i) k) v = 0 := by
-        apply Subtype.ext
-        exact (pr_apply hN _ k.2 l.2 hv).trans (if_neg fun h => hk (Fin.ext h))
-      rw [this, map_zero, map_zero]
-    · simp
-  let y : CS N := φ.symm fun i => (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin (d i))).symm (A i)
-  have hy : ∀ i, rep φ i y = A i := by
-    intro i
-    change Matrix.toLinAlgEquiv' (φ y i) = A i
-    simp only [y, AlgEquiv.apply_symm_apply]
-  have hyc : y ∈ Cent N := by
-    refine (Subalgebra.mem_centralizer_iff ℂ).2 ((mem_cent y).2 ?_)
-    apply φ.injective
-    funext i
-    apply (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin (d i))).injective
-    change rep φ i (s N * y) = rep φ i (y * s N)
-    rw [map_mul, map_mul, hy]
-    apply ext_eig hN φ
-    intro k v hv
-    have h1 : rep φ i (s N) v = root N k • v := End.mem_eigenspace_iff.1 hv
-    rw [Module.End.mul_apply, Module.End.mul_apply, h1, map_smul, hA i k v hv]
-    exact End.mem_eigenspace_iff.1 (g (i, k) ⟨v, hv⟩).2
-  refine ⟨⟨y, hyc⟩, ?_⟩
+  let T := fun p => (LinearMap.toMatrixAlgEquiv (b p)).symm (M p)
+  obtain ⟨x, hx⟩ := assemble φ b T
+  let y : Cent N := ⟨x, assembled_mem φ b T x hx⟩
+  refine ⟨y, ?_⟩
   funext p
-  rw [Phi_apply, ← AlgEquiv.eq_symm_apply]
-  refine LinearMap.ext fun v => ?_
-  apply Subtype.ext
-  rw [res_apply, hy]
-  exact hA p.1 p.2 v.1 v.2
+  have he : restricted φ p y = T p := by
+    apply (b p).ext
+    exact fun j => Subtype.ext (hx p j)
+  change LinearMap.toMatrixAlgEquiv (b p) (restricted φ p y) = M p
+  rw [he]
+  exact (LinearMap.toMatrixAlgEquiv (b p)).apply_symm_apply _
 
-noncomputable def Psi (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p)) :
-    Cent N ≃ₐ[ℂ] MatProd (mult φ) :=
-  AlgEquiv.ofBijective (Phi φ b) ⟨Phi_inj hN φ b, Phi_surj hN φ b⟩
+set_option maxHeartbeats 400000 in
+lemma action_exists [NeZero N] :
+    ∃ Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ), IsAction φ b Ψ := by
+  refine ⟨AlgEquiv.ofBijective (blockMap φ b) ⟨blockMap_inj φ b, blockMap_surj φ b⟩, ?_⟩
+  intro x p j
+  let T := restricted φ p x
+  change (T (b p j) : Vec (d p.1)) =
+    ∑ i, LinearMap.toMatrixAlgEquiv (b p) T i j • (b p i : Vec (d p.1))
+  have h := congrArg (eig φ p).subtype ((b p).sum_repr (T (b p j)))
+  rw [map_sum] at h
+  simp only [map_smul] at h
+  simp only [LinearMap.toMatrixAlgEquiv_apply]
+  exact h.symm
 
-theorem Psi_spec (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p))
-    (x : Cent N) (p : Fin r × Fin N) (j : Fin (mult φ p)) :
-    (φ (x : CS N) p.1).mulVec (b p j : Fin (d p.1) → ℂ) =
-      ∑ i, Psi hN φ b x p i j • (b p i : Fin (d p.1) → ℂ) := by
-  change rep φ p.1 x (b p j) = ∑ i, LinearMap.toMatrixAlgEquiv (b p) (res φ p x) i j • (b p i : Fin (d p.1) → ℂ)
-  rw [← res_apply]
-  conv_lhs => rw [← (b p).sum_repr (res φ p x (b p j))]
-  rw [Submodule.coe_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [LinearMap.toMatrixAlgEquiv_apply]
-  rfl
-end
+end Blocks
 
-theorem wedder (N : ℕ) : ∃ (r : ℕ) (d : Fin r → ℕ), Nonempty (CS N ≃ₐ[ℂ] MatProd d) := by
-  have : NeZero (Nat.card (Equiv.Perm (Fin N)) : ℂ) :=
-    ⟨by exact_mod_cast (Nat.card_pos (α := Equiv.Perm (Fin N))).ne'⟩
-  obtain ⟨r, d, _, h⟩ := IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed ℂ (CS N)
-  exact ⟨r, d, h⟩
+/-! Averaging and the adjoint. -/
 
-theorem mem_cent' {N : ℕ} {x : CS N} : x ∈ Cent N ↔ ∀ h ∈ H N, h * x = x * h :=
-  Subalgebra.mem_centralizer_iff ℂ
+section Averaging
 
-section
-variable {N : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] {m : ι → ℕ} (Ψ : Cent N ≃ₐ[ℂ] MatProd m)
+open scoped ComplexOrder
 
-noncomputable def cfam (i : Idx m) : CS N := (Ψ.symm (fam m i) : CS N)
+variable (φ : CS N ≃ₐ[ℂ] MatProd d) (i : Fin r)
 
-theorem cfam_range : Set.range (cfam Ψ) = maxSet Ψ := by
-  unfold maxSet
-  rw [← range_fam, ← Set.range_comp]
-  rfl
+lemma form_eq (u v : Vec (d i)) :
+    form φ i u v = ∑ g : PermN N, star (rep φ i (unitG g) u) ⬝ᵥ rep φ i (unitG g) v := rfl
 
-theorem cfam_li : LinearIndependent ℂ (cfam Ψ) := by
-  have h1 := (fam_li m).map' Ψ.symm.toLinearMap (LinearMap.ker_eq_bot.2 Ψ.symm.injective)
-  exact h1.map' (Cent N).toSubmodule.subtype (Submodule.ker_subtype _)
+lemma form_star (u v : Vec (d i)) : star (form φ i u v) = form φ i v u := by
+  rw [form_eq, form_eq, star_sum]
+  apply Finset.sum_congr rfl
+  intro g _
+  exact (Matrix.star_dotProduct _ _).symm
 
-theorem cfam_comm (i j : Idx m) : cfam Ψ i * cfam Ψ j = cfam Ψ j * cfam Ψ i := by
-  have := congrArg (fun y => (Ψ.symm y : CS N)) (fam_comm m i j)
-  simpa [cfam] using this
+def pairWith (u : Vec (d i)) : Vec (d i) →ₗ[ℂ] ℂ where
+  toFun := form φ i u
+  map_add' v w := by simp only [form_eq, map_add, dotProduct_add, Finset.sum_add_distrib]
+  map_smul' z v := by
+    simp only [form_eq, map_smul, dotProduct_smul, Finset.smul_sum, RingHom.id_apply]
 
-theorem cfam_mem (i : Idx m) : ∀ h ∈ H N, h * cfam Ψ i = cfam Ψ i * h :=
-  mem_cent'.1 (Ψ.symm (fam m i)).2
+lemma form_smul (u v : Vec (d i)) (z : ℂ) :
+    form φ i u (z • v) = z * form φ i u v := (pairWith φ i u).map_smul z v
 
-theorem cfam_ncard : (maxSet Ψ).ncard = schurSum m := by
-  rw [← cfam_range, ← card_idx, ← Set.image_univ,
-    Set.ncard_image_of_injective _ (cfam_li Ψ).injective, Set.ncard_univ, Nat.card_eq_fintype_card]
+lemma form_smul_left (u v : Vec (d i)) (z : ℂ) :
+    form φ i (z • u) v = star z * form φ i u v := by
+  rw [← form_star, form_smul, star_mul, form_star, mul_comm]
 
-include Ψ in
-theorem greatest : IsGreatest {c : ℕ | ∃ v : Fin c → CS N, LinearIndependent ℂ v ∧
-        (∀ i j, v i * v j = v j * v i) ∧ ∀ i, ∀ h ∈ H N, h * v i = v i * h} (schurSum m) := by
-  constructor
-  · let e : Fin (schurSum m) ≃ Idx m := (finCongr (card_idx m).symm).trans (Fintype.equivFin _).symm
-    exact ⟨cfam Ψ ∘ e, (cfam_li Ψ).comp _ e.injective, fun i j => cfam_comm Ψ _ _, fun i => cfam_mem Ψ _⟩
-  · rintro c ⟨v, hv, hc, hm⟩
-    let w : Fin c → Cent N := fun i => ⟨v i, mem_cent'.2 (hm i)⟩
-    have hw : LinearIndependent ℂ w := LinearIndependent.of_comp (Cent N).toSubmodule.subtype hv
-    have hu := hw.map' Ψ.toLinearMap (LinearMap.ker_eq_bot.2 Ψ.injective)
-    have hcomm : ∀ i j, Ψ (w i) * Ψ (w j) = Ψ (w j) * Ψ (w i) := by
-      intro i j
-      rw [← map_mul, ← map_mul]
-      exact congrArg Ψ (Subtype.ext (hc i j))
-    have h1 := finrank_span_eq_card hu
-    rw [Fintype.card_fin] at h1
-    rw [← h1]
-    apply prod_bound
-    intro f hf g hg
-    have h2 : ∀ i, ∀ g ∈ Submodule.span ℂ (Set.range (Ψ.toLinearMap ∘ w)), Ψ (w i) * g = g * Ψ (w i) := by
-      intro i g hg
-      induction hg using Submodule.span_induction with
-      | mem x hx => obtain ⟨j, rfl⟩ := hx; exact hcomm i j
-      | zero => rw [mul_zero, zero_mul]
-      | add x y _ _ hx hy => rw [mul_add, add_mul, hx, hy]
-      | smul a x _ hx => rw [mul_smul_comm, smul_mul_assoc, hx]
-    induction hf using Submodule.span_induction with
-    | mem x hx => obtain ⟨j, rfl⟩ := hx; exact h2 j g hg
-    | zero => rw [mul_zero, zero_mul]
-    | add x y _ _ hx hy => rw [mul_add, add_mul, hx, hy]
-    | smul a x _ hx => rw [mul_smul_comm, smul_mul_assoc, hx]
-end
+lemma form_sum {α : Type} [Fintype α] (u : Vec (d i)) (v : α → Vec (d i)) :
+    form φ i u (∑ a, v a) = ∑ a, form φ i u (v a) :=
+  map_sum (pairWith φ i u) v Finset.univ
 
-theorem finrank_le_sum {r : ℕ} {U : Type} [AddCommGroup U] [Module ℂ U]
-    {V : Fin r → Type} [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
-    [∀ i, FiniteDimensional ℂ (V i)] (P : ∀ i, U →ₗ[ℂ] V i)
-    (hP : ∀ x y, (∀ i, P i x = P i y) → x = y) (W : Submodule ℂ U) :
-    finrank ℂ W ≤ ∑ i, finrank ℂ (W.map (P i)) := by
-  let F : W →ₗ[ℂ] (∀ i, W.map (P i)) := LinearMap.pi fun i => (P i).submoduleMap W
-  have hF : Function.Injective F := by
-    intro x y h
-    apply Subtype.ext
-    exact hP _ _ fun i => congrArg Subtype.val (congrFun h i)
-  refine (LinearMap.finrank_le_finrank_of_injective hF).trans ?_
-  rw [Module.finrank_pi_fintype]
+lemma form_sum_left {α : Type} [Fintype α] (u : α → Vec (d i)) (v : Vec (d i)) :
+    form φ i (∑ a, u a) v = ∑ a, form φ i (u a) v := by
+  rw [← form_star, form_sum, star_sum]
+  simp only [form_star]
 
-theorem diag_bound {V : Type} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    (c : InnerProductSpace.Core ℂ V) {n : ℕ} (T : Fin n → End ℂ V)
-    (hs : ∀ i u v, c.inner (T i u) v = c.inner u (T i v))
-    (hc : ∀ i j, T i * T j = T j * T i) :
-    finrank ℂ (Submodule.span ℂ (Set.range T)) ≤ finrank ℂ V := by
-  classical
-  let _ : NormedAddCommGroup V := c.toNormedAddCommGroup
-  let _ : InnerProductSpace ℂ V := InnerProductSpace.ofCore c.toCore
-  have hT : ∀ i, (T i).IsSymmetric := fun i u v => hs i u v
-  have hI := LinearMap.IsSymmetric.directSum_isInternal_of_pairwise_commute hT
-    (fun i j _ => hc i j)
-  let β := hI.collectedBasis fun γ => Module.finBasis ℂ
-    (⨅ j, End.eigenspace (T j) (γ j) : Submodule ℂ V)
-  have hβ : ∀ i a, ∃ z : ℂ, T i (β a) = z • β a := by
-    intro i a
-    have h1 := hI.collectedBasis_mem (fun γ => Module.finBasis ℂ
-      (⨅ j, End.eigenspace (T j) (γ j) : Submodule ℂ V)) a
-    exact ⟨a.1 i, End.mem_eigenspace_iff.1 ((Submodule.mem_iInf _).1 h1 i)⟩
-  have := Module.Finite.finite_basis β
-  have := Fintype.ofFinite (Σ γ : Fin n → ℂ, Fin (finrank ℂ
-    (⨅ j, End.eigenspace (T j) (γ j) : Submodule ℂ V)))
-  have hW : ∀ f ∈ Submodule.span ℂ (Set.range T), ∀ a, ∃ z : ℂ, f (β a) = z • β a := by
-    intro f hf a
-    induction hf using Submodule.span_induction with
-    | mem x hx => obtain ⟨i, rfl⟩ := hx; exact hβ i a
-    | zero => exact ⟨0, by simp⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨z, hz⟩ := hx
-      obtain ⟨w, hw⟩ := hy
-      exact ⟨z + w, by rw [LinearMap.add_apply, hz, hw, add_smul]⟩
-    | smul t x _ hx =>
-      obtain ⟨z, hz⟩ := hx
-      exact ⟨t * z, by rw [LinearMap.smul_apply, hz, smul_smul]⟩
-  let F : Submodule.span ℂ (Set.range T) →ₗ[ℂ]
-      ((Σ γ : Fin n → ℂ, Fin (finrank ℂ (⨅ j, End.eigenspace (T j) (γ j) : Submodule ℂ V))) → ℂ) :=
-    { toFun := fun f a => β.repr (f.1 (β a)) a
-      map_add' := fun f g => by ext a; simp
-      map_smul' := fun t g => by ext a; simp }
-  have hF : Function.Injective F := by
-    intro f g h
-    apply Subtype.ext
-    apply β.ext
-    intro a
-    obtain ⟨z, hz⟩ := hW f.1 f.2 a
-    obtain ⟨w, hw⟩ := hW g.1 g.2 a
-    have h1 : β.repr (f.1 (β a)) a = β.repr (g.1 (β a)) a := congrFun h a
-    rw [hz, hw] at h1 ⊢
-    simp at h1
-    rw [h1]
-  have h1 := LinearMap.finrank_le_finrank_of_injective hF
-  rwa [Module.finrank_fintype_fun_eq_card, ← Module.finrank_eq_card_basis β] at h1
+lemma form_definite (u : Vec (d i)) (h : form φ i u u = 0) : u = 0 := by
+  rw [form_eq] at h
+  have h' := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun (g : PermN N) _ => dotProduct_star_self_nonneg (rep φ i (unitG g) u))).mp h
+  have he := dotProduct_star_self_eq_zero.mp (h' 1 (Finset.mem_univ _))
+  change rep φ i 1 u = 0 at he
+  rwa [map_one, Module.End.one_apply] at he
 
-theorem ortho_basis {V : Type} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    (c : InnerProductSpace.Core ℂ V) (W : Submodule ℂ V) :
-    ∃ b : Module.Basis (Fin (finrank ℂ W)) ℂ W, ∀ j k, j ≠ k → c.inner (b j : V) (b k : V) = 0 := by
-  let _ : NormedAddCommGroup V := c.toNormedAddCommGroup
-  let _ : InnerProductSpace ℂ V := InnerProductSpace.ofCore c.toCore
-  refine ⟨(stdOrthonormalBasis ℂ W).toBasis, fun j k h => ?_⟩
-  have := (stdOrthonormalBasis ℂ W).orthonormal.2 h
-  rw [OrthonormalBasis.coe_toBasis]
-  exact this
-
-section
-variable {N r : ℕ} {d : Fin r → ℕ} (φ : CS N ≃ₐ[ℂ] MatProd d)
-
-theorem form_def (i : Fin r) (u v : Fin (d i) → ℂ) : form φ i u v =
-    ∑ g : Equiv.Perm (Fin N), star (rep φ i (MonoidAlgebra.single g 1) u) ⬝ᵥ
-      rep φ i (MonoidAlgebra.single g 1) v := rfl
-
-theorem form_add_left (i : Fin r) (u u' v : Fin (d i) → ℂ) :
-    form φ i (u + u') v = form φ i u v + form φ i u' v := by
-  simp only [form_def, map_add, star_add, add_dotProduct, Finset.sum_add_distrib]
-
-theorem form_smul_left (i : Fin r) (t : ℂ) (u v : Fin (d i) → ℂ) :
-    form φ i (t • u) v = starRingEnd ℂ t * form φ i u v := by
-  simp only [form_def, map_smul, star_smul, smul_dotProduct, Finset.mul_sum, smul_eq_mul]
-  rfl
-
-theorem form_symm (i : Fin r) (u v : Fin (d i) → ℂ) :
-    starRingEnd ℂ (form φ i v u) = form φ i u v := by
-  simp only [form_def, map_sum]
-  refine Finset.sum_congr rfl fun g _ => ?_
-  rw [starRingEnd_apply, ← Matrix.star_dotProduct_star, star_star, dotProduct_comm]
-
-theorem form_add_right (i : Fin r) (u v v' : Fin (d i) → ℂ) :
-    form φ i u (v + v') = form φ i u v + form φ i u v' := by
-  simp only [form_def, map_add, dotProduct_add, Finset.sum_add_distrib]
-
-theorem form_smul_right (i : Fin r) (t : ℂ) (u v : Fin (d i) → ℂ) :
-    form φ i u (t • v) = t * form φ i u v := by
-  simp only [form_def, map_smul, dotProduct_smul, Finset.mul_sum, smul_eq_mul]
-
-open ComplexOrder in
-theorem form_nonneg (i : Fin r) (u : Fin (d i) → ℂ) : 0 ≤ form φ i u u := by
-  rw [form_def]
-  exact Finset.sum_nonneg fun g _ => dotProduct_star_self_nonneg _
-
-open ComplexOrder in
-theorem form_def0 (i : Fin r) (u : Fin (d i) → ℂ) (h : form φ i u u = 0) : u = 0 := by
-  rw [form_def, Finset.sum_eq_zero_iff_of_nonneg fun g _ => dotProduct_star_self_nonneg _] at h
-  have h1 := h 1 (Finset.mem_univ _)
-  rw [dotProduct_star_self_eq_zero] at h1
-  have h2 : rep φ i (MonoidAlgebra.single 1 1) = 1 := map_one (rep φ i)
-  rwa [h2] at h1
-
-open ComplexOrder in
-noncomputable def core (i : Fin r) : InnerProductSpace.Core ℂ (Fin (d i) → ℂ) where
+def avgCore : InnerProductSpace.Core ℂ (Vec (d i)) where
   inner := form φ i
-  conj_inner_symm u v := form_symm φ i u v
-  re_inner_nonneg u := (Complex.le_def.1 (form_nonneg φ i u)).1
-  add_left u v w := form_add_left φ i u v w
-  smul_left u v t := form_smul_left φ i t u v
-  definite u h := form_def0 φ i u h
+  conj_inner_symm u v := form_star φ i v u
+  re_inner_nonneg u := by
+    change 0 ≤ (form φ i u u).re
+    refine (Complex.nonneg_iff.mp ?_).1
+    rw [form_eq]
+    exact Finset.sum_nonneg (fun _ _ => dotProduct_star_self_nonneg _)
+  add_left u v w := by simp only [form_eq, map_add, star_add, add_dotProduct, Finset.sum_add_distrib]
+  smul_left u v z := form_smul_left φ i u v z
+  definite := form_definite φ i
 
-theorem exists_ortho : ∃ b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p),
-    IsOrtho φ b := by
-  choose b hb using fun p : Fin r × Fin N => ortho_basis (core φ p.1) (eig φ p)
+lemma form_invariant (g : PermN N) (u v : Vec (d i)) :
+    form φ i (rep φ i (unitG g) u) (rep φ i (unitG g) v) = form φ i u v := by
+  rw [form_eq, form_eq]
+  apply Fintype.sum_equiv (Equiv.mulRight g)
+  intro h
+  simp only [← Module.End.mul_apply, ← map_mul, unit_mul, Equiv.coe_mulRight]
+
+lemma group_adj (g : PermN N) (u v : Vec (d i)) :
+    form φ i (rep φ i (unitG g) u) v = form φ i u (rep φ i (unitG g⁻¹) v) := by
+  have h := form_invariant φ i g u (rep φ i (unitG g⁻¹) v)
+  have he : rep φ i (unitG g) (rep φ i (unitG g⁻¹) v) = v := by
+    rw [← Module.End.mul_apply, ← map_mul, unit_mul, mul_inv_cancel]
+    change rep φ i 1 v = v
+    rw [map_one, Module.End.one_apply]
+  rwa [he] at h
+
+lemma expand_cs (x : CS N) : (∑ g : PermN N, x.coeff g • unitG g) = x :=
+  (MonoidAlgebra.basis (PermN N) ℂ).sum_repr x
+
+lemma expand_adj (x : CS N) : adj x = ∑ g : PermN N, star (x.coeff g) • unitG g⁻¹ := by
+  simp only [adj, unitG, MonoidAlgebra.smul_single', mul_one, starRingEnd_apply]
+
+set_option maxHeartbeats 400000 in
+lemma form_adj (x : CS N) (u v : Vec (d i)) :
+    form φ i (rep φ i x u) v = form φ i u (rep φ i (adj x) v) := by
+  rw [expand_adj]
+  conv_lhs => rw [← expand_cs x]
+  simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, form_sum_left,
+    form_sum, form_smul_left, form_smul, group_adj]
+
+end Averaging
+
+section Inner
+
+variable {V : Type} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+
+lemma ortho_subspace (c : InnerProductSpace.Core ℂ V) (W : Submodule ℂ V) :
+    ∃ b : Module.Basis (Fin (finrank ℂ W)) ℂ W, ∀ j k, j ≠ k →
+      c.inner (b j) (b k) = 0 := by
+  letI : InnerProductSpace.Core ℂ V := c
+  letI : NormedAddCommGroup V := InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := ℂ)
+  letI : InnerProductSpace ℂ V :=
+    InnerProductSpace.ofCore (inferInstance : PreInnerProductSpace.Core ℂ V)
+  let b := stdOrthonormalBasis ℂ W
+  exact ⟨b.toBasis, fun _ _ h => b.orthonormal.2 h⟩
+
+set_option maxHeartbeats 400000 in
+lemma joint_basis {α : Type} (c : InnerProductSpace.Core ℂ V) (T : α → Module.End ℂ V)
+    (hs : ∀ a u v, c.inner (T a u) v = c.inner u (T a v))
+    (hc : ∀ a b, Commute (T a) (T b)) :
+    ∃ (b : Module.Basis (Fin (finrank ℂ V)) ℂ V) (z : α → Fin (finrank ℂ V) → ℂ),
+      ∀ a j, T a (b j) = z a j • b j := by
+  classical
+  letI : InnerProductSpace.Core ℂ V := c
+  letI : NormedAddCommGroup V := InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := ℂ)
+  letI : InnerProductSpace ℂ V :=
+    InnerProductSpace.ofCore (inferInstance : PreInnerProductSpace.Core ℂ V)
+  let W (χ : α → ℂ) := ⨅ a, (T a).eigenspace (χ a)
+  have ht : ∀ a, (T a).IsSymmetric := hs
+  have h : DirectSum.IsInternal W :=
+    LinearMap.IsSymmetric.directSum_isInternal_of_pairwise_commute ht (fun a b _ => hc a b)
+  let B := h.collectedBasis (α := fun χ => Fin (finrank ℂ (W χ)))
+    (fun χ => Module.finBasis ℂ (W χ))
+  let e := B.indexEquiv (Module.finBasis ℂ V)
+  refine ⟨B.reindex e, fun a j => (e.symm j).1 a, ?_⟩
+  intro a j
+  apply Module.End.mem_eigenspace_iff.mp
+  rw [Module.Basis.reindex_apply]
+  have hm : B (e.symm j) ∈ W (e.symm j).1 :=
+    h.collectedBasis_mem (α := fun χ => Fin (finrank ℂ (W χ)))
+      (fun χ => Module.finBasis ℂ (W χ)) (e.symm j)
+  exact (Submodule.mem_iInf (fun a => (T a).eigenspace ((e.symm j).1 a))).mp hm a
+
+end Inner
+
+lemma ortho_exists (φ : CS N ≃ₐ[ℂ] MatProd d) :
+    ∃ b : Bases φ, IsOrtho φ b := by
+  choose b hb using fun p : Fin r × Fin N => ortho_subspace (avgCore φ p.1) (eig φ p)
   exact ⟨b, hb⟩
 
-theorem form_group (i : Fin r) (h : Equiv.Perm (Fin N)) (u v : Fin (d i) → ℂ) :
-    form φ i (rep φ i (MonoidAlgebra.single h⁻¹ 1) u) v =
-      form φ i u (rep φ i (MonoidAlgebra.single h 1) v) := by
-  rw [form_def, form_def, ← Equiv.sum_comp (Equiv.mulRight h)]
-  refine Finset.sum_congr rfl fun g _ => ?_
-  rw [← Module.End.mul_apply, ← Module.End.mul_apply, ← map_mul, ← map_mul,
-    MonoidAlgebra.single_mul_single, MonoidAlgebra.single_mul_single]
-  simp
+/-! Explicit families of matrix units. -/
 
-theorem form_sum_left (i : Fin r) {α : Type} (S : Finset α) (f : α → Fin (d i) → ℂ)
-    (v : Fin (d i) → ℂ) : form φ i (∑ a ∈ S, f a) v = ∑ a ∈ S, form φ i (f a) v :=
-  map_sum (AddMonoidHom.mk' (fun u => form φ i u v) fun a b => form_add_left φ i a b v) f S
+abbrev Rect (n : ℕ) := Fin (n / 2) × Fin (n - n / 2)
+abbrev Tags (n : ℕ) := Fin (if n = 0 then 0 else 1) ⊕ Rect n
 
-theorem form_sum_right (i : Fin r) {α : Type} (S : Finset α) (f : α → Fin (d i) → ℂ)
-    (v : Fin (d i) → ℂ) : form φ i v (∑ a ∈ S, f a) = ∑ a ∈ S, form φ i v (f a) :=
-  map_sum (AddMonoidHom.mk' (fun u => form φ i v u) fun a b => form_add_right φ i v a b) f S
+def row {n : ℕ} (a : Rect n) : Fin n := ⟨a.1.val, by omega⟩
+def col {n : ℕ} (a : Rect n) : Fin n := ⟨n / 2 + a.2.val, by omega⟩
 
-theorem sum_single' (x : CS N) : x = ∑ g : Equiv.Perm (Fin N), x.coeff g • MonoidAlgebra.single g (1 : ℂ) := by
-  classical
-  apply MonoidAlgebra.coeff_injective
-  ext h
-  simp
+lemma row_ne_col {n : ℕ} (a b : Rect n) : row a ≠ col b := by
+  intro h
+  have he := congrArg Fin.val h
+  change a.1.val = n / 2 + b.2.val at he
+  omega
 
-theorem form_adj (i : Fin r) (x : CS N) (u v : Fin (d i) → ℂ) :
-    form φ i (rep φ i (adj x) u) v = form φ i u (rep φ i x v) := by
-  conv_rhs => rw [sum_single' x]
-  unfold adj
-  rw [map_sum, map_sum, LinearMap.sum_apply, LinearMap.sum_apply, form_sum_left, form_sum_right]
-  refine Finset.sum_congr rfl fun g _ => ?_
-  have h1 : (MonoidAlgebra.single g⁻¹ (starRingEnd ℂ (x.coeff g)) : CS N) =
-      starRingEnd ℂ (x.coeff g) • MonoidAlgebra.single g⁻¹ 1 := by simp
-  rw [h1, map_smul, map_smul, LinearMap.smul_apply, LinearMap.smul_apply, form_smul_left,
-    form_smul_right, form_group]
-  simp
+lemma rect_inj {n : ℕ} {a b : Rect n} (hr : row a = row b) (hc : col a = col b) : a = b := by
+  have hr' := congrArg Fin.val hr
+  have hc' := congrArg Fin.val hc
+  change a.1.val = b.1.val at hr'
+  change n / 2 + a.2.val = n / 2 + b.2.val at hc'
+  apply Prod.ext
+  · exact Fin.ext hr'
+  · exact Fin.ext (Nat.add_left_cancel hc')
 
-theorem form_ext (i : Fin r) (u u' : Fin (d i) → ℂ) (h : ∀ v, form φ i u v = form φ i u' v) :
-    u = u' := by
-  rw [← sub_eq_zero]
-  apply form_def0 φ i
-  have h1 := h (u - u')
-  have h2 : form φ i (u - u') (u - u') + form φ i u' (u - u') = form φ i u (u - u') := by
-    rw [← form_add_left, sub_add_cancel]
-  rw [h1] at h2
-  simpa using h2
+def schurGen (n : ℕ) : Tags n → Sq n
+  | .inl _ => 1
+  | .inr a => Matrix.single (row a) (col a) 1
 
-include φ in
-theorem herm_bound {c : ℕ} (v : Fin c → CS N) (hv : LinearIndependent ℂ v)
-    (ha : ∀ i, adj (v i) = v i) (hc : ∀ i j, v i * v j = v j * v i) : c ≤ ∑ i, d i := by
-  let P : ∀ i, CS N →ₗ[ℂ] End ℂ (Fin (d i) → ℂ) := fun i => (rep φ i).toLinearMap
-  let W := Submodule.span ℂ (Set.range v)
-  have hP : ∀ x y, (∀ i, P i x = P i y) → x = y := by
-    intro x y h
-    apply φ.injective
-    funext i
-    apply (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin (d i))).injective
-    exact h i
-  have h1 := finrank_span_eq_card hv
-  rw [Fintype.card_fin] at h1
-  rw [← h1]
-  refine (finrank_le_sum P hP W).trans ?_
-  refine Finset.sum_le_sum fun i _ => ?_
-  have h2 : W.map (P i) = Submodule.span ℂ (Set.range fun j => rep φ i (v j)) := by
-    rw [Submodule.map_span, ← Set.range_comp]
+def diagGen (n : ℕ) (a : Fin n) : Sq n := Matrix.single a a 1
+
+lemma tag_pos {n : ℕ} (i : Fin (if n = 0 then 0 else 1)) : n ≠ 0 := by
+  rintro rfl
+  exact Fin.elim0 i
+
+lemma tag_unique {n : ℕ} (i j : Fin (if n = 0 then 0 else 1)) : i = j := by
+  have h : (if n = 0 then 0 else 1) ≤ 1 := by split <;> omega
+  have hi := lt_of_lt_of_le i.isLt h
+  have hj := lt_of_lt_of_le j.isLt h
+  exact Fin.ext (by omega)
+
+lemma rect_card (n : ℕ) : n / 2 * (n - n / 2) = n ^ 2 / 4 := by
+  have hs : n = 2 * (n / 2) ∨ n = 2 * (n / 2) + 1 := by omega
+  rcases hs with h | h
+  · have he : n ^ 2 = 4 * ((n / 2) * (n / 2)) := by
+      calc
+        _ = (2 * (n / 2)) ^ 2 := congrArg (· ^ 2) h
+        _ = _ := by ring
+    rw [he, show n - n / 2 = n / 2 by omega]
+    omega
+  · have he : n ^ 2 = 4 * ((n / 2) * (n / 2 + 1)) + 1 := by
+      calc
+        _ = (2 * (n / 2) + 1) ^ 2 := congrArg (· ^ 2) h
+        _ = _ := by ring
+    rw [he, show n - n / 2 = n / 2 + 1 by omega]
+    omega
+
+lemma tags_card (n : ℕ) :
+    Fintype.card (Tags n) = if n = 0 then 0 else n ^ 2 / 4 + 1 := by
+  simp only [Tags, Rect, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, rect_card]
+  by_cases h : n = 0
+  · subst n
     rfl
-  rw [h2]
-  refine (diag_bound (core φ i) (fun j => rep φ i (v j)) ?_ ?_).trans (by simp)
-  · intro j u w
-    have := form_adj φ i (v j) u w
-    rw [ha] at this
-    exact this
-  · intro j k
-    rw [← map_mul, ← map_mul, hc]
+  · rw [if_neg h, if_neg h, Nat.add_comm]
 
-theorem sum_mult (hN : N ≠ 0) : ∑ p, mult φ p = ∑ i, d i := by
-  rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have h : ((∑ k : Fin N, mult φ (i, k) : ℕ) : ℂ) = (d i : ℂ) := by
-    rw [Nat.cast_sum]
-    have h1 : ∀ k : Fin N, (mult φ (i, k) : ℂ) =
-        LinearMap.trace ℂ _ (pr N (rep φ i (s N)) k) := by
-      intro k
-      unfold mult
-      rw [eig_eq]
-      exact finrank_eig hN _ (rep_pow φ i) k.2
-    rw [Finset.sum_congr rfl fun k _ => h1 k, ← map_sum, pr_sum hN, LinearMap.trace_one]
-    simp
-  exact_mod_cast h
+lemma entry_indep {n : ℕ} {α : Type} [Fintype α] (f : α → Sq n)
+    (h : ∀ a, ∃ i j, f a i j = 1 ∧ ∀ b, b ≠ a → f b i j = 0) :
+    LinearIndependent ℂ f := by
+  rw [Fintype.linearIndependent_iff]
+  intro g hg a
+  obtain ⟨i, j, ha, hb⟩ := h a
+  have he := congrArg (fun M : Sq n => M i j) hg
+  simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.zero_apply, smul_eq_mul] at he
+  rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ _)] at he
+  · rwa [ha, mul_one] at he
+  · intro b _ hn
+    rw [hb b hn, mul_zero]
 
-theorem conj_root (k : ℕ) : starRingEnd ℂ (root N k) * root N k = 1 := by
-  rw [root, ← Complex.exp_conj, ← Complex.exp_add]
-  have : starRingEnd ℂ (2 * Real.pi * Complex.I * k / N) + 2 * Real.pi * Complex.I * k / N = 0 := by
-    simp [Complex.conj_ofNat]
-    ring
-  rw [this, Complex.exp_zero]
+lemma schur_indep (n : ℕ) : LinearIndependent ℂ (schurGen n) := by
+  apply entry_indep
+  rintro (i | a)
+  · let j : Fin n := ⟨0, Nat.pos_of_ne_zero (tag_pos i)⟩
+    refine ⟨j, j, Matrix.one_apply_eq _, ?_⟩
+    rintro (k | b) h
+    · exact (h (congrArg Sum.inl (tag_unique k i))).elim
+    · simp only [schurGen]
+      apply Matrix.single_apply_of_ne
+      exact fun e => row_ne_col b b (e.1.trans e.2.symm)
+  · refine ⟨row a, col a, Matrix.single_apply_same _ _ _, ?_⟩
+    rintro (k | b) h
+    · exact Matrix.one_apply_ne (row_ne_col a a)
+    · simp only [schurGen]
+      apply Matrix.single_apply_of_ne
+      exact fun e => h (congrArg Sum.inr (rect_inj e.1 e.2))
 
-theorem eig_ortho (hN : N ≠ 0) (i : Fin r) (k l : Fin N) (hkl : k ≠ l) (u v : Fin (d i) → ℂ)
-    (hu : u ∈ eig φ (i, k)) (hv : v ∈ eig φ (i, l)) : form φ i u v = 0 := by
-  have hu1 : rep φ i (s N) u = root N k • u := End.mem_eigenspace_iff.1 hu
-  have hv1 : rep φ i (s N) v = root N l • v := End.mem_eigenspace_iff.1 hv
-  have h1 := form_group φ i (finRotate N) (rep φ i (s N) u) v
-  rw [← Module.End.mul_apply, ← map_mul, MonoidAlgebra.single_mul_single, inv_mul_cancel, one_mul] at h1
-  have h2 : rep φ i (MonoidAlgebra.single 1 1) = 1 := map_one (rep φ i)
-  rw [h2, Module.End.one_apply] at h1
-  change form φ i u v = form φ i _ (rep φ i (s N) v) at h1
-  rw [hu1, hv1, form_smul_left, form_smul_right] at h1
-  by_contra h0
-  apply hkl
-  apply Fin.ext
-  apply root_inj hN k.2 l.2
-  have h3 : starRingEnd ℂ (root N k) * root N l = 1 := by
-    apply mul_right_cancel₀ h0
-    rw [one_mul, mul_assoc]
-    exact h1.symm
-  have h4 := conj_root (N := N) k
-  have h5 : starRingEnd ℂ (root N k) ≠ 0 := left_ne_zero_of_mul_eq_one h4
-  exact mul_left_cancel₀ h5 (h4.trans h3.symm)
+lemma diag_indep (n : ℕ) : LinearIndependent ℂ (diagGen n) := by
+  apply entry_indep
+  intro a
+  refine ⟨a, a, Matrix.single_apply_same _ _ _, ?_⟩
+  intro b hn
+  unfold diagGen
+  apply Matrix.single_apply_of_ne
+  exact fun e => hn e.1
 
-/-- An element whose blocks are real diagonal matrices in orthogonal bases is Hermitian. -/
-theorem adj_of_diag (hN : N ≠ 0) (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p))
-    (hb : IsOrtho φ b) (Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ)) (hΨ : IsAction φ b Ψ) (x : Cent N)
-    (hd : ∀ p i j, i ≠ j → Ψ x p i j = 0) (hr : ∀ p i, starRingEnd ℂ (Ψ x p i i) = Ψ x p i i) :
-    adj (x : CS N) = x := by
-  have hx : ∀ p j, rep φ p.1 (x : CS N) (b p j) = Ψ x p j j • (b p j : Fin (d p.1) → ℂ) := by
-    intro p j
-    have h1 : rep φ p.1 (x : CS N) (b p j) = _ := hΨ x p j
-    rw [h1, Finset.sum_eq_single j]
-    · intro i _ hi
-      rw [hd p i j hi, zero_smul]
-    · simp
-  -- two linear maps that agree on all `b (i, k) j` agree
-  have key : ∀ i (g h : End ℂ (Fin (d i) → ℂ)),
-      (∀ k j, g (b (i, k) j) = h (b (i, k) j)) → g = h := by
-    intro i g h H
-    apply ext_eig hN φ
-    intro k v hv
-    have : g ∘ₗ (eig φ (i, k)).subtype = h ∘ₗ (eig φ (i, k)).subtype :=
-      (b (i, k)).ext fun j => H k j
-    exact LinearMap.congr_fun this ⟨v, hv⟩
-  apply φ.injective
-  funext i
-  apply (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin (d i))).injective
-  change rep φ i (adj (x : CS N)) = rep φ i x
-  apply key
-  intro k j
-  apply form_ext φ i
-  intro v
-  rw [form_adj]
-  have hpt : ∀ l m, form φ i (b (i, k) j) (rep φ i x (b (i, l) m)) =
-      form φ i (rep φ i x (b (i, k) j)) (b (i, l) m) := by
-    intro l m
-    rw [hx (i, l) m, hx (i, k) j, form_smul_left, form_smul_right, hr]
-    by_cases hkl : k = l
-    · subst hkl
-      by_cases hjm : j = m
-      · rw [hjm]
-      · rw [hb (i, k) j m hjm, mul_zero, mul_zero]
-    · rw [eig_ortho φ hN i k l hkl _ _ (b (i, k) j).2 (b (i, l) m).2, mul_zero, mul_zero]
-  -- as maps in `v`, with values multiples of a fixed vector
-  let z : Fin (d i) → ℂ := b (i, k) j
-  let A : End ℂ (Fin (d i) → ℂ) :=
-    { toFun := fun v => form φ i z (rep φ i x v) • z
-      map_add' := fun a c => by rw [map_add, form_add_right, add_smul]
-      map_smul' := fun a c => by rw [map_smul, form_smul_right, mul_smul]; rfl }
-  let B : End ℂ (Fin (d i) → ℂ) :=
-    { toFun := fun v => form φ i (rep φ i x z) v • z
-      map_add' := fun a c => by rw [form_add_right, add_smul]
-      map_smul' := fun a c => by rw [form_smul_right, mul_smul]; rfl }
-  have hAB : A = B := key i A B fun l m => by
-    change form φ i z _ • z = form φ i _ _ • z
-    rw [hpt l m]
-  have hz : z ≠ 0 := fun h => (b (i, k)).ne_zero j (Subtype.ext h)
-  exact smul_left_injective ℂ hz (LinearMap.congr_fun hAB v)
+lemma schur_comm (n : ℕ) (a b : Tags n) : schurGen n a * schurGen n b =
+    schurGen n b * schurGen n a := by
+  rcases a with i | a
+  · simp only [schurGen, one_mul, mul_one]
+  rcases b with j | b
+  · simp only [schurGen, one_mul, mul_one]
+  simp only [schurGen, Matrix.single_mul_single_of_ne _ _ _ _ (row_ne_col b a).symm,
+    Matrix.single_mul_single_of_ne _ _ _ _ (row_ne_col a b).symm]
 
-end
+lemma diag_comm (n : ℕ) (a b : Fin n) : diagGen n a * diagGen n b =
+    diagGen n b * diagGen n a := by
+  by_cases h : a = b
+  · rw [h]
+  simp only [diagGen, Matrix.single_mul_single_of_ne _ _ _ _ h,
+    Matrix.single_mul_single_of_ne _ _ _ _ (Ne.symm h)]
 
-section
-variable {N : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] {m : ι → ℕ} (Ψ : Cent N ≃ₐ[ℂ] MatProd m)
+section Families
 
-noncomputable def dg (m : ι → ℕ) (q : Σ p, Fin (m p)) : MatProd m :=
-  Pi.single q.1 (Matrix.single q.2 q.2 1)
+variable {ι : Type} [DecidableEq ι] {m : ι → ℕ} {β : ι → Type}
 
-theorem dg_li : LinearIndependent ℂ (dg m) := by
-  apply LinearIndependent.of_pairwise_dual_eq_zero_one (dg m) (fun q => ent m q.1 q.2 q.2)
-  · rintro ⟨p, a⟩ ⟨q, b⟩ hne
-    by_cases hpq : p = q
-    · subst hpq
-      simp only [dg, ent_same]
-      rw [Matrix.single_apply_of_ne]
-      rintro ⟨h1, _⟩
-      subst h1
-      exact hne rfl
-    · simp [dg, ent_ne _ _ _ hpq]
-  · rintro ⟨p, a⟩
-    simp [dg, ent_same]
+def placed (f : ∀ p, β p → Sq (m p)) (a : Σ p, β p) : MatProd m :=
+  Pi.single a.1 (f a.1 a.2)
 
-theorem dg_apply (q : Σ p, Fin (m p)) (p : ι) (i j : Fin (m p)) (h : i ≠ j) : dg m q p i j = 0 := by
-  obtain ⟨p', a⟩ := q
-  by_cases hp : p = p'
-  · subst hp
-    simp only [dg, Pi.single_eq_same]
-    rw [Matrix.single_apply_of_ne]
-    rintro ⟨h1, h2⟩
-    exact h (h1.symm.trans h2)
-  · simp only [dg, Pi.single_eq_of_ne hp]
-    rfl
+lemma placed_comm (f : ∀ p, β p → Sq (m p))
+    (hc : ∀ p a b, f p a * f p b = f p b * f p a) (a b : Σ p, β p) :
+    placed f a * placed f b = placed f b * placed f a := by
+  obtain ⟨p, j⟩ := a
+  obtain ⟨q, k⟩ := b
+  funext t
+  simp only [Pi.mul_apply, placed]
+  by_cases h : t = p
+  · subst t
+    rw [Pi.single_eq_same]
+    by_cases he : p = q
+    · subst q
+      rw [Pi.single_eq_same, hc]
+    · rw [Pi.single_eq_of_ne he, mul_zero, zero_mul]
+  · rw [Pi.single_eq_of_ne h, zero_mul, mul_zero]
 
-theorem dg_real (q : Σ p, Fin (m p)) (p : ι) (i : Fin (m p)) :
-    starRingEnd ℂ (dg m q p i i) = dg m q p i i := by
-  obtain ⟨p', a⟩ := q
-  by_cases hp : p = p'
-  · subst hp
-    simp only [dg, Pi.single_eq_same, Matrix.single_apply]
-    split_ifs <;> simp
-  · simp only [dg, Pi.single_eq_of_ne hp]
-    simp
+lemma placed_indep [Fintype ι] [∀ p, Fintype (β p)] (f : ∀ p, β p → Sq (m p))
+    (hl : ∀ p, LinearIndependent ℂ (f p)) : LinearIndependent ℂ (placed f) := by
+  rw [Fintype.linearIndependent_iff]
+  rintro g hg ⟨p, j⟩
+  refine Fintype.linearIndependent_iff.mp (hl p) (fun k => g ⟨p, k⟩) ?_ j
+  have he := congrFun hg p
+  rw [Fintype.sum_sigma, Finset.sum_apply, Pi.zero_apply,
+    Finset.sum_eq_single_of_mem p (Finset.mem_univ _)] at he
+  · simpa only [Finset.sum_apply, Pi.smul_apply, placed, Pi.single_eq_same] using he
+  · intro q _ h
+    simp only [Finset.sum_apply, Pi.smul_apply, placed, Pi.single_eq_of_ne h.symm,
+      smul_zero, Finset.sum_const_zero]
 
-theorem dg_comm (q q' : Σ p, Fin (m p)) : dg m q * dg m q' = dg m q' * dg m q := by
-  have hdiag : ∀ q, dg m q = fun p => Matrix.diagonal fun i => dg m q p i i := by
-    intro q
-    funext p
-    ext i j
-    by_cases h : i = j
-    · subst h; simp
-    · rw [Matrix.diagonal_apply_ne _ h, dg_apply q p i j h]
-  rw [hdiag q, hdiag q']
-  funext p
-  simp only [Pi.mul_apply, Matrix.diagonal_mul_diagonal]
-  congr 1
-  funext i
-  exact mul_comm _ _
+def schurFamily (m : ι → ℕ) : (Σ p, Tags (m p)) → MatProd m :=
+  placed (m := m) (β := fun p => Tags (m p)) fun p => schurGen (m p)
 
-noncomputable def dfam (q : Σ p, Fin (m p)) : CS N := (Ψ.symm (dg m q) : CS N)
+def diagFamily (m : ι → ℕ) : (Σ p, Fin (m p)) → MatProd m :=
+  placed (m := m) (β := fun p => Fin (m p)) fun p => diagGen (m p)
 
-theorem dfam_range : Set.range (dfam Ψ) = diagSet Ψ := by
+lemma schur_range (m : ι → ℕ) : Set.range (schurFamily m) = schurSet m := by
   ext x
   constructor
-  · rintro ⟨⟨p, a⟩, rfl⟩
-    exact ⟨p, a, rfl⟩
+  · rintro ⟨⟨p, i | a⟩, rfl⟩
+    · exact Or.inl ⟨p, tag_pos i, rfl⟩
+    · exact Or.inr ⟨p, row a, col a, a.1.isLt, Nat.le_add_right _ _, rfl⟩
+  · rintro (⟨p, hp, rfl⟩ | ⟨p, a, b, ha, hb, rfl⟩)
+    · let j : Fin (if m p = 0 then 0 else 1) := ⟨0, by rw [if_neg hp]; omega⟩
+      exact ⟨⟨p, .inl j⟩, rfl⟩
+    · let t : Rect (m p) := (⟨a.val, ha⟩, ⟨b.val - m p / 2, by omega⟩)
+      have hr : row t = a := Fin.ext rfl
+      have hc : col t = b := Fin.ext (Nat.add_sub_of_le hb)
+      refine ⟨⟨p, .inr t⟩, ?_⟩
+      simp only [schurFamily, placed, schurGen, hr, hc]
+
+def back (Ψ : Cent N ≃ₐ[ℂ] MatProd m) : MatProd m →ₗ[ℂ] CS N :=
+  (Cent N).val.toLinearMap.comp Ψ.symm.toLinearMap
+
+lemma back_inj (Ψ : Cent N ≃ₐ[ℂ] MatProd m) : Function.Injective (back Ψ) :=
+  fun _ _ h => Ψ.symm.injective (Subtype.ext h)
+
+lemma back_comm (Ψ : Cent N ≃ₐ[ℂ] MatProd m) {x y : MatProd m} (h : x * y = y * x) :
+    back Ψ x * back Ψ y = back Ψ y * back Ψ x := by
+  have he : Ψ.symm x * Ψ.symm y = Ψ.symm y * Ψ.symm x := by rw [← map_mul, h, map_mul]
+  exact congrArg Subtype.val he
+
+lemma back_cent (Ψ : Cent N ≃ₐ[ℂ] MatProd m) (x : MatProd m) :
+    ∀ h ∈ H N, h * back Ψ x = back Ψ x * h :=
+  (Subalgebra.mem_centralizer_iff ℂ).mp (Ψ.symm x).property
+
+lemma max_range (Ψ : Cent N ≃ₐ[ℂ] MatProd m) :
+    maxSet Ψ = Set.range (back Ψ ∘ schurFamily m) := by
+  rw [maxSet, ← schur_range, Set.range_comp] <;> rfl
+
+lemma diag_range (Ψ : Cent N ≃ₐ[ℂ] MatProd m) :
+    diagSet Ψ = Set.range (back Ψ ∘ diagFamily m) := by
+  ext x
+  constructor
   · rintro ⟨p, a, rfl⟩
     exact ⟨⟨p, a⟩, rfl⟩
+  · rintro ⟨⟨p, a⟩, rfl⟩
+    exact ⟨p, a, rfl⟩
 
-theorem dfam_li : LinearIndependent ℂ (dfam Ψ) := by
-  have h1 := (dg_li (m := m)).map' Ψ.symm.toLinearMap (LinearMap.ker_eq_bot.2 Ψ.symm.injective)
-  exact h1.map' (Cent N).toSubmodule.subtype (Submodule.ker_subtype _)
+variable [Fintype ι]
 
-theorem dfam_comm (i j : Σ p, Fin (m p)) : dfam Ψ i * dfam Ψ j = dfam Ψ j * dfam Ψ i := by
-  have := congrArg (fun y => (Ψ.symm y : CS N)) (dg_comm i j)
-  simpa [dfam] using this
+lemma max_properties (Ψ : Cent N ≃ₐ[ℂ] MatProd m) :
+    LinearIndepOn ℂ id (maxSet Ψ) ∧
+    (∀ x ∈ maxSet Ψ, ∀ y ∈ maxSet Ψ, x * y = y * x) ∧
+    (∀ x ∈ maxSet Ψ, ∀ h ∈ H N, h * x = x * h) ∧
+    (maxSet Ψ).ncard = schurSum m := by
+  have hi : LinearIndependent ℂ (schurFamily m) :=
+    placed_indep (m := m) (β := fun p => Tags (m p)) (fun p => schurGen (m p))
+      (fun p => schur_indep (m p))
+  have hl := hi.map' (back Ψ) (LinearMap.ker_eq_bot.mpr (back_inj Ψ))
+  rw [max_range]
+  refine ⟨hl.linearIndepOn_id, ?_, ?_, ?_⟩
+  · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+    exact back_comm Ψ (placed_comm (m := m) (β := fun p => Tags (m p))
+      (fun p => schurGen (m p)) (fun p => schur_comm (m p)) a b)
+  · rintro _ ⟨a, rfl⟩
+    exact back_cent Ψ _
+  · rw [Set.ncard_range_of_injective hl.injective, Nat.card_eq_fintype_card, Fintype.card_sigma]
+    simp only [tags_card, schurSum]
 
-theorem dfam_mem (i : Σ p, Fin (m p)) : ∀ h ∈ H N, h * dfam Ψ i = dfam Ψ i * h :=
-  mem_cent'.1 (Ψ.symm (dg m i)).2
+lemma diag_properties (Ψ : Cent N ≃ₐ[ℂ] MatProd m) :
+    LinearIndepOn ℂ id (diagSet Ψ) ∧
+    (∀ x ∈ diagSet Ψ, ∀ y ∈ diagSet Ψ, x * y = y * x) ∧
+    (∀ x ∈ diagSet Ψ, ∀ h ∈ H N, h * x = x * h) ∧
+    (diagSet Ψ).ncard = ∑ p, m p := by
+  have hi : LinearIndependent ℂ (diagFamily m) :=
+    placed_indep (m := m) (β := fun p => Fin (m p)) (fun p => diagGen (m p))
+      (fun p => diag_indep (m p))
+  have hl := hi.map' (back Ψ) (LinearMap.ker_eq_bot.mpr (back_inj Ψ))
+  rw [diag_range]
+  refine ⟨hl.linearIndepOn_id, ?_, ?_, ?_⟩
+  · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+    exact back_comm Ψ (placed_comm (m := m) (β := fun p => Fin (m p))
+      (fun p => diagGen (m p)) (fun p => diag_comm (m p)) a b)
+  · rintro _ ⟨a, rfl⟩
+    exact back_cent Ψ _
+  · rw [Set.ncard_range_of_injective hl.injective, Nat.card_eq_fintype_card, Fintype.card_sigma]
+    simp only [Fintype.card_fin]
 
-theorem card_dg : Fintype.card (Σ p, Fin (m p)) = ∑ p, m p := by simp
+end Families
 
-theorem dfam_ncard : (diagSet Ψ).ncard = ∑ p, m p := by
-  rw [← dfam_range, ← card_dg, ← Set.image_univ,
-    Set.ncard_image_of_injective _ (dfam_li Ψ).injective, Set.ncard_univ, Nat.card_eq_fintype_card]
+/-! A diagonal unit in an orthogonal basis is self-adjoint. -/
+
+section Diagonal
+
+variable (φ : CS N ≃ₐ[ℂ] MatProd d) (i : Fin r)
+
+lemma eig_pair {k l : Fin N} (u : eig φ (i, k)) (v : eig φ (i, l))
+    (h : form φ i u v ≠ 0) : star (root N k) * root N l = 1 := by
+  have he := form_invariant φ i (finRotate N) u v
+  change form φ i (rep φ i (shift N) u) (rep φ i (shift N) v) = form φ i u v at he
+  rw [on_eig φ (i, k) u, on_eig φ (i, l) v, form_smul_left, form_smul, ← mul_assoc] at he
+  apply mul_right_cancel₀ h
+  rw [one_mul]
+  exact he
+
+lemma diff_eig_ortho [NeZero N] {k l : Fin N} (hk : k ≠ l)
+    (u : eig φ (i, k)) (v : eig φ (i, l)) : form φ i u v = 0 := by
+  by_contra h
+  have hu : form φ i u u ≠ 0 := by
+    intro he
+    have hz := form_definite φ i u he
+    apply h
+    rw [hz, form_eq]
+    simp only [map_zero, star_zero, zero_dotProduct, Finset.sum_const_zero]
+  have h1 := eig_pair φ i u u hu
+  have h2 := eig_pair φ i u v h
+  have hn : star (root N k) ≠ 0 := by
+    intro e
+    rw [e, zero_mul] at h1
+    exact zero_ne_one h1
+  exact hk (root_inj N (mul_left_cancel₀ hn (h1.trans h2.symm)))
+
+variable (b : Bases φ)
+
+lemma whole_ortho [NeZero N] (hb : IsOrtho φ b) (a c : Σ k, Fin (mult φ (i, k)))
+    (hne : a ≠ c) : form φ i (allBasis φ b i a) (allBasis φ b i c) = 0 := by
+  obtain ⟨k, j⟩ := a
+  obtain ⟨l, t⟩ := c
+  rw [allBasis_apply φ b i k j, allBasis_apply φ b i l t]
+  by_cases he : k = l
+  · subst l
+    exact hb (i, k) j t (fun e => hne (by rw [e]))
+  exact diff_eig_ortho φ i he (b (i, k) j) (b (i, l) t)
+
+set_option maxHeartbeats 400000 in
+lemma diag_action (Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ)) (hΨ : IsAction φ b Ψ)
+    (p : Fin r × Fin N) (a : Fin (mult φ p)) (q : Fin r × Fin N) (j : Fin (mult φ q)) :
+    let x := Ψ.symm (Pi.single p (Matrix.single a a 1))
+    rep φ q.1 x (b q j) = 0 ∨ rep φ q.1 x (b q j) = (b q j : Vec (d q.1)) := by
+  let x := Ψ.symm (Pi.single p (Matrix.single a a 1))
+  have he : rep φ q.1 x (b q j) = ∑ t, Ψ x q t j • (b q t : Vec (d q.1)) := hΨ x q j
+  have hx : Ψ x = Pi.single p (Matrix.single a a 1) := Ψ.apply_symm_apply _
+  rw [hx] at he
+  by_cases h : q = p
+  · subst q
+    rw [Pi.single_eq_same] at he
+    by_cases hj : a = j
+    · subst j
+      right
+      rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ _)] at he
+      · rw [Matrix.single_apply_same, one_smul] at he
+        exact he
+      · intro t _ ht
+        rw [Matrix.single_apply_of_row_ne ht.symm, zero_smul]
+    · left
+      simpa only [Matrix.single_apply_of_col_ne _ _ hj, zero_smul, Finset.sum_const_zero] using he
+  · left
+    rw [Pi.single_eq_of_ne h] at he
+    simpa only [Matrix.zero_apply, zero_smul, Finset.sum_const_zero] using he
+
+lemma pair_ext {α : Type} (B : Module.Basis α ℂ (Vec (d i))) {x y : Vec (d i)}
+    (h : ∀ a, form φ i x (B a) = form φ i y (B a)) : x = y := by
+  have he : pairWith φ i x = pairWith φ i y := by
+    apply B.ext
+    exact h
+  apply sub_eq_zero.mp
+  apply form_definite φ i
+  rw [← form_star]
+  change star (pairWith φ i (x - y) (x - y)) = 0
+  rw [map_sub]
+  have h' : form φ i x (x - y) = form φ i y (x - y) := DFunLike.congr_fun he _
+  have he' : pairWith φ i (x - y) x = pairWith φ i (x - y) y := by
+    change form φ i (x - y) x = form φ i (x - y) y
+    rw [← form_star φ i x, ← form_star φ i y, h']
+  rw [he', sub_self, star_zero]
+
+lemma adj_of_basis {α : Type} (B : Module.Basis α ℂ (Vec (d i))) (x : CS N)
+    (ho : ∀ a c, a ≠ c → form φ i (B a) (B c) = 0)
+    (hx : ∀ a, rep φ i x (B a) = 0 ∨ rep φ i x (B a) = B a) :
+    rep φ i (adj x) = rep φ i x := by
+  apply B.ext
+  intro a
+  apply pair_ext φ i B
+  intro c
+  have ha : form φ i (rep φ i (adj x) (B a)) (B c) =
+      form φ i (B a) (rep φ i x (B c)) := by
+    rw [← form_star, ← form_adj, form_star]
+  rw [ha]
+  have hz (u : Vec (d i)) : form φ i u 0 = 0 := map_zero (pairWith φ i u)
+  have hz' (u : Vec (d i)) : form φ i 0 u = 0 := by rw [← form_star, hz, star_zero]
+  by_cases e : a = c
+  · subst c
+    rcases hx a with h | h <;> simp only [h, hz, hz']
+  · rcases hx a with h | h <;> rcases hx c with g | g <;>
+      simp only [h, g, hz, hz', ho a c e]
+
+lemma diagonal_adj [NeZero N] (hb : IsOrtho φ b)
+    (Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ)) (hΨ : IsAction φ b Ψ) :
+    ∀ x ∈ diagSet Ψ, adj x = x := by
+  rintro _ ⟨p, a, rfl⟩
+  apply rep_ext φ
+  intro t
+  apply adj_of_basis φ t (allBasis φ b t) _ (whole_ortho φ t b hb)
+  rintro ⟨k, j⟩
+  rw [allBasis_apply φ b t k j]
+  exact diag_action φ b Ψ hΨ p a (t, k) j
+
+end Diagonal
+
+/-! Upper bounds for arbitrary families. -/
+
+section Upper
+
+variable {c : ℕ}
+
+set_option maxHeartbeats 400000 in
+lemma product_bound {ι : Type} [Fintype ι] {m : ι → ℕ} (v : Fin c → MatProd m)
+    (hl : LinearIndependent ℂ v) (hc : ∀ a b, v a * v b = v b * v a) : c ≤ schurSum m := by
+  let T (p : ι) (a : Fin c) : Module.End ℂ (Vec (m p)) := Matrix.toLinAlgEquiv' (v a p)
+  let A (p : ι) := Algebra.adjoin ℂ (Set.range (T p))
+  have hA (p : ι) : IsMulCommutative (A p) := by
+    apply Algebra.isMulCommutative_adjoin ℂ
+    rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+    have he : v a p * v b p = v b p * v a p := congrFun (hc a b) p
+    unfold T
+    rw [← map_mul, he, map_mul]
+  let W (p : ι) : Submodule ℂ (Module.End ℂ (Vec (m p))) := (A p).toSubmodule
+  let w : Fin c → ∀ p, W p := fun a p =>
+    ⟨T p a, show T p a ∈ A p from Algebra.subset_adjoin ⟨a, rfl⟩⟩
+  let L : (∀ p, W p) →ₗ[ℂ] MatProd m :=
+    LinearMap.piMap (R := ℂ) (φ := fun p => ↥(W p)) (ψ := fun p => Sq (m p)) fun p =>
+      (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := Fin (m p))).toLinearMap.comp (W p).subtype
+  have hL : L ∘ w = v := by
+    funext a p
+    change LinearMap.toMatrixAlgEquiv' (Matrix.toLinAlgEquiv' (v a p)) = v a p
+    exact LinearMap.toMatrixAlgEquiv'_toLinAlgEquiv' (v a p)
+  have hw : LinearIndependent ℂ w := by
+    refine LinearIndependent.of_comp (v := w) L ?_
+    rw [hL]
+    exact hl
+  have hh : c ≤ ∑ p, finrank ℂ (W p) := by
+    calc
+      c = Fintype.card (Fin c) := (Fintype.card_fin c).symm
+      _ ≤ finrank ℂ (∀ p, W p) := hw.fintype_card_le_finrank
+      _ = _ := by
+        haveI hfr : ∀ p, Module.Free ℂ (W p) := fun p => Module.Free.of_divisionRing ℂ (W p)
+        exact Module.finrank_pi_fintype ℂ (M := fun p => ↥(W p))
+  unfold schurSum
+  refine hh.trans (Finset.sum_le_sum ?_)
+  intro p _
+  haveI := hA p
+  refine (Subalgebra.finrank_toSubmodule (A p)).le.trans ?_
+  simpa only [Vec, Module.finrank_pi, Fintype.card_fin] using schur_bound (A p)
+
+lemma unrestricted_upper {ι : Type} [Fintype ι] {m : ι → ℕ} (Ψ : Cent N ≃ₐ[ℂ] MatProd m)
+    (v : Fin c → CS N) (hl : LinearIndependent ℂ v) (hc : ∀ i j, v i * v j = v j * v i)
+    (hh : ∀ i, ∀ h ∈ H N, h * v i = v i * h) : c ≤ schurSum m := by
+  let w : Fin c → Cent N := fun a => ⟨v a, (Subalgebra.mem_centralizer_iff ℂ).mpr (hh a)⟩
+  have hw : LinearIndependent ℂ w := by
+    apply LinearIndependent.of_comp (Cent N).val.toLinearMap
+    exact hl
+  refine product_bound (Ψ ∘ w) (hw.map' Ψ.toLinearMap
+    (LinearMap.ker_eq_bot.mpr Ψ.injective)) ?_
+  intro a b
+  have he : w a * w b = w b * w a := Subtype.ext (hc a b)
+  simp only [Function.comp_apply, ← map_mul, he]
+
+lemma diagonalize_family (φ : CS N ≃ₐ[ℂ] MatProd d)
+    (v : Fin c → CS N) (ha : ∀ a, adj (v a) = v a)
+    (hc : ∀ a b, v a * v b = v b * v a) (i : Fin r) :
+    ∃ (B : Module.Basis (Fin (finrank ℂ (Vec (d i)))) ℂ (Vec (d i)))
+      (z : Fin c → Fin (finrank ℂ (Vec (d i))) → ℂ),
+      ∀ a j, rep φ i (v a) (B j) = z a j • B j := by
+  apply joint_basis (avgCore φ i) (fun a => rep φ i (v a))
+  · intro a u w
+    have h := form_adj φ i (v a) u w
+    rw [ha] at h
+    exact h
+  · intro a b
+    exact Commute.map (show Commute (v a) (v b) from hc a b) (rep φ i)
+
+set_option maxHeartbeats 400000 in
+lemma hermitian_upper (φ : CS N ≃ₐ[ℂ] MatProd d)
+    (v : Fin c → CS N) (hl : LinearIndependent ℂ v)
+    (ha : ∀ a, adj (v a) = v a) (hc : ∀ a b, v a * v b = v b * v a) :
+    c ≤ ∑ i, d i := by
+  choose B z hz using diagonalize_family φ v ha hc
+  let f : Fin c → (Σ i, Fin (finrank ℂ (Vec (d i)))) → ℂ :=
+    fun a p => z p.1 a p.2
+  have hf : LinearIndependent ℂ f := by
+    refine (Fintype.linearIndependent_iff (R := ℂ) (v := f)).mpr ?_
+    intro g hg
+    refine Fintype.linearIndependent_iff.mp hl g ?_
+    apply rep_ext φ
+    intro i
+    apply (B i).ext
+    intro j
+    have he : (∑ a, g a * z i a j) = 0 := by
+      have h := congrFun hg ⟨i, j⟩
+      simpa only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul, f] using h
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, hz,
+      smul_smul, ← Finset.sum_smul, he, zero_smul, map_zero, LinearMap.zero_apply]
+  simpa only [Module.finrank_pi, Fintype.card_sigma, Fintype.card_fin, Vec] using
+    hf.fintype_card_le_finrank
+
+end Upper
+
+/-! Turn the explicit finite sets into families indexed by an initial interval. -/
+
+lemma enumerate {s : Set (CS N)} (hs : s.Finite) (hl : LinearIndepOn ℂ id s)
+    {n : ℕ} (hn : s.ncard = n) :
+    ∃ v : Fin n → CS N, LinearIndependent ℂ v ∧ ∀ i, v i ∈ s := by
+  letI : Fintype s := hs.fintype
+  let e : s ≃ Fin n := Fintype.equivFinOfCardEq ((Set.fintypeCard_eq_ncard s).trans hn)
+  have h : LinearIndependent ℂ (fun x : s => x.val) := hl
+  exact ⟨fun i => (e.symm i).val, h.comp e.symm e.symm.injective, fun i => (e.symm i).property⟩
+
+lemma greatest_general {ι : Type} [Fintype ι] [DecidableEq ι] {m : ι → ℕ}
+    (Ψ : Cent N ≃ₐ[ℂ] MatProd m) :
+    IsGreatest {c : ℕ | ∃ v : Fin c → CS N, LinearIndependent ℂ v ∧
+      (∀ i j, v i * v j = v j * v i) ∧ ∀ i, ∀ h ∈ H N, h * v i = v i * h}
+      (schurSum m) := by
+  constructor
+  · obtain ⟨hl, hc, hh, hn⟩ := max_properties Ψ
+    have hs : (maxSet Ψ).Finite := by rw [max_range]; exact Set.finite_range _
+    obtain ⟨v, hv, hm⟩ := enumerate hs hl hn
+    exact ⟨v, hv, fun i j => hc _ (hm i) _ (hm j), fun i => hh _ (hm i)⟩
+  · rintro c ⟨v, hl, hc, hh⟩
+    exact unrestricted_upper Ψ v hl hc hh
+
+lemma greatest_hermitian [NeZero N] (φ : CS N ≃ₐ[ℂ] MatProd d) (b : Bases φ)
+    (hb : IsOrtho φ b) (Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ)) (hΨ : IsAction φ b Ψ) :
+    IsGreatest {c : ℕ | ∃ v : Fin c → CS N, LinearIndependent ℂ v ∧
+      (∀ i, adj (v i) = v i) ∧ (∀ i j, v i * v j = v j * v i) ∧
+      ∀ i, ∀ h ∈ H N, h * v i = v i * h} (∑ p, mult φ p) := by
+  constructor
+  · obtain ⟨hl, hc, hh, hn⟩ := diag_properties Ψ
+    have hs : (diagSet Ψ).Finite := by rw [diag_range]; exact Set.finite_range _
+    obtain ⟨v, hv, hm⟩ := enumerate hs hl hn
+    exact ⟨v, hv, fun i => diagonal_adj φ b hb Ψ hΨ _ (hm i),
+      fun i j => hc _ (hm i) _ (hm j), fun i => hh _ (hm i)⟩
+  · rintro c ⟨v, hl, ha, hc, _⟩
+    rw [sum_mult φ]
+    exact hermitian_upper φ v hl ha hc
+
 end
 
-section
-variable {N r : ℕ} (hN : N ≠ 0) {d : Fin r → ℕ} (φ : CS N ≃ₐ[ℂ] MatProd d)
-
-include hN in
-theorem dfam_adj (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p))
-    (hb : IsOrtho φ b) (Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ)) (hΨ : IsAction φ b Ψ)
-    (q : Σ p, Fin (mult φ p)) : adj (dfam Ψ q) = dfam Ψ q := by
-  apply adj_of_diag φ hN b hb Ψ hΨ
-  · intro p i j h
-    rw [AlgEquiv.apply_symm_apply]
-    exact dg_apply q p i j h
-  · intro p i
-    rw [AlgEquiv.apply_symm_apply]
-    exact dg_real q p i
-
-include hN in
-theorem diag_all (b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p))
-    (hb : IsOrtho φ b) (Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ)) (hΨ : IsAction φ b Ψ) :
-    LinearIndepOn ℂ id (diagSet Ψ) ∧
+theorem main_proof : ∀ N : ℕ, 1 ≤ N →
+    (∃ (r : ℕ) (d : Fin r → ℕ), Nonempty (CS N ≃ₐ[ℂ] MatProd d)) ∧
+    ∀ (r : ℕ) (d : Fin r → ℕ) (φ : CS N ≃ₐ[ℂ] MatProd d),
+      (∀ p : Fin r × Fin N, (mult φ p : ℂ) = (1 / N : ℂ) * ∑ j ∈ Finset.range N,
+        (root N (j * p.2))⁻¹ * (φ (MonoidAlgebra.single (finRotate N ^ j) 1) p.1).trace) ∧
+      Nonempty (Cent N ≃ₐ[ℂ] MatProd (mult φ)) ∧
+      IsGreatest {c : ℕ | ∃ v : Fin c → CS N, LinearIndependent ℂ v ∧
+        (∀ i j, v i * v j = v j * v i) ∧ ∀ i, ∀ h ∈ H N, h * v i = v i * h}
+        (schurSum (mult φ)) ∧
+      (∀ b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p),
+        ∃ Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ), IsAction φ b Ψ ∧
+          LinearIndepOn ℂ id (maxSet Ψ) ∧
+          (∀ x ∈ maxSet Ψ, ∀ y ∈ maxSet Ψ, x * y = y * x) ∧
+          (∀ x ∈ maxSet Ψ, ∀ h ∈ H N, h * x = x * h) ∧
+          (maxSet Ψ).ncard = schurSum (mult φ)) ∧
+      (IsGreatest {c : ℕ | ∃ v : Fin c → CS N, LinearIndependent ℂ v ∧ (∀ i, adj (v i) = v i) ∧
+        (∀ i j, v i * v j = v j * v i) ∧ ∀ i, ∀ h ∈ H N, h * v i = v i * h}
+        (∑ p, mult φ p) ∧ ∑ p, mult φ p = ∑ i, d i) ∧
+      (∃ b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p), IsOrtho φ b) ∧
+      ∀ b : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p), IsOrtho φ b →
+        ∀ Ψ : Cent N ≃ₐ[ℂ] MatProd (mult φ), IsAction φ b Ψ →
+          LinearIndepOn ℂ id (diagSet Ψ) ∧
           (∀ x ∈ diagSet Ψ, adj x = x) ∧
           (∀ x ∈ diagSet Ψ, ∀ y ∈ diagSet Ψ, x * y = y * x) ∧
           (∀ x ∈ diagSet Ψ, ∀ h ∈ H N, h * x = x * h) ∧
           (diagSet Ψ).ncard = ∑ p, mult φ p := by
-  refine ⟨?_, ?_, ?_, ?_, dfam_ncard Ψ⟩
-  · rw [← dfam_range]
-    exact (dfam_li _).linearIndepOn_id
-  · rw [← dfam_range]
-    rintro _ ⟨i, rfl⟩
-    exact dfam_adj hN φ b hb Ψ hΨ i
-  · rw [← dfam_range]
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-    exact dfam_comm _ i j
-  · rw [← dfam_range]
-    rintro _ ⟨i, rfl⟩
-    exact dfam_mem _ i
-
-include hN in
-theorem greatest_adj : IsGreatest {c : ℕ | ∃ v : Fin c → CS N, LinearIndependent ℂ v ∧
-      (∀ i, adj (v i) = v i) ∧ (∀ i j, v i * v j = v j * v i) ∧ ∀ i, ∀ h ∈ H N, h * v i = v i * h}
-      (∑ p, mult φ p) := by
-  constructor
-  · obtain ⟨b, hb⟩ := exists_ortho φ
-    let Ψ := Psi hN φ b
-    have hΨ : IsAction φ b Ψ := Psi_spec hN φ b
-    let e : Fin (∑ p, mult φ p) ≃ (Σ p, Fin (mult φ p)) :=
-      (finCongr card_dg.symm).trans (Fintype.equivFin _).symm
-    exact ⟨dfam Ψ ∘ e, (dfam_li Ψ).comp _ e.injective, fun i => dfam_adj hN φ b hb Ψ hΨ _,
-      fun i j => dfam_comm Ψ _ _, fun i => dfam_mem Ψ _⟩
-  · rintro c ⟨v, hv, ha, hc, _⟩
-    rw [sum_mult φ hN]
-    exact herm_bound φ v hv ha hc
-end
-
-end OMA.P_mo_348612_c2
-
-open OMA.S_mo_348612_c2 OMA.P_mo_348612_c2 in
-theorem OMA.solution : type_of% @OMA.S_mo_348612_c2.main := by
   intro N hN
-  have hN0 : N ≠ 0 := by omega
-  refine ⟨wedder N, fun r d φ => ⟨mult_eq hN0 φ, ?_⟩⟩
-  have b0 : ∀ p : Fin r × Fin N, Module.Basis (Fin (mult φ p)) ℂ (eig φ p) :=
-    fun p => Module.finBasis ℂ (eig φ p)
-  refine ⟨⟨Psi hN0 φ b0⟩, greatest (Psi hN0 φ b0), fun b => ⟨Psi hN0 φ b, Psi_spec hN0 φ b, ?_, ?_, ?_, cfam_ncard _⟩,
-    ⟨greatest_adj hN0 φ, sum_mult φ hN0⟩, exists_ortho φ, fun b hb Ψ hΨ => diag_all hN0 φ b hb Ψ hΨ⟩
-  · rw [← cfam_range]
-    exact (cfam_li _).linearIndepOn_id
-  · rw [← cfam_range]
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-    exact cfam_comm _ i j
-  · rw [← cfam_range]
-    rintro _ ⟨i, rfl⟩
-    exact cfam_mem _ i
+  haveI : NeZero N := ⟨by omega⟩
+  refine ⟨wedderburn N, ?_⟩
+  intro r d φ
+  obtain ⟨b, hb⟩ := ortho_exists φ
+  obtain ⟨Ψ, hΨ⟩ := action_exists φ b
+  refine ⟨multiplicity φ, ⟨Ψ⟩, greatest_general Ψ, ?_,
+    ⟨greatest_hermitian φ b hb Ψ hΨ, sum_mult φ⟩, ⟨b, hb⟩, ?_⟩
+  · intro c
+    obtain ⟨Φ, hΦ⟩ := action_exists φ c
+    exact ⟨Φ, hΦ, max_properties Φ⟩
+  · intro c hc Φ hΦ
+    obtain ⟨hl, hcomm, hh, hn⟩ := diag_properties Φ
+    exact ⟨hl, diagonal_adj φ c hc Φ hΦ, hcomm, hh, hn⟩
+
+end OMA.S_mo_348612_c2
+
+theorem OMA.solution : type_of% @OMA.S_mo_348612_c2.main := OMA.S_mo_348612_c2.main_proof

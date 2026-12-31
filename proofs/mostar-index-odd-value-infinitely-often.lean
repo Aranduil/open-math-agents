@@ -1,5 +1,7 @@
 import OMAStatements.S_mostar_index_odd_value_infinitely_often
 
+-- Credit: @Qwert-ly
+
 namespace MostarOddProof
 
 open OMA.S_mostar_index_odd_value_infinitely_often
@@ -20,11 +22,9 @@ lemma map_bound (f : G →g H) (x y : V) :
 
 lemma iso_dist (e : G ≃g H) (x y : V) :
     H.dist (e x) (e y) = G.dist x y := by
-  have h₁ : H.edist (e x) (e y) ≤ G.edist x y := map_bound e.toHom x y
-  have h₂ : G.edist (e.symm (e x)) (e.symm (e y)) ≤ H.edist (e x) (e y) :=
-    map_bound e.symm.toHom (e x) (e y)
-  rw [RelIso.symm_apply_apply, RelIso.symm_apply_apply] at h₂
-  exact congrArg ENat.toNat (le_antisymm h₁ h₂)
+  apply congrArg ENat.toNat
+  refine le_antisymm (map_bound e.toHom x y) ?_
+  simpa using map_bound e.symm.toHom (e x) (e y)
 
 lemma dist_two {x y z : V} (hne : x ≠ y) (hno : ¬ G.Adj x y)
     (h₁ : G.Adj x z) (h₂ : G.Adj z y) : G.dist x y = 2 := by
@@ -38,13 +38,10 @@ lemma dist_three {x y a b : V} (hne : x ≠ y) (hno : ¬ G.Adj x y)
     G.dist x y = 3 := by
   let p : G.Walk x y := .cons h₁ (.cons h₂ (.cons h₃ .nil))
   have hu : G.dist x y ≤ 3 := SimpleGraph.dist_le p
-  have hl := p.reachable.one_lt_dist_of_ne_of_not_adj hne hno
-  have hne₂ : G.dist x y ≠ 2 := by
-    intro hd
-    have he : G.edist x y = 2 := by
-      simpa only [hd, Nat.cast_ofNat] using p.reachable.coe_dist_eq_edist.symm
-    obtain ⟨z, hz⟩ := (SimpleGraph.edist_eq_two_iff.mp he).2.2
-    exact hcommon z hz.1 hz.2
+  have hl : 2 < G.edist x y := SimpleGraph.two_lt_edist_iff.mpr
+    ⟨hne, hno, Set.eq_empty_iff_forall_notMem.mpr fun z hz => hcommon z hz.1 hz.2⟩
+  rw [← p.reachable.coe_dist_eq_edist] at hl
+  have : 2 < G.dist x y := by exact_mod_cast hl
   omega
 
 variable [Fintype V] [Fintype W]
@@ -59,7 +56,7 @@ lemma count_sum (G : SimpleGraph V) (x y : V) :
   rw [Finset.natCast_card_filter]
 
 -- An edge changes each distance by at most one. Ties cancel on both sides.
-lemma imbalance_eq (hc : G.Connected) {x y : V} (h : G.Adj x y) :
+lemma imbalance_eq {x y : V} (h : G.Adj x y) :
     edgeImbalance G x y =
       Int.natAbs ((transmission G y : ℤ) - (transmission G x : ℤ)) := by
   have ht : (transmission G y : ℤ) - (transmission G x : ℤ) =
@@ -69,10 +66,7 @@ lemma imbalance_eq (hc : G.Connected) {x y : V} (h : G.Adj x y) :
       ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl ?_
     intro w _
-    have h₁ := hc.dist_triangle (u := w) (v := x) (w := y)
-    have h₂ := hc.dist_triangle (u := w) (v := y) (w := x)
-    rw [SimpleGraph.dist_eq_one_iff_adj.mpr h] at h₁
-    rw [SimpleGraph.dist_eq_one_iff_adj.mpr h.symm] at h₂
+    have := h.diff_dist_adj (u := w)
     split_ifs <;> omega
   unfold edgeImbalance
   rw [ht]
@@ -87,8 +81,7 @@ lemma iso_count (e : G ≃g H) (x y : V) :
   rw [count_sum, count_sum]
   refine Fintype.sum_equiv e.toEquiv _ _ ?_
   intro w
-  change (if G.dist w x < G.dist w y then (1 : ℤ) else 0) =
-    (if H.dist (e w) (e x) < H.dist (e w) (e y) then (1 : ℤ) else 0)
+  change _ = (if H.dist (e w) (e x) < H.dist (e w) (e y) then (1 : ℤ) else 0)
   rw [iso_dist e, iso_dist e]
 
 lemma iso_cost (e : G ≃g H) (z : Sym2 V) :
@@ -113,23 +106,15 @@ lemma index_on {A : Type*} [Fintype A] (G : SimpleGraph V) (f : A → Sym2 V)
     (hz : ∀ x y : V, G.Adj x y → (∀ a : A, f a ≠ s(x, y)) → edgeImbalance G x y = 0) :
     mostarIndex G = ∑ a : A, cost G (f a) := by
   classical
-  let s₀ := Finset.univ.image f
-  have hsub : s₀ ⊆ G.edgeFinset := by
-    intro z h
-    obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp h
-    exact SimpleGraph.mem_edgeFinset.mpr (he a)
   change (∑ z ∈ G.edgeFinset, cost G z) = _
-  calc
-    _ = ∑ z ∈ s₀, cost G z := by
-      symm
-      apply Finset.sum_subset hsub
-      intro z
-      induction z using Sym2.inductionOn with
-      | hf x y =>
-        intro hm hn
-        have ha : G.Adj x y := SimpleGraph.mem_edgeFinset.mp hm
-        exact hz x y ha fun a h => hn (Finset.mem_image.mpr ⟨a, Finset.mem_univ a, h⟩)
-    _ = _ := Finset.sum_image hinj.injOn
+  symm
+  refine Finset.sum_of_injOn f hinj.injOn
+    (fun a _ => SimpleGraph.mem_edgeFinset.mpr (he a)) ?_ (fun _ _ => rfl)
+  intro z
+  induction z using Sym2.inductionOn with
+  | hf x y =>
+    intro hm hn
+    exact hz x y (SimpleGraph.mem_edgeFinset.mp hm) fun a h => hn ⟨a, Finset.mem_univ a, h⟩
 
 end General
 
@@ -151,8 +136,7 @@ abbrev hit (j r : Fin 9) : Prop :=
 lemma hit_self (r : Fin 9) : hit r r := Or.inl (sub_self r)
 
 -- The difference basis property in the form needed to construct common neighbors.
-set_option maxHeartbeats 800000 in
-lemma overlap : ∀ r s : Fin 9, ∃ j : Fin 9, hit j r ∧ hit j s := by decide
+lemma overlap : ∀ r s : Fin 9, ∃ j : Fin 9, hit j r ∧ hit j s := by decide +kernel
 
 def near {n : ℕ} (R : ℕ) (i k : Fin n) : Prop :=
   i ≠ k ∧ ((i - k).val ≤ R ∨ (k - i).val ≤ R)
@@ -346,8 +330,7 @@ lemma arc_sum {n R : ℕ} (hr : R < n) : (∑ x : Fin n, arc R x) = R + 1 := by
   let a : Fin n := ⟨R, hr⟩
   have hs : (Finset.univ.filter fun x : Fin n => x.val ≤ R) = Finset.Iic a := by
     ext x
-    rw [Finset.mem_filter, Finset.mem_Iic]
-    exact ⟨fun h => h.2, fun h => ⟨Finset.mem_univ x, h⟩⟩
+    simp [a, Fin.le_def]
   unfold arc
   rw [Finset.sum_boole, Nat.cast_id, hs]
   exact Fin.card_Iic a
@@ -372,29 +355,20 @@ lemma ring_sum {n R : ℕ} (hr : 2 * R < n) (x : Fin n) :
     (∑ y : Fin n, ringDist R x y) + ((R + 1) + (R + 1)) = n * 2 := by
   have : NeZero n := ⟨by omega⟩
   have ha : (∑ y : Fin n, arc R y) = R + 1 := arc_sum (by omega)
-  have hl : (∑ y : Fin n, arc R (x - y)) = R + 1 :=
-    ((Equiv.subLeft x).sum_comp (arc R)).trans ha
-  have hu : (∑ y : Fin n, arc R (y - x)) = R + 1 :=
-    ((Equiv.subRight x).sum_comp (arc R)).trans ha
-  calc
-    _ = (∑ y : Fin n, ringDist R x y) +
-          ((∑ y : Fin n, arc R (x - y)) + ∑ y : Fin n, arc R (y - x)) := by rw [hl, hu]
-    _ = ∑ _y : Fin n, (2 : ℕ) := by
-      rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun y _ => ring_point hr x y
-    _ = _ := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, Nat.nsmul_eq_mul]
+  have hl : (∑ y : Fin n, arc R (x - y)) = R + 1 := ((Equiv.subLeft x).sum_comp (arc R)).trans ha
+  have hu : (∑ y : Fin n, arc R (y - x)) = R + 1 := ((Equiv.subRight x).sum_comp (arc R)).trans ha
+  conv_lhs => rhs; lhs; rw [← hl]
+  rw [← hu, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  simp only [ring_point hr, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, Nat.nsmul_eq_mul]
 
 lemma rim_sum {m : ℕ} (hm : 15 ≤ m) (b : Bool) (i : Outer m b) :
     (∑ k : Outer m b, (graph m).dist (rim m b i) (rim m b k)) +
       ((4 * m + 7 + 1) + (4 * m + 7 + 1)) = width m b * 9 * 2 := by
   have hr : 2 * (4 * m + 7) < width m b * 9 := by
     cases b <;> simp only [width] <;> omega
-  have hs : (∑ k : Outer m b, (graph m).dist (rim m b i) (rim m b k)) =
-      ∑ y : Fin (width m b * 9), ringDist (4 * m + 7) (finProdFinEquiv i) y := by
-    refine Fintype.sum_equiv finProdFinEquiv _ _ ?_
-    intro k
-    exact rr_same m b i k
-  rw [hs]
+  simp_rw [rr_same]
+  rw [Equiv.sum_comp finProdFinEquiv (ringDist _ _)]
   exact ring_sum hr (finProdFinEquiv i)
 
 -- The following finite sums range only over the nine possible residues.
@@ -511,10 +485,9 @@ lemma cross_exists {m : ℕ} (x y : Vert m) (ha : (graph m).Adj x y) (h : x.1 �
 
 lemma cross_cost (m : ℕ) (j : Fin 9) : cost (graph m) (crossEdge m j) = 9 := by
   change edgeImbalance (graph m) (hub m false j) (hub m true j) = 9
-  rw [imbalance_eq (connected m) (bridge m (show false ≠ true by decide) j),
+  rw [imbalance_eq (bridge m (show false ≠ true by decide) j),
     hub_value, hub_value, side_zero, side_one]
-  have hd : ((37 * m + 39 : ℕ) : ℤ) - ((37 * m + 48 : ℕ) : ℤ) = -9 := by omega
-  exact (congrArg Int.natAbs hd).trans (by decide)
+  omega
 
 lemma index_eq {m : ℕ} (hm : 15 ≤ m) : mostarIndex (graph m) = 81 := by
   have he (j : Fin 9) : crossEdge m j ∈ (graph m).edgeSet :=
@@ -525,13 +498,10 @@ lemma index_eq {m : ℕ} (hm : 15 ≤ m) : mostarIndex (graph m) = 81 := by
       by_contra h
       obtain ⟨j, hj⟩ := cross_exists x y ha h
       exact hn j hj
-    rw [imbalance_eq (connected m) ha, vertex_value hm, vertex_value hm, hs,
+    rw [imbalance_eq ha, vertex_value hm, vertex_value hm, hs,
       sub_self, Int.natAbs_zero]
   rw [index_on (graph m) (crossEdge m) (cross_injective m) he hz]
-  calc
-    _ = (Finset.univ : Finset (Fin 9)).card * 9 :=
-      Finset.sum_const_nat (fun j _ => cross_cost m j)
-    _ = 81 := by rw [Finset.card_univ, Fintype.card_fin]
+  simp [cross_cost]
 
 lemma vert_card (m : ℕ) : Fintype.card (Vert m) = 18 * m + 27 := by
   have hcard (b : Bool) : Fintype.card (Block m b) = 9 + width m b * 9 := by
@@ -549,22 +519,15 @@ noncomputable def family (k : ℕ) : SimpleGraph (Fin (orderAt k)) :=
 noncomputable def familyIso (k : ℕ) : family k ≃g graph (k + 15) :=
   SimpleGraph.Iso.comap (Fintype.equivFin (Vert (k + 15))).symm (graph (k + 15))
 
-lemma family_connected (k : ℕ) : (family k).Connected :=
-  (SimpleGraph.Iso.connected_iff (familyIso k)).mpr (connected (k + 15))
-
-lemma family_index (k : ℕ) : mostarIndex (family k) = 81 :=
-  (iso_index (familyIso k)).trans (index_eq (m := k + 15) (by omega))
-
-lemma family_distinct (i j : ℕ) (h : i ≠ j) : IsEmpty (family i ≃g family j) := by
-  refine ⟨fun e => ?_⟩
-  have hc := Fintype.card_congr e.toEquiv
-  rw [Fintype.card_fin, Fintype.card_fin] at hc
-  unfold orderAt at hc
-  rw [vert_card, vert_card] at hc
-  omega
-
 end MostarOddProof
 
+open MostarOddProof
 theorem OMA.solution : type_of% @OMA.S_mostar_index_odd_value_infinitely_often.main := by
-  exact ⟨81, ⟨40, by decide⟩, by decide, MostarOddProof.orderAt, MostarOddProof.family,
-    MostarOddProof.family_connected, MostarOddProof.family_index, MostarOddProof.family_distinct⟩
+  refine ⟨81, ⟨40, by decide⟩, by decide, orderAt, family,
+    fun k => (SimpleGraph.Iso.connected_iff (familyIso k)).mpr (connected _),
+    fun k => (iso_index (familyIso k)).trans (index_eq (by omega)), ?_⟩
+  intro i j h
+  refine ⟨fun e => ?_⟩
+  have hc := Fintype.card_congr e.toEquiv
+  simp only [Fintype.card_fin, orderAt, vert_card] at hc
+  omega

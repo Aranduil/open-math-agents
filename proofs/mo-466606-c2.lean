@@ -13,108 +13,52 @@ def Df (E : M → M → Prop) {n : ℕ} (P : (Fin n → M) → Prop) : Prop :=
   let _ := setStructure E; (Set.univ : Set M).Definable setLang {v | P v}
 
 /-- Terms: variables and parameters. -/
-def Tm {n : ℕ} (t : (Fin n → M) → M) : Prop :=
-  (∃ i, t = fun v => v i) ∨ ∃ c, t = fun _ => c
+def Tm (E : M → M → Prop) {n : ℕ} (t : (Fin n → M) → M) : Prop :=
+  let _ := setStructure E; (Set.univ : Set M).TermDefinable setLang t
 
-theorem Tm.var {n : ℕ} (i : Fin n) : Tm (fun v : Fin n → M => v i) := Or.inl ⟨i, rfl⟩
-theorem Tm.const {n : ℕ} (c : M) : Tm (fun _ : Fin n → M => c) := Or.inr ⟨c, rfl⟩
-theorem Tm.lift {n : ℕ} {t : (Fin n → M) → M} (h : Tm t) :
-    Tm (fun w : Fin (n + 1) → M => t (fun i => w i.succ)) := by
-  rcases h with ⟨i, rfl⟩ | ⟨c, rfl⟩
-  · exact Tm.var _
-  · exact Tm.const _
+theorem Tm.var {n : ℕ} (i : Fin n) : Tm E (fun v => v i) := ⟨.var i, rfl⟩
+theorem Tm.const {n : ℕ} (c : M) : Tm E (fun _ : Fin n → M => c) := by
+  let _ := setStructure E
+  exact ⟨(setLang.con (⟨c, trivial⟩ : (Set.univ : Set M))).term, by funext; simp⟩
 
-theorem Df.and {n : ℕ} {P Q : (Fin n → M) → Prop} (hP : Df E P) (hQ : Df E Q) :
-    Df E (fun v => P v ∧ Q v) := by
-  let _ := setStructure E; exact Set.Definable.inter hP hQ
-theorem Df.or {n : ℕ} {P Q : (Fin n → M) → Prop} (hP : Df E P) (hQ : Df E Q) :
-    Df E (fun v => P v ∨ Q v) := by
-  let _ := setStructure E; exact Set.Definable.union hP hQ
-theorem Df.not {n : ℕ} {P : (Fin n → M) → Prop} (hP : Df E P) :
-    Df E (fun v => ¬ P v) := by
-  let _ := setStructure E; exact Set.Definable.compl hP
-theorem Df.congr {n : ℕ} {P Q : (Fin n → M) → Prop} (hP : Df E P) (h : ∀ v, P v ↔ Q v) :
-    Df E Q := by
-  have : P = Q := funext fun v => propext (h v)
-  exact this ▸ hP
-theorem Df.imp {n : ℕ} {P Q : (Fin n → M) → Prop} (hP : Df E P) (hQ : Df E Q) :
-    Df E (fun v => P v → Q v) := (hP.not.or hQ).congr fun v => by tauto
-theorem Df.iff {n : ℕ} {P Q : (Fin n → M) → Prop} (hP : Df E P) (hQ : Df E Q) :
-    Df E (fun v => P v ↔ Q v) := ((hP.imp hQ).and (hQ.imp hP)).congr fun v => by tauto
-theorem Df.ex {n : ℕ} {P : (Fin n → M) → M → Prop}
+section
+variable {n : ℕ} {P Q : (Fin n → M) → Prop} {s t : (Fin n → M) → M}
+
+theorem Df.and (hP : Df E P) (hQ : Df E Q) : Df E (fun v => P v ∧ Q v) := by
+  let _ := setStructure E; exact hP.inter hQ
+theorem Df.or (hP : Df E P) (hQ : Df E Q) : Df E (fun v => P v ∨ Q v) := by
+  let _ := setStructure E; exact hP.union hQ
+theorem Df.not (hP : Df E P) : Df E (fun v => ¬ P v) := by
+  let _ := setStructure E; exact hP.compl
+theorem Df.congr (hP : Df E P) (h : ∀ v, P v ↔ Q v) : Df E Q :=
+  (funext fun v => propext (h v)) ▸ hP
+theorem Df.imp (hP : Df E P) (hQ : Df E Q) : Df E (fun v => P v → Q v) :=
+  (hP.not.or hQ).congr fun v => by tauto
+theorem Df.iff (hP : Df E P) (hQ : Df E Q) : Df E (fun v => P v ↔ Q v) :=
+  ((hP.imp hQ).and (hQ.imp hP)).congr fun v => by tauto
+theorem Df.ex {P : (Fin n → M) → M → Prop}
     (hP : Df E (fun w : Fin (n + 1) → M => P (fun i => w i.succ) (w 0))) :
     Df E (fun v => ∃ a, P v a) := by
   let _ := setStructure E
-  have := Set.Definable.image_comp hP (Fin.succ : Fin n → Fin (n + 1))
-  unfold Df
-  convert this using 1
-  ext v
-  constructor
-  · rintro ⟨a, ha⟩
-    exact ⟨Fin.cons a v, by simpa using ha, by ext i; simp⟩
-  · rintro ⟨w, hw, rfl⟩
-    exact ⟨w 0, hw⟩
-theorem Df.all {n : ℕ} {P : (Fin n → M) → M → Prop}
+  exact Df.congr (Set.Definable.image_comp hP Fin.succ) fun v =>
+    ⟨fun ⟨w, hw, h⟩ => h ▸ ⟨w 0, hw⟩, fun ⟨a, ha⟩ => ⟨Fin.cons a v, ha, rfl⟩⟩
+theorem Df.all {P : (Fin n → M) → M → Prop}
     (hP : Df E (fun w : Fin (n + 1) → M => P (fun i => w i.succ) (w 0))) :
     Df E (fun v => ∀ a, P v a) :=
-  (Df.ex (P := fun v a => ¬ P v a) hP.not).not.congr fun v => by push Not; rfl
+  (Df.ex (P := fun v a => ¬ P v a) hP.not).not.congr fun _ => not_exists_not
 
-theorem Tm.term {n : ℕ} {t : (Fin n → M) → M} (h : Tm t) :
-    letI := setStructure E
-    ∃ τ : (setLang[[(Set.univ : Set M)]]).Term (Fin n), ∀ v, τ.realize v = t v := by
+theorem Df.eq (hs : Tm E s) (ht : Tm E t) : Df E (fun v => s v = t v) := by
   let _ := setStructure E
-  rcases h with ⟨i, rfl⟩ | ⟨c, rfl⟩
-  · exact ⟨Language.Term.var i, fun v => rfl⟩
-  · exact ⟨Language.Constants.term (setLang.con (⟨c, trivial⟩ : (Set.univ : Set M))),
-      fun v => by simp⟩
-theorem Df.eq {n : ℕ} {s t : (Fin n → M) → M} (hs : Tm s) (ht : Tm t) :
-    Df E (fun v => s v = t v) := by
+  obtain ⟨σ, rfl⟩ := hs
+  obtain ⟨τ, rfl⟩ := ht
+  exact ⟨σ.equal τ, by ext; simp⟩
+theorem Df.mem (hs : Tm E s) (ht : Tm E t) : Df E (fun v => E (s v) (t v)) := by
   let _ := setStructure E
-  obtain ⟨σ, hσ⟩ := Tm.term (E := E) hs
-  obtain ⟨τ, hτ⟩ := Tm.term (E := E) ht
-  exact ⟨σ.equal τ, by ext v; simp [Language.Formula.realize_equal, hσ, hτ]⟩
-theorem Df.mem {n : ℕ} {s t : (Fin n → M) → M} (hs : Tm s) (ht : Tm t) :
-    Df E (fun v => E (s v) (t v)) := by
-  let _ := setStructure E
-  obtain ⟨σ, hσ⟩ := Tm.term (E := E) hs
-  obtain ⟨τ, hτ⟩ := Tm.term (E := E) ht
-  let R : (setLang[[(Set.univ : Set M)]]).Relations 2 := Sum.inl MemRel.mem
-  refine ⟨R.formula₂ σ τ, ?_⟩
-  ext v
-  have h1 := Language.Formula.realize_rel₂ (R := R) (t₁ := σ) (t₂ := τ) (v := v)
-  rw [hσ, hτ] at h1
-  exact (h1.trans (iff_of_eq (Language.withConstants_relMap_sumInl (L := setLang)
-    (α := (Set.univ : Set M)) (R := MemRel.mem) (x := ![s v, t v])))).symm
-
-theorem Df.isSet {n : ℕ} {s : (Fin n → M) → M} (hs : Tm s) : Df E (fun v => IsSet E (s v)) := by
-  unfold IsSet
-  exact Df.ex (Df.mem hs.lift (Tm.var _))
-theorem Df.sub {n : ℕ} {s t : (Fin n → M) → M} (hs : Tm s) (ht : Tm t) :
-    Df E (fun v => Sub E (s v) (t v)) := by
-  unfold OMA.S_mo_466606_c2.Sub
-  exact Df.all (Df.imp (Df.mem (Tm.var _) hs.lift) (Df.mem (Tm.var _) ht.lift))
-theorem Df.upair {n : ℕ} {s t r : (Fin n → M) → M} (hs : Tm s) (ht : Tm t) (hr : Tm r) :
-    Df E (fun v => IsUPair E (s v) (t v) (r v)) := by
-  unfold IsUPair
-  exact Df.all (Df.iff (Df.mem (Tm.var _) hs.lift)
-    (Df.or (Df.eq (Tm.var _) ht.lift) (Df.eq (Tm.var _) hr.lift)))
-theorem Df.opair {n : ℕ} {s t r : (Fin n → M) → M} (hs : Tm s) (ht : Tm t) (hr : Tm r) :
-    Df E (fun v => IsOPair E (s v) (t v) (r v)) := by
-  unfold IsOPair
-  exact Df.ex (Df.ex (Df.and (Df.upair (Tm.var _) ht.lift.lift ht.lift.lift)
-    (Df.and (Df.upair (Tm.var _) ht.lift.lift hr.lift.lift)
-      (Df.upair hs.lift.lift (Tm.var _) (Tm.var _)))))
-theorem Df.maps {n : ℕ} {s t r : (Fin n → M) → M} (hs : Tm s) (ht : Tm t) (hr : Tm r) :
-    Df E (fun v => Maps E (s v) (t v) (r v)) := by
-  unfold Maps
-  exact Df.ex (Df.and (Df.opair (Tm.var _) ht.lift hr.lift) (Df.mem (Tm.var _) hs.lift))
-theorem Df.ord {n : ℕ} {s : (Fin n → M) → M} (hs : Tm s) :
-    Df E (fun v => IsOrdinal E (s v)) := by
-  unfold IsOrdinal
-  exact Df.and (Df.all (Df.imp (Df.mem (Tm.var _) hs.lift) (Df.sub (Tm.var _) hs.lift)))
-    (Df.all (Df.all (Df.imp (Df.mem (Tm.var _) hs.lift.lift)
-      (Df.imp (Df.mem (Tm.var _) hs.lift.lift) (Df.or (Df.mem (Tm.var _) (Tm.var _))
-        (Df.or (Df.eq (Tm.var _) (Tm.var _)) (Df.mem (Tm.var _) (Tm.var _))))))))
+  obtain ⟨σ, rfl⟩ := hs
+  obtain ⟨τ, rfl⟩ := ht
+  exact ⟨Language.Relations.formula₂ (Sum.inl MemRel.mem) σ τ,
+    by ext; exact Iff.symm Language.Formula.realize_rel₂⟩
+end
 
 /-- An approximation to the hierarchy. -/
 def Approx (E : M → M → Prop) (f : M) : Prop :=
@@ -122,39 +66,24 @@ def Approx (E : M → M → Prop) (f : M) : Prop :=
   (∀ a v, Maps E f a v → IsOrdinal E a ∧ ∀ b, E b a → ∃ w, Maps E f b w) ∧
   ∀ a v, Maps E f a v → ∀ x, E x v ↔ ∃ b w, E b a ∧ Maps E f b w ∧ Sub E x w
 
-theorem Df.approx {n : ℕ} {s : (Fin n → M) → M} (hs : Tm s) :
-    Df E (fun v => Approx E (s v)) := by
-  unfold Approx
-  refine Df.and (Df.all (Df.imp (Df.mem (Tm.var _) hs.lift)
-    (Df.ex (Df.ex (Df.opair (Tm.var _) (Tm.var _) (Tm.var _)))))) (Df.and ?_ ?_)
-  · exact Df.all (Df.all (Df.imp (Df.maps hs.lift.lift (Tm.var _) (Tm.var _))
-      (Df.and (Df.ord (Tm.var _)) (Df.all (Df.imp (Df.mem (Tm.var _) (Tm.var _))
-        (Df.ex (Df.maps hs.lift.lift.lift.lift (Tm.var _) (Tm.var _))))))))
-  · exact Df.all (Df.all (Df.imp (Df.maps hs.lift.lift (Tm.var _) (Tm.var _))
-      (Df.all (Df.iff (Df.mem (Tm.var _) (Tm.var _)) (Df.ex (Df.ex (Df.and
-        (Df.mem (Tm.var _) (Tm.var _)) (Df.and
-          (Df.maps hs.lift.lift.lift.lift.lift (Tm.var _) (Tm.var _))
-          (Df.sub (Tm.var _) (Tm.var _))))))))))
-
 section
 variable (hM : IsMK E)
 include hM
 
-theorem comp (P : M → Prop) (hP : Df E (fun v : Fin 1 → M => P (v 0))) :
+theorem comp (P : M → Prop) (hP : Df E (fun v : Fin 1 → M => P (v 0)) := by
+      apply_rules (maxDepth := 999) [Tm.var, Tm.const, Df.mem, Df.eq, Df.and, Df.or, Df.not,
+        Df.imp, Df.iff, Df.ex, Df.all]) :
     ∃ c, ∀ x, E x c ↔ IsSet E x ∧ P x := hM.classification {x | P x} hP
 
-theorem induct (P : M → Prop) (hP : Df E (fun v : Fin 1 → M => P (v 0)))
-    (h : ∀ x, IsSet E x → (∀ y, E y x → P y) → P x) : ∀ x, IsSet E x → P x := by
+theorem induct (P : M → Prop) (h : ∀ x, IsSet E x → (∀ y, E y x → P y) → P x)
+    (hc : ∃ c, ∀ x, E x c ↔ IsSet E x ∧ ¬ P x := by exact comp hM _) :
+    ∀ x, IsSet E x → P x := by
   intro x hx
   by_contra hn
-  obtain ⟨c, hc⟩ := comp hM (fun x => ¬ P x) hP.not
+  obtain ⟨c, hc⟩ := hc
   obtain ⟨y, hy, hy'⟩ := hM.regularity c ⟨x, (hc x).2 ⟨hx, hn⟩⟩
   have h1 := (hc y).1 hy
-  apply h1.2
-  apply h y h1.1
-  intro z hz
-  by_contra h2
-  exact hy' z ⟨(hc z).2 ⟨⟨y, hz⟩, h2⟩, hz⟩
+  exact h1.2 (h y h1.1 fun z hz => by_contra fun h2 => hy' z ⟨(hc z).2 ⟨⟨y, hz⟩, h2⟩, hz⟩)
 
 theorem set_of_sub {x z : M} (hx : IsSet E x) (h : Sub E z x) : IsSet E z := by
   obtain ⟨y, _, hy⟩ := hM.subsets x hx
@@ -162,21 +91,20 @@ theorem set_of_sub {x z : M} (hx : IsSet E x) (h : Sub E z x) : IsSet E z := by
 
 theorem power {x : M} (hx : IsSet E x) : ∃ y, IsSet E y ∧ ∀ z, E z y ↔ Sub E z x := by
   obtain ⟨y, hy, h⟩ := hM.subsets x hx
-  obtain ⟨c, hc⟩ := comp hM (fun z => Sub E z x) (Df.sub (Tm.var _) (Tm.const _))
+  obtain ⟨c, hc⟩ := comp hM (fun z => Sub E z x)
   exact ⟨c, set_of_sub hM hy fun z hz => h z ((hc z).1 hz).2,
     fun z => ⟨fun hz => ((hc z).1 hz).2, fun hz => (hc z).2 ⟨set_of_sub hM hx hz, hz⟩⟩⟩
 
 theorem sUnion {x : M} (hx : IsSet E x) :
     ∃ z, IsSet E z ∧ ∀ u, E u z ↔ ∃ y, E y x ∧ E u y := by
   obtain ⟨c, hc⟩ := comp hM (fun u => ∃ y, E y x ∧ E u y)
-    (Df.ex (Df.and (Df.mem (Tm.var _) (Tm.const _)) (Df.mem (Tm.var _) (Tm.var _))))
   have h : ∀ u, E u c ↔ ∃ y, E y x ∧ E u y := fun u =>
     ⟨fun h => ((hc u).1 h).2, fun h => (hc u).2 ⟨⟨h.choose, h.choose_spec.2⟩, h⟩⟩
   exact ⟨c, hM.amalgamation x c hx h, h⟩
 
 theorem singleton {a : M} (ha : IsSet E a) : ∃ s, IsSet E s ∧ ∀ u, E u s ↔ u = a := by
   obtain ⟨y, hy, h⟩ := power hM ha
-  obtain ⟨c, hc⟩ := comp hM (fun z => z = a) (Df.eq (Tm.var _) (Tm.const _))
+  obtain ⟨c, hc⟩ := comp hM (fun z => z = a)
   refine ⟨c, set_of_sub hM hy fun z hz => ?_, fun u => ⟨fun h => ((hc u).1 h).2, ?_⟩⟩
   · obtain rfl := ((hc z).1 hz).2
     exact (h _).2 fun _ h => h
@@ -186,7 +114,6 @@ theorem insert {x a : M} (hx : IsSet E x) (ha : IsSet E a) :
     ∃ s, IsSet E s ∧ ∀ u, E u s ↔ E u x ∨ u = a := by
   obtain ⟨t, ht, h⟩ := singleton hM ha
   obtain ⟨c, hc⟩ := comp hM (fun z => E z x ∨ E z t)
-    (Df.or (Df.mem (Tm.var _) (Tm.const _)) (Df.mem (Tm.var _) (Tm.const _)))
   have h' : ∀ u, E u c ↔ E u x ∨ E u t := fun u =>
     ⟨fun h => ((hc u).1 h).2, fun h => (hc u).2 ⟨h.elim (fun h => ⟨_, h⟩) (fun h => ⟨_, h⟩), h⟩⟩
   exact ⟨c, hM.union x t c hx ht h', fun u => by rw [h', h]⟩
@@ -199,12 +126,8 @@ theorem upair {a b : M} (ha : IsSet E a) (hb : IsSet E b) :
 
 omit hM in
 theorem upair_inj {p a b c d : M} (h : IsUPair E p a b) (h' : IsUPair E p c d) :
-    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
-  have h1 := (h' a).1 ((h a).2 (Or.inl rfl))
-  have h2 := (h' b).1 ((h b).2 (Or.inr rfl))
-  have h3 := (h c).1 ((h' c).2 (Or.inl rfl))
-  have h4 := (h d).1 ((h' d).2 (Or.inr rfl))
-  grind
+    (a = c ∧ b = d) ∨ (a = d ∧ b = c) :=
+  Set.pair_eq_pair_iff.1 (Set.ext fun z => (h z).symm.trans (h' z))
 
 theorem upair_uniq {p q a b : M} (h : IsUPair E p a b) (h' : IsUPair E q a b) : p = q :=
   hM.extent _ _ fun x => by rw [h x, h' x]
@@ -228,13 +151,7 @@ theorem opair_inj {p a b c d : M} (h : IsOPair E p a b) (h' : IsOPair E p c d) :
     a = c ∧ b = d := by
   obtain ⟨s, t, h1, h2, h3⟩ := h
   obtain ⟨s', t', h1', h2', h3'⟩ := h'
-  rcases upair_inj h3 h3' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · have := upair_inj h1 h1'
-    have := upair_inj h2 h2'
-    grind
-  · have := upair_inj h1 h2'
-    have := upair_inj h2 h1'
-    grind
+  rcases upair_inj h3 h3' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> grind [→ upair_inj]
 
 omit hM in
 theorem opair_set {p a b : M} (h : IsOPair E p a b) : IsSet E a ∧ IsSet E b := by
@@ -246,14 +163,11 @@ theorem maps_set {f a b : M} (h : Maps E f a b) : IsSet E a ∧ IsSet E b := by
   obtain ⟨p, hp, _⟩ := h
   exact opair_set hp
 
-theorem mkfun (R : M → M → Prop) (hR : Df E (fun v : Fin 2 → M => R (v 1) (v 0))) :
+theorem mkfun (R : M → M → Prop)
+    (hc : ∃ f, ∀ p, E p f ↔ IsSet E p ∧ ∃ a b, IsOPair E p a b ∧ R a b := by exact comp hM _) :
     ∃ f, (∀ p, E p f → ∃ a b, IsOPair E p a b) ∧
       ∀ a b, Maps E f a b ↔ IsSet E a ∧ IsSet E b ∧ R a b := by
-  have hd : Df E (fun v : Fin 1 → M => ∃ a b, IsOPair E (v 0) a b ∧ R a b) := by
-    refine Df.ex (Df.ex (Df.and (Df.opair (Tm.var _) (Tm.var _) (Tm.var _)) ?_))
-    let _ := setStructure E
-    exact Set.Definable.preimage_comp (![0, 1] : Fin 2 → Fin 3) hR
-  obtain ⟨f, hf⟩ := comp hM (fun p => ∃ a b, IsOPair E p a b ∧ R a b) hd
+  obtain ⟨f, hf⟩ := hc
   refine ⟨f, fun p hp => ?_, fun a b => ⟨?_, ?_⟩⟩
   · obtain ⟨-, a, b, h, -⟩ := (hf p).1 hp
     exact ⟨a, b, h⟩
@@ -266,15 +180,13 @@ theorem mkfun (R : M → M → Prop) (hR : Df E (fun v : Fin 2 → M => R (v 1) 
     exact ⟨p, hp', (hf p).2 ⟨hp, a, b, hp', h⟩⟩
 
 theorem repl {x : M} (hx : IsSet E x) (R : M → M → Prop)
-    (hR : Df E (fun v : Fin 2 → M => R (v 1) (v 0)))
-    (hf : ∀ a b c, E a x → R a b → R a c → b = c) :
+    (hf : ∀ a b c, E a x → R a b → R a c → b = c)
+    (hc : ∃ f, ∀ p, E p f ↔ IsSet E p ∧ ∃ a b, IsOPair E p a b ∧ E a x ∧ R a b := by
+      exact comp hM _) :
     ∃ r, IsSet E r ∧ ∀ b, E b r ↔ IsSet E b ∧ ∃ a, E a x ∧ R a b := by
-  obtain ⟨f, h1, h2⟩ := mkfun hM (fun a b => E a x ∧ R a b)
-    (Df.and (Df.mem (Tm.var _) (Tm.const _)) hR)
+  obtain ⟨f, h1, h2⟩ := mkfun hM (fun a b => E a x ∧ R a b) hc
   obtain ⟨d, hd⟩ := comp hM (fun a => ∃ b, Maps E f a b)
-    (Df.ex (Df.maps (Tm.const _) (Tm.var _) (Tm.var _)))
   obtain ⟨r, hr⟩ := comp hM (fun b => ∃ a, Maps E f a b)
-    (Df.ex (Df.maps (Tm.const _) (Tm.var _) (Tm.var _)))
   refine ⟨r, hM.substitution f d r ⟨h1, fun a b c hb hc => ?_⟩ ?_ ?_ ?_, fun b => ?_⟩
   · have hb := ((h2 a b).1 hb).2.2
     have hc := ((h2 a c).1 hc).2.2
@@ -294,19 +206,15 @@ theorem repl {x : M} (hx : IsSet E x) (R : M → M → Prop)
       exact ⟨hb, a, (h2 a b).2 ⟨⟨x, ha.1⟩, hb, ha⟩⟩
 
 theorem irrefl (x : M) : ¬ E x x := fun h =>
-  induct hM (fun x => ¬ E x x) (Df.not (Df.mem (Tm.var _) (Tm.var _)))
-    (fun x _ ih hx => ih x hx hx) x ⟨x, h⟩ h
+  (induct hM (fun x => ¬ E x x) (fun x _ ih hx => ih x hx hx)) x ⟨x, h⟩ h
 
 theorem no2 (x y : M) (h : E x y) : ¬ E y x :=
-  induct hM (fun x => ∀ y, E x y → ¬ E y x)
-    (Df.all (Df.imp (Df.mem (Tm.var _) (Tm.var _)) (Df.not (Df.mem (Tm.var _) (Tm.var _)))))
-    (fun x _ ih y hxy hyx => ih y hyx x hyx hxy) x ⟨y, h⟩ y h
+  (induct hM (fun x => ∀ y, E x y → ¬ E y x)
+    (fun x _ ih y hxy hyx => ih y hyx x hyx hxy)) x ⟨y, h⟩ y h
 
 theorem no3 (x y z : M) (h : E x y) (h' : E y z) : ¬ E z x :=
-  induct hM (fun x => ∀ y z, E x y → E y z → ¬ E z x)
-    (Df.all (Df.all (Df.imp (Df.mem (Tm.var _) (Tm.var _)) (Df.imp (Df.mem (Tm.var _) (Tm.var _))
-      (Df.not (Df.mem (Tm.var _) (Tm.var _)))))))
-    (fun x _ ih y z hxy hyz hzx => ih z hzx x y hzx hxy hyz) x ⟨y, h⟩ y z h h'
+  (induct hM (fun x => ∀ y z, E x y → E y z → ¬ E z x)
+    (fun x _ ih y z hxy hyz hzx => ih z hzx x y hzx hxy hyz)) x ⟨y, h⟩ y z h h'
 
 theorem ord_mem {a b : M} (ha : IsOrdinal E a) (hb : E b a) : IsOrdinal E b := by
   refine ⟨fun c hc d hd => ?_, fun x y hx hy => ha.2 x y (ha.1 b hb x hx) (ha.1 b hb y hy)⟩
@@ -318,17 +226,10 @@ theorem ord_mem {a b : M} (ha : IsOrdinal E a) (hb : E b a) : IsOrdinal E b := b
 
 theorem trich {a b : M} (sa : IsSet E a) (sb : IsSet E b) (ha : IsOrdinal E a)
     (hb : IsOrdinal E b) : E a b ∨ a = b ∨ E b a := by
-  refine induct hM (fun a => ∀ b, IsSet E b → IsOrdinal E a → IsOrdinal E b →
-    E a b ∨ a = b ∨ E b a) (Df.all (Df.imp (Df.isSet (Tm.var _)) (Df.imp (Df.ord (Tm.var _))
-      (Df.imp (Df.ord (Tm.var _)) (Df.or (Df.mem (Tm.var _) (Tm.var _))
-        (Df.or (Df.eq (Tm.var _) (Tm.var _)) (Df.mem (Tm.var _) (Tm.var _)))))))) ?_
-    a sa b sb ha hb
-  clear ha hb sa sb a b
+  refine (induct hM (fun a => ∀ b, IsSet E b → IsOrdinal E a → IsOrdinal E b →
+    E a b ∨ a = b ∨ E b a) ?_) a sa b sb ha hb
   intro a sa iha b sb ha hb
-  refine induct hM (fun b => IsOrdinal E b → E a b ∨ a = b ∨ E b a)
-    (Df.imp (Df.ord (Tm.var _)) (Df.or (Df.mem (Tm.const _) (Tm.var _))
-        (Df.or (Df.eq (Tm.const _) (Tm.var _)) (Df.mem (Tm.var _) (Tm.const _))))) ?_ b sb hb
-  clear hb sb b
+  refine (induct hM (fun b => IsOrdinal E b → E a b ∨ a = b ∨ E b a) ?_) b sb hb
   intro b sb ihb hb
   by_contra hn
   push Not at hn
@@ -353,11 +254,8 @@ theorem ord_of {a : M} (h1 : ∀ x, E x a → Sub E x a) (h2 : ∀ x, E x a → 
 
 theorem approx_uniq {f g : M} (hf : Approx E f) (hg : Approx E g) {a v w : M}
     (h : Maps E f a v) (h' : Maps E g a w) : v = w := by
-  refine induct hM (fun a => ∀ v w, Maps E f a v → Maps E g a w → v = w)
-    (Df.all (Df.all (Df.imp (Df.maps (Tm.const _) (Tm.var _) (Tm.var _))
-      (Df.imp (Df.maps (Tm.const _) (Tm.var _) (Tm.var _)) (Df.eq (Tm.var _) (Tm.var _))))))
-    ?_ a (maps_set h).1 v w h h'
-  clear h h' a v w
+  refine (induct hM (fun a => ∀ v w, Maps E f a v → Maps E g a w → v = w) ?_)
+    a (maps_set h).1 v w h h'
   intro a _ ih v w h h'
   apply hM.extent
   intro x
@@ -377,7 +275,6 @@ theorem approx_of_hier {F : M} (h : IsHierarchy E F) : Approx E F := by
 
 theorem exists_hier : ∃ F, IsHierarchy E F := by
   obtain ⟨F, hF1, hF⟩ := mkfun hM (fun a v => ∃ f, Approx E f ∧ Maps E f a v)
-    (Df.ex (Df.and (Df.approx (Tm.var _)) (Df.maps (Tm.var _) (Tm.var _) (Tm.var _))))
   have hF : ∀ a v, Maps E F a v ↔ ∃ f, Approx E f ∧ Maps E f a v := fun a v =>
     ⟨fun h => ((hF a v).1 h).2.2, fun ⟨f, h, h'⟩ =>
       (hF a v).2 ⟨(maps_set h').1, (maps_set h').2, f, h, h'⟩⟩
@@ -397,13 +294,10 @@ theorem exists_hier : ∃ F, IsHierarchy E F := by
         obtain ⟨w', hw'⟩ := (hf.2.1 a v h).2 b hb
         exact ⟨b, w', hb, hw', approx_uniq hM hg hf hw hw' ▸ hx⟩
   have tot : ∀ a, IsSet E a → IsOrdinal E a → ∃ v, Maps E F a v := by
-    refine induct hM (fun a => IsOrdinal E a → ∃ v, Maps E F a v)
-      (Df.imp (Df.ord (Tm.var _)) (Df.ex (Df.maps (Tm.const _) (Tm.var _) (Tm.var _)))) ?_
+    refine induct hM (fun a => IsOrdinal E a → ∃ v, Maps E F a v) ?_
     intro a sa ih ha
     by_contra hn
-    obtain ⟨r, sr, hr⟩ := repl hM sa (fun b q => ∃ w, Maps E F b w ∧ ∀ z, E z q ↔ Sub E z w)
-      (Df.ex (Df.and (Df.maps (Tm.const _) (Tm.var _) (Tm.var _))
-        (Df.all (Df.iff (Df.mem (Tm.var _) (Tm.var _)) (Df.sub (Tm.var _) (Tm.var _)))))) (by
+    obtain ⟨r, sr, hr⟩ := repl hM sa (fun b q => ∃ w, Maps E F b w ∧ ∀ z, E z q ↔ Sub E z w) (by
         rintro b q q' _ ⟨w, hw, h⟩ ⟨w', hw', h'⟩
         obtain rfl := approx_uniq hM hA hA hw hw'
         exact hM.extent _ _ fun z => by rw [h, h'])
@@ -419,8 +313,6 @@ theorem exists_hier : ∃ F, IsHierarchy E F := by
         obtain ⟨q, sq, hq⟩ := power hM (maps_set hw).2
         exact ⟨q, (hr q).2 ⟨sq, b, hb, w, hw, hq⟩, (hq x).2 hx⟩
     obtain ⟨g, hg1, hg⟩ := mkfun hM (fun b y => Maps E F b y ∨ (b = a ∧ y = v))
-      (Df.or (Df.maps (Tm.const _) (Tm.var _) (Tm.var _))
-        (Df.and (Df.eq (Tm.var _) (Tm.const _)) (Df.eq (Tm.var _) (Tm.const _))))
     have hg : ∀ b y, Maps E g b y ↔ Maps E F b y ∨ (b = a ∧ y = v) := by
       intro b y
       rw [hg]
@@ -473,15 +365,10 @@ theorem hier_uniq {F G : M} (hF : IsHierarchy E F) (hG : IsHierarchy E G) : F = 
 /-- Every set occurs in a stage. -/
 theorem all_ranked {F : M} (hF : IsHierarchy E F) :
     ∀ x, IsSet E x → ∃ a v, Maps E F a v ∧ E x v := by
-  refine induct hM _ (Df.ex (Df.ex (Df.and (Df.maps (Tm.const _) (Tm.var _) (Tm.var _))
-    (Df.mem (Tm.var _) (Tm.var _))))) ?_
+  refine induct hM _ ?_
   intro x sx ih
   obtain ⟨A, sA, hA⟩ := repl hM sx (fun y a => IsOrdinal E a ∧ (∃ v, Maps E F a v ∧ E y v) ∧
       ∀ b, E b a → ∀ v, Maps E F b v → ¬ E y v)
-    (Df.and (Df.ord (Tm.var _)) (Df.and
-      (Df.ex (Df.and (Df.maps (Tm.const _) (Tm.var _) (Tm.var _)) (Df.mem (Tm.var _) (Tm.var _))))
-      (Df.all (Df.imp (Df.mem (Tm.var _) (Tm.var _)) (Df.all (Df.imp
-        (Df.maps (Tm.const _) (Tm.var _) (Tm.var _)) (Df.not (Df.mem (Tm.var _) (Tm.var _)))))))))
     (by
       rintro y a a' _ ⟨h1, ⟨v, hv, hy⟩, h2⟩ ⟨h1', ⟨v', hv', hy'⟩, h2'⟩
       rcases trich hM (maps_set hv).1 (maps_set hv').1 h1 h1' with h | h | h
@@ -501,7 +388,6 @@ theorem all_ranked {F : M} (hF : IsHierarchy E F) :
   have hxv : Sub E x v := by
     intro y hy
     obtain ⟨c, hc⟩ := comp hM (fun a => ∃ v, Maps E F a v ∧ E y v)
-      (Df.ex (Df.and (Df.maps (Tm.const _) (Tm.var _) (Tm.var _)) (Df.mem (Tm.const _) (Tm.var _))))
     obtain ⟨a0, v0, h0, h0'⟩ := ih y hy
     obtain ⟨a, ha, hmin⟩ := hM.regularity c ⟨a0, (hc a0).2 ⟨(maps_set h0).1, v0, h0, h0'⟩⟩
     obtain ⟨sa, w, hw, hyw⟩ := (hc a).1 ha
@@ -678,16 +564,16 @@ theorem isMK_classes : IsMK (Em.{u}) where
 
 end OMA.P_mo_466606_c2
 
+open OMA.P_mo_466606_c2 in
 theorem OMA.solution : type_of% @OMA.S_mo_466606_c2.main := by
   intro M E hM
-  obtain ⟨F, hF⟩ := OMA.P_mo_466606_c2.exists_hier hM
-  obtain ⟨U, hU⟩ := OMA.P_mo_466606_c2.comp hM (fun x => OMA.S_mo_466606_c2.IsSet E x)
-    (OMA.P_mo_466606_c2.Df.isSet (OMA.P_mo_466606_c2.Tm.var _))
+  obtain ⟨F, hF⟩ := exists_hier hM
+  obtain ⟨U, hU⟩ := comp hM (fun x => ∃ y, E x y)
   have hU' : ∀ x, E x U ↔ ∃ y, E x y := fun x => ⟨fun h => ⟨U, h⟩, fun h => (hU x).2 ⟨h, h⟩⟩
-  refine ⟨⟨F, hF, fun G hG => OMA.P_mo_466606_c2.hier_uniq hM hG hF⟩,
+  refine ⟨⟨F, hF, fun G hG => hier_uniq hM hG hF⟩,
     ⟨U, hU', fun W hW => hM.extent _ _ fun x => by rw [hW x, hU' x]⟩,
-    ⟨U, ⟨F, hF, fun x => ⟨fun h => OMA.P_mo_466606_c2.all_ranked hM hF x ((hU' x).1 h),
+    ⟨U, ⟨F, hF, fun x => ⟨fun h => all_ranked hM hF x ((hU' x).1 h),
       fun ⟨_, v, _, h⟩ => (hU' x).2 ⟨v, h⟩⟩⟩,
-      fun W hW => hM.extent _ _ fun x => by rw [OMA.P_mo_466606_c2.vn_iff hM hW x, hU' x]⟩,
+      fun W hW => hM.extent _ _ fun x => by rw [vn_iff hM hW x, hU' x]⟩,
     fun W V hW hV => hM.extent _ _ fun x => by
-      rw [OMA.P_mo_466606_c2.vn_iff hM hV x, hW x]⟩
+      rw [vn_iff hM hV x, hW x]⟩

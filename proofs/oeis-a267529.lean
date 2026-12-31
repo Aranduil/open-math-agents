@@ -36,10 +36,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267529.main := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     simp [OMA.a267529_rec]
   refine ⟨r, ?_⟩
-  rw [show ∀ p : ℚ⟦X⟧, p * ((1 - X) ^ 3 * (1 + X)) =
-    p - 2 * (p * X ^ 1) + 2 * (p * X ^ 3) - p * X ^ 4 by intro; ring]
-  ext n
-  simp only [map_add, map_sub, two_mul, coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X_pow]
-  match n with
-  | 0 | 1 | 2 | 3 | 4 => norm_num [h]
-  | n + 5 => simp [OMA.a267529_rec]; ring
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,h] <;> try norm_num
+  simp [OMA.a267529_rec];ring

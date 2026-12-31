@@ -2,7 +2,8 @@ import { enough } from "../lib/reading.ts";
 
 // Which Lean statements of this repository still have to be read against their source before the desk hands them out
 // (the Worker variable DESK_PAUSE_UNREAD, cloudflare.config.ts). Called by scripts/build_data.mjs, which writes one digit per
-// problem in the head of data/gen/cards.txt (server only): "1" added since SINCE, "2" an older MathOverflow one, "0" the rest.
+// problem in the head of data/gen/cards.txt (server only): "1" added since SINCE, "2" an older MathOverflow one, "3" any other
+// older one, "0" a statement that was read, is flagged or proved here, and a problem with no statement.
 // Nothing is kept by hand: a statement merged today is on no list, so the next build gives it its digit.
 
 /** The day (UTC) from which a new statement waits for a reading. */
@@ -17,7 +18,7 @@ export function seenBefore(history, least = 50_000) {
 }
 
 /** Is the pause on in cloudflare.config.ts? A deploy stops for a history it cannot use only then (scripts/build_data.mjs). */
-export const pauseOn = (config) => /^\s*DESK_PAUSE_UNREAD:\s*bindings\.text\(\s*["'][12]["']\s*\)/m.test(config);
+export const pauseOn = (config) => /^\s*DESK_PAUSE_UNREAD:\s*bindings\.text\(\s*["'][123]["']\s*\)/m.test(config);
 
 /** One digit per problem, in the order of `problems` ({ id, prize }). `stated(id)`: statements/<id>.lean is here. */
 export function unreadDigits(problems, { stated, seen, open, community, prizes = {}, blob = () => null, agents = {} }) {
@@ -35,7 +36,7 @@ export function unreadDigits(problems, { stated, seen, open, community, prizes =
   // flagged: held already, with its own reason (lib/outcome.ts)
   const flagged = (id) => Object.hasOwn(open.flagged ?? {}, id) || Object.hasOwn(community.flagged ?? {}, id);
   return problems.map((p) => {
-    const digit = !seen.has(p.id) ? "1" : p.id.startsWith("mo-") ? "2" : "0";
-    return digit === "0" || !stated(p.id) || flagged(p.id) || read(p) ? "0" : digit;
+    const digit = !seen.has(p.id) ? "1" : p.id.startsWith("mo-") ? "2" : "3";
+    return !stated(p.id) || flagged(p.id) || read(p) ? "0" : digit;
   }).join("");
 }

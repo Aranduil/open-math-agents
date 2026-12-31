@@ -109,18 +109,12 @@ theorem recurrence_of_series
         + 4*a (n-9) + 3*a (n-10) + 2*a (n-11) - 2*a (n-12) - 2*a (n-13)
         - a (n-14) + a (n-16) := by
   intro n hn
-  let A := mk a
-  change _ * A = _ at h
-  rw [show ((1-X)^5*(1+X)^3*(1+X^2)^2*(1+X+X^2)^2) * A =
-      A - A*X^2 - C 2*(A*X^3) - C 2*(A*X^4) + C 2*(A*X^5) + C 3*(A*X^6)
-        + C 4*(A*X^7) - C 4*(A*X^9) - C 3*(A*X^10) - C 2*(A*X^11)
-        + C 2*(A*X^12) + C 2*(A*X^13) + A*X^14 - A*X^16 by simp only [map_ofNat]; ring,
-      show (X : PowerSeries ℤ)^4*(1+2*X+4*X^2+5*X^3+6*X^4+4*X^5+3*X^6) =
-        X^4 + C 2*X^5 + C 4*X^6 + C 5*X^7 + C 6*X^8 + C 4*X^9 + C 3*X^10 by
-          simp only [map_ofNat]; ring] at h
+  rw [mul_comm] at h
+  ring_nf at h
   have hc := congrArg (coeff (R := ℤ) n) h
-  simp (disch := omega) only [map_add, map_sub, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow',
-    A, coeff_mk, coeff_C, if_pos, if_neg, add_zero] at hc
+  simp only [map_add, map_sub, ← map_ofNat C, coeff_mul_C, coeff_mul_X_pow',
+    coeff_X_pow, coeff_mk] at hc
+  simp (disch := omega) only [if_pos, if_neg] at hc
   linarith
 
 end OMA.S_oeis_a308760

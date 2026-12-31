@@ -404,36 +404,25 @@ theorem recurrence (n : ℕ) (hn : 9 < n) :
     (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 10 := ⟨n - 10, by omega⟩
   simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
-  have h : (a (q + 10) : ℚ) = 9 * a (q + 9) - 36 * a (q + 8) + 84 * a (q + 7) - 126 * a (q + 6) + 126 * a (q + 5) - 84 * a (q + 4) + 36 * a (q + 3) - 9 * a (q + 2) + a (q + 1) := by
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
-    push_cast
-    ring
-  exact_mod_cast h
+  qify
+  simp only [a_eq]
+  push_cast
+  ring
 
 /-- Barker's g.f., as A(x) (1 - x)^9 = N(x) in Z[[x]]. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 9 =
     X * (111 + 1027 * X + 1866 * X ^ 2 + 340 * X ^ 3 + 68 * X ^ 4 - 80 * X ^ 5 + 36 * X ^ 6 - 9 * X ^ 7 + X ^ 8) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 9 =
-      A - C 9 * (A * X ^ 1) + C 36 * (A * X ^ 2) - C 84 * (A * X ^ 3) + C 126 * (A * X ^ 4) - C
-        126 * (A * X ^ 5) + C 84 * (A * X ^ 6) - C 36 * (A * X ^ 7) + C 9 * (A * X ^ 8) - A * X ^ 9
-        := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (111 + 1027 * X + 1866 * X ^ 2 + 340 * X ^ 3 + 68 * X ^ 4 - 80 * X ^ 5 + 36 * X ^ 6 - 9 * X ^ 7 + X ^ 8) : ℤ⟦X⟧) =
-      X ^ 1 * C 111 + X ^ 2 * C 1027 + X ^ 3 * C 1866 + X ^ 4 * C 340 + X ^ 5 * C 68 - X ^ 6 * C
-        80 + X ^ 7 * C 36 - X ^ 8 * C 9 + X ^ 9 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
+  ring_nf
   ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
+  simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow']
   rcases Nat.lt_or_ge n 10 with hn | hn
-  · interval_cases n <;> simp_all
+  · have v := values
+    interval_cases n <;> simp_all [coeff_X, coeff_succ_mul_X]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 10 := ⟨n - 10, by omega⟩
     have h := recurrence (q + 10) (by omega)
-    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub] at h ⊢
-    simp (disch := omega) [h] <;> ring
+    simp [coeff_X, coeff_succ_mul_X] at h ⊢
+    rw [h]
+    ring
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

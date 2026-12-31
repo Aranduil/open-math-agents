@@ -49,35 +49,17 @@ lemma step_bound (L : List ℕ) (hL : 0 < L.length)
   · rw [step_getElem_left L i (by omega), step_getElem_left L (i + 1) h1]
     exact ih i h1
   · by_cases h2 : i + 1 = L.length
-    · have hiL : i = L.length - 1 := by omega
-      have hleft : (step L)[i]'(by rw [step_length]; omega) = L[L.length - 1]'(by omega) := by
-        rw [step_getElem_left L i (by omega)]
-        congr 1
-      have hright : (step L)[i + 1]'(by rw [step_length]; omega) =
-          L[L.length - 1]'(by omega) + 1 := by
-        have h := step_getElem_right L 0 hL
-        have heq : i + 1 = L.length + 0 := by omega
-        simp only [heq]
-        simpa using h
-      rw [hleft, hright]
+    · have edge := step_getElem_right L 0 hL
+      simp only [Nat.add_zero, Nat.sub_zero, Nat.zero_add] at edge
+      rw [step_getElem_left L i (by omega)]
+      simp only [← h2, Nat.add_sub_cancel] at edge
       omega
-    · have hge : L.length ≤ i := by omega
-      let j := i - L.length
-      have hj1 : j + 1 < L.length := by omega
-      have hi1 : i = L.length + j := by omega
-      have hi2 : i + 1 = L.length + (j + 1) := by omega
-      have hleft : (step L)[i]'(by rw [step_length]; omega) =
-          L[L.length - 1 - j]'(by omega) + (j + 1) := by
-        simp only [hi1]
-        exact step_getElem_right L j (by omega)
-      have hright : (step L)[i + 1]'(by rw [step_length]; omega) =
-          L[L.length - 1 - (j + 1)]'(by omega) + (j + 2) := by
-        simp only [hi2]
-        exact step_getElem_right L (j + 1) hj1
-      rw [hleft, hright]
-      have hm := ih (L.length - 1 - (j + 1)) (by omega)
-      have hidx : L.length - 1 - (j + 1) + 1 = L.length - 1 - j := by omega
-      simp only [hidx] at hm
+    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (by omega : L.length ≤ i)
+      have right := step_getElem_right L (j + 1) (by omega)
+      simp only [← Nat.add_assoc] at right
+      rw [step_getElem_right L j (by omega), right]
+      have adj := ih (L.length - 1 - (j + 1)) (by omega)
+      simp only [show L.length - 1 - (j + 1) + 1 = L.length - 1 - j by omega] at adj
       omega
 
 lemma block_bound (k : ℕ) :
@@ -92,33 +74,22 @@ lemma block_bound (k : ℕ) :
     · rw [block_length]; exact Nat.two_pow_pos k
     · exact ih
 
+lemma term_in_block (n k : ℕ) (hk : Nat.log2 (n + 1) + 1 ≤ k)
+    (hi : n < (block k).length) : a (n + 1) = (block k)[n] := by
+  have hs : n < (block (Nat.log2 (n + 1) + 1)).length := by
+    rw [block_length]; have := Nat.lt_log2_self (n := n + 1); omega
+  rw [block_getElem_le hk n hs]
+  simp [a, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hs]
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a088023.main := by
-  intro n hn
-  have h1 : n - 1 < (OMA.S_oeis_a088023.block (Nat.log2 n + 1)).length := by
+  rintro (_ | n) hn
+  · omega
+  let k := max (Nat.log2 (n + 1) + 1) (Nat.log2 (n + 2) + 1)
+  have hk : Nat.log2 (n + 2) + 1 ≤ k := Nat.le_max_right _ _
+  have hi : n + 1 < (block k).length := by
     rw [block_length]
-    have := Nat.lt_log2_self (n := n)
+    have := Nat.pow_le_pow_right (by decide : 0 < 2) hk
+    have := Nat.lt_log2_self (n := n + 2)
     omega
-  have h2 : n < (OMA.S_oeis_a088023.block (Nat.log2 (n + 1) + 1)).length := by
-    rw [block_length]
-    have := Nat.lt_log2_self (n := n + 1)
-    omega
-  have ha1 : OMA.S_oeis_a088023.a n = (OMA.S_oeis_a088023.block (Nat.log2 n + 1))[n - 1]'h1 := by
-    simp only [OMA.S_oeis_a088023.a, hn, ↓reduceIte, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem h1, Option.getD_some]
-  have ha2 : OMA.S_oeis_a088023.a (n + 1) =
-      (OMA.S_oeis_a088023.block (Nat.log2 (n + 1) + 1))[n]'h2 := by
-    have hn1 : 1 ≤ n + 1 := by omega
-    simp only [OMA.S_oeis_a088023.a, hn1, ↓reduceIte, Nat.add_sub_cancel,
-      List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2, Option.getD_some]
-  let k := max (Nat.log2 n + 1) (Nat.log2 (n + 1) + 1)
-  have hk1 : Nat.log2 n + 1 ≤ k := Nat.le_max_left _ _
-  have hk2 : Nat.log2 (n + 1) + 1 ≤ k := Nat.le_max_right _ _
-  rw [ha1, ha2, ← block_getElem_le hk1 (n - 1) h1,
-    ← block_getElem_le hk2 n h2]
-  have hlen : (n - 1) + 1 < (OMA.S_oeis_a088023.block k).length := by
-    rw [block_length] at h2 ⊢
-    have := Nat.lt_of_lt_of_le h2 (Nat.pow_le_pow_right (by decide) hk2)
-    omega
-  have hb := (block_bound k (n - 1) hlen).1
-  have hidx : n - 1 + 1 = n := by omega
-  simpa [hidx] using hb
+  rw [term_in_block n k (Nat.le_max_left _ _) (by omega), term_in_block (n + 1) k hk hi]
+  exact (block_bound k n hi).1

@@ -44,12 +44,7 @@ lemma H_swap (hq : ∀ f : ℕ → ℕ, f.Injective → ∀ l, q (l.map f) = q l
   congr 1
   rw [← hq (Equiv.swap x y) (Equiv.injective _) (u ++ _)]
   simp only [List.map_append, List.map_ofFn]
-  rw [show (List.ofFn fun i => ((Equiv.arrowCongr (Equiv.refl (Fin r)) σ v i : Fin N) : ℕ)) =
-    List.ofFn (Equiv.swap x y ∘ fun i => (v i : ℕ)) from ?_]
-  congr 1
-  funext i
-  simp only [Function.comp_apply, Equiv.arrowCongr_apply, Equiv.refl_symm, Equiv.coe_refl,
-    Function.comp_id, σ, swap_fin_val, Equiv.swap_apply_self]
+  simp [Function.comp_def,σ,swap_fin_val]
 
 lemma H_fresh (hq : ∀ f : ℕ → ℕ, f.Injective → ∀ l, q (l.map f) = q l) (N : ℕ) (u : List ℕ)
     (r d x : ℕ) (hu : ∀ c ∈ u, c < d) (hdx : d ≤ x) (hx : x < N) :
@@ -212,40 +207,14 @@ theorem poly (n : ℕ) : count n = (n:ℤ)^7 - 7*(n:ℤ)^5 + 14*(n:ℤ)^3 - 8*(n
   push_cast
   ring
 
-open PowerSeries in
-theorem gf_core (f : ℕ → ℤ) (hp : ∀ n : ℕ, f n = (n:ℤ)^7 - 7*(n:ℤ)^5 + 14*(n:ℤ)^3 - 8*(n:ℤ)) :
-    (1-X)^8 * mk f = (840*X^3*(1+4*X+X^2) : PowerSeries ℤ) := by
-  have e : (1 - X) ^ 8 * mk f = mk f - C 8 * (X ^ 1 * mk f) + C 28 * (X ^ 2 * mk f) -
-      C 56 * (X ^ 3 * mk f) + C 70 * (X ^ 4 * mk f) - C 56 * (X ^ 5 * mk f) +
-      C 28 * (X ^ 6 * mk f) - C 8 * (X ^ 7 * mk f) + X ^ 8 * mk f := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (840*X^3*(1+4*X+X^2) : PowerSeries ℤ) =
-      C 840 * X ^ 3 + C 3360 * X ^ 4 + C 840 * X ^ 5 := by
-    simp only [map_ofNat]
-    ring
-  rw [e, e2]
-  ext N
-  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
-  rcases lt_or_ge N 8 with h | h
-  · interval_cases N <;> simp [hp] <;> norm_num
-  · obtain ⟨M, rfl⟩ : ∃ M, N = M + 8 := ⟨N - 8, by omega⟩
-    rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega),
-      if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega),
-      if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      show M + 8 - 1 = M + 7 by omega, show M + 8 - 2 = M + 6 by omega,
-      show M + 8 - 3 = M + 5 by omega, show M + 8 - 4 = M + 4 by omega,
-      show M + 8 - 5 = M + 3 by omega, show M + 8 - 6 = M + 2 by omega,
-      show M + 8 - 7 = M + 1 by omega, show M + 8 - 8 = M by omega]
-    simp only [hp]
-    push_cast
-    ring
-
 end OMA.P_oeis_a215230
 
-open OMA.S_oeis_a215230 OMA.P_oeis_a215230 in
+open PowerSeries OMA.S_oeis_a215230 OMA.P_oeis_a215230 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a215230.main := by
-  refine ⟨poly, fun n => ?_, gf_core count poly⟩
-  simp only [poly]
-  push_cast
-  ring
+  refine ⟨poly,fun n => ?_,?_⟩
+  · simp only [poly]; push_cast; ring
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|n) <;>
+      simp only [map_add,map_sub,map_neg,← map_ofNat C,coeff_C_mul,coeff_mul_C,
+        coeff_X_pow_mul',coeff_mul_X_pow',coeff_succ_X_mul,coeff_succ_mul_X,coeff_X_pow,coeff_mk] <;>
+      simp [poly] <;> ring

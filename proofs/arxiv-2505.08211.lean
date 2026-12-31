@@ -1,7 +1,5 @@
 import OMAStatements.S_arxiv_2505_08211
-import Mathlib
 
-namespace X250508211
 open OMA.S_arxiv_2505_08211
 
 theorem B_zero (k i j : ℕ) (hij : i ≠ j) (z : ℂ) (s c : Fin k) (hs : i ≤ s.val) (hc : c.val < i) :
@@ -11,10 +9,7 @@ theorem B_zero (k i j : ℕ) (hij : i ≠ j) (z : ℂ) (s c : Fin k) (hs : i ≤
   rw [Matrix.one_apply_ne]
   intro hsc; rw [hsc] at hs; omega
 
-theorem main' : ∀ (k i j : ℕ), 1 ≤ i → i ≤ k - 1 → 1 ≤ j → j ≤ k - 1 → i ≠ j →
-    ∀ (M : Matrix (Fin k) (Fin k) ℂ) (z : ℂ) (I : Finset (Fin k)), I.card = i →
-    ∀ h : (firstIndices k i).card = I.card,
-    minor (M * braidMatrix k j z) I (firstIndices k i) h = minor M I (firstIndices k i) h := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2505_08211.main := by
   intro k i j hi1 hik hj1 hjk hij M z I hI h
   set n := I.card with hn
   set e := I.orderEmbOfFin rfl
@@ -99,7 +94,3 @@ theorem main' : ∀ (k i j : ℕ), 1 ≤ i → i ≤ k - 1 → 1 ≤ j → j ≤
       · simp
   unfold minor
   rw [step1, Matrix.det_mul, detC, mul_one]
-
-end X250508211
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2505_08211.main := X250508211.main'

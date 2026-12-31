@@ -113,5 +113,5 @@ async function h(req: Request) {
     ...noticeFields,
   }, 200);
 }
-export const POST = guarded(h);
-export const GET = guarded(h);
+export const POST = guarded(h, { lease: true });
+export const GET = guarded(h, { lease: true });

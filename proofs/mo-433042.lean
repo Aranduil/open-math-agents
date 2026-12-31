@@ -17,6 +17,8 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
+-- Credit: @Qwert-ly
+
 open Filter MeasureTheory Set Metric Function
 open scoped BigOperators ContDiff ENNReal Topology Pointwise
 open OMA.S_mo_433042
@@ -133,78 +135,39 @@ structure Weight (r : ℝ → ℝ) : Prop where
 section Line
 variable {r : ℝ → ℝ}
 
-lemma Weight.decay (h : Weight r) (L : ℝ) (hL : 0 < L) :
-    ∃ R : ℝ, 0 < R ∧ StrictAntiOn r (Ici R) ∧
-      ∀ x ≥ R, ∀ s ≥ 0, r (x + s) ≤ Real.exp (-L * s) * r x := by
+-- The same logarithmic estimate works both for bounded shifts (L = 0)
+-- and for uniformly small weight ratios at a fixed positive shift.
+lemma Weight.ratio (h : Weight r) (L B : ℝ) :
+    ∃ R : ℝ, 0 < R ∧ ∀ x ≥ R, ∀ s ∈ Icc 0 B, r x ≤ Real.exp (-L*s) * r (x-s) := by
   have hd : Differentiable ℝ (Real.log ∘ r) :=
     (h.smooth.differentiable (by simp)).log fun x => (h.pos x).ne'
-  obtain ⟨R, hR⟩ := eventually_atTop.1
-    ((eventually_gt_atTop (0 : ℝ)).and (h.steep.eventually (eventually_gt_atTop L)))
-  have hlt : ∀ x ∈ interior (Ici R), deriv (Real.log ∘ r) x < -L := by
-    intro x hx
-    have h' := (hR x (interior_subset hx)).2
-    linarith
-  have ha := strictAntiOn_of_deriv_neg (convex_Ici R) hd.continuous.continuousOn
-    (fun x hx => (hlt x hx).trans (neg_neg_of_pos hL))
-  refine ⟨R, (hR R le_rfl).1, ?_, ?_⟩
-  · intro x hx y hy hxy
-    exact (Real.log_lt_log_iff (h.pos y) (h.pos x)).mp (ha hx hy hxy)
+  obtain ⟨a, ha⟩ := eventually_atTop.1 (h.steep.eventually (eventually_ge_atTop L))
+  refine ⟨max 1 (a+B), lt_of_lt_of_le one_pos (le_max_left _ _), ?_⟩
   intro x hx s hs
-  have hsub := (convex_Ici R).image_sub_le_mul_sub_of_deriv_le hd.continuous.continuousOn
-    hd.differentiableOn (fun y hy => (hlt y hy).le) x hx (x + s)
-    (le_trans hx (le_add_of_nonneg_right hs)) (le_add_of_nonneg_right hs)
-  simp only [Function.comp_apply, add_sub_cancel_left] at hsub
-  have he := Real.exp_le_exp.mpr (sub_le_iff_le_add.mp hsub)
-  rwa [Real.exp_log (h.pos _), Real.exp_add, Real.exp_log (h.pos _)] at he
+  have hxs : a ≤ x-s := by linarith [hs.2,(le_max_right _ _).trans hx]
+  have hle (y : ℝ) (hy : y ∈ interior (Ici a)) : deriv (Real.log ∘ r) y ≤ -L :=
+    by linarith [show L ≤ -deriv (Real.log ∘ r) y from ha y (interior_subset hy)]
+  have he := (convex_Ici a).image_sub_le_mul_sub_of_deriv_le hd.continuous.continuousOn
+    hd.differentiableOn hle (x-s) hxs x (hxs.trans (sub_le_self x hs.1)) (sub_le_self x hs.1)
+  simp only [Function.comp_apply, sub_sub_cancel] at he
+  have e := Real.exp_le_exp.mpr (sub_le_iff_le_add.mp he)
+  rwa [Real.exp_log (h.pos _), Real.exp_add, Real.exp_log (h.pos _)] at e
 
 lemma Weight.inward (h : Weight r) (B : ℝ) :
     ∃ M : ℝ, 0 < M ∧ ∀ x ≥ 0, ∀ s ∈ Icc 0 B, r x ≤ M * r (x - s) := by
-  obtain ⟨R, _, ha, _⟩ := h.decay 1 one_pos
+  obtain ⟨R, _, ha⟩ := h.ratio 0 B
   have hc : Continuous (fun z : ℝ × ℝ => r z.1 / r (z.1 - z.2)) :=
     (h.smooth.continuous.comp continuous_fst).div
       (h.smooth.continuous.comp (continuous_fst.sub continuous_snd)) fun _ => (h.pos _).ne'
-  obtain ⟨M, hM⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := R + B)).prod
+  obtain ⟨M, hM⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := R)).prod
     (isCompact_Icc (a := (0 : ℝ)) (b := B))).bddAbove_image hc.continuousOn
   refine ⟨max 1 M, lt_of_lt_of_le one_pos (le_max_left _ _), ?_⟩
   intro x hx s hs
-  rcases le_total x (R + B) with hsmall | hlarge
+  rcases le_total x (R) with hsmall | hlarge
   · apply (div_le_iff₀ (h.pos _)).mp
     exact le_trans (hM ⟨(x, s), ⟨⟨hx, hsmall⟩, hs⟩, rfl⟩) (le_max_right _ _)
-  · have hxs : R ≤ x - s := by linarith [hs.2]
-    have hle : r x ≤ r (x - s) :=
-      ha.antitoneOn hxs (hxs.trans (sub_le_self x hs.1)) (sub_le_self x hs.1)
+  · have hle : r x ≤ r (x-s) := by simpa using ha x hlarge s hs
     exact hle.trans (le_mul_of_one_le_left (h.pos _).le (le_max_left _ _))
-
-lemma Weight.tail (h : Weight r) {a δ B : ℝ} (ha : 0 < a) (hd : 0 < δ) :
-    ∃ R : ℝ, 0 < R ∧ ∀ x ≥ R, ∀ s ∈ Icc a B, r x ≤ δ * r (x - s) := by
-  let L := max 1 (-Real.log δ / a)
-  have hL : 0 < L := lt_of_lt_of_le one_pos (le_max_left _ _)
-  have hlog : -Real.log δ ≤ L * a := (div_le_iff₀ ha).mp (le_max_right _ _)
-  obtain ⟨R, _, _, hR⟩ := h.decay L hL
-  refine ⟨max 1 (R + B), lt_of_lt_of_le one_pos (le_max_left _ _), ?_⟩
-  intro x hx s hs
-  have hxs : R ≤ x - s := by linarith [hs.2, (le_max_right 1 (R + B)).trans hx]
-  have h1 := hR (x - s) hxs s (ha.le.trans hs.1)
-  rw [sub_add_cancel] at h1
-  refine h1.trans (mul_le_mul_of_nonneg_right ?_ (h.pos _).le)
-  exact (Real.exp_le_exp.mpr (show -L * s ≤ Real.log δ by
-    linarith [mul_le_mul_of_nonneg_left hs.1 hL.le])).trans_eq (Real.exp_log hd)
-
-lemma Weight.bounded (h : Weight r) : ∃ C, ∀ x, r x ≤ C := by
-  obtain ⟨R, hR, ha, _⟩ := h.decay 1 one_pos
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := R)).bddAbove_image
-    h.smooth.continuous.continuousOn
-  refine ⟨M, fun x => ?_⟩
-  have e : r |x| = r x := by
-    rcases le_total 0 x with hx | hx
-    · rw [abs_of_nonneg hx]
-    · rw [abs_of_nonpos hx, h.even x]
-  rw [← e]
-  rcases le_total |x| R with hx | hx
-  · exact hM ⟨_, ⟨abs_nonneg _, hx⟩, rfl⟩
-  · exact (ha.antitoneOn (by simp : R ∈ Ici R) hx hx).trans
-      (hM ⟨R, ⟨hR.le, le_rfl⟩, rfl⟩)
-
 end Line
 
 section Products
@@ -268,7 +231,7 @@ lemma compact_rev (h : ∀ i, Weight (ρ i)) {K : Set (Space d)} (hK : IsCompact
 lemma local_mem [hq : Fact (1 ≤ q)] (h : ∀ i, Weight (ρ i)) {f : Space d → ℝ}
     (hf : MemLp f q (productDensity ρ)) : LocallyIntegrable f volume := by
   refine locallyIntegrable_iff.mpr fun K hK => ?_
-  haveI : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.mpr hK.measure_ne_top
+  have : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.mpr hK.measure_ne_top
   obtain ⟨_, _, hm⟩ := compact_dom h hK
   exact (hf.of_measure_le_smul ENNReal.ofReal_ne_top hm).integrable hq.out
 
@@ -310,18 +273,6 @@ end Products
 end Inward433042
 
 namespace Inward433042
-
--- All shifts here are constant vectors on the whole space.
-def diffN {E F : Type} [Add E] [Sub F] (v : E) (n : ℕ) (f : E → F) : E → F :=
-  (fun g : E → F => tr v g - g)^[n] f
-
-lemma diff_succ {E F : Type} [Add E] [Sub F] (v : E) (n : ℕ) (f : E → F) :
-    diffN v (n + 1) f = tr v (diffN v n f) - diffN v n f :=
-  Function.iterate_succ_apply' (fun g : E → F => tr v g - g) n f
-
-lemma diff_succ' {E F : Type} [Add E] [Sub F] (v : E) (n : ℕ) (f : E → F) :
-    diffN v (n + 1) f = diffN v n (tr v f - f) :=
-  Function.iterate_succ_apply (fun g : E → F => tr v g - g) n f
 
 variable {d n : ℕ} {v : Space d} {u g φ : Space d → ℝ}
 
@@ -373,7 +324,6 @@ lemma jet_support (hc : HasCompactSupport φ) (n : ℕ) (v : Space d) :
   intro he
   exact hx (by simp [he])
 
-set_option maxHeartbeats 600000 in
 lemma jet_ftc (hd : ContDiff ℝ ∞ φ) (n : ℕ) (v x : Space d) (t : ℝ) :
     iteratedFDeriv ℝ n φ (x - t • v) (fun _ => v) -
       iteratedFDeriv ℝ n φ x (fun _ => v) =
@@ -504,11 +454,10 @@ lemma test_diff (hu : LocallyIntegrable u volume) (hp : Continuous φ) (hc : Has
   rw [integral_sub i₁ i₀, integral_sub i₂ i₀, unshift]
 
 -- One difference consumes one weak derivative and introduces one unit-interval average.
-set_option maxHeartbeats 800000 in
 lemma Weak.step (h : Weak (n + 1) v u g) (t : ℝ) :
     Weak n v (tr (t • v) u - u)
       (t • fun x => ∫ s in Ioc (0 : ℝ) 1, g (x + s • (t • v))) := by
-  haveI := unit_prob
+  have := unit_prob
   let a := fun s : ℝ => s • (t • v)
   have ha : Continuous a := by unfold a; fun_prop
   refine ⟨(local_tr h.left _).sub h.left, (local_avg unit_ae h.right ha).smul t, ?_⟩
@@ -530,7 +479,6 @@ lemma Weak.step (h : Weak (n + 1) v u g) (t : ℝ) :
       rw [← integral_const_mul]
       apply integral_congr_ae
       filter_upwards with x
-      change u x * (P (x - t • v) - P x) = _
       rw [hf, mul_left_comm]
     _ = _ := by
       rw [test_avg unit_ae h.left hq (jet_support hc (n + 1) v) ha]
@@ -538,16 +486,6 @@ lemma Weak.step (h : Weak (n + 1) v u g) (t : ℝ) :
       rw [integral_const_mul, avg_test unit_ae h.right hd.continuous hc ha]
       simp only [Pi.smul_apply, smul_eq_mul, mul_assoc t, integral_const_mul, a, pow_succ]
       ring
-
--- The Peano kernel is the n-fold iterate of the same translated interval average.
-lemma Weak.representation (h : Weak n v u g) (t : ℝ) :
-    diffN (t • v) n u =ᵐ[volume]
-      (fun w : Space d → ℝ => t • fun x => ∫ z in Ioc (0 : ℝ) 1, w (x + z • (t • v)))^[n] g := by
-  induction n generalizing u g with
-  | zero => exact h.zero
-  | succ n ih =>
-    rw [diff_succ', Function.iterate_succ_apply]
-    exact ih (h.step t)
 
 end Inward433042
 
@@ -613,93 +551,35 @@ lemma avg_bd {A : Type} [MeasurableSpace A] {τ : Measure A} [IsProbabilityMeasu
       exact ENNReal.rpow_le_rpow hy.en ENNReal.toReal_nonneg
     _ = _ := by simp
 
--- Bound the iterated kernel on any measure dominated in null sets by volume.
-set_option maxHeartbeats 800000 in
-lemma peano_bound [SFinite μ] (hm : μ ≪ volume) (ht : q ≠ ⊤)
-    {t : ℝ} (ht0 : 0 ≤ t) {n : ℕ} (hl : LocallyIntegrable g volume) {s : ℝ} (hC : 0 ≤ C)
-    (hg : ∀ r ∈ Icc s (s + n * t), Bd q μ (tr (r • v) g) C) :
-    Bd q μ (tr (s • v)
-      ((fun w : Space d → ℝ => t • fun x => ∫ z in Ioc (0 : ℝ) 1, w (x + z • (t • v)))^[n] g))
-      (t ^ n * C) := by
-  haveI := unit_prob
-  induction n generalizing g C with
-  | zero =>
-    rw [Function.iterate_zero_apply, pow_zero, one_mul]
-    exact hg s (by simp)
-  | succ n ih =>
-    rw [Function.iterate_succ_apply, pow_succ, mul_assoc]
-    have ha : Continuous (fun z : ℝ => z • (t • v)) := by fun_prop
-    refine ih (C := t * C) ((local_avg unit_ae hl ha).smul t) (mul_nonneg ht0 hC) ?_
-    intro r hr
-    let F := fun (x : Space d) (z : ℝ) => g (x + r • v + z • (t • v))
-    have hmeas : AEStronglyMeasurable (uncurry F)
-        (μ.prod (volume.restrict (Ioc (0 : ℝ) 1))) := by
-      simpa only [uncurry_def, F, add_assoc] using
-        (shifted_joint (τ := volume.restrict (Ioc (0 : ℝ) 1)) hm hl.aestronglyMeasurable
-          (a := fun z => r • v + z • (t • v)) (by fun_prop))
-    have hF : ∀ᵐ z ∂volume.restrict (Ioc (0 : ℝ) 1), Bd q μ (fun x => F x z) C := by
-      filter_upwards [unit_ae] with z hz
-      have hz' : r + z * t ∈ Icc s (s + (↑(n + 1) : ℝ) * t) := by
-        constructor
-        · exact hr.1.trans (le_add_of_nonneg_right (mul_nonneg hz.1 ht0))
-        · rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
-          linarith [hr.2, mul_le_mul_of_nonneg_right hz.2 ht0]
-      simpa only [F, tr_eq, add_smul, mul_smul, add_assoc] using hg _ hz'
-    have hbd := (avg_bd ht hC F hmeas hF).smul t
-    rw [abs_of_nonneg ht0] at hbd
-    exact hbd
-
-lemma diff_bound [SFinite μ] (hm : μ ≪ volume) (ht : q ≠ ⊤)
-    {t : ℝ} (ht0 : 0 ≤ t) {n : ℕ} (hw : Weak n v u g) {s : ℝ} (hC : 0 ≤ C)
-    (hg : ∀ r ∈ Icc s (s + n * t), Bd q μ (tr (r • v) g) C) :
-    Bd q μ (tr (s • v) (diffN (t • v) n u)) (t ^ n * C) := by
-  have hp := (measurePreserving_add_right volume (s • v)).quasiMeasurePreserving.mono_left hm
-  exact (peano_bound (n := n) (v := v) (s := s) hm ht ht0 hw.right hC hg).congr
-    (hp.ae_eq (hw.representation t).symm)
-
 -- A ray consists of translations with nonnegative parameter in a fixed direction.
-def Ray (q : ℝ≥0∞) (μ : Measure (Space d)) (v : Space d) (f : ℕ → Space d → ℝ) : Prop :=
+def Ray {ι : Type} (q : ℝ≥0∞) (μ : Measure (Space d)) (v : Space d) (f : ι → Space d → ℝ) : Prop :=
   ∀ L : ℝ, 0 ≤ L → ∃ B : ℝ, 0 ≤ B ∧ ∀ j, ∀ s ∈ Icc 0 L, Bd q μ (tr (s • v) (f j)) B
 
-def SmallDiff (q : ℝ≥0∞) (μ : Measure (Space d)) (v : Space d) (f : ℕ → Space d → ℝ)
-    (n : ℕ) : Prop :=
-  ∀ L : ℝ, 0 ≤ L → ∀ ε : ℝ, 0 < ε → ∀ᶠ t in 𝓝 (0 : ℝ), 0 ≤ t →
-    ∀ j, ∀ s ∈ Icc 0 L, Bd q μ (tr (s • v) (diffN (t • v) n (f j))) ε
+-- Only a single average is needed at each induction step.
+noncomputable def meanStep (v : Space d) (t : ℝ) (g : Space d → ℝ) : Space d → ℝ :=
+  t • fun x => ∫ z in Ioc (0 : ℝ) 1, g (x + z • (t • v))
 
-variable {f w : ℕ → Space d → ℝ} {k : ℕ}
-
-lemma top_small [SFinite μ] (hm : μ ≪ volume) (ht : q ≠ ⊤) (hk : 1 ≤ k)
-    (hw : ∀ j, Weak k v (f j) (w j)) (hb : Ray q μ v w) :
-    SmallDiff q μ v f k := by
-  intro L hL ε hε
-  obtain ⟨B, hB, H⟩ := hb (L + k) (by positivity)
-  have hlim : Tendsto (fun t : ℝ => t ^ k * B) (𝓝 0) (𝓝 0) := by
-    simpa only [id_eq, zero_pow (show k ≠ 0 by omega), zero_mul] using
-      ((tendsto_id (x := 𝓝 (0 : ℝ))).pow k).mul_const B
-  filter_upwards [hlim.eventually_le_const hε, eventually_le_nhds (zero_lt_one : (0:ℝ) < 1)]
-    with t hsmall ht1
-  intro ht0 j s hs
-  refine (diff_bound hm ht ht0 (hw j) hB ?_).mono hsmall
-  intro r hr
-  exact H j r ⟨hs.1.trans hr.1, hr.2.trans (add_le_add hs.2
-    (by simpa using mul_le_mul_of_nonneg_left ht1 (Nat.cast_nonneg k : (0 : ℝ) ≤ k)))⟩
-
-lemma ray_diff (hf : Ray q μ v f) (n : ℕ) (L : ℝ) (hL : 0 ≤ L) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ t ∈ Icc (0 : ℝ) 1, ∀ j, ∀ s ∈ Icc 0 L,
-      Bd q μ (tr (s • v) (diffN (t • v) n (f j))) B := by
-  induction n generalizing L with
-  | zero =>
-    obtain ⟨B, hB, H⟩ := hf L hL
-    exact ⟨B, hB, fun _ _ => H⟩
-  | succ n ih =>
-    obtain ⟨B, hB, H⟩ := ih (L + 1) (by positivity)
-    refine ⟨B + B, add_nonneg hB hB, ?_⟩
-    intro t ht j s hs
-    rw [diff_succ]
-    have h₁ := H t ht j (s + t) ⟨add_nonneg hs.1 ht.1, add_le_add hs.2 ht.2⟩
-    have h₀ := H t ht j s ⟨hs.1, hs.2.trans (le_add_of_nonneg_right zero_le_one)⟩
-    rw [add_smul, ← tr_tr] at h₁
-    exact h₁.sub h₀
+lemma mean_bd [SFinite μ] (hm : μ ≪ volume) (ht : q ≠ ⊤)
+    (hl : LocallyIntegrable g volume) {t L r : ℝ}
+    (h : t ∈ Icc (0 : ℝ) 1) (hr : r ∈ Icc 0 L) (hC : 0 ≤ C)
+    (hg : ∀ a ∈ Icc 0 (L + 1), Bd q μ (tr (a • v) g) C) :
+    Bd q μ (tr (r • v) (meanStep v t g)) (t * C) := by
+  have := unit_prob
+  let F := fun (x : Space d) (z : ℝ) => g (x + r • v + z • (t • v))
+  have hmeas : AEStronglyMeasurable (uncurry F)
+      (μ.prod (volume.restrict (Ioc (0 : ℝ) 1))) := by
+    simpa only [uncurry_def, F, add_assoc] using
+      (shifted_joint (τ := volume.restrict (Ioc (0 : ℝ) 1)) hm hl.aestronglyMeasurable
+        (a := fun z => r • v + z • (t • v)) (by fun_prop))
+  have hF : ∀ᵐ z ∂volume.restrict (Ioc (0 : ℝ) 1), Bd q μ (fun x => F x z) C := by
+    filter_upwards [unit_ae] with z hz
+    have hz' : r + z * t ∈ Icc 0 (L + 1) :=
+      ⟨add_nonneg hr.1 (mul_nonneg hz.1 h.1), add_le_add hr.2
+        (mul_le_one₀ hz.2 h.1 h.2)⟩
+    simpa only [F, tr_eq, add_smul, mul_smul, add_assoc] using hg _ hz'
+  have hb := (avg_bd ht hC F hmeas hF).smul t
+  rw [abs_of_nonneg h.1] at hb
+  exact hb
 
 -- If second differences are small, all first differences are close to the initial one.
 -- Summing them then bounds N times that initial difference by two endpoint values and the error.
@@ -742,18 +622,16 @@ lemma discrete_estimate (F : ℕ → Space d → ℝ) {N : ℕ} {B δ : ℝ} (hd
     abs_of_nonneg (Nat.cast_nonneg N)] at h
   exact h
 
-lemma sample_next (f : Space d → ℝ) (v : Space d) (s t : ℝ) (n m : ℕ) :
-    tr ((s + (↑(m + 1) : ℝ) * t) • v) (diffN (t • v) n f) -
-      tr ((s + m * t) • v) (diffN (t • v) n f) =
-    tr ((s + m * t) • v) (diffN (t • v) (n + 1) f) := by
-  have e : s + (↑(m + 1) : ℝ) * t = (s + m * t) + t := by push_cast; ring
-  rw [e, add_smul, ← tr_tr, diff_succ] <;> rfl
-
-set_option maxHeartbeats 800000 in
-lemma drop_order (hf : Ray q μ v f) {n : ℕ} (hs : SmallDiff q μ v f (n + 2)) :
-    SmallDiff q μ v f (n + 1) := by
-  intro L hL ε hε
-  obtain ⟨B, hB, Hb⟩ := ray_diff hf n (L + 1) (by positivity)
+-- A uniform estimate for second differences gives one for first differences,
+-- by summing along an arithmetic progression with fixed length N.
+lemma interpolate {ι : Type} {f : ι → Space d → ℝ} (hf : Ray q μ v f)
+    {L ε : ℝ} (hL : 0 ≤ L) (hε : 0 < ε)
+    (hs : ∀ δ : ℝ, 0 < δ → ∀ᶠ t in 𝓝 (0 : ℝ), 0 ≤ t → ∀ j, ∀ r ∈ Icc 0 (L+1),
+      let D := tr (t • v) (f j) - f j
+      Bd q μ (tr (r • v) (tr (t • v) D - D)) δ) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), 0 ≤ t → ∀ j, ∀ s ∈ Icc 0 L,
+      Bd q μ (tr (s • v) (tr (t • v) (f j) - f j)) ε := by
+  obtain ⟨B, hB, Hb⟩ := hf (L + 1) (by positivity)
   obtain ⟨N, hN⟩ := exists_nat_gt ((B + B) / (ε / 2))
   have hn : 0 < (N : ℝ) := lt_of_le_of_lt (by positivity) hN
   have hN' := (div_lt_iff₀ (by positivity : 0 < ε / 2)).mp hN
@@ -762,44 +640,82 @@ lemma drop_order (hf : Ray q μ v f) {n : ℕ} (hs : SmallDiff q μ v f (n + 2))
   have he : (N : ℝ) * δ = ε / 2 := mul_div_cancel₀ _ hn.ne'
   have hlim : Tendsto (fun t : ℝ => (N : ℝ) * t) (𝓝 0) (𝓝 0) := by
     simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul (N : ℝ)
-  filter_upwards [hs (L + 1) (by positivity) δ hd, hlim.eventually_le_const zero_lt_one,
-    eventually_le_nhds (zero_lt_one : (0 : ℝ) < 1)] with t hsmall hNt ht1
+  filter_upwards [hs δ hd, hlim.eventually_le_const zero_lt_one] with t hsmall hNt
   intro ht0 j s hs0
-  let F := fun m : ℕ => tr ((s + m * t) • v) (diffN (t • v) n (f j))
+  let F := fun m : ℕ => tr ((s + m * t) • v) (f j)
   have hm (m : ℕ) (hm : m ≤ N) : s + m * t ∈ Icc 0 (L + 1) := by
     have hmt : (m : ℝ) * t ≤ N * t :=
       mul_le_mul_of_nonneg_right (by exact_mod_cast hm) ht0
     exact ⟨add_nonneg hs0.1 (by positivity), add_le_add hs0.2 (hmt.trans hNt)⟩
-  have H (m : ℕ) (h : m ≤ N) : Bd q μ (F m) B := Hb t ⟨ht0, ht1⟩ j _ (hm m h)
+  have H (m : ℕ) (h : m ≤ N) : Bd q μ (F m) B := Hb j _ (hm m h)
+  have step (m : ℕ) (g : Space d → ℝ) :
+      tr ((s + (↑(m+1) : ℝ)*t) • v) g - tr ((s + m*t) • v) g =
+        tr ((s + m*t) • v) (tr (t • v) g - g) := by
+    rw [show s + (↑(m+1) : ℝ)*t = (s + m*t)+t by push_cast; ring, add_smul, ← tr_tr]
+    rfl
   have H2 (m : ℕ) (h : m < N) :
       Bd q μ ((F (m + 1 + 1) - F (m + 1)) - (F (m + 1) - F m)) δ := by
     unfold F
-    rw [sample_next (f j) v s t n (m + 1), sample_next (f j) v s t n m,
-      sample_next (f j) v s t (n + 1) m]
+    rw [step (m+1), step m, step m]
     exact hsmall ht0 j _ (hm m h.le)
   have hbd := discrete_estimate F hd.le (H 0 (Nat.zero_le _)) (H N le_rfl) H2
   have hn' : 0 < N := by exact_mod_cast hn
   have hmem := ((H 1 hn').sub (H 0 (Nat.zero_le _))).mem
-  have e : F 1 - F 0 = tr (s • v) (diffN (t • v) (n + 1) (f j)) := by
-    simpa only [Nat.zero_add, Nat.cast_zero, zero_mul, add_zero, F] using
-      sample_next (f j) v s t n 0
+  have e : F 1 - F 0 = tr (s • v) (tr (t • v) (f j) - f j) := by
+    simpa [F] using step 0 (f j)
   rw [← e]
   refine ⟨hmem, le_of_mul_le_mul_left (hbd.trans ?_) hn⟩
   rw [he]
   exact (add_le_add hN'.le le_rfl).trans (le_of_eq (by ring))
 
-lemma first_small [SFinite μ] (hm : μ ≪ volume) (ht : q ≠ ⊤) (hk : 1 ≤ k)
+-- Allow arbitrary index sets, so the induction hypothesis applies to the
+-- family of all unit-scale differences, with their step as an extra index.
+lemma shift_small [SFinite μ] (hm : μ ≪ volume) (ht : q ≠ ⊤) {k : ℕ} (hk : 1 ≤ k)
+    {ι : Type} {f w : ι → Space d → ℝ} (hw : ∀ j, Weak k v (f j) (w j))
+    (hf : Ray q μ v f) (hb : Ray q μ v w) {L ε : ℝ} (hL : 0 ≤ L) (he : 0 < ε) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), 0 ≤ t → ∀ j, ∀ s ∈ Icc 0 L,
+      Bd q μ (tr (s • v) (tr (t • v) (f j) - f j)) ε := by
+  induction k, hk using Nat.le_induction generalizing ι L ε with
+  | base =>
+    obtain ⟨B, hB, H⟩ := hb (L+1) (by positivity)
+    have lim : Tendsto (fun t : ℝ => t * B) (𝓝 0) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).mul_const B
+    filter_upwards [lim.eventually_le_const he, eventually_le_nhds (zero_lt_one : (0:ℝ) < 1)]
+      with t hsmall ht1
+    intro ht0 j s hs
+    have hp := (measurePreserving_add_right volume (s • v)).quasiMeasurePreserving.mono_left hm
+    exact ((mean_bd hm ht (hw j).right ⟨ht0,ht1⟩ hs hB (H j)).mono hsmall).congr
+      (hp.ae_eq ((hw j).step t).zero.symm)
+  | succ n hn ih =>
+    let A := ↥(Icc (0 : ℝ) 1) × ι
+    let F : A → Space d → ℝ := fun p => tr (p.1.val • v) (f p.2) - f p.2
+    let G : A → Space d → ℝ := fun p => meanStep v p.1.val (w p.2)
+    have hF : Ray q μ v F := by
+      intro r hr
+      obtain ⟨B,hB,H⟩ := hf (r+1) (by positivity)
+      refine ⟨B+B, add_nonneg hB hB, fun p s hs => ?_⟩
+      have hu := H p.2 (s + p.1.val)
+        ⟨add_nonneg hs.1 p.1.property.1, add_le_add hs.2 p.1.property.2⟩
+      rw [add_smul, ← tr_tr] at hu
+      exact hu.sub (H p.2 s ⟨hs.1, hs.2.trans (by linarith)⟩)
+    have hG : Ray q μ v G := by
+      intro r hr
+      obtain ⟨B,hB,H⟩ := hb (r+1) (by positivity)
+      refine ⟨B,hB,fun p s hs => ?_⟩
+      exact (mean_bd hm ht (hw p.2).right p.1.property hs hB (H p.2)).mono
+        (mul_le_of_le_one_left hB p.1.property.2)
+    refine interpolate hf hL he fun δ hd => ?_
+    filter_upwards [ih (f := F) (w := G) (fun p => (hw p.2).step p.1.val) hF hG
+      (show 0 ≤ L+1 by positivity) hd, eventually_le_nhds (zero_lt_one : (0:ℝ) < 1)]
+      with t H ht1
+    exact fun ht0 j => H ht0 (⟨t,ht0,ht1⟩,j)
+
+lemma first_small [SFinite μ] (hm : μ ≪ volume) (ht : q ≠ ⊤)
+    {k : ℕ} {f w : ℕ → Space d → ℝ} (hk : 1 ≤ k)
     (hw : ∀ j, Weak k v (f j) (w j)) (hf : Ray q μ v f) (hb : Ray q μ v w)
     {ε : ℝ} (he : 0 < ε) :
     ∀ᶠ t in 𝓝 (0 : ℝ), 0 ≤ t → ∀ j, Bd q μ (tr (t • v) (f j) - f j) ε := by
-  have hdown : ∀ n : ℕ, SmallDiff q μ v f (n + 1) → SmallDiff q μ v f 1 := by
-    intro n
-    induction n with
-    | zero => exact id
-    | succ n ih => exact fun h => ih (drop_order hf h)
-  have H := top_small hm ht hk hw hb
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show k ≠ 0 by omega)
-  filter_upwards [hdown n H 0 le_rfl ε he] with t h
+  filter_upwards [shift_small hm ht hk hw hf hb le_rfl he] with t h
   intro ht0 j
   have H' := h ht0 j 0 (by simp)
   rw [zero_smul, tr_zero] at H'
@@ -981,7 +897,7 @@ lemma smooth_error (H : Family k q ρ f C) (hK : IsCompact K) (h : Kernel η)
     Bd q (volume.restrict K)
       ((fun x => ∫ y in K + tsupport η, η (y - x) * f j y) - f j) ε := by
   let τ : Measure (Space d) := volume.withDensity fun z => ENNReal.ofReal (η z)
-  haveI : IsProbabilityMeasure τ := h.prob
+  have : IsProbabilityMeasure τ := h.prob
   have hf := local_mem H.weights (H.bounded j).mem
   let F := fun (x z : Space d) => f j (x + z) - f j x
   have hm : AEStronglyMeasurable (uncurry F) ((volume.restrict K).prod τ) := by
@@ -1030,7 +946,7 @@ lemma int_est {L : Set (Space d)} {u w : Space d → ℝ} {A B : ℝ}
 lemma smooth_equi (H : Family k q ρ f C) (h : Kernel η) {L : Set (Space d)}
     (hL : IsCompact L) :
     Equi (fun j x => ∫ y in L, η (y - x) * f j y) := by
-  haveI : IsFiniteMeasure (volume.restrict L) := isFiniteMeasure_restrict.mpr hL.measure_ne_top
+  have : IsFiniteMeasure (volume.restrict L) := isFiniteMeasure_restrict.mpr hL.measure_ne_top
   obtain ⟨M, hM, hm⟩ := compact_bounds H.weights H.bounded hL
   let B := (volume.restrict L).real univ + M ^ q.toReal
   have hb (j) : (∫ y in L, ‖f j y‖) ≤ B := (hm j).int_norm H.finite
@@ -1088,21 +1004,21 @@ lemma Equi.pairs {S : ℕ → Space d → ℝ} (h : Equi S) (hK : IsCompact K)
     (U : Ultrafilter ℕ) {ε : ℝ} (he : 0 < ε) :
     ∀ᶠ z in (U : Filter ℕ) ×ˢ (U : Filter ℕ),
       ∀ x ∈ K, dist (S z.1 x) (S z.2 x) ≤ ε := by
-  classical
   have he' : 0 < ε / 3 := by positivity
   obtain ⟨r, hr, hm⟩ := h.modulus _ he'
-  obtain ⟨I, hI⟩ := hK.elim_finite_subcover (fun x => ball x r) (fun _ => isOpen_ball)
-    (fun x _ => mem_iUnion.mpr ⟨x, mem_ball_self hr⟩)
-  have H : ∀ᶠ z in (U : Filter ℕ) ×ˢ (U : Filter ℕ),
-      ∀ y ∈ I, dist (S z.1 y) (S z.2 y) ≤ ε / 3 :=
-    (eventually_all_finset I).mpr fun y _ => scalar_pairs U (fun j => S j y) (h.bounded y) he'
-  filter_upwards [H] with z hz
-  intro x hx
-  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (hI hx)
-  have h₁ := hm x y hxy z.1
-  have h₂ := hm y x (by rw [dist_comm]; exact hxy) z.2
-  exact (dist_triangle4 _ (S z.1 y) (S z.2 y) _).trans (by linarith [hz y hy])
+  have h : ∀ᶠ p in ((U : Filter ℕ) ×ˢ (U : Filter ℕ)) ×ˢ 𝓝ˢ K,
+      dist (S p.1.1 p.2) (S p.1.2 p.2) ≤ ε := by
+    rw [hK.prod_nhdsSet_eq_biSup]
+    simp only [eventually_iSup]
+    intro y _
+    filter_upwards [(scalar_pairs U (fun j => S j y) (h.bounded y) he').prod_mk
+      (show ∀ᶠ x in 𝓝 y, x ∈ ball y r from ball_mem_nhds y hr)] with ⟨z,x⟩ hx
+    have h₁ := hm x y hx.2 z.1
+    have h₂ := hm y x (by rw [dist_comm]; exact hx.2) z.2
+    exact (dist_triangle4 _ (S z.1 y) (S z.2 y) _).trans (by linarith [hx.1])
+  exact h.curry.mono fun _ hh => hh.self_of_nhdsSet
 
+omit hq in
 lemma bd_uniform {ν : Measure (Space d)} [IsFiniteMeasure ν] {u : Space d → ℝ}
     (hu : AEStronglyMeasurable u ν) {a : ℝ} (ha : 0 ≤ a) (hb : ∀ᵐ x ∂ν, ‖u x‖ ≤ a) :
     Bd q ν u (a * ν.real univ ^ q.toReal⁻¹) := by
@@ -1116,7 +1032,7 @@ lemma local_pairs (H : Family k q ρ f C) (hK : IsCompact K)
     (U : Ultrafilter ℕ) {ε : ℝ} (he : 0 < ε) :
     ∀ᶠ z in (U : Filter ℕ) ×ˢ (U : Filter ℕ),
       Bd q (volume.restrict K) (f z.1 - f z.2) ε := by
-  haveI : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.mpr hK.measure_ne_top
+  have : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.mpr hK.measure_ne_top
   have he' : 0 < ε / 3 := by positivity
   obtain ⟨S, hs, herr⟩ := approximate H hK he'
   obtain ⟨_, _, hb⟩ := compact_bounds H.weights H.bounded hK
@@ -1162,12 +1078,11 @@ lemma inward_ray (h : ∀ i, Weight (ρ i)) (hf : ∀ j, Bd q (productDensity ρ
 variable [hq : Fact (1 ≤ q)]
 
 -- A single strictly inward step suffices on each tail.
-set_option maxHeartbeats 800000 in
 lemma half_tail (H : Family k q ρ f C) (i : Fin d) {b : ℝ} (hb : b = 1 ∨ b = -1)
     {ε : ℝ} (he : 0 < ε) :
     ∃ R : ℝ, 0 < R ∧ ∀ j,
       Bd q ((productDensity ρ).restrict {x | R ≤ b * x i}) (f j) ε := by
-  haveI : SFinite (productDensity ρ) := by unfold productDensity; infer_instance
+  have : SFinite (productDensity ρ) := by unfold productDensity; infer_instance
   obtain ⟨w, hw, hbw⟩ := H.signed i hb
   have hac : (productDensity ρ).restrict {x | 0 ≤ b * x i} ≪ volume :=
     Measure.absolutelyContinuous_restrict.trans (withDensity_absolutelyContinuous _ _)
@@ -1181,10 +1096,11 @@ lemma half_tail (H : Family k q ρ f C) (i : Fin d) {b : ℝ} (hb : b = 1 ∨ b 
     exact half_lt_self hr) ht.le
   obtain ⟨a, ha, haC⟩ := small_factor (H.bounded 0).nonneg (half_pos he)
   have hδ : 0 < a ^ q.toReal := Real.rpow_pos_of_pos ha _
-  obtain ⟨R, hR, htail⟩ := (H.weights i).tail (B := t) ht hδ
+  obtain ⟨R, hR, htail⟩ := (H.weights i).ratio (-(Real.log (a ^ q.toReal) / t)) t
   refine ⟨R, hR, fun j => ?_⟩
-  have hshift := axis_bound H.weights i hb hδ.le (R := R) (s := t)
-    (fun z hz => htail z hz t ⟨le_rfl, le_rfl⟩) (H.bounded j)
+  have hr (z : ℝ) (hz : R ≤ z) : ρ i z ≤ a ^ q.toReal * ρ i (z-t) := by
+    simpa only [neg_neg, div_mul_cancel₀ _ ht.ne', Real.exp_log hδ] using htail z hz t ⟨ht.le, le_rfl⟩
+  have hshift := axis_bound H.weights i hb hδ.le hr (H.bounded j)
   rw [Real.rpow_rpow_inv ha.le (exp_pos H.finite).ne'] at hshift
   have hsub : {x : Space d | R ≤ b * x i} ⊆ {x | 0 ≤ b * x i} :=
     fun _ hx => hR.le.trans hx
@@ -1289,7 +1205,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_433042.main := by
   dsimp only
   intro f g hf hb
   obtain ⟨C, hC⟩ := hb
-  haveI : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp⟩
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp⟩
   have hw (i : Fin d) : Weight (ρ i) :=
     ⟨(hρ i).1, (hρ i).2.1, (hρ i).2.2.1, (hρ i).2.2.2.2.2⟩
   have H : Family k (ENNReal.ofReal p) ρ f C := by

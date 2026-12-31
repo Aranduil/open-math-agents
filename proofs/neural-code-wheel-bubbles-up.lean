@@ -1,6 +1,8 @@
 import OMAStatements.S_neural_code_wheel_bubbles_up
 import Mathlib
 
+-- Credit: @Qwert-ly
+
 open OMA.S_neural_code_wheel_bubbles_up
 
 namespace WheelBubblesAdapted
@@ -12,22 +14,13 @@ def coneDomain (D : Set E) (p : E) (r : ℝ) : Set (E × ℝ) :=
 
 lemma coneConvex {D : Set E} (h : Convex ℝ D) (p : E) (r : ℝ) :
     Convex ℝ (coneDomain D p r) := by
-  intro x hx y hy a b ha hb hab
-  refine ⟨h hx.1 hy.1 ha hb hab, ?_⟩
-  change ‖a • x.1 + b • y.1 - p‖ + (a * x.2 + b * y.2) < r
-  have e : a • x.1 + b • y.1 - p = a • (x.1 - p) + b • (y.1 - p) := by
-    rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul]
-  rw [e]
-  have hn := norm_add_le (a • (x.1 - p)) (b • (y.1 - p))
-  rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb] at hn
-  have hx' := hx.2
-  have hy' := hy.2
-  have h1 := mul_le_mul_of_nonneg_left hx'.le ha
-  have h2 := mul_le_mul_of_nonneg_left hy'.le hb
-  rcases ha.eq_or_lt with h0 | h0
-  · have hb' : 0 < b := by linarith
-    nlinarith [mul_lt_mul_of_pos_left hy' hb', congrArg (fun u : ℝ => u * r) hab]
-  · nlinarith [mul_lt_mul_of_pos_left hx' h0, congrArg (fun u : ℝ => u * r) hab]
+  have hd : ConvexOn ℝ Set.univ (fun z : E × ℝ => dist z.1 p) :=
+    (convexOn_dist p convex_univ).comp_linearMap (LinearMap.fst ℝ E ℝ)
+  have ht : ConvexOn ℝ Set.univ (fun z : E × ℝ => z.2) :=
+    (LinearMap.snd ℝ E ℝ).convexOn convex_univ
+  change Convex ℝ ((LinearMap.fst ℝ E ℝ) ⁻¹' D ∩ {z : E × ℝ | ‖z.1 - p‖ + z.2 < r})
+  refine (h.linear_preimage (LinearMap.fst ℝ E ℝ)).inter ?_
+  simpa [dist_eq_norm] using (hd.add ht).convex_lt r
 
 omit [NormedSpace ℝ E] in
 lemma coneOpen {D : Set E} (h : IsOpen D) (p : E) (r : ℝ) :
@@ -92,7 +85,7 @@ def Occurs (D : Set E) (L : E → Word n) (w : Word n) : Prop :=
 
 /-- Insert a subword of an observed facet above the seam of an open cone. -/
 lemma extendBad {D : Set E} {L : E → Word n} (H : Bad C a b c t D L)
-    {F w : Word n} (hf : Maximal (· ∈ C) F) (hp : Occurs D L F)
+    {F w : Word n} (hp : Occurs D L F)
     (hw : w ∈ C) (ht : t ⊆ w) (hs : w ⊆ F) :
     ∃ (D' : Set (E × ℝ)) (M : E × ℝ → Word n),
       Bad C a b c t D' M ∧ Occurs D' M w ∧ ∀ v, Occurs D L v → Occurs D' M v := by
@@ -109,9 +102,7 @@ lemma extendBad {D : Set E} {L : E → Word n} (H : Bad C a b c t D L)
     have hball : z.1 ∈ Metric.ball p r := by
       rw [Metric.mem_ball, dist_eq_norm]
       linarith [hz.1.2]
-    have eq := le_antisymm (hf.2 (H.valid _ hz.1.1) (ball hball).2) (ball hball).2
-    rw [eq]
-    exact Finset.Subset.trans (by simpa [M, neg] using h : s ⊆ w) hs
+    exact Finset.Subset.trans (by simpa [M, neg] using h : s ⊆ w) (Finset.Subset.trans hs (ball hball).2)
   have form (s : Word n) : locus K M s =
       K ∩ (locus D L s ×ˢ (if s ⊆ w then Set.univ else Set.Iio (0 : ℝ))) := by
     ext z
@@ -161,18 +152,6 @@ lemma extendBad {D : Set E} {L : E → Word n} (H : Bad C a b c t D L)
     change ‖x - p‖ + (-‖x - p‖ - 1) < r
     linarith
 
-lemma facetAbove {w : Word n} (hw : w ∈ C) : ∃ F, Maximal (· ∈ C) F ∧ w ⊆ F := by
-  classical
-  let S := Finset.univ.filter (fun v : Word n => v ∈ C ∧ w ⊆ v)
-  have mem (v : Word n) : v ∈ S ↔ v ∈ C ∧ w ⊆ v := by simp [S]
-  obtain ⟨F, hF, hm⟩ := Finset.exists_max_image S Finset.card
-    ⟨w, (mem w).mpr ⟨hw, Finset.Subset.refl _⟩⟩
-  obtain ⟨hc, hs⟩ := (mem F).mp hF
-  refine ⟨F, ⟨hc, ?_⟩, hs⟩
-  intro v hv hf
-  exact (Finset.eq_of_subset_of_card_le hf
-    (hm v ((mem v).mpr ⟨hv, Finset.Subset.trans hs hf⟩))).symm.le
-
 /-- Disjoint positive intervals for the requested labels, with empty label elsewhere. -/
 lemma intervalLabels (P : Set (Word n)) :
     ∃ L : ℝ → Word n, (∀ x, L x ∈ P ∨ L x = ∅) ∧
@@ -185,12 +164,9 @@ lemma intervalLabels (P : Set (Word n)) :
     apply (Fintype.equivFin (Word n)).injective
     apply Fin.ext
     change k u = k v
-    rcases lt_trichotomy (k u) (k v) with h | h | h
-    · have le : (k u : ℝ) + 1 ≤ k v := by exact_mod_cast Nat.succ_le_of_lt h
-      linarith [hu.2, hv.1]
-    · exact h
-    · have le : (k v : ℝ) + 1 ≤ k u := by exact_mod_cast Nat.succ_le_of_lt h
-      linarith [hv.2, hu.1]
+    have hx : 0 ≤ x := (Nat.cast_nonneg _).trans hu.1.le
+    exact ((Nat.floor_eq_iff hx).mpr ⟨hu.1.le, hu.2⟩).symm.trans
+      ((Nat.floor_eq_iff hx).mpr ⟨hv.1.le, hv.2⟩)
   let L := fun x : ℝ => if h : ∃ w ∈ P, x ∈ I w then h.choose else ∅
   have eq {w : Word n} (hw : w ∈ P) {x} (hx : x ∈ I w) : L x = w := by
     have h : ∃ v ∈ P, x ∈ I v := ⟨w, hw, hx⟩
@@ -363,8 +339,8 @@ lemma fillBad (h0 : ∅ ∈ C) (hw : IsWheel C a b c t)
     exact completeBad H h0 hw (fun w hc ht => rest w hc ht (Finset.notMem_empty _))
   | @insert w S _ ih =>
     obtain ⟨hc, ht⟩ := good w (Finset.mem_insert_self _ _)
-    obtain ⟨F, hf, hs⟩ := facetAbove hc
-    obtain ⟨K, M, H', new, keep⟩ := extendBad H hf
+    obtain ⟨F, hs, hf⟩ := C.exists_le_maximal hc
+    obtain ⟨K, M, H', new, keep⟩ := extendBad H
       (facets F hf (Finset.Subset.trans ht hs)) hc ht hs
     refine ih (fun v hv => good v (Finset.mem_insert_of_mem hv)) H'
       (fun G hg tg => keep _ (facets G hg tg)) ?_

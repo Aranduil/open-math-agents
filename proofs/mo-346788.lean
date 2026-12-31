@@ -47,9 +47,7 @@ lemma second_diff_bound (f : ℝ → ℝ) (K : NNReal) (hf : LipschitzWith K f) 
     integral_interval_sub_left (hi _ _) (hi _ _)
   have h2 : (∫ t in (0:ℝ)..s, f t) - ∫ t in (0:ℝ)..(s - δ), f t = ∫ t in (s - δ)..s, f t :=
     integral_interval_sub_left (hi _ _) (hi _ _)
-  have h3 : ∫ t in s..(s + δ), f (t - δ) = ∫ t in (s - δ)..s, f t := by
-    rw [integral_comp_sub_right]
-    simp
+  have h3 : ∫ t in s..(s + δ), f (t - δ) = ∫ t in (s - δ)..s, f t := by simp
   have c2 : Continuous fun t : ℝ => f (t - δ) := hc.comp (continuous_id.sub continuous_const)
   have h4' : ∫ t in s..(s + δ), (f t - f (t - δ))
       = (∫ t in s..(s + δ), f t) - ∫ t in s..(s + δ), f (t - δ) :=
@@ -68,8 +66,7 @@ lemma second_diff_bound (f : ℝ → ℝ) (K : NNReal) (hf : LipschitzWith K f) 
     simpa using h6
   rw [Real.norm_eq_abs] at h5
   calc |∫ t in s..(s + δ), (f t - f (t - δ))| ≤ (K * |δ|) * |s + δ - s| := h5
-    _ = K * δ ^ 2 := by
-      rw [add_sub_cancel_left, mul_assoc, ← abs_mul, ← pow_two, abs_of_nonneg (sq_nonneg δ)]
+    _ = K * δ ^ 2 := by grind
 
 /- The contribution of one ridge function to the test functional. -/
 
@@ -156,10 +153,6 @@ lemma ridge_bound (f : ℝ → ℝ) (K : NNReal) (hf : LipschitzWith K f) (a b h
 
 noncomputable def P (x y : ℝ) : EuclideanSpace ℝ (Fin 2) := !₂[x, y]
 
-lemma P_zero (x y : ℝ) : P x y 0 = x := by simp [P]
-
-lemma P_one (x y : ℝ) : P x y 1 = y := by simp [P]
-
 lemma inner_P (v : EuclideanSpace ℝ (Fin 2)) (x y : ℝ) :
     inner ℝ v (P x y) = v 0 * x + v 1 * y := by
   simp [P, PiLp.inner_apply, Fin.sum_univ_two, mul_comm]
@@ -177,13 +170,7 @@ lemma coord_le_dist (p q : EuclideanSpace ℝ (Fin 2)) (i : Fin 2) : |p i - q i|
 
 noncomputable def F0 : EuclideanSpace ℝ (Fin 2) → ℝ := fun p => min |p 0| 1 * min |p 1| 1
 
-lemma min_abs_lip (s t : ℝ) : |min |s| 1 - min |t| 1| ≤ |s - t| := by
-  have h1 := abs_min_sub_min_le_max |s| 1 |t| 1
-  have h2 := abs_abs_sub_abs_le_abs_sub s t
-  have h3 : max |(|s| - |t|)| |(1:ℝ) - 1| ≤ |s - t| := by
-    rw [sub_self, abs_zero]
-    exact max_le h2 (abs_nonneg _)
-  exact le_trans h1 h3
+lemma min_abs_lip (s t : ℝ) : |min |s| 1 - min |t| 1| ≤ |s - t| := by grind
 
 lemma F0_mem : F0 ∈ Lip0 2 := by
   refine ⟨by simp [F0], 2, LipschitzWith.of_dist_le_mul fun p q => ?_⟩
@@ -192,12 +179,8 @@ lemma F0_mem : F0 ∈ Lip0 2 := by
   have hB := min_abs_lip (p 1) (q 1)
   have h0 := coord_le_dist p q 0
   have h1 := coord_le_dist p q 1
-  have b1 : |min |p 1| 1| ≤ 1 := by
-    rw [abs_of_nonneg (le_min (abs_nonneg _) zero_le_one)]
-    exact min_le_right _ _
-  have b2 : |min |q 0| 1| ≤ 1 := by
-    rw [abs_of_nonneg (le_min (abs_nonneg _) zero_le_one)]
-    exact min_le_right _ _
+  have b1 : |min |p 1| 1| ≤ 1 := by grind
+  have b2 : |min |q 0| 1| ≤ 1 := by grind
   have e : F0 p - F0 q = (min |p 0| 1 - min |q 0| 1) * min |p 1| 1
       + min |q 0| 1 * (min |p 1| 1 - min |q 1| 1) := by
     simp only [F0]
@@ -232,17 +215,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_346788.main) := by
     rw [hh]
     field_simp
     ring
-  have hle1 : h ≤ 1 := by
-    rw [hh, div_le_one (by positivity)]
-    linarith
+  have hle1 : h ≤ 1 := by nlinarith
   -- second differences in the first variable
   have hGP : ∀ x y : ℝ, G (MO346788.P x y) = ∑ i, f i (v i 0 * x + v i 1 * y) := by
     intro x y
     rw [hG]
     exact Finset.sum_congr rfl fun i _ => by rw [MO346788.inner_P]
-  have hFP : ∀ x y : ℝ, MO346788.F0 (MO346788.P x y) = min |x| 1 * min |y| 1 := by
-    intro x y
-    simp only [MO346788.F0, MO346788.P_zero, MO346788.P_one]
+  have hFP : ∀ x y : ℝ, MO346788.F0 (MO346788.P x y) = min |x| 1 * min |y| 1 := by tauto
   obtain ⟨g, hg⟩ : ∃ g : Fin n → ℝ → ℝ, g = fun i y =>
       f i (v i 0 * h + v i 1 * y) + f i (-(v i 0 * h) + v i 1 * y) - 2 * f i (v i 1 * y) :=
     ⟨_, rfl⟩
@@ -267,7 +246,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_346788.main) := by
     rw [sub_zero, abs_of_pos hpos] at e1
     rw [sub_zero, abs_neg, abs_of_pos hpos] at e2
     rw [abs_le] at e1 e2 ⊢
-    constructor <;> linarith [e1.1, e1.2, e2.1, e2.2]
+    grind
   -- continuity, for integrability
   have hfc : ∀ i, Continuous (f i) := fun i => (hK i).continuous
   have hgc : ∀ i, Continuous (g i) := by
@@ -277,7 +256,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_346788.main) := by
       fun c => (hfc i).comp (continuous_const.add (continuous_const.mul continuous_id))
     have c2 : Continuous fun y : ℝ => f i (v i 1 * y) :=
       (hfc i).comp (continuous_const.mul continuous_id)
-    exact ((c1 _).add (c1 _)).sub (continuous_const.mul c2)
+    fun_prop
   have hFc : Continuous fun y : ℝ => 2 * h * min |y| 1 :=
     continuous_const.mul (continuous_abs.min continuous_const)
   have hSc : Continuous fun y : ℝ => ∑ i, g i y :=
@@ -302,9 +281,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_346788.main) := by
       apply intervalIntegral.integral_congr
       intro y hy
       rw [Set.uIcc_of_le (by norm_num : (1:ℝ) ≤ 2)] at hy
-      have hy1 : (1:ℝ) ≤ |y| := by
-        rw [abs_of_nonneg (by linarith [hy.1])]
-        exact hy.1
+      have hy1 : (1:ℝ) ≤ |y| := by grind
       simp only [min_eq_right hy1, mul_one]
     rw [e1, intervalIntegral.integral_const, smul_eq_mul]
     ring

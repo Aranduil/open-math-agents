@@ -1,4 +1,8 @@
 import OMAReductions.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H1_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-!
 # Decompositions of complete graphs of odd order at most thirteen
@@ -30,7 +34,6 @@ first part. A bitset of subset sums implements the splitting tests. If the fixed
 initial parts, either alone or together with every remaining part, have
 a submultiset of sum 39, all completions use the Paley construction.
 
-Credit: @Deldor14. The finite-order reduction is due to @mucoucah.
 -/
 namespace OMA.AlspachFinite
 
@@ -305,15 +308,11 @@ private theorem start {n : Nat} (all : Verified n [] (n.choose 2) 3 (n.choose 2)
   have done := all l has (by simpa using fun d hd => (by have := range' d hd; omega : 0<d))
   simpa [e] using done
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part5_root : Verified 5 [] 10 3 10 :=
   from_bulk (hn:=by decide) [
     0x4230413210,
     0x3142043210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part7_root : Verified 7 [] 21 3 21 :=
   from_bulk (hn:=by decide) [
     0x642352651431540630210,
@@ -337,8 +336,6 @@ private theorem part7_root : Verified 7 [] 21 3 21 :=
     0x426531645032061543210,
     0x524613041536206543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_3_3 : Verified 9 [3,3,3,3] 32 3 24 :=
   from_bulk (hn:=by decide) [
     0x874653582642732541381671430860750210,
@@ -397,8 +394,6 @@ private theorem part9_3_3_3_3 : Verified 9 [3,3,3,3] 32 3 24 :=
     0x425618730582746314532671843860750210,
     0x873652416472853154032671843860750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_3_4 : Verified 9 [4,3,3,3] 32 4 23 :=
   from_bulk (hn:=by decide) [
     0x627354167436524328178514830860750210,
@@ -418,8 +413,6 @@ private theorem part9_3_3_3_4 : Verified 9 [4,3,3,3] 32 4 23 :=
     0x456271830674253146328517843860750210,
     0x835426716527403146328517843860750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_3_5 : Verified 9 [5,3,3,3] 32 5 22 :=
   from_bulk (hn:=by decide) [
     0x852643167351654234827147830860750210,
@@ -429,16 +422,12 @@ private theorem part9_3_3_3_5 : Verified 9 [5,3,3,3] 32 5 22 :=
     0x461528308562473145327167843860750210,
     0x461852305624731453827167843860750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_3_6 : Verified 9 [6,3,3,3] 32 6 21 :=
   from_bulk (hn:=by decide) [
     0x472651830853642541732167843860750210,
     0x827463516583042541732167843860750210,
     0x836425185304726541732167843860750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_3_9 : Verified 9 [9,3,3,3] 32 9 18 :=
   from_bulk (hn:=by decide) [
     0x852736140624831750746518230786543210] (by rfl)
@@ -455,8 +444,6 @@ private theorem part9_3_3_3 : Verified 9 [3,3,3] 33 3 27 := by
   · exact no_parts (by rfl)
   · exact part9_3_3_3_9
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_4 : Verified 9 [4,3,3] 33 4 26 :=
   from_bulk (hn:=by decide) [
     0x643852865436154231827147803760750210,
@@ -484,8 +471,6 @@ private theorem part9_3_3_4 : Verified 9 [4,3,3] 33 4 26 :=
     0x835614054362816852742317843760750210,
     0x837165240647285130453267814863750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_5 : Verified 9 [5,3,3] 33 5 25 :=
   from_bulk (hn:=by decide) [
     0x786542631542816432714853083760750210,
@@ -497,8 +482,6 @@ private theorem part9_3_3_5 : Verified 9 [5,3,3] 33 5 25 :=
     0x816372540624785130432867184653750210,
     0x852736140624781305432867184653750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_6 : Verified 9 [6,3,3] 33 6 24 :=
   from_bulk (hn:=by decide) [
     0x746351826541685231342780483760750210,
@@ -506,8 +489,6 @@ private theorem part9_3_3_6 : Verified 9 [6,3,3] 33 6 24 :=
     0x867132540627418306342851784653750210,
     0x867132406254183063472851784653750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_3_7 : Verified 9 [7,3,3] 33 7 23 :=
   from_bulk (hn:=by decide) [
     0x815236740628543041683721784653750210,
@@ -525,8 +506,6 @@ private theorem part9_3_3 : Verified 9 [3,3] 34 3 30 := by
   · exact no_parts (by rfl)
   · exact no_parts (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_4 : Verified 9 [4,3] 34 4 29 :=
   from_bulk (hn:=by decide) [
     0x658432718647862514231453083706750210,
@@ -563,8 +542,6 @@ private theorem part9_3_4 : Verified 9 [4,3] 34 4 29 :=
     0x853261408652473154382710784636750210,
     0x852613403814270865473251784636750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_5 : Verified 9 [5,3] 34 5 28 :=
   from_bulk (hn:=by decide) [
     0x735482618564152431632704783086750210,
@@ -579,8 +556,6 @@ private theorem part9_3_5 : Verified 9 [5,3] 34 5 28 :=
     0x746238514035281654273160784386750210,
     0x415283037465816354271260784386750210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_6 : Verified 9 [6,3] 34 6 27 :=
   from_bulk (hn:=by decide) [
     0x825613740463581543271260784386750210,
@@ -588,14 +563,10 @@ private theorem part9_3_6 : Verified 9 [6,3] 34 6 27 :=
     0x851374046352816543271260784386750210,
     0x738152640582741630654231780486753210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_7 : Verified 9 [7,3] 34 7 26 :=
   from_bulk (hn:=by decide) [
     0x852731460742638150654328710486753210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_3_8 : Verified 9 [8,3] 34 8 25 :=
   from_bulk (hn:=by decide) [
     0x617843250365824706451837214086753210] (by rfl)
@@ -612,8 +583,6 @@ private theorem part9_3 : Verified 9 [3] 35 3 33 := by
   · exact part9_3_8
   · exact no_parts (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_4 : Verified 9 [4] 35 4 32 :=
   from_bulk (hn:=by decide) [
     0x856487263516824174314520837067503210,
@@ -664,8 +633,6 @@ private theorem part9_4 : Verified 9 [4] 35 4 32 :=
     0x827165340584736206425187013867543210,
     0x847263507831564071685243182067543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_5 : Verified 9 [5] 35 5 31 :=
   from_bulk (hn:=by decide) [
     0x845362658147152461370278308675043210,
@@ -683,8 +650,6 @@ private theorem part9_5 : Verified 9 [5] 35 5 31 :=
     0x628147350716845204638572130876543210,
     0x718264506847352041638572130876543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_6 : Verified 9 [6] 35 6 30 :=
   from_bulk (hn:=by decide) [
     0x847261073564315286241780385760543210,
@@ -694,14 +659,10 @@ private theorem part9_6 : Verified 9 [6] 35 6 30 :=
     0x718536240647382051486721308756543210,
     0x735826406381742051486721308756543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_7 : Verified 9 [7] 35 7 29 :=
   from_bulk (hn:=by decide) [
     0x517846208253741408367203168576543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem part9_9 : Verified 9 [9] 35 9 27 :=
   from_bulk (hn:=by decide) [
     0x374158620648135270428361750876543210] (by rfl)
@@ -939,8 +900,6 @@ private lemma pruned_right {n mask fuel lo t k j : Nat} {front : List Nat}
 
 private abbrev n11a_mask : Nat := 0x18c002ea000c008c0220120b0632
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11a_3 : Region 11 n11a_mask [3] 26 3 24 none :=
   of_certs (hn:=by decide) [
     0x965a83982a72761341530490210,
@@ -1019,8 +978,6 @@ private theorem n11a_3 : Region 11 n11a_mask [3] 26 3 24 none :=
     0x7a382956134098a214967201350,
     0x76592a3169043821498a7201350] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11a_4 : Region 11 n11a_mask [4] 26 4 23 none :=
   of_certs (hn:=by decide) [
     0x956714038948a7269213a201350,
@@ -1048,8 +1005,6 @@ private theorem n11a_4 : Region 11 n11a_mask [4] 26 4 23 none :=
     0x43a7169203821490a8956721350,
     0x943a712041692830a8956721350] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11a_5 : Region 11 n11a_mask [5] 26 5 22 none :=
   of_certs (hn:=by decide) [
     0x4382710a896765941312902a350,
@@ -1063,8 +1018,6 @@ private theorem n11a_5 : Region 11 n11a_mask [5] 26 5 22 none :=
     0x9672143049283107a895612a350,
     0x289567a3410496172a835031290] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11a_6 : Region 11 n11a_mask [6] 26 6 21 none :=
   of_certs (hn:=by decide) [
     0x4956721307a896143820192a350,
@@ -1072,22 +1025,16 @@ private theorem n11a_6 : Region 11 n11a_mask [6] 26 6 21 none :=
     0x417a8303496721659820192a350,
     0x43895617a203a82769410921350] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11a_7 : Region 11 n11a_mask [7] 26 7 20 none :=
   of_certs (hn:=by decide) [
     0x2a8349567103a72961409821350,
     0x2a3495671038a72961409821350] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11a_8 : Region 11 n11a_mask [8] 26 8 19 none :=
   of_certs (hn:=by decide) [
     0x9567a821430498317201692a350,
     0x95672831403498a71201692a350] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11a_9 : Region 11 n11a_mask [9] 26 9 18 none :=
   of_certs (hn:=by decide) [
     0x38a76921028956134094172a350] (by rfl)
@@ -1108,8 +1055,6 @@ private theorem n11a_root : Region 11 n11a_mask [] 27 3 27 none := by
 
 private abbrev n11b_mask : Nat := 0x2730011400f3007201d02c040800
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11b_3 : Region 11 n11b_mask [3] 27 3 25 none :=
   of_certs (hn:=by decide) [
     0xa570847a64973542632a91851860,
@@ -1199,8 +1144,6 @@ private theorem n11b_3 : Region 11 n11b_mask [3] 27 3 25 none :=
     0xa639745819a078425162375a4860,
     0xa152364706a978542819375a4860] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11b_4 : Region 11 n11b_mask [4] 27 4 24 none :=
   of_certs (hn:=by decide) [
     0x9a63584a645247329751786081a0,
@@ -1234,8 +1177,6 @@ private theorem n11b_4 : Region 11 n11b_mask [4] 27 4 24 none :=
     0x6a4857932780a9154681a5247360,
     0xa6475180586239a48791a5247360] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11b_5 : Region 11 n11b_mask [5] 27 5 23 none :=
   of_certs (hn:=by decide) [
     0xa45863912578479a64a518073260,
@@ -1250,8 +1191,6 @@ private theorem n11b_5 : Region 11 n11b_mask [5] 27 5 23 none :=
     0xa9364758025186a48791a5473260,
     0xa6425180758639a48791a5473260] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11b_6 : Region 11 n11b_mask [6] 27 6 22 none :=
   of_certs (hn:=by decide) [
     0xa63918457079a5246851a4873260,
@@ -1260,22 +1199,16 @@ private theorem n11b_6 : Region 11 n11b_mask [6] 27 6 22 none :=
     0xa681547025a936485791a4873260,
     0x819a5237460793624851a0a68754] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11b_7 : Region 11 n11b_mask [7] 27 7 21 none :=
   of_certs (hn:=by decide) [
     0x846397051a6874a918524a573260,
     0xa5237918460a936247851a680754] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11b_8 : Region 11 n11b_mask [8] 27 8 20 none :=
   of_certs (hn:=by decide) [
     0xa193624758079a518460a6873254,
     0xa158463970819a574260a6873254] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11b_9 : Region 11 n11b_mask [9] 27 9 19 none :=
   of_certs (hn:=by decide) [
     0x846a519370a18574260a97863254] (by rfl)
@@ -1296,44 +1229,30 @@ private theorem n11b_root : Region 11 n11b_mask [] 28 3 28 none := by
 
 private abbrev n11rest_mask : Nat := 0x3ff003fe00ff00fe03f03e0f0e32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_3_3 : Region 11 n11rest_mask [3,3,3,3] 51 3 43 (some 27) :=
   of_certs (hn:=by decide) [
     0x852364a970847561a392a86915437267a5983142817a60490350210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_3_4 : Region 11 n11rest_mask [4,3,3,3] 51 4 42 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_3_5 : Region 11 n11rest_mask [5,3,3,3] 51 5 41 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_3_6 : Region 11 n11rest_mask [6,3,3,3] 51 6 40 (some 27) :=
   of_certs (hn:=by decide) [
     0x62973a48519382a067415708a963427a64598132871a56490350210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_3_7 : Region 11 n11rest_mask [7,3,3,3] 51 7 39 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_3_8 : Region 11 n11rest_mask [8,3,3,3] 51 8 38 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_3_9 : Region 11 n11rest_mask [9,3,3,3] 51 9 37 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
@@ -1352,38 +1271,26 @@ private theorem n11rest_3_3_3 : Region 11 n11rest_mask [3,3,3] 52 3 46 (some 27)
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_4 : Region 11 n11rest_mask [4,3,3] 52 4 45 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_5 : Region 11 n11rest_mask [5,3,3] 52 5 44 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_6 : Region 11 n11rest_mask [6,3,3] 52 6 43 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_7 : Region 11 n11rest_mask [7,3,3] 52 7 42 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_8 : Region 11 n11rest_mask [8,3,3] 52 8 41 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_3_9 : Region 11 n11rest_mask [9,3,3] 52 9 40 (some 27) :=
   of_certs (hn:=by decide) [
     0x9657432a80a3827914607158639a407a624598138761a5294350210] (by rfl)
@@ -1402,46 +1309,32 @@ private theorem n11rest_3_3 : Region 11 n11rest_mask [3,3] 53 3 49 (some 27) := 
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_4 : Region 11 n11rest_mask [4,3] 53 4 48 (some 27) :=
   of_certs (hn:=by decide) [
     0x619475a2830859372641a07189a653240a4879637a8654319250210,
     0x93a251864708294a163750a789562413048a53271960a9768543210,
     0x6832a715940a572641398035824a61970847369a1a8765439250210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_5 : Region 11 n11rest_mask [5,3] 53 5 47 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_6 : Region 11 n11rest_mask [6,3] 53 6 46 (some 27) :=
   of_certs (hn:=by decide) [
     0x79168a354096238147a072856a94317642a598038751a4639250210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_7 : Region 11 n11rest_mask [7,3] 53 7 45 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_8 : Region 11 n11rest_mask [8,3] 53 8 44 (some 27) :=
   of_certs (hn:=by decide) [
     0x917485a326041a2759863081529a64370a42879316508a769453210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_9 : Region 11 n11rest_mask [9,3] 53 9 43 (some 27) :=
   of_certs (hn:=by decide) [
     0x98173a42650748519632a082761a9543068a579314087a649253210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_3_10 : Region 11 n11rest_mask [10,3] 53 10 42 (some 27) :=
   of_certs (hn:=by decide) [
     0x973a2451680756239148a05827a96340674a598130871a649253210] (by rfl)
@@ -1460,8 +1353,6 @@ private theorem n11rest_3 : Region 11 n11rest_mask [3] 54 3 52 (some 27) := by
   · exact n11rest_3_10
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_4 : Region 11 n11rest_mask [4] 54 4 51 (some 27) :=
   of_certs (hn:=by decide) [
     0x8271a3459607689135a2408a79461a9385748736514a62092503210,
@@ -1484,8 +1375,6 @@ private theorem n11rest_4 : Region 11 n11rest_mask [4] 54 4 51 (some 27) :=
     0x9743561a2806249158a370271864a950a57698314087a6392543210,
     0x72689a3415085691374a095382a7640618a579420871a6392543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_5 : Region 11 n11rest_mask [5] 54 5 50 (some 27) :=
   of_certs (hn:=by decide) [
     0x84563687a49a576a8972942615374128590a318071a603925043210,
@@ -1508,8 +1397,6 @@ private theorem n11rest_5 : Region 11 n11rest_mask [5] 54 5 50 (some 27) :=
     0x64198a357208425a617903682a95470a49678315081a73926543210,
     0xa528764190513698a47086172a95306a38579420481a73926543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_6 : Region 11 n11rest_mask [6] 54 6 49 (some 27) :=
   of_certs (hn:=by decide) [
     0x96425317485a26a897183a941867a409578203651a0739260543210,
@@ -1520,8 +1407,6 @@ private theorem n11rest_6 : Region 11 n11rest_mask [6] 54 6 49 (some 27) :=
     0xa379425815968027148a670914630a287a98316574a539260543210,
     0x8a536794209a485172603a28916470a69578314081a739256543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_7 : Region 11 n11rest_mask [7] 54 7 48 (some 27) :=
   of_certs (hn:=by decide) [
     0x762a13894086427a3078419a53a81695749028517a6392506543210,
@@ -1530,20 +1415,14 @@ private theorem n11rest_7 : Region 11 n11rest_mask [7] 54 7 48 (some 27) :=
     0x973a51684208726a419530749631a2850a9817640a8392576543210,
     0x73894261468027a15a8470919530a28769a318574a6392506543210] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_8 : Region 11 n11rest_mask [8] 54 8 47 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_9 : Region 11 n11rest_mask [9] 54 9 46 (some 27) :=
   of_certs (hn:=by decide) [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n11rest_11 : Region 11 n11rest_mask [11] 54 11 44 (some 27) :=
   of_certs (hn:=by decide) [
     0x62791583a40357a24186907316495a8208471a639250a9876543210] (by rfl)
@@ -1855,8 +1734,6 @@ private def lib38 : List (List Nat) := [
   [9,9,10,10],
   [12,13,13]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem lib38_proof : Library 13 0xb0d000b0c002c3002c200b000b002c02c0b0c20 lib38 :=
   check_library (by decide) _ [
     0x6a7b8432789cba136541b2c3476958c0521a90,
@@ -2092,8 +1969,6 @@ private def lib40 : List (List Nat) := [
   [9,10,10,11],
   [10,10,10,10]]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem lib40_proof : Library 13 0x4f20004f20013c0013c004f004e013012040212 lib40 :=
   check_library (by decide) _ [
     0xa35c792864917238ac4b96b5a420c617503b0180,
@@ -2236,8 +2111,6 @@ private theorem lib40_proof : Library 13 0x4f20004f20013c0013c004f004e0130120402
 
 private abbrev n13a_mask : Nat := 0xb0d000b0c002c3002c200b000b002c02c0b0a22
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_3_3 : Region 13 n13a_mask [3,3,3,3,3] 34 3 24 none :=
   of_certs (hn:=by decide) [
     0xc98b78a76965854473cb2632ab15213c0a90410,
@@ -2331,8 +2204,6 @@ private theorem n13a_3_3_3_3_3 : Region 13 n13a_mask [3,3,3,3,3] 34 3 24 none :=
     0x9a6237bc85140c98ba7634526958742b13c0a10,
     0x9c2367ab85406a98cb7341526958742b13c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_3_4 : Region 13 n13a_mask [4,3,3,3,3] 34 4 23 none :=
   of_certs (hn:=by decide) [
     0x89cba659a767843c8b247b195406322513c0a10,
@@ -2366,8 +2237,6 @@ private theorem n13a_3_3_3_3_4 : Region 13 n13a_mask [4,3,3,3,3] 34 4 23 none :=
     0x958c2637ab140bc987654328b74a962513c0a10,
     0xbc9a62378541ba7634098c28b746952513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_3_5 : Region 13 n13a_mask [5,3,3,3,3] 34 5 22 none :=
   of_certs (hn:=by decide) [
     0xc8437b289a67bc95847ab1965406322513c0a10,
@@ -2384,8 +2253,6 @@ private theorem n13a_3_3_3_3_5 : Region 13 n13a_mask [5,3,3,3,3] 34 5 22 none :=
     0x9a732658b1406ab78c954389674cb22513c0a10,
     0xba6378c9541409a7b8562389674cb22513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_3_6 : Region 13 n13a_mask [6,3,3,3,3] 34 6 21 none :=
   of_certs (hn:=by decide) [
     0xc87459ab2376584bc96a798b1406322513c0a10,
@@ -2395,8 +2262,6 @@ private theorem n13a_3_3_3_3_6 : Region 13 n13a_mask [6,3,3,3,3] 34 6 21 none :=
     0xb2c859a6734187abc96547b89046322513c0a10,
     0xc9584376ab2569a78cb147b89046322513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_3_7 : Region 13 n13a_mask [7,3,3,3,3] 34 7 20 none :=
   of_certs (hn:=by decide) [
     0x9c856237ab140876a9547b89634cb22513c0a10,
@@ -2404,15 +2269,11 @@ private theorem n13a_3_3_3_3_7 : Region 13 n13a_mask [7,3,3,3,3] 34 7 20 none :=
     0xb2c87a96541376abc9847b859046322513c0a10,
     0xbc87a96541376ab2c9847b859046322513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_3_8 : Region 13 n13a_mask [8,3,3,3,3] 34 8 19 none :=
   of_certs (hn:=by decide) [
     0xc8965437ab28bc9a6741b7859046322513c0a10,
     0xb2c9a678415698cba7437b859046322513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_3_9 : Region 13 n13a_mask [9,3,3,3,3] 34 9 18 none :=
   of_certs (hn:=by decide) [
     0xc9a7458b21ba6987348cb7659046322513c0a10] (by rfl)
@@ -2433,8 +2294,6 @@ private theorem n13a_3_3_3_3 : Region 13 n13a_mask [3,3,3,3] 35 3 27 none := by
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_4 : Region 13 n13a_mask [4,3,3,3] 35 4 26 none :=
   of_certs (hn:=by decide) [
     0x6a7843bc9a8965c8b2376247b145902513c0a10,
@@ -2488,8 +2347,6 @@ private theorem n13a_3_3_3_4 : Region 13 n13a_mask [4,3,3,3] 35 4 26 none :=
     0xba9856732c8b147a623487bc9645902513c0a10,
     0xc9a763251b840954126ab78c308965743cb2a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_5 : Region 13 n13a_mask [5,3,3,3] 35 5 25 none :=
   of_certs (hn:=by decide) [
     0xcba987456ab8762c9632b7341485902513c0a10,
@@ -2513,8 +2370,6 @@ private theorem n13a_3_3_3_5 : Region 13 n13a_mask [5,3,3,3] 35 5 25 none :=
     0xcba765432741b8963a9c87b26485902513c0a10,
     0x48c2b1596a73043cba987652158b746329c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_6 : Region 13 n13a_mask [6,3,3,3] 35 6 24 none :=
   of_certs (hn:=by decide) [
     0xc96732458cb76a98b2ba78414365902513c0a10,
@@ -2528,8 +2383,6 @@ private theorem n13a_3_3_3_6 : Region 13 n13a_mask [6,3,3,3] 35 6 24 none :=
     0x9c856ab12374059a76348bc2b789624513c0a10,
     0xba76348c952137409a658bc2b789624513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_7 : Region 13 n13a_mask [7,3,3,3] 35 7 23 none :=
   of_certs (hn:=by decide) [
     0xb73698541ab2c87648bc9a743265902513c0a10,
@@ -2537,23 +2390,17 @@ private theorem n13a_3_3_3_7 : Region 13 n13a_mask [7,3,3,3] 35 7 23 none :=
     0x9856a732cb14063459c87b28ba96742513c0a10,
     0x9ab2c87365406a7bc9584321b896742513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_8 : Region 13 n13a_mask [8,3,3,3] 35 8 22 none :=
   of_certs (hn:=by decide) [
     0x958c2637ab14087bc9a65432b896742513c0a10,
     0x9ab7658c2340bc95487a621b8963742513c0a10,
     0x9c87ab26540cb76a9584321b8963742513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_9 : Region 13 n13a_mask [9,3,3,3] 35 9 21 none :=
   of_certs (hn:=by decide) [
     0x9587abc263401b76a9c845698b23742513c0a10,
     0xbc9587a634109ab762c845698b23742513c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_3_10 : Region 13 n13a_mask [10,3,3,3] 35 10 20 none :=
   of_certs (hn:=by decide) [
     0xba9587634109c26a7b845698cb23742513c0a10] (by rfl)
@@ -2574,8 +2421,6 @@ private theorem n13a_3_3_3 : Region 13 n13a_mask [3,3,3] 36 3 30 none := by
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_4 : Region 13 n13a_mask [4,3,3] 36 4 29 none :=
   of_certs (hn:=by decide) [
     0x85674ba98cb787a63c962432152b195403c0a10,
@@ -2655,8 +2500,6 @@ private theorem n13a_3_3_4 : Region 13 n13a_mask [4,3,3] 36 4 29 none :=
     0x56a98cb7432637ab8512c967841b295403c0a10,
     0x6347abc85237b89a6512c967841b295403c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_5 : Region 13 n13a_mask [5,3,3] 36 5 28 none :=
   of_certs (hn:=by decide) [
     0x67abc843259a6c98b2587b147321965403c0a10,
@@ -2690,8 +2533,6 @@ private theorem n13a_3_3_5 : Region 13 n13a_mask [5,3,3] 36 5 28 none :=
     0xc958736ab251b89a743267bc8412965403c0a10,
     0x598ba67432c9a7851b2637bc8412965403c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_6 : Region 13 n13a_mask [6,3,3] 36 6 27 none :=
   of_certs (hn:=by decide) [
     0x59c847b218ba76589a637432cb19625403c0a10,
@@ -2708,8 +2549,6 @@ private theorem n13a_3_3_6 : Region 13 n13a_mask [6,3,3] 36 6 27 none :=
     0x48b7659c21589a732b1436abc879625403c0a10,
     0xb859a7321c984367b24156abc879625403c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_7 : Region 13 n13a_mask [7,3,3] 36 7 26 none :=
   of_certs (hn:=by decide) [
     0x436ab7859c21569a7326748cb298b15403c0a10,
@@ -2719,29 +2558,21 @@ private theorem n13a_3_3_7 : Region 13 n13a_mask [7,3,3] 36 7 26 none :=
     0xc9587ba621437a965236748cb298b15403c0a10,
     0xc962587ab143045123c8b76a907489563cb2a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_8 : Region 13 n13a_mask [8,3,3] 36 8 25 none :=
   of_certs (hn:=by decide) [
     0x67bc958437a98c2148ba65237962b15403c0a10,
     0x9a7362cb8514023459c876ab1b74896523c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_9 : Region 13 n13a_mask [9,3,3] 36 9 24 none :=
   of_certs (hn:=by decide) [
     0x9a736258cb1403487ba659c2b896745123c0a10,
     0x9cb7a6325840659ab14378c2b896745123c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_10 : Region 13 n13a_mask [10,3,3] 36 10 23 none :=
   of_certs (hn:=by decide) [
     0x9a785632cb1406ab7348952b8c96745123c0a10,
     0x9587a62cb140348c9ab7652b8963745123c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_3_11 : Region 13 n13a_mask [11,3,3] 36 11 22 none :=
   of_certs (hn:=by decide) [
     0x952cba67840341b7a98562b8c963745123c0a10] (by rfl)
@@ -2762,8 +2593,6 @@ private theorem n13a_3_3 : Region 13 n13a_mask [3,3] 37 3 33 none := by
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_4_4 : Region 13 n13a_mask [4,4,3] 36 4 28 none :=
   of_certs (hn:=by decide) [
     0xcba9678948c37a6358b2b7415621459032c0a10,
@@ -2835,8 +2664,6 @@ private theorem n13a_3_4_4 : Region 13 n13a_mask [4,4,3] 36 4 28 none :=
     0xba9847365143c9678b21a7bc8526459032c0a10,
     0xba63c98741567348b219a7bc8526459032c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_4_5 : Region 13 n13a_mask [5,4,3] 36 5 27 none :=
   of_certs (hn:=by decide) [
     0x67a9543cb87358962ba65147b2148c9032c0a10,
@@ -2866,8 +2693,6 @@ private theorem n13a_3_4_5 : Region 13 n13a_mask [5,4,3] 36 5 27 none :=
     0x59ab87362145896a7b16743cb2548c9032c0a10,
     0x458b7a621563789ab196743cb2548c9032c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_4_6 : Region 13 n13a_mask [6,4,3] 36 6 26 none :=
   of_certs (hn:=by decide) [
     0x56ab87412b7a95698437263cb1458c9032c0a10,
@@ -2883,8 +2708,6 @@ private theorem n13a_3_4_6 : Region 13 n13a_mask [6,4,3] 36 6 26 none :=
     0xbc34876521b89a7362ab741596458c9032c0a10,
     0xc2b147a98563048c37ba6215909cb8763452a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_4_7 : Region 13 n13a_mask [7,4,3] 36 7 25 none :=
   of_certs (hn:=by decide) [
     0xba98437652169547b23cb87a64158c9032c0a10,
@@ -2893,23 +2716,17 @@ private theorem n13a_3_4_7 : Region 13 n13a_mask [7,4,3] 36 7 25 none :=
     0xba9547362cb769843521b87a64158c9032c0a10,
     0x951263cba78404376a9c852b17b8965432c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_4_8 : Region 13 n13a_mask [8,4,3] 36 8 24 none :=
   of_certs (hn:=by decide) [
     0xbc37a9526ab78412451b896743658c9032c0a10,
     0x958cba736214056a9c3478b28967b15432c0a10,
     0x9abc85263740143c956a78b28967b15432c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_4_9 : Region 13 n13a_mask [9,4,3] 36 9 23 none :=
   of_certs (hn:=by decide) [
     0x9c8ba73652140cb76a9584378962b15432c0a10,
     0x48ba9c3765216a7bc85904378962b15432c0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_4_10 : Region 13 n13a_mask [10,4,3] 36 10 22 none :=
   of_certs (hn:=by decide) [
     0x43cb76a985217ab840956378c962b15432c0a10,
@@ -2930,8 +2747,6 @@ private theorem n13a_3_4 : Region 13 n13a_mask [4,3] 37 4 32 none := by
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_5 : Region 13 n13a_mask [5,3] 37 5 31 none :=
   of_certs (hn:=by decide) [
     0xb78952ab8476a9c33456258c219673041bc0a10,
@@ -2979,8 +2794,6 @@ private theorem n13a_3_5 : Region 13 n13a_mask [5,3] 37 5 31 none :=
     0x9a78b2156303c98547ba625967348c241bc0a10,
     0x96ab7851230b89c37456259a76348c241bc0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_6 : Region 13 n13a_mask [6,3] 37 6 30 none :=
   of_certs (hn:=by decide) [
     0xb856329ab748c96a784376213c2590451bc0a10,
@@ -3004,8 +2817,6 @@ private theorem n13a_3_6 : Region 13 n13a_mask [6,3] 37 6 30 none :=
     0xc98ba743652309a6784126958c37b2451bc0a10,
     0x47ab89632156784309c26a958c37b2451bc0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_7 : Region 13 n13a_mask [7,3] 37 7 29 none :=
   of_certs (hn:=by decide) [
     0x45987b218ba6374a9c8567962c3403251bc0a10,
@@ -3018,8 +2829,6 @@ private theorem n13a_3_7 : Region 13 n13a_mask [7,3] 37 7 29 none :=
     0xc9ab87345626740958c3896a7b2143251bc0a10,
     0x9c2658734067459ab8c3896a7b2143251bc0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_8 : Region 13 n13a_mask [8,3] 37 8 28 none :=
   of_certs (hn:=by decide) [
     0x9c21478ba630769548c3589a7b2643251bc0a10,
@@ -3027,26 +2836,18 @@ private theorem n13a_3_8 : Region 13 n13a_mask [8,3] 37 8 28 none :=
     0x9c2148763074596ab8c3589a7b2643251bc0a10,
     0x4785963c2109c8ba6735489a7b2643251bc0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_9 : Region 13 n13a_mask [9,3] 37 9 27 none :=
   of_certs (hn:=by decide) [
     0x459a78b2176589c30437ba62c84963251bc0a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_10 : Region 13 n13a_mask [10,3] 37 10 26 none :=
   of_certs (hn:=by decide) [
     0xc9a621458b730432c87ab156905984763cb2a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_11 : Region 13 n13a_mask [11,3] 37 11 25 none :=
   of_certs (hn:=by decide) [
     0x9a736258cb140c215967b84303c987456ab2a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_3_12 : Region 13 n13a_mask [12,3] 37 12 24 none :=
   of_certs (hn:=by decide) [
     0xc362548b7a90321bc8596740c98734156ab2a10] (by rfl)
@@ -3067,8 +2868,6 @@ private theorem n13a_3 : Region 13 n13a_mask [3] 38 3 36 none := by
   · exact n13a_3_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_4 : Region 13 n13a_mask [4,4] 37 4 31 none :=
   of_certs (hn:=by decide) [
     0x59c3741ab878965b7625432bc2148c036a09a10,
@@ -3172,8 +2971,6 @@ private theorem n13a_4_4 : Region 13 n13a_mask [4,4] 37 4 31 none :=
     0x4587abc96213c0476598b251b7348c236a09a10,
     0xcba789625403c958b7412b1567348c236a09a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_5 : Region 13 n13a_mask [5,4] 37 5 30 none :=
   of_certs (hn:=by decide) [
     0xabc8769c3758432b895147b21362c0456a09a10,
@@ -3217,8 +3014,6 @@ private theorem n13a_4_5 : Region 13 n13a_mask [5,4] 37 5 30 none :=
     0xcba7895123058b74369c2673c841b2456a09a10,
     0x5987abc32158b74369c26730c841b2456a09a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_6 : Region 13 n13a_mask [6,4] 37 6 29 none :=
   of_certs (hn:=by decide) [
     0xba789543c217bc963625847c8b2304156a09a10,
@@ -3238,8 +3033,6 @@ private theorem n13a_4_6 : Region 13 n13a_mask [6,4] 37 6 29 none :=
     0xcba789634523c95847b26730c8b124156a09a10,
     0x59cba78432c3698547b26730c8b124156a09a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_7 : Region 13 n13a_mask [7,4] 37 7 28 none :=
   of_certs (hn:=by decide) [
     0x78c9543267ab85963214847b2c30cb156a09a10,
@@ -3251,28 +3044,20 @@ private theorem n13a_4_7 : Region 13 n13a_mask [7,4] 37 7 28 none :=
     0x4589c267305963487ab2147b8c32cb156a09a10,
     0x452c9876306958437b2147ab8c32cb156a09a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_8 : Region 13 n13a_mask [8,4] 37 8 27 none :=
   of_certs (hn:=by decide) [
     0xc3698ba745240c958731267bc8432b156a09a10,
     0xc958ba7340c254789631267bc8432b156a09a10,
     0x43c987621c047ab85259637bc8432b156a09a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_9 : Region 13 n13a_mask [9,4] 37 9 26 none :=
   of_certs (hn:=by decide) [
     0xab1478569c230437a621598bc0548c367b29a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_10 : Region 13 n13a_mask [10,4] 37 10 25 none :=
   of_certs (hn:=by decide) [
     0xc9567ab841230437bc25896a063c87451b29a10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_4_11 : Region 13 n13a_mask [11,4] 37 11 24 none :=
   of_certs (hn:=by decide) [
     0xc958ba7621430a6523cb7840c89637451b29a10,
@@ -3293,8 +3078,6 @@ private theorem n13a_4 : Region 13 n13a_mask [4] 38 4 35 none := by
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_5 : Region 13 n13a_mask [5] 38 5 34 none :=
   of_certs (hn:=by decide) [
     0x5476a9c21698b258c32487b1a734095630cba10,
@@ -3361,8 +3144,6 @@ private theorem n13a_5 : Region 13 n13a_mask [5] 38 5 34 none :=
     0xa762341b8590487b256a9c30c896374512cba10,
     0x41b7a9856230a67843c2590b8c96374512cba10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_6 : Region 13 n13a_mask [6] 38 6 33 none :=
   of_certs (hn:=by decide) [
     0x437896521b84762b159a7c236a0458c903cba10,
@@ -3392,8 +3173,6 @@ private theorem n13a_6 : Region 13 n13a_mask [6] 38 6 33 none :=
     0xc9a7658b2140a632c874590698437b1523cba10,
     0xa769c2b8540c87412365906a98437b1523cba10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_7 : Region 13 n13a_mask [7] 38 7 32 none :=
   of_certs (hn:=by decide) [
     0xa73c98b25406587b129a6741596348c032cba10,
@@ -3409,8 +3188,6 @@ private theorem n13a_7 : Region 13 n13a_mask [7] 38 7 32 none :=
     0xc374126589a0548c96a7b13678b2590432cba10,
     0xc96215847a0456a98c37b13678b2590432cba10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_8 : Region 13 n13a_mask [8] 38 8 31 none :=
   of_certs (hn:=by decide) [
     0xc9a78562b14305967b8c3216a098473452cba10,
@@ -3420,16 +3197,12 @@ private theorem n13a_8 : Region 13 n13a_mask [8] 38 8 31 none :=
     0xb87a956234158c30967b216a0c98473452cba10,
     0x95678b2143058c369a7b126a0c98473452cba10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_9 : Region 13 n13a_mask [9] 38 9 30 none :=
   of_certs (hn:=by decide) [
     0x9c8b215637404859a67b1987a0c3263452cba10,
     0x9c8b21567404859a637b1987a0c3263452cba10,
     0x98b215674048c9a637b19587a0c3263452cba10] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13a_13 : Region 13 n13a_mask [13] 38 13 26 none :=
   of_certs (hn:=by decide) [
     0xc9a7658b1234095148c37b26a036987452cba10] (by rfl)
@@ -3452,50 +3225,34 @@ private theorem n13a_root : Region 13 n13a_mask [] 39 3 39 none := by
 
 private abbrev n13quick_mask : Nat := 0xfff000ffe003ff003fe00ff00fe03f03e0f0e32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3,3,3,3] 69 3 51 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3,3,3,3] 69 4 50 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3,3,3,3] 69 5 49 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3,3,3,3] 69 6 48 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3,3,3,3] 69 7 47 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3,3,3,3] 69 8 46 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3,3,3,3] 69 9 45 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3,3,3,3] 69 10 44 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -3516,50 +3273,34 @@ private theorem n13quick_3_3_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3,
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3,3,3] 70 4 53 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3,3,3] 70 5 52 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3,3,3] 70 6 51 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3,3,3] 70 7 50 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3,3,3] 70 8 49 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3,3,3] 70 9 48 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3,3,3] 70 10 47 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3,3,3,3] 70 11 46 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -3580,56 +3321,38 @@ private theorem n13quick_3_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3,3]
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3,3] 71 4 56 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3,3] 71 5 55 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3,3] 71 6 54 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3,3] 71 7 53 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3,3] 71 8 52 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3,3] 71 9 51 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3,3] 71 10 50 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3,3,3] 71 11 49 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_3_12 : Region 13 n13quick_mask [12,3,3,3,3,3,3] 71 12 48 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -3650,56 +3373,38 @@ private theorem n13quick_3_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3,3] 72 
   · exact n13quick_3_3_3_3_3_3_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3,3] 72 4 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3,3] 72 5 58 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3,3] 72 6 57 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3,3] 72 7 56 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xd] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3,3] 72 8 55 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3,3] 72 9 54 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3,3] 72 10 53 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3,3] 72 11 52 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_3_12 : Region 13 n13quick_mask [12,3,3,3,3,3] 72 12 51 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -3720,52 +3425,36 @@ private theorem n13quick_3_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3,3] 73 3 63
   · exact n13quick_3_3_3_3_3_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3,3] 73 4 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3,3] 73 5 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x401,
     0x601] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3,3] 73 6 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3,3] 73 7 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x97] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3,3] 73 8 58 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xe01,
     0x1001] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3,3] 73 9 57 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3,3] 73 10 56 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3,3] 73 11 55 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -3786,55 +3475,39 @@ private theorem n13quick_3_3_3_3 : Region 13 n13quick_mask [3,3,3,3] 74 3 66 (so
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_4 : Region 13 n13quick_mask [4,3,3,3] 74 4 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_5 : Region 13 n13quick_mask [5,3,3,3] 74 5 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x40f,
     0x2401,
     0x60f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_6 : Region 13 n13quick_mask [6,3,3,3] 74 6 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x80d] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_7 : Region 13 n13quick_mask [7,3,3,3] 74 7 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xa0d,
     0xc0d] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_8 : Region 13 n13quick_mask [8,3,3,3] 74 8 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x3001,
     0xe0f,
     0x100f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_9 : Region 13 n13quick_mask [9,3,3,3] 74 9 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_10 : Region 13 n13quick_mask [10,3,3,3] 74 10 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_3_11 : Region 13 n13quick_mask [11,3,3,3] 74 11 58 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -3855,52 +3528,36 @@ private theorem n13quick_3_3_3 : Region 13 n13quick_mask [3,3,3] 75 3 69 (some 3
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_4 : Region 13 n13quick_mask [4,4,3,3] 74 4 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x239,
     0xc39] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_5 : Region 13 n13quick_mask [5,4,3,3] 74 5 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_6 : Region 13 n13quick_mask [6,4,3,3] 74 6 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_7 : Region 13 n13quick_mask [7,4,3,3] 74 7 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xc43,
     0x2e07] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_8 : Region 13 n13quick_mask [8,4,3,3] 74 8 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x2b3] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_9 : Region 13 n13quick_mask [9,4,3,3] 74 9 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_10 : Region 13 n13quick_mask [10,4,3,3] 74 10 58 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_4_11 : Region 13 n13quick_mask [11,4,3,3] 74 11 57 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -3920,8 +3577,6 @@ private theorem n13quick_3_3_4 : Region 13 n13quick_mask [4,3,3] 75 4 68 (some 3
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_5 : Region 13 n13quick_mask [5,3,3] 75 5 67 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1809,
@@ -3943,16 +3598,12 @@ private theorem n13quick_3_3_5 : Region 13 n13quick_mask [5,3,3] 75 5 67 (some 3
     0xbc01,
     0xc201] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_6 : Region 13 n13quick_mask [6,3,3] 75 6 66 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x897,
     0xdc01,
     0xe001] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_7 : Region 13 n13quick_mask [7,3,3] 75 7 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x280d,
@@ -3961,8 +3612,6 @@ private theorem n13quick_3_3_7 : Region 13 n13quick_mask [7,3,3] 75 7 65 (some 3
     0xca7,
     0xcb3] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_8 : Region 13 n13quick_mask [8,3,3] 75 8 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc01,
@@ -3971,27 +3620,19 @@ private theorem n13quick_3_3_8 : Region 13 n13quick_mask [8,3,3] 75 8 64 (some 3
     0x3017,
     0x10403] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_9 : Region 13 n13quick_mask [9,3,3] 75 9 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_10 : Region 13 n13quick_mask [10,3,3] 75 10 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x11003,
     0x11005] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_11 : Region 13 n13quick_mask [11,3,3] 75 11 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_3_12 : Region 13 n13quick_mask [12,3,3] 75 12 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -4012,8 +3653,6 @@ private theorem n13quick_3_3 : Region 13 n13quick_mask [3,3] 76 3 72 (some 39) :
   · exact n13quick_3_3_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_4 : Region 13 n13quick_mask [4,4,4,3] 74 4 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x122b,
@@ -4023,46 +3662,32 @@ private theorem n13quick_3_4_4_4 : Region 13 n13quick_mask [4,4,4,3] 74 4 63 (so
     0x1635,
     0x1439] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_5 : Region 13 n13quick_mask [5,4,4,3] 74 5 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x127f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_6 : Region 13 n13quick_mask [6,4,4,3] 74 6 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_7 : Region 13 n13quick_mask [7,4,4,3] 74 7 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x2a39,
     0x2c35,
     0x2e39] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_8 : Region 13 n13quick_mask [8,4,4,3] 74 8 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_9 : Region 13 n13quick_mask [9,4,4,3] 74 9 58 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_10 : Region 13 n13quick_mask [10,4,4,3] 74 10 57 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_4_11 : Region 13 n13quick_mask [11,4,4,3] 74 11 56 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1653] (by rfl)
@@ -4082,20 +3707,14 @@ private theorem n13quick_3_4_4 : Region 13 n13quick_mask [4,4,3] 75 4 67 (some 3
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_5 : Region 13 n13quick_mask [5,4,3] 75 5 66 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x167f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_6 : Region 13 n13quick_mask [6,4,3] 75 6 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_7 : Region 13 n13quick_mask [7,4,3] 75 7 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1497,
@@ -4104,27 +3723,19 @@ private theorem n13quick_3_4_7 : Region 13 n13quick_mask [7,4,3] 75 7 64 (some 3
     0x16a5,
     0xf607] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_8 : Region 13 n13quick_mask [8,4,3] 75 8 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x16ad,
     0x14b3] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_9 : Region 13 n13quick_mask [9,4,3] 75 9 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x16b5] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_10 : Region 13 n13quick_mask [10,4,3] 75 10 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x11007] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_4_11 : Region 13 n13quick_mask [11,4,3] 75 11 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -4144,8 +3755,6 @@ private theorem n13quick_3_4 : Region 13 n13quick_mask [4,3] 76 4 71 (some 39) :
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_5 : Region 13 n13quick_mask [5,3] 76 5 70 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8e09,
@@ -4198,8 +3807,6 @@ private theorem n13quick_3_5 : Region 13 n13quick_mask [5,3] 76 5 70 (some 39) :
     0x1100b,
     0xc217] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_6 : Region 13 n13quick_mask [6,3] 76 6 69 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xce0d,
@@ -4209,8 +3816,6 @@ private theorem n13quick_3_6 : Region 13 n13quick_mask [6,3] 76 6 69 (some 39) :
     0xdc0f,
     0xe00f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_7 : Region 13 n13quick_mask [7,3] 76 7 68 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xe60d,
@@ -4229,8 +3834,6 @@ private theorem n13quick_3_7 : Region 13 n13quick_mask [7,3] 76 7 68 (some 39) :
     0xfa17,
     0xfa19] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_8 : Region 13 n13quick_mask [8,3] 76 8 67 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc0f,
@@ -4246,8 +3849,6 @@ private theorem n13quick_3_8 : Region 13 n13quick_mask [8,3] 76 8 67 (some 39) :
     0x10619,
     0x1230e4b7886c0b0d694f2461528ec387705138c8142ea6f61848b2d47364cb590826f8a37500420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_9 : Region 13 n13quick_mask [9,3] 76 9 66 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x10817,
@@ -4259,8 +3860,6 @@ private theorem n13quick_3_9 : Region 13 n13quick_mask [9,3] 76 9 66 (some 39) :
     0xa4f231678c81936b0ce8744d6982f413063524c196ea90e1646b2d49262cb590486f8a37500420,
     0x138570c74e80aed669835258d4922e0b06312e4c196a90f61446b2c97262cb590486f8a37500420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_10 : Region 13 n13quick_mask [10,3] 76 10 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x11015,
@@ -4269,14 +3868,10 @@ private theorem n13quick_3_10 : Region 13 n13quick_mask [10,3] 76 10 65 (some 39
     0xf0c547738280af64878d5218942ed6b1250326c1968a4f41706b2c92e62cb590864f8a37500420,
     0xf72346984c0b6738d0e9456c7830a8125134cea196842f41706b2c92e62cb590864f8a37500420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_11 : Region 13 n13quick_mask [11,3] 76 11 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_3_12 : Region 13 n13quick_mask [12,3] 76 12 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -4297,8 +3892,6 @@ private theorem n13quick_3 : Region 13 n13quick_mask [3] 77 3 75 (some 39) := by
   · exact n13quick_3_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4,4,4] 70 4 46 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x341b,
@@ -4415,8 +4008,6 @@ private theorem n13quick_4_4_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4,
     0x3a4d,
     0x8c1f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4,4,4] 70 5 45 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc1d,
@@ -4426,8 +4017,6 @@ private theorem n13quick_4_4_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4,
     0x6425,
     0x8c21] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,4,4] 70 6 44 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x3e31,
@@ -4444,14 +4033,10 @@ private theorem n13quick_4_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,
     0x4033,
     0xe21f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4,4,4,4] 70 7 43 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4,4,4] 70 8 42 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc1f,
@@ -4462,22 +4047,16 @@ private theorem n13quick_4_4_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4,
     0x6427,
     0x1041f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4,4,4,4] 70 9 41 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4,4,4,4] 70 10 40 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1101f] (by rfl)
 
 private theorem n13quick_4_4_4_4_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4,4,4,4,4] 70 11 39 (some 39) := pruned_left (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_4_12 : Region 13 n13quick_mask [12,4,4,4,4,4,4,4] 70 12 38 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x3ab9] (by rfl)
@@ -4497,8 +4076,6 @@ private theorem n13quick_4_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4,4]
   · exact n13quick_4_4_4_4_4_4_4_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4,4] 71 5 49 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x403b,
@@ -4508,8 +4085,6 @@ private theorem n13quick_4_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4,4]
     0x10021,
     0x8c25] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,4] 71 6 48 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x4431,
@@ -4531,14 +4106,10 @@ private theorem n13quick_4_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4,4]
     0x4839,
     0x4c33] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4,4,4] 71 7 47 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x602b] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4,4] 71 8 46 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x6229,
@@ -4549,14 +4120,10 @@ private theorem n13quick_4_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4,4]
     0x6429,
     0x4051] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4,4,4] 71 9 45 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8c27] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4,4,4] 71 10 44 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x4c39,
@@ -4577,8 +4144,6 @@ private theorem n13quick_4_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4,4] 72 
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4] 72 5 53 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x4a3b,
@@ -4589,8 +4154,6 @@ private theorem n13quick_4_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4,4] 72 
     0x10025,
     0x4079] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4] 72 6 52 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x4e31,
@@ -4613,14 +4176,10 @@ private theorem n13quick_4_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4,4] 72 
     0x5633,
     0x4293] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4,4] 72 7 51 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x822b] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4] 72 8 50 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x4a47,
@@ -4633,20 +4192,14 @@ private theorem n13quick_4_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4,4] 72 
     0x42b3,
     0x642d] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4,4] 72 9 49 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8c29] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4,4] 72 10 48 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x4c51] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4,4,4] 72 11 47 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -4666,8 +4219,6 @@ private theorem n13quick_4_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4,4] 73 4 58
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4] 73 5 57 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x543b,
@@ -4678,8 +4229,6 @@ private theorem n13quick_4_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4,4] 73 5 57
     0x642f,
     0x4c79] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4] 73 6 56 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x4481,
@@ -4706,15 +4255,11 @@ private theorem n13quick_4_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4,4] 73 6 56
     0x6433,
     0x6633] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4,4] 73 7 55 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xe82b,
     0xfa2b] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4] 73 8 54 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc29,
@@ -4728,26 +4273,18 @@ private theorem n13quick_4_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4,4] 73 8 54
     0x6439,
     0x1062b] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4,4] 73 9 53 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4,4] 73 10 52 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x6639] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4,4] 73 11 51 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_4_12 : Region 13 n13quick_mask [12,4,4,4,4] 73 12 50 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8c2d] (by rfl)
@@ -4767,8 +4304,6 @@ private theorem n13quick_4_4_4_4 : Region 13 n13quick_mask [4,4,4,4] 74 4 62 (so
   · exact n13quick_4_4_4_4_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4] 74 5 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x623b,
@@ -4780,8 +4315,6 @@ private theorem n13quick_4_4_4_5 : Region 13 n13quick_mask [5,4,4,4] 74 5 61 (so
     0x5479,
     0x8c2f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4] 74 6 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x7631,
@@ -4814,15 +4347,11 @@ private theorem n13quick_4_4_4_6 : Region 13 n13quick_mask [6,4,4,4] 74 6 60 (so
     0x8039,
     0x8c33] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_7 : Region 13 n13quick_mask [7,4,4,4] 74 7 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x6053,
     0x8235] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4] 74 8 58 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x6247,
@@ -4837,22 +4366,16 @@ private theorem n13quick_4_4_4_8 : Region 13 n13quick_mask [8,4,4,4] 74 8 58 (so
     0x644d,
     0x6451] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_9 : Region 13 n13quick_mask [9,4,4,4] 74 9 57 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8c37] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_10 : Region 13 n13quick_mask [10,4,4,4] 74 10 56 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1102d,
     0x8c39,
     0x6853] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_4_11 : Region 13 n13quick_mask [11,4,4,4] 74 11 55 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xed86b370281384f0b6d4876f8854330c7520c3968ae70562a14f2c924cb59062e98a4175006420] (by rfl)
@@ -4872,8 +4395,6 @@ private theorem n13quick_4_4_4 : Region 13 n13quick_mask [4,4,4] 75 4 66 (some 3
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_5 : Region 13 n13quick_mask [5,4,4] 75 5 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x5a61,
@@ -4893,8 +4414,6 @@ private theorem n13quick_4_4_5 : Region 13 n13quick_mask [5,4,4] 75 5 65 (some 3
     0x5ab7,
     0x687f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_6 : Region 13 n13quick_mask [6,4,4] 75 6 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xc631,
@@ -4931,8 +4450,6 @@ private theorem n13quick_4_4_6 : Region 13 n13quick_mask [6,4,4] 75 6 64 (some 3
     0x8a41,
     0x11033] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_7 : Region 13 n13quick_mask [7,4,4] 75 7 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xe835,
@@ -4943,8 +4460,6 @@ private theorem n13quick_4_4_7 : Region 13 n13quick_mask [7,4,4] 75 7 63 (some 3
     0x8a45,
     0xf639] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_8 : Region 13 n13quick_mask [8,4,4] 75 8 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x62a9,
@@ -4960,21 +4475,15 @@ private theorem n13quick_4_4_8 : Region 13 n13quick_mask [8,4,4] 75 8 62 (some 3
     0x10439,
     0x8c4b] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_9 : Region 13 n13quick_mask [9,4,4] 75 9 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8c4d] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_10 : Region 13 n13quick_mask [10,4,4] 75 10 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x11039,
     0x8c51] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_4_11 : Region 13 n13quick_mask [11,4,4] 75 11 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -4994,8 +4503,6 @@ private theorem n13quick_4_4 : Region 13 n13quick_mask [4,4] 76 4 70 (some 39) :
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_5 : Region 13 n13quick_mask [5,4] 76 5 69 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x6a7f,
@@ -5027,8 +4534,6 @@ private theorem n13quick_4_5 : Region 13 n13quick_mask [5,4] 76 5 69 (some 39) :
     0x8a7f,
     0x8c79] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_6 : Region 13 n13quick_mask [6,4] 76 6 68 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x7681,
@@ -5087,8 +4592,6 @@ private theorem n13quick_4_6 : Region 13 n13quick_mask [6,4] 76 6 68 (some 39) :
     0x10841,
     0xe251] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_7 : Region 13 n13quick_mask [7,4] 76 7 67 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xee43,
@@ -5108,8 +4611,6 @@ private theorem n13quick_4_7 : Region 13 n13quick_mask [7,4] 76 7 67 (some 39) :
     0xf64f,
     0xfa53] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_8 : Region 13 n13quick_mask [8,4] 76 8 66 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc47,
@@ -5129,8 +4630,6 @@ private theorem n13quick_4_8 : Region 13 n13quick_mask [8,4] 76 8 66 (some 39) :
     0x10653,
     0xd0f347896a0cf4523970876c30a4e8126d9304142ea85816e6b2d49364cb590628f8a375006420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_9 : Region 13 n13quick_mask [9,4] 76 9 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8ab5,
@@ -5140,8 +4639,6 @@ private theorem n13quick_4_9 : Region 13 n13quick_mask [9,4] 76 9 65 (some 39) :
     0x10e53,
     0xce9075256a12f0a4c796818c877122f45936d0340ea83816e6b2d49262cb590484f8a375006420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_10 : Region 13 n13quick_mask [10,4] 76 10 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1104f,
@@ -5149,14 +4646,10 @@ private theorem n13quick_4_10 : Region 13 n13quick_mask [10,4] 76 10 64 (some 39
     0x11053,
     0xc6b6f099240f4c32b16780a8c5834712152830578cea541686f2cb7262e9590c84f8a375006420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_11 : Region 13 n13quick_mask [11,4] 76 11 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_4_12 : Region 13 n13quick_mask [12,4] 76 12 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8cb9] (by rfl)
@@ -5176,8 +4669,6 @@ private theorem n13quick_4 : Region 13 n13quick_mask [4] 77 4 74 (some 39) := by
   · exact n13quick_4_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_5_5 : Region 13 n13quick_mask [5,5,5] 75 5 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x8e55,
@@ -5268,8 +4759,6 @@ private theorem n13quick_5_5_5 : Region 13 n13quick_mask [5,5,5] 75 5 63 (some 3
     0x11065,
     0xae7f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_5_6 : Region 13 n13quick_mask [6,5,5] 75 6 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x9c81,
@@ -5298,8 +4787,6 @@ private theorem n13quick_5_5_6 : Region 13 n13quick_mask [6,5,5] 75 6 62 (some 3
     0x11067,
     0xa2b9] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_5_7 : Region 13 n13quick_mask [7,5,5] 75 7 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xe669,
@@ -5312,8 +4799,6 @@ private theorem n13quick_5_5_7 : Region 13 n13quick_mask [7,5,5] 75 7 61 (some 3
     0xa8b9,
     0xf674528b902c0a5172f48c7808e70a334d78414392cf096a636130c4eb589262f8ca5750086420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_5_8 : Region 13 n13quick_mask [8,5,5] 75 8 60 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc6b,
@@ -5325,22 +4810,16 @@ private theorem n13quick_5_5_8 : Region 13 n13quick_mask [8,5,5] 75 8 60 (some 3
     0xc477,
     0x17228b944c6e0a534c36f0980b674e850d3830a7968cf2143260d7184eb493062f8ca5750086420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_5_9 : Region 13 n13quick_mask [9,5,5] 75 9 59 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1086d,
     0xc07f,
     0xc479] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_5_10 : Region 13 n13quick_mask [10,5,5] 75 10 58 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xaeb9] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_5_11 : Region 13 n13quick_mask [11,5,5] 75 11 57 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xc27f] (by rfl)
@@ -5359,8 +4838,6 @@ private theorem n13quick_5_5 : Region 13 n13quick_mask [5,5] 76 5 68 (some 39) :
   · exact absent_region (by rfl)
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_6 : Region 13 n13quick_mask [6,5] 76 6 67 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x18d734e6916b9274b0572a70c4979122ce594388af02e84ac16f2d406c9441262f80a3750086420,
@@ -5398,8 +4875,6 @@ private theorem n13quick_5_6 : Region 13 n13quick_mask [6,5] 76 6 67 (some 39) :
     0x10873,
     0x10c73] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_7 : Region 13 n13quick_mask [7,5] 76 7 66 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xb697,
@@ -5418,8 +4893,6 @@ private theorem n13quick_5_7 : Region 13 n13quick_mask [7,5] 76 7 66 (some 39) :
     0xf67b,
     0xfa7f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_8 : Region 13 n13quick_mask [8,5] 76 8 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfc75,
@@ -5436,8 +4909,6 @@ private theorem n13quick_5_8 : Region 13 n13quick_mask [8,5] 76 8 65 (some 39) :
     0x11077,
     0x1067f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_9 : Region 13 n13quick_mask [9,5] 76 9 64 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1345166ca8372b0e78c528ed60b46f30c1884a596903413826b6f4d2e2c9590604f8a3750086420,
@@ -5447,22 +4918,16 @@ private theorem n13quick_5_9 : Region 13 n13quick_mask [9,5] 76 9 64 (some 39) :
     0x10c7f,
     0x10e7f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_10 : Region 13 n13quick_mask [10,5] 76 10 63 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1107b,
     0x1107d,
     0x1107f] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_11 : Region 13 n13quick_mask [11,5] 76 11 62 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xc4b9] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_5_12 : Region 13 n13quick_mask [12,5] 76 12 61 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x144c7097922ae1034d728e78a184f4770d2a8213588cf056a641912f62cb485262f8c1750a86420] (by rfl)
@@ -5481,8 +4946,6 @@ private theorem n13quick_5 : Region 13 n13quick_mask [5] 77 5 73 (some 39) := by
   · exact n13quick_5_12
   · exact absent_region (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_6 : Region 13 n13quick_mask [6] 77 6 72 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x1890b47792506ce57318a4d70b34e832859438caf0296a6e16f2d406c9441262f80c37500a86420,
@@ -5595,8 +5058,6 @@ private theorem n13quick_6 : Region 13 n13quick_mask [6] 77 6 72 (some 39) :=
     0x127698b4502ec190b6d46e5281708f52c782a4d972af0142840712f62c9584a6338e1750ca86420,
     0x1276b94508ec178c93470a2e58806f4316d2582972af014c641912f62cb484a6338e1750ca86420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_7 : Region 13 n13quick_mask [7] 77 7 71 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x138d4af0529678ec7490a4e996552316e8582b6d12604c6b3612f42c8159062e18a37500ca86420,
@@ -5649,8 +5110,6 @@ private theorem n13quick_7 : Region 13 n13quick_mask [7] 77 7 71 (some 39) :=
     0x19690a3472c4e107652b4d8e82eb7055280782990d7214e6a4112f62c9584c6338a1750eca86420,
     0x12d18296744e14d650af8728108e2b5378c418852b7034e60a712f62c9584c6338a1750eca86420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_8 : Region 13 n13quick_mask [8] 77 8 70 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0xfca9,
@@ -5684,8 +5143,6 @@ private theorem n13quick_8 : Region 13 n13quick_mask [8] 77 8 70 (some 39) :=
     0xd67509832ae40b4c573870e830b78d26085432971814e6a5012f62c9584c62f8a17530eca86420,
     0x1928e4d6750a37278c090eb44996b2d43060522971814e6a5012f62c9584c62f8a17530eca86420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_9 : Region 13 n13quick_mask [9] 77 9 69 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x108b5,
@@ -5703,8 +5160,6 @@ private theorem n13quick_9 : Region 13 n13quick_mask [9] 77 9 69 (some 39) :=
     0xe50778d4b2281875256d08ea30b69380c5429917214e6a4072f62c9584c62f8a175130eca86420,
     0xeb0d525782812b478d68e502b6709380c5429917214e6a4072f62c9584c62f8a175130eca86420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_10 : Region 13 n13quick_mask [10] 77 10 68 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x110b9,
@@ -5716,14 +5171,10 @@ private theorem n13quick_10 : Region 13 n13quick_mask [10] 77 10 68 (some 39) :=
     0xf4764b38830c1374b04c6f838b6d270814434d90168ea6052f62c9587284e2a1971530eca86420,
     0x10c6f564b38833674b04c0f838b6d270814434d90168ea6052f62c9587284e2a1971530eca86420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_11 : Region 13 n13quick_mask [11] 77 11 67 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     0x76d4b23098409564d26eb83390b6e0c7450d8e81626a5012f42c9787284e2a19517530eca86420] (by rfl)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem n13quick_13 : Region 13 n13quick_mask [13] 77 13 65 (some 39) :=
   from_screened (hn:=by decide) (by decide) (by rfl) lib38_proof lib40_proof [
     ] (by rfl)
@@ -5744,8 +5195,6 @@ private theorem n13quick_root : Region 13 n13quick_mask [] 78 3 78 (some 39) := 
   · exact absent_region (by rfl)
   · exact n13quick_13
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 8000000 in
 private theorem verified13 (m : Multiset Nat) (bound : ∀ d∈m,3≤d ∧ d≤13)
     (sm : m.sum=78) : realizes 13 m := by
   apply patched (left:=39) (right:=39) (total:=78) (p:=0xb0d000b0c002c3002c200b000b002c02c0b0a22) (q:=0x4f20004f20013c0013c004f004e013012040410)

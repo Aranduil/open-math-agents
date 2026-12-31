@@ -1,6 +1,15 @@
 import OMAStatements.S_nut_fullerenes_every_even_frustration
 import Mathlib
 
+-- Credit: @Qwert-ly
+
+/-!
+# Nut fullerenes with prescribed even frustration
+
+A half-turn commutes with the strip transfer. A projection onto the exceptional
+direction reduces the nonsingularity check to thirteen finite matrix identities.
+-/
+
 open OMA.S_nut_fullerenes_every_even_frustration
 open Finset
 
@@ -288,7 +297,6 @@ lemma settle (hs : IsSimpleCubic G) (c : V → Bool) (x y : V) :
       change a y = g (f b)
       simp [a, put, hb]
 
-set_option maxHeartbeats 2000000 in
 lemma one_at (c : V → Bool) (d e : V × ℕ) (hd : d ∈ darts G) (he : e ∈ darts G)
     (hv : c d.1 = vote G c d.1) (hs : d.1 = e.1)
     (h1 : c d.1 ≠ c (dest G d)) (h2 : c e.1 ≠ c (dest G e)) : d = e := by
@@ -554,7 +562,6 @@ lemma tr0 (v : Node) : turn (v,0) = (v,1) := by simp [turn]
 lemma tr1 (v : Node) : turn (v,1) = (v,2) := by simp [turn]
 lemma tr2 (v : Node) : turn (v,2) = (v,0) := by simp [turn]
 
-set_option maxHeartbeats 2000000 in
 lemma gap {j : ℕ} {i : ℤ} (hj : j ≤ s.t+1) (hi : 0 ≤ i) (hu : i < 2*s.q) :
     s.coord j i = s.coord j (s.inc i) ↔
     (j = 0 ∧ s.marked i) ∨ (j = s.t+1 ∧ s.upper i) := by
@@ -568,7 +575,6 @@ lemma gap {j : ℕ} {i : ℤ} (hj : j ≤ s.t+1) (hi : 0 ≤ i) (hu : i < 2*s.q)
   simp only [coord, if_neg h, if_neg k, inc, marked, upper]
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma outside {j : ℕ} {i : ℤ} (hj : j ≤ s.t+1) (hi : 0 ≤ i) (hu : i < 2*s.q)
     (h : (j = 0 ∧ ¬s.marked i) ∨ (j = s.t+1 ∧ ¬s.upper i)) :
     let c : ℤ := if j = 0 then 2 else 2*s.b+2
@@ -584,7 +590,6 @@ lemma outside {j : ℕ} {i : ℤ} (hj : j ≤ s.t+1) (hi : 0 ≤ i) (hu : i < 2*
     simp only [coord, if_neg hn, if_pos h, cap, mir, inc]
     omega
 
-set_option maxHeartbeats 2000000 in
 lemma reverse_data (d : Arc) (hd : d ∈ darts s.graph) :
     s.reverse d ∈ darts s.graph ∧ s.reverse (s.reverse d) = d ∧ (s.reverse d).1 ≠ d.1 := by
   rcases d with ⟨⟨j,a,i⟩,p⟩
@@ -601,7 +606,6 @@ lemma reverse_data (d : Arc) (hd : d ∈ darts s.graph) :
         [valid, marked, upper, inc, dec, mir, Ne, Prod.mk.injEq] at *
       try grind
 
-set_option maxHeartbeats 1600000 in
 lemma distinct (v : Node) (hv : v ∈ s.graph.vertices) :
     s.graph.nb v 0 ≠ s.graph.nb v 1 ∧ s.graph.nb v 0 ≠ s.graph.nb v 2 ∧
     s.graph.nb v 1 ≠ s.graph.nb v 2 := by
@@ -650,7 +654,6 @@ lemma different (d : Arc) (hd : d ∈ darts s.graph) : s.label (turn d) ≠ s.la
     | (have := gk.mp he.2; simp only [valid, marked, upper] at hv this; omega)
     | (have := gk.mp he.2.symm; simp only [valid, marked, upper] at hv this; omega)
 
-set_option maxHeartbeats 1800000 in
 lemma follows (d : Arc) (hd : d ∈ darts s.graph) :
     s.label (turn (s.reverse d)) = s.label d := by
   rcases d with ⟨⟨j,a,i⟩,p⟩
@@ -789,42 +792,34 @@ lemma vert_inj {j : ℕ} {i k : ℤ} (hj : j ≤ s.t)
   · simpa only [s.interior (j+1) (by omega) (by omega)] using f
   simpa only [s.interior j (by omega) hj] using e
 
-lemma diag_up {j : ℕ} {i k : ℤ} (vi : s.valid j 0 i) (vk : s.valid j 1 k)
-    (e : s.coord j (s.inc i) = s.coord j (s.inc k))
-    (f : s.coord (j+1) i = s.coord (j+1) (s.inc k)) : False := by
+-- An interior row is injective. It identifies one endpoint, so
+-- either kind of crossing would collapse a valid adjacent pair.
+lemma no_cross {j : ℕ} {i k : ℤ} (vi : s.valid j 0 i) (vk : s.valid j 1 k)
+    (bad : s.coord j (s.inc i) = s.coord j (s.inc k) ∧
+             s.coord (j+1) i = s.coord (j+1) (s.inc k) ∨
+           s.coord j i = s.coord j (s.inc k) ∧
+             s.coord (j+1) i = s.coord (j+1) k) : False := by
   have hb := s.bounds
   have hj := vi.1
   by_cases h : j = 0
-  · simp only [s.interior (j+1) (by omega) (by omega)] at f
-    rw [← f] at e
-    have p := (s.gap (j := j) (by omega) vi.2.2.1 vi.2.2.2.1).mp e.symm
-    simp only [valid, marked, upper] at vi p
+  · simp only [s.interior (j+1) (by omega) (by omega)] at bad
+    have e : s.coord j i = s.coord j (s.inc i) := by
+      rcases bad with ⟨e,f⟩|⟨e,f⟩ <;> rw [← f] at e
+      · exact e.symm
+      exact e
+    have := (s.gap (j:=j) (by omega) vi.2.2.1 vi.2.2.2.1).mp e
+    simp only [valid,marked,upper] at vi this
     omega
-  simp only [s.interior j (by omega) vi.1] at e
-  have z := s.inc_inj vi.2.2.1 vi.2.2.2.1 vk.2.2.1 vk.2.2.2.1 e
-  subst i
-  have p := (s.gap (j := j+1) (by omega) vk.2.2.1 vk.2.2.2.1).mp f
-  simp only [valid, marked, upper] at vk p
+  simp only [s.interior j (by omega) hj] at bad
+  have e : s.coord (j+1) k = s.coord (j+1) (s.inc k) := by
+    rcases bad with ⟨e,f⟩|⟨e,f⟩
+    · rwa [s.inc_inj vi.2.2.1 vi.2.2.2.1 vk.2.2.1 vk.2.2.2.1 e] at f
+    rw [e] at f
+    exact f.symm
+  have := (s.gap (j:=j+1) (by omega) vk.2.2.1 vk.2.2.2.1).mp e
+  simp only [valid,marked,upper] at vk this
   omega
 
-lemma diag_down {j : ℕ} {i k : ℤ} (vi : s.valid j 0 i) (vk : s.valid j 1 k)
-    (e : s.coord j i = s.coord j (s.inc k))
-    (f : s.coord (j+1) i = s.coord (j+1) k) : False := by
-  have hb := s.bounds
-  have hj := vi.1
-  by_cases h : j = 0
-  · simp only [s.interior (j+1) (by omega) (by omega)] at f
-    subst k
-    have p := (s.gap (j := j) (by omega) vi.2.2.1 vi.2.2.2.1).mp e
-    simp only [valid, marked, upper] at vi p
-    omega
-  simp only [s.interior j (by omega) vi.1] at e
-  rw [e] at f
-  have p := (s.gap (j := j+1) (by omega) vk.2.2.1 vk.2.2.2.1).mp f.symm
-  simp only [valid, marked, upper] at vk p
-  omega
-
-set_option maxHeartbeats 2400000 in
 lemma label_unique (d : Arc) (hd : d ∈ darts s.graph) (u : Arc) (hu : u ∈ darts s.graph)
     (e : s.label d = s.label u) (f : s.label (turn d) = s.label (turn u)) : d = u := by
   rcases d with ⟨⟨j,a,i⟩,p⟩
@@ -853,7 +848,7 @@ lemma label_unique (d : Arc) (hd : d ∈ darts s.graph) (u : Arc) (hu : u ∈ da
   · omega
   · have hn : n = j := by omega
     subst n
-    exact (s.diag_up vi vk e.2 f.2).elim
+    exact (s.no_cross vi vk (Or.inl ⟨e.2,f.2⟩)).elim
   · omega
   · omega
   · have hn : n = j := by omega
@@ -863,7 +858,7 @@ lemma label_unique (d : Arc) (hd : d ∈ darts s.graph) (u : Arc) (hu : u ∈ da
   · omega
   · have hn : n = j := by omega
     subst n
-    exact (s.diag_down vi vk f.2 e.2).elim
+    exact (s.no_cross vi vk (Or.inr ⟨f.2,e.2⟩)).elim
   · omega
   · exact (s.horiz_cross vk vi e.1.symm e.2.symm f.2.symm).elim
   · omega
@@ -878,7 +873,7 @@ lemma label_unique (d : Arc) (hd : d ∈ darts s.graph) (u : Arc) (hu : u ∈ da
   · omega
   · have hn : n = j := by omega
     subst n
-    exact (s.diag_down vk vi f.2.symm e.2.symm).elim
+    exact (s.no_cross vk vi (Or.inr ⟨f.2.symm,e.2.symm⟩)).elim
   · omega
   · have hn : n = j := by omega
     subst n
@@ -888,7 +883,7 @@ lemma label_unique (d : Arc) (hd : d ∈ darts s.graph) (u : Arc) (hu : u ∈ da
   · omega
   · have hn : n = j := by omega
     subst n
-    exact (s.diag_up vk vi e.2.symm f.2.symm).elim
+    exact (s.no_cross vk vi (Or.inl ⟨e.2.symm,f.2.symm⟩)).elim
   · omega
   · omega
   · omega
@@ -917,7 +912,6 @@ lemma down {j : ℕ} {i : ℤ} (hj : j < s.t) (hi : 0 ≤ i) (hi' : i < 2*s.q) :
 lemma up {j : ℕ} {i : ℤ} (hj : 0 < j) (ht : j ≤ s.t) (hi : 0 ≤ i) (hi' : i < 2*s.q) :
     s.valid j 0 i := by unfold valid; omega
 
-set_option maxHeartbeats 2000000 in
 lemma linked : Linked s.graph := by
   intro c hc
   have hb := s.bounds
@@ -928,43 +922,31 @@ lemma linked : Linked s.graph := by
       c (j,1,i) = c (j+1,0,i) := by
     have e := edge (s.down hj hi hu) 0 (by decide)
     simpa only [reverse, if_neg (ne_of_lt hj)] using e
-  have row (j : ℕ) (hj : j < s.t) (i : ℕ) (hu : (i : ℤ) < 2*s.q) :
-      c (j,1,(i : ℤ)) = c (j,1,0) := by
-    induction i with
-    | zero => rfl
-    | succ i ih =>
-      let w : ℤ := ↑(i+1)
-      have hi : 0 ≤ w := by dsimp [w]; omega
-      have hw : s.dec w = (i : ℤ) := by unfold dec w; omega
-      have e := edge (s.down hj hi hu) 1 (by decide)
-      refine Eq.trans ?_ (ih (by omega))
-      change c (j,1,w) = _
-      by_cases bad : j = 0 ∧ s.marked w
-      · simpa only [reverse, if_pos bad, hw] using e
-      · have vu : s.valid j 0 w := by
-          unfold valid
-          have hw' : w < 2*s.q := hu
-          unfold marked at bad ⊢
-          omega
-        have f := edge vu 2 (by decide)
-        have hn : ¬(j = s.t ∧ s.upper (s.dec w)) := fun t => (ne_of_lt hj) t.1
-        simp only [reverse, if_neg bad] at e
-        simp only [reverse, if_neg hn] at f
-        rw [hw] at f
-        exact e.trans f
-  have spine (j : ℕ) (hj : j < s.t) : c (j,1,0) = c (0,1,0) := by
-    induction j with
-    | zero => rfl
-    | succ j ih =>
-      have a := edge (s.down hj (i := 0) (by omega) (by omega)) 1 (by decide)
-      have hn : ¬(j+1 = 0 ∧ s.marked 0) := fun z => by omega
-      simp only [reverse, if_neg hn] at a
-      exact a.trans ((vert j 0 (by omega) (by omega) (by omega)).symm.trans (ih (by omega)))
+  -- Descend the column first. Only the bottom row needs a horizontal path.
   have allD (j : ℕ) (i : ℤ) (hj : j < s.t) (hi : 0 ≤ i) (hu : i < 2*s.q) :
       c (j,1,i) = c (0,1,0) := by
-    have a := row j hj i.toNat (by omega)
-    rw [Int.toNat_of_nonneg hi] at a
-    exact a.trans (spine j hj)
+    induction j with
+    | succ j ih =>
+      have e := edge (s.down hj hi hu) 1 (by decide)
+      simp [reverse] at e
+      exact e.trans ((vert j i (by omega) hi hu).symm.trans (ih (by omega)))
+    | zero =>
+      lift i to ℕ using hi
+      induction i with
+      | zero => rfl
+      | succ i ih =>
+        let w : ℤ := ↑(i+1)
+        have hw : s.dec w = (i : ℤ) := by unfold dec w; omega
+        have hi : 0 ≤ w := by unfold w; omega
+        have e := edge (s.down hj hi hu) 1 (by decide)
+        refine Eq.trans ?_ (ih (by omega))
+        by_cases bad : s.marked w
+        · simpa only [reverse,true_and,if_pos bad,hw] using e
+        have vu : s.valid 0 0 w := by unfold valid; exact ⟨by omega,by omega,hi,hu,.inr (.inr bad),.inl (by omega)⟩
+        have f := edge vu 2 (by decide)
+        have hn : (0:ℕ) ≠ s.t := by omega
+        simp only [reverse,true_and,bad,hn,false_and,if_false,hw] at e f
+        exact e.trans f
   have allU (j : ℕ) (i : ℤ) (hj : 0 < j) (ht : j ≤ s.t) (hi : 0 ≤ i) (hu : i < 2*s.q) :
       c (j,0,i) = c (0,1,0) := by
     obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (ne_of_gt hj)
@@ -995,7 +977,6 @@ def flip (v : Node) : Node := (s.t-v.1, 1-v.2.1, s.mir (s.b+2 : ℤ) v.2.2)
 
 def flipArc (d : Arc) : Arc := (s.flip d.1,d.2)
 
-set_option maxHeartbeats 2000000 in
 lemma flip_vertex (v : Node) (hv : v ∈ s.graph.vertices) :
     s.flip v ∈ s.graph.vertices ∧ s.flip (s.flip v) = v := by
   have hb := s.bounds
@@ -1009,7 +990,6 @@ lemma flip_mem (d : Arc) (hd : d ∈ darts s.graph) : s.flipArc d ∈ darts s.gr
 lemma flip_twice (d : Arc) (hd : d ∈ darts s.graph) : s.flipArc (s.flipArc d) = d :=
   Prod.ext (s.flip_vertex _ (dm.mp hd).1).2 rfl
 
-set_option maxHeartbeats 3000000 in
 lemma flip_nb (v : Node) (hv : v ∈ s.graph.vertices) (p) (hp : p < 3) :
     s.flip (s.graph.nb v p) = s.graph.nb (s.flip v) p := by
   have hb := s.bounds
@@ -1029,7 +1009,6 @@ lemma mirror1 {i : ℤ} (hi : 0 ≤ i) (hu : i < 2*s.q) :
   unfold inc mir
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma flip_bottom (d : Arc) (hd : d ∈ darts s.graph) (z : ℤ) :
     s.label (s.flipArc d) = (s.t+1,z) ↔ s.label d = (0,z) := by
   have hb := s.bounds
@@ -1072,7 +1051,6 @@ lemma member (d : Arc) (f : Region) :
     d ∈ faceDarts s.graph s.label f ↔ d ∈ darts s.graph ∧ s.label d = f := by
   simp only [faceDarts, mem_filter]
 
-set_option maxHeartbeats 2000000 in
 lemma bottom_mem (n a : ℕ) (k : ℤ) (p : ℕ) (z : ℤ) :
     ((n,a,k),p) ∈ faceDarts s.graph s.label (0,z) ↔
       n = 0 ∧ 0 ≤ k ∧ k < 2*s.q ∧
@@ -1104,50 +1082,32 @@ lemma bottom_out (z : ℤ) (hz : z < 0 ∨ s.q-3 < z) :
   unfold cap
   omega
 
-set_option maxHeartbeats 5000000 in
 lemma bottom_count (z : ℤ) (hz : 0 ≤ z) (hu : z ≤ s.q-3) :
     (faceDarts s.graph s.label (0,z)).card = 6 := by
   have hb := s.bounds
-  by_cases he : z = 0 ∨ z = s.q-3
-  · let x : ℤ := if z = 0 then 0 else s.q
-    have eq : faceDarts s.graph s.label (0,z) =
+  let x : ℤ := if z = 0 then 0 else s.q
+  have eq : faceDarts s.graph s.label (0,z) =
+      if z = 0 ∨ z = s.q-3 then
         {((0,0,x+3),0), ((0,0,s.dec x),1), ((0,1,s.dec x),2),
-         ((0,1,x),2), ((0,1,x+1),2), ((0,1,x+2),2)} := by
-      ext d
-      rcases d with ⟨⟨n,a,k⟩,p⟩
-      constructor
-      · rw [bottom_mem]
-        rintro ⟨rfl, hk0, hkq, ⟨rfl, hm, ⟨rfl, hc⟩ | ⟨rfl, hc⟩⟩ | ⟨rfl, rfl, hc⟩⟩ <;>
-          simp (config := {failIfUnchanged := false}) only
-            [mem_insert, mem_singleton, Prod.mk.injEq, dec, x, marked, cap, inc] at * <;>
-          grind
-      · simp only [mem_insert, mem_singleton, Prod.mk.injEq]
-        rintro (h | h | h | h | h | h) <;>
-          rcases h with ⟨⟨rfl, rfl, rfl⟩, rfl⟩ <;>
-          simp only [bottom_mem, dec, x, marked, cap, inc] <;> grind
-    rw [eq]
-    simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq, dec, x] <;> omega))
-      only [card_insert_of_notMem, card_singleton] <;> omega
-  · have eq : faceDarts s.graph s.label (0,z) =
+         ((0,1,x),2), ((0,1,x+1),2), ((0,1,x+2),2)}
+      else
         {((0,0,z+3),0), ((0,0,2*s.q-z),0), ((0,0,z+2),1),
          ((0,0,2*s.q-z-1),1), ((0,1,z+2),2), ((0,1,2*s.q-z-1),2)} := by
-      ext d
-      rcases d with ⟨⟨n,a,k⟩,p⟩
-      constructor
-      · rw [bottom_mem]
-        rintro ⟨rfl, hk0, hkq, ⟨rfl, hm, ⟨rfl, hc⟩ | ⟨rfl, hc⟩⟩ | ⟨rfl, rfl, hc⟩⟩ <;>
+    split <;> ext d <;> rcases d with ⟨⟨n,a,k⟩,p⟩ <;> constructor
+    all_goals
+      first
+      | rw [bottom_mem]
+        rintro ⟨rfl,hk0,hkq,⟨rfl,hm,⟨rfl,hc⟩ | ⟨rfl,hc⟩⟩ | ⟨rfl,rfl,hc⟩⟩ <;>
           simp (config := {failIfUnchanged := false}) only
-            [mem_insert, mem_singleton, Prod.mk.injEq, marked, cap, inc] at * <;>
-          grind
-      · simp only [mem_insert, mem_singleton, Prod.mk.injEq]
-        rintro (h | h | h | h | h | h) <;>
-          rcases h with ⟨⟨rfl, rfl, rfl⟩, rfl⟩ <;>
-          simp only [bottom_mem, marked, cap, inc] <;> grind
-    rw [eq]
-    simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq] <;> omega))
-      only [card_insert_of_notMem, card_singleton] <;> omega
+            [mem_insert,mem_singleton,Prod.mk.injEq,dec,x,marked,cap,inc] at * <;> grind
+      | simp only [mem_insert,mem_singleton,Prod.mk.injEq]
+        rintro (h | h | h | h | h | h) <;> rcases h with ⟨⟨rfl,rfl,rfl⟩,rfl⟩ <;>
+          simp only [bottom_mem,dec,x,marked,cap,inc] <;> grind
+  rw [eq]
+  split <;>
+    simp (disch := (simp only [mem_insert,mem_singleton,Prod.mk.injEq,dec,x] <;> omega))
+      only [card_insert_of_notMem,card_singleton] <;> omega
 
-set_option maxHeartbeats 2000000 in
 lemma mid_mem {j : ℕ} (hj : 1 ≤ j) (ht : j ≤ s.t)
     (n a : ℕ) (k : ℤ) (p : ℕ) (z : ℤ) :
     ((n,a,k),p) ∈ faceDarts s.graph s.label (j,z) ↔
@@ -1186,7 +1146,6 @@ lemma mid_out {j : ℕ} (hj : 1 ≤ j) (ht : j ≤ s.t) {z : ℤ}
 def cutLow (j : ℕ) (z : ℤ) : Prop := j = 1 ∧ s.marked z
 def cutHigh (j : ℕ) (z : ℤ) : Prop := j = s.t ∧ s.upper (s.dec z)
 
-set_option maxHeartbeats 3000000 in
 lemma mid_list {j : ℕ} (hj : 1 ≤ j) (ht : j ≤ s.t) {z : ℤ}
     (hz : 0 ≤ z) (hu : z < 2*s.q) (d : Arc) :
     d ∈ faceDarts s.graph s.label (j,z) ↔
@@ -1210,56 +1169,43 @@ lemma mid_list {j : ℕ} (hj : 1 ≤ j) (ht : j ≤ s.t) {z : ℤ}
         [s.mid_mem hj ht, cutLow, cutHigh, valid, upper, marked, dec, inc] at * <;>
       grind
 
-set_option maxHeartbeats 2000000 in
 lemma mid_count {j : ℕ} (hj : 1 ≤ j) (ht : j ≤ s.t) {z : ℤ}
     (hz : 0 ≤ z) (hu : z < 2*s.q) :
     (faceDarts s.graph s.label (j,z)).card =
       if s.cutLow j z ∨ s.cutHigh j z then 5 else 6 := by
   have hb := s.bounds
   have hm := s.mid_list hj ht hz hu
-  by_cases hl : s.cutLow j z
-  · have hh : ¬s.cutHigh j z := by
-      simp only [cutLow, cutHigh, marked, upper, dec] at hl ⊢
-      omega
-    have eq : faceDarts s.graph s.label (j,z) =
-        {((j,0,z),0), ((j,0,s.dec z),1), ((j-1,1,s.dec z),0),
-         ((j-1,1,z),1), ((j,1,s.dec z),2)} := by
-      ext d
-      simp [hm, hl, hh]
-    rw [eq, if_pos (Or.inl hl)]
-    simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq] <;> omega))
-      only [card_insert_of_notMem, card_singleton] <;> omega
-  by_cases hh : s.cutHigh j z
-  · have eq : faceDarts s.graph s.label (j,z) =
-        {((j,0,z),0), ((j,0,s.dec z),1), ((j-1,1,s.dec z),0),
-         ((j-1,1,z),1), ((j-1,0,z),2)} := by
-      ext d
-      simp [hm, hl, hh]
-    rw [eq, if_pos (Or.inr hh)]
-    simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq] <;> omega))
-      only [card_insert_of_notMem, card_singleton] <;> omega
+  -- Four darts are always present. Exactly one of the two remaining
+  -- ports is lost at a cut, and the two cuts cannot coincide.
   have eq : faceDarts s.graph s.label (j,z) =
-      {((j,0,z),0), ((j,0,s.dec z),1), ((j-1,1,s.dec z),0),
-       ((j-1,1,z),1), ((j-1,0,z),2), ((j,1,s.dec z),2)} := by
+      insert ((j,0,z),0) (insert ((j,0,s.dec z),1)
+        (insert ((j-1,1,s.dec z),0) (insert ((j-1,1,z),1)
+          (if s.cutLow j z then {((j,1,s.dec z),2)}
+           else if s.cutHigh j z then {((j-1,0,z),2)}
+           else {((j-1,0,z),2),((j,1,s.dec z),2)})))) := by
     ext d
-    simp [hm, hl, hh]
-  rw [eq, if_neg (not_or.mpr ⟨hl,hh⟩)]
-  simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq] <;> omega))
-    only [card_insert_of_notMem, card_singleton] <;> omega
+    by_cases hl : s.cutLow j z
+    · have hh : ¬s.cutHigh j z := by
+        simp only [cutLow,cutHigh,marked,upper,dec] at hl ⊢
+        omega
+      simp [hm,hl,hh]
+    by_cases hh : s.cutHigh j z <;> simp [hm,hl,hh]
+  rw [eq]
+  by_cases hl : s.cutLow j z <;> by_cases hh : s.cutHigh j z <;>
+    simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq] <;> omega))
+      only [hl,hh,true_or,false_or,if_true,if_false,card_insert_of_notMem,card_singleton] <;> omega
 
 def pent : Finset Region :=
   {(1,0), (1,1), (1,2), (s.t,(s.b : ℤ)+1), (s.t,(s.b : ℤ)+2), (s.t,(s.b : ℤ)+3),
    (1,s.q), (1,s.q+1), (1,s.q+2), (s.t,s.q+s.b+1),
    (s.t,s.q+s.b+2), (s.t,s.q+s.b+3)}
 
-set_option maxHeartbeats 2000000 in
 lemma twelve : s.pent.card = 12 := by
   have hb := s.bounds
   unfold pent
   simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq] <;> omega))
     only [card_insert_of_notMem, card_singleton] <;> omega
 
-set_option maxHeartbeats 2000000 in
 lemma pent_spec (j : ℕ) (z : ℤ) :
     (j,z) ∈ s.pent ↔
     1 ≤ j ∧ j ≤ s.t ∧ 0 ≤ z ∧ z < 2*s.q ∧ (s.cutLow j z ∨ s.cutHigh j z) := by
@@ -1332,7 +1278,6 @@ lemma walk_mem (d : Arc) (hd : d ∈ darts s.graph) : s.walk d ∈ darts s.graph
 lemma walk_label (d : Arc) (hd : d ∈ darts s.graph) : s.label (s.walk d) = s.label d :=
   s.follows d hd
 
-set_option maxHeartbeats 9000000 in
 lemma no_short (d : Arc) (hd : d ∈ darts s.graph) :
     s.walk d ≠ d ∧ s.walk (s.walk d) ≠ d ∧ s.walk (s.walk (s.walk d)) ≠ d := by
   rcases d with ⟨⟨j,a,i⟩,p⟩
@@ -1452,7 +1397,6 @@ lemma in_list {o : ℤ} (ho : o = 0 ∨ o = s.q) {a} (ha : a < s.r) :
   · refine ⟨⟨s.r+a,by omega⟩, ?_⟩
     simp only [exceptions, if_neg (show ¬s.r+a < s.r by omega), Nat.add_sub_cancel_left]
 
-set_option maxHeartbeats 2000000 in
 lemma vertical_bad (j : ℕ) (i : ℤ) (hj : j < s.t) (hi : 0 ≤ i) (hu : i < 2*s.q)
     (hc : s.dye (j,1,i) = s.dye (j+1,0,i)) : s.listed (upright j i) := by
   have hb := s.bounds
@@ -1462,36 +1406,24 @@ lemma vertical_bad (j : ℕ) (i : ℤ) (hj : j < s.t) (hi : 0 ≤ i) (hu : i < 2
       (j+1 = s.t ∧ (i = (s.b : ℤ)+2 ∨ i = s.q+s.b+2)) := by
     simp only [dye, decide_eq_decide, stripe, Nat.cast_zero, Nat.cast_one] at hc
     omega
-  rcases form with ⟨rfl, hi'⟩ | ⟨hj', hi'⟩
-  · have firstEdge (o : ℤ) (ho : o = 0 ∨ o = s.q) : s.listed (upright 0 o) := by
-      have e := s.in_list ho (a := 0) (by omega)
-      simpa only [exception, if_true] using e
-    have later (o : ℤ) (ho : o = 0 ∨ o = s.q)
-        (h1 : o+2 ≤ i) (h2 : i ≤ o+s.b) : s.listed (upright 0 i) := by
-      let a := (i-o-1).toNat
-      have ha : o+a+1 = i := by dsimp [a]; omega
-      have ha1 : a ≠ 0 := by dsimp [a]; omega
-      have ha2 : a < s.b := by dsimp [a]; omega
-      have e := s.in_list ho (a := a) (by omega)
-      rw [exception, if_neg ha1, if_pos ha2, ha] at e
-      exact e
-    rcases hi' with e | e | e | e
-    · exact firstEdge i (Or.inl e)
-    · exact firstEdge i (Or.inr e)
-    · exact later 0 (Or.inl rfl) (by omega) (by omega)
-    · exact later s.q (Or.inr rfl) e.1 e.2
-  · have lastEdge (o : ℤ) (ho : o = 0 ∨ o = s.q) (he : i = o+s.b+2) :
-        s.listed (upright j i) := by
-      have e := s.in_list ho (a := s.r-1) (by omega)
-      rw [exception, if_neg (show s.r-1 ≠ 0 by omega),
-        if_neg (show ¬s.r-1 < s.b by omega), if_neg (show ¬s.r-1+1 < s.r by omega),
-        show s.t-1 = j by omega, ← he] at e
-      exact e
-    rcases hi' with e | e
-    · exact lastEdge 0 (Or.inl rfl) (by omega)
-    · exact lastEdge s.q (Or.inr rfl) e
+  -- In each half, the first and last exceptions are the two end
+  -- uprights. All other vertical exceptions are indexed by their offset.
+  let o := if i < s.q then 0 else s.q
+  have ho : o=0 ∨ o=s.q := by unfold o; split <;> simp
+  have local_form :
+      (j=0 ∧ (i=o ∨ (o+2 ≤ i ∧ i ≤ o+s.b))) ∨ (j+1=s.t ∧ i=o+s.b+2) := by
+    unfold o; split <;> omega
+  rcases local_form with ⟨rfl,h|⟨hl,hh⟩⟩ | ⟨ht,h⟩
+  · rw [h]; exact s.in_list ho (a:=0) (by omega)
+  · have hit := s.in_list ho (a:=(i-o-1).toNat) (by omega)
+    rw [exception,if_neg (by omega),if_pos (by omega),
+      show o+((i-o-1).toNat : ℤ)+1=i by omega] at hit
+    exact hit
+  · have hit := s.in_list ho (a:=s.r-1) (by omega)
+    rw [exception,if_neg (by omega),if_neg (by omega),if_neg (by omega),
+      show s.t-1=j by omega,← h] at hit
+    exact hit
 
-set_option maxHeartbeats 2000000 in
 lemma row_bad (j : ℕ) (i : ℤ) (hd : s.valid j 1 i) (hu : s.valid j 0 (s.inc i))
     (hc : s.dye (j,1,i) = s.dye (j,0,s.inc i)) :
     s.listed ((j,1,i),(j,0,s.inc i)) := by
@@ -1502,21 +1434,13 @@ lemma row_bad (j : ℕ) (i : ℤ) (hd : s.valid j 1 i) (hu : s.valid j 0 (s.inc 
       marked, upper] at hd hu hc ⊢
     omega
   obtain ⟨hj,ht,he,hi⟩ := form
-  have paid (o : ℤ) (ho : o = 0 ∨ o = s.q) (eq : o+s.b = i) :
-      s.listed ((j,1,i),(j,0,s.inc i)) := by
-    let a := j+s.b-1
-    have h0 : a ≠ 0 := by dsimp [a]; omega
-    have h1 : ¬a < s.b := by dsimp [a]; omega
-    have h2 : a+1 < s.r := by dsimp [a]; omega
-    have e := s.in_list ho (a := a) (by omega)
-    rw [exception, if_neg h0, if_neg h1, if_pos h2, show a+1-s.b = j by dsimp [a]; omega, eq] at e
-    rw [hi]
-    exact e
-  rcases he with h | h
-  · exact paid 0 (Or.inl rfl) (by omega)
-  · exact paid s.q (Or.inr rfl) h.symm
+  have h : i-s.b=0 ∨ i-s.b=s.q := by omega
+  have u := s.in_list h (a:=j+s.b-1) (by omega)
+  rw [exception,if_neg (by omega),if_neg (by omega),if_pos (by omega),
+    show j+s.b-1+1-s.b=j by omega,sub_add_cancel] at u
+  rw [hi]
+  exact u
 
-set_option maxHeartbeats 5000000 in
 lemma pay (d : Arc) (hd : d ∈ darts s.graph) (hc : s.dye d.1 = s.dye (dest s.graph d)) :
     s.listed (d.1, dest s.graph d) ∨ s.listed (dest s.graph d, d.1) := by
   have hb := s.bounds
@@ -1628,7 +1552,6 @@ lemma high_level (o i : ℤ) :
       s.roof (s.diskPos o (s.cap (s.mir (s.b+3 : ℤ) i))) := by
   simp only [faceAt, level, coord, if_neg (show s.t+1 ≠ 0 by omega), if_true]
 
-set_option maxHeartbeats 2000000 in
 lemma body_step {j n : ℕ} {z w : ℤ}
     (h : (n = j ∧ w = z+1) ∨ (n = j+1 ∧ (z = w ∨ z = w+1))) :
     Close (s.body j z) (s.body n w) := by
@@ -1645,29 +1568,30 @@ lemma roof_step {d e : ℤ} (h : Close d e) : Close (s.roof d) (s.roof e) := by
   unfold roof
   apply Close.max2 <;> unfold Close at * <;> omega
 
-set_option maxHeartbeats 5000000 in
 lemma base_join {d z : ℤ} (hd : 0 ≤ d)
     (hz : z = -d ∨ z = -d-1 ∨ z = d+2 ∨ z = d+3 ∨ (d = 0 ∧ z = 1)) :
     Close (s.base d) (s.body 1 z) := by
-  have hb := s.bounds
+  obtain ⟨ht,hb,_,hle,_,_⟩ := s.bounds
   have hr : s.r = s.t+s.b := rfl
-  rcases hz with hz | hz | hz | hz | ⟨he,hz⟩ <;>
-    subst z <;> unfold Close base body <;> omega
+  rcases hz with h|h|h|h|h <;>
+    simp only [Close,base,body,← max_add_add_right,← min_add_add_right,
+    max_le_iff,le_max_iff,le_min_iff,min_le_iff] <;>
+    grind (splits := 35)
 
-set_option maxHeartbeats 5000000 in
 lemma roof_join {d z : ℤ} (hd : 0 ≤ d)
     (hz : z = (s.b : ℤ)-d ∨ z = (s.b : ℤ)+1-d ∨ z = (s.b : ℤ)+3+d ∨
        z = (s.b : ℤ)+4+d ∨ (d = 0 ∧ z = (s.b : ℤ)+2)) :
     Close (s.body s.t z) (s.roof d) := by
-  have hb := s.bounds
+  obtain ⟨ht,hb,_,hle,_,_⟩ := s.bounds
   have hr : s.r = s.t+s.b := rfl
-  rcases hz with hz | hz | hz | hz | ⟨he,hz⟩ <;>
-    subst z <;> unfold Close roof body <;> omega
+  rcases hz with h|h|h|h|h <;>
+    simp only [Close,roof,body,← max_add_add_right,← min_add_add_right,
+    max_le_iff,le_max_iff,le_min_iff,min_le_iff] <;>
+    grind (splits := 35)
 
 def far (o i : ℤ) : Prop :=
   s.offset o i ≤ -(s.r : ℤ)-6 ∨ (s.r : ℤ)+6 ≤ s.offset o i
 
-set_option maxHeartbeats 5000000 in
 lemma vanish {o i : ℤ} (ho : o = 0 ∨ o = s.q) (hi : 0 ≤ i) (hu : i < 2*s.q)
     (j : ℕ) (hj : j ≤ s.t+1) (hf : s.far o i) : s.level o (s.faceAt j i) = 0 := by
   have hb := s.bounds
@@ -1680,7 +1604,8 @@ lemma vanish {o i : ℤ} (ho : o = 0 ∨ o = s.q) (hi : 0 ≤ i) (hu : i < 2*s.q
     omega
   have hv : s.body j (s.offset o i) = 0 := by
     unfold far at hf
-    unfold body
+    have e : ¬ (j = 1 ∧ s.offset o i = 1) := by omega
+    simp only [body, if_neg e, max_self, max_eq_left_iff, max_le_iff, min_le_iff]
     omega
   by_cases h : j = 0
   · subst j
@@ -1695,7 +1620,6 @@ lemma vanish {o i : ℤ} (ho : o = 0 ∨ o = s.q) (hi : 0 ≤ i) (hu : i < 2*s.q
 def rowStep (j : ℕ) (i : ℤ) (n : ℕ) (k : ℤ) : Prop :=
   (n = j ∧ k = s.inc i) ∨ (n = j+1 ∧ (i = k ∨ i = s.inc k))
 
-set_option maxHeartbeats 5000000 in
 lemma disk_step {i k o : ℤ} (hi : 0 ≤ i) (hu : i < 2*s.q)
     (hk : k = s.inc i) :
     Close (s.diskPos o (s.cap i)) (s.diskPos o (s.cap k)) ∧
@@ -1706,10 +1630,9 @@ lemma disk_step {i k o : ℤ} (hi : 0 ≤ i) (hu : i < 2*s.q)
   simp only [Close, diskPos, cap, mir, inc]
   omega
 
-set_option maxHeartbeats 5000000 in
 lemma join_low {i k o : ℤ} (ho : o = 0 ∨ o = s.q)
-    (hi : 0 ≤ i) (hu : i < 2*s.q) (hk : 0 ≤ k) (hk' : k < 2*s.q)
-    (e : i = k ∨ i = s.inc k)
+    (hl : 0 ≤ i) (hu : i < 2*s.q)
+    (e : s.offset o i = s.offset o k ∨ s.offset o i = s.offset o k+1)
     (near : ¬s.far o i ∨ ¬s.far o k) :
     Close (s.level o (s.faceAt 0 i)) (s.level o (s.faceAt 1 k)) := by
   have hb := s.bounds
@@ -1718,13 +1641,16 @@ lemma join_low {i k o : ℤ} (ho : o = 0 ∨ o = s.q)
   apply s.base_join
   · simp only [diskPos, cap]
     omega
-  · simp only [far, diskPos, cap, offset, inc] at e near ⊢
+  · unfold far at near
+    have en : -(s.r : ℤ)-6 ≤ s.offset o i ∧ s.offset o i ≤ s.r+6 := by omega
+    clear near
+    generalize s.offset o k = z at *
+    simp only [diskPos, cap, offset] at e en ⊢
     omega
 
-set_option maxHeartbeats 5000000 in
 lemma join_high {i k o : ℤ} (ho : o = 0 ∨ o = s.q)
-    (hi : 0 ≤ i) (hu : i < 2*s.q) (hk : 0 ≤ k) (hk' : k < 2*s.q)
-    (e : i = k ∨ i = s.inc k)
+    (hl : 0 ≤ k) (hu : k < 2*s.q)
+    (e : s.offset o i = s.offset o k ∨ s.offset o i = s.offset o k+1)
     (near : ¬s.far o i ∨ ¬s.far o k) :
     Close (s.level o (s.faceAt s.t i)) (s.level o (s.faceAt (s.t+1) k)) := by
   have hb := s.bounds
@@ -1733,10 +1659,13 @@ lemma join_high {i k o : ℤ} (ho : o = 0 ∨ o = s.q)
   apply s.roof_join
   · simp only [diskPos, cap, mir]
     omega
-  · simp only [far, diskPos, cap, offset, inc, mir] at e near ⊢
+  · unfold far at near
+    have en : -(s.r : ℤ)-6 ≤ s.offset o k ∧ s.offset o k ≤ s.r+6 := by omega
+    clear near
+    generalize s.offset o i = z at *
+    simp only [diskPos, cap, offset, mir] at e en ⊢
     omega
 
-set_option maxHeartbeats 2000000 in
 lemma close_step {j n : ℕ} {i k o : ℤ} (ho : o = 0 ∨ o = s.q)
     (hi : 0 ≤ i) (hu : i < 2*s.q) (hk : 0 ≤ k) (hk' : k < 2*s.q)
     (hn : n ≤ s.t+1) (e : s.rowStep j i n k) :
@@ -1766,10 +1695,10 @@ lemma close_step {j n : ℕ} {i k o : ℤ} (ho : o = 0 ∨ o = s.q)
       by_cases bot : j = 0
       · subst j
         rw [hs.1]
-        exact s.join_low ho hi hu hk hk' hs.2 near
+        exact s.join_low ho hi hu ((he.resolve_left fun h => eq h.1).2) near
       by_cases top : n = s.t+1
       · rw [show j = s.t by omega, top]
-        exact s.join_high ho hi hu hk hk' hs.2 near
+        exact s.join_high ho hk hk' ((he.resolve_left fun h => eq h.1).2) near
       rw [s.middle_level o j (by omega) (by omega), s.middle_level o n (by omega) (by omega)]
       exact s.body_step he
   · rw [s.vanish ho hi hu j hj (by by_contra h; exact near (Or.inl h)),
@@ -1784,7 +1713,6 @@ def Compatible (u v : Region) : Prop :=
 lemma compatible_sym {u v} (h : s.Compatible u v) : s.Compatible v u :=
   ⟨h.1.sym,h.2.1.sym,h.2.2.imp Eq.symm Eq.symm⟩
 
-set_option maxHeartbeats 2000000 in
 lemma compatible_step {j n : ℕ} {i k : ℤ}
     (hi : 0 ≤ i) (hu : i < 2*s.q) (hk : 0 ≤ k) (hk' : k < 2*s.q)
     (hn : n ≤ s.t+1) (e : s.rowStep j i n k) :
@@ -1876,7 +1804,6 @@ lemma separated (d : Arc) (hd : d ∈ darts s.graph) (a b : Fin (2*s.r))
     have := one_level h1 ha hb
     omega
 
-set_option maxHeartbeats 5000000 in
 lemma six_values {o : ℤ} (ho : o = 0 ∨ o = s.q) :
     s.level o (1,o) = 0 ∧ s.level o (1,o+1) = 1 ∧ s.level o (1,o+2) = 1 ∧
     s.level o (s.t,o+s.b+1) = (s.r : ℤ)-1 ∧
@@ -1920,7 +1847,6 @@ lemma other_values {o c : ℤ} (ho : o = 0 ∨ o = s.q) (hc : c = 0 ∨ c = s.q)
   refine ⟨?_,?_,?_,?_,?_,?_⟩
   all_goals apply zero <;> omega
 
-set_option maxHeartbeats 2000000 in
 lemma pent_sum (m : Region → Bit) :
     ∑ f ∈ s.pent, m f =
       m (1,0) + (m (1,1) + (m (1,2) + (m (s.t,(s.b : ℤ)+1) +
@@ -1932,7 +1858,6 @@ lemma pent_sum (m : Region → Bit) :
   simp (disch := (simp only [mem_insert, mem_singleton, Prod.mk.injEq] <;> omega))
     only [sum_insert, sum_singleton]
 
-set_option maxHeartbeats 2000000 in
 lemma odd (a : Fin (2*s.r)) : ∑ d ∈ darts s.graph, s.mask a (s.label d) = 1 := by
   have hb := s.bounds
   have hr : s.r = s.t+s.b := rfl
@@ -1976,16 +1901,39 @@ lemma full (v : Node) : vector v ≠ 0 := by
 lemma root_value : vector (0,1,0) = 1 := by
   norm_num [vector, mass]
 
-set_option maxHeartbeats 5000000 in
-lemma sum_mass (v : Node) (hv : v ∈ s.graph.vertices) :
+lemma neighbor {v} (hv : v ∈ s.graph.vertices) (p : ℕ) (hp : p < 3) :
+    s.graph.nb v p ∈ s.graph.vertices :=
+  (s.simple (v,p) (dm.mpr ⟨hv,hp⟩)).1
+
+-- The flip sends the residue r to 2-r, preserving the exceptional class.
+lemma mass_flip (v) (hv : v ∈ s.graph.vertices) : mass (s.flip v) = mass v := by
+  rcases v with ⟨j,a,i⟩
+  obtain ⟨hj,ha,_⟩ := s.vertex.mp hv
+  have hq := s.phase
+  have ht := s.align
+  simp only [mass,flip,mir]
+  split_ifs <;> omega
+
+lemma mass_1 {j : ℕ} {i : ℤ} (hv : s.valid j 1 i) :
+    let v := (j,1,i)
     mass (s.graph.nb v 0) + mass (s.graph.nb v 1) + mass (s.graph.nb v 2) = 0 := by
   have hb := s.bounds
   have hq := s.phase
   have ht := s.align
-  rcases v with ⟨j,a,i⟩
-  rw [vertex] at hv
-  rcases s.kinds hv with rfl | rfl <;> simp only [nbr, reverse] <;> split_ifs <;>
+  simp only [nbr, reverse] <;> split_ifs <;>
     simp only [mass, valid, marked, upper, inc, dec, mir] at * <;> omega
+
+lemma sum_mass (v : Node) (hv : v ∈ s.graph.vertices) :
+    mass (s.graph.nb v 0) + mass (s.graph.nb v 1) + mass (s.graph.nb v 2) = 0 := by
+  rcases v with ⟨j,a,i⟩
+  rcases s.kinds (s.vertex.mp hv) with rfl|rfl
+  · have h := s.mass_1 (s.vertex.mp (s.flip_vertex (j,0,i) hv).1)
+    change mass (s.graph.nb (s.flip (j,0,i)) 0) + mass (s.graph.nb (s.flip (j,0,i)) 1) +
+      mass (s.graph.nb (s.flip (j,0,i)) 2) = 0 at h
+    rwa [← s.flip_nb _ hv 0 (by decide),← s.flip_nb _ hv 1 (by decide),
+      ← s.flip_nb _ hv 2 (by decide),s.mass_flip _ (s.neighbor hv 0 (by decide)),
+      s.mass_flip _ (s.neighbor hv 1 (by decide)),s.mass_flip _ (s.neighbor hv 2 (by decide))] at h
+  · exact s.mass_1 (s.vertex.mp hv)
 
 lemma zero_vec : InKernel s.graph vector := by
   intro v hv
@@ -2001,8 +1949,8 @@ def Kernel {V A : Type} [Add A] [Zero A] (G : CubicMap V) (x : V → A) :=
   ∀ v ∈ G.vertices, x (G.nb v 0) + x (G.nb v 1) + x (G.nb v 2) = 0
 
 /- A compact certificate for the strip of half-width six.
-A row is written as an integer with 12 base-13 digits, least significant
-digit first. The numbers below are checked inside the kernel. -/
+Each integer encodes the first six rows in base 13, least significant
+digit first. We check the projected square directly at each height. -/
 
 namespace Seed
 
@@ -2048,211 +1996,142 @@ def move (b : ℕ) (i : I) : I := ⟨(i.val+b)%12, Nat.mod_lt _ (by decide)⟩
 lemma index_move : ∀ (z : Z) (i : I), move (gap z) (index z i) = i := by
   decide +kernel
 
-def digit (a : ℕ) (i : I) : K := ((a / 13^i.val) % 13 : ℕ)
+def stageCode : Z → ℕ := ![
+  2955883183109945941936563701922270365067641172175911161304320089515096396,
+  32709608410897973229753231936294210014566791632601782747271292099678711910,
+  3426964267314883895495786502364864595290317945285273457401262501049363282,
+  12302097104969927440470840416605901002164684435279339263850576218616440737492484,
+  110718587854989821198672267461513407862126948868609039405216635547496407472596642,
+  122074368143276152160234287063372204824017075669705940733066650708387969852000794,
+  7643298913873300811880736706187226871390248731042944021627757451854357708859340,
+  89311790700713233095838868643867371921315763277414467850407408256751884005677210,
+  27930625104068705790439055283888112205916366906300153856451280431067583551765608,
+  57109860061562624475628712374332750458673684242797414412696371526911015670235426,
+  60683104510086364019702668055652210441350072207428504932459238962686541648737018,
+  98474473778716533735766111189068604481699466023339971121604450992994674320547354,
+  12370490139956552053584014750737867181011389908957510448097186821552418389771916]
 
-def stageCode (z : Z) (i : I) : ℕ :=
-  match z.val with
-  | 0 => ![1930018886042, 2040, 21505924728600, 2378, 33124, 430612,
-      753382058, 9846690360, 757437720, 11478151802, 159883221316, 2078481877108] i
-  | 1 => ![21219603245386, 23160226630815, 1792160394220, 1792160422443, 366562, 4765124,
-      67144714, 888104295, 883677340, 137110707747, 1769324760658, 23000343409316] i
-  | 2 => ![6246865861574, 5938519651063, 137858493862, 19713764336758, 21505924766467, 499238,
-      754276406, 10538154367, 9716395078, 11351912182, 183534214123, 2409726471542] i
-  | 3 => ![16582178923310, 13053322997651, 19151725868200, 5238622717020, 5376481544152, 1792165085831,
-      66183950, 1011507419, 2716634440, 129156840540, 1747503871048, 22646393876639] i
-  | 4 => ![9319708635861, 18911958959529, 16469603258598, 2629915848124, 14475141686140, 16129444095030,
-      21506679641469, 10415345121, 7764920982, 17473593436, 202704842860, 2648458959510] i
-  | 5 => ![13282912024005, 20316676591316, 13155294165369, 6139189434168, 8123046876336, 17783750087040,
-      8960867470605, 1793298903284, 4795746801, 134775432792, 1721328654864, 22389248940240] i
-  | 6 => ![12866336901015, 14948755571216, 15076310681504, 5954892189243, 11114331119879, 1113473039363,
-      21644538868095, 12555411785264, 21512299239776, 20442769827, 223261526111, 2921175383867] i
-  | 7 => ![9452079928928, 20723405395408, 18524098493726, 4219056224080, 8169548349368, 13010909577540,
-      2470913060672, 14200688750992, 12551435235374, 1925357062480, 1697802797432, 22095155305860] i
-  | 8 => ![16990442132261, 18362192385458, 9290993978505, 2507104377021, 12861592170506, 4068923429057,
-      9895570147949, 10360155625202, 21648515417985, 8981306774229, 21754290850154, 3238794508793] i
-  | 9 => ![6802515997564, 13185043192244, 20884495803726, 13442314420234, 9882383476110, 8319743892908,
-      11412957502156, 6776847394436, 16540494100734, 17918522394346, 17812684215870, 384365351132] i
-  | 10 => ![18190569387734, 7044193791542, 14605996863110, 16003032737451, 2064178270479, 8840292860222,
-      5644749341366, 8841948084758, 2060929798790, 16019352175299, 14747094144471, 8834703416558] i
-  | 11 => ![21513220265099, 5707516164, 3589464312095, 17928647766501, 7172386436950, 14345725955985,
-      10755370572131, 10753773269316, 14347381580375, 7297173560589, 19711854403990, 3449955051225] i
-  | _ => ![139378565692, 1802128127810, 19715284408250, 1802128128148, 21507444835424, 1802128558592,
-      21507377626828, 1801307570450, 21507381682490, 1802939031892, 21667328023616, 3880610005088] i
+def inverseCode : Z → ℕ := ![
+  95599482319542357118654585310856057372562591962182634076008493025141272558200079,
+  151030168984263519464182601226437051928248642252237877953722402878401838750669167,
+  70579811548287670191096233227257230813296224428339161589502921750733376026384486,
+  89098467029872787258400888135984839339516163199175257557060732278882048626601910,
+  26530288358079810863332798800873423781705628749421936350205087460457568707959182,
+  69617678186046638351463408954703612049785317525359888871686198604340972330410505,
+  25207032084744696948524218968992897302637518671143342353647541766227293128482412,
+  15400818519074155129166894051109870032855097160864464779495303973095059274205337,
+  153540948965298330560494810548606862644877086261266105024675468971639637987521969,
+  144143441680997149612730286265397748137820584100708040058150585391899277289528544,
+  10128510241907400873955347267027260209294047135974103396296178107136243109242291,
+  52309888051358441114417674501187198424792918286549690904891627910056892843323650,
+  50093368730633232359874580161860021298406812429184265605633015730795773551522594]
 
-def pinCode (z : Z) (i : I) : ℕ :=
-  match z.val with
-  | 0 => ![19871272055740, 3457936731185, 4471802766533, 907121921681, 16423249992293, 8805742181910,
-      20757184949957, 17309104593509, 7919071849973, 19861425367577, 916968611885, 7150629006558] i
-  | 1 => ![19871272055740, 19448435291767, 2611368997326, 20029744555380, 14129255430044, 12142322542166,
-      12277895941962, 14356661985498, 8817986402119, 6787989792611, 9032566455199, 18759528408697] i
-  | 2 => ![19871272055740, 5085946298369, 11052547933282, 10612591685827, 7211542357371, 21249339950941,
-      22097530715105, 17160114614189, 21600559511568, 6016163270872, 8705513631088, 12741194117663] i
-  | 3 => ![19871272055740, 1793147570956, 13230343424413, 15647940766173, 4520337690558, 11664545629930,
-      20361304666951, 16796457547338, 21196057557530, 21295980298750, 1837073818542, 17247514564005] i
-  | 4 => ![19871272055740, 17409786799146, 8954853973674, 8289626886802, 2480427117598, 15209802990354,
-      19936748260157, 2548175317325, 7271905493539, 17447788216379, 14073615094137, 15111275495119] i
-  | 5 => ![19871272055740, 5301416803255, 331074049772, 2987850292272, 20495140863133, 19262128600401,
-      19232826972113, 13952691231402, 9192517881415, 17810185323048, 7896031961689, 1557139585077] i
-  | 6 => ![19871272055740, 15468385460178, 22393465498675, 21728264585561, 6160381476653, 6524281268646,
-      21533647284787, 6085727154066, 7129235298729, 1004955998489, 19265561548624, 581198670115] i
-  | 7 => ![19871272055740, 10587836335987, 9392243982327, 4716610778556, 5481762746864, 10124427636633,
-      23115884444563, 10883544261760, 713359867322, 3827317694773, 7033771557775, 4219399774965] i
-  | 8 => ![19871272055740, 16359937121334, 18543484693836, 14897948752714, 13797125116594, 2193974942638,
-      19942654851042, 1810959916780, 10609638940379, 13461986984928, 8495968655266, 19229784737447] i
-  | 9 => ![19871272055740, 7910306867945, 564930476576, 2992484460902, 5977061662807, 821767911976,
-      16436255391401, 8685025298405, 22728560392991, 10361760636254, 23031310607254, 15072421524626] i
-  | 10 => ![19871272055740, 5943839730401, 17017277473454, 2461854961970, 6531088848987, 5837239955714,
-      21246849244349, 13521521227397, 10952157576254, 20513093598674, 4321534006947, 10245620014537] i
-  | 11 => ![19871272055740, 9946274316928, 22042861102702, 1666668529930, 11591220148054, 15419251061108,
-      9946207110880, 21527070978687, 12116298763918, 13236865523350, 9809798691863, 2056706140292] i
-  | _ => ![19871272055740, 3457936731185, 2769999513110, 15856896445482, 3255847465170, 10368870812740,
-      20757184949957, 17309104593509, 6217268967843, 11650968462667, 9128241618978, 8713757637388] i
+-- A half-turn shifts both indices by six, so six rows determine the matrix.
+def readRow (table : Z → ℕ) (z : Z) : Matrix I I K :=
+  Matrix.of fun i j => (((table z) / 13^(12*(i.val%6) +
+    (if i.val < 6 then j else move 6 j).val)) % 13 : ℕ)
 
-def plusCode (z : Z) (i : I) : ℕ :=
-  match z.val with
-  | 0 => ![18834874271964, 20934710072821, 16279778098613, 11816499275100, 13338155536776, 15978189485720,
-      20664205543116, 21246961109149, 17308819776557, 12755458235340, 12261275364744, 17632433123480] i
-  | 1 => ![16784258549287, 16076068643198, 937913861950, 2596062263695, 9111287513068, 1536762989154,
-      2125710853663, 23060546701742, 10255680561310, 8000518511095, 572895847852, 17085620247186] i
-  | 2 => ![3120060323124, 16788229443949, 8911075280555, 17967994470931, 10541062814576, 17987539981270,
-      6428856514356, 17849832768661, 18937972477235, 334318167499, 10581636962624, 8832871124230] i
-  | 3 => ![11232835638777, 6001406000495, 18888841136471, 5774422910120, 6795568114808, 16661394933801,
-      7613777056113, 12954978007415, 12521755262399, 1384392766040, 1254431145272, 15677503217889] i
-  | 4 => ![833051849900, 7003881063308, 8646550215701, 11105883019812, 6368216351700, 8519227508177,
-      12251445390860, 12609436612412, 11933176877789, 17804874692388, 21778669717140, 6431956444313] i
-  | 5 => ![12980219144613, 17654896063059, 11237813807264, 4758014438803, 21332486554137, 23021659767134,
-      14462498093757, 11008955837211, 15956472347216, 9400114977067, 17152021932993, 5643867036206] i
-  | 6 => ![14619609225703, 18910528371211, 6366775854099, 5672183835247, 19875723003571, 7521785074647,
-      5735159560927, 14365128104419, 11601251230971, 12936708467143, 22911838330459, 21713117063103] i
-  | 7 => ![16725981531692, 4978947007105, 19196085473969, 19232701390232, 18803998623812, 3549537516015,
-      11172458972828, 8756962030825, 5944803304361, 4705225665848, 4360268018228, 17088854626215] i
-  | 8 => ![22950089256918, 15158811808926, 7389717438143, 13205359872067, 6803950751095, 20692722301043,
-      12467217988902, 4527651345534, 15363667002647, 9869586650923, 17162932338175, 18691783525067] i
-  | 9 => ![16379158060565, 18987698430086, 10560469940927, 11576997863147, 20323174143623, 14053816318022,
-      21129002607005, 9714898274054, 3473494614503, 12870423122483, 5014677443567, 9676200724118] i
-  | 10 => ![10875711523736, 4205656538865, 3583387651993, 3003773253614, 7954716943671, 5015883461125,
-      16443222172184, 22986549260505, 15758880508177, 8421932808926, 2707933206399, 17018296636045] i
-  | 11 => ![11420696020433, 13529281427831, 12018501577085, 16831905100227, 22690887589756, 21946281270190,
-      12321730750217, 6155757817679, 14422324363205, 7528363004043, 2698422618844, 9315103951150] i
-  | _ => ![921597690527, 15560501204328, 16279778098613, 11816499275100, 13338155536776, 15978189485720,
-      2740324464503, 15872689492152, 17308819776557, 12755458235340, 12261275364744, 17632433123480] i
-
-def stage (z : Z) : Matrix I I K := Matrix.of fun i j => digit (stageCode z i) j
+def stage := readRow stageCode
 
 def shifted (z : Z) : Matrix I I K := Matrix.of fun i j => stage z (index z i) j
 
-def spike : Matrix I I K :=
-  Matrix.of fun i j => if i = 0 ∧ j = 0 then 1 else 0
+def witness := readRow inverseCode
 
-def test (z : Z) (b : Bool) : Matrix I I K :=
-  if b then shifted z + 1 else shifted z - 1 + spike
+-- Project onto the period-three mode using the two opposite entries.
+def profile (i : I) : K := if i.val % 3 = 2 then 12 else 7
 
-def witness (z : Z) (b : Bool) : Matrix I I K :=
-  Matrix.of fun i j => digit (if b then plusCode z i else pinCode z i) j
+def projection : Matrix I I K :=
+  Matrix.of fun i j => (if j = 0 then profile i else 0) + (if j = 6 then profile i else 0)
 
 def unitRow (i : I) : Row := fun j => if j = i then 1 else 0
 
-set_option maxHeartbeats 3000000 in
+def same (a b : I → I → K) := ∀ i j, a i j = b i j
+
+instance (a b : I → I → K) : Decidable (same a b) :=
+  inferInstanceAs (Decidable (∀ i j, a i j = b i j))
+
 lemma start_ok : ∀ i j : I, stage 0 i j = atTwo (unitRow j) i := by
-  intro i j
-  dsimp only [stage, Matrix.of_apply]
-  revert i j
+  change same (fun i j => stage 0 i j) (fun i j => atTwo (unitRow j) i)
   decide +kernel
 
-set_option maxHeartbeats 5000000 in
-lemma step_ok : ∀ (z : Z) (i j : I),
+lemma step_ok (z : Z) : ∀ i j : I,
     stage (advance z) i j = -stage z i j - stage z (prev i) j := by
-  intro z i j
-  dsimp only [stage, Matrix.of_apply]
-  revert z i j
-  decide +kernel
-
-/- The two checks are for K+I and for K-I with its (0,0) entry incremented.
-The latter is used only on input vectors with zeroth entry zero. -/
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 80000000 in
-lemma inverse_ok (z : Z) : ∀ (b : Bool) (i j : I),
-    Matrix.dotProductᵣ (fun k => witness z b i k) (fun k => test z b k j) =
-      if i = j then 1 else 0 := by
+  change same (fun i j => stage (advance z) i j) (fun i j => -stage z i j - stage z (prev i) j)
   fin_cases z <;> decide +kernel
 
-lemma inverse (z : Z) (b : Bool) : witness z b * test z b = 1 := by
-  apply Matrix.ext
-  intro i j
-  have he := inverse_ok z b i j
-  rw [Matrix.dotProductᵣ_eq] at he
-  rw [Matrix.one_apply]
-  exact he
+-- The inner row of the product can be reused in each output column.
+def prod (a b : Matrix I I K) : Matrix I I K :=
+  Matrix.of fun i j =>
+    a i 0 * b 0 j + a i 1 * b 1 j + a i 2 * b 2 j + a i 3 * b 3 j +
+    a i 4 * b 4 j + a i 5 * b 5 j + a i 6 * b 6 j + a i 7 * b 7 j +
+    a i 8 * b 8 j + a i 9 * b 9 j + a i 10 * b 10 j + a i 11 * b 11 j
 
-lemma inject (z : Z) (b : Bool) (x : Row) (hz : test z b *ᵥ x = 0) : x = 0 := by
-  have h := congrArg (fun y => witness z b *ᵥ y) hz
-  change witness z b *ᵥ test z b *ᵥ x = witness z b *ᵥ 0 at h
-  rwa [Matrix.mulVec_mulVec, inverse, Matrix.one_mulVec, Matrix.mulVec_zero] at h
+lemma prod_eq (a b : Matrix I I K) : prod a b = a * b := by
+  ext i j
+  rw [Matrix.mul_apply,← FinVec.sum_eq]
+  rfl
 
-lemma pinned (x : Row) (hx : x 0 = 0) : spike *ᵥ x = 0 := by
-  funext i
-  rw [Matrix.mulVec_apply_eq_sum]
-  change _ = (0 : K)
-  apply sum_eq_zero
-  intro j _
-  by_cases h : j = 0
-  · subst j
-    rw [hx, mul_zero]
-  · simp [spike, h]
+def check (z : Z) := same
+  (fun i j => prod (prod (witness z) (shifted z)) (shifted z) i j)
+  (fun i j => witness z i j + (if i=j then 1 else 0) - projection i j)
+
+instance (z) : Decidable (check z) := by unfold check; infer_instance
+
+lemma block0 : check 0 := by decide +kernel
+lemma block1 : check 1 := by decide +kernel
+lemma block2 : check 2 := by decide +kernel
+lemma block3 : check 3 := by decide +kernel
+lemma block4 : check 4 := by decide +kernel
+lemma block5 : check 5 := by decide +kernel
+lemma block6 : check 6 := by decide +kernel
+lemma block7 : check 7 := by decide +kernel
+lemma block8 : check 8 := by decide +kernel
+lemma block9 : check 9 := by decide +kernel
+lemma block10 : check 10 := by decide +kernel
+lemma block11 : check 11 := by decide +kernel
+lemma block12 : check 12 := by decide +kernel
+
+lemma cert (z : Z) : check z := by
+  fin_cases z
+  · exact block0
+  · exact block1
+  · exact block2
+  · exact block3
+  · exact block4
+  · exact block5
+  · exact block6
+  · exact block7
+  · exact block8
+  · exact block9
+  · exact block10
+  · exact block11
+  · exact block12
+
+lemma fixed_eq (z : Z) :
+    witness z * (shifted z * shifted z) + projection = witness z + 1 := by
+  rw [← Matrix.mul_assoc,← prod_eq,← prod_eq]
+  ext i j
+  rw [Matrix.add_apply, Matrix.add_apply, Matrix.one_apply,← eq_sub_iff_add_eq]
+  exact cert z i j
 
 lemma unique (z : Z) (x y : Row) (hx : shifted z *ᵥ x = y)
     (hy : shifted z *ᵥ y = x) (p : x 0 = 0) : x = 0 ∧ y = 0 := by
-  have diff : x-y = 0 := by
-    apply inject z true
-    change (shifted z + 1) *ᵥ (x-y) = 0
-    rw [Matrix.add_mulVec, Matrix.mulVec_sub, Matrix.one_mulVec, hx, hy]
-    abel
-  have eq := sub_eq_zero.mp diff
-  rw [← eq] at hx ⊢
-  have zero : x = 0 := by
-    apply inject z false
-    change (shifted z - 1 + spike) *ᵥ x = 0
-    rw [Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, hx, pinned _ p, sub_self, add_zero]
-  exact ⟨zero,zero⟩
-
-def Expands (f : Row → K) : Prop := ∀ x : Row, ∑ i : I, f (unitRow i) * x i = f x
-
-lemma eval_expands (j : I) : Expands (fun x => x j) := by
-  intro x
-  simp [unitRow, ite_mul]
-
-lemma neg_sub_expands {f g : Row → K} (a : Expands f) (b : Expands g) :
-    Expands (fun x => -f x - g x) := by
-  intro x
-  simp only [sub_mul, neg_mul, sum_sub_distrib, sum_neg_distrib, a x, b x]
-
-lemma one_expands (j : I) : Expands (fun x => atOne x j) := by
-  unfold atOne
-  by_cases h : j.val%6 < 3
-  · simp [Expands, h]
-  simp only [if_neg h]
-  exact neg_sub_expands (eval_expands _) (eval_expands _)
-
-lemma two_expands (j : I) : Expands (fun x => atTwo x j) := by
-  unfold atTwo
-  refine neg_sub_expands (f := fun x => if j.val%6 < 3 then x (reflCol 1 j) else atOne x j)
-    (g := fun x => if (prev j).val%6 < 3 then x (reflCol 3 j) else atOne x (prev j)) ?_ ?_
-  · by_cases h : j.val%6 < 3
-    · simp only [if_pos h]
-      exact eval_expands _
-    · simp only [if_neg h]
-      exact one_expands _
-  · by_cases h : (prev j).val%6 < 3
-    · simp only [if_pos h]
-      exact eval_expands _
-    · simp only [if_neg h]
-      exact one_expands _
+  have h : projection *ᵥ x = x := by
+    have e := congrArg (fun A => A *ᵥ x) (fixed_eq z)
+    change _ *ᵥ x = _ *ᵥ x at e
+    rwa [Matrix.add_mulVec, Matrix.add_mulVec, ← Matrix.mulVec_mulVec,
+      ← Matrix.mulVec_mulVec,hx,hy,Matrix.one_mulVec,add_right_inj] at e
+  have row (i : I) : profile i * x 6 = x i := by
+    simpa [projection,Matrix.mulVec_apply_eq_sum,ite_mul,add_mul,sum_add_distrib,p]
+      using congrFun h i
+  let _ : Fact (Nat.Prime 13) := ⟨by decide⟩
+  have h6 : x 6 = 0 := (mul_eq_zero.mp ((row 0).trans p)).resolve_left (by decide)
+  have zero : x = 0 := funext fun i => (row i).symm.trans (by rw [h6,mul_zero];rfl)
+  exact ⟨zero,by rw [← hx,zero,Matrix.mulVec_zero]⟩
 
 lemma start (x : Row) (i : I) : (stage 0 *ᵥ x) i = atTwo x i := by
-  rw [Matrix.mulVec_apply_eq_sum]
-  simp_rw [start_ok]
-  exact two_expands i x
+  simp only [Matrix.mulVec_apply_eq_sum,start_ok,atTwo,atOne,unitRow]
+  split_ifs <;> simp [neg_mul,sub_mul,ite_mul,add_mul,sum_add_distrib,sum_neg_distrib,sum_sub_distrib]
 
 lemma step (z : Z) (x : Row) (i : I) :
     (stage (advance z) *ᵥ x) i = -(stage z *ᵥ x) i - (stage z *ᵥ x) (prev i) := by
@@ -2487,15 +2366,11 @@ lemma zero : step t b 0 = 0 := by
   simp [step]
 
 lemma period (hb : 1 ≤ b) : ∃ p : ℕ, 0 < p ∧ ∀ x : State t b, (step t b)^[p] x = x := by
-  obtain ⟨m,n,h,e⟩ := Finite.exists_ne_map_eq_of_infinite (fun j : ℕ => (step t b)^[j])
-  have cancel (i j : ℕ) (hij : i < j) (a : (step t b)^[i] = (step t b)^[j]) :
-      ∃ p : ℕ, 0 < p ∧ ∀ x : State t b, (step t b)^[p] x = x := by
-    refine ⟨j-i, by omega, fun x => ?_⟩
-    apply (injective t b hb).iterate i
-    rw [← Function.iterate_add_apply, show i + (j-i) = j by omega, ← a]
-  rcases lt_or_gt_of_ne h with hl | hl
-  · exact cancel m n hl e
-  · exact cancel n m hl e.symm
+  let e : Equiv.Perm (State t b) :=
+    Equiv.ofBijective _ (Finite.injective_iff_bijective.mp (injective t b hb))
+  refine ⟨orderOf e, orderOf_pos e, fun x => ?_⟩
+  change (e ^ orderOf e) x = x
+  rw [pow_orderOf_eq_one, Equiv.Perm.one_apply]
 
 end Sweep
 
@@ -2651,7 +2526,6 @@ lemma reflect_three (i : Seed.I) (h : (Seed.prev i).val%6 < 3) :
   simp only [Matches, mir, keep, Seed.reflCol, Seed.prev] at h ⊢
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma move_col {a : Rows} (ha : s.System a) (hp : s.Resonant) (l : Bool) (i : Seed.I) :
     a l 0 (s.adv s.b (s.keep i)) = a l 0 (s.keep (Seed.move s.b i)) := by
   have hb := s.bounds
@@ -2836,10 +2710,6 @@ lemma root_mod (hp : s.Resonant) (x : Node → K) (hx : Kernel s.graph x)
     have z := s.up_zero hp hx h0 true (s.t-j) (s.mir (s.b+2 : ℤ) i) h
     change x (s.flip (s.flip (j,1,i))) = 0 at z
     rwa [k] at z
-
-lemma neighbor {v} (hv : v ∈ s.graph.vertices) (p : ℕ) (hp : p < 3) :
-    s.graph.nb v p ∈ s.graph.vertices :=
-  (s.simple (v,p) (dm.mpr ⟨hv,hp⟩)).1
 
 lemma descent (hp : s.Resonant) (n : ℕ) (f : Node → ℤ) (hf : Kernel s.graph f)
     (h0 : f (0,1,0) = 0) (v : Node) (hv : v ∈ s.graph.vertices)

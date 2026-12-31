@@ -41,49 +41,28 @@ private lemma light_cone {n : ℕ} {A : Fin n → Fin 8 → Fin 2} (hA : isValid
     have hprev : A ⟨i.1 + d, by omega⟩ jmid = 0 := ih i (by omega) j jmid hmid1 hmid2 h0
     have hstep1 : j'.1 ≤ jmid.1 + 1 := by dsimp only [jmid]; split_ifs <;> (try dsimp only) <;> omega
     have hstep2 : jmid.1 ≤ j'.1 + 1 := by dsimp only [jmid]; split_ifs <;> (try dsimp only) <;> omega
-    have hres := hA ⟨i.1 + d, by omega⟩ (by dsimp only; omega) jmid j' hstep1 hstep2 hprev
-    have heq : (⟨(⟨i.1 + d, by omega⟩ : Fin n).1 + 1, by dsimp only; omega⟩ : Fin n) = ⟨i.1 + (d + 1), hd⟩ :=
-      Fin.ext (by dsimp only; omega)
-    rwa [heq] at hres
+    exact hA ⟨i.1 + d, by omega⟩ (by dsimp only; omega) jmid j' hstep1 hstep2 hprev
 
 -- Splitting validSet (n + 1) by whether row 0 is all 1s gives |validSet (n+1)| = |validSet n| + |hasZeroRow0 n|
 private lemma card_validSet_succ (n : ℕ) :
     (validSet (n + 1)).card = (validSet n).card + (hasZeroRow0 n).card := by
   let allOneRow0 := (validSet (n + 1)).filter (fun A => ¬ ∃ j : Fin 8, A 0 j = 0)
-  have hsplit : validSet (n + 1) = allOneRow0 ∪ hasZeroRow0 n := by
-    ext A; simp only [allOneRow0, hasZeroRow0, Finset.mem_union, Finset.mem_filter]
-    constructor
-    · intro h
-      by_cases hx : ∃ j : Fin 8, A 0 j = 0
-      · exact Or.inr ⟨h, hx⟩
-      · exact Or.inl ⟨h, hx⟩
-    · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-  have hdisj : Disjoint allOneRow0 (hasZeroRow0 n) := by
-    rw [Finset.disjoint_left]; intro A h1 h2
-    simp only [allOneRow0, hasZeroRow0, Finset.mem_filter] at h1 h2
-    exact h1.2 h2.2
-  rw [hsplit, Finset.card_union_of_disjoint hdisj]
-  congr 1
+  have partition : (hasZeroRow0 n).card + allOneRow0.card = (validSet (n+1)).card :=
+    Finset.card_filter_add_card_filter_not _
+  suffices allOneRow0.card = (validSet n).card by omega
   -- Bijection allOneRow0 ↔ validSet n by dropping / prepending an all-1 row 0
   refine Finset.card_bij (fun A _ i j => A i.succ j) ?_ ?_ ?_
   · intro A hA
     simp only [allOneRow0, validSet, Finset.mem_filter, Finset.mem_univ, true_and] at hA ⊢
     intro i hi j j' h1 h2 h0
-    have := hA.1 i.succ (by simp only [Fin.val_succ]; omega) j j' h1 h2 h0
-    have heq : (⟨i.succ.1 + 1, by simp only [Fin.val_succ]; omega⟩ : Fin (n + 1)) = (⟨i.1 + 1, hi⟩ : Fin n).succ :=
-      Fin.ext (by simp)
-    rwa [heq] at this
+    exact hA.1 i.succ (by simp only [Fin.val_succ]; omega) j j' h1 h2 h0
   · intro A1 hA1 A2 hA2 h
     simp only [allOneRow0, Finset.mem_filter] at hA1 hA2
     funext i j
     refine Fin.cases ?_ (fun k => congr_fun (congr_fun h k) j) i
-    have h1 : A1 0 j = 1 := by
-      have hne : (A1 0 j).1 ≠ 0 := fun hz => hA1.2 ⟨j, Fin.ext hz⟩
-      have := (A1 0 j).2; exact Fin.ext (by omega)
-    have h2 : A2 0 j = 1 := by
-      have hne : (A2 0 j).1 ≠ 0 := fun hz => hA2.2 ⟨j, Fin.ext hz⟩
-      have := (A2 0 j).2; exact Fin.ext (by omega)
-    rw [h1, h2]
+    have h1 : A1 0 j ≠ 0 := fun hz => hA1.2 ⟨j, hz⟩
+    have h2 : A2 0 j ≠ 0 := fun hz => hA2.2 ⟨j, hz⟩
+    omega
   · intro B hB
     simp only [validSet, Finset.mem_filter, Finset.mem_univ, true_and] at hB
     let A : Fin (n + 1) → Fin 8 → Fin 2 := Fin.cons (fun _ => 1) B
@@ -150,18 +129,13 @@ private lemma card_hasZeroRow0_succ (m : ℕ) (hm : 6 ≤ m) :
 
 theorem main :
     ∀ n : ℕ, 7 < n → a n + a (n - 2) = 2 * a (n - 1) := by
-  intro n hn
+  rintro (_ | _ | k) hn <;> try omega
   have ha : ∀ k : ℕ, a k = (validSet k).card := by
     intro k; unfold a validSet
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [ha n, ha (n - 2), ha (n - 1)]
-  let k := n - 2
-  have e0 : n - 2 = k := rfl
-  have e1 : n - 1 = k + 1 := by omega
-  have e2 : n = k + 2 := by omega
-  rw [e0, e1, e2]
-  have s1 : (validSet (k + 2)).card = (validSet (k + 1)).card + (hasZeroRow0 (k + 1)).card :=
-    card_validSet_succ (k + 1)
+  change a (k + 1 + 1) + a k = 2 * a (k + 1)
+  simp only [ha]
+  have s1 := card_validSet_succ (k + 1)
   have s2 := card_validSet_succ k
   have hT := card_hasZeroRow0_succ k (by omega)
   omega

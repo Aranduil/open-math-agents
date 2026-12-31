@@ -1,1370 +1,770 @@
 import OMAStatements.S_mo_42030
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_42030
+namespace OMA.S_mo_42030
 
-open OMA.S_mo_42030
+theorem cl1 (C : SmallCat) (P Q : StrPSh C) (α β : StrNat P Q) :
+    inclNat α = inclNat β → α = β := by
+  intro h
+  have hc : α.comp = β.comp := congrArg PsNat.comp h
+  cases α; cases β
+  cases hc
+  rfl
 
-/-! ### Part 1: Basic Groupoid Laws & Extensionality -/
-
-private theorem Grpd.inv_id (G : Grpd) (x : G.Obj) : G.inv (G.id x) = G.id x := by
-  have h := G.comp_inv (G.id x)
-  rw [G.id_comp] at h
-  exact h
-
-private theorem Grpd.cancel_left {G : Grpd} {x y z : G.Obj}
-    (f : G.Mor x y) {g1 g2 : G.Mor y z} (h : G.comp f g1 = G.comp f g2) : g1 = g2 := by
-  have h1 := congrArg (G.comp (G.inv f)) h
-  rw [← G.assoc, ← G.assoc, G.inv_comp, G.id_comp, G.id_comp] at h1
-  exact h1
-
-private theorem Grpd.cancel_right {G : Grpd} {x y z : G.Obj}
-    {f1 f2 : G.Mor x y} (g : G.Mor y z) (h : G.comp f1 g = G.comp f2 g) : f1 = f2 := by
-  have h1 := congrArg (fun k => G.comp k (G.inv g)) h
-  rw [G.assoc, G.assoc, G.comp_inv, G.comp_id, G.comp_id] at h1
-  exact h1
-
-private theorem Grpd.inv_unique {G : Grpd} {x y : G.Obj}
-    (f : G.Mor x y) (g : G.Mor y x) (h : G.comp f g = G.id x) : g = G.inv f := by
-  apply Grpd.cancel_left f
-  rw [h, G.comp_inv]
-
-private theorem Grpd.inv_inv {G : Grpd} {x y : G.Obj} (f : G.Mor x y) :
-    G.inv (G.inv f) = f := by
-  symm
-  apply Grpd.inv_unique
-  exact G.inv_comp f
-
-private theorem Grpd.inv_comp_eq {G : Grpd} {x y z : G.Obj}
-    (f : G.Mor x y) (g : G.Mor y z) :
-    G.inv (G.comp f g) = G.comp (G.inv g) (G.inv f) := by
-  symm
-  apply Grpd.inv_unique
-  rw [G.assoc, ← G.assoc g (G.inv g), G.comp_inv, G.id_comp, G.comp_inv]
-
-private theorem GrpdFun.map_inv {G H : Grpd} (F : GrpdFun G H) {x y : G.Obj} (f : G.Mor x y) :
-    F.map (G.inv f) = H.inv (F.map f) := by
-  apply Grpd.inv_unique
-  rw [← F.map_comp, G.comp_inv, F.map_id]
-
-private theorem eqToMor_inv {G : Grpd} {x y : G.Obj} (h : x = y) :
-    G.inv (eqToMor h) = eqToMor h.symm := by
-  cases h; exact Grpd.inv_id G x
-
-private theorem GrpdNat.ext {G H : Grpd} {F E : GrpdFun G H}
-    {η1 η2 : GrpdNat F E} (h : ∀ x, η1.app x = η2.app x) : η1 = η2 := by
-  cases η1; cases η2; congr; funext x; exact h x
-
-private theorem StrNat.ext {C : SmallCat} {P Q : StrPSh C}
-    {α β : StrNat P Q} (h : α.comp = β.comp) : α = β := by
-  cases α; cases β; cases h; rfl
-
-private theorem StrMod.ext {C : SmallCat} {P Q : StrPSh C} {α β : StrNat P Q}
-    {μ1 μ2 : StrMod α β} (h : ∀ c x, (μ1.atObj c).app x = (μ2.atObj c).app x) : μ1 = μ2 := by
-  cases μ1; cases μ2; congr; funext c; exact GrpdNat.ext (h c)
-
-private theorem PsMod.ext {C : SmallCat} {P Q : PsPSh C} {α β : PsNat P Q}
-    {μ1 μ2 : PsMod α β} (h : ∀ c x, (μ1.atObj c).app x = (μ2.atObj c).app x) : μ1 = μ2 := by
-  cases μ1; cases μ2; congr; funext c; exact GrpdNat.ext (h c)
-
-private theorem StrPsCoconeMod.ext {J C : SmallCat} {F : StrDiag J C} {G : StrPSh C}
-    {θ η : StrPsCocone F G} {μ1 μ2 : StrPsCoconeMod θ η}
-    (h : ∀ j c x, ((μ1.atLeg j).atObj c).app x = ((μ2.atLeg j).atObj c).app x) :
-    μ1 = μ2 := by
-  cases μ1; cases μ2; congr; funext j; exact StrMod.ext (h j)
-
-private theorem PsPsCoconeMod.ext {J C : SmallCat} {F : StrDiag J C} {G : PsPSh C}
-    {θ η : PsPsCocone F G} {μ1 μ2 : PsPsCoconeMod θ η}
-    (h : ∀ j c x, ((μ1.atLeg j).atObj c).app x = ((μ2.atLeg j).atObj c).app x) :
-    μ1 = μ2 := by
-  cases μ1; cases μ2; congr; funext j; exact PsMod.ext (h j)
-
-/-! ### Part 2: Faithfulness on 1-Cells, Full Faithfulness on 2-Cells, Non-Fullness on 1-Cells -/
-
-private theorem inclNat_inj (C : SmallCat) (P Q : StrPSh C) (α β : StrNat P Q)
-    (h : inclNat α = inclNat β) : α = β := by
-  apply StrNat.ext
-  exact congrArg PsNat.comp h
-
-private theorem inclMod_bijective (C : SmallCat) (P Q : StrPSh C) (α β : StrNat P Q) :
+theorem cl2 (C : SmallCat) (P Q : StrPSh C) (α β : StrNat P Q) :
     Function.Bijective (inclMod (α := α) (β := β)) := by
   constructor
-  · intro μ1 μ2 h
-    apply StrMod.ext
-    intro c x
-    exact congrArg (fun ν => (ν.atObj c).app x) h
-  · intro ν
-    exact ⟨⟨ν.atObj, ν.mod_coh⟩, rfl⟩
+  · intro μ ν h
+    have := congrArg PsMod.atObj h
+    cases μ; cases ν
+    cases this
+    rfl
+  · intro μ
+    exact ⟨⟨μ.atObj, μ.mod_coh⟩, rfl⟩
 
-/-- Delooping groupoid B(Z/2Z): one object `Unit`, morphisms `Bool` under `xor`. -/
-private def BZ2 : Grpd where
+
+def bz2 : Grpd where
   Obj := Unit
   Mor := fun _ _ => Bool
   id := fun _ => false
-  comp := fun a b => xor a b
-  id_comp := fun a => by cases a <;> rfl
-  comp_id := fun a => by cases a <;> rfl
-  assoc := fun a b c => by cases a <;> cases b <;> cases c <;> rfl
-  inv := fun a => a
-  comp_inv := fun a => by cases a <;> rfl
-  inv_comp := fun a => by cases a <;> rfl
+  comp := fun f g => xor f g
+  id_comp := fun f => by cases f <;> rfl
+  comp_id := fun f => by cases f <;> rfl
+  assoc := fun f g h => by cases f <;> cases g <;> cases h <;> rfl
+  inv := fun f => f
+  comp_inv := fun f => by cases f <;> rfl
+  inv_comp := fun f => by cases f <;> rfl
 
-/-- Constant strict presheaf with value B(Z/2Z) on walkArrow. -/
-private def constBZ2 : StrPSh walkArrow where
-  obj := fun _ => BZ2
-  map := fun _ => GrpdFun.idFun BZ2
+def constP : StrPSh walkArrow where
+  obj := fun _ => bz2
+  map := fun _ => GrpdFun.idFun bz2
   map_id_obj := fun _ _ => rfl
-  map_id_mor := fun _ {_ _} φ => by cases φ <;> rfl
+  map_id_mor := fun _ _ _ φ => by cases φ <;> rfl
   map_comp_obj := fun _ _ _ => rfl
-  map_comp_mor := fun {_ _ _} _ _ {_ _} φ => by cases φ <;> rfl
+  map_comp_mor := fun _ _ _ _ φ => by cases φ <;> rfl
 
-/-- Non-strict pseudonatural endomorphism of constBZ2 on walkArrow:
-    identity on objects/fibers, with non-identity coherence iso `true` on `false -> true`. -/
-private def twistNat : PsNat (inclObj constBZ2) (inclObj constBZ2) where
-  comp := fun _ => GrpdFun.idFun BZ2
-  coh := fun {c' c} _ _ => xor (c' : Bool) (c : Bool)
-  coh_nat := fun {c' c} _ {_ _} φ => by
-    change xor φ (xor (c' : Bool) (c : Bool)) = xor (xor (c' : Bool) (c : Bool)) φ
-    cases c' <;> cases c <;> cases φ <;> rfl
-  coh_id := fun c _ => by
-    change xor (xor (c : Bool) (c : Bool)) false = false
-    cases c <;> rfl
-  coh_comp := fun {c'' c' c} f g _ => by
-    change xor (xor (c'' : Bool) (c : Bool)) false =
-      xor false (xor (xor (c' : Bool) (c : Bool)) (xor (c'' : Bool) (c' : Bool)))
+def twistNat : PsNat (inclObj constP) (inclObj constP) where
+  comp := fun _ => GrpdFun.idFun bz2
+  coh := fun {c' c} _ _ => xor (show Bool from c') (show Bool from c)
+  coh_nat := fun {c' c} _ _ _ φ => by
+    change xor φ (xor (show Bool from c') (show Bool from c)) = xor (xor (show Bool from c') (show Bool from c)) φ
+    cases φ <;> cases c' <;> cases c <;> rfl
+  coh_id := fun c _ => by cases c <;> rfl
+  coh_comp := fun {c'' c' c} _ _ _ => by
     cases c'' <;> cases c' <;> cases c <;> rfl
 
-private theorem inclNat_not_full :
-    ∃ (P Q : StrPSh walkArrow) (α : PsNat (inclObj P) (inclObj Q)),
+theorem cl3 : ∃ (P Q : StrPSh walkArrow) (α : PsNat (inclObj P) (inclObj Q)),
       ∀ (β : StrNat P Q), inclNat β ≠ α := by
-  refine ⟨constBZ2, constBZ2, twistNat, ?_⟩
-  intro β h
-  have hcoh := congrArg (fun (γ : PsNat (inclObj constBZ2) (inclObj constBZ2)) =>
-    γ.coh (⟨Or.inr ⟨rfl, rfl⟩⟩ : walkArrow.Mor false true) ()) h
-  change false = true at hcoh
-  exact Bool.noConfusion hcoh
+  refine ⟨constP, constP, twistNat, fun β h => ?_⟩
+  have := congrArg (fun γ : PsNat (inclObj constP) (inclObj constP) =>
+    (γ.coh (c' := false) (c := true) ⟨Or.inr ⟨rfl, rfl⟩⟩ () : Bool)) h
+  change false = true at this
+  exact Bool.false_ne_true this
 
-/-! ### Part 3: Pointwise Grothendieck-Localized Bicolimit in StrPSh C and PsPSh C -/
 
-private abbrev BicolimObj {J C : SmallCat} (F : StrDiag J C) (c : C.Obj) : Type :=
-  (j : J.Obj) × ((F.obj j).obj c).Obj
 
-private inductive RawMor {J C : SmallCat} (F : StrDiag J C) (c : C.Obj) :
-    BicolimObj F c → BicolimObj F c → Type where
-  | id (a : BicolimObj F c) : RawMor F c a a
-  | fib {j : J.Obj} {x y : ((F.obj j).obj c).Obj} (φ : ((F.obj j).obj c).Mor x y) :
-      RawMor F c ⟨j, x⟩ ⟨j, y⟩
-  | base {j j' : J.Obj} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj)
-      (y : ((F.obj j').obj c).Obj) (h : ((F.map u).comp c).obj x = y) :
-      RawMor F c ⟨j, x⟩ ⟨j', y⟩
-  | baseInv {j j' : J.Obj} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj)
-      (y : ((F.obj j').obj c).Obj) (h : ((F.map u).comp c).obj x = y) :
-      RawMor F c ⟨j', y⟩ ⟨j, x⟩
-  | comp {a b d : BicolimObj F c} (p : RawMor F c a b) (q : RawMor F c b d) :
-      RawMor F c a d
+theorem g_inv_eq {G : Grpd} {x y : G.Obj} (f : G.Mor x y) (g : G.Mor y x)
+    (h : G.comp f g = G.id x) : g = G.inv f := by
+  have : G.comp (G.comp (G.inv f) f) g = G.comp (G.inv f) (G.comp f g) := G.assoc _ _ _
+  rw [G.inv_comp, G.id_comp, h, G.comp_id] at this
+  exact this
 
-private inductive MorRel {J C : SmallCat} (F : StrDiag J C) (c : C.Obj) :
-    {a b : BicolimObj F c} → RawMor F c a b → RawMor F c a b → Prop where
-  | refl {a b} (p : RawMor F c a b) : MorRel F c p p
-  | symm {a b} {p q : RawMor F c a b} : MorRel F c p q → MorRel F c q p
-  | trans {a b} {p q r : RawMor F c a b} : MorRel F c p q → MorRel F c q r → MorRel F c p r
-  | cong {a b d} {p1 p2 : RawMor F c a b} {q1 q2 : RawMor F c b d} :
-      MorRel F c p1 p2 → MorRel F c q1 q2 → MorRel F c (.comp p1 q1) (.comp p2 q2)
-  | id_comp {a b} (p : RawMor F c a b) : MorRel F c (.comp (.id a) p) p
-  | comp_id {a b} (p : RawMor F c a b) : MorRel F c (.comp p (.id b)) p
-  | assoc {a b d e} (p : RawMor F c a b) (q : RawMor F c b d) (r : RawMor F c d e) :
-      MorRel F c (.comp (.comp p q) r) (.comp p (.comp q r))
-  | fib_id {j} (x : ((F.obj j).obj c).Obj) :
-      MorRel F c (.fib (((F.obj j).obj c).id x)) (.id ⟨j, x⟩)
-  | fib_comp {j} {x y z : ((F.obj j).obj c).Obj}
-      (φ : ((F.obj j).obj c).Mor x y) (ψ : ((F.obj j).obj c).Mor y z) :
-      MorRel F c (.fib (((F.obj j).obj c).comp φ ψ)) (.comp (.fib φ) (.fib ψ))
-  | base_inv_right {j j'} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj)
-      (y : ((F.obj j').obj c).Obj) (h : ((F.map u).comp c).obj x = y) :
-      MorRel F c (.comp (.base u x y h) (.baseInv u x y h)) (.id ⟨j, x⟩)
-  | base_inv_left {j j'} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj)
-      (y : ((F.obj j').obj c).Obj) (h : ((F.map u).comp c).obj x = y) :
-      MorRel F c (.comp (.baseInv u x y h) (.base u x y h)) (.id ⟨j', y⟩)
-  | base_id {j} (x : ((F.obj j).obj c).Obj) :
-      MorRel F c (.base (J.id j) x x (F.map_id_obj j c x)) (.id ⟨j, x⟩)
-  | base_comp {j j' j''} (u : J.Mor j j') (v : J.Mor j' j'')
-      (x : ((F.obj j).obj c).Obj) (y : ((F.obj j').obj c).Obj)
-      (z : ((F.obj j'').obj c).Obj)
-      (hu : ((F.map u).comp c).obj x = y)
-      (hv : ((F.map v).comp c).obj y = z)
-      (huv : ((F.map (J.comp u v)).comp c).obj x = z) :
-      MorRel F c (.comp (.base u x y hu) (.base v y z hv)) (.base (J.comp u v) x z huv)
-  | base_nat {j j'} (u : J.Mor j j') {x1 x2 : ((F.obj j).obj c).Obj}
-      (φ : ((F.obj j).obj c).Mor x1 x2) :
-      MorRel F c
-        (.comp (.fib φ) (.base u x2 _ rfl))
-        (.comp (.base u x1 _ rfl) (.fib (((F.map u).comp c).map φ)))
+theorem gf_map_inv {G H : Grpd} (Φ : GrpdFun G H) {x y : G.Obj} (f : G.Mor x y) :
+    Φ.map (G.inv f) = H.inv (Φ.map f) := by
+  apply g_inv_eq
+  rw [← Φ.map_comp, G.comp_inv, Φ.map_id]
 
-private def rawInv {J C : SmallCat} {F : StrDiag J C} {c : C.Obj} :
-    {a b : BicolimObj F c} → RawMor F c a b → RawMor F c b a
-  | _, _, .id a => .id a
-  | _, _, .fib φ => .fib (((F.obj _).obj c).inv φ)
-  | _, _, .base u x y h => .baseInv u x y h
-  | _, _, .baseInv u x y h => .base u x y h
-  | _, _, .comp p q => .comp (rawInv q) (rawInv p)
+theorem g_nat_inv {G : Grpd} {a b a' b' : G.Obj} (f : G.Mor a b) (g : G.Mor a' b')
+    (s : G.Mor a a') (t : G.Mor b b') (h : G.comp f t = G.comp s g) :
+    G.comp (G.inv f) s = G.comp t (G.inv g) := by
+  have h2 : G.comp (G.inv f) (G.comp (G.comp f t) (G.inv g)) = G.comp t (G.inv g) := by
+    rw [G.assoc, ← G.assoc (G.inv f), G.inv_comp, G.id_comp]
+  rw [h, G.assoc, G.comp_inv, G.comp_id] at h2
+  exact h2
 
-private theorem rawInv_respects {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {a b : BicolimObj F c} {p q : RawMor F c a b} (h : MorRel F c p q) :
-    MorRel F c (rawInv p) (rawInv q) := by
-  induction h with
-  | refl p => exact .refl _
-  | symm _ ih => exact .symm ih
-  | trans _ _ ih1 ih2 => exact .trans ih1 ih2
-  | cong _ _ ih1 ih2 => exact .cong ih2 ih1
-  | id_comp p => exact .comp_id (rawInv p)
-  | comp_id p => exact .id_comp (rawInv p)
-  | assoc p q r => exact .symm (.assoc (rawInv r) (rawInv q) (rawInv p))
-  | fib_id x =>
-    dsimp only [rawInv]
-    rw [Grpd.inv_id]
-    exact .fib_id x
-  | fib_comp φ ψ =>
-    dsimp only [rawInv]
-    rw [Grpd.inv_comp_eq]
-    exact .fib_comp _ _
-  | base_inv_right u x y h => exact .base_inv_right u x y h
-  | base_inv_left u x y h => exact .base_inv_left u x y h
-  | base_id x =>
-    dsimp only [rawInv]
-    have h1 := MorRel.base_id (F := F) (c := c) x
-    have h2 := MorRel.cong (MorRel.refl (.baseInv (J.id _) x x (F.map_id_obj _ c x))) h1
-    exact MorRel.trans (.symm (.comp_id _)) (.trans (.symm h2) (.base_inv_left _ x x _))
-  | base_comp u v x y z hu hv huv =>
-    dsimp only [rawInv]
-    have hstep := MorRel.base_comp (F := F) (c := c) u v x y z hu hv huv
-    have h1 : MorRel F c
-        (.comp (.comp (.baseInv v y z hv) (.baseInv u x y hu)) (.base (J.comp u v) x z huv))
-        (.id ⟨_, z⟩) := by
-      apply MorRel.trans (.cong (.refl _) (.symm hstep))
-      apply MorRel.trans (.assoc _ _ _)
-      apply MorRel.trans (.cong (.refl _) (.symm (.assoc _ _ _)))
-      apply MorRel.trans (.cong (.refl _) (.cong (.base_inv_left u x y hu) (.refl _)))
-      apply MorRel.trans (.cong (.refl _) (.id_comp _))
-      exact .base_inv_left v y z hv
-    have h2 := MorRel.cong h1 (.refl (.baseInv (J.comp u v) x z huv))
-    exact MorRel.trans (.symm (.comp_id _))
-      (.trans (.cong (.refl _) (.symm (.base_inv_right (J.comp u v) x z huv)))
-        (.trans (.symm (.assoc _ _ _)) (.trans h2 (.id_comp _))))
-  | base_nat u φ =>
-    dsimp only [rawInv]
-    have hnat := MorRel.base_nat (F := F) (c := c) u (((F.obj _).obj c).inv φ)
-    rw [GrpdFun.map_inv] at hnat
-    have hL : MorRel F c
-        (.comp (.baseInv u _ _ rfl) (.comp (.fib (((F.obj _).obj c).inv φ)) (.base u _ _ rfl)))
-        (.fib (((F.obj _).obj c).inv (((F.map u).comp c).map φ))) := by
-      apply MorRel.trans (.cong (.refl _) hnat)
-      apply MorRel.trans (.symm (.assoc _ _ _))
-      apply MorRel.trans (.cong (.base_inv_left u _ _ rfl) (.refl _))
-      exact .id_comp _
-    have hR := MorRel.cong hL (.refl (.baseInv u _ _ rfl))
-    apply MorRel.trans (.symm (.comp_id _))
-    apply MorRel.trans (.cong (.refl _) (.symm (.base_inv_right u _ _ rfl)))
-    apply MorRel.trans (.symm (.assoc _ _ _))
-    apply MorRel.trans (.cong (.assoc _ _ _) (.refl _))
-    exact hR
+theorem eqToMor_rfl' {G : Grpd} (x : G.Obj) : eqToMor (G := G) (rfl : x = x) = G.id x := rfl
 
-private theorem rawInv_comp_right {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {a b : BicolimObj F c} (p : RawMor F c a b) :
-    MorRel F c (.comp p (rawInv p)) (.id a) := by
-  induction p with
-  | id a => exact .id_comp (.id a)
-  | fib φ =>
-    dsimp only [rawInv]
-    apply MorRel.trans (.symm (.fib_comp φ _))
-    rw [((F.obj _).obj c).comp_inv]
-    exact .fib_id _
-  | base u x y h => exact .base_inv_right u x y h
-  | baseInv u x y h => exact .base_inv_left u x y h
-  | comp p q ihp ihq =>
-    dsimp only [rawInv]
-    apply MorRel.trans (.assoc p q _)
-    apply MorRel.trans (.cong (.refl p) (.symm (.assoc q (rawInv q) (rawInv p))))
-    apply MorRel.trans (.cong (.refl p) (.cong ihq (.refl (rawInv p))))
-    apply MorRel.trans (.cong (.refl p) (.id_comp (rawInv p)))
-    exact ihp
+variable {J C : SmallCat} (F : StrDiag J C)
 
-private theorem rawInv_comp_left {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {a b : BicolimObj F c} (p : RawMor F c a b) :
-    MorRel F c (.comp (rawInv p) p) (.id b) := by
-  induction p with
-  | id a => exact .id_comp (.id a)
-  | fib φ =>
-    dsimp only [rawInv]
-    apply MorRel.trans (.symm (.fib_comp _ φ))
-    rw [((F.obj _).obj c).inv_comp]
-    exact .fib_id _
-  | base u x y h => exact .base_inv_left u x y h
-  | baseInv u x y h => exact .base_inv_right u x y h
-  | comp p q ihp ihq =>
-    dsimp only [rawInv]
-    apply MorRel.trans (.assoc (rawInv q) (rawInv p) _)
-    apply MorRel.trans (.cong (.refl (rawInv q)) (.symm (.assoc (rawInv p) p q)))
-    apply MorRel.trans (.cong (.refl (rawInv q)) (.cong ihp (.refl q)))
-    apply MorRel.trans (.cong (.refl (rawInv q)) (.id_comp q))
-    exact ihq
+abbrev O0 (c : C.Obj) := Σ j : J.Obj, ((F.obj j).obj c).Obj
 
-private abbrev bicolimGrpd {J C : SmallCat} (F : StrDiag J C) (c : C.Obj) : Grpd where
-  Obj := BicolimObj F c
-  Mor := fun a b => Quot (MorRel F c (a := a) (b := b))
-  id := fun a => Quot.mk _ (.id a)
-  comp := fun p q =>
-    Quot.liftOn₂ p q (fun p' q' => Quot.mk _ (.comp p' q'))
-      (fun _ _ _ h => Quot.sound (.cong (.refl _) h))
-      (fun _ _ _ h => Quot.sound (.cong h (.refl _)))
-  id_comp := fun p => by
-    induction p using Quot.ind with | _ p' => exact Quot.sound (MorRel.id_comp p')
-  comp_id := fun p => by
-    induction p using Quot.ind with | _ p' => exact Quot.sound (MorRel.comp_id p')
-  assoc := fun p q r => by
-    induction p using Quot.ind with | _ p' =>
-    induction q using Quot.ind with | _ q' =>
-    induction r using Quot.ind with | _ r' =>
-    exact Quot.sound (MorRel.assoc p' q' r')
-  inv := fun p => Quot.liftOn p (fun p' => Quot.mk _ (rawInv p'))
-    (fun _ _ h => Quot.sound (rawInv_respects h))
-  comp_inv := fun p => by
-    induction p using Quot.ind with | _ p' => exact Quot.sound (rawInv_comp_right p')
-  inv_comp := fun p => by
-    induction p using Quot.ind with | _ p' => exact Quot.sound (rawInv_comp_left p')
+inductive Wd (c : C.Obj) : O0 F c → O0 F c → Type
+  | inner {j : J.Obj} {x y : ((F.obj j).obj c).Obj} (φ : ((F.obj j).obj c).Mor x y) :
+      Wd c ⟨j, x⟩ ⟨j, y⟩
+  | gen {j j' : J.Obj} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj) :
+      Wd c ⟨j', ((F.map u).comp c).obj x⟩ ⟨j, x⟩
+  | comp {a b d : O0 F c} : Wd c a b → Wd c b d → Wd c a d
+  | inv {a b : O0 F c} : Wd c a b → Wd c b a
 
-private theorem bicolim_comp_mk {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {a b d : BicolimObj F c} (p : RawMor F c a b) (q : RawMor F c b d) :
-    (bicolimGrpd F c).comp (Quot.mk _ p) (Quot.mk _ q) = Quot.mk _ (.comp p q) := rfl
+structure Dat (c : C.Obj) (H : Grpd) where
+  leg : (j : J.Obj) → GrpdFun ((F.obj j).obj c) H
+  cu : {j j' : J.Obj} → (u : J.Mor j j') → (x : ((F.obj j).obj c).Obj) →
+    H.Mor ((leg j').obj (((F.map u).comp c).obj x)) ((leg j).obj x)
+  cu_nat : {j j' : J.Obj} → (u : J.Mor j j') → {x y : ((F.obj j).obj c).Obj} →
+    (φ : ((F.obj j).obj c).Mor x y) →
+    H.comp ((leg j').map (((F.map u).comp c).map φ)) (cu u y) = H.comp (cu u x) ((leg j).map φ)
+  cu_id : (j : J.Obj) → (x : ((F.obj j).obj c).Obj) →
+    cu (J.id j) x = eqToMor (congrArg (leg j).obj (F.map_id_obj j c x))
+  cu_comp : {j j' j'' : J.Obj} → (u : J.Mor j j') → (v : J.Mor j' j'') →
+    (x : ((F.obj j).obj c).Obj) →
+    H.comp (eqToMor (congrArg (leg j'').obj (F.map_comp_obj u v c x)))
+      (H.comp (cu v (((F.map u).comp c).obj x)) (cu u x)) = cu (J.comp u v) x
 
-private theorem bicolim_fib_comp {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {j : J.Obj} {x y z : ((F.obj j).obj c).Obj}
-    (φ : ((F.obj j).obj c).Mor x y) (ψ : ((F.obj j).obj c).Mor y z) :
-    (bicolimGrpd F c).comp (Quot.mk _ (.fib φ)) (Quot.mk _ (.fib ψ)) =
-    Quot.mk _ (.fib (((F.obj j).obj c).comp φ ψ)) :=
-  (Quot.sound (.fib_comp φ ψ)).symm
+variable {F}
 
-private theorem bicolim_base_nat {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {j j' : J.Obj} (u : J.Mor j j') {x1 x2 : ((F.obj j).obj c).Obj}
-    (φ : ((F.obj j).obj c).Mor x1 x2) :
-    (bicolimGrpd F c).comp (Quot.mk _ (.fib φ)) (Quot.mk _ (.base u x2 _ rfl)) =
-    (bicolimGrpd F c).comp (Quot.mk _ (.base u x1 _ rfl))
-      (Quot.mk _ (.fib (((F.map u).comp c).map φ))) :=
-  Quot.sound (.base_nat u φ)
+def Dat.interp {c : C.Obj} {H : Grpd} (D : Dat F c H) :
+    {a b : O0 F c} → Wd F c a b → H.Mor ((D.leg a.1).obj a.2) ((D.leg b.1).obj b.2)
+  | _, _, .inner φ => (D.leg _).map φ
+  | _, _, .gen u x => D.cu u x
+  | _, _, .comp w1 w2 => H.comp (D.interp w1) (D.interp w2)
+  | _, _, .inv w => H.inv (D.interp w)
 
-private theorem bicolim_base_inv_right {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {j j' : J.Obj} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj)
-    (y : ((F.obj j').obj c).Obj) (h : ((F.map u).comp c).obj x = y) :
-    (bicolimGrpd F c).comp (Quot.mk _ (.base u x y h)) (Quot.mk _ (.baseInv u x y h)) =
-    (bicolimGrpd F c).id ⟨j, x⟩ :=
-  Quot.sound (.base_inv_right u x y h)
+def Wrel {c : C.Obj} {a b : O0 F c} (w1 w2 : Wd F c a b) : Prop :=
+  ∀ (H : Grpd) (D : Dat F c H), D.interp w1 = D.interp w2
 
-private theorem bicolim_base_inv_left {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {j j' : J.Obj} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj)
-    (y : ((F.obj j').obj c).Obj) (h : ((F.map u).comp c).obj x = y) :
-    (bicolimGrpd F c).comp (Quot.mk _ (.baseInv u x y h)) (Quot.mk _ (.base u x y h)) =
-    (bicolimGrpd F c).id ⟨j', y⟩ :=
-  Quot.sound (.base_inv_left u x y h)
+variable (F)
 
-private theorem fib_eqToMor {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {j : J.Obj} {x y : ((F.obj j).obj c).Obj} (h : x = y) :
-    (Quot.mk (MorRel F c) (.fib (eqToMor h)) : (bicolimGrpd F c).Mor ⟨j, x⟩ ⟨j, y⟩) =
-    eqToMor (G := bicolimGrpd F c) (congrArg (Sigma.mk j) h) := by
-  cases h
-  exact Quot.sound (.fib_id x)
+abbrev LG (c : C.Obj) : Grpd where
+  Obj := O0 F c
+  Mor a b := Quot (Wrel (F := F) (c := c) (a := a) (b := b))
+  id a := Quot.mk _ (Wd.inner (((F.obj a.1).obj c).id a.2))
+  comp := fun f g => Quot.map₂ Wd.comp
+    (fun w1 w2 w3 h H D => by simp only [Dat.interp]; rw [h H D])
+    (fun w1 w2 w3 h H D => by simp only [Dat.interp]; rw [h H D]) f g
+  id_comp := fun f => by
+    induction f using Quot.ind
+    exact Quot.sound fun H D => by simp only [Dat.interp]; rw [GrpdFun.map_id, H.id_comp]
+  comp_id := fun f => by
+    induction f using Quot.ind
+    exact Quot.sound fun H D => by simp only [Dat.interp]; rw [GrpdFun.map_id, H.comp_id]
+  assoc := fun f g h => by
+    induction f using Quot.ind
+    induction g using Quot.ind
+    induction h using Quot.ind
+    exact Quot.sound fun H D => by simp only [Dat.interp]; rw [H.assoc]
+  inv := fun f => Quot.map Wd.inv (fun w1 w2 h H D => by simp only [Dat.interp]; rw [h H D]) f
+  comp_inv := fun f => by
+    induction f using Quot.ind
+    exact Quot.sound fun H D => by simp only [Dat.interp]; rw [GrpdFun.map_id, H.comp_inv]
+  inv_comp := fun f => by
+    induction f using Quot.ind
+    exact Quot.sound fun H D => by simp only [Dat.interp]; rw [GrpdFun.map_id, H.inv_comp]
 
-private theorem base_change_target {J C : SmallCat} {F : StrDiag J C} {c : C.Obj}
-    {j j' : J.Obj} (u : J.Mor j j') (x : ((F.obj j).obj c).Obj)
-    {y1 y2 : ((F.obj j').obj c).Obj} (h1 : ((F.map u).comp c).obj x = y1)
-    (h2 : ((F.map u).comp c).obj x = y2) :
-    (bicolimGrpd F c).comp (Quot.mk _ (.base u x y1 h1))
-      (eqToMor (G := bicolimGrpd F c) (congrArg (Sigma.mk j') (h1.symm.trans h2))) =
-    Quot.mk _ (.base u x y2 h2) := by
-  cases h1; cases h2
-  exact (bicolimGrpd F c).comp_id _
+variable {F}
 
-private abbrev mapBicolimObj {J C : SmallCat} (F : StrDiag J C)
-    {c' c : C.Obj} (f : C.Mor c' c) (a : BicolimObj F c) : BicolimObj F c' :=
+abbrev liftF {c : C.Obj} {H : Grpd} (D : Dat F c H) : GrpdFun (LG F c) H where
+  obj a := (D.leg a.1).obj a.2
+  map f := Quot.lift D.interp (fun _ _ h => h H D) f
+  map_id a := (D.leg a.1).map_id a.2
+  map_comp f g := by
+    induction f using Quot.ind
+    induction g using Quot.ind
+    rfl
+
+theorem natOfGen {c : C.Obj} {H : Grpd} (Φ1 Φ2 : GrpdFun (LG F c) H)
+    (τ : (a : O0 F c) → H.Mor (Φ1.obj a) (Φ2.obj a))
+    (hin : ∀ (j : J.Obj) (x y : ((F.obj j).obj c).Obj) (φ : ((F.obj j).obj c).Mor x y),
+      H.comp (Φ1.map (Quot.mk _ (Wd.inner φ))) (τ ⟨j, y⟩) =
+      H.comp (τ ⟨j, x⟩) (Φ2.map (Quot.mk _ (Wd.inner φ))))
+    (hgen : ∀ (j j' : J.Obj) (u : J.Mor j j') (x : ((F.obj j).obj c).Obj),
+      H.comp (Φ1.map (Quot.mk _ (Wd.gen u x))) (τ ⟨j, x⟩) =
+      H.comp (τ ⟨j', ((F.map u).comp c).obj x⟩) (Φ2.map (Quot.mk _ (Wd.gen u x))))
+    {a b : O0 F c} (f : (LG F c).Mor a b) :
+    H.comp (Φ1.map f) (τ b) = H.comp (τ a) (Φ2.map f) := by
+  induction f using Quot.ind with
+  | mk w =>
+  induction w with
+  | inner φ => exact hin _ _ _ φ
+  | gen u x => exact hgen _ _ u x
+  | comp w1 w2 ih1 ih2 =>
+    change H.comp (Φ1.map ((LG F c).comp (Quot.mk _ w1) (Quot.mk _ w2))) _ =
+      H.comp _ (Φ2.map ((LG F c).comp (Quot.mk _ w1) (Quot.mk _ w2)))
+    erw [Φ1.map_comp, Φ2.map_comp]
+    rw [H.assoc, ih2, ← H.assoc, ih1, H.assoc]
+  | inv w ih =>
+    change H.comp (Φ1.map ((LG F c).inv (Quot.mk _ w))) _ =
+      H.comp _ (Φ2.map ((LG F c).inv (Quot.mk _ w)))
+    erw [gf_map_inv, gf_map_inv]
+    exact g_nat_inv _ _ _ _ ih
+
+
+theorem eqT' {G : Grpd} {x y z w : G.Obj} (h1 : x = y) (h2 : y = z) (k : G.Mor z w) :
+    G.comp (eqToMor h1) (G.comp (eqToMor h2) k) = G.comp (eqToMor (h1.trans h2)) k := by
+  cases h1; cases h2; exact G.id_comp _
+
+theorem eqSelf {G : Grpd} {x : G.Obj} (h : x = x) : eqToMor h = G.id x := rfl
+
+theorem eqMap' {G H : Grpd} (Φ : GrpdFun G H) {x y : G.Obj} (h : x = y) :
+    Φ.map (eqToMor h) = eqToMor (congrArg Φ.obj h) := by
+  cases h; exact Φ.map_id _
+
+theorem eqTr {G : Grpd} {x y z : G.Obj} (h1 : x = y) (h2 : y = z) :
+    G.comp (eqToMor h1) (eqToMor h2) = eqToMor (h1.trans h2) := by
+  cases h1; cases h2; exact G.id_comp _
+
+def Dat.pull {c' c : C.Obj} (f : C.Mor c' c) {H : Grpd} (D : Dat F c' H) : Dat F c H where
+  leg j := GrpdFun.compFun ((F.obj j).map f) (D.leg j)
+  cu u x := H.comp ((D.leg _).map (eqToMor ((F.map u).nat_obj f x))) (D.cu u (((F.obj _).map f).obj x))
+  cu_nat {j j'} u {x y} φ := by
+    change H.comp ((D.leg _).map (((F.obj _).map f).map (((F.map u).comp _).map φ))) _ =
+      H.comp _ ((D.leg _).map (((F.obj _).map f).map φ))
+    rw [← H.assoc, ← GrpdFun.map_comp, (F.map u).nat_mor f φ, GrpdFun.map_comp, H.assoc,
+      D.cu_nat, H.assoc]
+  cu_id j x := by
+    rw [D.cu_id, eqMap', eqTr]
+  cu_comp u v x := by
+    change H.comp (eqToMor _) (H.comp (H.comp ((D.leg _).map (eqToMor _)) (D.cu v _))
+      (H.comp ((D.leg _).map (eqToMor _)) (D.cu u _))) = H.comp ((D.leg _).map (eqToMor _)) _
+    rw [← D.cu_comp u v, H.assoc, ← H.assoc (D.cu v _), ← D.cu_nat v]
+    simp only [eqMap', H.assoc, eqT']
+
+abbrev mo {c' c : C.Obj} (f : C.Mor c' c) (a : O0 F c) : O0 F c' :=
   ⟨a.1, ((F.obj a.1).map f).obj a.2⟩
 
-private def mapRaw {J C : SmallCat} (F : StrDiag J C)
-    {c' c : C.Obj} (f : C.Mor c' c) :
-    {a b : BicolimObj F c} → RawMor F c a b → RawMor F c' (mapBicolimObj F f a) (mapBicolimObj F f b)
-  | _, _, .id a => .id (mapBicolimObj F f a)
-  | _, _, .fib φ => .fib (((F.obj _).map f).map φ)
-  | _, _, .base u x y h =>
-    .base u _ _ (((F.map u).nat_obj f x).symm.trans (congrArg ((F.obj _).map f).obj h))
-  | _, _, .baseInv u x y h =>
-    .baseInv u _ _ (((F.map u).nat_obj f x).symm.trans (congrArg ((F.obj _).map f).obj h))
-  | _, _, .comp p q => .comp (mapRaw F f p) (mapRaw F f q)
+def mapW {c' c : C.Obj} (f : C.Mor c' c) : {a b : O0 F c} → Wd F c a b → Wd F c' (mo f a) (mo f b)
+  | _, _, .inner φ => .inner (((F.obj _).map f).map φ)
+  | _, _, .gen u x => .comp (.inner (eqToMor ((F.map u).nat_obj f x))) (.gen u _)
+  | _, _, .comp w1 w2 => .comp (mapW f w1) (mapW f w2)
+  | _, _, .inv w => .inv (mapW f w)
 
-private theorem mapRaw_quot_eq {J C : SmallCat} (F : StrDiag J C)
-    {c' c : C.Obj} (f : C.Mor c' c)
-    {a b : BicolimObj F c} {p q : RawMor F c a b} (h : MorRel F c p q) :
-    (Quot.mk (MorRel F c') (mapRaw F f p) : (bicolimGrpd F c').Mor _ _) =
-    Quot.mk (MorRel F c') (mapRaw F f q) := by
-  induction h with
-  | refl _ => rfl
-  | symm _ ih => exact ih.symm
-  | trans _ _ ih1 ih2 => exact ih1.trans ih2
-  | cong _ _ ih1 ih2 =>
-    dsimp only [mapRaw]
-    rw [← bicolim_comp_mk, ← bicolim_comp_mk, ih1, ih2]
-  | id_comp _ => exact Quot.sound (.id_comp _)
-  | comp_id _ => exact Quot.sound (.comp_id _)
-  | assoc _ _ _ => exact Quot.sound (.assoc _ _ _)
-  | fib_id x =>
-    dsimp only [mapRaw]
-    rw [((F.obj _).map f).map_id]
-    exact Quot.sound (.fib_id _)
-  | fib_comp φ ψ =>
-    dsimp only [mapRaw]
-    rw [((F.obj _).map f).map_comp]
-    exact Quot.sound (.fib_comp _ _)
-  | base_inv_right u x y h => exact Quot.sound (.base_inv_right u _ _ _)
-  | base_inv_left u x y h => exact Quot.sound (.base_inv_left u _ _ _)
-  | base_id x => exact Quot.sound (.base_id _)
-  | base_comp u v x y z hu hv huv => exact Quot.sound (.base_comp u v _ _ _ _ _ _)
-  | base_nat u φ =>
-    rename_i j j' x1 x2
-    change (bicolimGrpd F c').comp
-        (Quot.mk _ (.fib (((F.obj j).map f).map φ)))
-        (Quot.mk _ (.base u _ _ ((F.map u).nat_obj f x2).symm)) =
-      (bicolimGrpd F c').comp
-        (Quot.mk _ (.base u _ _ ((F.map u).nat_obj f x1).symm))
-        (Quot.mk _ (.fib (((F.obj j').map f).map (((F.map u).comp c).map φ))))
-    rw [← base_change_target u _ rfl ((F.map u).nat_obj f x2).symm,
-        ← base_change_target u _ rfl ((F.map u).nat_obj f x1).symm,
-        ← (bicolimGrpd F c').assoc,
-        bicolim_comp_mk, Quot.sound (.base_nat u (((F.obj j).map f).map φ)), ← bicolim_comp_mk,
-        (bicolimGrpd F c').assoc, (bicolimGrpd F c').assoc]
-    congr 1
-    rw [← fib_eqToMor ((F.map u).nat_obj f x2).symm, ← fib_eqToMor ((F.map u).nat_obj f x1).symm, bicolim_fib_comp, bicolim_fib_comp]
-    congr 2
-    have hnat := (F.map u).nat_mor f φ
-    apply Grpd.cancel_left (eqToMor ((F.map u).nat_obj f x1))
-    apply Grpd.cancel_right (eqToMor ((F.map u).nat_obj f x2))
-    rw [((F.obj j').obj c').assoc, ((F.obj j').obj c').assoc, eqToMor_trans,
-        ← ((F.obj j').obj c').assoc (eqToMor ((F.map u).nat_obj f x1)),
-        ← ((F.obj j').obj c').assoc (eqToMor ((F.map u).nat_obj f x1)),
-        eqToMor_trans]
-    simp only [eqToMor, ((F.obj j').obj c').id_comp, ((F.obj j').obj c').comp_id]
-    exact hnat.symm
+theorem interp_mapW {c' c : C.Obj} (f : C.Mor c' c) {H : Grpd} (D : Dat F c' H)
+    {a b : O0 F c} (w : Wd F c a b) : D.interp (mapW f w) = (D.pull f).interp w := by
+  induction w with
+  | inner φ => rfl
+  | gen u x => rfl
+  | comp w1 w2 ih1 ih2 =>
+    simp only [mapW, Dat.interp]; rw [ih1, ih2]; rfl
+  | inv w ih => simp only [mapW, Dat.interp]; rw [ih]; rfl
 
-private abbrev bicolimMap {J C : SmallCat} (F : StrDiag J C)
-    {c' c : C.Obj} (f : C.Mor c' c) :
-    GrpdFun (bicolimGrpd F c) (bicolimGrpd F c') where
-  obj := mapBicolimObj F f
-  map := fun p => Quot.liftOn p (fun p' => Quot.mk _ (mapRaw F f p'))
-    (fun _ _ h => mapRaw_quot_eq F f h)
-  map_id := fun _ => rfl
-  map_comp := fun p q => by
-    induction p using Quot.ind with | _ p' =>
-    induction q using Quot.ind with | _ q' => rfl
+theorem LG_eq {c : C.Obj} (j : J.Obj) {x y : ((F.obj j).obj c).Obj} (h : x = y) :
+    eqToMor (G := LG F c) (congrArg (Sigma.mk j) h) = Quot.mk _ (Wd.inner (eqToMor h)) := by
+  cases h; rfl
 
-private theorem bicolimMap_mk {J C : SmallCat} (F : StrDiag J C) {c' c : C.Obj}
-    (f : C.Mor c' c) {a b : BicolimObj F c} (p : RawMor F c a b) :
-    (bicolimMap F f).map (Quot.mk _ p) = Quot.mk _ (mapRaw F f p) := rfl
+theorem LG_inn {c : C.Obj} (j : J.Obj) {x y z : ((F.obj j).obj c).Obj}
+    (φ : ((F.obj j).obj c).Mor x y) (ψ : ((F.obj j).obj c).Mor y z) :
+    (LG F c).comp (Quot.mk _ (Wd.inner φ)) (Quot.mk _ (Wd.inner ψ)) =
+      Quot.mk _ (Wd.inner (((F.obj j).obj c).comp φ ψ)) :=
+  Quot.sound fun H D => by simp only [Dat.interp]; rw [GrpdFun.map_comp]
 
-private theorem bicolimMap_id_mor {J C : SmallCat} (F : StrDiag J C) (c : C.Obj)
-    {a b : BicolimObj F c} (p : (bicolimGrpd F c).Mor a b) :
-    (bicolimGrpd F c).comp ((bicolimMap F (C.id c)).map p)
-      (eqToMor (congrArg (Sigma.mk b.1) ((F.obj b.1).map_id_obj c b.2))) =
-    (bicolimGrpd F c).comp
-      (eqToMor (congrArg (Sigma.mk a.1) ((F.obj a.1).map_id_obj c a.2))) p := by
-  induction p using Quot.ind with | _ p' =>
-  induction p' with
-  | id a =>
-    change (bicolimGrpd F c).comp ((bicolimGrpd F c).id _) (eqToMor _) =
-      (bicolimGrpd F c).comp (eqToMor _) ((bicolimGrpd F c).id _)
-    rw [(bicolimGrpd F c).id_comp, (bicolimGrpd F c).comp_id]
-  | fib φ =>
-    rename_i j x y
-    rw [bicolimMap_mk]
-    dsimp only [mapRaw]
-    rw [← fib_eqToMor ((F.obj j).map_id_obj c y), ← fib_eqToMor ((F.obj j).map_id_obj c x)]
-    change (bicolimGrpd F c).comp (Quot.mk (MorRel F c) (.fib _)) (Quot.mk (MorRel F c) (.fib _)) =
-      (bicolimGrpd F c).comp (Quot.mk (MorRel F c) (.fib _)) (Quot.mk (MorRel F c) (.fib _))
-    rw [bicolim_fib_comp, bicolim_fib_comp]
-    exact congrArg (fun k => Quot.mk (MorRel F c) (.fib k)) ((F.obj j).map_id_mor c φ)
-  | base u x y h =>
-    rename_i j j'
-    cases h
-    have h1 := (F.obj j).map_id_obj c x
-    have h2 := (F.obj j').map_id_obj c (((F.map u).comp c).obj x)
-    rw [bicolimMap_mk]
-    change (bicolimGrpd F c).comp
-        (Quot.mk (MorRel F c) (.base u (((F.obj j).map (C.id c)).obj x)
-          (((F.obj j').map (C.id c)).obj (((F.map u).comp c).obj x))
-          (((F.map u).nat_obj (C.id c) x).symm)))
-        (eqToMor (congrArg (Sigma.mk j') h2)) =
-      (bicolimGrpd F c).comp (eqToMor (congrArg (Sigma.mk j) h1))
-        (Quot.mk (MorRel F c) (.base u x (((F.map u).comp c).obj x) rfl))
-    rw [← fib_eqToMor h1, ← fib_eqToMor h2,
-        ← base_change_target u (((F.obj j).map (C.id c)).obj x) rfl ((F.map u).nat_obj (C.id c) x).symm,
-        (bicolimGrpd F c).assoc, ← fib_eqToMor ((F.map u).nat_obj (C.id c) x).symm, bicolim_fib_comp,
-        bicolim_base_nat u (eqToMor h1), eqToMor_trans, eqToMor_map]
-  | baseInv u x y h =>
-    rename_i j j'
-    have hbase : (bicolimGrpd F c).comp
-        (Quot.mk _ (.base u (((F.obj j).map (C.id c)).obj x) (((F.obj j').map (C.id c)).obj y)
-          (((F.map u).nat_obj (C.id c) x).symm.trans (congrArg ((F.obj j').map (C.id c)).obj h))))
-        (eqToMor (congrArg (Sigma.mk j') ((F.obj j').map_id_obj c y))) =
-      (bicolimGrpd F c).comp
-        (eqToMor (congrArg (Sigma.mk j) ((F.obj j).map_id_obj c x)))
-        (Quot.mk _ (.base u x y h)) := by
-      cases h
-      have h1 := (F.obj j).map_id_obj c x
-      have h2 := (F.obj j').map_id_obj c (((F.map u).comp c).obj x)
-      rw [← fib_eqToMor h1, ← fib_eqToMor h2,
-          ← base_change_target u (((F.obj j).map (C.id c)).obj x) rfl ((F.map u).nat_obj (C.id c) x).symm,
-          (bicolimGrpd F c).assoc, ← fib_eqToMor ((F.map u).nat_obj (C.id c) x).symm, bicolim_fib_comp,
-          bicolim_base_nat u (eqToMor h1), eqToMor_trans, eqToMor_map]
-    rw [bicolimMap_mk]
-    dsimp only [mapRaw]
-    apply Grpd.cancel_left (G := bicolimGrpd F c) (Quot.mk _ (.base u (((F.obj j).map (C.id c)).obj x)
-      (((F.obj j').map (C.id c)).obj y)
-      (((F.map u).nat_obj (C.id c) x).symm.trans (congrArg ((F.obj j').map (C.id c)).obj h))))
-    apply Grpd.cancel_right (G := bicolimGrpd F c) (Quot.mk _ (.base u x y h))
-    rw [← (bicolimGrpd F c).assoc, ← (bicolimGrpd F c).assoc,
-        bicolim_base_inv_right, (bicolimGrpd F c).id_comp,
-        (bicolimGrpd F c).assoc, (bicolimGrpd F c).assoc,
-        bicolim_base_inv_left, (bicolimGrpd F c).comp_id]
-    exact hbase.symm
-  | comp p1 p2 ih1 ih2 =>
-    change (bicolimGrpd F c).comp
-        ((bicolimGrpd F c).comp ((bicolimMap F (C.id c)).map (Quot.mk _ p1))
-          ((bicolimMap F (C.id c)).map (Quot.mk _ p2)))
-        (eqToMor _) =
-      (bicolimGrpd F c).comp (eqToMor _)
-        ((bicolimGrpd F c).comp (Quot.mk _ p1) (Quot.mk _ p2))
-    rw [(bicolimGrpd F c).assoc, ih2, ← (bicolimGrpd F c).assoc, ih1, (bicolimGrpd F c).assoc]
+theorem LG_gen {c : C.Obj} {j j' : J.Obj} (u : J.Mor j j') {x x' : ((F.obj j).obj c).Obj}
+    (h : x = x') :
+    (Quot.mk _ (Wd.gen u x) : (LG F c).Mor _ _) =
+      (LG F c).comp (eqToMor (congrArg (fun y => (⟨j', ((F.map u).comp c).obj y⟩ : O0 F c)) h))
+        ((LG F c).comp (Quot.mk _ (Wd.gen u x')) (eqToMor (congrArg (Sigma.mk j) h.symm))) := by
+  cases h
+  rw [eqSelf, eqSelf, (LG F c).id_comp, (LG F c).comp_id]
 
-private theorem bicolimMap_comp_mor {J C : SmallCat} (F : StrDiag J C)
-    {c'' c' c : C.Obj} (f : C.Mor c'' c') (g : C.Mor c' c)
-    {a b : BicolimObj F c} (p : (bicolimGrpd F c).Mor a b) :
-    (bicolimGrpd F c'').comp ((bicolimMap F (C.comp f g)).map p)
-      (eqToMor (congrArg (Sigma.mk b.1) ((F.obj b.1).map_comp_obj f g b.2))) =
-    (bicolimGrpd F c'').comp
-      (eqToMor (congrArg (Sigma.mk a.1) ((F.obj a.1).map_comp_obj f g a.2)))
-      ((bicolimMap F f).map ((bicolimMap F g).map p)) := by
-  induction p using Quot.ind with | _ p' =>
-  induction p' with
-  | id a =>
-    change (bicolimGrpd F c'').comp ((bicolimGrpd F c'').id _) (eqToMor _) =
-      (bicolimGrpd F c'').comp (eqToMor _) ((bicolimGrpd F c'').id _)
-    rw [(bicolimGrpd F c'').id_comp, (bicolimGrpd F c'').comp_id]
-  | fib φ =>
-    rename_i j x y
-    rw [bicolimMap_mk, bicolimMap_mk]
-    change (bicolimGrpd F c'').comp
-        (Quot.mk (MorRel F c'') (.fib (((F.obj j).map (C.comp f g)).map φ)))
-        (eqToMor (congrArg (Sigma.mk j) ((F.obj j).map_comp_obj f g y))) =
-      (bicolimGrpd F c'').comp
-        (eqToMor (congrArg (Sigma.mk j) ((F.obj j).map_comp_obj f g x)))
-        (Quot.mk (MorRel F c'') (.fib (((F.obj j).map f).map (((F.obj j).map g).map φ))))
-    rw [← fib_eqToMor ((F.obj j).map_comp_obj f g y), ← fib_eqToMor ((F.obj j).map_comp_obj f g x),
-        bicolim_fib_comp, bicolim_fib_comp]
-    exact congrArg (fun k => Quot.mk (MorRel F c'') (.fib k)) ((F.obj j).map_comp_mor f g φ)
-  | base u x y h =>
-    rename_i j j'
-    cases h
-    have h1 := (F.obj j).map_comp_obj f g x
-    have h2 := (F.obj j').map_comp_obj f g (((F.map u).comp c).obj x)
-    have hfg := ((F.map u).nat_obj (C.comp f g) x).symm
-    have hfg2 := ((F.map u).nat_obj f (((F.obj j).map g).obj x)).symm.trans
-      (congrArg ((F.obj j').map f).obj ((F.map u).nat_obj g x).symm)
-    rw [bicolimMap_mk, bicolimMap_mk]
-    change (bicolimGrpd F c'').comp
-        (Quot.mk (MorRel F c'') (.base u (((F.obj j).map (C.comp f g)).obj x)
-          (((F.obj j').map (C.comp f g)).obj (((F.map u).comp c).obj x)) hfg))
-        (eqToMor (congrArg (Sigma.mk j') h2)) =
-      (bicolimGrpd F c'').comp (eqToMor (congrArg (Sigma.mk j) h1))
-        (Quot.mk (MorRel F c'') (.base u (((F.obj j).map f).obj (((F.obj j).map g).obj x))
-          (((F.obj j').map f).obj (((F.obj j').map g).obj (((F.map u).comp c).obj x))) hfg2))
-    rw [← fib_eqToMor h1, ← fib_eqToMor h2,
-        ← base_change_target u (((F.obj j).map (C.comp f g)).obj x) rfl hfg,
-        ← base_change_target u (((F.obj j).map f).obj (((F.obj j).map g).obj x)) rfl hfg2,
-        (bicolimGrpd F c'').assoc, ← (bicolimGrpd F c'').assoc (Quot.mk _ (.fib (eqToMor h1))),
-        bicolim_base_nat u (eqToMor h1), (bicolimGrpd F c'').assoc]
-    congr 1
-    rw [← fib_eqToMor hfg, ← fib_eqToMor hfg2, bicolim_fib_comp, bicolim_fib_comp,
-        eqToMor_trans, eqToMor_map, eqToMor_trans]
-  | baseInv u x y h =>
-    rename_i j j'
-    have hbase : (bicolimGrpd F c'').comp
-        (Quot.mk _ (.base u (((F.obj j).map (C.comp f g)).obj x)
-          (((F.obj j').map (C.comp f g)).obj y)
-          (((F.map u).nat_obj (C.comp f g) x).symm.trans (congrArg ((F.obj j').map (C.comp f g)).obj h))))
-        (eqToMor (congrArg (Sigma.mk j') ((F.obj j').map_comp_obj f g y))) =
-      (bicolimGrpd F c'').comp
-        (eqToMor (congrArg (Sigma.mk j) ((F.obj j).map_comp_obj f g x)))
-        (Quot.mk _ (.base u (((F.obj j).map f).obj (((F.obj j).map g).obj x))
-          (((F.obj j').map f).obj (((F.obj j').map g).obj y))
-          (((F.map u).nat_obj f (((F.obj j).map g).obj x)).symm.trans
-            (congrArg ((F.obj j').map f).obj (((F.map u).nat_obj g x).symm.trans (congrArg ((F.obj j').map g).obj h)))))) := by
-      cases h
-      have h1 := (F.obj j).map_comp_obj f g x
-      have h2 := (F.obj j').map_comp_obj f g (((F.map u).comp c).obj x)
-      have hfg := ((F.map u).nat_obj (C.comp f g) x).symm
-      have hfg2 := ((F.map u).nat_obj f (((F.obj j).map g).obj x)).symm.trans
-        (congrArg ((F.obj j').map f).obj ((F.map u).nat_obj g x).symm)
-      rw [← fib_eqToMor h1, ← fib_eqToMor h2,
-          ← base_change_target u (((F.obj j).map (C.comp f g)).obj x) rfl hfg,
-          ← base_change_target u (((F.obj j).map f).obj (((F.obj j).map g).obj x)) rfl hfg2,
-          (bicolimGrpd F c'').assoc, ← (bicolimGrpd F c'').assoc (Quot.mk _ (.fib (eqToMor h1))),
-          bicolim_base_nat u (eqToMor h1), (bicolimGrpd F c'').assoc]
-      congr 1
-      rw [← fib_eqToMor hfg, ← fib_eqToMor hfg2, bicolim_fib_comp, bicolim_fib_comp,
-          eqToMor_trans, eqToMor_map, eqToMor_trans]
-    rw [bicolimMap_mk, bicolimMap_mk]
-    dsimp only [mapRaw]
-    apply Grpd.cancel_left (G := bicolimGrpd F c'') (Quot.mk _ (.base u (((F.obj j).map (C.comp f g)).obj x)
-      (((F.obj j').map (C.comp f g)).obj y)
-      (((F.map u).nat_obj (C.comp f g) x).symm.trans (congrArg ((F.obj j').map (C.comp f g)).obj h))))
-    apply Grpd.cancel_right (G := bicolimGrpd F c'') (Quot.mk _ (.base u (((F.obj j).map f).obj (((F.obj j).map g).obj x))
-      (((F.obj j').map f).obj (((F.obj j').map g).obj y))
-      (((F.map u).nat_obj f (((F.obj j).map g).obj x)).symm.trans
-        (congrArg ((F.obj j').map f).obj (((F.map u).nat_obj g x).symm.trans (congrArg ((F.obj j').map g).obj h))))))
-    rw [← (bicolimGrpd F c'').assoc, ← (bicolimGrpd F c'').assoc,
-        bicolim_base_inv_right, (bicolimGrpd F c'').id_comp,
-        (bicolimGrpd F c'').assoc, (bicolimGrpd F c'').assoc,
-        bicolim_base_inv_left, (bicolimGrpd F c'').comp_id]
-    exact hbase.symm
-  | comp p1 p2 ih1 ih2 =>
-    change (bicolimGrpd F c'').comp
-        ((bicolimGrpd F c'').comp ((bicolimMap F (C.comp f g)).map (Quot.mk _ p1))
-          ((bicolimMap F (C.comp f g)).map (Quot.mk _ p2)))
-        (eqToMor _) =
-      (bicolimGrpd F c'').comp (eqToMor _)
-        ((bicolimGrpd F c'').comp ((bicolimMap F f).map ((bicolimMap F g).map (Quot.mk _ p1)))
-          ((bicolimMap F f).map ((bicolimMap F g).map (Quot.mk _ p2))))
-    rw [(bicolimGrpd F c'').assoc, ih2, ← (bicolimGrpd F c'').assoc, ih1, (bicolimGrpd F c'').assoc]
+abbrev LmapF {c' c : C.Obj} (f : C.Mor c' c) : GrpdFun (LG F c) (LG F c') where
+  obj := mo f
+  map := Quot.map (mapW f) (fun w1 w2 h H D => by rw [interp_mapW, interp_mapW]; exact h H (D.pull f))
+  map_id a := Quot.sound fun H D => by
+    simp only [mapW, Dat.interp]; rw [GrpdFun.map_id, GrpdFun.map_id]
+  map_comp f g := by
+    induction f using Quot.ind
+    induction g using Quot.ind
+    rfl
 
-private abbrev bicolimPSh {J C : SmallCat} (F : StrDiag J C) : StrPSh C where
-  obj := bicolimGrpd F
-  map := bicolimMap F
-  map_id_obj := fun c a => congrArg (Sigma.mk a.1) ((F.obj a.1).map_id_obj c a.2)
-  map_id_mor := fun c {_ _} p => bicolimMap_id_mor F c p
-  map_comp_obj := fun f g a => congrArg (Sigma.mk a.1) ((F.obj a.1).map_comp_obj f g a.2)
-  map_comp_mor := fun {_ _ _} f g {_ _} p => bicolimMap_comp_mor F f g p
 
-private abbrev bicolimLeg {J C : SmallCat} (F : StrDiag J C) (j : J.Obj) :
-    StrNat (F.obj j) (bicolimPSh F) where
-  comp := fun c =>
+theorem LmapF_gen {c' c : C.Obj} (f : C.Mor c' c) {j j' : J.Obj} (u : J.Mor j j')
+    (x : ((F.obj j).obj c).Obj) :
+    (LmapF f).map (Quot.mk _ (Wd.gen u x)) =
+      (LG F c').comp (eqToMor (congrArg (Sigma.mk j') ((F.map u).nat_obj f x)))
+        (Quot.mk _ (Wd.gen u (((F.obj j).map f).obj x))) := by
+  rw [LG_eq]; rfl
+
+theorem LmapF_inner {c' c : C.Obj} (f : C.Mor c' c) {j : J.Obj} {x y : ((F.obj j).obj c).Obj}
+    (φ : ((F.obj j).obj c).Mor x y) :
+    (LmapF f).map (Quot.mk _ (Wd.inner φ)) = Quot.mk _ (Wd.inner (((F.obj j).map f).map φ)) := rfl
+
+theorem compFun_map {G H K : Grpd} (A : GrpdFun G H) (B : GrpdFun H K) {x y : G.Obj}
+    (f : G.Mor x y) : (GrpdFun.compFun A B).map f = B.map (A.map f) := rfl
+
+variable (F)
+
+abbrev LPsh : StrPSh C where
+  obj := LG F
+  map := LmapF
+  map_id_obj c a := congrArg (Sigma.mk a.1) ((F.obj a.1).map_id_obj c a.2)
+  map_id_mor c {a b} φ := by
+    refine natOfGen (LmapF (C.id c)) (GrpdFun.idFun _)
+      (fun a => eqToMor (congrArg (Sigma.mk a.1) ((F.obj a.1).map_id_obj c a.2))) ?_ ?_ φ
+    · intro j x y φ
+      rw [LmapF_inner, LG_eq j ((F.obj j).map_id_obj c y), LG_eq j ((F.obj j).map_id_obj c x),
+        LG_inn, LG_inn, (F.obj j).map_id_mor]
+    · intro j j' u x
+      show (LG F c).comp ((LmapF (C.id c)).map _) _ = (LG F c).comp _ (Quot.mk _ (Wd.gen u x))
+      rw [LmapF_gen, LG_gen u ((F.obj j).map_id_obj c x)]
+      rw [(LG F c).assoc, (LG F c).assoc, (LG F c).assoc, eqT', eqTr, eqSelf, (LG F c).comp_id]
+  map_comp_obj f g a := congrArg (Sigma.mk a.1) ((F.obj a.1).map_comp_obj f g a.2)
+  map_comp_mor {c'' c' c} f g {a b} φ := by
+    refine natOfGen (LmapF (C.comp f g)) (GrpdFun.compFun (LmapF g) (LmapF f))
+      (fun a => eqToMor (congrArg (Sigma.mk a.1) ((F.obj a.1).map_comp_obj f g a.2))) ?_ ?_ φ
+    · intro j x y φ
+      rw [compFun_map, LmapF_inner, LmapF_inner, LmapF_inner,
+        LG_eq j ((F.obj j).map_comp_obj f g y), LG_eq j ((F.obj j).map_comp_obj f g x),
+        LG_inn, LG_inn, (F.obj j).map_comp_mor]
+    · intro j j' u x
+      show (LG F c'').comp ((LmapF (C.comp f g)).map _) _ =
+        (LG F c'').comp _ ((LmapF f).map ((LmapF g).map (Quot.mk _ (Wd.gen u x))))
+      rw [LmapF_gen, LmapF_gen, GrpdFun.map_comp (LmapF (F := F) f), LmapF_gen, eqMap',
+        LG_gen u ((F.obj j).map_comp_obj f g x)]
+      simp -proj only [(LG F c'').assoc, eqT', eqTr, eqSelf, (LG F c'').comp_id]
+
+
+abbrev lam (j : J.Obj) : StrNat (F.obj j) (LPsh F) where
+  comp c :=
     { obj := fun x => ⟨j, x⟩
-      map := fun φ => Quot.mk _ (.fib φ)
-      map_id := fun x => Quot.sound (.fib_id x)
-      map_comp := fun φ ψ => Quot.sound (.fib_comp φ ψ) }
-  nat_obj := fun _ _ => rfl
-  nat_mor := fun {_ _} _ {_ _} φ => by
-    change (bicolimGrpd F _).comp (Quot.mk _ (.fib _)) ((bicolimGrpd F _).id _) =
-      (bicolimGrpd F _).comp ((bicolimGrpd F _).id _) (Quot.mk _ (.fib _))
-    rw [(bicolimGrpd F _).comp_id, (bicolimGrpd F _).id_comp]
-
-private def bicolimCocone {J C : SmallCat} (F : StrDiag J C) :
-    StrPsCocone F (bicolimPSh F) where
-  leg := bicolimLeg F
-  coh := fun {j j'} u =>
-    { atObj := fun c =>
-        { app := fun x => Quot.mk _ (.baseInv u x _ rfl)
-          nat := fun φ => by
-            apply Grpd.cancel_left (G := bicolimGrpd F c) (Quot.mk _ (.base u _ _ rfl))
-            apply Grpd.cancel_right (G := bicolimGrpd F c) (Quot.mk _ (.base u _ _ rfl))
-            change (bicolimGrpd F c).comp
-                ((bicolimGrpd F c).comp (Quot.mk _ (.base u _ _ rfl))
-                  ((bicolimGrpd F c).comp (Quot.mk _ (.fib _)) (Quot.mk _ (.baseInv u _ _ rfl))))
-                (Quot.mk _ (.base u _ _ rfl)) =
-              (bicolimGrpd F c).comp
-                ((bicolimGrpd F c).comp (Quot.mk _ (.base u _ _ rfl))
-                  ((bicolimGrpd F c).comp (Quot.mk _ (.baseInv u _ _ rfl)) (Quot.mk _ (.fib _))))
-                (Quot.mk _ (.base u _ _ rfl))
-            rw [(bicolimGrpd F c).assoc (Quot.mk _ (.base u _ _ rfl)),
-                (bicolimGrpd F c).assoc (Quot.mk _ (.fib _)),
-                bicolim_base_inv_left, (bicolimGrpd F c).comp_id,
-                ← (bicolimGrpd F c).assoc (Quot.mk _ (.base u _ _ rfl)),
-                bicolim_base_inv_right, (bicolimGrpd F c).id_comp,
-                bicolim_base_nat u φ] }
-      mod_nat := fun f x => by
-        have hu := (F.map u).nat_obj f x
-        change (bicolimGrpd F _).comp (Quot.mk _ (.baseInv u _ _ hu.symm))
-            ((bicolimGrpd F _).id _) =
-          (bicolimGrpd F _).comp (eqToMor (congrArg (Sigma.mk j') hu))
-            (Quot.mk _ (.baseInv u _ _ rfl))
-        rw [(bicolimGrpd F _).comp_id]
-        apply Grpd.cancel_left (G := bicolimGrpd F _) (Quot.mk _ (.base u _ _ hu.symm))
-        rw [← (bicolimGrpd F _).assoc, bicolim_base_inv_right,
-            base_change_target u _ hu.symm rfl, bicolim_base_inv_right] }
-  coh_id := fun j c x => by
-    apply Grpd.cancel_left (Quot.mk _ (.base (J.id j) x _ rfl))
-    rw [bicolim_base_inv_right,
-        base_change_target (J.id j) x rfl (F.map_id_obj j c x),
-        Quot.sound (.base_id x)]
-  coh_comp := fun {j j' j''} u v c x => by
-    apply Grpd.cancel_left (Quot.mk _ (.base (J.comp u v) x _ rfl))
-    rw [← (bicolimGrpd F c).assoc,
-        base_change_target (J.comp u v) x rfl (F.map_comp_obj u v c x),
-        ← Quot.sound (.base_comp u v x _ _ rfl rfl (F.map_comp_obj u v c x)),
-        ← bicolim_comp_mk,
-        (bicolimGrpd F c).assoc, ← (bicolimGrpd F c).assoc (Quot.mk _ (.base v _ _ rfl)),
-        bicolim_base_inv_right, (bicolimGrpd F c).id_comp,
-        bicolim_base_inv_right, bicolim_base_inv_right]
-
-/-! ### Part 4: Universal Property of bicolimPSh in PsPSh C and StrPSh C -/
-
-private def evalRawPs {J C : SmallCat} {F : StrDiag J C} {G : PsPSh C}
-    (θ : PsPsCocone F G) (c : C.Obj) :
-    {a b : BicolimObj F c} → RawMor F c a b →
-    (G.obj c).Mor (((θ.leg a.1).comp c).obj a.2) (((θ.leg b.1).comp c).obj b.2)
-  | _, _, .id ⟨j, x⟩ => (G.obj c).id (((θ.leg j).comp c).obj x)
-  | _, _, .fib φ => ((θ.leg _).comp c).map φ
-  | _, _, .base u x _ h =>
-    (G.obj c).comp ((G.obj c).inv (((θ.coh u).atObj c).app x))
-      (eqToMor (congrArg ((θ.leg _).comp c).obj h))
-  | _, _, .baseInv u x _ h =>
-    (G.obj c).comp (eqToMor (congrArg ((θ.leg _).comp c).obj h.symm))
-      (((θ.coh u).atObj c).app x)
-  | _, _, .comp p q => (G.obj c).comp (evalRawPs θ c p) (evalRawPs θ c q)
-
-private theorem evalRawPs_respects {J C : SmallCat} {F : StrDiag J C} {G : PsPSh C}
-    (θ : PsPsCocone F G) (c : C.Obj)
-    {a b : BicolimObj F c} {p q : RawMor F c a b} (h : MorRel F c p q) :
-    evalRawPs θ c p = evalRawPs θ c q := by
-  induction h with
-  | refl _ => rfl
-  | symm _ ih => exact ih.symm
-  | trans _ _ ih1 ih2 => exact ih1.trans ih2
-  | cong _ _ ih1 ih2 => dsimp only [evalRawPs]; rw [ih1, ih2]
-  | id_comp _ => exact (G.obj c).id_comp _
-  | comp_id _ => exact (G.obj c).comp_id _
-  | assoc _ _ _ => exact (G.obj c).assoc _ _ _
-  | fib_id x => exact ((θ.leg _).comp c).map_id x
-  | fib_comp φ ψ => exact ((θ.leg _).comp c).map_comp φ ψ
-  | base_inv_right u x y h =>
-    dsimp only [evalRawPs]
-    cases h
-    simp only [eqToMor, (G.obj c).comp_id, (G.obj c).id_comp, (G.obj c).inv_comp]
-  | base_inv_left u x y h =>
-    dsimp only [evalRawPs]
-    cases h
-    simp only [eqToMor, (G.obj c).comp_id, (G.obj c).id_comp, (G.obj c).comp_inv]
-  | base_id x =>
-    dsimp only [evalRawPs]
-    rw [θ.coh_id _ c x, (G.obj c).inv_comp]
-  | base_comp u v x y z hu hv huv =>
-    dsimp only [evalRawPs]
-    cases hu; cases hv
-    rw [← θ.coh_comp u v c x, Grpd.inv_comp_eq, Grpd.inv_comp_eq, eqToMor_inv,
-        (G.obj c).assoc, (G.obj c).assoc, eqToMor_trans]
-    simp only [eqToMor, (G.obj c).comp_id, (G.obj c).id_comp]
-  | base_nat u φ =>
-    dsimp only [evalRawPs]
-    simp only [eqToMor, (G.obj c).comp_id]
-    apply Grpd.cancel_left (((θ.coh u).atObj c).app _)
-    apply Grpd.cancel_right (((θ.coh u).atObj c).app _)
-    rw [← (G.obj c).assoc, ← (G.obj c).assoc, (G.obj c).comp_inv, (G.obj c).id_comp,
-        (G.obj c).assoc, (G.obj c).assoc, (G.obj c).inv_comp, (G.obj c).comp_id]
-    exact (((θ.coh u).atObj c).nat φ).symm
-
-private def extendPs {J C : SmallCat} {F : StrDiag J C} {G : PsPSh C}
-    (θ : PsPsCocone F G) : PsNat (inclObj (bicolimPSh F)) G where
-  comp := fun c =>
-    { obj := fun a => ((θ.leg a.1).comp c).obj a.2
-      map := fun p => Quot.liftOn p (evalRawPs θ c) (fun _ _ h => evalRawPs_respects θ c h)
+      map := fun φ => Quot.mk _ (Wd.inner φ)
       map_id := fun _ => rfl
-      map_comp := fun p q => by
-        induction p using Quot.ind with | _ p' =>
-        induction q using Quot.ind with | _ q' => rfl }
-  coh := fun f a => (θ.leg a.1).coh f a.2
-  coh_nat := fun {c' c} f {a b} p => by
-    induction p using Quot.ind with | _ p' =>
-    induction p' with
-    | id a =>
-      change (G.obj c').comp ((G.map f).map ((G.obj c).id _)) _ =
-        (G.obj c').comp _ ((G.obj c').id _)
-      rw [(G.map f).map_id, (G.obj c').id_comp, (G.obj c').comp_id]
-    | fib φ => exact (θ.leg _).coh_nat f φ
-    | base u x y h =>
-      rename_i j j'
-      cases h
-      change (G.obj c').comp
-          ((G.map f).map ((G.obj c).comp ((G.obj c).inv (((θ.coh u).atObj c).app x)) (G.obj c |>.id _)))
-          ((θ.leg j').coh f (((F.map u).comp c).obj x)) =
-        (G.obj c').comp ((θ.leg j).coh f x)
-          ((G.obj c').comp ((G.obj c').inv (((θ.coh u).atObj c').app (((F.obj j).map f).obj x)))
-            (eqToMor (congrArg ((θ.leg j').comp c').obj ((F.map u).nat_obj f x).symm)))
-      rw [(G.obj c).comp_id, GrpdFun.map_inv]
-      apply Grpd.cancel_left ((G.map f).map (((θ.coh u).atObj c).app x))
-      rw [← (G.obj c').assoc, (G.obj c').comp_inv, (G.obj c').id_comp]
-      have hmod := (θ.coh u).mod_coh f x
-      dsimp only at hmod
-      rw [← (G.obj c').assoc, hmod, (G.obj c').assoc, (G.obj c').assoc,
-          ← (G.obj c').assoc (((θ.coh u).atObj c').app _), (G.obj c').comp_inv,
-          (G.obj c').id_comp, eqToMor_map, eqToMor_trans]
-      simp only [eqToMor, (G.obj c').comp_id]
-    | baseInv u x y h =>
-      rename_i j j'
-      cases h
-      change (G.obj c').comp
-          ((G.map f).map ((G.obj c).comp ((G.obj c).id _) (((θ.coh u).atObj c).app x)))
-          ((θ.leg j).coh f x) =
-        (G.obj c').comp ((θ.leg j').coh f (((F.map u).comp c).obj x))
-          ((G.obj c').comp (eqToMor (congrArg ((θ.leg j').comp c').obj ((F.map u).nat_obj f x)))
-            (((θ.coh u).atObj c').app (((F.obj j).map f).obj x)))
-      rw [(G.obj c).id_comp, ← (G.obj c').assoc]
-      have hmod := (θ.coh u).mod_coh f x
-      dsimp only at hmod
-      rw [eqToMor_map] at hmod
-      exact hmod
-    | comp p1 p2 ih1 ih2 =>
-      change (G.obj c').comp ((G.map f).map ((G.obj c).comp _ _)) _ =
-        (G.obj c').comp _ ((G.obj c').comp _ _)
-      rw [(G.map f).map_comp, (G.obj c').assoc, ih2, ← (G.obj c').assoc, ih1, (G.obj c').assoc]
-  coh_id := fun c a => by
-    have h := (θ.leg a.1).coh_id c a.2
-    dsimp only
-    rw [← fib_eqToMor ((F.obj a.1).map_id_obj c a.2)]
-    exact h
-  coh_comp := fun f g a => by
-    have h := (θ.leg a.1).coh_comp f g a.2
-    dsimp only
-    rw [← fib_eqToMor ((F.obj a.1).map_comp_obj f g a.2)]
-    exact h
+      map_comp := fun φ ψ => (LG_inn j φ ψ).symm }
+  nat_obj f x := rfl
+  nat_mor {_ _} f {_ _} φ := ((LG F _).comp_id _).trans ((LG F _).id_comp _).symm
 
-private theorem bicolim_isWeakColimitPs {J C : SmallCat} (F : StrDiag J C) :
-    IsWeakColimitPs F (inclObj (bicolimPSh F)) (inclCocone (bicolimCocone F)) := by
+abbrev lamCone : StrPsCocone F (LPsh F) where
+  leg := lam F
+  coh u :=
+    { atObj := fun c =>
+        { app := fun x => Quot.mk _ (Wd.gen u x)
+          nat := fun φ => Quot.sound fun H D => D.cu_nat u φ }
+      mod_nat := fun f x => ((LG F _).comp_id _).trans (LmapF_gen f u x) }
+  coh_id j c x := by
+    show _ = eqToMor (congrArg (Sigma.mk j) (F.map_id_obj j c x))
+    rw [LG_eq j (F.map_id_obj j c x)]
+    exact Quot.sound fun H D => by
+      simp only [Dat.interp]
+      rw [D.cu_id, eqMap']
+  coh_comp {j j' j''} u v c x := by
+    show (LG F c).comp (eqToMor (congrArg (Sigma.mk j'') (F.map_comp_obj u v c x))) _ = _
+    rw [LG_eq j'' (F.map_comp_obj u v c x)]
+    exact Quot.sound fun H D => by
+      simp only [Dat.interp]
+      rw [eqMap', D.cu_comp]
+
+variable {F}
+
+abbrev coneDat {G : StrPSh C} (θ : StrPsCocone F G) (c : C.Obj) : Dat F c (G.obj c) where
+  leg j := (θ.leg j).comp c
+  cu u x := ((θ.coh u).atObj c).app x
+  cu_nat u _ _ φ := ((θ.coh u).atObj c).nat φ
+  cu_id j x := θ.coh_id j c x
+  cu_comp u v x := θ.coh_comp u v c x
+
+abbrev psDat {G : PsPSh C} (θ : PsPsCocone F G) (c : C.Obj) : Dat F c (G.obj c) where
+  leg j := (θ.leg j).comp c
+  cu u x := ((θ.coh u).atObj c).app x
+  cu_nat u _ _ φ := ((θ.coh u).atObj c).nat φ
+  cu_id j x := θ.coh_id j c x
+  cu_comp u v x := θ.coh_comp u v c x
+
+theorem liftF_inner {c : C.Obj} {H : Grpd} (D : Dat F c H) {j : J.Obj}
+    {x y : ((F.obj j).obj c).Obj} (φ : ((F.obj j).obj c).Mor x y) :
+    (liftF D).map (Quot.mk _ (Wd.inner φ)) = (D.leg j).map φ := rfl
+
+theorem liftF_gen {c : C.Obj} {H : Grpd} (D : Dat F c H) {j j' : J.Obj} (u : J.Mor j j')
+    (x : ((F.obj j).obj c).Obj) :
+    (liftF D).map (Quot.mk _ (Wd.gen u x)) = D.cu u x := rfl
+
+abbrev liftStr {G : StrPSh C} (θ : StrPsCocone F G) : StrNat (LPsh F) G where
+  comp c := liftF (coneDat θ c)
+  nat_obj f a := (θ.leg a.1).nat_obj f a.2
+  nat_mor {c' c} f {a b} φ := by
+    refine natOfGen (GrpdFun.compFun (liftF (coneDat θ c)) (G.map f))
+      (GrpdFun.compFun (LmapF f) (liftF (coneDat θ c')))
+      (fun a => eqToMor ((θ.leg a.1).nat_obj f a.2)) ?_ ?_ φ
+    · intro j x y φ
+      exact (θ.leg j).nat_mor f φ
+    · intro j j' u x
+      show (G.obj c').comp ((G.map f).map (((θ.coh u).atObj c).app x)) _ =
+        (G.obj c').comp _ ((liftF (coneDat θ c')).map ((LmapF f).map (Quot.mk _ (Wd.gen u x))))
+      rw [LmapF_gen, GrpdFun.map_comp, eqMap', liftF_gen, (θ.coh u).mod_nat f x, eqT']
+
+def liftStrMod {G : StrPSh C} (θ : StrPsCocone F G) :
+    StrPsCoconeMod (restrictStr (lamCone F) (liftStr θ)) θ where
+  atLeg j :=
+    { atObj := fun c =>
+        { app := fun x => (G.obj c).id _
+          nat := fun φ => by rw [(G.obj c).comp_id, (G.obj c).id_comp]; rfl }
+      mod_nat := fun f x => by
+        rw [GrpdFun.map_id, (G.obj _).id_comp, (G.obj _).comp_id] }
+  compat u c x := by
+    rw [(G.obj c).id_comp, (G.obj c).comp_id]; rfl
+
+theorem gnat_ext {G H : Grpd} {Φ1 Φ2 : GrpdFun G H} (n1 n2 : GrpdNat Φ1 Φ2)
+    (h : ∀ x, n1.app x = n2.app x) : n1 = n2 := by
+  cases n1; cases n2
+  have : ∀ x, _ = _ := h
+  simp only at this
+  congr
+  funext x
+  exact this x
+
+theorem strMod_ext {P Q : StrPSh C} {α β : StrNat P Q} (μ ν : StrMod α β)
+    (h : ∀ c x, (μ.atObj c).app x = (ν.atObj c).app x) : μ = ν := by
+  cases μ; cases ν
+  congr
+  funext c
+  exact gnat_ext _ _ (h c)
+
+theorem psMod_ext {P Q : PsPSh C} {α β : PsNat P Q} (μ ν : PsMod α β)
+    (h : ∀ c x, (μ.atObj c).app x = (ν.atObj c).app x) : μ = ν := by
+  cases μ; cases ν
+  congr
+  funext c
+  exact gnat_ext _ _ (h c)
+
+theorem strCM_ext {G : StrPSh C} {θ η : StrPsCocone F G} (μ ν : StrPsCoconeMod θ η)
+    (h : ∀ j c x, (((μ.atLeg j).atObj c).app x) = (((ν.atLeg j).atObj c).app x)) : μ = ν := by
+  cases μ; cases ν
+  congr
+  funext j
+  exact strMod_ext _ _ (h j)
+
+theorem psCM_ext {G : PsPSh C} {θ η : PsPsCocone F G} (μ ν : PsPsCoconeMod θ η)
+    (h : ∀ j c x, (((μ.atLeg j).atObj c).app x) = (((ν.atLeg j).atObj c).app x)) : μ = ν := by
+  cases μ; cases ν
+  congr
+  funext j
+  exact psMod_ext _ _ (h j)
+
+theorem LPsh_str : IsWeakColimitStr F (LPsh F) (lamCone F) := by
   intro G
-  constructor
-  · intro θ
-    refine ⟨extendPs θ, ⟨{
-      atLeg := fun j =>
-        { atObj := fun c =>
-            { app := fun x => (G.obj c).id (((θ.leg j).comp c).obj x)
-              nat := fun φ => by
-                change (G.obj c).comp (((θ.leg j).comp c).map φ) ((G.obj c).id _) =
-                  (G.obj c).comp ((G.obj c).id _) (((θ.leg j).comp c).map φ)
-                rw [(G.obj c).comp_id, (G.obj c).id_comp] }
-          mod_coh := fun f x => by
-            change (G.obj _).comp ((G.map f).map ((G.obj _).id _)) ((θ.leg j).coh f x) =
-              (G.obj _).comp ((G.obj _).comp ((θ.leg j).coh f x) ((G.obj _).id _)) ((G.obj _).id _)
-            rw [(G.map f).map_id, (G.obj _).id_comp, (G.obj _).comp_id, (G.obj _).comp_id] }
-      compat := fun u c x => by
-        change (G.obj c).comp ((G.obj c).id _) (((θ.coh u).atObj c).app x) =
-          (G.obj c).comp ((G.obj c).comp ((G.obj c).id _) (((θ.coh u).atObj c).app x)) ((G.obj c).id _)
-        rw [(G.obj c).id_comp, (G.obj c).comp_id] }⟩⟩
-  · intro α β
-    constructor
-    · intro μ1 μ2 h
-      apply PsMod.ext
-      intro c ⟨j, x⟩
-      exact congrArg (fun ν => ((ν.atLeg j).atObj c).app x) h
-    · intro ν
-      let appFun : (c : C.Obj) → (a : BicolimObj F c) →
-          (G.obj c).Mor ((α.comp c).obj a) ((β.comp c).obj a) :=
-        fun c a => ((ν.atLeg a.1).atObj c).app a.2
-      refine ⟨{
-        atObj := fun c =>
-          { app := appFun c
-            nat := fun {a b} p => by
-              induction p using Quot.ind with | _ p' =>
-              induction p' with
-              | id a =>
-                change (G.obj c).comp ((α.comp c).map ((bicolimGrpd F c).id a)) (appFun c a) =
-                  (G.obj c).comp (appFun c a) ((β.comp c).map ((bicolimGrpd F c).id a))
-                rw [(α.comp c).map_id, (β.comp c).map_id, (G.obj c).id_comp, (G.obj c).comp_id]
-              | fib φ => exact ((ν.atLeg _).atObj c).nat φ
-              | base u x y h =>
-                rename_i j j'
-                cases h
-                have hc : (G.obj c).comp ((α.comp c).map (Quot.mk (MorRel F c) (.baseInv u x _ rfl)))
-                    (appFun c ⟨j, x⟩) =
-                  (G.obj c).comp (appFun c ⟨j', ((F.map u).comp c).obj x⟩)
-                    ((β.comp c).map (Quot.mk (MorRel F c) (.baseInv u x _ rfl))) :=
-                  (ν.compat u c x).symm
-                have hα : (α.comp c).map (Quot.mk (MorRel F c) (.baseInv u x _ rfl)) =
-                    (G.obj c).inv ((α.comp c).map (Quot.mk (MorRel F c) (.base u x _ rfl))) := by
-                  rw [← GrpdFun.map_inv]; rfl
-                have hβ : (β.comp c).map (Quot.mk (MorRel F c) (.baseInv u x _ rfl)) =
-                    (G.obj c).inv ((β.comp c).map (Quot.mk (MorRel F c) (.base u x _ rfl))) := by
-                  rw [← GrpdFun.map_inv]; rfl
-                rw [hα, hβ] at hc
-                apply Grpd.cancel_left ((G.obj c).inv ((α.comp c).map (Quot.mk _ (.base u x _ rfl))))
-                apply Grpd.cancel_right ((G.obj c).inv ((β.comp c).map (Quot.mk _ (.base u x _ rfl))))
-                rw [← (G.obj c).assoc, ← (G.obj c).assoc, (G.obj c).inv_comp, (G.obj c).id_comp,
-                    (G.obj c).assoc, (G.obj c).assoc, (G.obj c).comp_inv, (G.obj c).comp_id]
-                exact hc.symm
-              | baseInv u x y h =>
-                rename_i j j'
-                cases h
-                exact (ν.compat u c x).symm
-              | comp p1 p2 ih1 ih2 =>
-                change (G.obj c).comp
-                    ((α.comp c).map ((bicolimGrpd F c).comp (Quot.mk (MorRel F c) p1) (Quot.mk (MorRel F c) p2)))
-                    (appFun c _) =
-                  (G.obj c).comp (appFun c _)
-                    ((β.comp c).map ((bicolimGrpd F c).comp (Quot.mk (MorRel F c) p1) (Quot.mk (MorRel F c) p2)))
-                rw [(α.comp c).map_comp, (β.comp c).map_comp,
-                    (G.obj c).assoc, ih2, ← (G.obj c).assoc, ih1, (G.obj c).assoc] }
-        mod_coh := fun f a => by
-          have hm : (G.obj _).comp ((G.map f).map (appFun _ a))
-              ((G.obj _).comp (β.coh f a) ((β.comp _).map ((bicolimGrpd F _).id _))) =
-            (G.obj _).comp ((G.obj _).comp (α.coh f a) ((α.comp _).map ((bicolimGrpd F _).id _)))
-              (appFun _ _) := (ν.atLeg a.1).mod_coh f a.2
-          rw [(α.comp _).map_id, (β.comp _).map_id,
-              (G.obj _).comp_id, (G.obj _).comp_id] at hm
-          exact hm }, ?_⟩
-      apply PsPsCoconeMod.ext
+  refine ⟨fun θ => ⟨liftStr θ, ⟨liftStrMod θ⟩⟩, fun α β => ⟨?_, ?_⟩⟩
+  · intro μ ν h
+    apply strMod_ext
+    rintro c ⟨j, x⟩
+    exact congrArg (fun m : StrPsCoconeMod _ _ => ((m.atLeg j).atObj c).app x) h
+  · intro m
+    refine ⟨⟨fun c => ⟨fun a => ((m.atLeg a.1).atObj c).app a.2, ?_⟩, ?_⟩, ?_⟩
+    · intro a b φ
+      refine natOfGen (α.comp c) (β.comp c) (fun a => ((m.atLeg a.1).atObj c).app a.2) ?_ ?_ φ
+      · intro j x y φ
+        exact ((m.atLeg j).atObj c).nat φ
+      · intro j j' u x
+        exact (m.compat u c x).symm
+    · rintro c' c f ⟨j, x⟩
+      exact (m.atLeg j).mod_nat f x
+    · apply strCM_ext
       intro j c x
       rfl
 
-private def extendStr {J C : SmallCat} {F : StrDiag J C} {G : StrPSh C}
-    (θ : StrPsCocone F G) : StrNat (bicolimPSh F) G where
-  comp := (extendPs (inclCocone θ)).comp
-  nat_obj := fun f a => (θ.leg a.1).nat_obj f a.2
-  nat_mor := fun {_ _} f {_ _} p => (extendPs (inclCocone θ)).coh_nat f p
 
-private def liftStrCoconeMod {J C : SmallCat} {F : StrDiag J C} {W G : StrPSh C}
-    (κ : StrPsCocone F W) {α' β' : StrNat W G}
-    (ν' : StrPsCoconeMod (restrictStr κ α') (restrictStr κ β')) :
-    PsPsCoconeMod (restrictPs (inclCocone κ) (inclNat α'))
-      (restrictPs (inclCocone κ) (inclNat β')) where
-  atLeg := fun j =>
-    { atObj := (ν'.atLeg j).atObj
-      mod_coh := fun f x => by
-        have hm := (ν'.atLeg j).mod_nat f x
-        dsimp only [restrictPs, inclCocone, inclNat]
-        rw [eqToMor_map, eqToMor_trans, eqToMor_map, eqToMor_trans]
-        exact hm }
-  compat := ν'.compat
+theorem killId {G H : Grpd} (Φ : GrpdFun G H) {a : H.Obj} {b : G.Obj} (X : H.Mor a (Φ.obj b))
+    (h : b = b) : H.comp X (Φ.map (eqToMor h)) = X := by
+  rw [eqSelf, Φ.map_id, H.comp_id]
 
-private theorem bicolim_isWeakColimitStr {J C : SmallCat} (F : StrDiag J C) :
-    IsWeakColimitStr F (bicolimPSh F) (bicolimCocone F) := by
+abbrev liftPs {G : PsPSh C} (θ : PsPsCocone F G) : PsNat (inclObj (LPsh F)) G where
+  comp c := liftF (psDat θ c)
+  coh f a := (θ.leg a.1).coh f a.2
+  coh_nat {c' c} f {a b} φ := by
+    refine natOfGen (GrpdFun.compFun (liftF (psDat θ c)) (G.map f))
+      (GrpdFun.compFun (LmapF f) (liftF (psDat θ c')))
+      (fun a => (θ.leg a.1).coh f a.2) ?_ ?_ φ
+    · intro j x y φ
+      exact (θ.leg j).coh_nat f φ
+    · intro j j' u x
+      show (G.obj c').comp ((G.map f).map (((θ.coh u).atObj c).app x)) _ =
+        (G.obj c').comp _ ((liftF (psDat θ c')).map ((LmapF f).map (Quot.mk _ (Wd.gen u x))))
+      rw [LmapF_gen, GrpdFun.map_comp, eqMap', liftF_gen, (θ.coh u).mod_coh f x]
+      show (G.obj c').comp ((G.obj c').comp _ (((θ.leg j').comp c').map (eqToMor _))) _ = _
+      rw [eqMap', (G.obj c').assoc]
+  coh_id c a := by
+    have h := (θ.leg a.1).coh_id c a.2
+    rw [eqMap'] at h ⊢
+    exact h
+  coh_comp f g a := by
+    have h := (θ.leg a.1).coh_comp f g a.2
+    rw [eqMap'] at h ⊢
+    exact h
+
+def liftPsMod {G : PsPSh C} (θ : PsPsCocone F G) :
+    PsPsCoconeMod (restrictPs (inclCocone (lamCone F)) (liftPs θ)) θ where
+  atLeg j :=
+    { atObj := fun c =>
+        { app := fun x => (G.obj c).id _
+          nat := fun φ => ((G.obj c).comp_id _).trans ((G.obj c).id_comp _).symm }
+      mod_coh := fun f x =>
+        ((congrArg (fun z => (G.obj _).comp z _) (GrpdFun.map_id _ _)).trans
+          ((G.obj _).id_comp _)).trans ((killId _ _ rfl).symm.trans ((G.obj _).comp_id _).symm) }
+  compat u c x := ((G.obj c).id_comp _).trans ((G.obj c).comp_id _).symm
+
+theorem LPsh_ps : IsWeakColimitPs F (inclObj (LPsh F)) (inclCocone (lamCone F)) := by
   intro G
-  constructor
-  · intro θ
-    refine ⟨extendStr θ, ⟨{
-      atLeg := fun j =>
-        { atObj := fun c =>
-            { app := fun x => (G.obj c).id (((θ.leg j).comp c).obj x)
-              nat := fun φ => by
-                change (G.obj c).comp (((θ.leg j).comp c).map φ) ((G.obj c).id _) =
-                  (G.obj c).comp ((G.obj c).id _) (((θ.leg j).comp c).map φ)
-                rw [(G.obj c).comp_id, (G.obj c).id_comp] }
-          mod_nat := fun f x => by
-            change (G.obj _).comp ((G.map f).map ((G.obj _).id _)) (eqToMor _) =
-              (G.obj _).comp (eqToMor _) ((G.obj _).id _)
-            rw [(G.map f).map_id, (G.obj _).id_comp, (G.obj _).comp_id] }
-      compat := fun u c x => by
-        change (G.obj c).comp ((G.obj c).id _) (((θ.coh u).atObj c).app x) =
-          (G.obj c).comp ((G.obj c).comp ((G.obj c).id _) (((θ.coh u).atObj c).app x)) ((G.obj c).id _)
-        rw [(G.obj c).id_comp, (G.obj c).comp_id] }⟩⟩
-  · intro α β
-    have hps := (bicolim_isWeakColimitPs F (inclObj G)).2 (inclNat α) (inclNat β)
-    constructor
-    · intro μ1 μ2 h
-      apply StrMod.ext
-      intro c ⟨j, x⟩
-      exact congrArg (fun ν => ((ν.atLeg j).atObj c).app x) h
-    · intro ν
-      let νps := liftStrCoconeMod (bicolimCocone F) ν
-      rcases hps.2 νps with ⟨μps, hμps⟩
-      refine ⟨⟨μps.atObj, μps.mod_coh⟩, ?_⟩
-      apply StrPsCoconeMod.ext
+  refine ⟨fun θ => ⟨liftPs θ, ⟨liftPsMod θ⟩⟩, fun α β => ⟨?_, ?_⟩⟩
+  · intro μ ν h
+    apply psMod_ext
+    rintro c ⟨j, x⟩
+    exact congrArg (fun m : PsPsCoconeMod _ _ => ((m.atLeg j).atObj c).app x) h
+  · intro m
+    refine ⟨⟨fun c => ⟨fun a => ((m.atLeg a.1).atObj c).app a.2, ?_⟩, ?_⟩, ?_⟩
+    · intro a b φ
+      refine natOfGen (α.comp c) (β.comp c) (fun a => ((m.atLeg a.1).atObj c).app a.2) ?_ ?_ φ
+      · intro j x y φ
+        exact ((m.atLeg j).atObj c).nat φ
+      · intro j j' u x
+        exact (m.compat u c x).symm
+    · rintro c' c f ⟨j, x⟩
+      have h := (m.atLeg j).mod_coh f x
+      refine Eq.trans ?_ (h.trans ?_)
+      · exact congrArg ((G.obj c').comp _) (killId _ _ rfl).symm
+      · exact congrArg (fun z => (G.obj c').comp z _) (killId _ _ rfl)
+    · apply psCM_ext
       intro j c x
-      have h := congrArg (fun k => ((k.atLeg j).atObj c).app x) hμps
-      dsimp only [restrictPsMod, νps, liftStrCoconeMod] at h
-      exact h
+      rfl
 
-/-! ### Part 5: Preservation of ALL Weak Colimits by the Inclusion -/
 
-private abbrev idStrNat {C : SmallCat} (P : StrPSh C) : StrNat P P where
-  comp := fun c => GrpdFun.idFun (P.obj c)
-  nat_obj := fun _ _ => rfl
-  nat_mor := fun {_ _} _ {_ _} φ => by
-    change (P.obj _).comp ((P.map _).map φ) ((P.obj _).id _) =
-      (P.obj _).comp ((P.obj _).id _) ((P.map _).map φ)
-    rw [(P.obj _).comp_id, (P.obj _).id_comp]
+def unitG : Grpd where
+  Obj := Unit
+  Mor _ _ := Unit
+  id _ := ()
+  comp _ _ := ()
+  id_comp _ := rfl
+  comp_id _ := rfl
+  assoc _ _ _ := rfl
+  inv _ := ()
+  comp_inv _ := rfl
+  inv_comp _ := rfl
 
-private abbrev idPsNat {C : SmallCat} (P : PsPSh C) : PsNat P P where
-  comp := fun c => GrpdFun.idFun (P.obj c)
-  coh := fun _ x => (P.obj _).id ((P.map _).obj x)
-  coh_nat := fun {_ _} _ {_ _} φ => by
-    change (P.obj _).comp ((P.map _).map φ) ((P.obj _).id _) =
-      (P.obj _).comp ((P.obj _).id _) ((P.map _).map φ)
-    rw [(P.obj _).comp_id, (P.obj _).id_comp]
-  coh_id := fun c x => (P.obj c).id_comp _
-  coh_comp := fun f g x => by
-    rw [(P.obj _).id_comp, (P.map f).map_id, (P.obj _).id_comp, (P.obj _).comp_id]
+def constU : StrPSh walkArrow where
+  obj _ := unitG
+  map _ := GrpdFun.idFun unitG
+  map_id_obj _ _ := rfl
+  map_id_mor _ _ _ _ := rfl
+  map_comp_obj _ _ _ := rfl
+  map_comp_mor _ _ _ _ _ := rfl
 
-private def compPsMod {C : SmallCat} {P Q : PsPSh C} {α β γ : PsNat P Q}
-    (μ : PsMod α β) (ν : PsMod β γ) : PsMod α γ where
-  atObj := fun c =>
-    { app := fun x => (Q.obj c).comp ((μ.atObj c).app x) ((ν.atObj c).app x)
-      nat := fun φ => by
-        rw [← (Q.obj c).assoc, (μ.atObj c).nat φ, (Q.obj c).assoc,
-            (ν.atObj c).nat φ, ← (Q.obj c).assoc] }
-  mod_coh := fun f x => by
-    rw [(Q.map f).map_comp, (Q.obj _).assoc, ν.mod_coh f x,
-        ← (Q.obj _).assoc, μ.mod_coh f x, (Q.obj _).assoc]
+def idNatU : StrNat constU constU where
+  comp _ := GrpdFun.idFun unitG
+  nat_obj _ _ := rfl
+  nat_mor _ _ _ _ := rfl
 
-private def invPsMod {C : SmallCat} {P Q : PsPSh C} {α β : PsNat P Q}
-    (μ : PsMod α β) : PsMod β α where
-  atObj := fun c =>
-    { app := fun x => (Q.obj c).inv ((μ.atObj c).app x)
-      nat := fun φ => by
-        apply Grpd.cancel_left ((μ.atObj c).app _)
-        apply Grpd.cancel_right ((μ.atObj c).app _)
-        rw [← (Q.obj c).assoc, ← (Q.obj c).assoc, (Q.obj c).comp_inv, (Q.obj c).id_comp,
-            (Q.obj c).assoc, (Q.obj c).assoc, (Q.obj c).inv_comp, (Q.obj c).comp_id]
-        exact ((μ.atObj c).nat φ).symm }
-  mod_coh := fun f x => by
-    rw [GrpdFun.map_inv]
-    apply Grpd.cancel_left ((Q.map f).map ((μ.atObj _).app x))
-    apply Grpd.cancel_right ((μ.atObj _).app ((P.map f).obj x))
-    rw [← (Q.obj _).assoc, ← (Q.obj _).assoc, (Q.obj _).comp_inv, (Q.obj _).id_comp,
-        (Q.obj _).assoc, (Q.obj _).assoc, (Q.obj _).inv_comp, (Q.obj _).comp_id]
-    exact (μ.mod_coh f x).symm
+def F6 : StrDiag walkArrow walkArrow where
+  obj _ := constU
+  map _ := idNatU
+  map_id_obj _ _ _ := rfl
+  map_id_mor _ _ _ _ _ := rfl
+  map_comp_obj _ _ _ _ := rfl
+  map_comp_mor _ _ _ _ _ _ := rfl
 
-private def whiskerLeftPsMod {C : SmallCat} {P Q R : PsPSh C}
-    (α : PsNat P Q) {β γ : PsNat Q R} (μ : PsMod β γ) :
-    PsMod (PsNat.compNat α β) (PsNat.compNat α γ) where
-  atObj := fun c =>
-    { app := fun x => (μ.atObj c).app ((α.comp c).obj x)
-      nat := fun φ => (μ.atObj c).nat ((α.comp c).map φ) }
-  mod_coh := fun f x => by
-    dsimp only
-    rw [← (R.obj _).assoc, μ.mod_coh f ((α.comp _).obj x),
-        (R.obj _).assoc, ← (μ.atObj _).nat (α.coh f x), ← (R.obj _).assoc]
-
-private def whiskerRightPsMod {C : SmallCat} {P Q R : PsPSh C}
-    {α β : PsNat P Q} (μ : PsMod α β) (γ : PsNat Q R) :
-    PsMod (PsNat.compNat α γ) (PsNat.compNat β γ) where
-  atObj := fun c =>
-    { app := fun x => (γ.comp c).map ((μ.atObj c).app x)
-      nat := fun φ => by
-        dsimp only
-        rw [← (γ.comp c).map_comp, ← (γ.comp c).map_comp, (μ.atObj c).nat φ] }
-  mod_coh := fun f x => by
-    dsimp only
-    rw [← (R.obj _).assoc, γ.coh_nat f ((μ.atObj _).app x),
-        (R.obj _).assoc, ← (γ.comp _).map_comp, μ.mod_coh f x,
-        (γ.comp _).map_comp, ← (R.obj _).assoc]
-
-private def assocPsMod {C : SmallCat} {P Q R S : PsPSh C}
-    (α : PsNat P Q) (β : PsNat Q R) (γ : PsNat R S) :
-    PsMod (PsNat.compNat (PsNat.compNat α β) γ) (PsNat.compNat α (PsNat.compNat β γ)) where
-  atObj := fun c =>
-    { app := fun x => (S.obj c).id ((γ.comp c).obj ((β.comp c).obj ((α.comp c).obj x)))
-      nat := fun φ => by dsimp only; rw [(S.obj c).comp_id, (S.obj c).id_comp] }
-  mod_coh := fun f x => by
-    dsimp only
-    rw [(S.map f).map_id, (S.obj _).id_comp, (S.obj _).comp_id,
-        (γ.comp _).map_comp, (S.obj _).assoc]
-
-private def idLeftPsMod {C : SmallCat} {P Q : PsPSh C} (α : PsNat P Q) :
-    PsMod (PsNat.compNat (idPsNat P) α) α where
-  atObj := fun c =>
-    { app := fun x => (Q.obj c).id ((α.comp c).obj x)
-      nat := fun φ => by dsimp only; rw [(Q.obj c).comp_id, (Q.obj c).id_comp] }
-  mod_coh := fun f x => by
-    dsimp only [idPsNat]
-    rw [(Q.map f).map_id, (Q.obj _).id_comp, (α.comp _).map_id,
-        (Q.obj _).comp_id, (Q.obj _).comp_id]
-
-private def compPsCoconeMod {J C : SmallCat} {F : StrDiag J C} {G : PsPSh C}
-    {θ1 θ2 θ3 : PsPsCocone F G}
-    (μ : PsPsCoconeMod θ1 θ2) (ν : PsPsCoconeMod θ2 θ3) : PsPsCoconeMod θ1 θ3 where
-  atLeg := fun j => compPsMod (μ.atLeg j) (ν.atLeg j)
-  compat := fun u c x => by
-    dsimp only [compPsMod]
-    rw [(G.obj c).assoc, ν.compat u c x, ← (G.obj c).assoc, μ.compat u c x, (G.obj c).assoc]
-
-private def invPsCoconeMod {J C : SmallCat} {F : StrDiag J C} {G : PsPSh C}
-    {θ1 θ2 : PsPsCocone F G} (μ : PsPsCoconeMod θ1 θ2) : PsPsCoconeMod θ2 θ1 where
-  atLeg := fun j => invPsMod (μ.atLeg j)
-  compat := fun u c x => by
-    dsimp only [invPsMod]
-    apply Grpd.cancel_left (((μ.atLeg _).atObj c).app _)
-    apply Grpd.cancel_right (((μ.atLeg _).atObj c).app x)
-    rw [← (G.obj c).assoc, ← (G.obj c).assoc, (G.obj c).comp_inv, (G.obj c).id_comp,
-        (G.obj c).assoc, (G.obj c).assoc, (G.obj c).inv_comp, (G.obj c).comp_id]
-    exact (μ.compat u c x).symm
-
-private def whiskerRightPsCoconeMod {J C : SmallCat} {F : StrDiag J C} {W G : PsPSh C}
-    {θ1 θ2 : PsPsCocone F W} (μ : PsPsCoconeMod θ1 θ2) (α : PsNat W G) :
-    PsPsCoconeMod (restrictPs θ1 α) (restrictPs θ2 α) where
-  atLeg := fun j => whiskerRightPsMod (μ.atLeg j) α
-  compat := fun u c x => by
-    dsimp only [whiskerRightPsMod]
-    rw [← (α.comp c).map_comp, ← (α.comp c).map_comp, μ.compat u c x]
-
-private def compStrCoconeMod {J C : SmallCat} {F : StrDiag J C} {G : StrPSh C}
-    {θ1 θ2 θ3 : StrPsCocone F G}
-    (μ : StrPsCoconeMod θ1 θ2) (ν : StrPsCoconeMod θ2 θ3) : StrPsCoconeMod θ1 θ3 where
-  atLeg := fun j =>
-    { atObj := fun c =>
-        { app := fun x => (G.obj c).comp (((μ.atLeg j).atObj c).app x) (((ν.atLeg j).atObj c).app x)
-          nat := fun φ => by
-            rw [← (G.obj c).assoc, ((μ.atLeg j).atObj c).nat φ, (G.obj c).assoc,
-                ((ν.atLeg j).atObj c).nat φ, ← (G.obj c).assoc] }
-      mod_nat := fun f x => by
-        rw [(G.map f).map_comp, (G.obj _).assoc, (ν.atLeg j).mod_nat f x,
-            ← (G.obj _).assoc, (μ.atLeg j).mod_nat f x, (G.obj _).assoc] }
-  compat := fun u c x => by
-    dsimp only
-    rw [(G.obj c).assoc, ν.compat u c x, ← (G.obj c).assoc, μ.compat u c x, (G.obj c).assoc]
-
-private def whiskerRightStrCoconeMod {J C : SmallCat} {F : StrDiag J C} {W G : StrPSh C}
-    {θ1 θ2 : StrPsCocone F W} (μ : StrPsCoconeMod θ1 θ2) (α : StrNat W G) :
-    StrPsCoconeMod (restrictStr θ1 α) (restrictStr θ2 α) where
-  atLeg := fun j =>
-    { atObj := fun c =>
-        { app := fun x => (α.comp c).map (((μ.atLeg j).atObj c).app x)
-          nat := fun φ => by
-            dsimp only
-            rw [← (α.comp c).map_comp, ← (α.comp c).map_comp, ((μ.atLeg j).atObj c).nat φ] }
-      mod_nat := fun f x => by
-        dsimp only
-        rw [← eqToMor_trans (α.nat_obj f _) (congrArg (α.comp _).obj ((θ2.leg j).nat_obj f x)),
-            ← eqToMor_map (α.comp _) ((θ2.leg j).nat_obj f x), ← (G.obj _).assoc,
-            α.nat_mor f (((μ.atLeg j).atObj _).app x), (G.obj _).assoc,
-            ← (α.comp _).map_comp, (μ.atLeg j).mod_nat f x, (α.comp _).map_comp,
-            ← (G.obj _).assoc, eqToMor_map (α.comp _) ((θ1.leg j).nat_obj f x), eqToMor_trans] }
-  compat := fun u c x => by
-    dsimp only
-    rw [← (α.comp c).map_comp, ← (α.comp c).map_comp, μ.compat u c x]
-
-private def inclCoconeMod {J C : SmallCat} {F : StrDiag J C} {W : StrPSh C}
-    {θ1 θ2 : StrPsCocone F W} (μ : StrPsCoconeMod θ1 θ2) :
-    PsPsCoconeMod (inclCocone θ1) (inclCocone θ2) where
-  atLeg := fun j => inclMod (μ.atLeg j)
-  compat := μ.compat
-
-private def assocRestrictPsMod {J C : SmallCat} {F : StrDiag J C} {W L G : PsPSh C}
-    (κ : PsPsCocone F W) (f : PsNat W L) (α : PsNat L G) :
-    PsPsCoconeMod (restrictPs (restrictPs κ f) α) (restrictPs κ (PsNat.compNat f α)) where
-  atLeg := fun j =>
-    { atObj := fun c =>
-        { app := fun x => (G.obj c).id ((α.comp c).obj ((f.comp c).obj (((κ.leg j).comp c).obj x)))
-          nat := fun φ => by
-            dsimp only
-            rw [(G.obj c).comp_id, (G.obj c).id_comp] }
-      mod_coh := fun m x => by
-        dsimp only
-        rw [(G.map m).map_id, (G.obj _).id_comp, (G.obj _).comp_id,
-            (α.comp _).map_comp, (G.obj _).assoc] }
-  compat := fun u c x => by
-    dsimp only
-    rw [(G.obj c).id_comp, (G.obj c).comp_id]
-
-private def idRestrictStrMod {J C : SmallCat} {F : StrDiag J C} {W : StrPSh C}
-    (κ : StrPsCocone F W) :
-    StrPsCoconeMod (restrictStr κ (idStrNat W)) κ where
-  atLeg := fun j =>
-    { atObj := fun c =>
-        { app := fun x => (W.obj c).id (((κ.leg j).comp c).obj x)
-          nat := fun φ => by
-            dsimp only
-            rw [(W.obj c).comp_id, (W.obj c).id_comp] }
-      mod_nat := fun f x => by
-        dsimp only [idStrNat]
-        rw [(W.map f).map_id, (W.obj _).id_comp, (W.obj _).comp_id] }
-  compat := fun u c x => by
-    dsimp only [idStrNat]
-    rw [(W.obj c).id_comp, (W.obj c).comp_id]
-
-private theorem incl_preserves_weakColimit {J C : SmallCat} (F : StrDiag J C)
-    (W : StrPSh C) (κ : StrPsCocone F W) (hW : IsWeakColimitStr F W κ) :
-    IsWeakColimitPs F (inclObj W) (inclCocone κ) := by
-  let L := bicolimPSh F
-  let κL := bicolimCocone F
-  have hLstr := bicolim_isWeakColimitStr F
-  have hLps := bicolim_isWeakColimitPs F
-  -- Step 1: Build strict equivalence f : W -> L, g : L -> W
-  rcases (hW L).1 κL with ⟨f, ⟨ef⟩⟩
-  rcases (hLstr W).1 κ with ⟨g, ⟨eg⟩⟩
-  -- Build cocone modifications restrictStr κ (f ; g) -> κ and restrictStr κL (g ; f) -> κL
-  let hfg_coc : StrPsCoconeMod (restrictStr κ (StrNat.compNat f g)) (restrictStr κ (idStrNat W)) := by
-    have h1 : StrPsCoconeMod (restrictStr κ (StrNat.compNat f g)) (restrictStr (restrictStr κ f) g) :=
-      { atLeg := fun j =>
-          { atObj := fun c =>
-              { app := fun x => (W.obj c).id ((g.comp c).obj ((f.comp c).obj (((κ.leg j).comp c).obj x)))
-                nat := fun φ => by dsimp only; rw [(W.obj c).comp_id, (W.obj c).id_comp] }
-            mod_nat := fun m x => by
-              dsimp only; rw [(W.map m).map_id, (W.obj _).id_comp, (W.obj _).comp_id] }
-        compat := fun u c x => by dsimp only; rw [(W.obj c).id_comp, (W.obj c).comp_id] }
-    have h2 := whiskerRightStrCoconeMod ef g
-    have h3 : StrPsCoconeMod κ (restrictStr κ (idStrNat W)) :=
-      { atLeg := fun j =>
-          { atObj := fun c =>
-              { app := fun x => (W.obj c).id (((κ.leg j).comp c).obj x)
-                nat := fun φ => by dsimp only; rw [(W.obj c).comp_id, (W.obj c).id_comp] }
-            mod_nat := fun m x => by
-              dsimp only [idStrNat]; rw [(W.map m).map_id, (W.obj _).id_comp, (W.obj _).comp_id] }
-        compat := fun u c x => by dsimp only [idStrNat]; rw [(W.obj c).id_comp, (W.obj c).comp_id] }
-    exact compStrCoconeMod (compStrCoconeMod (compStrCoconeMod h1 h2) eg) h3
-  rcases ((hW W).2 (StrNat.compNat f g) (idStrNat W)).2 hfg_coc with ⟨η, hη⟩
-  -- Step 2: Lift equivalence to PsPSh C
-  let fps : PsNat (inclObj W) (inclObj L) := inclNat f
-  let gps : PsNat (inclObj L) (inclObj W) := inclNat g
-  let ef_ps : PsPsCoconeMod (restrictPs (inclCocone κ) fps) (inclCocone κL) :=
-    { atLeg := fun j =>
-        { atObj := (ef.atLeg j).atObj
-          mod_coh := fun m x => by
-            have hm := (ef.atLeg j).mod_nat m x
-            dsimp only [restrictPs, inclCocone]
-            rw [eqToMor_map, eqToMor_trans]
-            exact hm }
-      compat := ef.compat }
-  let eg_ps : PsPsCoconeMod (restrictPs (inclCocone κL) gps) (inclCocone κ) :=
-    { atLeg := fun j =>
-        { atObj := (eg.atLeg j).atObj
-          mod_coh := fun m x => by
-            have hm := (eg.atLeg j).mod_nat m x
-            dsimp only [restrictPs, inclCocone]
-            rw [eqToMor_map, eqToMor_trans]
-            exact hm }
-      compat := eg.compat }
-  let ηps : PsMod (PsNat.compNat fps gps) (idPsNat (inclObj W)) :=
-    { atObj := η.atObj
-      mod_coh := fun m x => by
-        have hm := η.mod_nat m x
-        dsimp only [idPsNat, fps, gps]
-        rw [eqToMor_map, eqToMor_trans]
-        exact hm }
-  -- Step 3: Prove IsWeakColimitPs F (inclObj W) (inclCocone κ)
-  intro G
-  constructor
-  · -- Essential surjectivity on 1-cells
-    intro θ
-    rcases (hLps G).1 θ with ⟨β, ⟨eβ⟩⟩
-    refine ⟨PsNat.compNat fps β, ⟨?_⟩⟩
-    have h1 := invPsCoconeMod (assocRestrictPsMod (inclCocone κ) fps β)
-    have h2 := whiskerRightPsCoconeMod ef_ps β
-    exact compPsCoconeMod (compPsCoconeMod h1 h2) eβ
-  · -- Full faithfulness on 2-cells
-    intro α1 α2
-    have hbij := (hLps G).2 (PsNat.compNat gps α1) (PsNat.compNat gps α2)
-    -- Helper: given μ : PsMod α1 α2, restrictPsMod (inclCocone κ) μ determines
-    -- restrictPsMod (inclCocone κL) (whiskerLeftPsMod gps μ)
-    let toL : PsPsCoconeMod (restrictPs (inclCocone κ) α1) (restrictPs (inclCocone κ) α2) →
-        PsPsCoconeMod (restrictPs (inclCocone κL) (PsNat.compNat gps α1))
-          (restrictPs (inclCocone κL) (PsNat.compNat gps α2)) := fun ν =>
-      compPsCoconeMod
-        (compPsCoconeMod
-          (invPsCoconeMod (assocRestrictPsMod (inclCocone κL) gps α1))
-          (whiskerRightPsCoconeMod eg_ps α1))
-        (compPsCoconeMod ν
-          (compPsCoconeMod
-            (invPsCoconeMod (whiskerRightPsCoconeMod eg_ps α2))
-            (assocRestrictPsMod (inclCocone κL) gps α2)))
-    have hcomm : ∀ (μ : PsMod α1 α2),
-        toL (restrictPsMod (inclCocone κ) μ) =
-        restrictPsMod (inclCocone κL) (whiskerLeftPsMod gps μ) := by
-      intro μ
-      apply PsPsCoconeMod.ext
-      intro j c x
-      dsimp only [toL, compPsCoconeMod, invPsCoconeMod, whiskerRightPsCoconeMod,
-        assocRestrictPsMod, restrictPsMod, whiskerLeftPsMod, compPsMod, invPsMod,
-        whiskerRightPsMod]
-      rw [Grpd.inv_id, (G.obj c).id_comp, (G.obj c).comp_id,
-          ← (G.obj c).assoc, (μ.atObj c).nat (((eg_ps.atLeg j).atObj c).app x),
-          (G.obj c).assoc, (G.obj c).comp_inv, (G.obj c).comp_id]
-    constructor
-    · -- Injectivity on 2-cells
-      intro μ1 μ2 h
-      have hL_eq : restrictPsMod (inclCocone κL) (whiskerLeftPsMod gps μ1) =
-          restrictPsMod (inclCocone κL) (whiskerLeftPsMod gps μ2) := by
-        rw [← hcomm μ1, ← hcomm μ2, h]
-      have hw : whiskerLeftPsMod gps μ1 = whiskerLeftPsMod gps μ2 := hbij.1 hL_eq
-      apply PsMod.ext
-      intro c x
-      -- Pull back along ηps : fps ; gps ≅ id_W
-      have h1 := congrArg (fun ν => (ν.atObj c).app ((f.comp c).obj x)) hw
-      dsimp only [whiskerLeftPsMod, gps] at h1
-      have hnat1 := (μ1.atObj c).nat ((η.atObj c).app x)
-      have hnat2 := (μ2.atObj c).nat ((η.atObj c).app x)
-      rw [h1] at hnat1
-      exact Grpd.cancel_left ((α1.comp c).map ((η.atObj c).app x)) (hnat1.trans hnat2.symm)
-    · -- Surjectivity on 2-cells
-      intro ν
-      rcases hbij.2 (toL ν) with ⟨μL, hμL⟩
-      -- Construct μ : PsMod α1 α2 purely by composing PsMod combinators!
-      let step1 : PsMod α1 (PsNat.compNat fps (PsNat.compNat gps α1)) :=
-        compPsMod (compPsMod (invPsMod (idLeftPsMod α1)) (invPsMod (whiskerRightPsMod ηps α1)))
-          (assocPsMod fps gps α1)
-      let step2 : PsMod (PsNat.compNat fps (PsNat.compNat gps α1))
-          (PsNat.compNat fps (PsNat.compNat gps α2)) :=
-        whiskerLeftPsMod fps μL
-      let step3 : PsMod (PsNat.compNat fps (PsNat.compNat gps α2)) α2 :=
-        compPsMod (compPsMod (invPsMod (assocPsMod fps gps α2)) (whiskerRightPsMod ηps α2))
-          (idLeftPsMod α2)
-      let μ : PsMod α1 α2 := compPsMod (compPsMod step1 step2) step3
-      refine ⟨μ, ?_⟩
-      apply PsPsCoconeMod.ext
-      intro j c x
-      have hηx := congrArg (fun k => ((k.atLeg j).atObj c).app x) hη
-      dsimp only [restrictStrMod, hfg_coc, compStrCoconeMod, whiskerRightStrCoconeMod] at hηx
-      rw [(W.obj c).id_comp, (W.obj c).comp_id] at hηx
-      have hμLx := congrArg (fun k => ((k.atLeg j).atObj c).app x) hμL
-      dsimp only [restrictPsMod, toL, compPsCoconeMod, invPsCoconeMod, whiskerRightPsCoconeMod,
-        assocRestrictPsMod, compPsMod, invPsMod, whiskerRightPsMod] at hμLx
-      rw [Grpd.inv_id, (G.obj c).id_comp, (G.obj c).comp_id] at hμLx
-      have hμnat := (μL.atObj c).nat (((ef.atLeg j).atObj c).app x)
-      dsimp only [restrictPsMod, μ, step1, step2, step3, compPsMod, invPsMod,
-        idLeftPsMod, whiskerRightPsMod, assocPsMod, whiskerLeftPsMod, ηps, fps, gps,
-        inclNat]
-      dsimp only [restrictPsMod, inclNat, eg_ps] at hμLx
-      dsimp only [fps, gps, inclNat, κL] at hμnat
-      simp only [Grpd.inv_id, (G.obj c).id_comp, (G.obj c).comp_id]
-      let N : (G.obj c).Mor ((α1.comp c).obj (((κ.leg j).comp c).obj x))
-          ((α2.comp c).obj (((κ.leg j).comp c).obj x)) := ((ν.atLeg j).atObj c).app x
-      change (μL.atObj c).app ((((bicolimCocone F).leg j).comp c).obj x) =
-        (G.obj c).comp ((α1.comp c).map (((eg.atLeg j).atObj c).app x))
-          ((G.obj c).comp N
-            ((G.obj c).inv ((α2.comp c).map (((eg.atLeg j).atObj c).app x)))) at hμLx
-      change (G.obj c).comp
-          ((G.obj c).comp ((G.obj c).inv ((α1.comp c).map ((η.atObj c).app (((κ.leg j).comp c).obj x))))
-            ((μL.atObj c).app ((f.comp c).obj (((κ.leg j).comp c).obj x))))
-          ((α2.comp c).map ((η.atObj c).app (((κ.leg j).comp c).obj x))) = N
-      rw [hηx, (α1.comp c).map_comp, (α2.comp c).map_comp, Grpd.inv_comp_eq]
-      rw [(G.obj c).assoc, ← (G.obj c).assoc ((μL.atObj c).app _), ← hμnat,
-          (G.obj c).assoc ((G.obj c).inv ((α1.comp c).map (((eg.atLeg j).atObj c).app x))),
-          ← (G.obj c).assoc ((G.obj c).inv ((α1.comp c).map ((g.comp c).map (((ef.atLeg j).atObj c).app x)))),
-          ← (G.obj c).assoc ((G.obj c).inv ((α1.comp c).map ((g.comp c).map (((ef.atLeg j).atObj c).app x)))),
-          (G.obj c).inv_comp, (G.obj c).id_comp,
-          hμLx, (G.obj c).assoc, (G.obj c).assoc, (G.obj c).inv_comp, (G.obj c).comp_id,
-          ← (G.obj c).assoc, (G.obj c).inv_comp, (G.obj c).id_comp]
-
-/-! ### Part 6: Non-Degenerate Witness on walkArrow -/
-
-private def constDiagBZ2 : StrDiag walkArrow walkArrow where
-  obj := fun _ => constBZ2
-  map := fun _ => idStrNat constBZ2
-  map_id_obj := fun _ _ _ => rfl
-  map_id_mor := fun _ _ {_ _} φ => by cases φ <;> rfl
-  map_comp_obj := fun _ _ _ _ => rfl
-  map_comp_mor := fun {_ _ _} _ _ _ {_ _} φ => by cases φ <;> rfl
-
-private theorem nondeg_witness :
-    ∃ (F : StrDiag walkArrow walkArrow) (L : StrPSh walkArrow)
+theorem cl6 : ∃ (F : StrDiag walkArrow walkArrow) (L : StrPSh walkArrow)
       (κ : StrPsCocone F L) (x y : (L.obj false).Obj),
       IsWeakColimitStr F L κ ∧ IsWeakColimitPs F (inclObj L) (inclCocone κ) ∧
       x ≠ y ∧ Nonempty ((L.obj false).Mor x y) := by
-  refine ⟨constDiagBZ2, bicolimPSh constDiagBZ2, bicolimCocone constDiagBZ2,
-    ⟨false, ()⟩, ⟨true, ()⟩,
-    bicolim_isWeakColimitStr constDiagBZ2, bicolim_isWeakColimitPs constDiagBZ2, ?_, ?_⟩
+  refine ⟨F6, LPsh F6, lamCone F6, (⟨true, ()⟩ : O0 F6 false), (⟨false, ()⟩ : O0 F6 false),
+    LPsh_str, LPsh_ps, ?_, ?_⟩
   · intro h
-    have h1 := congrArg Sigma.fst h
-    exact Bool.noConfusion h1
-  · exact ⟨Quot.mk (MorRel constDiagBZ2 false) (RawMor.base (F := constDiagBZ2) (c := false) (⟨Or.inr ⟨rfl, rfl⟩⟩ : walkArrow.Mor false true) () () rfl)⟩
+    have := congrArg Sigma.fst h
+    exact Bool.noConfusion this
+  · exact ⟨Quot.mk _ (Wd.gen (F := F6) (c := false) (j := false) (j' := true) ⟨Or.inr ⟨rfl, rfl⟩⟩ ())⟩
 
-end OMA.P_mo_42030
+theorem cl4 (J C : SmallCat) (F : StrDiag J C) :
+    ∃ (L : StrPSh C) (κ : StrPsCocone F L),
+      IsWeakColimitStr F L κ ∧ IsWeakColimitPs F (inclObj L) (inclCocone κ) :=
+  ⟨LPsh F, lamCone F, LPsh_str, LPsh_ps⟩
 
-open OMA.S_mo_42030 in
+
+theorem g_solve {G : Grpd} {a b c d : G.Obj} {f : G.Mor a b} {t : G.Mor b d} {s : G.Mor a c}
+    {g : G.Mor c d} (h : G.comp f t = G.comp s g) : t = G.comp (G.inv f) (G.comp s g) := by
+  rw [← h, ← G.assoc, G.inv_comp, G.id_comp]
+
+theorem g_conj {G : Grpd} {w w' v v' : G.Obj}
+    {P : G.Mor w w'} {P0 : G.Mor v v'} {E : G.Mor v w} {E' : G.Mor v' w'}
+    {u u' z z' : G.Obj} {Q : G.Mor u u'} {Q0 : G.Mor z z'} {Fm : G.Mor z u} {Fm' : G.Mor z' u'}
+    {N : G.Mor v z} {N' : G.Mor v' z'}
+    (h1 : G.comp P0 E' = G.comp E P) (h2 : G.comp Q0 Fm' = G.comp Fm Q)
+    (h3 : G.comp P0 N' = G.comp N Q0) :
+    G.comp P (G.comp (G.inv E') (G.comp N' Fm')) = G.comp (G.comp (G.inv E) (G.comp N Fm)) Q := by
+  have hP : P = G.comp (G.inv E) (G.comp P0 E') := g_solve h1.symm
+  rw [hP, G.assoc, G.assoc, ← G.assoc E' (G.inv E'), G.comp_inv, G.id_comp, ← G.assoc P0, h3,
+    G.assoc, h2, G.assoc, G.assoc]
+
+abbrev idN (P : StrPSh C) : StrNat P P where
+  comp _ := GrpdFun.idFun _
+  nat_obj _ _ := rfl
+  nat_mor {_ _} _ {_ _} _ := ((P.obj _).comp_id _).trans ((P.obj _).id_comp _).symm
+
+theorem g_rassoc {G : Grpd} {a b c d e : G.Obj} {f : G.Mor a b} {g : G.Mor b c} {f' : G.Mor a d}
+    {g' : G.Mor d c} (h : G.comp f g = G.comp f' g') (k : G.Mor c e) :
+    G.comp f (G.comp g k) = G.comp f' (G.comp g' k) := by
+  rw [← G.assoc, h, G.assoc]
+
+theorem g_big {H : Grpd} {x1 x2 y1 y2 z1 z2 u1 u2 t1 t2 s1 s2 : H.Obj}
+    {E1 : H.Mor x1 x2} {Ac : H.Mor x2 y2} {Ab : H.Mor x1 y1} {Aw1 : H.Mor y1 t1}
+    {Aw2 : H.Mor t1 s1} {E2 : H.Mor s1 y2}
+    {Fb1 : H.Mor z1 z2} {Bc : H.Mor z2 u2} {Bb : H.Mor z1 u1} {Bw1 : H.Mor u1 t2}
+    {Bw2 : H.Mor t2 s2} {F2 : H.Mor s2 u2}
+    {N : H.Mor x1 z1} {Nq : H.Mor t1 t2} {Np : H.Mor s1 s2}
+    (H1 : H.comp E1 Ac = H.comp Ab (H.comp (H.comp Aw1 Aw2) E2))
+    (H2 : H.comp Fb1 Bc = H.comp Bb (H.comp (H.comp Bw1 Bw2) F2))
+    (H4 : H.comp N (H.comp Bb Bw1) = H.comp (H.comp Ab Aw1) Nq)
+    (H5 : H.comp Aw2 Np = H.comp Nq Bw2) :
+    H.comp (H.comp (H.inv E1) (H.comp N Fb1)) Bc =
+      H.comp Ac (H.comp (H.inv E2) (H.comp Np F2)) := by
+  rw [g_solve H1]
+  simp only [H.assoc] at H2 H4 ⊢
+  rw [H2, ← H.assoc E2 (H.inv E2), H.comp_inv, H.id_comp, g_rassoc H5]
+  rw [← H.assoc Bb Bw1, ← H.assoc N, H4]
+  simp only [H.assoc]
+
+section Five
+variable {W : StrPSh C} (κ : StrPsCocone F W) (a : StrNat W (LPsh F))
+  (m : StrPsCoconeMod (restrictStr κ a) (lamCone F))
+
+def nMod : StrPsCoconeMod (restrictStr κ (StrNat.compNat a (liftStr κ))) (restrictStr κ (idN W)) where
+  atLeg j :=
+    { atObj := fun c =>
+        { app := fun x => ((liftStr κ).comp c).map (((m.atLeg j).atObj c).app x)
+          nat := fun {x y} φ => by
+            have h := congrArg ((liftStr κ).comp c).map (((m.atLeg j).atObj c).nat φ)
+            rw [GrpdFun.map_comp, GrpdFun.map_comp] at h
+            exact h }
+      mod_nat := fun {c' c} f x => by
+        have h1 := (liftStr κ).nat_mor f (((m.atLeg j).atObj c).app x)
+        have h2 := congrArg ((liftStr κ).comp c').map ((m.atLeg j).mod_nat f x)
+        rw [GrpdFun.map_comp, GrpdFun.map_comp, eqMap', eqMap', eqSelf,
+          (W.obj c').comp_id] at h2
+        change (W.obj c').comp ((W.map f).map (((liftStr κ).comp c).map _)) (eqToMor _) =
+          (W.obj c').comp (eqToMor _) _
+        rw [h1]
+        change (W.obj c').comp (eqToMor _) (((liftStr κ).comp c').map ((LmapF f).map _)) = _
+        rw [h2, eqT'] }
+  compat u c x := by
+    have h := congrArg ((liftStr κ).comp c).map (m.compat u c x)
+    rw [GrpdFun.map_comp, GrpdFun.map_comp] at h
+    exact h
+
+theorem eq_aux {K H G' : Grpd} (Ψ : GrpdFun K H) (Φ : GrpdFun H G') {p : G'.Obj} {y1 : H.Obj}
+    {k1 k2 : K.Obj} {z : G'.Obj} (Cm : G'.Mor p (Φ.obj y1)) (A : y1 = Ψ.obj k1) (B : k1 = k2)
+    (M : G'.Mor (Φ.obj (Ψ.obj k2)) z) :
+    G'.comp Cm (G'.comp (eqToMor (congrArg Φ.obj (A.trans (congrArg Ψ.obj B)))) M) =
+      G'.comp (G'.comp (G'.comp Cm (Φ.map (eqToMor A))) (Φ.map (Ψ.map (eqToMor B)))) M := by
+  cases B
+  rw [eqSelf, Ψ.map_id, Φ.map_id, G'.comp_id, eqMap', G'.assoc]
+
+def esMod {G : PsPSh C} (θ : PsPsCocone F G) :
+    PsPsCoconeMod (restrictPs (inclCocone κ) (PsNat.compNat (inclNat a) (liftPs θ))) θ where
+  atLeg j :=
+    { atObj := fun c =>
+        { app := fun x => ((liftPs θ).comp c).map (((m.atLeg j).atObj c).app x)
+          nat := fun {x y} φ => by
+            have h := congrArg ((liftPs θ).comp c).map (((m.atLeg j).atObj c).nat φ)
+            rw [GrpdFun.map_comp, GrpdFun.map_comp] at h
+            exact h }
+      mod_coh := fun {c' c} f x => by
+        have h1 := (liftPs θ).coh_nat f (((m.atLeg j).atObj c).app x)
+        have h2 := congrArg ((liftPs θ).comp c').map ((m.atLeg j).mod_nat f x)
+        rw [GrpdFun.map_comp, GrpdFun.map_comp, eqMap', eqMap', eqSelf,
+          (G.obj c').comp_id] at h2
+        refine h1.trans ?_
+        change (G.obj c').comp _ (((liftPs θ).comp c').map ((LmapF f).map _)) =
+          (G.obj c').comp ((G.obj c').comp ((G.obj c').comp _ (((liftPs θ).comp c').map (eqToMor _)))
+            (((liftPs θ).comp c').map ((a.comp c').map (eqToMor _)))) _
+        rw [h2]
+        exact eq_aux (a.comp c') ((liftPs θ).comp c') _ (a.nat_obj f ((κ.leg j).comp c |>.obj x))
+          ((κ.leg j).nat_obj f x) _ }
+  compat u c x := by
+    have h := congrArg ((liftPs θ).comp c).map (m.compat u c x)
+    rw [GrpdFun.map_comp, GrpdFun.map_comp] at h
+    exact h
+
+variable {G : PsPSh C} {α β : PsNat (inclObj W) G}
+  (n' : PsPsCoconeMod (restrictPs (inclCocone κ) α) (restrictPs (inclCocone κ) β))
+
+abbrev Nf (c : C.Obj) (p : O0 F c) :
+    (G.obj c).Mor ((α.comp c).obj (((liftStr κ).comp c).obj p))
+      ((β.comp c).obj (((liftStr κ).comp c).obj p)) :=
+  ((n'.atLeg p.1).atObj c).app p.2
+
+theorem Nnat (c : C.Obj) {p q : O0 F c} (g : (LG F c).Mor p q) :
+    (G.obj c).comp ((α.comp c).map (((liftStr κ).comp c).map g)) (Nf κ n' c q) =
+      (G.obj c).comp (Nf κ n' c p) ((β.comp c).map (((liftStr κ).comp c).map g)) :=
+  natOfGen (GrpdFun.compFun ((liftStr κ).comp c) (α.comp c))
+    (GrpdFun.compFun ((liftStr κ).comp c) (β.comp c)) (Nf κ n' c)
+    (fun j _ _ φ => ((n'.atLeg j).atObj c).nat φ) (fun _ _ u x => (n'.compat u c x).symm) g
+
+theorem NmodCoh {c' c : C.Obj} (f : C.Mor c' c) (p : O0 F c) :
+    (G.obj c').comp ((G.map f).map (Nf κ n' c p))
+      ((G.obj c').comp (β.coh f (((liftStr κ).comp c).obj p))
+        ((β.comp c').map (eqToMor ((liftStr κ).nat_obj f p)))) =
+    (G.obj c').comp ((G.obj c').comp (α.coh f (((liftStr κ).comp c).obj p))
+        ((α.comp c').map (eqToMor ((liftStr κ).nat_obj f p)))) (Nf κ n' c' (mo f p)) := by
+  rcases p with ⟨j, x⟩
+  exact (n'.atLeg j).mod_coh f x
+
+variable (e : StrMod (StrNat.compNat a (liftStr κ)) (idN W))
+
+theorem hZ {c' c : C.Obj} (f : C.Mor c' c) (w : (W.obj c).Obj) :
+    (W.map f).map ((e.atObj c).app w) =
+      (W.obj c').comp ((W.obj c').comp (eqToMor ((liftStr κ).nat_obj f ((a.comp c).obj w)))
+        (((liftStr κ).comp c').map (eqToMor (a.nat_obj f w)))) ((e.atObj c').app ((W.map f).obj w)) := by
+  have h := e.mod_nat f w
+  rw [eqSelf, (W.obj c').comp_id] at h
+  rw [h, eqMap', eqTr]
+
+def muMod : PsMod α β where
+  atObj c :=
+    { app := fun w => (G.obj c).comp ((G.obj c).inv ((α.comp c).map ((e.atObj c).app w)))
+        ((G.obj c).comp (Nf κ n' c ((a.comp c).obj w)) ((β.comp c).map ((e.atObj c).app w)))
+      nat := fun {w w'} φ => by
+        refine g_conj ?_ ?_ (Nnat κ n' c ((a.comp c).map φ))
+        · rw [← GrpdFun.map_comp, ← GrpdFun.map_comp]
+          exact congrArg (α.comp c).map ((e.atObj c).nat φ)
+        · rw [← GrpdFun.map_comp, ← GrpdFun.map_comp]
+          exact congrArg (β.comp c).map ((e.atObj c).nat φ) }
+  mod_coh {c' c} f w := by
+    rw [GrpdFun.map_comp, GrpdFun.map_comp, gf_map_inv]
+    refine g_big (Aw1 := (α.comp c').map (eqToMor ((liftStr κ).nat_obj f ((a.comp c).obj w))))
+      (Aw2 := (α.comp c').map (((liftStr κ).comp c').map (eqToMor (a.nat_obj f w))))
+      (Bw1 := (β.comp c').map (eqToMor ((liftStr κ).nat_obj f ((a.comp c).obj w))))
+      (Bw2 := (β.comp c').map (((liftStr κ).comp c').map (eqToMor (a.nat_obj f w))))
+      ?_ ?_ (NmodCoh κ n' f ((a.comp c).obj w)) (Nnat κ n' c' (eqToMor (a.nat_obj f w)))
+    · rw [← GrpdFun.map_comp, ← GrpdFun.map_comp, ← hZ κ a e f w]
+      exact α.coh_nat f ((e.atObj c).app w)
+    · rw [← GrpdFun.map_comp, ← GrpdFun.map_comp, ← hZ κ a e f w]
+      exact β.coh_nat f ((e.atObj c).app w)
+
+theorem muMod_restr
+    (he : ∀ j c x, (e.atObj c).app (((κ.leg j).comp c).obj x) =
+      ((liftStr κ).comp c).map (((m.atLeg j).atObj c).app x)) :
+    restrictPsMod (inclCocone κ) (muMod κ a n' e) = n' := by
+  apply psCM_ext
+  intro j c x
+  show (G.obj c).comp ((G.obj c).inv ((α.comp c).map ((e.atObj c).app (((κ.leg j).comp c).obj x))))
+    ((G.obj c).comp (Nf κ n' c ((a.comp c).obj (((κ.leg j).comp c).obj x)))
+      ((β.comp c).map ((e.atObj c).app (((κ.leg j).comp c).obj x)))) = Nf κ n' c ⟨j, x⟩
+  rw [he, ← Nnat κ n' c (((m.atLeg j).atObj c).app x), ← (G.obj c).assoc, (G.obj c).inv_comp,
+    (G.obj c).id_comp]
+
+theorem mu_inj (a' : StrNat W (LPsh F)) (e' : StrMod (StrNat.compNat a' (liftStr κ)) (idN W))
+    (μ ν : PsMod α β)
+    (h : restrictPsMod (inclCocone κ) μ = restrictPsMod (inclCocone κ) ν) : μ = ν := by
+  apply psMod_ext
+  intro c w
+  have k : ∀ μ : PsMod α β, (μ.atObj c).app w =
+      (G.obj c).comp ((G.obj c).inv ((α.comp c).map ((e'.atObj c).app w)))
+        ((G.obj c).comp ((μ.atObj c).app (((liftStr κ).comp c).obj ((a'.comp c).obj w)))
+          ((β.comp c).map ((e'.atObj c).app w))) :=
+    fun μ => g_solve ((μ.atObj c).nat ((e'.atObj c).app w))
+  rw [k μ, k ν]
+  have := congrArg (fun r : PsPsCoconeMod _ _ =>
+    ((r.atLeg ((a'.comp c).obj w).1).atObj c).app ((a'.comp c).obj w).2) h
+  exact congrArg (fun z => (G.obj c).comp _ ((G.obj c).comp z _)) this
+
+end Five
+
+theorem cl5 (J C : SmallCat) (F : StrDiag J C) (W : StrPSh C) (κ : StrPsCocone F W)
+    (hW : IsWeakColimitStr F W κ) : IsWeakColimitPs F (inclObj W) (inclCocone κ) := by
+  obtain ⟨a, ⟨m⟩⟩ := (hW (LPsh F)).1 (lamCone F)
+  obtain ⟨e, he⟩ := ((hW W).2 (StrNat.compNat a (liftStr κ)) (idN W)).2 (nMod κ a m)
+  have he' : ∀ j c x, (e.atObj c).app (((κ.leg j).comp c).obj x) =
+      ((liftStr κ).comp c).map (((m.atLeg j).atObj c).app x) := fun j c x =>
+    congrArg (fun r : StrPsCoconeMod _ _ => ((r.atLeg j).atObj c).app x) he
+  intro G
+  exact ⟨fun θ => ⟨_, ⟨esMod κ a m θ⟩⟩, fun α β =>
+    ⟨mu_inj κ a e, fun n' => ⟨muMod κ a n' e, muMod_restr κ a m n' e he'⟩⟩⟩
+
+end OMA.S_mo_42030
+
 theorem OMA.solution : type_of% @OMA.S_mo_42030.main :=
-  ⟨OMA.P_mo_42030.inclNat_inj,
-   OMA.P_mo_42030.inclMod_bijective,
-   OMA.P_mo_42030.inclNat_not_full,
-   fun _ _ F => ⟨OMA.P_mo_42030.bicolimPSh F, OMA.P_mo_42030.bicolimCocone F,
-     OMA.P_mo_42030.bicolim_isWeakColimitStr F, OMA.P_mo_42030.bicolim_isWeakColimitPs F⟩,
-   fun _ _ F W κ hW => OMA.P_mo_42030.incl_preserves_weakColimit F W κ hW,
-   OMA.P_mo_42030.nondeg_witness⟩
+  ⟨OMA.S_mo_42030.cl1, OMA.S_mo_42030.cl2, OMA.S_mo_42030.cl3, OMA.S_mo_42030.cl4,
+    OMA.S_mo_42030.cl5, OMA.S_mo_42030.cl6⟩

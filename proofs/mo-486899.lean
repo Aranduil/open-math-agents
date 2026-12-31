@@ -1,1799 +1,1046 @@
 import OMAStatements.S_mo_486899
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_486899
+namespace OMA.S_mo_486899.Pf
 
-open OMA.S_mo_486899
+theorem syn_fubini :
+    MarkovEquiv
+        (.letIn (coinTerm (Γ := []))
+          (.letIn (wkTerm (coinTerm (Γ := [])))
+            (.pair (.var (.there .here)) (.var .here))))
+        (.letIn (coinTerm (Γ := []))
+          (.letIn (wkTerm (coinTerm (Γ := [])))
+            (.pair (.var .here) (.var (.there .here))))) :=
+  MarkovEquiv.let_comm _ _ _
 
-/-! ## Part A: General Markov Category Algebra -/
+theorem syn_discard :
+    MarkovEquiv
+        (.letIn (coinTerm (Γ := [.base .bit])) (wkTerm (.var .here)))
+        (.var .here) :=
+  MarkovEquiv.let_discard _ _
 
-section MarkovAlgebra
+theorem syn_eta :
+    MarkovEquiv
+        (.letIn corrCoinPair (.pair (.fst (.var .here)) (.snd (.var .here))))
+        corrCoinPair :=
+  MarkovEquiv.let_pair_eta _
 
-variable {Obj : Type} {Hom : Obj → Obj → Type}
-variable {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
-variable (C : MarkovCat Obj Hom unitObj tensorObj)
+section Gen
+variable {Obj : Type} {Hom : Obj → Obj → Type} {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
+  (C : MarkovCat Obj Hom unitObj tensorObj)
 
-/-- General middle-four interchange `((A ⊗ B) ⊗ (X ⊗ D)) → ((A ⊗ X) ⊗ (B ⊗ D))`. -/
-private def midSwap4 (A B X D : Obj) :
-    Hom (tensorObj (tensorObj A B) (tensorObj X D))
-        (tensorObj (tensorObj A X) (tensorObj B D)) :=
-  C.comp (C.assocInv A X (tensorObj B D))
-    (C.comp (C.tensorHom (C.id A) (C.assoc X B D))
-      (C.comp (C.tensorHom (C.id A) (C.tensorHom (C.swap B X) (C.id D)))
-        (C.comp (C.tensorHom (C.id A) (C.assocInv B X D))
-          (C.assoc A B (tensorObj X D)))))
+theorem to_unit {X : Obj} (f : Hom X unitObj) : f = C.del X := by
+  rw [← C.id_comp f, ← C.del_unit, C.del_natural]
 
-private theorem del_unique {X : Obj} (f : Hom X unitObj) : f = C.del X := by
-  calc f = C.comp (C.id unitObj) f := (C.id_comp f).symm
-    _ = C.comp (C.del unitObj) f := by rw [← C.del_unit]
-    _ = C.del X := C.del_natural f
-
-private theorem lunit_eq_runit_unit : C.lunit unitObj = C.runit unitObj := by
-  rw [del_unique C (C.lunit unitObj), del_unique C (C.runit unitObj)]
-
-private theorem swap_unit_unit : C.swap unitObj unitObj = C.id (tensorObj unitObj unitObj) := by
-  have h : C.comp (C.lunit unitObj) (C.swap unitObj unitObj) = C.lunit unitObj := by
-    rw [C.lunit_swap, ← lunit_eq_runit_unit]
-  calc C.swap unitObj unitObj
-      = C.comp (C.comp (C.lunitInv unitObj) (C.lunit unitObj)) (C.swap unitObj unitObj) := by
-          rw [C.inv_lunit, C.id_comp]
-    _ = C.comp (C.lunitInv unitObj) (C.comp (C.lunit unitObj) (C.swap unitObj unitObj)) := by
-          rw [C.comp_assoc]
-    _ = C.comp (C.lunitInv unitObj) (C.lunit unitObj) := by rw [h]
-    _ = C.id (tensorObj unitObj unitObj) := C.inv_lunit unitObj
-
-private theorem assocInv_nat {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Obj}
-    (f₁ : Hom X₁ Y₁) (f₂ : Hom X₂ Y₂) (f₃ : Hom X₃ Y₃) :
-    C.comp (C.assocInv Y₁ Y₂ Y₃) (C.tensorHom f₁ (C.tensorHom f₂ f₃)) =
-    C.comp (C.tensorHom (C.tensorHom f₁ f₂) f₃) (C.assocInv X₁ X₂ X₃) := by
-  calc C.comp (C.assocInv Y₁ Y₂ Y₃) (C.tensorHom f₁ (C.tensorHom f₂ f₃))
-      = C.comp (C.comp (C.assocInv Y₁ Y₂ Y₃) (C.tensorHom f₁ (C.tensorHom f₂ f₃)))
-          (C.comp (C.assoc X₁ X₂ X₃) (C.assocInv X₁ X₂ X₃)) := by
-            rw [C.assoc_inv, C.comp_id]
-    _ = C.comp (C.assocInv Y₁ Y₂ Y₃)
-          (C.comp (C.comp (C.tensorHom f₁ (C.tensorHom f₂ f₃)) (C.assoc X₁ X₂ X₃))
-            (C.assocInv X₁ X₂ X₃)) := by
-            rw [C.comp_assoc, C.comp_assoc]
-    _ = C.comp (C.assocInv Y₁ Y₂ Y₃)
-          (C.comp (C.comp (C.assoc Y₁ Y₂ Y₃) (C.tensorHom (C.tensorHom f₁ f₂) f₃))
-            (C.assocInv X₁ X₂ X₃)) := by
-            rw [← C.assoc_nat]
-    _ = C.comp (C.comp (C.assocInv Y₁ Y₂ Y₃) (C.assoc Y₁ Y₂ Y₃))
-          (C.comp (C.tensorHom (C.tensorHom f₁ f₂) f₃) (C.assocInv X₁ X₂ X₃)) := by
-            rw [C.comp_assoc, C.comp_assoc, ← C.comp_assoc (C.assocInv Y₁ Y₂ Y₃)]
-    _ = C.comp (C.tensorHom (C.tensorHom f₁ f₂) f₃) (C.assocInv X₁ X₂ X₃) := by
-            rw [C.inv_assoc, C.id_comp]
-
-private theorem runit_swap (X : Obj) : C.comp (C.runit X) (C.swap unitObj X) = C.lunit X := by
-  calc C.comp (C.runit X) (C.swap unitObj X)
-      = C.comp (C.comp (C.lunit X) (C.swap X unitObj)) (C.swap unitObj X) := by
-          rw [C.lunit_swap]
-    _ = C.comp (C.lunit X) (C.comp (C.swap X unitObj) (C.swap unitObj X)) := by
-          rw [C.comp_assoc]
-    _ = C.lunit X := by rw [C.swap_swap, C.comp_id]
-
-private theorem cancel_tensor_lunit {X Y : Obj} {f g : Hom X Y}
-    (h : C.tensorHom (C.id unitObj) f = C.tensorHom (C.id unitObj) g) : f = g := by
-  calc f = C.comp f (C.comp (C.lunit X) (C.lunitInv X)) := by rw [C.lunit_inv, C.comp_id]
-    _ = C.comp (C.comp (C.lunit Y) (C.tensorHom (C.id unitObj) f)) (C.lunitInv X) := by
-          rw [← C.comp_assoc, ← C.lunit_nat]
-    _ = C.comp (C.comp (C.lunit Y) (C.tensorHom (C.id unitObj) g)) (C.lunitInv X) := by
-          rw [h]
-    _ = C.comp g (C.comp (C.lunit X) (C.lunitInv X)) := by
-          rw [C.lunit_nat, C.comp_assoc]
-    _ = g := by rw [C.lunit_inv, C.comp_id]
-
-private theorem cancel_tensor_runit {X Y : Obj} {f g : Hom X Y}
-    (h : C.tensorHom f (C.id unitObj) = C.tensorHom g (C.id unitObj)) : f = g := by
-  calc f = C.comp f (C.comp (C.runit X) (C.runitInv X)) := by rw [C.runit_inv, C.comp_id]
-    _ = C.comp (C.comp (C.runit Y) (C.tensorHom f (C.id unitObj))) (C.runitInv X) := by
-          rw [← C.comp_assoc, ← C.runit_nat]
-    _ = C.comp (C.comp (C.runit Y) (C.tensorHom g (C.id unitObj))) (C.runitInv X) := by
-          rw [h]
-    _ = C.comp g (C.comp (C.runit X) (C.runitInv X)) := by
-          rw [C.runit_nat, C.comp_assoc]
-    _ = g := by rw [C.runit_inv, C.comp_id]
-
-/-- Kelly's lemma 1: `lunit (X ⊗ Y) ∘ assoc I X Y = lunit X ⊗ id Y`. -/
-private theorem lunit_tensor (X Y : Obj) :
-    C.comp (C.lunit (tensorObj X Y)) (C.assoc unitObj X Y) = C.tensorHom (C.lunit X) (C.id Y) := by
-  apply cancel_tensor_lunit C
-  have h :
-      C.comp (C.tensorHom (C.id unitObj) (C.comp (C.lunit (tensorObj X Y)) (C.assoc unitObj X Y)))
-        (C.comp (C.assoc unitObj (tensorObj unitObj X) Y) (C.tensorHom (C.assoc unitObj unitObj X) (C.id Y))) =
-      C.comp (C.tensorHom (C.id unitObj) (C.tensorHom (C.lunit X) (C.id Y)))
-        (C.comp (C.assoc unitObj (tensorObj unitObj X) Y) (C.tensorHom (C.assoc unitObj unitObj X) (C.id Y))) := by
-    calc C.comp (C.tensorHom (C.id unitObj) (C.comp (C.lunit (tensorObj X Y)) (C.assoc unitObj X Y)))
-            (C.comp (C.assoc unitObj (tensorObj unitObj X) Y) (C.tensorHom (C.assoc unitObj unitObj X) (C.id Y)))
-        = C.comp (C.tensorHom (C.id unitObj) (C.lunit (tensorObj X Y)))
-            (C.comp (C.tensorHom (C.id unitObj) (C.assoc unitObj X Y))
-              (C.comp (C.assoc unitObj (tensorObj unitObj X) Y) (C.tensorHom (C.assoc unitObj unitObj X) (C.id Y)))) := by
-            rw [← C.comp_assoc (C.tensorHom (C.id unitObj) (C.lunit (tensorObj X Y))), C.tensor_comp, C.id_comp]
-      _ = C.comp (C.tensorHom (C.id unitObj) (C.lunit (tensorObj X Y)))
-            (C.comp (C.assoc unitObj unitObj (tensorObj X Y)) (C.assoc (tensorObj unitObj unitObj) X Y)) := by
-            rw [C.pentagon]
-      _ = C.comp (C.tensorHom (C.runit unitObj) (C.id (tensorObj X Y)))
-            (C.assoc (tensorObj unitObj unitObj) X Y) := by
-            rw [← C.comp_assoc, C.triangle]
-      _ = C.comp (C.assoc unitObj X Y)
-            (C.tensorHom (C.tensorHom (C.runit unitObj) (C.id X)) (C.id Y)) := by
-            rw [← C.tensor_id X Y, ← C.assoc_nat]
-      _ = C.comp (C.assoc unitObj X Y)
-            (C.tensorHom (C.comp (C.tensorHom (C.id unitObj) (C.lunit X)) (C.assoc unitObj unitObj X)) (C.id Y)) := by
-            rw [← C.triangle]
-      _ = C.comp (C.comp (C.assoc unitObj X Y)
-              (C.tensorHom (C.tensorHom (C.id unitObj) (C.lunit X)) (C.id Y)))
-            (C.tensorHom (C.assoc unitObj unitObj X) (C.id Y)) := by
-            rw [← C.comp_id (C.id Y), ← C.tensor_comp, C.comp_id, ← C.comp_assoc]
-      _ = C.comp (C.tensorHom (C.id unitObj) (C.tensorHom (C.lunit X) (C.id Y)))
-            (C.comp (C.assoc unitObj (tensorObj unitObj X) Y) (C.tensorHom (C.assoc unitObj unitObj X) (C.id Y))) := by
-            rw [C.assoc_nat, C.comp_assoc]
-  have h1 := congrArg (fun k => C.comp k (C.tensorHom (C.assocInv unitObj unitObj X) (C.id Y))) h
-  simp only [C.comp_assoc, C.tensor_comp, C.assoc_inv, C.id_comp, C.tensor_id, C.comp_id] at h1
-  have h2 := congrArg (fun k => C.comp k (C.assocInv unitObj (tensorObj unitObj X) Y)) h1
-  simp only [C.comp_assoc, C.assoc_inv, C.comp_id] at h2
-  exact h2
-
-/-- Kelly's lemma 2: `(id X ⊗ runit Y) ∘ assoc X Y I = runit (X ⊗ Y)`. -/
-private theorem runit_tensor (X Y : Obj) :
-    C.comp (C.tensorHom (C.id X) (C.runit Y)) (C.assoc X Y unitObj) = C.runit (tensorObj X Y) := by
-  apply cancel_tensor_runit C
-  calc C.tensorHom (C.comp (C.tensorHom (C.id X) (C.runit Y)) (C.assoc X Y unitObj)) (C.id unitObj)
-      = C.comp (C.tensorHom (C.tensorHom (C.id X) (C.runit Y)) (C.id unitObj))
-          (C.tensorHom (C.assoc X Y unitObj) (C.id unitObj)) := by
-          rw [C.tensor_comp, C.id_comp]
-    _ = C.comp (C.assocInv X Y unitObj)
-          (C.comp (C.tensorHom (C.id X) (C.tensorHom (C.runit Y) (C.id unitObj)))
-            (C.comp (C.assoc X (tensorObj Y unitObj) unitObj)
-              (C.tensorHom (C.assoc X Y unitObj) (C.id unitObj)))) := by
-          rw [← C.comp_assoc (C.tensorHom (C.id X) (C.tensorHom (C.runit Y) (C.id unitObj))),
-              ← C.assoc_nat, ← C.comp_assoc (C.assocInv X Y unitObj),
-              ← C.comp_assoc (C.assocInv X Y unitObj), C.inv_assoc, C.id_comp]
-    _ = C.comp (C.assocInv X Y unitObj)
-          (C.comp (C.tensorHom (C.id X) (C.comp (C.tensorHom (C.id Y) (C.lunit unitObj)) (C.assoc Y unitObj unitObj)))
-            (C.comp (C.assoc X (tensorObj Y unitObj) unitObj)
-              (C.tensorHom (C.assoc X Y unitObj) (C.id unitObj)))) := by
-          rw [C.triangle]
-    _ = C.comp (C.assocInv X Y unitObj)
-          (C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id Y) (C.lunit unitObj)))
-            (C.comp (C.tensorHom (C.id X) (C.assoc Y unitObj unitObj))
-              (C.comp (C.assoc X (tensorObj Y unitObj) unitObj)
-                (C.tensorHom (C.assoc X Y unitObj) (C.id unitObj))))) := by
-          rw [← C.comp_assoc (C.tensorHom (C.id X) (C.tensorHom (C.id Y) (C.lunit unitObj))),
-              C.tensor_comp, C.id_comp]
-    _ = C.comp (C.assocInv X Y unitObj)
-          (C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id Y) (C.lunit unitObj)))
-            (C.comp (C.assoc X Y (tensorObj unitObj unitObj))
-              (C.assoc (tensorObj X Y) unitObj unitObj))) := by
-          rw [C.pentagon]
-    _ = C.comp (C.tensorHom (C.id (tensorObj X Y)) (C.lunit unitObj))
-          (C.assoc (tensorObj X Y) unitObj unitObj) := by
-          rw [← C.comp_assoc (C.tensorHom (C.id X) (C.tensorHom (C.id Y) (C.lunit unitObj))),
-              ← C.assoc_nat, ← C.comp_assoc (C.assocInv X Y unitObj),
-              ← C.comp_assoc (C.assocInv X Y unitObj), C.inv_assoc, C.id_comp, C.tensor_id]
-    _ = C.tensorHom (C.runit (tensorObj X Y)) (C.id unitObj) := by
-          rw [C.triangle]
-
-private theorem fstProj_tensor {X₁ X₂ Y₁ Y₂ : Obj} (f₁ : Hom X₁ Y₁) (f₂ : Hom X₂ Y₂) :
-    C.comp (fstProj C Y₁ Y₂) (C.tensorHom f₁ f₂) = C.comp f₁ (fstProj C X₁ X₂) := by
+theorem fstProj_pair {X A B : Obj} (t : Hom X A) (u : Hom X B) :
+    C.comp (fstProj C A B) (C.comp (C.tensorHom t u) (C.copy X)) = t := by
   unfold fstProj
-  calc C.comp (C.comp (C.runit Y₁) (C.tensorHom (C.id Y₁) (C.del Y₂))) (C.tensorHom f₁ f₂)
-      = C.comp (C.runit Y₁) (C.tensorHom (C.comp (C.id Y₁) f₁) (C.comp (C.del Y₂) f₂)) := by
-          rw [C.comp_assoc, C.tensor_comp]
-    _ = C.comp (C.runit Y₁) (C.tensorHom (C.comp f₁ (C.id X₁)) (C.comp (C.id unitObj) (C.del X₂))) := by
-          rw [C.id_comp, C.comp_id, C.del_natural, C.id_comp]
-    _ = C.comp (C.comp (C.runit Y₁) (C.tensorHom f₁ (C.id unitObj)))
-          (C.tensorHom (C.id X₁) (C.del X₂)) := by
-          rw [← C.tensor_comp, C.comp_assoc]
-    _ = C.comp f₁ (C.comp (C.runit X₁) (C.tensorHom (C.id X₁) (C.del X₂))) := by
-          rw [C.runit_nat, C.comp_assoc]
+  rw [C.comp_assoc, ← C.comp_assoc (C.tensorHom _ _), C.tensor_comp, C.id_comp, C.del_natural]
+  have h1 : C.tensorHom t (C.del X) = C.comp (C.tensorHom t (C.id unitObj)) (C.tensorHom (C.id X) (C.del X)) := by
+    rw [C.tensor_comp, C.comp_id, C.id_comp]
+  rw [h1, C.comp_assoc, ← C.comp_assoc (C.runit A), C.runit_nat, C.comp_assoc, C.copy_del_right, C.comp_id]
 
-private theorem sndProj_tensor {X₁ X₂ Y₁ Y₂ : Obj} (f₁ : Hom X₁ Y₁) (f₂ : Hom X₂ Y₂) :
-    C.comp (sndProj C Y₁ Y₂) (C.tensorHom f₁ f₂) = C.comp f₂ (sndProj C X₁ X₂) := by
+theorem sndProj_pair {X A B : Obj} (t : Hom X A) (u : Hom X B) :
+    C.comp (sndProj C A B) (C.comp (C.tensorHom t u) (C.copy X)) = u := by
   unfold sndProj
-  calc C.comp (C.comp (C.lunit Y₂) (C.tensorHom (C.del Y₁) (C.id Y₂))) (C.tensorHom f₁ f₂)
-      = C.comp (C.lunit Y₂) (C.tensorHom (C.comp (C.del Y₁) f₁) (C.comp (C.id Y₂) f₂)) := by
-          rw [C.comp_assoc, C.tensor_comp]
-    _ = C.comp (C.lunit Y₂) (C.tensorHom (C.comp (C.id unitObj) (C.del X₁)) (C.comp f₂ (C.id X₂))) := by
-          rw [C.id_comp, C.comp_id, C.del_natural, C.id_comp]
-    _ = C.comp (C.comp (C.lunit Y₂) (C.tensorHom (C.id unitObj) f₂))
-          (C.tensorHom (C.del X₁) (C.id X₂)) := by
-          rw [← C.tensor_comp, C.comp_assoc]
-    _ = C.comp f₂ (C.comp (C.lunit X₂) (C.tensorHom (C.del X₁) (C.id X₂))) := by
-          rw [C.lunit_nat, C.comp_assoc]
+  rw [C.comp_assoc, ← C.comp_assoc (C.tensorHom _ _), C.tensor_comp, C.id_comp, C.del_natural]
+  have h1 : C.tensorHom (C.del X) u = C.comp (C.tensorHom (C.id unitObj) u) (C.tensorHom (C.del X) (C.id X)) := by
+    rw [C.tensor_comp, C.comp_id, C.id_comp]
+  rw [h1, C.comp_assoc, ← C.comp_assoc (C.lunit B), C.lunit_nat, C.comp_assoc, C.copy_del_left, C.comp_id]
 
-private theorem fstProj_copy (X : Obj) : C.comp (fstProj C X X) (C.copy X) = C.id X := by
-  unfold fstProj
-  rw [C.comp_assoc, C.copy_del_right]
+end Gen
 
-private theorem sndProj_copy (X : Obj) : C.comp (sndProj C X X) (C.copy X) = C.id X := by
-  unfold sndProj
-  rw [C.comp_assoc, C.copy_del_left]
+end OMA.S_mo_486899.Pf
 
-private theorem fstProj_pair {X Y₁ Y₂ : Obj} (f₁ : Hom X Y₁) (f₂ : Hom X Y₂) :
-    C.comp (fstProj C Y₁ Y₂) (C.comp (C.tensorHom f₁ f₂) (C.copy X)) = f₁ := by
-  rw [← C.comp_assoc, fstProj_tensor, C.comp_assoc, fstProj_copy, C.comp_id]
+namespace OMA.S_mo_486899.Pf2
 
-private theorem sndProj_pair {X Y₁ Y₂ : Obj} (f₁ : Hom X Y₁) (f₂ : Hom X Y₂) :
-    C.comp (sndProj C Y₁ Y₂) (C.comp (C.tensorHom f₁ f₂) (C.copy X)) = f₂ := by
-  rw [← C.comp_assoc, sndProj_tensor, C.comp_assoc, sndProj_copy, C.comp_id]
+def toQ : Prob → ℚ :=
+  Quotient.lift (fun a : PreProb => (a.num : ℚ) / a.den) (by
+    intro a b h
+    have h' : a.num * b.den = b.num * a.den := h
+    have ha : (a.den : ℚ) ≠ 0 := by exact_mod_cast a.den_pos.ne'
+    have hb : (b.den : ℚ) ≠ 0 := by exact_mod_cast b.den_pos.ne'
+    show (a.num : ℚ) / a.den = (b.num : ℚ) / b.den
+    rw [div_eq_div_iff ha hb]
+    exact_mod_cast h')
 
-private theorem copy_tensor_eq_midSwap4 (X Y : Obj) :
-    C.copy (tensorObj X Y) =
-    C.comp (midSwap4 C X X Y Y) (C.tensorHom (C.copy X) (C.copy Y)) := by
-  rw [C.copy_tensor]; unfold midSwap4; simp only [C.comp_assoc]
+theorem toQ_inj : Function.Injective toQ := by
+  intro x y h
+  induction x using Quotient.ind with
+  | _ a =>
+  induction y using Quotient.ind with
+  | _ b =>
+    apply Quotient.sound
+    have ha : (a.den : ℚ) ≠ 0 := by exact_mod_cast a.den_pos.ne'
+    have hb : (b.den : ℚ) ≠ 0 := by exact_mod_cast b.den_pos.ne'
+    have h' : (a.num : ℚ) / a.den = (b.num : ℚ) / b.den := h
+    rw [div_eq_div_iff ha hb] at h'
+    show a.num * b.den = b.num * a.den
+    exact_mod_cast h'
 
-private theorem midSwap4_nat {A₁ B₁ X₁ D₁ A₂ B₂ X₂ D₂ : Obj}
-    (fA : Hom A₁ A₂) (fB : Hom B₁ B₂) (fX : Hom X₁ X₂) (fD : Hom D₁ D₂) :
-    C.comp (midSwap4 C A₂ B₂ X₂ D₂) (C.tensorHom (C.tensorHom fA fB) (C.tensorHom fX fD)) =
-    C.comp (C.tensorHom (C.tensorHom fA fX) (C.tensorHom fB fD)) (midSwap4 C A₁ B₁ X₁ D₁) := by
-  have hstep1 :
-      C.comp (C.tensorHom (C.id A₂) (C.assocInv B₂ X₂ D₂))
-        (C.tensorHom fA (C.tensorHom fB (C.tensorHom fX fD))) =
-      C.comp (C.tensorHom fA (C.tensorHom (C.tensorHom fB fX) fD))
-        (C.tensorHom (C.id A₁) (C.assocInv B₁ X₁ D₁)) := by
-    rw [C.tensor_comp, C.tensor_comp, C.id_comp, C.comp_id, assocInv_nat]
-  have hstep2 :
-      C.comp (C.tensorHom (C.id A₂) (C.tensorHom (C.swap B₂ X₂) (C.id D₂)))
-        (C.tensorHom fA (C.tensorHom (C.tensorHom fB fX) fD)) =
-      C.comp (C.tensorHom fA (C.tensorHom (C.tensorHom fX fB) fD))
-        (C.tensorHom (C.id A₁) (C.tensorHom (C.swap B₁ X₁) (C.id D₁))) := by
-    simp only [C.tensor_comp, C.id_comp, C.comp_id, C.swap_nat]
-  have hstep3 :
-      C.comp (C.tensorHom (C.id A₂) (C.assoc X₂ B₂ D₂))
-        (C.tensorHom fA (C.tensorHom (C.tensorHom fX fB) fD)) =
-      C.comp (C.tensorHom fA (C.tensorHom fX (C.tensorHom fB fD)))
-        (C.tensorHom (C.id A₁) (C.assoc X₁ B₁ D₁)) := by
-    rw [C.tensor_comp, C.tensor_comp, C.id_comp, C.comp_id, C.assoc_nat]
-  unfold midSwap4
-  simp only [C.comp_assoc]
-  rw [C.assoc_nat]
-  rw [← C.comp_assoc (C.tensorHom (C.id A₂) (C.assocInv B₂ X₂ D₂)), hstep1]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorHom (C.id A₂) (C.tensorHom (C.swap B₂ X₂) (C.id D₂))), hstep2]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorHom (C.id A₂) (C.assoc X₂ B₂ D₂)), hstep3]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.assocInv A₂ X₂ (tensorObj B₂ D₂)), assocInv_nat]
-  simp only [C.comp_assoc]
+theorem toQ_mk (p q : Nat) (hq : 0 < q) : toQ (mkProb p q hq) = (p : ℚ) / q := rfl
 
-private theorem isDet_id (X : Obj) : IsDet C (C.id X) := by
-  unfold IsDet
-  rw [C.comp_id, C.tensor_id, C.id_comp]
+theorem toQ_zero : toQ probZero = 0 := by simp [probZero, toQ_mk]
+theorem toQ_one : toQ probOne = 1 := by simp [probOne, toQ_mk]
+theorem toQ_half : toQ probHalf = 1 / 2 := by simp [probHalf, toQ_mk]
 
-private theorem isDet_comp {X Y Z : Obj} {g : Hom Y Z} {f : Hom X Y}
-    (hg : IsDet C g) (hf : IsDet C f) : IsDet C (C.comp g f) := by
-  unfold IsDet at *
-  calc C.comp (C.copy Z) (C.comp g f)
-      = C.comp (C.comp (C.copy Z) g) f := by rw [← C.comp_assoc]
-    _ = C.comp (C.comp (C.tensorHom g g) (C.copy Y)) f := by rw [hg]
-    _ = C.comp (C.tensorHom g g) (C.comp (C.copy Y) f) := by rw [C.comp_assoc]
-    _ = C.comp (C.tensorHom g g) (C.comp (C.tensorHom f f) (C.copy X)) := by rw [hf]
-    _ = C.comp (C.tensorHom (C.comp g f) (C.comp g f)) (C.copy X) := by
-          rw [← C.comp_assoc, C.tensor_comp]
+theorem toQ_add (x y : Prob) : toQ (probAdd x y) = toQ x + toQ y := by
+  induction x using Quotient.ind with
+  | _ a =>
+  induction y using Quotient.ind with
+  | _ b =>
+    show toQ (mkProb _ _ _) = (a.num : ℚ) / a.den + (b.num : ℚ) / b.den
+    rw [toQ_mk]
+    have ha : (a.den : ℚ) ≠ 0 := by exact_mod_cast a.den_pos.ne'
+    have hb : (b.den : ℚ) ≠ 0 := by exact_mod_cast b.den_pos.ne'
+    push_cast
+    field_simp
 
-private theorem isDet_tensor {X₁ X₂ Y₁ Y₂ : Obj} {f₁ : Hom X₁ Y₁} {f₂ : Hom X₂ Y₂}
-    (h₁ : IsDet C f₁) (h₂ : IsDet C f₂) : IsDet C (C.tensorHom f₁ f₂) := by
-  unfold IsDet at *
-  calc C.comp (C.copy (tensorObj Y₁ Y₂)) (C.tensorHom f₁ f₂)
-      = C.comp (midSwap4 C Y₁ Y₁ Y₂ Y₂) (C.comp (C.tensorHom (C.copy Y₁) (C.copy Y₂)) (C.tensorHom f₁ f₂)) := by
-          rw [C.copy_tensor]; unfold midSwap4; simp only [C.comp_assoc]
-    _ = C.comp (midSwap4 C Y₁ Y₁ Y₂ Y₂) (C.tensorHom (C.comp (C.copy Y₁) f₁) (C.comp (C.copy Y₂) f₂)) := by
-          rw [C.tensor_comp]
-    _ = C.comp (midSwap4 C Y₁ Y₁ Y₂ Y₂)
-          (C.comp (C.tensorHom (C.tensorHom f₁ f₁) (C.tensorHom f₂ f₂))
-            (C.tensorHom (C.copy X₁) (C.copy X₂))) := by
-          rw [h₁, h₂, C.tensor_comp]
-    _ = C.comp (C.tensorHom (C.tensorHom f₁ f₂) (C.tensorHom f₁ f₂))
-          (C.comp (midSwap4 C X₁ X₁ X₂ X₂) (C.tensorHom (C.copy X₁) (C.copy X₂))) := by
-          rw [← C.comp_assoc, midSwap4_nat, C.comp_assoc]
-    _ = C.comp (C.tensorHom (C.tensorHom f₁ f₂) (C.tensorHom f₁ f₂)) (C.copy (tensorObj X₁ X₂)) := by
-          rw [C.copy_tensor]; unfold midSwap4; simp only [C.comp_assoc]
+theorem toQ_mul (x y : Prob) : toQ (probMul x y) = toQ x * toQ y := by
+  induction x using Quotient.ind with
+  | _ a =>
+  induction y using Quotient.ind with
+  | _ b =>
+    show toQ (mkProb _ _ _) = (a.num : ℚ) / a.den * ((b.num : ℚ) / b.den)
+    rw [toQ_mk]
+    push_cast
+    rw [div_mul_div_comm]
 
-private theorem isDet_del (X : Obj) : IsDet C (C.del X) := by
-  unfold IsDet
-  have h : C.comp (C.lunit unitObj) (C.comp (C.copy unitObj) (C.del X)) =
-           C.comp (C.lunit unitObj) (C.comp (C.tensorHom (C.del X) (C.del X)) (C.copy X)) := by
-    rw [C.copy_unit, ← C.comp_assoc, C.lunit_inv, C.id_comp, ← C.comp_assoc,
-        ← C.del_tensor, C.del_natural]
-  calc C.comp (C.copy unitObj) (C.del X)
-      = C.comp (C.comp (C.lunitInv unitObj) (C.lunit unitObj)) (C.comp (C.copy unitObj) (C.del X)) := by
-          rw [C.inv_lunit, C.id_comp]
-    _ = C.comp (C.lunitInv unitObj) (C.comp (C.lunit unitObj) (C.comp (C.copy unitObj) (C.del X))) := by
-          rw [C.comp_assoc]
-    _ = C.comp (C.lunitInv unitObj) (C.comp (C.lunit unitObj) (C.comp (C.tensorHom (C.del X) (C.del X)) (C.copy X))) := by
-          rw [h]
-    _ = C.comp (C.tensorHom (C.del X) (C.del X)) (C.copy X) := by
-          rw [← C.comp_assoc, C.inv_lunit, C.id_comp]
+theorem toQ_sum {α : Type} (l : List α) (f : α → Prob) :
+    toQ (probSum l f) = (l.map (fun a => toQ (f a))).sum := by
+  induction l with
+  | nil => exact toQ_zero
+  | cons x xs ih =>
+    show toQ (probAdd (f x) (probSum xs f)) = _
+    rw [toQ_add, ih]; simp
 
-private theorem isDet_copy (X : Obj) : IsDet C (C.copy X) := by
-  unfold IsDet
-  rw [copy_tensor_eq_midSwap4, C.comp_assoc]
-  have hstep :
-      C.comp (C.assoc X X (tensorObj X X)) (C.comp (C.tensorHom (C.copy X) (C.copy X)) (C.copy X)) =
-      C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id X) (C.copy X)))
-        (C.comp (C.tensorHom (C.id X) (C.copy X)) (C.copy X)) := by
-    calc C.comp (C.assoc X X (tensorObj X X)) (C.comp (C.tensorHom (C.copy X) (C.copy X)) (C.copy X))
-        = C.comp (C.assoc X X (tensorObj X X))
-            (C.comp (C.tensorHom (C.id (tensorObj X X)) (C.copy X))
-              (C.comp (C.tensorHom (C.copy X) (C.id X)) (C.copy X))) := by
-            rw [← C.comp_assoc (C.tensorHom (C.id (tensorObj X X)) (C.copy X)),
-                C.tensor_comp, C.id_comp, C.comp_id]
-      _ = C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id X) (C.copy X)))
-            (C.comp (C.assoc X X X) (C.comp (C.tensorHom (C.copy X) (C.id X)) (C.copy X))) := by
-            rw [← C.comp_assoc, ← C.tensor_id X X, C.assoc_nat, C.comp_assoc]
-      _ = C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id X) (C.copy X)))
-            (C.comp (C.tensorHom (C.id X) (C.copy X)) (C.copy X)) := by
-            rw [C.copy_assoc]
-  unfold midSwap4
-  simp only [C.comp_assoc]
-  rw [hstep]
-  rw [← C.comp_assoc (C.tensorHom (C.id X) (C.assocInv X X X)),
-      C.tensor_comp, C.id_comp,
-      ← C.comp_assoc (C.tensorHom (C.id X) (C.comp (C.assocInv X X X) (C.tensorHom (C.id X) (C.copy X)))),
-      C.tensor_comp, C.id_comp]
-  have hinner :
-      C.comp (C.assocInv X X X) (C.comp (C.tensorHom (C.id X) (C.copy X)) (C.copy X)) =
-      C.comp (C.tensorHom (C.copy X) (C.id X)) (C.copy X) := by
-    rw [← C.copy_assoc, ← C.comp_assoc, C.inv_assoc, C.id_comp]
-  rw [C.comp_assoc (C.assocInv X X X), hinner]
-  rw [← C.comp_assoc (C.tensorHom (C.id X) (C.tensorHom (C.swap X X) (C.id X))),
-      C.tensor_comp, C.id_comp, ← C.comp_assoc (C.tensorHom (C.swap X X) (C.id X)),
-      C.tensor_comp, C.copy_comm, C.id_comp]
-  rw [← C.comp_assoc (C.tensorHom (C.id X) (C.assoc X X X)),
-      C.tensor_comp, C.id_comp, C.copy_assoc]
-  have hsplit : C.tensorHom (C.id X) (C.comp (C.tensorHom (C.id X) (C.copy X)) (C.copy X)) =
-      C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id X) (C.copy X))) (C.tensorHom (C.id X) (C.copy X)) := by
-    rw [C.tensor_comp, C.id_comp]
-  rw [hsplit]
-  rw [C.comp_assoc (C.tensorHom (C.id X) (C.tensorHom (C.id X) (C.copy X))), ← hstep]
-  rw [← C.comp_assoc, C.inv_assoc, C.id_comp]
+theorem toQ_nonneg (x : Prob) : 0 ≤ toQ x := by
+  induction x using Quotient.ind with
+  | _ a => show (0 : ℚ) ≤ (a.num : ℚ) / a.den; positivity
 
-private theorem isDet_runit (X : Obj) : IsDet C (C.runit X) := by
-  unfold IsDet
-  rw [copy_tensor_eq_midSwap4]
-  symm
-  unfold midSwap4
-  rw [C.copy_unit]
-  have hstep1 :
-      C.comp (C.tensorHom (C.runit X) (C.runit X)) (C.assocInv X unitObj (tensorObj X unitObj)) =
-      C.tensorHom (C.id X) (C.comp (C.lunit X) (C.tensorHom (C.id unitObj) (C.runit X))) := by
-    calc C.comp (C.tensorHom (C.runit X) (C.runit X)) (C.assocInv X unitObj (tensorObj X unitObj))
-        = C.comp (C.comp (C.tensorHom (C.runit X) (C.id X)) (C.tensorHom (C.id (tensorObj X unitObj)) (C.runit X)))
-            (C.assocInv X unitObj (tensorObj X unitObj)) := by
-            rw [C.tensor_comp, C.comp_id, C.id_comp]
-      _ = C.comp (C.comp (C.tensorHom (C.id X) (C.lunit X)) (C.assoc X unitObj X))
-            (C.comp (C.tensorHom (C.id (tensorObj X unitObj)) (C.runit X)) (C.assocInv X unitObj (tensorObj X unitObj))) := by
-            rw [C.triangle, C.comp_assoc]
-      _ = C.comp (C.tensorHom (C.id X) (C.lunit X))
-            (C.comp (C.assoc X unitObj X)
-              (C.comp (C.tensorHom (C.tensorHom (C.id X) (C.id unitObj)) (C.runit X)) (C.assocInv X unitObj (tensorObj X unitObj)))) := by
-            rw [C.tensor_id, C.comp_assoc]
-      _ = C.comp (C.tensorHom (C.id X) (C.lunit X))
-            (C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id unitObj) (C.runit X)))
-              (C.comp (C.assoc X unitObj (tensorObj X unitObj)) (C.assocInv X unitObj (tensorObj X unitObj)))) := by
-            rw [← C.comp_assoc (C.assoc X unitObj X), C.assoc_nat, C.comp_assoc]
-      _ = C.tensorHom (C.id X) (C.comp (C.lunit X) (C.tensorHom (C.id unitObj) (C.runit X))) := by
-            rw [C.assoc_inv, C.comp_id, C.tensor_comp, C.id_comp]
-  have hmid :
-      C.comp (C.comp (C.comp (C.comp (C.lunit X) (C.tensorHom (C.id unitObj) (C.runit X)))
-        (C.assoc unitObj X unitObj))
-        (C.tensorHom (C.swap X unitObj) (C.id unitObj)))
-        (C.assocInv X unitObj unitObj) =
-      C.comp (C.runit X) (C.tensorHom (C.id X) (C.lunit unitObj)) := by
-    calc C.comp (C.comp (C.comp (C.comp (C.lunit X) (C.tensorHom (C.id unitObj) (C.runit X)))
-            (C.assoc unitObj X unitObj))
-            (C.tensorHom (C.swap X unitObj) (C.id unitObj)))
-            (C.assocInv X unitObj unitObj)
-        = C.comp (C.comp (C.comp (C.comp (C.runit X) (C.lunit (tensorObj X unitObj)))
-            (C.assoc unitObj X unitObj))
-            (C.tensorHom (C.swap X unitObj) (C.id unitObj)))
-            (C.assocInv X unitObj unitObj) := by
-            rw [C.lunit_nat]
-      _ = C.comp (C.runit X)
-            (C.comp (C.comp (C.lunit (tensorObj X unitObj)) (C.assoc unitObj X unitObj))
-              (C.comp (C.tensorHom (C.swap X unitObj) (C.id unitObj)) (C.assocInv X unitObj unitObj))) := by
-            simp only [C.comp_assoc]
-      _ = C.comp (C.runit X)
-            (C.comp (C.tensorHom (C.lunit X) (C.id unitObj))
-              (C.comp (C.tensorHom (C.swap X unitObj) (C.id unitObj)) (C.assocInv X unitObj unitObj))) := by
-            rw [lunit_tensor]
-      _ = C.comp (C.runit X)
-            (C.comp (C.tensorHom (C.runit X) (C.id unitObj)) (C.assocInv X unitObj unitObj)) := by
-            rw [← C.comp_assoc (C.tensorHom (C.lunit X) (C.id unitObj)), C.tensor_comp, C.lunit_swap, C.id_comp]
-      _ = C.comp (C.runit X) (C.tensorHom (C.id X) (C.lunit unitObj)) := by
-            rw [← C.triangle, C.comp_assoc, C.assoc_inv, C.comp_id]
-  simp only [← C.comp_assoc]
-  rw [hstep1]
-  rw [C.tensor_comp, C.id_comp, C.tensor_comp, C.id_comp, C.tensor_comp, C.id_comp, hmid]
-  calc C.comp (C.comp (C.tensorHom (C.id X) (C.comp (C.runit X) (C.tensorHom (C.id X) (C.lunit unitObj))))
-          (C.assoc X X (tensorObj unitObj unitObj)))
-          (C.tensorHom (C.copy X) (C.lunitInv unitObj))
-      = C.comp (C.tensorHom (C.id X) (C.runit X))
-          (C.comp (C.tensorHom (C.id X) (C.tensorHom (C.id X) (C.lunit unitObj)))
-            (C.comp (C.assoc X X (tensorObj unitObj unitObj)) (C.tensorHom (C.copy X) (C.lunitInv unitObj)))) := by
-          simp only [C.comp_assoc]
-          rw [← C.comp_assoc (C.tensorHom (C.id X) (C.runit X)), C.tensor_comp, C.id_comp]
-    _ = C.comp (C.tensorHom (C.id X) (C.runit X))
-          (C.comp (C.assoc X X unitObj)
-            (C.comp (C.tensorHom (C.tensorHom (C.id X) (C.id X)) (C.lunit unitObj))
-              (C.tensorHom (C.copy X) (C.lunitInv unitObj)))) := by
-          rw [← C.comp_assoc (C.tensorHom (C.id X) (C.tensorHom (C.id X) (C.lunit unitObj))),
-              ← C.assoc_nat, C.comp_assoc]
-    _ = C.comp (C.comp (C.tensorHom (C.id X) (C.runit X)) (C.assoc X X unitObj))
-          (C.tensorHom (C.copy X) (C.id unitObj)) := by
-          rw [C.tensor_comp, C.tensor_id, C.id_comp, C.lunit_inv, ← C.comp_assoc]
-    _ = C.comp (C.runit (tensorObj X X)) (C.tensorHom (C.copy X) (C.id unitObj)) := by
-          rw [runit_tensor]
-    _ = C.comp (C.copy X) (C.runit X) := C.runit_nat (C.copy X)
+theorem toQ_surj (r : ℚ) (hr : 0 ≤ r) : ∃ x, toQ x = r := by
+  refine ⟨mkProb r.num.toNat r.den r.pos, ?_⟩
+  rw [toQ_mk]
+  have : (r.num.toNat : ℚ) = (r.num : ℚ) := by
+    have h0 : 0 ≤ r.num := Rat.num_nonneg.mpr hr
+    exact_mod_cast Int.toNat_of_nonneg h0
+  rw [this]; exact Rat.num_div_den r
 
-private theorem isDet_lunit (X : Obj) : IsDet C (C.lunit X) := by
-  unfold IsDet
-  rw [copy_tensor_eq_midSwap4]
-  symm
-  unfold midSwap4
-  rw [C.copy_unit]
-  have hstep1 :
-      C.comp (C.tensorHom (C.lunit X) (C.lunit X)) (C.assocInv unitObj X (tensorObj unitObj X)) =
-      C.comp (C.lunit (tensorObj X X)) (C.tensorHom (C.id unitObj) (C.tensorHom (C.id X) (C.lunit X))) := by
-    calc C.comp (C.tensorHom (C.lunit X) (C.lunit X)) (C.assocInv unitObj X (tensorObj unitObj X))
-        = C.comp (C.comp (C.tensorHom (C.id X) (C.lunit X)) (C.tensorHom (C.lunit X) (C.id (tensorObj unitObj X))))
-            (C.assocInv unitObj X (tensorObj unitObj X)) := by
-            rw [C.tensor_comp, C.id_comp, C.comp_id]
-      _ = C.comp (C.tensorHom (C.id X) (C.lunit X))
-            (C.comp (C.lunit (tensorObj X (tensorObj unitObj X)))
-              (C.comp (C.assoc unitObj X (tensorObj unitObj X)) (C.assocInv unitObj X (tensorObj unitObj X)))) := by
-            rw [← lunit_tensor, C.comp_assoc, C.comp_assoc]
-      _ = C.comp (C.lunit (tensorObj X X)) (C.tensorHom (C.id unitObj) (C.tensorHom (C.id X) (C.lunit X))) := by
-            rw [C.assoc_inv, C.comp_id, ← C.lunit_nat]
-  have hmid :
-      C.comp (C.comp (C.comp (C.tensorHom (C.id X) (C.lunit X))
-        (C.assoc X unitObj X))
-        (C.tensorHom (C.swap unitObj X) (C.id X)))
-        (C.assocInv unitObj X X) =
-      C.lunit (tensorObj X X) := by
-    rw [C.triangle, C.tensor_comp, runit_swap, C.id_comp, ← lunit_tensor, C.comp_assoc, C.assoc_inv, C.comp_id]
-  simp only [← C.comp_assoc]
-  rw [hstep1]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorHom (C.id unitObj) (C.tensorHom (C.id X) (C.lunit X))),
-      C.tensor_comp, C.id_comp]
-  rw [← C.comp_assoc (C.tensorHom (C.id unitObj) _), C.tensor_comp, C.id_comp]
-  rw [← C.comp_assoc (C.tensorHom (C.id unitObj) _), C.tensor_comp, C.id_comp, hmid]
-  rw [← C.comp_assoc (C.lunit (tensorObj X X)), C.lunit_nat, C.comp_assoc,
-      ← C.comp_assoc (C.lunit (tensorObj unitObj (tensorObj X X))),
-      lunit_tensor, C.tensor_comp, C.lunit_inv, C.id_comp, C.lunit_nat]
+instance decFinEl (A : FinObj) : DecidableEq (FinEl A) := finElDecEq A
 
-private theorem isDet_fstProj (X Y : Obj) : IsDet C (fstProj C X Y) :=
-  isDet_comp C (isDet_runit C X) (isDet_tensor C (isDet_id C X) (isDet_del C Y))
+theorem finEnum_nodup : ∀ A : FinObj, (finEnum A).Nodup
+  | .unit => List.nodup_singleton _
+  | .fin n => List.nodup_finRange n
+  | .prod A B => by
+    show ((finEnum A).flatMap (fun a => (finEnum B).map (fun b => (a, b)))).Nodup
+    rw [List.nodup_flatMap]
+    refine ⟨fun a _ => (finEnum_nodup B).map (fun _ _ h => (Prod.mk.inj h).2), ?_⟩
+    refine (finEnum_nodup A).pairwise_of_forall_ne ?_
+    intro a _ a' _ hne
+    rw [Function.onFun, List.disjoint_left]
+    intro p hp hp'
+    rw [List.mem_map] at hp hp'
+    obtain ⟨b, _, rfl⟩ := hp
+    obtain ⟨b', _, h⟩ := hp'
+    exact hne (Prod.mk.inj h).1.symm
 
-private theorem isDet_sndProj (X Y : Obj) : IsDet C (sndProj C X Y) :=
-  isDet_comp C (isDet_lunit C Y) (isDet_tensor C (isDet_del C X) (isDet_id C Y))
+theorem mem_finEnum : ∀ (A : FinObj) (x : FinEl A), x ∈ finEnum A
+  | .unit, () => List.mem_singleton_self _
+  | .fin n, x => List.mem_finRange x
+  | .prod A B, (x, y) => by
+    show (x, y) ∈ (finEnum A).flatMap (fun a => (finEnum B).map (fun b => (a, b)))
+    rw [List.mem_flatMap]
+    exact ⟨x, mem_finEnum A x, List.mem_map.2 ⟨y, mem_finEnum B y, rfl⟩⟩
 
-private theorem copy_del_right_inv (X : Obj) :
-    C.comp (C.tensorHom (C.id X) (C.del X)) (C.copy X) = C.runitInv X := by
-  calc C.comp (C.tensorHom (C.id X) (C.del X)) (C.copy X)
-      = C.comp (C.comp (C.runitInv X) (C.runit X)) (C.comp (C.tensorHom (C.id X) (C.del X)) (C.copy X)) := by
-          rw [C.inv_runit, C.id_comp]
-    _ = C.comp (C.runitInv X) (C.comp (C.runit X) (C.comp (C.tensorHom (C.id X) (C.del X)) (C.copy X))) := by
-          rw [C.comp_assoc]
-    _ = C.runitInv X := by rw [C.copy_del_right, C.comp_id]
+instance fintypeFinEl (A : FinObj) : Fintype (FinEl A) :=
+  ⟨⟨finEnum A, finEnum_nodup A⟩, mem_finEnum A⟩
 
-private theorem copy_del_left_inv (X : Obj) :
-    C.comp (C.tensorHom (C.del X) (C.id X)) (C.copy X) = C.lunitInv X := by
-  calc C.comp (C.tensorHom (C.del X) (C.id X)) (C.copy X)
-      = C.comp (C.comp (C.lunitInv X) (C.lunit X)) (C.comp (C.tensorHom (C.del X) (C.id X)) (C.copy X)) := by
-          rw [C.inv_lunit, C.id_comp]
-    _ = C.comp (C.lunitInv X) (C.comp (C.lunit X) (C.comp (C.tensorHom (C.del X) (C.id X)) (C.copy X))) := by
-          rw [C.comp_assoc]
-    _ = C.lunitInv X := by rw [C.copy_del_left, C.comp_id]
-
-private theorem pair_fst_snd (X Y : Obj) :
-    C.comp (C.tensorHom (fstProj C X Y) (sndProj C X Y)) (C.copy (tensorObj X Y)) =
-    C.id (tensorObj X Y) := by
-  rw [copy_tensor_eq_midSwap4]
-  have h1 : C.tensorHom (fstProj C X Y) (sndProj C X Y) =
-      C.comp (C.tensorHom (C.runit X) (C.lunit Y))
-        (C.tensorHom (C.tensorHom (C.id X) (C.del Y)) (C.tensorHom (C.del X) (C.id Y))) := by
-    unfold fstProj sndProj
-    rw [C.tensor_comp]
-  rw [h1, C.comp_assoc, ← C.comp_assoc (C.tensorHom (C.tensorHom (C.id X) (C.del Y)) _),
-      ← midSwap4_nat, C.comp_assoc, C.tensor_comp, copy_del_right_inv, copy_del_left_inv]
-  have hmidId : midSwap4 C X unitObj unitObj Y =
-      C.id (tensorObj (tensorObj X unitObj) (tensorObj unitObj Y)) := by
-    unfold midSwap4
-    rw [swap_unit_unit, C.tensor_id, C.tensor_id, C.id_comp,
-        ← C.comp_assoc (C.tensorHom (C.id X) (C.assoc unitObj unitObj Y)),
-        C.tensor_comp, C.id_comp, C.assoc_inv, C.tensor_id, C.id_comp, C.inv_assoc]
-  rw [hmidId, C.id_comp, C.tensor_comp, C.runit_inv, C.lunit_inv, C.tensor_id]
-
-private theorem pair_fst_snd_comp {X Y A B : Obj} (f : Hom X A) (g : Hom Y B) :
-    C.comp (C.tensorHom (C.comp f (fstProj C X Y)) (C.comp g (sndProj C X Y)))
-      (C.copy (tensorObj X Y)) = C.tensorHom f g := by
-  calc C.comp (C.tensorHom (C.comp f (fstProj C X Y)) (C.comp g (sndProj C X Y))) (C.copy (tensorObj X Y))
-      = C.comp (C.tensorHom f g)
-          (C.comp (C.tensorHom (fstProj C X Y) (sndProj C X Y)) (C.copy (tensorObj X Y))) := by
-          rw [← C.comp_assoc, C.tensor_comp]
-    _ = C.tensorHom f g := by rw [pair_fst_snd, C.comp_id]
-
-private theorem lunit_midSwap4 (B X D : Obj) :
-    C.comp (C.tensorHom (C.lunit X) (C.id (tensorObj B D))) (midSwap4 C unitObj B X D) =
-    C.comp (C.assoc X B D)
-      (C.comp (C.tensorHom (C.swap B X) (C.id D))
-        (C.comp (C.assocInv B X D) (C.tensorHom (C.lunit B) (C.id (tensorObj X D))))) := by
-  unfold midSwap4
-  simp only [← C.comp_assoc]
-  have h1 : C.comp (C.tensorHom (C.lunit X) (C.id (tensorObj B D)))
-      (C.assocInv unitObj X (tensorObj B D)) = C.lunit (tensorObj X (tensorObj B D)) := by
-    rw [← lunit_tensor, C.comp_assoc, C.assoc_inv, C.comp_id]
-  rw [h1, C.lunit_nat]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.lunit (tensorObj (tensorObj X B) D)), C.lunit_nat, C.comp_assoc,
-      ← C.comp_assoc (C.lunit (tensorObj (tensorObj B X) D)), C.lunit_nat, C.comp_assoc,
-      lunit_tensor]
-
-private theorem midSwap4_runit_lunit (A X D : Obj) :
-    C.comp (C.tensorHom (C.id (tensorObj A X)) (C.lunit D)) (midSwap4 C A unitObj X D) =
-    C.comp (C.assocInv A X D) (C.tensorHom (C.runit A) (C.id (tensorObj X D))) := by
-  unfold midSwap4
-  simp only [← C.comp_assoc]
-  have h1 : C.comp (C.tensorHom (C.id (tensorObj A X)) (C.lunit D)) (C.assocInv A X (tensorObj unitObj D)) =
-      C.comp (C.assocInv A X D) (C.tensorHom (C.id A) (C.tensorHom (C.id X) (C.lunit D))) := by
-    rw [← C.tensor_id A X, ← assocInv_nat]
-  rw [h1]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorHom (C.id A) (C.tensorHom (C.id X) (C.lunit D))),
-      C.tensor_comp, C.id_comp, C.triangle]
-  rw [← C.comp_assoc (C.tensorHom (C.id A) (C.tensorHom (C.runit X) (C.id D))),
-      C.tensor_comp, C.id_comp, C.tensor_comp, runit_swap, C.id_comp]
-  rw [← C.comp_assoc (C.tensorHom (C.id A) (C.tensorHom (C.lunit X) (C.id D))),
-      C.tensor_comp, C.id_comp, ← lunit_tensor, C.comp_assoc, C.assoc_inv, C.comp_id]
-  rw [C.triangle]
-
-private theorem sndProj_copy_let {Γ A : Obj} (f : Hom Γ A) :
-    C.comp (C.tensorHom (sndProj C A Γ) (C.id (tensorObj A Γ)))
-      (C.comp (C.copy (tensorObj A Γ)) (C.comp (C.tensorHom f (C.id Γ)) (C.copy Γ))) =
-    C.comp (C.tensorHom (C.id Γ) (C.tensorHom f (C.id Γ)))
-      (C.comp (C.tensorHom (C.id Γ) (C.copy Γ)) (C.copy Γ)) := by
-  rw [copy_tensor_eq_midSwap4, C.comp_assoc (midSwap4 C A A Γ Γ)]
-  rw [← C.comp_assoc (C.tensorHom (C.copy A) (C.copy Γ)), C.tensor_comp, C.comp_id]
-  have h1 : C.tensorHom (sndProj C A Γ) (C.id (tensorObj A Γ)) =
-      C.comp (C.tensorHom (C.lunit Γ) (C.id (tensorObj A Γ)))
-        (C.tensorHom (C.tensorHom (C.del A) (C.id Γ)) (C.tensorHom (C.id A) (C.id Γ))) := by
-    unfold sndProj
-    rw [C.tensor_id, C.tensor_comp, C.id_comp]
-  rw [h1, C.comp_assoc, ← C.comp_assoc (C.tensorHom (C.tensorHom (C.del A) (C.id Γ)) _),
-      ← midSwap4_nat, C.comp_assoc, ← C.comp_assoc (C.tensorHom (C.tensorHom (C.del A) (C.id A)) _),
-      C.tensor_comp, C.tensor_id, C.id_comp, ← C.comp_assoc (C.tensorHom (C.del A) (C.id A)),
-      copy_del_left_inv]
-  rw [← C.comp_assoc (C.tensorHom (C.lunit Γ) (C.id (tensorObj A Γ))), lunit_midSwap4]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorHom (C.lunit A) (C.id (tensorObj Γ Γ))),
-      C.tensor_comp, ← C.comp_assoc (C.lunit A), C.lunit_inv, C.id_comp, C.id_comp]
-  have h2 : C.comp (C.tensorHom f (C.copy Γ)) (C.copy Γ) =
-      C.comp (C.tensorHom f (C.tensorHom (C.id Γ) (C.id Γ)))
-        (C.comp (C.tensorHom (C.id Γ) (C.copy Γ)) (C.copy Γ)) := by
-    rw [← C.comp_assoc, C.tensor_comp, C.comp_id, C.tensor_id, C.id_comp]
-  have hswap : C.tensorHom (C.comp (C.tensorHom (C.id Γ) f) (C.swap Γ Γ)) (C.id Γ) =
-      C.comp (C.tensorHom (C.tensorHom (C.id Γ) f) (C.id Γ)) (C.tensorHom (C.swap Γ Γ) (C.id Γ)) := by
-    rw [C.tensor_comp, C.comp_id]
-  rw [h2, ← C.comp_assoc (C.assocInv A Γ Γ), assocInv_nat, C.comp_assoc,
-      ← C.comp_assoc (C.tensorHom (C.swap A Γ) (C.id Γ)), C.tensor_comp, C.swap_nat, C.id_comp,
-      hswap, C.comp_assoc, ← C.comp_assoc (C.assoc Γ A Γ), C.assoc_nat, C.comp_assoc]
-  have h3 :
-      C.comp (C.assoc Γ Γ Γ)
-        (C.comp (C.tensorHom (C.swap Γ Γ) (C.id Γ))
-          (C.comp (C.assocInv Γ Γ Γ) (C.comp (C.tensorHom (C.id Γ) (C.copy Γ)) (C.copy Γ)))) =
-      C.comp (C.tensorHom (C.id Γ) (C.copy Γ)) (C.copy Γ) := by
-    have hinv : C.comp (C.assocInv Γ Γ Γ) (C.comp (C.tensorHom (C.id Γ) (C.copy Γ)) (C.copy Γ)) =
-        C.comp (C.tensorHom (C.copy Γ) (C.id Γ)) (C.copy Γ) := by
-      rw [← C.copy_assoc, ← C.comp_assoc, C.inv_assoc, C.id_comp]
-    rw [hinv, ← C.comp_assoc (C.tensorHom (C.swap Γ Γ) (C.id Γ)),
-        C.tensor_comp, C.copy_comm, C.id_comp, C.copy_assoc]
-  rw [h3]
-
-private theorem id_sndProj_copy_let {Γ A : Obj} (f : Hom Γ A) :
-    C.comp (C.tensorHom (C.id (tensorObj A Γ)) (sndProj C A Γ))
-      (C.comp (C.copy (tensorObj A Γ)) (C.comp (C.tensorHom f (C.id Γ)) (C.copy Γ))) =
-    C.comp (C.tensorHom (C.comp (C.tensorHom f (C.id Γ)) (C.copy Γ)) (C.id Γ)) (C.copy Γ) := by
-  rw [copy_tensor_eq_midSwap4, C.comp_assoc (midSwap4 C A A Γ Γ)]
-  rw [← C.comp_assoc (C.tensorHom (C.copy A) (C.copy Γ)), C.tensor_comp, C.comp_id]
-  have h1 : C.tensorHom (C.id (tensorObj A Γ)) (sndProj C A Γ) =
-      C.comp (C.tensorHom (C.id (tensorObj A Γ)) (C.lunit Γ))
-        (C.tensorHom (C.tensorHom (C.id A) (C.id Γ)) (C.tensorHom (C.del A) (C.id Γ))) := by
-    unfold sndProj
-    rw [C.tensor_id, C.tensor_comp, C.id_comp]
-  rw [h1, C.comp_assoc, ← C.comp_assoc (C.tensorHom (C.tensorHom (C.id A) (C.id Γ)) _),
-      ← midSwap4_nat, C.comp_assoc, ← C.comp_assoc (C.tensorHom (C.tensorHom (C.id A) (C.del A)) _),
-      C.tensor_comp, C.tensor_id, C.id_comp, ← C.comp_assoc (C.tensorHom (C.id A) (C.del A)),
-      copy_del_right_inv]
-  rw [← C.comp_assoc (C.tensorHom (C.id (tensorObj A Γ)) (C.lunit Γ)), midSwap4_runit_lunit]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorHom (C.runit A) (C.id (tensorObj Γ Γ))),
-      C.tensor_comp, ← C.comp_assoc (C.runit A), C.runit_inv, C.id_comp, C.id_comp]
-  have h2 : C.comp (C.tensorHom f (C.copy Γ)) (C.copy Γ) =
-      C.comp (C.tensorHom f (C.tensorHom (C.id Γ) (C.id Γ)))
-        (C.comp (C.tensorHom (C.id Γ) (C.copy Γ)) (C.copy Γ)) := by
-    rw [← C.comp_assoc, C.tensor_comp, C.comp_id, C.tensor_id, C.id_comp]
-  rw [h2, ← C.comp_assoc (C.assocInv A Γ Γ), assocInv_nat, C.comp_assoc,
-      ← C.copy_assoc, ← C.comp_assoc (C.assocInv Γ Γ Γ), C.inv_assoc, C.id_comp,
-      ← C.comp_assoc, C.tensor_comp, C.id_comp]
-
-/-- Swap top two factors `A₁ ⊗ (A₂ ⊗ Γ) → A₂ ⊗ (A₁ ⊗ Γ)`. -/
-private def swapTopHom (A₁ A₂ Γ : Obj) :
-    Hom (tensorObj A₁ (tensorObj A₂ Γ)) (tensorObj A₂ (tensorObj A₁ Γ)) :=
-  C.comp (C.assoc A₂ A₁ Γ)
-    (C.comp (C.tensorHom (C.swap A₁ A₂) (C.id Γ)) (C.assocInv A₁ A₂ Γ))
-
-private theorem swapTopHom_eq_pair (A₁ A₂ Γ : Obj) :
-    C.comp (C.tensorHom (C.comp (fstProj C A₂ Γ) (sndProj C A₁ (tensorObj A₂ Γ)))
-      (C.tensorHom (C.id A₁) (sndProj C A₂ Γ))) (C.copy (tensorObj A₁ (tensorObj A₂ Γ))) =
-    swapTopHom C A₁ A₂ Γ := by
-  rw [copy_tensor_eq_midSwap4]
-  have h1 :
-      C.tensorHom (C.comp (fstProj C A₂ Γ) (sndProj C A₁ (tensorObj A₂ Γ)))
-        (C.tensorHom (C.id A₁) (sndProj C A₂ Γ)) =
-      C.comp (C.tensorHom (C.lunit A₂) (C.id (tensorObj A₁ Γ)))
-        (C.tensorHom (C.tensorHom (C.del A₁) (fstProj C A₂ Γ))
-          (C.tensorHom (C.id A₁) (sndProj C A₂ Γ))) := by
-    rw [C.tensor_comp, C.id_comp]
-    congr 1
-    unfold sndProj
-    rw [← C.comp_assoc, ← C.lunit_nat, C.comp_assoc, C.tensor_comp, C.comp_id, C.id_comp]
-  rw [h1, C.comp_assoc, ← C.comp_assoc (C.tensorHom (C.tensorHom (C.del A₁) (fstProj C A₂ Γ)) _),
-      ← midSwap4_nat, C.comp_assoc,
-      C.tensor_comp, copy_del_left_inv, pair_fst_snd]
-  rw [← C.comp_assoc (C.tensorHom (C.lunit A₂) (C.id (tensorObj A₁ Γ))), lunit_midSwap4]
-  simp only [C.comp_assoc]
-  rw [C.tensor_comp, C.lunit_inv, C.id_comp, C.tensor_id, C.comp_id]
+theorem listSum_finEnum (A : FinObj) (f : FinEl A → ℚ) :
+    ((finEnum A).map f).sum = ∑ x, f x := by
+  rw [Finset.sum_eq_multiset_sum]
   rfl
 
-end MarkovAlgebra
+theorem toQ_probSum (A : FinObj) (f : FinEl A → Prob) :
+    toQ (probSum (finEnum A) f) = ∑ x, toQ (f x) := by
+  rw [toQ_sum, listSum_finEnum]
 
-/-! ## Part B: Renamings, Universal Soundness (Part 1), and Determinism Characterization (Part 2) -/
 
-section Soundness
+theorem sum_prod_FE (A B : FinObj) (f : FinEl (.prod A B) → ℚ) :
+    ∑ x, f x = ∑ a : FinEl A, ∑ b : FinEl B, f (a, b) := by
+  exact (Fintype.sum_equiv (ι := FinEl (.prod A B)) (κ := FinEl A × FinEl B) (Equiv.refl _) f
+    (fun p => f p) (fun _ => rfl)).trans (Fintype.sum_prod_type _)
 
-variable {Obj : Type} {Hom : Obj → Obj → Type}
-variable {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
-variable {C : MarkovCat Obj Hom unitObj tensorObj}
-variable {S : Sig} (I : Interp S C)
-
-private def denoteRen : ∀ {Γ Δ : Ctx S.Base}, Ren Γ Δ → Hom (denoteCtx I Δ) (denoteCtx I Γ)
-  | [], _, _ => C.del _
-  | _ :: _, _, ρ =>
-      C.comp (C.tensorHom (denoteVar I (ρ .here)) (denoteRen (fun v => ρ (.there v)))) (C.copy _)
-
-private theorem isDet_var : ∀ {Γ : Ctx S.Base} {A : Ty S.Base} (v : Var Γ A),
-    IsDet C (denoteVar I v)
-  | _ :: _, _, .here => isDet_fstProj C _ _
-  | _ :: _, _, .there v => isDet_comp C (isDet_var v) (isDet_sndProj C _ _)
-
-private theorem isDet_ren : ∀ {Γ Δ : Ctx S.Base} (ρ : Ren Γ Δ),
-    IsDet C (denoteRen I ρ)
-  | [], _, _ => isDet_del C _
-  | _ :: _, _, ρ =>
-      isDet_comp C
-        (isDet_tensor C (isDet_var I (ρ .here)) (isDet_ren (fun v => ρ (.there v))))
-        (isDet_copy C _)
-
-private theorem denoteRen_var : ∀ {Γ Δ : Ctx S.Base} {A : Ty S.Base}
-    (ρ : Ren Γ Δ) (v : Var Γ A),
-    denoteVar I (ρ v) = C.comp (denoteVar I v) (denoteRen I ρ)
-  | _ :: _, _, _, _, .here => (fstProj_pair C _ _).symm
-  | _ :: _, _, _, ρ, .there v =>
-      (denoteRen_var (fun w => ρ (.there w)) v).trans <|
-      (congrArg (C.comp (denoteVar I v))
-        (sndProj_pair C (denoteVar I (ρ .here)) (denoteRen I (fun w => ρ (.there w)))).symm).trans
-      (C.comp_assoc (denoteVar I v) _ _).symm
-
-private theorem denoteRen_comp_there : ∀ {Γ Δ : Ctx S.Base} {D : Ty S.Base} (ρ : Ren Γ Δ),
-    denoteRen I (fun {A} (v : Var Γ A) => Var.there (C := D) (ρ v)) =
-    C.comp (denoteRen I ρ) (sndProj C (denoteTy I D) (denoteCtx I Δ))
-  | [], _, _, _ => (C.del_natural _).symm
-  | _ :: _, _, _, ρ => by
-      dsimp [denoteRen, denoteVar]
-      rw [denoteRen_comp_there (fun v => ρ (.there v))]
-      calc C.comp (C.tensorHom (C.comp (denoteVar I (ρ .here)) (sndProj C _ _))
-              (C.comp (denoteRen I (fun v => ρ (.there v))) (sndProj C _ _))) (C.copy _)
-          = C.comp (C.tensorHom (denoteVar I (ρ .here)) (denoteRen I (fun v => ρ (.there v))))
-              (C.comp (C.tensorHom (sndProj C _ _) (sndProj C _ _)) (C.copy _)) := by
-              rw [← C.comp_assoc, C.tensor_comp]
-        _ = C.comp (C.tensorHom (denoteVar I (ρ .here)) (denoteRen I (fun v => ρ (.there v))))
-              (C.comp (C.copy _) (sndProj C _ _)) := by
-              rw [← isDet_sndProj C _ _]
-        _ = C.comp (C.comp (C.tensorHom (denoteVar I (ρ .here)) (denoteRen I (fun v => ρ (.there v)))) (C.copy _))
-              (sndProj C _ _) := by
-              rw [C.comp_assoc]
-
-private theorem denoteRen_id : ∀ {Γ : Ctx S.Base},
-    denoteRen I (fun {A} (v : Var Γ A) => v) = C.id (denoteCtx I Γ)
-  | [] => C.del_unit
-  | A :: Γ =>
-      (congrArg (fun k => C.comp (C.tensorHom (fstProj C (denoteTy I A) (denoteCtx I Γ)) k)
-          (C.copy (tensorObj (denoteTy I A) (denoteCtx I Γ))))
-        ((denoteRen_comp_there I (fun v => v)).trans <|
-         (congrArg (fun f => C.comp f _) (denoteRen_id (Γ := Γ))).trans
-         (C.id_comp _))).trans
-      (pair_fst_snd C (denoteTy I A) (denoteCtx I Γ))
-
-private theorem denoteRen_wk {Γ : Ctx S.Base} {D : Ty S.Base} :
-    denoteRen I (fun {A} (v : Var Γ A) => Var.there (C := D) v) =
-    sndProj C (denoteTy I D) (denoteCtx I Γ) := by
-  rw [denoteRen_comp_there I (fun v => v), denoteRen_id, C.id_comp]
-
-private theorem denoteRen_lift {Γ Δ : Ctx S.Base} {D : Ty S.Base} (ρ : Ren Γ Δ) :
-    denoteRen I (liftRen (C := D) ρ) = C.tensorHom (C.id (denoteTy I D)) (denoteRen I ρ) :=
-  (congrArg (fun k => C.comp (C.tensorHom (fstProj C (denoteTy I D) (denoteCtx I Δ)) k)
-      (C.copy (tensorObj (denoteTy I D) (denoteCtx I Δ))))
-    (denoteRen_comp_there I ρ)).trans <|
-  (congrArg (fun k => C.comp (C.tensorHom k _) (C.copy _))
-    (C.id_comp (fstProj C (denoteTy I D) (denoteCtx I Δ))).symm).trans <|
-  pair_fst_snd_comp C (C.id (denoteTy I D)) (denoteRen I ρ)
-
-private theorem denoteRen_wk2 {Γ : Ctx S.Base} {A B : Ty S.Base} :
-    denoteRen I (liftRen (C := B) (fun {D} (v : Var Γ D) => Var.there (C := A) v)) =
-    C.tensorHom (C.id (denoteTy I B)) (sndProj C (denoteTy I A) (denoteCtx I Γ)) :=
-  (denoteRen_lift I (fun v => Var.there v)).trans
-    (congrArg (C.tensorHom (C.id (denoteTy I B))) (denoteRen_wk I))
-
-private theorem denoteRen_substTopVar {Γ : Ctx S.Base} {A : Ty S.Base} (v : Var Γ A) :
-    denoteRen I (substTopVarRen v) =
-    C.comp (C.tensorHom (denoteVar I v) (C.id (denoteCtx I Γ))) (C.copy (denoteCtx I Γ)) :=
-  congrArg (fun k => C.comp (C.tensorHom (denoteVar I v) k) (C.copy (denoteCtx I Γ))) (denoteRen_id I)
-
-private theorem denoteRen_swapTop {Γ : Ctx S.Base} {A₁ A₂ : Ty S.Base} :
-    denoteRen I (swapTopRen (Γ := Γ) (A₁ := A₁) (A₂ := A₂)) =
-    swapTopHom C (denoteTy I A₁) (denoteTy I A₂) (denoteCtx I Γ) := by
-  let X₁ := denoteTy I A₁
-  let X₂ := denoteTy I A₂
-  let G := denoteCtx I Γ
-  have htail :
-      denoteRen I (fun {D} (v : Var Γ D) => Var.there (C := A₁) (Var.there (C := A₂) v)) =
-      C.comp (sndProj C X₂ G) (sndProj C X₁ (tensorObj X₂ G)) := by
-    rw [denoteRen_comp_there I (fun v => Var.there v), denoteRen_wk]; rfl
-  have hinner :
-      C.comp (C.tensorHom (fstProj C X₁ (tensorObj X₂ G))
-        (C.comp (sndProj C X₂ G) (sndProj C X₁ (tensorObj X₂ G))))
-        (C.copy (tensorObj X₁ (tensorObj X₂ G))) =
-      C.tensorHom (C.id X₁) (sndProj C X₂ G) := by
-    rw [← C.id_comp (fstProj C X₁ (tensorObj X₂ G)), pair_fst_snd_comp]
-  exact (congrArg (fun k =>
-      C.comp (C.tensorHom (C.comp (fstProj C X₂ G) (sndProj C X₁ (tensorObj X₂ G)))
-        (C.comp (C.tensorHom (fstProj C X₁ (tensorObj X₂ G)) k) (C.copy (tensorObj X₁ (tensorObj X₂ G)))))
-        (C.copy (tensorObj X₁ (tensorObj X₂ G)))) htail).trans <|
-    (congrArg (fun k =>
-      C.comp (C.tensorHom (C.comp (fstProj C X₂ G) (sndProj C X₁ (tensorObj X₂ G))) k)
-        (C.copy (tensorObj X₁ (tensorObj X₂ G)))) hinner).trans <|
-    swapTopHom_eq_pair C X₁ X₂ G
-
-private theorem denote_renTerm : ∀ {Γ Δ : Ctx S.Base} (ρ : Ren Γ Δ) {A : Ty S.Base} (t : Term S Γ A),
-    denoteTerm I (renTerm ρ t) = C.comp (denoteTerm I t) (denoteRen I ρ)
-  | _, _, ρ, _, .var v => denoteRen_var I ρ v
-  | _, _, ρ, _, .tt => (C.del_natural _).symm
-  | _, _, ρ, _, .op f t =>
-      (congrArg (C.comp _) (denote_renTerm ρ t)).trans (C.comp_assoc _ _ _).symm
-  | _, _, ρ, _, .pair t u =>
-      (congrArg (fun k => C.comp k (C.copy _))
-        ((congrArg (fun f => C.tensorHom f _) (denote_renTerm ρ t)).trans <|
-         (congrArg (C.tensorHom _) (denote_renTerm ρ u)).trans <|
-         (C.tensor_comp (denoteTerm I t) (denoteTerm I u) (denoteRen I ρ) (denoteRen I ρ)).symm)).trans <|
-      (C.comp_assoc _ _ _).trans <|
-      (congrArg (C.comp _) (isDet_ren I ρ).symm).trans (C.comp_assoc _ _ _).symm
-  | _, _, ρ, _, .fst t =>
-      (congrArg (C.comp _) (denote_renTerm ρ t)).trans (C.comp_assoc _ _ _).symm
-  | _, _, ρ, _, .snd t =>
-      (congrArg (C.comp _) (denote_renTerm ρ t)).trans (C.comp_assoc _ _ _).symm
-  | _, _, ρ, _, .letIn t u => by
-      dsimp [renTerm, denoteTerm]
-      rw [denote_renTerm ρ t, denote_renTerm (liftRen ρ) u, denoteRen_lift]
-      let hu : Hom (tensorObj (denoteTy I _) (denoteCtx I _)) (denoteTy I _) := denoteTerm I u
-      change C.comp (C.comp hu (C.tensorHom (C.id _) (denoteRen I ρ)))
-          (C.comp (C.tensorHom (C.comp (denoteTerm I t) (denoteRen I ρ)) (C.id _)) (C.copy _)) =
-        C.comp (C.comp hu (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.copy _))) (denoteRen I ρ)
-      calc C.comp (C.comp hu (C.tensorHom (C.id _) (denoteRen I ρ)))
-              (C.comp (C.tensorHom (C.comp (denoteTerm I t) (denoteRen I ρ)) (C.id _)) (C.copy _))
-          = C.comp hu
-              (C.comp (C.tensorHom (C.comp (denoteTerm I t) (denoteRen I ρ)) (denoteRen I ρ)) (C.copy _)) := by
-              rw [C.comp_assoc, ← C.comp_assoc (C.tensorHom (C.id _) (denoteRen I ρ)),
-                  C.tensor_comp, C.id_comp, C.comp_id]
-        _ = C.comp hu
-              (C.comp (C.tensorHom (denoteTerm I t) (C.id _))
-                (C.comp (C.tensorHom (denoteRen I ρ) (denoteRen I ρ)) (C.copy _))) := by
-              rw [← C.comp_assoc (C.tensorHom (denoteTerm I t) (C.id _)), C.tensor_comp, C.id_comp]
-        _ = C.comp hu
-              (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.comp (C.copy _) (denoteRen I ρ))) := by
-              rw [← isDet_ren I ρ]
-        _ = C.comp (C.comp hu (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.copy _)))
-              (denoteRen I ρ) := by
-              simp only [C.comp_assoc]
-
-/-- Part 1: Universal soundness of `MarkovEquiv` in any Markov category `C`. -/
-private theorem soundness {Γ : Ctx S.Base} {A : Ty S.Base} {t₁ t₂ : Term S Γ A}
-    (h : MarkovEquiv t₁ t₂) : denoteTerm I t₁ = denoteTerm I t₂ := by
-  induction h with
-  | refl _ => rfl
-  | symm _ ih => exact ih.symm
-  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-  | cong_op _ _ ih => dsimp [denoteTerm]; rw [ih]
-  | cong_pair _ _ ih₁ ih₂ => dsimp [denoteTerm]; rw [ih₁, ih₂]
-  | cong_fst _ ih => dsimp [denoteTerm]; rw [ih]
-  | cong_snd _ ih => dsimp [denoteTerm]; rw [ih]
-  | cong_letIn _ _ ih₁ ih₂ => dsimp [denoteTerm]; rw [ih₁, ih₂]
-  | unit_eta t => exact del_unique C (denoteTerm I t)
-  | let_discard t u =>
-      dsimp [denoteTerm, wkTerm]
-      rw [denote_renTerm I (fun v => .there v) u, denoteRen_wk]
-      exact (C.comp_assoc (denoteTerm I u) (sndProj C (denoteTy I _) (denoteCtx I _)) _).trans <|
-        (congrArg (C.comp (denoteTerm I u)) (sndProj_pair C (denoteTerm I t) (C.id (denoteCtx I _)))).trans
-          (C.comp_id _)
-  | let_id t =>
-      exact fstProj_pair C (denoteTerm I t) (C.id (denoteCtx I _))
-  | fst_pair t u => exact fstProj_pair C (denoteTerm I t) (denoteTerm I u)
-  | snd_pair t u => exact sndProj_pair C (denoteTerm I t) (denoteTerm I u)
-  | @let_pair_eta Γ' A' B' t =>
-      let X := denoteTy I A'
-      let Y := denoteTy I B'
-      let G := denoteCtx I Γ'
-      have h1 :
-          C.comp (C.tensorHom (C.comp (fstProj C X Y) (fstProj C (tensorObj X Y) G))
-            (C.comp (sndProj C X Y) (fstProj C (tensorObj X Y) G))) (C.copy (tensorObj (tensorObj X Y) G)) =
-          fstProj C (tensorObj X Y) G := by
-        calc C.comp (C.tensorHom (C.comp (fstProj C X Y) (fstProj C (tensorObj X Y) G))
-                (C.comp (sndProj C X Y) (fstProj C (tensorObj X Y) G))) (C.copy (tensorObj (tensorObj X Y) G))
-            = C.comp (C.tensorHom (fstProj C X Y) (sndProj C X Y))
-                (C.comp (C.tensorHom (fstProj C (tensorObj X Y) G) (fstProj C (tensorObj X Y) G))
-                  (C.copy (tensorObj (tensorObj X Y) G))) := by
-                rw [← C.comp_assoc, C.tensor_comp]
-          _ = C.comp (C.tensorHom (fstProj C X Y) (sndProj C X Y))
-                (C.comp (C.copy (tensorObj X Y)) (fstProj C (tensorObj X Y) G)) := by
-                rw [← isDet_fstProj C (tensorObj X Y) G]
-          _ = fstProj C (tensorObj X Y) G := by
-                rw [← C.comp_assoc, pair_fst_snd, C.id_comp]
-      let ht : Hom G (tensorObj X Y) := denoteTerm I t
-      change C.comp (C.comp (C.tensorHom (C.comp (fstProj C X Y) (fstProj C (tensorObj X Y) G))
-          (C.comp (sndProj C X Y) (fstProj C (tensorObj X Y) G))) (C.copy (tensorObj (tensorObj X Y) G)))
-          (C.comp (C.tensorHom ht (C.id G)) (C.copy G)) = ht
-      rw [h1, fstProj_pair]
-  | let_var v u =>
-      dsimp [denoteTerm, substTopVar]
-      rw [denote_renTerm I (substTopVarRen v) u, denoteRen_substTopVar]
-      rfl
-  | @let_comm Γ' A₁' A₂' B' t₁ t₂ u =>
-      dsimp [denoteTerm, wkTerm, swapTopTerm]
-      rw [denote_renTerm I (fun v => .there v) t₂, denoteRen_wk,
-          denote_renTerm I (fun v => .there v) t₁, denoteRen_wk,
-          denote_renTerm I swapTopRen u, denoteRen_swapTop]
-      dsimp only [denoteCtx]
-      have hLHS :
-          C.comp (C.tensorHom (C.comp (denoteTerm I t₂) (sndProj C _ _)) (C.id _))
-            (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t₁) (C.id _)) (C.copy _))) =
-          C.comp (C.tensorHom (denoteTerm I t₂) (C.tensorHom (denoteTerm I t₁) (C.id _)))
-            (C.comp (C.tensorHom (C.id _) (C.copy _)) (C.copy _)) := by
-        calc C.comp (C.tensorHom (C.comp (denoteTerm I t₂) (sndProj C _ _)) (C.id _))
-                (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t₁) (C.id _)) (C.copy _)))
-            = C.comp (C.tensorHom (denoteTerm I t₂) (C.id _))
-                (C.comp (C.tensorHom (sndProj C _ _) (C.id _))
-                  (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t₁) (C.id _)) (C.copy _)))) := by
-                rw [← C.comp_assoc (C.tensorHom (denoteTerm I t₂) (C.id _)), C.tensor_comp, C.id_comp]
-          _ = C.comp (C.tensorHom (denoteTerm I t₂) (C.id _))
-                (C.comp (C.tensorHom (C.id _) (C.tensorHom (denoteTerm I t₁) (C.id _)))
-                  (C.comp (C.tensorHom (C.id _) (C.copy _)) (C.copy _))) := by
-                rw [sndProj_copy_let]
-          _ = C.comp (C.tensorHom (denoteTerm I t₂) (C.tensorHom (denoteTerm I t₁) (C.id _)))
-                (C.comp (C.tensorHom (C.id _) (C.copy _)) (C.copy _)) := by
-                rw [← C.comp_assoc (C.tensorHom (denoteTerm I t₂) (C.id _)),
-                    C.tensor_comp, C.comp_id, C.id_comp]
-      have hRHS :
-          C.comp (C.tensorHom (C.comp (denoteTerm I t₁) (sndProj C _ _)) (C.id _))
-            (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t₂) (C.id _)) (C.copy _))) =
-          C.comp (C.tensorHom (denoteTerm I t₁) (C.tensorHom (denoteTerm I t₂) (C.id _)))
-            (C.comp (C.tensorHom (C.id _) (C.copy _)) (C.copy _)) := by
-        calc C.comp (C.tensorHom (C.comp (denoteTerm I t₁) (sndProj C _ _)) (C.id _))
-                (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t₂) (C.id _)) (C.copy _)))
-            = C.comp (C.tensorHom (denoteTerm I t₁) (C.id _))
-                (C.comp (C.tensorHom (sndProj C _ _) (C.id _))
-                  (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t₂) (C.id _)) (C.copy _)))) := by
-                rw [← C.comp_assoc (C.tensorHom (denoteTerm I t₁) (C.id _)), C.tensor_comp, C.id_comp]
-          _ = C.comp (C.tensorHom (denoteTerm I t₁) (C.id _))
-                (C.comp (C.tensorHom (C.id _) (C.tensorHom (denoteTerm I t₂) (C.id _)))
-                  (C.comp (C.tensorHom (C.id _) (C.copy _)) (C.copy _))) := by
-                rw [sndProj_copy_let]
-          _ = C.comp (C.tensorHom (denoteTerm I t₁) (C.tensorHom (denoteTerm I t₂) (C.id _)))
-                (C.comp (C.tensorHom (C.id _) (C.copy _)) (C.copy _)) := by
-                rw [← C.comp_assoc (C.tensorHom (denoteTerm I t₁) (C.id _)),
-                    C.tensor_comp, C.comp_id, C.id_comp]
-      let hu : Hom (tensorObj (denoteTy I _) (tensorObj (denoteTy I _) (denoteCtx I _))) (denoteTy I _) := denoteTerm I u
-      change C.comp (C.comp hu _) _ = C.comp (C.comp (C.comp hu _) _) _
-      simp only [C.comp_assoc]
-      rw [hLHS, hRHS]
-      apply congrArg (C.comp hu)
-      unfold swapTopHom
-      simp only [C.comp_assoc]
-      rw [← C.comp_assoc (C.assocInv _ _ _), assocInv_nat, C.comp_assoc,
-          ← C.comp_assoc (C.tensorHom (C.swap _ _) (C.id _)), C.tensor_comp, C.swap_nat, C.id_comp,
-          ← C.comp_id (C.id _), ← C.tensor_comp (C.tensorHom (denoteTerm I t₂) (denoteTerm I t₁)) (C.id _),
-          C.comp_id, C.comp_assoc, ← C.comp_assoc (C.assoc _ _ _), C.assoc_nat, C.comp_assoc]
-      have hinv : C.comp (C.assocInv (denoteCtx I Γ') (denoteCtx I Γ') (denoteCtx I Γ'))
-            (C.comp (C.tensorHom (C.id (denoteCtx I Γ')) (C.copy (denoteCtx I Γ'))) (C.copy (denoteCtx I Γ'))) =
-          C.comp (C.tensorHom (C.copy (denoteCtx I Γ')) (C.id (denoteCtx I Γ'))) (C.copy (denoteCtx I Γ')) := by
-        rw [← C.copy_assoc, ← C.comp_assoc, C.inv_assoc, C.id_comp]
-      rw [hinv, ← C.comp_assoc (C.tensorHom (C.swap _ _) (C.id _)),
-          C.tensor_comp, C.copy_comm, C.id_comp, C.copy_assoc]
-  | let_assoc t u v =>
-      dsimp [denoteTerm, wk2Term]
-      rw [denote_renTerm I _ v, denoteRen_wk2]
-      dsimp only [denoteCtx]
-      let hv : Hom (tensorObj (denoteTy I _) (denoteCtx I _)) (denoteTy I _) := denoteTerm I v
-      let hu : Hom (tensorObj (denoteTy I _) (denoteCtx I _)) (denoteTy I _) := denoteTerm I u
-      change C.comp hv (C.comp (C.tensorHom (C.comp hu _) _) _) =
-        C.comp (C.comp (C.comp hv _) (C.comp (C.tensorHom hu _) _)) _
-      rw [C.comp_assoc hv, C.comp_assoc hv, C.comp_assoc (C.tensorHom (C.id _) (sndProj C _ _))]
-      apply congrArg (C.comp hv)
-      calc C.comp (C.tensorHom (C.comp hu
-                (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.copy _))) (C.id _)) (C.copy _)
-          = C.comp (C.tensorHom hu (C.id _))
-              (C.comp (C.tensorHom (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.copy _)) (C.id _))
-                (C.copy _)) := by
-              rw [← C.comp_assoc (C.tensorHom hu (C.id _)), C.tensor_comp, C.id_comp]
-        _ = C.comp (C.tensorHom hu (C.id _))
-              (C.comp (C.tensorHom (C.id _) (sndProj C _ _))
-                (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.copy _)))) := by
-              rw [← id_sndProj_copy_let]
-        _ = C.comp (C.tensorHom (C.id _) (sndProj C _ _))
-              (C.comp (C.tensorHom hu (C.id _))
-                (C.comp (C.copy _) (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.copy _)))) := by
-              rw [← C.comp_assoc (C.tensorHom hu (C.id _)),
-                  ← C.comp_assoc (C.tensorHom (C.id _) (sndProj C _ _)),
-                  C.tensor_comp, C.tensor_comp, C.comp_id, C.id_comp, C.comp_id, C.id_comp]
-        _ = C.comp (C.tensorHom (C.id _) (sndProj C _ _))
-              (C.comp (C.comp (C.tensorHom hu (C.id _)) (C.copy _))
-                (C.comp (C.tensorHom (denoteTerm I t) (C.id _)) (C.copy _))) := by
-              rw [C.comp_assoc (C.tensorHom hu (C.id _))]
-
-/-- Part 2: Exact characterization of determinism via `let`-duplication. -/
-private theorem isDet_iff_let_dup {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) :
-    IsDet C (denoteTerm I t) ↔
-    denoteTerm I (.letIn t (.pair (.var .here) (.var .here))) =
-    denoteTerm I (.pair t t) := by
-  have hLHS :
-      denoteTerm I (.letIn t (.pair (.var .here) (.var .here))) =
-      C.comp (C.copy (denoteTy I A)) (denoteTerm I t) := by
-    dsimp [denoteTerm, denoteVar, denoteCtx]
-    change C.comp (C.comp (C.tensorHom (fstProj C (denoteTy I A) (denoteCtx I Γ)) (fstProj C (denoteTy I A) (denoteCtx I Γ)))
-        (C.copy (tensorObj (denoteTy I A) (denoteCtx I Γ))))
-        (C.comp (C.tensorHom (denoteTerm I t) (C.id (denoteCtx I Γ))) (C.copy (denoteCtx I Γ))) =
-      C.comp (C.copy (denoteTy I A)) (denoteTerm I t)
-    rw [← isDet_fstProj C (denoteTy I A) (denoteCtx I Γ), C.comp_assoc, fstProj_pair]
-  rw [hLHS]
-  rfl
-
-end Soundness
-
-/-! ## Part C: Finite Rational Distribution Monad Kleisli Category (`FinStoch`) -/
-
-section ProbAlgebra
-
-private theorem probAdd_comm (a b : Prob) : probAdd a b = probAdd b a := by
-  refine Quotient.inductionOn₂ a b (fun x y => ?_)
-  apply Quotient.sound
-  change (x.num * y.den + y.num * x.den) * (y.den * x.den) =
-         (y.num * x.den + x.num * y.den) * (x.den * y.den)
-  rw [Nat.add_comm (x.num * y.den), Nat.mul_comm y.den x.den]
-
-private theorem probAdd_assoc (a b c : Prob) :
-    probAdd (probAdd a b) c = probAdd a (probAdd b c) := by
-  refine Quotient.inductionOn₃ a b c (fun x y z => ?_)
-  apply Quotient.sound
-  change ((x.num * y.den + y.num * x.den) * z.den + z.num * (x.den * y.den)) * (x.den * (y.den * z.den)) =
-         (x.num * (y.den * z.den) + (y.num * z.den + z.num * y.den) * x.den) * ((x.den * y.den) * z.den)
-  have h1 : (x.num * y.den + y.num * x.den) * z.den + z.num * (x.den * y.den) =
-            x.num * (y.den * z.den) + (y.num * z.den + z.num * y.den) * x.den := by
-    rw [Nat.add_mul, Nat.add_mul, Nat.add_assoc]
-    congr 1
-    · rw [Nat.mul_assoc]
-    · congr 1
-      · simp only [Nat.mul_left_comm, Nat.mul_comm]
-      · simp only [Nat.mul_left_comm, Nat.mul_comm]
-  rw [h1, Nat.mul_assoc]
-
-private theorem probZero_add (a : Prob) : probAdd probZero a = a := by
-  refine Quotient.inductionOn a (fun x => ?_)
-  apply Quotient.sound
-  change (0 * x.den + x.num * 1) * x.den = x.num * (1 * x.den)
-  simp only [Nat.zero_mul, Nat.zero_add, Nat.mul_one, Nat.one_mul]
-
-private theorem probAdd_zero (a : Prob) : probAdd a probZero = a := by
-  rw [probAdd_comm, probZero_add]
-
-private theorem probMul_comm (a b : Prob) : probMul a b = probMul b a := by
-  refine Quotient.inductionOn₂ a b (fun x y => ?_)
-  apply Quotient.sound
-  change (x.num * y.num) * (y.den * x.den) = (y.num * x.num) * (x.den * y.den)
-  rw [Nat.mul_comm x.num y.num, Nat.mul_comm y.den x.den]
-
-private theorem probMul_assoc (a b c : Prob) :
-    probMul (probMul a b) c = probMul a (probMul b c) := by
-  refine Quotient.inductionOn₃ a b c (fun x y z => ?_)
-  apply Quotient.sound
-  change ((x.num * y.num) * z.num) * (x.den * (y.den * z.den)) =
-         (x.num * (y.num * z.num)) * ((x.den * y.den) * z.den)
-  rw [Nat.mul_assoc x.num y.num z.num, Nat.mul_assoc x.den y.den z.den]
-
-private theorem probOne_mul (a : Prob) : probMul probOne a = a := by
-  refine Quotient.inductionOn a (fun x => ?_)
-  apply Quotient.sound
-  change (1 * x.num) * x.den = x.num * (1 * x.den)
-  simp only [Nat.one_mul]
-
-private theorem probMul_one (a : Prob) : probMul a probOne = a := by
-  rw [probMul_comm, probOne_mul]
-
-private theorem probZero_mul (a : Prob) : probMul probZero a = probZero := by
-  refine Quotient.inductionOn a (fun x => ?_)
-  apply Quotient.sound
-  change (0 * x.num) * 1 = 0 * (1 * x.den)
-  simp only [Nat.zero_mul]
-
-private theorem probMul_zero (a : Prob) : probMul a probZero = probZero := by
-  rw [probMul_comm, probZero_mul]
-
-private theorem probMul_add (a b c : Prob) :
-    probMul a (probAdd b c) = probAdd (probMul a b) (probMul a c) := by
-  refine Quotient.inductionOn₃ a b c (fun x y z => ?_)
-  apply Quotient.sound
-  change (x.num * (y.num * z.den + z.num * y.den)) * ((x.den * y.den) * (x.den * z.den)) =
-         ((x.num * y.num) * (x.den * z.den) + (x.num * z.num) * (x.den * y.den)) * (x.den * (y.den * z.den))
-  rw [Nat.mul_add, Nat.add_mul, Nat.add_mul]
-  congr 1
-  · simp only [Nat.mul_left_comm, Nat.mul_comm]
-  · simp only [Nat.mul_left_comm, Nat.mul_comm]
-
-private theorem probAdd_mul (a b c : Prob) :
-    probMul (probAdd a b) c = probAdd (probMul a c) (probMul b c) := by
-  rw [probMul_comm, probMul_add, probMul_comm c a, probMul_comm c b]
-
-private theorem probSum_congr {α : Type} (l : List α) {f g : α → Prob}
-    (h : ∀ x ∈ l, f x = g x) : probSum l f = probSum l g := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih =>
-      dsimp [probSum]
-      rw [h x (List.mem_cons_self ..), ih (fun y hy => h y (List.mem_cons_of_mem _ hy))]
-
-private theorem probSum_zero {α : Type} (l : List α) :
-    probSum l (fun _ => probZero) = probZero := by
-  induction l with
-  | nil => rfl
-  | cons _ xs ih => dsimp [probSum]; rw [ih, probZero_add]
-
-private theorem probSum_add {α : Type} (l : List α) (f g : α → Prob) :
-    probSum l (fun x => probAdd (f x) (g x)) = probAdd (probSum l f) (probSum l g) := by
-  induction l with
-  | nil => exact (probZero_add probZero).symm
-  | cons x xs ih =>
-      dsimp [probSum]
-      rw [ih]
-      calc probAdd (probAdd (f x) (g x)) (probAdd (probSum xs f) (probSum xs g))
-          = probAdd (f x) (probAdd (g x) (probAdd (probSum xs f) (probSum xs g))) := by
-              rw [probAdd_assoc]
-        _ = probAdd (f x) (probAdd (probSum xs f) (probAdd (g x) (probSum xs g))) := by
-              rw [← probAdd_assoc (g x), probAdd_comm (g x) (probSum xs f), probAdd_assoc]
-        _ = probAdd (probAdd (f x) (probSum xs f)) (probAdd (g x) (probSum xs g)) := by
-              rw [← probAdd_assoc]
-
-private theorem probSum_mul_left {α : Type} (l : List α) (c : Prob) (f : α → Prob) :
-    probSum l (fun x => probMul c (f x)) = probMul c (probSum l f) := by
-  induction l with
-  | nil => exact (probMul_zero c).symm
-  | cons x xs ih =>
-      dsimp [probSum]
-      rw [ih, ← probMul_add]
-
-private theorem probSum_mul_right {α : Type} (l : List α) (f : α → Prob) (c : Prob) :
-    probSum l (fun x => probMul (f x) c) = probMul (probSum l f) c := by
-  induction l with
-  | nil => exact (probZero_mul c).symm
-  | cons x xs ih =>
-      dsimp [probSum]
-      rw [ih, ← probAdd_mul]
-
-private theorem probSum_append {α : Type} (l₁ l₂ : List α) (f : α → Prob) :
-    probSum (l₁ ++ l₂) f = probAdd (probSum l₁ f) (probSum l₂ f) := by
-  induction l₁ with
-  | nil => exact (probZero_add _).symm
-  | cons x xs ih =>
-      dsimp [probSum]
-      rw [ih, probAdd_assoc]
-
-private theorem probSum_map {α β : Type} (l : List α) (g : α → β) (f : β → Prob) :
-    probSum (l.map g) f = probSum l (fun x => f (g x)) := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih => dsimp [List.map, probSum]; rw [ih]
-
-private theorem probSum_flatMap {α β : Type} (l : List α) (g : α → List β) (f : β → Prob) :
-    probSum (l.flatMap g) f = probSum l (fun x => probSum (g x) f) := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih =>
-      change probSum (g x ++ xs.flatMap g) f = probAdd (probSum (g x) f) (probSum xs (fun x => probSum (g x) f))
-      rw [probSum_append, ih]
-
-private theorem probSum_comm {α β : Type} (la : List α) (lb : List β) (f : α → β → Prob) :
-    probSum la (fun a => probSum lb (fun b => f a b)) =
-    probSum lb (fun b => probSum la (fun a => f a b)) := by
-  induction la with
-  | nil => exact (probSum_zero lb).symm
-  | cons a as ih =>
-      dsimp [probSum]
-      rw [ih, ← probSum_add]
-
-/-- Exact-once count of `x` in a list using a decidable equality `dec`. -/
-private def countEqGen {α : Type} (dec : ∀ x y : α, Decidable (x = y)) (x : α) : List α → Nat
-  | [] => 0
-  | y :: ys => (if (dec x y).decide then 1 else 0) + countEqGen dec x ys
-
-private theorem countEqGen_append {α : Type} (dec : ∀ x y : α, Decidable (x = y))
-    (x : α) (l₁ l₂ : List α) :
-    countEqGen dec x (l₁ ++ l₂) = countEqGen dec x l₁ + countEqGen dec x l₂ := by
-  induction l₁ with
-  | nil => simp [countEqGen]
-  | cons y ys ih => simp [countEqGen, ih, Nat.add_assoc]
-
-private theorem countEqGen_zero_sum {α : Type} (dec : ∀ x y : α, Decidable (x = y))
-    (x : α) (l : List α) (hc : countEqGen dec x l = 0) (v : α → Prob) :
-    probSum l (fun y => if (dec x y).decide then v y else probZero) = probZero := by
-  induction l with
-  | nil => rfl
-  | cons y ys ih =>
-      dsimp [countEqGen] at hc
-      dsimp [probSum]
-      cases hdec : (dec x y).decide with
-      | true => rw [hdec] at hc; simp at hc
-      | false =>
-          rw [hdec] at hc
-          change 0 + countEqGen dec x ys = 0 at hc
-          rw [Nat.zero_add] at hc
-          change probAdd probZero (probSum ys _) = probZero
-          rw [ih hc, probZero_add]
-
-private theorem probSum_delta (A : FinObj) (x : FinEl A) (l : List (FinEl A))
-    (hc : countEqGen (finElDecEq A) x l = 1) (v : FinEl A → Prob) :
-    probSum l (fun y => if (finElDecEq A x y).decide then v y else probZero) = v x := by
-  induction l with
-  | nil => simp [countEqGen] at hc
-  | cons y ys ih =>
-      dsimp [countEqGen] at hc
-      dsimp [probSum]
-      cases hdec : (finElDecEq A x y).decide with
-      | true =>
-          rw [hdec] at hc
-          change 1 + countEqGen (finElDecEq A) x ys = 1 at hc
-          have hys : countEqGen (finElDecEq A) x ys = 0 := by omega
-          have hxy : x = y := @of_decide_eq_true (x = y) (finElDecEq A x y) hdec
-          change probAdd (v y) (probSum ys _) = v x
-          rw [countEqGen_zero_sum (finElDecEq A) x ys hys v, probAdd_zero, hxy]
-      | false =>
-          rw [hdec] at hc
-          change 0 + countEqGen (finElDecEq A) x ys = 1 at hc
-          rw [Nat.zero_add] at hc
-          change probAdd probZero (probSum ys _) = v x
-          rw [ih hc, probZero_add]
-
-private def finDecEq (n : Nat) (x y : Fin n) : Decidable (x = y) :=
-  match Nat.decEq x.val y.val with
-  | isTrue h => isTrue (Fin.ext h)
-  | isFalse h => isFalse (fun heq => h (congrArg Fin.val heq))
-
-private theorem countEq_finRange_aux (n : Nat) (k : Nat) (hk : k < n) :
-    ∀ (m : Nat) (hm : m ≤ n),
-      countEqGen (finDecEq n) (⟨k, hk⟩ : Fin n)
-        ((List.finRange m).map (fun i => (⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ : Fin n))) =
-      if k < m then 1 else 0 := by
-  intro m
-  induction m with
-  | zero => intro _; rfl
-  | succ m ih =>
-      intro hm
-      have hm' : m ≤ n := Nat.le_of_succ_le hm
-      rw [List.finRange_succ_last, List.map_append, countEqGen_append]
-      have hmap :
-          ((List.finRange m).map Fin.castSucc).map (fun i => (⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ : Fin n)) =
-          (List.finRange m).map (fun i => (⟨i.val, Nat.lt_of_lt_of_le i.isLt hm'⟩ : Fin n)) := by
-        rw [List.map_map]; rfl
-      rw [hmap, ih hm']
-      dsimp [List.map, countEqGen, Fin.last]
-      cases hdec : finDecEq n ⟨k, hk⟩ ⟨m, Nat.lt_of_lt_of_le (Nat.lt_succ_self m) hm⟩ with
-      | isTrue heq =>
-          have hkm : k = m := congrArg Fin.val heq
-          subst hkm
-          have hlt1 : ¬ (k < k) := Nat.lt_irrefl k
-          have hlt2 : k < k + 1 := Nat.lt_succ_self k
-          simp [hlt1, hlt2]
-      | isFalse hne =>
-          have hkm : k ≠ m := fun h => hne (Fin.ext h)
-          match Nat.decLt k m with
-          | isTrue hlt =>
-              have hlt' : k < m + 1 := Nat.lt_succ_of_lt hlt
-              simp [hlt, hlt', hkm]
-          | isFalse hlt =>
-              have hlt' : ¬ (k < m + 1) := by omega
-              simp [hlt, hlt', hkm]
-
-private theorem finElDecEq_prod_decide (A B : FinObj) (a a' : FinEl A) (b b' : FinEl B) :
-    (finElDecEq (.prod A B) (a, b) (a', b')).decide =
-    ((finElDecEq A a a').decide && (finElDecEq B b b').decide) := by
-  cases h : finElDecEq (.prod A B) (a, b) (a', b') with
-  | isTrue hab =>
-      have ha : a = a' := congrArg Prod.fst hab
-      have hb : b = b' := congrArg Prod.snd hab
-      cases h₁ : finElDecEq A a a' with
-      | isFalse hna => exact absurd ha hna
-      | isTrue _ =>
-          cases h₂ : finElDecEq B b b' with
-          | isFalse hnb => exact absurd hb hnb
-          | isTrue _ => rfl
-  | isFalse hnab =>
-      cases h₁ : finElDecEq A a a' with
-      | isFalse _ => rfl
-      | isTrue ha =>
-          cases h₂ : finElDecEq B b b' with
-          | isFalse _ => rfl
-          | isTrue hb => exact absurd (Prod.ext ha hb) hnab
-
-private theorem finEnum_countEq : ∀ (A : FinObj) (x : FinEl A),
-    countEqGen (finElDecEq A) x (finEnum A) = 1
-  | .unit, () => rfl
-  | .fin n, ⟨k, hk⟩ => by
-      have h := countEq_finRange_aux n k hk n (Nat.le_refl n)
-      have hmap : (List.finRange n).map (fun i => (⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_refl n)⟩ : Fin n)) =
-          List.finRange n := by
-        have hid : (fun i : Fin n => (⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_refl n)⟩ : Fin n)) = id := by
-          funext ⟨v, hv⟩; rfl
-        rw [hid, List.map_id]
-      exact (congrArg (countEqGen (finElDecEq (.fin n)) (⟨k, hk⟩ : Fin n)) hmap.symm).trans (h.trans (if_pos hk))
-  | .prod A B, (a, b) => by
-      have ihA := finEnum_countEq A a
-      have ihB := finEnum_countEq B b
-      let decP : ∀ x y : FinEl A × FinEl B, Decidable (x = y) := finElDecEq (.prod A B)
-      have hflat : ∀ (la : List (FinEl A)),
-          countEqGen decP (a, b) (la.flatMap (fun a' => (finEnum B).map (fun b' => (a', b')))) =
-          countEqGen (finElDecEq A) a la * countEqGen (finElDecEq B) b (finEnum B) := by
-        intro la
-        induction la with
-        | nil => simp [countEqGen]
-        | cons a' as iha =>
-            change countEqGen decP (a, b)
-              ((finEnum B).map (fun b' => (a', b')) ++ as.flatMap (fun a' => (finEnum B).map (fun b' => (a', b')))) =
-              ((if (finElDecEq A a a').decide then 1 else 0) + countEqGen (finElDecEq A) a as) *
-                countEqGen (finElDecEq B) b (finEnum B)
-            rw [countEqGen_append, iha]
-            have hinner : ∀ (lb : List (FinEl B)),
-                countEqGen decP (a, b) (lb.map (fun b' => (a', b'))) =
-                (if (finElDecEq A a a').decide then 1 else 0) * countEqGen (finElDecEq B) b lb := by
-              intro lb
-              induction lb with
-              | nil => simp [countEqGen]
-              | cons b' bs ihb =>
-                  dsimp [List.map, countEqGen]
-                  have hdec : (decP (a, b) (a', b')).decide =
-                      ((finElDecEq A a a').decide && (finElDecEq B b b').decide) :=
-                    finElDecEq_prod_decide A B a a' b b'
-                  rw [ihb, hdec]
-                  cases (finElDecEq A a a').decide <;> cases (finElDecEq B b b').decide <;> simp
-            rw [hinner (finEnum B), Nat.add_mul]
-      change countEqGen decP (a, b) ((finEnum A).flatMap (fun a' => (finEnum B).map (fun b' => (a', b')))) = 1
-      rw [hflat (finEnum A), ihA, ihB]
-
-private theorem finKernel_ext {A B : FinObj} {f g : FinKernel A B}
-    (h : ∀ a b, f.prob a b = g.prob a b) : f = g := by
+theorem ker_ext {A B : FinObj} (f g : FinKernel A B)
+    (h : ∀ a b, toQ (f.prob a b) = toQ (g.prob a b)) : f = g := by
   cases f; cases g
   congr
   funext a b
-  exact h a b
+  exact toQ_inj (h a b)
 
-/-- Deterministic (Dirac) kernel induced by a function `f : FinEl A → FinEl B`. -/
-private def detKernel {A B : FinObj} (f : FinEl A → FinEl B) : FinKernel A B where
-  prob := fun a b => if (finElDecEq B (f a) b).decide then probOne else probZero
-  sum_one := fun a => probSum_delta B (f a) (finEnum B) (finEnum_countEq B (f a)) (fun _ => probOne)
+theorem ker_sum (A B : FinObj) (f : FinKernel A B) (a : FinEl A) :
+    ∑ b, toQ (f.prob a b) = 1 := by
+  rw [← toQ_probSum, f.sum_one a, toQ_one]
 
-private def kernelComp {A B C : FinObj} (g : FinKernel B C) (f : FinKernel A B) :
-    FinKernel A C where
+def compK {A B C : FinObj} (g : FinKernel B C) (f : FinKernel A B) : FinKernel A C where
   prob := kernelCompFn g f
   sum_one := fun a => by
-    dsimp [kernelCompFn]
-    rw [probSum_comm]
-    calc probSum (finEnum B) (fun b => probSum (finEnum C) (fun c => probMul (f.prob a b) (g.prob b c)))
-        = probSum (finEnum B) (fun b => probMul (f.prob a b) (probSum (finEnum C) (fun c => g.prob b c))) := by
-            apply probSum_congr; intro b _; exact probSum_mul_left (finEnum C) (f.prob a b) (fun c => g.prob b c)
-      _ = probSum (finEnum B) (fun b => f.prob a b) := by
-            apply probSum_congr; intro b _; rw [g.sum_one b, probMul_one]
-      _ = probOne := f.sum_one a
+    apply toQ_inj
+    rw [toQ_probSum, toQ_one]
+    unfold kernelCompFn
+    simp only [toQ_probSum, toQ_mul]
+    rw [Finset.sum_comm]
+    simp only [← Finset.mul_sum, ker_sum, mul_one]
 
-private def kernelTensor {A₁ A₂ B₁ B₂ : FinObj} (f₁ : FinKernel A₁ B₁) (f₂ : FinKernel A₂ B₂) :
+def tensK {A₁ A₂ B₁ B₂ : FinObj} (f₁ : FinKernel A₁ B₁) (f₂ : FinKernel A₂ B₂) :
     FinKernel (.prod A₁ A₂) (.prod B₁ B₂) where
   prob := kernelTensorFn f₁ f₂
-  sum_one := fun p => by
-    dsimp [kernelTensorFn, finEnum]
-    rw [probSum_flatMap]
-    calc probSum (finEnum B₁) (fun b₁ => probSum ((finEnum B₂).map (fun b₂ => (b₁, b₂)))
-            (fun q => probMul (f₁.prob p.1 q.1) (f₂.prob p.2 q.2)))
-        = probSum (finEnum B₁) (fun b₁ => probSum (finEnum B₂) (fun b₂ => probMul (f₁.prob p.1 b₁) (f₂.prob p.2 b₂))) := by
-            apply probSum_congr; intro b₁ _; exact probSum_map (finEnum B₂) (fun b₂ => (b₁, b₂)) _
-      _ = probSum (finEnum B₁) (fun b₁ => probMul (f₁.prob p.1 b₁) (probSum (finEnum B₂) (fun b₂ => f₂.prob p.2 b₂))) := by
-            apply probSum_congr; intro b₁ _; exact probSum_mul_left (finEnum B₂) (f₁.prob p.1 b₁) _
-      _ = probSum (finEnum B₁) (fun b₁ => f₁.prob p.1 b₁) := by
-            apply probSum_congr; intro b₁ _; rw [f₂.sum_one p.2, probMul_one]
-      _ = probOne := f₁.sum_one p.1
+  sum_one := fun a => by
+    apply toQ_inj
+    rw [toQ_probSum, toQ_one, sum_prod_FE]
+    unfold kernelTensorFn
+    simp only [toQ_mul]
+    simp only [← Finset.mul_sum, ker_sum, mul_one]
 
-private theorem kernelComp_det_right {A B C : FinObj} (g : FinKernel B C) (f : FinEl A → FinEl B)
-    (a : FinEl A) (c : FinEl C) :
-    (kernelComp g (detKernel f)).prob a c = g.prob (f a) c := by
-  dsimp [kernelComp, kernelCompFn, detKernel]
-  have hcongr :
-      probSum (finEnum B) (fun b => probMul (if (finElDecEq B (f a) b).decide then probOne else probZero) (g.prob b c)) =
-      probSum (finEnum B) (fun b => if (finElDecEq B (f a) b).decide then g.prob b c else probZero) := by
-    apply probSum_congr; intro b _
-    cases (finElDecEq B (f a) b).decide
-    · exact probZero_mul _
-    · exact probOne_mul _
-  rw [hcongr]
-  exact probSum_delta B (f a) (finEnum B) (finEnum_countEq B (f a)) (fun b => g.prob b c)
+def detK {A B : FinObj} (φ : FinEl A → FinEl B) : FinKernel A B where
+  prob := fun a b => if φ a = b then probOne else probZero
+  sum_one := fun a => by
+    apply toQ_inj
+    rw [toQ_probSum, toQ_one]
+    simp only [apply_ite toQ, toQ_one, toQ_zero]
+    rw [Finset.sum_ite_eq]; simp
 
-private theorem kernelComp_det_det {A B C : FinObj} (g : FinEl B → FinEl C) (f : FinEl A → FinEl B) :
-    kernelComp (detKernel g) (detKernel f) = detKernel (fun a => g (f a)) := by
-  apply finKernel_ext; intro a c
-  rw [kernelComp_det_right]
+theorem q_comp {A B C : FinObj} (g : FinKernel B C) (f : FinKernel A B) a c :
+    toQ ((compK g f).prob a c) = ∑ b, toQ (f.prob a b) * toQ (g.prob b c) := by
+  show toQ (kernelCompFn g f a c) = _
+  unfold kernelCompFn
+  rw [toQ_probSum]; simp only [toQ_mul]
+
+theorem q_tens {A₁ A₂ B₁ B₂ : FinObj} (f₁ : FinKernel A₁ B₁) (f₂ : FinKernel A₂ B₂) a b :
+    toQ ((tensK f₁ f₂).prob a b) = toQ (f₁.prob a.1 b.1) * toQ (f₂.prob a.2 b.2) := by
+  show toQ (probMul _ _) = _
+  rw [toQ_mul]
+
+theorem q_det {A B : FinObj} (φ : FinEl A → FinEl B) a b :
+    toQ ((detK φ).prob a b) = if φ a = b then 1 else 0 := by
+  show toQ (if φ a = b then probOne else probZero) = _
+  split_ifs
+  · exact toQ_one
+  · exact toQ_zero
+
+theorem comp_det_right {A B C : FinObj} (g : FinKernel B C) (φ : FinEl A → FinEl B) a c :
+    toQ ((compK g (detK φ)).prob a c) = toQ (g.prob (φ a) c) := by
+  rw [q_comp]; simp only [q_det, ite_mul, one_mul, zero_mul]
+  rw [Finset.sum_ite_eq]; simp
+
+theorem comp_det_left {A B C : FinObj} (φ : FinEl B → FinEl C) (f : FinKernel A B) a c :
+    toQ ((compK (detK φ) f).prob a c) = ∑ b, if φ b = c then toQ (f.prob a b) else 0 := by
+  rw [q_comp]; simp only [q_det, mul_ite, mul_one, mul_zero]
+
+theorem comp_det_det {A B C : FinObj} (ψ : FinEl B → FinEl C) (φ : FinEl A → FinEl B) :
+    compK (detK ψ) (detK φ) = detK (ψ ∘ φ) := by
+  apply ker_ext; intro a c
+  rw [comp_det_right]; simp only [q_det]; rfl
+
+def pmap {A₁ A₂ B₁ B₂ : FinObj} (φ : FinEl A₁ → FinEl B₁) (ψ : FinEl A₂ → FinEl B₂) :
+    FinEl (.prod A₁ A₂) → FinEl (.prod B₁ B₂) := fun p => (φ p.1, ψ p.2)
+
+theorem tens_det_det {A₁ A₂ B₁ B₂ : FinObj} (φ : FinEl A₁ → FinEl B₁) (ψ : FinEl A₂ → FinEl B₂) :
+    tensK (detK φ) (detK ψ) = detK (pmap φ ψ) := by
+  apply ker_ext; intro a b
+  rw [q_tens, q_det, q_det, q_det]
+  have e : (pmap φ ψ a = b) ↔ (φ a.1 = b.1 ∧ ψ a.2 = b.2) :=
+    Prod.ext_iff
+  by_cases h1 : φ a.1 = b.1
+  · by_cases h2 : ψ a.2 = b.2
+    · rw [if_pos h1, if_pos h2, if_pos (e.2 ⟨h1, h2⟩)]; simp
+    · rw [if_pos h1, if_neg h2, if_neg (fun h => h2 (e.1 h).2)]; simp
+  · rw [if_neg h1, if_neg (fun h => h1 (e.1 h).1)]; simp
+
+
+theorem comp_det_left_bij {A B C : FinObj} (φ : FinEl B → FinEl C) (ψ : FinEl C → FinEl B)
+    (h1 : ∀ b, ψ (φ b) = b) (h2 : ∀ c, φ (ψ c) = c) (f : FinKernel A B) a c :
+    toQ ((compK (detK φ) f).prob a c) = toQ (f.prob a (ψ c)) := by
+  rw [comp_det_left]
+  have : ∀ b, (φ b = c) ↔ (ψ c = b) := fun b =>
+    ⟨fun h => by rw [← h, h1], fun h => by rw [← h, h2]⟩
+  simp only [this]
+  rw [Finset.sum_ite_eq]; simp
+
+theorem comp_assocK {W X Y Z : FinObj} (h : FinKernel Y Z) (g : FinKernel X Y)
+    (f : FinKernel W X) : compK (compK h g) f = compK h (compK g f) := by
+  apply ker_ext; intro a d
+  simp only [q_comp, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  rw [Finset.sum_comm]
+
+theorem id_compK {X Y : FinObj} (f : FinKernel X Y) : compK (detK id) f = f := by
+  apply ker_ext; intro a b
+  rw [comp_det_left_bij id id (fun _ => rfl) (fun _ => rfl)]; rfl
+
+theorem comp_idK {X Y : FinObj} (f : FinKernel X Y) : compK f (detK id) = f := by
+  apply ker_ext; intro a b
+  rw [comp_det_right]; rfl
+
+theorem tensor_compK {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : FinObj}
+    (g₁ : FinKernel Y₁ Z₁) (g₂ : FinKernel Y₂ Z₂) (f₁ : FinKernel X₁ Y₁) (f₂ : FinKernel X₂ Y₂) :
+    compK (tensK g₁ g₂) (tensK f₁ f₂) = tensK (compK g₁ f₁) (compK g₂ f₂) := by
+  apply ker_ext; intro a c
+  rw [q_comp, q_tens, q_comp, q_comp, sum_prod_FE, Finset.sum_mul_sum]
+  apply Finset.sum_congr rfl; intro b1 _
+  apply Finset.sum_congr rfl; intro b2 _
+  show toQ (probMul _ _) * toQ (probMul _ _) = _
+  rw [toQ_mul, toQ_mul]
+  ring
+
+def assocF (X Y Z : FinObj) : FinEl (.prod (.prod X Y) Z) → FinEl (.prod X (.prod Y Z)) :=
+  fun p => (p.1.1, (p.1.2, p.2))
+def assocInvF (X Y Z : FinObj) : FinEl (.prod X (.prod Y Z)) → FinEl (.prod (.prod X Y) Z) :=
+  fun p => ((p.1, p.2.1), p.2.2)
+def lunitF (X : FinObj) : FinEl (.prod .unit X) → FinEl X := fun p => p.2
+def lunitInvF (X : FinObj) : FinEl X → FinEl (.prod .unit X) := fun x => ((), x)
+def runitF (X : FinObj) : FinEl (.prod X .unit) → FinEl X := fun p => p.1
+def runitInvF (X : FinObj) : FinEl X → FinEl (.prod X .unit) := fun x => (x, ())
+def swapF (X Y : FinObj) : FinEl (.prod X Y) → FinEl (.prod Y X) := fun p => (p.2, p.1)
+def copyF (X : FinObj) : FinEl X → FinEl (.prod X X) := fun x => (x, x)
+def delF (X : FinObj) : FinEl X → FinEl .unit := fun _ => ()
+
+theorem tens_det_id_left {A₁ A₂ B₂ : FinObj} (ψ : FinEl A₂ → FinEl B₂) :
+    tensK (detK (A := A₁) id) (detK ψ) = detK (pmap id ψ) := tens_det_det _ _
+
+def FSK : MarkovCat FinObj FinKernel .unit .prod where
+  id := fun X => detK id
+  comp := compK
+  id_comp := id_compK
+  comp_id := comp_idK
+  comp_assoc := comp_assocK
+  tensorHom := tensK
+  tensor_id := fun X Y => by rw [tens_det_det]; rfl
+  tensor_comp := tensor_compK
+  assoc := fun X Y Z => detK (assocF X Y Z)
+  assocInv := fun X Y Z => detK (assocInvF X Y Z)
+  assoc_inv := fun X Y Z => by rw [comp_det_det]; rfl
+  inv_assoc := fun X Y Z => by rw [comp_det_det]; rfl
+  assoc_nat := fun f₁ f₂ f₃ => by
+    apply ker_ext; intro a c
+    rw [comp_det_left_bij _ (assocInvF _ _ _) (fun _ => rfl) (fun _ => rfl), comp_det_right]
+    simp only [q_tens]
+    show _ = _ * (_ * _)
+    rw [mul_assoc]; rfl
+  lunit := fun X => detK (lunitF X)
+  lunitInv := fun X => detK (lunitInvF X)
+  lunit_inv := fun X => by rw [comp_det_det]; rfl
+  inv_lunit := fun X => by rw [comp_det_det]; rfl
+  lunit_nat := fun f => by
+    apply ker_ext; intro a c
+    rw [comp_det_left_bij (lunitF _) (lunitInvF _) (fun _ => rfl) (fun _ => rfl), comp_det_right,
+      q_tens, q_det]
+    simp; rfl
+  runit := fun X => detK (runitF X)
+  runitInv := fun X => detK (runitInvF X)
+  runit_inv := fun X => by rw [comp_det_det]; rfl
+  inv_runit := fun X => by rw [comp_det_det]; rfl
+  runit_nat := fun f => by
+    apply ker_ext; intro a c
+    rw [comp_det_left_bij (runitF _) (runitInvF _) (fun _ => rfl) (fun _ => rfl), comp_det_right,
+      q_tens, q_det]
+    simp; rfl
+  swap := fun X Y => detK (swapF X Y)
+  swap_swap := fun X Y => by rw [comp_det_det]; rfl
+  swap_nat := fun f₁ f₂ => by
+    apply ker_ext; intro a c
+    rw [comp_det_left_bij _ (swapF _ _) (fun _ => rfl) (fun _ => rfl), comp_det_right,
+      q_tens, q_tens]
+    exact mul_comm _ _
+  lunit_swap := fun X => by rw [comp_det_det]; rfl
+  triangle := fun X Y => by rw [tens_det_det, comp_det_det, tens_det_det]; rfl
+  pentagon := fun W X Y Z => by
+    simp only [tens_det_det, comp_det_det]; rfl
+  hexagon := fun X Y Z => by
+    simp only [tens_det_det, comp_det_det]; rfl
+  copy := fun X => detK (copyF X)
+  del := fun X => detK (delF X)
+  del_natural := fun f => by
+    apply ker_ext; intro a c
+    rw [comp_det_left, q_det]
+    simp only [show ∀ b, delF _ b = c from fun _ => rfl, if_true, ker_sum]
+  del_unit := by congr
+  del_tensor := fun X Y => by rw [tens_det_det, comp_det_det]; rfl
+  copy_assoc := fun X => by simp only [tens_det_det, comp_det_det]; rfl
+  copy_comm := fun X => by rw [comp_det_det]; rfl
+  copy_del_left := fun X => by simp only [tens_det_det, comp_det_det]; rfl
+  copy_del_right := fun X => by simp only [tens_det_det, comp_det_det]; rfl
+  copy_unit := by congr
+  copy_tensor := fun X Y => by simp only [tens_det_det, comp_det_det]; rfl
+
+
+theorem FSK_comp_prob {A B C : FinObj} (g : FinKernel B C) (f : FinKernel A B) :
+    (FSK.comp g f).prob = kernelCompFn g f := rfl
+
+theorem FSK_tensor_prob {A₁ A₂ B₁ B₂ : FinObj} (f₁ : FinKernel A₁ B₁) (f₂ : FinKernel A₂ B₂) :
+    (FSK.tensorHom f₁ f₂).prob = kernelTensorFn f₁ f₂ := rfl
+
+def nF : FinEl (.fin 2) → FinEl (.fin 2) := fun a => bitNotFn a
+
+theorem bitNot_det : bitNotKernel = detK nF := by
+  apply ker_ext; intro a b
+  rw [q_det]
+  show toQ (if (finElDecEq (.fin 2) (nF a) b).decide then probOne else probZero) = _
+  split
+  · next hd => rw [if_pos (of_decide_eq_true hd)]; exact toQ_one
+  · next hd =>
+    rw [if_neg (fun h => hd (decide_eq_true h))]; exact toQ_zero
+
+theorem det_isDet {A B : FinObj} (φ : FinEl A → FinEl B) : IsDet FSK (detK φ) := by
+  show compK (detK (copyF B)) (detK φ) = compK (tensK (detK φ) (detK φ)) (detK (copyF A))
+  rw [comp_det_det, tens_det_det, comp_det_det]; rfl
+
+theorem part4d1 :
+    IsDet FSK (denoteTerm (bitInterp FSK) (.op .notOp (.var (.here (Γ := []))))) := by
+  show IsDet FSK (compK bitNotKernel (compK (detK (runitF _)) (tensK (detK id) (detK (delF _)))))
+  rw [bitNot_det, tens_det_det, comp_det_det, comp_det_det]
+  exact det_isDet _
+
+theorem part4d2 :
+      denoteTerm (bitInterp FSK)
+        (.letIn (.op .notOp (.var (.here (Γ := []))))
+          (.pair (.var .here) (.var .here))) =
+      denoteTerm (bitInterp FSK)
+        (.pair (.op .notOp (.var (.here (Γ := []))))
+               (.op .notOp (.var (.here (Γ := []))))) := by
+  show compK (compK (tensK (compK (detK (runitF _)) (tensK (detK id) (detK (delF _))))
+      (compK (detK (runitF _)) (tensK (detK id) (detK (delF _))))) (detK (copyF _)))
+    (compK (tensK (compK bitNotKernel (compK (detK (runitF _)) (tensK (detK id) (detK (delF _)))))
+      (detK id)) (detK (copyF _))) =
+    compK (tensK (compK bitNotKernel (compK (detK (runitF _)) (tensK (detK id) (detK (delF _)))))
+      (compK bitNotKernel (compK (detK (runitF _)) (tensK (detK id) (detK (delF _))))))
+      (detK (copyF _))
+  simp only [bitNot_det, tens_det_det, comp_det_det]
   rfl
 
-private theorem kernelTensor_det_det {A₁ A₂ B₁ B₂ : FinObj}
-    (f₁ : FinEl A₁ → FinEl B₁) (f₂ : FinEl A₂ → FinEl B₂) :
-    kernelTensor (detKernel f₁) (detKernel f₂) =
-    detKernel (A := .prod A₁ A₂) (B := .prod B₁ B₂) (fun p => (f₁ p.1, f₂ p.2)) := by
-  apply finKernel_ext; intro ⟨p₁, p₂⟩ ⟨q₁, q₂⟩
-  change probMul (if (finElDecEq B₁ (f₁ p₁) q₁).decide then probOne else probZero)
-                 (if (finElDecEq B₂ (f₂ p₂) q₂).decide then probOne else probZero) =
-         if (finElDecEq (.prod B₁ B₂) (f₁ p₁, f₂ p₂) (q₁, q₂)).decide then probOne else probZero
-  rw [finElDecEq_prod_decide]
-  cases (finElDecEq B₁ (f₁ p₁) q₁).decide <;> cases (finElDecEq B₂ (f₂ p₂) q₂).decide
-  · exact probZero_mul probZero
-  · exact probZero_mul probOne
-  · exact probOne_mul probZero
-  · exact probOne_mul probOne
+end OMA.S_mo_486899.Pf2
 
-private theorem kernelComp_assoc {W X Y Z : FinObj}
-    (h : FinKernel Y Z) (g : FinKernel X Y) (f : FinKernel W X) :
-    kernelComp (kernelComp h g) f = kernelComp h (kernelComp g f) := by
-  apply finKernel_ext; intro w z
-  dsimp [kernelComp, kernelCompFn]
-  calc probSum (finEnum X) (fun x => probMul (f.prob w x) (probSum (finEnum Y) (fun y => probMul (g.prob x y) (h.prob y z))))
-      = probSum (finEnum X) (fun x => probSum (finEnum Y) (fun y => probMul (f.prob w x) (probMul (g.prob x y) (h.prob y z)))) := by
-          apply probSum_congr; intro x _; exact (probSum_mul_left (finEnum Y) _ _).symm
-    _ = probSum (finEnum Y) (fun y => probSum (finEnum X) (fun x => probMul (probMul (f.prob w x) (g.prob x y)) (h.prob y z))) := by
-          rw [probSum_comm]
-          apply probSum_congr; intro y _
-          apply probSum_congr; intro x _
-          exact (probMul_assoc _ _ _).symm
-    _ = probSum (finEnum Y) (fun y => probMul (probSum (finEnum X) (fun x => probMul (f.prob w x) (g.prob x y))) (h.prob y z)) := by
-          apply probSum_congr; intro y _; exact probSum_mul_right (finEnum X) _ _
+namespace OMA.S_mo_486899.Pf3
+open CategoryTheory MonoidalCategory
 
-private theorem kernelComp_id_left {X Y : FinObj} (f : FinKernel X Y) :
-    kernelComp (detKernel (fun y : FinEl Y => y)) f = f := by
-  apply finKernel_ext; intro x y
-  dsimp [kernelComp, kernelCompFn, detKernel]
-  have hcongr :
-      probSum (finEnum Y) (fun b => probMul (f.prob x b) (if (finElDecEq Y b y).decide then probOne else probZero)) =
-      probSum (finEnum Y) (fun b => if (finElDecEq Y y b).decide then f.prob x b else probZero) := by
-    apply probSum_congr; intro b _
-    cases h1 : finElDecEq Y b y with
-    | isTrue hby =>
-        cases h2 : finElDecEq Y y b with
-        | isTrue _ => exact probMul_one _
-        | isFalse hne => exact absurd hby.symm hne
-    | isFalse hne =>
-        cases h2 : finElDecEq Y y b with
-        | isTrue hyb => exact absurd hyb.symm hne
-        | isFalse _ => exact probMul_zero _
-  rw [hcongr]
-  exact probSum_delta Y y (finEnum Y) (finEnum_countEq Y y) (fun b => f.prob x b)
+variable {Obj : Type} {Hom : Obj → Obj → Type} {uO : Obj} {tO : Obj → Obj → Obj}
 
-private theorem kernelComp_id_right {X Y : FinObj} (f : FinKernel X Y) :
-    kernelComp f (detKernel (fun x : FinEl X => x)) = f := by
-  apply finKernel_ext; intro x y
-  exact kernelComp_det_right f (fun x => x) x y
+def W (_C : MarkovCat Obj Hom uO tO) : Type := Obj
 
-private theorem kernelTensor_comp {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : FinObj}
-    (g₁ : FinKernel Y₁ Z₁) (g₂ : FinKernel Y₂ Z₂)
-    (f₁ : FinKernel X₁ Y₁) (f₂ : FinKernel X₂ Y₂) :
-    kernelComp (kernelTensor g₁ g₂) (kernelTensor f₁ f₂) =
-    kernelTensor (kernelComp g₁ f₁) (kernelComp g₂ f₂) := by
-  apply finKernel_ext; intro x z
-  dsimp [kernelComp, kernelCompFn, kernelTensor, kernelTensorFn, finEnum]
-  rw [probSum_flatMap]
-  calc probSum (finEnum Y₁) (fun y₁ =>
-          probSum ((finEnum Y₂).map (fun y₂ => (y₁, y₂)))
-            (fun y => probMul (probMul (f₁.prob x.1 y.1) (f₂.prob x.2 y.2)) (probMul (g₁.prob y.1 z.1) (g₂.prob y.2 z.2))))
-      = probSum (finEnum Y₁) (fun y₁ =>
-          probSum (finEnum Y₂)
-            (fun y₂ => probMul (probMul (f₁.prob x.1 y₁) (g₁.prob y₁ z.1)) (probMul (f₂.prob x.2 y₂) (g₂.prob y₂ z.2)))) := by
-          apply probSum_congr; intro y₁ _
-          rw [probSum_map]
-          apply probSum_congr; intro y₂ _
-          calc probMul (probMul (f₁.prob x.1 y₁) (f₂.prob x.2 y₂)) (probMul (g₁.prob y₁ z.1) (g₂.prob y₂ z.2))
-              = probMul (f₁.prob x.1 y₁) (probMul (f₂.prob x.2 y₂) (probMul (g₁.prob y₁ z.1) (g₂.prob y₂ z.2))) := by
-                  rw [probMul_assoc]
-            _ = probMul (f₁.prob x.1 y₁) (probMul (g₁.prob y₁ z.1) (probMul (f₂.prob x.2 y₂) (g₂.prob y₂ z.2))) := by
-                  rw [← probMul_assoc (f₂.prob x.2 y₂), probMul_comm (f₂.prob x.2 y₂) (g₁.prob y₁ z.1), probMul_assoc]
-            _ = probMul (probMul (f₁.prob x.1 y₁) (g₁.prob y₁ z.1)) (probMul (f₂.prob x.2 y₂) (g₂.prob y₂ z.2)) := by
-                  rw [← probMul_assoc]
-    _ = probSum (finEnum Y₁) (fun y₁ =>
-          probMul (probMul (f₁.prob x.1 y₁) (g₁.prob y₁ z.1)) (probSum (finEnum Y₂) (fun y₂ => probMul (f₂.prob x.2 y₂) (g₂.prob y₂ z.2)))) := by
-          apply probSum_congr; intro y₁ _; exact probSum_mul_left (finEnum Y₂) _ _
-    _ = probMul (probSum (finEnum Y₁) (fun y₁ => probMul (f₁.prob x.1 y₁) (g₁.prob y₁ z.1)))
-          (probSum (finEnum Y₂) (fun y₂ => probMul (f₂.prob x.2 y₂) (g₂.prob y₂ z.2))) := by
-          exact probSum_mul_right (finEnum Y₁) _ _
+variable (C : MarkovCat Obj Hom uO tO)
 
-/-- Naturality of a bijective deterministic kernel against any kernel `f`. -/
-private theorem kernelComp_det_bij_left {A B C : FinObj}
-    (g : FinEl B → FinEl C) (gInv : FinEl C → FinEl B)
-    (h1 : ∀ b, gInv (g b) = b) (h2 : ∀ c, g (gInv c) = c)
-    (f : FinKernel A B) (a : FinEl A) (c : FinEl C) :
-    (kernelComp (detKernel g) f).prob a c = f.prob a (gInv c) := by
-  dsimp [kernelComp, kernelCompFn, detKernel]
-  have hcongr :
-      probSum (finEnum B) (fun b => probMul (f.prob a b) (if (finElDecEq C (g b) c).decide then probOne else probZero)) =
-      probSum (finEnum B) (fun b => if (finElDecEq B (gInv c) b).decide then f.prob a b else probZero) := by
-    apply probSum_congr; intro b _
-    cases hc1 : finElDecEq C (g b) c with
-    | isTrue hgb =>
-        have hEq : gInv c = b := by rw [← hgb, h1 b]
-        cases hc2 : finElDecEq B (gInv c) b with
-        | isTrue _ => exact probMul_one _
-        | isFalse hne => exact absurd hEq hne
-    | isFalse hne =>
-        cases hc2 : finElDecEq B (gInv c) b with
-        | isTrue hEq =>
-            have : g b = c := by rw [← hEq, h2 c]
-            exact absurd this hne
-        | isFalse _ => exact probMul_zero _
-  rw [hcongr]
-  exact probSum_delta B (gInv c) (finEnum B) (finEnum_countEq B (gInv c)) (fun b => f.prob a b)
+instance catW : Category (W C) where
+  Hom X Y := Hom X Y
+  id X := C.id X
+  comp f g := C.comp g f
+  id_comp f := C.comp_id f
+  comp_id f := C.id_comp f
+  assoc f g h := (C.comp_assoc h g f).symm
 
-/-- The canonical Markov category `FinStoch` (Kleisli category of the finite rational distribution monad). -/
-private def finStoch : MarkovCat FinObj FinKernel .unit .prod where
-  id := fun X => detKernel (fun x : FinEl X => x)
-  comp := kernelComp
-  id_comp := kernelComp_id_left
-  comp_id := kernelComp_id_right
-  comp_assoc := kernelComp_assoc
-  tensorHom := kernelTensor
-  tensor_id := fun X Y => kernelTensor_det_det _ _
-  tensor_comp := kernelTensor_comp
-  assoc := fun X Y Z => detKernel (A := .prod (.prod X Y) Z) (B := .prod X (.prod Y Z))
-    (fun p => (p.1.1, (p.1.2, p.2)))
-  assocInv := fun X Y Z => detKernel (A := .prod X (.prod Y Z)) (B := .prod (.prod X Y) Z)
-    (fun p => ((p.1, p.2.1), p.2.2))
-  assoc_inv := fun X Y Z => kernelComp_det_det _ _
-  inv_assoc := fun X Y Z => kernelComp_det_det _ _
-  assoc_nat := fun {X₁ X₂ X₃ Y₁ Y₂ Y₃} f₁ f₂ f₃ =>
-    finKernel_ext (fun p q =>
-      (kernelComp_det_bij_left
-        (B := .prod (.prod Y₁ Y₂) Y₃) (C := .prod Y₁ (.prod Y₂ Y₃))
-        (fun r => (r.1.1, (r.1.2, r.2)))
-        (fun r => ((r.1, r.2.1), r.2.2))
-        (fun _ => rfl) (fun _ => rfl)
-        (kernelTensor (kernelTensor f₁ f₂) f₃) p q).trans <|
-      (probMul_assoc _ _ _).trans <|
-      (kernelComp_det_right
-        (kernelTensor f₁ (kernelTensor f₂ f₃))
-        (A := .prod (.prod X₁ X₂) X₃) (B := .prod X₁ (.prod X₂ X₃))
-        (fun r => (r.1.1, (r.1.2, r.2))) p q).symm)
-  lunit := fun X => detKernel (A := .prod .unit X) (B := X) (fun p => p.2)
-  lunitInv := fun X => detKernel (A := X) (B := .prod .unit X) (fun x => ((), x))
-  lunit_inv := fun X => kernelComp_det_det _ _
-  inv_lunit := fun X =>
-    (kernelComp_det_det _ _).trans (finKernel_ext (fun ⟨(), _⟩ _ => rfl))
-  lunit_nat := fun {X Y} f =>
-    finKernel_ext (fun ⟨(), x⟩ y =>
-      (kernelComp_det_bij_left (B := .prod .unit Y) (C := Y)
-        (fun r => r.2) (fun y => ((), y))
-        (fun ⟨(), _⟩ => rfl) (fun _ => rfl)
-        (kernelTensor (detKernel (A := .unit) (B := .unit) (fun u => u)) f) ((), x) y).trans <|
-      (probOne_mul _).trans <|
-      (kernelComp_det_right f (A := .prod .unit X) (B := X) (fun r => r.2) ((), x) y).symm)
-  runit := fun X => detKernel (A := .prod X .unit) (B := X) (fun p => p.1)
-  runitInv := fun X => detKernel (A := X) (B := .prod X .unit) (fun x => (x, ()))
-  runit_inv := fun X => kernelComp_det_det _ _
-  inv_runit := fun X =>
-    (kernelComp_det_det _ _).trans (finKernel_ext (fun ⟨_, ()⟩ _ => rfl))
-  runit_nat := fun {X Y} f =>
-    finKernel_ext (fun ⟨x, ()⟩ y =>
-      (kernelComp_det_bij_left (B := .prod Y .unit) (C := Y)
-        (fun r => r.1) (fun y => (y, ()))
-        (fun ⟨_, ()⟩ => rfl) (fun _ => rfl)
-        (kernelTensor f (detKernel (A := .unit) (B := .unit) (fun u => u))) (x, ()) y).trans <|
-      (probMul_one _).trans <|
-      (kernelComp_det_right f (A := .prod X .unit) (B := X) (fun r => r.1) (x, ()) y).symm)
-  swap := fun X Y => detKernel (A := .prod X Y) (B := .prod Y X) (fun p => (p.2, p.1))
-  swap_swap := fun X Y => kernelComp_det_det _ _
-  swap_nat := fun {X₁ X₂ Y₁ Y₂} f₁ f₂ =>
-    finKernel_ext (fun p q =>
-      (kernelComp_det_bij_left (B := .prod Y₁ Y₂) (C := .prod Y₂ Y₁)
-        (fun r => (r.2, r.1)) (fun r => (r.2, r.1))
-        (fun _ => rfl) (fun _ => rfl)
-        (kernelTensor f₁ f₂) p q).trans <|
-      (probMul_comm _ _).trans <|
-      (kernelComp_det_right (kernelTensor f₂ f₁)
-        (A := .prod X₁ X₂) (B := .prod X₂ X₁) (fun r => (r.2, r.1)) p q).symm)
-  lunit_swap := fun X => kernelComp_det_det _ _
-  triangle := fun X Y =>
-    ((congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans
-      (kernelComp_det_det _ _)).trans
-      (kernelTensor_det_det (A₁ := .prod X .unit) (A₂ := Y) (B₁ := X) (B₂ := Y) (fun p => p.1) (fun y => y)).symm
-  pentagon := fun W X Y Z =>
-    let lhs :
-        kernelComp
-          (kernelTensor
-            (detKernel (A := W) (B := W) (fun w => w))
-            (detKernel (A := .prod (.prod X Y) Z) (B := .prod X (.prod Y Z)) (fun p => (p.1.1, (p.1.2, p.2)))))
-          (kernelComp
-            (detKernel (A := .prod (.prod W (.prod X Y)) Z) (B := .prod W (.prod (.prod X Y) Z)) (fun p => (p.1.1, (p.1.2, p.2))))
-            (kernelTensor
-              (detKernel (A := .prod (.prod W X) Y) (B := .prod W (.prod X Y)) (fun p => (p.1.1, (p.1.2, p.2))))
-              (detKernel (A := Z) (B := Z) (fun z => z)))) =
-        detKernel (A := .prod (.prod (.prod W X) Y) Z) (B := .prod W (.prod X (.prod Y Z)))
-          (fun p => (p.1.1.1, (p.1.1.2, (p.1.2, p.2)))) :=
-      (congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans <|
-      (congrArg (kernelComp _) ((congrArg (kernelComp _) (kernelTensor_det_det _ _)).trans (kernelComp_det_det _ _))).trans <|
-      kernelComp_det_det _ _
-    let rhs :
-        kernelComp
-          (detKernel (A := .prod (.prod W X) (.prod Y Z)) (B := .prod W (.prod X (.prod Y Z))) (fun p => (p.1.1, (p.1.2, p.2))))
-          (detKernel (A := .prod (.prod (.prod W X) Y) Z) (B := .prod (.prod W X) (.prod Y Z)) (fun p => (p.1.1, (p.1.2, p.2)))) =
-        detKernel (A := .prod (.prod (.prod W X) Y) Z) (B := .prod W (.prod X (.prod Y Z)))
-          (fun p => (p.1.1.1, (p.1.1.2, (p.1.2, p.2)))) :=
-      kernelComp_det_det _ _
-    lhs.trans rhs.symm
-  hexagon := fun X Y Z =>
-    let lhs :
-        kernelComp
-          (detKernel (A := .prod (.prod Y Z) X) (B := .prod Y (.prod Z X)) (fun p => (p.1.1, (p.1.2, p.2))))
-          (kernelComp
-            (detKernel (A := .prod X (.prod Y Z)) (B := .prod (.prod Y Z) X) (fun p => (p.2, p.1)))
-            (detKernel (A := .prod (.prod X Y) Z) (B := .prod X (.prod Y Z)) (fun p => (p.1.1, (p.1.2, p.2))))) =
-        detKernel (A := .prod (.prod X Y) Z) (B := .prod Y (.prod Z X)) (fun p => (p.1.2, (p.2, p.1.1))) :=
-      (congrArg (kernelComp _) (kernelComp_det_det _ _)).trans (kernelComp_det_det _ _)
-    let rhs :
-        kernelComp
-          (kernelTensor
-            (detKernel (A := Y) (B := Y) (fun y => y))
-            (detKernel (A := .prod X Z) (B := .prod Z X) (fun p => (p.2, p.1))))
-          (kernelComp
-            (detKernel (A := .prod (.prod Y X) Z) (B := .prod Y (.prod X Z)) (fun p => (p.1.1, (p.1.2, p.2))))
-            (kernelTensor
-              (detKernel (A := .prod X Y) (B := .prod Y X) (fun p => (p.2, p.1)))
-              (detKernel (A := Z) (B := Z) (fun z => z)))) =
-        detKernel (A := .prod (.prod X Y) Z) (B := .prod Y (.prod Z X)) (fun p => (p.1.2, (p.2, p.1.1))) :=
-      (congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans <|
-      (congrArg (kernelComp _) ((congrArg (kernelComp _) (kernelTensor_det_det _ _)).trans (kernelComp_det_det _ _))).trans <|
-      kernelComp_det_det _ _
-    lhs.trans rhs.symm
-  copy := fun X => detKernel (A := X) (B := .prod X X) (fun x => (x, x))
-  del := fun X => detKernel (A := X) (B := .unit) (fun _ => ())
-  del_natural := fun {X Y} f => by
-    apply finKernel_ext; intro x u
-    cases u
-    change probSum (finEnum Y) (fun b => probMul (f.prob x b) probOne) = probOne
-    have hcongr : probSum (finEnum Y) (fun b => probMul (f.prob x b) probOne) =
-        probSum (finEnum Y) (fun b => f.prob x b) := by
-      apply probSum_congr; intro b _; exact probMul_one _
-    rw [hcongr, f.sum_one x]
-  del_unit := by apply finKernel_ext; intro x y; cases x; cases y; rfl
-  del_tensor := fun X Y =>
-    ((congrArg (kernelComp _) (kernelTensor_det_det _ _)).trans (kernelComp_det_det _ _)).symm
-  copy_assoc := fun X =>
-    let lhs : kernelComp
-        (detKernel (A := .prod (.prod X X) X) (B := .prod X (.prod X X)) (fun p => (p.1.1, (p.1.2, p.2))))
-        (kernelComp
-          (kernelTensor (detKernel (A := X) (B := .prod X X) (fun x => (x, x))) (detKernel (A := X) (B := X) (fun x => x)))
-          (detKernel (A := X) (B := .prod X X) (fun x => (x, x)))) =
-        detKernel (A := X) (B := .prod X (.prod X X)) (fun x => (x, (x, x))) :=
-      (congrArg (kernelComp _)
-        ((congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans
-          (kernelComp_det_det _ _))).trans (kernelComp_det_det _ _)
-    let rhs : kernelComp
-        (kernelTensor (detKernel (A := X) (B := X) (fun x => x)) (detKernel (A := X) (B := .prod X X) (fun x => (x, x))))
-        (detKernel (A := X) (B := .prod X X) (fun x => (x, x))) =
-        detKernel (A := X) (B := .prod X (.prod X X)) (fun x => (x, (x, x))) :=
-      (congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans
-        (kernelComp_det_det _ _)
-    lhs.trans rhs.symm
-  copy_comm := fun X => kernelComp_det_det _ _
-  copy_del_left := fun X =>
-    (congrArg (kernelComp _)
-      ((congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans
-        (kernelComp_det_det _ _))).trans (kernelComp_det_det _ _)
-  copy_del_right := fun X =>
-    (congrArg (kernelComp _)
-      ((congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans
-        (kernelComp_det_det _ _))).trans (kernelComp_det_det _ _)
-  copy_unit := by apply finKernel_ext; intro x y; cases x; cases y; rfl
-  copy_tensor := fun X Y =>
-    let s1 : kernelComp
-        (detKernel (A := .prod (.prod X X) (.prod Y Y)) (B := .prod X (.prod X (.prod Y Y))) (fun p => (p.1.1, (p.1.2, p.2))))
-        (kernelTensor (detKernel (A := X) (B := .prod X X) (fun x => (x, x)))
-                      (detKernel (A := Y) (B := .prod Y Y) (fun y => (y, y)))) =
-        detKernel (A := .prod X Y) (B := .prod X (.prod X (.prod Y Y))) (fun p => (p.1, (p.1, (p.2, p.2)))) :=
-      (congrArg (kernelComp _) (kernelTensor_det_det _ _)).trans (kernelComp_det_det _ _)
-    let s2 : kernelComp
-        (kernelTensor (detKernel (A := X) (B := X) (fun x => x))
-          (detKernel (A := .prod X (.prod Y Y)) (B := .prod (.prod X Y) Y) (fun p => ((p.1, p.2.1), p.2.2))))
-        (kernelComp
-          (detKernel (A := .prod (.prod X X) (.prod Y Y)) (B := .prod X (.prod X (.prod Y Y))) (fun p => (p.1.1, (p.1.2, p.2))))
-          (kernelTensor (detKernel (A := X) (B := .prod X X) (fun x => (x, x)))
-                        (detKernel (A := Y) (B := .prod Y Y) (fun y => (y, y))))) =
-        detKernel (A := .prod X Y) (B := .prod X (.prod (.prod X Y) Y)) (fun p => (p.1, ((p.1, p.2), p.2))) :=
-      (congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans
-        ((congrArg (kernelComp _) s1).trans (kernelComp_det_det _ _))
-    let s3 : kernelComp
-        (kernelTensor (detKernel (A := X) (B := X) (fun x => x))
-          (kernelTensor (detKernel (A := .prod X Y) (B := .prod Y X) (fun p => (p.2, p.1)))
-                        (detKernel (A := Y) (B := Y) (fun y => y))))
-        _ =
-        detKernel (A := .prod X Y) (B := .prod X (.prod (.prod Y X) Y)) (fun p => (p.1, ((p.2, p.1), p.2))) :=
-      (congrArg (fun k => kernelComp k _)
-        ((congrArg (kernelTensor _) (kernelTensor_det_det _ _)).trans (kernelTensor_det_det _ _))).trans
-        ((congrArg (kernelComp _) s2).trans (kernelComp_det_det _ _))
-    let s4 : kernelComp
-        (kernelTensor (detKernel (A := X) (B := X) (fun x => x))
-          (detKernel (A := .prod (.prod Y X) Y) (B := .prod Y (.prod X Y)) (fun p => (p.1.1, (p.1.2, p.2)))))
-        _ =
-        detKernel (A := .prod X Y) (B := .prod X (.prod Y (.prod X Y))) (fun p => (p.1, (p.2, (p.1, p.2)))) :=
-      (congrArg (fun k => kernelComp k _) (kernelTensor_det_det _ _)).trans
-        ((congrArg (kernelComp _) s3).trans (kernelComp_det_det _ _))
-    let s5 : kernelComp
-        (detKernel (A := .prod X (.prod Y (.prod X Y))) (B := .prod (.prod X Y) (.prod X Y)) (fun p => ((p.1, p.2.1), p.2.2)))
-        _ =
-        detKernel (A := .prod X Y) (B := .prod (.prod X Y) (.prod X Y)) (fun p => ((p.1, p.2), (p.1, p.2))) :=
-      (congrArg (kernelComp _) s4).trans (kernelComp_det_det _ _)
-    (finKernel_ext (A := .prod X Y) (B := .prod (.prod X Y) (.prod X Y)) (fun ⟨_, _⟩ _ => rfl)).trans s5.symm
+instance structW : MonoidalCategoryStruct (W C) where
+  tensorObj X Y := tO X Y
+  whiskerLeft X _ _ f := C.tensorHom (C.id X) f
+  whiskerRight f Y := C.tensorHom f (C.id Y)
+  tensorHom f g := C.tensorHom f g
+  tensorUnit := uO
+  associator X Y Z := ⟨C.assoc X Y Z, C.assocInv X Y Z, C.inv_assoc X Y Z, C.assoc_inv X Y Z⟩
+  leftUnitor X := ⟨C.lunit X, C.lunitInv X, C.inv_lunit X, C.lunit_inv X⟩
+  rightUnitor X := ⟨C.runit X, C.runitInv X, C.inv_runit X, C.runit_inv X⟩
 
-private theorem finStoch_isDet_detKernel {A B : FinObj} (f : FinEl A → FinEl B) :
-    IsDet finStoch (detKernel f) := by
-  unfold IsDet
-  have h1 := kernelComp_det_det (A := A) (B := B) (C := .prod B B) (fun b => (b, b)) f
-  have h2 := (congrArg (fun k => kernelComp k (detKernel (A := A) (B := .prod A A) (fun a => (a, a))))
-    (kernelTensor_det_det f f)).trans (kernelComp_det_det _ _)
-  exact h1.trans h2.symm
+instance monW : MonoidalCategory (W C) := .ofTensorHom
+  (id_tensorHom_id := fun X Y => C.tensor_id X Y)
+  (id_tensorHom := fun _ _ _ _ => rfl)
+  (tensorHom_id := fun _ _ => rfl)
+  (tensorHom_comp_tensorHom := fun f₁ f₂ g₁ g₂ => C.tensor_comp g₁ g₂ f₁ f₂)
+  (associator_naturality := fun f₁ f₂ f₃ => C.assoc_nat f₁ f₂ f₃)
+  (leftUnitor_naturality := fun f => C.lunit_nat f)
+  (rightUnitor_naturality := fun f => C.runit_nat f)
+  (pentagon := fun W X Y Z => by
+    exact (C.comp_assoc _ _ _).trans (C.pentagon W X Y Z))
+  (triangle := fun X Y => C.triangle X Y)
 
-/-! ## Part D: Concrete Positive & Negative Witnesses in `FinStoch` -/
+def brW (X Y : W C) : X ⊗ Y ≅ Y ⊗ X := ⟨C.swap X Y, C.swap Y X, C.swap_swap X Y, C.swap_swap Y X⟩
 
-private theorem probZero_ne_half_mul_half : probZero ≠ probMul probHalf probHalf := by
+theorem brW_sw (X Y : W C) : (brW C X Y).hom ≫ (brW C Y X).hom = 𝟙 _ := C.swap_swap X Y
+
+theorem brW_sw'_assoc (X Y : W C) {Z : W C} (h : X ⊗ Y ⟶ Z) : (brW C X Y).hom ≫ (brW C Y X).hom ≫ h = h := by
+  rw [← Category.assoc, brW_sw, Category.id_comp]
+
+theorem hexF (X Y Z : W C) :
+    (α_ X Y Z).hom ≫ (brW C X (Y ⊗ Z)).hom ≫ (α_ Y Z X).hom =
+        ((brW C X Y).hom ▷ Z) ≫ (α_ Y X Z).hom ≫ (Y ◁ (brW C X Z).hom) := by
+  exact (C.comp_assoc _ _ _).trans ((C.hexagon X Y Z).trans (C.comp_assoc _ _ _).symm)
+
+theorem hexR (X Y Z : W C) :
+    (α_ X Y Z).inv ≫ (brW C (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv =
+        (X ◁ (brW C Y Z).hom) ≫ (α_ X Z Y).inv ≫ ((brW C X Z).hom ▷ Y) := by
+  have h := hexF C Z X Y
+  have e1 : ((α_ X Y Z).inv ≫ (brW C (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv) ≫
+      ((α_ Z X Y).hom ≫ (brW C Z (X ⊗ Y)).hom ≫ (α_ X Y Z).hom) = 𝟙 _ := by
+    simp only [Category.assoc, Iso.inv_hom_id_assoc, brW_sw'_assoc, Iso.inv_hom_id]
+  have e2 : (((brW C Z X).hom ▷ Y) ≫ (α_ X Z Y).hom ≫ (X ◁ (brW C Z Y).hom)) ≫
+      ((X ◁ (brW C Y Z).hom) ≫ (α_ X Z Y).inv ≫ ((brW C X Z).hom ▷ Y)) = 𝟙 _ := by
+    simp only [Category.assoc, ← whiskerLeft_comp_assoc, brW_sw, whiskerLeft_id,
+      Category.id_comp, Iso.hom_inv_id_assoc, ← comp_whiskerRight, id_whiskerRight]
+  rw [h] at e1
+  calc _ = ((α_ X Y Z).inv ≫ (brW C (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv) ≫
+      (((brW C Z X).hom ▷ Y) ≫ (α_ X Z Y).hom ≫ (X ◁ (brW C Z Y).hom)) ≫
+      ((X ◁ (brW C Y Z).hom) ≫ (α_ X Z Y).inv ≫ ((brW C X Z).hom ▷ Y)) := by
+        rw [e2, Category.comp_id]
+    _ = _ := by rw [← Category.assoc, e1, Category.id_comp]
+
+instance braidW : SymmetricCategory (W C) where
+  braiding := brW C
+  braiding_naturality_right X _ _ f := C.swap_nat (C.id X) f
+  braiding_naturality_left f Z := C.swap_nat f (C.id Z)
+  hexagon_forward := hexF C
+  hexagon_reverse := hexR C
+  symmetry X Y := C.swap_swap X Y
+
+
+section Coh
+variable {K : Type} [Category K] [MonoidalCategory K] [BraidedCategory K]
+def sg (A B X : K) : A ⊗ (B ⊗ X) ⟶ B ⊗ (A ⊗ X) := (α_ A B X).inv ≫ (β_ A B).hom ▷ X ≫ (α_ B A X).hom
+
+theorem coh0 (X Y : K) : ((ρ_ X).inv ⊗ₘ (λ_ Y).inv) ≫ tensorμ X (𝟙_ K) (𝟙_ K) Y ≫ ((ρ_ X).hom ⊗ₘ (λ_ Y).hom) = 𝟙 _ := by
+  simp only [tensorμ, braiding_tensorUnit_left]
+  monoidal
+
+theorem coh1 (A B X : K) : ((λ_ A).inv ⊗ₘ 𝟙 (B ⊗ X)) ≫ tensorμ (𝟙_ K) A B X ≫ ((λ_ B).hom ⊗ₘ 𝟙 (A ⊗ X)) = sg A B X := by
+  simp only [tensorμ, sg]
+  monoidal
+
+theorem coh2 (A X Y : K) : ((ρ_ A).inv ▷ (X ⊗ Y)) ≫ tensorμ A (𝟙_ K) X Y ≫ ((A ⊗ X) ◁ (λ_ Y).hom) = (α_ A X Y).inv := by
+  simp only [tensorμ, braiding_tensorUnit_left]
+  monoidal
+
+theorem sg_nat {A A' B B' X X' : K} (f : A ⟶ A') (g : B ⟶ B') (h : X ⟶ X') :
+    (f ⊗ₘ (g ⊗ₘ h)) ≫ sg A' B' X' = sg A B X ≫ (g ⊗ₘ (f ⊗ₘ h)) := by
+  simp only [sg]
+  rw [associator_inv_naturality_assoc, tensorHom_def (f ⊗ₘ g) h, Category.assoc,
+    ← whisker_exchange_assoc, ← comp_whiskerRight_assoc, BraidedCategory.braiding_naturality,
+    comp_whiskerRight_assoc, ← tensorHom_id (g ⊗ₘ f) X', associator_naturality, whisker_exchange_assoc,
+    associator_naturality_right_assoc]
+  simp only [Category.assoc, ← id_tensorHom, tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
+end Coh
+
+section Mk
+variable {C}
+
+def cp (X : W C) : X ⟶ X ⊗ X := C.copy X
+def dl (X : W C) : X ⟶ 𝟙_ (W C) := C.del X
+
+theorem dl_nat {X Y : W C} (f : X ⟶ Y) : f ≫ dl Y = dl X := C.del_natural f
+theorem dl_nat_assoc {X Y : W C} (f : X ⟶ Y) {Z : W C} (h : 𝟙_ (W C) ⟶ Z) : f ≫ dl Y ≫ h = dl X ≫ h := by
+  rw [← Category.assoc, dl_nat]
+theorem to_unit {X : W C} (f : X ⟶ 𝟙_ (W C)) : f = dl X := by
+  exact (C.id_comp f).symm.trans ((congrArg (fun k => C.comp k f) C.del_unit.symm).trans (C.del_natural f))
+theorem dl_unit : dl (𝟙_ (W C)) = 𝟙 _ := C.del_unit
+theorem dl_tensor (X Y : W C) : dl (X ⊗ Y) = (dl X ⊗ₘ dl Y) ≫ (λ_ (𝟙_ (W C))).hom := C.del_tensor X Y
+theorem cp_unit : cp (𝟙_ (W C)) = (λ_ (𝟙_ (W C))).inv := C.copy_unit
+theorem cp_comm (X : W C) : cp X ≫ (β_ X X).hom = cp X := C.copy_comm X
+theorem cp_assoc (X : W C) : cp X ≫ cp X ▷ X ≫ (α_ X X X).hom = cp X ≫ X ◁ cp X :=
+  (C.comp_assoc _ _ _).trans (C.copy_assoc X)
+theorem cp_dl_l (X : W C) : cp X ≫ dl X ▷ X = (λ_ X).inv := by
+  rw [← Iso.comp_hom_eq_id, Category.assoc]
+  exact (C.comp_assoc _ _ _).trans (C.copy_del_left X)
+theorem cp_dl_r (X : W C) : cp X ≫ X ◁ dl X = (ρ_ X).inv := by
+  rw [← Iso.comp_hom_eq_id, Category.assoc]
+  exact (C.comp_assoc _ _ _).trans (C.copy_del_right X)
+theorem cp_tensor (X Y : W C) : cp (X ⊗ Y) = (cp X ⊗ₘ cp Y) ≫ tensorμ X X Y Y := by
+  have h : cp (X ⊗ Y) = (((((cp X ⊗ₘ cp Y) ≫ (α_ X X (Y ⊗ Y)).hom) ≫ (X ◁ (α_ X Y Y).inv)) ≫
+      (X ◁ (β_ X Y).hom ▷ Y)) ≫ (X ◁ (α_ Y X Y).hom)) ≫ (α_ X Y (X ⊗ Y)).inv := C.copy_tensor X Y
+  rw [h]; simp only [tensorμ, Category.assoc]
+
+end Mk
+section Det
+variable {C}
+
+def Det {X Y : W C} (f : X ⟶ Y) : Prop := f ≫ cp Y = cp X ≫ (f ⊗ₘ f)
+def pr {X A B : W C} (f : X ⟶ A) (g : X ⟶ B) : X ⟶ A ⊗ B := cp X ≫ (f ⊗ₘ g)
+def fstW (X Y : W C) : X ⊗ Y ⟶ X := X ◁ dl Y ≫ (ρ_ X).hom
+def sndW (X Y : W C) : X ⊗ Y ⟶ Y := dl X ▷ Y ≫ (λ_ Y).hom
+
+theorem pr_fst {X A B : W C} (f : X ⟶ A) (g : X ⟶ B) : pr f g ≫ fstW A B = f := by
+  have : (f ⊗ₘ g) ≫ A ◁ dl B = X ◁ dl X ≫ f ▷ _ := by
+    rw [← id_tensorHom, tensorHom_comp_tensorHom, Category.comp_id, dl_nat, MonoidalCategory.tensorHom_def']
+  simp only [pr, fstW, Category.assoc]
+  rw [reassoc_of% this, reassoc_of% (cp_dl_r X)]
+  simp
+
+theorem pr_snd {X A B : W C} (f : X ⟶ A) (g : X ⟶ B) : pr f g ≫ sndW A B = g := by
+  have : (f ⊗ₘ g) ≫ dl A ▷ B = dl X ▷ X ≫ _ ◁ g := by
+    rw [← tensorHom_id, tensorHom_comp_tensorHom, Category.comp_id, dl_nat, MonoidalCategory.tensorHom_def]
+  simp only [pr, sndW, Category.assoc]
+  rw [reassoc_of% this, reassoc_of% (cp_dl_l X)]
+  simp
+
+theorem pr_tensor {X A B A' B' : W C} (f : X ⟶ A) (g : X ⟶ B) (h : A ⟶ A') (k : B ⟶ B') :
+    pr f g ≫ (h ⊗ₘ k) = pr (f ≫ h) (g ≫ k) := by
+  simp [pr, tensorHom_comp_tensorHom]
+
+theorem pr_comp {Z X A B : W C} (h : Z ⟶ X) (hd : Det h) (f : X ⟶ A) (g : X ⟶ B) :
+    h ≫ pr f g = pr (h ≫ f) (h ≫ g) := by
+  unfold pr Det at *
+  rw [reassoc_of% hd, tensorHom_comp_tensorHom]
+
+theorem det_id (X : W C) : Det (𝟙 X) := by unfold Det; simp
+
+theorem det_comp {X Y Z : W C} {f : X ⟶ Y} {g : Y ⟶ Z} (hf : Det f) (hg : Det g) : Det (f ≫ g) := by
+  unfold Det at *
+  rw [Category.assoc, hg, reassoc_of% hf, tensorHom_comp_tensorHom]
+
+theorem det_tensor {X₁ X₂ Y₁ Y₂ : W C} {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂} (hf : Det f) (hg : Det g) :
+    Det (f ⊗ₘ g) := by
+  unfold Det at *
+  rw [cp_tensor, cp_tensor, ← Category.assoc, tensorHom_comp_tensorHom, hf, hg,
+    ← tensorHom_comp_tensorHom, Category.assoc, tensorμ_natural, Category.assoc]
+
+theorem det_dl (X : W C) : Det (dl X) := by
+  unfold Det
+  rw [cp_unit, ← cancel_mono (λ_ (𝟙_ (W C))).hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact (to_unit _).symm
+
+theorem det_rho (X : W C) : Det (ρ_ X).hom := by
+  unfold Det
+  rw [cp_tensor, cp_unit, Category.assoc, MonoidalCategory.tensorHom_def, Category.assoc, ← tensor_right_unitality,
+    rightUnitor_naturality]
+
+theorem det_lam (X : W C) : Det (λ_ X).hom := by
+  unfold Det
+  rw [cp_tensor, cp_unit, Category.assoc, MonoidalCategory.tensorHom_def', Category.assoc, ← tensor_left_unitality,
+    leftUnitor_naturality]
+
+end Det
+section Det2
+variable {C}
+
+theorem det_fst (X Y : W C) : Det (fstW X Y) :=
+  det_comp (det_tensor (det_id X) (det_dl Y)) (det_rho X)
+
+theorem det_snd (X Y : W C) : Det (sndW X Y) :=
+  det_comp (det_tensor (det_dl X) (det_id Y)) (det_lam Y)
+
+theorem cpA' (X : W C) : cp X ≫ cp X ▷ X = cp X ≫ X ◁ cp X ≫ (α_ X X X).inv := by
+  rw [← Category.assoc (cp X), Iso.eq_comp_inv, Category.assoc]; exact cp_assoc X
+
+theorem cpA'_assoc (X : W C) {Z : W C} (h : (X ⊗ X) ⊗ X ⟶ Z) :
+    cp X ≫ cp X ▷ X ≫ h = cp X ≫ X ◁ cp X ≫ (α_ X X X).inv ≫ h := by
+  rw [← Category.assoc, cpA']; simp
+
+theorem cp_inner (X : W C) :
+    cp X ≫ X ◁ cp X ≫ (α_ X X X).inv ≫ (β_ X X).hom ▷ X ≫ (α_ X X X).hom = cp X ≫ X ◁ cp X := by
+  rw [← cpA'_assoc, ← comp_whiskerRight_assoc, cp_comm, cp_assoc]
+
+theorem cp_Q (X : W C) : cp X ≫ (cp X ⊗ₘ cp X) = cp X ≫ X ◁ (cp X ≫ X ◁ cp X) ≫ (α_ X X (X ⊗ X)).inv := by
+  rw [MonoidalCategory.tensorHom_def, cpA'_assoc, ← associator_inv_naturality_right]
+  simp
+
+theorem det_cp (X : W C) : Det (cp X) := by
+  unfold Det
+  rw [cp_tensor, ← Category.assoc, cp_Q]
+  simp only [tensorμ, Category.assoc, Iso.inv_hom_id_assoc]
+  rw [← MonoidalCategory.whiskerLeft_comp_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc,
+    ← MonoidalCategory.whiskerLeft_comp_assoc]
+  simp only [Category.assoc]
+  rw [cp_inner]
+
+theorem det_pr {X A B : W C} {f : X ⟶ A} {g : X ⟶ B} (hf : Det f) (hg : Det g) : Det (pr f g) :=
+  det_comp (det_cp X) (det_tensor hf hg)
+
+theorem pr_fst_snd (X Y : W C) : pr (fstW X Y) (sndW X Y) = 𝟙 _ := by
+  have e : (fstW X Y ⊗ₘ sndW X Y) = ((𝟙 X ⊗ₘ dl Y) ⊗ₘ (dl X ⊗ₘ 𝟙 Y)) ≫ ((ρ_ X).hom ⊗ₘ (λ_ Y).hom) := by
+    simp [fstW, sndW, tensorHom_comp_tensorHom]
+  have h1 : cp X ≫ (𝟙 X ⊗ₘ dl X) = (ρ_ X).inv := by rw [id_tensorHom]; exact cp_dl_r X
+  have h2 : cp Y ≫ (dl Y ⊗ₘ 𝟙 Y) = (λ_ Y).inv := by rw [tensorHom_id]; exact cp_dl_l Y
+  rw [pr, e, cp_tensor, Category.assoc, ← Category.assoc (tensorμ X X Y Y), ← tensorμ_natural,
+    ← Category.assoc, ← Category.assoc, tensorHom_comp_tensorHom, h1, h2, Category.assoc]
+  exact coh0 X Y
+
+end Det2
+section Det3
+variable {C}
+
+theorem CT (A X : W C) : cp (A ⊗ X) ≫ (sndW A X ⊗ₘ 𝟙 (A ⊗ X)) = A ◁ cp X ≫ sg A X X := by
+  have e : (sndW A X ⊗ₘ 𝟙 (A ⊗ X)) = ((dl A ⊗ₘ 𝟙 X) ⊗ₘ (𝟙 A ⊗ₘ 𝟙 X)) ≫ ((λ_ X).hom ⊗ₘ 𝟙 (A ⊗ X)) := by
+    rw [tensorHom_comp_tensorHom, Category.comp_id, id_tensorHom_id]; rfl
+  have e2 : (cp A ⊗ₘ cp X) ≫ ((dl A ⊗ₘ 𝟙 A) ⊗ₘ (𝟙 X ⊗ₘ 𝟙 X)) = A ◁ cp X ≫ ((λ_ A).inv ⊗ₘ 𝟙 (X ⊗ X)) := by
+    have h2 : cp A ≫ (dl A ⊗ₘ 𝟙 A) = (λ_ A).inv := by rw [tensorHom_id]; exact cp_dl_l A
+    rw [tensorHom_comp_tensorHom, h2, ← id_tensorHom, tensorHom_comp_tensorHom]
+    simp
+  rw [e, cp_tensor, Category.assoc, ← Category.assoc (tensorμ A A X X), ← tensorμ_natural,
+    ← Category.assoc, ← Category.assoc, e2, ← coh1]
+  simp only [Category.assoc]
+
+theorem CT2 (A X : W C) : cp (A ⊗ X) ≫ ((A ⊗ X) ◁ sndW A X) = A ◁ cp X ≫ (α_ A X X).inv := by
+  have e : ((A ⊗ X) ◁ sndW A X) = ((𝟙 A ⊗ₘ 𝟙 X) ⊗ₘ (dl A ⊗ₘ 𝟙 X)) ≫ ((A ⊗ X) ◁ (λ_ X).hom) := by
+    rw [← id_tensorHom (A ⊗ X) (λ_ X).hom, tensorHom_comp_tensorHom, id_tensorHom_id, Category.id_comp]; rfl
+  have e2 : (cp A ⊗ₘ cp X) ≫ ((𝟙 A ⊗ₘ dl A) ⊗ₘ (𝟙 X ⊗ₘ 𝟙 X)) = A ◁ cp X ≫ ((ρ_ A).inv ▷ (X ⊗ X)) := by
+    have h1 : cp A ≫ (𝟙 A ⊗ₘ dl A) = (ρ_ A).inv := by rw [id_tensorHom]; exact cp_dl_r A
+    rw [tensorHom_comp_tensorHom, h1, ← id_tensorHom, ← tensorHom_id, tensorHom_comp_tensorHom]
+    simp
+  rw [e, cp_tensor, Category.assoc, ← Category.assoc (tensorμ A A X X), ← tensorμ_natural,
+    ← Category.assoc, ← Category.assoc, e2]
+  simp only [Category.assoc]
+  rw [coh2]
+
+theorem CS (X : W C) : cp X ≫ X ◁ cp X ≫ sg X X X = cp X ≫ X ◁ cp X := by
+  unfold sg; exact cp_inner X
+
+theorem CS_assoc (X : W C) {Z : W C} (h : X ⊗ (X ⊗ X) ⟶ Z) :
+    cp X ≫ X ◁ cp X ≫ sg X X X ≫ h = cp X ≫ X ◁ cp X ≫ h := by
+  rw [← Category.assoc (X ◁ cp X), ← Category.assoc, CS, Category.assoc]
+
+theorem sg_nat_assoc {A A' B B' X X' Z : W C} (f : A ⟶ A') (g : B ⟶ B') (h : X ⟶ X')
+    (k : B' ⊗ (A' ⊗ X') ⟶ Z) :
+    (f ⊗ₘ (g ⊗ₘ h)) ≫ sg A' B' X' ≫ k = sg A B X ≫ (g ⊗ₘ (f ⊗ₘ h)) ≫ k := by
+  rw [← Category.assoc, sg_nat, Category.assoc]
+
+theorem tri {X A B D : W C} (a : X ⟶ A) (b : X ⟶ B) (c : X ⟶ D) :
+    pr a (pr b c) = cp X ≫ X ◁ cp X ≫ (a ⊗ₘ (b ⊗ₘ c)) := by
+  simp [pr, ← id_tensorHom, tensorHom_comp_tensorHom]
+
+theorem pr_swap {X A B D : W C} (a : X ⟶ A) (b : X ⟶ B) (c : X ⟶ D) :
+    pr a (pr b c) ≫ sg A B D = pr b (pr a c) := by
+  rw [tri, tri, Category.assoc, Category.assoc, sg_nat, CS_assoc]
+
+theorem key_comm {X A B : W C} (f : X ⟶ A) (g : X ⟶ B) :
+    pr f (𝟙 X) ≫ pr (sndW A X ≫ g) (𝟙 (A ⊗ X)) = pr g (pr f (𝟙 X)) := by
+  have e1 : pr (sndW A X ≫ g) (𝟙 (A ⊗ X)) = cp (A ⊗ X) ≫ (sndW A X ⊗ₘ 𝟙 (A ⊗ X)) ≫ (g ⊗ₘ 𝟙 (A ⊗ X)) := by
+    simp [pr, tensorHom_comp_tensorHom]
+  have e2 : pr f (𝟙 X) ≫ A ◁ cp X = cp X ≫ X ◁ cp X ≫ (f ⊗ₘ (𝟙 X ⊗ₘ 𝟙 X)) := by
+    rw [pr, Category.assoc, ← id_tensorHom, ← id_tensorHom, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom]
+    simp
+  rw [e1, ← Category.assoc (cp (A ⊗ X)), CT, ← Category.assoc, ← Category.assoc, e2, tri]
+  simp only [Category.assoc]
+  rw [sg_nat_assoc, CS_assoc, tensorHom_comp_tensorHom]
+  simp
+
+theorem key_assoc {X A B : W C} (t : X ⟶ A) (u : A ⊗ X ⟶ B) :
+    pr t (𝟙 X) ≫ pr u (sndW A X) = pr (pr t (𝟙 X) ≫ u) (𝟙 X) := by
+  have e1 : pr u (sndW A X) = cp (A ⊗ X) ≫ ((A ⊗ X) ◁ sndW A X) ≫ (u ▷ X) := by
+    simp [pr, ← id_tensorHom, ← tensorHom_id, tensorHom_comp_tensorHom]
+  have e2 : pr t (𝟙 X) ≫ A ◁ cp X = cp X ≫ X ◁ cp X ≫ (t ⊗ₘ (𝟙 X ⊗ₘ 𝟙 X)) := by
+    rw [pr, Category.assoc, ← id_tensorHom, ← id_tensorHom, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom]
+    simp
+  rw [e1, ← Category.assoc (cp (A ⊗ X)), CT2, ← Category.assoc, ← Category.assoc, e2]
+  simp only [Category.assoc]
+  rw [associator_inv_naturality_assoc, ← cpA'_assoc, pr, pr, ← tensorHom_id, ← tensorHom_id u,
+    tensorHom_comp_tensorHom, tensorHom_comp_tensorHom]
+  simp only [Category.id_comp, Category.assoc]
+
+end Det3
+section Sem
+variable {C} {S : Sig} (I : Interp S C)
+
+theorem let_ren {X' X A : W C} (r : X' ⟶ X) (t : X ⟶ A) (hr : Det r) :
+    (cp X' ≫ ((r ≫ t) ▷ X')) ≫ (A ◁ r) = r ≫ (cp X ≫ (t ▷ X)) := by
+  unfold Det at hr
+  rw [Category.assoc, ← MonoidalCategory.tensorHom_def, reassoc_of% hr, ← tensorHom_id,
+    tensorHom_comp_tensorHom, Category.comp_id]
+
+def tyW (A : Ty S.Base) : W C := denoteTy I A
+def ctxW (Γ : Ctx S.Base) : W C := denoteCtx I Γ
+
+def varW : ∀ {Γ : Ctx S.Base} {A : Ty S.Base}, Var Γ A → (ctxW I Γ ⟶ tyW I A)
+  | B :: Γ, _, .here => fstW (tyW I B) (ctxW I Γ)
+  | B :: Γ, _, .there v => sndW (tyW I B) (ctxW I Γ) ≫ varW v
+
+def semW : ∀ {Γ : Ctx S.Base} {A : Ty S.Base}, Term S Γ A → (ctxW I Γ ⟶ tyW I A)
+  | _, _, .var v => varW I v
+  | Γ, _, .tt => dl (ctxW I Γ)
+  | _, _, .op f t => semW t ≫ I.opHom f
+  | _, _, .pair t u => pr (semW t) (semW u)
+  | _, _, .fst (A := A) (B := B) t => semW t ≫ fstW (tyW I A) (tyW I B)
+  | _, _, .snd (A := A) (B := B) t => semW t ≫ sndW (tyW I A) (tyW I B)
+  | Γ, _, .letIn (A := A) t u => (cp (ctxW I Γ) ≫ (semW t ▷ ctxW I Γ)) ≫ semW u
+
+theorem varW_eq : ∀ {Γ : Ctx S.Base} {A : Ty S.Base} (v : Var Γ A), denoteVar I v = varW I v
+  | _ :: _, _, .here => rfl
+  | _ :: _, _, .there v => by
+    show C.comp (denoteVar I v) _ = C.comp (varW I v) _
+    rw [varW_eq v]; rfl
+
+theorem semW_eq {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) : denoteTerm I t = semW I t := by
+  induction t with
+  | var v => exact varW_eq I v
+  | tt => rfl
+  | op f t ih => show C.comp _ (denoteTerm I t) = C.comp _ (semW I t); rw [ih]; rfl
+  | pair t u ih1 ih2 =>
+    show C.comp (C.tensorHom (denoteTerm I t) (denoteTerm I u)) _ = C.comp (C.tensorHom (semW I t) (semW I u)) _
+    rw [ih1, ih2]; rfl
+  | fst t ih => show C.comp _ (denoteTerm I t) = C.comp _ (semW I t); rw [ih]; rfl
+  | snd t ih => show C.comp _ (denoteTerm I t) = C.comp _ (semW I t); rw [ih]; rfl
+  | letIn t u ih1 ih2 =>
+    show C.comp (denoteTerm I u) (C.comp (C.tensorHom (denoteTerm I t) _) _) =
+      C.comp (semW I u) (C.comp (C.tensorHom (semW I t) _) _)
+    rw [ih1, ih2]; rfl
+
+def renW : ∀ (Γ : Ctx S.Base) {Δ : Ctx S.Base}, Ren Γ Δ → (ctxW I Δ ⟶ ctxW I Γ)
+  | [], Δ, _ => dl (ctxW I Δ)
+  | A :: Γ, _, ρ => pr (varW I (ρ .here)) (renW Γ (fun v => ρ (.there v)))
+
+theorem det_varW : ∀ {Γ : Ctx S.Base} {A : Ty S.Base} (v : Var Γ A), Det (varW I v)
+  | _ :: _, _, .here => det_fst _ _
+  | _ :: _, _, .there v => det_comp (det_snd _ _) (det_varW v)
+
+theorem det_renW : ∀ (Γ : Ctx S.Base) {Δ : Ctx S.Base} (ρ : Ren Γ Δ), Det (renW I Γ ρ)
+  | [], _, _ => det_dl _
+  | _ :: Γ, _, ρ => det_pr (det_varW I _) (det_renW Γ _)
+
+theorem renW_var : ∀ {Γ : Ctx S.Base} {A : Ty S.Base} (v : Var Γ A) {Δ : Ctx S.Base} (ρ : Ren Γ Δ),
+    renW I Γ ρ ≫ varW I v = varW I (ρ v)
+  | _ :: _, _, .here, _, ρ => pr_fst _ _
+  | B :: Γ, _, .there v, _, ρ => by
+    show pr (varW I (ρ .here)) (renW I Γ (fun v => ρ (.there v))) ≫ sndW (tyW I B) (ctxW I Γ) ≫ varW I v = _
+    rw [← Category.assoc, pr_snd, renW_var v]
+
+theorem renW_there : ∀ (Γ : Ctx S.Base) {Δ : Ctx S.Base} {B : Ty S.Base} (ρ : Ren Γ Δ),
+    renW I Γ (Δ := B :: Δ) (fun v => .there (ρ v)) = sndW (tyW I B) (ctxW I Δ) ≫ renW I Γ ρ
+  | [], _, _, _ => (dl_nat _).symm
+  | A :: Γ, Δ, B, ρ => by
+    show pr (sndW (tyW I B) (ctxW I Δ) ≫ varW I (ρ .here)) (renW I Γ (fun v => .there (ρ (.there v)))) = _
+    rw [renW_there Γ (fun v => ρ (.there v)), ← pr_comp _ (det_snd _ _)]
+    rfl
+
+theorem renW_id : ∀ (Γ : Ctx S.Base), renW I Γ (fun v => v) = 𝟙 (ctxW I Γ)
+  | [] => dl_unit
+  | A :: Γ => by
+    show pr (fstW (tyW I A) (ctxW I Γ)) (renW I Γ (fun v => .there v)) = _
+    have h := renW_there I Γ (B := A) (fun v => v)
+    rw [h, renW_id Γ, Category.comp_id]
+    exact pr_fst_snd _ _
+
+theorem renW_lift (Γ : Ctx S.Base) {Δ : Ctx S.Base} {B : Ty S.Base} (ρ : Ren Γ Δ) :
+    renW I (B :: Γ) (liftRen ρ) = tyW I B ◁ renW I Γ ρ := by
+  show pr (fstW (tyW I B) (ctxW I Δ)) (renW I Γ (fun v => .there (ρ v))) = _
+  rw [renW_there, ← Category.comp_id (fstW (tyW I B) (ctxW I Δ)), ← pr_tensor, pr_fst_snd, Category.id_comp, id_tensorHom]
+
+theorem semW_ren {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) :
+    ∀ {Δ : Ctx S.Base} (ρ : Ren Γ Δ), semW I (renTerm ρ t) = renW I Γ ρ ≫ semW I t := by
+  induction t with
+  | var v => intro Δ ρ; exact (renW_var I v ρ).symm
+  | tt => intro Δ ρ; exact (dl_nat _).symm
+  | op f t ih => intro Δ ρ; show semW I (renTerm ρ t) ≫ _ = _; rw [ih]; exact Category.assoc _ _ _
+  | pair t u ih1 ih2 =>
+    intro Δ ρ
+    show pr (semW I (renTerm ρ t)) (semW I (renTerm ρ u)) = _
+    rw [ih1, ih2, ← pr_comp _ (det_renW I _ ρ)]; rfl
+  | fst t ih => intro Δ ρ; show semW I (renTerm ρ t) ≫ _ = _; rw [ih]; exact Category.assoc _ _ _
+  | snd t ih => intro Δ ρ; show semW I (renTerm ρ t) ≫ _ = _; rw [ih]; exact Category.assoc _ _ _
+  | letIn t u ih1 ih2 =>
+    intro Δ ρ
+    show (cp _ ≫ (semW I (renTerm ρ t) ▷ _)) ≫ semW I (renTerm (liftRen ρ) u) = _
+    rw [ih1, ih2, renW_lift]
+    show _ = renW I _ ρ ≫ (cp _ ≫ (semW I t ▷ _)) ≫ semW I u
+    have h := let_ren (renW I _ ρ) (semW I t) (det_renW I _ ρ)
+    exact (Category.assoc _ _ _).symm.trans ((congrArg (fun k => k ≫ semW I u) h).trans (Category.assoc _ _ _))
+
+end Sem
+section Sound
+variable {C} {S : Sig} (I : Interp S C)
+
+theorem pr_id {X A : W C} (t : X ⟶ A) : cp X ≫ (t ▷ X) = pr t (𝟙 X) := by
+  rw [pr, tensorHom_id]
+
+theorem swap_sem (A1 A2 G : W C) :
+    pr (sndW A1 (A2 ⊗ G) ≫ fstW A2 G) (A1 ◁ sndW A2 G) = sg A1 A2 G := by
+  have e : (sndW A1 (A2 ⊗ G) ≫ fstW A2 G) ⊗ₘ (A1 ◁ sndW A2 G) =
+      (sndW A1 (A2 ⊗ G) ⊗ₘ 𝟙 (A1 ⊗ (A2 ⊗ G))) ≫ (fstW A2 G ⊗ₘ (𝟙 A1 ⊗ₘ sndW A2 G)) := by
+    rw [tensorHom_comp_tensorHom, Category.id_comp, id_tensorHom]
+  rw [pr, e, ← Category.assoc, CT, Category.assoc, ← sg_nat, ← Category.assoc,
+    ← MonoidalCategory.id_tensorHom, tensorHom_comp_tensorHom, Category.id_comp]
+  have : cp (A2 ⊗ G) ≫ (fstW A2 G ⊗ₘ sndW A2 G) = 𝟙 _ := pr_fst_snd A2 G
+  rw [this, id_tensorHom_id, Category.id_comp]
+
+theorem swap_sem' (A1 A2 G : W C) :
+    pr (sndW A1 (A2 ⊗ G) ≫ fstW A2 G) (pr (fstW A1 (A2 ⊗ G)) (sndW A1 (A2 ⊗ G) ≫ sndW A2 G)) = sg A1 A2 G := by
+  rw [← Category.comp_id (fstW A1 (A2 ⊗ G)), ← pr_tensor, pr_fst_snd, Category.id_comp, id_tensorHom]
+  exact swap_sem _ _ _
+
+theorem eta_gen (X A B : W C) (t : X ⟶ A ⊗ B) :
+    pr t (𝟙 X) ≫ pr (fstW (A ⊗ B) X ≫ fstW A B) (fstW (A ⊗ B) X ≫ sndW A B) = t := by
+  rw [← pr_comp _ (det_fst _ _), pr_fst_snd, Category.comp_id]
+  exact pr_fst _ _
+
+theorem comm_gen {X A1 A2 B : W C} (t1 : X ⟶ A1) (t2 : X ⟶ A2) (u : A2 ⊗ (A1 ⊗ X) ⟶ B) :
+    pr t1 (𝟙 X) ≫ (cp (A1 ⊗ X) ≫ (sndW A1 X ≫ t2) ▷ (A1 ⊗ X)) ≫ u =
+      pr t2 (𝟙 X) ≫ (cp (A2 ⊗ X) ≫ (sndW A2 X ≫ t1) ▷ (A2 ⊗ X)) ≫ sg A1 A2 X ≫ u := by
+  rw [pr_id, pr_id, ← Category.assoc, key_comm, ← Category.assoc (pr t2 _), key_comm,
+    ← Category.assoc, pr_swap]
+
+theorem assoc_gen {X A B D : W C} (t : X ⟶ A) (u : A ⊗ X ⟶ B) (v : B ⊗ X ⟶ D) :
+    pr (pr t (𝟙 X) ≫ u) (𝟙 X) ≫ v = pr t (𝟙 X) ≫ pr u (𝟙 (A ⊗ X)) ≫ (B ◁ sndW A X) ≫ v := by
+  rw [← Category.assoc (pr u _), ← id_tensorHom, pr_tensor, Category.comp_id,
+      Category.id_comp, ← Category.assoc, key_assoc]
+
+theorem semW_wk {Γ : Ctx S.Base} {A B : Ty S.Base} (u : Term S Γ A) :
+    semW I (wkTerm (C := B) u) = sndW (tyW I B) (ctxW I Γ) ≫ semW I u := by
+  unfold wkTerm
+  rw [semW_ren]
+  have h : renW I Γ (Δ := B :: Γ) (fun v => .there v) = sndW (tyW I B) (ctxW I Γ) :=
+    (renW_there I Γ (fun v => v)).trans (by rw [renW_id, Category.comp_id])
+  rw [h]; rfl
+
+theorem renW_swap (Γ : Ctx S.Base) (A1 A2 : Ty S.Base) :
+    renW I (A2 :: A1 :: Γ) (swapTopRen (Γ := Γ) (A₁ := A1) (A₂ := A2)) = sg (tyW I A1) (tyW I A2) (ctxW I Γ) := by
+  show pr (sndW (tyW I A1) (ctxW I (A2 :: Γ)) ≫ fstW (tyW I A2) (ctxW I Γ))
+    (pr (fstW (tyW I A1) (ctxW I (A2 :: Γ))) (renW I Γ (Δ := A1 :: A2 :: Γ) (fun v => .there (.there v)))) = _
+  have h1 : renW I Γ (Δ := A1 :: A2 :: Γ) (fun v => .there (.there v)) =
+      sndW (tyW I A1) (ctxW I (A2 :: Γ)) ≫ sndW (tyW I A2) (ctxW I Γ) := by
+    rw [renW_there I Γ (fun v => .there v), renW_there I Γ (fun v => v), renW_id, Category.comp_id]
+  rw [h1]
+  exact swap_sem' _ _ _
+
+theorem semW_wk2 {Γ : Ctx S.Base} {A B D : Ty S.Base} (v : Term S (B :: Γ) D) :
+    semW I (wk2Term (A := A) v) = (tyW I B ◁ sndW (tyW I A) (ctxW I Γ)) ≫ semW I v := by
+  unfold wk2Term
+  rw [semW_ren, renW_lift]
+  have h : renW I Γ (Δ := A :: Γ) (fun v => .there v) = sndW (tyW I A) (ctxW I Γ) :=
+    (renW_there I Γ (fun v => v)).trans (by rw [renW_id, Category.comp_id])
+  rw [h]; rfl
+
+theorem sound {Γ : Ctx S.Base} {A : Ty S.Base} {t₁ t₂ : Term S Γ A} (h : MarkovEquiv t₁ t₂) :
+    semW I t₁ = semW I t₂ := by
+  induction h with
+  | refl t => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | cong_op f _ ih => simp only [semW, ih]
+  | cong_pair _ _ ih1 ih2 => simp only [semW, ih1, ih2]; rfl
+  | cong_fst _ ih => simp only [semW, ih]
+  | cong_snd _ ih => simp only [semW, ih]
+  | cong_letIn _ _ ih1 ih2 => simp only [semW, ih1, ih2]
+  | unit_eta t => exact to_unit _
+  | let_discard t u =>
+    simp only [semW, semW_wk, pr_id]
+    rw [← Category.assoc, pr_snd, Category.id_comp]
+  | let_id t => simp only [semW, pr_id]; exact pr_fst _ _
+  | fst_pair t u => exact pr_fst _ _
+  | snd_pair t u => exact pr_snd _ _
+  | let_pair_eta t =>
+    simp only [semW, pr_id]
+    exact eta_gen _ _ _ (semW I t)
+  | let_var v u =>
+    simp only [semW, pr_id]
+    unfold substTopVar
+    rw [semW_ren]
+    congr 1
+    show _ = pr (varW I v) (renW I _ (fun w => w))
+    rw [renW_id]
+  | let_comm t₁ t₂ u =>
+    simp only [semW, pr_id, semW_wk]
+    unfold swapTopTerm
+    rw [semW_ren, renW_swap]
+    exact comm_gen _ _ _
+  | let_assoc t u v =>
+    simp only [semW, pr_id, semW_wk2]
+    exact assoc_gen _ _ _
+
+end Sound
+section Fin
+variable {C}
+
+theorem det_iff_gen {X A : W C} (t : X ⟶ A) :
+    Det t ↔ (cp X ≫ t ▷ X) ≫ pr (fstW A X) (fstW A X) = pr t t := by
+  have e : pr (fstW A X) (fstW A X) = fstW A X ≫ cp A := (det_fst A X).symm
+  rw [e, pr_id, ← Category.assoc, pr_fst]
+  exact Iff.rfl
+
+theorem cp_fst (A : W C) : cp A ≫ fstW A A = 𝟙 A := by
+  have := pr_fst (𝟙 A) (𝟙 A)
+  rw [pr, id_tensorHom_id, Category.comp_id] at this
+  exact this
+
+theorem cp_snd (A : W C) : cp A ≫ sndW A A = 𝟙 A := by
+  have := pr_snd (𝟙 A) (𝟙 A)
+  rw [pr, id_tensorHom_id, Category.comp_id] at this
+  exact this
+
+theorem eta_fail_gen {X A : W C} (t : X ⟶ A) :
+    pr (((cp X ≫ t ▷ X) ≫ pr (fstW A X) (fstW A X)) ≫ fstW A A)
+      (((cp X ≫ t ▷ X) ≫ pr (fstW A X) (fstW A X)) ≫ sndW A A) =
+      (cp X ≫ t ▷ X) ≫ pr (fstW A X) (fstW A X) ↔ Det t := by
+  have e : pr (fstW A X) (fstW A X) = fstW A X ≫ cp A := (det_fst A X).symm
+  rw [e, pr_id, ← Category.assoc, pr_fst, Category.assoc, cp_fst, Category.assoc, cp_snd,
+    Category.comp_id]
+  exact eq_comm
+
+end Fin
+
+theorem part1 {Obj : Type} {Hom : Obj → Obj → Type}
+       {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
+       (C : MarkovCat Obj Hom unitObj tensorObj)
+       (S : Sig) (I : Interp S C)
+       {Γ : Ctx S.Base} {A : Ty S.Base} {t₁ t₂ : Term S Γ A}
+       (h : MarkovEquiv t₁ t₂) : denoteTerm I t₁ = denoteTerm I t₂ := by
+  rw [semW_eq, semW_eq]; exact sound I h
+
+theorem part2 {Obj : Type} {Hom : Obj → Obj → Type}
+       {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
+       (C : MarkovCat Obj Hom unitObj tensorObj)
+       (S : Sig) (I : Interp S C)
+       {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) :
+       IsDet C (denoteTerm I t) ↔
+       denoteTerm I (.letIn t (.pair (.var .here) (.var .here))) =
+       denoteTerm I (.pair t t) := by
+  rw [semW_eq, semW_eq, semW_eq]
+  exact det_iff_gen (semW I t)
+
+theorem part4c {Obj : Type} {Hom : Obj → Obj → Type}
+       {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
+       (C : MarkovCat Obj Hom unitObj tensorObj)
+       (S : Sig) (I : Interp S C)
+       {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) :
+       denoteTerm I (.pair (.fst (.letIn t (.pair (.var .here) (.var .here))))
+         (.snd (.letIn t (.pair (.var .here) (.var .here))))) =
+       denoteTerm I (.letIn t (.pair (.var .here) (.var .here))) ↔ IsDet C (denoteTerm I t) := by
+  rw [semW_eq, semW_eq, semW_eq]
+  exact eta_fail_gen (semW I t)
+
+
+end OMA.S_mo_486899.Pf3
+
+namespace OMA.S_mo_486899.Pf4
+open Pf2 Pf3
+
+def u0 : FinEl .unit := ()
+def c01 : FinEl (.prod (.fin 2) (.fin 2)) := ((0 : Fin 2), (1 : Fin 2))
+
+theorem coin_notdet : ¬ IsDet FSK (denoteTerm (bitInterp FSK) (coinTerm (Γ := []))) := by
   intro h
-  have hrel : PreProb.equiv ⟨0, 1, Nat.zero_lt_one⟩ ⟨1 * 1, 2 * 2, by decide⟩ :=
-    Quotient.exact h
-  dsimp [PreProb.equiv] at hrel
-  omega
+  have h2 := congrArg (fun k : FinKernel .unit (.prod (.fin 2) (.fin 2)) => toQ (k.prob u0 c01)) h
+  change toQ ((compK (detK (copyF (.fin 2))) (compK fairCoinKernel (detK (delF .unit)))).prob u0 c01) =
+    toQ ((compK (tensK (compK fairCoinKernel (detK (delF .unit))) (compK fairCoinKernel (detK (delF .unit))))
+      (detK (copyF .unit))).prob u0 c01) at h2
+  rw [comp_det_right, q_tens, comp_det_right, comp_det_right, comp_det_left] at h2
+  have hz : (∑ b : FinEl (.fin 2), if copyF (.fin 2) b = c01
+      then toQ ((compK fairCoinKernel (detK (delF .unit))).prob u0 b) else 0) = 0 := by
+    apply Finset.sum_eq_zero
+    intro b _
+    rw [if_neg]
+    intro hb
+    have h1 : b = (0 : Fin 2) := congrArg Prod.fst hb
+    have h3 : b = (1 : Fin 2) := congrArg Prod.snd hb
+    rw [h1] at h3
+    exact absurd (congrArg Fin.val (h3 : (0 : Fin 2) = 1)) (by norm_num)
+  rw [hz] at h2
+  have hh : ∀ x y, toQ (fairCoinKernel.prob x y) = 1 / 2 := fun _ _ => toQ_half
+  rw [hh, hh] at h2
+  norm_num at h2
 
-private theorem denote_let_dup_general {Obj : Type} {Hom : Obj → Obj → Type}
-    {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
-    {C : MarkovCat Obj Hom unitObj tensorObj}
-    {S : Sig} (I : Interp S C) {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) :
-    denoteTerm I (.letIn t (.pair (.var .here) (.var .here))) =
-    C.comp (C.copy (denoteTy I A)) (denoteTerm I t) := by
-  change C.comp
-      (C.comp (C.tensorHom (fstProj C (denoteTy I A) (denoteCtx I Γ))
-        (fstProj C (denoteTy I A) (denoteCtx I Γ)))
-        (C.copy (tensorObj (denoteTy I A) (denoteCtx I Γ))))
-      (C.comp (C.tensorHom (denoteTerm I t) (C.id (denoteCtx I Γ))) (C.copy (denoteCtx I Γ))) =
-    C.comp (C.copy (denoteTy I A)) (denoteTerm I t)
-  rw [← isDet_fstProj C (denoteTy I A) (denoteCtx I Γ), C.comp_assoc, fstProj_pair]
+end OMA.S_mo_486899.Pf4
 
-private theorem denote_fst_let_dup {Obj : Type} {Hom : Obj → Obj → Type}
-    {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
-    {C : MarkovCat Obj Hom unitObj tensorObj}
-    {S : Sig} (I : Interp S C) {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) :
-    denoteTerm I (.fst (.letIn t (.pair (.var .here) (.var .here)))) = denoteTerm I t := by
-  calc denoteTerm I (.fst (.letIn t (.pair (.var .here) (.var .here))))
-      = C.comp (fstProj C (denoteTy I A) (denoteTy I A))
-          (denoteTerm I (.letIn t (.pair (.var .here) (.var .here)))) := rfl
-    _ = C.comp (fstProj C (denoteTy I A) (denoteTy I A))
-          (C.comp (C.copy (denoteTy I A)) (denoteTerm I t)) := by
-          rw [denote_let_dup_general]
-    _ = denoteTerm I t := by rw [← C.comp_assoc, fstProj_copy, C.id_comp]
+namespace OMA.S_mo_486899.Pf4
 
-private theorem denote_snd_let_dup {Obj : Type} {Hom : Obj → Obj → Type}
-    {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
-    {C : MarkovCat Obj Hom unitObj tensorObj}
-    {S : Sig} (I : Interp S C) {Γ : Ctx S.Base} {A : Ty S.Base} (t : Term S Γ A) :
-    denoteTerm I (.snd (.letIn t (.pair (.var .here) (.var .here)))) = denoteTerm I t := by
-  calc denoteTerm I (.snd (.letIn t (.pair (.var .here) (.var .here))))
-      = C.comp (sndProj C (denoteTy I A) (denoteTy I A))
-          (denoteTerm I (.letIn t (.pair (.var .here) (.var .here)))) := rfl
-    _ = C.comp (sndProj C (denoteTy I A) (denoteTy I A))
-          (C.comp (C.copy (denoteTy I A)) (denoteTerm I t)) := by
-          rw [denote_let_dup_general]
-    _ = denoteTerm I t := by rw [← C.comp_assoc, sndProj_copy, C.id_comp]
+theorem final' : type_of% @OMA.S_mo_486899.main := by
+  refine ⟨Pf3.part1, Pf3.part2, ?_⟩
+  refine ⟨Pf2.FSK, Pf2.FSK_comp_prob, Pf2.FSK_tensor_prob, Pf.syn_fubini, Pf.syn_discard, ?_,
+    coin_notdet, Pf.syn_eta, ?_, Pf2.part4d1, Pf2.part4d2⟩
+  · intro heq
+    exact coin_notdet ((Pf3.part2 Pf2.FSK bitSig (bitInterp Pf2.FSK) coinTerm).2 heq)
+  · intro heq
+    exact coin_notdet ((Pf3.part4c Pf2.FSK bitSig (bitInterp Pf2.FSK) coinTerm).1 heq)
 
-private theorem denote_pair_congr {Obj : Type} {Hom : Obj → Obj → Type}
-    {unitObj : Obj} {tensorObj : Obj → Obj → Obj}
-    {C : MarkovCat Obj Hom unitObj tensorObj}
-    {S : Sig} (I : Interp S C) {Γ : Ctx S.Base} {A B : Ty S.Base}
-    {t₁ t₂ : Term S Γ A} {u₁ u₂ : Term S Γ B}
-    (ht : denoteTerm I t₁ = denoteTerm I t₂) (hu : denoteTerm I u₁ = denoteTerm I u₂) :
-    denoteTerm I (.pair t₁ u₁) = denoteTerm I (.pair t₂ u₂) := by
-  dsimp only [denoteTerm]
-  rw [ht, hu]
+end OMA.S_mo_486899.Pf4
 
-private theorem witness_corr_ne_indep :
-    denoteTerm (bitInterp finStoch) corrCoinPair ≠
-    denoteTerm (bitInterp finStoch) indepCoinPair := by
-  intro heq
-  have hval := congrArg (fun k => k.prob () (⟨0, by decide⟩, ⟨1, by decide⟩)) heq
-  have hL : (denoteTerm (bitInterp finStoch) corrCoinPair).prob () (⟨0, by decide⟩, ⟨1, by decide⟩) =
-      probZero := by
-    have hsimp := denote_let_dup_general (bitInterp finStoch) (coinTerm (Γ := []))
-    change (denoteTerm (bitInterp finStoch) (.letIn (coinTerm (Γ := [])) (.pair (.var .here) (.var .here)))).prob
-      () (⟨0, by decide⟩, ⟨1, by decide⟩) = probZero
-    rw [hsimp]
-    dsimp [coinTerm, denoteTerm, bitInterp, finStoch, kernelComp, kernelCompFn, detKernel,
-           fairCoinKernel, finEnum]
-    apply Quotient.sound
-    rfl
-  have hR : (denoteTerm (bitInterp finStoch) indepCoinPair).prob () (⟨0, by decide⟩, ⟨1, by decide⟩) =
-      probMul probHalf probHalf := by
-    dsimp [indepCoinPair, coinTerm, denoteTerm, bitInterp, finStoch, kernelComp, kernelCompFn,
-           kernelTensor, kernelTensorFn, detKernel, fairCoinKernel, finEnum]
-    apply Quotient.sound
-    rfl
-  rw [hL, hR] at hval
-  exact probZero_ne_half_mul_half hval
-
-private theorem witness_cartesian_eta_fails :
-    denoteTerm (bitInterp finStoch) (.pair (.fst corrCoinPair) (.snd corrCoinPair)) ≠
-    denoteTerm (bitInterp finStoch) corrCoinPair := by
-  intro heq
-  have hfst := denote_fst_let_dup (bitInterp finStoch) (coinTerm (Γ := []))
-  have hsnd := denote_snd_let_dup (bitInterp finStoch) (coinTerm (Γ := []))
-  have hpair := denote_pair_congr (bitInterp finStoch) hfst hsnd
-  exact witness_corr_ne_indep (heq.symm.trans hpair)
-
-end ProbAlgebra
-
-end OMA.P_mo_486899
-
-theorem OMA.solution : type_of% @OMA.S_mo_486899.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro _ _ _ _ C S I _ _ _ _ h
-    exact OMA.P_mo_486899.soundness I h
-  · intro _ _ _ _ C S I _ _ t
-    exact OMA.P_mo_486899.isDet_iff_let_dup I t
-  · refine ⟨OMA.P_mo_486899.finStoch, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro _ _ _ _ _; rfl
-    · intro _ _ _ _ _ _; rfl
-    · exact OMA.S_mo_486899.MarkovEquiv.let_comm
-        (OMA.S_mo_486899.coinTerm (Γ := []))
-        (OMA.S_mo_486899.coinTerm (Γ := []))
-        (.pair (.var (.there .here)) (.var .here))
-    · exact OMA.S_mo_486899.MarkovEquiv.let_discard
-        (OMA.S_mo_486899.coinTerm (Γ := [.base .bit]))
-        (.var .here)
-    · exact OMA.P_mo_486899.witness_corr_ne_indep
-    · intro hdet
-      exact OMA.P_mo_486899.witness_corr_ne_indep
-        ((OMA.P_mo_486899.isDet_iff_let_dup
-          (OMA.S_mo_486899.bitInterp OMA.P_mo_486899.finStoch)
-          (OMA.S_mo_486899.coinTerm (Γ := []))).mp hdet)
-    · exact OMA.S_mo_486899.MarkovEquiv.let_pair_eta OMA.S_mo_486899.corrCoinPair
-    · exact OMA.P_mo_486899.witness_cartesian_eta_fails
-    · dsimp [OMA.S_mo_486899.denoteTerm, OMA.S_mo_486899.denoteVar, OMA.S_mo_486899.bitInterp]
-      exact OMA.P_mo_486899.isDet_comp OMA.P_mo_486899.finStoch
-        (OMA.P_mo_486899.finStoch_isDet_detKernel (A := .fin 2) (B := .fin 2) OMA.S_mo_486899.bitNotFn)
-        (OMA.P_mo_486899.isDet_fstProj OMA.P_mo_486899.finStoch (.fin 2) .unit)
-    · exact (OMA.P_mo_486899.isDet_iff_let_dup
-        (OMA.S_mo_486899.bitInterp OMA.P_mo_486899.finStoch)
-        (.op .notOp (.var (.here (Γ := []))))).mp (by
-          dsimp [OMA.S_mo_486899.denoteTerm, OMA.S_mo_486899.denoteVar, OMA.S_mo_486899.bitInterp]
-          exact OMA.P_mo_486899.isDet_comp OMA.P_mo_486899.finStoch
-            (OMA.P_mo_486899.finStoch_isDet_detKernel (A := .fin 2) (B := .fin 2) OMA.S_mo_486899.bitNotFn)
-            (OMA.P_mo_486899.isDet_fstProj OMA.P_mo_486899.finStoch (.fin 2) .unit))
+theorem OMA.solution : type_of% @OMA.S_mo_486899.main := OMA.S_mo_486899.Pf4.final'

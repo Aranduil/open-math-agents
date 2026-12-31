@@ -813,13 +813,13 @@ test("LIVE_COPY: the home page takes the last statistics and board at any age, d
       for (const r of board) { assert.ok(r.points >= (points.get(r.handle) ?? 1)); points.set(r.handle, r.points); }
       assert.ok(points.has("alice") && points.has("bob"));
     }
-    // (none at all: made from the ledger, as before the switch, with the same figures)
+    // (none at all: the statistics are made from the ledger, as before the switch; the board is not, and comes empty)
     for (const k of [...kv.keys()]) if (k.startsWith("json1:")) kv.delete(k);
     const db = await isolate(), before = reads.ledger, board = await db.getLeaderboardKept();
     assert.equal((await db.getStatsKept()).solved.length, 4);
     for (const r of board) assert.ok(r.points >= points.get(r.handle));
     await settle();
-    assert.ok(reads.ledger > before && board.length === points.size);
+    assert.ok(reads.ledger > before && board.length === 0);
     const page = readFileSync(new URL("app/page.tsx", root), "utf8");
     assert.doesNotMatch(page, /\b(getStats|getSolved\w*|getLeaderboard2|getActiveIds)\(/);
   } finally {

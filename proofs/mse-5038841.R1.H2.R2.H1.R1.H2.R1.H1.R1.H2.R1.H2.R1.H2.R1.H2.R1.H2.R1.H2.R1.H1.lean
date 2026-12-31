@@ -1,5 +1,6 @@
 import OMAReductions.R_mse_5038841_R1_H2_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
+open List
 
 /-!
 # mse-5038841.R1.H2.R2.H1.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1: starts below 41943040
@@ -39,94 +40,52 @@ theorem run_sound (a : ℕ → ℕ)
   | f + 1, x, j, hj, h => by
     simp only [run, Bool.or_eq_true, decide_eq_true_eq] at h
     rcases h with (h | h) | h
-    · exact ⟨j, Or.inl (hj ▸ h)⟩
-    · exact ⟨j, Or.inr (hj ▸ h)⟩
-    · exact run_sound a hrec n f _ (j + 1) (by rw [hrec, hj]) h
+    exacts [⟨j, Or.inl (hj ▸ h)⟩, ⟨j, Or.inr (hj ▸ h)⟩, run_sound a hrec n f _ (j + 1) (by rw [hrec, hj]) h]
+
+theorem ckm1 (ν1 ν4 : _) (h : lo.all (fun r => run (1310720 * ν1 + r) 150 (1310720 * ν4 + r)) = true := by
+    decide +kernel) :
+    lo.all (fun r => run (1310720 * ν1 + r) 150 (1310720 * ν4 + r)) = true := h
 
 set_option maxRecDepth 100000 in
-private lemma tab16 : lo.all (fun r => run (1310720 * 16 + r) 150 (1310720 * 16 + r)) = true := by
-  decide +kernel
+section
+private def tab16 := ckm1 16 16
 
-set_option maxRecDepth 100000 in
-private lemma tab17 : lo.all (fun r => run (1310720 * 17 + r) 150 (1310720 * 17 + r)) = true := by
-  decide +kernel
+private def tab17 := ckm1 17 17
 
-set_option maxRecDepth 100000 in
-private lemma tab18 : lo.all (fun r => run (1310720 * 18 + r) 150 (1310720 * 18 + r)) = true := by
-  decide +kernel
+private def tab18 := ckm1 18 18
 
-set_option maxRecDepth 100000 in
-private lemma tab19 : lo.all (fun r => run (1310720 * 19 + r) 150 (1310720 * 19 + r)) = true := by
-  decide +kernel
+private def tab19 := ckm1 19 19
 
-set_option maxRecDepth 100000 in
-private lemma tab20 : lo.all (fun r => run (1310720 * 20 + r) 150 (1310720 * 20 + r)) = true := by
-  decide +kernel
+private def tab20 := ckm1 20 20
 
-set_option maxRecDepth 100000 in
-private lemma tab21 : lo.all (fun r => run (1310720 * 21 + r) 150 (1310720 * 21 + r)) = true := by
-  decide +kernel
+private def tab21 := ckm1 21 21
 
-set_option maxRecDepth 100000 in
-private lemma tab22 : lo.all (fun r => run (1310720 * 22 + r) 150 (1310720 * 22 + r)) = true := by
-  decide +kernel
+private def tab22 := ckm1 22 22
 
-set_option maxRecDepth 100000 in
-private lemma tab23 : lo.all (fun r => run (1310720 * 23 + r) 150 (1310720 * 23 + r)) = true := by
-  decide +kernel
+private def tab23 := ckm1 23 23
 
-set_option maxRecDepth 100000 in
-private lemma tab24 : lo.all (fun r => run (1310720 * 24 + r) 150 (1310720 * 24 + r)) = true := by
-  decide +kernel
+private def tab24 := ckm1 24 24
 
-set_option maxRecDepth 100000 in
-private lemma tab25 : lo.all (fun r => run (1310720 * 25 + r) 150 (1310720 * 25 + r)) = true := by
-  decide +kernel
+private def tab25 := ckm1 25 25
 
-set_option maxRecDepth 100000 in
-private lemma tab26 : lo.all (fun r => run (1310720 * 26 + r) 150 (1310720 * 26 + r)) = true := by
-  decide +kernel
+private def tab26 := ckm1 26 26
 
-set_option maxRecDepth 100000 in
-private lemma tab27 : lo.all (fun r => run (1310720 * 27 + r) 150 (1310720 * 27 + r)) = true := by
-  decide +kernel
+private def tab27 := ckm1 27 27
 
-set_option maxRecDepth 100000 in
-private lemma tab28 : lo.all (fun r => run (1310720 * 28 + r) 150 (1310720 * 28 + r)) = true := by
-  decide +kernel
+private def tab28 := ckm1 28 28
 
-set_option maxRecDepth 100000 in
-private lemma tab29 : lo.all (fun r => run (1310720 * 29 + r) 150 (1310720 * 29 + r)) = true := by
-  decide +kernel
+private def tab29 := ckm1 29 29
 
-set_option maxRecDepth 100000 in
-private lemma tab30 : lo.all (fun r => run (1310720 * 30 + r) 150 (1310720 * 30 + r)) = true := by
-  decide +kernel
+private def tab30 := ckm1 30 30
 
-set_option maxRecDepth 100000 in
-private lemma tab31 : lo.all (fun r => run (1310720 * 31 + r) 150 (1310720 * 31 + r)) = true := by
-  decide +kernel
+private def tab31 := ckm1 31 31
+end
 
 theorem key : ∀ q, 16 ≤ q → q < 32 → ∀ r ∈ lo,
     run (1310720 * q + r) 150 (1310720 * q + r) = true := by
   intro q h1 h2
   interval_cases q
-  · exact List.all_eq_true.mp tab16
-  · exact List.all_eq_true.mp tab17
-  · exact List.all_eq_true.mp tab18
-  · exact List.all_eq_true.mp tab19
-  · exact List.all_eq_true.mp tab20
-  · exact List.all_eq_true.mp tab21
-  · exact List.all_eq_true.mp tab22
-  · exact List.all_eq_true.mp tab23
-  · exact List.all_eq_true.mp tab24
-  · exact List.all_eq_true.mp tab25
-  · exact List.all_eq_true.mp tab26
-  · exact List.all_eq_true.mp tab27
-  · exact List.all_eq_true.mp tab28
-  · exact List.all_eq_true.mp tab29
-  · exact List.all_eq_true.mp tab30
-  · exact List.all_eq_true.mp tab31
+  exacts [all_eq_true.mp tab16, all_eq_true.mp tab17, all_eq_true.mp tab18, all_eq_true.mp tab19, all_eq_true.mp tab20, all_eq_true.mp tab21, all_eq_true.mp tab22, all_eq_true.mp tab23, all_eq_true.mp tab24, all_eq_true.mp tab25, all_eq_true.mp tab26, all_eq_true.mp tab27, all_eq_true.mp tab28, all_eq_true.mp tab29, all_eq_true.mp tab30, all_eq_true.mp tab31]
 
 end OMA.P_mse_5038841_R1_H2_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1
 

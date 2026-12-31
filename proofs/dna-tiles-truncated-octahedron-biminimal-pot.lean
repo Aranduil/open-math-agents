@@ -1,5 +1,7 @@
 import OMAStatements.S_dna_tiles_truncated_octahedron_biminimal_pot
 
+-- Credit: @Qwert-ly
+
 namespace TruncOctProof
 
 open OMA.S_dna_tiles_truncated_octahedron_biminimal_pot
@@ -133,8 +135,6 @@ abbrev Adj (u v : V) : Prop := v = turnA u ∨ v = turnB u ∨ v = link u
 abbrev Allowed (u v x y : V) : Prop :=
   u = x ∨ v = y ∨ (v = link u ∧ y = link x ∧ (x = opp u ∨ y = opp v))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 4096 in
 lemma neighbours : ∀ u v : V,
     truncOct s(u, v) =
       (if turnA u = v then 1 else 0) + (if turnB u = v then 1 else 0) +
@@ -271,8 +271,6 @@ abbrev Preserves (g : V → V) (z : V) : Prop :=
     ((g (turnA z) = turnA (g z) ∧ g (turnB z) = turnB (g z)) ∨
      (g (turnA z) = turnB (g z) ∧ g (turnB z) = turnA (g z)))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 4096 in
 lemma toBase_data : ∀ u v : V, Adj u v →
     toBase u v u = 0 ∧ (toBase u v v = 1 ∨ toBase u v v = 4) ∧
     ∀ z : V, move (move u 0) (reflectIf u v (toBase u v z)) = z ∧
@@ -322,8 +320,6 @@ lemma base_hit (u v : V) (ha : Adj u v) : Hit baseRow u v := by
 
 -- Both new edges have to pass the test. The second test removes the three
 -- false positives that occur when the first edge is a square edge.
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 8192 in
 lemma sample_swaps : ∀ v : V, v = 1 ∨ v = 4 → ∀ x y : V, Adj x y →
     0 ≠ x → 0 ≠ y → v ≠ x → v ≠ y →
     Hit (changeRow 0 v x y) 0 y → Hit (changeRow 0 v x y) x v → Allowed 0 v x y := by
@@ -444,7 +440,6 @@ lemma disjoint_sides_alt : ∀ u : V, ¬ Possible u (turnA u) (opp u) (turnB u) 
 abbrev PairEnd (u x : V) : Prop :=
   x = u ∨ x = opp u ∨ x = link u ∨ x = link (opp u)
 
-set_option maxHeartbeats 3000000 in
 lemma pair_support : ∀ x y : V, Adj x y → ∀ u : V,
     Possible u (link u) x y → Possible (opp u) (link (opp u)) x y →
     y = link x ∧ PairEnd u x := by
@@ -781,13 +776,9 @@ lemma weighted_eq (x : V → ℕ) (us : List V) :
     simp only [occurrences, weighted, mul_add, mul_ite, mul_one, mul_zero,
       Finset.sum_add_distrib, Fintype.sum_ite_eq, ih]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 4096 in
 lemma witness_graph : ∀ u v : V, graphOf witness s(u, v) = truncOct s(u, v) := by
   decide +kernel
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 4096 in
 lemma witness_counts : ∀ u v : V,
     Multiset.count (u.val, true) (tileAt witness v) =
       (if u = v then (fan u).length else 0) ∧
@@ -824,7 +815,6 @@ lemma witness_types :
     exact has_bond (witness_mem (witness i).1)
       ((mem_out witness _ _).mpr ⟨i, rfl, rfl⟩)
 
-set_option maxHeartbeats 1000000 in
 lemma witness_size : (bondTypes design).card = 15 := by
   rw [witness_types]
   decide +kernel
@@ -884,74 +874,15 @@ abbrev SinkResult (b f c h a d g i e : ℕ) : Prop :=
   b + f + c + h + a + d + g + i + e = 0 ∨
   (b = 1 ∧ f = 1 ∧ c = 1 ∧ h = 1 ∧ a = 1 ∧ d = 1 ∧ g = 1 ∧ i = 1 ∧ e = 1)
 
-def allLe (n : ℕ) (P : ℕ → Bool) : Bool :=
-  match n with
-  | 0 => P 0
-  | k + 1 => P (k + 1) && allLe k P
+-- Enumerate only while the divisibility conditions involving the current prefix hold.
+private def checkLe (n : ℕ) (p : ℕ → Bool) := (List.range (n+1)).all p
 
-lemma allLe_sound {n : ℕ} {P : ℕ → Bool} (h : allLe n P = true) {k : ℕ} (hk : k ≤ n) :
-    P k = true := by
-  induction n with
-  | zero =>
-    have r : k = 0 := Nat.le_zero.mp hk
-    subst r
-    exact h
-  | succ m ih =>
-    simp only [allLe, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le hk with rfl | hlt
-    · exact h.1
-    · exact ih h.2 (Nat.le_of_lt_succ hlt)
+private theorem checkLe_ok (n : ℕ) (p : ℕ → Bool) :
+    checkLe n p = true ↔ ∀ k ≤ n, p k = true := by
+  simp [checkLe, Nat.lt_succ_iff]
 
-def check9 (b f c h a d g i e : ℕ) : Bool :=
-  if (b + (e + f)) % 3 == 0 && (e + i) % 2 == 0 &&
-     (d + e + g + i) % 4 == 0 && (4*a + 5*e + d + g + i) % 12 == 0 then
-    (b + f + c + h + a + d + g + i + e == 0) ||
-    (b == 1 && f == 1 && c == 1 && h == 1 && a == 1 && d == 1 && g == 1 && i == 1 && e == 1)
-  else true
-
-def chk8 (b f c h a d g i : ℕ) : Bool :=
-  if (f + (h + i)) % 3 == 0 && (g + (h + i)) % 3 == 0 then
-    allLe (9 - (b + f + c + h + a + d + g + i)) (check9 b f c h a d g i)
-  else true
-
-def chk7 (b f c h a d g : ℕ) : Bool :=
-  if (d + g) % 2 == 0 && (b + f + 10*c + 4*h + 16*d + 16*g) % 48 == 0 then
-    allLe (9 - (b + f + c + h + a + d + g)) (chk8 b f c h a d g)
-  else true
-
-def chk6 (b f c h a d : ℕ) : Bool :=
-  if (5*a + b + 2*c + 4*d) % 12 == 0 then
-    allLe (9 - (b + f + c + h + a + d)) (chk7 b f c h a d)
-  else true
-
-def chk5 (b f c h a : ℕ) : Bool :=
-  if (a + b + 2*c) % 4 == 0 then
-    allLe (9 - (b + f + c + h + a)) (chk6 b f c h a)
-  else true
-
-def chk4 (b f c h : ℕ) : Bool :=
-  if (b + f + 10*c + 4*h) % 16 == 0 then
-    allLe (9 - (b + f + c + h)) (chk5 b f c h)
-  else true
-
-def chk3 (b f c : ℕ) : Bool :=
-  if (b + f + 2*c) % 4 == 0 then
-    allLe (9 - (b + f + c)) (chk4 b f c)
-  else true
-
-def chk2 (b f : ℕ) : Bool :=
-  if (b + f) % 2 == 0 then
-    allLe (9 - (b + f)) (chk3 b f)
-  else true
-
-def chk1 (b : ℕ) : Bool := allLe (9 - b) (chk2 b)
-
-def chk0 : Bool := allLe 9 chk1
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
-lemma chk0_ok : chk0 = true := by
-  decide +kernel
+private theorem guard_ok (x y : Bool) : (!x || y) = true ↔ (x = true → y = true) := by
+  revert x y; decide
 
 lemma sink_search :
     ∀ b : ℕ, b ≤ 9 →
@@ -968,28 +899,23 @@ lemma sink_search :
       (b + (e + f)) % 3 = 0 → (e + i) % 2 = 0 →
       (d + e + g + i) % 4 = 0 → (4*a + 5*e + d + g + i) % 12 = 0 →
       SinkResult b f c h a d g i e := by
-  intro b hb f hf hbf c hc hbfc h hh hbfch a ha habc d hd habcd g hg hdg h14 i hi hfhi hghi e he hbef hei hdegi h6
-  have p1 : chk1 b = true := allLe_sound (P := chk1) chk0_ok hb
-  have p2 : chk2 b f = true := allLe_sound (P := chk2 b) p1 hf
-  simp only [chk2, hbf, beq_self_eq_true, ite_true] at p2
-  have p3 : chk3 b f c = true := allLe_sound (P := chk3 b f) p2 hc
-  simp only [chk3, hbfc, beq_self_eq_true, ite_true] at p3
-  have p4 : chk4 b f c h = true := allLe_sound (P := chk4 b f c) p3 hh
-  simp only [chk4, hbfch, beq_self_eq_true, ite_true] at p4
-  have p5 : chk5 b f c h a = true := allLe_sound (P := chk5 b f c h) p4 ha
-  simp only [chk5, habc, beq_self_eq_true, ite_true] at p5
-  have p6 : chk6 b f c h a d = true := allLe_sound (P := chk6 b f c h a) p5 hd
-  simp only [chk6, habcd, beq_self_eq_true, ite_true] at p6
-  have p7 : chk7 b f c h a d g = true := allLe_sound (P := chk7 b f c h a d) p6 hg
-  simp only [chk7, hdg, h14, beq_self_eq_true, Bool.and_self, ite_true] at p7
-  have p8 : chk8 b f c h a d g i = true := allLe_sound (P := chk8 b f c h a d g) p7 hi
-  simp only [chk8, hfhi, hghi, beq_self_eq_true, Bool.and_self, ite_true] at p8
-  have p9 : check9 b f c h a d g i e = true := allLe_sound (P := check9 b f c h a d g i) p8 he
-  simp only [check9, hbef, hei, hdegi, h6, beq_self_eq_true, Bool.and_self, ite_true] at p9
-  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at p9
-  rcases p9 with h0 | ⟨⟨⟨⟨⟨⟨⟨⟨hb1, hf1⟩, hc1⟩, hh1⟩, ha1⟩, hd1⟩, hg1⟩, hi1⟩, he1⟩
-  · exact Or.inl h0
-  · exact Or.inr ⟨hb1, hf1, hc1, hh1, ha1, hd1, hg1, hi1, he1⟩
+  have h : (
+      checkLe 9 fun b =>
+      checkLe (9 - b) fun f => !decide ((b + f) % 2 = 0) ||
+      checkLe (9 - (b + f)) fun c => !decide ((b + f + 2*c) % 4 = 0) ||
+      checkLe (9 - (b + f + c)) fun h => !decide ((b + f + 10*c + 4*h) % 16 = 0) ||
+      checkLe (9 - (b + f + c + h)) fun a => !decide ((a + b + 2*c) % 4 = 0) ||
+      checkLe (9 - (b + f + c + h + a)) fun d => !decide ((5*a + b + 2*c + 4*d) % 12 = 0) ||
+      checkLe (9 - (b + f + c + h + a + d)) fun g => !decide ((d + g) % 2 = 0) ||
+        !decide ((b + f + 10*c + 4*h + 16*d + 16*g) % 48 = 0) ||
+      checkLe (9 - (b + f + c + h + a + d + g)) fun i => !decide ((f + (h + i)) % 3 = 0) ||
+        !decide ((g + (h + i)) % 3 = 0) ||
+      checkLe (9 - (b + f + c + h + a + d + g + i)) fun e => !decide ((b + (e + f)) % 3 = 0) ||
+        !decide ((e + i) % 2 = 0) ||
+        !decide ((d + e + g + i) % 4 = 0) ||
+        !decide ((4*a + 5*e + d + g + i) % 12 = 0) ||
+        decide (SinkResult b f c h a d g i e)) = true := by decide +kernel
+  simpa only [Bool.or_assoc, checkLe_ok, guard_ok, decide_eq_true_eq] using h
 
 lemma sum24 (x : V → ℕ) :
     (∑ v, x v) =
@@ -1004,8 +930,6 @@ def sinkTotal (x : V → ℕ) : ℕ :=
   x 4 + x 16 + x 5 + x 21 + x 2 + x 7 + x 19 + x 22 + x 11
 
 -- Three times the identity with denominator eight.
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
 lemma weight_identity (x : V → ℕ) (law : Law x) :
     24 * (∑ v, x v) = 60 * sinkTotal x + 15 * x 4 + 18 * x 5 + 3 * x 16 := by
   have e0 : 2 * x 0 = x 2 + x 4 := law 0
@@ -1024,8 +948,7 @@ lemma weight_identity (x : V → ℕ) (law : Law x) :
   have e20 : 3 * x 20 = x 16 + (x 21 + x 22) := law 20
   have e23 : 3 * x 23 = x 19 + (x 21 + x 22) := law 23
   rw [sum24, sinkTotal]
-  linear_combination 20*e0 + 16*e1 + 8*e3 + 8*e6 + 23*e8 + 8*e9 + 22*e10 +
-    16*e12 + 16*e13 + 8*e14 + 20*e15 + 20*e17 + 20*e18 + 8*e20 + 8*e23
+  omega
 
 lemma mod_of_multiple {m x y : ℕ} (h : m * x = y) : y % m = 0 := by
   rw [← h, Nat.mul_mod_right]
@@ -1037,7 +960,6 @@ lemma sink_limits (x : V → ℕ) (law : Law x)
   unfold sinkTotal at hw ⊢
   omega
 
-set_option maxHeartbeats 3000000 in
 lemma solve_sinks (x : V → ℕ) (law : Law x) (lim : sinkTotal x ≤ 9) :
     SinkResult (x 4) (x 16) (x 5) (x 21) (x 2) (x 7) (x 19) (x 22) (x 11) := by
   have e0 : 2 * x 0 = x 2 + x 4 := law 0
@@ -1055,18 +977,13 @@ lemma solve_sinks (x : V → ℕ) (law : Law x) (lim : sinkTotal x ≤ 9) :
   have e18 : 2 * x 18 = x 11 + x 22 := law 18
   have e20 : 3 * x 20 = x 16 + (x 21 + x 22) := law 20
   have e23 : 3 * x 23 = x 19 + (x 21 + x 22) := law 23
-  have r10 : 4 * x 10 = x 4 + x 16 + 2*x 5 := by linear_combination 2*e10 + e8
-  have r12 : 16 * x 12 = x 4 + x 16 + 10*x 5 + 4*x 21 := by
-    linear_combination 8*e12 + 4*e17 + r10
-  have r1 : 4 * x 1 = x 2 + x 4 + 2*x 5 := by linear_combination 2*e1 + e0
-  have r3 : 12 * x 3 = 5*x 2 + x 4 + 2*x 5 + 4*x 7 := by
-    linear_combination 4*e3 + r1
-  have r14 : 48 * x 14 = x 4 + x 16 + 10*x 5 + 4*x 21 + 16*x 7 + 16*x 19 := by
-    linear_combination 16*e14 + r12
-  have r13 : 4 * x 13 = x 7 + x 11 + x 19 + x 22 := by
-    linear_combination 2*e13 + e15 + e18
-  have r6 : 12 * x 6 = 4*x 2 + 5*x 11 + x 7 + x 19 + x 22 := by
-    linear_combination 4*e6 + r13
+  have r10 : 4 * x 10 = x 4 + x 16 + 2*x 5 := by omega
+  have r12 : 16 * x 12 = x 4 + x 16 + 10*x 5 + 4*x 21 := by omega
+  have r1 : 4 * x 1 = x 2 + x 4 + 2*x 5 := by omega
+  have r3 : 12 * x 3 = 5*x 2 + x 4 + 2*x 5 + 4*x 7 := by omega
+  have r14 : 48 * x 14 = x 4 + x 16 + 10*x 5 + 4*x 21 + 16*x 7 + 16*x 19 := by omega
+  have r13 : 4 * x 13 = x 7 + x 11 + x 19 + x 22 := by omega
+  have r6 : 12 * x 6 = 4*x 2 + 5*x 11 + x 7 + x 19 + x 22 := by omega
   refine sink_search (x 4) ?_ (x 16) ?_ (mod_of_multiple e8)
     (x 5) ?_ (mod_of_multiple r10) (x 21) ?_ (mod_of_multiple r12)
     (x 2) ?_ (mod_of_multiple r1) (x 7) ?_ (mod_of_multiple r3)
@@ -1086,7 +1003,6 @@ lemma mean3 {t u v w : ℕ} (h : 3 * t = u + (v + w))
     (hu : u = 1) (hv : v = 1) (hw : w = 1) : t = 1 := by
   omega
 
-set_option maxHeartbeats 1500000 in
 lemma ones (x : V → ℕ) (law : Law x) (hpos : 1 ≤ ∑ v, x v) (hmax : (∑ v, x v) ≤ 24) :
     ∀ v, x v = 1 := by
   obtain ⟨hn, hl⟩ := sink_limits x law hpos hmax

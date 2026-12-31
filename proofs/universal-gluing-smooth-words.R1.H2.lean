@@ -1,77 +1,43 @@
 import OMAReductions.R_universal_gluing_smooth_words_R1
 
+-- Credit: @Qwert-ly
+
 section
 
 open OMA.S_universal_gluing_smooth_words OMA.R_universal_gluing_smooth_words_R1
 
 namespace SmoothFactorClosure
 
-lemma lengths_append_disj : ∀ (a b : List Nat) (kb : Nat) (sb : List Nat),
-    b ≠ [] → lengths b = kb :: sb →
-    lengths (a ++ b) = lengths a ++ kb :: sb ∨
-    ∃ pa : List Nat, ∃ ka : Nat, 1 ≤ ka ∧ lengths a = pa ++ [ka] ∧
-      lengths (a ++ b) = pa ++ (ka + kb) :: sb
-  | [], b, kb, sb, _, hlb => Or.inl (by simp [lengths, hlb])
-  | [x], b, kb, sb, hb, hlb => by
-      cases b with
-      | nil => exact absurd rfl hb
-      | cons y ys =>
-          simp only [List.cons_append, List.nil_append, lengths]
-          rw [hlb]
-          split
-          · right
-            refine ⟨[], 1, Nat.le_refl 1, by simp, ?_⟩
-            simp [Nat.add_comm]
-          · left
-            simp
-  | x :: y :: rest, b, kb, sb, hb, hlb => by
-      have ih := lengths_append_disj (y :: rest) b kb sb hb hlb
-      have hne_yr : lengths (y :: rest) ≠ [] := lengths_ne_nil (y :: rest) (by simp)
-      simp only [List.cons_append, lengths]
-      rcases ih with h_eq | ⟨pa, ka, hka, h_yr, h_ab⟩
-      · rw [← List.cons_append, h_eq]
-        cases hlen : lengths (y :: rest) with
-        | nil => exact absurd hlen hne_yr
-        | cons m ms =>
-            left
-            by_cases hxy : x = y <;> simp [hxy]
-      · rw [← List.cons_append, h_ab]
-        cases pa with
-        | nil =>
-            simp only [List.nil_append] at h_yr h_ab ⊢
-            rw [h_yr]
-            split
-            · right
-              refine ⟨[], ka + 1, by omega, by simp, ?_⟩
-              simp [Nat.add_assoc, Nat.add_comm]
-            · right
-              refine ⟨[1], ka, hka, by simp, by simp⟩
-        | cons p ps =>
-            simp only [List.cons_append] at h_yr h_ab ⊢
-            rw [h_yr]
-            split
-            · right
-              refine ⟨(p + 1) :: ps, ka, hka, by simp, by simp⟩
-            · right
-              refine ⟨1 :: p :: ps, ka, hka, by simp, by simp⟩
+-- Removing the first letter changes just one run. If the first
+-- two letters agree, the bound forces that run to have length two.
+lemma drop_one (x : Nat) (w : List Nat) (h : ∀ k ∈ lengths (x :: w), k ≤ 2) :
+    (∀ k ∈ lengths w, k ≤ 2) ∧
+    ∃ p, trim (lengths (x :: w)) = p ++ trim (lengths w) := by
+  cases w with
+  | nil => exact ⟨by simp [lengths], [], by simp [lengths, trim]⟩
+  | cons y ys =>
+    obtain ⟨k, ks, he⟩ := List.exists_cons_of_ne_nil (lengths_ne_nil (y :: ys) (by simp))
+    have hk := lengths_pos (y :: ys) k (by simp [he])
+    by_cases eq : x = y
+    · simp only [lengths, eq, ↓reduceIte, he, List.headD_cons, List.tail_cons,
+        List.forall_mem_cons] at h ⊢
+      obtain rfl : k = 1 := by omega
+      exact ⟨⟨by decide, h.2⟩, [2], by simp [trim]⟩
+    · simp only [lengths, if_neg eq, he, List.forall_mem_cons] at h ⊢
+      refine ⟨h.2, ?_⟩
+      by_cases h1 : k = 1
+      · exact ⟨[1], by simp [trim, h1]⟩
+      · exact ⟨[], by simp [trim, h1]⟩
 
-lemma lengths_append_suffix_le (a b : List Nat) (h : ∀ k ∈ lengths (a ++ b), k ≤ 2) :
-    ∀ k ∈ lengths b, k ≤ 2 := by
-  by_cases hb : b = []
-  · subst hb; simp [lengths]
-  obtain ⟨kb, sb, hlb⟩ := List.exists_cons_of_ne_nil (lengths_ne_nil b hb)
-  rw [hlb]
-  rcases lengths_append_disj a b kb sb hb hlb with heq | ⟨pa, ka, hka, _, hab⟩
-  · intro k hk
-    apply h k
-    rw [heq]
-    exact List.mem_append_right _ hk
-  · intro k hk
-    simp only [List.mem_cons] at hk
-    rcases hk with rfl | hmem
-    · have hsum : ka + k ≤ 2 := h (ka + k) (by rw [hab]; simp)
-      omega
-    · exact h k (by rw [hab]; simp [hmem])
+lemma suffix (a b : List Nat) (h : ∀ k ∈ lengths (a ++ b), k ≤ 2) :
+    (∀ k ∈ lengths b, k ≤ 2) ∧
+    ∃ p, trim (lengths (a ++ b)) = p ++ trim (lengths b) := by
+  induction a with
+  | nil => exact ⟨h, [], rfl⟩
+  | cons x a ih =>
+    obtain ⟨ha, p, hp⟩ := drop_one x (a ++ b) h
+    obtain ⟨hb, q, hq⟩ := ih ha
+    exact ⟨hb, p ++ q, by rw [List.cons_append, hp, hq, List.append_assoc]⟩
 
 lemma lengths_append_exact : ∀ (a b : List Nat) (x y : Nat),
     a.getLast? = some x → b.head? = some y →
@@ -181,58 +147,18 @@ lemma rev_le (b c : List Nat) (h : ∀ k ∈ lengths (b ++ c), k ≤ 2) :
     ∀ k ∈ lengths (c.reverse ++ b.reverse), k ≤ 2 := fun k hk =>
   h k (by rwa [← List.reverse_append, lengths_reverse, List.mem_reverse] at hk)
 
-lemma trim_lengths_suffix (a b : List Nat) (h : ∀ k ∈ lengths (a ++ b), k ≤ 2) :
-    ∃ p : List Nat, trim (lengths (a ++ b)) = p ++ trim (lengths b) := by
-  by_cases hb : b = []
-  · subst hb
-    exact ⟨trim (lengths (a ++ [])), by simp [lengths, trim]⟩
-  · have hne_b : lengths b ≠ [] := lengths_ne_nil b hb
-    cases hlb : lengths b with
-    | nil => exact absurd hlb hne_b
-    | cons kb sb =>
-        have hkb_pos : 1 ≤ kb := lengths_pos b kb (by rw [hlb]; simp)
-        rcases lengths_append_disj a b kb sb hb hlb with heq | ⟨pa, ka, hka, _, hab⟩
-        · rw [heq]
-          by_cases ha : a = []
-          · subst ha
-            exact ⟨[], by simp [lengths]⟩
-          · have hne_a : lengths a ≠ [] := lengths_ne_nil a ha
-            rw [trim_append_of_ne_nil (lengths a) (kb :: sb) hne_a]
-            by_cases hkb1 : kb = 1
-            · subst hkb1
-              refine ⟨trim (lengths a) ++ [1], ?_⟩
-              simp [trim]
-            · refine ⟨trim (lengths a), ?_⟩
-              simp [trim, hkb1]
-        · rw [hab]
-          have hsum : ka + kb ≤ 2 := h (ka + kb) (by rw [hab]; simp)
-          have hkb1 : kb = 1 := by omega
-          have hka1 : ka = 1 := by omega
-          subst hkb1; subst hka1
-          have htrim_b : trim (1 :: sb) = sb := by simp [trim]
-          rw [htrim_b]
-          cases pa with
-          | nil =>
-              refine ⟨[2], ?_⟩
-              simp [trim]
-          | cons p ps =>
-              rw [trim_append_of_ne_nil (p :: ps) ((1 + 1) :: sb) (by simp)]
-              refine ⟨trim (p :: ps) ++ [2], ?_⟩
-              simp
-
 lemma lengths_factor_le (a b c : List Nat) (h : ∀ k ∈ lengths (a ++ b ++ c), k ≤ 2) :
     ∀ k ∈ lengths b, k ≤ 2 := fun k hk =>
-  lengths_append_suffix_le c.reverse b.reverse
-    (rev_le b c (lengths_append_suffix_le a (b ++ c) (by simpa using h))) k
+  (suffix c.reverse b.reverse
+    (rev_le b c (suffix a (b ++ c) (by simpa using h)).1)).1 k
     (by rwa [lengths_reverse, List.mem_reverse])
 
 lemma deriv_factor (a b c : List Nat) (h : ∀ k ∈ lengths (a ++ b ++ c), k ≤ 2) :
     ∃ a' c' : List Nat, deriv (a ++ b ++ c) = a' ++ deriv b ++ c' := by
   have h_assoc : ∀ k ∈ lengths (a ++ (b ++ c)), k ≤ 2 := by
     simpa [List.append_assoc] using h
-  rcases trim_lengths_suffix a (b ++ c) h_assoc with ⟨p, hp⟩
-  rcases trim_lengths_suffix c.reverse b.reverse
-    (rev_le b c (lengths_append_suffix_le a (b ++ c) h_assoc)) with ⟨q_rev, hq_rev⟩
+  obtain ⟨hb, p, hp⟩ := suffix a (b ++ c) h_assoc
+  obtain ⟨-, q_rev, hq_rev⟩ := suffix c.reverse b.reverse (rev_le b c hb)
   have h_rtrim_bc : (trim (lengths (b ++ c)).reverse).reverse =
       (trim (lengths b).reverse).reverse ++ q_rev.reverse := by
     rw [← lengths_reverse, List.reverse_append, hq_rev, lengths_reverse, List.reverse_append]

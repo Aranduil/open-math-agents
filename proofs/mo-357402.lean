@@ -77,19 +77,27 @@ private lemma cubic_deriv2_bound (P : Polynomial ℝ) (hP : P.natDegree ≤ 3) {
   rw [hlin, abs_div, abs_of_pos hba_pos, div_le_iff₀ hba_pos]
   have hbt : 0 ≤ b - t := sub_nonneg.mpr ht.2
   have hta : 0 ≤ t - a := sub_nonneg.mpr ht.1
-  calc
-    |(b - t) * P.derivative.derivative.eval a + (t - a) * P.derivative.derivative.eval b|
-      ≤ |(b - t) * P.derivative.derivative.eval a| +
-          |(t - a) * P.derivative.derivative.eval b| := abs_add_le _ _
-    _ = (b - t) * |P.derivative.derivative.eval a| +
-          (t - a) * |P.derivative.derivative.eval b| := by
-          rw [abs_mul, abs_mul, abs_of_nonneg hbt, abs_of_nonneg hta]
-    _ ≤ (b - t) * max |P.derivative.derivative.eval a| |P.derivative.derivative.eval b| +
-          (t - a) * max |P.derivative.derivative.eval a| |P.derivative.derivative.eval b| := by
-          gcongr
-          · exact le_max_left _ _
-          · exact le_max_right _ _
-    _ = max |P.derivative.derivative.eval a| |P.derivative.derivative.eval b| * (b - a) := by ring
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_of_nonneg hbt, abs_of_nonneg hta]
+  rw [show b-a = (b-t)+(t-a) by ring, mul_add, mul_comm _ (b-t), mul_comm _ (t-a)]
+  gcongr
+  · exact le_max_left _ _
+  · exact le_max_right _ _
+
+private lemma peak {a b c u v w r : ℝ} (ab : a < b) (bc : b < c)
+    (hu : |u| ≤ |v|) (hw : |w| ≤ |v|)
+    (h : (b-a)*u + 2*(c-a)*v + (c-b)*w = 6*r) :
+    |v| ≤ 6 * (|r| / (c-a)) := by
+  have h1 := sub_pos.mpr ab
+  have h2 := sub_pos.mpr bc
+  have h3 := sub_pos.mpr (ab.trans bc)
+  have he : |2*(c-a)*v| ≤ |6*r| + |(b-a)*u| + |(c-b)*w| := by
+    rw [show 2*(c-a)*v = 6*r-(b-a)*u-(c-b)*w by linarith]
+    exact (abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl)
+  simp only [abs_mul, abs_of_pos h1, abs_of_pos h2, abs_of_pos h3,
+    abs_of_pos (show (0:ℝ)<2 by norm_num), abs_of_pos (show (0:ℝ)<6 by norm_num)] at he
+  rw [← mul_div_assoc, le_div_iff₀ h3]
+  linarith [mul_le_mul_of_nonneg_left hu h1.le, mul_le_mul_of_nonneg_left hw h2.le]
 
 private lemma derivs_within_Icc_eq_poly {a b x0 x1 : ℝ} (hab : a < b) (hx01 : x0 < x1)
     (hsub : Set.Icc x0 x1 ⊆ Set.Icc a b)
@@ -147,6 +155,7 @@ private lemma exists_interval_mem {n : ℕ} (hn : 2 ≤ n) (x : Fin n → ℝ) (
 
 end OMA.P_mo_357402
 
+set_option maxHeartbeats 1200000 in
 open OMA.P_mo_357402 Set Finset in
 theorem OMA.solution : type_of% @OMA.S_mo_357402.main := by
   intro n hn x v hx f hf_interp hf_c2 hf_cubic hf_nat0 hf_nat1 t ht
@@ -171,162 +180,44 @@ theorem OMA.solution : type_of% @OMA.S_mo_357402.main := by
       derivs_within_Icc_eq_poly hab
         (hx (show (⟨i.1, by omega⟩ : Fin n) < ⟨i.1 + 1, by omega⟩ by simp [Fin.lt_def]))
         (hsub i) hf_c2 (hP_eq i) hs
-  have htridiag : ∀ j : Fin (n - 2),
-      (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩) * k ⟨j.1, by omega⟩ +
-        2 * (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩) * k ⟨j.1 + 1, by omega⟩ +
-        (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) * k ⟨j.1 + 2, by omega⟩ =
-      6 * ((v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-            (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-          (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-            (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)) := by
-    intro j
-    let i0 : Fin (n - 1) := ⟨j.1, by omega⟩
-    let i1 : Fin (n - 1) := ⟨j.1 + 1, by omega⟩
-    have hx01 : x ⟨j.1, by omega⟩ < x ⟨j.1 + 1, by omega⟩ :=
-      hx (show (⟨j.1, by omega⟩ : Fin n) < ⟨j.1 + 1, by omega⟩ by simp [Fin.lt_def])
-    have hx12 : x ⟨j.1 + 1, by omega⟩ < x ⟨j.1 + 2, by omega⟩ :=
-      hx (show (⟨j.1 + 1, by omega⟩ : Fin n) < ⟨j.1 + 2, by omega⟩ by simp [Fin.lt_def])
-    have hm0L : x ⟨j.1, by omega⟩ ∈ Set.Icc (x ⟨i0.1, by omega⟩) (x ⟨i0.1 + 1, by omega⟩) :=
-      ⟨le_rfl, hx01.le⟩
-    have hm0R : x ⟨j.1 + 1, by omega⟩ ∈ Set.Icc (x ⟨i0.1, by omega⟩) (x ⟨i0.1 + 1, by omega⟩) :=
-      ⟨hx01.le, le_rfl⟩
-    have hm1L : x ⟨j.1 + 1, by omega⟩ ∈ Set.Icc (x ⟨i1.1, by omega⟩) (x ⟨i1.1 + 1, by omega⟩) :=
-      ⟨le_rfl, hx12.le⟩
-    have hm1R : x ⟨j.1 + 2, by omega⟩ ∈ Set.Icc (x ⟨i1.1, by omega⟩) (x ⟨i1.1 + 1, by omega⟩) :=
-      ⟨hx12.le, le_rfl⟩
-    have hd_eq : (P i0).derivative.eval (x ⟨j.1 + 1, by omega⟩) =
-        (P i1).derivative.eval (x ⟨j.1 + 1, by omega⟩) :=
-      (hP_prop i0 _ hm0R).1.symm.trans (hP_prop i1 _ hm1L).1
-    have hk_j0 : (P i0).derivative.derivative.eval (x ⟨j.1, by omega⟩) = k ⟨j.1, by omega⟩ :=
-      (hP_prop i0 _ hm0L).2.symm
-    have hk_j1a : (P i0).derivative.derivative.eval (x ⟨j.1 + 1, by omega⟩) =
-        k ⟨j.1 + 1, by omega⟩ :=
-      (hP_prop i0 _ hm0R).2.symm
-    have hk_j1b : (P i1).derivative.derivative.eval (x ⟨j.1 + 1, by omega⟩) =
-        k ⟨j.1 + 1, by omega⟩ :=
-      (hP_prop i1 _ hm1L).2.symm
-    have hk_j2 : (P i1).derivative.derivative.eval (x ⟨j.1 + 2, by omega⟩) =
-        k ⟨j.1 + 2, by omega⟩ :=
-      (hP_prop i1 _ hm1R).2.symm
-    have hv0 : (P i0).eval (x ⟨j.1, by omega⟩) = v ⟨j.1, by omega⟩ :=
-      (hP_eq i0 _ hm0L).symm.trans (hf_interp _)
-    have hv1a : (P i0).eval (x ⟨j.1 + 1, by omega⟩) = v ⟨j.1 + 1, by omega⟩ :=
-      (hP_eq i0 _ hm0R).symm.trans (hf_interp _)
-    have hv1b : (P i1).eval (x ⟨j.1 + 1, by omega⟩) = v ⟨j.1 + 1, by omega⟩ :=
-      (hP_eq i1 _ hm1L).symm.trans (hf_interp _)
-    have hv2 : (P i1).eval (x ⟨j.1 + 2, by omega⟩) = v ⟨j.1 + 2, by omega⟩ :=
-      (hP_eq i1 _ hm1R).symm.trans (hf_interp _)
-    have hR := cubic_deriv_right (P i0) (hP_deg i0) hx01
-    have hL := cubic_deriv_left (P i1) (hP_deg i1) hx12
-    rw [hd_eq, hL, hv0, hv1a, hv1b, hv2, hk_j0, hk_j1a, hk_j1b, hk_j2] at hR
-    linarith
-  let RHS := Finset.univ.sup' ⟨⟨0, by omega⟩, Finset.mem_univ _⟩ fun j : Fin (n - 2) =>
-    |(v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-        (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-      (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-        (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)| /
-      (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩)
-  have hRHS_nonneg : 0 ≤ RHS := by
-    have hj0 : (⟨0, by omega⟩ : Fin (n - 2)) ∈ Finset.univ := Finset.mem_univ _
-    have hx02_0 : 0 < x ⟨2, by omega⟩ - x ⟨0, by omega⟩ :=
-      sub_pos.mpr (hx (show (⟨0, by omega⟩ : Fin n) < ⟨2, by omega⟩ by simp [Fin.lt_def]))
-    exact le_trans (div_nonneg (abs_nonneg _) hx02_0.le)
-      (Finset.le_sup' (f := fun j : Fin (n - 2) =>
-        |(v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-            (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-          (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-            (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)| /
-          (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩)) hj0)
+  let A (j : Fin (n-2)) : Fin n := ⟨j.val, by omega⟩
+  let B (j : Fin (n-2)) : Fin n := ⟨j.val+1, by omega⟩
+  let C (j : Fin (n-2)) : Fin n := ⟨j.val+2, by omega⟩
+  let d (j : Fin (n-2)) := (v (C j)-v (B j))/(x (C j)-x (B j)) -
+    (v (B j)-v (A j))/(x (B j)-x (A j))
+  let R (j : Fin (n-2)) := |d j| / (x (C j)-x (A j))
+  have ab (j) : x (A j) < x (B j) := hx (Nat.lt_succ_self j.val)
+  have bc (j) : x (B j) < x (C j) := hx (Nat.lt_succ_self (j.val+1))
+  have tri (j) : (x (B j)-x (A j))*k (A j) + 2*(x (C j)-x (A j))*k (B j) +
+      (x (C j)-x (B j))*k (C j) = 6*d j := by
+    let l : Fin (n-1) := ⟨j.val, by omega⟩
+    let r : Fin (n-1) := ⟨j.val+1, by omega⟩
+    have ha : x (A j) ∈ Set.Icc (x (A j)) (x (B j)) := ⟨le_rfl, (ab j).le⟩
+    have hb : x (B j) ∈ Set.Icc (x (A j)) (x (B j)) := ⟨(ab j).le, le_rfl⟩
+    have hc : x (B j) ∈ Set.Icc (x (B j)) (x (C j)) := ⟨le_rfl, (bc j).le⟩
+    have hd : x (C j) ∈ Set.Icc (x (B j)) (x (C j)) := ⟨(bc j).le, le_rfl⟩
+    have e := (hP_prop l _ hb).1.symm.trans (hP_prop r _ hc).1
+    rw [cubic_deriv_right _ (hP_deg l) (ab j), cubic_deriv_left _ (hP_deg r) (bc j),
+      ← hP_eq l _ hb, ← hP_eq l _ ha, ← hP_eq r _ hc, ← hP_eq r _ hd,
+      ← (hP_prop l _ ha).2, ← (hP_prop l _ hb).2, ← (hP_prop r _ hc).2,
+      ← (hP_prop r _ hd).2, hf_interp, hf_interp, hf_interp] at e
+    dsimp only [d,k]
+    linarith only [e]
   obtain ⟨m, _, hm_max⟩ := Finset.exists_max_image Finset.univ (fun i : Fin n => |k i|)
     ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
-  have hkm_bound : |k m| ≤ 6 * RHS := by
-    by_cases hkm0 : k m = 0
-    · rw [hkm0, abs_zero]
-      positivity
-    · have hm_ne0 : m.1 ≠ 0 := by
-        intro h0
-        apply hkm0
-        convert hk0 using 2
-        exact Fin.ext h0
-      have hm_ne_last : m.1 ≠ n - 1 := by
-        intro hlast
-        apply hkm0
-        convert hk1 using 2
-        exact Fin.ext hlast
-      let j : Fin (n - 2) := ⟨m.1 - 1, by omega⟩
-      have hm_eq : (⟨j.1 + 1, by omega⟩ : Fin n) = m := Fin.ext (by simp [j]; omega)
-      have hkm_eq : k m = k ⟨j.1 + 1, by omega⟩ := congrArg k hm_eq.symm
-      have htri := htridiag j
-      have hx01 : 0 < x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩ :=
-        sub_pos.mpr (hx (show (⟨j.1, by omega⟩ : Fin n) < ⟨j.1 + 1, by omega⟩ by simp [Fin.lt_def]))
-      have hx12 : 0 < x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩ :=
-        sub_pos.mpr (hx (show (⟨j.1 + 1, by omega⟩ : Fin n) < ⟨j.1 + 2, by omega⟩ by
-          simp [Fin.lt_def]))
-      have hx02 : 0 < x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩ :=
-        sub_pos.mpr (hx (show (⟨j.1, by omega⟩ : Fin n) < ⟨j.1 + 2, by omega⟩ by
-          simp [Fin.lt_def]))
-      have h_eq : 2 * (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩) * k m =
-          6 * ((v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-                (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-              (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-                (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)) -
-          (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩) * k ⟨j.1, by omega⟩ -
-          (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) * k ⟨j.1 + 2, by omega⟩ := by
-        rw [hkm_eq]
-        linarith
-      have h_abs : 2 * (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩) * |k m| ≤
-          6 * |(v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-                (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-              (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-                (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)| +
-          (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩) * |k ⟨j.1, by omega⟩| +
-          (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) * |k ⟨j.1 + 2, by omega⟩| := by
-        have hl : |2 * (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩) * k m| =
-            2 * (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩) * |k m| := by
-          rw [abs_mul, abs_of_pos (by positivity)]
-        rw [← hl, h_eq]
-        calc
-          |6 * _ - _ * k ⟨j.1, by omega⟩ - _ * k ⟨j.1 + 2, by omega⟩|
-            ≤ |6 * _ - _ * k ⟨j.1, by omega⟩| + |_ * k ⟨j.1 + 2, by omega⟩| := abs_sub _ _
-          _ ≤ (|6 * _| + |_ * k ⟨j.1, by omega⟩|) + |_ * k ⟨j.1 + 2, by omega⟩| := by
-              gcongr; exact abs_sub _ _
-          _ = 6 * |_| + (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩) * |k ⟨j.1, by omega⟩| +
-                (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) * |k ⟨j.1 + 2, by omega⟩| := by
-              rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 6),
-                abs_mul, abs_of_pos hx01,
-                abs_mul, abs_of_pos hx12]
-      have hk_left : |k ⟨j.1, by omega⟩| ≤ |k m| := hm_max _ (Finset.mem_univ _)
-      have hk_right : |k ⟨j.1 + 2, by omega⟩| ≤ |k m| := hm_max _ (Finset.mem_univ _)
-      have h_cancel : (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩) * |k m| ≤
-          6 * |(v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-                (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-              (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-                (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)| := by
-        have h1 : (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩) * |k ⟨j.1, by omega⟩| ≤
-            (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩) * |k m| :=
-          mul_le_mul_of_nonneg_left hk_left hx01.le
-        have h2 : (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) * |k ⟨j.1 + 2, by omega⟩| ≤
-            (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) * |k m| :=
-          mul_le_mul_of_nonneg_left hk_right hx12.le
-        have hsum : x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩ =
-            (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩) +
-              (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) := by ring
-        linarith
-      have hdiv : |k m| ≤ 6 * (|(v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-              (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-            (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-              (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)| /
-            (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩)) := by
-        rw [mul_div_assoc', le_div_iff₀ hx02]
-        linarith
-      exact hdiv.trans (mul_le_mul_of_nonneg_left
-        (Finset.le_sup' (f := fun j : Fin (n - 2) =>
-          |(v ⟨j.1 + 2, by omega⟩ - v ⟨j.1 + 1, by omega⟩) /
-              (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) -
-            (v ⟨j.1 + 1, by omega⟩ - v ⟨j.1, by omega⟩) /
-              (x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩)| /
-            (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1, by omega⟩)) (Finset.mem_univ j))
-        (by norm_num))
+  have hkm_bound : |k m| ≤ 6 * univ.sup' ⟨⟨0, by omega⟩, mem_univ _⟩ R := by
+    by_cases hz : k m = 0
+    · let j : Fin (n-2) := ⟨0, by omega⟩
+      rw [hz, abs_zero]
+      exact mul_nonneg (by norm_num) ((div_nonneg (abs_nonneg _) (sub_pos.mpr
+        ((ab j).trans (bc j))).le).trans (le_sup' R (mem_univ j)))
+    have h0 : m.val ≠ 0 := fun h => hz ((congrArg k (Fin.ext h)).trans hk0)
+    have h1 : m.val ≠ n-1 := fun h => hz ((congrArg k (Fin.ext h)).trans hk1)
+    let j : Fin (n-2) := ⟨m.val-1, by omega⟩
+    have he : B j = m := Fin.ext (by dsimp [B,j]; omega)
+    rw [← he] at hm_max ⊢
+    exact (peak (ab j) (bc j) (hm_max _ (mem_univ _)) (hm_max _ (mem_univ _))
+      (tri j)).trans (mul_le_mul_of_nonneg_left (le_sup' R (mem_univ j)) (by norm_num))
   obtain ⟨i, hti⟩ := exists_interval_mem (by omega) x hx ht
   have hxi : x ⟨i.1, by omega⟩ < x ⟨i.1 + 1, by omega⟩ :=
     hx (show (⟨i.1, by omega⟩ : Fin n) < ⟨i.1 + 1, by omega⟩ by simp [Fin.lt_def])

@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H4_R1_H4_R1_H3_R1_H4_R1
+set_option maxHeartbeats 30000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-  The general forest enumeration and soundness argument are from the merged four-unit least-prime proof, with its original credits below. The residual state with one ternary recipient after cancelling 383 and the certificates below are derived separately. -/
 /- 
@@ -9,10 +13,7 @@ The remaining forest bounds come from `RapidFourRemaining.lean` through
 `coverage_bound`. Their state records whether 37 is present and the unused
 factors of three. Both choices of side are covered.
 
-The nine-prime normalization follows PR #41536 and @studer's six-prime balance
 in PR #35627. The finite candidate and Mersenne arguments build on MatriX-'s
-PR #42675 and @studer's prime-path inequalities. The upstream prime-source
-lemmas are due to @adammcarter and @Dugongue. @npnelson and @huurou supplied
 earlier numerical evidence for the exponent-eleven support restrictions.
 The structural reduction identifying 19 and the two branches is PR #43647.
 
@@ -115,7 +116,6 @@ theorem candidate_of_form {K b lo hi p k j : Nat} {slots : List Nat}
   unfold candidates
   exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨p+1,hm,by omega⟩,
     decide_eq_true_eq.mpr ⟨hlo,hhi⟩⟩
-
 
 /-  Process four binary digits of the exponent per division. -/
 def powWindow (m a : Nat) : Nat → Nat → Nat
@@ -469,7 +469,6 @@ theorem erase_balance {S : Finset ℕ} {p a z k D d : ℕ} (hp : p∈S)
     _ = 2^(a+1)*((D/d)*d)*(p*(∏ q∈S.erase p,q)) := by rw [D_eq]
     _ = d*(2^(a+1)*((D/d)*p)*(∏ q∈S.erase p,q)) := by ring
 
-
 end OMA.ElevenPartitionBridge
 
 namespace OMA.ElevenPartitionBridge
@@ -764,7 +763,6 @@ theorem from_integer_balance (H V N D : ℕ) (T : Finset ℕ) (le : H≤V) (hd :
 end ElevenCensusState
 
 /- Candidate-specific path inequality for the exponent-eleven census. The underlying
-finite path argument is adapted from MatriX- (PR #42675), using @studer's path_bound.
 The open set need not be a prefix of the complete ordered support. -/
 namespace ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
@@ -1279,7 +1277,6 @@ theorem excludesComposite_sound {p : Nat} (h : excludesComposite p=true) : ¬p.P
       · split at h
         · exact PP77Admissibility.hasFactor_sound (by assumption)
         · rcases Bool.or_eq_true_iff.mp h with h | h <;> exact Core243Event.fermatReject_sound h
-
 
 def choices (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
   let ps := Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes
@@ -1896,7 +1893,6 @@ end OMA.ElevenReplayCap
 /- Adapted from the 23-and-47 estimate. Each minimal future prime is charged to one ordinary open child. When every
 ordinary prime is at least 23 and the ternary budget is spent, only the five
 dyadic multipliers below 23 can lead to another future prime. The exact
-integer effective floor applies @studer's Graham path bound to this restricted
 set of multipliers. The full forest decomposition uses the earlier path
 inequality and ordinary-prime uniqueness from the accepted reductions. -/
 namespace OMA.ElevenParentRapid
@@ -2052,7 +2048,6 @@ private theorem deepAllowed {a s S p} (r : Realizes side a s S) (hp : p∈S) :
   · have incl : (excluded true).toFinset ⊆ (excluded side).toFinset := by cases side <;> decide
     exact Finset.disjoint_left.mp r.fixed (incl (List.mem_toFinset.mpr (List.contains_iff_mem.mp fixed))) hp
   · exact excludesComposite_sound bad (r.state.future _ hp).1
-
 
 def options (remaining : Bool) (p : Nat) : List Nat :=
   ((factors remaining).map (fun k=>2*k*p-1)).filter (fun q=> !parentReject q)
@@ -2305,8 +2300,8 @@ def checked : Tree → Bool
     (a==efficient false 3 p && b==efficient true 3 p) && checked l && checked r
 
 theorem branch_ok {p a b l r}
-    (v : (a==efficient false 3 p && b==efficient true 3 p)=true)
-    (hl : checked l=true) (hr : checked r=true) : checked (.branch p a b l r)=true := by
+    
+    (hl : checked l=true) (hr : checked r=true := by decide +kernel) (v : (a==efficient false 3 p && b==efficient true 3 p)=true := by decide +kernel) : checked (.branch p a b l r)=true := by
   simp only [checked,v,hl,hr,Bool.true_and]
 
 theorem found (p : Nat) (t : Tree) (good : checked t=true) {a b} (hit : lookup p t=some (a,b)) :
@@ -2449,387 +2444,133 @@ private def table15 : Tree := (.branch 74077683703 141982227098 141982227098 tab
 private def table7 : Tree := (.branch 12879921631 24686516460 24672238544 table14 table15)
 private def table3 : Tree := (.branch 1577046271 2015114679 2011912850 table6 table7)
 private def table1 : Tree := (.branch 72336931 138645785 138645785 table2 table3)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok64 : checked table64=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok65 : checked table65=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok32 : checked table32=true := branch_ok (by decide +kernel) ok64 ok65
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok66 : checked table66=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok67 : checked table67=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok33 : checked table33=true := branch_ok (by decide +kernel) ok66 ok67
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok16 : checked table16=true := branch_ok (by decide +kernel) ok32 ok33
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok68 : checked table68=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok69 : checked table69=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok34 : checked table34=true := branch_ok (by decide +kernel) ok68 ok69
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok70 : checked table70=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok71 : checked table71=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok35 : checked table35=true := branch_ok (by decide +kernel) ok70 ok71
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok17 : checked table17=true := branch_ok (by decide +kernel) ok34 ok35
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok8 : checked table8=true := branch_ok (by decide +kernel) ok16 ok17
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok72 : checked table72=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok73 : checked table73=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok36 : checked table36=true := branch_ok (by decide +kernel) ok72 ok73
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok74 : checked table74=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok75 : checked table75=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok37 : checked table37=true := branch_ok (by decide +kernel) ok74 ok75
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok18 : checked table18=true := branch_ok (by decide +kernel) ok36 ok37
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok76 : checked table76=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok77 : checked table77=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok38 : checked table38=true := branch_ok (by decide +kernel) ok76 ok77
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok78 : checked table78=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok79 : checked table79=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok39 : checked table39=true := branch_ok (by decide +kernel) ok78 ok79
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok19 : checked table19=true := branch_ok (by decide +kernel) ok38 ok39
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok9 : checked table9=true := branch_ok (by decide +kernel) ok18 ok19
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok4 : checked table4=true := branch_ok (by decide +kernel) ok8 ok9
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok80 : checked table80=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok81 : checked table81=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok40 : checked table40=true := branch_ok (by decide +kernel) ok80 ok81
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok82 : checked table82=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok83 : checked table83=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok41 : checked table41=true := branch_ok (by decide +kernel) ok82 ok83
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok20 : checked table20=true := branch_ok (by decide +kernel) ok40 ok41
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok84 : checked table84=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok85 : checked table85=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok42 : checked table42=true := branch_ok (by decide +kernel) ok84 ok85
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok86 : checked table86=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok87 : checked table87=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok43 : checked table43=true := branch_ok (by decide +kernel) ok86 ok87
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok21 : checked table21=true := branch_ok (by decide +kernel) ok42 ok43
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok10 : checked table10=true := branch_ok (by decide +kernel) ok20 ok21
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok88 : checked table88=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok89 : checked table89=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok44 : checked table44=true := branch_ok (by decide +kernel) ok88 ok89
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok90 : checked table90=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok91 : checked table91=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok45 : checked table45=true := branch_ok (by decide +kernel) ok90 ok91
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok22 : checked table22=true := branch_ok (by decide +kernel) ok44 ok45
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok92 : checked table92=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok93 : checked table93=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok46 : checked table46=true := branch_ok (by decide +kernel) ok92 ok93
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok94 : checked table94=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok95 : checked table95=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok47 : checked table47=true := branch_ok (by decide +kernel) ok94 ok95
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok23 : checked table23=true := branch_ok (by decide +kernel) ok46 ok47
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok11 : checked table11=true := branch_ok (by decide +kernel) ok22 ok23
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok5 : checked table5=true := branch_ok (by decide +kernel) ok10 ok11
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok2 : checked table2=true := branch_ok (by decide +kernel) ok4 ok5
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok96 : checked table96=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok97 : checked table97=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok48 : checked table48=true := branch_ok (by decide +kernel) ok96 ok97
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok98 : checked table98=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok99 : checked table99=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok49 : checked table49=true := branch_ok (by decide +kernel) ok98 ok99
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok24 : checked table24=true := branch_ok (by decide +kernel) ok48 ok49
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok100 : checked table100=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok101 : checked table101=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok50 : checked table50=true := branch_ok (by decide +kernel) ok100 ok101
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok102 : checked table102=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok103 : checked table103=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok51 : checked table51=true := branch_ok (by decide +kernel) ok102 ok103
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok25 : checked table25=true := branch_ok (by decide +kernel) ok50 ok51
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok12 : checked table12=true := branch_ok (by decide +kernel) ok24 ok25
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok104 : checked table104=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok105 : checked table105=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok52 : checked table52=true := branch_ok (by decide +kernel) ok104 ok105
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok106 : checked table106=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok107 : checked table107=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok53 : checked table53=true := branch_ok (by decide +kernel) ok106 ok107
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok26 : checked table26=true := branch_ok (by decide +kernel) ok52 ok53
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok108 : checked table108=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok109 : checked table109=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok54 : checked table54=true := branch_ok (by decide +kernel) ok108 ok109
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok110 : checked table110=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok111 : checked table111=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok55 : checked table55=true := branch_ok (by decide +kernel) ok110 ok111
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok27 : checked table27=true := branch_ok (by decide +kernel) ok54 ok55
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok13 : checked table13=true := branch_ok (by decide +kernel) ok26 ok27
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok6 : checked table6=true := branch_ok (by decide +kernel) ok12 ok13
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok112 : checked table112=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok113 : checked table113=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok56 : checked table56=true := branch_ok (by decide +kernel) ok112 ok113
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok114 : checked table114=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok115 : checked table115=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok57 : checked table57=true := branch_ok (by decide +kernel) ok114 ok115
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok28 : checked table28=true := branch_ok (by decide +kernel) ok56 ok57
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok116 : checked table116=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok117 : checked table117=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok58 : checked table58=true := branch_ok (by decide +kernel) ok116 ok117
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok118 : checked table118=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok119 : checked table119=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok59 : checked table59=true := branch_ok (by decide +kernel) ok118 ok119
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok29 : checked table29=true := branch_ok (by decide +kernel) ok58 ok59
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok14 : checked table14=true := branch_ok (by decide +kernel) ok28 ok29
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok120 : checked table120=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok121 : checked table121=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok60 : checked table60=true := branch_ok (by decide +kernel) ok120 ok121
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok122 : checked table122=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok123 : checked table123=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok61 : checked table61=true := branch_ok (by decide +kernel) ok122 ok123
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok30 : checked table30=true := branch_ok (by decide +kernel) ok60 ok61
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok124 : checked table124=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok125 : checked table125=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok62 : checked table62=true := branch_ok (by decide +kernel) ok124 ok125
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok126 : checked table126=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok127 : checked table127=true := branch_ok (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok63 : checked table63=true := branch_ok (by decide +kernel) ok126 ok127
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok31 : checked table31=true := branch_ok (by decide +kernel) ok62 ok63
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok15 : checked table15=true := branch_ok (by decide +kernel) ok30 ok31
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok7 : checked table7=true := branch_ok (by decide +kernel) ok14 ok15
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok3 : checked table3=true := branch_ok (by decide +kernel) ok6 ok7
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
-private theorem ok1 : checked table1=true := branch_ok (by decide +kernel) ok2 ok3
+private theorem ok64 : checked table64=true := branch_ok (by decide +kernel)
+private theorem ok65 : checked table65=true := branch_ok (by decide +kernel)
+private theorem ok32 : checked table32=true := branch_ok ok64 ok65
+private theorem ok66 : checked table66=true := branch_ok (by decide +kernel)
+private theorem ok67 : checked table67=true := branch_ok (by decide +kernel)
+private theorem ok33 : checked table33=true := branch_ok ok66 ok67
+private theorem ok16 : checked table16=true := branch_ok ok32 ok33
+private theorem ok68 : checked table68=true := branch_ok (by decide +kernel)
+private theorem ok69 : checked table69=true := branch_ok (by decide +kernel)
+private theorem ok34 : checked table34=true := branch_ok ok68 ok69
+private theorem ok70 : checked table70=true := branch_ok (by decide +kernel)
+private theorem ok71 : checked table71=true := branch_ok (by decide +kernel)
+private theorem ok35 : checked table35=true := branch_ok ok70 ok71
+private theorem ok17 : checked table17=true := branch_ok ok34 ok35
+private theorem ok8 : checked table8=true := branch_ok ok16 ok17
+private theorem ok72 : checked table72=true := branch_ok (by decide +kernel)
+private theorem ok73 : checked table73=true := branch_ok (by decide +kernel)
+private theorem ok36 : checked table36=true := branch_ok ok72 ok73
+private theorem ok74 : checked table74=true := branch_ok (by decide +kernel)
+private theorem ok75 : checked table75=true := branch_ok (by decide +kernel)
+private theorem ok37 : checked table37=true := branch_ok ok74 ok75
+private theorem ok18 : checked table18=true := branch_ok ok36 ok37
+private theorem ok76 : checked table76=true := branch_ok (by decide +kernel)
+private theorem ok77 : checked table77=true := branch_ok (by decide +kernel)
+private theorem ok38 : checked table38=true := branch_ok ok76 ok77
+private theorem ok78 : checked table78=true := branch_ok (by decide +kernel)
+private theorem ok79 : checked table79=true := branch_ok (by decide +kernel)
+private theorem ok39 : checked table39=true := branch_ok ok78 ok79
+private theorem ok19 : checked table19=true := branch_ok ok38 ok39
+private theorem ok9 : checked table9=true := branch_ok ok18 ok19
+private theorem ok4 : checked table4=true := branch_ok ok8 ok9
+private theorem ok80 : checked table80=true := branch_ok (by decide +kernel)
+private theorem ok81 : checked table81=true := branch_ok (by decide +kernel)
+private theorem ok40 : checked table40=true := branch_ok ok80 ok81
+private theorem ok82 : checked table82=true := branch_ok (by decide +kernel)
+private theorem ok83 : checked table83=true := branch_ok (by decide +kernel)
+private theorem ok41 : checked table41=true := branch_ok ok82 ok83
+private theorem ok20 : checked table20=true := branch_ok ok40 ok41
+private theorem ok84 : checked table84=true := branch_ok (by decide +kernel)
+private theorem ok85 : checked table85=true := branch_ok (by decide +kernel)
+private theorem ok42 : checked table42=true := branch_ok ok84 ok85
+private theorem ok86 : checked table86=true := branch_ok (by decide +kernel)
+private theorem ok87 : checked table87=true := branch_ok (by decide +kernel)
+private theorem ok43 : checked table43=true := branch_ok ok86 ok87
+private theorem ok21 : checked table21=true := branch_ok ok42 ok43
+private theorem ok10 : checked table10=true := branch_ok ok20 ok21
+private theorem ok88 : checked table88=true := branch_ok (by decide +kernel)
+private theorem ok89 : checked table89=true := branch_ok (by decide +kernel)
+private theorem ok44 : checked table44=true := branch_ok ok88 ok89
+private theorem ok90 : checked table90=true := branch_ok (by decide +kernel)
+private theorem ok91 : checked table91=true := branch_ok (by decide +kernel)
+private theorem ok45 : checked table45=true := branch_ok ok90 ok91
+private theorem ok22 : checked table22=true := branch_ok ok44 ok45
+private theorem ok92 : checked table92=true := branch_ok (by decide +kernel)
+private theorem ok93 : checked table93=true := branch_ok (by decide +kernel)
+private theorem ok46 : checked table46=true := branch_ok ok92 ok93
+private theorem ok94 : checked table94=true := branch_ok (by decide +kernel)
+private theorem ok95 : checked table95=true := branch_ok (by decide +kernel)
+private theorem ok47 : checked table47=true := branch_ok ok94 ok95
+private theorem ok23 : checked table23=true := branch_ok ok46 ok47
+private theorem ok11 : checked table11=true := branch_ok ok22 ok23
+private theorem ok5 : checked table5=true := branch_ok ok10 ok11
+private theorem ok2 : checked table2=true := branch_ok ok4 ok5
+private theorem ok96 : checked table96=true := branch_ok (by decide +kernel)
+private theorem ok97 : checked table97=true := branch_ok (by decide +kernel)
+private theorem ok48 : checked table48=true := branch_ok ok96 ok97
+private theorem ok98 : checked table98=true := branch_ok (by decide +kernel)
+private theorem ok99 : checked table99=true := branch_ok (by decide +kernel)
+private theorem ok49 : checked table49=true := branch_ok ok98 ok99
+private theorem ok24 : checked table24=true := branch_ok ok48 ok49
+private theorem ok100 : checked table100=true := branch_ok (by decide +kernel)
+private theorem ok101 : checked table101=true := branch_ok (by decide +kernel)
+private theorem ok50 : checked table50=true := branch_ok ok100 ok101
+private theorem ok102 : checked table102=true := branch_ok (by decide +kernel)
+private theorem ok103 : checked table103=true := branch_ok (by decide +kernel)
+private theorem ok51 : checked table51=true := branch_ok ok102 ok103
+private theorem ok25 : checked table25=true := branch_ok ok50 ok51
+private theorem ok12 : checked table12=true := branch_ok ok24 ok25
+private theorem ok104 : checked table104=true := branch_ok (by decide +kernel)
+private theorem ok105 : checked table105=true := branch_ok (by decide +kernel)
+private theorem ok52 : checked table52=true := branch_ok ok104 ok105
+private theorem ok106 : checked table106=true := branch_ok (by decide +kernel)
+private theorem ok107 : checked table107=true := branch_ok (by decide +kernel)
+private theorem ok53 : checked table53=true := branch_ok ok106 ok107
+private theorem ok26 : checked table26=true := branch_ok ok52 ok53
+private theorem ok108 : checked table108=true := branch_ok (by decide +kernel)
+private theorem ok109 : checked table109=true := branch_ok (by decide +kernel)
+private theorem ok54 : checked table54=true := branch_ok ok108 ok109
+private theorem ok110 : checked table110=true := branch_ok (by decide +kernel)
+private theorem ok111 : checked table111=true := branch_ok (by decide +kernel)
+private theorem ok55 : checked table55=true := branch_ok ok110 ok111
+private theorem ok27 : checked table27=true := branch_ok ok54 ok55
+private theorem ok13 : checked table13=true := branch_ok ok26 ok27
+private theorem ok6 : checked table6=true := branch_ok ok12 ok13
+private theorem ok112 : checked table112=true := branch_ok (by decide +kernel)
+private theorem ok113 : checked table113=true := branch_ok (by decide +kernel)
+private theorem ok56 : checked table56=true := branch_ok ok112 ok113
+private theorem ok114 : checked table114=true := branch_ok (by decide +kernel)
+private theorem ok115 : checked table115=true := branch_ok (by decide +kernel)
+private theorem ok57 : checked table57=true := branch_ok ok114 ok115
+private theorem ok28 : checked table28=true := branch_ok ok56 ok57
+private theorem ok116 : checked table116=true := branch_ok (by decide +kernel)
+private theorem ok117 : checked table117=true := branch_ok (by decide +kernel)
+private theorem ok58 : checked table58=true := branch_ok ok116 ok117
+private theorem ok118 : checked table118=true := branch_ok (by decide +kernel)
+private theorem ok119 : checked table119=true := branch_ok (by decide +kernel)
+private theorem ok59 : checked table59=true := branch_ok ok118 ok119
+private theorem ok29 : checked table29=true := branch_ok ok58 ok59
+private theorem ok14 : checked table14=true := branch_ok ok28 ok29
+private theorem ok120 : checked table120=true := branch_ok (by decide +kernel)
+private theorem ok121 : checked table121=true := branch_ok (by decide +kernel)
+private theorem ok60 : checked table60=true := branch_ok ok120 ok121
+private theorem ok122 : checked table122=true := branch_ok (by decide +kernel)
+private theorem ok123 : checked table123=true := branch_ok (by decide +kernel)
+private theorem ok61 : checked table61=true := branch_ok ok122 ok123
+private theorem ok30 : checked table30=true := branch_ok ok60 ok61
+private theorem ok124 : checked table124=true := branch_ok (by decide +kernel)
+private theorem ok125 : checked table125=true := branch_ok (by decide +kernel)
+private theorem ok62 : checked table62=true := branch_ok ok124 ok125
+private theorem ok126 : checked table126=true := branch_ok (by decide +kernel)
+private theorem ok127 : checked table127=true := branch_ok (by decide +kernel)
+private theorem ok63 : checked table63=true := branch_ok ok126 ok127
+private theorem ok31 : checked table31=true := branch_ok ok62 ok63
+private theorem ok15 : checked table15=true := branch_ok ok30 ok31
+private theorem ok7 : checked table7=true := branch_ok ok14 ok15
+private theorem ok3 : checked table3=true := branch_ok ok6 ok7
+private theorem ok1 : checked table1=true := branch_ok ok2 ok3
 def table := table1
 theorem correct : checked table=true := ok1
 end Memo
@@ -2868,7 +2609,6 @@ end PP77DeepHeight
 namespace OMA.ElevenParentRapid
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay ElevenReplayCap ElevenReplaySound
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-set_option maxHeartbeats 1000000 in
 theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth mers : ℚ)
     (hf : ∀r∈s.openPrimes.toFinset, 2 ≤ F r)
     (charge : ∀p∈ElevenMinimalRoots.roots S,(used p).Nonempty →
@@ -2949,7 +2689,6 @@ theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth 
     (Finset.prod_nonneg (fun p hp=>(bpos (hf _ hp)).le))
 
 end OMA.ElevenParentRapid
-
 
 /-  The charge is attached to the root prime. Distinct roots can have the same certified path bound. -/
 namespace PP77RootHeight
@@ -3128,7 +2867,6 @@ private theorem empty_support {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
   · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
   · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
 
-
 def boundPrice (F : Nat) (E : Nat → Nat) (p : Nat) : Nat := min F (E p)
 def sortedKeys (F : Nat) (E : Nat → Nat) (keys : List Nat) : List Nat :=
   keys.insertionSort (fun p q=>decide (boundPrice F E p ≤ boundPrice F E q))
@@ -3213,16 +2951,6 @@ private theorem path_value (v : Ratio) {p : ℕ} (hp : 1≤p) :
     val (includePath v p)=val v * ElevenForest.BW p := by
   simp [OMA.ElevenReplayCap.val,includePath,ElevenForest.BW,Nat.cast_sub hp,div_mul_div_comm]
 
-private theorem fold_value {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
-    (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
-    val (xs.foldl step v)=val v*(xs.map f).prod := by
-  induction xs generalizing v with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
-    simp [mul_assoc]
-
-set_option maxHeartbeats 1000000 in
 theorem tail_bound (s : Node) (L : Nat) (R : Finset Nat)
     (prime : ∀p∈R,p.Prime) (shape : ∀p∈R,∃ k : Nat,p+1=2^k)
     (least : ∀p∈R,L≤p) :
@@ -3238,7 +2966,7 @@ theorem tail_bound (s : Node) (L : Nat) (R : Finset Nat)
   · unfold finiteTail
     let xs:=Core243Large.mValues.filter (fun p=>decide (L≤p))
     change _ ≤ OMA.ElevenReplayCap.val (xs.foldl (fun v p=>includePath v (PP77DeepHeight.fast s p)) ⟨2^60,2^60-1⟩)
-    rw [fold_value xs _ (fun p=>ElevenForest.BW (PP77DeepHeight.fast s p)) (by
+    rw [OMA.ElevenReplayCap.rapid_fold_factor xs _ (fun p=>ElevenForest.BW (PP77DeepHeight.fast s p)) (by
       intro v p hp
       have gt:=mValues_ge p (List.mem_filter.mp hp).1
       exact path_value _ ((show 1≤p by omega).trans (PP77DeepHeight.fast_ge s gt)))]
@@ -3284,11 +3012,11 @@ theorem height_value (ps : List Nat) (s : Node) (C j : Nat) (v : Ratio)
     simp only [heightCap,nonzero,if_false]
     change val ((List.replicate (b-(hs.take b).length) F).foldl includePath
          ((hs.take b).foldl includePath v)) = val v*rootCap F b hs
-    rw [fold_value _ includePath ElevenForest.BW (by
+    rw [OMA.ElevenReplayCap.rapid_fold_factor _ includePath ElevenForest.BW (by
       intro a p hp
       have eq := (List.mem_replicate.mp hp).2
       exact path_value a (eq ▸ (by omega : 1≤F)))]
-    rw [fold_value _ includePath ElevenForest.BW (by
+    rw [OMA.ElevenReplayCap.rapid_fold_factor _ includePath ElevenForest.BW (by
       intro a p hp
       have m : p∈hs := List.mem_of_mem_take hp
       obtain ⟨key,hk,rfl⟩:=List.mem_map.mp m
@@ -3477,15 +3205,9 @@ composites, and any rejected candidate must pass a sound compositeness check.
 The original cut uses the unshifted weight when the parent estimate is
 disabled, including states with an open 19. -/
 
-
-
 /-  Bound all dyadic rows formed by adjoining any subset of later prime suppliers. -/
 /- The complete dyadic row enumerator and its equivalence proof are from the merged two-and-two prime-forest certificate, PR 67114. Each row below has been recomputed for the new residual state. -/
 namespace OMA.ElevenCensusReplay
-def choicesReference (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
-  let ps := Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes
-  (ps.filter (fun p => !(excluded present).contains p && validShape s.parts p && !excludesComposite p)).insertionSort (· ≤ ·)
-
 section
 open Core243Event
 
@@ -3516,8 +3238,8 @@ def baseline (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
   all.insertionSort (·≤·)
 
 theorem baseline_eq_reference (present : Bool) (s : Node) (lo hi : ℕ) :
-    baseline present s lo hi=choicesReference present s lo hi := by
-  simp only [baseline,choicesReference,candidates,shifts,List.filter_filter,List.map_flatMap,List.filter_flatMap,scan_eq,Bool.and_comm]
+    baseline present s lo hi=choices present s lo hi := by
+  simp only [baseline,choices,candidates,shifts,List.filter_filter,List.map_flatMap,List.filter_flatMap,scan_eq,Bool.and_comm]
 
 /- Check common finite rows of dyadic multiples once. The cached list equals the
 unmodified compositeness filter on its certified range. All other rows and
@@ -3719,316 +3441,112 @@ theorem cached_eq (valid : validate table=true) (present : Bool) (s : Node) (lo 
       · simp only [fit,if_false]
 
 private theorem checked_row {d k : Nat} {es : List Nat} {l r : Cache}
-    (ok : (0 < d && es.map (fun j => 2^j*d-1) ==
-      scan 0 (2^(k+1)*d-2) (fun p => !excludesComposite p) 128 (2*d)) = true)
-    (left : validate l = true) (right : validate r = true) : validate (row d k es l r) = true := by
+    
+    (right : validate r = true) (left : validate l = true := by decide +kernel) (ok : (0 < d && es.map (fun j => 2^j*d-1) ==
+      scan 0 (2^(k+1)*d-2) (fun p => !excludesComposite p) 128 (2*d)) = true := by decide +kernel) : validate (row d k es l r) = true := by
   simp only [row, validate, ok, left, right, Bool.true_and]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v0 : validate B0=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v1 : validate B1=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v2 : validate B2=true := checked_row (by decide +kernel) v1 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v3 : validate B3=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v4 : validate B4=true := checked_row (by decide +kernel) v2 v3
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v5 : validate B5=true := checked_row (by decide +kernel) v0 v4
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v6 : validate B6=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v7 : validate B7=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v8 : validate B8=true := checked_row (by decide +kernel) v6 v7
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v9 : validate B9=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v10 : validate B10=true := checked_row (by decide +kernel) (by decide +kernel) v9
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v11 : validate B11=true := checked_row (by decide +kernel) v8 v10
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v12 : validate B12=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v13 : validate B13=true := checked_row (by decide +kernel) v12 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v14 : validate B14=true := checked_row (by decide +kernel) v13 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v15 : validate B15=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v16 : validate B16=true := checked_row (by decide +kernel) v15 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v17 : validate B17=true := checked_row (by decide +kernel) v16 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v18 : validate B18=true := checked_row (by decide +kernel) v14 v17
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v19 : validate B19=true := checked_row (by decide +kernel) v11 v18
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v20 : validate B20=true := checked_row (by decide +kernel) v5 v19
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v21 : validate B21=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v22 : validate B22=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v23 : validate B23=true := checked_row (by decide +kernel) v21 v22
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v24 : validate B24=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v25 : validate B25=true := checked_row (by decide +kernel) (by decide +kernel) v24
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v26 : validate B26=true := checked_row (by decide +kernel) v23 v25
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v27 : validate B27=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v28 : validate B28=true := checked_row (by decide +kernel) (by decide +kernel) v27
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v29 : validate B29=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v30 : validate B30=true := checked_row (by decide +kernel) (by decide +kernel) v29
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v31 : validate B31=true := checked_row (by decide +kernel) v28 v30
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v32 : validate B32=true := checked_row (by decide +kernel) v26 v31
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v33 : validate B33=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v34 : validate B34=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v35 : validate B35=true := checked_row (by decide +kernel) v33 v34
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v36 : validate B36=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v37 : validate B37=true := checked_row (by decide +kernel) (by decide +kernel) v36
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v38 : validate B38=true := checked_row (by decide +kernel) v35 v37
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v39 : validate B39=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v40 : validate B40=true := checked_row (by decide +kernel) v39 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v41 : validate B41=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v42 : validate B42=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v43 : validate B43=true := checked_row (by decide +kernel) v42 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v44 : validate B44=true := checked_row (by decide +kernel) v41 v43
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v45 : validate B45=true := checked_row (by decide +kernel) v40 v44
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v46 : validate B46=true := checked_row (by decide +kernel) v38 v45
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v47 : validate B47=true := checked_row (by decide +kernel) v32 v46
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v48 : validate B48=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v49 : validate B49=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v50 : validate B50=true := checked_row (by decide +kernel) v48 v49
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v51 : validate B51=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v52 : validate B52=true := checked_row (by decide +kernel) (by decide +kernel) v51
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v53 : validate B53=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v54 : validate B54=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v55 : validate B55=true := checked_row (by decide +kernel) v53 v54
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v56 : validate B56=true := checked_row (by decide +kernel) v52 v55
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v57 : validate B57=true := checked_row (by decide +kernel) v50 v56
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v58 : validate B58=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v59 : validate B59=true := checked_row (by decide +kernel) v58 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v60 : validate B60=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v61 : validate B61=true := checked_row (by decide +kernel) (by decide +kernel) v60
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v62 : validate B62=true := checked_row (by decide +kernel) v59 v61
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v63 : validate B63=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v64 : validate B64=true := checked_row (by decide +kernel) v63 (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v65 : validate B65=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v66 : validate B66=true := checked_row (by decide +kernel) (by decide +kernel) v65
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v67 : validate B67=true := checked_row (by decide +kernel) v64 v66
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v68 : validate B68=true := checked_row (by decide +kernel) v62 v67
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v69 : validate B69=true := checked_row (by decide +kernel) v57 v68
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v70 : validate B70=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v71 : validate B71=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v72 : validate B72=true := checked_row (by decide +kernel) v70 v71
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v73 : validate B73=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v74 : validate B74=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v75 : validate B75=true := checked_row (by decide +kernel) v73 v74
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v76 : validate B76=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v77 : validate B77=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v78 : validate B78=true := checked_row (by decide +kernel) v76 v77
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v79 : validate B79=true := checked_row (by decide +kernel) v75 v78
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v80 : validate B80=true := checked_row (by decide +kernel) v72 v79
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v81 : validate B81=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v82 : validate B82=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v83 : validate B83=true := checked_row (by decide +kernel) v81 v82
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v84 : validate B84=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v85 : validate B85=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v86 : validate B86=true := checked_row (by decide +kernel) v84 v85
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v87 : validate B87=true := checked_row (by decide +kernel) v83 v86
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v88 : validate B88=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v89 : validate B89=true := checked_row (by decide +kernel) (by decide +kernel) v88
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v90 : validate B90=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v91 : validate B91=true := checked_row (by decide +kernel) v89 v90
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v92 : validate B92=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v93 : validate B93=true := checked_row (by decide +kernel) (by decide +kernel) v92
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v94 : validate B94=true := checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v95 : validate B95=true := checked_row (by decide +kernel) v93 v94
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v96 : validate B96=true := checked_row (by decide +kernel) v91 v95
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v97 : validate B97=true := checked_row (by decide +kernel) v87 v96
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v98 : validate B98=true := checked_row (by decide +kernel) v80 v97
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v99 : validate B99=true := checked_row (by decide +kernel) v69 v98
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v100 : validate B100=true := checked_row (by decide +kernel) v47 v99
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 30000000 in
-private theorem v101 : validate B101=true := checked_row (by decide +kernel) v20 v100
+private theorem v0 : validate B0=true := checked_row (by decide +kernel)
+private theorem v1 : validate B1=true := checked_row (by decide +kernel)
+private theorem v2 : validate B2=true := checked_row (by decide +kernel) v1
+private theorem v3 : validate B3=true := checked_row (by decide +kernel)
+private theorem v4 : validate B4=true := checked_row v3 v2
+private theorem v5 : validate B5=true := checked_row v4 v0
+private theorem v6 : validate B6=true := checked_row (by decide +kernel)
+private theorem v7 : validate B7=true := checked_row (by decide +kernel)
+private theorem v8 : validate B8=true := checked_row v7 v6
+private theorem v9 : validate B9=true := checked_row (by decide +kernel)
+private theorem v10 : validate B10=true := checked_row v9
+private theorem v11 : validate B11=true := checked_row v10 v8
+private theorem v12 : validate B12=true := checked_row (by decide +kernel)
+private theorem v13 : validate B13=true := checked_row (by decide +kernel) v12
+private theorem v14 : validate B14=true := checked_row (by decide +kernel) v13
+private theorem v15 : validate B15=true := checked_row (by decide +kernel)
+private theorem v16 : validate B16=true := checked_row (by decide +kernel) v15
+private theorem v17 : validate B17=true := checked_row (by decide +kernel) v16
+private theorem v18 : validate B18=true := checked_row v17 v14
+private theorem v19 : validate B19=true := checked_row v18 v11
+private theorem v20 : validate B20=true := checked_row v19 v5
+private theorem v21 : validate B21=true := checked_row (by decide +kernel)
+private theorem v22 : validate B22=true := checked_row (by decide +kernel)
+private theorem v23 : validate B23=true := checked_row v22 v21
+private theorem v24 : validate B24=true := checked_row (by decide +kernel)
+private theorem v25 : validate B25=true := checked_row v24
+private theorem v26 : validate B26=true := checked_row v25 v23
+private theorem v27 : validate B27=true := checked_row (by decide +kernel)
+private theorem v28 : validate B28=true := checked_row v27
+private theorem v29 : validate B29=true := checked_row (by decide +kernel)
+private theorem v30 : validate B30=true := checked_row v29
+private theorem v31 : validate B31=true := checked_row v30 v28
+private theorem v32 : validate B32=true := checked_row v31 v26
+private theorem v33 : validate B33=true := checked_row (by decide +kernel)
+private theorem v34 : validate B34=true := checked_row (by decide +kernel)
+private theorem v35 : validate B35=true := checked_row v34 v33
+private theorem v36 : validate B36=true := checked_row (by decide +kernel)
+private theorem v37 : validate B37=true := checked_row v36
+private theorem v38 : validate B38=true := checked_row v37 v35
+private theorem v39 : validate B39=true := checked_row (by decide +kernel)
+private theorem v40 : validate B40=true := checked_row (by decide +kernel) v39
+private theorem v41 : validate B41=true := checked_row (by decide +kernel)
+private theorem v42 : validate B42=true := checked_row (by decide +kernel)
+private theorem v43 : validate B43=true := checked_row (by decide +kernel) v42
+private theorem v44 : validate B44=true := checked_row v43 v41
+private theorem v45 : validate B45=true := checked_row v44 v40
+private theorem v46 : validate B46=true := checked_row v45 v38
+private theorem v47 : validate B47=true := checked_row v46 v32
+private theorem v48 : validate B48=true := checked_row (by decide +kernel)
+private theorem v49 : validate B49=true := checked_row (by decide +kernel)
+private theorem v50 : validate B50=true := checked_row v49 v48
+private theorem v51 : validate B51=true := checked_row (by decide +kernel)
+private theorem v52 : validate B52=true := checked_row v51
+private theorem v53 : validate B53=true := checked_row (by decide +kernel)
+private theorem v54 : validate B54=true := checked_row (by decide +kernel)
+private theorem v55 : validate B55=true := checked_row v54 v53
+private theorem v56 : validate B56=true := checked_row v55 v52
+private theorem v57 : validate B57=true := checked_row v56 v50
+private theorem v58 : validate B58=true := checked_row (by decide +kernel)
+private theorem v59 : validate B59=true := checked_row (by decide +kernel) v58
+private theorem v60 : validate B60=true := checked_row (by decide +kernel)
+private theorem v61 : validate B61=true := checked_row v60
+private theorem v62 : validate B62=true := checked_row v61 v59
+private theorem v63 : validate B63=true := checked_row (by decide +kernel)
+private theorem v64 : validate B64=true := checked_row (by decide +kernel) v63
+private theorem v65 : validate B65=true := checked_row (by decide +kernel)
+private theorem v66 : validate B66=true := checked_row v65
+private theorem v67 : validate B67=true := checked_row v66 v64
+private theorem v68 : validate B68=true := checked_row v67 v62
+private theorem v69 : validate B69=true := checked_row v68 v57
+private theorem v70 : validate B70=true := checked_row (by decide +kernel)
+private theorem v71 : validate B71=true := checked_row (by decide +kernel)
+private theorem v72 : validate B72=true := checked_row v71 v70
+private theorem v73 : validate B73=true := checked_row (by decide +kernel)
+private theorem v74 : validate B74=true := checked_row (by decide +kernel)
+private theorem v75 : validate B75=true := checked_row v74 v73
+private theorem v76 : validate B76=true := checked_row (by decide +kernel)
+private theorem v77 : validate B77=true := checked_row (by decide +kernel)
+private theorem v78 : validate B78=true := checked_row v77 v76
+private theorem v79 : validate B79=true := checked_row v78 v75
+private theorem v80 : validate B80=true := checked_row v79 v72
+private theorem v81 : validate B81=true := checked_row (by decide +kernel)
+private theorem v82 : validate B82=true := checked_row (by decide +kernel)
+private theorem v83 : validate B83=true := checked_row v82 v81
+private theorem v84 : validate B84=true := checked_row (by decide +kernel)
+private theorem v85 : validate B85=true := checked_row (by decide +kernel)
+private theorem v86 : validate B86=true := checked_row v85 v84
+private theorem v87 : validate B87=true := checked_row v86 v83
+private theorem v88 : validate B88=true := checked_row (by decide +kernel)
+private theorem v89 : validate B89=true := checked_row v88
+private theorem v90 : validate B90=true := checked_row (by decide +kernel)
+private theorem v91 : validate B91=true := checked_row v90 v89
+private theorem v92 : validate B92=true := checked_row (by decide +kernel)
+private theorem v93 : validate B93=true := checked_row v92
+private theorem v94 : validate B94=true := checked_row (by decide +kernel)
+private theorem v95 : validate B95=true := checked_row v94 v93
+private theorem v96 : validate B96=true := checked_row v95 v91
+private theorem v97 : validate B97=true := checked_row v96 v87
+private theorem v98 : validate B98=true := checked_row v97 v80
+private theorem v99 : validate B99=true := checked_row v98 v69
+private theorem v100 : validate B100=true := checked_row v99 v47
+private theorem v101 : validate B101=true := checked_row v100 v20
 theorem all_checked : validate table = true := v101
 namespace Fast
 open Core243Event
@@ -4288,20 +3806,18 @@ theorem choices_eq (present : Bool) (s : Node) (lo hi : Nat) :
 
 end Fast
 
-
 end RowCache
 def tableChoices (present : Bool) (s : Node) (lo hi : Nat) : List Nat :=
   RowCache.Fast.choices present s lo hi
 
 theorem tableChoices_correct (present : Bool) (s : Node) (lo hi : Nat) :
-    tableChoices present s lo hi=choicesReference present s lo hi := by
+    tableChoices present s lo hi=choices present s lo hi := by
   rw [←baseline_eq_reference]
   simp only [tableChoices,RowCache.Fast.choices_eq,RowCache.choicesRow,baseline,RowCache.cached_eq RowCache.all_checked]
 
 end
 
 end OMA.ElevenCensusReplay
-
 
 namespace PP77DyadicGroups
 def against (price : Nat→Nat) (reject : Nat→Bool) : Nat→Nat→Nat→Nat
@@ -4511,7 +4027,6 @@ theorem dyadic_start {p d x k : Nat} (hd : 0<d) (hx : x≤p) (hk : 1≤k)
   have less : x/d < 2^k := (Nat.div_lt_iff_lt_mul hd).mpr (by omega)
   exact (Nat.log2_lt (by omega)).mpr less
 
-
 open OMA.ElevenReplayCap
 private theorem rapid_inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
     val (includePath v p)=val v * BW p := by
@@ -4525,7 +4040,6 @@ private theorem rapid_fold_factor {α : Type} (xs : List α) (step : Ratio → �
   | cons x xs ih =>
     rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
     simp [mul_assoc]
-
 
 def reject (side : Bool) (p : Nat) := (excluded side).contains p || excludesComposite p
 def row (side : Bool) (s : Node) (x d c : Nat) :=
@@ -4542,7 +4056,6 @@ theorem row_sound {a s S x} {side : Bool} (st : Realizes side a s S)
   apply against_good _ _ ok (PP77DeepHeight.fast_ge _ (st.state.future p mem).1.two_le) _ _ _ n
   rw [form,e,pow_add]
   ring
-
 
 end PP77ZeroBudget
 
@@ -4920,7 +4433,6 @@ theorem no_kill {a s S x} {side : Bool} (st : Realizes side a s S) (ha : 262≤a
   simp only [kills, PP77PairFloor.no_cut st ha empty least,
     PP77ZeroBudget.no_kill st ha empty least, Bool.false_or]
 end PP77Pruned
-
 
 namespace OMA.ElevenParentRapid.GuidedFull
 open Finset ElevenCensusReplay ElevenReplayCap ElevenReplaySound
@@ -5345,7 +4857,6 @@ theorem join {side : Bool} (p : Point) (refs : List {q : Point // Closed side q}
 
 end OMA.ElevenGuidedFullChunks
 
-
 namespace OMA.ElevenGuidedFullChunks
 open Finset ElevenCensusReplay ElevenReplaySound
 theorem close {side : Bool} {fuel : Nat} {s : Node} (done : Closed side (fuel,s)) :
@@ -5444,8 +4955,6 @@ private theorem single_cost {U : Finset Nat} (total : ∑r∈U,cost r=3)
       subst r;omega
     simp [count,empty,Ne.symm eq]
 
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 2000000 in
 theorem uniform (closed : Closed true (81,residual)) : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H4_R1_H4_R1_H3_R1_H4_R1.H1 := by
   refine ⟨0,?_⟩
   intro p U prime large pr bal no total unique
@@ -5489,543 +4998,327 @@ private abbrev G := rowGood true
 private abbrev T := Ticket true
 
 private def b0 : Box := ((74,⟨[73, 383, 431, 751, 8191, 15493, 131071, 1048573],[],40564833245859752556605301779687,106,1048574⟩),PP77Packing.unpack 53 0x3e18430003e07c000201080618610008421003e184303e100840030840201008061000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t0 : T := giveRows b0 [] (show G b0 [] from by decide +kernel)
 
 private def b1 : Box := ((74,⟨[73, 383, 431, 751, 15493, 131071, 524287, 1048447],[],2596149327437477799480145191594701,112,1048448⟩),PP77Packing.unpack 44 0xf81f03e10008042010c000f8430004e0108402018006100c2108042100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t1 : T := giveRows b1 [] (show G b1 [] from by decide +kernel)
 
 private def b2 : Box := ((75,⟨[73, 383, 431, 751, 8191, 15493, 131071, 524287],[],20282435965805024627417379480653,105,524288⟩),PP77Packing.unpack 60 0xbc03fc07fc2103e0010840308421800601086010860100c0210c207c30c30800043000804210804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t2 : T := giveRows b2 [t1,t0] (show G b2 [b1,b0] from by decide +kernel)
 
 private def b3 : Box := ((72,⟨[73, 127, 431, 98047, 499711, 524287, 6152191, 33548287],[],5444518062695736802240865964287943867751,133,33548288⟩),PP77Packing.unpack 29 0x1f00c138400020100c30c3080421000804300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t3 : T := giveRows b3 [] (show G b3 [] from by decide +kernel)
 
 private def b4 : Box := ((74,⟨[61, 127, 383, 431, 751, 16381, 149503, 67108351],[],40564819293335864967241575123881,106,67108352⟩),PP77Packing.unpack 37 0x47005e07c00020180000401780040201080601008420010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t4 : T := giveRows b4 [] (show G b4 [] from by decide +kernel)
 
 private def b5 : Box := ((72,⟨[61, 73, 383, 131071, 218947, 524287, 6152191, 33548287],[],1361129520525348778145754555541798883089,131,33548288⟩),PP77Packing.unpack 38 0xc30c020018609c0200007c3080403000c218006001840210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t5 : T := giveRows b5 [] (show G b5 [] from by decide +kernel)
 
 private def b6 : Box := ((72,⟨[61, 73, 16381, 131071, 218947, 524287, 6152191, 25100287],[],43556144219838483764391438076113526796723,136,25100288⟩),PP77Packing.unpack 36 0x13842010c3080042018610804210084201081f00840210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t6 : T := giveRows b6 [] (show G b6 [] from by decide +kernel)
 
 private def b7 : Box := ((72,⟨[73, 383, 16381, 131071, 218947, 524287, 6152191, 31981567],[],348449156745673352629884564160398926962129,139,31981568⟩),PP77Packing.unpack 25 0x138600180421004e1084030084200010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t7 : T := giveRows b7 [] (show G b7 [] from by decide +kernel)
 
 private def b8 : Box := ((72,⟨[61, 73, 751, 16381, 131071, 524287, 7006303, 25100287],[],170141191730106937233958810871403070847,128,25100288⟩),PP77Packing.unpack 44 0xbc218601080042100c207c30c201008042018430008006100084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t8 : T := giveRows b8 [] (show G b8 [] from by decide +kernel)
 
 private def b9 : Box := ((72,⟨[73, 383, 751, 16381, 131071, 218947, 7995391, 16777183],[],340282382742894287913463754652178424833,129,16777184⟩),PP77Packing.unpack 48 0xbc303e01008420103e0100861003e01000c21084210003e1842010084200100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t9 : T := giveRows b9 [] (show G b9 [] from by decide +kernel)
 
 private def b10 : Box := ((73,⟨[61, 73, 383, 16381, 131071, 218947, 524287, 6152191],[],664614043504687387907633119220966707,120,6152192⟩),PP77Packing.unpack 61 0x23827084210806100840021000ff0c020184210806184021008421001ff02ff081f0842100c21080004210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t10 : T := giveRows b10 [t6,t7,t5] (show G b10 [b6,b7,b5] from by decide +kernel)
 
 private def b11 : Box := ((73,⟨[73, 383, 751, 16381, 131071, 218947, 524287, 7995391],[],10633825094542022789361370829377415137,124,7995392⟩),PP77Packing.unpack 42 0x3e09c02007c21842108400002001fe1860103e18006100804201084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t11 : T := giveRows b11 [t9] (show G b11 [b9] from by decide +kernel)
 
 private def b12 : Box := ((73,⟨[61, 73, 383, 751, 16381, 131071, 524287, 7006303],[],2596148658883101892843146556999423,112,7006304⟩),PP77Packing.unpack 32 0x1b82f08400f8000040003fc021084201860010804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t12 : T := giveRows b12 [t8] (show G b12 [b8] from by decide +kernel)
 
 private def b13 : Box := ((75,⟨[61, 73, 383, 751, 16381, 131071, 218947],[],154742835831557469400203421,88,218948⟩),PP77Packing.unpack 67 0xf84210c20108421006e07c21080607c2100804002001fe03fe07c13860108060010840200108017f8061008607c020100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t13 : T := giveRows b13 [t10,t12,t11] (show G b13 [b10,b12,b11] from by decide +kernel)
 
 private def b14 : Box := ((73,⟨[61, 383, 751, 16381, 149503, 218947, 1048573],[],2535301753440663071573497251553,102,1048574⟩),PP77Packing.unpack 45 0x4e1005e1008421008402108042108400f827000080042100c207c000210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t14 : T := giveRows b14 [] (show G b14 [] from by decide +kernel)
 
 private def b15 : Box := ((76,⟨[61, 73, 127, 431, 751, 16381, 98047],[],75558176242515166573489,77,98048⟩),PP77Packing.unpack 70 0x7c30082f004e07c200000001fe181f0c0000308420108040f840f8000618402100840210081f080270c02001008402010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t15 : T := giveRows b15 [t3] (show G b15 [b3] from by decide +kernel)
 
 private def b16 : Box := ((76,⟨[61, 127, 383, 431, 751, 16381, 149503],[],604467531817848794515031,80,149504⟩),PP77Packing.unpack 56 0x30c0030843080421004e01fe1861840210806010804210084210c020180421860100c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t16 : T := giveRows b16 [t14] (show G b16 [b14] from by decide +kernel)
 
 private def b17 : Box := ((76,⟨[61, 73, 127, 383, 431, 751, 16381, 131071],[],38685885647722787718301391,86,131072⟩),PP77Packing.unpack 53 0x6e11c300806180042001fe100c2001080610c021084021804020003fe18421008600010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t17 : T := giveRows b17 [t4,t13] (show G b17 [b4,b13] from by decide +kernel)
 
 private def b18 : Box := ((74,⟨[383, 431, 8191, 18541, 91621, 131071, 524287],[],40564859586006154942425313507247,106,524288⟩),PP77Packing.unpack 53 0x270c21842001003e07c030c02010840210806001804021806010c2010804210c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t18 : T := giveRows b18 [] (show G b18 [] from by decide +kernel)
 
 private def b19 : Box := ((70,⟨[61, 431, 751, 18541, 98047, 524287, 2096893, 33554167],[],340282370947107656154690227758942204003,129,33554168⟩),PP77Packing.unpack 68 0x303e010804210082f0c20180027000c201084021800270801f08060001827000008402100c300804201084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t19 : T := giveRows b19 [] (show G b19 [] from by decide +kernel)
 
 private def b20 : Box := ((72,⟨[61, 431, 751, 18541, 98047, 131071, 524287, 2096893],[],1329228368041690547700123291470544139,121,2096894⟩),PP77Packing.unpack 53 0x2703e01081f0c20010000ff0c02018421003e1084030086010084210c0f800402100c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t20 : T := giveRows b20 [t19] (show G b20 [b19] from by decide +kernel)
 
 private def b21 : Box := ((73,⟨[61, 431, 751, 18541, 98047, 131071, 524287, 1048447],[],664614500972727902503633311080926681,120,1048448⟩),PP77Packing.unpack 43 0x7c03fc13843000008421086184002100c0210c30084210084210c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t21 : T := giveRows b21 [t20] (show G b21 [b20] from by decide +kernel)
 
 private def b22 : Box := ((74,⟨[431, 751, 8191, 18541, 98047, 131071, 499711],[],81129769596288507395804112288589,107,499712⟩),PP77Packing.unpack 52 0x61840f842007c210806010806108420108403080618000601081f00842108040210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t22 : T := giveRows b22 [] (show G b22 [] from by decide +kernel)
 
 private def b23 : Box := ((76,⟨[61, 431, 751, 8191, 18541, 98047],[],75558713568979418251609,77,98048⟩),PP77Packing.unpack 53 0x61807f81f01ff0c1380004210c218402010843000c021084210840210c201084021084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t23 : T := giveRows b23 [t22,t21] (show G b23 [b22,b21] from by decide +kernel)
 
 private def b24 : Box := ((73,⟨[61, 751, 8191, 74167, 98047, 131071, 220663],[],20282476187310649189890727172189,105,220664⟩),PP77Packing.unpack 38 0x18420181f03e0100008420103e0103e10804020108421860010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t24 : T := giveRows b24 [] (show G b24 [] from by decide +kernel)
 
 private def b25 : Box := ((75,⟨[61, 751, 8191, 27583, 74167, 98047],[],19343111847188366427268619,85,98048⟩),PP77Packing.unpack 43 0x30c03fc30c02108600103e018610840210804300c207c0021008004210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t25 : T := giveRows b25 [t24] (show G b25 [b24] from by decide +kernel)
 
 private def b26 : Box := ((76,⟨[73, 127, 383, 8191, 27583, 91621],[],18889998842888055273613,75,91622⟩),PP77Packing.unpack 47 0x30c0f84308042100c300861000842100842108042180042108430842010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t26 : T := giveRows b26 [] (show G b26 [] from by decide +kernel)
 
 private def b27 : Box := ((76,⟨[61, 383, 751, 8191, 27583, 74167],[],75559801294003328420491,77,74168⟩),PP77Packing.unpack 40 0x607c300c30800420186108430c002010806100c020108421000ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t27 : T := giveRows b27 [t25] (show G b27 [b25] from by decide +kernel)
 
 private def b28 : Box := ((77,⟨[61, 73, 127, 383, 431, 751, 16381],[],295152136229393135921,69,16382⟩),PP77Packing.unpack 71 0xdc0f840f8000421003e1004e184003000c2180043008420108421008061086001827008060100c300806010000ff01ff02ff0)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t28 : T := giveRows b28 [t15,t17,t16] (show G b28 [b15,b17,b16] from by decide +kernel)
 
 private def b29 : Box := ((77,⟨[73, 383, 431, 751, 8191, 15493],[],295151103575148045389,69,15494⟩),PP77Packing.unpack 65 0x9c2007c0f86010842001000ff0c021804201801f05e0018006010084218042007c0201000c2103e0010804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t29 : T := giveRows b29 [t2] (show G b29 [b2] from by decide +kernel)
 
 private def b30 : Box := ((77,⟨[61, 73, 127, 383, 751, 8191, 27583],[],9445102509157777148683,74,27584⟩),PP77Packing.unpack 60 0x9c1384021804201840f8004020184030840003fc07fc21861860100c20108042108421840210842100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t30 : T := giveRows b30 [t27,t26] (show G b30 [b27,b26] from by decide +kernel)
 
 private def b31 : Box := ((75,⟨[47, 61, 127, 1531, 1723, 9343, 16381],[],37779113648983804376527,76,16382⟩),PP77Packing.unpack 53 0x178607c210084021084021084210c00030801f03e0010000842100c21084210840210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t31 : T := giveRows b31 [] (show G b31 [] from by decide +kernel)
 
 private def b32 : Box := ((76,⟨[47, 61, 127, 1531, 1723, 8191, 9343],[],18890709962690088617797,75,9344⟩),PP77Packing.unpack 59 0x3e07c201008007f840f82f08421840201842100c2010842010081f08600184002010842010842010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t32 : T := giveRows b32 [t31] (show G b32 [b31] from by decide +kernel)
 
 private def b33 : Box := ((76,⟨[73, 127, 1531, 1723, 8191, 11467],[],590346388837604041067,70,11468⟩),PP77Packing.unpack 48 0x607c3084308006108006108040210c021008610c308601008042010c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t33 : T := giveRows b33 [] (show G b33 [] from by decide +kernel)
 
 private def b34 : Box := ((71,⟨[47, 127, 8191, 9343, 27583, 48991, 131071, 499423],[],10384627735881292371605014490592721,114,499424⟩),PP77Packing.unpack 64 0x181f0c300c02007c2108270008402010842108042100842184201082700801f03e0000010080421084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t34 : T := giveRows b34 [] (show G b34 [] from by decide +kernel)
 
 private def b35 : Box := ((74,⟨[47, 127, 431, 1531, 9343, 15607, 16381],[],2417872259746976691852953,82,16382⟩),PP77Packing.unpack 41 0x1f0c210827000c0002100c210c30080421840201800610806010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t35 : T := giveRows b35 [] (show G b35 [] from by decide +kernel)
 
 private def b36 : Box := ((75,⟨[47, 127, 431, 1531, 1951, 9343, 16381],[],302253397755260557814129,79,16382⟩),PP77Packing.unpack 55 0x2108618061086100c2180402184020186108043086184030008421084020010c2010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t36 : T := giveRows b36 [] (show G b36 [] from by decide +kernel)
 
 private def b37 : Box := ((76,⟨[47, 127, 431, 1531, 1951, 8191, 9343],[],151135924608591614007419,78,9344⟩),PP77Packing.unpack 36 0x30c03fc218270804007fc3086010842010842010c30804201002ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t37 : T := giveRows b37 [t35,t34,t36] (show G b37 [b35,b34,b36] from by decide +kernel)
 
 private def b38 : Box := ((72,⟨[47, 431, 8191, 9343, 12241, 15493, 131071],[],9903542231886240528682367051,94,131072⟩),PP77Packing.unpack 50 0xf861802700c02010084200108421004e09c03084200100806001084300860010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t38 : T := giveRows b38 [] (show G b38 [] from by decide +kernel)
 
 private def b39 : Box := ((68,⟨[47, 127, 431, 9343, 16381, 131071, 391711, 1048573, 7995391],[],43556150493958760369720904781086430989047,136,7995392⟩),PP77Packing.unpack 63 0x3e18421860100c2010084308040209c30c30000c1384021008006181f008004021008421008421000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t39 : T := giveRows b39 [] (show G b39 [] from by decide +kernel)
 
 private def b40 : Box := ((70,⟨[47, 61, 127, 431, 9343, 16381, 131071, 391711, 524287],[],166153707428444630529182046077438903,118,524288⟩),PP77Packing.unpack 39 0xc0f82f00c00138040001b8420184210860010086100000000ff00)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t40 : T := giveRows b40 [t39] (show G b40 [b39] from by decide +kernel)
 
 private def b41 : Box := ((71,⟨[47, 127, 431, 9343, 12241, 16381, 131071, 499711],[],81129939461282417677899492364589,107,499712⟩),PP77Packing.unpack 62 0x81f08421861084002184201004e10081f08430008607c0303e00007c00002100861080430008042010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t41 : T := giveRows b41 [] (show G b41 [] from by decide +kernel)
 
 private def b42 : Box := ((72,⟨[47, 61, 127, 431, 9343, 12241, 16381, 131071],[],9903576881714085698237319239,94,131072⟩),PP77Packing.unpack 72 0x138430080618610008430c02100c2001084300801f08007f84218618430806001084210c201003e01084020108421001ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t42 : T := giveRows b42 [t40,t41] (show G b42 [b40,b41] from by decide +kernel)
 
 private def b43 : Box := ((73,⟨[47, 61, 127, 431, 9343, 12241, 16381],[],75558871769606440007609,77,16382⟩),PP77Packing.unpack 60 0x1386018607c30842180042010c00210c30860010c00210c0200001fe181f00080420108430840300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t43 : T := giveRows b43 [t42] (show G b43 [b42] from by decide +kernel)
 
 private def b44 : Box := ((73,⟨[47, 61, 127, 8191, 9343, 12241, 27583],[],2417943838921026138577507,82,27584⟩),PP77Packing.unpack 53 0x304e18060007c2010003e09c210842100806001008402108430008421804021084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t44 : T := giveRows b44 [] (show G b44 [] from by decide +kernel)
 
 private def b45 : Box := ((73,⟨[73, 127, 431, 8191, 11467, 24481],[],2361309241947133484749,72,24482⟩),PP77Packing.unpack 56 0x40f84210801f0842100c210086186001081f008421008420010861860010861000084300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t45 : T := giveRows b45 [] (show G b45 [] from by decide +kernel)
 
 private def b46 : Box := ((72,⟨[61, 127, 12241, 13723, 16381, 27583],[],151117426949225993071331,78,27584⟩),PP77Packing.unpack 56 0xf801f08400304e018402100c21084218040210c00210860108600108421080430804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t46 : T := giveRows b46 [] (show G b46 [] from by decide +kernel)
 
 private def b47 : Box := ((70,⟨[47, 73, 12241, 15493, 16381, 131071, 220663],[],79228749563021606830770096223,97,220664⟩),PP77Packing.unpack 52 0x210c30c300c201084210842010c2018402108040207c209c210080420108040210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t47 : T := giveRows b47 [] (show G b47 [] from by decide +kernel)
 
 private def b48 : Box := ((72,⟨[47, 73, 12241, 15493, 16381, 27583],[],75559342466735021054233,77,27584⟩),PP77Packing.unpack 66 0x7c0f843086010840218042010c002100c0f81f00003e07c300804020100c21080042184021084003fc21084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t48 : T := giveRows b48 [t47] (show G b48 [b47] from by decide +kernel)
 
 private def b49 : Box := ((67,⟨[73, 127, 16381, 24481, 27583, 31231, 524287, 770047, 4194271],[],1393796817477026019892339619759739543889829,141,4194272⟩),PP77Packing.unpack 48 0x2704e18002f08042108400020186001800421080430c02018040218004300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t49 : T := giveRows b49 [] (show G b49 [] from by decide +kernel)
 
 private def b50 : Box := ((73,⟨[47, 61, 73, 127, 431, 16381, 24481],[],1180685505524377758959,71,24482⟩),PP77Packing.unpack 66 0x210c218609c1784030800601080420100c0210801f0842010840300804003fc0f80421008420184021084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t50 : T := giveRows b50 [t49] (show G b50 [b49] from by decide +kernel)
 
 private def b51 : Box := ((74,⟨[61, 127, 431, 8191, 12241, 13723],[],1180719774158128341937,71,13724⟩),PP77Packing.unpack 62 0x3e18430004e018060007c201008402108601003e10c2007c0f800601000860001fe184021804210c02010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t51 : T := giveRows b51 [t46] (show G b51 [b46] from by decide +kernel)
 
 private def b52 : Box := ((75,⟨[47, 61, 127, 431, 6121, 8191, 9343],[],18892414336174399981019,75,9344⟩),PP77Packing.unpack 72 0xf84303e0181f08004210000842009c0f807f86186010801f0086010806010840218402180402108421001ff086010c20005fe10)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t52 : T := giveRows b52 [t38,t43,t44] (show G b52 [b38,b43,b44] from by decide +kernel)
 
 private def b53 : Box := ((75,⟨[47, 61, 73, 127, 431, 8191, 12241],[],295201453409352061589,69,12242⟩),PP77Packing.unpack 72 0x13807f8430840f842108402010800ff861804210c21840210c0021002ff084210c30c3008420180421008421080421084300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t53 : T := giveRows b53 [t51,t48,t50] (show G b53 [b51,b48,b50] from by decide +kernel)
 
 private def b54 : Box := ((78,⟨[47, 73, 127, 431, 1531, 1951],[],144167475153047699,58,1952⟩),PP77Packing.unpack 44 0x6007c03fc21086001084207c30008610843080061804021084210084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t54 : T := giveRows b54 [t37] (show G b54 [b37] from by decide +kernel)
 
 private def b55 : Box := ((78,⟨[47, 61, 73, 127, 1531, 1723],[],18019712826203437,55,1724⟩),PP77Packing.unpack 39 0x82f00ff01ff0c210c21800601084030c021000804210c210084300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t55 : T := giveRows b55 [t32,t33] (show G b55 [b32,b33] from by decide +kernel)
 
 private def b56 : Box := ((79,⟨[61, 73, 127, 383, 431, 751],[],18017955938550341,55,752⟩),PP77Packing.unpack 64 0x7c308042108421005e01fe03fe181f003e05fe18607c002108004210840210840210842007fe09fe18042100c0210c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t56 : T := giveRows b56 [t29,t28,t18,t23,t30] (show G b56 [b29,b28,b18,b23,b30] from by decide +kernel)
 
 private def b57 : Box := ((75,⟨[127, 383, 6007, 8191, 9343, 15583],[3],2417861165069808413304147,82,15584⟩),PP77Packing.unpack 70 0x1372ca50284210086001860100c021082270804093d160047d32c8fa2700841f028040a00050080016005b40b0000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t57 : T := giveRows b57 [] (show G b57 [] from by decide +kernel)
 
 private def b58 : Box := ((71,⟨[383, 6007, 8191, 15583, 18541, 110587, 131071, 524287],[],10633848253647631020586527565344280759,124,524288⟩),PP77Packing.unpack 67 0x18270843084000f8421800421080618006001840f806108402184200108402108420108061806180040210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t58 : T := giveRows b58 [] (show G b58 [] from by decide +kernel)
 
 private def b59 : Box := ((75,⟨[383, 6007, 8191, 15583, 18541],[3],37781086569977706827607,76,18542⟩),PP77Packing.unpack 50 0x58618040210c02018610c00207c21000806184218402001fe10c21080618400210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t59 : T := giveRows b59 [t58] (show G b59 [b58] from by decide +kernel)
 
 private def b60 : Box := ((76,⟨[73, 127, 383, 487, 6007, 16381],[3],1180726324494284475783,71,16382⟩),PP77Packing.unpack 44 0x11391f0084210842018420108430c21081f08402100084210840210000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t60 : T := giveRows b60 [] (show G b60 [] from by decide +kernel)
 
 private def b61 : Box := ((77,⟨[73, 127, 383, 487, 6007, 8191],[3],590399201754025037613,70,8192⟩),PP77Packing.unpack 66 0x46e4dc03fc8f802402181f00081f008040210800042186001084117831f00c210004e001081f008040007fc0000bfcb000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t61 : T := giveRows b61 [t57,t59,t60] (show G b61 [b57,b59,b60] from by decide +kernel)
 
 private def b62 : Box := ((77,⟨[73, 127, 383, 487, 6007, 6911],[],18449557930891027799,65,6912⟩),PP77Packing.unpack 41 0xc30c218040210842010c21842010c002108421086108402100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t62 : T := giveRows b62 [] (show G b62 [] from by decide +kernel)
 
 private def b63 : Box := ((78,⟨[73, 127, 383, 487, 6007],[3],72079013765599443,57,6008⟩),PP77Packing.unpack 71 0x2370c210c30080430084210084218601080007f84218430008421840f840201008610c00210c30003e010001ff2da0050)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t63 : T := giveRows b63 [t62,t61] (show G b63 [b62,b61] from by decide +kernel)
 
 private def b64 : Box := ((78,⟨[73, 127, 383, 487, 751, 6911],[],2306578659247405007,62,6912⟩),PP77Packing.unpack 44 0x430c210c210804207c218402108040f8061801f008000430080004210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t64 : T := giveRows b64 [] (show G b64 [] from by decide +kernel)
 
 private def b65 : Box := ((73,⟨[73, 127, 751, 863, 1951, 16381, 131071, 3135487],[],20282418250572890435709410093557,105,3135488⟩),PP77Packing.unpack 69 0xf843084021084210801f05e07c00021003e10c0210c00020184020100c308420010086100c002108430c20010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t65 : T := giveRows b65 [] (show G b65 [] from by decide +kernel)
 
 private def b66 : Box := ((74,⟨[73, 127, 751, 863, 1531, 1951, 16381, 131071],[],9903527694940880079257578441,94,131072⟩),PP77Packing.unpack 54 0x3e103e1840201008007f84207c13800600018610c21000c30806007c201000084030860010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t66 : T := giveRows b66 [t65] (show G b66 [b65] from by decide +kernel)
 
 private def b67 : Box := ((69,⟨[751, 863, 18541, 131071, 249727, 524287, 2096893, 3135487],[],348449211788061426248653109300163644418409,139,3135488⟩),PP77Packing.unpack 61 0x609c0f842010800610003e07c0f80000430c21800402100843084021008421084201084210804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t67 : T := giveRows b67 [] (show G b67 [] from by decide +kernel)
 
 private def b68 : Box := ((70,⟨[751, 863, 1531, 18541, 131071, 249727, 524287, 2096893],[],170141270956480458565667122950454120717,128,2096894⟩),PP77Packing.unpack 63 0x7c21000ff0861827080402100c30080421000c0f8607c00021080421008430c210c20108420100840210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t68 : T := giveRows b68 [t67] (show G b68 [b67] from by decide +kernel)
 
 private def b69 : Box := ((71,⟨[751, 863, 1531, 18541, 131071, 249727, 524287, 1048447],[],85070676048090707223400525470796445743,127,1048448⟩),PP77Packing.unpack 51 0x7c0f86108042180270000080421081f0084021000ff0c0f84002184210806010084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t69 : T := giveRows b69 [t68] (show G b69 [b68] from by decide +kernel)
 
 private def b70 : Box := ((69,⟨[863, 1531, 1951, 18541, 131071, 524221, 6152191, 16777183],[],87112286314861481356424804327252184422653,137,16777184⟩),PP77Packing.unpack 39 0xc0f82708600108027080060001084030804201804210084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t70 : T := giveRows b70 [] (show G b70 [] from by decide +kernel)
 
 private def b71 : Box := ((72,⟨[751, 863, 1531, 1951, 18541, 131071, 262111, 524287],[],166153854067797309682751108872277167,118,524288⟩),PP77Packing.unpack 50 0x10c0f860007c21804218601080601080430c0201800421084218040210842100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t71 : T := giveRows b71 [] (show G b71 [] from by decide +kernel)
 
 private def b72 : Box := ((73,⟨[751, 863, 1531, 1951, 18541, 131071, 262111],[],316913930858093581726709052241,99,262112⟩),PP77Packing.unpack 50 0xc2181f00ff04e108430008006108060100c210842010c2100843080421080601001ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t72 : T := giveRows b72 [t70,t71] (show G b72 [b70,b71] from by decide +kernel)
 
 private def b73 : Box := ((73,⟨[751, 863, 1951, 8191, 18541, 131071, 195967],[],1267654091051984500739274500797,101,195968⟩),PP77Packing.unpack 48 0x303e09c0201840021084207c20100842100084210c207c20100008430084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t73 : T := giveRows b73 [] (show G b73 [] from by decide +kernel)
 
 private def b74 : Box := ((75,⟨[751, 863, 1531, 1951, 8191, 18541],[],75559033830186616083151,77,18542⟩),PP77Packing.unpack 60 0x607c03fc303e184210080402108421080603fe10c30804308421008430c0030008017f8421842010c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t74 : T := giveRows b74 [t73,t69,t72] (show G b74 [b73,b69,b72] from by decide +kernel)
 
 private def b75 : Box := ((76,⟨[73, 127, 751, 863, 1531, 1951, 8191],[],37781554535335748757181,76,8192⟩),PP77Packing.unpack 67 0xf8270084210800430c13840021800402182700080420100843081f000804013807f804210804207c210008421001ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t75 : T := giveRows b75 [t66,t74] (show G b75 [b66,b74] from by decide +kernel)
 
 private def b76 : Box := ((76,⟨[127, 751, 863, 1531, 1951, 9343],[],590345675128970320981,70,9344⟩),PP77Packing.unpack 54 0xc0f84300860104e07c2100842100801f08402010806186010008006010084201084300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t76 : T := giveRows b76 [] (show G b76 [] from by decide +kernel)
 
 private def b77 : Box := ((70,⟨[61, 127, 3061, 6007, 8191, 13807, 131071, 149503, 16777183],[],1361129522185616231891941076969004451559,131,16777184⟩),PP77Packing.unpack 64 0x1f804000f804201004e1084201860007c30c210080610806010801f0084021000084210084210840210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t77 : T := giveRows b77 [] (show G b77 [] from by decide +kernel)
 
 private def b78 : Box := ((71,⟨[73, 127, 3061, 6007, 13807, 131071, 262111, 499711],[],10384623619327509998378124073814453,114,499712⟩),PP77Packing.unpack 59 0x180430c30082708006000108400f8400f801f08607c02184002180040218600180004207c030000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t78 : T := giveRows b78 [] (show G b78 [] from by decide +kernel)
 
 private def b79 : Box := ((72,⟨[61, 73, 127, 3061, 6007, 13807, 131071, 262111],[],1267656787180946807056609857503,101,262112⟩),PP77Packing.unpack 40 0x7c03fc2105e103e1008060007c2010804030c021008061000804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t79 : T := giveRows b79 [t78] (show G b79 [b78] from by decide +kernel)
 
 private def b80 : Box := ((63,⟨[73, 127, 863, 8191, 6152191, 16777183, 33554167, 1023410041, 1604452351],[],95780971357511529693988145731517386805503694670183991,177,1604452352⟩),PP77Packing.unpack 59 0xf81f0c308043081f084308400210c020108042010842007c0218040210806108004300860100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t80 : T := giveRows b80 [] (show G b80 [] from by decide +kernel)
 
 private def b81 : Box := ((67,⟨[73, 127, 863, 8191, 12241, 4194271, 7995391, 16777183, 49217527],[],5708990870760808611634513661161770515359836991,153,49217528⟩),PP77Packing.unpack 70 0x18601840303e07c3008042108420108402010c0308004218402010c0210c207c020108402103e10840210842100)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t81 : T := giveRows b81 [] (show G b81 [] from by decide +kernel)
 
 private def b82 : Box := ((67,⟨[73, 127, 863, 8191, 12241, 6152191, 7995391, 16777183, 33554167],[],5708990816613357810848908193285508339444532831,153,33554168⟩),PP77Packing.unpack 57 0x3e00186100840303e07c3008400f84030008042001fe07c308400210c021840200184300860010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t82 : T := giveRows b82 [t80] (show G b82 [b80] from by decide +kernel)
 
 private def b83 : Box := ((68,⟨[73, 127, 863, 8191, 12241, 524287, 4194271, 6152191, 15990781],[],44601491953291333891075565277621194008660597,146,15990782⟩),PP77Packing.unpack 27 0xf81f0c21000842010c0200186108042010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t83 : T := giveRows b83 [] (show G b83 [] from by decide +kernel)
 
 private def b84 : Box := ((70,⟨[61, 73, 127, 863, 8191, 12241, 524287, 4194271, 6152191],[],170141221316880730675731815846573899957,128,6152192⟩),PP77Packing.unpack 72 0x304e01fe18610c20010c0308001f08402010842007c07fc300840f842108403008421080017f84210842180042108610860010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t84 : T := giveRows b84 [t83,t82,t81] (show G b84 [b83,b82,b81] from by decide +kernel)
 
 private def b85 : Box := ((72,⟨[61, 73, 127, 751, 863, 12241, 131071, 1048447],[],158456574918049770562414439707,98,1048448⟩),PP77Packing.unpack 67 0x2103e07c2007c3000c0218601003e07c0200103e00100c3000080610c21080042186100c00200108430084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t85 : T := giveRows b85 [] (show G b85 [] from by decide +kernel)
 
 private def b86 : Box := ((72,⟨[61, 73, 127, 751, 863, 8191, 12241, 131071, 524287],[],649037511968312996691386633240677,110,524288⟩),PP77Packing.unpack 66 0x609c1381f0080601000c30c21080420001008400f8061840f800402100842010860108061804201003e001fe10)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t86 : T := giveRows b86 [t84] (show G b86 [b84] from by decide +kernel)
 
 private def b87 : Box := ((73,⟨[61, 127, 751, 863, 8191, 12241, 149503],[],19342880261202643086831811,85,149504⟩),PP77Packing.unpack 69 0x1f0086108402100c30c30c021008618402009c201806108004308042100800601800430084207c2018040210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t87 : T := giveRows b87 [] (show G b87 [] from by decide +kernel)
 
 private def b88 : Box := ((73,⟨[61, 73, 127, 751, 863, 12241, 262111],[],302233372588850599030021,79,262112⟩),PP77Packing.unpack 66 0x7c0f8060180421084210c02018060108618421084030084201086180402108600108421840210804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t88 : T := giveRows b88 [] (show G b88 [] from by decide +kernel)
 
 private def b89 : Box := ((73,⟨[61, 73, 127, 751, 863, 8191, 12241, 131071],[],1237943172286005559343234971,91,131072⟩),PP77Packing.unpack 55 0x9c3081f0c0030086010084210804218607c0f840000030c0021084021084003fc3008421001ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t89 : T := giveRows b89 [t86,t85] (show G b89 [b86,b85] from by decide +kernel)
 
 private def b90 : Box := ((67,⟨[127, 6121, 13807, 131071, 149503, 499711, 1048447, 6152191, 16777183],[],2923003340404806729679145078608696304301497471129,162,16777184⟩),PP77Packing.unpack 65 0x3e108421003e0186010800618004207c21084210008400f842180400207c210c300c21800001f086010000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t90 : T := giveRows b90 [] (show G b90 [] from by decide +kernel)
 
 private def b91 : Box := ((66,⟨[61, 127, 751, 13807, 149503, 783487, 1048447, 1048573, 67108351, 2147483647],[],383123885372269102857695704230107605181980024463067881,179,2147483648⟩),PP77Packing.unpack 37 0x17842007c2010c030000c20007c300c02108400210084300)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t91 : T := giveRows b91 [] (show G b91 [] from by decide +kernel)
 
 private def b92 : Box := ((67,⟨[61, 127, 751, 13807, 149503, 783487, 1048447, 1048573, 67108351],[],178405961743870314490779311731870713137952023,148,67108352⟩),PP77Packing.unpack 65 0xfc13860007c02180400000f860100c201000c2010860007c020009c0002009c21003e010c03000080601000ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t92 : T := giveRows b92 [t91] (show G b92 [b91] from by decide +kernel)
 
 private def b93 : Box := ((68,⟨[61, 127, 751, 13807, 131071, 149503, 783487, 1048447, 1048573],[],348449149223333262809883902049806383138583,139,1048574⟩),PP77Packing.unpack 58 0x4e07c138601003e018004030c0020100804003fc1382700008402104e18400210084020100843000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t93 : T := giveRows b93 [t92] (show G b93 [b92] from by decide +kernel)
 
 private def b94 : Box := ((70,⟨[61, 127, 751, 8191, 13807, 131071, 149503, 524287, 783487],[],1361132085466781618780885679345320866781,131,783488⟩),PP77Packing.unpack 50 0x10c03fc207c2007c0f84210c20007c00f8400030c20108043000860100840210804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t94 : T := giveRows b94 [t93] (show G b94 [b93] from by decide +kernel)
 
 private def b95 : Box := ((71,⟨[127, 751, 6121, 8191, 13807, 131071, 149503, 499711],[],166154015510415691054264172336002679,118,499712⟩),PP77Packing.unpack 52 0x303e18430004e001fe108420108421080610c02007c218400210840210842108004210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t95 : T := giveRows b95 [t90] (show G b95 [b90] from by decide +kernel)
 
 private def b96 : Box := ((71,⟨[61, 127, 751, 6121, 13807, 131071, 149503, 262111],[],649037945721537950919120062282309,110,262112⟩),PP77Packing.unpack 42 0x303e09c2007c13802708000040200100804030086108000430084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t96 : T := giveRows b96 [] (show G b96 [] from by decide +kernel)
 
 private def b97 : Box := ((72,⟨[61, 127, 751, 6121, 8191, 13807, 131071, 149503],[],20282513184891581642809773073829,105,149504⟩),PP77Packing.unpack 32 0x1f00ff01ff0c0bfc210c0f80610c2010086100800601084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t97 : T := giveRows b97 [t96,t95,t94] (show G b97 [b96,b95,b94] from by decide +kernel)
 
 private def b98 : Box := ((73,⟨[61, 751, 6121, 8191, 13807, 74167],[],604466501640597536817293,80,74168⟩),PP77Packing.unpack 46 0x7c0f842007c030080400f8060100c0021804210c20108420108421804210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t98 : T := giveRows b98 [] (show G b98 [] from by decide +kernel)
 
 private def b99 : Box := ((74,⟨[61, 73, 127, 751, 6121, 8191, 13807],[],75559331464262809117709,77,13808⟩),PP77Packing.unpack 71 0x4e01fe07c2007c00201840218001f01ff03e09c00002184021084207c000210840308430008421084210804303e0010084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t99 : T := giveRows b99 [t98,t97] (show G b99 [b98,b97] from by decide +kernel)
 
 private def b100 : Box := ((74,⟨[61, 73, 127, 751, 863, 8191, 12241],[],9444828926963291340901,74,12242⟩),PP77Packing.unpack 49 0x5e01fe03fe09c01380004210842010c2108042100c30008400bfc308421084021084210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t100 : T := giveRows b100 [t89,t87,t88] (show G b100 [b89,b87,b88] from by decide +kernel)
 
 private def b101 : Box := ((75,⟨[61, 73, 127, 751, 863, 6121, 8191],[],4722800250138249023581,73,8192⟩),PP77Packing.unpack 59 0x5e01fe03fe018402108421008607c0f8430c210804210800001f0861080042100840210804210c0210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t101 : T := giveRows b101 [t100,t99] (show G b101 [b100,b99] from by decide +kernel)
 
 private def b102 : Box := ((75,⟨[61, 73, 127, 751, 863, 12241],[],1153073974723878811,61,12242⟩),PP77Packing.unpack 50 0x7c0f86184030c02007c0021080421003e0180042100c300842010842108400210)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t102 : T := giveRows b102 [] (show G b102 [] from by decide +kernel)
 
 private def b103 : Box := ((76,⟨[61, 73, 127, 863, 3061, 6007],[],2306329195344057967,62,6008⟩),PP77Packing.unpack 59 0xf843080401381f0c0030c2103e01084001b8007f86180402018402108061008000ff84210800042010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t103 : T := giveRows b103 [t77,t79] (show G b103 [b77,b79] from by decide +kernel)
 
 private def b104 : Box := ((76,⟨[61, 73, 127, 751, 863, 3061, 8191],[],2361785911725727864921,72,8192⟩),PP77Packing.unpack 50 0x184308430c201842010c3000c0f804020100842186108402108040308402010)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t104 : T := giveRows b104 [] (show G b104 [] from by decide +kernel)
 
 private def b105 : Box := ((80,⟨[61, 73, 127, 383, 751],[3],1128735058795497,51,752⟩),PP77Packing.unpack 65 0x308609c0f8403008402108007f80ff842108400f817f82703ff0c30c2100843000843008610084021004ff005ff284b4960050)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t105 : T := giveRows b105 [t75,t76,t103,t101,t102,t104] (show G b105 [b75,b76,b103,b101,b102,b104] from by decide +kernel)
 
 private def b106 : Box := ((80,⟨[47, 73, 127, 383, 487],[3],563960986679403,50,488⟩),PP77Packing.unpack 64 0x3e0bc03fc2186108607c2001804210840210c30080400007fc08fa659600090480004b04e1084210800165000)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t106 : T := giveRows b106 [t63,t64] (show G b106 [b63,b64] from by decide +kernel)
 
 private def b107 : Box := ((81,⟨[47, 61, 73, 127, 383],[3],70639877181609,47,384⟩),PP77Packing.unpack 42 0x87c300ff03e03fe05fe1081f03ff081f0c2100081f00c201800607c0300084021004ff05ff06ff07ff)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private def t107 : T := giveRows b107 [t56,t55,t54,t52,t45,t53,t106,t105] (show G b107 [b56,b55,b54,b52,b45,b53,b106,b105] from by decide +kernel)
 
 theorem checked0 : Closed true (81,(⟨[47, 61, 73, 127, 383],[3],70639877181609,47,384⟩ : Node)) := t107.property

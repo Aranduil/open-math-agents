@@ -1,35 +1,40 @@
 import OMAStatements.S_oeis_a209722
 
-namespace OMAA209722Helpers
-open OMA.S_oeis_a209722 Finset
+-- Adapted from the existing column-weight proof.
+open OMA.S_oeis_a209722 Finset PowerSeries
 abbrev R := Fin 4 → Fin 3
 abbrev cell (a b c e : Fin 3) : Prop := CW a c b e
 
 instance (a b c e : Fin 3) : Decidable (cell a b c e) := by unfold cell CW; infer_instance
 abbrev Edge (u v : R) : Prop := ∀ i : Fin 3, cell (u i.castSucc) (v i.castSucc) (u i.succ) (v i.succ)
 instance (u v : R) : Decidable (Edge u v) := by unfold Edge; infer_instance
-abbrev Walk {n : ℕ} (x : Fin (n+1) → R) : Prop := ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
+abbrev Walk {n : ℕ} (x : Fin (n+1) → R) :=
+  ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
--- Count walks with a weight at the first column.
 def count (n : ℕ) (f : R → ℕ) :=
   ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-def push (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
+def P (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-lemma count_succ (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (push f) := by
+-- Removing the first row transfers its weight to the next.
+lemma step (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (P f) := by
   unfold count
-  rw [← (Fin.consEquiv (fun _ : Fin (n+2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
-  refine sum_congr rfl (fun x _ => ?_)
-  unfold push
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
   change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
   have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
     simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
       ← Fin.succ_castSucc, Fin.cons_succ]
   by_cases h : Walk x
-  · simp only [e, iff_true_intro h, and_true, if_true]
-  · simp only [e, h, and_false, if_false, sum_const_zero]
+  · simp only [e,iff_true_intro h,and_true,if_true,P]
+  · simp only [e,h,and_false,if_false,sum_const_zero]
 
-lemma start (n : ℕ) : N n = count n (fun _ => 1) := by
+lemma single (f : R → ℕ) : count 0 f = ∑ s, f s := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [Walk]
+
+lemma start (n : ℕ) : N n = count n 1 := by
   unfold N count
   change Nat.card {x : Fin (n+1) → R // Walk x} = _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -37,8 +42,7 @@ lemma start (n : ℕ) : N n = count n (fun _ => 1) := by
 
 lemma sumCons {m : ℕ} (f : (Fin (m+1) → Fin 3) → ℕ) :
     ∑ v, f v = ∑ x : Fin 3, ∑ w : Fin m → Fin 3, f (Fin.cons x w) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3) _ _ (fun p => rfl)).symm
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type]; rfl
 
 lemma allRows (f : R → ℕ) : ∑ r, f r = ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, f ![x0, x1, x2, x3] := by
   have last (g : (Fin 0 → Fin 3) → ℕ) : ∑ x, g x = g ![] := by
@@ -62,55 +66,32 @@ def transfer (f : R → ℕ) (r : R) := tot (fun x0 =>
   tot (fun x3 => if cell x2 (r 2) x3 (r 3) then
   f ![x0, x1, x2, x3] else 0) else 0) else 0))
 
-lemma eval_push (f : R → ℕ) (r : R) : push f r = transfer f r := by
-  unfold push transfer
+lemma eval_push (f : R → ℕ) (r : R) : P f r = transfer f r := by
+  unfold P transfer
   simp only [tot_eq]
   rw [allRows]
   simp only [Edge, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true]
   change (∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, if cell x0 (r 0) x1 (r 1) ∧ cell x1 (r 1) x2 (r 2) ∧ cell x2 (r 2) x3 (r 3) then f ![x0, x1, x2, x3] else 0) = _
   simp only [ite_and, sum_ite_irrel, sum_const_zero]
 
--- The weight at a column after prepending i columns.
-def tab : ℕ → R → ℕ
-  | 0 => fun _ => 1
-  | i+1 => transfer (tab i)
 
-lemma tally (i n : ℕ) : N (n+i) = count n (tab i) := by
-  induction i generalizing n with
-  | zero => exact start n
-  | succ i ih =>
-    rw [show n+i.succ = n+1+i by omega, ih, count_succ, tab, funext (eval_push (tab i))]
+lemma P_eq : P = transfer := funext fun f => funext (eval_push f)
 
-def total (i : ℕ) := ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, tab i ![x0, x1, x2, x3]
-
-set_option maxHeartbeats 3600000 in
-lemma cert : (∀ x0 x1 x2 x3 : Fin 3,
-      let r : R := ![x0, x1, x2, x3]
-      tab 4 r + 2 * tab 1 r = tab 3 r + 2 * tab 2 r) ∧
-    (∀ j < 3, total (j+1) = [16, 20, 24].getD j 0) := by decide +kernel
-
-lemma small (i : ℕ) : N i = total i := by
-  have h := tally i 0
-  rw [Nat.zero_add] at h
-  rw [h, total, count, ← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  simp only [Walk, IsEmpty.forall_iff, if_true, Equiv.funUnique_symm_apply, allRows]
-  rfl
-
-lemma rel (r : R) : tab 4 r + 2 * tab 1 r = tab 3 r + 2 * tab 2 r := by
-  rw [eta r]
-  exact cert.1 (r 0) (r 1) (r 2) (r 3)
-
-lemma recN (n : ℕ) : N (n+4) + 2 * N (n+1) = N (n+3) + 2 * N (n+2) := by
-  rw [tally 4, tally 3, tally 2, tally 1]
-  simp only [count, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl (fun x _ => ?_)
-  split_ifs
-  · exact rel _
+lemma recN (n : ℕ) : N (n+4) + 2*N (n+1) = N (n+3) + 2*N (n+2) := by
+  have h : ∀ x y z w : Fin 3, let r : R := ![x,y,z,w]
+      transfer (transfer (transfer (transfer 1))) r + 2*transfer 1 r =
+        transfer (transfer (transfer 1)) r + 2*transfer (transfer 1) r := by decide +kernel
+  simp only [start,step,P_eq]
+  simp only [count,mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · rw [eta (x 0)]
+    exact h _ _ _ _
   · simp
 
-lemma v1 : N 1 = 16 := (small 1).trans (cert.2 0 (by decide))
-lemma v2 : N 2 = 20 := (small 2).trans (cert.2 1 (by decide))
-lemma v3 : N 3 = 24 := (small 3).trans (cert.2 2 (by decide))
+lemma v1 : N 1 = 16 := by simp only [start,step,single,P_eq,allRows]; decide +kernel
+lemma v2 : N 2 = 20 := by simp only [start,step,single,P_eq,allRows]; decide +kernel
+lemma v3 : N 3 = 24 := by simp only [start,step,single,P_eq,allRows]; decide +kernel
 
 lemma stepN (n : ℕ) : N (n+3) + 8 = 2 * N (n+1) := by
   induction n with
@@ -148,10 +129,6 @@ lemma recA (k : ℕ) : (a (k+4) : ℤ) = a (k+3) + 2 * a (k+2) - 2 * a (k+1) := 
   rw [four (k+3),four (k+2),four (k+1),four k] at h
   simp [Nat.add_assoc] at h
   omega
-
-end OMAA209722Helpers
-
-open OMA.S_oeis_a209722 OMAA209722Helpers PowerSeries
 
 set_option maxHeartbeats 1500000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a209722.main := by

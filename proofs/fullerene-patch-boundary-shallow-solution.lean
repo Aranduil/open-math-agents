@@ -1,5 +1,7 @@
 import OMAStatements.S_fullerene_patch_boundary_shallow_solution
 
+-- Credit: @Qwert-ly
+
 namespace OMA.S_fullerene_patch_boundary_shallow_solution
 
 open List
@@ -8,8 +10,6 @@ open List
 
 variable {α β : Type}
 
-lemma counts {l m : List α} [BEq α] [LawfulBEq α] (h : l.Perm m) (x : α) :
-    l.count x = m.count x := List.perm_iff_count.mp h x
 
 lemma ndL {l m : List α} (h : (l ++ m).Nodup) : l.Nodup :=
   (List.nodup_append.mp h).1
@@ -53,15 +53,16 @@ lemma splitLength (l : List α) {a b : ℕ} (h : l.length = a+b) :
 @[simp] lemma ports_cat (r t : Rim) : ports (r++t) = ports r ++ ports t := by
   simp [ports]
 
-lemma ports_sub (r : Rim) : ports r ⊆ names r := by
+lemma ports_in (r : Rim) : (ports r).Sublist (names r) := by
   induction r with
-  | nil => exact fun _ h => h
+  | nil => exact .slnil
   | cons z r ih =>
-    rcases z with ⟨x,b⟩
+    obtain ⟨x,b⟩ := z
     cases b
-    · exact fun _ h => mem_cons_of_mem _ (ih h)
-    · intro y h
-      exact mem_cons.mpr ((mem_cons.mp h).imp_right (fun hy => ih hy))
+    · exact .cons x ih
+    · exact .cons₂ x ih
+
+lemma ports_sub (r : Rim) : ports r ⊆ names r := (ports_in r).subset
 
 lemma ports_len (r : Rim) : (ports r).length = (code r).count true := by
   induction r with
@@ -73,26 +74,16 @@ lemma ports_len (r : Rim) : (ports r).length = (code r).count true := by
 def tagged (b : Bool) (l : List ℕ) : Rim := l.map (fun x => (x,b))
 
 @[simp] lemma names_tag (b : Bool) (l : List ℕ) : names (tagged b l) = l := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => exact congrArg (List.cons x) ih
+  simp [tagged,names,Function.comp_def]
 
 @[simp] lemma code_tag (b : Bool) (l : List ℕ) : code (tagged b l) = replicate l.length b := by
-  induction l with
-  | nil => rfl
-  | cons x l ih =>
-    change b :: code (tagged b l) = _
-    rw [ih,length_cons,replicate_succ]
+  simp [tagged,code,Function.comp_def]
 
 @[simp] lemma ports_tag_low (l : List ℕ) : ports (tagged false l) = [] := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => exact ih
+  induction l <;> simp [tagged] at * <;> assumption
 
 @[simp] lemma ports_tag_high (l : List ℕ) : ports (tagged true l) = l := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => exact congrArg (List.cons x) ih
+  induction l <;> simp [tagged] at * <;> assumption
 
 @[simp] lemma tagged_len (b : Bool) (l : List ℕ) : (tagged b l).length = l.length :=
   length_map _
@@ -249,9 +240,9 @@ lemma circSimple (hl : l.Nodup) (sz : 3 ≤ l.length) :
   obtain ⟨w,hw,rfl⟩ := mem_map.mp hh
   exact noBack hl sz hw he
 
-def sameEnds (d : List Edge) (c : ℕ → ℕ) : Prop := ∀ e ∈ d, c e.1 = c e.2
+def sameEnds (d : List Edge) (c : ℕ → α) : Prop := ∀ e ∈ d, c e.1 = c e.2
 
-lemma alongSame {c : ℕ → ℕ} (h : sameEnds (along x l y) c) :
+lemma alongSame {c : ℕ → α} (h : sameEnds (along x l y) c) :
     c x = c y ∧ ∀ z ∈ l, c z = c x := by
   induction l generalizing x with
   | nil => exact ⟨h (x,y) (by simp [along]),by simp⟩
@@ -264,19 +255,14 @@ lemma alongSame {c : ℕ → ℕ} (h : sameEnds (along x l y) c) :
     · exact e.symm
     · exact (u z hz).trans e.symm
 
-lemma circSame {c : ℕ → ℕ} (h : sameEnds (circuit l) c) (hx : x ∈ l) (hy : y ∈ l) :
+lemma circSame {c : ℕ → α} (h : sameEnds (circuit l) c) (hx : x ∈ l) (hy : y ∈ l) :
     c x = c y := by
   cases l with
   | nil => simp at hx
   | cons a l =>
     have t := (alongSame (x := a) (l := l) (y := a) h).2
-    rcases mem_cons.mp hx with rfl|hx'
-    · rcases mem_cons.mp hy with rfl|hy'
-      · rfl
-      · exact (t _ hy').symm
-    · rcases mem_cons.mp hy with rfl|hy'
-      · exact t _ hx'
-      · exact (t _ hx').trans (t _ hy').symm
+    simp only [mem_cons] at hx hy
+    grind
 
 @[simp] lemma sides_nil : sides [] = [] := rfl
 @[simp] lemma sides_cons (w : List ℕ) (f : Faces) : sides (w::f) = circuit w ++ sides f := rfl
@@ -321,13 +307,12 @@ lemma SymDarts.takePair (H : SymDarts d) {e : Edge} (he : e ∈ d) :
   refine ⟨w,h,⟨b.2,fun x hx => H.noLoop x (sub hx),?_⟩⟩
   intro x hx
   have hx' := h.mem_iff.mp (H.rev x (sub hx))
-  simp only [mem_cons] at hx'
-  rcases hx' with he'|he'|hs
-  · have t : x = e.swap := by simpa using congrArg Prod.swap he'
-    exact (b.1 (t ▸ hx)).elim
-  · have t : x = e := by simpa using congrArg Prod.swap he'
-    exact (a.1 (mem_cons_of_mem _ (t ▸ hx))).elim
-  · exact hs
+  rcases mem_cons.mp hx' with eq|hx'
+  · exact (b.1 ((show x = e.swap by simpa using congrArg Prod.swap eq) ▸ hx)).elim
+  rcases mem_cons.mp hx' with eq|h'
+  · obtain rfl : x=e := by simpa using congrArg Prod.swap eq
+    exact (a.1 (mem_cons_of_mem _ hx)).elim
+  exact h'
 
 lemma mergeCount (c : ℕ → ℕ) (x y : ℕ) (v : List ℕ) :
     (v.map c).toFinset.card ≤
@@ -345,7 +330,6 @@ lemma mergeCount (c : ℕ → ℕ) (x y : ℕ) (v : List ℕ) :
 def Tiles (f : Faces) : Prop :=
   ∀ l ∈ f, l.Nodup ∧ (l.length = 5 ∨ l.length = 6)
 
-set_option maxHeartbeats 1400000 in
 lemma colorRank (V : List ℕ) (nv : V.Nodup) (hD : SymDarts d)
     (hF : Tiles f) (ex : Exposed f) (s : sides f ⊆ d) (nd : (sides f).Nodup) :
     ∃ c : ℕ → ℕ, sameEnds d c ∧
@@ -357,8 +341,7 @@ lemma colorRank (V : List ℕ) (nv : V.Nodup) (hD : SymDarts d)
       by_cases hd : d = []
       · subst d
         exact ⟨id,by simp [sameEnds],by simp [List.toFinset_card_of_nodup nv]⟩
-      obtain ⟨e,t,ht⟩ := exists_cons_of_ne_nil hd
-      have he : e ∈ d := by simp [ht]
+      obtain ⟨e,he⟩ := exists_mem_of_ne_nil d hd
       obtain ⟨w,p,H⟩ := hD.takePair he
       have hp := p.length_eq
       simp only [length_cons] at hp
@@ -382,21 +365,17 @@ lemma colorRank (V : List ℕ) (nv : V.Nodup) (hD : SymDarts d)
     obtain ⟨w,p,H⟩ := hD.takePair (s he)
     have hp := p.length_eq
     simp only [length_cons] at hp
-    obtain ⟨u,t,hut⟩ := mem_iff_append.mp hl
-    let g := u ++ t
-    have pg : f.Perm (l :: g) := by rw [hut]; exact List.perm_middle
+    let g := f.erase l
+    have pg : f.Perm (l :: g) := perm_cons_erase hl
     have pf : (sides f).Perm (circuit l ++ sides g) := pg.flatMap_right circuit
     have sub : g ⊆ f := fun _ hx => pg.mem_iff.mpr (mem_cons_of_mem _ hx)
-    have sg : sides g ⊆ w := by
-      intro a ha
-      have ht := pf.mem_iff.mpr (mem_append.mpr (.inr ha))
-      rcases mem_cons.mp (p.mem_iff.mp (s ht)) with heq|hh
-      · subst a
-        exact (sep (pf.nodup nd) hel ha).elim
-      rcases mem_cons.mp hh with heq|hh
-      · subst a
-        exact (hr ht).elim
-      exact hh
+    have rest {a} (ha : a ∈ sides f) (hne : e ≠ a) : a ∈ w := by
+      have h := p.mem_iff.mp (s ha)
+      simp only [mem_cons] at h
+      exact (h.resolve_left hne.symm).resolve_left fun e' => hr (e' ▸ ha)
+    have sg : sides g ⊆ w := fun a ha =>
+      rest (pf.mem_iff.mpr (mem_append_right _ ha))
+        (fun eq => sep (pf.nodup nd) hel (eq.symm ▸ ha))
     obtain ⟨c,hc,q⟩ := ih w.length (by omega) (d := w) (f := g) H
       (fun a ha => hF a (sub ha)) (ex.sub sub) sg (ndR (pf.nodup nd)) rfl
     have hn := (hF l hl).1
@@ -408,23 +387,18 @@ lemma colorRank (V : List ℕ) (nv : V.Nodup) (hD : SymDarts d)
       apply Eq.symm
       refine (alongSame (x := e.2) (y := e.1) (l := z) (c := c) ?_).1
       intro a ha
-      have hal := pd.mem_iff.mpr (mem_cons_of_mem _ ha)
-      have hf' := pf.mem_iff.mpr (mem_append.mpr (.inl hal))
       apply hc
-      rcases mem_cons.mp (p.mem_iff.mp (s hf')) with heq|hh
-      · subst a
-        exact ((nodup_cons.mp nt).1 ha).elim
-      rcases mem_cons.mp hh with heq|hh
-      · subst a
-        exact (hr hf').elim
-      exact hh
+      refine rest (pf.mem_iff.mpr (mem_append_left _
+        (pd.mem_iff.mpr (mem_cons_of_mem _ ha)))) ?_
+      exact fun e' => (nodup_cons.mp nt).1 (e'.symm ▸ ha)
     refine ⟨c,?_,?_⟩
     · intro a ha
-      rcases mem_cons.mp (p.mem_iff.mp ha) with rfl|hh
+      have mem := p.mem_iff.mp ha
+      simp only [mem_cons] at mem
+      rcases mem with rfl | rfl | m
       · exact ec
-      rcases mem_cons.mp hh with rfl|hh
       · exact ec.symm
-      · exact hc a hh
+      · exact hc _ m
     · have hg := pg.length_eq
       simp only [length_cons] at hg
       omega
@@ -436,22 +410,17 @@ def passes (C : List Edge) (b : ℕ) (P : ℕ → Prop) : Prop :=
   ∀ e ∈ C, e.1 ≠ b → e.2 ≠ b → (P e.1 ↔ P e.2)
 
 lemma passesPath {b : ℕ} {P : ℕ → Prop} (h : passes (along x l y) b P)
-    (hx : x ≠ b) (hl : b ∉ l) :
-    (∀ a ∈ l, P a ↔ P x) ∧ (y ≠ b → (P y ↔ P x)) := by
+    (hl : b ∉ x::l) : ∀ w ∈ x::l, P w ↔ P x := by
   induction l generalizing x with
-  | nil =>
-    exact ⟨by simp,fun hy => (h (x,y) (by simp [along]) hx hy).symm⟩
+  | nil => simp
   | cons z l ih =>
-    have hz : z ≠ b := fun e => hl (mem_cons.mpr (.inl e.symm))
-    have e := (h (x,z) (by simp [along]) hx hz).symm
-    obtain ⟨a,c⟩ := ih (x := z) (fun _ ha => h _ (mem_cons_of_mem _ ha)) hz
-      (fun t => hl (mem_cons_of_mem _ t))
-    refine ⟨?_,fun hy => (c hy).trans e⟩
+    have nz : b ∉ z::l := fun a => hl (mem_cons_of_mem _ a)
+    have e := h (x,z) (by simp [along]) (fun e => hl (mem_cons.mpr (.inl e.symm)))
+      (fun e => nz (mem_cons.mpr (.inl e.symm)))
     intro w hw
     rcases mem_cons.mp hw with rfl|hw
-    · exact e
-    · exact (a w hw).trans e
-
+    · rfl
+    exact (ih (x:=z) (fun _ t => h _ (mem_cons_of_mem _ t)) nz w hw).trans e.symm
 lemma passesCycle {b : ℕ} {P : ℕ → Prop} (n : l.Nodup) (h : passes (circuit l) b P)
     (hx : x ∈ l) (hy : y ∈ l) (nx : x ≠ b) (ny : y ≠ b) : P x ↔ P y := by
   by_cases hb : b ∈ l
@@ -467,27 +436,13 @@ lemma passesCycle {b : ℕ} {P : ℕ → Prop} (n : l.Nodup) (h : passes (circui
     | nil => simp [e] at u
     | cons z l =>
       rw [e] at u v nb g
-      have hz : z ≠ b := fun he => nb (mem_cons.mpr (.inl he.symm))
-      have H := (passesPath (x := z) (l := l) (y := b) (b := b) (P := P)
-        (fun w hw => g w (mem_cons_of_mem _ hw)) hz
-        (fun t => nb (mem_cons_of_mem _ t))).1
-      have k : ∀ w ∈ z::l, P w ↔ P z := by
-        intro w hw
-        rcases mem_cons.mp hw with rfl|hw
-        · exact Iff.rfl
-        · exact H w hw
+      have k := passesPath (x:=z) (l:=l) (y:=b) (P:=P)
+        (fun w hw => g w (mem_cons_of_mem _ hw)) nb
       exact (k x u).trans (k y v).symm
   · cases l with
     | nil => simp at hx
     | cons z l =>
-      have hz : z ≠ b := fun e => hb (mem_cons.mpr (.inl e.symm))
-      have H := (passesPath (x := z) (l := l) (y := z) h hz
-        (fun t => hb (mem_cons_of_mem _ t))).1
-      have k : ∀ w ∈ z::l, P w ↔ P z := by
-        intro w hw
-        rcases mem_cons.mp hw with rfl|hw
-        · exact Iff.rfl
-        · exact H w hw
+      have k := passesPath (x:=z) (l:=l) (y:=z) h hb
       exact (k x hx).trans (k y hy).symm
 
 lemma transfer {C : List Edge} (T : Tiles f) (E : Exposed f)
@@ -534,8 +489,7 @@ lemma MapOK.start (H : MapOK r i d f) {e : Edge} (he : e ∈ d) :
     e.1 ∈ names r ++ i := by
   have t := H.valence.mem_iff.mp (mem_map_of_mem (f := Prod.fst) he)
   simp only [mem_append] at t ⊢
-  exact t.elim (fun w => w.elim (fun u => u.elim (fun v => .inl (ports_sub r v))
-    Or.inr) Or.inr) Or.inr
+  exact or_iff_not_imp_right.mpr fun hi => ports_sub _ (by tauto)
 
 lemma MapOK.cover (H : MapOK r i d f) (hx : x ∈ names r ++ i) :
     ∃ e ∈ circuit (names r) ++ d, e.1 = x := by
@@ -643,6 +597,10 @@ lemma MapOK.rot (H : MapOK (r++t) i d f) : MapOK (t++r) i d f := by
     exact (List.perm_append_comm.append_right _).nodup n
   · simpa [add_comm] using H.size
 
+lemma Sheet.sidesND (H : Sheet C p i d f) : (sides f).Nodup := by
+  apply H.incidence.symm.nodup
+  exact ndJoin (ndL (ndL H.simple)) (ndR H.simple)
+    (fun _ he => sep H.simple (mem_append.mpr (.inl he)))
 lemma Sheet.color (H : Sheet C p i d f) (hl : ∀ e ∈ C, e.1 ≠ e.2)
     (V : List ℕ) (nv : V.Nodup) :
     ∃ c : ℕ → ℕ, sameEnds (C++d) c ∧
@@ -666,11 +624,8 @@ lemma Sheet.color (H : Sheet C p i d f) (hl : ∀ e ∈ C, e.1 ≠ e.2)
   have sub : C++d ⊆ C ++ C.map Prod.swap ++ d := by
     intro a h
     rcases mem_append.mp h with h|h <;> simp [h]
-  have n : (C++d).Nodup := by
-    apply ndJoin (ndL (ndL H.simple)) (ndR H.simple)
-    exact fun _ hx => sep H.simple (mem_append.mpr (.inl hx))
   obtain ⟨c,hc,w⟩ := colorRank V nv dd H.polygons H.dual
-    (fun a ha => sub (H.incidence.mem_iff.mp ha)) (H.incidence.symm.nodup n)
+    (fun a ha => sub (H.incidence.mem_iff.mp ha)) H.sidesND
   simp only [length_append,length_map] at w
   exact ⟨c,(fun a ha => hc _ (sub ha)),by omega⟩
 
@@ -691,11 +646,11 @@ lemma Sheet.fewColors (H : Sheet C p i d f) {c : ℕ → ℕ} (hc : sameEnds (C+
       intro a h'
       exact ⟨fun _ hn => hn (h _ h'),fun _ hn =>
         hn ((hc _ (mem_append.mpr (.inl h'))).symm.trans (h _ h'))⟩
-  apply Finset.card_le_one.mpr
-  intro a ha b hb
-  obtain ⟨u,hu,rfl⟩ := mem_map.mp (mem_toFinset.mp ha)
-  obtain ⟨v,hv,rfl⟩ := mem_map.mp (mem_toFinset.mp hb)
-  exact (mono _ hu).trans (mono _ hv).symm
+  simpa using Finset.card_le_card
+    (show ((C.map Prod.fst ++ i).map c).toFinset ⊆ {t} by
+      intro y hy
+      obtain ⟨x,hx,rfl⟩ := mem_map.mp (mem_toFinset.mp hy)
+      exact Finset.mem_singleton.mpr (mono x hx))
 
 lemma Sheet.eulerLe (H : Sheet (circuit (names r)) (ports r) i d f)
     (n : (names r ++ i).Nodup) (sz : 3 ≤ r.length) :
@@ -727,21 +682,12 @@ lemma filterSides (b : ℕ → Bool)
         cases l with
         | nil => simp at hm
         | cons x l => exact mem_cons_self
-      let c := fun x => if b x then (1 : ℕ) else 0
-      have hl : sameEnds (circuit l) c :=
-        fun a ha => by simp [c,h _ (mem_append.mpr (.inl ha))]
-      have q := circSame hl hm hd
-      change b e.1 = b (l.headD 0)
-      unfold c at q
-      cases u : b e.1 <;> cases v : b (l.headD 0) <;> (try rfl) <;> simp only [u, v] at q <;> simp at q
+      exact circSame (l:=l) (c:=b) (fun a ha =>
+        h a (mem_append_left _ ha)) hm hd
     rw [sides_cons,filter_append,ih hf]
-    by_cases hv : chooseFace b l = true
-    · have hx : (circuit l).filter (chooseEdge b) = circuit l :=
-        List.filter_eq_self.mpr (fun e he => (ht e he).trans hv)
-      rw [filter_cons_of_pos hv,hx,sides_cons]
-    · have hx : (circuit l).filter (chooseEdge b) = [] :=
-        List.filter_eq_nil_iff.mpr fun e he h' => hv ((ht e he).symm.trans h')
-      rw [filter_cons_of_neg hv,hx,nil_append]
+    rw [show (circuit l).filter (chooseEdge b) = (circuit l).filter (fun _ => chooseFace b l)
+      from List.filter_congr ht]
+    cases hv : chooseFace b l <;> simp [hv]
 
 lemma Sheet.restrict (H : Sheet (circuit (names r) ++ K) (ports r ++ p) i d f)
     (b : ℕ → Bool)
@@ -762,11 +708,8 @@ lemma Sheet.restrict (H : Sheet (circuit (names r) ++ K) (ports r ++ p) i d f)
     fun _ he => H.polygons _ (mem_filter.mp he).1,?_,H.dual.sub filter_sublist.subset⟩
   · have ns := H.simple
     rw [map_append] at ns
-    have sub : (circuit (names r) ++ (circuit (names r)).map Prod.swap ++
-        d.filter (chooseEdge b)).Sublist
-        ((circuit (names r) ++ K) ++ ((circuit (names r)).map Prod.swap ++ K.map Prod.swap) ++ d) :=
-      ((List.sublist_append_left _ _).append (List.sublist_append_left _ _)).append filter_sublist
-    exact sub.nodup ns
+    exact (((sublist_append_left _ _).append
+      (sublist_append_left _ _)).append filter_sublist).nodup ns
   · intro e he
     obtain ⟨hd,hb⟩ := mem_filter.mp he
     exact mem_filter.mpr ⟨H.reverse e hd,(hc e (mem_append.mpr (.inr hd))).symm.trans hb⟩
@@ -782,7 +725,6 @@ lemma filterSum (l : List α) (b : α → Bool) :
     (l.filter b).length + (l.filter (fun x => !b x)).length = l.length := by
   simpa only [length_append] using (filter_append_perm b l).length_eq
 
-set_option maxHeartbeats 1400000 in
 lemma Sheet.split (H : Sheet (circuit (names r) ++ circuit (names t))
     (ports r ++ ports t) i d f)
     (nv : (names r ++ names t ++ i).Nodup) (sr : 3 ≤ r.length) (st : 3 ≤ t.length)
@@ -879,11 +821,11 @@ lemma Seam.order (h : Seam C p i K q j A B T) (hd : d.Perm (paired B ++ D)) :
     (paired C ++ d).Perm (paired A ++ (paired K ++ D)) := by
   apply List.perm_iff_count.mpr
   intro e
-  have a := counts h.oldRim e
-  have b := counts h.newRim e
-  have c := counts (h.oldRim.map Prod.swap) e
-  have t := counts (h.newRim.map Prod.swap) e
-  have w := counts hd e
+  have a := List.Perm.count_eq h.oldRim e
+  have b := List.Perm.count_eq h.newRim e
+  have c := List.Perm.count_eq (h.oldRim.map Prod.swap) e
+  have t := List.Perm.count_eq (h.newRim.map Prod.swap) e
+  have w := List.Perm.count_eq hd e
   simp only [paired,map_append,count_append] at a b c t w ⊢
   omega
 
@@ -902,10 +844,10 @@ lemma Seam.faces (h : Seam C p i K q j A B T) (hd : d.Perm (paired B ++ D))
   have hx : ∀ e, (sides f).count e + (K++D).count e =
       (C++d).count e + (sides g).count e := by
     intro e
-    have a := counts h.oldRim e
-    have b := counts h.newRim e
-    have t := counts hf e
-    have w := counts hd e
+    have a := List.Perm.count_eq h.oldRim e
+    have b := List.Perm.count_eq h.newRim e
+    have t := List.Perm.count_eq hf e
+    have w := List.Perm.count_eq hd e
     simp only [paired,count_append] at a b t w ⊢
     omega
   constructor <;> intro w e <;> have := w e <;> have := hx e <;> omega
@@ -1050,14 +992,7 @@ lemma doubleSeam (x l y r z m w t i) :
 boundary edge. At a low vertex the next edge of the face is forced. -/
 
 lemma ports_nd (h : (names r).Nodup) : (ports r).Nodup := by
-  induction r with
-  | nil => simp
-  | cons z r ih =>
-    obtain ⟨x,b⟩ := z
-    obtain ⟨n,hn⟩ := nodup_cons.mp h
-    cases b
-    · exact ih hn
-    · exact nodup_cons.mpr ⟨fun t => n (ports_sub r t),ih hn⟩
+  exact (ports_in r).nodup h
 
 lemma MapOK.disj (H : MapOK r i d f) {a : Edge} (ha : a ∈ circuit (names r)) :
     a ∉ d := sep H.simple (mem_append.mpr (.inl ha))
@@ -1065,7 +1000,7 @@ lemma MapOK.disj (H : MapOK r i d f) {a : Edge} (ha : a ∈ circuit (names r)) :
 lemma MapOK.uniq (H : MapOK r i d f) {a : Edge} (h : a ∈ d)
     (hb : a.1 ∈ names r) {w : Edge} (k : w ∈ d) (e : a.1 = w.1) : a = w := by
   have no := sep H.vertices hb
-  have eq := counts H.valence a.1
+  have eq := List.Perm.count_eq H.valence a.1
   have le := List.nodup_iff_count.mp (ports_nd H.base) a.1
   simp only [count_append,count_eq_zero_of_not_mem no] at eq
   have one : (d.map Prod.fst).count a.1 ≤ 1 := by omega
@@ -1090,11 +1025,6 @@ lemma MapOK.port (H : MapOK r i d f) {x : ℕ} (b : x ∈ names r) :
     have hz : x ∈ ports r ++ i ++ i ++ i := H.valence.mem_iff.mp
       (mem_map.mpr ⟨(x,y),h,rfl⟩)
     simpa [sep H.vertices b] using hz
-
-lemma Sheet.sidesND (H : Sheet C p i d f) : (sides f).Nodup := by
-  apply H.incidence.symm.nodup
-  exact ndJoin (ndL (ndL H.simple)) (ndR H.simple)
-    (fun _ he => sep H.simple (mem_append.mpr (.inl he)))
 
 lemma uniqueTile (n : (sides f).Nodup) {a : Edge} (hl : l ∈ f) (hm : m ∈ f)
     (ea : a ∈ circuit l) (eb : a ∈ circuit m) : l=m := by
@@ -1137,96 +1067,61 @@ lemma MapOK.turn (H : MapOK r i d f) (hl : l ∈ f) (b : x ∈ ports r)
     exact H.disj v ht
   · exact H.noTwo hm hx hs hmt h' ht
 
-set_option maxHeartbeats 1000000 in
 lemma MapOK.noSingle (H : MapOK r i d f) : (ports r).length ≠ 1 := by
   intro h
-  obtain ⟨x,t,e⟩ := exists_of_length_succ (n := 0) (ports r) h
-  have ht : t = [] := by rw [e,length_cons] at h; exact length_eq_zero_iff.mp (by omega)
-  subst t
-  have p : x ∈ ports r := by simp [e]
-  obtain ⟨y,hy⟩ := (H.port (ports_sub _ p)).mp p
-  have hd := H.reverse _ hy
-  -- All internal darts based on boundary vertices start at x.
-  have st : ∀ a ∈ d, a.1 = x ∨ a.1 ∈ i := by
-    intro a ha
-    have k := H.valence.mem_iff.mp (mem_map_of_mem (f := Prod.fst) ha)
-    simp only [e,mem_append,mem_cons,not_mem_nil,or_false] at k
-    tauto
-  obtain ⟨l,hl,he⟩ := inSides.mp (H.incidence.mem_iff.mpr (mem_append.mpr (.inr hy)))
-  obtain ⟨n,sz⟩ := H.polygons l hl
-  obtain ⟨s,hp,hq⟩ := frontEdge n (by omega) he
-  have nr := hp.nodup n
-  have hx := (nodup_cons.mp nr).1
-  have nb : ∀ z ∈ y::s, z ∉ names r := by
-    have hh : ∀ a ∈ along y s x, a ∈ circuit (names r) ∨ a ∈ d :=
-      fun a ha => H.locate hl (hq.mem_iff.mpr (mem_cons_of_mem _ ha))
-    have ny : y ∈ i := (st _ hd).resolve_left
-      (fun e' => H.loopless _ hy (Eq.symm e'))
-    have aux : ∀ (t : List ℕ) (w : ℕ), w ∈ i → x ∉ w::t →
-        (∀ a ∈ along w t x, a ∈ circuit (names r) ∨ a ∈ d) → ∀ z ∈ w::t, z ∉ names r := by
-      intro t
-      induction t with
-      | nil =>
-        intro w hw _ _ z hz
-        have hz' : z=w := by simpa using hz
-        subst z
-        exact fun e' => sep H.vertices e' hw
-      | cons v t ih =>
-        intro w hw hn hh' z hz
-        have nn : w ∉ names r := fun e' => sep H.vertices e' hw
-        have ad : (w,v) ∈ d :=
-          (hh' _ (by simp [along])).resolve_left (fun e' => nn (ends e').1)
-        have vi : v ∈ i := (st _ (H.reverse _ ad)).resolve_left
-          (fun eq => hn (by simp [← eq]))
-        rcases mem_cons.mp hz with rfl|hz
-        · exact nn
-        · exact ih v vi (fun t => hn (mem_cons_of_mem _ t))
-            (fun a ha => hh' a (mem_cons_of_mem _ ha)) z hz
-    exact aux s y ny hx hh
-  obtain ⟨z,hz⟩ := inAt (x := x) (l := x::y::s) (by simp)
-  have nz : z ≠ x := circuit_ne nr (by have := hp.length_eq; omega) hz
-  have nh := nb z ((mem_cons.mp (ends hz).1).resolve_left nz)
-  rcases H.locate hl (hq.mem_iff.mpr hz) with h'|h'
-  · exact nh (ends h').1
-  · exact H.noTwo hl (ports_sub _ p) (hq.mem_iff.mpr hz) he h' hy
+  obtain ⟨x,hx⟩ := List.length_eq_one_iff.mp h
+  have p : x ∈ ports r := by simp [hx]
+  have q := ports_sub _ p
+  obtain ⟨y,hy⟩ := (H.port q).mp p
+  obtain ⟨z,hz⟩ := outAt q
+  have nz := (circuit_ne H.base (by rw [names_len]; have := H.size; omega) hz).symm
+  -- Removing the sole port would separate the interior from every other rim vertex.
+  have miss (e : Edge) (he : e ∈ d) (ne : e.1 ≠ x) : e.1 ∉ names r := by
+    intro t
+    have := (H.port t).mpr ⟨e.2,he⟩
+    simp [hx,ne] at this
+  have pass : passes (circuit (names r) ++ d) x (· ∈ names r) := by
+    intro e he l m
+    rcases mem_append.mp he with a|a
+    · exact iff_of_true (ends a).1 (ends a).2
+    exact iff_of_false (miss _ a l) (miss _ (H.reverse _ a) m)
+  have ny := (H.loopless _ hy).symm
+  exact miss _ (H.reverse _ hy) ny (H.connectedOff pass
+    (mem_append_left _ (ends hz).2) (H.start (H.reverse _ hy)) nz ny (ends hz).2)
+
+lemma alongEnds {a : Edge} (h : a ∈ along x l y) :
+    a.1 ∈ x::l ∧ a.2 ∈ l++[y] := by
+  have u := mem_map_of_mem (f := Prod.fst) h
+  have v := mem_map_of_mem (f := Prod.snd) h
+  rw [along_out] at u
+  rw [along_in] at v
+  exact ⟨u,v⟩
 
 lemma follow {k : List ℕ} (n : (x::k).Nodup) (a0 : (x::l).Nodup) (hz : z ∉ l)
     (s : along x l y ⊆ along x k z) :
     (∃ t, k = l ++ y::t) ∨ (y=z ∧ k=l) := by
   induction l generalizing x k with
   | nil =>
-    have a := s (show (x,y) ∈ along x [] y by simp [along])
+    have h := s (show (x,y) ∈ along x [] y by simp [along])
     cases k with
-    | nil =>
-      have eq : y=z := by simpa [along] using a
-      exact .inr ⟨eq,rfl⟩
+    | nil => right; simpa [along] using h
     | cons v k =>
       have t : ((along x (v::k) z).map Prod.fst).Nodup := by rwa [along_out]
-      have eq : (x,y) = (x,v) := onlyImage t a (by simp [along]) rfl
-      have e : y=v := congrArg Prod.snd eq
+      have e : y=v := congrArg Prod.snd (onlyImage (b:=(x,v)) t h (by simp [along]) rfl)
       exact .inl ⟨k,by simp [e]⟩
   | cons u l ih =>
-    have a := s (show (x,u) ∈ along x (u::l) y by simp [along])
+    have h := s (show (x,u) ∈ along x (u::l) y by simp [along])
     cases k with
-    | nil =>
-      have eq : u=z := by simpa [along] using a
-      exact (hz (mem_cons.mpr (.inl eq.symm))).elim
+    | nil => simp [along] at h; simp [h] at hz
     | cons v k =>
       have t : ((along x (v::k) z).map Prod.fst).Nodup := by rwa [along_out]
-      have eq : (x,u) = (x,v) := onlyImage t a (by simp [along]) rfl
-      have e : u=v := congrArg Prod.snd eq
-      subst v
-      have nn := nodup_cons.mp n
-      have sub : along u l y ⊆ along u k z := by
-        intro a ha
-        have h := s (mem_cons_of_mem (x,u) ha)
-        rcases mem_cons.mp h with he|he
-        · have hm := mem_map_of_mem (f := Prod.fst) ha
-          rw [along_out,he] at hm
-          exact ((nodup_cons.mp a0).1 hm).elim
-        · exact he
-      rcases ih nn.2 (nodup_cons.mp a0).2 (fun e => hz (mem_cons_of_mem _ e)) sub with ⟨t',rfl⟩|⟨e,rfl⟩
-      · exact .inl ⟨t',rfl⟩
+      obtain rfl : u=v := congrArg Prod.snd (onlyImage (b:=(x,v)) t h (by simp [along]) rfl)
+      have sub : along u l y ⊆ along u k z := fun a ha =>
+        (mem_cons.mp (s (mem_cons_of_mem _ ha))).resolve_left fun e =>
+          (nodup_cons.mp a0).1 (by simpa [e] using (alongEnds ha).1)
+      rcases ih (nodup_cons.mp n).2 (nodup_cons.mp a0).2
+        (fun e => hz (mem_cons_of_mem _ e)) sub with ⟨tail,rfl⟩|⟨e,rfl⟩
+      · exact .inl ⟨tail,rfl⟩
       · exact .inr ⟨e,rfl⟩
 
 lemma MapOK.trace (H : MapOK r i d f) {l : List ℕ}
@@ -1337,14 +1232,6 @@ lemma MapOK.contact (H : MapOK (oldArc x l y r) i d f) : ∃ m g, Contact x l y 
     · exact (pf.flatMap_right circuit).trans (pk.append_right _)
   · exact ((nodup_cons.mp hn).1 (by simp [e])).elim
 
-lemma alongEnds {a : Edge} (h : a ∈ along x l y) :
-    a.1 ∈ x::l ∧ a.2 ∈ l++[y] := by
-  have u := mem_map_of_mem (f := Prod.fst) h
-  have v := mem_map_of_mem (f := Prod.snd) h
-  rw [along_out] at u
-  rw [along_in] at v
-  exact ⟨u,v⟩
-
 lemma alongStart (x l y) : ∃ b, (x,b) ∈ along x l y := by
   cases l with
   | nil => exact ⟨y,by simp [along]⟩
@@ -1398,18 +1285,9 @@ lemma Contact.inside (Z : Contact x l y m f g) (H : MapOK (oldArc x l y r) i d f
 
 lemma peelList {u v : List α} (n : u.Nodup) (s : u ⊆ v) :
     ∃ w, v.Perm (u++w) := by
-  classical
-  induction u generalizing v with
-  | nil => exact ⟨v,.refl _⟩
-  | cons a u ih =>
-    obtain ⟨no,nu⟩ := nodup_cons.mp n
-    have p := List.perm_cons_erase (s (mem_cons_self (a := a) (l := u)))
-    have h : u ⊆ v.erase a := by
-      intro x hx
-      have ne : x ≠ a := fun e => no (e ▸ hx)
-      exact (mem_erase_of_ne ne).mpr (s (mem_cons_of_mem _ hx))
-    obtain ⟨w,hw⟩ := ih nu h
-    exact ⟨w,p.trans (hw.cons _)⟩
+  obtain ⟨t,hp,hs⟩ := List.subperm_iff.mp (n.subperm s)
+  obtain ⟨w,h⟩ := hs.exists_perm_append
+  exact ⟨w,hp.symm.trans h⟩
 
 lemma pairedTile (h : (tile x l y m).Nodup) (sz : 3 ≤ (tile x l y m).length) :
     (paired (along x m y)).Nodup := by
@@ -1477,7 +1355,6 @@ lemma pieceMin {w : ℕ} (h : (paired (circuit (names (piece x r w)))).Nodup) :
   | nil => simp [piece,paired,circuit,along] at h
   | cons => simp <;> omega
 
-set_option maxHeartbeats 1500000 in
 lemma doubleCut {w : ℕ} (H : MapOK (joinRim x l y r z m w t) i d f)
     (hn : (twoTile x l y z m w).Nodup)
     (sz : (twoTile x l y z m w).length = 5 ∨ (twoTile x l y z m w).length = 6)
@@ -1518,35 +1395,32 @@ lemma doubleCut {w : ℕ} (H : MapOK (joinRim x l y r z m w t) i d f)
 
 def apart (s : Word) := ∀ a b : Word, s ≠ a ++ true :: true :: b
 
+lemma nextIn {a b : ℕ} {s t : Rim} {i : Bool}
+    (nd : (y::names (s++(a,i)::t)).Nodup)
+    (h : (a,b) ∈ along y (names (s++(a,i)::t)) x) (hx : b ≠ x) :
+    ∃ j u, t = (b,j)::u := by
+  have n : ((along y (names (s++(a,i)::t)) x).map Prod.fst).Nodup := by rwa [along_out]
+  cases t with
+  | nil =>
+    have e : (a,x) ∈ along y (names (s++[(a,i)])) x := by
+      rw [names_cat,names_cons,along_cat]; simp [along]
+    exact (hx (congrArg Prod.snd (onlyImage n h e rfl))).elim
+  | cons z t =>
+    obtain ⟨w,j⟩ := z
+    have e : (a,w) ∈ along y (names (s++(a,i)::(w,j)::t)) x := by
+      rw [names_cat,names_cons,names_cons,along_cat]; simp [along]
+    obtain rfl : b=w := congrArg Prod.snd (onlyImage n h e rfl)
+    exact ⟨j,t,rfl⟩
+
 lemma findConsecutive {a b : ℕ} (nd : (y::names r).Nodup) (h : (a,b) ∈ along y (names r) x)
     (hy : a ≠ y) (hx : b ≠ x) :
     ∃ s t : Rim, ∃ i j, r = s ++ (a,i) :: (b,j) :: t := by
-  induction r generalizing y with
-  | nil =>
-    have eq : (a,b) = (y,x) := by simpa only [names_nil,along,mem_singleton] using h
-    exact (hy (congrArg Prod.fst eq)).elim
-  | cons z r ih =>
-    rcases z with ⟨z,u⟩
-    rw [names_cons,along] at h
-    rcases mem_cons.mp h with e|e
-    · exact (hy (congrArg Prod.fst e)).elim
-    by_cases ha : a=z
-    · subst z
-      cases r with
-      | nil =>
-        have eq : (a,b) = (a,x) := by simpa only [names_nil,along,mem_singleton] using e
-        exact (hx (congrArg Prod.snd eq)).elim
-      | cons v r =>
-        obtain ⟨w,j⟩ := v
-        rw [names_cons,along] at e
-        rcases mem_cons.mp e with e|e
-        · have eq : b=w := congrArg Prod.snd e
-          subst w
-          exact ⟨[],r,u,j,rfl⟩
-        · have hm := (alongEnds e).1
-          exact ((nodup_cons.mp (nodup_cons.mp nd).2).1 hm).elim
-    · obtain ⟨s,t,i,j,h⟩ := ih (nodup_cons.mp nd).2 e ha
-      exact ⟨(z,u)::s,t,i,j,congrArg (List.cons _) h⟩
+  obtain ⟨⟨z,i⟩,hm,e⟩ := mem_map.mp ((mem_cons.mp (alongEnds h).1).resolve_left hy)
+  change z=a at e
+  subst z
+  obtain ⟨s,t,rfl⟩ := mem_iff_append.mp hm
+  obtain ⟨j,t,rfl⟩ := nextIn nd h hx
+  exact ⟨s,t,i,j,rfl⟩
 
 lemma findTriple {a b c : ℕ} (nd : (y::names r).Nodup)
     (h : (a,b) ∈ along y (names r) x) (h' : (b,c) ∈ along y (names r) x)
@@ -1554,23 +1428,9 @@ lemma findTriple {a b c : ℕ} (nd : (y::names r).Nodup)
     ∃ s t : Rim, ∃ i j k, r = s ++ (a,i) :: (b,j) :: (c,k) :: t := by
   obtain ⟨s,t,i,j,hr⟩ := findConsecutive nd h hy hx
   subst r
-  have hu : ((along y (names (s ++ (a,i) :: (b,j) :: t)) x).map Prod.fst).Nodup :=
-    by rwa [along_out]
-  cases t with
-  | nil =>
-    have e : (b,x) ∈ along y (names (s ++ [(a,i),(b,j)])) x := by
-      rw [names_cat,names_cons,names_cons,names_nil,along_cat]
-      simp [along]
-    exact (hx' (congrArg Prod.snd (onlyImage hu h' e rfl))).elim
-  | cons z t =>
-    rcases z with ⟨w,k⟩
-    have e : (b,w) ∈ along y (names (s ++ (a,i) :: (b,j) :: (w,k) :: t)) x := by
-      rw [names_cat,names_cons,names_cons,names_cons,along_cat]
-      simp [along]
-    have eq : c=w := congrArg Prod.snd (onlyImage hu h' e rfl)
-    subst w
-    exact ⟨s,t,i,j,k,rfl⟩
-
+  rw [show s ++ (a,i) :: (b,j) :: t = (s ++ [(a,i)]) ++ (b,j) :: t by simp] at nd h'
+  obtain ⟨k,t,rfl⟩ := nextIn nd h' hx'
+  exact ⟨s,t,i,j,k,rfl⟩
 lemma portLabel {a : ℕ} {b : Bool} (nd : (names r).Nodup) (ha : (a,b) ∈ r) :
     a ∈ ports r ↔ b = true := by
   have pp : a ∈ ports r ↔ (a,true) ∈ r := by
@@ -1625,7 +1485,6 @@ def OtherArc (r : Rim) (x y : ℕ) (m : List ℕ) (d : List Edge) (n : ℕ) : Pr
   ∃ s t : Rim, ∃ z w k, r = s ++ oldArc z k w t ∧ m.reverse = z::(k++[w]) ∧
     (y,z) ∈ d ∧ (w,x) ∈ d ∧ n+k.length = 2
 
-set_option maxHeartbeats 2200000 in
 lemma Contact.analyze (Z : Contact x l y m f g) (H : MapOK (oldArc x l y r) i d f)
     (hl : 2 ≤ l.length ∨ l.length = 1 ∧ apart (code r)) :
     along y m.reverse x ⊆ d ∨ OtherArc r x y m d l.length := by
@@ -1642,6 +1501,9 @@ lemma Contact.analyze (Z : Contact x l y m f g) (H : MapOK (oldArc x l y r) i d 
   have nx : x ∉ m.reverse := fun hx => n'.1 (mem_append.mpr (.inr (mem_cons_of_mem _ hx)))
   have sub : along y m.reverse x ⊆ circuit F := fun _ hv =>
     pF.mem_iff.mpr (mem_append.mpr (.inr hv))
+  have tag {a z : ℕ} {j : Bool} (hm : (a,j) ∈ r) (t : (a,z) ∈ d) : j=true := by
+    have ha := oldMem hm x l y
+    exact (portLabel H.base ha).mp ((H.port (mem_map.mpr ⟨(a,j),ha,rfl⟩)).mpr ⟨_,t⟩)
   have ne := ny.1
   generalize e : m.reverse = k at first last sub ne nx sz ⊢
   have len : k.length = m.length := by rw [← e,length_reverse]
@@ -1679,12 +1541,8 @@ lemma Contact.analyze (Z : Contact x l y m f g) (H : MapOK (oldArc x l y r) i d 
           · exact (forbidHH H h'.2 h na nb ⟨y,H.reverse _ fy⟩ ⟨x,bx⟩).elim
         obtain ⟨u,v,i',j',hr⟩ := findConsecutive (oldTailND H) h na nb
         subst r
-        have ha := oldMem (show (a,i') ∈ u ++ (a,i')::(b,j')::v by simp) x l y
-        have hb := oldMem (show (b,j') ∈ u ++ (a,i')::(b,j')::v by simp) x l y
-        have ia := (portLabel H.base ha).mp
-          ((H.port (mem_map.mpr ⟨_,ha,rfl⟩)).mpr ⟨y,H.reverse _ fy⟩)
-        have jb := (portLabel H.base hb).mp
-          ((H.port (mem_map.mpr ⟨_,hb,rfl⟩)).mpr ⟨x,bx⟩)
+        have ia : i'=true := tag (a:=a) (z:=y) (by simp) (H.reverse _ fy)
+        have jb : j'=true := tag (by simp) bx
         subst i' j'
         exact ⟨u,v,a,b,[],rfl,e,fy,bx,by simp [l2]⟩
       | cons c k =>
@@ -1712,16 +1570,10 @@ lemma Contact.analyze (Z : Contact x l y m f g) (H : MapOK (oldArc x l y r) i d 
           rw [oldNames,circuit_cut]
           exact (sublist_append_right _ _).subset
         subst r
-        have ha := oldMem
-          (show (a,i') ∈ u ++ (a,i')::(b,j')::(c,k')::v by simp) x l y
+        have ia : i'=true := tag (a:=a) (z:=y) (by simp) (H.reverse _ fy)
+        have kc : k'=true := tag (by simp) cx
         have hb := oldMem
           (show (b,j') ∈ u ++ (a,i')::(b,j')::(c,k')::v by simp) x l y
-        have hc := oldMem
-          (show (c,k') ∈ u ++ (a,i')::(b,j')::(c,k')::v by simp) x l y
-        have ia := (portLabel H.base ha).mp
-          ((H.port (mem_map.mpr ⟨_,ha,rfl⟩)).mpr ⟨y,H.reverse _ fy⟩)
-        have kc := (portLabel H.base hc).mp
-          ((H.port (mem_map.mpr ⟨_,hc,rfl⟩)).mpr ⟨x,cx⟩)
         have jb : j'=false := by
           cases j'
           · rfl
@@ -1883,7 +1735,7 @@ lemma tileND (n : (names (oldArc x l y r) ++ (m++i)).Nodup) :
   have p : (names (oldArc x l y r) ++ (m++i)).Perm (tile x l y m ++ (names r ++ i)) := by
     rw [List.perm_iff_count]
     intro a
-    have z := counts (reverse_perm m) a
+    have z := List.Perm.count_eq (reverse_perm m) a
     simp only [oldNames,tile,count_cons,count_append]
     omega
   exact ndL (p.nodup n)
@@ -1996,7 +1848,6 @@ lemma MapOK.joinSheet (H : MapOK r i d f) (J : MapOK t j D g)
     exact sep n (H.edge (H.incidence.mem_iff.mp he)).1
       (J.edge (J.incidence.mem_iff.mp he')).2.1
 
-set_option maxHeartbeats 1500000 in
 lemma MapOK.restoreTwo {w : ℕ} (H : MapOK (piece y r z) i d f)
     (J : MapOK (piece w t x) j D g)
     (n : (names (joinRim x l y r z m w t) ++ (i++j)).Nodup)
@@ -2145,22 +1996,16 @@ lemma Small.rot (H : Small (a++b) k) : Small (b++a) k := by
   rw [thCat,replicate_add] at g ⊢
   exact g.rotate length_replicate length_replicate
 
+lemma entryLe (h : x∈l) : x≤l.sum := by
+  obtain ⟨a,b,rfl⟩ := mem_iff_append.mp h
+  rw [sum_append,sum_cons]
+  omega
+
 lemma fresh (avoid : List ℕ) (n : ℕ) :
     ∃ u : List ℕ, u.length = n ∧ u.Nodup ∧ Away u avoid := by
   refine ⟨List.range' (avoid.sum+1) n,length_range',List.nodup_range' 1,?_⟩
   intro x hx hm
-  have le : ∀ l : List ℕ, x ∈ l → x ≤ l.sum := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons z l ih =>
-      intro he
-      rw [sum_cons]
-      rcases mem_cons.mp he with rfl|he
-      · omega
-      · have := ih he
-        omega
-  have h := le avoid hm
+  have h := entryLe hm
   have h' := (List.mem_range'_1.mp hx).1
   omega
 
@@ -2179,10 +2024,41 @@ lemma Build.base (e : th s = 0) (sz : s.length=5 ∨ s.length=6) : Build s [] k 
     have u : Exposed [] := fun l hl ne => (ne (List.subset_nil.mp hl)).elim
     exact u.add hy (by simpa using noBack n (by omega) hy)
 
-def Span (x y : ℕ) (w : List ℕ) (k : ℕ) : Prop :=
-  ∀ (a b : ℕ) (m : List ℕ), m.length=w.length →
-    ∀ c : ℕ → ℕ, Lip (paired (along a m b)) c → c a ≤ x → c b ≤ y →
-      Under c m w ∧ ∀ z ∈ m, c z ≤ k
+-- One induction handles a run between two bounded endpoints, in
+-- both directions. The nearer endpoint supplies the smaller bound.
+def Span : ℕ → ℕ → List ℕ → ℕ → Prop
+  | _, _, [], _ => True
+  | x, y, u::w, k => min (x+1) (y+w.length+1) ≤ u ∧ u ≤ k ∧ Span (x+1) y w k
+
+lemma Span.control {a b : ℕ} {w m : List ℕ} (S : Span x y w k)
+    (h : m.length=w.length) (c : ℕ → ℕ) (lip : Lip (paired (along a m b)) c)
+    (ha : c a ≤ x) (hb : c b ≤ y) :
+    c a ≤ y+w.length+1 ∧ Under c m w ∧ ∀ z ∈ m, c z ≤ k := by
+  induction w generalizing a x m with
+  | nil =>
+    simp only [length_nil,length_eq_zero_iff] at h
+    subst m
+    exact ⟨(lip (b,a) (by simp [paired,along])).trans (Nat.add_le_add_right hb _),
+      trivial,by simp⟩
+  | cons u w ih =>
+    cases m with
+    | nil => simp at h
+    | cons z m =>
+      rw [Span] at S
+      have hz := lip (a,z) (by simp [paired,along])
+      have ht := lip (z,a) (by simp [paired,along])
+      change c z ≤ c a+1 at hz
+      change c a ≤ c z+1 at ht
+      have t : Lip (paired (along z m b)) c := by
+        intro e he
+        apply lip
+        simp [paired,along] at he ⊢
+        tauto
+      obtain ⟨lo,H,K⟩ := ih S.2.2 (by simpa using h) t (by omega)
+      have hu : c z ≤ u := by omega
+      rw [length_cons]
+      refine ⟨by omega,⟨hu,H⟩,?_⟩
+      simpa using And.intro (hu.trans S.2.1) K
 
 lemma Build.ear {w : List ℕ} {h : ℕ} (S : Span x y w k)
     (sz : h+w.length=3 ∨ h+w.length=4) (outer : 3 ≤ (gap h s).length)
@@ -2217,7 +2093,7 @@ lemma Build.ear {w : List ℕ} {h : ℕ} (S : Span x y w k)
   · intro c lip cap z hz
     rw [oldPorts] at cap
     change c a ≤ x ∧ c b ≤ y ∧ Under c (ports t) l at cap
-    obtain ⟨um,bd⟩ := S a b m hm c
+    obtain ⟨_,um,bd⟩ := S.control (a:=a) (b:=b) hm c
       (fun e he => lip e (mem_append.mpr (.inl he))) cap.1 cap.2.1
     rcases mem_append.mp hz with hz|hz
     · exact bd z hz
@@ -2225,98 +2101,6 @@ lemma Build.ear {w : List ℕ} {h : ℕ} (S : Span x y w k)
       rw [newPorts,underCat hm]
       exact ⟨um,cap.2.2⟩
 
-lemma span0 (x y k : ℕ) : Span x y [] k := by
-  intro a b m h c _ _ _
-  have hm : m=[] := length_eq_zero_iff.mp h
-  subst m
-  simp [Under]
-
-lemma span1 {u : ℕ}
-    (h : (x+1 ≤ u ∨ y+1 ≤ u))
-    (hk : u ≤ k) : Span x y [u] k := by
-  intro a b m eq c lip ha hb
-  simp only [length_cons,length_nil] at eq
-  obtain ⟨p,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  have hm : m=[] := by simp only [length_cons] at eq; exact length_eq_zero_iff.mp (by omega)
-  subst m
-  have e0 : c p ≤ c a+1 := lip (a,p) (by simp [paired,along])
-  have f0 : c p ≤ c b+1 := lip (b,p) (by simp [paired,along])
-  simp only [Under,mem_cons,not_mem_nil,or_false]
-  constructor
-  · exact ⟨by omega,trivial⟩
-  · intro t ht
-    rcases ht with rfl <;> omega
-
-lemma span2 {u v : ℕ}
-    (h : x+1 ≤ u ∧ y+1 ≤ v)
-    (hk : u ≤ k ∧ v ≤ k) : Span x y [u,v] k := by
-  intro a b m eq c lip ha hb
-  simp only [length_cons,length_nil] at eq
-  obtain ⟨p,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  obtain ⟨q,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  have hm : m=[] := by simp only [length_cons] at eq; exact length_eq_zero_iff.mp (by omega)
-  subst m
-  have e0 : c p ≤ c a+1 := lip (a,p) (by simp [paired,along])
-  have f0 : c p ≤ c q+1 := lip (q,p) (by simp [paired,along])
-  have e1 : c q ≤ c p+1 := lip (p,q) (by simp [paired,along])
-  have f1 : c q ≤ c b+1 := lip (b,q) (by simp [paired,along])
-  simp only [Under,mem_cons,not_mem_nil,or_false]
-  constructor
-  · simp only [and_true]
-    omega
-  · intro t ht
-    rcases ht with rfl|rfl <;> omega
-
-lemma span3 {u v w : ℕ}
-    (h : x+1 ≤ u ∧ (x+2 ≤ v ∨ y+2 ≤ v) ∧ y+1 ≤ w)
-    (hk : u ≤ k ∧ v ≤ k ∧ w ≤ k) : Span x y [u,v,w] k := by
-  intro a b m eq c lip ha hb
-  simp only [length_cons,length_nil] at eq
-  obtain ⟨p,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  obtain ⟨q,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  obtain ⟨r,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  have hm : m=[] := by simp only [length_cons] at eq; exact length_eq_zero_iff.mp (by omega)
-  subst m
-  have e0 : c p ≤ c a+1 := lip (a,p) (by simp [paired,along])
-  have f0 : c p ≤ c q+1 := lip (q,p) (by simp [paired,along])
-  have e1 : c q ≤ c p+1 := lip (p,q) (by simp [paired,along])
-  have f1 : c q ≤ c r+1 := lip (r,q) (by simp [paired,along])
-  have e2 : c r ≤ c q+1 := lip (q,r) (by simp [paired,along])
-  have f2 : c r ≤ c b+1 := lip (b,r) (by simp [paired,along])
-  simp only [Under,mem_cons,not_mem_nil,or_false]
-  constructor
-  · simp only [and_true]
-    omega
-  · intro t ht
-    rcases ht with rfl|rfl|rfl <;> omega
-
-lemma span4 {u v w z : ℕ}
-    (h : x+1 ≤ u ∧ x+2 ≤ v ∧ y+2 ≤ w ∧ y+1 ≤ z)
-    (hk : u ≤ k ∧ v ≤ k ∧ w ≤ k ∧ z ≤ k) : Span x y [u,v,w,z] k := by
-  intro a b m eq c lip ha hb
-  simp only [length_cons,length_nil] at eq
-  obtain ⟨p,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  obtain ⟨q,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  obtain ⟨r,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  obtain ⟨s,m,rfl⟩ := exists_cons_of_ne_nil (l := m) (by intro e; simp [e] at eq)
-  have hm : m=[] := by simp only [length_cons] at eq; exact length_eq_zero_iff.mp (by omega)
-  subst m
-  have e0 : c p ≤ c a+1 := lip (a,p) (by simp [paired,along])
-  have f0 : c p ≤ c q+1 := lip (q,p) (by simp [paired,along])
-  have e1 : c q ≤ c p+1 := lip (p,q) (by simp [paired,along])
-  have f1 : c q ≤ c r+1 := lip (r,q) (by simp [paired,along])
-  have e2 : c r ≤ c q+1 := lip (q,r) (by simp [paired,along])
-  have f2 : c r ≤ c s+1 := lip (s,r) (by simp [paired,along])
-  have e3 : c s ≤ c r+1 := lip (r,s) (by simp [paired,along])
-  have f3 : c s ≤ c b+1 := lip (b,s) (by simp [paired,along])
-  simp only [Under,mem_cons,not_mem_nil,or_false]
-  constructor
-  · simp only [and_true]
-    omega
-  · intro t ht
-    rcases ht with rfl|rfl|rfl|rfl <;> omega
-
-set_option maxHeartbeats 1200000 in
 lemma Build.bridge {u v w z : ℕ} (A : Build (closeWord a) l k)
     (B : Build (closeWord b) m k) (hl : l.length = th a) :
     Build (gap 2 (a ++ gap 0 b)) (u::v::(l ++ w::z::m)) k := by
@@ -2455,30 +2239,20 @@ lemma ringFirst {base b cost : ℕ}
     (hb : b ≤ 2) (hc : 1 ≤ cost) (p : b=0 ∨ 2≤cost)
     (e : base+cost ≤ k) :
     Span base base ((base+1) :: (replicate b (base+cost) ++ [base+1])) k := by
-  interval_cases b
-  · exact span2 (by omega) (by omega)
-  · exact span3 (by omega) (by omega)
-  · exact span4 (by omega) (by omega)
+  interval_cases b <;> simp [Span,replicate_succ] <;> omega
 
 lemma ringMiddle {base b cost : ℕ}
     (hb : b ≤ 2) (hc : 1 ≤ cost) (p : b=0 ∨ 2≤cost)
     (e : base+cost ≤ k) :
     Span (base+1) base (replicate b (base+cost) ++ [base+1]) k := by
-  interval_cases b
-  · exact span1 (by omega) (by omega)
-  · exact span2 (by omega) (by omega)
-  · exact span3 (by omega) (by omega)
+  interval_cases b <;> simp [Span,replicate_succ] <;> omega
 
 lemma ringLast {base b cost : ℕ}
     (hb : b ≤ 2) (hc : 1 ≤ cost) (p : b=0 ∨ 2≤cost)
     (e : base+cost ≤ k) :
     Span (base+1) (base+1) (replicate b (base+cost)) k := by
-  interval_cases b
-  · exact span0 _ _ _
-  · exact span1 (by omega) (by omega)
-  · exact span2 (by omega) (by omega)
+  interval_cases b <;> simp [Span,replicate_succ] <;> omega
 
-set_option maxHeartbeats 1400000 in
 lemma finishRing {cost h base : ℕ} (hc : 1 ≤ cost) (R : Word) (T : Fits (x::l) (y::m))
     (pr : ∀ b ∈ y::m, b=0 ∨ 2≤cost) (cap : Small (false :: (R ++ inner (y::m))) h) :
     Build (true :: false :: (replicate x false ++ outer l ++ [false,true] ++ R))
@@ -2534,7 +2308,6 @@ lemma finishRing {cost h base : ℕ} (hc : 1 ≤ cost) (R : Word) (T : Fits (x::
         exact build)
     simpa [gap,outer,replicate_succ,S,W] using out
 
-set_option maxHeartbeats 1200000 in
 lemma Small.ring {cost h : ℕ} (T : Fits l m) (cnt : 2 ≤ l.length)
     (sz : 3 ≤ (outer l).length) (hc : 1 ≤ cost) (pr : ∀ b ∈ m, b=0 ∨ 2≤cost)
     (cap : Small (inner m) h) : Small (outer l) (cost+h) := by
@@ -2637,7 +2410,7 @@ lemma Small.edge {h : ℕ} (e : h=3 ∨ h=4) (H : Small (false::false::s) k) :
   have q := H w
   simp only [th2] at q
   have a := Build.ear (h := h) (s := s) (l := replicate (th s) w)
-    (span0 w w (w+k)) (by simp only [length_nil,add_zero]; exact e)
+    (show Span w w [] (w+k) from trivial) (by simp only [length_nil,add_zero]; exact e)
     (by simp [gap] <;> omega) q
   simpa only [gap,th3,thCat,thLo,zero_add,replicate_succ] using a
 
@@ -2750,7 +2523,7 @@ lemma smallPent {h : ℕ} (H : Small (hollow 1 s) h) :
     (by simp [hollow] <;> omega)
     (by intro z hz; simp at hz; rcases hz with rfl|⟨_,rfl⟩ <;> omega) (by omega)
   have t := Build.ear (h := 2) (s := s) (l := replicate (th s) w)
-    (span1 (x := w) (y := w) (u := w+1) (k := w+(1+h)) (by omega) (by omega))
+    (show Span w w [w+1] (w+(1+h)) by simp [Span] <;> omega)
     (by simp) (by simp [gap] <;> omega) A
   simpa only [gap,th2,th3,thCat,thLo,zero_add,replicate_succ] using t
 
@@ -2833,70 +2606,32 @@ lemma markStrip {a b n : ℕ} (u v : List ℕ) (len : u.length + n + v.length = 
   · rw [eq,replicate_add,replicate_succ] at H
     simpa only [append_assoc,cons_append] using H
 
-set_option maxHeartbeats 2000000 in
 lemma staggered {a b t e : ℕ} (he : e=2 ∨ e=3) (ht : 1≤t) (sz : a+b=2*t+e) :
     Small (critical a b) 3 := by
-  let I := replicate t 1
-  let Z := replicate e 0
-  have hi : I.length = t := length_replicate
-  have hz : Z.length = e := length_replicate
-  have si : ∀ x ∈ I, x≤1 := fun _ hx => le_of_eq (mem_replicate.mp hx).2
-  have szero : ∀ x ∈ Z, x≤1 := by
-    intro x h
-    have := (mem_replicate.mp h).2
-    omega
-  have h : Small (inner (0::0::(I++Z++I))) 0 := by
-    simpa only [I,Z,show replicate 2 (0:ℕ) = [0,0] from rfl,cons_append,nil_append] using straight he ht
-  have shifted : Small (inner (0::(I++Z++I++[0]))) 0 := by
-    exact innerRot (l := [0]) (m := 0::(I++Z++I)) h
-  by_cases p0 : a=0
-  · refine markStrip (n := t) [] (Z++I++[0]) (by simp <;> omega)
-      (by simp <;> omega) (by simp) ?_ ?_
-    · intro x hx
-      simp [Z,I] at hx
-      omega
-    · simpa only [I,nil_append,append_assoc] using shifted
-  by_cases p1 : a≤t
-  · refine markStrip (n := t) [0] (Z++I) (by simp <;> omega)
-      (by simp <;> omega) (by simp) ?_ ?_
-    · intro x hx
-      exact (mem_append.mp hx).elim (szero x) (si x)
-    · simpa only [I,cons_append,nil_append,append_assoc] using h
-  by_cases p2 : t+e<a
-  · refine markStrip (n := t) (0::(I++Z)) [] (by simp <;> omega)
-      (by simp <;> omega) ?_ (by simp) ?_
-    · intro x hx
-      simp [Z,I] at hx
-      omega
-    · simpa only [I,cons_append,append_nil] using h
-  by_cases p3 : t+e=a
-  · refine markStrip (n := t) (I++Z) [0] (by simp <;> omega)
-      (by simp <;> omega) ?_ (by simp) shifted
-    intro x hx
-    exact (mem_append.mp hx).elim (si x) (szero x)
-  rcases he with e2|e3
-  · have u : b=a := by omega
-    subst b
+  by_cases eq : a=b
+  · subst b
     exact opposite (by omega)
-  have vz : Z = [0,0,0] := by unfold Z; rw [e3] <;> rfl
-  rw [vz] at h
-  by_cases p : a=t+1
-  · have u : Small (inner (([0,0]++I) ++ ([0,0,0]++I))) 0 := by
-      simpa only [cons_append,nil_append,append_assoc] using h
-    refine markStrip (n := t) [0,0] ([0,0]++I) (by simp <;> omega)
-      (by simp <;> omega) (by simp) ?_ ?_
-    · intro x hx
-      simp [I] at hx
-      omega
-    · simpa only [cons_append,nil_append,append_assoc,I] using innerRot u
-  · have u : Small (inner (([0,0]++I++[0,0]) ++ (0::I))) 0 := by
-      simpa only [cons_append,nil_append,append_assoc] using h
-    refine markStrip (n := t) (I++[0,0]) [0,0] (by simp <;> omega)
-      (by simp <;> omega) ?_ (by simp) ?_
-    · intro x hx
-      simp [I] at hx
-      omega
-    · simpa only [cons_append,nil_append,append_assoc,I] using innerRot u
+  let I := replicate t 1
+  -- Split the longer of the two runs of zeros at the marked position.
+  have rot (p r : ℕ) (hp : e = p+(r+1)) :
+      Small (inner (0::(replicate r 0 ++ I ++ [0,0] ++ I ++ replicate p 0))) 0 := by
+    have m := straight he ht
+    rw [hp,replicate_add] at m
+    have u := innerRot (l := replicate 2 0 ++ I ++ replicate p 0)
+      (m := replicate (r+1) 0 ++ I) (k:=0) (by simpa only [I,append_assoc] using m)
+    simpa only [replicate_succ,replicate_zero,cons_append,nil_append,append_assoc] using u
+  let j := min (e-1) (min a b)
+  let k := e-1-j
+  have hj : j ≤ min a b ∧ min a b < j+t ∧ e=k+(j+1) := by unfold k j; omega
+  rcases lt_or_gt_of_ne eq with h|h
+  · refine markStrip (replicate j 0) ([0,0]++I++replicate k 0)
+      (n := t) (by simp [I] <;> omega) (by simp <;> omega) ?_ ?_
+      (by simpa [I] using rot k j hj.2.2)
+    all_goals intro x hx; simp [I] at hx; omega
+  · refine markStrip (replicate k 0++I++[0,0]) (replicate j 0)
+      (n := t) (by simp [I] <;> omega) (by simp [I] <;> omega) ?_ ?_
+      (by simpa [I] using rot j k (by omega))
+    all_goals intro x hx; simp [I] at hx; omega
 
 lemma criticalCap {a b : ℕ} (h : 4≤a+b) : Small (critical a b) 3 := by
   by_cases e : (a+b)%2=0
@@ -2982,16 +2717,11 @@ lemma sparseLarge (h : ∀ x ∈ l, x≤1) (le : 5≤l.length) :
   exact ring2 fit (by omega) sz bs
 
 lemma zeroOfSum (h : ∀ x ∈ l, x≤1) (lt : l.sum < l.length) : 0 ∈ l := by
-  induction l with
-  | nil => simp at lt
-  | cons a l ih =>
-    have := h a (by simp)
-    by_cases e : a=0
-    · simp [e]
-    simp only [sum_cons,length_cons] at lt
-    exact mem_cons_of_mem _ (ih (fun _ v => h _ (mem_cons_of_mem _ v)) (by omega))
-
-set_option maxHeartbeats 1200000 in
+  by_contra hn
+  have := List.card_nsmul_le_sum l 1 fun x hx => Nat.one_le_iff_ne_zero.mpr
+    (fun he => hn (he ▸ hx))
+  simp at this
+  omega
 lemma sparseAux (n : ℕ) (h : ∀ x ∈ l, x≤1) (lt : l.sum < l.length)
     (le : 2≤l.length) (sz : 3 ≤ (outer l).length) (bound : 5 ≤ n + l.length) :
     Small (outer l) (collar l.length) := by
@@ -3151,7 +2881,7 @@ lemma cross (h : x+1≤k) : Move k [true,false,false,true] [x,x]
   refine ⟨by simp,by simp,?_⟩
   intro a u _ H
   exact Build.ear (h := 2) (s := a) (l := u)
-    (span2 (x := x) (y := x) (u := x+1) (v := x+1) (by omega) (by omega))
+    (show Span x x [x+1,x+1] k by simp [Span] <;> omega)
     (by simp) (by simp [gap] <;> omega) H
 
 lemma slide (n : ℕ) (h : x+n≤k) :
@@ -3254,7 +2984,6 @@ lemma Move.pass {M : ℕ} (h : Move k a l b (replicate (th b) M))
   rw [replicate_append_replicate,← thCat] at g
   exact (h.front s w len).trans g
 
-set_option maxHeartbeats 1600000 in
 lemma Packed.sort (P : Packed s) {x b M K : ℕ} (hx : x≤M)
     (bd : x+b+tw s ≤ M+1) (mk : M≤K) :
     ∃ t : Word, Ordered t ∧ tw t = b+tw s ∧ th t = b+th s ∧
@@ -3380,7 +3109,7 @@ lemma Small.shift (H : Small a n) (e : a.IsRotated b) : Small b n := by
   exact H.rot
 
 lemma turns (h : a.IsRotated b) : tw a = tw b ∧ th a = th b :=
-  ⟨counts h.perm false,counts h.perm true⟩
+  ⟨List.Perm.count_eq h.perm false,List.Perm.count_eq h.perm true⟩
 
 lemma turnGaps (h : l.IsRotated m) : (outer l).IsRotated (outer m) := by
   obtain ⟨u,v,rfl,rfl⟩ := rotatedParts h
@@ -3433,16 +3162,8 @@ lemma gapAccess (H : Wit s n) (le : 2≤th s) (L : s.IsRotated (outer l)) :
 
 lemma allOne (lo : ∀ x ∈ l, x≤1) (e : l.length≤l.sum) :
     l = replicate l.length 1 := by
-  have le : ∀ v : List ℕ, (∀ x ∈ v, x≤1) → v.sum ≤ v.length := by
-    intro v
-    induction v with
-    | nil => simp
-    | cons a v ih =>
-      intro hv
-      have u := ih (fun x hx => hv _ (mem_cons_of_mem _ hx))
-      have t := hv a (by simp)
-      rw [sum_cons,length_cons]
-      omega
+  have le (v : List ℕ) (h : ∀ x ∈ v, x≤1) : v.sum ≤ v.length := by
+    simpa using List.sum_le_card_nsmul v 1 h
   induction l with
   | nil => rfl
   | cons a l ih =>
@@ -3476,7 +3197,10 @@ lemma pairRun (n : ℕ) : Packed (outer (2::(replicate n 1 ++ [0]))) := by
   rw [outer,outCat,outerOnes,show outer [0]=[true] from rfl,fallRise]
   exact .down (.up (packedRise n))
 
-set_option maxHeartbeats 1000000 in
+lemma packedFall (n : ℕ) : Packed (fall n) := by
+  induction n with
+  | zero => exact .nil
+  | succ n ih => exact .down ih
 lemma zeroEnd (L : List ℕ) (h : ∀ x ∈ L, x≤2) :
     Packed (outer (L++[0])) ∨
     ∃ u n v, L = u ++ 2 :: (replicate n 1 ++ 2::v) := by
@@ -3540,28 +3264,19 @@ lemma Kind.turn {B : ℕ} (h : a.IsRotated b) (m : Kind b B) : Kind a B := by
   | wave u => exact .wave (h.trans u)
   | around u => exact .around (h.trans u)
 
-set_option maxHeartbeats 1300000 in
 lemma gapCases (l : List ℕ) (ll : 2≤l.length)
     (ok : 6≤l.sum ∨ l.sum<l.length) {B : ℕ} (up : ∀ x ∈ l, x≤B) : Kind (outer l) B := by
   by_cases big : ∃ x ∈ l, 3≤x
   · obtain ⟨x,hx,h⟩ := big
     obtain ⟨s,e⟩ := atGap hx ll
     exact .long h (up _ hx) e
-  have ub : ∀ x ∈ l, x≤2 := by
-    intro x hx
-    by_contra h
-    exact big ⟨x,hx,by omega⟩
+  have ub : ∀ x ∈ l, x≤2 := by push Not at big; exact fun x hx => by have := big x hx; omega
   by_cases zero : 0 ∈ l
   · obtain ⟨u,v,rfl⟩ := mem_iff_append.mp zero
     have p : (u ++ 0::v).IsRotated ((v++u)++[0]) := by
-      have h1 : u ++ 0 :: v = (u ++ [0]) ++ v := by simp
-      have h2 : (v ++ u) ++ [0] = v ++ (u ++ [0]) := by simp
-      rw [h1, h2]
-      exact List.isRotated_append
-    have bd : ∀ x ∈ v++u, x≤2 := by
-      intro x hx
-      apply ub
-      rcases mem_append.mp hx with hx|hx <;> simp [hx]
+      exact (List.isRotated_append (l:=u) (l':=0::v)).trans
+        (List.IsRotated.cons_append_singleton (a:=0) (l:=v++u))
+    have bd : ∀ x ∈ v++u, x≤2 := fun x h => ub x (p.mem_iff.mpr (mem_append_left _ h))
     apply Kind.turn (turnGaps p)
     rcases zeroEnd _ bd with H|⟨a,k,b,e⟩
     · exact .paired (.refl _) H
@@ -3575,11 +3290,7 @@ lemma gapCases (l : List ℕ) (ll : 2≤l.length)
     exact .wave (by simpa only [cons_append,append_assoc] using h)
   rcases oneRun l ub with e|⟨a,x,v,e,hx⟩
   · rw [e,outerOnes]
-    have pk (n : ℕ) : Packed (fall n) := by
-      induction n with
-      | zero => exact .nil
-      | succ n ih => exact .down ih
-    exact .paired (.refl _) (pk _)
+    exact .paired (.refl _) (packedFall _)
   have x2 : x=2 := hx.resolve_left (fun hz => zero (by simp [e,hz]))
   subst x
   let w := v++replicate a 1
@@ -3592,31 +3303,10 @@ lemma gapCases (l : List ℕ) (ll : 2≤l.length)
   have ne : 3 ≤ (2::w).length := by
     have le := ro.perm.length_eq
     have su : l.sum = (2::w).sum := ro.perm.sum_eq
-    have k : w.sum ≤ 2*w.length := by
-      have aux (u : List ℕ) (t : ∀ x ∈ u, x≤2) : u.sum ≤ 2*u.length := by
-        induction u with
-        | nil => simp
-        | cons z u ih =>
-          have q := ih (fun _ h => t _ (mem_cons_of_mem _ h))
-          have := t z (by simp)
-          rw [sum_cons,length_cons]
-          omega
-      exact aux w b
-    have low : (2::w).length ≤ (2::w).sum := by
-      have aux (u : List ℕ) (t : 0 ∉ u) : u.length ≤ u.sum := by
-        induction u with
-        | nil => simp
-        | cons z u ih =>
-          simp only [mem_cons,not_or] at t
-          have := ih t.2
-          rw [sum_cons,length_cons]
-          omega
-      have := aux w nd
-      rw [sum_cons,length_cons]
-      omega
-    rw [sum_cons] at su
-    simp only [length_cons] at le low ⊢
-    rw [sum_cons] at low
+    have k := List.sum_le_card_nsmul w 2 b
+    have low := List.card_nsmul_le_sum w 1 (by
+      intro x hx; by_contra! h; exact nd ((show x=0 by omega) ▸ hx))
+    simp only [length_cons,sum_cons,smul_eq_mul,mul_one] at le su k low ⊢
     omega
   apply Kind.turn rt
   rcases oneRun w b with he|⟨k,y,t,he,hy⟩
@@ -3688,7 +3378,6 @@ lemma apartFall (n : ℕ) : apart (fall n) := by
     | nil => simp [fallS] at e
     | cons z a => exact apartLow ih a b (List.cons.inj e).2
 
-set_option maxHeartbeats 1400000 in
 lemma tinyPeel {h : ℕ}
     (ind : ∀ j<n, ∀ s, Wit s j → tw s≤5 → th s≤tw s → Tiny s)
     (W : Wit (gap h s) n) (le : tw (gap h s)≤5) (bal : th (gap h s)≤tw (gap h s))
@@ -3791,9 +3480,7 @@ lemma advance {base cost z : ℕ} {w : List ℕ}
     simpa only [cons_append,append_assoc] using H
   have R := A.rotate (by simp [nextRim,len] <;> omega) (by simp [stub])
   have P : Span x base (replicate z (base+cost) ++ [base+1]) k := by
-    rcases (show z=0 ∨ z=1 by omega) with rfl | rfl
-    · exact span1 (.inr le_rfl) (by omega)
-    · exact span2 ⟨hx,le_rfl⟩ ⟨hK,by omega⟩
+    interval_cases z <;> simp [Span,replicate_succ] <;> omega
   refine Build.ear (s := rise n ++ false::false::true::s) (h := 2) P
     (by simp <;> omega) (by simp [gap] <;> omega) ?_
   rw [length_append,length_replicate,show [base+1].length=1 from rfl,stripWord]
@@ -3803,7 +3490,7 @@ lemma hexFinal {base cost h : ℕ} {w : List ℕ} (hc : 1≤cost)
     (len : w.length=th s) (hw : ∀ z ∈ w, z≤base+cost) (H : Small (hollow 1 s) h) :
     Build (gap 3 s) ((base+1)::base::w) (base+cost+h) := by
   refine Build.ear (s := s) (h := 3) (w := [base+1]) (l := w)
-    (span1 (.inr le_rfl) (by omega)) (.inr rfl) (by simp [gap] <;> omega) ?_
+    (by simp [Span] <;> omega) (.inr rfl) (by simp [gap] <;> omega) ?_
   refine H.useAt (w := base+cost) ?_ ?_ le_rfl
   · simp [hollow,len] <;> omega
   · intro z hz
@@ -3816,7 +3503,7 @@ lemma shortHex {h : ℕ} (H : Small (hollow 1 s) h) : Small (gap 3 s) (1+h) := b
   intro b
   have A : Build (gap 3 s) (b::b::replicate (th s) b) (b+(1+h)) := by
     refine Build.ear (s := s) (h := 3) (w := [b+1]) (l := replicate (th s) b)
-      (span1 (.inr le_rfl) (by omega)) (.inr rfl) (by simp [gap] <;> omega) ?_
+      (by simp [Span] <;> omega) (.inr rfl) (by simp [gap] <;> omega) ?_
     refine H.useAt (w := b+1) (by simp [hollow] <;> omega) ?_ (by omega)
     intro z hz
     simp at hz
@@ -3866,11 +3553,6 @@ lemma hexTrain {cost h : ℕ} (hc : 1≤cost) (hc' : n=0 ∨ 2≤cost)
   exact A
 
 /- Control short rims by the number of twos and the longest gap. -/
-
-lemma entryLe (h : x∈l) : x≤l.sum := by
-  obtain ⟨a,b,rfl⟩ := mem_iff_append.mp h
-  rw [sum_append,sum_cons]
-  omega
 
 def GapsAtMost (s : Word) (b : ℕ) :=
   ∃ l : List ℕ, s.IsRotated (outer l) ∧ ∀ x ∈ l, x≤b
@@ -3950,11 +3632,6 @@ lemma packOne (h : tw s≤1) (p : 1≤th s) : Packed s := by
       · rw [u] at e
         rw [e]
         exact .down .nil
-
-lemma packedFall (n : ℕ) : Packed (fall n) := by
-  induction n with
-  | zero => exact .nil
-  | succ n ih => exact .down ih
 
 lemma shortPacked (h : tw s≤1) (p : tw s+2≤th s) (n : ℕ) :
     ∃ a, (shorter n s).IsRotated a ∧ Packed a := by
@@ -4061,7 +3738,6 @@ lemma fewWave {p B : ℕ} (ih : ∀ j<p, j≤6 → Few j)
     rw [show tw a=p-1 by omega]
     exact feeTrain (by omega) hi (by omega)
 
-set_option maxHeartbeats 1600000 in
 lemma few (p : ℕ) (hi : p≤6) : Few p := by
   induction p using Nat.strong_induction_on with
   | h p ih =>
@@ -4119,10 +3795,10 @@ lemma Pool.long {h base : ℕ} {w : List ℕ} (P : Pool (gap h s) k)
   · have R := P _ j A (by simp [hollow,gap] <;> omega)
       (by simp [hollow,gap] <;> omega)
     rcases (show m=0 ∨ m=1 by omega) with rfl|rfl
-    · refine Build.ear (h := h) (s := s) (l := w) (span0 x y _) sz W.size ?_
+    · refine Build.ear (h := h) (s := s) (l := w) (w := []) trivial sz W.size ?_
       exact R.useAt (by simp [hollow,len]) hw le_rfl
     · refine Build.ear (h := h) (s := s) (l := w) (w := [base+2])
-        (span1 (.inl (by omega)) (by omega)) sz W.size ?_
+        (by simp [Span] <;> omega) sz W.size ?_
       refine R.useAt (w := base+2) (by simp [hollow,len] <;> omega) ?_ le_rfl
       intro z hz
       change z ∈ (base+2)::w at hz
@@ -4176,7 +3852,6 @@ lemma nextWit {z j : ℕ}
   rw [nextTail]
   exact H.rot
 
-set_option maxHeartbeats 1600000 in
 lemma stripStep {j base : ℕ} {w : List ℕ}
     (P : Pool (train n s) k) (W : Wit (train n s) j)
     (hx : x≤base+1) (hy : y≤base+1) (len : w.length=th s)
@@ -4273,8 +3948,7 @@ lemma wrapHex {j : ℕ} (P : Pool (wrap n) k) (W : Wit (hollow 2 (tailWrap n)) j
     simpa only [cons_append] using R
   have U := T.rotate (by simp [openWrap,tailWrap] <;> omega) (by simp)
   have H := Build.ear (s := tailWrap n) (h := 2) (l := b::replicate n b)
-    (span2 (x := b) (y := b) (u := b+1) (v := b+1) (k := b+2+k)
-      ⟨le_rfl,le_rfl⟩ (by omega))
+    (show Span b b [b+1,b+1] (b+2+k) by simp [Span] <;> omega)
     (.inr rfl) (by simp [gap] <;> omega) U
   rw [show th (wrap n) = n+1+1+1 by simp [wrap,gap] <;> omega,← Nat.add_assoc]
   exact H

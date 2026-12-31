@@ -164,12 +164,7 @@ lemma mem_thin (c0 c1 c2 ε : ℝ) (p : E3) :
       (p 0 - c0) ^ 2 + (p 1 - c1) ^ 2 ≤ 1 ∧ |p 2 - c2| ≤ ε := by
   constructor
   · rintro ⟨q, ⟨h1, h2⟩, rfl⟩
-    rw [G0, G1, G2]
-    have e1 : q 0 + c0 - c0 = q 0 := by ring
-    have e2 : 1 * q 1 - 0 * q 2 + c1 - c1 = q 1 := by ring
-    have e3 : 0 * q 1 + 1 * q 2 + c2 - c2 = q 2 := by ring
-    rw [e1, e2, e3]
-    exact ⟨h1, h2⟩
+    simpa [G0,G1,G2] using And.intro h1 h2
   · rintro ⟨h1, h2⟩
     refine ⟨!₂[p 0 - c0, p 1 - c1, p 2 - c2], ?_, ?_⟩
     · rw [stdThinCoin, Set.mem_ofPred_eq, V0, V1, V2]
@@ -215,13 +210,6 @@ lemma shift {S : Set E3} {p : E3} (hp : p ∈ interior S) (k : Fin 3) :
     abs_of_pos (by linarith)]
   linarith
 
-lemma C00 (p : E3) (δ : ℝ) : (p + EuclideanSpace.single 0 δ : E3) 0 = p 0 + δ := by simp
-lemma C01 (p : E3) (δ : ℝ) : (p + EuclideanSpace.single 0 δ : E3) 1 = p 1 := by simp
-lemma C02 (p : E3) (δ : ℝ) : (p + EuclideanSpace.single 0 δ : E3) 2 = p 2 := by simp
-lemma C20 (p : E3) (δ : ℝ) : (p + EuclideanSpace.single 2 δ : E3) 0 = p 0 := by simp
-lemma C21 (p : E3) (δ : ℝ) : (p + EuclideanSpace.single 2 δ : E3) 1 = p 1 := by simp
-lemma C22 (p : E3) (δ : ℝ) : (p + EuclideanSpace.single 2 δ : E3) 2 = p 2 + δ := by simp
-
 lemma thin_exist (ε : ℝ) (hε : 0 < ε) :
     ∃ C : Fin 6 → Set E3, (∀ i, IsThinCoin ε (C i)) ∧
         ∀ i j, i ≠ j → (C i ∩ C j).Nonempty ∧
@@ -234,9 +222,9 @@ lemma thin_exist (ε : ℝ) (hε : 0 < ε) :
   refine ⟨⟨!₂[(px i + px j) / 2, (py (Real.sqrt 3) i + py (Real.sqrt 3) j) / 2,
       (hz ε i + hz ε j) / 2], ?_, ?_⟩, ?_⟩
   · rw [mem_TC, V0, V1, V2, abs_le]
-    exact ⟨by nlinarith [h1], by constructor <;> linarith [h2.1, h2.2]⟩
+    exact ⟨by nlinarith, by constructor <;> linarith [h2.1,h2.2]⟩
   · rw [mem_TC, V0, V1, V2, abs_le]
-    exact ⟨by nlinarith [h1], by constructor <;> linarith [h2.1, h2.2]⟩
+    exact ⟨by nlinarith, by constructor <;> linarith [h2.1,h2.2]⟩
   · rw [Set.disjoint_left]
     intro p hpi hpj
     have hp : p ∈ interior (TC (Real.sqrt 3) ε i ∩ TC (Real.sqrt 3) ε j) := by
@@ -244,26 +232,18 @@ lemma thin_exist (ε : ℝ) (hε : 0 < ε) :
       exact ⟨hpi, hpj⟩
     have hp' := interior_subset hp
     rw [Set.mem_inter_iff, mem_TC, mem_TC] at hp'
-    rcases f3 _ hs ε i j hij with hP | hH | hH
-    · obtain ⟨δ, hδ, hq⟩ := shift hp 0
-      rw [Set.mem_inter_iff, mem_TC, mem_TC, C00, C01, C02] at hq
-      have e1 := eq_mid hp'.1.1 hp'.2.1 hP
-      have e2 := eq_mid hq.1.1 hq.2.1 hP
-      linarith
-    · obtain ⟨δ, hδ, hq⟩ := shift hp 2
-      rw [Set.mem_inter_iff, mem_TC, mem_TC, C20, C21, C22] at hq
-      have a1 := abs_le.mp hp'.1.2
-      have a2 := abs_le.mp hp'.2.2
-      have b1 := abs_le.mp hq.1.2
-      have b2 := abs_le.mp hq.2.2
-      linarith [a1.1, a1.2, a2.1, a2.2, b1.1, b1.2, b2.1, b2.2]
-    · obtain ⟨δ, hδ, hq⟩ := shift hp 2
-      rw [Set.mem_inter_iff, mem_TC, mem_TC, C20, C21, C22] at hq
-      have a1 := abs_le.mp hp'.1.2
-      have a2 := abs_le.mp hp'.2.2
-      have b1 := abs_le.mp hq.1.2
-      have b2 := abs_le.mp hq.2.2
-      linarith [a1.1, a1.2, a2.1, a2.2, b1.1, b1.2, b2.1, b2.2]
+    rcases f3 _ hs ε i j hij with hP | hH
+    · obtain ⟨δ,hδ,hq⟩ := shift hp 0
+      simp only [Set.mem_inter_iff,mem_TC] at hq
+      have e := eq_mid hq.1.1 hq.2.1 hP
+      simp at e
+      linarith [eq_mid hp'.1.1 hp'.2.1 hP]
+    · obtain ⟨δ,hδ,hq⟩ := shift hp 2
+      simp only [Set.mem_inter_iff,mem_TC] at hq
+      have a := abs_le.mp hq.1.2
+      have b := abs_le.mp hq.2.2
+      simp at a b
+      rcases hH with h|h <;> linarith [abs_le.mp hp'.1.2, abs_le.mp hp'.2.2]
 
 end OMA.S_mo_198847.Aux
 

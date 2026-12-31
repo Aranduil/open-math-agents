@@ -124,109 +124,6 @@ lemma root6_deriv (e A B y y' : ℝ → ℝ) (t : ℝ)
   field_simp [hy0]
   linear_combination 2 * h
 
-lemma ram4 (e A B y y' : ℝ → ℝ) (t : ℝ)
-    (he : ∀ s, HasDerivAt e ((e s ^ 2 - A s)/12) s)
-    (hA : ∀ s, HasDerivAt A ((e s * A s - B s)/3) s)
-    (hB : ∀ s, HasDerivAt B ((e s * B s - A s ^ 2)/2) s)
-    (hy : ∀ s, HasDerivAt y (y' s) s)
-    (hpow : ∀ s, y s ^ 4 = A s)
-    (hA0 : A t ≠ 0) (hB0 : B t ≠ 0) (hdiff : A t ^ 3 - B t ^ 2 ≠ 0) :
-    let x : ℝ → ℝ := fun s => 1 - B s ^ 2 / A s ^ 3
-    let y1 : ℝ → ℝ := fun s => y' s / ((B s / A s) * x s)
-    HasDerivAt x ((B t / A t) * x t) t ∧
-    ∃ y1' : ℝ, HasDerivAt y1 y1' t ∧
-      hypODE (1/12) (5/12) 1 (x t) (y t) (y1 t) (y1' / ((B t / A t) * x t)) = 0 := by
-  dsimp only
-  let q : ℝ → ℝ := fun s => B s / A s
-  let x : ℝ → ℝ := fun s => 1 - B s ^ 2 / A s ^ 3
-  let u : ℝ → ℝ := fun s => y' s / (q s * x s)
-  change HasDerivAt x (q t * x t) t ∧
-    ∃ u' : ℝ, HasDerivAt u u' t ∧
-      hypODE (1/12) (5/12) 1 (x t) (y t) (u t) (u' / (q t * x t)) = 0
-  have hx : HasDerivAt x (q t * x t) t := x_deriv e A B t (hA t) (hB t) hA0
-  refine ⟨hx, ?_⟩
-  have hq0 : q t ≠ 0 := div_ne_zero hB0 hA0
-  have hx0 : x t ≠ 0 := by
-    intro hz
-    dsimp [x] at hz
-    field_simp [hA0] at hz
-    apply hdiff
-    linarith
-  have hx1 : 1 - x t ≠ 0 := by
-    dsimp [x]
-    rw [sub_sub_cancel]
-    exact div_ne_zero (pow_ne_zero _ hB0) (pow_ne_zero _ hA0)
-  have hrel : A t * (1 - x t) = q t ^ 2 := by
-    dsimp [x, q]
-    field_simp [hA0]
-    ring
-  have hyt : HasDerivAt y (y t * (e t - q t)/12) t := by
-    apply (hy t).congr_deriv
-    exact root4_deriv e A B y y' t (hA t) (hy t) hpow hA0
-  have hu : u =ᶠ[nhds t] (fun s => (y s * (e s - q s) / 12) / (q s * x s)) := by
-    filter_upwards [(hA t).continuousAt.eventually_ne hA0] with s hs
-    dsimp [u, q]
-    rw [root4_deriv e A B y y' s (hA s) (hy s) hpow hs]
-  have H := root_ode e A q x y u t (1/2) (he t)
-    (q4_deriv e A B t (hA t) (hB t) hA0) hx hyt hq0 hx0 hx1 hrel hu
-  convert H using 1
-  norm_num
-
-lemma ram6 (e A B y y' : ℝ → ℝ) (t : ℝ)
-    (he : ∀ s, HasDerivAt e ((e s ^ 2 - A s)/12) s)
-    (hA : ∀ s, HasDerivAt A ((e s * A s - B s)/3) s)
-    (hB : ∀ s, HasDerivAt B ((e s * B s - A s ^ 2)/2) s)
-    (hy : ∀ s, HasDerivAt y (y' s) s)
-    (hpow : ∀ s, y s ^ 6 = B s)
-    (hA0 : A t ≠ 0) (hB0 : B t ≠ 0) (hdiff : A t ^ 3 - B t ^ 2 ≠ 0) :
-    let x : ℝ → ℝ := fun s => 1 - B s ^ 2 / A s ^ 3
-    let z : ℝ → ℝ := fun s => 1 - A s ^ 3 / B s ^ 2
-    let y1 : ℝ → ℝ := fun s => y' s / ((A s ^ 2 / B s) * z s)
-    z t = x t / (x t - 1) ∧
-    HasDerivAt z ((A t ^ 2 / B t) * z t) t ∧
-    ∃ y1' : ℝ, HasDerivAt y1 y1' t ∧
-      hypODE (1/12) (7/12) 1 (z t) (y t) (y1 t) (y1' / ((A t ^ 2 / B t) * z t)) = 0 := by
-  dsimp only
-  let q : ℝ → ℝ := fun s => A s ^ 2 / B s
-  let z : ℝ → ℝ := fun s => 1 - A s ^ 3 / B s ^ 2
-  let u : ℝ → ℝ := fun s => y' s / (q s * z s)
-  refine ⟨?_, ?_⟩
-  · have H : 1 - B t ^ 2 / A t ^ 3 - 1 = -(B t ^ 2 / A t ^ 3) := by ring
-    rw [H]
-    field_simp [hA0, hB0]
-    ring
-  change HasDerivAt z (q t * z t) t ∧
-    ∃ u' : ℝ, HasDerivAt u u' t ∧
-      hypODE (1/12) (7/12) 1 (z t) (y t) (u t) (u' / (q t * z t)) = 0
-  have hz : HasDerivAt z (q t * z t) t := z_deriv e A B t (hA t) (hB t) hB0
-  refine ⟨hz, ?_⟩
-  have hq0 : q t ≠ 0 := div_ne_zero (pow_ne_zero _ hA0) hB0
-  have hz0 : z t ≠ 0 := by
-    intro hzero
-    dsimp [z] at hzero
-    field_simp [hB0] at hzero
-    apply hdiff
-    linarith
-  have hz1 : 1 - z t ≠ 0 := by
-    dsimp [z]
-    rw [sub_sub_cancel]
-    exact div_ne_zero (pow_ne_zero _ hA0) (pow_ne_zero _ hB0)
-  have hrel : A t * (1 - z t) = q t ^ 2 := by
-    dsimp [z, q]
-    field_simp [hB0]
-    ring
-  have hyt : HasDerivAt y (y t * (e t - q t)/12) t := by
-    apply (hy t).congr_deriv
-    exact root6_deriv e A B y y' t (hB t) (hy t) hpow hB0
-  have hu : u =ᶠ[nhds t] (fun s => (y s * (e s - q s) / 12) / (q s * z s)) := by
-    filter_upwards [(hB t).continuousAt.eventually_ne hB0] with s hs
-    dsimp [u, q]
-    rw [root6_deriv e A B y y' s (hB s) (hy s) hpow hs]
-  have H := root_ode e A q z y u t (2/3) (he t)
-    (q6_deriv e A B t (hA t) (hB t) hB0) hz hyt hq0 hz0 hz1 hrel hu
-  convert H using 1
-  norm_num
-
 noncomputable def pfWeight (a s : ℝ) : ℝ := Real.exp (-a * Real.log (1 - s))
 noncomputable def pfArg (s : ℝ) : ℝ := s / (s - 1)
 
@@ -289,37 +186,6 @@ lemma pf_second (a : ℝ) (F F' F'' : ℝ → ℝ)
   field_simp [hz]
   ring
 
-lemma pfaff_identity (a b c z : ℝ) (F F' F'' : ℝ → ℝ)
-    (hF : ∀ s, HasDerivAt F (F' s) s)
-    (hF' : ∀ s, HasDerivAt F' (F'' s) s) (hz : z < 1)
-    (hode : hypODE a b c (z / (z - 1)) (F (z / (z - 1)))
-      (F' (z / (z - 1))) (F'' (z / (z - 1))) = 0) :
-    hypODE a (c-b) c z (pfaffTransform a F z)
-      (deriv (pfaffTransform a F) z) (deriv (deriv (pfaffTransform a F)) z) = 0 := by
-  have hn : 1-z ≠ 0 := sub_ne_zero.mpr (ne_of_gt hz)
-  have hn' : z-1 ≠ 0 := sub_ne_zero.mpr (ne_of_lt hz)
-  have hderiv : deriv (pfaffTransform a F) =ᶠ[nhds z] pfFirst a F F' := by
-    filter_upwards [(sub_one_deriv z).continuousAt.eventually_ne hn] with s hs
-    exact (pf_first a F F' hF s hs).deriv
-  have hd2 := (pf_second a F F' F'' hF hF' z hn).congr_of_eventuallyEq hderiv
-  rw [(pf_first a F F' hF z hn).deriv, hd2.deriv]
-  change _ = (0 : ℝ)
-  change hypODE a b c (pfArg z) (F (pfArg z)) (F' (pfArg z)) (F'' (pfArg z)) = 0 at hode
-  calc
-    _ = -(pfWeight a z / (1-z)) *
-        hypODE a b c (pfArg z) (F (pfArg z)) (F' (pfArg z)) (F'' (pfArg z)) := by
-          unfold hypODE pfFirst
-          change z * (1-z) * _ + (c-(a+(c-b)+1)*z)*_ - a*(c-b)*
-            (pfWeight a z * F (pfArg z)) = _
-          have H : pfArg z = -z/(1-z) := by
-            unfold pfArg
-            field_simp [hn, hn']
-            ring
-          rw [H]
-          field_simp [hn]
-          ring
-    _ = 0 := by rw [hode, mul_zero]
-
 lemma poch_succ (a : ℝ) (n : ℕ) :
     poch a (n+1) = poch a n * (a+(n:ℝ)) := by
   unfold poch
@@ -343,31 +209,126 @@ lemma coeff_recur (a b c : ℝ) (hc : ∀ n : ℕ, c + (n : ℝ) ≠ 0) (n : ℕ
   simp only [poch_succ, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
   field_simp [hpoch, hfact, hc n, hn]
 
-lemma coeff_unique (a b c : ℝ) (u : ℕ → ℝ) (hc : ∀ n : ℕ, c + (n : ℝ) ≠ 0) :
-    ((u 0 = 1 ∧
-        ∀ n : Nat, ((n : ℝ) + 1) * (c + (n : ℝ)) * u (n + 1) =
-          (a + (n : ℝ)) * (b + (n : ℝ)) * u n) ↔
-        ∀ n : Nat, u n = hypCoeff a b c n) := by
-  constructor
-  · rintro ⟨h0, h⟩ n
-    induction n with
-    | zero => rw [coeff_zero, h0]
-    | succ n ih =>
-      have hn : (n:ℝ)+1 ≠ 0 := by positivity
-      apply mul_left_cancel₀ (mul_ne_zero hn (hc n))
-      rw [h n, coeff_recur a b c hc n, ih]
-  · intro h
-    constructor
-    · rw [h 0, coeff_zero]
-    · intro n
-      rw [h (n+1), h n]
-      exact coeff_recur a b c hc n
-
 end OMA.Aux_mo_334320
 
+open OMA.Aux_mo_334320 OMA.S_mo_334320 in
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_334320.main := by
-  open OMA.Aux_mo_334320 OMA.S_mo_334320 in
-  refine ⟨ram4, ram6, ?_, coeff_unique, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro e A B y y' t he hA hB hy hpow hA0 hB0 hdiff
+    dsimp only
+    let q : ℝ → ℝ := fun s => B s / A s
+    let x : ℝ → ℝ := fun s => 1 - B s ^ 2 / A s ^ 3
+    let u : ℝ → ℝ := fun s => y' s / (q s * x s)
+    change HasDerivAt x (q t * x t) t ∧
+      ∃ u' : ℝ, HasDerivAt u u' t ∧
+        hypODE (1/12) (5/12) 1 (x t) (y t) (u t) (u' / (q t * x t)) = 0
+    have hx : HasDerivAt x (q t * x t) t := x_deriv e A B t (hA t) (hB t) hA0
+    refine ⟨hx, ?_⟩
+    have hq0 : q t ≠ 0 := div_ne_zero hB0 hA0
+    have hx0 : x t ≠ 0 := by
+      intro hz
+      dsimp [x] at hz
+      field_simp [hA0] at hz
+      apply hdiff
+      linarith
+    have hx1 : 1 - x t ≠ 0 := by
+      dsimp [x]
+      rw [sub_sub_cancel]
+      exact div_ne_zero (pow_ne_zero _ hB0) (pow_ne_zero _ hA0)
+    have hrel : A t * (1 - x t) = q t ^ 2 := by
+      dsimp [x, q]
+      field_simp [hA0]
+      ring
+    have hyt : HasDerivAt y (y t * (e t - q t)/12) t := by
+      apply (hy t).congr_deriv
+      exact root4_deriv e A B y y' t (hA t) (hy t) hpow hA0
+    have hu : u =ᶠ[nhds t] (fun s => (y s * (e s - q s) / 12) / (q s * x s)) := by
+      filter_upwards [(hA t).continuousAt.eventually_ne hA0] with s hs
+      dsimp [u, q]
+      rw [root4_deriv e A B y y' s (hA s) (hy s) hpow hs]
+    have H := root_ode e A q x y u t (1/2) (he t)
+      (q4_deriv e A B t (hA t) (hB t) hA0) hx hyt hq0 hx0 hx1 hrel hu
+    convert H using 1
+    norm_num
+  · intro e A B y y' t he hA hB hy hpow hA0 hB0 hdiff
+    dsimp only
+    let q : ℝ → ℝ := fun s => A s ^ 2 / B s
+    let z : ℝ → ℝ := fun s => 1 - A s ^ 3 / B s ^ 2
+    let u : ℝ → ℝ := fun s => y' s / (q s * z s)
+    refine ⟨?_, ?_⟩
+    · have H : 1 - B t ^ 2 / A t ^ 3 - 1 = -(B t ^ 2 / A t ^ 3) := by ring
+      rw [H]
+      field_simp [hA0, hB0]
+      ring
+    change HasDerivAt z (q t * z t) t ∧
+      ∃ u' : ℝ, HasDerivAt u u' t ∧
+        hypODE (1/12) (7/12) 1 (z t) (y t) (u t) (u' / (q t * z t)) = 0
+    have hz : HasDerivAt z (q t * z t) t := z_deriv e A B t (hA t) (hB t) hB0
+    refine ⟨hz, ?_⟩
+    have hq0 : q t ≠ 0 := div_ne_zero (pow_ne_zero _ hA0) hB0
+    have hz0 : z t ≠ 0 := by
+      intro hzero
+      dsimp [z] at hzero
+      field_simp [hB0] at hzero
+      apply hdiff
+      linarith
+    have hz1 : 1 - z t ≠ 0 := by
+      dsimp [z]
+      rw [sub_sub_cancel]
+      exact div_ne_zero (pow_ne_zero _ hA0) (pow_ne_zero _ hB0)
+    have hrel : A t * (1 - z t) = q t ^ 2 := by
+      dsimp [z, q]
+      field_simp [hB0]
+      ring
+    have hyt : HasDerivAt y (y t * (e t - q t)/12) t := by
+      apply (hy t).congr_deriv
+      exact root6_deriv e A B y y' t (hB t) (hy t) hpow hB0
+    have hu : u =ᶠ[nhds t] (fun s => (y s * (e s - q s) / 12) / (q s * z s)) := by
+      filter_upwards [(hB t).continuousAt.eventually_ne hB0] with s hs
+      dsimp [u, q]
+      rw [root6_deriv e A B y y' s (hB s) (hy s) hpow hs]
+    have H := root_ode e A q z y u t (2/3) (he t)
+      (q6_deriv e A B t (hA t) (hB t) hB0) hz hyt hq0 hz0 hz1 hrel hu
+    convert H using 1
+    norm_num
   · intro a b c F F' F'' z hF hF' hz hode
-    exact OMA.Aux_mo_334320.pfaff_identity a b c z F F' F'' hF hF' hz hode
-  all_goals norm_num [OMA.S_mo_334320.hypCoeff, OMA.S_mo_334320.poch, Finset.prod_range_succ]
+    have hn : 1-z ≠ 0 := sub_ne_zero.mpr (ne_of_gt hz)
+    have hn' : z-1 ≠ 0 := sub_ne_zero.mpr (ne_of_lt hz)
+    have hderiv : deriv (pfaffTransform a F) =ᶠ[nhds z] pfFirst a F F' := by
+      filter_upwards [(sub_one_deriv z).continuousAt.eventually_ne hn] with s hs
+      exact (pf_first a F F' hF s hs).deriv
+    have hd2 := (pf_second a F F' F'' hF hF' z hn).congr_of_eventuallyEq hderiv
+    rw [(pf_first a F F' hF z hn).deriv, hd2.deriv]
+    change _ = (0 : ℝ)
+    change hypODE a b c (pfArg z) (F (pfArg z)) (F' (pfArg z)) (F'' (pfArg z)) = 0 at hode
+    calc
+      _ = -(pfWeight a z / (1-z)) *
+          hypODE a b c (pfArg z) (F (pfArg z)) (F' (pfArg z)) (F'' (pfArg z)) := by
+            unfold hypODE pfFirst
+            change z * (1-z) * _ + (c-(a+(c-b)+1)*z)*_ - a*(c-b)*
+              (pfWeight a z * F (pfArg z)) = _
+            have H : pfArg z = -z/(1-z) := by
+              unfold pfArg
+              field_simp [hn, hn']
+              ring
+            rw [H]
+            field_simp [hn]
+            ring
+      _ = 0 := by rw [hode, mul_zero]
+  · intro a b c u hc
+    constructor
+    · rintro ⟨h0, h⟩ n
+      induction n with
+      | zero => rw [coeff_zero, h0]
+      | succ n ih =>
+        have hn : (n:ℝ)+1 ≠ 0 := by positivity
+        apply mul_left_cancel₀ (mul_ne_zero hn (hc n))
+        rw [h n, coeff_recur a b c hc n, ih]
+    · intro h
+      constructor
+      · rw [h 0, coeff_zero]
+      · intro n
+        rw [h (n+1), h n]
+        exact coeff_recur a b c hc n
+  all_goals norm_num [hypCoeff, poch, Finset.prod_range_succ]

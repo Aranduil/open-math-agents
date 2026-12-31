@@ -37,12 +37,6 @@ theorem place_growth (i : ℕ) : 2^i ≤ placeValue i := by
   | succ i h => rw [pow_succ, place_succ]; exact Nat.mul_le_mul h (pr i).two_le
 
 theorem place_pos (i : ℕ) : 0 < placeValue i := (Nat.pow_pos (by decide : 0<2)).trans_le (place_growth i)
-theorem place_strict : StrictMono placeValue := by
-  apply strictMono_nat_of_lt_succ
-  intro i
-  rw [place_succ]
-  simpa using (Nat.mul_lt_mul_of_pos_left (pr i).one_lt (place_pos i))
-
 theorem place_dvd {i j : ℕ} (h : i ≤ j) : placeValue i ∣ placeValue j := by
   exact Finset.prod_dvd_prod_of_subset _ _ primeAt (Finset.range_mono h)
 
@@ -55,10 +49,7 @@ theorem high_digit {t m : ℕ} (h : placeValue t ≤ m) : ∃ i ∈ support m, t
   have mem {i : ℕ} (hi : placeValue i ≤ m) : i ∈ A := Finset.mem_filter.mpr ⟨range_digit hi,hi⟩
   obtain ⟨i,hi,hm⟩ := A.exists_max_image id ⟨t,mem h⟩
   have hp := (Finset.mem_filter.mp hi).2
-  have hu : m < placeValue (i+1) := by
-    by_contra! hc
-    have ha : i+1 ≤ i := hm (i+1) (mem hc)
-    omega
+  have hu : m < placeValue (i+1) := by grind
   rw [place_succ] at hu
   have hd : m / placeValue i < primeAt i := (Nat.div_lt_iff_lt_mul (place_pos i)).mpr (by simpa [mul_comm] using hu)
   have he : 0 < m / placeValue i := Nat.div_pos hp (place_pos i)
@@ -81,8 +72,7 @@ theorem low_digit {m : ℕ} (hm : 0 < m) (j : ℕ) (hn : ¬ placeValue (j+1) ∣
       rw [place_succ (j+1),ha] at hn
       rw [ha,Nat.mul_div_cancel_left _ (place_pos _)] at hz
       exact hn (Nat.mul_dvd_mul_left _ (Nat.dvd_of_mod_eq_zero hz))
-    · obtain ⟨i,hi,hij⟩ := ih h
-      exact ⟨i,hi,by omega⟩
+    · grind
 
 theorem mem_high {m i : ℕ} (h : i ∈ support m) : placeValue i ≤ m := by
   have hh := (Finset.mem_filter.mp h).2
@@ -94,7 +84,7 @@ theorem mem_low {m i : ℕ} (h : i ∈ support m) : ¬ placeValue (i+1) ∣ m :=
   obtain ⟨a,ha⟩ := hd
   have h' := (Finset.mem_filter.mp h).2
   rw [ha, place_succ, mul_assoc, Nat.mul_div_cancel_left _ (place_pos _)] at h'
-  exact h' (Nat.mod_eq_zero_of_dvd (dvd_mul_right _ _))
+  simp_all
 
 /-! ## Replacing one prime factor by its predecessor -/
 
@@ -139,10 +129,10 @@ theorem smaller {n : ℕ} (hn : 1 < n) :
   obtain ⟨r,hr⟩ := Nat.subset_range_nth (p := Nat.Prime) hp
   change primeAt r = p at hr
   obtain ⟨c,rfl⟩ := hpn
-  have hc : 0 < c := by by_contra! hz; simp [show c=0 by omega] at hn
+  have hc : 0 < c := by grind
   have he := inflate_mul hp.ne_zero hc.ne'
   have hpv : inflate p = placeValue (r+1) := by rw [inflate_prime hp,place_prime,hr]
-  have hd : placeValue (r+1) ∣ inflate (p*c) := by rw [he,hpv]; exact dvd_mul_right _ _
+  have hd : placeValue (r+1) ∣ inflate (p*c) := by simp_all
   cases r with
   | zero =>
     have hp2 : p = 2 := hr.symm.trans Nat.nth_prime_zero_eq_two
@@ -189,7 +179,7 @@ theorem decrease (n : ℕ) (hn : 1 < n) :
       intro hh
       apply mem_low hj
       rw [hv]
-      exact hh.trans (dvd_mul_right _ _)
+      grind
     obtain ⟨v,hhv,hvj⟩ := low_digit (inflate_pos k) j hlow
     have hs := span_le k hu hhv
     omega
@@ -210,14 +200,14 @@ theorem large (m : ℕ) : ∃ n, 0 < n ∧ m ≤ spread n := by
     norm_num at this
   obtain ⟨j,hj,hj1⟩ := low_digit (inflate_pos n) 1 hl
   have hs := span_le n hi hj
-  exact ⟨n,by dsimp [n]; positivity,by omega⟩
+  grind
 
 theorem spread_one : spread 1 = 0 := by
   have hh : support 1 = {0} := by
     ext i
     simp [support]
     rintro rfl
-    simp [place_zero,primeAt,Nat.nth_prime_zero_eq_two]
+    aesop
   simp [spread,inflate_one,hh]
 
 end PrimorialRecords
@@ -230,9 +220,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a329343.main := by
   let h := large m
   let n := Nat.find h
   obtain ⟨hn,hbound⟩ : 0 < n ∧ m ≤ spread n := Nat.find_spec h
-  have earlier (k : ℕ) (hk : 0 < k) (hkn : k < n) : spread k < m := by
-    by_contra! hc
-    exact (Nat.find_min h hkn) ⟨hk,hc⟩
+  have earlier (k : ℕ) (hk : 0 < k) (hkn : k < n) : spread k < m := by aesop
   refine ⟨n,hn,?_,earlier⟩
   apply le_antisymm _ hbound
   by_cases he : n=1

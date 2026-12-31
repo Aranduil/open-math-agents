@@ -7,6 +7,9 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.UniformSpace.HeineCantor
 
+-- Source: https://mathoverflow.net/questions/238368 and Anton Petrunin's https://mathoverflow.net/a/238751
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/f013206b24faae34e2c87bb3b8add64b230e450d/proofs/mo-238368.lean
+
 namespace OMA.S_mo_238368
 
 open Set
@@ -36,7 +39,7 @@ private lemma flatHalf_bounds {a b c : ℝ} (ha : 0 < a) (hb : 0 < b)
 
 /-- Uniform continuity on an interval containing the flat and nearby curved inputs. -/
 private lemma comparison_modulus {ε : ℝ} (hε : 0 < ε) :
-    ∃ τ > 0, ∀ ⦃u v : ℝ⦄, u ∈ Icc (-1 : ℝ) 2 → v ∈ Icc (-1 : ℝ) 2 →
+    ∃ τ > 0, ∀ ⦃u v : ℝ⦄, 0 ≤ v → v ≤ 1 →
       |u - v| < τ →
       |Real.arccos (1 - 2 * u) - Real.arccos (1 - 2 * v)| < ε := by
   have hc : Continuous (fun x : ℝ => Real.arccos (1 - 2 * x)) :=
@@ -45,68 +48,59 @@ private lemma comparison_modulus {ε : ℝ} (hε : 0 < ε) :
     Metric.uniformContinuousOn_iff.mp
       (isCompact_Icc.uniformContinuousOn_of_continuous hc.continuousOn :
         UniformContinuousOn _ (Icc (-1 : ℝ) 2)) ε hε
-  refine ⟨τ, hτ, ?_⟩
-  intro u v hu hv huv
-  simpa only [Real.dist_eq] using hmod u hu v hv (by simpa only [Real.dist_eq] using huv)
+  refine ⟨min 1 τ, lt_min zero_lt_one hτ, ?_⟩
+  intro u v hv₀ hv₁ huv
+  obtain ⟨hl, hh⟩ := abs_lt.mp (huv.trans_le (min_le_left _ _))
+  have hu : u ∈ Icc (-1 : ℝ) 2 := ⟨by linarith, by linarith⟩
+  have hv : v ∈ Icc (-1 : ℝ) 2 := ⟨by linarith, by linarith⟩
+  simpa only [Real.dist_eq] using hmod u hu v hv
+    (by simpa only [Real.dist_eq] using huv.trans_le (min_le_right _ _))
 
 private lemma modelFactor_zero (κ : ℝ) : modelFactor κ 0 = 1 := by
   have hd : deriv Real.sinh 0 = 1 := by simp
   simp [modelFactor, dslope_same, hd]
 
 private lemma modelFactor_continuousAt (κ : ℝ) : ContinuousAt (modelFactor κ) 0 := by
+  change ContinuousAt (fun t => modelFactor κ t) 0
+  unfold modelFactor
   by_cases hκ : 0 < κ
-  · have hfun : modelFactor κ = fun t => Real.sinc (Real.sqrt κ * t) := by
-      funext t
-      simp only [modelFactor, if_pos hκ]
-    rw [hfun]
+  · simp only [if_pos hκ]
     exact (Real.continuous_sinc.comp' (continuous_const.mul continuous_id)).continuousAt
-  · by_cases hk : κ < 0
-    · have hfun : modelFactor κ = fun t => dslope Real.sinh 0 (Real.sqrt (-κ) * t) := by
-        funext t
-        simp only [modelFactor, if_neg hκ, if_pos hk]
-      rw [hfun]
-      have hd : ContinuousAt (dslope Real.sinh 0) 0 :=
-        continuousAt_dslope_same.mpr (Real.differentiable_sinh 0)
-      have hscale : ContinuousAt (fun t : ℝ => Real.sqrt (-κ) * t) 0 :=
-        continuousAt_const.mul continuousAt_id
-      exact hd.comp_of_eq hscale (mul_zero _)
-    · have hfun : modelFactor κ = fun _ => 1 := by
-        funext t
-        simp only [modelFactor, if_neg hκ, if_neg hk]
-      rw [hfun]
-      exact continuousAt_const
+  simp only [if_neg hκ]
+  by_cases hk : κ < 0
+  · simp only [if_pos hk]
+    have hd : ContinuousAt (dslope Real.sinh 0) 0 :=
+      continuousAt_dslope_same.mpr (Real.differentiable_sinh 0)
+    have hscale : ContinuousAt (fun t : ℝ => Real.sqrt (-κ) * t) 0 :=
+      continuousAt_const.mul continuousAt_id
+    exact hd.comp_of_eq hscale (mul_zero _)
+  · simp only [if_neg hk]
+    exact continuousAt_const
 
 /-- The model half-angle correction approaches one as its four arguments approach zero. -/
 private lemma modelRatio_close (κ : ℝ) {η : ℝ} (hη : 0 < η) :
     ∃ δ > 0, ∀ ⦃u v a b : ℝ⦄,
       0 ≤ u → u < δ → 0 ≤ v → v < δ → 0 ≤ a → a < δ → 0 ≤ b → b < δ →
       |modelFactor κ u * modelFactor κ v / (modelFactor κ a * modelFactor κ b) - 1| < η := by
-  let F : ℝ × ℝ × ℝ × ℝ → ℝ := fun x =>
-    modelFactor κ x.1 * modelFactor κ x.2.1 /
-      (modelFactor κ x.2.2.1 * modelFactor κ x.2.2.2)
-  let z : ℝ × ℝ × ℝ × ℝ := (0, 0, 0, 0)
-  have hFz : F z = 1 := by simp [F, z, modelFactor_zero]
-  have hc₁ : ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => modelFactor κ x.1) z :=
-    (modelFactor_continuousAt κ).comp_of_eq
-      (show ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => x.1) z from continuousAt_fst) rfl
-  have hc₂ : ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => modelFactor κ x.2.1) z :=
-    (modelFactor_continuousAt κ).comp_of_eq
-      (show ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => x.2.1) z by fun_prop) rfl
-  have hc₃ : ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => modelFactor κ x.2.2.1) z :=
-    (modelFactor_continuousAt κ).comp_of_eq
-      (show ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => x.2.2.1) z by fun_prop) rfl
-  have hc₄ : ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => modelFactor κ x.2.2.2) z :=
-    (modelFactor_continuousAt κ).comp_of_eq
-      (show ContinuousAt (fun x : ℝ × ℝ × ℝ × ℝ => x.2.2.2) z by fun_prop) rfl
+  let G : ℝ × ℝ → ℝ := fun x => modelFactor κ x.1 * modelFactor κ x.2
+  have hG : ContinuousAt G (0, 0) :=
+    ((modelFactor_continuousAt κ).comp_of_eq
+      (show ContinuousAt (fun x : ℝ × ℝ => x.1) (0, 0) from continuousAt_fst) rfl).mul
+      ((modelFactor_continuousAt κ).comp_of_eq
+        (show ContinuousAt (fun x : ℝ × ℝ => x.2) (0, 0) from continuousAt_snd) rfl)
+  let F : (ℝ × ℝ) × (ℝ × ℝ) → ℝ := fun x => G x.1 / G x.2
+  let z : (ℝ × ℝ) × (ℝ × ℝ) := ((0, 0), (0, 0))
+  have hFz : F z = 1 := by simp [F, G, z, modelFactor_zero]
   have hc : ContinuousAt F z :=
-    (hc₁.mul hc₂).div (hc₃.mul hc₄) (by simp [z, modelFactor_zero])
+    (hG.comp_of_eq (show ContinuousAt Prod.fst z from continuousAt_fst) rfl).div
+      (hG.comp_of_eq (show ContinuousAt Prod.snd z from continuousAt_snd) rfl)
+      (by simp [G, z, modelFactor_zero])
   obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp hc η hη
   refine ⟨δ, hδ, ?_⟩
   intro u v a b hu0 hu hv0 hv ha0 ha hb0 hb
-  have hd : dist (u, v, a, b) z < δ := by
-    simpa [z, Prod.dist_eq, Real.dist_eq, abs_of_nonneg, hu0, hv0, ha0, hb0] using
-      (max_lt_iff.mpr ⟨hu, max_lt_iff.mpr ⟨hv, max_lt_iff.mpr ⟨ha, hb⟩⟩⟩)
-  simpa [Real.dist_eq, hFz, F] using hclose hd
+  have hd : dist ((u, v), (a, b)) z < δ := by
+    simp [z, Prod.dist_eq, Real.dist_eq, abs_of_nonneg, hu0, hv0, ha0, hb0, max_lt_iff, hu, hv, ha, hb]
+  simpa [Real.dist_eq, hFz, F, G, z, modelFactor_zero] using hclose hd
 
 /-- The flat limit is uniform in triangles, including arbitrarily unequal adjacent sides. -/
 private lemma model_close (κ : ℝ) {ε : ℝ} (hε : 0 < ε) :
@@ -114,7 +108,7 @@ private lemma model_close (κ : ℝ) {ε : ℝ} (hε : 0 < ε) :
       |a - b| ≤ c → c ≤ a + b →
       |comparisonAngle κ a b c - comparisonAngle 0 a b c| < ε := by
   obtain ⟨τ, hτ, hmod⟩ := comparison_modulus hε
-  obtain ⟨δ, hδ, hratio⟩ := modelRatio_close κ (lt_min (show (0 : ℝ) < 1 from zero_lt_one) hτ)
+  obtain ⟨δ, hδ, hratio⟩ := modelRatio_close κ hτ
   refine ⟨δ, hδ, ?_⟩
   intro a b c ha hb haδ hbδ hl hu
   obtain ⟨hl₁, hl₂⟩ := abs_le.mp hl
@@ -122,22 +116,18 @@ private lemma model_close (κ : ℝ) {ε : ℝ} (hε : 0 < ε) :
   let u := (c + a - b) / 2
   let v := (c + b - a) / 2
   let R := modelFactor κ u * modelFactor κ v / (modelFactor κ a * modelFactor κ b)
-  have hR : |R - 1| < min 1 τ :=
+  have hR : |R - 1| < τ :=
     hratio (by dsimp [u]; linarith) (by dsimp [u]; linarith)
       (by dsimp [v]; linarith) (by dsimp [v]; linarith) ha.le haδ hb.le hbδ
   obtain ⟨hq₀, hq₁⟩ := flatHalf_bounds ha hb hl hu
-  have hdiff : |q * R - q| < min 1 τ := calc
+  have hdiff : |q * R - q| < τ := calc
     |q * R - q| = q * |R - 1| := by
       rw [show q * R - q = q * (R - 1) by ring, abs_mul, abs_of_nonneg hq₀]
     _ ≤ |R - 1| := mul_le_of_le_one_left (abs_nonneg _) hq₁
-    _ < min 1 τ := hR
-  obtain ⟨hdiffLower, hdiffUpper⟩ := abs_lt.mp (hdiff.trans_le (min_le_left _ _))
-  have hqr : q * R ∈ Icc (-1 : ℝ) 2 :=
-    ⟨by linarith only [hdiffLower, hq₀], by linarith only [hdiffUpper, hq₁]⟩
-  have hq : q ∈ Icc (-1 : ℝ) 2 := ⟨by linarith, by linarith⟩
+    _ < τ := hR
   change |Real.arccos (1 - 2 * (q * R)) - comparisonAngle 0 a b c| < ε
   rw [flatComparison]
-  exact hmod hqr hq (hdiff.trans_le (min_le_right _ _))
+  exact hmod hq₀ hq₁ hdiff
 
 private lemma flat_perturbation {ε : ℝ} (hε : 0 < ε) :
     ∃ τ > 0, ∀ ⦃a b c d : ℝ⦄, 0 < a → a ≤ b →
@@ -162,10 +152,9 @@ private lemma flat_perturbation {ε : ℝ} (hε : 0 < ε) :
         mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
       _ < (a * τ) * (4 * b) := mul_lt_mul_of_pos_right hdist (by positivity)
       _ = τ * (4 * a * b) := by ring
-  obtain ⟨hc₀, hc₁⟩ := flatHalf_bounds ha hb hcl hcu
   obtain ⟨hd₀, hd₁⟩ := flatHalf_bounds ha hb hdl hdu
   rw [flatComparison, flatComparison]
-  exact hmod ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ hdiff
+  exact hmod hd₀ hd₁ hdiff
 
 /-- In the flat isosceles hinge the chord is at most the radius times the angle. -/
 private lemma flat_isosceles {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) (hcu : c ≤ r + r) :
@@ -178,8 +167,8 @@ private lemma flat_isosceles {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) (hcu : c �
     field_simp [hr.ne']
     ring
   have hθ : θ = Real.arccos (1 - 2 * q) := flatComparison r r c
-  have hθ₀ : 0 ≤ θ := by rw [hθ]; exact Real.arccos_nonneg _
-  have hθ₁ : θ ≤ Real.pi := by rw [hθ]; exact Real.arccos_le_pi _
+  have hθ₀ : 0 ≤ θ := Real.arccos_nonneg _
+  have hθ₁ : θ ≤ Real.pi := Real.arccos_le_pi _
   have hcos : Real.cos θ = 1 - 2 * q := by
     rw [hθ, Real.cos_arccos] <;> linarith
   have hhalf := Real.cos_two_mul_eq_one_sub (θ / 2)
@@ -227,22 +216,13 @@ private lemma sample_le_angle (κ : ℝ) (g h : Segment X p) {r : ℝ}
   le_csSup (angleSamples_bdd κ g h) (mem_insert_of_mem _ ⟨r, hr, hg, hh, hadm, rfl⟩)
 
 private lemma radialDist (g : Segment X p) {r : ℝ} (hr : 0 ≤ r) (hg : r ≤ g.length) :
-    dist p (g.point r) = r := calc
-  dist p (g.point r) = dist (g.point 0) (g.point r) :=
-    congrArg (fun z => dist z (g.point r)) g.start.symm
-  _ = |0 - r| := g.dist_eq 0 ⟨le_rfl, g.positive.le⟩ r ⟨hr, hg⟩
-  _ = r := by simp [abs_of_nonneg hr]
+    dist p (g.point r) = r := by
+  simpa [g.start, abs_of_nonneg hr] using g.dist_eq 0 ⟨le_rfl, g.positive.le⟩ r ⟨hr, hg⟩
 
 private lemma metric_sides {x y : X} {r s : ℝ} (hx : dist p x = r) (hy : dist p y = s) :
     |r - s| ≤ dist x y ∧ dist x y ≤ r + s := by
-  have h₁ := dist_triangle p x y
-  have h₂ := dist_triangle p y x
-  have h₃ := dist_triangle x p y
-  rw [dist_comm y x] at h₂
-  rw [dist_comm x p] at h₃
-  rw [hx, hy] at h₁ h₂
-  rw [hx, hy] at h₃
-  exact ⟨abs_le.mpr ⟨by linarith, by linarith⟩, h₃⟩
+  rw [← hx, ← hy, dist_comm p x, dist_comm p y]
+  exact ⟨abs_dist_sub_le x y p, by simpa [dist_comm p y] using dist_triangle x p y⟩
 
 private lemma model_radius (κ : ℝ) :
     ∃ δ > 0, ∀ ⦃a b c : ℝ⦄, a < δ → b < δ → c ≤ a + b → ModelAdmissible κ a b c := by
@@ -341,11 +321,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_238368.main := by
     have hchord := flat_isosceles ht (dist_nonneg (x := g.point t) (y := a.point t)) hu
     exact hchord.trans_lt (mul_lt_mul_of_pos_left
       (by linarith only [(abs_lt.mp hcurved).1, hcomp, hga, hητ, hτ]) ht)
-  -- Moving an endpoint by less than its radius times τ changes the comparison angle little.
+  -- Only the one-sided error enters the comparison chain.
   have perturb {r s : ℝ} {x a y : X} (hx : dist p x = r) (ha : dist p a = r)
       (hy : dist p y = s) (hr : 0 < r) (hrs : r ≤ s) (hsδ : s < δ)
       (hnear : dist x a < r * τ) :
-      |comparisonAngle κ r s (dist x y) - comparisonAngle κ r s (dist a y)| < 3 * e := by
+      comparisonAngle κ r s (dist a y) - comparisonAngle κ r s (dist x y) < 3 * e := by
     obtain ⟨hxl, hxu⟩ := metric_sides hx hy
     obtain ⟨hal, hau⟩ := metric_sides ha hy
     have hs := hr.trans_le hrs
@@ -356,11 +336,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_238368.main := by
     have hdist : |dist x y - dist a y| < r * τ :=
       ((metric_sides (dist_comm y x) (dist_comm y a)).1).trans_lt hnear
     have hm := hflat hr hrs hxl hxu hal hau hdist
-    rcases abs_lt.mp hxmodel with ⟨hx₁, hx₂⟩
-    rcases abs_lt.mp hamodel with ⟨ha₁, ha₂⟩
-    rcases abs_lt.mp hm with ⟨hm₁, hm₂⟩
-    exact abs_lt.mpr
-      ⟨by linarith only [hx₁, ha₂, hm₁, hηe], by linarith only [hx₂, ha₁, hm₂, hηe]⟩
+    linarith only [(abs_lt.mp hxmodel).1, (abs_lt.mp hamodel).2, (abs_lt.mp hm).1, hηe]
   have ordered (g h : Segment X p) (hgδ : g.length < δ) (hhδ : h.length < δ)
       (horder : g.length ≤ h.length) :
       angle κ g h -
@@ -397,7 +373,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_238368.main := by
     change angle κ g h -
       comparisonAngle κ r s (dist (g.point r) (h.point s)) < ε
     have hεe : 16 * e = ε := by dsimp [e]; ring
-    linarith only [hpair, (abs_lt.mp hfirst).1, (abs_lt.mp hsecond).1, hmono, htri₁,
+    linarith only [hpair, hfirst, hsecond, hmono, htri₁,
       htri₂, hga, hhb, he, hηe, hεe]
   refine ⟨δ, hδ, ?_⟩
   intro g h hg hh

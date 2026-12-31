@@ -1,308 +1,312 @@
 import OMAReductions.R_oeis_a068696_R1_H2_R1
 import Mathlib
+open Finset
 open OMA.S_oeis_a068696
 
 namespace Cert068696
 
-private theorem pr_263 : Nat.Prime 263 := by norm_num
-private theorem pr_271 : Nat.Prime 271 := by norm_num
-private theorem pr_281 : Nat.Prime 281 := by norm_num
-private theorem pr_293 : Nat.Prime 293 := by norm_num
-private theorem pr_307 : Nat.Prime 307 := by norm_num
-private theorem pr_311 : Nat.Prime 311 := by norm_num
-private theorem pr_331 : Nat.Prime 331 := by norm_num
-private theorem pr_347 : Nat.Prime 347 := by norm_num
-private theorem pr_353 : Nat.Prime 353 := by norm_num
-private theorem pr_367 : Nat.Prime 367 := by norm_num
-private theorem pr_373 : Nat.Prime 373 := by norm_num
-private theorem pr_383 : Nat.Prime 383 := by norm_num
-private theorem pr_397 : Nat.Prime 397 := by norm_num
-private theorem pr_401 : Nat.Prime 401 := by norm_num
-private theorem pr_419 : Nat.Prime 419 := by norm_num
-private theorem pr_421 : Nat.Prime 421 := by norm_num
-private theorem pr_431 : Nat.Prime 431 := by norm_num
-private theorem pr_443 : Nat.Prime 443 := by norm_num
-private theorem pr_457 : Nat.Prime 457 := by norm_num
-private theorem pr_461 : Nat.Prime 461 := by norm_num
-private theorem pr_479 : Nat.Prime 479 := by norm_num
-private theorem pr_487 : Nat.Prime 487 := by norm_num
-private theorem pr_491 : Nat.Prime 491 := by norm_num
-private theorem pr_503 : Nat.Prime 503 := by norm_num
-private theorem pr_521 : Nat.Prime 521 := by norm_num
-private theorem pr_541 : Nat.Prime 541 := by norm_num
-private theorem pr_557 : Nat.Prime 557 := by norm_num
-private theorem pr_563 : Nat.Prime 563 := by norm_num
-private theorem pr_571 : Nat.Prime 571 := by norm_num
-private theorem pr_587 : Nat.Prime 587 := by norm_num
-private theorem pr_593 : Nat.Prime 593 := by norm_num
-private theorem pr_601 : Nat.Prime 601 := by norm_num
-private theorem pr_613 : Nat.Prime 613 := by norm_num
-private theorem pr_631 : Nat.Prime 631 := by norm_num
-private theorem pr_641 : Nat.Prime 641 := by norm_num
-private theorem pr_653 : Nat.Prime 653 := by norm_num
-private theorem pr_661 : Nat.Prime 661 := by norm_num
-private theorem pr_673 : Nat.Prime 673 := by norm_num
-private theorem pr_683 : Nat.Prime 683 := by norm_num
-private theorem pr_691 : Nat.Prime 691 := by norm_num
-private theorem pr_701 : Nat.Prime 701 := by norm_num
-private theorem pr_719 : Nat.Prime 719 := by norm_num
-private theorem pr_727 : Nat.Prime 727 := by norm_num
-private theorem pr_733 : Nat.Prime 733 := by norm_num
-private theorem pr_743 : Nat.Prime 743 := by norm_num
-private theorem pr_751 : Nat.Prime 751 := by norm_num
-private theorem pr_761 : Nat.Prime 761 := by norm_num
-private theorem pr_773 : Nat.Prime 773 := by norm_num
-private theorem pr_787 : Nat.Prime 787 := by norm_num
-private theorem pr_797 : Nat.Prime 797 := by norm_num
-private theorem pr_809 : Nat.Prime 809 := by norm_num
-private theorem pr_811 : Nat.Prime 811 := by norm_num
-private theorem pr_821 : Nat.Prime 821 := by norm_num
-private theorem pr_839 : Nat.Prime 839 := by norm_num
-private theorem pr_853 : Nat.Prime 853 := by norm_num
-private theorem pr_863 : Nat.Prime 863 := by norm_num
-private theorem pr_877 : Nat.Prime 877 := by norm_num
-private theorem pr_881 : Nat.Prime 881 := by norm_num
-private theorem pr_907 : Nat.Prime 907 := by norm_num
-private theorem pr_911 : Nat.Prime 911 := by norm_num
-private theorem pr_929 : Nat.Prime 929 := by norm_num
-private theorem pr_937 : Nat.Prime 937 := by norm_num
-private theorem pr_941 : Nat.Prime 941 := by norm_num
-private theorem pr_953 : Nat.Prime 953 := by norm_num
-private theorem pr_967 : Nat.Prime 967 := by norm_num
-private theorem pr_971 : Nat.Prime 971 := by norm_num
-private theorem pr_983 : Nat.Prime 983 := by norm_num
-private theorem pr_991 : Nat.Prime 991 := by norm_num
-private theorem pr_1009 : Nat.Prime 1009 := by norm_num
-private theorem pr_1013 : Nat.Prime 1013 := by norm_num
-private theorem pr_1021 : Nat.Prime 1021 := by norm_num
-private theorem pr_1031 : Nat.Prime 1031 := by norm_num
-private theorem pr_1049 : Nat.Prime 1049 := by norm_num
-private theorem pr_1051 : Nat.Prime 1051 := by norm_num
-private theorem pr_1061 : Nat.Prime 1061 := by norm_num
-private theorem pr_1087 : Nat.Prime 1087 := by norm_num
-private theorem pr_1091 : Nat.Prime 1091 := by norm_num
-private theorem pr_1103 : Nat.Prime 1103 := by norm_num
-private theorem pr_1117 : Nat.Prime 1117 := by norm_num
-private theorem pr_1123 : Nat.Prime 1123 := by norm_num
-private theorem pr_1151 : Nat.Prime 1151 := by norm_num
-private theorem pr_1163 : Nat.Prime 1163 := by norm_num
-private theorem pr_1171 : Nat.Prime 1171 := by norm_num
-private theorem pr_1181 : Nat.Prime 1181 := by norm_num
-private theorem pr_1193 : Nat.Prime 1193 := by norm_num
-private theorem pr_1201 : Nat.Prime 1201 := by norm_num
-private theorem pr_1213 : Nat.Prime 1213 := by norm_num
-private theorem pr_1223 : Nat.Prime 1223 := by norm_num
-private theorem pr_1231 : Nat.Prime 1231 := by norm_num
-private theorem pr_1249 : Nat.Prime 1249 := by norm_num
-private theorem pr_1259 : Nat.Prime 1259 := by norm_num
-private theorem pr_1277 : Nat.Prime 1277 := by norm_num
-private theorem pr_1283 : Nat.Prime 1283 := by norm_num
-private theorem pr_1291 : Nat.Prime 1291 := by norm_num
-private theorem pr_1301 : Nat.Prime 1301 := by norm_num
-private theorem pr_1319 : Nat.Prime 1319 := by norm_num
-private theorem pr_1321 : Nat.Prime 1321 := by norm_num
-private theorem pr_1361 : Nat.Prime 1361 := by norm_num
-private theorem pr_1373 : Nat.Prime 1373 := by norm_num
-private theorem pr_1381 : Nat.Prime 1381 := by norm_num
-private theorem pr_1399 : Nat.Prime 1399 := by norm_num
-private theorem pr_1409 : Nat.Prime 1409 := by norm_num
-private theorem pr_1423 : Nat.Prime 1423 := by norm_num
-private theorem pr_1433 : Nat.Prime 1433 := by norm_num
-private theorem pr_1447 : Nat.Prime 1447 := by norm_num
-private theorem pr_1451 : Nat.Prime 1451 := by norm_num
-private theorem pr_1471 : Nat.Prime 1471 := by norm_num
-private theorem pr_1481 : Nat.Prime 1481 := by norm_num
-private theorem pr_1493 : Nat.Prime 1493 := by norm_num
-private theorem pr_1511 : Nat.Prime 1511 := by norm_num
-private theorem pr_1523 : Nat.Prime 1523 := by norm_num
-private theorem pr_1531 : Nat.Prime 1531 := by norm_num
-private theorem pr_1543 : Nat.Prime 1543 := by norm_num
-private theorem pr_1553 : Nat.Prime 1553 := by norm_num
-private theorem pr_1567 : Nat.Prime 1567 := by norm_num
-private theorem pr_1571 : Nat.Prime 1571 := by norm_num
-private theorem pr_1583 : Nat.Prime 1583 := by norm_num
-private theorem pr_1597 : Nat.Prime 1597 := by norm_num
-private theorem pr_1601 : Nat.Prime 1601 := by norm_num
-private theorem pr_1613 : Nat.Prime 1613 := by norm_num
-private theorem pr_1621 : Nat.Prime 1621 := by norm_num
-private theorem pr_1637 : Nat.Prime 1637 := by norm_num
-private theorem pr_1657 : Nat.Prime 1657 := by norm_num
-private theorem pr_1663 : Nat.Prime 1663 := by norm_num
-private theorem pr_1693 : Nat.Prime 1693 := by norm_num
-private theorem pr_1709 : Nat.Prime 1709 := by norm_num
-private theorem pr_1721 : Nat.Prime 1721 := by norm_num
-private theorem pr_1733 : Nat.Prime 1733 := by norm_num
-private theorem pr_1741 : Nat.Prime 1741 := by norm_num
-private theorem pr_1753 : Nat.Prime 1753 := by norm_num
-private theorem pr_1777 : Nat.Prime 1777 := by norm_num
-private theorem pr_1783 : Nat.Prime 1783 := by norm_num
-private theorem pr_1801 : Nat.Prime 1801 := by norm_num
-private theorem pr_1811 : Nat.Prime 1811 := by norm_num
-private theorem pr_1823 : Nat.Prime 1823 := by norm_num
-private theorem pr_1831 : Nat.Prime 1831 := by norm_num
-private theorem pr_1847 : Nat.Prime 1847 := by norm_num
-private theorem pr_1861 : Nat.Prime 1861 := by norm_num
-private theorem pr_1871 : Nat.Prime 1871 := by norm_num
-private theorem pr_1889 : Nat.Prime 1889 := by norm_num
-private theorem pr_1901 : Nat.Prime 1901 := by norm_num
-private theorem pr_1913 : Nat.Prime 1913 := by norm_num
-private theorem pr_1931 : Nat.Prime 1931 := by norm_num
-private theorem pr_1949 : Nat.Prime 1949 := by norm_num
-private theorem pr_1951 : Nat.Prime 1951 := by norm_num
-private theorem pr_1973 : Nat.Prime 1973 := by norm_num
-private theorem pr_1987 : Nat.Prime 1987 := by norm_num
-private theorem pr_1993 : Nat.Prime 1993 := by norm_num
-private theorem pr_2003 : Nat.Prime 2003 := by norm_num
-private theorem pr_2011 : Nat.Prime 2011 := by norm_num
-private theorem pr_2027 : Nat.Prime 2027 := by norm_num
-private theorem pr_2039 : Nat.Prime 2039 := by norm_num
-private theorem pr_2053 : Nat.Prime 2053 := by norm_num
-private theorem pr_2063 : Nat.Prime 2063 := by norm_num
-private theorem pr_2081 : Nat.Prime 2081 := by norm_num
-private theorem pr_2099 : Nat.Prime 2099 := by norm_num
-private theorem pr_2111 : Nat.Prime 2111 := by norm_num
-private theorem pr_2129 : Nat.Prime 2129 := by norm_num
-private theorem pr_2131 : Nat.Prime 2131 := by norm_num
-private theorem pr_2141 : Nat.Prime 2141 := by norm_num
-private theorem pr_2153 : Nat.Prime 2153 := by norm_num
-private theorem pr_2161 : Nat.Prime 2161 := by norm_num
-private theorem pr_2179 : Nat.Prime 2179 := by norm_num
-private theorem pr_2203 : Nat.Prime 2203 := by norm_num
-private theorem pr_2213 : Nat.Prime 2213 := by norm_num
-private theorem pr_2221 : Nat.Prime 2221 := by norm_num
-private theorem pr_2237 : Nat.Prime 2237 := by norm_num
-private theorem pr_2243 : Nat.Prime 2243 := by norm_num
-private theorem pr_2251 : Nat.Prime 2251 := by norm_num
-private theorem pr_2267 : Nat.Prime 2267 := by norm_num
-private theorem pr_2273 : Nat.Prime 2273 := by norm_num
-private theorem pr_2281 : Nat.Prime 2281 := by norm_num
-private theorem pr_2293 : Nat.Prime 2293 := by norm_num
-private theorem pr_2309 : Nat.Prime 2309 := by norm_num
-private theorem pr_2311 : Nat.Prime 2311 := by norm_num
-private theorem pr_2333 : Nat.Prime 2333 := by norm_num
-private theorem pr_2341 : Nat.Prime 2341 := by norm_num
-private theorem pr_2351 : Nat.Prime 2351 := by norm_num
-private theorem pr_2371 : Nat.Prime 2371 := by norm_num
-private theorem pr_2381 : Nat.Prime 2381 := by norm_num
-private theorem pr_2393 : Nat.Prime 2393 := by norm_num
-private theorem pr_2411 : Nat.Prime 2411 := by norm_num
-private theorem pr_2423 : Nat.Prime 2423 := by norm_num
-private theorem pr_2437 : Nat.Prime 2437 := by norm_num
-private theorem pr_2441 : Nat.Prime 2441 := by norm_num
-private theorem pr_2459 : Nat.Prime 2459 := by norm_num
-private theorem pr_2467 : Nat.Prime 2467 := by norm_num
-private theorem pr_2473 : Nat.Prime 2473 := by norm_num
-private theorem pr_2503 : Nat.Prime 2503 := by norm_num
-private theorem pr_2521 : Nat.Prime 2521 := by norm_num
-private theorem pr_2531 : Nat.Prime 2531 := by norm_num
-private theorem pr_2543 : Nat.Prime 2543 := by norm_num
-private theorem pr_2551 : Nat.Prime 2551 := by norm_num
-private theorem pr_2579 : Nat.Prime 2579 := by norm_num
-private theorem pr_2591 : Nat.Prime 2591 := by norm_num
-private theorem pr_2609 : Nat.Prime 2609 := by norm_num
-private theorem pr_2617 : Nat.Prime 2617 := by norm_num
-private theorem pr_2621 : Nat.Prime 2621 := by norm_num
-private theorem pr_2633 : Nat.Prime 2633 := by norm_num
-private theorem pr_2647 : Nat.Prime 2647 := by norm_num
-private theorem pr_2657 : Nat.Prime 2657 := by norm_num
-private theorem pr_2663 : Nat.Prime 2663 := by norm_num
-private theorem pr_2671 : Nat.Prime 2671 := by norm_num
-private theorem pr_2683 : Nat.Prime 2683 := by norm_num
-private theorem pr_2693 : Nat.Prime 2693 := by norm_num
-private theorem pr_2707 : Nat.Prime 2707 := by norm_num
-private theorem pr_2711 : Nat.Prime 2711 := by norm_num
-private theorem pr_2729 : Nat.Prime 2729 := by norm_num
-private theorem pr_2731 : Nat.Prime 2731 := by norm_num
-private theorem pr_2741 : Nat.Prime 2741 := by norm_num
-private theorem pr_2753 : Nat.Prime 2753 := by norm_num
-private theorem pr_2767 : Nat.Prime 2767 := by norm_num
-private theorem pr_2777 : Nat.Prime 2777 := by norm_num
-private theorem pr_2789 : Nat.Prime 2789 := by norm_num
-private theorem pr_2791 : Nat.Prime 2791 := by norm_num
-private theorem pr_2801 : Nat.Prime 2801 := by norm_num
-private theorem pr_2819 : Nat.Prime 2819 := by norm_num
-private theorem pr_2833 : Nat.Prime 2833 := by norm_num
-private theorem pr_2843 : Nat.Prime 2843 := by norm_num
-private theorem pr_2851 : Nat.Prime 2851 := by norm_num
-private theorem pr_2861 : Nat.Prime 2861 := by norm_num
-private theorem pr_2879 : Nat.Prime 2879 := by norm_num
-private theorem pr_2887 : Nat.Prime 2887 := by norm_num
-private theorem pr_2897 : Nat.Prime 2897 := by norm_num
-private theorem pr_2903 : Nat.Prime 2903 := by norm_num
-private theorem pr_2917 : Nat.Prime 2917 := by norm_num
-private theorem pr_2927 : Nat.Prime 2927 := by norm_num
-private theorem pr_2939 : Nat.Prime 2939 := by norm_num
-private theorem pr_2953 : Nat.Prime 2953 := by norm_num
-private theorem pr_2963 : Nat.Prime 2963 := by norm_num
-private theorem pr_2971 : Nat.Prime 2971 := by norm_num
-private theorem pr_2999 : Nat.Prime 2999 := by norm_num
-private theorem pr_3001 : Nat.Prime 3001 := by norm_num
-private theorem pr_3011 : Nat.Prime 3011 := by norm_num
-private theorem pr_3023 : Nat.Prime 3023 := by norm_num
-private theorem pr_3037 : Nat.Prime 3037 := by norm_num
-private theorem pr_3041 : Nat.Prime 3041 := by norm_num
-private theorem pr_3061 : Nat.Prime 3061 := by norm_num
-private theorem pr_3079 : Nat.Prime 3079 := by norm_num
-private theorem pr_3083 : Nat.Prime 3083 := by norm_num
-private theorem pr_3109 : Nat.Prime 3109 := by norm_num
-private theorem pr_3119 : Nat.Prime 3119 := by norm_num
-private theorem pr_3121 : Nat.Prime 3121 := by norm_num
-private theorem pr_3137 : Nat.Prime 3137 := by norm_num
-private theorem pr_3163 : Nat.Prime 3163 := by norm_num
-private theorem pr_3181 : Nat.Prime 3181 := by norm_num
-private theorem pr_3191 : Nat.Prime 3191 := by norm_num
-private theorem pr_3203 : Nat.Prime 3203 := by norm_num
-private theorem pr_3217 : Nat.Prime 3217 := by norm_num
-private theorem pr_3221 : Nat.Prime 3221 := by norm_num
-private theorem pr_3251 : Nat.Prime 3251 := by norm_num
-private theorem pr_5113 : Nat.Prime 5113 := by norm_num
-private theorem pr_5323 : Nat.Prime 5323 := by norm_num
-private theorem pr_6211 : Nat.Prime 6211 := by norm_num
-private theorem pr_8419 : Nat.Prime 8419 := by norm_num
-private theorem pr_8923 : Nat.Prime 8923 := by norm_num
-private theorem pr_10711 : Nat.Prime 10711 := by norm_num
-private theorem pr_11311 : Nat.Prime 11311 := by norm_num
-private theorem pr_11411 : Nat.Prime 11411 := by norm_num
-private theorem pr_12611 : Nat.Prime 12611 := by norm_num
-private theorem pr_13313 : Nat.Prime 13313 := by norm_num
-private theorem pr_13411 : Nat.Prime 13411 := by norm_num
-private theorem pr_13513 : Nat.Prime 13513 := by norm_num
-private theorem pr_14143 : Nat.Prime 14143 := by norm_num
-private theorem pr_14621 : Nat.Prime 14621 := by norm_num
-private theorem pr_15013 : Nat.Prime 15013 := by norm_num
-private theorem pr_16411 : Nat.Prime 16411 := by norm_num
-private theorem pr_16729 : Nat.Prime 16729 := by norm_num
-private theorem pr_16811 : Nat.Prime 16811 := by norm_num
-private theorem pr_17117 : Nat.Prime 17117 := by norm_num
-private theorem pr_17623 : Nat.Prime 17623 := by norm_num
-private theorem pr_17911 : Nat.Prime 17911 := by norm_num
-private theorem pr_18517 : Nat.Prime 18517 := by norm_num
-private theorem pr_18911 : Nat.Prime 18911 := by norm_num
-private theorem pr_19211 : Nat.Prime 19211 := by norm_num
-private theorem pr_19661 : Nat.Prime 19661 := by norm_num
-private theorem pr_20411 : Nat.Prime 20411 := by norm_num
-private theorem pr_20717 : Nat.Prime 20717 := by norm_num
-private theorem pr_21011 : Nat.Prime 21011 := by norm_num
-private theorem pr_21817 : Nat.Prime 21817 := by norm_num
-private theorem pr_21911 : Nat.Prime 21911 := by norm_num
-private theorem pr_23227 : Nat.Prime 23227 := by norm_num
-private theorem pr_23623 : Nat.Prime 23623 := by norm_num
-private theorem pr_24019 : Nat.Prime 24019 := by norm_num
-private theorem pr_24821 : Nat.Prime 24821 := by norm_num
-private theorem pr_24917 : Nat.Prime 24917 := by norm_num
-private theorem pr_25111 : Nat.Prime 25111 := by norm_num
-private theorem pr_25621 : Nat.Prime 25621 := by norm_num
-private theorem pr_25819 : Nat.Prime 25819 := by norm_num
-private theorem pr_28211 : Nat.Prime 28211 := by norm_num
-private theorem pr_29411 : Nat.Prime 29411 := by norm_num
-private theorem pr_29819 : Nat.Prime 29819 := by norm_num
-private theorem pr_30517 : Nat.Prime 30517 := by norm_num
-private theorem pr_30911 : Nat.Prime 30911 := by norm_num
-private theorem pr_31469 : Nat.Prime 31469 := by norm_num
-private theorem pr_31511 : Nat.Prime 31511 := by norm_num
-private theorem pr_31721 : Nat.Prime 31721 := by norm_num
-private theorem pr_32321 : Nat.Prime 32321 := by norm_num
-private theorem pr_32411 : Nat.Prime 32411 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
+
+private def pr_263 := ckd1 263
+private def pr_271 := ckd1 271
+private def pr_281 := ckd1 281
+private def pr_293 := ckd1 293
+private def pr_307 := ckd1 307
+private def pr_311 := ckd1 311
+private def pr_331 := ckd1 331
+private def pr_347 := ckd1 347
+private def pr_353 := ckd1 353
+private def pr_367 := ckd1 367
+private def pr_373 := ckd1 373
+private def pr_383 := ckd1 383
+private def pr_397 := ckd1 397
+private def pr_401 := ckd1 401
+private def pr_419 := ckd1 419
+private def pr_421 := ckd1 421
+private def pr_431 := ckd1 431
+private def pr_443 := ckd1 443
+private def pr_457 := ckd1 457
+private def pr_461 := ckd1 461
+private def pr_479 := ckd1 479
+private def pr_487 := ckd1 487
+private def pr_491 := ckd1 491
+private def pr_503 := ckd1 503
+private def pr_521 := ckd1 521
+private def pr_541 := ckd1 541
+private def pr_557 := ckd1 557
+private def pr_563 := ckd1 563
+private def pr_571 := ckd1 571
+private def pr_587 := ckd1 587
+private def pr_593 := ckd1 593
+private def pr_601 := ckd1 601
+private def pr_613 := ckd1 613
+private def pr_631 := ckd1 631
+private def pr_641 := ckd1 641
+private def pr_653 := ckd1 653
+private def pr_661 := ckd1 661
+private def pr_673 := ckd1 673
+private def pr_683 := ckd1 683
+private def pr_691 := ckd1 691
+private def pr_701 := ckd1 701
+private def pr_719 := ckd1 719
+private def pr_727 := ckd1 727
+private def pr_733 := ckd1 733
+private def pr_743 := ckd1 743
+private def pr_751 := ckd1 751
+private def pr_761 := ckd1 761
+private def pr_773 := ckd1 773
+private def pr_787 := ckd1 787
+private def pr_797 := ckd1 797
+private def pr_809 := ckd1 809
+private def pr_811 := ckd1 811
+private def pr_821 := ckd1 821
+private def pr_839 := ckd1 839
+private def pr_853 := ckd1 853
+private def pr_863 := ckd1 863
+private def pr_877 := ckd1 877
+private def pr_881 := ckd1 881
+private def pr_907 := ckd1 907
+private def pr_911 := ckd1 911
+private def pr_929 := ckd1 929
+private def pr_937 := ckd1 937
+private def pr_941 := ckd1 941
+private def pr_953 := ckd1 953
+private def pr_967 := ckd1 967
+private def pr_971 := ckd1 971
+private def pr_983 := ckd1 983
+private def pr_991 := ckd1 991
+private def pr_1009 := ckd1 1009
+private def pr_1013 := ckd1 1013
+private def pr_1021 := ckd1 1021
+private def pr_1031 := ckd1 1031
+private def pr_1049 := ckd1 1049
+private def pr_1051 := ckd1 1051
+private def pr_1061 := ckd1 1061
+private def pr_1087 := ckd1 1087
+private def pr_1091 := ckd1 1091
+private def pr_1103 := ckd1 1103
+private def pr_1117 := ckd1 1117
+private def pr_1123 := ckd1 1123
+private def pr_1151 := ckd1 1151
+private def pr_1163 := ckd1 1163
+private def pr_1171 := ckd1 1171
+private def pr_1181 := ckd1 1181
+private def pr_1193 := ckd1 1193
+private def pr_1201 := ckd1 1201
+private def pr_1213 := ckd1 1213
+private def pr_1223 := ckd1 1223
+private def pr_1231 := ckd1 1231
+private def pr_1249 := ckd1 1249
+private def pr_1259 := ckd1 1259
+private def pr_1277 := ckd1 1277
+private def pr_1283 := ckd1 1283
+private def pr_1291 := ckd1 1291
+private def pr_1301 := ckd1 1301
+private def pr_1319 := ckd1 1319
+private def pr_1321 := ckd1 1321
+private def pr_1361 := ckd1 1361
+private def pr_1373 := ckd1 1373
+private def pr_1381 := ckd1 1381
+private def pr_1399 := ckd1 1399
+private def pr_1409 := ckd1 1409
+private def pr_1423 := ckd1 1423
+private def pr_1433 := ckd1 1433
+private def pr_1447 := ckd1 1447
+private def pr_1451 := ckd1 1451
+private def pr_1471 := ckd1 1471
+private def pr_1481 := ckd1 1481
+private def pr_1493 := ckd1 1493
+private def pr_1511 := ckd1 1511
+private def pr_1523 := ckd1 1523
+private def pr_1531 := ckd1 1531
+private def pr_1543 := ckd1 1543
+private def pr_1553 := ckd1 1553
+private def pr_1567 := ckd1 1567
+private def pr_1571 := ckd1 1571
+private def pr_1583 := ckd1 1583
+private def pr_1597 := ckd1 1597
+private def pr_1601 := ckd1 1601
+private def pr_1613 := ckd1 1613
+private def pr_1621 := ckd1 1621
+private def pr_1637 := ckd1 1637
+private def pr_1657 := ckd1 1657
+private def pr_1663 := ckd1 1663
+private def pr_1693 := ckd1 1693
+private def pr_1709 := ckd1 1709
+private def pr_1721 := ckd1 1721
+private def pr_1733 := ckd1 1733
+private def pr_1741 := ckd1 1741
+private def pr_1753 := ckd1 1753
+private def pr_1777 := ckd1 1777
+private def pr_1783 := ckd1 1783
+private def pr_1801 := ckd1 1801
+private def pr_1811 := ckd1 1811
+private def pr_1823 := ckd1 1823
+private def pr_1831 := ckd1 1831
+private def pr_1847 := ckd1 1847
+private def pr_1861 := ckd1 1861
+private def pr_1871 := ckd1 1871
+private def pr_1889 := ckd1 1889
+private def pr_1901 := ckd1 1901
+private def pr_1913 := ckd1 1913
+private def pr_1931 := ckd1 1931
+private def pr_1949 := ckd1 1949
+private def pr_1951 := ckd1 1951
+private def pr_1973 := ckd1 1973
+private def pr_1987 := ckd1 1987
+private def pr_1993 := ckd1 1993
+private def pr_2003 := ckd1 2003
+private def pr_2011 := ckd1 2011
+private def pr_2027 := ckd1 2027
+private def pr_2039 := ckd1 2039
+private def pr_2053 := ckd1 2053
+private def pr_2063 := ckd1 2063
+private def pr_2081 := ckd1 2081
+private def pr_2099 := ckd1 2099
+private def pr_2111 := ckd1 2111
+private def pr_2129 := ckd1 2129
+private def pr_2131 := ckd1 2131
+private def pr_2141 := ckd1 2141
+private def pr_2153 := ckd1 2153
+private def pr_2161 := ckd1 2161
+private def pr_2179 := ckd1 2179
+private def pr_2203 := ckd1 2203
+private def pr_2213 := ckd1 2213
+private def pr_2221 := ckd1 2221
+private def pr_2237 := ckd1 2237
+private def pr_2243 := ckd1 2243
+private def pr_2251 := ckd1 2251
+private def pr_2267 := ckd1 2267
+private def pr_2273 := ckd1 2273
+private def pr_2281 := ckd1 2281
+private def pr_2293 := ckd1 2293
+private def pr_2309 := ckd1 2309
+private def pr_2311 := ckd1 2311
+private def pr_2333 := ckd1 2333
+private def pr_2341 := ckd1 2341
+private def pr_2351 := ckd1 2351
+private def pr_2371 := ckd1 2371
+private def pr_2381 := ckd1 2381
+private def pr_2393 := ckd1 2393
+private def pr_2411 := ckd1 2411
+private def pr_2423 := ckd1 2423
+private def pr_2437 := ckd1 2437
+private def pr_2441 := ckd1 2441
+private def pr_2459 := ckd1 2459
+private def pr_2467 := ckd1 2467
+private def pr_2473 := ckd1 2473
+private def pr_2503 := ckd1 2503
+private def pr_2521 := ckd1 2521
+private def pr_2531 := ckd1 2531
+private def pr_2543 := ckd1 2543
+private def pr_2551 := ckd1 2551
+private def pr_2579 := ckd1 2579
+private def pr_2591 := ckd1 2591
+private def pr_2609 := ckd1 2609
+private def pr_2617 := ckd1 2617
+private def pr_2621 := ckd1 2621
+private def pr_2633 := ckd1 2633
+private def pr_2647 := ckd1 2647
+private def pr_2657 := ckd1 2657
+private def pr_2663 := ckd1 2663
+private def pr_2671 := ckd1 2671
+private def pr_2683 := ckd1 2683
+private def pr_2693 := ckd1 2693
+private def pr_2707 := ckd1 2707
+private def pr_2711 := ckd1 2711
+private def pr_2729 := ckd1 2729
+private def pr_2731 := ckd1 2731
+private def pr_2741 := ckd1 2741
+private def pr_2753 := ckd1 2753
+private def pr_2767 := ckd1 2767
+private def pr_2777 := ckd1 2777
+private def pr_2789 := ckd1 2789
+private def pr_2791 := ckd1 2791
+private def pr_2801 := ckd1 2801
+private def pr_2819 := ckd1 2819
+private def pr_2833 := ckd1 2833
+private def pr_2843 := ckd1 2843
+private def pr_2851 := ckd1 2851
+private def pr_2861 := ckd1 2861
+private def pr_2879 := ckd1 2879
+private def pr_2887 := ckd1 2887
+private def pr_2897 := ckd1 2897
+private def pr_2903 := ckd1 2903
+private def pr_2917 := ckd1 2917
+private def pr_2927 := ckd1 2927
+private def pr_2939 := ckd1 2939
+private def pr_2953 := ckd1 2953
+private def pr_2963 := ckd1 2963
+private def pr_2971 := ckd1 2971
+private def pr_2999 := ckd1 2999
+private def pr_3001 := ckd1 3001
+private def pr_3011 := ckd1 3011
+private def pr_3023 := ckd1 3023
+private def pr_3037 := ckd1 3037
+private def pr_3041 := ckd1 3041
+private def pr_3061 := ckd1 3061
+private def pr_3079 := ckd1 3079
+private def pr_3083 := ckd1 3083
+private def pr_3109 := ckd1 3109
+private def pr_3119 := ckd1 3119
+private def pr_3121 := ckd1 3121
+private def pr_3137 := ckd1 3137
+private def pr_3163 := ckd1 3163
+private def pr_3181 := ckd1 3181
+private def pr_3191 := ckd1 3191
+private def pr_3203 := ckd1 3203
+private def pr_3217 := ckd1 3217
+private def pr_3221 := ckd1 3221
+private def pr_3251 := ckd1 3251
+private def pr_5113 := ckd1 5113
+private def pr_5323 := ckd1 5323
+private def pr_6211 := ckd1 6211
+private def pr_8419 := ckd1 8419
+private def pr_8923 := ckd1 8923
+private def pr_10711 := ckd1 10711
+private def pr_11311 := ckd1 11311
+private def pr_11411 := ckd1 11411
+private def pr_12611 := ckd1 12611
+private def pr_13313 := ckd1 13313
+private def pr_13411 := ckd1 13411
+private def pr_13513 := ckd1 13513
+private def pr_14143 := ckd1 14143
+private def pr_14621 := ckd1 14621
+private def pr_15013 := ckd1 15013
+private def pr_16411 := ckd1 16411
+private def pr_16729 := ckd1 16729
+private def pr_16811 := ckd1 16811
+private def pr_17117 := ckd1 17117
+private def pr_17623 := ckd1 17623
+private def pr_17911 := ckd1 17911
+private def pr_18517 := ckd1 18517
+private def pr_18911 := ckd1 18911
+private def pr_19211 := ckd1 19211
+private def pr_19661 := ckd1 19661
+private def pr_20411 := ckd1 20411
+private def pr_20717 := ckd1 20717
+private def pr_21011 := ckd1 21011
+private def pr_21817 := ckd1 21817
+private def pr_21911 := ckd1 21911
+private def pr_23227 := ckd1 23227
+private def pr_23623 := ckd1 23623
+private def pr_24019 := ckd1 24019
+private def pr_24821 := ckd1 24821
+private def pr_24917 := ckd1 24917
+private def pr_25111 := ckd1 25111
+private def pr_25621 := ckd1 25621
+private def pr_25819 := ckd1 25819
+private def pr_28211 := ckd1 28211
+private def pr_29411 := ckd1 29411
+private def pr_29819 := ckd1 29819
+private def pr_30517 := ckd1 30517
+private def pr_30911 := ckd1 30911
+private def pr_31469 := ckd1 31469
+private def pr_31511 := ckd1 31511
+private def pr_31721 := ckd1 31721
+private def pr_32321 := ckd1 32321
+private def pr_32411 := ckd1 32411
 
 private def P (n : ℕ) : Prop := ∃ k : ℕ, 1 ≤ k ∧ k ≤ n ∧ (concat n k).Prime
 private theorem at_26 : P 26 := ⟨3, by decide, by decide, pr_263⟩
@@ -607,367 +611,68 @@ private theorem at_324 : P 324 := ⟨11, by decide, by decide, pr_32411⟩
 private theorem at_325 : P 325 := ⟨1, by decide, by decide, pr_3251⟩
 
 set_option maxRecDepth 1000000 in
+section
 private theorem block_0 (v : Fin 20) : P (26 + v.val) := by
   fin_cases v
-  · exact at_26
-  · exact at_27
-  · exact at_28
-  · exact at_29
-  · exact at_30
-  · exact at_31
-  · exact at_32
-  · exact at_33
-  · exact at_34
-  · exact at_35
-  · exact at_36
-  · exact at_37
-  · exact at_38
-  · exact at_39
-  · exact at_40
-  · exact at_41
-  · exact at_42
-  · exact at_43
-  · exact at_44
-  · exact at_45
+  exacts [at_26, at_27, at_28, at_29, at_30, at_31, at_32, at_33, at_34, at_35, at_36, at_37, at_38, at_39, at_40, at_41, at_42, at_43, at_44, at_45]
 
-set_option maxRecDepth 1000000 in
 private theorem block_20 (v : Fin 20) : P (46 + v.val) := by
   fin_cases v
-  · exact at_46
-  · exact at_47
-  · exact at_48
-  · exact at_49
-  · exact at_50
-  · exact at_51
-  · exact at_52
-  · exact at_53
-  · exact at_54
-  · exact at_55
-  · exact at_56
-  · exact at_57
-  · exact at_58
-  · exact at_59
-  · exact at_60
-  · exact at_61
-  · exact at_62
-  · exact at_63
-  · exact at_64
-  · exact at_65
+  exacts [at_46, at_47, at_48, at_49, at_50, at_51, at_52, at_53, at_54, at_55, at_56, at_57, at_58, at_59, at_60, at_61, at_62, at_63, at_64, at_65]
 
-set_option maxRecDepth 1000000 in
 private theorem block_40 (v : Fin 20) : P (66 + v.val) := by
   fin_cases v
-  · exact at_66
-  · exact at_67
-  · exact at_68
-  · exact at_69
-  · exact at_70
-  · exact at_71
-  · exact at_72
-  · exact at_73
-  · exact at_74
-  · exact at_75
-  · exact at_76
-  · exact at_77
-  · exact at_78
-  · exact at_79
-  · exact at_80
-  · exact at_81
-  · exact at_82
-  · exact at_83
-  · exact at_84
-  · exact at_85
+  exacts [at_66, at_67, at_68, at_69, at_70, at_71, at_72, at_73, at_74, at_75, at_76, at_77, at_78, at_79, at_80, at_81, at_82, at_83, at_84, at_85]
 
-set_option maxRecDepth 1000000 in
 private theorem block_60 (v : Fin 20) : P (86 + v.val) := by
   fin_cases v
-  · exact at_86
-  · exact at_87
-  · exact at_88
-  · exact at_89
-  · exact at_90
-  · exact at_91
-  · exact at_92
-  · exact at_93
-  · exact at_94
-  · exact at_95
-  · exact at_96
-  · exact at_97
-  · exact at_98
-  · exact at_99
-  · exact at_100
-  · exact at_101
-  · exact at_102
-  · exact at_103
-  · exact at_104
-  · exact at_105
+  exacts [at_86, at_87, at_88, at_89, at_90, at_91, at_92, at_93, at_94, at_95, at_96, at_97, at_98, at_99, at_100, at_101, at_102, at_103, at_104, at_105]
 
-set_option maxRecDepth 1000000 in
 private theorem block_80 (v : Fin 20) : P (106 + v.val) := by
   fin_cases v
-  · exact at_106
-  · exact at_107
-  · exact at_108
-  · exact at_109
-  · exact at_110
-  · exact at_111
-  · exact at_112
-  · exact at_113
-  · exact at_114
-  · exact at_115
-  · exact at_116
-  · exact at_117
-  · exact at_118
-  · exact at_119
-  · exact at_120
-  · exact at_121
-  · exact at_122
-  · exact at_123
-  · exact at_124
-  · exact at_125
+  exacts [at_106, at_107, at_108, at_109, at_110, at_111, at_112, at_113, at_114, at_115, at_116, at_117, at_118, at_119, at_120, at_121, at_122, at_123, at_124, at_125]
 
-set_option maxRecDepth 1000000 in
 private theorem block_100 (v : Fin 20) : P (126 + v.val) := by
   fin_cases v
-  · exact at_126
-  · exact at_127
-  · exact at_128
-  · exact at_129
-  · exact at_130
-  · exact at_131
-  · exact at_132
-  · exact at_133
-  · exact at_134
-  · exact at_135
-  · exact at_136
-  · exact at_137
-  · exact at_138
-  · exact at_139
-  · exact at_140
-  · exact at_141
-  · exact at_142
-  · exact at_143
-  · exact at_144
-  · exact at_145
+  exacts [at_126, at_127, at_128, at_129, at_130, at_131, at_132, at_133, at_134, at_135, at_136, at_137, at_138, at_139, at_140, at_141, at_142, at_143, at_144, at_145]
 
-set_option maxRecDepth 1000000 in
 private theorem block_120 (v : Fin 20) : P (146 + v.val) := by
   fin_cases v
-  · exact at_146
-  · exact at_147
-  · exact at_148
-  · exact at_149
-  · exact at_150
-  · exact at_151
-  · exact at_152
-  · exact at_153
-  · exact at_154
-  · exact at_155
-  · exact at_156
-  · exact at_157
-  · exact at_158
-  · exact at_159
-  · exact at_160
-  · exact at_161
-  · exact at_162
-  · exact at_163
-  · exact at_164
-  · exact at_165
+  exacts [at_146, at_147, at_148, at_149, at_150, at_151, at_152, at_153, at_154, at_155, at_156, at_157, at_158, at_159, at_160, at_161, at_162, at_163, at_164, at_165]
 
-set_option maxRecDepth 1000000 in
 private theorem block_140 (v : Fin 20) : P (166 + v.val) := by
   fin_cases v
-  · exact at_166
-  · exact at_167
-  · exact at_168
-  · exact at_169
-  · exact at_170
-  · exact at_171
-  · exact at_172
-  · exact at_173
-  · exact at_174
-  · exact at_175
-  · exact at_176
-  · exact at_177
-  · exact at_178
-  · exact at_179
-  · exact at_180
-  · exact at_181
-  · exact at_182
-  · exact at_183
-  · exact at_184
-  · exact at_185
+  exacts [at_166, at_167, at_168, at_169, at_170, at_171, at_172, at_173, at_174, at_175, at_176, at_177, at_178, at_179, at_180, at_181, at_182, at_183, at_184, at_185]
 
-set_option maxRecDepth 1000000 in
 private theorem block_160 (v : Fin 20) : P (186 + v.val) := by
   fin_cases v
-  · exact at_186
-  · exact at_187
-  · exact at_188
-  · exact at_189
-  · exact at_190
-  · exact at_191
-  · exact at_192
-  · exact at_193
-  · exact at_194
-  · exact at_195
-  · exact at_196
-  · exact at_197
-  · exact at_198
-  · exact at_199
-  · exact at_200
-  · exact at_201
-  · exact at_202
-  · exact at_203
-  · exact at_204
-  · exact at_205
+  exacts [at_186, at_187, at_188, at_189, at_190, at_191, at_192, at_193, at_194, at_195, at_196, at_197, at_198, at_199, at_200, at_201, at_202, at_203, at_204, at_205]
 
-set_option maxRecDepth 1000000 in
 private theorem block_180 (v : Fin 20) : P (206 + v.val) := by
   fin_cases v
-  · exact at_206
-  · exact at_207
-  · exact at_208
-  · exact at_209
-  · exact at_210
-  · exact at_211
-  · exact at_212
-  · exact at_213
-  · exact at_214
-  · exact at_215
-  · exact at_216
-  · exact at_217
-  · exact at_218
-  · exact at_219
-  · exact at_220
-  · exact at_221
-  · exact at_222
-  · exact at_223
-  · exact at_224
-  · exact at_225
+  exacts [at_206, at_207, at_208, at_209, at_210, at_211, at_212, at_213, at_214, at_215, at_216, at_217, at_218, at_219, at_220, at_221, at_222, at_223, at_224, at_225]
 
-set_option maxRecDepth 1000000 in
 private theorem block_200 (v : Fin 20) : P (226 + v.val) := by
   fin_cases v
-  · exact at_226
-  · exact at_227
-  · exact at_228
-  · exact at_229
-  · exact at_230
-  · exact at_231
-  · exact at_232
-  · exact at_233
-  · exact at_234
-  · exact at_235
-  · exact at_236
-  · exact at_237
-  · exact at_238
-  · exact at_239
-  · exact at_240
-  · exact at_241
-  · exact at_242
-  · exact at_243
-  · exact at_244
-  · exact at_245
+  exacts [at_226, at_227, at_228, at_229, at_230, at_231, at_232, at_233, at_234, at_235, at_236, at_237, at_238, at_239, at_240, at_241, at_242, at_243, at_244, at_245]
 
-set_option maxRecDepth 1000000 in
 private theorem block_220 (v : Fin 20) : P (246 + v.val) := by
   fin_cases v
-  · exact at_246
-  · exact at_247
-  · exact at_248
-  · exact at_249
-  · exact at_250
-  · exact at_251
-  · exact at_252
-  · exact at_253
-  · exact at_254
-  · exact at_255
-  · exact at_256
-  · exact at_257
-  · exact at_258
-  · exact at_259
-  · exact at_260
-  · exact at_261
-  · exact at_262
-  · exact at_263
-  · exact at_264
-  · exact at_265
+  exacts [at_246, at_247, at_248, at_249, at_250, at_251, at_252, at_253, at_254, at_255, at_256, at_257, at_258, at_259, at_260, at_261, at_262, at_263, at_264, at_265]
 
-set_option maxRecDepth 1000000 in
 private theorem block_240 (v : Fin 20) : P (266 + v.val) := by
   fin_cases v
-  · exact at_266
-  · exact at_267
-  · exact at_268
-  · exact at_269
-  · exact at_270
-  · exact at_271
-  · exact at_272
-  · exact at_273
-  · exact at_274
-  · exact at_275
-  · exact at_276
-  · exact at_277
-  · exact at_278
-  · exact at_279
-  · exact at_280
-  · exact at_281
-  · exact at_282
-  · exact at_283
-  · exact at_284
-  · exact at_285
+  exacts [at_266, at_267, at_268, at_269, at_270, at_271, at_272, at_273, at_274, at_275, at_276, at_277, at_278, at_279, at_280, at_281, at_282, at_283, at_284, at_285]
 
-set_option maxRecDepth 1000000 in
 private theorem block_260 (v : Fin 20) : P (286 + v.val) := by
   fin_cases v
-  · exact at_286
-  · exact at_287
-  · exact at_288
-  · exact at_289
-  · exact at_290
-  · exact at_291
-  · exact at_292
-  · exact at_293
-  · exact at_294
-  · exact at_295
-  · exact at_296
-  · exact at_297
-  · exact at_298
-  · exact at_299
-  · exact at_300
-  · exact at_301
-  · exact at_302
-  · exact at_303
-  · exact at_304
-  · exact at_305
+  exacts [at_286, at_287, at_288, at_289, at_290, at_291, at_292, at_293, at_294, at_295, at_296, at_297, at_298, at_299, at_300, at_301, at_302, at_303, at_304, at_305]
 
-set_option maxRecDepth 1000000 in
 private theorem block_280 (v : Fin 20) : P (306 + v.val) := by
   fin_cases v
-  · exact at_306
-  · exact at_307
-  · exact at_308
-  · exact at_309
-  · exact at_310
-  · exact at_311
-  · exact at_312
-  · exact at_313
-  · exact at_314
-  · exact at_315
-  · exact at_316
-  · exact at_317
-  · exact at_318
-  · exact at_319
-  · exact at_320
-  · exact at_321
-  · exact at_322
-  · exact at_323
-  · exact at_324
-  · exact at_325
+  exacts [at_306, at_307, at_308, at_309, at_310, at_311, at_312, at_313, at_314, at_315, at_316, at_317, at_318, at_319, at_320, at_321, at_322, at_323, at_324, at_325]
 
 set_option maxHeartbeats 0 in
-set_option maxRecDepth 1000000 in
 theorem proof : OMA.R_oeis_a068696_R1_H2_R1.H1 := by
   intro n hn hu
   let i := n - 26
@@ -1094,10 +799,11 @@ theorem proof : OMA.R_oeis_a068696_R1_H2_R1.H1 := by
       exact he ▸ block_280 v
     · exfalso; dsimp only [i] at *; omega
   obtain ⟨k, hk, hkn, hp⟩ := hw
-  have ha : 0 < a n := Finset.card_pos.mpr ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hk, hkn⟩, hp⟩⟩
+  have ha : 0 < a n := card_pos.2 ⟨k, mem_filter.2 ⟨mem_Icc.2 ⟨hk, hkn⟩, hp⟩⟩
   constructor
   · intro hz; omega
   · intro he; omega
+end
 
 end Cert068696
 

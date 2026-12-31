@@ -53,11 +53,10 @@ theorem coeff_changeOfVariables (U : K⟦X⟧ˣ) (m : ℕ) (f : K⟦X⟧) :
     change coeff (k+1) (_ * (_ + C (constantCoeff f))) = _
     rw [mul_add, map_add, coeff_mul_C, coeff_invPow_logJacobian_succ, zero_mul, add_zero]
     let V : K⟦X⟧ := ↑U⁻¹
-    have hu : V * (U : K⟦X⟧) = 1 := U.inv_mul
     rw [show V ^ (k+1) * logJacobian U * (X * (U : K⟦X⟧) * g.subst (X * (U : K⟦X⟧))) =
       X * (V ^ k * logJacobian U * g.subst (X * (U : K⟦X⟧))) by
         rw [pow_succ]; linear_combination
-          (X * V ^ k * logJacobian U * g.subst (X * (U : K⟦X⟧))) * hu]
+          (X * V ^ k * logJacobian U * g.subst (X * (U : K⟦X⟧))) * U.inv_mul]
     rw [coeff_succ_X_mul, ih]
     exact coeff_mk _ _
 
@@ -170,11 +169,8 @@ private theorem odd_logDeriv (A : S) (B : Sˣ)
   have e := coeff_pow_changeOfVariables_cube A B h (2*(k+1)) (3*(k+1))
   rw [he _ (by omega)] at e
   have hz : 2 * ((3*(k+1) : ℕ) : ℤ) - 3 * ((2*(k+1) : ℕ) : ℤ) = 0 := by push_cast; ring
-  rw [hz, zpow_zero, Units.val_one, one_mul,
-    show 3 * X * derivative ℚ (B : S) * (↑B⁻¹ : S) =
-      3 • (X * (derivative ℚ (B : S) * (↑B⁻¹ : S))) by rw [nsmul_eq_mul]; push_cast; ring,
-    map_add, map_nsmul, coeff_one, if_neg (by omega),
-    show 2*(k+1) = (2*k+1)+1 by omega, coeff_succ_X_mul] at e
+  rw [hz, zpow_zero, Units.val_one, one_mul, show 2*(k+1) = (2*k+1)+1 by omega] at e
+  simp [mul_assoc, ←map_ofNat C] at e
   linear_combination -e / 3
 
 private theorem reflected_ode (F : S) (hF : ∀ k, coeff (2*k+1) F = 1) :
@@ -199,47 +195,39 @@ private theorem derivative_reflect (f : S) : derivative ℚ (rescale (-1 : ℚ) 
   rw [coeff_derivative, coeff_rescale, map_neg, coeff_rescale, coeff_derivative, pow_succ]
   ring
 
-/-- An odd coefficient condition on the logarithmic derivative determines the reflected product. -/
-private theorem reflected_product (B : Sˣ) (hB : constantCoeff (B : S) = 1)
-    (hF : ∀ k, coeff (2*k+1) (derivative ℚ (B : S) * (↑B⁻¹ : S)) = 1) :
-    (↑B⁻¹ : S) = (1-X^2) * rescale (-1 : ℚ) (B : S) := by
-  let F := derivative ℚ (B : S) * (↑B⁻¹ : S)
-  have hf : F * (B : S) = derivative ℚ (B : S) := by simp [F, mul_assoc]
-  have ode := reflected_ode F hF
-  have hc : constantCoeff (rescale (-1 : ℚ) (B : S)) = 1 := by
-    simpa only [← coeff_zero_eq_constantCoeff, coeff_rescale, pow_zero, one_mul] using hB
-  have hp : (1-X^2) * rescale (-1 : ℚ) (B : S) * (B : S) = 1 := by
-    apply derivative.ext
-    · simp only [Derivation.leibniz, smul_eq_mul, map_sub, derivative_one, derivative_pow,
-        derivative_X, derivative_reflect, ← hf]
-      norm_num
-      linear_combination (rescale (-1 : ℚ) (B : S) * (B : S)) * ode
-    · simp [hB, hc]
-  calc
-    (↑B⁻¹ : S) = ((1-X^2) * rescale (-1 : ℚ) (B : S) * (B : S)) * (↑B⁻¹ : S) := by rw [hp, one_mul]
-    _ = _ := by simp [mul_assoc]
-
 /-- The negative even diagonal gives a reflected product for the reciprocal unit. -/
 private theorem even_reflection (A : S) (B : Sˣ)
     (h : A.subst (X * (B : S) ^ 3) = (B : S) ^ 2) (hB : constantCoeff (B : S) = 1)
     (he : ∀ n : ℕ, 1 ≤ n → coeff (2*n) (A ^ (3*n)) = -3) :
     (B : S) = (1-X^2) * rescale (-1 : ℚ) (↑B⁻¹ : S) := by
-  have hc := congrArg (constantCoeff (R := ℚ)) B.mul_inv
-  rw [map_mul, hB, one_mul, map_one] at hc
-  have hd : derivative ℚ (↑B⁻¹ : S) * (B : S) =
-      -(derivative ℚ (B : S) * (↑B⁻¹ : S)) := by
+  have hc := congrArg constantCoeff B.mul_inv
+  rw [map_mul,hB,one_mul,map_one] at hc
+  let V : S := ↑B⁻¹
+  let F := -(derivative ℚ (B : S) * V)
+  have hf : derivative ℚ V = F * V := by
+    dsimp only [F,V]
     rw [derivative_inv]
-    linear_combination -((↑B⁻¹ : S) * derivative ℚ (B : S)) * B.mul_inv
-  have hV (k : ℕ) : coeff (2*k+1) (derivative ℚ (↑B⁻¹ : S) * (B : S)) = 1 := by
-    rw [hd, map_neg, odd_logDeriv A B h he, neg_neg]
-  simpa only [inv_inv] using reflected_product B⁻¹ hc (by simpa only [inv_inv] using hV)
+    ring
+  have ode := reflected_ode F fun k => by
+    dsimp only [F,V]
+    rw [map_neg, odd_logDeriv A B h he, neg_neg]
+  have hr : constantCoeff (rescale (-1 : ℚ) V) = 1 := by
+    simpa only [← coeff_zero_eq_constantCoeff,coeff_rescale,pow_zero,one_mul] using hc
+  have hp : (1-X^2) * rescale (-1 : ℚ) V * V = 1 := by
+    apply derivative.ext
+    · simp only [Derivation.leibniz, smul_eq_mul, map_sub, derivative_one, derivative_pow,
+        derivative_X, derivative_reflect,hf]
+      norm_num
+      linear_combination (rescale (-1 : ℚ) V * V) * ode
+    · simp [hr,show constantCoeff V = 1 from hc]
+  linear_combination (1-X^2)*rescale (-1 : ℚ) V * B.mul_inv - (B : S)*hp
 
 /-- Extract the odd coefficients of the reflected reciprocal. -/
 private theorem reflected_coeff (B : Sˣ)
     (hr : (B : S) = (1-X^2) * rescale (-1 : ℚ) (↑B⁻¹ : S))
     (n : ℕ) (hn : 1 ≤ n) : coeff (2*n+1) (B : S) =
       -coeff (2*n+1) (↑B⁻¹ : S) + coeff (2*n-1) (↑B⁻¹ : S) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k+1 := ⟨n-1, by omega⟩
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [hr, sub_mul, one_mul, map_sub, coeff_X_pow_mul', if_pos (by omega),
     show 2*(k+1)+1-2 = 2*k+1 by omega, show 2*(k+1)-1 = 2*k+1 by omega,
     coeff_rescale, coeff_rescale]
@@ -280,8 +268,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a376225.main := by
     rw [hV, map_sub, map_nsmul, coeff_succ_X_mul, coeff_derivative, nsmul_eq_mul]
     push_cast
     ring
-  have hc := congrArg (constantCoeff (R := ℚ)) B.mul_inv
-  rw [map_mul, hB, one_mul, map_one] at hc
+  have hc := congrArg constantCoeff B.mul_inv
+  rw [map_mul,hB,one_mul,map_one] at hc
   have hv : coeff 1 V = -(1 / 2) := by
     have eq := congrArg (coeff 1 (R := ℚ)) B.mul_inv
     rw [coeff_one_mul, hB, hc, hb] at eq

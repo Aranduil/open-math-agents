@@ -41,10 +41,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266718.main := by
   have hr : ∀ k, g (k + 7) = 19 * g (k + 5) - 50 * g (k + 3) + 32 * g (k + 1) := fun k => by subst hg; exact rq (k + 7) (by omega)
   obtain ⟨h0, h1, h2, h3, h4, h5, h6⟩ : g 0 = 1 ∧ g 1 = 5 ∧ g 2 = 6 ∧ g 3 = 123 ∧ g 4 = 12 ∧ g 5 = 2039 ∧ g 6 = 24 := by
     subst hg; norm_num [show a 0 = 1 ∧ a 1 = 5 ∧ a 2 = 6 ∧ a 3 = 123 ∧ a 4 = 12 ∧ a 5 = 2039 ∧ a 6 = 24 by decide +kernel]
-  have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
-  ext k
-  rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X ^ 2)) = g - 19 * (g * X ^ 2) + 50 * (g * X ^ 4) - 32 * (g * X ^ 6) by intro; ring,
-    show ((1 - 2 * X) * (1 + 7 * X + X ^ 2 + 30 * X ^ 3 + 8 * X ^ 4 - 32 * X ^ 5) : ℚ⟦X⟧) = 1 + 5 * X - 13 * X ^ 2 + 28 * X ^ 3 - 52 * X ^ 4 - 48 * X ^ 5 + 64 * X ^ 6 by ring]
-  rcases k with _|_|_|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, h0, h1, h2, h3, h4, h5, h6, hr, -coeff_zero_eq_constantCoeff] <;> norm_num
-  ring
+  ring_nf
+  ext (_|_|_|_|_|_|_|k) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,h0,h1,h2,h3,h4,h5,h6,hr] <;>
+    norm_num <;> ring

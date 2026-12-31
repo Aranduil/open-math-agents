@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_250934
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/870db7f363118210079d79f4c1e8d6580bbbb956/proofs/mo-250934.lean
+-- Source: emcozzo, https://mathoverflow.net/questions/250934
 open OMA.S_mo_250934
 
 open Matrix Polynomial
@@ -34,18 +36,31 @@ private lemma charMat_transpose_mul_diag_mul_charMat {N m : ℕ} (π : Fin N →
     · simp [hv, hij]
     · simp [hv]
 
+private lemma sqrt_diag_sq {n : ℕ} {w : Fin n → ℝ} (hw : ∀ i, 0 < w i) :
+    Matrix.diagonal (fun i => Real.sqrt (w i)) *
+      Matrix.diagonal (fun i => Real.sqrt (w i)) = Matrix.diagonal w := by
+  rw [Matrix.diagonal_mul_diagonal]
+  congr 1
+  ext i
+  exact Real.mul_self_sqrt (hw i).le
+
+private lemma sqrt_diag_cancel {n : ℕ} {w : Fin n → ℝ} (hw : ∀ i, 0 < w i) :
+    Matrix.diagonal (fun i => (Real.sqrt (w i))⁻¹) *
+      Matrix.diagonal (fun i => Real.sqrt (w i)) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal]
+  ext i j
+  by_cases hij : i = j
+  · subst hij
+    simp [inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr (hw i))]
+  · simp [hij]
+
 private lemma P_W_transpose_mul_P_W {N m : ℕ} {π : Fin N → Fin m} (hπ : Function.Surjective π)
     {w : Fin N → ℝ} (hw : ∀ v, 0 < w v) :
     (P_W π w)ᵀ * P_W π w = 1 := by
   unfold P_W
   rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.diagonal_transpose,
     Matrix.diagonal_transpose, ← Matrix.mul_assoc]
-  have hW : Matrix.diagonal (fun v => Real.sqrt (w v)) *
-      Matrix.diagonal (fun v => Real.sqrt (w v)) = Matrix.diagonal w := by
-    rw [Matrix.diagonal_mul_diagonal]
-    congr 1
-    ext v
-    exact Real.mul_self_sqrt (hw v).le
+  have hW := sqrt_diag_sq hw
   calc
     _ = Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) *
             ((charMat π)ᵀ *
@@ -59,24 +74,10 @@ private lemma P_W_transpose_mul_P_W {N m : ℕ} {π : Fin N → Fin m} (hπ : Fu
           Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
           rw [hW, charMat_transpose_mul_diag_mul_charMat]
     _ = 1 := by
-          rw [Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
-          ext i j
-          by_cases hij : i = j
-          · subst hij
-            have hpos := blockWt_pos hπ hw i
-            have hsq : Real.sqrt (blockWt π w i) ≠ 0 :=
-              Real.sqrt_ne_zero'.mpr hpos
-            simp only [Matrix.diagonal_apply_eq, Matrix.one_apply_eq]
-            calc
-              (Real.sqrt (blockWt π w i))⁻¹ * blockWt π w i *
-                  (Real.sqrt (blockWt π w i))⁻¹
-                  = (Real.sqrt (blockWt π w i))⁻¹ *
-                      (Real.sqrt (blockWt π w i) *
-                        Real.sqrt (blockWt π w i)) *
-                      (Real.sqrt (blockWt π w i))⁻¹ := by
-                    rw [Real.mul_self_sqrt hpos.le]
-              _ = 1 := by field_simp [hsq]
-          · simp [hij]
+          have hb := blockWt_pos hπ hw
+          rw [← sqrt_diag_sq hb, ← Matrix.mul_assoc, sqrt_diag_cancel hb, Matrix.one_mul]
+          simpa only [Matrix.transpose_mul, Matrix.diagonal_transpose, Matrix.transpose_one]
+            using congrArg Matrix.transpose (sqrt_diag_cancel hb)
 
 private lemma symQuotMat_eq_conj_quotMat {N m : ℕ} {π : Fin N → Fin m}
     (hπ : Function.Surjective π) {w : Fin N → ℝ} (hw : ∀ v, 0 < w v)
@@ -88,17 +89,8 @@ private lemma symQuotMat_eq_conj_quotMat {N m : ℕ} {π : Fin N → Fin m}
   unfold symQuotMat P_W quotMat
   rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.diagonal_transpose,
     Matrix.diagonal_transpose, ← Matrix.mul_assoc]
-  have hW1 : Matrix.diagonal (fun v => Real.sqrt (w v)) *
-      Matrix.diagonal (fun v => Real.sqrt (w v)) = Matrix.diagonal w := by
-    rw [Matrix.diagonal_mul_diagonal]
-    congr 1; ext v; exact Real.mul_self_sqrt (hw v).le
-  have hW2 : Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) *
-      Matrix.diagonal (fun v => Real.sqrt (w v)) = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    ext v u
-    by_cases hvu : v = u
-    · subst hvu; simp [inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr (hw v))]
-    · simp [hvu]
+  have hW1 := sqrt_diag_sq hw
+  have hW2 := sqrt_diag_cancel hw
   have hD : Matrix.diagonal (fun i => Real.sqrt (blockWt π w i)) *
       Matrix.diagonal (fun i => (blockWt π w i)⁻¹) =
       Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
@@ -184,37 +176,25 @@ private lemma part1_equitable (N m : ℕ) (π : Fin N → Fin m) (hπ : Function
       M *ᵥ (charMat π *ᵥ x) = lam • (charMat π *ᵥ x)) := by
   let S := charMat π
   have hQ_eq : Q = quotMat π (fun _ => 1) M := by
-    unfold quotMat
-    have h1 : (Sᵀ * Matrix.diagonal (fun _ : Fin N => (1 : ℝ)) * M * S) =
-        Matrix.diagonal (blockWt π (fun _ => 1)) * Q := by
-      calc
-        Sᵀ * Matrix.diagonal (fun _ : Fin N => (1 : ℝ)) * M * S
-            = Sᵀ * Matrix.diagonal (fun _ : Fin N => (1 : ℝ)) * (M * S) := by
-              simp only [Matrix.mul_assoc]
-        _ = Sᵀ * Matrix.diagonal (fun _ : Fin N => (1 : ℝ)) * (S * Q) := by rw [heq]
-        _ = (Sᵀ * Matrix.diagonal (fun _ : Fin N => (1 : ℝ)) * S) * Q := by
-              simp only [Matrix.mul_assoc]
-        _ = Matrix.diagonal (blockWt π (fun _ => 1)) * Q := by
-              rw [charMat_transpose_mul_diag_mul_charMat]
+    let w : Fin N → ℝ := fun _ => 1
+    let D := Matrix.diagonal (fun i => (blockWt π w i)⁻¹)
+    have hw : ∀ v, 0 < w v := fun _ => zero_lt_one
+    have hinv : D * Matrix.diagonal (blockWt π w) = 1 := by
+      unfold D
+      rw [Matrix.diagonal_mul_diagonal]
+      ext i j
+      by_cases hij : i = j
+      · subst hij
+        simp [inv_mul_cancel₀ (blockWt_pos hπ hw i).ne']
+      · simp [hij]
+    symm
     calc
-      Q = 1 * Q := (Matrix.one_mul Q).symm
-      _ = (Matrix.diagonal (fun i => (blockWt π (fun _ => 1) i)⁻¹) *
-            Matrix.diagonal (blockWt π (fun _ => 1))) * Q := by
-            congr 1
-            rw [Matrix.diagonal_mul_diagonal]
-            ext i j
-            by_cases hij : i = j
-            · subst hij
-              have hpos := blockWt_pos hπ (fun _ => zero_lt_one) i
-              simp [inv_mul_cancel₀ hpos.ne']
-            · simp [hij]
-      _ = Matrix.diagonal (fun i => (blockWt π (fun _ => 1) i)⁻¹) *
-            (Matrix.diagonal (blockWt π (fun _ => 1)) * Q) := Matrix.mul_assoc _ _ _
-      _ = Matrix.diagonal (fun i => (blockWt π (fun _ => 1) i)⁻¹) *
-            (Sᵀ * Matrix.diagonal (fun _ : Fin N => (1 : ℝ)) * M * S) := by rw [← h1]
-      _ = Matrix.diagonal (fun i => (blockWt π (fun _ => 1) i)⁻¹) *
-            Sᵀ * Matrix.diagonal (fun _ : Fin N => (1 : ℝ)) * M * S := by
+      _ = D * ((charMat π)ᵀ * Matrix.diagonal w * (M * charMat π)) := by
+            simp only [quotMat, D, w, Matrix.mul_assoc]
+      _ = D * ((charMat π)ᵀ * Matrix.diagonal w * charMat π) * Q := by
+            rw [heq]
             simp only [Matrix.mul_assoc]
+      _ = Q := by rw [charMat_transpose_mul_diag_mul_charMat, hinv, Matrix.one_mul]
   have hdvd : Q.charpoly ∣ M.charpoly := by
     let W_sub : Submodule ℝ (Fin N → ℝ) := LinearMap.range (Matrix.toLin' S)
     obtain ⟨W_comp, hcompl⟩ := Submodule.exists_isCompl W_sub
@@ -734,25 +714,13 @@ private lemma symmetrized_isHermitian {N : ℕ} {w : Fin N → ℝ} (hw : ∀ v,
     Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹))ᵀ = _
   rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.diagonal_transpose,
     Matrix.diagonal_transpose, ← Matrix.mul_assoc]
-  have h1 : Matrix.diagonal (fun v => Real.sqrt (w v)) =
-      Matrix.diagonal w * Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) := by
-    rw [Matrix.diagonal_mul_diagonal]
-    congr 1; ext v
-    have hsq : Real.sqrt (w v) ≠ 0 := Real.sqrt_ne_zero'.mpr (hw v)
-    symm
-    calc
-      w v * (Real.sqrt (w v))⁻¹ = (Real.sqrt (w v) * Real.sqrt (w v)) * (Real.sqrt (w v))⁻¹ := by
-        rw [Real.mul_self_sqrt (hw v).le]
-      _ = Real.sqrt (w v) := by field_simp [hsq]
   have h2 : Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) * Matrix.diagonal w =
       Matrix.diagonal (fun v => Real.sqrt (w v)) := by
-    rw [Matrix.diagonal_mul_diagonal]
-    congr 1; ext v
-    have hsq : Real.sqrt (w v) ≠ 0 := Real.sqrt_ne_zero'.mpr (hw v)
-    calc
-      (Real.sqrt (w v))⁻¹ * w v = (Real.sqrt (w v))⁻¹ * (Real.sqrt (w v) * Real.sqrt (w v)) := by
-        rw [Real.mul_self_sqrt (hw v).le]
-      _ = Real.sqrt (w v) := by field_simp [hsq]
+    rw [← sqrt_diag_sq hw, ← Matrix.mul_assoc, sqrt_diag_cancel hw, Matrix.one_mul]
+  have h1 : Matrix.diagonal (fun v => Real.sqrt (w v)) =
+      Matrix.diagonal w * Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) := by
+    simpa only [Matrix.transpose_mul, Matrix.diagonal_transpose] using
+      congrArg Matrix.transpose h2.symm
   calc
     Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) * Mᵀ *
         Matrix.diagonal (fun v => Real.sqrt (w v))
@@ -819,24 +787,11 @@ private lemma part2_interlacing (N m : ℕ) (π : Fin N → Fin m) (hπ : Functi
     symmetrized_isHermitian hw hrev
   have hB : (symQuotMat π w M).IsHermitian :=
     symQuotMat_isHermitian hH (P_W π w)
-  have hW_inv : Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) *
-      Matrix.diagonal (fun v => Real.sqrt (w v)) = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    ext v u
-    by_cases hvu : v = u
-    · subst hvu; simp [inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr (hw v))]
-    · simp [hvu]
+  have hW_inv := sqrt_diag_cancel hw
   have hH_char : (Matrix.diagonal (fun v => Real.sqrt (w v)) * M *
       Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹)).charpoly = M.charpoly :=
     charpoly_conj_of_inv hW_inv
-  have hD_inv : Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) *
-      Matrix.diagonal (fun i => Real.sqrt (blockWt π w i)) = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      simp [inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr (blockWt_pos hπ hw i))]
-    · simp [hij]
+  have hD_inv := sqrt_diag_cancel (blockWt_pos hπ hw)
   have hB_char : (symQuotMat π w M).charpoly =
       (quotMat π w M).charpoly := by
     rw [symQuotMat_eq_conj_quotMat hπ hw M]
@@ -845,6 +800,33 @@ private lemma part2_interlacing (N m : ℕ) (π : Fin N → Fin m) (hπ : Functi
     haemer_interlacing hH' hP hB' k hk₁ hk₂⟩
 
 /-! ### Part 3: Exact Equitability Criterion (Frobenius-Norm / Trace-Square Equality) -/
+
+-- Multiplication in rescaled coordinates cancels the middle change of scale.
+private lemma scaled_mul {a b c : ℕ} {L R : Matrix (Fin b) (Fin b) ℝ} (h : R * L = 1)
+    (U : Matrix (Fin a) (Fin a) ℝ) (A : Matrix (Fin a) (Fin b) ℝ)
+    (B : Matrix (Fin b) (Fin c) ℝ) (V : Matrix (Fin c) (Fin c) ℝ) :
+    U * A * R * (L * B * V) = U * (A * B) * V := by
+  calc
+    _ = U * A * (R * L) * B * V := by simp only [Matrix.mul_assoc]
+    _ = _ := by rw [h, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+
+-- Both sides of the intertwining equation acquire the same outer factors.
+private lemma scaled_intertwining {N m : ℕ}
+    {U U' : Matrix (Fin N) (Fin N) ℝ} {V V' : Matrix (Fin m) (Fin m) ℝ}
+    (hU : U' * U = 1) (hV : V' * V = 1)
+    (M : Matrix (Fin N) (Fin N) ℝ) (S : Matrix (Fin N) (Fin m) ℝ)
+    (Q : Matrix (Fin m) (Fin m) ℝ) :
+    U * M * U' * (U * S * V') = U * S * V' * (V * Q * V') ↔ M * S = S * Q := by
+  rw [scaled_mul hU, scaled_mul hV]
+  have undo (X : Matrix (Fin N) (Fin m) ℝ) : U' * (U * X * V') * V = X := by
+    calc
+      _ = (U' * U) * X * (V' * V) := by simp only [Matrix.mul_assoc]
+      _ = X := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
+  constructor
+  · intro h
+    simpa only [undo] using congrArg (fun X => U' * X * V) h
+  · intro h
+    rw [h]
 
 private lemma part3_equitability_criterion (N m : ℕ) (π : Fin N → Fin m)
     (hπ : Function.Surjective π) (w : Fin N → ℝ) (hw : ∀ v, 0 < w v)
@@ -891,88 +873,10 @@ private lemma part3_equitability_criterion (N m : ℕ) (π : Fin N → Fin m)
         simp [hE0]
       linarith
   rw [hiff1]
-  have hW_lr : Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) *
-      Matrix.diagonal (fun v => Real.sqrt (w v)) = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    ext v u
-    by_cases hvu : v = u
-    · subst hvu; simp [inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr (hw v))]
-    · simp [hvu]
-  have hD_lr : Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) *
-      Matrix.diagonal (fun i => Real.sqrt (blockWt π w i)) = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    ext i j
-    by_cases hij : i = j
-    · subst hij; simp [inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr (blockWt_pos hπ hw i))]
-    · simp [hij]
-  have hHP : H * P = Matrix.diagonal (fun v => Real.sqrt (w v)) *
-      (M * charMat π) *
-      Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
-    dsimp only [H, P, P_W]
-    calc
-      (Matrix.diagonal (fun v => Real.sqrt (w v)) * M *
-          Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹)) *
-        (Matrix.diagonal (fun v => Real.sqrt (w v)) * charMat π *
-          Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹))
-          = Matrix.diagonal (fun v => Real.sqrt (w v)) * M *
-              (Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) *
-                Matrix.diagonal (fun v => Real.sqrt (w v))) *
-              charMat π *
-              Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
-            simp only [Matrix.mul_assoc]
-      _ = Matrix.diagonal (fun v => Real.sqrt (w v)) *
-            (M * charMat π) *
-            Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
-            rw [hW_lr, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  have hPB : P * B = Matrix.diagonal (fun v => Real.sqrt (w v)) *
-      (charMat π * quotMat π w M) *
-      Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
-    dsimp only [P, B]
-    rw [symQuotMat_eq_conj_quotMat hπ hw M]
-    unfold P_W
-    calc
-      (Matrix.diagonal (fun v => Real.sqrt (w v)) * charMat π *
-          Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹)) *
-        (Matrix.diagonal (fun i => Real.sqrt (blockWt π w i)) *
-          quotMat π w M *
-          Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹))
-          = Matrix.diagonal (fun v => Real.sqrt (w v)) * charMat π *
-              (Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) *
-                Matrix.diagonal (fun i => Real.sqrt (blockWt π w i))) *
-              quotMat π w M *
-              Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
-            simp only [Matrix.mul_assoc]
-      _ = Matrix.diagonal (fun v => Real.sqrt (w v)) *
-            (charMat π * quotMat π w M) *
-            Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) := by
-            rw [hD_lr, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  constructor
-  · intro hE0
-    have hHPePB : H * P = P * B := sub_eq_zero.mp hE0
-    rw [hHP, hPB] at hHPePB
-    have hmul := congrArg (fun X => Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) * X *
-      Matrix.diagonal (fun i => Real.sqrt (blockWt π w i))) hHPePB
-    have hsim : ∀ Y : Matrix (Fin N) (Fin m) ℝ,
-        Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) *
-          (Matrix.diagonal (fun v => Real.sqrt (w v)) * Y *
-            Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹)) *
-          Matrix.diagonal (fun i => Real.sqrt (blockWt π w i)) = Y := by
-      intro Y
-      calc
-        Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) *
-            (Matrix.diagonal (fun v => Real.sqrt (w v)) * Y *
-              Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹)) *
-            Matrix.diagonal (fun i => Real.sqrt (blockWt π w i))
-            = (Matrix.diagonal (fun v => (Real.sqrt (w v))⁻¹) *
-                Matrix.diagonal (fun v => Real.sqrt (w v))) * Y *
-              (Matrix.diagonal (fun i => (Real.sqrt (blockWt π w i))⁻¹) *
-                Matrix.diagonal (fun i => Real.sqrt (blockWt π w i))) := by
-              simp only [Matrix.mul_assoc]
-        _ = Y := by rw [hW_lr, hD_lr, Matrix.one_mul, Matrix.mul_one]
-    simpa [hsim] using hmul
-  · intro heq_eq
-    dsimp only [E]
-    rw [hHP, hPB, heq_eq, sub_self]
+  dsimp only [E, H, P, B]
+  rw [sub_eq_zero, symQuotMat_eq_conj_quotMat hπ hw M]
+  exact scaled_intertwining (sqrt_diag_cancel hw) (sqrt_diag_cancel (blockWt_pos hπ hw))
+    M (charMat π) (quotMat π w M)
 
 /-! ### Part 4: Explicit 3-Vertex Directed Counterexample -/
 

@@ -1,0 +1,211 @@
+import OMAReductions.R_oeis_a059965_R1_H2_R1_H2_R1
+import Mathlib.Algebra.BigOperators.Group.List.Lemmas
+import Mathlib.Data.List.OfFn
+import Mathlib.Data.Nat.Prime.Defs
+
+namespace A059965
+
+private def smallMultiple : ℕ := 0x143def55a4bea20d58606e3faf40
+
+private def smallPrime (p : ℕ) : Bool := (0x8028228800800a28028208820a00a08800228a20208828828208a20a08a28ac : ℕ).testBit p
+
+set_option maxRecDepth 8192 in
+private theorem small_prime_valid : ∀ i : Fin 256, smallPrime i.val = true → i.val.Prime := by
+  decide +kernel
+
+set_option maxRecDepth 8192 in
+private theorem all_small_dvd : ∀ i : Fin 78, 0 < i.val → i.val ∣ smallMultiple := by
+  decide +kernel
+
+private theorem prime_of_gcd {q : ℕ} (hmin : 2 ≤ q) (hmax : q ≤ 6000)
+    (hgcd : Nat.gcd q smallMultiple = 1) : q.Prime := by
+  apply Nat.prime_def_le_sqrt.mpr ⟨hmin, ?_⟩
+  intro m hm hs hdiv
+  have hcap : Nat.sqrt 6000 < 78 := Nat.sqrt_lt'.mpr (by decide)
+  have hsqrt := Nat.sqrt_le_sqrt hmax
+  let i : Fin 78 := ⟨m, by omega⟩
+  have hdvd := Nat.dvd_gcd hdiv (all_small_dvd i (by change 0 < m; omega))
+  rw [hgcd] at hdvd
+  have := Nat.dvd_one.mp hdvd
+  omega
+
+private def rowValid (s w : ℕ) : Bool :=
+  let p := w % 256
+  let q := 2 * s - p
+  decide (smallPrime p = true ∧ p + q = 2 * s ∧ 2 ≤ q ∧ q ≤ 6000 ∧ Nat.gcd q smallMultiple = 1)
+
+private theorem row_sound (s w : ℕ) (h : rowValid s w = true) :
+    ∃ a b : ℕ, a.Prime ∧ b.Prime ∧ a + b = 2 * s := by
+  obtain ⟨hp, he, hlo, hhi, hgcd⟩ := of_decide_eq_true h
+  let i : Fin 256 := ⟨w % 256, Nat.mod_lt _ (by decide)⟩
+  exact ⟨w % 256, 2 * s - w % 256, small_prime_valid i hp, prime_of_gcd hlo hhi hgcd, he⟩
+
+private def scan : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | n + 1, s, w => rowValid s w && scan n (s + 1) (w / 256)
+
+private theorem scan_sound (len start packed : ℕ) (h : scan len start packed = true) :
+    ∀ j < len, ∃ a b : ℕ, a.Prime ∧ b.Prime ∧ a + b = 2 * (start + j) := by
+  induction len generalizing start packed with
+  | zero => simp
+  | succ len ih =>
+    obtain ⟨head, tail⟩ := Bool.and_eq_true_iff.mp h
+    intro j hj
+    cases j with
+    | zero => simpa only [Nat.add_zero] using row_sound start packed head
+    | succ j =>
+      have h := ih (start + 1) (packed / 256) tail j (by omega)
+      rwa [show start + 1 + j = start + j.succ by omega] at h
+
+end A059965
+
+
+namespace A059965
+
+private def GoodRange (lo hi : ℕ) : Prop :=
+  ∀ k : ℕ, lo ≤ k → k < hi → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = 2 * k
+
+private theorem join_good_range {lo mid hi : ℕ}
+    (left : GoodRange lo mid) (right : GoodRange mid hi) : GoodRange lo hi := by
+  intro k hlo hhi
+  by_cases h : k < mid
+  · exact left k hlo h
+  · exact right k (by omega) hhi
+
+private theorem sum_three_of_interval {hi n : ℕ} (h : GoodRange 199 hi)
+    (hn : 401 ≤ n) (hb : (n - 2) / 2 < hi) :
+    ∃ a b c : ℕ, a.Prime ∧ b.Prime ∧ c.Prime ∧ a + b + c = n := by
+  obtain ⟨a, b, ha, hp, hab⟩ := h ((n - 2) / 2) (by omega) hb
+  by_cases he : n % 2 = 0
+  · exact ⟨a, b, 2, ha, hp, Nat.prime_two, by omega⟩
+  · exact ⟨a, b, 3, ha, hp, Nat.prime_three, by omega⟩
+
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block0 : GoodRange 199 455 := by
+  intro k hk he
+  have h := scan_sound 256 199 0x1f1311130d0b0d0705030503030503130d0b0d07050305030305031f0d0b130705030b0b070503030503030b0b070503030d0b130705030b17070503130d0b0d07050305030d07050305030705030d0705030503070503070503130705030b11070503130705030b110705031307050307050305030d0b0b070503030705030705030503030b170705030d0b0b070503030503070503070503030705030705030b11070503070503030705030705030b2f0705030705031311110d0b0b070503030d0b1307050307050305030d07050305031f0705030d0b0d0705030503030503130705030705030503070503030b0b070503030b110705030d070503050313
+    (by decide +kernel) (k - 199) (by omega)
+  rwa [show 199 + (k - 199) = k by omega] at h
+
+private theorem through0 : GoodRange 199 455 := block0
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block1 : GoodRange 455 711 := by
+  intro k hk he
+  have h := scan_sound 256 455 0xb130705030b290705031311170d0b110705033d07050307050307050329291f1d2f1f171d1311170d0b11070503070503030d0b0d0705030503030503070503030705030503031311250d0b130705030b1d0705030d0b110705030705030307050307050305030d0b110705031f0705030705030705030b11070503130705030b0b0705030317291311290d0b1d0705030705030705031f07050307050307050305030305031311170d0b11070503070503030b0b070503030b11070503070503030b0b0705030307050305030d0b170705030705034907050307050307050305031f0d0b2b0705030705030705030503130705030b110705030d0705030503
+    (by decide +kernel) (k - 455) (by omega)
+  rwa [show 455 + (k - 455) = k by omega] at h
+
+private theorem through1 : GoodRange 199 711 := join_good_range through0 block1
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block2 : GoodRange 711 967 := by
+  intro k hk he
+  have h := scan_sound 256 711 0x13113d0d0b2b0705030705030705030d0b130705030b0b0705030305030305030705031f0d0b4307050311170d0b110705031f0705030d0b130705030b170705030d0b0b0705030305030705031311290d0b2f070503070503070503070503130705030b0b070503030d0b130705030b0b0705030305031f17171311110d0b0b0705030305030705031f13111f0d0b130705030b11070503070503030705030503030705030503130d0b0d07050305030d07050305031307050307050305030705030d0b110705032b0705030d0b1f0705030d0b130705030705030503030503030b1d0705030d0b110705030705030305031307050307050305030305032b0d
+    (by decide +kernel) (k - 711) (by omega)
+  rwa [show 711 + (k - 711) = k by omega] at h
+
+private theorem through2 : GoodRange 199 967 := join_good_range through1 block2
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block3 : GoodRange 967 1223 := by
+  intro k hk he
+  have h := scan_sound 256 967 0x305033d0d0b2b0705030705030705030d0b1307050307050305030705030305030705031f0d0b1307050307050305030705030307050317171311110d0b0b070503030d0b0d07050305030705030705030d07050305030311170d0b110705030d07050305030311170d0b110705031307050307050305032b172f1311290d0b2f0705031311170d0b11070503130705030b0b0705030305030705030311110d0b0b070503030d0b130705030b0b070503030503030d0b3d0705030705030b17070503250d0b130705030b0b070503030b170705030705030d07050305030305030705032507050307050317171311110d0b0b0705030311110d0b0b07050303
+    (by decide +kernel) (k - 967) (by omega)
+  rwa [show 967 + (k - 967) = k by omega] at h
+
+private theorem through3 : GoodRange 199 1223 := join_good_range through2 block3
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block4 : GoodRange 1223 1479 := by
+  intro k hk he
+  have h := scan_sound 256 1223 0x3250d0b1f0705030d0b130705030b110705031f0705030705030705030b110705031f0705031311130d0b0d07050305030705031307050307050305031f0d0b1f07050311110d0b0b070503030503070503030d0b130705030b17070503130d0b0d0705030503130705030b0b070503030b110705030705030305031307050307050305030305030705030705030d0705030503030b170705031f0d0b670705030d0b0d07050305033d07050311110d0b0b070503030d0b1f070503171d1311170d0b11070503070503030705030503130705030b350705031311290d0b350705031f1d171f1311130d0b0d07050305030705031f0705030d0b130705030705
+    (by decide +kernel) (k - 1223) (by omega)
+  rwa [show 1223 + (k - 1223) = k by omega] at h
+
+private theorem through4 : GoodRange 199 1479 := join_good_range through3 block4
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block5 : GoodRange 1479 1735 := by
+  intro k hk he
+  have h := scan_sound 256 1479 0x5030305034307050311290d0b1d0705032b1311250d0b1f07050307050311110d0b0b0705030311110d0b0b070503030b0b070503030d0b0d07050305030d0b0b070503030705030503070503070503070503031d2925172913111d0d0b170705030d0b0b07050303050303171d1311170d0b110705030d07050305031f0705030705030d0b0d07050305030705030d0b0b0705030305032b29172513111f0d0b2507050311110d0b0b070503030b1d0705031f1311250d0b1307050307050305030d0b350705030705030d0b110705030d0705030503130d0b0d0705030503130705030b0b070503031d1d2b17171311110d0b0b0705030307050307050305
+    (by decide +kernel) (k - 1479) (by omega)
+  rwa [show 1479 + (k - 1479) = k by omega] at h
+
+private theorem through5 : GoodRange 199 1735 := join_good_range through4 block5
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block6 : GoodRange 1735 1991 := by
+  intro k hk he
+  have h := scan_sound 256 1735 0xd0b1d070503251311130d0b0d07050305030d0b0b0705030307050305030307050305031311170d0b110705030d07050305031f0d0b130705030b0b0705030305034f0d0b130705030b0b0705030313114f0d0b1307050307050305033d0d0b130705030b0b0705030307050317291311350d0b1d070503070503070503130705030b110705030d0705030503070503130d0b0d0705030503030d0b1f07050311290d0b1d070503070503070503130705030705030503070503250d0b130705030b0b070503030b170705030d0b0b070503030b11070503070503030705030503030b3b0705030705030d0b110705031f07050317171311110d0b0b07050303
+    (by decide +kernel) (k - 1735) (by omega)
+  rwa [show 1735 + (k - 1735) = k by omega] at h
+
+private theorem through6 : GoodRange 199 1991 := join_good_range through5 block6
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block7 : GoodRange 1991 2247 := by
+  intro k hk he
+  have h := scan_sound 256 1991 0xb0705030313111f0d0b1f07050307050307050305030705031311110d0b0b070503030d0b3d0705030d0b2b07050307050313111f0d0b130705030b17070503070503130705030b0b070503030b2f0705031f1d293d171d1311170d0b11070503250705030705030b0b070503030b0b070503030705030b0b070503030b0b070503030b0b070503030705030b350705032b17291311350d0b1d0705031311110d0b0b0705030305032b0d0b13070503070503050303112f0d0b1d0705030d0b11070503070503030d0b1f07050307050311170d0b1107050307050303171d1311170d0b11070503070503030705030705030503030d0b1f0705031729131135
+    (by decide +kernel) (k - 1991) (by omega)
+  rwa [show 1991 + (k - 1991) = k by omega] at h
+
+private theorem through7 : GoodRange 199 2247 := join_good_range through6 block7
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block8 : GoodRange 2247 2503 := by
+  intro k hk he
+  have h := scan_sound 256 2247 0x503070503070503130d0b0d0705030503030b17070503070503130705030705030503030d0b130705030b1d0705030705032b0d0b250705030d0b490705030705030b350705031f1d292b173513111d0d0b17070503130d0b0d07050305030d0b0b0705030307050305030305033d171d1311170d0b110705031f0705031311130d0b0d07050305030705030313113d0d0b3d0705030d0b250705030d0b1f0705030705030b170705030705030705030307050305030311350d0b2f0705031311470d0b1d0705030705030705031f070503113b0d0b1d0705030705030d0b0b070503031d171f1311130d0b0d07050305030305030705033d0d0b130705030b
+    (by decide +kernel) (k - 2247) (by omega)
+  rwa [show 2247 + (k - 2247) = k by omega] at h
+
+private theorem through8 : GoodRange 199 2503 := join_good_range through7 block8
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block9 : GoodRange 2503 2759 := by
+  intro k hk he
+  have h := scan_sound 256 2503 0xd0705030503031311130d0b0d070503050303070503171d1311170d0b110705030705030305030705030d0b0b0705030305030705033d0705030705030705030705031f1d1f1d178b1311130d0b0d0705030503430d0b130705030b170705032b0d0b2507050307050307050311110d0b0b070503030705030d0b250705031d171f1311130d0b0d07050305030305031311350d0b1d0705030d0b11070503130705030b110705030d07050305033d0d0b2b0705030705031d2f1f172913112f0d0b1d070503070503070503070503030d0b1307050307050305031311170d0b11070503250705030d0b2507050311110d0b0b070503030b0b07050303070503
+    (by decide +kernel) (k - 2503) (by omega)
+  rwa [show 2503 + (k - 2503) = k by omega] at h
+
+private theorem through9 : GoodRange 199 2759 := join_good_range through8 block9
+
+
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8192 in
+private theorem block10 : GoodRange 2759 3000 := by
+  intro k hk he
+  have h := scan_sound 241 2759 0xb2b0705030705031d2961172f13111d0d0b170705031f0d0b430705030d0b0d07050305032b1311250d0b1f07050307050311110d0b0b070503030b0b0705030307050305030705030307050305030d0b170705030705031f0705030705030705030b110705030d07050305031f1d3b1f171d1311170d0b110705030705030305032513111f0d0b250705030705030b110705030d07050305030705031f0d0b130705030b0b07050303050303050307050303112f0d0b290705032b1f1d252b171f1311250d0b130705030b110705030d07050305030705030705031f1d171f1311130d0b0d0705030503070503030d0b
+    (by decide +kernel) (k - 2759) (by omega)
+  rwa [show 2759 + (k - 2759) = k by omega] at h
+
+private theorem through10 : GoodRange 199 3000 := join_good_range through9 block10
+
+end A059965
+
+theorem OMA.solution : OMA.R_oeis_a059965_R1_H2_R1_H2_R1.H1 := by
+  intro n hn hb
+  apply A059965.sum_three_of_interval A059965.through10 (by omega)
+  change n ≤ 6000 at hb
+  omega

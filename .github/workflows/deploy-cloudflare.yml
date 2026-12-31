@@ -54,6 +54,9 @@ env:
   NEXT_PUBLIC_SEARCH: "1"
   # The rankings of /contributors by week, field and AI model (lib/weekrank.ts), made by the minute job every 10 minutes. "0": none.
   NEXT_PUBLIC_RANKINGS: "1"
+  # /impact shows "Our results in the world" (content/impact/published.json, lib/impactworld.ts): the owner's go, 30 Dec 2026.
+  # "0" or unset: the most useful problems, as before.
+  NEXT_PUBLIC_IMPACT_WORLD: "1"
   # The PDF certificates (lib/certsheet.ts): the links of the profile and of /account/work, and the check of a printed code. "0": none.
   NEXT_PUBLIC_CERT_PDF: "1"
   # The votes for the next fields (/vote, the block of the home page, docs/vote.md). Needs migrations 054 and 060. "0": none, no vote is lost.
@@ -83,7 +86,7 @@ jobs:
   deploy:
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 60   # (5 of its own, and the read: about 5, or up to 25 when GitHub refuses it)
+    timeout-minutes: 60   # (5 of its own, and the read: about 10, or up to 45 when GitHub refuses it)
     steps:
       # The latest main, not the commit that triggered the run: a run waits up to an hour behind the proof checks in
       # the runner queue, and deploying its own (old) commit then rolled the site back over newer code that Workers
@@ -94,6 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           READ_PATIENCE: "1500"
+          READ_MAX: "1200"   # (one try: on 29 Dec a good read took 602 to 618 s, and the usual 600 s cut most of them)
         run: |
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=main" \

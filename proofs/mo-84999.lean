@@ -11,81 +11,29 @@ namespace OMA.Aux84999
 theorem kl {X : Type} [Fintype X] (P Q : X → ℝ) (hP : ∀ x, 0 < P x) (hQ : ∀ x, 0 < Q x)
     (hP1 : ∑ x, P x = 1) (hQ1 : ∑ x, Q x = 1) (hne : P ≠ Q) :
     -2 * Real.log (∑ x, Real.sqrt (P x * Q x)) < ∑ x, P x * Real.log (P x / Q x) := by
-  have hne' : (Finset.univ : Finset X).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro h
-    rw [h] at hP1
-    simp at hP1
-  have hs : ∀ x, 0 < Real.sqrt (P x * Q x) := fun x => Real.sqrt_pos.2 (mul_pos (hP x) (hQ x))
-  obtain ⟨B, hBdef⟩ : ∃ B : ℝ, B = ∑ x, Real.sqrt (P x * Q x) := ⟨_, rfl⟩
-  rw [← hBdef]
-  have hB : 0 < B := by
-    rw [hBdef]
-    exact Finset.sum_pos (fun x _ => hs x) hne'
-  have hlog : ∀ x, Real.log (Real.sqrt (P x * Q x) / (P x * B)) =
-      (Real.log (P x) + Real.log (Q x)) / 2 - (Real.log (P x) + Real.log B) := by
-    intro x
-    rw [Real.log_div (hs x).ne' (mul_pos (hP x) hB).ne', Real.log_sqrt (mul_pos (hP x) (hQ x)).le,
-      Real.log_mul (hP x).ne' (hQ x).ne', Real.log_mul (hP x).ne' hB.ne']
-  have hid : ∀ x, P x * (Real.sqrt (P x * Q x) / (P x * B) - 1) =
-      Real.sqrt (P x * Q x) / B - P x := by
-    intro x
-    have := (hP x).ne'
-    have := hB.ne'
-    field_simp
-  have hle : ∀ x, P x * Real.log (Real.sqrt (P x * Q x) / (P x * B)) ≤
-      Real.sqrt (P x * Q x) / B - P x := by
-    intro x
-    have h1 := Real.log_le_sub_one_of_pos (div_pos (hs x) (mul_pos (hP x) hB))
-    rw [← hid x]
-    exact mul_le_mul_of_nonneg_left h1 (hP x).le
-  have hex : ∃ x, P x * Real.log (Real.sqrt (P x * Q x) / (P x * B)) <
-      Real.sqrt (P x * Q x) / B - P x := by
-    by_contra hcon
-    have hall : ∀ x, Real.sqrt (P x * Q x) = P x * B := by
-      intro x
-      by_contra hx
-      apply hcon
-      refine ⟨x, ?_⟩
-      have hne1 : Real.sqrt (P x * Q x) / (P x * B) ≠ 1 := by
-        intro h
-        exact hx ((div_eq_one_iff_eq (mul_pos (hP x) hB).ne').1 h)
-      have h1 := Real.log_lt_sub_one_of_pos (div_pos (hs x) (mul_pos (hP x) hB)) hne1
-      rw [← hid x]
-      exact mul_lt_mul_of_pos_left h1 (hP x)
-    have hQ' : ∀ x, Q x = P x * B ^ 2 := by
-      intro x
-      have h := hall x
-      have h2 : P x * Q x = (P x * B) ^ 2 := by
-        rw [← h, Real.sq_sqrt (mul_pos (hP x) (hQ x)).le]
-      have h3 : P x * Q x = P x * (P x * B ^ 2) := by rw [h2]; ring
-      exact mul_left_cancel₀ (hP x).ne' h3
-    have hB2 : B ^ 2 = 1 := by
-      have h4 : ∑ x, Q x = ∑ x, P x * B ^ 2 := Finset.sum_congr rfl (fun x _ => hQ' x)
-      rw [← Finset.sum_mul, hP1, hQ1] at h4
-      linarith
-    apply hne
-    funext x
-    rw [hQ' x, hB2, mul_one]
-  have hlt : ∑ x, P x * Real.log (Real.sqrt (P x * Q x) / (P x * B)) <
-      ∑ x, (Real.sqrt (P x * Q x) / B - P x) := by
-    obtain ⟨x, hx⟩ := hex
-    exact Finset.sum_lt_sum (fun x _ => hle x) ⟨x, Finset.mem_univ x, hx⟩
-  have hz : ∑ x, (Real.sqrt (P x * Q x) / B - P x) = 0 := by
-    rw [Finset.sum_sub_distrib, ← Finset.sum_div, hP1, ← hBdef, div_self hB.ne']
+  let z (x : X) := Real.sqrt (P x * Q x) / P x
+  have hz (x) : z x ∈ Set.Ioi (0:ℝ) :=
+    div_pos (Real.sqrt_pos.mpr (mul_pos (hP x) (hQ x))) (hP x)
+  have h := strictConcaveOn_log_Ioi.lt_map_sum_iff_of_pos'
+    (fun i _ => hP i) hP1 (fun x _ => hz x)
+  have e (x) : P x * z x = Real.sqrt (P x * Q x) := mul_div_cancel₀ _ (hP x).ne'
+  have l (x) : P x * Real.log (z x) = -(1/2) * (P x * Real.log (P x / Q x)) := by
+    unfold z
+    rw [Real.log_div (Real.sqrt_pos.mpr (mul_pos (hP x) (hQ x))).ne' (hP x).ne',
+      Real.log_sqrt (mul_pos (hP x) (hQ x)).le, Real.log_mul (hP x).ne' (hQ x).ne',
+      Real.log_div (hP x).ne' (hQ x).ne']
     ring
-  have hk : ∑ x, P x * Real.log (P x / Q x) =
-      -2 * ∑ x, P x * Real.log (Real.sqrt (P x * Q x) / (P x * B)) - 2 * Real.log B := by
-    rw [Finset.mul_sum]
-    have h5 : 2 * Real.log B = ∑ x, P x * (2 * Real.log B) := by
-      rw [← Finset.sum_mul, hP1, one_mul]
-    rw [h5, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro x _
-    rw [hlog x, Real.log_div (hP x).ne' (hQ x).ne']
+  simp only [smul_eq_mul, e, l, ← Finset.mul_sum] at h
+  set B := ∑ x, Real.sqrt (P x * Q x)
+  suffices ∃ j ∈ Finset.univ, z j ≠ B by linarith [h.mpr this]
+  by_contra! he
+  have a (x) : Q x = P x * B^2 := by
+    apply mul_left_cancel₀ (hP x).ne'
+    rw [← Real.sq_sqrt (mul_pos (hP x) (hQ x)).le, ← e, he x (Finset.mem_univ x)]
     ring
-  rw [hk]
-  linarith
+  have b : ∑ x, Q x = ∑ x, P x * B^2 := Finset.sum_congr rfl fun x _ => a x
+  rw [← Finset.sum_mul,hP1,hQ1,one_mul] at b
+  exact hne (funext fun x => by rw [a x,← b,mul_one])
 
 theorem core {W : Type} [Fintype W] [DecidableEq W] (a b g : W → ℝ) (ha : ∀ w, 0 ≤ a w)
     (hb : ∀ w, 0 ≤ b w) (hg : ∀ w, g w ^ 2 = a w * b w) (sa : ∑ w, a w = 1)

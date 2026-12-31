@@ -1,4 +1,5 @@
 import OMAReductions.R_arxiv_2608_04760_R1
+open Finset
 
 namespace H1Proof
 
@@ -15,7 +16,7 @@ lemma reflect_injective (l x a b : ℕ) (_hx : x < l) (ha : a < l)
 lemma reflect_fixed (l x a : ℕ) (ha : a < l)
     (h : (if a ≤ x then x - a else l + x - a) = a) :
     a ∈ ({x / 2, (l + x) / 2} : Finset ℕ) := by
-  simp only [Finset.mem_insert, Finset.mem_singleton]
+  simp only [mem_insert, mem_singleton]
   split_ifs at h with hax
   · left
     omega
@@ -32,26 +33,26 @@ lemma missing_pair_bound (A : Finset ℕ) (l x : ℕ) (hl : l ∈ A)
   let f := fun a : ℕ => if a ≤ x then x - a else l + x - a
   have hB : ∀ a ∈ B, a < l := by
     intro a ha
-    have haA := Finset.mem_of_mem_erase ha
-    have hal := Finset.ne_of_mem_erase ha
+    have haA := mem_of_mem_erase ha
+    have hal := ne_of_mem_erase ha
     have hle := hA a haA
     omega
   have hf : (B.image f).card = B.card := by
-    apply Finset.card_image_of_injOn
+    apply card_image_of_injOn
     intro a ha b hb hab
     exact reflect_injective l x a b hxl (hB a ha) (hB b hb) hab
-  have hu : B ∪ B.image f ⊆ Finset.range l := by
+  have hu : B ∪ B.image f ⊆ range l := by
     intro a ha
-    rcases Finset.mem_union.mp ha with ha | ha
-    · exact Finset.mem_range.mpr (hB a ha)
-    · obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp ha
-      exact Finset.mem_range.mpr (reflect_lt l x b hxl (hB b hb))
+    rcases mem_union.mp ha with ha | ha
+    · exact mem_range.mpr (hB a ha)
+    · obtain ⟨b, hb, rfl⟩ := mem_image.mp ha
+      exact mem_range.mpr (reflect_lt l x b hxl (hB b hb))
   have hi : B ∩ B.image f ⊆ ({x / 2, (l + x) / 2} : Finset ℕ) := by
     intro a ha
-    obtain ⟨haB, haF⟩ := Finset.mem_inter.mp ha
-    obtain ⟨b, hbB, hba⟩ := Finset.mem_image.mp haF
-    have haA : a ∈ A := Finset.mem_of_mem_erase haB
-    have hbA : b ∈ A := Finset.mem_of_mem_erase hbB
+    obtain ⟨haB, haF⟩ := mem_inter.mp ha
+    obtain ⟨b, hbB, hba⟩ := mem_image.mp haF
+    have haA : a ∈ A := mem_of_mem_erase haB
+    have hbA : b ∈ A := mem_of_mem_erase hbB
     have hbl := hB b hbB
     change (if b ≤ x then x - b else l + x - b) = a at hba
     have hab : a = b := by
@@ -67,26 +68,26 @@ lemma missing_pair_bound (A : Finset ℕ) (l x : ℕ) (hl : l ∈ A)
     apply reflect_fixed l x a (hB a haB)
     simpa only [← hab] using hba
   have huc : (B ∪ B.image f).card ≤ l := by
-    simpa only [Finset.card_range] using Finset.card_le_card hu
+    simpa only [card_range] using Finset.card_le_card hu
   have hic : (B ∩ B.image f).card ≤ 2 := by
     have htwo : ({x / 2, (l + x) / 2} : Finset ℕ).card ≤ 2 := by
-      simpa only [Finset.card_singleton] using
-        Finset.card_insert_le (x / 2) ({(l + x) / 2} : Finset ℕ)
-    exact (Finset.card_le_card hi).trans htwo
-  have hc := Finset.card_union_add_card_inter B (B.image f)
-  have hbc : B.card = A.card - 1 := Finset.card_erase_of_mem hl
+      simpa only [card_singleton] using
+        card_insert_le (x / 2) ({(l + x) / 2} : Finset ℕ)
+    exact (card_le_card hi).trans htwo
+  have hc := card_union_add_card_inter B (B.image f)
+  have hbc : B.card = A.card - 1 := card_erase_of_mem hl
   rw [hf, hbc] at hc
   omega
 
 lemma sumset_subset (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
     OMA.S_arxiv_2608_04760.restrictedSumset A ⊆ Finset.Icc 1 (2 * l - 1) := by
   intro s hs
-  obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp hs
+  obtain ⟨⟨a, b⟩, hab, rfl⟩ := mem_image.mp hs
   obtain ⟨habA, hne⟩ := Finset.mem_filter.mp hab
-  obtain ⟨ha, hb⟩ := Finset.mem_product.mp habA
+  obtain ⟨ha, hb⟩ := mem_product.mp habA
   have hal := hA a ha
   have hbl := hA b hb
-  apply Finset.mem_Icc.mpr
+  apply mem_Icc.mpr
   change a ≠ b at hne
   change 1 ≤ a + b ∧ a + b ≤ 2 * l - 1
   omega
@@ -98,7 +99,7 @@ lemma missing_info (A : Finset ℕ) (l s : ℕ) (hlpos : 0 < l)
     0 < (if s < l then s else s - l) ∧
       (if s < l then s else s - l) < l ∧
       (if s < l then s else s - l) ∉ A := by
-  have hbounds := Finset.mem_Icc.mp hs
+  have hbounds := mem_Icc.mp hs
   have hsl : s ≠ l := by
     intro he
     have hmem := OMA.R_arxiv_2608_04760_R1.add_mem_restrictedSumset h0 hl
@@ -127,10 +128,10 @@ lemma missing_injective (A : Finset ℕ) (l : ℕ) (hl : l ∈ A)
     Set.InjOn (fun s : ℕ => if s < l then s else s - l)
       ↑(Finset.Icc 1 (2 * l - 1) \ OMA.S_arxiv_2608_04760.restrictedSumset A) := by
   intro s hs t ht he
-  obtain ⟨hsI, hsS⟩ := Finset.mem_sdiff.mp hs
-  obtain ⟨htI, htS⟩ := Finset.mem_sdiff.mp ht
-  have hsbound := Finset.mem_Icc.mp hsI
-  have htbound := Finset.mem_Icc.mp htI
+  obtain ⟨hsI, hsS⟩ := mem_sdiff.mp hs
+  obtain ⟨htI, htS⟩ := mem_sdiff.mp ht
+  have hsbound := mem_Icc.mp hsI
+  have htbound := mem_Icc.mp htI
   have hpair : ∀ x : ℕ, 0 < x → x < l →
       x ∉ OMA.S_arxiv_2608_04760.restrictedSumset A →
       l + x ∉ OMA.S_arxiv_2608_04760.restrictedSumset A → False := by
@@ -157,22 +158,22 @@ lemma dense_bound (A : Finset ℕ) (l : ℕ) (hlpos : 0 < l)
   classical
   let S := OMA.S_arxiv_2608_04760.restrictedSumset A
   let M := Finset.Icc 1 (2 * l - 1) \ S
-  let H := Finset.range (l + 1) \ A
+  let H := range (l + 1) \ A
   have hM : M.card ≤ H.card := by
-    apply Finset.card_le_card_of_injOn (fun s : ℕ => if s < l then s else s - l)
+    apply card_le_card_of_injOn (fun s : ℕ => if s < l then s else s - l)
     · intro s hs
-      obtain ⟨hsI, hsS⟩ := Finset.mem_sdiff.mp hs
+      obtain ⟨hsI, hsS⟩ := mem_sdiff.mp hs
       have hi := missing_info A l s hlpos h0 hl hsI hsS
-      exact Finset.mem_sdiff.mpr
-        ⟨Finset.mem_range.mpr (hi.2.1.trans (Nat.lt_succ_self l)), hi.2.2⟩
+      exact mem_sdiff.mpr
+        ⟨mem_range.mpr (hi.2.1.trans (Nat.lt_succ_self l)), hi.2.2⟩
     · exact missing_injective A l hl hA hdense
-  have hsubA : A ⊆ Finset.range (l + 1) := by
+  have hsubA : A ⊆ range (l + 1) := by
     intro a ha
-    exact Finset.mem_range.mpr (Nat.lt_succ_of_le (hA a ha))
-  have hholes := Finset.card_sdiff_add_card_eq_card hsubA
-  change H.card + A.card = (Finset.range (l + 1)).card at hholes
-  rw [Finset.card_range] at hholes
-  have hsums := Finset.card_sdiff_add_card_eq_card (sumset_subset A l hA)
+    exact mem_range.mpr (Nat.lt_succ_of_le (hA a ha))
+  have hholes := card_sdiff_add_card_eq_card hsubA
+  change H.card + A.card = (range (l + 1)).card at hholes
+  rw [card_range] at hholes
+  have hsums := card_sdiff_add_card_eq_card (sumset_subset A l hA)
   change M.card + S.card = (Finset.Icc 1 (2 * l - 1)).card at hsums
   rw [Nat.card_Icc] at hsums
   change l + A.card - 2 ≤ S.card

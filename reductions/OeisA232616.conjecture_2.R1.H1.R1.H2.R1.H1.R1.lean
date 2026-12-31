@@ -1,0 +1,21 @@
+import OMAReductions.R_OeisA232616_conjecture_2_R1_H1_R1_H2_R1
+
+/-!
+Bisect H1 at x = 150.
+-/
+
+namespace OMA.R_OeisA232616_conjecture_2_R1_H1_R1_H2_R1_H1_R1
+
+def H1 : Prop :=
+  ∀ x y n m : ℕ, x ≤ 150 → 1 < x → 1 < y → 1 < n → 1 < m → Even n → ¬ IsSquare n → x ^ n - n ≠ y ^ m
+
+def H2 : Prop :=
+  ∀ x y n m : ℕ, 150 < x → x ≤ 300 → 1 < x → 1 < y → 1 < n → 1 < m → Even n → ¬ IsSquare n → x ^ n - n ≠ y ^ m
+
+theorem main : H1 → H2 → OMA.R_OeisA232616_conjecture_2_R1_H1_R1_H2_R1.H1 := by
+  intro h1 h2 x y n m hhi
+  by_cases h : x ≤ 150
+  · exact h1 x y n m h
+  · exact h2 x y n m (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_OeisA232616_conjecture_2_R1_H1_R1_H2_R1_H1_R1

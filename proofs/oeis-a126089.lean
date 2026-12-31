@@ -2,47 +2,26 @@ import OMAStatements.S_oeis_a126089
 
 open PowerSeries OMA.S_oeis_a126089
 
-private theorem derivative_numeral (m : ℕ) [m.AtLeastTwo] :
-    derivative ℚ (no_index (OfNat.ofNat m : ℚ⟦X⟧)) = 0 := by
-  rw [← map_ofNat C m]
-  exact derivative_C
-
-private noncomputable def euler (F : ℚ⟦X⟧) := X * derivative ℚ F
-
-private theorem coeff_euler (n : ℕ) (F : ℚ⟦X⟧) :
-    coeff n (euler F) = (n : ℚ) * coeff n F := by
-  cases n with
-  | zero => simp [euler]
-  | succ n => rw [euler, coeff_succ_X_mul, coeff_derivative, mul_comm, Nat.cast_succ]
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a126089.main := by
   intro F hF _ n hn
-  let d := derivative ℚ
-  have hLinear : (1 - 2 * X : ℚ⟦X⟧) ≠ 0 := fun h => by
-    simpa using congrArg (constantCoeff (R := ℚ)) h
-  have hFactor : (2 * (1 - 2 * X) : ℚ⟦X⟧) ≠ 0 := mul_ne_zero (by rw [← map_ofNat C 2]; simp) hLinear
-  have hd := congrArg (fun f => d f) hF
-  change derivative ℚ _ = derivative ℚ _ at hd
-  simp [derivative_numeral, Derivation.leibniz, smul_eq_mul] at hd
-  have hFirst : (1 - 2 * X) * (1 - 4 * X) * d F = (-4 + 12 * X) * F := by
-    apply mul_left_cancel₀ hFactor
-    change _ * ((1 - 2 * X) * (1 - 4 * X) * derivative ℚ F) = _
-    linear_combination F * hd - 2 * derivative ℚ F * hF
-  have hSecond : (1 - 2 * X) * (1 - 4 * X) * d (d F) +
-      (-2 + 4 * X) * d F - 12 * F = 0 := by
-    have h := congrArg (fun f => d f) hFirst
-    dsimp only [d] at h ⊢
-    simp [derivative_numeral, Derivation.leibniz, smul_eq_mul] at h
-    linear_combination h
-  have hRec : 4 * euler F - euler (euler F) +
-      X * (4 * euler (euler F) - 14 * euler F + 12 * F) = 0 := by
-    apply mul_left_cancel₀ hLinear
-    dsimp only [euler, d] at *
-    simp only [Derivation.leibniz, smul_eq_mul, derivative_X, mul_one] at ⊢
-    linear_combination X * (-X * hSecond + 3 * hFirst)
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  have hc := congrArg (coeff (k + 1)) hRec
-  simp [← map_ofNat C, coeff_euler] at hc
-  simp [a, Nat.factorial_succ]
-  push_cast at hc ⊢
-  linear_combination (k.factorial : ℚ) * hc
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
+  have u : (1 - 2*X : ℚ⟦X⟧) ≠ 0 := fun h => by simpa using congrArg constantCoeff h
+  have hd := congrArg (d⁄dX ℚ) hF
+  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at hd
+  have h : (1-2*X)*(1-4*X)*d⁄dX ℚ F = (-4+12*X)*F := by
+    apply mul_left_cancel₀ (mul_ne_zero (show (2 : ℚ⟦X⟧) ≠ 0 by rw [← map_ofNat C 2]; simp) u)
+    linear_combination F*hd - 2*d⁄dX ℚ F*hF
+  have e := congrArg (d⁄dX ℚ) h
+  simp [Derivation.leibniz, z] at e
+  have h : d⁄dX ℚ (d⁄dX ℚ F) * (4*X^2-X) + d⁄dX ℚ F * (3-10*X) + F*12 = 0 := by
+    apply mul_left_cancel₀ u
+    linear_combination 3*h - X*e
+  have h := congrArg (coeff m) h
+  suffices (3-(m:ℚ))*(m+1)*coeff (m+1) F + 2*(2*(m:ℚ)-3)*(m-2)*coeff m F = 0 by
+    simp [a, Nat.factorial_succ]
+    linear_combination (m.factorial:ℚ)*this
+  have d0 : constantCoeff (d⁄dX ℚ F) = coeff 1 F := by simpa using coeff_derivative F 0
+  rcases m with _|_|m <;>
+  simp [pow_succ, mul_sub, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, d0, ← map_ofNat C] at h ⊢ <;>
+  linarith

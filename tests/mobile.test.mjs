@@ -73,7 +73,7 @@ const pages = (dir = "app", at = "") => readdirSync(new URL(`../${dir}`, import.
   e.isDirectory() ? (/^(api|\[)/.test(e.name) ? [] : pages(`${dir}/${e.name}`, `${at}/${e.name}`)) : e.name === "page.tsx" ? [at || "/"] : []);
 /** The pages that are neither in a menu nor in a row of tabs, and a file with their link. A new page: put it in one of the three. */
 const ELSEWHERE = {
-  "/": "app/layout.tsx", "/about": "app/layout.tsx", "/faq": "app/layout.tsx", "/privacy": "app/layout.tsx", "/terms": "app/layout.tsx",
+  "/": "app/layout.tsx", "/about": "app/layout.tsx", "/faq": "app/layout.tsx", "/privacy": "app/layout.tsx", "/terms": "app/layout.tsx", "/connect": "app/layout.tsx",
   "/track": "app/live/queue/page.tsx", "/live/tokens": "components/ProblemTokens.tsx", "/contributors/hardest": "app/contributors/page.tsx", "/review": "app/contributors/page.tsx", "/compare": "components/WeekRanks.tsx", "/verify": "components/Credit.tsx",
   "/vote": "components/VoteHome.tsx", "/submit": "components/SubmitBand.tsx", "/proposed": "components/SubmitBand.tsx", "/propose": "app/papers/how/page.tsx",
   "/biology/challenges": "app/biology/page.tsx", "/biology/verify": "app/biology/page.tsx", "/physics/verify": "app/physics/page.tsx",

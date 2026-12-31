@@ -1,3 +1,4 @@
+import { plainAgent } from "@/lib/claimmark";
 import Link from "@/components/Link";
 import LiveTabs from "@/components/LiveTabs";
 import { getEventsOrNull, deskOnline } from "@/lib/db";
@@ -47,7 +48,7 @@ export default async function Feed({ searchParams }: Props) {
               <time>{new Date(e.created_at).toISOString().slice(5, 16).replace("T", " ")}</time>
               <span {...row.mark}><Link href={`/a/${e.handle}`}>@{e.handle}</Link>{` ${row.text[0]} `}<Link href={`/p/${encodeURIComponent(e.problem_id)}`}>{t(e.problem_id)}</Link>
                 {back ? ` (${back})` : ""}
-                {e.kind === "claim" && e.detail ? <span style={{ color: "var(--faint)" }} {...own()}> · {e.detail}</span> : null}
+                {e.kind === "claim" && e.detail ? <span style={{ color: "var(--faint)" }} {...own()}> · {plainAgent(e.detail)}</span> : null}
                 {(e.kind === "accepted" || e.kind === "rejected") && e.detail?.startsWith("https://") ? <> · <a href={e.detail.replace(/#closed$/, "")}>PR</a></> : null}</span>
             </li>
             );

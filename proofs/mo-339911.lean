@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_339911
 import Mathlib
+set_option maxRecDepth 8192 in
+section
+set_option synthInstance.maxSize 8192 in
+section
 
 namespace MO339911
 
@@ -58,21 +62,11 @@ instance : CategoryWithWeakEquivalences Obj.{u} := ⟨fun a b _ => wq a.val b.va
 instance : CategoryWithCofibrations Obj.{u} := ⟨fun a b _ => cq a.val b.val⟩
 instance : CategoryWithFibrations Obj.{u} := ⟨⊤⟩
 
-set_option synthInstance.maxSize 8192 in
-set_option maxRecDepth 8192 in
 lemma w_comp : ∀ a b c : Bool × Bool, le' a b → le' b c → wq a b → wq b c → wq a c := by decide
-set_option synthInstance.maxSize 8192 in
-set_option maxRecDepth 8192 in
 lemma w_post : ∀ a b c : Bool × Bool, le' a b → le' b c → wq b c → wq a c → wq a b := by decide
-set_option synthInstance.maxSize 8192 in
-set_option maxRecDepth 8192 in
 lemma w_pre : ∀ a b c : Bool × Bool, le' a b → le' b c → wq a b → wq a c → wq b c := by decide
-set_option synthInstance.maxSize 8192 in
-set_option maxRecDepth 8192 in
 lemma l4a : ∀ a b c d : Bool × Bool, le' a b → le' a c → le' c d → le' b d → cq a b → wq a b →
     le' b c := by decide
-set_option synthInstance.maxSize 8192 in
-set_option maxRecDepth 8192 in
 lemma l4b : ∀ a b c d : Bool × Bool, le' a b → le' a c → le' c d → le' b d → cq a b → wq c d →
     le' b c := by decide
 lemma cq_refl : ∀ a : Bool × Bool, cq a a := by decide
@@ -148,8 +142,6 @@ noncomputable instance model : ModelCategory Obj.{u} where
   cm4a i p _ _ _ := i4a i p
   cm4b i p _ _ _ := i4b i p
 
-set_option synthInstance.maxSize 8192 in
-set_option maxRecDepth 8192 in
 lemma final : ∀ a' b' d' r p : Bool × Bool, le' a' zz → wq a' zz → le' a' b' → cq a' b' →
     le' b' xx → wq b' xx → le' a' d' → cq a' d' → le' d' yy → wq d' yy → (le' b' d' → le' r d') →
     le' d' r → le' r p → le' xx p → le' yy p → wq r p → False := by decide

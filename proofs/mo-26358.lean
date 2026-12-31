@@ -17,18 +17,31 @@ runs of residues. The checked branches cover every value of the logarithm of 3.
 Credit: @wtho704
 -/
 
+open Nat renaming shiftRight → sr, shiftLeft → sl, land → bn, lor → bo, testBit_two_pow_sub_one → lb, testBit_shiftRight → bR, testBit_shiftLeft → bL, testBit_and → ba, testBit_or → br, eq_of_beq_eq_true → eb, pow_le_pow_right → pR, mod_eq_of_lt → ml, testBit_lt_two_pow → bl, shiftLeft_eq' → se, beq → sn, and_two_pow_sub_one_eq_mod → lm
+open Module.End renaming mul_apply → co
+open List renaming mem_cons_of_mem → mt, mem_cons_self → mh
+open Set renaming InjOn → Inj, Icc → ic
+open Function renaming Injective → iF
+open ZMod renaming val_lt → vl
+open Bool renaming and_eq_true → aT, cond_false → iN, cond_true → iT
+open MonoidAlgebra renaming of → em
+
 open scoped BigOperators
 open Finset Polynomial
 
 namespace OMA.RainbowCascade
+-- E and B denote an entry and a batch. T is the search state.
+-- G reads a residue, W writes it and F forces the label of an integer.
+-- LM and SM are the linear and shifted masks. TR relates the state to
+-- the labels, XL extends them, and EC extends the verified range.
 
-private def multiplier {q : ℕ} (i : Fin q) : ℕ+ := ⟨i.val + 1, Nat.succ_pos _⟩
+def mu {q : ℕ} (i : Fin q) : ℕ+ := ⟨i.val + 1, Nat.succ_pos _⟩
 
-private def dilation (R : Type*) [CommSemiring R] : ℕ+ →* Module.End R (ℕ+ → R) where
+def dil (R : Type*) [CommSemiring R] : ℕ+ →* Module.End R (ℕ+ → R) where
   toFun a :=
-    { toFun := fun f b => f (b * a)
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
+    { toFun := λ f b ↦ f (b * a)
+      map_add' := λ _ _ ↦ rfl
+      map_smul' := λ _ _ ↦ rfl }
   map_one' := by
     apply LinearMap.ext
     intro f
@@ -42,63 +55,63 @@ private def dilation (R : Type*) [CommSemiring R] : ℕ+ →* Module.End R (ℕ+
     change f (x * (a * b)) = f (x * a * b)
     rw [mul_assoc]
 
-private noncomputable def act (R : Type*) [CommSemiring R] :
+noncomputable def act (R : Type*) [CommSemiring R] :
     MonoidAlgebra R ℕ+ →ₐ[R] Module.End R (ℕ+ → R) :=
-  MonoidAlgebra.lift R (Module.End R (ℕ+ → R)) ℕ+ (dilation R)
+  MonoidAlgebra.lift R (Module.End R (ℕ+ → R)) ℕ+ (dil R)
 
-private noncomputable def tile (R : Type*) [CommSemiring R] (q : ℕ) : MonoidAlgebra R ℕ+ :=
-  ∑ i : Fin q, MonoidAlgebra.of R ℕ+ (multiplier i)
+noncomputable def ti (R : Type*) [CommSemiring R] (q : ℕ) : MonoidAlgebra R ℕ+ :=
+  ∑ i : Fin q, em R ℕ+ (mu i)
 
 @[simp] private lemma act_of (R : Type*) [CommSemiring R] (a : ℕ+) (f : ℕ+ → R) (b : ℕ+) :
-    act R (MonoidAlgebra.of R ℕ+ a) f b = f (b * a) := by
+    act R (em R ℕ+ a) f b = f (b * a) := by
   rw [act, MonoidAlgebra.lift_of]
   rfl
 
 @[simp] private lemma act_tile {R : Type*} [CommSemiring R] (q : ℕ) (f : ℕ+ → R) (b : ℕ+) :
-    act R (tile R q) f b = ∑ i : Fin q, f (b * multiplier i) := by
-  simp only [tile, map_sum, LinearMap.sum_apply, Finset.sum_apply, act_of]
+    act R (ti R q) f b = ∑ i : Fin q, f (b * mu i) := by
+  simp only [ti, map_sum, LinearMap.sum_apply, Finset.sum_apply, act_of]
 
-private lemma indicator_sum {R : Type*} [CommSemiring R] {q : ℕ} (c : ℕ+ → Fin q)
-    (hc : ∀ a, Function.Injective fun i : Fin q => c (a * multiplier i)) (a : ℕ+) (j : Fin q) :
-    (∑ i : Fin q, if c (a * multiplier i) = j then (1 : R) else 0) = 1 := by
+lemma iS {R : Type*} [CommSemiring R] {q : ℕ} (c : ℕ+ → Fin q)
+    (hc : ∀ a, iF λ i : Fin q => c (a * mu i)) (a : ℕ+) (j : Fin q) :
+    (∑ i : Fin q, if c (a * mu i) = j then (1 : R) else 0) = 1 := by
   let e := Equiv.ofBijective _ (Finite.injective_iff_bijective.mp (hc a))
   change (∑ i : Fin q, if e i = j then (1 : R) else 0) = 1
-  exact (Equiv.sum_comp e (fun k => if k = j then (1 : R) else 0)).trans (by simp)
+  exact (Equiv.sum_comp e (λ k ↦ if k = j then (1 : R) else 0)).trans (by simp)
 
-private lemma chi_periodic {q : ℕ} [Fact q.Prime] (c : ℕ+ → Fin q)
-    (hc : ∀ a, Function.Injective fun i : Fin q => c (a * multiplier i)) :
-    ∀ (a : ℕ+) (i : Fin q), c (a * multiplier i ^ q) = c a := by
-  have hAlg : Function.Injective (algebraMap (ZMod q) (MonoidAlgebra (ZMod q) ℕ+)) := by
+lemma cP {q : ℕ} [Fact q.Prime] (c : ℕ+ → Fin q)
+    (hc : ∀ a, iF λ i : Fin q => c (a * mu i)) :
+    ∀ (a : ℕ+) (i : Fin q), c (a * mu i ^ q) = c a := by
+  have hAlg : iF (algebraMap (ZMod q) (MonoidAlgebra (ZMod q) ℕ+)) := by
     intro u v h
-    have he := congrArg (fun f : MonoidAlgebra (ZMod q) ℕ+ => f.coeff 1) h
+    have he := congrArg (λ f : MonoidAlgebra (ZMod q) ℕ+ => f.coeff 1) h
     simpa [MonoidAlgebra.coe_algebraMap, MonoidAlgebra.coeff_single, Finsupp.single_apply] using he
   have : ExpChar (MonoidAlgebra (ZMod q) ℕ+) q :=
     expChar_of_injective_algebraMap hAlg q
   intro a i
   let indicator (b : ℕ+) : ZMod q := if c b = c a then 1 else 0
-  let S := act (ZMod q) (tile (ZMod q) q)
-  have hS : S indicator = fun _ => 1 := by
+  let S := act (ZMod q) (ti (ZMod q) q)
+  have hS : S indicator = λ _ ↦ 1 := by
     funext b
-    simpa [S, indicator] using (indicator_sum (R := ZMod q) c hc b (c a))
-  have hconst : S (fun _ => 1) = 0 := by
+    simpa [S, indicator] using (iS (R := ZMod q) c hc b (c a))
+  have hconst : S (λ _ ↦ 1) = 0 := by
     funext b
     simp [S]
   have hpow : S ^ q = S ^ (q - 2) * (S * S) := by
     rw [← pow_two, ← pow_add, Nat.sub_add_cancel (Fact.out : Nat.Prime q).two_le]
   have hkill : (S ^ q) indicator = 0 := by
-    rw [hpow, Module.End.mul_apply, Module.End.mul_apply, hS, hconst, map_zero]
-  have hsum : (∑ k : Fin q, indicator (a * multiplier k ^ q)) = 0 := by
+    rw [hpow, co, co, hS, hconst, map_zero]
+  have hsum : (∑ k : Fin q, indicator (a * mu k ^ q)) = 0 := by
     have hv := congrFun hkill a
-    change ((act (ZMod q) (tile (ZMod q) q)) ^ q) indicator a = 0 at hv
-    rw [← map_pow, tile, sum_pow_char, map_sum, LinearMap.sum_apply, Finset.sum_apply] at hv
+    change ((act (ZMod q) (ti (ZMod q) q)) ^ q) indicator a = 0 at hv
+    rw [← map_pow, ti, sum_pow_char, map_sum, LinearMap.sum_apply, Finset.sum_apply] at hv
     simp only [← map_pow, act_of] at hv
     exact hv
-  let matching := (univ : Finset (Fin q)).filter (fun k => c (a * multiplier k ^ q) = c a)
+  let matching := (univ : Finset (Fin q)).filter (λ k ↦ c (a * mu k ^ q) = c a)
   have hm : (matching.card : ZMod q) = 0 := by
     simpa only [matching, card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, indicator] using hsum
   have hd : q ∣ matching.card := (ZMod.natCast_eq_zero_iff _ _).mp hm
   have h0 : (⟨0, (Fact.out : Nat.Prime q).pos⟩ : Fin q) ∈ matching := by
-    have h1 : multiplier (⟨0, (Fact.out : Nat.Prime q).pos⟩ : Fin q) = 1 := rfl
+    have h1 : mu (⟨0, (Fact.out : Nat.Prime q).pos⟩ : Fin q) = 1 := rfl
     exact mem_filter.mpr ⟨mem_univ _, by rw [h1, one_pow, mul_one]⟩
   have hle : matching.card ≤ q := by simpa using card_le_univ matching
   have he : matching = univ := by
@@ -106,25 +119,25 @@ private lemma chi_periodic {q : ℕ} [Fact q.Prime] (c : ℕ+ → Fin q)
     simpa using le_antisymm hle (Nat.le_of_dvd (card_pos.mpr ⟨_, h0⟩) hd)
   exact (mem_filter.mp (he.symm ▸ mem_univ i : i ∈ matching)).2
 
-private lemma act_dilation_mul (a b : ℕ+) (f : ℕ+ → ℂ) :
-    act ℂ (MonoidAlgebra.of ℂ ℕ+ (a * b)) f =
-      act ℂ (MonoidAlgebra.of ℂ ℕ+ a) (act ℂ (MonoidAlgebra.of ℂ ℕ+ b) f) := by
-  rw [map_mul (MonoidAlgebra.of ℂ ℕ+), map_mul, Module.End.mul_apply]
+lemma adM (a b : ℕ+) (f : ℕ+ → ℂ) :
+    act ℂ (em ℂ ℕ+ (a * b)) f =
+      act ℂ (em ℂ ℕ+ a) (act ℂ (em ℂ ℕ+ b) f) := by
+  rw [map_mul (em ℂ ℕ+), map_mul, co]
 
-private lemma act_comm (u v : MonoidAlgebra ℂ ℕ+) (f : ℕ+ → ℂ) :
+lemma ac (u v : MonoidAlgebra ℂ ℕ+) (f : ℕ+ → ℂ) :
     act ℂ u (act ℂ v f) = act ℂ v (act ℂ u f) := by
   calc
-    _ = act ℂ (u * v) f := by rw [map_mul, Module.End.mul_apply]
+    _ = act ℂ (u * v) f := by rw [map_mul, co]
     _ = act ℂ (v * u) f := by rw [mul_comm]
-    _ = _ := by rw [map_mul, Module.End.mul_apply]
+    _ = _ := by rw [map_mul, co]
 
-private lemma find_eigenvalue {q : ℕ} {ζ : ℂ} (hq : 0 < q) (hz : IsPrimitiveRoot ζ q)
+lemma fe {q : ℕ} {ζ : ℂ} (hq : 0 < q) (hz : IsPrimitiveRoot ζ q)
     (m : ℕ+) (f : ℕ+ → ℂ) (hf : f ≠ 0)
-    (hperiod : act ℂ (MonoidAlgebra.of ℂ ℕ+ m ^ q) f = f) :
+    (hperiod : act ℂ (em ℂ ℕ+ m ^ q) f = f) :
     ∃ j : Fin q, ∃ u : MonoidAlgebra ℂ ℕ+,
-      act ℂ u f ≠ 0 ∧ act ℂ (MonoidAlgebra.of ℂ ℕ+ m) (act ℂ u f) = ζ ^ j.val • act ℂ u f := by
+      act ℂ u f ≠ 0 ∧ act ℂ (em ℂ ℕ+ m) (act ℂ u f) = ζ ^ j.val • act ℂ u f := by
   classical
-  let d := MonoidAlgebra.of ℂ ℕ+ m
+  let d := em ℂ ℕ+ m
   let factor (z : ℂ) := d - algebraMap ℂ (MonoidAlgebra ℂ ℕ+) z
   have hfactor : d ^ q - 1 = ∏ z ∈ nthRootsFinset q (1 : ℂ), factor z := by
     simpa [factor] using congrArg (aeval d) (X_pow_sub_one_eq_prod hq hz)
@@ -140,7 +153,7 @@ private lemma find_eigenvalue {q : ℕ} {ζ : ℂ} (hq : 0 < q) (hz : IsPrimitiv
       by_cases hu : act ℂ u f = 0
       · obtain ⟨w, hw, v, hn, hv⟩ := ih hu
         exact ⟨w, mem_insert_of_mem hw, v, hn, hv⟩
-      · rw [prod_insert hzs, map_mul, Module.End.mul_apply] at h
+      · rw [prod_insert hzs, map_mul, co] at h
         change act ℂ (factor z) (act ℂ u f) = 0 at h
         refine ⟨z, mem_insert_self z s, u, hu, ?_⟩
         change act ℂ (d - algebraMap ℂ _ z) (act ℂ u f) = 0 at h
@@ -151,37 +164,37 @@ private lemma find_eigenvalue {q : ℕ} {ζ : ℂ} (hq : 0 < q) (hz : IsPrimitiv
   obtain ⟨j, hj, rfl⟩ := hz.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hq (1 : ℂ)).mp hzmem)
   exact ⟨⟨j, hj⟩, u, hu, huv⟩
 
-private lemma joint_eigenfunction {q : ℕ} {ζ : ℂ} (hq : 0 < q) (hz : IsPrimitiveRoot ζ q)
-    (f : ℕ+ → ℂ) (hf : f ≠ 0) (hzero : act ℂ (tile ℂ q) f = 0)
-    (hperiod : ∀ i : Fin q, act ℂ (MonoidAlgebra.of ℂ ℕ+ (multiplier i) ^ q) f = f) :
-    ∃ g : ℕ+ → ℂ, g ≠ 0 ∧ act ℂ (tile ℂ q) g = 0 ∧
-      ∃ e : Fin q → Fin q, ∀ i, act ℂ (MonoidAlgebra.of ℂ ℕ+ (multiplier i)) g = ζ ^ (e i).val • g := by
+lemma je {q : ℕ} {ζ : ℂ} (hq : 0 < q) (hz : IsPrimitiveRoot ζ q)
+    (f : ℕ+ → ℂ) (hf : f ≠ 0) (hzero : act ℂ (ti ℂ q) f = 0)
+    (hperiod : ∀ i : Fin q, act ℂ (em ℂ ℕ+ (mu i) ^ q) f = f) :
+    ∃ g : ℕ+ → ℂ, g ≠ 0 ∧ act ℂ (ti ℂ q) g = 0 ∧
+      ∃ e : Fin q → Fin q, ∀ i, act ℂ (em ℂ ℕ+ (mu i)) g = ζ ^ (e i).val • g := by
   classical
-  let d (i : Fin q) := MonoidAlgebra.of ℂ ℕ+ (multiplier i)
+  let d (i : Fin q) := em ℂ ℕ+ (mu i)
   have build (s : Finset (Fin q)) :
-      ∃ g : ℕ+ → ℂ, g ≠ 0 ∧ act ℂ (tile ℂ q) g = 0 ∧
+      ∃ g : ℕ+ → ℂ, g ≠ 0 ∧ act ℂ (ti ℂ q) g = 0 ∧
         (∀ i : Fin q, act ℂ (d i ^ q) g = g) ∧
         ∀ i ∈ s, ∃ j : Fin q, act ℂ (d i) g = ζ ^ j.val • g := by
     induction s using Finset.induction_on with
     | empty => exact ⟨f, hf, hzero, hperiod, by simp⟩
     | insert i s hi ih =>
       obtain ⟨g, hg, hgzero, hgperiod, hprev⟩ := ih
-      obtain ⟨e, u, hnew, he⟩ := find_eigenvalue hq hz (multiplier i) g hg (hgperiod i)
+      obtain ⟨e, u, hnew, he⟩ := fe hq hz (mu i) g hg (hgperiod i)
       refine ⟨act ℂ u g, hnew, ?_, ?_, ?_⟩
-      · rw [act_comm, hgzero, map_zero]
+      · rw [ac, hgzero, map_zero]
       · intro j
-        rw [act_comm, hgperiod]
+        rw [ac, hgperiod]
       · intro j hj
         rcases mem_insert.mp hj with rfl | hj
         · exact ⟨e, he⟩
         · obtain ⟨a, ha⟩ := hprev j hj
-          exact ⟨a, by rw [act_comm, ha, LinearMap.map_smul]⟩
+          exact ⟨a, by rw [ac, ha, LinearMap.map_smul]⟩
   obtain ⟨g, hg, hgzero, _, hprev⟩ := build univ
-  choose e he using fun i => hprev i (mem_univ i)
+  choose e he using λ i ↦ hprev i (mem_univ i)
   exact ⟨g, hg, hgzero, e, he⟩
 
-private lemma powers_injective {q : ℕ} {ζ : ℂ} (hp : q.Prime) (hζ : IsPrimitiveRoot ζ q)
-    (e : Fin q → Fin q) (hsum : ∑ i, ζ ^ (e i).val = 0) : Function.Injective e := by
+lemma piM {q : ℕ} {ζ : ℂ} (hp : q.Prime) (hζ : IsPrimitiveRoot ζ q)
+    (e : Fin q → Fin q) (hsum : ∑ i, ζ ^ (e i).val = 0) : iF e := by
   classical
   let count (j : Fin q) : ℤ := ∑ i : Fin q, if e i = j then 1 else 0
   have hor : ∑ j : Fin q, (count j : ℂ) * ζ ^ j.val = 0 := by
@@ -198,19 +211,19 @@ private lemma powers_injective {q : ℕ} {ζ : ℂ} (hp : q.Prime) (hζ : IsPrim
     have hpos : 1 ≤ count (e k) := by
       calc
         1 = (if e k = e k then 1 else 0 : ℤ) := by simp
-        _ ≤ _ := single_le_sum (f := fun i => if e i = e k then (1 : ℤ) else 0)
-            (fun i _ => by split <;> norm_num) (mem_univ k)
+        _ ≤ _ := single_le_sum (f := λ i ↦ if e i = e k then (1 : ℤ) else 0)
+            (λ i _ ↦ by split <;> norm_num) (mem_univ k)
     rw [heq (e k) j, hz] at hpos
     norm_num at hpos
   exact Finite.injective_iff_surjective.mpr hs
 
-private def IsLogarithm (q : ℕ) (h : ℕ → ZMod q) : Prop :=
-  Set.InjOn h (Set.Icc 1 q) ∧ h 1 = 0 ∧
+def IL (q : ℕ) (h : ℕ → ZMod q) : Prop :=
+  Inj h (ic 1 q) ∧ h 1 = 0 ∧
     ∀ a b, 0 < a → 0 < b → a * b ≤ q → h (a * b) = h a + h b
 
-private lemma logarithm_of_coloring {q : ℕ} (hp : q.Prime) (c : ℕ+ → Fin q)
-    (hc : ∀ a, Function.Injective fun i : Fin q => c (a * multiplier i)) :
-    ∃ h : ℕ → ZMod q, IsLogarithm q h := by
+lemma lc {q : ℕ} (hp : q.Prime) (c : ℕ+ → Fin q)
+    (hc : ∀ a, iF λ i : Fin q => c (a * mu i)) :
+    ∃ h : ℕ → ZMod q, IL q h := by
   classical
   have : Fact q.Prime := ⟨hp⟩
   let ζ := Complex.exp (2 * ↑Real.pi * Complex.I / q)
@@ -221,35 +234,35 @@ private lemma logarithm_of_coloring {q : ℕ} (hp : q.Prime) (c : ℕ+ → Fin q
     intro h
     have e := congrFun h 1
     exact hqne (sub_eq_zero.mp (by simpa [f] using e))
-  have hzero : act ℂ (tile ℂ q) f = 0 := by
+  have hzero : act ℂ (ti ℂ q) f = 0 := by
     funext a
-    have hscaled := congrArg (fun x : ℂ => x * (q : ℂ))
-      (indicator_sum (R := ℂ) c hc a (c 1))
+    have hscaled := congrArg (λ x : ℂ => x * (q : ℂ))
+      (iS (R := ℂ) c hc a (c 1))
     simp only [Finset.sum_mul, ite_mul, one_mul, zero_mul] at hscaled
     simp [f, sum_sub_distrib, hscaled]
-  have hperiod (i : Fin q) : act ℂ (MonoidAlgebra.of ℂ ℕ+ (multiplier i) ^ q) f = f := by
+  have hperiod (i : Fin q) : act ℂ (em ℂ ℕ+ (mu i) ^ q) f = f := by
     funext a
     rw [← map_pow, act_of]
-    simp [f, chi_periodic c hc]
-  obtain ⟨g, hg, hgzero, e, he⟩ := joint_eigenfunction hp.pos hζ f hf hzero hperiod
+    simp [f, cP c hc]
+  obtain ⟨g, hg, hgzero, e, he⟩ := je hp.pos hζ f hf hzero hperiod
   obtain ⟨x, hx⟩ : ∃ x, g x ≠ 0 := by
     by_contra! hh
     exact hg (funext hh)
   have hsum : ∑ i : Fin q, ζ ^ (e i).val = 0 := by
     have hxzero := congrFun hgzero x
-    unfold tile at hxzero
+    unfold ti at hxzero
     simp only [map_sum, LinearMap.sum_apply, he, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       Pi.zero_apply, ← sum_mul] at hxzero
     exact (mul_eq_zero.mp hxzero).resolve_right hx
-  have hinj := powers_injective hp hζ e hsum
+  have hinj := piM hp hζ e hsum
   let expn (n : ℕ) : ℕ := if h : 0 < n ∧ n ≤ q then (e ⟨n - 1, by omega⟩).val else 0
   let h (n : ℕ) : ZMod q := expn n
   have bounded (n : ℕ) (hn : 0 < n) (hnq : n ≤ q) : expn n < q := by
     simp only [expn, dif_pos (show 0 < n ∧ n ≤ q from ⟨hn, hnq⟩)]
     exact Fin.isLt _
   have heigen (n : ℕ) (hn : 0 < n) (hnq : n ≤ q) :
-      act ℂ (MonoidAlgebra.of ℂ ℕ+ ⟨n, hn⟩) g = ζ ^ expn n • g := by
-    have hindex : multiplier (⟨n-1, by omega⟩ : Fin q) = ⟨n, hn⟩ := by
+      act ℂ (em ℂ ℕ+ ⟨n, hn⟩) g = ζ ^ expn n • g := by
+    have hindex : mu (⟨n-1, by omega⟩ : Fin q) = ⟨n, hn⟩ := by
       apply Subtype.ext
       change n - 1 + 1 = n
       omega
@@ -258,15 +271,15 @@ private lemma logarithm_of_coloring {q : ℕ} (hp : q.Prime) (c : ℕ+ → Fin q
       h (a * b) = h a + h b := by
     have haq : a ≤ q := (Nat.le_mul_of_pos_right a hb).trans hab
     have hbq : b ≤ q := (Nat.le_mul_of_pos_left b ha).trans hab
-    let ofPNat := MonoidAlgebra.of ℂ ℕ+
+    let ofPNat := em ℂ ℕ+
     have huv : (⟨a * b, Nat.mul_pos ha hb⟩ : ℕ+) = (⟨a, ha⟩ : ℕ+) * (⟨b, hb⟩ : ℕ+) := rfl
     have hs : ζ ^ expn (a * b) • g = ζ ^ (expn a + expn b) • g := by
       calc
         ζ ^ expn (a * b) • g = act ℂ (ofPNat ⟨a * b, Nat.mul_pos ha hb⟩) g :=
           (heigen _ _ hab).symm
         _ = act ℂ (ofPNat ⟨a, ha⟩) (act ℂ (ofPNat ⟨b, hb⟩) g) := by
-          exact (congrArg (fun m : ℕ+ => act ℂ (ofPNat m) g) huv).trans
-            (act_dilation_mul (⟨a, ha⟩ : ℕ+) (⟨b, hb⟩ : ℕ+) g)
+          exact (congrArg (λ m : ℕ+ => act ℂ (ofPNat m) g) huv).trans
+            (adM (⟨a, ha⟩ : ℕ+) (⟨b, hb⟩ : ℕ+) g)
         _ = ζ ^ (expn a + expn b) • g := by
           rw [heigen b hb hbq, LinearMap.map_smul, heigen a ha haq, smul_smul, pow_add, mul_comm]
     have hpow : ζ ^ expn (a * b) = ζ ^ (expn a + expn b) :=
@@ -295,135 +308,135 @@ private lemma logarithm_of_coloring {q : ℕ} (hp : q.Prime) (c : ℕ+ → Fin q
 
 
 
-private structure Entry where
+structure E where
   label : ℕ
   cofactor : ℕ
   exponent : ℕ
   deriving DecidableEq
 
-private structure Batch where
+structure B where
   prime : ℕ
-  linear : List Entry
-  higher : List Entry
+  linear : List E
+  higher : List E
   runs : List (ℕ × ℕ)
-  saved : List Entry
+  saved : List E
   deriving Inhabited
 
-private def Batch.entries (b : Batch) : List Entry := b.linear ++ b.higher
+def B.entries (b : B) : List E := b.linear ++ b.higher
 
-private structure SearchState where
+structure T where
   used : ℕ
   packed : ℕ
 
-private def getResidue (s : SearchState) (n : ℕ) : ℕ :=
-  Nat.land 255 (Nat.shiftRight s.packed (Nat.mul 8 n))
+def G (s : T) (n : ℕ) : ℕ :=
+  bn 255 (sr s.packed (Nat.mul 8 n))
 
-private def writeResidue (u n v : ℕ) : ℕ :=
-  let slot := Nat.shiftLeft 255 (Nat.mul 8 n)
-  Nat.lor (Nat.xor u (Nat.land u slot)) (Nat.shiftLeft v (Nat.mul 8 n))
+def W (u n v : ℕ) : ℕ :=
+  let slot := sl 255 (Nat.mul 8 n)
+  bo (Nat.xor u (bn u slot)) (sl v (Nat.mul 8 n))
 
-private def initial : SearchState := ⟨1, 0⟩
+def ini : T := ⟨1, 0⟩
 
-private def forceNat {α : Type} (n : ℕ) (f : ℕ → α) : α :=
+def F {α : Type} (n : ℕ) (f : ℕ → α) : α :=
   match n with
   | 0 => f 0
   | n + 1 => f (n + 1)
 
 /-- The bit mask with bits 0 through 210 set. -/
-private def full : ℕ := 3291009114642412084309938365114701009965471731267159726697218047
+def fu : ℕ := 3291009114642412084309938365114701009965471731267159726697218047
 
 /-- Three consecutive copies of the unused-residue mask. -/
-private def periodicFree (used : ℕ) : ℕ :=
-  Nat.mul (Nat.xor full used) 10830740992659433045228180406808920716548582325686783496759685865066873598258137174309838388958996236908406149085142429154148353
+def pf (used : ℕ) : ℕ :=
+  Nat.mul (Nat.xor fu used) 10830740992659433045228180406808920716548582325686783496759685865066873598258137174309838388958996236908406149085142429154148353
 
-private def modulo211 (n : ℕ) : ℕ := Nat.mod n 211
+def m2 (n : ℕ) : ℕ := Nat.mod n 211
 
-private def packedToMask (n : ℕ) : ℕ := Nat.lor (Nat.land n full) (Nat.shiftRight n 211)
+def pm (n : ℕ) : ℕ := bo (bn n fu) (sr n 211)
 
-private def windowTwo (u : ℕ) : ℕ := Nat.land u (Nat.shiftRight u 1)
+def w2 (u : ℕ) : ℕ := bn u (sr u 1)
 
-private def windowThree (u t : ℕ) : ℕ := Nat.land t (Nat.shiftRight u 2)
+def w3 (u t : ℕ) : ℕ := bn t (sr u 2)
 
-private def windowFive (u t : ℕ) : ℕ := Nat.land (Nat.land t (Nat.shiftRight t 2)) (Nat.shiftRight u 4)
+def w5 (u t : ℕ) : ℕ := bn (bn t (sr t 2)) (sr u 4)
 
-private def runWindow (u : ℕ) (len : ℕ) : ℕ :=
-  let pair := windowTwo u
-  let triple := windowThree u pair
-  let four := Nat.land pair (Nat.shiftRight pair 2)
+def rwM (u : ℕ) (len : ℕ) : ℕ :=
+  let pair := w2 u
+  let triple := w3 u pair
+  let four := bn pair (sr pair 2)
   match len with
   | 1 => u
   | 2 => pair
   | 3 => triple
   | 4 => four
-  | 5 => windowFive u pair
-  | 6 => Nat.land four (Nat.shiftRight pair 4)
-  | _ => Nat.land four (Nat.shiftRight triple 4)
+  | 5 => w5 u pair
+  | 6 => bn four (sr pair 4)
+  | _ => bn four (sr triple 4)
 
 /-- The low 211 bits enumerate shifts whose translated runs avoid the used residues. -/
-private def freeOffsets (state : SearchState) (runs : List (ℕ × ℕ)) : ℕ :=
-  forceNat (periodicFree state.used) fun free => loop state free runs full
+def fo (state : T) (runs : List (ℕ × ℕ)) : ℕ :=
+  F (pf state.used) λ free ↦ loop state free runs fu
 where
-  loop (state : SearchState) (free : ℕ) : List (ℕ × ℕ) → ℕ → ℕ
+  loop (state : T) (free : ℕ) : List (ℕ × ℕ) → ℕ → ℕ
     | [], allowed => allowed
     | (cofactor, len) :: rest, allowed =>
-      bif Nat.beq allowed 0 then 0 else
-        loop state free rest (Nat.land allowed
-          (Nat.shiftRight (runWindow free len) (getResidue state cofactor)))
+      bif sn allowed 0 then 0 else
+        loop state free rest (bn allowed
+          (sr (rwM free len) (G state cofactor)))
 
-private def anyMarked : ℕ → ℕ → ℕ → (ℕ → Bool) → Bool
-  | 0, start, bits, test => bif Nat.beq bits 0 then false else test start
+def am : ℕ → ℕ → ℕ → (ℕ → Bool) → Bool
+  | 0, start, bits, test => bif sn bits 0 then false else test start
   | depth + 1, start, bits, test =>
-    bif Nat.beq bits 0 then false else
+    bif sn bits 0 then false else
       let half := Nat.pow 2 depth
-      bif anyMarked depth start (Nat.mod bits (Nat.pow 2 half)) test then true else
-        anyMarked depth (Nat.add start half) (Nat.shiftRight bits half) test
+      bif am depth start (Nat.mod bits (Nat.pow 2 half)) test then true else
+        am depth (Nat.add start half) (sr bits half) test
 
-private def bitOn (n i : ℕ) : Bool :=
-  Bool.not (Nat.beq (Nat.land 1 (Nat.shiftRight n i)) 0)
+def bt (n i : ℕ) : Bool :=
+  Bool.not (sn (bn 1 (sr n i)) 0)
 
 /-- Cofactor labels whose residues can be read by a later batch. -/
-private def store (n : ℕ) : Bool :=
+def store (n : ℕ) : Bool :=
   Nat.testBit 18446744147983720446 n
 
-private def place (w : ℕ) : List Entry → SearchState → Option SearchState
+def pl (w : ℕ) : List E → T → Option T
   | [], state => some state
   | row :: rows, state =>
-    forceNat (Nat.mod (Nat.add (getResidue state row.cofactor) (Nat.mul row.exponent w)) 211) fun v =>
-      bif bitOn state.used v then none
-      else place w rows ⟨Nat.lor state.used (Nat.shiftLeft 1 v),
-        bif store row.label then writeResidue state.packed row.label v else state.packed⟩
+    F (Nat.mod (Nat.add (G state row.cofactor) (Nat.mul row.exponent w)) 211) λ v ↦
+      bif bt state.used v then none
+      else pl w rows ⟨bo state.used (sl 1 v),
+        bif store row.label then W state.packed row.label v else state.packed⟩
 
-private def linearMask (state : SearchState) (runs : List (ℕ × ℕ)) : ℕ :=
-  let both := runs.foldl (fun mask (n, len) =>
-    Nat.lor mask (Nat.shiftLeft (Nat.sub (Nat.pow 2 len) 1) (getResidue state n))) 0
-  packedToMask both
+def LM (state : T) (runs : List (ℕ × ℕ)) : ℕ :=
+  let both := runs.foldl (λ mask (n, len) ↦
+    bo mask (sl (Nat.sub (Nat.pow 2 len) 1) (G state n))) 0
+  pm both
 
-private def writeLinear (state : SearchState) (rows : List Entry) (w : ℕ) : ℕ :=
-  rows.foldl (fun packed row =>
-    writeResidue packed row.label (Nat.mod (Nat.add (getResidue state row.cofactor) w) 211)) state.packed
+def wl (state : T) (rows : List E) (w : ℕ) : ℕ :=
+  rows.foldl (λ packed row ↦
+    W packed row.label (Nat.mod (Nat.add (G state row.cofactor) w) 211)) state.packed
 
-private def shiftedMask (mask w : ℕ) : ℕ :=
-  Nat.mod (Nat.shiftLeft mask w) full
+def SM (mask w : ℕ) : ℕ :=
+  Nat.mod (sl mask w) fu
 
-private def shiftedMaskClassic (mask w : ℕ) : ℕ :=
-  ((mask <<< w) ||| (mask >>> (211-w))) &&& full
+def scM (mask w : ℕ) : ℕ :=
+  ((mask <<< w) ||| (mask >>> (211-w))) &&& fu
 
-private def search : List Batch → SearchState → Bool
+def sh : List B → T → Bool
   | [], _ => true
   | b :: rest, state =>
-    forceNat state.used fun used =>
-      forceNat state.packed fun packed =>
-        let state := (⟨used, packed⟩ : SearchState)
-        let offsets := freeOffsets state b.runs
-        bif Nat.beq offsets 0 then false else
-          forceNat (linearMask state b.runs) fun mask =>
-            anyMarked 8 0 offsets fun w =>
-              let next : SearchState := ⟨Nat.lor used (shiftedMask mask w), writeLinear state b.saved w⟩
-              match place w b.higher next with
+    F state.used λ used ↦
+      F state.packed λ packed ↦
+        let state := (⟨used, packed⟩ : T)
+        let offsets := fo state b.runs
+        bif sn offsets 0 then false else
+          F (LM state b.runs) λ mask ↦
+            am 8 0 offsets λ w ↦
+              let next : T := ⟨bo used (SM mask w), wl state b.saved w⟩
+              match pl w b.higher next with
               | none => false
-              | some next => search rest next
+              | some next => sh rest next
 
-private def batches : List Batch := [
+def batches : List B := [
   ⟨2, [⟨2, 1, 1⟩],
     [⟨4, 1, 2⟩, ⟨8, 1, 3⟩, ⟨16, 1, 4⟩, ⟨32, 1, 5⟩, ⟨64, 1, 6⟩, ⟨128, 1, 7⟩], [(1, 1)], [⟨2, 1, 1⟩]⟩,
   ⟨3, [⟨3, 1, 1⟩, ⟨6, 2, 1⟩, ⟨12, 4, 1⟩, ⟨24, 8, 1⟩, ⟨48, 16, 1⟩, ⟨96, 32, 1⟩, ⟨192, 64, 1⟩],
@@ -451,243 +464,243 @@ private def batches : List Batch := [
   ⟨41, [⟨41, 1, 1⟩, ⟨82, 2, 1⟩, ⟨123, 3, 1⟩, ⟨164, 4, 1⟩, ⟨205, 5, 1⟩],
     [], [(1, 3), (3, 1), (5, 1)], []⟩]
 
-private def firstState : Option SearchState := place 1 batches.head!.entries initial
+def fs : Option T := pl 1 batches.head!.entries ini
 
-private def commonAvailSpec (free x1 x3 x5 x7 x15 : ℕ) : ℕ :=
-  Nat.land (Nat.land full (Nat.shiftRight (runWindow free 5) x1))
-    (Nat.land (Nat.shiftRight (runWindow free 3) x3)
-      (Nat.land (Nat.shiftRight (runWindow free 2) x5)
-        (Nat.land (Nat.shiftRight (runWindow free 2) x7) (Nat.shiftRight (runWindow free 1) x15))))
+def caS (free x1 x3 x5 x7 x15 : ℕ) : ℕ :=
+  bn (bn fu (sr (rwM free 5) x1))
+    (bn (sr (rwM free 3) x3)
+      (bn (sr (rwM free 2) x5)
+        (bn (sr (rwM free 2) x7) (sr (rwM free 1) x15))))
 
-private def commonAvail (free pair x3 x5 x7 x15 : ℕ) : ℕ :=
-  Nat.land (Nat.land full (windowFive free pair))
-    (Nat.land (Nat.shiftRight (windowThree free pair) x3)
-      (Nat.land (Nat.shiftRight pair x5)
-        (Nat.land (Nat.shiftRight pair x7) (Nat.shiftRight free x15))))
+def ca (free pair x3 x5 x7 x15 : ℕ) : ℕ :=
+  bn (bn fu (w5 free pair))
+    (bn (sr (w3 free pair) x3)
+      (bn (sr pair x5)
+        (bn (sr pair x7) (sr free x15))))
 
-private def eleven : Batch := (batches.drop 4).head!
-private def thirteen : Batch := (batches.drop 5).head!
+def p11 : B := (batches.drop 4).head!
+def p13 : B := (batches.drop 5).head!
 
-private def mask11 (s : SearchState) : ℕ :=
-  packedToMask (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.lor (0) (Nat.shiftLeft 31 (getResidue s 1))) (Nat.shiftLeft 7 (getResidue s 3))) (Nat.shiftLeft 3 (getResidue s 5))) (Nat.shiftLeft 3 (getResidue s 7))) (Nat.shiftLeft 3 (getResidue s 9))) (Nat.shiftLeft 1 (getResidue s 15)))
+def m11 (s : T) : ℕ :=
+  pm (bo (bo (bo (bo (bo (bo (0) (sl 31 (G s 1))) (sl 7 (G s 3))) (sl 3 (G s 5))) (sl 3 (G s 7))) (sl 3 (G s 9))) (sl 1 (G s 15)))
 
-private def mask13 (s : SearchState) : ℕ :=
-  packedToMask (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.lor (0) (Nat.shiftLeft 31 (getResidue s 1))) (Nat.shiftLeft 7 (getResidue s 3))) (Nat.shiftLeft 3 (getResidue s 5))) (Nat.shiftLeft 3 (getResidue s 7))) (Nat.shiftLeft 1 (getResidue s 9))) (Nat.shiftLeft 1 (getResidue s 11))) (Nat.shiftLeft 1 (getResidue s 15)))
+def m13 (s : T) : ℕ :=
+  pm (bo (bo (bo (bo (bo (bo (bo (0) (sl 31 (G s 1))) (sl 7 (G s 3))) (sl 3 (G s 5))) (sl 3 (G s 7))) (sl 1 (G s 9))) (sl 1 (G s 11))) (sl 1 (G s 15)))
 
-private lemma mask11_eq (s : SearchState) : mask11 s = linearMask s eleven.runs := rfl
+lemma eq11 (s : T) : m11 s = LM s p11.runs := rfl
 
-private lemma mask13_eq (s : SearchState) : mask13 s = linearMask s thirteen.runs := rfl
+lemma eq13 (s : T) : m13 s = LM s p13.runs := rfl
 
-private def checkSquare (used mask w : ℕ) (next : ℕ → Bool) : Bool :=
-  forceNat (modulo211 (Nat.add w w)) fun square =>
-    bif bitOn used square || bitOn mask w then false
-    else next (Nat.lor (Nat.lor used (shiftedMask mask w)) (Nat.shiftLeft 1 square))
+def cq (used mask w : ℕ) (next : ℕ → Bool) : Bool :=
+  F (m2 (Nat.add w w)) λ square ↦
+    bif bt used square || bt mask w then false
+    else next (bo (bo used (SM mask w)) (sl 1 square))
 
-private def searchAfterEleven (s : SearchState) (x3 x5 x7 x9 x15 w11 : ℕ) : Bool :=
-  forceNat s.used fun used =>
-  forceNat (periodicFree used) fun free =>
-  forceNat (windowTwo free) fun pair =>
-    let cand := Nat.land (commonAvail free pair x3 x5 x7 x15)
-      (Nat.land (Nat.shiftRight free x9) (Nat.shiftRight free w11))
-    anyMarked 8 0 cand fun w =>
-      checkSquare used (mask13 s) w fun newUsed =>
-        search (batches.drop 6) ⟨newUsed, s.packed⟩
-
-/-- The batches for 11 and 13 share five runs, with their squares checked separately. -/
-private def searchAfterSevenSpec (s : SearchState) : Bool :=
-  forceNat s.used fun used => forceNat s.packed fun packed =>
-    let s : SearchState := ⟨used, packed⟩
-    forceNat (getResidue s 3) fun x3 =>
-    forceNat (getResidue s 5) fun x5 => forceNat (getResidue s 7) fun x7 =>
-    forceNat (getResidue s 9) fun x9 => forceNat (getResidue s 15) fun x15 =>
-    forceNat (mask11 s) fun mask =>
-    forceNat (periodicFree used) fun free =>
-    forceNat (windowTwo free) fun pair =>
-      let cand := Nat.land (commonAvail free pair x3 x5 x7 x15) (Nat.shiftRight pair x9)
-      anyMarked 8 0 cand fun w =>
-        checkSquare used mask w fun newUsed =>
-          searchAfterEleven ⟨newUsed, writeResidue packed 11 w⟩ x3 x5 x7 x9 x15 w
+def s11 (s : T) (x3 x5 x7 x9 x15 w11 : ℕ) : Bool :=
+  F s.used λ used ↦
+  F (pf used) λ free ↦
+  F (w2 free) λ pair ↦
+    let cand := bn (ca free pair x3 x5 x7 x15)
+      (bn (sr free x9) (sr free w11))
+    am 8 0 cand λ w ↦
+      cq used (m13 s) w λ newUsed ↦
+        sh (batches.drop 6) ⟨newUsed, s.packed⟩
 
 /-- The batches for 11 and 13 share five runs, with their squares checked separately. -/
-private def searchAfterSeven (s : SearchState) : Bool :=
-  forceNat s.used fun used => forceNat s.packed fun packed =>
-    let s : SearchState := ⟨used, packed⟩
-    forceNat (getResidue s 3) fun x3 => forceNat (getResidue s 5) fun x5 =>
-    forceNat (getResidue s 7) fun x7 => forceNat (getResidue s 9) fun x9 =>
-    forceNat (getResidue s 15) fun x15 =>
-    forceNat (mask11 s) fun occupied11 =>
-    forceNat (periodicFree used) fun free =>
-    forceNat (windowTwo free) fun pair =>
-      let cand := Nat.land (commonAvail free pair x3 x5 x7 x15) (Nat.shiftRight pair x9)
-      anyMarked 8 0 cand fun w11 =>
-        forceNat (modulo211 (Nat.add w11 w11)) fun q11 =>
-          bif bitOn used q11 || bitOn occupied11 w11 then false else
-            forceNat (Nat.lor (Nat.lor used (shiftedMask occupied11 w11)) (Nat.shiftLeft 1 q11)) fun used11 =>
-            forceNat (periodicFree used11) fun free11 =>
-            forceNat (windowTwo free11) fun pair11 =>
-              let cand13 := Nat.land (commonAvail free11 pair11 x3 x5 x7 x15)
-                (Nat.land (Nat.shiftRight free11 x9) (Nat.shiftRight free11 w11))
-              anyMarked 8 0 cand13 fun w13 =>
-                forceNat (modulo211 (Nat.add w13 w13)) fun q13 =>
-                  let occupied13 := mask13 ⟨used11, writeResidue packed 11 w11⟩
-                  bif bitOn used11 q13 || bitOn occupied13 w13 then false else
-                    let used13 := Nat.lor (Nat.lor used11 (shiftedMask occupied13 w13)) (Nat.shiftLeft 1 q13)
-                    search (batches.drop 6) ⟨used13, writeResidue packed 11 w11⟩
+def s7S (s : T) : Bool :=
+  F s.used λ used ↦ F s.packed λ packed ↦
+    let s : T := ⟨used, packed⟩
+    F (G s 3) λ x3 ↦
+    F (G s 5) λ x5 ↦ F (G s 7) λ x7 ↦
+    F (G s 9) λ x9 ↦ F (G s 15) λ x15 ↦
+    F (m11 s) λ mask ↦
+    F (pf used) λ free ↦
+    F (w2 free) λ pair ↦
+      let cand := bn (ca free pair x3 x5 x7 x15) (sr pair x9)
+      am 8 0 cand λ w ↦
+        cq used mask w λ newUsed ↦
+          s11 ⟨newUsed, W packed 11 w⟩ x3 x5 x7 x9 x15 w
 
-private lemma searchAfterSeven_spec (s : SearchState) :
-    searchAfterSeven s = searchAfterSevenSpec s := rfl
+/-- The batches for 11 and 13 share five runs, with their squares checked separately. -/
+def searchAfterSeven (s : T) : Bool :=
+  F s.used λ used ↦ F s.packed λ packed ↦
+    let s : T := ⟨used, packed⟩
+    F (G s 3) λ x3 ↦ F (G s 5) λ x5 ↦
+    F (G s 7) λ x7 ↦ F (G s 9) λ x9 ↦
+    F (G s 15) λ x15 ↦
+    F (m11 s) λ occupied11 ↦
+    F (pf used) λ free ↦
+    F (w2 free) λ pair ↦
+      let cand := bn (ca free pair x3 x5 x7 x15) (sr pair x9)
+      am 8 0 cand λ w11 ↦
+        F (m2 (Nat.add w11 w11)) λ q11 ↦
+          bif bt used q11 || bt occupied11 w11 then false else
+            F (bo (bo used (SM occupied11 w11)) (sl 1 q11)) λ used11 ↦
+            F (pf used11) λ free11 ↦
+            F (w2 free11) λ pair11 ↦
+              let cand13 := bn (ca free11 pair11 x3 x5 x7 x15)
+                (bn (sr free11 x9) (sr free11 w11))
+              am 8 0 cand13 λ w13 ↦
+                F (m2 (Nat.add w13 w13)) λ q13 ↦
+                  let occupied13 := m13 ⟨used11, W packed 11 w11⟩
+                  bif bt used11 q13 || bt occupied13 w13 then false else
+                    let used13 := bo (bo used11 (SM occupied13 w13)) (sl 1 q13)
+                    sh (batches.drop 6) ⟨used13, W packed 11 w11⟩
 
-private def searchWithNext (b : Batch) (s : SearchState) (next : SearchState → Bool) : Bool :=
-  forceNat s.used fun used => forceNat s.packed fun packed =>
-  let s : SearchState := ⟨used, packed⟩
-  forceNat (linearMask s b.runs) fun mask =>
-    anyMarked 8 0 (freeOffsets s b.runs) fun w =>
-      let advanced : SearchState := ⟨Nat.lor used (shiftedMask mask w), writeLinear s b.saved w⟩
-      match place w b.higher advanced with
+lemma es7 (s : T) :
+    searchAfterSeven s = s7S s := rfl
+
+def sw (b : B) (s : T) (next : T → Bool) : Bool :=
+  F s.used λ used ↦ F s.packed λ packed ↦
+  let s : T := ⟨used, packed⟩
+  F (LM s b.runs) λ mask ↦
+    am 8 0 (fo s b.runs) λ w ↦
+      let advanced : T := ⟨bo used (SM mask w), wl s b.saved w⟩
+      match pl w b.higher advanced with
       | none => false
       | some out => next out
 
-private def seven : Batch := (batches.drop 3).head!
+def p7 : B := (batches.drop 3).head!
 
 /-- The four exponent-two entries in the batch for 7 can be placed as translates of one mask. -/
-private def sevenHigher : Batch :=
+def hi7 : B :=
   ⟨49, [⟨49, 1, 1⟩, ⟨98, 2, 1⟩, ⟨147, 3, 1⟩, ⟨196, 4, 1⟩], [], [(1, 3), (3, 1)], []⟩
 
-private def searchAfterFive (s : SearchState) : Bool :=
-  forceNat s.used fun used => forceNat s.packed fun packed =>
-  let s : SearchState := ⟨used, packed⟩
-  forceNat (linearMask s seven.runs) fun mask =>
-  forceNat (linearMask s sevenHigher.runs) fun baseHigh =>
-    anyMarked 8 0 (freeOffsets s seven.runs) fun w =>
-      let linear : SearchState := ⟨Nat.lor used (shiftedMask mask w), writeLinear s seven.saved w⟩
-      forceNat (shiftedMask baseHigh (modulo211 (Nat.add w w))) fun highMask =>
-        bif Nat.beq (Nat.land linear.used highMask) 0 then
-          searchAfterSeven ⟨Nat.lor linear.used highMask, linear.packed⟩
+def searchAfterFive (s : T) : Bool :=
+  F s.used λ used ↦ F s.packed λ packed ↦
+  let s : T := ⟨used, packed⟩
+  F (LM s p7.runs) λ mask ↦
+  F (LM s hi7.runs) λ baseHigh ↦
+    am 8 0 (fo s p7.runs) λ w ↦
+      let linear : T := ⟨bo used (SM mask w), wl s p7.saved w⟩
+      F (SM baseHigh (m2 (Nat.add w w))) λ highMask ↦
+        bif sn (bn linear.used highMask) 0 then
+          searchAfterSeven ⟨bo linear.used highMask, linear.packed⟩
         else false
 
-private def searchFor3 (w : ℕ) : Bool :=
-  match firstState.bind (place w batches.tail.head!.entries) with
+def searchFor3 (w : ℕ) : Bool :=
+  match fs.bind (pl w batches.tail.head!.entries) with
   | none => false
-  | some s => searchWithNext (batches.drop 2).head! s searchAfterFive
+  | some s => sw (batches.drop 2).head! s searchAfterFive
 
-private lemma bitOn_eq (n i : ℕ) : bitOn n i = n.testBit i := by
-  let x := Nat.land 1 (Nat.shiftRight n i)
-  change (!Nat.beq x 0) = (x != 0)
-  cases he : Nat.beq x 0 with
+lemma eB (n i : ℕ) : bt n i = n.testBit i := by
+  let x := bn 1 (sr n i)
+  change (!sn x 0) = (x != 0)
+  cases he : sn x 0 with
   | false =>
     have hne : x ≠ 0 := by intro h; rw [h, Nat.beq_refl] at he; contradiction
     simp [hne]
-  | true => simp [Nat.eq_of_beq_eq_true he]
+  | true => simp [eb he]
 
-private lemma full_eq : full = 2 ^ 211 - 1 := rfl
+lemma eF : fu = 2 ^ 211 - 1 := rfl
 
-private lemma forceNat_eq {α : Type} (n : ℕ) (f : ℕ → α) : forceNat n f = f n := by
+lemma fE {α : Type} (n : ℕ) (f : ℕ → α) : F n f = f n := by
   cases n <;> rfl
 
-private lemma residue_bit (st : SearchState) (n j : ℕ) (hj : j < 8) :
-    (getResidue st n).testBit j = st.packed.testBit (8*n+j) := by
+lemma rb (st : T) (n j : ℕ) (hj : j < 8) :
+    (G st n).testBit j = st.packed.testBit (8*n+j) := by
   change (255 &&& (st.packed >>> (8*n))).testBit j = _
-  rw [Nat.and_comm, show (255 : ℕ) = 2^8 - 1 by rfl, Nat.and_two_pow_sub_one_eq_mod]
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, decide_eq_true hj, Bool.true_and]
+  rw [Nat.and_comm, show (255 : ℕ) = 2^8 - 1 by rfl, lm]
+  simp only [Nat.testBit_mod_two_pow, bR, decide_eq_true hj, Bool.true_and]
 
-private lemma slot_bit (i n j : ℕ) (hj : j < 8) :
+lemma sb (i n j : ℕ) (hj : j < 8) :
     (255 <<< (8 * n) : ℕ).testBit (8 * i + j) = decide (i = n) := by
-  rw [Nat.testBit_shiftLeft]
+  rw [bL]
   by_cases he : i = n
   · subst i
     have hs : 8*n ≤ 8*n + j := by omega
     have he' : 8*n+j-8*n = j := by omega
     change (decide _ && (2 ^ 8 - 1 : ℕ).testBit _) = _
-    simp only [he', hs, decide_true, Nat.testBit_two_pow_sub_one, hj, Bool.true_and]
+    simp only [he', hs, decide_true, lb, hj, Bool.true_and]
   · by_cases hi : i < n
     · have hs : ¬8*n ≤ 8*i+j := by omega
       simp [he, hs]
     · have hge : 8 ≤ 8*i+j-8*n := by omega
       change (_ && (2 ^ 8 - 1 : ℕ).testBit _) = _
-      simp only [Nat.testBit_two_pow_sub_one, not_lt_of_ge hge, decide_false, Bool.and_false, he]
+      simp only [lb, not_lt_of_ge hge, decide_false, Bool.and_false, he]
 
-private lemma residue_write (st : SearchState) (i n v u : ℕ) (hv : v < 256) :
-    getResidue ⟨u, writeResidue st.packed n v⟩ i = if i = n then v else getResidue st i := by
+lemma gw (st : T) (i n v u : ℕ) (hv : v < 256) :
+    G ⟨u, W st.packed n v⟩ i = if i = n then v else G st i := by
   apply Nat.eq_of_testBit_eq
   intro j
   by_cases hj : j < 8
-  · rw [residue_bit _ _ _ hj]
+  · rw [rb _ _ _ hj]
     change ((st.packed ^^^ (st.packed &&& (255 <<< (8*n)))) ||| (v <<< (8*n))).testBit
       (8*i+j) = _
-    simp only [Nat.testBit_or, Nat.testBit_xor, Nat.testBit_and, slot_bit _ _ _ hj, Nat.testBit_shiftLeft]
+    simp only [br, Nat.testBit_xor, ba, sb _ _ _ hj, bL]
     by_cases he : i = n
     · subst i
       have hk : 8*n+j-8*n = j := by omega
       simp [hk]
-    · rw [if_neg he, residue_bit _ _ _ hj]
+    · rw [if_neg he, rb _ _ _ hj]
       by_cases hi : i < n
       · have hs : ¬8*n ≤ 8*i+j := by omega
         simp [he, hs]
       · have hs : 8 ≤ 8*i+j-8*n := by omega
         have hz : v.testBit (8*i+j-8*n) = false :=
-          Nat.testBit_lt_two_pow (hv.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) hs))
+          bl (hv.trans_le (pR (by decide : 0 < 2) hs))
         simp [he, hz]
-  · have hwhole (x : SearchState) : (getResidue x i).testBit j = false := by
-      apply Nat.testBit_lt_two_pow
-      have hsmall : getResidue x i < 2^8 := by
+  · have hwhole (x : T) : (G x i).testBit j = false := by
+      apply bl
+      have hsmall : G x i < 2^8 := by
         change 255 &&& (x.packed >>> (8*i)) < 2^8
         rw [Nat.and_comm]
         exact Nat.and_lt_two_pow _ (by decide)
-      exact hsmall.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) (le_of_not_gt hj))
+      exact hsmall.trans_le (pR (by decide : 0 < 2) (le_of_not_gt hj))
     rw [hwhole]
     split
-    · exact (Nat.testBit_lt_two_pow (hv.trans_le
-        (Nat.pow_le_pow_right (by decide : 0 < 2) (le_of_not_gt hj)))).symm
+    · exact (bl (hv.trans_le
+        (pR (by decide : 0 < 2) (le_of_not_gt hj)))).symm
     · exact (hwhole st).symm
 
-private def extendLabels (known : List ℕ) (rows : List Entry) : List ℕ :=
-  rows.foldl (fun labels row => row.label :: labels) known
+def XL (ks : List ℕ) (rows : List E) : List ℕ :=
+  rows.foldl (λ labels row ↦ row.label :: labels) ks
 
-private def entriesReady (p : ℕ) : List Entry → List ℕ → Prop
+def ER (p : ℕ) : List E → List ℕ → Prop
   | [], _ => True
-  | row :: rows, known =>
-    row.label ∉ known ∧ row.cofactor ∈ known ∧ store row.cofactor = true ∧
+  | row :: rows, ks =>
+    row.label ∉ ks ∧ row.cofactor ∈ ks ∧ store row.cofactor = true ∧
     0 < row.label ∧ row.label ≤ 211 ∧ p ^ row.exponent * row.cofactor = row.label ∧
-    entriesReady p rows (row.label :: known)
+    ER p rows (row.label :: ks)
 
-private instance decidableEntriesReady (p : ℕ) (rows : List Entry) (known : List ℕ) :
-    Decidable (entriesReady p rows known) := by
-  induction rows generalizing known with
-  | nil => simp only [entriesReady]; infer_instance
+private instance decidableEntriesReady (p : ℕ) (rows : List E) (ks : List ℕ) :
+    Decidable (ER p rows ks) := by
+  induction rows generalizing ks with
+  | nil => simp only [ER]; infer_instance
   | cons row rows ih =>
-    simp only [entriesReady]
-    have := ih (row.label :: known)
+    simp only [ER]
+    have := ih (row.label :: ks)
     infer_instance
 
-private def batchReady (b : Batch) (known : List ℕ) : Prop :=
-  0 < b.prime ∧ b.prime ≤ 211 ∧ entriesReady b.prime b.entries known ∧
-    ∀ row ∈ b.linear, row.exponent = 1 ∧ row.cofactor ∈ known ∧ store row.cofactor = true ∧ row.label ∉ known ∧
+def BR (b : B) (ks : List ℕ) : Prop :=
+  0 < b.prime ∧ b.prime ≤ 211 ∧ ER b.prime b.entries ks ∧
+    ∀ row ∈ b.linear, row.exponent = 1 ∧ row.cofactor ∈ ks ∧ store row.cofactor = true ∧ row.label ∉ ks ∧
       0 < row.label ∧ row.label ≤ 211 ∧ b.prime * row.cofactor = row.label
 
-private instance decidableBatchReady (b : Batch) (known : List ℕ) : Decidable (batchReady b known) := by
-  unfold batchReady
+private instance decidableBatchReady (b : B) (ks : List ℕ) : Decidable (BR b ks) := by
+  unfold BR
   infer_instance
 
-private def batchesReady : List Batch → List ℕ → Prop
+def BsR : List B → List ℕ → Prop
   | [], _ => True
-  | b :: rest, known => batchReady b known ∧ batchesReady rest (extendLabels known b.entries)
+  | b :: rest, ks => BR b ks ∧ BsR rest (XL ks b.entries)
 
-private instance decidableBatchesReady (bs : List Batch) (known : List ℕ) :
-    Decidable (batchesReady bs known) := by
-  induction bs generalizing known with
-  | nil => simp only [batchesReady]; infer_instance
+private instance decidableBatchesReady (bs : List B) (ks : List ℕ) :
+    Decidable (BsR bs ks) := by
+  induction bs generalizing ks with
+  | nil => simp only [BsR]; infer_instance
   | cons b rest ih =>
-    simp only [batchesReady]
-    have := ih (extendLabels known b.entries)
+    simp only [BsR]
+    have := ih (XL ks b.entries)
     infer_instance
 
-private def Tracks (h : ℕ → ZMod 211) (known : List ℕ) (s : SearchState) : Prop :=
-  (∀ n ∈ known, 0 < n ∧ n ≤ 211 ∧ (store n = true → getResidue s n = (h n).val)) ∧
-    ∀ v, s.used.testBit v = true → ∃ n ∈ known, (h n).val = v
+def TR (h : ℕ → ZMod 211) (ks : List ℕ) (s : T) : Prop :=
+  (∀ n ∈ ks, 0 < n ∧ n ≤ 211 ∧ (store n = true → G s n = (h n).val)) ∧
+    ∀ v, s.used.testBit v = true → ∃ n ∈ ks, (h n).val = v
 
-private lemma not_occurs (h : ℕ → ZMod 211) (hinj : Set.InjOn h (Set.Icc 1 211))
-    {s : SearchState} {known : List ℕ} (hst : Tracks h known s)
-    {n : ℕ} (hn : 0 < n) (hnq : n ≤ 211) (hnfresh : n ∉ known) :
+lemma noC (h : ℕ → ZMod 211) (hinj : Inj h (ic 1 211))
+    {s : T} {ks : List ℕ} (hst : TR h ks s)
+    {n : ℕ} (hn : 0 < n) (hnq : n ≤ 211) (hnfresh : n ∉ ks) :
     s.used.testBit (h n).val = false := by
   cases he : s.used.testBit (h n).val with
   | false => rfl
@@ -697,7 +710,7 @@ private lemma not_occurs (h : ℕ → ZMod 211) (hinj : Set.InjOn h (Set.Icc 1 2
     have eq := hinj ⟨by omega, hmq⟩ ⟨by omega, hnq⟩ (ZMod.val_injective 211 hmval)
     exact (hnfresh (eq ▸ hm)).elim
 
-private lemma log_pow_mul {h : ℕ → ZMod 211}
+lemma lp {h : ℕ → ZMod 211}
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a * b ≤ 211 → h (a * b) = h a + h b)
     {p c e : ℕ} (hp : 0 < p) (hc : 0 < c) (hpc : p ^ e * c ≤ 211) :
     h (p ^ e * c) = (e : ZMod 211) * h p + h c := by
@@ -709,85 +722,85 @@ private lemma log_pow_mul {h : ℕ → ZMod 211}
     rw [hmul p _ hp hpos hpc, ih ((Nat.le_mul_of_pos_left _ hp).trans hpc), Nat.cast_succ]
     ring
 
-private lemma entry_value {h : ℕ → ZMod 211}
+lemma ev {h : ℕ → ZMod 211}
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a * b ≤ 211 → h (a * b) = h a + h b)
-    {s : SearchState} {known : List ℕ} (hst : Tracks h known s) (row : Entry)
-    {p : ℕ} (hp : 0 < p) (hc : row.cofactor ∈ known) (hcsmall : store row.cofactor = true)
+    {s : T} {ks : List ℕ} (hst : TR h ks s) (row : E)
+    {p : ℕ} (hp : 0 < p) (hc : row.cofactor ∈ ks) (hcsmall : store row.cofactor = true)
     (he : p ^ row.exponent * row.cofactor = row.label) (hr : row.label ≤ 211) :
-    (getResidue s row.cofactor + row.exponent * (h p).val) % 211 = (h row.label).val := by
+    (G s row.cofactor + row.exponent * (h p).val) % 211 = (h row.label).val := by
   obtain ⟨hcpos, _, hcval⟩ := hst.1 _ hc
-  rw [hcval hcsmall, ← ZMod.val_natCast, ← he, log_pow_mul hmul hp hcpos (he ▸ hr)]
+  rw [hcval hcsmall, ← ZMod.val_natCast, ← he, lp hmul hp hcpos (he ▸ hr)]
   push_cast
   simp [add_comm]
 
-private lemma initial_tracks {h : ℕ → ZMod 211} (h1 : h 1 = 0) : Tracks h [1] initial := by
+lemma iR {h : ℕ → ZMod 211} (h1 : h 1 = 0) : TR h [1] ini := by
   refine ⟨?_, ?_⟩
   · intro n hn
     have eq : n = 1 := by simpa using hn
     subst n
-    simp [initial, getResidue, h1]
+    simp [ini, G, h1]
   · intro v hv
     have eq : v = 0 := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hv
     exact ⟨1, by simp, by simp [h1, eq]⟩
 
-private lemma place_complete {h : ℕ → ZMod 211} (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma plC {h : ℕ → ZMod 211} (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a * b ≤ 211 → h (a * b) = h a + h b)
-    {p : ℕ} (hp : 0 < p) (rows : List Entry) (known : List ℕ) (s : SearchState)
-    (hready : entriesReady p rows known) (hst : Tracks h known s) :
-    ∃ out, place (h p).val rows s = some out ∧ Tracks h (extendLabels known rows) out := by
-  induction rows generalizing known s with
+    {p : ℕ} (hp : 0 < p) (rows : List E) (ks : List ℕ) (s : T)
+    (hready : ER p rows ks) (hst : TR h ks s) :
+    ∃ out, pl (h p).val rows s = some out ∧ TR h (XL ks rows) out := by
+  induction rows generalizing ks s with
   | nil => exact ⟨s, rfl, hst⟩
   | cons row rows ih =>
     obtain ⟨hfresh, hcofactor, hcsmall, hn, hnq, heq, htail⟩ := hready
-    have hv := entry_value hmul hst row hp hcofactor hcsmall heq hnq
-    let next : SearchState := ⟨s.used ||| (2 ^ (h row.label).val), bif store row.label then writeResidue s.packed row.label (h row.label).val else s.packed⟩
-    have hnext : Tracks h (row.label :: known) next := by
+    have hv := ev hmul hst row hp hcofactor hcsmall heq hnq
+    let next : T := ⟨s.used ||| (2 ^ (h row.label).val), bif store row.label then W s.packed row.label (h row.label).val else s.packed⟩
+    have hnext : TR h (row.label :: ks) next := by
       refine ⟨?_, ?_⟩
       · intro n hnmem
         rcases List.mem_cons.mp hnmem with rfl | hmem
-        · refine ⟨hn, hnq, fun hs => ?_⟩
-          simp only [next, hs, Bool.cond_true, residue_write s row.label row.label _ _
-            ((ZMod.val_lt (h row.label)).trans (by decide : 211 < 256)), if_true]
+        · refine ⟨hn, hnq, λ hs ↦ ?_⟩
+          simp only [next, hs, iT, gw s row.label row.label _ _
+            ((vl (h row.label)).trans (by decide : 211 < 256)), if_true]
         · obtain ⟨hpos, hbound, hval⟩ := hst.1 n hmem
-          refine ⟨hpos, hbound, fun hs => ?_⟩
-          have hne : n ≠ row.label := fun h => hfresh (h ▸ hmem)
+          refine ⟨hpos, hbound, λ hs ↦ ?_⟩
+          have hne : n ≠ row.label := λ h ↦ hfresh (h ▸ hmem)
           cases hr : store row.label
-          · simpa only [next, hr, Bool.cond_false, getResidue] using hval hs
-          · simpa only [next, hr, Bool.cond_true, residue_write s n row.label _ _
-              ((ZMod.val_lt (h row.label)).trans (by decide : 211 < 256)), if_neg hne]
+          · simpa only [next, hr, iN, G] using hval hs
+          · simpa only [next, hr, iT, gw s n row.label _ _
+              ((vl (h row.label)).trans (by decide : 211 < 256)), if_neg hne]
               using hval hs
       · intro v hbit
         change (s.used ||| 2 ^ (h row.label).val).testBit v = true at hbit
-        simp only [Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true, decide_eq_true_eq] at hbit
+        simp only [br, Nat.testBit_two_pow, Bool.or_eq_true, decide_eq_true_eq] at hbit
         rcases hbit with hold | hnew
         · obtain ⟨n, hnknown, hval⟩ := hst.2 _ hold
-          exact ⟨n, List.mem_cons_of_mem _ hnknown, hval⟩
-        · exact ⟨row.label, List.mem_cons_self .., hnew⟩
-    obtain ⟨out, hout, htrack⟩ := ih (row.label :: known) next htail hnext
+          exact ⟨n, mt _ hnknown, hval⟩
+        · exact ⟨row.label, mh .., hnew⟩
+    obtain ⟨out, hout, htrack⟩ := ih (row.label :: ks) next htail hnext
     refine ⟨out, ?_, htrack⟩
-    have hv' : Nat.mod (Nat.add (getResidue s row.cofactor)
+    have hv' : Nat.mod (Nat.add (G s row.cofactor)
         (Nat.mul row.exponent (h p).val)) 211 = (h row.label).val := hv
-    have shiftOne (v : ℕ) : Nat.shiftLeft 1 v = 2 ^ v := by
-      simp only [Nat.shiftLeft_eq', Nat.shiftLeft_eq, one_mul]
-    simpa only [place, hv', forceNat_eq, bitOn_eq, not_occurs h hinj hst hn hnq hfresh,
-      Bool.cond_false, Nat.lor_eq, shiftOne, next] using hout
+    have shiftOne (v : ℕ) : sl 1 v = 2 ^ v := by
+      simp only [se, Nat.shiftLeft_eq, one_mul]
+    simpa only [pl, hv', fE, eB, noC h hinj hst hn hnq hfresh,
+      iN, Nat.lor_eq, shiftOne, next] using hout
 
-private lemma anyMarked_complete {depth start bits w : ℕ} {check : ℕ → Bool}
+lemma amC {depth start bits w : ℕ} {check : ℕ → Bool}
     (hw : w < 2 ^ depth) (hbit : bits.testBit w = true) (hgood : check (start + w) = true) :
-    anyMarked depth start bits check = true := by
-  have nonzero {m i : ℕ} (hb : m.testBit i = true) : Nat.beq m 0 = false := by
-    cases he : Nat.beq m 0 with
+    am depth start bits check = true := by
+  have nonzero {m i : ℕ} (hb : m.testBit i = true) : sn m 0 = false := by
+    cases he : sn m 0 with
     | false => rfl
-    | true => simp [Nat.eq_of_beq_eq_true he] at hb
+    | true => simp [eb he] at hb
   induction depth generalizing start bits w with
   | zero =>
     have hzero : w = 0 := by simpa using hw
-    simpa only [anyMarked, nonzero hbit, Bool.cond_false, hzero, add_zero] using hgood
+    simpa only [am, nonzero hbit, iN, hzero, add_zero] using hgood
   | succ depth ih =>
-    change (bif Nat.beq bits 0 then false else
-      anyMarked depth start (bits % 2 ^ (2 ^ depth)) check ||
-        anyMarked depth (start + 2 ^ depth) (bits >>> 2 ^ depth) check) = true
-    simp only [nonzero hbit, Bool.cond_false, Bool.or_eq_true_iff]
+    change (bif sn bits 0 then false else
+      am depth start (bits % 2 ^ (2 ^ depth)) check ||
+        am depth (start + 2 ^ depth) (bits >>> 2 ^ depth) check) = true
+    simp only [nonzero hbit, iN, Bool.or_eq_true_iff]
     by_cases h : w < 2 ^ depth
     · left
       exact ih (start := start) (bits := bits % 2 ^ (2 ^ depth)) h
@@ -796,15 +809,15 @@ private lemma anyMarked_complete {depth start bits w : ℕ} {check : ℕ → Boo
       have he : 2 ^ depth + (w - 2 ^ depth) = w := Nat.add_sub_of_le (le_of_not_gt h)
       have hlt : w - 2 ^ depth < 2 ^ depth := by rw [pow_succ] at hw; omega
       exact ih (start := start + 2 ^ depth) (bits := bits >>> 2 ^ depth) hlt
-        (by simpa only [Nat.testBit_shiftRight, he] using hbit)
+        (by simpa only [bR, he] using hbit)
         (by simpa only [Nat.add_assoc, he] using hgood)
 
-private lemma mem_extendLabels {n : ℕ} (known : List ℕ) (rows : List Entry) :
-    n ∈ extendLabels known rows ↔ n ∈ known ∨ ∃ row ∈ rows, row.label = n := by
-  induction rows generalizing known with
-  | nil => simp [extendLabels]
+lemma mX {n : ℕ} (ks : List ℕ) (rows : List E) :
+    n ∈ XL ks rows ↔ n ∈ ks ∨ ∃ row ∈ rows, row.label = n := by
+  induction rows generalizing ks with
+  | nil => simp [XL]
   | cons row rows ih =>
-    change n ∈ extendLabels (row.label :: known) rows ↔ _
+    change n ∈ XL (row.label :: ks) rows ↔ _
     rw [ih]
     simp only [List.mem_cons]
     constructor
@@ -817,76 +830,76 @@ private lemma mem_extendLabels {n : ℕ} (known : List ℕ) (rows : List Entry) 
       · exact Or.inl (Or.inl he.symm)
       · exact Or.inr ⟨r, hr, he⟩
 
-private lemma extendLabels_append (known : List ℕ) (a b : List Entry) :
-    extendLabels known (a ++ b) = extendLabels (extendLabels known a) b := by
-  simp [extendLabels, List.foldl_append]
+lemma xA (ks : List ℕ) (a b : List E) :
+    XL ks (a ++ b) = XL (XL ks a) b := by
+  simp [XL, List.foldl_append]
 
-private lemma entriesReady_append {p : ℕ} (a b : List Entry) (known : List ℕ)
-    (h : entriesReady p (a ++ b) known) : entriesReady p b (extendLabels known a) := by
-  induction a generalizing known with
+lemma eA {p : ℕ} (a b : List E) (ks : List ℕ)
+    (h : ER p (a ++ b) ks) : ER p b (XL ks a) := by
+  induction a generalizing ks with
   | nil => exact h
-  | cons row rest ih => exact ih (row.label :: known) h.2.2.2.2.2.2
+  | cons row rest ih => exact ih (row.label :: ks) h.2.2.2.2.2.2
 
 
-private def RunsReady (b : Batch) : Prop :=
+def RR (b : B) : Prop :=
   (∀ r ∈ b.runs, 0 < r.2 ∧ r.2 ≤ 7 ∧ ∀ i : Fin r.2,
     ∃ row ∈ b.linear, row.cofactor = 2 ^ i.val * r.1) ∧
-  b.saved = b.linear.filter (fun row => store row.label)
+  b.saved = b.linear.filter (λ row ↦ store row.label)
 
-private instance (b : Batch) : Decidable (RunsReady b) := by
-  unfold RunsReady
+private instance (b : B) : Decidable (RR b) := by
+  unfold RR
   infer_instance
 
-private lemma used_lt {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) : s.used < 2 ^ 211 := by
+lemma ul {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) : s.used < 2 ^ 211 := by
   apply Nat.lt_pow_two_of_testBit
   intro v hv
   cases hb : s.used.testBit v with
   | false => rfl
   | true =>
     obtain ⟨n, _, hn⟩ := hst.2 v hb
-    have := ZMod.val_lt (h n)
+    have := vl (h n)
     omega
 
-private lemma periodic_bit {used : ℕ} (hu : used < 2^211) {j : ℕ} (hj : j < 633) :
-    (periodicFree used).testBit j = !used.testBit (j % 211) := by
-  let f := full ^^^ used
-  have hf : f < 2^211 := Nat.xor_lt_two_pow (by rw [full_eq]; omega) hu
+lemma pb {used : ℕ} (hu : used < 2^211) {j : ℕ} (hj : j < 633) :
+    (pf used).testBit j = !used.testBit (j % 211) := by
+  let f := fu ^^^ used
+  have hf : f < 2^211 := Nat.xor_lt_two_pow (by rw [eF]; omega) hu
   have hfbit (k : ℕ) (hk : k < 211) : f.testBit k = !used.testBit k := by
-    simp only [f, full_eq, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, decide_eq_true hk]
+    simp only [f, eF, Nat.testBit_xor, lb, decide_eq_true hk]
     cases used.testBit k <;> rfl
-  have he : periodicFree used = 2^211 * (2^211 * f + f) + f := by
+  have he : pf used = 2^211 * (2^211 * f + f) + f := by
     change f * (2^211 * (2^211 + 1) + 1) = _
     ring
   rw [he, Nat.testBit_two_pow_mul_add _ hf]
   by_cases h1 : j < 211
-  · rw [if_pos h1, Nat.mod_eq_of_lt h1, hfbit j h1]
+  · rw [if_pos h1, ml h1, hfbit j h1]
   · rw [if_neg h1, Nat.testBit_two_pow_mul_add _ hf]
     by_cases h2 : j - 211 < 211
     · rw [if_pos h2, hfbit _ h2, show j % 211 = j - 211 by omega]
     · have h3 : j - 211 - 211 < 211 := by omega
       rw [if_neg h2, hfbit _ h3, show j % 211 = j - 211 - 211 by omega]
 
-private lemma window_bit {u len p : ℕ} (hlen : 0 < len) (hl : len ≤ 7)
-    (h : ∀ i < len, u.testBit (p+i) = true) : (runWindow u len).testBit p = true := by
+lemma wb {u len p : ℕ} (hlen : 0 < len) (hl : len ≤ 7)
+    (h : ∀ i < len, u.testBit (p+i) = true) : (rwM u len).testBit p = true := by
   have h0 (i : ℕ) (hi : i < len) : u.testBit (i+p) = true := by
     rw [Nat.add_comm]
     exact h i hi
   have firstBit : u.testBit p = true := by simpa only [Nat.add_zero] using h 0 hlen
   interval_cases len <;>
-    simp only [runWindow, windowTwo, windowThree, windowFive, Nat.land_eq, Nat.shiftRight_eq',
-      Nat.testBit_and, Nat.testBit_shiftRight, ← Nat.add_assoc, Bool.and_eq_true]
+    simp only [rwM, w2, w3, w5, Nat.land_eq, Nat.shiftRight_eq',
+      ba, bR, ← Nat.add_assoc, aT]
   all_goals
     repeat' apply And.intro
     all_goals first | exact firstBit | apply h0; omega
 
-private lemma run_cofactor {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
+lemma rcF {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    {b : Batch} (hb : batchReady b known) (hr : RunsReady b)
+    {b : B} (hb : BR b ks) (hr : RR b)
     {r : ℕ × ℕ} (hm : r ∈ b.runs) (i : Fin r.2) :
-    ∃ row ∈ b.linear, (getResidue s r.1 + i.val) % 211 = getResidue s row.cofactor ∧
-      getResidue s r.1 < 211 := by
+    ∃ row ∈ b.linear, (G s r.1 + i.val) % 211 = G s row.cofactor ∧
+      G s r.1 < 211 := by
   obtain ⟨hlen, _, hrow⟩ := hr.1 r hm
   obtain ⟨row, hmrow, hcf⟩ := hrow i
   obtain ⟨base, hbase, hcb⟩ := hrow ⟨0, hlen⟩
@@ -898,101 +911,101 @@ private lemma run_cofactor {h : ℕ → ZMod 211} {known : List ℕ} {s : Search
   obtain ⟨_, hrowbound, hrowstored⟩ := hst.1 _ hmem
   refine ⟨row, hmrow, ?_, ?_⟩
   · rw [hstored hsmall0, hrowstored hsmall, ← ZMod.val_natCast, hcf,
-      log_pow_mul hmul (by decide : 0 < 2) hpos (hcf ▸ hrowbound), h2]
+      lp hmul (by decide : 0 < 2) hpos (hcf ▸ hrowbound), h2]
     push_cast
     simp [add_comm]
   · rw [hstored hsmall0]
-    exact ZMod.val_lt _
+    exact vl _
 
-private lemma run_free {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma rfF {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    {b : Batch} (hb : batchReady b known) (hr : RunsReady b)
+    {b : B} (hb : BR b ks) (hr : RR b)
     {r : ℕ × ℕ} (hm : r ∈ b.runs) :
-    ((runWindow (periodicFree s.used) r.2) >>> getResidue s r.1).testBit (h b.prime).val = true := by
-  rw [Nat.testBit_shiftRight]
+    ((rwM (pf s.used) r.2) >>> G s r.1).testBit (h b.prime).val = true := by
+  rw [bR]
   obtain ⟨hlen, hle, _⟩ := hr.1 r hm
-  apply window_bit hlen hle
+  apply wb hlen hle
   intro i hi
-  obtain ⟨row, hrow, hcf, hbase⟩ := run_cofactor hst h2 hmul hb hr hm ⟨i, hi⟩
-  have hw : (h b.prime).val < 211 := ZMod.val_lt _
-  rw [periodic_bit (used_lt hst) (by omega)]
+  obtain ⟨row, hrow, hcf, hbase⟩ := rcF hst h2 hmul hb hr hm ⟨i, hi⟩
+  have hw : (h b.prime).val < 211 := vl _
+  rw [pb (ul hst) (by omega)]
   obtain ⟨hexp, hmem, hsmall, hfresh, hpos, hbound, he⟩ := hb.2.2.2 row hrow
   have e : b.prime ^ row.exponent * row.cofactor = row.label := by rwa [hexp, pow_one]
-  have hv := entry_value hmul hst row hb.1 hmem hsmall e hbound
+  have hv := ev hmul hst row hb.1 hmem hsmall e hbound
   simp only [hexp, one_mul] at hv
-  have hv' : ((getResidue s r.1 + (h b.prime).val) + i) % 211 = (h row.label).val := by
+  have hv' : ((G s r.1 + (h b.prime).val) + i) % 211 = (h row.label).val := by
     calc
-      _ = (((getResidue s r.1 + i) % 211) + (h b.prime).val) % 211 := by
+      _ = (((G s r.1 + i) % 211) + (h b.prime).val) % 211 := by
         rw [Nat.mod_add_mod]; congr 1; omega
       _ = (h row.label).val := by rw [hcf, hv]
-  rw [hv', not_occurs h hinj hst hpos hbound hfresh]
+  rw [hv', noC h hinj hst hpos hbound hfresh]
   rfl
 
-private lemma freeOffsets_complete {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma foC {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    {b : Batch} (hb : batchReady b known) (hr : RunsReady b) :
-    (freeOffsets s b.runs).testBit (h b.prime).val = true := by
+    {b : B} (hb : BR b ks) (hr : RR b) :
+    (fo s b.runs).testBit (h b.prime).val = true := by
   let w := (h b.prime).val
-  let free := periodicFree s.used
-  have fullBit : full.testBit w = true := by
-    rw [full_eq, Nat.testBit_two_pow_sub_one, decide_eq_true (ZMod.val_lt (h b.prime))]
+  let free := pf s.used
+  have fullBit : fu.testBit w = true := by
+    rw [eF, lb, decide_eq_true (vl (h b.prime))]
   have loop (rs : List (ℕ × ℕ)) (a : ℕ) (hrs : ∀ r ∈ rs, r ∈ b.runs)
-      (ha : a.testBit w = true) : (freeOffsets.loop s free rs a).testBit w = true := by
+      (ha : a.testBit w = true) : (fo.loop s free rs a).testBit w = true := by
     induction rs generalizing a with
     | nil => exact ha
     | cons r rs ih =>
       obtain ⟨n, len⟩ := r
-      have nz : Nat.beq a 0 = false := by
-        cases he : Nat.beq a 0 with
+      have nz : sn a 0 = false := by
+        cases he : sn a 0 with
         | false => rfl
-        | true => simp [Nat.eq_of_beq_eq_true he] at ha
-      rw [freeOffsets.loop, nz, Bool.cond_false]
-      apply ih _ (fun r hh => hrs r (List.mem_cons_of_mem _ hh))
-      rw [Nat.land_eq, Nat.testBit_and, ha]
-      exact run_free hst h2 hinj hmul hb hr (hrs _ (List.mem_cons_self ..))
-  rw [freeOffsets, forceNat_eq]
-  exact loop _ _ (fun _ e => e) fullBit
+        | true => simp [eb he] at ha
+      rw [fo.loop, nz, iN]
+      apply ih _ (λ r hh ↦ hrs r (mt _ hh))
+      rw [Nat.land_eq, ba, ha]
+      exact rfF hst h2 hinj hmul hb hr (hrs _ (mh ..))
+  rw [fo, fE]
+  exact loop _ _ (λ _ e ↦ e) fullBit
 
-private lemma linearMask_origin {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
+lemma lmO {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    {b : Batch} (hb : batchReady b known) (hr : RunsReady b)
-    {v : ℕ} (hv : (linearMask s b.runs).testBit v = true) :
-    ∃ row ∈ b.linear, getResidue s row.cofactor = v := by
-  let step (a : ℕ) (r : ℕ × ℕ) := a ||| ((2 ^ r.2 - 1) <<< getResidue s r.1)
+    {b : B} (hb : BR b ks) (hr : RR b)
+    {v : ℕ} (hv : (LM s b.runs).testBit v = true) :
+    ∃ row ∈ b.linear, G s row.cofactor = v := by
+  let step (a : ℕ) (r : ℕ × ℕ) := a ||| ((2 ^ r.2 - 1) <<< G s r.1)
   have find {j : ℕ} (rs : List (ℕ × ℕ)) (a : ℕ)
       (he : (rs.foldl step a).testBit j = true) :
-      a.testBit j = true ∨ ∃ r ∈ rs, ∃ i : Fin r.2, j = getResidue s r.1 + i.val := by
+      a.testBit j = true ∨ ∃ r ∈ rs, ∃ i : Fin r.2, j = G s r.1 + i.val := by
     induction rs generalizing a with
     | nil => exact Or.inl he
     | cons r rs ih =>
       change (rs.foldl step (step a r)).testBit j = true at he
       rcases ih _ he with hh | ⟨r', hmem, i, ei⟩
-      · simp only [step, Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one,
-          Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hh
+      · simp only [step, br, bL, lb,
+          Bool.or_eq_true, aT, decide_eq_true_eq] at hh
         rcases hh with ho | ⟨hle, hlt⟩
         · exact Or.inl ho
-        · exact Or.inr ⟨r, List.mem_cons_self .., ⟨j - getResidue s r.1, hlt⟩, by change j = _ + (j - _); omega⟩
-      · exact Or.inr ⟨r', List.mem_cons_of_mem _ hmem, i, ei⟩
-  change (packedToMask (b.runs.foldl step 0)).testBit v = true at hv
-  simp only [packedToMask, Nat.lor_eq, Nat.land_eq, Nat.shiftRight_eq', Nat.testBit_or,
-    Nat.testBit_and, Nat.testBit_shiftRight, full_eq, Nat.testBit_two_pow_sub_one,
-    Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hv
+        · exact Or.inr ⟨r, mh .., ⟨j - G s r.1, hlt⟩, by change j = _ + (j - _); omega⟩
+      · exact Or.inr ⟨r', mt _ hmem, i, ei⟩
+  change (pm (b.runs.foldl step 0)).testBit v = true at hv
+  simp only [pm, Nat.lor_eq, Nat.land_eq, Nat.shiftRight_eq', br,
+    ba, bR, eF, lb,
+    Bool.or_eq_true, aT, decide_eq_true_eq] at hv
   rcases hv with ⟨hbit, hlt⟩ | hbit
   · obtain ⟨r, hm, i, ei⟩ := (find _ _ hbit).resolve_left (by simp)
-    obtain ⟨row, hrow, hv', _⟩ := run_cofactor hst h2 hmul hb hr hm i
-    exact ⟨row, hrow, by rw [← hv', ← ei, Nat.mod_eq_of_lt hlt]⟩
+    obtain ⟨row, hrow, hv', _⟩ := rcF hst h2 hmul hb hr hm i
+    exact ⟨row, hrow, by rw [← hv', ← ei, ml hlt]⟩
   · obtain ⟨r, hm, i, ei⟩ := (find _ _ hbit).resolve_left (by simp)
-    obtain ⟨row, hrow, hv', hx⟩ := run_cofactor hst h2 hmul hb hr hm i
+    obtain ⟨row, hrow, hv', hx⟩ := rcF hst h2 hmul hb hr hm i
     have hi : i.val < 7 := i.isLt.trans_le ((hr.1 r hm).2.1)
     exact ⟨row, hrow, by rw [← hv']; omega⟩
 
-private lemma shiftedMask_cases {mask w : ℕ} (hm : mask < 2^211) (hw : w < 211) :
-    shiftedMask mask w = shiftedMaskClassic mask w ∨ shiftedMask mask w = 0 := by
+lemma smC {mask w : ℕ} (hm : mask < 2^211) (hw : w < 211) :
+    SM mask w = scM mask w ∨ SM mask w = 0 := by
   let lo := (mask <<< w) % 2 ^ 211
   let hi := mask >>> (211-w)
   have hprod : (2 : ℕ)^211 = 2^(211-w) * 2^w := by
@@ -1010,7 +1023,7 @@ private lemma shiftedMask_cases {mask w : ℕ} (hm : mask < 2^211) (hw : w < 211
     dsimp only [hi]
     rw [Nat.shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), Nat.mul_comm, ← hprod]
     exact hm
-  have hhiBound : hi < 2^211 := hhiLt.trans_le (Nat.pow_le_pow_right (by decide) hw.le)
+  have hhiBound : hi < 2^211 := hhiLt.trans_le (pR (by decide) hw.le)
   have hloBound : lo < 2^211 := Nat.mod_lt _ (Nat.two_pow_pos _)
   have hor : lo + hi = lo ||| hi := by
     rw [hlo]
@@ -1018,511 +1031,511 @@ private lemma shiftedMask_cases {mask w : ℕ} (hm : mask < 2^211) (hw : w < 211
   have hsum : lo + hi < 2^211 := by
     rw [hor]
     exact Nat.or_lt_two_pow hloBound hhiBound
-  have hclassic : shiftedMaskClassic mask w = lo ||| hi := by
-    unfold shiftedMaskClassic
-    rw [full_eq, Nat.and_two_pow_sub_one_eq_mod, Nat.or_mod_two_pow, Nat.mod_eq_of_lt hhiBound]
+  have hclassic : scM mask w = lo ||| hi := by
+    unfold scM
+    rw [eF, lm, Nat.or_mod_two_pow, ml hhiBound]
   have hbits : mask <<< w = 2^211 * hi + lo := by
     have h := Nat.div_add_mod (mask <<< w) (2^211)
     rw [hhi] at h
     exact h.symm
-  have hbase : (2 : ℕ)^211 = full + 1 := by rw [full_eq]; omega
-  have hfast : shiftedMask mask w = (lo+hi) % full := by
-    change (mask <<< w) % full = _
+  have hbase : (2 : ℕ)^211 = fu + 1 := by rw [eF]; omega
+  have hfast : SM mask w = (lo+hi) % fu := by
+    change (mask <<< w) % fu = _
     rw [hbits, hbase, add_mul, one_mul, Nat.add_assoc, Nat.mul_add_mod, Nat.add_comm hi lo]
-  by_cases he : lo+hi = full
+  by_cases he : lo+hi = fu
   · right
     rw [hfast, he, Nat.mod_self]
   · left
-    have hs : lo+hi < full := by rw [hbase] at hsum; omega
-    rw [hfast, Nat.mod_eq_of_lt hs, hclassic, hor]
+    have hs : lo+hi < fu := by rw [hbase] at hsum; omega
+    rw [hfast, ml hs, hclassic, hor]
 
-private lemma shiftedMask_origin {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
+lemma smO {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    {b : Batch} (hb : batchReady b known) (hr : RunsReady b)
-    {w v : ℕ} (hw : w < 211) (hv : (shiftedMask (linearMask s b.runs) w).testBit v = true) :
-    ∃ row ∈ b.linear, (getResidue s row.cofactor + w) % 211 = v := by
-  have hm : linearMask s b.runs < 2^211 := by
+    {b : B} (hb : BR b ks) (hr : RR b)
+    {w v : ℕ} (hw : w < 211) (hv : (SM (LM s b.runs) w).testBit v = true) :
+    ∃ row ∈ b.linear, (G s row.cofactor + w) % 211 = v := by
+  have hm : LM s b.runs < 2^211 := by
     apply Nat.lt_pow_two_of_testBit
     intro k hk
-    cases he : (linearMask s b.runs).testBit k with
+    cases he : (LM s b.runs).testBit k with
     | false => rfl
     | true =>
-      obtain ⟨row, hrow, hvalue⟩ := linearMask_origin hst h2 hmul hb hr he
+      obtain ⟨row, hrow, hvalue⟩ := lmO hst h2 hmul hb hr he
       obtain ⟨_, hmem, hsmall, _, _, _, _⟩ := hb.2.2.2 row hrow
-      have hlt : getResidue s row.cofactor < 211 := by
+      have hlt : G s row.cofactor < 211 := by
         rw [(hst.1 _ hmem).2.2 hsmall]
-        exact ZMod.val_lt _
+        exact vl _
       omega
-  rcases shiftedMask_cases hm hw with hrot | hzero
+  rcases smC hm hw with hrot | hzero
   · rw [hrot] at hv
-    simp only [shiftedMaskClassic, Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftLeft,
-      Nat.testBit_shiftRight, full_eq, Nat.testBit_two_pow_sub_one, Bool.and_eq_true,
+    simp only [scM, ba, br, bL,
+      bR, eF, lb, aT,
       Bool.or_eq_true, decide_eq_true_eq] at hv
     rcases hv with ⟨⟨hle, hbit⟩ | hbit, hvlt⟩
-    · obtain ⟨row, hrow, e⟩ := linearMask_origin hst h2 hmul hb hr hbit
+    · obtain ⟨row, hrow, e⟩ := lmO hst h2 hmul hb hr hbit
       exact ⟨row, hrow, by rw [e]; omega⟩
-    · obtain ⟨row, hrow, e⟩ := linearMask_origin hst h2 hmul hb hr hbit
+    · obtain ⟨row, hrow, e⟩ := lmO hst h2 hmul hb hr hbit
       obtain ⟨_, hmem, hsmall, _, _, _, _⟩ := hb.2.2.2 row hrow
-      have hlt : getResidue s row.cofactor < 211 := by
+      have hlt : G s row.cofactor < 211 := by
         rw [(hst.1 _ hmem).2.2 hsmall]
-        exact ZMod.val_lt _
+        exact vl _
       exact ⟨row, hrow, by omega⟩
   · simp [hzero] at hv
 
-private def applyLinear (s : SearchState) (b : Batch) (w : ℕ) : SearchState :=
-  ⟨s.used ||| shiftedMask (linearMask s b.runs) w, writeLinear s b.saved w⟩
+def al (s : T) (b : B) (w : ℕ) : T :=
+  ⟨s.used ||| SM (LM s b.runs) w, wl s b.saved w⟩
 
-private lemma applyLinear_complete {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
+lemma alC {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a * b ≤ 211 → h (a * b) = h a + h b)
-    {b : Batch} (hb : batchReady b known) (hruns : RunsReady b) :
-    Tracks h (extendLabels known b.linear) (applyLinear s b (h b.prime).val) := by
+    {b : B} (hb : BR b ks) (hruns : RR b) :
+    TR h (XL ks b.linear) (al s b (h b.prime).val) := by
   let w := (h b.prime).val
-  have hw : w < 211 := ZMod.val_lt _
-  let value (r : Entry) := (getResidue s r.cofactor + w) % 211
-  have good (r : Entry) (hr : r ∈ b.linear) :
-      0 < r.label ∧ r.label ≤ 211 ∧ getResidue s r.cofactor < 211 ∧ value r = (h r.label).val := by
+  have hw : w < 211 := vl _
+  let value (r : E) := (G s r.cofactor + w) % 211
+  have good (r : E) (hr : r ∈ b.linear) :
+      0 < r.label ∧ r.label ≤ 211 ∧ G s r.cofactor < 211 ∧ value r = (h r.label).val := by
     obtain ⟨hexp, hmem, hcsmall, _, hpos, hbound, he⟩ := hb.2.2.2 r hr
     have he' : b.prime ^ r.exponent * r.cofactor = r.label := by rwa [hexp, pow_one]
-    have hv := entry_value hmul hst r hb.1 hmem hcsmall he' hbound
+    have hv := ev hmul hst r hb.1 hmem hcsmall he' hbound
     refine ⟨hpos, hbound, ?_, ?_⟩
     · rw [(hst.1 r.cofactor hmem).2.2 hcsmall]
-      exact ZMod.val_lt _
+      exact vl _
     · simpa [value, w, hexp] using hv
   refine ⟨?_, ?_⟩
   · intro n hmem
-    have hknown := (mem_extendLabels known b.linear).mp hmem
+    have hknown := (mX ks b.linear).mp hmem
     have hn : 0 < n ∧ n ≤ 211 := by
       rcases hknown with ha | ⟨r, hr, hrn⟩
       · exact ⟨(hst.1 _ ha).1, (hst.1 _ ha).2.1⟩
       · rw [← hrn]
         exact ⟨(good r hr).1, (good r hr).2.1⟩
-    refine ⟨hn.1, hn.2, fun hnsmall => ?_⟩
-    let write (packed : ℕ) (row : Entry) := writeResidue packed row.label (value row)
-    let filtered := b.linear.filter (fun row => store row.label)
-    have fold (rs : List Entry) (packed : ℕ) (hsub : ∀ row ∈ rs, row ∈ filtered)
-        (hex : getResidue ⟨0, packed⟩ n = (h n).val ∨ ∃ row ∈ rs, row.label = n) :
-        getResidue ⟨0, rs.foldl write packed⟩ n = (h n).val := by
+    refine ⟨hn.1, hn.2, λ hnsmall ↦ ?_⟩
+    let write (packed : ℕ) (row : E) := W packed row.label (value row)
+    let filtered := b.linear.filter (λ row ↦ store row.label)
+    have fold (rs : List E) (packed : ℕ) (hsub : ∀ row ∈ rs, row ∈ filtered)
+        (hex : G ⟨0, packed⟩ n = (h n).val ∨ ∃ row ∈ rs, row.label = n) :
+        G ⟨0, rs.foldl write packed⟩ n = (h n).val := by
       induction rs generalizing packed with
       | nil => simpa using hex
       | cons row rows ih =>
-        apply ih (write packed row) (fun r hr => hsub r (List.mem_cons_of_mem _ hr))
-        have rh := List.mem_filter.mp (hsub row (List.mem_cons_self ..))
+        apply ih (write packed row) (λ r hr ↦ hsub r (mt _ hr))
+        have rh := List.mem_filter.mp (hsub row (mh ..))
         have hval := (good row rh.1).2.2.2
         have hfit : value row < 256 := (Nat.mod_lt _ (by decide)).trans (by decide : 211 < 256)
-        have hlookup := residue_write ⟨0, packed⟩ n row.label (value row) 0 hfit
+        have hlookup := gw ⟨0, packed⟩ n row.label (value row) 0 hfit
         by_cases he : n = row.label
         · left
-          rw [show write packed row = writeResidue packed row.label (value row) by rfl,
+          rw [show write packed row = W packed row.label (value row) by rfl,
             hlookup, if_pos he, hval, he]
         · simp only [List.mem_cons] at hex
           rcases hex with heold | ⟨r, (rfl | hr), heq⟩
           · exact Or.inl (by simpa [write, hlookup, he] using heold)
           · exact (he heq.symm).elim
           · exact Or.inr ⟨r, hr, heq⟩
-    change getResidue ⟨0, b.saved.foldl write s.packed⟩ n = (h n).val
+    change G ⟨0, b.saved.foldl write s.packed⟩ n = (h n).val
     rw [hruns.2]
-    apply fold filtered s.packed (fun _ h => h)
+    apply fold filtered s.packed (λ _ h ↦ h)
     rcases hknown with ho | ⟨r, hr, hEq⟩
     · exact Or.inl ((hst.1 _ ho).2.2 hnsmall)
     · exact Or.inr ⟨r, List.mem_filter.mpr ⟨hr, (hEq ▸ hnsmall : store r.label = true)⟩, hEq⟩
   · intro v hv
-    change (s.used ||| shiftedMask (linearMask s b.runs) w).testBit v = true at hv
-    rw [Nat.testBit_or, Bool.or_eq_true_iff] at hv
+    change (s.used ||| SM (LM s b.runs) w).testBit v = true at hv
+    rw [br, Bool.or_eq_true_iff] at hv
     rcases hv with ht | ht
     · obtain ⟨n, hn, hval⟩ := hst.2 v ht
-      exact ⟨n, (mem_extendLabels known b.linear).mpr (.inl hn), hval⟩
-    · obtain ⟨r, hr, hval⟩ := shiftedMask_origin hst h2 hmul hb hruns hw ht
-      exact ⟨r.label, (mem_extendLabels known b.linear).mpr (.inr ⟨r, hr, rfl⟩),
+      exact ⟨n, (mX ks b.linear).mpr (.inl hn), hval⟩
+    · obtain ⟨r, hr, hval⟩ := smO hst h2 hmul hb hruns hw ht
+      exact ⟨r.label, (mX ks b.linear).mpr (.inr ⟨r, hr, rfl⟩),
         (good r hr).2.2.2.symm.trans hval⟩
 
-private lemma batch_advance_complete {h : ℕ → ZMod 211} (h2 : h 2 = 1) (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma bC {h : ℕ → ZMod 211} (h2 : h 2 = 1) (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a * b ≤ 211 → h (a * b) = h a + h b)
-    {b : Batch} {known : List ℕ} {s : SearchState} (hb : batchReady b known)
-    (hruns : RunsReady b) (hst : Tracks h known s) :
-    ∃ next, place (h b.prime).val b.higher
-      (applyLinear s b (h b.prime).val) = some next ∧
-        Tracks h (extendLabels known b.entries) next := by
-  have hr := entriesReady_append b.linear b.higher known hb.2.2.1
-  obtain ⟨out, hout, htrack⟩ := place_complete hinj hmul hb.1 b.higher
-    (extendLabels known b.linear) _ hr (applyLinear_complete hst h2 hmul hb hruns)
-  exact ⟨out, hout, by simpa only [Batch.entries, extendLabels_append] using htrack⟩
+    {b : B} {ks : List ℕ} {s : T} (hb : BR b ks)
+    (hruns : RR b) (hst : TR h ks s) :
+    ∃ next, pl (h b.prime).val b.higher
+      (al s b (h b.prime).val) = some next ∧
+        TR h (XL ks b.entries) next := by
+  have hr := eA b.linear b.higher ks hb.2.2.1
+  obtain ⟨out, hout, htrack⟩ := plC hinj hmul hb.1 b.higher
+    (XL ks b.linear) _ hr (alC hst h2 hmul hb hruns)
+  exact ⟨out, hout, by simpa only [B.entries, xA] using htrack⟩
 
-private lemma search_complete {h : ℕ → ZMod 211} (h2 : h 2 = 1) (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma shC {h : ℕ → ZMod 211} (h2 : h 2 = 1) (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a * b ≤ 211 → h (a * b) = h a + h b)
-    (bs : List Batch) (known : List ℕ) (s : SearchState) (hReady : batchesReady bs known)
-    (hruns : ∀ b ∈ bs, RunsReady b) (hst : Tracks h known s) : search bs s = true := by
-  induction bs generalizing known s with
+    (bs : List B) (ks : List ℕ) (s : T) (hReady : BsR bs ks)
+    (hruns : ∀ b ∈ bs, RR b) (hst : TR h ks s) : sh bs s = true := by
+  induction bs generalizing ks s with
   | nil => rfl
   | cons b rest ih =>
     obtain ⟨hBatch, hRest⟩ := hReady
-    have hbr := hruns b (List.mem_cons_self ..)
-    have hAllow := freeOffsets_complete hst h2 hinj hmul hBatch hbr
-    have hnz : Nat.beq (freeOffsets s b.runs) 0 = false := by
-      cases he : Nat.beq (freeOffsets s b.runs) 0 with
+    have hbr := hruns b (mh ..)
+    have hAllow := foC hst h2 hinj hmul hBatch hbr
+    have hnz : sn (fo s b.runs) 0 = false := by
+      cases he : sn (fo s b.runs) 0 with
       | false => rfl
-      | true => simp [Nat.eq_of_beq_eq_true he] at hAllow
-    obtain ⟨out, hout, htrack⟩ := batch_advance_complete h2 hinj hmul hBatch hbr hst
-    have ha : anyMarked 8 0 (freeOffsets s b.runs) (fun w =>
-        match place w b.higher (applyLinear s b w) with
+      | true => simp [eb he] at hAllow
+    obtain ⟨out, hout, htrack⟩ := bC h2 hinj hmul hBatch hbr hst
+    have ha : am 8 0 (fo s b.runs) (λ w ↦
+        match pl w b.higher (al s b w) with
         | none => false
-        | some next => search rest next) = true := by
-      apply anyMarked_complete (w := (h b.prime).val)
-        ((ZMod.val_lt (h b.prime)).trans (by decide : 211 < 2 ^ 8)) hAllow
-      simpa only [zero_add, hout] using ih _ _ hRest (fun r hr => hruns r (List.mem_cons_of_mem _ hr)) htrack
-    rw [search, forceNat_eq, forceNat_eq]
+        | some next => sh rest next) = true := by
+      apply amC (w := (h b.prime).val)
+        ((vl (h b.prime)).trans (by decide : 211 < 2 ^ 8)) hAllow
+      simpa only [zero_add, hout] using ih _ _ hRest (λ r hr ↦ hruns r (mt _ hr)) htrack
+    rw [sh, fE, fE]
     cases s
-    simpa only [hnz, Bool.cond_false, forceNat_eq, applyLinear, Nat.lor_eq] using ha
+    simpa only [hnz, iN, fE, al, Nat.lor_eq] using ha
 
-private lemma bit_and_true {a b w : ℕ} (ha : a.testBit w = true) (hb : b.testBit w = true) :
-    (Nat.land a b).testBit w = true := by
-  rw [Nat.land_eq, Nat.testBit_and, ha, hb]
+lemma bat {a b w : ℕ} (ha : a.testBit w = true) (hb : b.testBit w = true) :
+    (bn a b).testBit w = true := by
+  rw [Nat.land_eq, ba, ha, hb]
   rfl
 
-private lemma coreCommonSpec_bit {s : SearchState} {b : Batch} {h : ℕ → ZMod 211} {known : List ℕ}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma cbS {s : T} {b : B} {h : ℕ → ZMod 211} {ks : List ℕ}
+    (hst : TR h ks s) (h2 : h 2 = 1)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    (hb : batchReady b known) (hr : RunsReady b)
+    (hb : BR b ks) (hr : RR b)
     (hm1 : (1,5) ∈ b.runs) (hm3 : (3,3) ∈ b.runs)
     (hm5 : (5,2) ∈ b.runs) (hm7 : (7,2) ∈ b.runs) (hm15 : (15,1) ∈ b.runs) :
-    (commonAvailSpec (periodicFree s.used) (getResidue s 1) (getResidue s 3)
-      (getResidue s 5) (getResidue s 7) (getResidue s 15)).testBit (h b.prime).val = true := by
-  have bound : full.testBit (h b.prime).val = true := by
-    rw [full_eq, Nat.testBit_two_pow_sub_one, decide_eq_true (ZMod.val_lt (h b.prime))]
-  exact bit_and_true (bit_and_true bound (run_free hst h2 hinj hmul hb hr hm1))
-    (bit_and_true (run_free hst h2 hinj hmul hb hr hm3)
-      (bit_and_true (run_free hst h2 hinj hmul hb hr hm5)
-        (bit_and_true (run_free hst h2 hinj hmul hb hr hm7) (run_free hst h2 hinj hmul hb hr hm15))))
+    (caS (pf s.used) (G s 1) (G s 3)
+      (G s 5) (G s 7) (G s 15)).testBit (h b.prime).val = true := by
+  have bound : fu.testBit (h b.prime).val = true := by
+    rw [eF, lb, decide_eq_true (vl (h b.prime))]
+  exact bat (bat bound (rfF hst h2 hinj hmul hb hr hm1))
+    (bat (rfF hst h2 hinj hmul hb hr hm3)
+      (bat (rfF hst h2 hinj hmul hb hr hm5)
+        (bat (rfF hst h2 hinj hmul hb hr hm7) (rfF hst h2 hinj hmul hb hr hm15))))
 
-private lemma commonAvail_eq (free x3 x5 x7 x15 : ℕ) :
-    commonAvail free (windowTwo free) x3 x5 x7 x15 = commonAvailSpec free 0 x3 x5 x7 x15 := rfl
+lemma caE (free x3 x5 x7 x15 : ℕ) :
+    ca free (w2 free) x3 x5 x7 x15 = caS free 0 x3 x5 x7 x15 := rfl
 
-private lemma coreCommon_bit {s : SearchState} {b : Batch} {h : ℕ → ZMod 211} {known : List ℕ}
-    (hst : Tracks h known s) (h2 : h 2 = 1) (hz : getResidue s 1 = 0)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma cb {s : T} {b : B} {h : ℕ → ZMod 211} {ks : List ℕ}
+    (hst : TR h ks s) (h2 : h 2 = 1) (hz : G s 1 = 0)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    (hb : batchReady b known) (hr : RunsReady b)
+    (hb : BR b ks) (hr : RR b)
     (hm1 : (1,5) ∈ b.runs) (hm3 : (3,3) ∈ b.runs)
     (hm5 : (5,2) ∈ b.runs) (hm7 : (7,2) ∈ b.runs) (hm15 : (15,1) ∈ b.runs) :
-    (commonAvail (periodicFree s.used) (windowTwo (periodicFree s.used)) (getResidue s 3)
-      (getResidue s 5) (getResidue s 7) (getResidue s 15)).testBit (h b.prime).val = true := by
-  have he : commonAvail (periodicFree s.used) (windowTwo (periodicFree s.used)) (getResidue s 3)
-      (getResidue s 5) (getResidue s 7) (getResidue s 15) =
-      commonAvailSpec (periodicFree s.used) (getResidue s 1) (getResidue s 3) (getResidue s 5)
-        (getResidue s 7) (getResidue s 15) :=
-    (commonAvail_eq _ _ _ _ _).trans (congrArg (fun x =>
-      commonAvailSpec (periodicFree s.used) x (getResidue s 3) (getResidue s 5)
-        (getResidue s 7) (getResidue s 15)) hz.symm)
-  exact (congrArg (fun m : ℕ => m.testBit (h b.prime).val) he).trans
-    (coreCommonSpec_bit hst h2 hinj hmul hb hr hm1 hm3 hm5 hm7 hm15)
+    (ca (pf s.used) (w2 (pf s.used)) (G s 3)
+      (G s 5) (G s 7) (G s 15)).testBit (h b.prime).val = true := by
+  have he : ca (pf s.used) (w2 (pf s.used)) (G s 3)
+      (G s 5) (G s 7) (G s 15) =
+      caS (pf s.used) (G s 1) (G s 3) (G s 5)
+        (G s 7) (G s 15) :=
+    (caE _ _ _ _ _).trans (congrArg (λ x ↦
+      caS (pf s.used) x (G s 3) (G s 5)
+        (G s 7) (G s 15)) hz.symm)
+  exact (congrArg (λ m : ℕ => m.testBit (h b.prime).val) he).trans
+    (cbS hst h2 hinj hmul hb hr hm1 hm3 hm5 hm7 hm15)
 
-private lemma place11_form (s : SearchState) (hz : getResidue s 1 = 0)
+lemma f11 (s : T) (hz : G s 1 = 0)
     {w : ℕ} (hw : w < 211) :
-    let lin := s.used ||| shiftedMask (linearMask s eleven.runs) w
+    let lin := s.used ||| SM (LM s p11.runs) w
     let square := (w+w) % 211
-    place w eleven.higher (applyLinear s eleven w) =
+    pl w p11.higher (al s p11 w) =
       (bif lin.testBit square then none else
-        some ⟨lin ||| (1 <<< square), writeResidue s.packed 11 w⟩) := by
+        some ⟨lin ||| (1 <<< square), W s.packed 11 w⟩) := by
   have hw' : w < 256 := hw.trans (by decide)
-  have hpacked : writeLinear s eleven.saved w = writeResidue s.packed 11 w := by
-    change writeResidue s.packed 11 ((getResidue s 1 + w) % 211) = _
-    rw [hz, zero_add, Nat.mod_eq_of_lt hw]
-  have write : applyLinear s eleven w =
-      ⟨s.used ||| shiftedMask (linearMask s eleven.runs) w, writeResidue s.packed 11 w⟩ :=
-    congrArg (fun p => (⟨s.used ||| shiftedMask (linearMask s eleven.runs) w, p⟩ : SearchState)) hpacked
-  have hread {u : ℕ} : getResidue ⟨u, writeResidue s.packed 11 w⟩ 1 = 0 := by
-    rw [residue_write s 1 11 w u hw', if_neg (by decide : (1:ℕ) ≠ 11), hz]
+  have hpacked : wl s p11.saved w = W s.packed 11 w := by
+    change W s.packed 11 ((G s 1 + w) % 211) = _
+    rw [hz, zero_add, ml hw]
+  have write : al s p11 w =
+      ⟨s.used ||| SM (LM s p11.runs) w, W s.packed 11 w⟩ :=
+    congrArg (λ p ↦ (⟨s.used ||| SM (LM s p11.runs) w, p⟩ : T)) hpacked
+  have hread {u : ℕ} : G ⟨u, W s.packed 11 w⟩ 1 = 0 := by
+    rw [gw s 1 11 w u hw', if_neg (by decide : (1:ℕ) ≠ 11), hz]
   rw [write]
-  have shape : eleven.higher = [⟨121,1,2⟩] := rfl
-  rw [shape, place, forceNat_eq]
-  have hval : Nat.mod (Nat.add (getResidue ⟨s.used ||| shiftedMask (linearMask s eleven.runs) w,
-        writeResidue s.packed 11 w⟩ 1) (Nat.mul 2 w)) 211 = (w + w) % 211 := by
-    change (getResidue _ 1 + 2*w) % 211 = _
+  have shape : p11.higher = [⟨121,1,2⟩] := rfl
+  rw [shape, pl, fE]
+  have hval : Nat.mod (Nat.add (G ⟨s.used ||| SM (LM s p11.runs) w,
+        W s.packed 11 w⟩ 1) (Nat.mul 2 w)) 211 = (w + w) % 211 := by
+    change (G _ 1 + 2*w) % 211 = _
     rw [hread, zero_add, two_mul]
   have nv : store 121 = false := by decide +kernel
-  simp only [hval, nv, Bool.cond_false, place, bitOn_eq, Nat.lor_eq, Nat.shiftLeft_eq']
+  simp only [hval, nv, iN, pl, eB, Nat.lor_eq, se]
 
-private lemma place13_form (s : SearchState) (hz : getResidue s 1 = 0) (w : ℕ) :
-    let lin := s.used ||| shiftedMask (linearMask s thirteen.runs) w
+lemma f13 (s : T) (hz : G s 1 = 0) (w : ℕ) :
+    let lin := s.used ||| SM (LM s p13.runs) w
     let square := (w+w) % 211
-    place w thirteen.higher (applyLinear s thirteen w) =
+    pl w p13.higher (al s p13 w) =
       (bif lin.testBit square then none else some ⟨lin ||| (1 <<< square), s.packed⟩) := by
-  have write : applyLinear s thirteen w =
-      ⟨s.used ||| shiftedMask (linearMask s thirteen.runs) w, s.packed⟩ := rfl
+  have write : al s p13 w =
+      ⟨s.used ||| SM (LM s p13.runs) w, s.packed⟩ := rfl
   rw [write]
-  have shape : thirteen.higher = [⟨169,1,2⟩] := rfl
-  rw [shape, place, forceNat_eq]
-  have hval : Nat.mod (Nat.add (getResidue ⟨s.used ||| shiftedMask (linearMask s thirteen.runs) w,
+  have shape : p13.higher = [⟨169,1,2⟩] := rfl
+  rw [shape, pl, fE]
+  have hval : Nat.mod (Nat.add (G ⟨s.used ||| SM (LM s p13.runs) w,
         s.packed⟩ 1) (Nat.mul 2 w)) 211 = (w + w) % 211 := by
-    change (getResidue s 1 + 2*w) % 211 = _
+    change (G s 1 + 2*w) % 211 = _
     rw [hz, zero_add, two_mul]
   have nv : store 169 = false := by decide +kernel
-  simp only [hval, nv, Bool.cond_false, place, bitOn_eq, Nat.lor_eq, Nat.shiftLeft_eq']
+  simp only [hval, nv, iN, pl, eB, Nat.lor_eq, se]
 
-private lemma searchWithNext_complete {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    {b : Batch} {next : SearchState → Bool}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma swC {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    {b : B} {next : T → Bool}
+    (hst : TR h ks s) (h2 : h 2 = 1)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    (hb : batchReady b known) (hr : RunsReady b)
-    (hnext : ∀ out, Tracks h (extendLabels known b.entries) out → next out = true) :
-    searchWithNext b s next = true := by
-  obtain ⟨out, hstep, hout⟩ := batch_advance_complete h2 hinj hmul hb hr hst
-  unfold searchWithNext
-  simp only [forceNat_eq]
+    (hb : BR b ks) (hr : RR b)
+    (hnext : ∀ out, TR h (XL ks b.entries) out → next out = true) :
+    sw b s next = true := by
+  obtain ⟨out, hstep, hout⟩ := bC h2 hinj hmul hb hr hst
+  unfold sw
+  simp only [fE]
   cases s
-  apply anyMarked_complete (w := (h b.prime).val)
-    ((ZMod.val_lt (h b.prime)).trans (by decide : 211 < 2^8))
-    (freeOffsets_complete hst h2 hinj hmul hb hr)
+  apply amC (w := (h b.prime).val)
+    ((vl (h b.prime)).trans (by decide : 211 < 2^8))
+    (foC hst h2 hinj hmul hb hr)
   rw [zero_add]
-  change (match place (h b.prime).val b.higher (applyLinear _ b (h b.prime).val) with
+  change (match pl (h b.prime).val b.higher (al _ b (h b.prime).val) with
     | none => false
     | some y => next y) = true
   rw [hstep]
   exact hnext out hout
 
-private lemma noSquareCofactor {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma nSq {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    {b : Batch} (hb : batchReady b known) (hr : RunsReady b)
+    {b : B} (hb : BR b ks) (hr : RR b)
     (hn : ∀ row ∈ b.linear, row.cofactor ≠ b.prime) :
-    (linearMask s b.runs).testBit (h b.prime).val = false := by
-  cases he : (linearMask s b.runs).testBit (h b.prime).val with
+    (LM s b.runs).testBit (h b.prime).val = false := by
+  cases he : (LM s b.runs).testBit (h b.prime).val with
   | false => rfl
   | true =>
-    obtain ⟨row, hrow, hv⟩ := linearMask_origin hst h2 hmul hb hr he
+    obtain ⟨row, hrow, hv⟩ := lmO hst h2 hmul hb hr he
     obtain ⟨_, hmem, hsmall, _, _, _, _⟩ := hb.2.2.2 row hrow
     obtain ⟨hp, hle, hval⟩ := hst.1 _ hmem
     rw [hval hsmall] at hv
     have hc := hinj ⟨by omega, hle⟩ ⟨by have := hb.1; omega, hb.2.1⟩ (ZMod.val_injective _ hv)
     exact (hn row hrow hc).elim
 
-private lemma checkSquare_clear (used mask w : ℕ) (next : ℕ → Bool)
-    (free : (used ||| shiftedMask mask w).testBit ((w+w)%211) = false)
+lemma cqC (used mask w : ℕ) (next : ℕ → Bool)
+    (free : (used ||| SM mask w).testBit ((w+w)%211) = false)
     (maskFree : mask.testBit w = false) :
-    checkSquare used mask w next = next (used ||| shiftedMask mask w ||| (1 <<< ((w+w)%211))) := by
-  rw [Nat.testBit_or, Bool.or_eq_false_iff] at free
-  unfold checkSquare
-  simp only [forceNat_eq, bitOn_eq, Nat.lor_eq, Nat.shiftLeft_eq', modulo211]
+    cq used mask w next = next (used ||| SM mask w ||| (1 <<< ((w+w)%211))) := by
+  rw [br, Bool.or_eq_false_iff] at free
+  unfold cq
+  simp only [fE, eB, Nat.lor_eq, se, m2]
   change (bif used.testBit ((w+w)%211) || mask.testBit w then false else _) = _
   rw [free.1, maskFree]
   rfl
 
-private lemma transportWindowBit {u v n w : ℕ} (he : u = v)
+lemma twB {u v n w : ℕ} (he : u = v)
     (hb : (u >>> n).testBit w = true) : (v >>> n).testBit w = true :=
-  (congrArg (fun x => (x >>> n).testBit w) he).symm.trans hb
+  (congrArg (λ x ↦ (x >>> n).testBit w) he).symm.trans hb
 
-private lemma runWindow_one (u : ℕ) : runWindow u 1 = u := rfl
-private lemma runWindow_two (u : ℕ) : runWindow u 2 = windowTwo u := rfl
+lemma r1 (u : ℕ) : rwM u 1 = u := rfl
+lemma r2 (u : ℕ) : rwM u 2 = w2 u := rfl
 
-private lemma searchAfterEleven_complete {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (hz : getResidue s 1 = 0) (h2 : h 2 = 1)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma c11 {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (hz : G s 1 = 0) (h2 : h 2 = 1)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    (hb : batchReady thirteen known)
-    (hbTail : batchesReady (batches.drop 6) (extendLabels known thirteen.entries))
-    (hrTail : ∀ b ∈ batches.drop 6, RunsReady b) :
-    searchAfterEleven s (getResidue s 3) (getResidue s 5)
-      (getResidue s 7) (getResidue s 9) (getResidue s 15) (getResidue s 11) = true := by
-  have hr : RunsReady thirteen := by decide +kernel
-  let w := (h thirteen.prime).val
-  have hw : w < 211 := ZMod.val_lt _
-  let lin := s.used ||| shiftedMask (linearMask s thirteen.runs) w
+    (hb : BR p13 ks)
+    (hbTail : BsR (batches.drop 6) (XL ks p13.entries))
+    (hrTail : ∀ b ∈ batches.drop 6, RR b) :
+    s11 s (G s 3) (G s 5)
+      (G s 7) (G s 9) (G s 15) (G s 11) = true := by
+  have hr : RR p13 := by decide +kernel
+  let w := (h p13.prime).val
+  have hw : w < 211 := vl _
+  let lin := s.used ||| SM (LM s p13.runs) w
   let q := (w+w) % 211
-  let dest : SearchState := ⟨lin ||| (1 <<< q), s.packed⟩
-  obtain ⟨out, hp, ht⟩ := batch_advance_complete h2 hinj hmul hb hr hst
+  let dest : T := ⟨lin ||| (1 <<< q), s.packed⟩
+  obtain ⟨out, hp, ht⟩ := bC h2 hinj hmul hb hr hst
   have form : (bif lin.testBit q then none else some dest) = some out :=
-    (place13_form s hz w).symm.trans hp
+    (f13 s hz w).symm.trans hp
   have guard : lin.testBit q = false := by
     cases e : lin.testBit q with
     | false => rfl
-    | true => simp only [e, Bool.cond_true, reduceCtorEq] at form
-  have ht' : Tracks h (extendLabels known thirteen.entries) dest := by
-    have e : dest = out := Option.some.inj (by simpa only [guard, Bool.cond_false] using form)
+    | true => simp only [e, iT, reduceCtorEq] at form
+  have ht' : TR h (XL ks p13.entries) dest := by
+    have e : dest = out := Option.some.inj (by simpa only [guard, iN] using form)
     exact e.symm ▸ ht
-  have hcommon := coreCommon_bit hst h2 hz hinj hmul hb hr
+  have hcommon := cb hst h2 hz hinj hmul hb hr
     (by decide) (by decide) (by decide) (by decide) (by decide)
-  have extra9 := transportWindowBit (runWindow_one _)
-    (run_free hst h2 hinj hmul hb hr (r := (9,1)) (by decide))
-  have extra11 := transportWindowBit (runWindow_one _)
-    (run_free hst h2 hinj hmul hb hr (r := (11,1)) (by decide))
-  have hbit := bit_and_true hcommon (bit_and_true extra9 extra11)
-  unfold searchAfterEleven
-  simp only [forceNat_eq]
-  apply anyMarked_complete (w := w) (hw.trans (by decide : 211 < 2^8)) hbit
-  have hno := noSquareCofactor hst h2 hinj hmul hb hr (by decide +kernel)
-  rw [zero_add, mask13_eq, checkSquare_clear _ _ _ _ guard hno]
-  exact search_complete h2 hinj hmul _ _ dest hbTail hrTail ht'
+  have extra9 := twB (r1 _)
+    (rfF hst h2 hinj hmul hb hr (r := (9,1)) (by decide))
+  have extra11 := twB (r1 _)
+    (rfF hst h2 hinj hmul hb hr (r := (11,1)) (by decide))
+  have hbit := bat hcommon (bat extra9 extra11)
+  unfold s11
+  simp only [fE]
+  apply amC (w := w) (hw.trans (by decide : 211 < 2^8)) hbit
+  have hno := nSq hst h2 hinj hmul hb hr (by decide +kernel)
+  rw [zero_add, eq13, cqC _ _ _ _ guard hno]
+  exact shC h2 hinj hmul _ _ dest hbTail hrTail ht'
 
-private lemma searchAfterSevenSpec_complete {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h1 : h 1 = 0) (h2 : h 2 = 1) (hmem1 : 1 ∈ known)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma cs7 {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h1 : h 1 = 0) (h2 : h 2 = 1) (hmem1 : 1 ∈ ks)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    (hb11 : batchReady eleven known)
-    (hb13 : batchReady thirteen (extendLabels known eleven.entries))
-    (hbTail : batchesReady (batches.drop 6)
-      (extendLabels (extendLabels known eleven.entries) thirteen.entries))
-    (hrTail : ∀ b ∈ batches.drop 6, RunsReady b) : searchAfterSevenSpec s = true := by
-  have hr11 : RunsReady eleven := by decide +kernel
-  have hz : getResidue s 1 = 0 := by
+    (hb11 : BR p11 ks)
+    (hb13 : BR p13 (XL ks p11.entries))
+    (hbTail : BsR (batches.drop 6)
+      (XL (XL ks p11.entries) p13.entries))
+    (hrTail : ∀ b ∈ batches.drop 6, RR b) : s7S s = true := by
+  have hr11 : RR p11 := by decide +kernel
+  have hz : G s 1 = 0 := by
     rw [(hst.1 1 hmem1).2.2 (by decide), h1, ZMod.val_zero]
-  let w := (h eleven.prime).val
-  have hw : w < 211 := ZMod.val_lt _
-  let lin := s.used ||| shiftedMask (linearMask s eleven.runs) w
+  let w := (h p11.prime).val
+  have hw : w < 211 := vl _
+  let lin := s.used ||| SM (LM s p11.runs) w
   let sq := (w+w) % 211
-  let dest : SearchState := ⟨lin ||| (1 <<< sq), writeResidue s.packed 11 w⟩
-  obtain ⟨out, hp, ht⟩ := batch_advance_complete h2 hinj hmul hb11 hr11 hst
+  let dest : T := ⟨lin ||| (1 <<< sq), W s.packed 11 w⟩
+  obtain ⟨out, hp, ht⟩ := bC h2 hinj hmul hb11 hr11 hst
   have form : (bif lin.testBit sq then none else some dest) = some out :=
-    (place11_form s hz hw).symm.trans hp
+    (f11 s hz hw).symm.trans hp
   have guard : lin.testBit sq = false := by
     cases e : lin.testBit sq with
     | false => rfl
-    | true => simp only [e, Bool.cond_true, reduceCtorEq] at form
-  have ht' : Tracks h (extendLabels known eleven.entries) dest := by
-    have e : dest = out := Option.some.inj (by simpa only [guard, Bool.cond_false] using form)
+    | true => simp only [e, iT, reduceCtorEq] at form
+  have ht' : TR h (XL ks p11.entries) dest := by
+    have e : dest = out := Option.some.inj (by simpa only [guard, iN] using form)
     exact e.symm ▸ ht
-  have read11 (n : ℕ) : getResidue dest n = if n = 11 then w else getResidue s n :=
-    residue_write s n 11 w _ (hw.trans (by decide))
-  have readOld (n : ℕ) (hne : n ≠ 11) : getResidue dest n = getResidue s n := by
+  have read11 (n : ℕ) : G dest n = if n = 11 then w else G s n :=
+    gw s n 11 w _ (hw.trans (by decide))
+  have readOld (n : ℕ) (hne : n ≠ 11) : G dest n = G s n := by
     rw [read11, if_neg hne]
-  have hz' : getResidue dest 1 = 0 := (readOld 1 (by decide)).trans hz
-  have new11 : getResidue dest 11 = w := by rw [read11, if_pos rfl]
-  have hcommon := coreCommon_bit hst h2 hz hinj hmul hb11 hr11
+  have hz' : G dest 1 = 0 := (readOld 1 (by decide)).trans hz
+  have new11 : G dest 11 = w := by rw [read11, if_pos rfl]
+  have hcommon := cb hst h2 hz hinj hmul hb11 hr11
     (by decide) (by decide) (by decide) (by decide) (by decide)
-  have extra9 := transportWindowBit (runWindow_two _)
-    (run_free hst h2 hinj hmul hb11 hr11 (r := (9,2)) (by decide))
-  have hbit := bit_and_true hcommon extra9
-  unfold searchAfterSevenSpec
-  simp only [forceNat_eq]
+  have extra9 := twB (r2 _)
+    (rfF hst h2 hinj hmul hb11 hr11 (r := (9,2)) (by decide))
+  have hbit := bat hcommon extra9
+  unfold s7S
+  simp only [fE]
   cases s
   dsimp only
-  apply anyMarked_complete (w := w) (hw.trans (by decide : 211 < 2^8)) hbit
-  have hno := noSquareCofactor hst h2 hinj hmul hb11 hr11 (by decide +kernel)
-  rw [zero_add, mask11_eq, checkSquare_clear _ _ _ _ guard hno]
-  have hnext := searchAfterEleven_complete ht' hz' h2 hinj hmul hb13 hbTail hrTail
+  apply amC (w := w) (hw.trans (by decide : 211 < 2^8)) hbit
+  have hno := nSq hst h2 hinj hmul hb11 hr11 (by decide +kernel)
+  rw [zero_add, eq11, cqC _ _ _ _ guard hno]
+  have hnext := c11 ht' hz' h2 hinj hmul hb13 hbTail hrTail
   rw [readOld 3 (by decide), readOld 5 (by decide), readOld 7 (by decide),
     readOld 9 (by decide), readOld 15 (by decide), new11] at hnext
   exact hnext
 
-private lemma searchAfterFive_complete {h : ℕ → ZMod 211} {known : List ℕ} {s : SearchState}
-    (hst : Tracks h known s) (h2 : h 2 = 1)
-    (hinj : Set.InjOn h (Set.Icc 1 211))
+lemma cs5 {h : ℕ → ZMod 211} {ks : List ℕ} {s : T}
+    (hst : TR h ks s) (h2 : h 2 = 1)
+    (hinj : Inj h (ic 1 211))
     (hmul : ∀ a b : ℕ, 0 < a → 0 < b → a*b ≤ 211 → h (a*b) = h a + h b)
-    (hknown1 : 1 ∈ known) (hknown3 : 3 ∈ known)
-    (hb : batchReady seven known)
-    (hbHigh : batchReady sevenHigher (extendLabels known seven.linear))
-    (hnext : ∀ out, Tracks h (extendLabels known seven.entries) out → searchAfterSeven out = true) :
+    (hknown1 : 1 ∈ ks) (hknown3 : 3 ∈ ks)
+    (hb : BR p7 ks)
+    (hbHigh : BR hi7 (XL ks p7.linear))
+    (hnext : ∀ out, TR h (XL ks p7.entries) out → searchAfterSeven out = true) :
     searchAfterFive s = true := by
-  have hr : RunsReady seven := by decide +kernel
-  have hrHigh : RunsReady sevenHigher := by decide +kernel
-  let w := (h seven.prime).val
-  let linear := applyLinear s seven w
-  let square := (h sevenHigher.prime).val
+  have hr : RR p7 := by decide +kernel
+  have hrHigh : RR hi7 := by decide +kernel
+  let w := (h p7.prime).val
+  let linear := al s p7 w
+  let square := (h hi7.prime).val
   have hsq : square = (w+w) % 211 := by
     change (h 49).val = ((h 7).val + (h 7).val) % 211
     rw [show h 49 = h 7 + h 7 from hmul 7 7 (by decide) (by decide) (by decide), ← ZMod.val_natCast]
     push_cast
     simp
-  let highMask := shiftedMask (linearMask linear sevenHigher.runs) square
-  have hstLin : Tracks h (extendLabels known seven.linear) linear :=
-    applyLinear_complete hst h2 hmul hb hr
-  have same (n : ℕ) (hn : n ∈ known) (hs : store n = true) :
-      getResidue linear n = getResidue s n :=
-    ((hstLin.1 n ((mem_extendLabels known seven.linear).mpr (.inl hn))).2.2 hs).trans
+  let highMask := SM (LM linear hi7.runs) square
+  have hstLin : TR h (XL ks p7.linear) linear :=
+    alC hst h2 hmul hb hr
+  have same (n : ℕ) (hn : n ∈ ks) (hs : store n = true) :
+      G linear n = G s n :=
+    ((hstLin.1 n ((mX ks p7.linear).mpr (.inl hn))).2.2 hs).trans
       ((hst.1 n hn).2.2 hs).symm
-  have high_eq : linearMask s sevenHigher.runs = linearMask linear sevenHigher.runs := by
-    let f (x y : ℕ) := packedToMask (Nat.lor (Nat.lor 0 (Nat.shiftLeft 7 x)) (Nat.shiftLeft 1 y))
-    change f (getResidue s 1) (getResidue s 3) = f (getResidue linear 1) (getResidue linear 3)
+  have high_eq : LM s hi7.runs = LM linear hi7.runs := by
+    let f (x y : ℕ) := pm (bo (bo 0 (sl 7 x)) (sl 1 y))
+    change f (G s 1) (G s 3) = f (G linear 1) (G linear 3)
     rw [same 1 hknown1 (by decide), same 3 hknown3 (by decide)]
-  have hdisjoint : Nat.land linear.used highMask = 0 := by
+  have hdisjoint : bn linear.used highMask = 0 := by
     apply Nat.eq_of_testBit_eq
     intro v
-    rw [Nat.land_eq, Nat.testBit_and]
+    rw [Nat.land_eq, ba]
     cases hv : highMask.testBit v with
     | false => simp
     | true =>
-      obtain ⟨r, hrMem, hval⟩ := shiftedMask_origin hstLin h2 hmul hbHigh hrHigh (ZMod.val_lt _) hv
+      obtain ⟨r, hrMem, hval⟩ := smO hstLin h2 hmul hbHigh hrHigh (vl _) hv
       obtain ⟨hexp, hmem, hsmall, hfresh, hpos, hbound, e⟩ := hbHigh.2.2.2 r hrMem
-      have e' : sevenHigher.prime ^ r.exponent * r.cofactor = r.label := by rwa [hexp, pow_one]
-      have hv' := entry_value hmul hstLin r hbHigh.1 hmem hsmall e' hbound
+      have e' : hi7.prime ^ r.exponent * r.cofactor = r.label := by rwa [hexp, pow_one]
+      have hv' := ev hmul hstLin r hbHigh.1 hmem hsmall e' hbound
       simp only [hexp, one_mul] at hv'
-      rw [← hval, hv', not_occurs h hinj hstLin hpos hbound hfresh]
+      rw [← hval, hv', noC h hinj hstLin hpos hbound hfresh]
       simp
-  have hstOut : Tracks h (extendLabels (extendLabels known seven.linear) sevenHigher.linear)
-      (applyLinear linear sevenHigher square) := applyLinear_complete hstLin h2 hmul hbHigh hrHigh
-  have hknown : extendLabels (extendLabels known seven.linear) sevenHigher.linear =
-      extendLabels known seven.entries := by
-    rw [Batch.entries, extendLabels_append]
+  have hstOut : TR h (XL (XL ks p7.linear) hi7.linear)
+      (al linear hi7 square) := alC hstLin h2 hmul hbHigh hrHigh
+  have hknown : XL (XL ks p7.linear) hi7.linear =
+      XL ks p7.entries := by
+    rw [B.entries, xA]
     rfl
   rw [hknown] at hstOut
   unfold searchAfterFive
-  simp only [forceNat_eq]
+  simp only [fE]
   obtain ⟨used, packed⟩ := s
   dsimp only
-  apply anyMarked_complete (w := w) ((ZMod.val_lt (h seven.prime)).trans (by decide : 211 < 2^8))
-    (freeOffsets_complete hst h2 hinj hmul hb hr)
+  apply amC (w := w) ((vl (h p7.prime)).trans (by decide : 211 < 2^8))
+    (foC hst h2 hinj hmul hb hr)
   rw [zero_add]
-  change (bif Nat.beq (Nat.land linear.used
-      (shiftedMask (linearMask ⟨used, packed⟩ sevenHigher.runs) ((w+w)%211))) 0 then
-      searchAfterSeven ⟨linear.used ||| shiftedMask (linearMask ⟨used, packed⟩ sevenHigher.runs) ((w+w)%211),
+  change (bif sn (bn linear.used
+      (SM (LM ⟨used, packed⟩ hi7.runs) ((w+w)%211))) 0 then
+      searchAfterSeven ⟨linear.used ||| SM (LM ⟨used, packed⟩ hi7.runs) ((w+w)%211),
         linear.packed⟩ else false) = true
-  rw [high_eq, ← hsq, hdisjoint, Nat.beq_refl, Bool.cond_true]
+  rw [high_eq, ← hsq, hdisjoint, Nat.beq_refl, iT]
   exact hnext _ hstOut
 
-private lemma batches_validated : batchesReady batches [1] := by decide +kernel
+lemma vb : BsR batches [1] := by decide +kernel
 
-private lemma runs_validated : ∀ b ∈ batches, RunsReady b := by decide +kernel
+lemma vr : ∀ b ∈ batches, RR b := by decide +kernel
 
-private lemma find_searchFor3 (h : ℕ → ZMod 211) (hl : IsLogarithm 211 h) (h2 : h 2 = 1) :
+lemma fs3 (h : ℕ → ZMod 211) (hl : IL 211 h) (h2 : h 2 = 1) :
     searchFor3 (h 3).val = true := by
   obtain ⟨hinj, h1, hmul⟩ := hl
   let two := batches.head!
   let three := batches.tail.head!
   let five := (batches.drop 2).head!
-  let beforeThree := extendLabels [1] two.entries
-  let beforeFive := extendLabels beforeThree three.entries
-  let beforeSeven := extendLabels beforeFive five.entries
-  let beforeEleven := extendLabels beforeSeven seven.entries
-  have readyTwo : batchReady two [1] := batches_validated.1
-  have readyThree : batchReady three beforeThree := batches_validated.2.1
-  have readyFive : batchReady five beforeFive := batches_validated.2.2.1
-  have readySeven : batchReady seven beforeSeven := batches_validated.2.2.2.1
-  have readyEleven : batchReady eleven beforeEleven := batches_validated.2.2.2.2.1
-  have readyThirteen : batchReady thirteen (extendLabels beforeEleven eleven.entries) :=
-    batches_validated.2.2.2.2.2.1
-  have readyTail : batchesReady (batches.drop 6)
-      (extendLabels (extendLabels beforeEleven eleven.entries) thirteen.entries) :=
-    batches_validated.2.2.2.2.2.2
-  obtain ⟨s2, hs2, ht2⟩ := place_complete hinj hmul readyTwo.1 two.entries [1] initial
-    readyTwo.2.2.1 (initial_tracks h1)
-  obtain ⟨s3, hs3, ht3⟩ := place_complete hinj hmul readyThree.1 three.entries beforeThree s2
+  let beforeThree := XL [1] two.entries
+  let beforeFive := XL beforeThree three.entries
+  let beforeSeven := XL beforeFive five.entries
+  let beforeEleven := XL beforeSeven p7.entries
+  have readyTwo : BR two [1] := vb.1
+  have readyThree : BR three beforeThree := vb.2.1
+  have readyFive : BR five beforeFive := vb.2.2.1
+  have readySeven : BR p7 beforeSeven := vb.2.2.2.1
+  have readyEleven : BR p11 beforeEleven := vb.2.2.2.2.1
+  have readyThirteen : BR p13 (XL beforeEleven p11.entries) :=
+    vb.2.2.2.2.2.1
+  have readyTail : BsR (batches.drop 6)
+      (XL (XL beforeEleven p11.entries) p13.entries) :=
+    vb.2.2.2.2.2.2
+  obtain ⟨s2, hs2, ht2⟩ := plC hinj hmul readyTwo.1 two.entries [1] ini
+    readyTwo.2.2.1 (iR h1)
+  obtain ⟨s3, hs3, ht3⟩ := plC hinj hmul readyThree.1 three.entries beforeThree s2
     readyThree.2.2.1 ht2
-  have hst : firstState = some s2 := by
-    change place (h 2).val two.entries initial = some s2 at hs2
+  have hst : fs = some s2 := by
+    change pl (h 2).val two.entries ini = some s2 at hs2
     have hone : (1 : ZMod 211).val = 1 := rfl
-    simpa only [h2, hone, firstState, two] using hs2
-  have hs3' : place (h 3).val batches.tail.head!.entries s2 = some s3 := hs3
+    simpa only [h2, hone, fs, two] using hs2
+  have hs3' : pl (h 3).val batches.tail.head!.entries s2 = some s3 := hs3
   unfold searchFor3
   rw [hst]
   simp only [Option.bind_some, hs3']
-  apply searchWithNext_complete ht3 h2 hinj hmul readyFive (by decide +kernel)
+  apply swC ht3 h2 hinj hmul readyFive (by decide +kernel)
   intro s5 ht5
-  have readyHigh : batchReady sevenHigher (extendLabels beforeSeven seven.linear) := by decide +kernel
-  apply searchAfterFive_complete ht5 h2 hinj hmul (by decide +kernel) (by decide +kernel) readySeven readyHigh
+  have readyHigh : BR hi7 (XL beforeSeven p7.linear) := by decide +kernel
+  apply cs5 ht5 h2 hinj hmul (by decide +kernel) (by decide +kernel) readySeven readyHigh
   intro s7 ht7
   have hm : 1 ∈ beforeEleven := by decide +kernel
-  exact (searchAfterSeven_spec s7).trans
-    (searchAfterSevenSpec_complete ht7 h1 h2 hm hinj hmul readyEleven readyThirteen readyTail
-      (fun b hb => runs_validated b (List.mem_of_mem_drop hb)))
+  exact (es7 s7).trans
+    (cs7 ht7 h1 h2 hm hinj hmul readyEleven readyThirteen readyTail
+      (λ b hb ↦ vr b (List.mem_of_mem_drop hb)))
 
-private lemma prime211 : Nat.Prime 211 := by norm_num
+lemma pr2 : Nat.Prime 211 := by norm_num
 
-private lemma normalize_log (h : ℕ → ZMod 211) (hl : IsLogarithm 211 h) :
-    ∃ g : ℕ → ZMod 211, IsLogarithm 211 g ∧ g 2 = 1 := by
-  have hp : Fact (Nat.Prime 211) := ⟨prime211⟩
+lemma nl (h : ℕ → ZMod 211) (hl : IL 211 h) :
+    ∃ g : ℕ → ZMod 211, IL 211 g ∧ g 2 = 1 := by
+  have hp : Fact (Nat.Prime 211) := ⟨pr2⟩
   have ht : h 2 ≠ 0 := by
     intro he
     have e : (2 : ℕ) = 1 := hl.1 (by decide) (by decide) (he.trans hl.2.1.symm)
@@ -1535,104 +1548,105 @@ private lemma normalize_log (h : ℕ → ZMod 211) (hl : IsLogarithm 211 h) :
     simp [g, hl.2.2 a b ha hb hprod, mul_add]
   · exact inv_mul_cancel₀ ht
 
-private lemma disproof_from_certificate (certificate : ∀ w : ℕ, w < 211 → searchFor3 w = false) :
+lemma dc (certificate : ∀ w : ℕ, w < 211 → searchFor3 w = false) :
     ¬ (∀ n : ℕ, 1 ≤ n → ∃ c : ℕ+ → Fin n, ∀ a : ℕ+,
-      Function.Injective (fun i : Fin n => c (a * ⟨i.val + 1, Nat.succ_pos _⟩))) := by
+      iF (λ i : Fin n => c (a * ⟨i.val + 1, Nat.succ_pos _⟩))) := by
   intro h
   obtain ⟨c, hc⟩ := h 211 (by decide)
-  obtain ⟨l, hl⟩ := logarithm_of_coloring prime211 c hc
-  obtain ⟨g, hg, h2⟩ := normalize_log l hl
-  have he := find_searchFor3 g hg h2
-  have hf := certificate (g 3).val (ZMod.val_lt _)
+  obtain ⟨l, hl⟩ := lc pr2 c hc
+  obtain ⟨g, hg, h2⟩ := nl l hl
+  have he := fs3 g hg h2
+  have hf := certificate (g 3).val (vl _)
   exact Bool.noConfusion (hf.symm.trans he)
 
+abbrev CK (k : ℕ) := ∀ w < k, searchFor3 w = false
+
 /-- Check the same finite cases twelve at a time to keep kernel memory bounded. -/
-private lemma extendCases {j k : ℕ} (earlier : ∀ w < j, searchFor3 w = false)
+lemma EC {j k : ℕ} (earlier : CK j)
     (next : ∀ w, j ≤ w → w < k → searchFor3 w = false := by
       intro w lo hi
       interval_cases w <;> decide +kernel) :
-    ∀ w < k, searchFor3 w = false := by
+    CK k := by
   intro w hw
-  exact (lt_or_ge w j).elim (earlier w) fun h => next w h hw
+  exact (lt_or_ge w j).elim (earlier w) λ h ↦ next w h hw
 
-private lemma checkedThrough0 : ∀ w < 0, searchFor3 w = false := by omega
-
-set_option maxHeartbeats 3300000 in
-private lemma checkedThrough12 : ∀ w < 12, searchFor3 w = false :=
-  extendCases checkedThrough0
+lemma ok0 : CK 0 := by intro w hw; omega
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough24 : ∀ w < 24, searchFor3 w = false :=
-  extendCases checkedThrough12
+lemma ok12 : CK 12 :=
+  EC ok0
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough36 : ∀ w < 36, searchFor3 w = false :=
-  extendCases checkedThrough24
+lemma ok24 : CK 24 :=
+  EC ok12
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough48 : ∀ w < 48, searchFor3 w = false :=
-  extendCases checkedThrough36
+lemma ok36 : CK 36 :=
+  EC ok24
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough60 : ∀ w < 60, searchFor3 w = false :=
-  extendCases checkedThrough48
+lemma ok48 : CK 48 :=
+  EC ok36
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough72 : ∀ w < 72, searchFor3 w = false :=
-  extendCases checkedThrough60
+lemma ok60 : CK 60 :=
+  EC ok48
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough84 : ∀ w < 84, searchFor3 w = false :=
-  extendCases checkedThrough72
+lemma ok72 : CK 72 :=
+  EC ok60
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough96 : ∀ w < 96, searchFor3 w = false :=
-  extendCases checkedThrough84
+lemma ok84 : CK 84 :=
+  EC ok72
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough108 : ∀ w < 108, searchFor3 w = false :=
-  extendCases checkedThrough96
+lemma ok96 : CK 96 :=
+  EC ok84
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough120 : ∀ w < 120, searchFor3 w = false :=
-  extendCases checkedThrough108
+lemma ok108 : CK 108 :=
+  EC ok96
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough132 : ∀ w < 132, searchFor3 w = false :=
-  extendCases checkedThrough120
+lemma ok120 : CK 120 :=
+  EC ok108
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough144 : ∀ w < 144, searchFor3 w = false :=
-  extendCases checkedThrough132
+lemma ok132 : CK 132 :=
+  EC ok120
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough156 : ∀ w < 156, searchFor3 w = false :=
-  extendCases checkedThrough144
+lemma ok144 : CK 144 :=
+  EC ok132
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough168 : ∀ w < 168, searchFor3 w = false :=
-  extendCases checkedThrough156
+lemma ok156 : CK 156 :=
+  EC ok144
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough180 : ∀ w < 180, searchFor3 w = false :=
-  extendCases checkedThrough168
+lemma ok168 : CK 168 :=
+  EC ok156
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough192 : ∀ w < 192, searchFor3 w = false :=
-  extendCases checkedThrough180
+lemma ok180 : CK 180 :=
+  EC ok168
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough204 : ∀ w < 204, searchFor3 w = false :=
-  extendCases checkedThrough192
+lemma ok192 : CK 192 :=
+  EC ok180
 
 set_option maxHeartbeats 3300000 in
-private lemma checkedThrough211 : ∀ w < 211, searchFor3 w = false :=
-  extendCases checkedThrough204
+lemma ok204 : CK 204 :=
+  EC ok192
 
-private theorem result : ¬ (type_of% @OMA.S_mo_26358.main) :=
-  disproof_from_certificate checkedThrough211
+set_option maxHeartbeats 3300000 in
+lemma ok211 : CK 211 :=
+  EC ok204
+
+lemma result : ¬ (type_of% @OMA.S_mo_26358.main) :=
+  dc ok211
 
 end OMA.RainbowCascade
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_26358.main) := by
-  exact OMA.RainbowCascade.result
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_26358.main) := OMA.RainbowCascade.result

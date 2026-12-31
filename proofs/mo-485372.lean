@@ -1,129 +1,138 @@
 import OMAStatements.S_mo_485372
-import Mathlib
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Card
 
-namespace OMA.H485372
-open OMA.S_mo_485372
+namespace OMA.Mo485372
 
-variable {n : ℕ}
+open S_mo_485372 Finset
 
-lemma greedy_mem (used : Block n) : ∀ (L : List (Block n)) (A : Block n),
-    A ∈ greedy n used L → A ∈ L ∧ Disjoint A used
-  | [], A, h => by simp [greedy] at h
-  | B :: rest, A, h => by
-    unfold greedy at h
-    split_ifs at h with hB
-    · rcases Finset.mem_insert.1 h with h | h
-      · subst h; exact ⟨List.mem_cons_self .., hB⟩
-      · obtain ⟨h1, h2⟩ := greedy_mem (used ∪ B) rest A h
-        exact ⟨List.mem_cons_of_mem _ h1, (Finset.disjoint_union_right.1 h2).1⟩
-    · obtain ⟨h1, h2⟩ := greedy_mem used rest A h
-      exact ⟨List.mem_cons_of_mem _ h1, h2⟩
+private theorem greedy_packing {n : ℕ} (L : List (Block n)) (used : Block n) :
+    (∀ A ∈ greedy n used L, A ∈ L ∧ Disjoint A used) ∧
+    (∀ A ∈ greedy n used L, ∀ B ∈ greedy n used L, A ≠ B → Disjoint A B) := by
+  classical
+  induction L generalizing used with
+  | nil => simp [greedy]
+  | cons A L ih =>
+      by_cases h : Disjoint A used
+      · rw [greedy, if_pos h]
+        obtain ⟨hmem, hpair⟩ := ih (used ∪ A)
+        constructor
+        · intro B hB
+          rcases mem_insert.mp hB with rfl | hB
+          · exact ⟨List.mem_cons_self, h⟩
+          · obtain ⟨hBL, hBu⟩ := hmem B hB
+            exact ⟨List.mem_cons_of_mem _ hBL, (disjoint_union_right.mp hBu).1⟩
+        · intro B hB C hC hBC
+          rcases mem_insert.mp hB with rfl | hB
+          · have hC' := (mem_insert.mp hC).resolve_left (Ne.symm hBC)
+            exact (disjoint_union_right.mp (hmem C hC').2).2.symm
+          · rcases mem_insert.mp hC with rfl | hC
+            · exact (disjoint_union_right.mp (hmem B hB).2).2
+            · exact hpair B hB C hC hBC
+      · rw [greedy, if_neg h]
+        obtain ⟨hmem, hpair⟩ := ih used
+        exact ⟨fun B hB => ⟨List.mem_cons_of_mem _ (hmem B hB).1, (hmem B hB).2⟩, hpair⟩
 
-lemma greedy_disj (used : Block n) : ∀ (L : List (Block n)) (A B : Block n),
-    A ∈ greedy n used L → B ∈ greedy n used L → A ≠ B → Disjoint A B
-  | [], A, B, h, _, _ => by simp [greedy] at h
-  | C :: rest, A, B, hA, hB, hne => by
-    unfold greedy at hA hB
-    split_ifs at hA hB with hC
-    · rcases Finset.mem_insert.1 hA with hA | hA <;> rcases Finset.mem_insert.1 hB with hB | hB
-      · exact absurd (hA.trans hB.symm) hne
-      · subst hA; exact ((Finset.disjoint_union_right.1 (greedy_mem _ rest B hB).2).2).symm
-      · subst hB; exact (Finset.disjoint_union_right.1 (greedy_mem _ rest A hA).2).2
-      · exact greedy_disj _ rest A B hA hB hne
-    · exact greedy_disj _ rest A B hA hB hne
+/-- A nonempty candidate disjoint from the initial used set meets a selected block
+of at least its weight. -/
+private theorem greedy_witness {n : ℕ} (f : Block n → ℝ)
+    (L : List (Block n)) (used B : Block n)
+    (hs : L.Pairwise (fun A C => f C ≤ f A)) (hB : B ∈ L)
+    (hne : B.Nonempty) (hBu : Disjoint B used) :
+    ∃ A ∈ greedy n used L, (∃ i, i ∈ B ∧ i ∈ A) ∧ f B ≤ f A := by
+  classical
+  induction L generalizing used with
+  | nil => simp at hB
+  | cons A L ih =>
+      obtain ⟨hhead, htail⟩ := List.pairwise_cons.mp hs
+      by_cases hAu : Disjoint A used
+      · rw [greedy, if_pos hAu]
+        by_cases hBA : Disjoint B A
+        · have hBL := (List.mem_cons.mp hB).resolve_left (by
+            rintro rfl
+            obtain ⟨i, hi⟩ := hne
+            exact disjoint_left.mp hBA hi hi)
+          obtain ⟨C, hC, hmeet, hweight⟩ :=
+            ih (used ∪ A) htail hBL (disjoint_union_right.mpr ⟨hBu, hBA⟩)
+          exact ⟨C, mem_insert_of_mem hC, hmeet, hweight⟩
+        · refine ⟨A, mem_insert_self _ _, not_disjoint_iff.mp hBA, ?_⟩
+          rcases List.mem_cons.mp hB with rfl | hBL
+          · exact le_rfl
+          · exact hhead B hBL
+      · rw [greedy, if_neg hAu]
+        have hBL := (List.mem_cons.mp hB).resolve_left (fun h => hAu (h ▸ hBu))
+        exact ih used htail hBL hBu
 
-lemma greedy_charge (f : Block n → ℝ) (used : Block n) : ∀ (L : List (Block n)),
-    (∀ A ∈ L, A.Nonempty) → L.Pairwise (fun A B => f B ≤ f A) →
-    ∀ B ∈ L, ¬ Disjoint B used ∨ ∃ A ∈ greedy n used L, ¬ Disjoint A B ∧ f B ≤ f A
-  | [], _, _, B, hB => by simp at hB
-  | C :: rest, hne, hpw, B, hB => by
-    rw [List.pairwise_cons] at hpw
-    have hne' : ∀ A ∈ rest, A.Nonempty := fun A h => hne A (List.mem_cons_of_mem _ h)
-    unfold greedy
-    split_ifs with hC
-    · rcases List.mem_cons.1 hB with hBC | hB'
-      · right
-        refine ⟨C, Finset.mem_insert_self _ _, ?_, by rw [hBC]⟩
-        rw [hBC, Finset.not_disjoint_iff_nonempty_inter, Finset.inter_self]
-        exact hne C (List.mem_cons_self ..)
-      · rcases greedy_charge f (used ∪ C) rest hne' hpw.2 B hB' with h | ⟨A, hA, h1, h2⟩
-        · rw [Finset.disjoint_union_right, not_and_or] at h
-          rcases h with h | h
-          · left; exact h
-          · right; exact ⟨C, Finset.mem_insert_self _ _, fun h' => h h'.symm, hpw.1 B hB'⟩
-        · right; exact ⟨A, Finset.mem_insert_of_mem hA, h1, h2⟩
-    · rcases List.mem_cons.1 hB with hBC | hB'
-      · left; rw [hBC]; exact hC
-      · exact greedy_charge f used rest hne' hpw.2 B hB'
+/-- Disjoint blocks that meet a fixed block inject into it through their intersection points. -/
+private theorem card_le_of_meets {n : ℕ} {ι : Type*} (S : Finset ι) (A : Block n)
+    (B : ι → Block n) (hpair : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → Disjoint (B i) (B j))
+    (hmeet : ∀ i ∈ S, ∃ x, x ∈ B i ∧ x ∈ A) :
+    S.card ≤ A.card := by
+  classical
+  have hex (i : ↥S) : ∃ x, x ∈ B i.1 ∧ x ∈ A := hmeet i i.2
+  choose x hxB hxA using hex
+  let g (i : ↥S) : ↥A := ⟨x i, hxA i⟩
+  have hinj : Function.Injective g := by
+    intro i j hij
+    by_contra hne
+    have hv : i.1 ≠ j.1 := fun h => hne (Subtype.ext h)
+    have heq : x i = x j := congrArg Subtype.val hij
+    exact disjoint_left.mp (hpair i i.2 j j.2 hv) (hxB i) (heq.symm ▸ hxB j)
+  simpa only [Fintype.card_coe] using Fintype.card_le_of_injective g hinj
 
-theorem X : type_of% @OMA.S_mo_485372.main := by
-  intro n k f L hk hf hL hpw P
-  set G := greedy n ∅ L with hG
-  have hPdef : P = complete n G := rfl
-  have hGL : ∀ A ∈ G, A.Nonempty ∧ A.card ≤ k := fun A hA => (hL A).1 (greedy_mem ∅ L A hA).1
-  have hPmem : ∀ A, A ∈ P ↔ A ∈ G ∨ ∃ i, i ∉ G.biUnion id ∧ {i} = A := by
-    intro A; rw [hPdef, complete]; simp
-  have hsub : G ⊆ P := fun A hA => (hPmem A).2 (Or.inl hA)
-  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
-  · intro A hA
-    rcases (hPmem A).1 hA with h | ⟨i, _, rfl⟩
-    · exact hGL A h
-    · exact ⟨Finset.singleton_nonempty i, by rw [Finset.card_singleton]; omega⟩
-  · intro A hA B hB hAB
-    have notin : ∀ C ∈ G, ∀ i, i ∉ G.biUnion id → Disjoint C {i} := by
-      intro C hC i hi
-      rw [Finset.disjoint_singleton_right]
-      intro hiC; exact hi (Finset.mem_biUnion.2 ⟨C, hC, hiC⟩)
-    rcases (hPmem A).1 hA with h | ⟨i, hi, rfl⟩ <;> rcases (hPmem B).1 hB with h' | ⟨j, hj, rfl⟩
-    · exact greedy_disj ∅ L A B h h' hAB
-    · exact notin A h j hj
-    · exact (notin B h' i hi).symm
-    · rw [Finset.disjoint_singleton]; intro hij; exact hAB (by rw [hij])
-  · rw [Finset.eq_univ_iff_forall]
-    intro i
-    by_cases hi : i ∈ G.biUnion id
-    · obtain ⟨C, hC, hiC⟩ := Finset.mem_biUnion.1 hi
-      exact Finset.mem_biUnion.2 ⟨C, hsub hC, hiC⟩
-    · exact Finset.mem_biUnion.2 ⟨{i}, (hPmem _).2 (Or.inr ⟨i, hi, rfl⟩), Finset.mem_singleton_self i⟩
-  · intro Q hQ
-    have hQL : ∀ B ∈ Q, B ∈ L := fun B hB => (hL B).2 (hQ.1 B hB)
-    have hLne : ∀ A ∈ L, A.Nonempty := fun A h => ((hL A).1 h).1
-    have step1 : ∀ B ∈ Q, f B ≤ ∑ A ∈ G, if ¬Disjoint A B then f A else 0 := by
-      intro B hB
-      rcases greedy_charge f ∅ L hLne hpw B (hQL B hB) with h | ⟨A, hA, h1, h2⟩
-      · exact absurd (Finset.disjoint_empty_right B) h
-      · calc f B ≤ f A := h2
-          _ = if ¬Disjoint A B then f A else 0 := by rw [if_pos h1]
-          _ ≤ _ := Finset.single_le_sum (f := fun A => if ¬Disjoint A B then f A else 0)
-              (fun A _ => by split_ifs <;> simp [hf]) hA
-    have step2 : ∀ A ∈ G, (∑ B ∈ Q, if ¬Disjoint A B then f A else 0) ≤ k * f A := by
+end OMA.Mo485372
+
+open OMA.S_mo_485372 OMA.Mo485372 Finset
+
+theorem OMA.solution : type_of% @OMA.S_mo_485372.main := by
+  classical
+  intro n k f L hk hf hL hs
+  let G := greedy n ∅ L
+  obtain ⟨hmem, hpair⟩ := greedy_packing L (∅ : Block n)
+  have hbounded (A : Block n) (hA : A ∈ G) : A.Nonempty ∧ A.card ≤ k :=
+    (hL A).mp (hmem A hA).1
+  have hwitness (B : Block n) (hB : B.Nonempty ∧ B.card ≤ k) :
+      ∃ A ∈ G, (∃ i, i ∈ B ∧ i ∈ A) ∧ f B ≤ f A :=
+    greedy_witness f L ∅ B hs ((hL B).mpr hB) hB.1 (by simp)
+  -- Each singleton meets a selected block, so the selected blocks cover the ground set.
+  have hcover : G.biUnion id = univ := by
+    refine eq_univ_of_forall fun i => ?_
+    have hi : ({i} : Block n).Nonempty ∧ ({i} : Block n).card ≤ k := by
+      simpa using Nat.succ_le_of_lt hk
+    obtain ⟨A, hA, ⟨j, hj, hjA⟩, _⟩ := hwitness {i} hi
+    have hji : j = i := mem_singleton.mp hj
+    exact mem_biUnion.mpr ⟨A, hA, hji ▸ hjA⟩
+  have hcomplete : complete n G = G := by simp [complete, hcover]
+  change boundedPartition n k (complete n G) ∧
+    ∀ Q : Finset (Block n), boundedPartition n k Q →
+      total n f Q ≤ (k : ℝ) * total n f (complete n G)
+  rw [hcomplete]
+  refine ⟨⟨hbounded, hpair, hcover⟩, ?_⟩
+  intro Q hQ
+  have hex (B : ↥Q) : ∃ A ∈ G, (∃ i, i ∈ B.1 ∧ i ∈ A) ∧ f B.1 ≤ f A :=
+    hwitness B (hQ.1 B B.2)
+  choose charge hcharge hmeet hle using hex
+  have hfiber (A : Block n) (hA : A ∈ G) :
+      (Q.attach.filter fun B => charge B = A).card ≤ k := by
+    refine (card_le_of_meets _ A (fun B : ↥Q => B.1) ?_ ?_).trans (hbounded A hA).2
+    · intro B _ C _ hBC
+      exact hQ.2.1 B B.2 C C.2 (fun h => hBC (Subtype.ext h))
+    · intro B hB
+      exact (mem_filter.mp hB).2 ▸ hmeet B
+  calc
+    total n f Q = ∑ A ∈ G, ∑ B ∈ Q.attach with charge B = A, f B.1 := by
+      rw [sum_fiberwise_of_maps_to (fun B _ => hcharge B)]
+      exact (sum_attach Q f).symm
+    _ ≤ ∑ A ∈ G, (k : ℝ) * f A := by
+      apply sum_le_sum
       intro A hA
-      rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-      apply mul_le_mul_of_nonneg_right _ (hf A)
-      have hcard : (Q.filter fun B => ¬Disjoint A B).card ≤ A.card := by
-        calc (Q.filter fun B => ¬Disjoint A B).card
-            = ∑ B ∈ Q.filter (fun B => ¬Disjoint A B), 1 := by simp
-          _ ≤ ∑ B ∈ Q.filter (fun B => ¬Disjoint A B), (A ∩ B).card := by
-            apply Finset.sum_le_sum
-            intro B hB
-            have := (Finset.mem_filter.1 hB).2
-            rw [Finset.not_disjoint_iff_nonempty_inter] at this
-            exact this.card_pos
-          _ = ((Q.filter fun B => ¬Disjoint A B).biUnion (fun B => A ∩ B)).card := by
-            rw [Finset.card_biUnion]
-            intro B hB B' hB' hne
-            simp only [Finset.coe_filter, Set.mem_setOf_eq] at hB hB'
-            exact (hQ.2.1 B hB.1 B' hB'.1 hne).mono Finset.inter_subset_right Finset.inter_subset_right
-          _ ≤ A.card := Finset.card_le_card (Finset.biUnion_subset.2 (fun B _ => Finset.inter_subset_left))
-      exact_mod_cast hcard.trans (hGL A hA).2
-    calc total n f Q = ∑ B ∈ Q, f B := rfl
-      _ ≤ ∑ B ∈ Q, ∑ A ∈ G, (if ¬Disjoint A B then f A else 0) := Finset.sum_le_sum step1
-      _ = ∑ A ∈ G, ∑ B ∈ Q, (if ¬Disjoint A B then f A else 0) := Finset.sum_comm
-      _ ≤ ∑ A ∈ G, (k:ℝ) * f A := Finset.sum_le_sum step2
-      _ = k * ∑ A ∈ G, f A := by rw [Finset.mul_sum]
-      _ ≤ k * total n f P := by
-        apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg k)
-        exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => hf _)
-end OMA.H485372
-
-theorem OMA.solution : type_of% @OMA.S_mo_485372.main := OMA.H485372.X
+      calc
+        (∑ B ∈ Q.attach with charge B = A, f B.1) ≤
+            ∑ B ∈ Q.attach with charge B = A, f A := by
+          exact sum_le_sum fun B hB => (mem_filter.mp hB).2 ▸ hle B
+        _ = ((Q.attach.filter fun B => charge B = A).card : ℝ) * f A := by
+          rw [sum_const, nsmul_eq_mul]
+        _ ≤ (k : ℝ) * f A :=
+          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hfiber A hA)) (hf A)
+    _ = (k : ℝ) * total n f G := by rw [total, mul_sum]

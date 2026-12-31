@@ -6,440 +6,79 @@ open MeasureTheory Finset
 open scoped ENNReal NNReal
 open OMA.S_mo_275537
 
-lemma rademacherSign_mul_self {n : ℕ} (ε : Fin n → Bool) (k : Fin n) :
-    rademacherSign ε k * rademacherSign ε k = 1 := by
-  unfold rademacherSign
-  cases ε k <;> norm_num
-
-def flipFun {n : ℕ} (j : Fin n) (ε : Fin n → Bool) : Fin n → Bool :=
-  Function.update ε j (!ε j)
-
-def flipEquiv {n : ℕ} (j : Fin n) : (Fin n → Bool) ≃ (Fin n → Bool) where
-  toFun := flipFun j
-  invFun := flipFun j
-  left_inv ε := by
-    funext k
-    by_cases hk : k = j
-    · subst hk
-      simp [flipFun]
-    · simp [flipFun, Function.update_of_ne hk]
-  right_inv ε := by
-    funext k
-    by_cases hk : k = j
-    · subst hk
-      simp [flipFun]
-    · simp [flipFun, Function.update_of_ne hk]
-
-lemma rademacherSign_flip_self {n : ℕ} (j : Fin n) (ε : Fin n → Bool) :
-    rademacherSign (flipEquiv j ε) j = -rademacherSign ε j := by
-  change rademacherSign (flipFun j ε) j = -rademacherSign ε j
-  unfold rademacherSign flipFun
-  simp only [Function.update_self]
-  cases ε j <;> norm_num
-
-lemma rademacherSign_flip_ne {n : ℕ} {j k : Fin n} (hk : k ≠ j) (ε : Fin n → Bool) :
-    rademacherSign (flipEquiv j ε) k = rademacherSign ε k := by
-  change rademacherSign (flipFun j ε) k = rademacherSign ε k
-  unfold rademacherSign flipFun
-  simp [Function.update_of_ne hk]
-
 lemma card_fin_bool (n : ℕ) : (Fintype.card (Fin n → Bool) : ℝ) = (2 : ℝ) ^ n := by
   simp
 
-lemma avg_sign_mul {n : ℕ} (i j : Fin n) :
-    (∑ ε : Fin n → Bool,
-        rademacherSign ε i * rademacherSign ε j) / (2 : ℝ) ^ n =
-      if i = j then 1 else 0 := by
-  by_cases hij : i = j
-  · subst hij
-    rw [if_pos rfl]
-    simp_rw [rademacherSign_mul_self, sum_const, card_univ, nsmul_eq_mul, mul_one,
-      card_fin_bool]
-    exact div_self (by positivity)
-  · rw [if_neg hij]
-    have hsum :
-        ∑ ε : Fin n → Bool,
-          rademacherSign ε i * rademacherSign ε j = 0 := by
-      have h1 :
-          ∑ ε : Fin n → Bool,
-            rademacherSign ε i * rademacherSign ε j =
-          ∑ ε : Fin n → Bool,
-            -(rademacherSign ε i * rademacherSign ε j) := by
-        conv_lhs => rw [← Equiv.sum_comp (flipEquiv i)]
-        refine sum_congr rfl fun ε _ => ?_
-        rw [rademacherSign_flip_self, rademacherSign_flip_ne (Ne.symm hij)]
-        ring
-      rw [sum_neg_distrib] at h1
-      linarith
-    rw [hsum, zero_div]
+-- Pair opposite choices of the first sign. The parallelogram law
+-- gives the second moment, and the triangle inequality bounds the fourth.
+private lemma fourth (x y : ℂ) :
+    ‖x+y‖^4 + ‖x-y‖^4 ≤ 2*‖x‖^4 + 12*‖x‖^2*‖y‖^2 + 2*‖y‖^4 := by
+  have h := mul_nonneg
+    (sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) (norm_add_le x y) 2))
+    (sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le x y) 2))
+  linear_combination 2*h + (‖x+y‖^2+‖x-y‖^2-4*‖x‖*‖y‖) * parallelogram_law_with_norm ℝ x y
 
-lemma cancelSign {n : ℕ} (m : Fin n) (f : (Fin n → Bool) → ℝ)
-    (h : ∀ ε, f (flipEquiv m ε) = - f ε) : ∑ ε, f ε = 0 := by
-  have e := (flipEquiv m).sum_comp f
-  simp only [h, sum_neg_distrib] at e
-  linarith
+private noncomputable def W {n : ℕ} (z : Fin n → ℂ) (ε : Fin n → Bool) :=
+  ∑ k, rademacherSign ε k • z k
 
-lemma avg_sign_mul4 {n : ℕ} (i j k l : Fin n) :
-    (∑ ε : Fin n → Bool,
-        rademacherSign ε i *
-          rademacherSign ε j *
-          rademacherSign ε k *
-          rademacherSign ε l) / (2 : ℝ) ^ n =
-      if (i = j ∧ k = l) ∨ (i = k ∧ j = l) ∨ (i = l ∧ j = k) then 1 else 0 := by
-  by_cases h : (i = j ∧ k = l) ∨ (i = k ∧ j = l) ∨ (i = l ∧ j = k)
-  · rw [if_pos h]
-    have hprod : ∀ ε : Fin n → Bool,
-        rademacherSign ε i *
-          rademacherSign ε j *
-          rademacherSign ε k *
-          rademacherSign ε l = 1 := by
-      intro ε
-      rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-        unfold rademacherSign <;> split_ifs <;> norm_num
-    simp_rw [hprod, sum_const, card_univ, nsmul_eq_mul, mul_one, card_fin_bool]
-    exact div_self (by positivity)
-  · rw [if_neg h]
-    suffices hsum :
-        ∑ ε : Fin n → Bool,
-          rademacherSign ε i *
-            rademacherSign ε j *
-            rademacherSign ε k *
-            rademacherSign ε l = 0 by
-      rw [hsum, zero_div]
-    -- In the absence of pairs there is a singleton. Flipping that one coordinate
-    -- interchanges opposite summands.
-    have one : (j ≠ i ∧ k ≠ i ∧ l ≠ i) ∨ (i ≠ j ∧ k ≠ j ∧ l ≠ j) ∨
-        (i ≠ k ∧ j ≠ k ∧ l ≠ k) ∨ (i ≠ l ∧ j ≠ l ∧ k ≠ l) := by grind
-    rcases one with ⟨a,b,c⟩ | ⟨a,b,c⟩ | ⟨a,b,c⟩ | ⟨a,b,c⟩
-    · apply cancelSign i
-      intro ε
-      rw [rademacherSign_flip_self, rademacherSign_flip_ne a, rademacherSign_flip_ne b, rademacherSign_flip_ne c]
-      ring
-    · apply cancelSign j
-      intro ε
-      rw [rademacherSign_flip_self, rademacherSign_flip_ne a, rademacherSign_flip_ne b, rademacherSign_flip_ne c]
-      ring
-    · apply cancelSign k
-      intro ε
-      rw [rademacherSign_flip_self, rademacherSign_flip_ne a, rademacherSign_flip_ne b, rademacherSign_flip_ne c]
-      ring
-    · apply cancelSign l
-      intro ε
-      rw [rademacherSign_flip_self, rademacherSign_flip_ne a, rademacherSign_flip_ne b, rademacherSign_flip_ne c]
-      ring
+private lemma moments {n : ℕ} (z : Fin n → ℂ) :
+    (∑ ε, ‖W z ε‖^2) = 2^n * ∑ k, ‖z k‖^2 ∧
+    (∑ ε, ‖W z ε‖^4) ≤ 3 * 2^n * (∑ k, ‖z k‖^2)^2 := by
+  induction n with
+  | zero => simp [W]
+  | succ n ih =>
+    let w (i : Fin n) := z i.succ
+    obtain ⟨h2,h4⟩ := ih w
+    have pair (p : ℕ) : (∑ ε, ‖W z ε‖^p) =
+        ∑ ε, (‖W w ε + z 0‖^p + ‖W w ε - z 0‖^p) := by
+      rw [← (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).sum_comp,Fintype.sum_prod_type,
+        Fintype.sum_bool,← sum_add_distrib]
+      refine sum_congr rfl fun ε _ => ?_
+      simp [W,w,Fin.consEquiv,Fin.sum_univ_succ,rademacherSign,sub_eq_add_neg,add_comm,apply_ite Complex.ofReal,ite_mul]
+    rw [pair,pair,Fin.sum_univ_succ (fun k => ‖z k‖^2)]
+    change _ = _ * (‖z 0‖^2 + ∑ k, ‖w k‖^2) ∧ _ ≤ _ * (‖z 0‖^2 + ∑ k, ‖w k‖^2)^2
+    constructor
+    · simp_rw [parallelogram_law_with_norm ℝ]
+      rw [← mul_sum,sum_add_distrib,h2]
+      simp [pow_succ];ring
+    · refine le_trans (sum_le_sum fun ε _ => fourth (W w ε) (z 0)) ?_
+      simp only [sum_add_distrib,← sum_mul,← mul_sum,sum_const,card_univ,nsmul_eq_mul,
+        card_fin_bool,h2]
+      rw [pow_succ (2:ℝ) n]
+      nlinarith [mul_nonneg (show (0:ℝ) ≤ 2^n by positivity) (show 0 ≤ ‖z 0‖^4 by positivity)]
 
-lemma avg_real_sq {n : ℕ} (a : Fin n → ℝ) :
-    (∑ ε : Fin n → Bool, (∑ k : Fin n, rademacherSign ε k * a k) ^ 2) /
-        (2 : ℝ) ^ n =
-      ∑ k : Fin n, a k ^ 2 := by
-  have hsq : ∀ ε : Fin n → Bool,
-      (∑ k : Fin n, rademacherSign ε k * a k) ^ 2 =
-        ∑ i : Fin n, ∑ j : Fin n,
-          (a i * a j) * (rademacherSign ε i * rademacherSign ε j) := by
-    intro ε
-    rw [sq, sum_mul]
-    refine sum_congr rfl fun i _ => ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun j _ => ?_
-    ring
-  simp_rw [hsq]
-  rw [sum_comm]
-  simp_rw [sum_comm (s := (Finset.univ : Finset (Fin n → Bool)))]
-  rw [Finset.sum_div]
-  refine sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_div]
-  have hinner :
-      ∑ j : Fin n,
-        (∑ ε : Fin n → Bool,
-          a i * a j * (rademacherSign ε i * rademacherSign ε j)) /
-          (2 : ℝ) ^ n =
-      ∑ j : Fin n, if i = j then a i * a j else 0 := by
-    refine sum_congr rfl fun j _ => ?_
-    rw [← mul_sum, mul_div_assoc, avg_sign_mul]
-    split_ifs <;> ring
-  rw [hinner]
-  simp [sq]
-
-lemma indicator_four_eq {n : ℕ} (i j k l : Fin n) :
-    (if (i = j ∧ k = l) ∨ (i = k ∧ j = l) ∨ (i = l ∧ j = k) then (1 : ℝ) else 0) =
-      (if i = j ∧ k = l then 1 else 0) +
-      (if i = k ∧ j = l then 1 else 0) +
-      (if i = l ∧ j = k then 1 else 0) -
-      2 * (if i = j ∧ j = k ∧ k = l then 1 else 0) := by
-  by_cases h1 : i = j <;> by_cases h2 : k = l <;> by_cases h3 : i = k <;>
-    by_cases h4 : j = l <;> by_cases h5 : i = l <;> by_cases h6 : j = k <;>
-    (simp_all; try grind)
-
-lemma avg_real_sq_mul_sq_le {n : ℕ} (u v : Fin n → ℝ) :
-    (∑ ε : Fin n → Bool,
-        (∑ i : Fin n, rademacherSign ε i * u i) ^ 2 *
-        (∑ k : Fin n, rademacherSign ε k * v k) ^ 2) / (2 : ℝ) ^ n ≤
-      3 * (∑ i : Fin n, u i ^ 2) * (∑ k : Fin n, v k ^ 2) := by
-  have hexp : ∀ ε : Fin n → Bool,
-      (∑ i : Fin n, rademacherSign ε i * u i) ^ 2 *
-        (∑ k : Fin n, rademacherSign ε k * v k) ^ 2 =
-      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, ∑ l : Fin n,
-        (u i * u j * v k * v l) *
-          (rademacherSign ε i * rademacherSign ε j *
-           rademacherSign ε k * rademacherSign ε l) := by
-    intro ε
-    rw [sq, sq]
-    have hA : (∑ i : Fin n, rademacherSign ε i * u i) *
-        (∑ j : Fin n, rademacherSign ε j * u j) =
-        ∑ i : Fin n, ∑ j : Fin n,
-          (rademacherSign ε i * u i) *
-          (rademacherSign ε j * u j) := by
-      rw [sum_mul]
-      exact sum_congr rfl fun i _ => mul_sum _ _ _
-    have hB : (∑ k : Fin n, rademacherSign ε k * v k) *
-        (∑ l : Fin n, rademacherSign ε l * v l) =
-        ∑ k : Fin n, ∑ l : Fin n,
-          (rademacherSign ε k * v k) *
-          (rademacherSign ε l * v l) := by
-      rw [sum_mul]
-      exact sum_congr rfl fun k _ => mul_sum _ _ _
-    rw [hA, hB, sum_mul]
-    refine sum_congr rfl fun i _ => ?_
-    rw [sum_mul]
-    refine sum_congr rfl fun j _ => ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun k _ => ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun l _ => ?_
-    ring
-  have havg :
-      (∑ ε : Fin n → Bool,
-          (∑ i : Fin n, rademacherSign ε i * u i) ^ 2 *
-          (∑ k : Fin n, rademacherSign ε k * v k) ^ 2) / (2 : ℝ) ^ n =
-      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, ∑ l : Fin n,
-        (u i * u j * v k * v l) *
-          (if (i = j ∧ k = l) ∨ (i = k ∧ j = l) ∨ (i = l ∧ j = k) then (1 : ℝ) else 0) := by
-    simp_rw [hexp]
-    rw [sum_comm]
-    simp_rw [sum_comm (s := (Finset.univ : Finset (Fin n → Bool)))]
-    rw [Finset.sum_div]
-    refine sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_div]
-    refine sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_div]
-    refine sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_div]
-    refine sum_congr rfl fun l _ => ?_
-    rw [← mul_sum, mul_div_assoc, avg_sign_mul4]
-  rw [havg]
-  simp_rw [indicator_four_eq, mul_sub, mul_add]
-  simp_rw [sum_sub_distrib, sum_add_distrib]
-  have hT1 :
-      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, ∑ l : Fin n,
-        u i * u j * v k * v l * (if i = j ∧ k = l then (1 : ℝ) else 0) =
-      (∑ i : Fin n, u i ^ 2) * (∑ k : Fin n, v k ^ 2) := by
-    rw [sum_mul]
-    refine sum_congr rfl fun i _ => ?_
-    rw [mul_sum]
-    have h1 : ∀ j : Fin n,
-        (∑ k : Fin n, ∑ l : Fin n,
-          u i * u j * v k * v l * (if i = j ∧ k = l then (1 : ℝ) else 0)) =
-        if i = j then ∑ k : Fin n, u i ^ 2 * v k ^ 2 else 0 := by
-      intro j
-      by_cases hij : i = j
-      · subst hij
-        rw [if_pos rfl]
-        refine sum_congr rfl fun k _ => ?_
-        simp [sq, mul_assoc]
-      · rw [if_neg hij]
-        simp [hij]
-    simp_rw [h1]
-    simp
-  have hT2 :
-      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, ∑ l : Fin n,
-        u i * u j * v k * v l * (if i = k ∧ j = l then (1 : ℝ) else 0) =
-      (∑ i : Fin n, u i * v i) ^ 2 := by
-    rw [sq, sum_mul]
-    refine sum_congr rfl fun i _ => ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun j _ => ?_
-    have h1 : ∀ k : Fin n,
-        (∑ l : Fin n, u i * u j * v k * v l * (if i = k ∧ j = l then (1 : ℝ) else 0)) =
-        if i = k then (u i * v i) * (u j * v j) else 0 := by
-      intro k
-      by_cases hik : i = k
-      · subst hik
-        rw [if_pos rfl]
-        simp only [true_and, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-          ↓reduceIte]
-        ring
-      · rw [if_neg hik]
-        simp [hik]
-    simp_rw [h1]
-    simp
-  have hT3 :
-      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, ∑ l : Fin n,
-        u i * u j * v k * v l * (if i = l ∧ j = k then (1 : ℝ) else 0) =
-      (∑ i : Fin n, u i * v i) ^ 2 := by
-    rw [sq, sum_mul]
-    refine sum_congr rfl fun i _ => ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun j _ => ?_
-    have h1 : ∀ k : Fin n,
-        (∑ l : Fin n, u i * u j * v k * v l * (if i = l ∧ j = k then (1 : ℝ) else 0)) =
-        if j = k then (u i * v i) * (u j * v j) else 0 := by
-      intro k
-      by_cases hjk : j = k
-      · subst hjk
-        rw [if_pos rfl]
-        simp only [and_true, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-          ↓reduceIte]
-        ring
-      · rw [if_neg hjk]
-        simp [hjk]
-    simp_rw [h1]
-    simp
-  have hT4 :
-      0 ≤ ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, ∑ l : Fin n,
-        u i * u j * v k * v l * (2 * (if i = j ∧ j = k ∧ k = l then (1 : ℝ) else 0)) := by
-    refine sum_nonneg fun i _ =>
-      sum_nonneg fun j _ =>
-      sum_nonneg fun k _ =>
-      sum_nonneg fun l _ => ?_
-    split_ifs with h
-    · rcases h with ⟨rfl, rfl, rfl⟩
-      have hsq : u i * u i * v i * v i * (2 * 1) = 2 * (u i * v i) ^ 2 := by ring
-      rw [hsq]
-      positivity
-    · simp
-  rw [hT1, hT2, hT3]
-  have hcs : (∑ i : Fin n, u i * v i) ^ 2 ≤ (∑ i : Fin n, u i ^ 2) * (∑ i : Fin n, v i ^ 2) :=
-    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u v
-  linarith
-
-lemma avg_complex_sq {n : ℕ} (z : Fin n → ℂ) :
-    (∑ ε : Fin n → Bool, ‖∑ k : Fin n, rademacherSign ε k • z k‖ ^ 2) /
-        (2 : ℝ) ^ n =
-      ∑ k : Fin n, ‖z k‖ ^ 2 := by
-  have hnorm : ∀ ε : Fin n → Bool,
-      ‖∑ k : Fin n, rademacherSign ε k • z k‖ ^ 2 =
-        (∑ k : Fin n, rademacherSign ε k * (z k).re) ^ 2 +
-        (∑ k : Fin n, rademacherSign ε k * (z k).im) ^ 2 := by
-    intro ε
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp [Complex.re_sum, Complex.im_sum, sq]
-  simp_rw [hnorm, sum_add_distrib, add_div, avg_real_sq, ← sum_add_distrib]
-  refine sum_congr rfl fun k _ => ?_
-  rw [Complex.sq_norm, Complex.normSq_apply, sq, sq]
-
-lemma avg_complex_pow4_le {n : ℕ} (z : Fin n → ℂ) :
-    (∑ ε : Fin n → Bool, ‖∑ k : Fin n, rademacherSign ε k • z k‖ ^ 4) /
-        (2 : ℝ) ^ n ≤
-      3 * (∑ k : Fin n, ‖z k‖ ^ 2) ^ 2 := by
-  let a : Fin n → ℝ := fun k => (z k).re
-  let b : Fin n → ℝ := fun k => (z k).im
-  have h4 : ∀ ε : Fin n → Bool,
-      ‖∑ k : Fin n, rademacherSign ε k • z k‖ ^ 4 =
-        (∑ k : Fin n, rademacherSign ε k * a k) ^ 2 *
-          (∑ k : Fin n, rademacherSign ε k * a k) ^ 2 +
-        2 * ((∑ k : Fin n, rademacherSign ε k * a k) ^ 2 *
-          (∑ k : Fin n, rademacherSign ε k * b k) ^ 2) +
-        (∑ k : Fin n, rademacherSign ε k * b k) ^ 2 *
-          (∑ k : Fin n, rademacherSign ε k * b k) ^ 2 := by
-    intro ε
-    have h2 : ‖∑ k : Fin n, rademacherSign ε k • z k‖ ^ 2 =
-        (∑ k : Fin n, rademacherSign ε k * a k) ^ 2 +
-        (∑ k : Fin n, rademacherSign ε k * b k) ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]
-      simp [a, b, Complex.re_sum, Complex.im_sum, sq]
-    calc
-      ‖∑ k : Fin n, rademacherSign ε k • z k‖ ^ 4
-        = (‖∑ k : Fin n, rademacherSign ε k • z k‖ ^ 2) ^ 2 := by ring
-      _ = ((∑ k : Fin n, rademacherSign ε k * a k) ^ 2 +
-            (∑ k : Fin n, rademacherSign ε k * b k) ^ 2) ^ 2 := by rw [h2]
-      _ = _ := by ring
-  simp_rw [h4, sum_add_distrib, ← mul_sum, add_div, mul_div_assoc]
-  have hAA := avg_real_sq_mul_sq_le a a
-  have hAB := avg_real_sq_mul_sq_le a b
-  have hBB := avg_real_sq_mul_sq_le b b
-  have hS : ∑ k : Fin n, ‖z k‖ ^ 2 = (∑ k : Fin n, a k ^ 2) + (∑ k : Fin n, b k ^ 2) := by
-    rw [← sum_add_distrib]
-    refine sum_congr rfl fun k _ => ?_
-    rw [Complex.sq_norm, Complex.normSq_apply, sq, sq]
-  rw [hS]
-  nlinarith
-
+-- A pointwise polynomial bound replaces interpolation of moments.
 lemma khintchine_complex {n : ℕ} (z : Fin n → ℂ) :
     Real.sqrt (∑ k : Fin n, ‖z k‖ ^ 2) ≤
       Real.sqrt 3 *
         ((∑ ε : Fin n → Bool, ‖∑ k : Fin n, rademacherSign ε k • z k‖) /
           (2 : ℝ) ^ n) := by
-  let R : (Fin n → Bool) → ℝ := fun ε => ‖∑ k : Fin n, rademacherSign ε k • z k‖
-  have hR : ∀ ε, 0 ≤ R ε := fun ε => norm_nonneg _
-  let N : ℝ := (2 : ℝ) ^ n
-  have hN : 0 < N := by positivity
-  let E1 : ℝ := (∑ ε : Fin n → Bool, R ε) / N
-  let E2 : ℝ := (∑ ε : Fin n → Bool, R ε ^ 2) / N
-  let E3 : ℝ := (∑ ε : Fin n → Bool, R ε ^ 3) / N
-  let E4 : ℝ := (∑ ε : Fin n → Bool, R ε ^ 4) / N
-  have hE1_nn : 0 ≤ E1 := div_nonneg (sum_nonneg fun ε _ => hR ε) hN.le
-  have hE2_eq : E2 = ∑ k : Fin n, ‖z k‖ ^ 2 := avg_complex_sq z
-  have hE2_nn : 0 ≤ E2 := div_nonneg (sum_nonneg fun ε _ => sq_nonneg (R ε)) hN.le
-  have hE4_le : E4 ≤ 3 * E2 ^ 2 := by
-    rw [hE2_eq]
-    exact avg_complex_pow4_le z
-  have hcs1_sum :
-      (∑ ε : Fin n → Bool, R ε ^ 2) ^ 2 ≤
-        (∑ ε : Fin n → Bool, R ε) * (∑ ε : Fin n → Bool, R ε ^ 3) := by
-    have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-      (fun ε => Real.sqrt (R ε)) (fun ε => R ε * Real.sqrt (R ε))
-    have hL : (∑ ε : Fin n → Bool, Real.sqrt (R ε) * (R ε * Real.sqrt (R ε))) =
-        ∑ ε : Fin n → Bool, R ε ^ 2 := by
-      refine sum_congr rfl fun ε _ => ?_
-      have hsq : Real.sqrt (R ε) * Real.sqrt (R ε) = R ε := Real.mul_self_sqrt (hR ε)
-      nlinarith
-    have hR1 : (∑ ε : Fin n → Bool, Real.sqrt (R ε) ^ 2) = ∑ ε : Fin n → Bool, R ε := by
-      refine sum_congr rfl fun ε _ => Real.sq_sqrt (hR ε)
-    have hR2 : (∑ ε : Fin n → Bool, (R ε * Real.sqrt (R ε)) ^ 2) = ∑ ε : Fin n → Bool, R ε ^ 3 := by
-      refine sum_congr rfl fun ε _ => ?_
-      rw [mul_pow, Real.sq_sqrt (hR ε)]
-      ring
-    rwa [hL, hR1, hR2] at h
-  have hcs2_sum :
-      (∑ ε : Fin n → Bool, R ε ^ 3) ^ 2 ≤
-        (∑ ε : Fin n → Bool, R ε ^ 2) * (∑ ε : Fin n → Bool, R ε ^ 4) := by
-    have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun ε => R ε) (fun ε => R ε ^ 2)
-    have hL : (∑ ε : Fin n → Bool, R ε * R ε ^ 2) = ∑ ε : Fin n → Bool, R ε ^ 3 := by
-      refine sum_congr rfl fun ε _ => by ring
-    have hR2 : (∑ ε : Fin n → Bool, (R ε ^ 2) ^ 2) = ∑ ε : Fin n → Bool, R ε ^ 4 := by
-      refine sum_congr rfl fun ε _ => by ring
-    rwa [hL, hR2] at h
-  have hcs1 : E2 ^ 2 ≤ E1 * E3 := by
-    dsimp only [E1, E2, E3]
-    rw [div_pow, div_mul_div_comm, ← sq]
-    exact div_le_div_of_nonneg_right hcs1_sum (sq_nonneg N)
-  have hcs2 : E3 ^ 2 ≤ E2 * E4 := by
-    dsimp only [E2, E3, E4]
-    rw [div_pow, div_mul_div_comm, ← sq]
-    exact div_le_div_of_nonneg_right hcs2_sum (sq_nonneg N)
-  have hE2_le : E2 ≤ 3 * E1 ^ 2 := by
-    rcases eq_or_lt_of_le hE2_nn with hzero | hpos
-    · rw [← hzero]
-      positivity
-    · have h4 : E2 ^ 4 ≤ E1 ^ 2 * (E2 * E4) := by
-        calc
-          E2 ^ 4 = (E2 ^ 2) ^ 2 := by ring
-          _ ≤ (E1 * E3) ^ 2 := pow_le_pow_left₀ (sq_nonneg E2) hcs1 2
-          _ = E1 ^ 2 * E3 ^ 2 := by ring
-          _ ≤ E1 ^ 2 * (E2 * E4) := mul_le_mul_of_nonneg_left hcs2 (sq_nonneg E1)
-      have h4' : E2 ^ 4 ≤ 3 * E1 ^ 2 * E2 ^ 3 := by
-        calc
-          E2 ^ 4 ≤ E1 ^ 2 * (E2 * E4) := h4
-          _ ≤ E1 ^ 2 * (E2 * (3 * E2 ^ 2)) :=
-            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hE4_le hE2_nn) (sq_nonneg E1)
-          _ = 3 * E1 ^ 2 * E2 ^ 3 := by ring
-      have hE2_3 : 0 < E2 ^ 3 := pow_pos hpos 3
-      nlinarith
-  rw [← hE2_eq]
-  calc
-    Real.sqrt E2 ≤ Real.sqrt (3 * E1 ^ 2) := Real.sqrt_le_sqrt hE2_le
-    _ = Real.sqrt 3 * Real.sqrt (E1 ^ 2) := Real.sqrt_mul (by norm_num) (E1 ^ 2)
-    _ = Real.sqrt 3 * E1 := by rw [Real.sqrt_sq hE1_nn]
+  let S := ∑ k, ‖z k‖^2
+  let R := fun ε => ‖W z ε‖
+  let a := Real.sqrt 3 * Real.sqrt S
+  have hs : 0 ≤ S := by unfold S; positivity
+  change Real.sqrt S ≤ Real.sqrt 3 * ((∑ ε, R ε) / 2^n)
+  rcases hs.eq_or_lt with h|h
+  · rw [← h,Real.sqrt_zero]
+    unfold R; positivity
+  have e : a^2 = 3*S := by unfold a; rw [mul_pow,
+    Real.sq_sqrt (by norm_num),Real.sq_sqrt hs]
+  obtain ⟨h2,h4⟩ := moments z
+  change (∑ ε, R ε ^2) = 2^n * S at h2
+  change (∑ ε, R ε ^4) ≤ 3*2^n * S^2 at h4
+  have m : 0 ≤ ∑ ε, (R ε^4 - 3*a^2*R ε^2 + 2*a^3*R ε) := by
+    refine sum_nonneg fun ε _ => ?_
+    have hR : 0 ≤ R ε := norm_nonneg _
+    have ha : 0 ≤ a := by unfold a; positivity
+    nlinarith only [show 0 ≤ R ε*(R ε-a)^2*(R ε+2*a) by positivity]
+  rw [sum_add_distrib,sum_sub_distrib,← mul_sum,← mul_sum,h2,pow_succ a 2,e] at m
+  have key : (2:ℝ)^n*S ≤ a * ∑ ε, R ε := by
+    apply le_of_mul_le_mul_left _ h
+    linarith only [m,h4]
+  apply le_of_mul_le_mul_left _ (Real.sqrt_pos.mpr h)
+  rw [← mul_assoc, mul_comm (Real.sqrt S) (Real.sqrt 3),← sq,Real.sq_sqrt hs,
+    ← mul_div_assoc,le_div_iff₀ (by positivity),mul_comm]
+  exact key
 
 lemma complexMeasure_withDensityᵥ_rnDeriv {K : Type*} [MeasurableSpace K]
     {n : ℕ} (μ : Fin n → ComplexMeasure K) :
@@ -459,40 +98,17 @@ lemma complexMeasure_withDensityᵥ_rnDeriv {K : Type*} [MeasurableSpace K]
     exact (Complex.ofRealCLM.integrable_comp hre).add
       ((Complex.ofRealCLM.integrable_comp him).const_mul Complex.I)
   refine ⟨ν, f, hfin, hf_int, fun k => ?_⟩
-  have hle_re : (μ k).re.totalVariation ≤ ν := by
-    refine Measure.le_iff.mpr fun s _ => ?_
-    calc
-      (μ k).re.totalVariation s
-        ≤ ((μ k).re.totalVariation + (μ k).im.totalVariation) s := by
-          simp only [Measure.add_apply]
-          exact le_self_add
-      _ ≤ ν s := by
-          simpa [ν] using Finset.single_le_sum (f := fun j =>
-            ((μ j).re.totalVariation + (μ j).im.totalVariation) s)
-            (fun _ _ => zero_le) (Finset.mem_univ k)
-  have hle_im : (μ k).im.totalVariation ≤ ν := by
-    refine Measure.le_iff.mpr fun s _ => ?_
-    calc
-      (μ k).im.totalVariation s
-        ≤ ((μ k).re.totalVariation + (μ k).im.totalVariation) s := by
-          simp only [Measure.add_apply]
-          exact le_add_self
-      _ ≤ ν s := by
-          simpa [ν] using Finset.single_le_sum (f := fun j =>
-            ((μ j).re.totalVariation + (μ j).im.totalVariation) s)
-            (fun _ _ => zero_le) (Finset.mem_univ k)
-  have hνeq : ν.toENNRealVectorMeasure.ennrealToMeasure = ν :=
-    VectorMeasure.equivMeasure.right_inv ν
-  have hac_re : (μ k).re ≪ᵥ ν.toENNRealVectorMeasure := by
-    rw [SignedMeasure.absolutelyContinuous_ennreal_iff, hνeq]
-    exact Measure.absolutelyContinuous_of_le hle_re
-  have hac_im : (μ k).im ≪ᵥ ν.toENNRealVectorMeasure := by
-    rw [SignedMeasure.absolutelyContinuous_ennreal_iff, hνeq]
-    exact Measure.absolutelyContinuous_of_le hle_im
-  have hrn_re : ν.withDensityᵥ ((μ k).re.rnDeriv ν) = (μ k).re :=
-    SignedMeasure.withDensityᵥ_rnDeriv_eq _ _ hac_re
-  have hrn_im : ν.withDensityᵥ ((μ k).im.rnDeriv ν) = (μ k).im :=
-    SignedMeasure.withDensityᵥ_rnDeriv_eq _ _ hac_im
+  have hl : (μ k).re.totalVariation + (μ k).im.totalVariation ≤ ν :=
+    single_le_sum (f := fun j => (μ j).re.totalVariation + (μ j).im.totalVariation)
+      (fun _ _ => bot_le) (mem_univ k)
+  have rn (σ : SignedMeasure K) (h : σ.totalVariation ≤ ν) :
+      ν.withDensityᵥ (σ.rnDeriv ν) = σ := by
+    apply SignedMeasure.withDensityᵥ_rnDeriv_eq
+    rw [SignedMeasure.absolutelyContinuous_ennreal_iff,
+        show ν.toENNRealVectorMeasure.ennrealToMeasure = ν from VectorMeasure.equivMeasure.right_inv ν]
+    exact Measure.absolutelyContinuous_of_le h
+  have hrn_re := rn (μ k).re ((le_add_of_nonneg_right bot_le).trans hl)
+  have hrn_im := rn (μ k).im ((le_add_of_nonneg_left bot_le).trans hl)
   ext s hs
   rw [withDensityᵥ_apply (hf_int k) hs]
   apply Complex.ext
@@ -592,8 +208,6 @@ lemma cotype2_complexMeasure {K : Type*} [MeasurableSpace K]
     rw [hlin, tvNorm_withDensityᵥ (hsum_int ε)]
   let F : K → EuclideanSpace ℝ (Fin n) := fun x =>
     ∑ k : Fin n, ‖f k x‖ • EuclideanSpace.single k (1 : ℝ)
-  have hF_int : Integrable F ν :=
-    integrable_finsetSum Finset.univ fun k _ => (hf_int k).norm.smul_const _
   have hF_norm : ∀ x : K, ‖F x‖ = Real.sqrt (∑ k : Fin n, ‖f k x‖ ^ 2) := by
     intro x
     rw [EuclideanSpace.norm_eq]
@@ -616,10 +230,6 @@ lemma cotype2_complexMeasure {K : Type*} [MeasurableSpace K]
           ∫ x, ‖f k x‖ ∂ν := by
       simp [Pi.single_apply]
     rw [hcoord, Real.norm_eq_abs, sq_abs, htv k]
-  have hmink : Real.sqrt (∑ k : Fin n, tvNorm (μ k) ^ 2) ≤
-      ∫ x, Real.sqrt (∑ k : Fin n, ‖f k x‖ ^ 2) ∂ν := by
-    rw [← hIntF_norm]
-    simpa only [hF_norm] using norm_integral_le_integral_norm F
   have hrhs_int : Integrable (fun x =>
       Real.sqrt 3 *
         ((∑ ε : Fin n → Bool, ‖∑ k : Fin n, rademacherSign ε k • f k x‖) /
@@ -627,41 +237,14 @@ lemma cotype2_complexMeasure {K : Type*} [MeasurableSpace K]
     refine Integrable.const_mul ?_ (Real.sqrt 3)
     refine Integrable.div_const ?_ ((2 : ℝ) ^ n)
     exact integrable_finsetSum Finset.univ fun ε _ => (hsum_int ε).norm
-  have hkhint_int :
-      ∫ x, Real.sqrt (∑ k : Fin n, ‖f k x‖ ^ 2) ∂ν ≤
-        Real.sqrt 3 *
-          ((∑ ε : Fin n → Bool,
-            tvNorm (∑ k : Fin n, rademacherSign ε k • μ k)) /
-            (2 : ℝ) ^ n) := by
-    calc
-      ∫ x, Real.sqrt (∑ k : Fin n, ‖f k x‖ ^ 2) ∂ν
-        ≤ ∫ x, Real.sqrt 3 *
-            ((∑ ε : Fin n → Bool,
-                ‖∑ k : Fin n, rademacherSign ε k • f k x‖) / (2 : ℝ) ^ n) ∂ν := by
-          refine integral_mono ?_ hrhs_int fun x => khintchine_complex (fun k => f k x)
-          simpa only [hF_norm] using hF_int.norm
-      _ = Real.sqrt 3 *
-            ((∑ ε : Fin n → Bool,
-              ∫ x, ‖∑ k : Fin n, rademacherSign ε k • f k x‖ ∂ν) / (2 : ℝ) ^ n) := by
-          rw [integral_const_mul, integral_div,
-            integral_finsetSum Finset.univ fun ε _ => (hsum_int ε).norm]
-      _ = Real.sqrt 3 *
-            ((∑ ε : Fin n → Bool,
-              tvNorm (∑ k : Fin n, rademacherSign ε k • μ k)) /
-              (2 : ℝ) ^ n) := by
-          simp_rw [htv_sum]
-  calc
-    Real.sqrt (∑ k : Fin n, tvNorm (μ k) ^ 2)
-      ≤ ∫ x, Real.sqrt (∑ k : Fin n, ‖f k x‖ ^ 2) ∂ν := hmink
-    _ ≤ Real.sqrt 3 *
-          ((∑ ε : Fin n → Bool,
-            tvNorm (∑ k : Fin n, rademacherSign ε k • μ k)) /
-            (2 : ℝ) ^ n) := hkhint_int
-    _ ≤ Real.sqrt 3 * Real.sqrt
-          ((∑ ε : Fin n → Bool,
-            tvNorm (∑ k : Fin n, rademacherSign ε k • μ k) ^ 2) /
-            (2 : ℝ) ^ n) :=
-      mul_le_mul_of_nonneg_left (avg_le_sqrt_avg_sq _) (Real.sqrt_nonneg 3)
+  rw [← hIntF_norm]
+  refine (norm_integral_le_of_norm_le hrhs_int (f := F) (ae_of_all _ fun x => ?_)).trans ?_
+  · rw [hF_norm]
+    exact khintchine_complex (fun k => f k x)
+  rw [integral_const_mul,integral_div,
+    integral_finsetSum univ fun ε _ => (hsum_int ε).norm]
+  simp_rw [← htv_sum]
+  exact mul_le_mul_of_nonneg_left (avg_le_sqrt_avg_sq _) (Real.sqrt_nonneg 3)
 
 end OMA.Mo275537Proof
 

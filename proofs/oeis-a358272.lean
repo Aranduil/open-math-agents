@@ -21,20 +21,15 @@ private theorem card_fiber (n d : ℕ) (hd : d ∣ n) (hn : 0 < n) :
     obtain ⟨j, rfl⟩ := hdk
     rw [Nat.mul_div_cancel_left _ hd0]
     rw [Nat.gcd_mul_left] at h3
-    have : Nat.gcd j m = 1 := by
-      have : d * Nat.gcd j m = d * 1 := by simpa using h3
-      exact Nat.eq_of_mul_eq_mul_left hd0 this
-    have hj1 : 1 ≤ j := by
-      rcases Nat.eq_zero_or_pos j with h | h
-      · subst h; simp at h1
-      · exact h
+    have : Nat.gcd j m = 1 := by nlinarith
+    have hj1 : 1 ≤ j := by grind
     have hj2 : j ≤ m := Nat.le_of_mul_le_mul_left h2 hd0
-    exact ⟨⟨hj1, by omega⟩, Nat.coprime_comm.mp this⟩
+    grind
   · intro j hj
     simp only [Finset.mem_coe, Finset.mem_filter, mem_Icc, mem_Ico] at hj ⊢
     obtain ⟨⟨h1, h2⟩, h3⟩ := hj
     refine ⟨⟨?_, ?_⟩, ?_⟩
-    · exact Nat.mul_pos_iff_of_pos_left hd0 |>.mpr (by omega) |> fun h => by nlinarith
+    · nlinarith
     · nlinarith
     · rw [mul_comm j d, Nat.gcd_mul_left]
       have : Nat.gcd j m = 1 := Nat.coprime_comm.mp h3
@@ -44,7 +39,7 @@ private theorem card_fiber (n d : ℕ) (hd : d ∣ n) (hn : 0 < n) :
     have hdk : d ∣ k := hk.2 ▸ Nat.gcd_dvd_left k (d * m)
     exact Nat.div_mul_cancel hdk
   · intro j _
-    exact Nat.mul_div_cancel _ hd0
+    simp_all
 
 private theorem sum_fiber (h : ℕ → ℤ) (n : ℕ) (hn : 0 < n) :
     ∑ k ∈ Icc 1 n, h (Nat.gcd k n) = ∑ d ∈ n.divisors, h d * ((n / d).totient : ℤ) := by
@@ -54,8 +49,7 @@ private theorem sum_fiber (h : ℕ → ℤ) (n : ℕ) (hn : 0 < n) :
     have hdn : d ∣ n := (Nat.mem_divisors.mp hd).1
     rw [Finset.sum_congr rfl (g := fun _ => h d)]
     · simp [card_fiber n d hdn hn, mul_comm]
-    · intro k hk
-      rw [(Finset.mem_filter.mp hk).2]
+    · grind
   · intro k hk
     have hk' := Finset.mem_Icc.mp hk
     exact Nat.mem_divisors.mpr ⟨Nat.gcd_dvd_right _ _, by omega⟩
@@ -154,7 +148,7 @@ private theorem F_pp (p e : ℕ) (hp : p.Prime) :
   unfold T
   apply Finset.sum_congr rfl
   intro i hi
-  have hi' : i ≤ e := by simpa [Nat.lt_succ_iff] using hi
+  have hi' : i ≤ e := by grind
   simp only [Function.Embedding.coeFn_mk]
   rw [gA_pp p i hp, Nat.pow_div hi' hp.pos]
 

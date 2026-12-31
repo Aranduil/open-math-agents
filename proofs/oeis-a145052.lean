@@ -353,41 +353,12 @@ private theorem total_count (n : ℕ) (hn : 3 ≤ n) :
 
 private theorem S_formula (n : ℕ) : S n = (3 + 2 * (n % 3)) * 3 ^ (n / 3) := by
   simp only [S, Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, Nat.sub_zero]
-  have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
-  rcases hmod with hr | hr | hr
-  · have h₀ : (n + 2) / 3 = n / 3 := by omega
-    have h₁ : (n + 2 - 1) / 3 = n / 3 := by omega
-    have h₂ : (n + 2 - 2) / 3 = n / 3 := by omega
-    rw [h₀, h₁, h₂, hr]
-    ring
-  · have h₀ : (n + 2) / 3 = n / 3 + 1 := by omega
-    have h₁ : (n + 2 - 1) / 3 = n / 3 := by omega
-    have h₂ : (n + 2 - 2) / 3 = n / 3 := by omega
-    rw [h₀, h₁, h₂, hr, pow_succ]
-    ring
-  · have h₀ : (n + 2) / 3 = n / 3 + 1 := by omega
-    have h₁ : (n + 2 - 1) / 3 = n / 3 + 1 := by omega
-    have h₂ : (n + 2 - 2) / 3 = n / 3 := by omega
-    rw [h₀, h₁, h₂, hr, pow_succ]
-    ring
-
-private theorem mul_count (n : ℕ) (hn : 3 ≤ n) :
-    3 * (a n + 3) = 2 * S n := by
-  have h₀ := total_count n hn
-  have hpow : (3 : ℕ) ^ (n / 3) = 3 * 3 ^ (n / 3 - 1) := by
-    calc
-      3 ^ (n / 3) = 3 ^ (n / 3 - 1 + 1) := by congr 1; omega
-      _ = _ := by rw [pow_succ, mul_comm]
-  have h₁ : 2 * S n = 3 * ((6 + 4 * (n % 3)) * 3 ^ (n / 3 - 1)) := by
-    rw [S_formula, hpow]
-    ring
-  have hdiv : 3 ∣ Nat.card { arr : Array n // Valid arr } := by
-    apply (Nat.dvd_add_iff_left (by decide : 3 ∣ 9)).mpr
-    rw [h₀, h₁]
-    exact dvd_mul_right _ _
-  unfold a
-  rw [if_neg (by omega), Nat.mul_add, Nat.mul_div_cancel' hdiv]
-  exact h₀
+  rw [show n+2-2=n by omega,
+      show n+2-1=n+1 by omega,
+      show (n+1)/3=n/3+(if n%3=2 then 1 else 0) by split <;> omega,
+      show (n+2)/3=n/3+(if n%3=0 then 0 else 1) by split <;> omega]
+  have h : n%3=0 ∨ n%3=1 ∨ n%3=2 := by omega
+  rcases h with h|h|h <;> simp [h,pow_succ] <;> ring
 
 theorem closed_form (n : ℕ) (hn : 3 ≤ n) :
     (a n : ℤ) = (6 + 4 * ((n % 3 : ℕ) : ℤ)) * 3 ^ (n / 3 - 1) - 3 := by
@@ -395,88 +366,33 @@ theorem closed_form (n : ℕ) (hn : 3 ≤ n) :
     calc
       3 ^ (n / 3) = 3 ^ (n / 3 - 1 + 1) := by congr 1; omega
       _ = _ := by rw [pow_succ, mul_comm]
-  have hc := mul_count n hn
-  rw [S_formula, hpow] at hc
-  have hc' : a n + 3 = (6 + 4 * (n % 3)) * 3 ^ (n / 3 - 1) := by
-    have h : 3 * (a n + 3) = 3 * ((6 + 4 * (n % 3)) * 3 ^ (n / 3 - 1)) := by
-      calc
-        3 * (a n + 3) = _ := hc
-        _ = _ := by ring
+  have e := total_count n hn
+  have f : 2*S n = 3*((6+4*(n%3))*3^(n/3-1)) := by rw [S_formula,hpow];ring
+  rw [f] at e
+  unfold Array at e
+  have g : a n + 3 = (6+4*(n%3))*3^(n/3-1) := by
+    unfold a
+    rw [if_neg (by omega)]
+    generalize (6+4*(n%3))*3^(n/3-1)=u at e ⊢
     omega
-  have hz : (a n : ℤ) + 3 = (6 + 4 * ((n % 3 : ℕ) : ℤ)) * 3 ^ (n / 3 - 1) := by
-    exact_mod_cast hc'
-  omega
+  rw [eq_sub_iff_add_eq]
+  exact_mod_cast g
 
-theorem recurrence (n : ℕ) (hn : 3 ≤ n) : a (n + 3) = 3 * a n + 6 := by
-  have h₀ := mul_count n hn
-  have h₁ := mul_count (n + 3) (by omega)
-  have hs : S (n + 3) = 3 * S n := by
-    rw [S_formula, S_formula]
-    have hm : (n + 3) % 3 = n % 3 := by omega
-    have hd : (n + 3) / 3 = n / 3 + 1 := by omega
-    rw [hm, hd, pow_succ]
-    ring
-  omega
-
-theorem a0 : a 0 = 0 := rfl
-
-theorem a1 : a 1 = 0 := rfl
-
-theorem a2 : a 2 = 0 := rfl
-
-theorem a3 : a 3 = 3 := by
-  have h := closed_form 3 (by decide)
-  norm_num at h
-  omega
-
-theorem a4 : a 4 = 7 := by
-  have h := closed_form 4 (by decide)
-  norm_num at h
-  omega
-
-theorem a5 : a 5 = 11 := by
-  have h := closed_form 5 (by decide)
-  norm_num at h
-  omega
+theorem step (n : ℕ) (hn : 3 ≤ n) : (a (n+3):ℤ) = 3*a n+6 := by
+  rw [closed_form _ (by omega),closed_form _ hn,Nat.add_mod_right,
+    show (n+3)/3-1=n/3-1+1 by omega,pow_succ]
+  ring
 
 end A145052Proof
 
-namespace A145052Series
-
-open OMA.S_oeis_a145052 PowerSeries
-
-theorem series (h3 : a 3 = 3) (h4 : a 4 = 7) (h5 : a 5 = 11)
-    (h : ∀ n : ℕ, 3 ≤ n → a (n + 3) = 3 * a n + 6) :
-    (1 - X - 3 * X ^ 3 + 3 * X ^ 4) * PowerSeries.mk (fun n => (a n : ℤ)) =
-      (X ^ 3 * (3 + 4 * X + 4 * X ^ 2 - 5 * X ^ 3) : ℤ⟦X⟧) := by
-  have hden : (1 - X - 3 * X ^ 3 + 3 * X ^ 4 : ℤ⟦X⟧) =
-      1 - X ^ 1 - C 3 * X ^ 3 + C 3 * X ^ 4 := by norm_num
-  have hnum : (X ^ 3 * (3 + 4 * X + 4 * X ^ 2 - 5 * X ^ 3) : ℤ⟦X⟧) =
-      C 3 * X ^ 3 + C 4 * X ^ 4 + C 4 * X ^ 5 - C 5 * X ^ 6 := by norm_num; ring
-  rw [hden, hnum]
-  ext n
-  simp only [sub_mul, add_mul, one_mul, mul_assoc, map_add, map_sub,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_mk,
-    PowerSeries.coeff_X_pow]
-  by_cases hn : n < 7
-  · have h0 : a 0 = 0 := by simp [a]
-    have h1 : a 1 = 0 := by simp [a]
-    have h2 : a 2 = 0 := by simp [a]
-    have h6 : a 6 = 15 := by simpa [h3] using h 3 (by omega)
-    interval_cases n <;> norm_num [h0, h1, h2, h3, h4, h5, h6]
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-  simp only [if_pos (show 1 ≤ k + 7 by omega), if_pos (show 3 ≤ k + 7 by omega),
-    if_pos (show 4 ≤ k + 7 by omega), if_neg (show k + 7 ≠ 3 by omega),
-    if_neg (show k + 7 ≠ 4 by omega), if_neg (show k + 7 ≠ 5 by omega),
-    if_neg (show k + 7 ≠ 6 by omega)]
-  change (a (k + 7) : ℤ) - a (k + 6) - 3 * a (k + 4) + 3 * a (k + 3) = _
-  have h7 := h (k + 4) (by omega)
-  have h6 := h (k + 3) (by omega)
-  simp only [Nat.add_assoc, Nat.reduceAdd] at h7 h6
-  omega
-
-end A145052Series
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a145052.main :=
-  ⟨A145052Series.series A145052Proof.a3 A145052Proof.a4 A145052Proof.a5 A145052Proof.recurrence,
-    A145052Proof.closed_form⟩
+open PowerSeries A145052Proof OMA.S_oeis_a145052 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a145052.main := by
+  refine ⟨?_,closed_form⟩
+  ring_nf
+  ext (_|_|_|_|_|_|_|k) <;>
+    simp only [map_add,map_sub,map_neg,←map_ofNat C,coeff_C_mul,coeff_mul_C,
+      coeff_X_pow_mul',coeff_mul_X_pow',coeff_succ_X_mul,coeff_succ_mul_X,coeff_X_pow,coeff_X,coeff_mk] <;>
+    simp [Nat.add_assoc,-eq_intCast]
+  rotate_right
+  · linear_combination step (k+4) (by omega) - step (k+3) (by omega)
+  all_goals simp (disch := omega) only [closed_form,show a 0=0 by rfl,show a 1=0 by rfl,show a 2=0 by rfl] <;> norm_num

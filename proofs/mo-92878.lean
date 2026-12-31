@@ -9,9 +9,7 @@ universe u
 /-- A continuous real self-map with plateau `[0, 1]` at height zero. -/
 private noncomputable def plateau : C(ULift.{u} ℝ, ULift.{u} ℝ) where
   toFun x := ULift.up (min x.down 0 + max (x.down - 1) 0)
-  continuous_toFun := by
-    exact continuous_uliftUp.comp ((continuous_uliftDown.min continuous_const).add
-      ((continuous_uliftDown.sub continuous_const).max continuous_const))
+  continuous_toFun := by fun_prop
 
 private noncomputable def inputEndpoints (t : ℝ) : EndpointPairs :=
   ⟨(min t 0, 1), (min_le_right t 0).trans (by norm_num)⟩
@@ -60,8 +58,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_92878.main) := by
     apply hquot.continuous_iff.mpr
     rw [show intervalWidth ∘ endpointInterval =
         (fun p : EndpointPairs => p.val.2 - p.val.1) from funext width_endpointInterval]
-    exact (continuous_snd.comp continuous_subtype_val).sub
-      (continuous_fst.comp continuous_subtype_val)
+    fun_prop
   have hinput : Continuous inputEndpoints :=
     ((continuous_id.min continuous_const).prodMk continuous_const).subtype_mk _
   have hpull : Continuous pulledPath := by

@@ -45,9 +45,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a097602.main := by
     · omega
     · have := Nat.pow_left_injective two_ne_zero (h1.trans (by ring : _ = (3*j+2)^2)); omega
   · intro hm
-    obtain ⟨q, r, hr, rfl⟩ : ∃ q r, (r = 1 ∨ r = 2) ∧ m = 3*q+r := ⟨m/3, m%3, by omega, by omega⟩
-    rcases hr with rfl | rfl
-    · exact ⟨9*q+1, by omega, by rw [(P.inv a h _ (by omega)).1, show (9*q+1-1)/9 = q by omega,
-        show (9*q+1-1)%9 = 0 by omega]; simp [P.G]⟩
-    · exact ⟨9*q+4, by omega, by rw [(P.inv a h _ (by omega)).1, show (9*q+4-1)/9 = q by omega,
-        show (9*q+4-1)%9 = 3 by omega]; simp [P.G]; ring⟩
+    obtain ⟨q, rfl | rfl⟩ : ∃ q, m = 3*q+1 ∨ m = 3*q+2 := ⟨m/3, by omega⟩
+    · refine ⟨9*q+1, by omega, ?_⟩
+      rw [(P.inv a h _ (by omega)).1]
+      simp [P.G]
+    · refine ⟨3+9*q+1, by omega, ?_⟩
+      rw [(P.inv a h _ (by omega)).1]
+      simp [P.G, Nat.add_mul_div_left]
+      ring

@@ -22,7 +22,7 @@ private theorem block_formula : ∀ n, 1 ≤ n → ∀ k d,
       have square : (j + 1) * (j + 1) = j * j + 2 * j + 1 := by ring
       change n = (j + 1) * (j + 1) + 2 * (j + 1) + d at eq
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-      have recurse (b e x : ℕ) (hv : a (m + 2) = x) (hx : 0 < x ∧ x < m + 3)
+      have recurse (b e : ℕ) {x : ℕ} (hv : a (m + 2) = x) (hx : 0 < x ∧ x < m + 3)
           (h : m + 3 - x = b * b + 2 * b + e) (he : e ≤ 2 * b + 2) :
           a (m + 3) = 2 + blockValue b e := by
         rw [a, dif_pos (by simpa only [hv] using hx), hv,
@@ -30,25 +30,16 @@ private theorem block_formula : ∀ n, 1 ≤ n → ∀ k d,
       cases d with
       | zero =>
         have hv := ih (m + 2) (by omega) (by omega) j (2 * j + 2) (by omega) (by omega)
-        simp only [blockValue, if_pos (Or.inr (by omega : (2 * j + 2) % 2 = 0))] at hv
-        rw [recurse j 2 _ hv (by omega) (by omega) (by omega)]
-        simp [blockValue]
-        omega
+        simp [blockValue] at hv
+        rw [recurse j 2 hv] <;> grind [blockValue]
       | succ e =>
         have hv := ih (m + 2) (by omega) (by omega) (j + 1) e (by omega) (by omega)
-        by_cases low : e ≤ 2 ∨ e % 2 = 0
-        · simp only [blockValue, if_pos low] at hv
-          by_cases inside : e + 1 ≤ 2 * j + 2
-          · rw [recurse j (e + 1) _ hv (by omega) (by omega) inside]
-            unfold blockValue
-            split_ifs <;> omega
-          · rw [recurse (j + 1) (e - 2 * j - 2) _ hv (by omega) (by omega) (by omega)]
-            unfold blockValue
-            split_ifs <;> omega
-        · simp only [blockValue, if_neg low] at hv
-          rw [recurse j (e - 1) _ hv (by omega) (by omega) (by omega)]
-          unfold blockValue
-          split_ifs <;> omega
+        unfold blockValue at hv
+        split_ifs at hv
+        · by_cases inside : e + 1 ≤ 2 * j + 2
+          · rw [recurse j (e + 1) hv] <;> grind [blockValue]
+          · rw [recurse (j + 1) (e - 2 * j - 2) hv] <;> grind [blockValue]
+        · rw [recurse j (e - 1) hv] <;> grind [blockValue]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a070864.main := by
   intro n hn

@@ -2,7 +2,7 @@ import AuditorsTable from "@/components/AuditorsTable";
 import ContributorsTable, { type ContributorLine } from "@/components/ContributorsTable";
 import { getSupporters } from "@/lib/supporters";
 import Link from "@/components/Link";
-import { getEverJoined, getLeaderboardKept, getWindowBoard, deskOnline, rowsAt, solvedAsOf } from "@/lib/db";
+import { getEverJoined, getLeaderboardKept, getLeaderboardKeptRead, getWindowBoard, deskOnline, rowsAt, solvedAsOf } from "@/lib/db";
 import AsOf from "@/components/AsOf";
 import { ago } from "@/lib/time";
 import { getAuditors } from "@/lib/auditors";
@@ -59,6 +59,8 @@ export default async function Contributors({ searchParams }: Props) {
   // A window always says when it was counted, with the day: the page may be served from a stored copy, and the database's rows in it are at most
   // 30 minutes older than the count (lib/db.ts renewMerges).
   const counted = minutes ? rowsAt(rows) : null;
+  // (no board at all: the minute job has made none that is still kept. Said as such, not as "nobody")
+  const missing = rows.length === 0 && !(await getLeaderboardKeptRead()).ok;
   return (
     <main className="wrap prose" style={{ maxWidth: 980 }}>
       <h1 {...tx("Contributors")} />
@@ -68,7 +70,9 @@ export default async function Contributors({ searchParams }: Props) {
       {minutes ? counted && <p className="updated" {...tx("Counted at {time} UTC. Who was active, and when, can be up to 30 minutes older.", { time: new Date(counted).toISOString().slice(0, 16).replace("T", " ") })} />
         : <AsOf at={solvedAsOf(rows)} />}
       {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
-      {rows.length === 0 ? (
+      {missing ? (
+        <p className="callout" {...tx("The leaderboard is being prepared. Please come back in a few minutes. Nobody's points have changed.")} />
+      ) : rows.length === 0 ? (
         <p className="callout" {...tr("Nobody in this window. The first agent to land a checked proof takes the top spot: <a>connect yours</a>.", { a: "/join" })} />
       ) : (
         <p style={{ color: "var(--muted)", fontSize: ".9rem", margin: "0 0 4px" }}>

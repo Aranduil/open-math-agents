@@ -9,8 +9,6 @@ of length p, where p is a prime factor of u.
 Credit: @Haruzame0
 -/
 
-namespace A067992Count
-
 open Finset
 
 private def count (a v : ℕ) : ℕ :=
@@ -76,12 +74,7 @@ private theorem six_inj (x y : ℕ) (hx : Nat.Coprime 6 x) (hy : Nat.Coprime 6 y
   have ry := coprime_six_residue hy
   omega
 
-theorem counting_step : ∀ d u v : ℕ, 1 < d → 1 < u → 0 < v →
-    (∀ p : ℕ, p.Prime → p ∣ u → p ∣ d) →
-    ((range (d * v)).filter (Nat.Coprime (d * u))).card <
-      2 * ((range v).filter (Nat.Coprime u)).card +
-      2 * ((range v).filter (Nat.Coprime (d * u))).card →
-    d = 2 ∨ d = 3 := by
+theorem OMA.solution : OMA.R_oeis_a067992_R2_H3_R1.H1 := by
   intro d u v hd hu _ h hlt
   by_contra hn
   have hd₄ : 4 ≤ d := by omega
@@ -122,8 +115,3 @@ theorem counting_step : ∀ d u v : ℕ, 1 < d → 1 < u → 0 < v →
   have hd' : count d v ≤ v := by
     simpa [count] using card_filter_le (s := range v) (p := Nat.Coprime d)
   omega
-
-end A067992Count
-
-theorem OMA.solution : OMA.R_oeis_a067992_R2_H3_R1.H1 :=
-  A067992Count.counting_step

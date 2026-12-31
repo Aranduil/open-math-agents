@@ -29,10 +29,10 @@ theorem V (n : ℕ) : (a n : ℚ) = ∑ k ∈ Finset.range (2 * n + 1), if P n (
 theorem E (n : ℕ) (h : n % 2 = 0) : (a n : ℚ) = 10 ^ (n + n / 2) := by
   rw [V, Finset.sum_eq_single (n - n / 2)]
   · simp only [P, h, ↓reduceIte]
-    split_ifs <;> first | (exfalso; omega) | contradiction | rw [show 2 * n - (n - n / 2) = n + n / 2 by omega]
+    grind
   · intro k _ hk
     simp only [P, h, ↓reduceIte]
-    split_ifs <;> first | (exfalso; omega) | rfl
+    grind
   · intro hn; simp at hn; omega
 
 theorem O (n : ℕ) (h : n % 2 = 1) : (a n : ℚ) = (10 ^ (2 * n + 1) - 1) / 9 - 10 ^ (n + (n + 1) / 2) := by
@@ -40,7 +40,7 @@ theorem O (n : ℕ) (h : n % 2 = 1) : (a n : ℚ) = (10 ^ (2 * n + 1) - 1) / 9 -
     Finset.sum_sub_distrib, Finset.sum_ite_eq', if_pos (by simp; omega), T, show 2 * n - (n - (n + 1) / 2) = n + (n + 1) / 2 by omega]
   intro k _
   simp only [P, h, ↓reduceIte]
-  split_ifs <;> first | (exfalso; omega) | contradiction | simp
+  grind
 
 theorem R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 11001 * a (n - 2) - 10011000 * a (n - 4) + 10000000 * a (n - 6) := by
   obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 6 ≤ n)

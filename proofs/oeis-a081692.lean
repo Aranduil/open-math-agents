@@ -226,29 +226,20 @@ theorem nth_zero' : Nat.nth P 0 = 1 := by
   rwa [h0] at h
 
 theorem nth_gap (n : ℕ) : Nat.nth P (n + 1) ≤ Nat.nth P n + 2 := by
-  have hx := Nat.nth_mem_of_infinite P_inf n
-  have hc := Nat.count_nth_of_infinite P_inf n
-  generalize Nat.nth P n = x at hx hc ⊢
-  have key : ∀ q, P q → x < q → Nat.nth P (n + 1) ≤ q := by
-    intro q hq hlt
-    have h1 : Nat.count P (x + 1) = n + 1 := by rw [Nat.count_succ, hc]; simp [hx]
-    have h2 : n + 1 ≤ Nat.count P q := by
-      rw [← h1]; exact Nat.count_monotone P (by omega)
-    have h3 := Nat.nth_monotone P_inf h2
-    rwa [Nat.nth_count hq] at h3
-  cases h : fixedWord x with
-  | false => have := key (x + 1) ((P_succ x).2 h) (by omega); omega
-  | true => have := key (x + 2) ((P_succ (x + 1)).2 (no11 h)) (by omega); omega
+  let x := Nat.nth P n
+  by_contra! h
+  have excluded : ∀ i, x < i → i ≤ x + 2 → ¬P i :=
+    fun i lo hi hp => lo.not_ge (Nat.le_nth_of_lt_nth_succ (hi.trans_lt h) hp)
+  cases e : fixedWord x with
+  | false => exact excluded (x+1) (by omega) (by omega) ((P_succ x).2 e)
+  | true => exact excluded (x+2) (by omega) (by omega) ((P_succ _).2 (no11 e))
 
 theorem L_nth (n : ℕ) :
     L (Nat.nth P n) + 2 * (n + 1) = 4 * Nat.nth P n ∧ ¬ P (L (Nat.nth P n)) := by
   have hx := Nat.nth_mem_of_infinite P_inf n
-  have hc := Nat.count_nth_of_infinite P_inf n
-  generalize Nat.nth P n = x at hx hc ⊢
-  have h1 : Nat.count P (x + 1) = n + 1 := by rw [Nat.count_succ, hc]; simp [hx]
-  have h2 := L_count x
-  rw [h1] at h2
-  refine ⟨h2, ?_⟩
+  constructor
+  · simpa only [Nat.count_nth_succ_of_infinite P_inf] using L_count (Nat.nth P n)
+  generalize Nat.nth P n = x at hx ⊢
   obtain ⟨m, rfl⟩ : ∃ m, x = m + 1 := ⟨x - 1, by have := hx.1; omega⟩
   have hf := (P_succ m).1 hx
   obtain ⟨a, b, c⟩ := step_false hf
@@ -298,41 +289,21 @@ theorem L_rec (n : ℕ) :
   have h2 := L_z (n + 1)
   have h3 := z_lt n
   have h4 := z_le n
-  have h5 : z (n + 1) = z n + 1 ∨ z (n + 1) = z n + 2 := by omega
-  rcases h5 with h | h
-  · have hd : z (n + 1) - z n = 1 := by omega
-    rw [hd]; omega
-  · have hd : z (n + 1) - z n = 2 := by omega
-    rw [hd]; omega
-
-theorem mex_lemma (S : Finset ℕ) (v : ℕ) (h1 : v ∉ S) (h2 : ∀ x < v, x ∈ S) :
-    sInf {x : ℕ | x ∉ S} = v := by
-  apply le_antisymm
-  · exact Nat.sInf_le h1
-  · by_contra hlt
-    rw [not_le] at hlt
-    have hne : {x : ℕ | x ∉ S}.Nonempty := ⟨v, h1⟩
-    exact (Nat.sInf_mem hne) (h2 _ hlt)
+  obtain hd | hd : z (n+1) - z n = 1 ∨ z (n+1) - z n = 2 := by omega
+  all_goals rw [hd]; omega
 
 theorem used_mem (n x : ℕ) :
     x ∈ (((List.range (n + 1)).map (fun i => (z i, L (z i)))).map Prod.fst ++
       ((List.range (n + 1)).map (fun i => (z i, L (z i)))).map Prod.snd).toFinset ↔
     ∃ i, i ≤ n ∧ (z i = x ∨ L (z i) = x) := by
-  simp only [List.map_map, List.mem_toFinset, List.mem_append, List.mem_map, List.mem_range,
-    Function.comp_apply]
-  constructor
-  · rintro (⟨i, hi, h⟩ | ⟨i, hi, h⟩)
-    · exact ⟨i, by omega, Or.inl h⟩
-    · exact ⟨i, by omega, Or.inr h⟩
-  · rintro ⟨i, hi, h | h⟩
-    · exact Or.inl ⟨i, by omega, h⟩
-    · exact Or.inr ⟨i, by omega, h⟩
+  simp [and_or_left, exists_or]
 
 theorem mex_z (n : ℕ) :
     sInf {x : ℕ | x ∉ (((List.range (n + 1)).map (fun i => (z i, L (z i)))).map Prod.fst ++
       ((List.range (n + 1)).map (fun i => (z i, L (z i)))).map Prod.snd).toFinset} = z (n + 1) := by
-  apply mex_lemma
-  · rw [used_mem]
+  apply IsLeast.csInf_eq
+  constructor
+  · simp only [Set.mem_ofPred_eq, used_mem]
     rintro ⟨i, hi, h | h⟩
     · have := z_mono (show i < n + 1 by omega); omega
     · cases i with
@@ -343,6 +314,8 @@ theorem mex_z (n : ℕ) :
         rw [h, z_succ] at h1
         exact h1 (Nat.nth_mem_of_infinite P_inf n)
   · intro x hx
+    by_contra! hlt
+    apply hx
     rw [used_mem]
     rcases Nat.eq_zero_or_pos x with rfl | hpos
     · exact ⟨0, by omega, Or.inl z_zero⟩

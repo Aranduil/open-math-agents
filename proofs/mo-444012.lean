@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_444012
 import Mathlib
 
+-- Credit: @lucataco
+-- Source: https://mathoverflow.net/questions/444012 and Giorgio Metafune's cutoff example
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4b0a171c18f9c310500e1669e35d34f570610851/proofs/mo-444012.lean
+
 /-!
 Proof idea (the estimate fails at p = ∞, following the hint of Giorgio Metafune in the comments).
 
@@ -157,15 +161,14 @@ lemma hasDerivAt_normsq (y b : EuclideanSpace ℝ (Fin n)) :
   have h2 := this.norm_sq
   simpa using h2
 
+lemma affine_line (x v : ℝ) : HasDerivAt (fun t : ℝ => x + t * v) v 0 := by
+  simpa using ((hasDerivAt_id (0:ℝ)).mul_const v).const_add x
+
 lemma line1 {ε : ℝ} (hε : ε ≠ 0) (y b : EuclideanSpace ℝ (Fin n)) :
     HasDerivAt (fun t : ℝ => U i0 i1 ε (y + t • b)) (F i0 i1 ε y b) 0 := by
   have hpos : 0 < ‖y + (0:ℝ) • b‖ ^ 2 + ε ^ 2 := by positivity
   have hG := (hasDerivAt_G ε _ hpos).comp (0:ℝ) (hasDerivAt_normsq y b)
-  have hc0 : HasDerivAt (fun t : ℝ => y i0 + t * b i0) (b i0) 0 := by
-    simpa using ((hasDerivAt_id (0:ℝ)).mul_const (b i0)).const_add (y i0)
-  have hc1 : HasDerivAt (fun t : ℝ => y i1 + t * b i1) (b i1) 0 := by
-    simpa using ((hasDerivAt_id (0:ℝ)).mul_const (b i1)).const_add (y i1)
-  have h := (hc0.mul hc1).mul hG
+  have h := ((affine_line (y i0) (b i0)).mul (affine_line (y i1) (b i1))).mul hG
   have e : (fun t : ℝ => U i0 i1 ε (y + t • b)) =
       fun t => (y i0 + t * b i0) * (y i1 + t * b i1) * (G ε ∘ fun t => ‖y + t • b‖ ^ 2) t := by
     funext t; simp [U]
@@ -183,12 +186,9 @@ lemma line2 {ε : ℝ} (hε : ε ≠ 0) (y a b : EuclideanSpace ℝ (Fin n)) :
   have hpos : 0 < ‖y + (0:ℝ) • a‖ ^ 2 + ε ^ 2 := by positivity
   have hG := (hasDerivAt_G ε _ hpos).comp (0:ℝ) (hasDerivAt_normsq y a)
   have hG1 := (hasDerivAt_G1 ε _ hpos).comp (0:ℝ) (hasDerivAt_normsq y a)
-  have hc0 : HasDerivAt (fun t : ℝ => y i0 + t * a i0) (a i0) 0 := by
-    simpa using ((hasDerivAt_id (0:ℝ)).mul_const (a i0)).const_add (y i0)
-  have hc1 : HasDerivAt (fun t : ℝ => y i1 + t * a i1) (a i1) 0 := by
-    simpa using ((hasDerivAt_id (0:ℝ)).mul_const (a i1)).const_add (y i1)
-  have hin : HasDerivAt (fun t : ℝ => 2 * (inner ℝ y b + t * inner ℝ a b)) (2 * inner ℝ a b) 0 := by
-    simpa using (((hasDerivAt_id (0:ℝ)).mul_const (inner ℝ a b)).const_add (inner ℝ y b)).const_mul 2
+  have hc0 := affine_line (y i0) (a i0)
+  have hc1 := affine_line (y i1) (a i1)
+  have hin := (affine_line (inner ℝ y b) (inner ℝ a b)).const_mul 2
   have hA := ((hc0.const_mul (b i1)).add (hc1.const_mul (b i0))).mul hG
   have hB := (hc0.mul hc1).mul (hG1.mul hin)
   have h := hA.add hB
@@ -229,31 +229,26 @@ lemma single_apply' (i j : Fin n) :
     (EuclideanSpace.single i (1:ℝ) : EuclideanSpace ℝ (Fin n)) j = if j = i then 1 else 0 := by
   simp [PiLp.single_apply]
 
-lemma S_single {ε : ℝ} (y : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+lemma S_single {ε : ℝ} (h01 : i0 ≠ i1) (y : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
     S i0 i1 ε y (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) =
-      2 * ((EuclideanSpace.single i (1:ℝ) : EuclideanSpace ℝ (Fin n)) i0 *
-          (EuclideanSpace.single i (1:ℝ) : EuclideanSpace ℝ (Fin n)) i1) * G ε (‖y‖ ^ 2)
-      + 4 * G1 ε (‖y‖ ^ 2) * ((EuclideanSpace.single i (1:ℝ) : EuclideanSpace ℝ (Fin n)) i0 * (y i1 * y i))
-      + 4 * G1 ε (‖y‖ ^ 2) * ((EuclideanSpace.single i (1:ℝ) : EuclideanSpace ℝ (Fin n)) i1 * (y i0 * y i))
+      4 * G1 ε (‖y‖ ^ 2) * ((if i0 = i then 1 else 0) * (y i1 * y i))
+      + 4 * G1 ε (‖y‖ ^ 2) * ((if i1 = i then 1 else 0) * (y i0 * y i))
       + y i0 * y i1 * (4 * G2 ε (‖y‖ ^ 2) * (y i) ^ 2 + 2 * G1 ε (‖y‖ ^ 2)) := by
   simp only [S, EuclideanSpace.inner_single_right]
   simp only [conj_trivial, one_mul]
   have : (EuclideanSpace.single i (1:ℝ) : EuclideanSpace ℝ (Fin n)) i = 1 := by simp
   rw [this]
-  ring
+  simp only [single_apply']
+  by_cases h : i0 = i
+  · subst i; simp [Ne.symm h01] <;> ring
+  · by_cases h' : i1 = i <;> simp [h, h'] <;> ring <;> simp
 
 lemma laplacian_U {ε : ℝ} (hε : ε ≠ 0) (h01 : i0 ≠ i1) (y : EuclideanSpace ℝ (Fin n)) :
     Δ (U i0 i1 ε) y = y i0 * y i1 * ((2 * n + 8) * G1 ε (‖y‖ ^ 2) + 4 * ‖y‖ ^ 2 * G2 ε (‖y‖ ^ 2)) := by
   rw [laplacian_eq_iteratedFDeriv_orthonormalBasis (U i0 i1 ε) (EuclideanSpace.basisFun (Fin n) ℝ)]
   simp only [EuclideanSpace.basisFun_apply]
-  simp only [iter2_U i0 i1 hε, S_single]
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, single_apply']
-  have h1 : ∀ i : Fin n, ((if i0 = i then (1:ℝ) else 0) * (if i1 = i then 1 else 0)) = 0 := by
-    intro i
-    by_cases h : i0 = i
-    · subst h; simp [Ne.symm h01]
-    · simp [h]
-  simp only [h1, mul_zero, Finset.sum_const_zero, zero_mul, zero_add]
+  simp only [iter2_U i0 i1 hε, S_single i0 i1 h01]
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
   simp only [ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
   rw [← EuclideanSpace.real_norm_sq_eq]
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -272,78 +267,49 @@ lemma log_bound {s : ℝ} (h1 : 1 ≤ s) (h2 : s ≤ 3) : |Real.log s| ≤ 2 := 
   have := Real.log_le_sub_one_of_pos (by linarith : 0 < s)
   rw [abs_of_nonneg h0]; linarith
 
-lemma G1_bound {M1 : ℝ} (hM1 : ∀ R, |deriv psi R| ≤ M1) {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1)
-    {R : ℝ} (hR : 0 ≤ R) : R * |G1 ε R| ≤ 4 * M1 + 2 := by
-  have hM10 : 0 ≤ M1 := (abs_nonneg _).trans (hM1 0)
-  have hs : 0 < R + ε ^ 2 := by positivity
-  rcases lt_or_ge R 1 with h | h
-  · rw [G1, deriv_psi_eq_zero (Or.inl h), psi_eq_one h.le, zero_mul, zero_add,
-      abs_of_pos (by positivity), mul_one_div]
-    have : R / (R + ε ^ 2) ≤ 1 := (div_le_one hs).2 (by nlinarith)
-    linarith
-  rcases lt_or_ge 2 R with h' | h'
-  · rw [G1, deriv_psi_eq_zero (Or.inr h'), psi_eq_zero h'.le]; simp; linarith
-  · have hs1 : 1 ≤ R + ε ^ 2 := by nlinarith
-    have hs3 : R + ε ^ 2 ≤ 3 := by nlinarith
-    have hl := log_bound hs1 hs3
-    have hp := psi_abs_le R
-    have hq : |psi R / (R + ε ^ 2)| ≤ 1 := by
-      rw [abs_div, abs_of_pos hs]
-      exact (div_le_one hs).2 (by linarith)
-    have hG : |G1 ε R| ≤ 2 * M1 + 1 := by
-      rw [G1]
-      calc |deriv psi R * Real.log (R + ε ^ 2) + psi R / (R + ε ^ 2)|
-          ≤ |deriv psi R * Real.log (R + ε ^ 2)| + |psi R / (R + ε ^ 2)| := abs_add_le _ _
-        _ ≤ M1 * 2 + 1 := by
-          rw [abs_mul]
-          gcongr
-          · exact hM1 R
-        _ = 2 * M1 + 1 := by ring
-    calc R * |G1 ε R| ≤ 2 * (2 * M1 + 1) := by gcongr
-      _ = 4 * M1 + 2 := by ring
-
-lemma G2_bound {M1 M2 : ℝ} (hM1 : ∀ R, |deriv psi R| ≤ M1) (hM2 : ∀ R, |deriv (deriv psi) R| ≤ M2)
-    {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1)
-    {R : ℝ} (hR : 0 ≤ R) : R ^ 2 * |G2 ε R| ≤ 8 * M2 + 8 * M1 + 4 := by
+-- Both derivatives have the same three radial regimes.
+lemma radial_bounds {M1 M2 : ℝ} (hM1 : ∀ R, |deriv psi R| ≤ M1) (hM2 : ∀ R, |deriv (deriv psi) R| ≤ M2)
+    {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) {R : ℝ} (hR : 0 ≤ R) :
+    R * |G1 ε R| ≤ 4 * M1 + 2 ∧ R ^ 2 * |G2 ε R| ≤ 8 * M2 + 8 * M1 + 4 := by
   have hM10 : 0 ≤ M1 := (abs_nonneg _).trans (hM1 0)
   have hM20 : 0 ≤ M2 := (abs_nonneg _).trans (hM2 0)
   have hs : 0 < R + ε ^ 2 := by positivity
   rcases lt_or_ge R 1 with h | h
-  · rw [G2, deriv_psi_eq_zero (Or.inl h), deriv2_psi_eq_zero (Or.inl h), psi_eq_one h.le]
+  · rw [G1, G2, deriv_psi_eq_zero (Or.inl h), deriv2_psi_eq_zero (Or.inl h), psi_eq_one h.le]
     simp only [zero_mul, zero_add, zero_div, mul_zero, zero_sub, abs_neg]
-    rw [abs_of_pos (by positivity), mul_one_div]
-    have : R ^ 2 / (R + ε ^ 2) ^ 2 ≤ 1 := (div_le_one (by positivity)).2 (by nlinarith)
-    linarith
+    constructor
+    · rw [abs_of_pos (by positivity), mul_one_div]
+      have : R / (R + ε ^ 2) ≤ 1 := (div_le_one hs).2 (by nlinarith)
+      linarith
+    · rw [abs_of_pos (by positivity), mul_one_div]
+      have : R ^ 2 / (R + ε ^ 2) ^ 2 ≤ 1 := (div_le_one (by positivity)).2 (by nlinarith)
+      linarith
   rcases lt_or_ge 2 R with h' | h'
-  · rw [G2, deriv_psi_eq_zero (Or.inr h'), deriv2_psi_eq_zero (Or.inr h'), psi_eq_zero h'.le]
-    simp; linarith
-  · have hs1 : 1 ≤ R + ε ^ 2 := by nlinarith
-    have hs3 : R + ε ^ 2 ≤ 3 := by nlinarith
-    have hl := log_bound hs1 hs3
-    have hp := psi_abs_le R
-    have hq : |psi R / (R + ε ^ 2) ^ 2| ≤ 1 := by
-      rw [abs_div, abs_of_pos (show 0 < (R + ε ^ 2) ^ 2 by positivity)]
-      exact (div_le_one (by positivity)).2 (by nlinarith)
-    have hq' : |deriv psi R / (R + ε ^ 2)| ≤ M1 := by
-      rw [abs_div, abs_of_pos hs]
-      exact (div_le_iff₀ hs).2 (by nlinarith [hM1 R, abs_nonneg (deriv psi R)])
-    have hG : |G2 ε R| ≤ 2 * M2 + 2 * M1 + 1 := by
+  · rw [G1, G2, deriv_psi_eq_zero (Or.inr h'), deriv2_psi_eq_zero (Or.inr h'), psi_eq_zero h'.le]
+    constructor <;> simp <;> linarith
+  have hs1 : 1 ≤ R + ε ^ 2 := by nlinarith
+  have hl := log_bound hs1 (by nlinarith)
+  have div_bound {x d M : ℝ} (hx : |x| ≤ M) (hd : 1 ≤ d) : |x / d| ≤ M := by
+    have hd' := zero_lt_one.trans_le hd
+    rw [abs_div, abs_of_pos hd', div_le_iff₀ hd']
+    exact hx.trans (le_mul_of_one_le_right ((abs_nonneg _).trans hx) hd)
+  have hp := psi_abs_le R
+  constructor
+  · have hG : |G1 ε R| ≤ M1 * 2 + 1 := by
+      rw [G1]
+      refine (abs_add_le _ _).trans (add_le_add ?_ (div_bound hp hs1))
+      rw [abs_mul]
+      exact mul_le_mul (hM1 R) hl (abs_nonneg _) hM10
+    exact (mul_le_mul h' hG (abs_nonneg _) (by positivity)).trans_eq (by ring)
+  · have hG : |G2 ε R| ≤ M2 * 2 + 2 * M1 + 1 := by
       rw [G2]
-      calc |deriv (deriv psi) R * Real.log (R + ε ^ 2) + 2 * (deriv psi R / (R + ε ^ 2))
-            - psi R / (R + ε ^ 2) ^ 2|
-          ≤ |deriv (deriv psi) R * Real.log (R + ε ^ 2)| + |2 * (deriv psi R / (R + ε ^ 2))|
-            + |psi R / (R + ε ^ 2) ^ 2| := by
-            refine (abs_sub _ _).trans ?_
-            gcongr
-            exact abs_add_le _ _
-        _ ≤ M2 * 2 + 2 * M1 + 1 := by
-          rw [abs_mul, abs_mul, abs_two]
-          gcongr
-          · exact hM2 R
-        _ = 2 * M2 + 2 * M1 + 1 := by ring
+      have hs2 : 1 ≤ (R + ε ^ 2) ^ 2 := by nlinarith
+      refine (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans ?_) (div_bound hp hs2))
+      rw [abs_mul, abs_mul, abs_two]
+      exact add_le_add (mul_le_mul (hM2 R) hl (abs_nonneg _) hM20)
+        (mul_le_mul_of_nonneg_left (div_bound (hM1 R) hs1) (by positivity))
     have hR2 : R ^ 2 ≤ 4 := by nlinarith
-    calc R ^ 2 * |G2 ε R| ≤ 4 * (2 * M2 + 2 * M1 + 1) := by gcongr
-      _ = 8 * M2 + 8 * M1 + 4 := by ring
+    exact (mul_le_mul hR2 hG (abs_nonneg _) (by positivity)).trans_eq (by ring)
 
 lemma coord_bound {n : ℕ} {i0 i1 : Fin n} (h01 : i0 ≠ i1) (y : EuclideanSpace ℝ (Fin n)) :
     |y i0 * y i1| ≤ ‖y‖ ^ 2 / 2 := by
@@ -381,8 +347,7 @@ lemma laplacian_U_bound {n : ℕ} {i0 i1 : Fin n} (h01 : i0 ≠ i1) {M1 M2 : ℝ
   rw [laplacian_U i0 i1 hε0.ne' h01]
   set R := ‖y‖ ^ 2 with hRdef
   have hR : 0 ≤ R := by positivity
-  have h1 := G1_bound hM1 hε0 hε1 hR
-  have h2 := G2_bound hM1 hM2 hε0 hε1 hR
+  obtain ⟨h1, h2⟩ := radial_bounds hM1 hM2 hε0 hε1 hR
   have hc := coord_bound h01 y
   rw [← hRdef] at hc
   have hn : (0:ℝ) ≤ n := Nat.cast_nonneg n

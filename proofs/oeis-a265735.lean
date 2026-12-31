@@ -14,10 +14,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265735.main := by
   rintro _ ⟨q, hq, rfl⟩
   have hd : (1 : ℝ) ≤ q.den := by exact_mod_cast q.den_pos
   have h2 : |Real.pi * q.den - q.num| < 1 / q.den := by
-    rw [show Real.pi * q.den - q.num = (Real.pi - q) * q.den by rw [Rat.cast_def]; field_simp,
-      abs_mul, abs_of_pos (by linarith : (0 : ℝ) < q.den)]
-    calc _ < 1 / (q.den : ℝ) ^ 2 * q.den := by gcongr; exact hq
-      _ = _ := by field_simp
+    rw [Set.mem_setOf_eq, Rat.cast_def, sub_div' (by positivity),
+      abs_div, abs_of_pos (by positivity : 0 < (q.den : ℝ))] at hq
+    field_simp at hq ⊢
+    exact hq
   have h5 : q.num ≤ B := hB ⟨q.den, q.den_pos, h2.le⟩
   have := (abs_lt.1 h2).2
   have := Real.pi_gt_three

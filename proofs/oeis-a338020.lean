@@ -27,8 +27,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a338020.main := by
   obtain ⟨_, _⟩ := B (k + 1) (by omega)
   obtain ⟨_, _⟩ := B (k + 2) (by omega)
   push_cast at *
-  have h : (0 : ℝ) < a k ∧ (a k : ℝ) < a (k + 1) ∧ (a (k + 1) : ℝ) < a (k + 2) ∧
-      (a (k + 2) : ℝ) < a k + a (k + 1) := by
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith
-  norm_cast at h
-  omega
+  rify
+  repeat' constructor
+  all_goals nlinarith

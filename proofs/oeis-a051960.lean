@@ -1,8 +1,7 @@
 import OMAStatements.S_oeis_a051960
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a051960.main := by
-  intro n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rintro (_|_|k) hn <;> try omega
   have r (j : ℕ) : ((j:ℤ)+2) * catalan (j+1) = 2*(2*j+1) * catalan j := by
     have h := j.succ_mul_centralBinom_succ
     simp only [← succ_mul_catalan_eq_centralBinom] at h

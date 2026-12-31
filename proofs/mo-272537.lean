@@ -7,8 +7,6 @@ cokernels and the Palamodov condition hold, yet the product of the nonzero
 object with itself (the pullback of its map to the zero object along itself)
 does not exist. -/
 
-namespace OMA.P_mo_272537
-
 open CategoryTheory CategoryTheory.Limits
 
 universe v u
@@ -25,8 +23,7 @@ def X1 : C.{v, u} := (⟨true⟩ : ULift.{u} Bool)
 theorem obj_cases (X : C.{v, u}) : X = Z0 ∨ X = X1 := by
   change ULift.{u} Bool at X
   rcases X with ⟨_ | _⟩
-  · exact Or.inl rfl
-  · exact Or.inr rfl
+  exacts [.inl rfl, .inr rfl]
 
 theorem isZero_Z0 : IsZero (Z0.{v, u}) := by
   rw [IsZero.iff_id_eq_zero]
@@ -92,26 +89,17 @@ theorem dich {X Y : C.{v, u}} (f : X ⟶ Y) : f = 0 ∨ IsIso f := by
 
 instance : HasZeroObject C.{v, u} := isZero_Z0.hasZeroObject
 
-theorem mono_of_isZero_src {A B : C.{v, u}} (hA : IsZero A) (g : A ⟶ B) : Mono g :=
-  ⟨fun a b _ => hA.eq_of_tgt a b⟩
-
-theorem epi_of_isZero_tgt {A B : C.{v, u}} (hB : IsZero B) (g : A ⟶ B) : Epi g :=
-  ⟨fun a b _ => hB.eq_of_src a b⟩
-
-theorem hasKernel_all {X Y : C.{v, u}} (f : X ⟶ Y) : HasKernel f := by
+instance : HasKernels C.{v, u} := ⟨fun {X Y} f => by
   rcases dich f with h | h
   · exact HasLimit.mk ⟨_, KernelFork.IsLimit.ofId f h⟩
   · exact HasLimit.mk ⟨_, KernelFork.IsLimit.ofMonoOfIsZero
-      (KernelFork.ofι (0 : Z0 ⟶ X) (by simp)) inferInstance isZero_Z0⟩
+      (KernelFork.ofι (0 : Z0 ⟶ X) (by simp)) inferInstance isZero_Z0⟩⟩
 
-theorem hasCokernel_all {X Y : C.{v, u}} (f : X ⟶ Y) : HasCokernel f := by
+instance : HasCokernels C.{v, u} := ⟨fun {X Y} f => by
   rcases dich f with h | h
   · exact HasColimit.mk ⟨_, CokernelCofork.IsColimit.ofId f h⟩
   · exact HasColimit.mk ⟨_, CokernelCofork.IsColimit.ofEpiOfIsZero
-      (CokernelCofork.ofπ (0 : Y ⟶ Z0) (by simp)) inferInstance isZero_Z0⟩
-
-instance : HasKernels C.{v, u} := ⟨fun f => hasKernel_all f⟩
-instance : HasCokernels C.{v, u} := ⟨fun f => hasCokernel_all f⟩
+      (CokernelCofork.ofπ (0 : Y ⟶ Z0) (by simp)) inferInstance isZero_Z0⟩⟩
 
 theorem palamodov : OMA.S_mo_272537.IsPalamodovSemiAbelian C.{v, u} := by
   intro A B f
@@ -122,11 +110,11 @@ theorem palamodov : OMA.S_mo_272537.IsPalamodovSemiAbelian C.{v, u} := by
     subst hf
     have h1 : IsZero (Abelian.coimage (0 : A ⟶ B)) := isZero_cokernel_of_epi _
     have h2 : IsZero (Abelian.image (0 : A ⟶ B)) := isZero_kernel_of_mono _
-    exact ⟨mono_of_isZero_src h1 _, epi_of_isZero_tgt h2 _⟩
+    exact ⟨h1.mono _, h2.epi _⟩
   · exact ⟨inferInstance, inferInstance⟩
 
 theorem strongEpi_to_zero (f : X1.{v, u} ⟶ Z0.{v, u}) : StrongEpi f := by
-  refine ⟨epi_of_isZero_tgt isZero_Z0 f, ?_⟩
+  refine ⟨isZero_Z0.epi f, ?_⟩
   intro A B m hm
   constructor
   intro u w sq
@@ -137,32 +125,18 @@ theorem strongEpi_to_zero (f : X1.{v, u} ⟶ Z0.{v, u}) : StrongEpi f := by
     rw [comp_zero, hu]
   · exact isZero_Z0.eq_of_src _ _
 
-theorem no_pullback (f : X1.{v, u} ⟶ Z0.{v, u}) : ¬ HasPullback f f := by
-  intro hP
+theorem no_pullback (f : X1.{v, u} ⟶ Z0.{v, u}) : ¬ HasPullback f f := fun hP => by
   have w : (𝟙 X1) ≫ f = (0 : X1.{v, u} ⟶ X1) ≫ f := isZero_Z0.eq_of_tgt _ _
-  have w' : (0 : X1.{v, u} ⟶ X1) ≫ f = (𝟙 X1) ≫ f := isZero_Z0.eq_of_tgt _ _
-  let l1 := pullback.lift (𝟙 X1) (0 : X1.{v, u} ⟶ X1) w
-  let l2 := pullback.lift (0 : X1.{v, u} ⟶ X1) (𝟙 X1) w'
-  have a1 : l1 ≫ pullback.fst f f = 𝟙 X1 := pullback.lift_fst _ _ _
-  have b1 : l1 ≫ pullback.snd f f = 0 := pullback.lift_snd _ _ _
-  have a2 : l2 ≫ pullback.fst f f = 0 := pullback.lift_fst _ _ _
-  have b2 : l2 ≫ pullback.snd f f = 𝟙 X1 := pullback.lift_snd _ _ _
-  rcases dich l1 with h1 | h1
-  · rw [h1, zero_comp] at a1
+  have a1 := pullback.lift_fst (𝟙 X1) (0 : X1.{v, u} ⟶ X1) w
+  have b1 := pullback.lift_snd (𝟙 X1) (0 : X1.{v, u} ⟶ X1) w
+  have b2 := pullback.lift_snd (0 : X1.{v, u} ⟶ X1) (𝟙 X1) w.symm
+  generalize pullback.lift (𝟙 X1) (0 : X1.{v, u} ⟶ X1) w = l1 at a1 b1
+  rcases dich l1 with rfl | h1
+  · rw [zero_comp] at a1
     exact id_ne_zero a1.symm
-  rcases dich l2 with h2 | h2
-  · rw [h2, zero_comp] at b2
+  · have hs : pullback.snd f f = 0 := by rw [← cancel_epi l1, b1, comp_zero]
+    rw [hs, comp_zero] at b2
     exact id_ne_zero b2.symm
-  have hs : pullback.snd f f = 0 := by
-    rw [← cancel_epi l1, b1, comp_zero]
-  rw [hs, comp_zero] at b2
-  exact id_ne_zero b2.symm
 
-end OMA.P_mo_272537
-
-open CategoryTheory CategoryTheory.Limits in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_272537.main) := by
-  intro h
-  exact OMA.P_mo_272537.no_pullback (0 : OMA.P_mo_272537.X1 ⟶ OMA.P_mo_272537.Z0)
-    (h _ OMA.P_mo_272537.palamodov (0 : OMA.P_mo_272537.X1 ⟶ OMA.P_mo_272537.Z0)
-      (0 : OMA.P_mo_272537.X1 ⟶ OMA.P_mo_272537.Z0) (OMA.P_mo_272537.strongEpi_to_zero _))
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_272537.main) := fun h =>
+  no_pullback 0 (h _ palamodov 0 0 (strongEpi_to_zero _))

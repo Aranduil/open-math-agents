@@ -7,7 +7,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_87810.main) := by
   obtain ⟨e⟩ := h ℤ 2 two_ne_zero (by norm_num [Int.isUnit_iff])
   have z (b : zeroExtension ℤ 2 ℤ) : b = 0 := Subtype.ext <| by
     obtain ⟨s, hs, h⟩ := b.2 _ ((Ideal.span_singleton_prime two_ne_zero).2 Int.prime_two) (Ideal.mem_span_singleton_self 2)
-    exact (mul_eq_zero.1 h).resolve_left fun h0 => hs (h0 ▸ Ideal.zero_mem _)
+    aesop
   have t x : e.symm x = 0 := by
     generalize e.symm x = y
     induction y using TensorProduct.induction_on with

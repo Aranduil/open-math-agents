@@ -23,18 +23,16 @@ private theorem extendTriangle (s : BaseMatching) (e : Edge) (w v u : Color)
   classical
   have hV (i : Fin 2) : ∃ x : Color, x ≠ w ∧ u ≠ s (i, e.2) x ∧ (i = e.1 → x = v) := by
     by_cases h : i = e.1
-    · subst i
-      exact ⟨v, hv, huv, fun _ => rfl⟩
+    · grind
     · obtain ⟨x, hx, hx', _⟩ := spare w ((s (i, e.2)).symm u) w
       refine ⟨x, hx, ?_, fun hi => (h hi).elim⟩
       intro heq
-      exact hx' (by simpa using congrArg (s (i, e.2)).symm heq.symm)
+      grind
   choose V hVw hVu hVe using hV
   have hU (j : Fin 3) : ∃ y : Color,
       y ≠ w ∧ (∀ i, y ≠ s (i, j) (V i)) ∧ (j = e.2 → y = u) := by
     by_cases h : j = e.2
-    · subst j
-      exact ⟨u, hu, hVu, fun _ => rfl⟩
+    · simp_all
     · obtain ⟨y, hy, hy₀, hy₁⟩ := spare w (s (0, j) (V 0)) (s (1, j) (V 1))
       refine ⟨y, hy, ?_, fun hj => (h hj).elim⟩
       intro i
@@ -55,9 +53,7 @@ private theorem twistedTriangle (s b₀ b₁ b₂ : Equiv.Perm Color)
   · by_cases h₂ : b₀ = b₂
     · subst b₁
       subst b₂
-      obtain ⟨v, hv⟩ : ∃ v : Color, s v ≠ v := by
-        by_contra! h
-        exact hs (Equiv.ext h)
+      obtain ⟨v, hv⟩ : ∃ v : Color, s v ≠ v := by grind
       obtain ⟨w, hw, _, _⟩ := spare v v v
       exact ⟨w, v, v, Ne.symm hw, Ne.symm hw, Ne.symm hv, Or.inr (Or.inr rfl)⟩
     · obtain ⟨w, hw⟩ : ∃ w : Color, b₀ w ≠ b₂ w := by
@@ -67,10 +63,8 @@ private theorem twistedTriangle (s b₀ b₁ b₂ : Equiv.Perm Color)
       have hu : b₂ u = b₀ w := Equiv.apply_symm_apply b₂ _
       obtain ⟨v, hv, hv', _⟩ := spare w (s.symm u) w
       refine ⟨w, v, u, hv, ?_, ?_, Or.inr (Or.inl hu.symm)⟩
-      · intro heq
-        exact hw (by simpa [heq] using hu.symm)
-      · intro heq
-        exact hv' (by simpa using congrArg s.symm heq.symm)
+      · grind
+      · grind
   · obtain ⟨w, hw⟩ : ∃ w : Color, b₀ w ≠ b₁ w := by
       by_contra! h
       exact h₁ (Equiv.ext h)
@@ -122,7 +116,7 @@ private theorem stageSix (s : BaseMatching) (a : AddedMatching) :
       exact lt_of_le_of_lt initialBound (by decide)
     · have hsum : (∑ _ ∈ baseColorings canonical, (1 : ℕ)) ≤ coverCount 6 canonical a :=
         Finset.sum_le_sum fun c _ => Nat.succ_le_of_lt (hpos c)
-      rwa [Finset.sum_const, nsmul_eq_mul, Nat.mul_one] at hsum
+      simp_all
   · obtain ⟨e, he⟩ : ∃ e, s e ≠ Equiv.refl Color := by
       by_contra! hall
       exact hs (funext hall)
@@ -145,7 +139,7 @@ private theorem stageSix (s : BaseMatching) (a : AddedMatching) :
     have hsum : (baseColorings s).card < coverCount 6 s a := by
       have ht : (∑ _ ∈ baseColorings s, (1 : ℕ)) < coverCount 6 s a :=
         Finset.sum_lt_sum (fun x _ => Nat.succ_le_of_lt (hpos x)) ⟨c, hc, hstrict⟩
-      rwa [Finset.sum_const, nsmul_eq_mul, Nat.mul_one] at ht
+      simp_all
     refine lt_of_le_of_lt ?_ hsum
     have h := Nat.sInf_le (Set.mem_range_self (s, a) :
       coverCount 0 s a ∈ Set.range fun p : BaseMatching × AddedMatching => coverCount 0 p.1 p.2)
@@ -166,7 +160,7 @@ private theorem main : ∃ k : Fin 6, dpColorCount k.val < dpColorCount (k.val +
     | zero => rfl
     | succ k ih =>
       exact (hn ⟨k, hk⟩).trans (ih (by omega))
-  exact (not_le_of_gt hl) (hle 6 le_rfl)
+  grind
 
 end OMA.P_arxiv_2112_05316
 

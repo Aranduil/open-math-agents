@@ -13,11 +13,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a400454.main := by
   have := Fact.mk P
   have u := P.two_le.lt_of_ne fun h => by rw [← h] at d; omega
   have := Fact.mk u
-  -- The minus sign pins down the exact order modulo the least prime divisor.
-  have c : ((2 : ZMod p) ^ m) ^ 2 ^ (k + 1) = -1 := by
-    simpa [pow_mul, show (N k - 1) / 4 = m * 2 ^ (k + 1) by rw [pow_succ 2, g, e]; ring_nf; omega] using (intCast_eq_intCast_iff _ _ _).2 (h.of_dvd (mod_cast d))
-  have f : ((2 : ZMod p) ^ m) ^ 2 ^ (k + 1 + 1) = 1 := by rw [pow_succ 2, pow_mul, c]; simp
-  have := orderOf_dvd_card_sub_one (ne_zero_pow (by simp) (f ▸ one_ne_zero))
-  rw [orderOf_eq_prime_pow (c ▸ neg_one_ne_one) f, pow_succ, pow_succ, e] at this
-  nlinarith [Nat.le_of_dvd (by omega) this, Nat.sub_add_cancel P.pos, Nat.minFac_sq_le_self (by omega) q]
-
+  have hpdvd : p ∣ (2 ^ m) ^ (2 ^ (k + 1)) + 1 := by
+    rw [← Int.natCast_dvd_natCast]
+    simpa [pow_mul, show (N k - 1) / 4 = m * 2 ^ (k + 1) by
+      rw [pow_succ 2, g, e]; ring_nf; omega] using
+      (h.of_dvd (mod_cast d)).symm.dvd
+  obtain ⟨t, ht⟩ := Nat.pow_pow_add_primeFactors_one_lt P u.ne' hpdvd
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    apply P.ne_one
+    simpa using ht
+  rw [pow_succ, pow_succ, e] at ht
+  nlinarith [Nat.minFac_sq_le_self (by omega) q,
+    Nat.mul_le_mul_left (4 * (m + 1)) (by omega : 1 ≤ t)]

@@ -22,12 +22,12 @@ noncomputable def H (y : ℕ → ℝ) (p : ℕ) (T : Finset ℕ) : ℝ :=
 lemma H_insert (y : ℕ → ℝ) (p : ℕ) (T : Finset ℕ) (a : ℕ) (ha : a ∉ T) :
     H y p (insert a T) = H y p T + y a * H y (p + 1) T := by
   unfold H
-  rw [Finset.sum_powerset_insert ha, Finset.mul_sum]
+  rw [sum_powerset_insert ha, mul_sum]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro w hw
-  have haw : a ∉ w := fun h => ha (Finset.mem_powerset.1 hw h)
-  rw [Finset.card_insert_of_notMem haw, Finset.prod_insert haw,
+  have haw : a ∉ w := fun h => ha (mem_powerset.1 hw h)
+  rw [card_insert_of_notMem haw, prod_insert haw,
     show p + (w.card + 1) = p + 1 + w.card by ring]
   ring
 
@@ -68,7 +68,7 @@ lemma tail_bound (y : ℕ → ℝ) (hy : ∀ j, 0 ≤ y j) :
   | empty => intro _ p; simp [H]
   | insert a B ha ih =>
     intro hs p
-    rw [Finset.sum_insert ha] at hs ⊢
+    rw [sum_insert ha] at hs ⊢
     have hB : ∑ j ∈ B, y j < 1 := by linarith [hy a]
     rw [H_insert y p B a ha]
     have h1 := ih hB p
@@ -95,7 +95,7 @@ lemma head_bound (y : ℕ → ℝ) (hy : ∀ j, 0 ≤ y j) :
   induction A using Finset.induction_on with
   | empty =>
     refine ⟨fun p => (p.factorial : ℝ) / (1 / 2) ^ (p + 1), fun B _ hB p => ?_⟩
-    rw [Finset.empty_union]
+    rw [empty_union]
     have h := tail_bound y hy B (by linarith) p
     refine h.trans ?_
     apply div_le_div_of_nonneg_left (by positivity) (by positivity)
@@ -103,13 +103,13 @@ lemma head_bound (y : ℕ → ℝ) (hy : ∀ j, 0 ≤ y j) :
   | insert a A ha ih =>
     obtain ⟨R, hR⟩ := ih
     refine ⟨fun p => R p + y a * R (p + 1), fun B hAB hB p => ?_⟩
-    have hAB' : Disjoint A B := Finset.disjoint_of_subset_left (Finset.subset_insert a A) hAB
-    have haB : a ∉ B := Finset.disjoint_left.1 hAB (Finset.mem_insert_self a A)
+    have hAB' : Disjoint A B := disjoint_of_subset_left (subset_insert a A) hAB
+    have haB : a ∉ B := disjoint_left.1 hAB (mem_insert_self a A)
     have haAB : a ∉ A ∪ B := by
-      rw [Finset.mem_union]; rintro (h | h)
+      rw [mem_union]; rintro (h | h)
       · exact ha h
       · exact haB h
-    rw [Finset.insert_union, H_insert y p _ a haAB]
+    rw [insert_union, H_insert y p _ a haAB]
     have h1 := hR B hAB' hB p
     have h2 := hR B hAB' hB (p + 1)
     have := mul_le_mul_of_nonneg_left h2 (hy a)
@@ -122,7 +122,7 @@ theorem mainthm : ∀ Υ : ℕ → ℝ, (∀ j, 0 ≤ Υ j) →
   intro Υ hΥ
   constructor
   · intro h
-    have h1 := (h 1 one_pos).comp_injective (Finset.singleton_injective (α := ℕ))
+    have h1 := (h 1 one_pos).comp_injective (singleton_injective (α := ℕ))
     exact h1.congr (fun j => by simp)
   · intro hs m hm
     set y : ℕ → ℝ := fun j => m * Υ j with hydef
@@ -136,49 +136,49 @@ theorem mainthm : ∀ Υ : ℕ → ℝ, (∀ j, 0 ≤ Υ j) →
       refine ⟨K, fun N => ?_⟩
       have hKK := hK K le_rfl
       rw [Real.dist_eq] at hKK
-      have hle : ∑ i ∈ Finset.range K, Υ i + ∑ j ∈ Finset.Ico K N, Υ j ≤ ∑' i, Υ i := by
+      have hle : ∑ i ∈ range K, Υ i + ∑ j ∈ Finset.Ico K N, Υ j ≤ ∑' i, Υ i := by
         rcases le_or_gt K N with hKN | hKN
         · rw [Finset.sum_range_add_sum_Ico _ hKN]
           exact hs.sum_le_tsum _ (fun i _ => hΥ i)
-        · rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty, add_zero]
+        · rw [Finset.Ico_eq_empty (by omega), sum_empty, add_zero]
           exact hs.sum_le_tsum _ (fun i _ => hΥ i)
       have := abs_lt.1 hKK
       linarith
-    obtain ⟨R, hR⟩ := head_bound y hy (Finset.range K)
+    obtain ⟨R, hR⟩ := head_bound y hy (range K)
     apply summable_of_sum_le (c := R 0)
-    · exact fun v => by have := Finset.prod_nonneg (fun j (_ : j ∈ v) => hΥ j); positivity
+    · exact fun v => by have := prod_nonneg (fun j (_ : j ∈ v) => hΥ j); positivity
     · intro u
       set N := K + u.sup (fun v => v.sup id) + 1 with hN
-      have hsub : u ⊆ (Finset.range N).powerset := by
+      have hsub : u ⊆ (range N).powerset := by
         intro v hv
-        rw [Finset.mem_powerset]
+        rw [mem_powerset]
         intro j hj
-        rw [Finset.mem_range]
-        have h1 : j ≤ v.sup id := Finset.le_sup (f := id) hj
-        have h2 : v.sup id ≤ u.sup (fun v => v.sup id) := Finset.le_sup (f := fun v => v.sup id) hv
+        rw [mem_range]
+        have h1 : j ≤ v.sup id := le_sup (f := id) hj
+        have h2 : v.sup id ≤ u.sup (fun v => v.sup id) := le_sup (f := fun v => v.sup id) hv
         omega
       have hfeq : ∀ v : Finset ℕ, (v.card.factorial : ℝ) * m ^ v.card * ∏ j ∈ v, Υ j =
           ((0 + v.card).factorial : ℝ) * ∏ j ∈ v, y j := by
         intro v
-        rw [zero_add, Finset.prod_mul_distrib, Finset.prod_const]; ring
+        rw [zero_add, prod_mul_distrib, prod_const]; ring
       calc ∑ v ∈ u, (v.card.factorial : ℝ) * m ^ v.card * ∏ j ∈ v, Υ j
-          ≤ ∑ v ∈ (Finset.range N).powerset, (v.card.factorial : ℝ) * m ^ v.card * ∏ j ∈ v, Υ j :=
+          ≤ ∑ v ∈ (range N).powerset, (v.card.factorial : ℝ) * m ^ v.card * ∏ j ∈ v, Υ j :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub (fun v _ _ => by
-              have := Finset.prod_nonneg (fun j (_ : j ∈ v) => hΥ j); positivity)
-        _ = H y 0 (Finset.range K ∪ Finset.Ico K N) := by
+              have := prod_nonneg (fun j (_ : j ∈ v) => hΥ j); positivity)
+        _ = H y 0 (range K ∪ Finset.Ico K N) := by
             unfold H
-            have hrN : Finset.range K ∪ Finset.Ico K N = Finset.range N := by
-              rw [Finset.range_eq_Ico, Finset.range_eq_Ico,
+            have hrN : range K ∪ Finset.Ico K N = range N := by
+              rw [range_eq_Ico, range_eq_Ico,
                 Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (by omega)]
             rw [hrN]
-            exact Finset.sum_congr rfl (fun v _ => hfeq v)
+            exact sum_congr rfl (fun v _ => hfeq v)
         _ ≤ R 0 := by
             apply hR
-            · rw [Finset.disjoint_left]; intro j hj hj'
-              rw [Finset.mem_range] at hj; rw [Finset.mem_Ico] at hj'; omega
+            · rw [disjoint_left]; intro j hj hj'
+              rw [mem_range] at hj; rw [mem_Ico] at hj'; omega
             · have := hK N
               have e : ∑ j ∈ Finset.Ico K N, y j = m * ∑ j ∈ Finset.Ico K N, Υ j := by
-                rw [Finset.mul_sum]
+                rw [mul_sum]
               rw [e]
               calc m * ∑ j ∈ Finset.Ico K N, Υ j ≤ m * (1 / (2 * m)) :=
                     mul_le_mul_of_nonneg_left this hm.le

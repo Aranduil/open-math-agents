@@ -407,9 +407,7 @@ private theorem cv_rec (n : ℕ) : ∀ i, cv (n + 2) i + 41 * cv n i = 26 * cv (
     show ∑ j, T i j * cv (n + 2) j + 41 * ∑ j, T i j * cv n j = 26 * ∑ j, T i j * cv (n + 1) j
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [show T i j * cv (n + 2) j + 41 * (T i j * cv n j) =
-      T i j * (cv (n + 2) j + 41 * cv n j) by ring, ih j]
-    ring
+    rw [mul_left_comm _ (T i j), ← mul_add, ih, mul_left_comm]
 
 private theorem occ_le (n : ℕ) (mv : Fin n → Rw) (i : Fin n) (j : Fin 3) : occ n mv i j ≤ 5 := by
   classical
@@ -421,8 +419,7 @@ private theorem occ_le (n : ℕ) (mv : Fin n → Rw) (i : Fin n) (j : Fin 3) : o
         apply Finset.card_le_card_of_injOn (fun p => mv p.1 p.2)
         · intro p _; simp
         · intro p hp q hq he
-          simp only [Finset.coe_filter, Finset.mem_product, Finset.mem_univ, true_and,
-            Set.mem_ofPred_eq] at hp hq
+          simp at hp hq
           simp only at he
           rw [he] at hp
           exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
@@ -435,30 +432,25 @@ private theorem card_img (m : ℕ) : a (m + 1) = (Finset.univ.filter fun w : Fin
   have hb : ∀ mv i j, occ (m + 1) mv i j < 6 := fun mv i j => by
     have := occ_le (m + 1) mv i j; omega
   unfold a
-  apply Finset.card_nbij'
-    (fun (z : Fin (m + 1) → Fin 3 → ℕ) i =>
-      (f5 (z i 0), f5 (z i 1), f5 (z i 2)))
-    (fun (w : Fin (m + 1) → L) i j => ![((w i).1 : ℕ), ((w i).2.1 : ℕ), ((w i).2.2 : ℕ)] j)
+  apply Finset.card_nbij (fun z i => (f5 (z i 0), f5 (z i 1), f5 (z i 2)))
   · intro z hz
     obtain ⟨mv, hmv, rfl⟩ := Finset.mem_image.1 hz
-    rw [Finset.mem_coe, Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, mv, (Finset.mem_filter.1 hmv).2, fun i => ?_⟩
-    simp only [tr, val, f5, Nat.mod_eq_of_lt (hb _ _ _)]
-  · intro w hw
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hw
-    obtain ⟨mv, hmv, h⟩ := hw
-    refine Finset.mem_image.2 ⟨mv, by simpa using hmv, funext fun i => funext fun j => ?_⟩
-    have := h i
-    simp only [tr, val, Prod.mk.injEq] at this
-    fin_cases j <;> simp [this.1, this.2.1, this.2.2]
-  · intro z hz
-    obtain ⟨mv, hmv, rfl⟩ := Finset.mem_image.1 hz
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, mv, (Finset.mem_filter.1 hmv).2, fun i => ?_⟩
+    simp [tr, val, f5, Nat.mod_eq_of_lt (hb _ _ _)]
+  · intro z hz y hy e
+    obtain ⟨u, -, rfl⟩ := Finset.mem_image.1 hz
+    obtain ⟨v, -, rfl⟩ := Finset.mem_image.1 hy
     funext i j
-    fin_cases j <;> simp [f5, Nat.mod_eq_of_lt (hb _ _ _)]
-  · intro w _
+    have h := congrFun e i
+    simp only [Prod.mk.injEq, Fin.ext_iff, f5, Nat.mod_eq_of_lt (hb _ _ _)] at h
+    fin_cases j <;> simp [h]
+  · intro w hw
+    obtain ⟨mv, hmv, h⟩ := (Finset.mem_filter.1 hw).2
+    refine ⟨_, Finset.mem_image_of_mem _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hmv⟩), ?_⟩
     funext i
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
-    ext <;> simp [f5, Nat.mod_eq_of_lt (Fin.isLt _)]
+    have hv := h i
+    simp only [tr, val, Prod.mk.injEq] at hv
+    simp [Prod.ext_iff, Fin.ext_iff, f5, Nat.mod_eq_of_lt (hb _ _ _), hv]
 
 private theorem start_iff (ws : List V) :
     (∃ r0, ok r0 ∧ U r0 = 0 ∧ RunFrom (H r0, D r0) ws) ↔ AccS (SS 0) ws := by
@@ -486,58 +478,39 @@ private theorem a_rec (m : ℕ) : a (m + 3) + 41 * a (m + 1) = 26 * a (m + 2) :=
 private theorem gf :
     (1 - 26 * X + 41 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (8 * X * (1 - X) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 26 * X + 41 * X ^ 2) * s =
-      s - (s * C (26 : ℤ)) * X ^ 1 + (s * C (41 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (8 * X * (1 - X) : PowerSeries ℤ) = C (8 : ℤ) * X ^ 1 - C (8 : ℤ) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ 3 ≤ n) with h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have := a_rec m
-    simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_ | _ | _ | m) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a1, a2]
+  have h := a_rec m
+  norm_num [Nat.add_assoc]
+  omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   ((13 - 8 * Real.sqrt 2) ^ n * (4 - 7 * Real.sqrt 2) +
     (4 + 7 * Real.sqrt 2) * (13 + 8 * Real.sqrt 2) ^ n) / 41
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 26 * x - 41) (j : ℕ) :
-    x ^ (j + 2) = 26 * x ^ (j + 1) - 41 * x ^ j := by
-  linear_combination x ^ j * h
-
 private theorem R_rec (j : ℕ) : R (j + 2) = 26 * R (j + 1) - 41 * R j := by
   have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (13 - 8 * Real.sqrt 2) (by linear_combination 64 * hs) j
-  have h2 := root_step (13 + 8 * Real.sqrt 2) (by linear_combination 64 * hs) j
-  unfold R
-  rw [h1, h2]
-  ring
+  simp only [R, pow_add]
+  field_simp
+  grind
 
 private theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) := by
   have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   induction m with
   | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a1, R, eq_div_iff (by norm_num)]; push_cast; linear_combination (-112) * hs
-    · rw [a2, R, eq_div_iff (by norm_num)]; push_cast; linear_combination (-3424) * hs
+    norm_num [a1, a2, R]
+    all_goals field_simp
+    all_goals grind
   | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 3) : ℝ) + 41 * (a (m + 1) : ℝ) = 26 * (a (m + 2) : ℝ) := by
-      exact_mod_cast a_rec m
-    rw [show m + 1 + 2 = m + 1 + 2 from rfl, R_rec (m + 1)]
-    rw [show m + 1 + 1 = m + 2 by ring] at h2 ⊢
-    rw [show m + 1 + 2 = m + 3 by ring]
+    refine ⟨ih.2, ?_⟩
+    have h := a_rec m
+    rify at h
+    have r := R_rec (m + 1)
+    norm_num [Nat.add_assoc] at r ⊢
+    rcases ih with ⟨h1, h2⟩
     linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a221121.main := by

@@ -2,35 +2,20 @@
 -- recurrence a(n) = 25 a(n-1) - a(n-2) for n >= 3 kills the higher coefficients.
 import OMAReductions.R_oeis_a152930_R1
 import Mathlib
+open Real
 
 open OMA.S_oeis_a152930 PowerSeries
 
 namespace OMA.P_a152930
 
 theorem vals : aa 2 2 = 8 ∧ bb 2 2 = 15 ∧ cc 2 2 = 9 ∧ dd 2 2 = 17 := by
-  have f0 : fibR 0 = 0 := by simp [fibR]
-  have f1 : fibR 1 = 1 := by simp [fibR]
-  have f2 : fibR 2 = 1 := by simp [fibR]
-  have f3 : fibR 3 = 2 := by simp [fibR, Nat.fib_add_two]
-  have f4 : fibR 4 = 3 := by simp [fibR, Nat.fib_add_two]
-  have f5 : fibR 5 = 5 := by simp [fibR, Nat.fib_add_two]
-  have f6 : fibR 6 = 8 := by simp [fibR, Nat.fib_add_two]
-  have l4 : lucR 4 = 7 := by simp only [lucR]; norm_num [f3, f5]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [aa]; norm_num [l4, f0, f1, f6]
-  · simp only [bb]; norm_num [l4, f1, f2, f6]
-  · simp only [cc]; norm_num [f0, f1, f4, f6]
-  · simp only [dd]; norm_num [f1, f2, f4, f6]
+  norm_num [aa, bb, cc, dd, lucR, fibR, Nat.fib_add_two]
 
 theorem roots : lamb 2 2 ^ 2 = 25 * lamb 2 2 - 1 ∧ delt 2 2 ^ 2 = 25 * delt 2 2 - 1 := by
   obtain ⟨ha, hb, hc, hd⟩ := vals
-  have hs : Real.sqrt 621 ^ 2 = 621 := Real.sq_sqrt (by norm_num)
-  constructor
-  · simp only [lamb, ha, hb, hc, hd]
-    rw [show ((17 : ℝ) - 8) ^ 2 + 4 * 15 * 9 = 621 by norm_num]
-    linear_combination (1 / 4 : ℝ) * hs
-  · simp only [delt, ha, hb, hc, hd]
-    rw [show ((17 : ℝ) - 8) ^ 2 + 4 * 15 * 9 = 621 by norm_num]
+  have hs : sqrt 621 ^ 2 = 621 := sq_sqrt (by norm_num)
+  constructor <;> simp only [lamb, delt, ha, hb, hc, hd] <;>
+    rw [show ((17 : ℝ) - 8) ^ 2 + 4 * 15 * 9 = 621 by norm_num] <;>
     linear_combination (1 / 4 : ℝ) * hs
 
 theorem rec2 (n : ℕ) (hn : 3 ≤ n) : a n = 25 * a (n - 1) - a (n - 2) := by
@@ -42,26 +27,23 @@ theorem rec2 (n : ℕ) (hn : 3 ≤ n) : a n = 25 * a (n - 1) - a (n - 2) := by
   linear_combination (RR 2 2 * lamb 2 2 ^ k) * hl + (SS 2 2 * delt 2 2 ^ k) * hd
 
 theorem vals2 : lucR 4 = 7 ∧ fibR 6 = 8 := by
-  have f3 : fibR 3 = 2 := by simp [fibR, Nat.fib_add_two]
-  have f5 : fibR 5 = 5 := by simp [fibR, Nat.fib_add_two]
-  refine ⟨?_, by simp [fibR, Nat.fib_add_two]⟩
-  simp only [lucR]; norm_num [f3, f5]
+  norm_num [lucR, fibR, Nat.fib_add_two]
 
 theorem init : a 0 = 0 ∧ a 1 = 7 ∧ a 2 = 176 := by
   obtain ⟨ha, hb, hc, hd⟩ := vals
   obtain ⟨l4, f6⟩ := vals2
-  have hs : Real.sqrt 621 ^ 2 = 621 := Real.sq_sqrt (by norm_num)
-  have hs0 : Real.sqrt 621 ≠ 0 := by positivity
-  have hlam : lamb 2 2 = (25 + Real.sqrt 621) / 2 := by
+  have hs : sqrt 621 ^ 2 = 621 := sq_sqrt (by norm_num)
+  have hs0 : sqrt 621 ≠ 0 := by positivity
+  have hlam : lamb 2 2 = (25 + sqrt 621) / 2 := by
     simp only [lamb, ha, hb, hc, hd]
     rw [show ((17 : ℝ) - 8) ^ 2 + 4 * 15 * 9 = 621 by norm_num]; ring
-  have hdel : delt 2 2 = (25 - Real.sqrt 621) / 2 := by
+  have hdel : delt 2 2 = (25 - sqrt 621) / 2 := by
     simp only [delt, ha, hb, hc, hd]
     rw [show ((17 : ℝ) - 8) ^ 2 + 4 * 15 * 9 = 621 by norm_num]; ring
-  have hR : RR 2 2 = (7 * ((25 + Real.sqrt 621) / 2) + 1) / Real.sqrt 621 := by
+  have hR : RR 2 2 = (7 * ((25 + sqrt 621) / 2) + 1) / sqrt 621 := by
     simp only [RR, l4, f6, hb, hd, ha, hlam]
     congr 1 <;> ring
-  have hS : SS 2 2 = (7 * ((25 + Real.sqrt 621) / 2) - 176) / Real.sqrt 621 := by
+  have hS : SS 2 2 = (7 * ((25 + sqrt 621) / 2) - 176) / sqrt 621 := by
     simp only [SS, l4, f6, hb, hd, ha, hlam]
     congr 1 <;> ring
   refine ⟨by simp [a], ?_, ?_⟩

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a112310
-import Mathlib
+
+-- Source: https://oeis.org/A112310
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/48673
 
 /-!
 Proof of Adamson's group-sum conjecture for A112310. The lazy representations with largest index k
@@ -27,57 +29,43 @@ def Gs : ℕ → List (Finset ℕ)
   | 1 => [∅]
   | (k+2) => (Gs k ++ Gs (k+1)).map (insert (k+2))
 
-theorem Gs_inv : ∀ k, ∀ s ∈ Gs k, (∀ j ∈ s, 2 ≤ j ∧ j ≤ k) ∧ (2 ≤ k → k ∈ s)
-  | 0, s, h => by simp [Gs] at h
-  | 1, s, h => by
-      simp [Gs] at h; subst h; simp
-  | (k+2), s, h => by
-      simp only [Gs, List.mem_map, List.mem_append] at h
-      obtain ⟨t, ht, rfl⟩ := h
-      have h1 : ∀ j ∈ t, 2 ≤ j ∧ j ≤ k + 1 := by
-        rcases ht with ht | ht
-        · intro j hj; have := (Gs_inv k t ht).1 j hj; omega
-        · exact (Gs_inv (k+1) t ht).1
-      refine ⟨?_, fun _ => mem_insert_self _ _⟩
-      intro j hj
-      rcases mem_insert.1 hj with rfl | hj
+/-- In the two predecessor blocks the maximum is near k and all gaps
+are already controlled. Maintain all three facts in the same induction. -/
+theorem blockFacts (k : ℕ) : ∀ s ∈ Gs k,
+    (∀ j ∈ s, 2 ≤ j ∧ j ≤ k) ∧ (2 ≤ k → k ∈ s) ∧ IsLazy s := by
+  induction k using Nat.twoStepInduction with
+  | zero => simp [Gs]
+  | one => simp [Gs,IsLazy]
+  | more k ih ih' =>
+    intro s h
+    simp only [Gs,List.mem_map,List.mem_append] at h
+    obtain ⟨t,ht,rfl⟩ := h
+    obtain ⟨b,hb,hb',hmax,hmem,hL⟩ :
+        ∃ b, k ≤ b ∧ b ≤ k+1 ∧ (∀ j ∈ t, 2 ≤ j ∧ j ≤ b) ∧ (2 ≤ b → b ∈ t) ∧ IsLazy t := by
+      rcases ht with ht|ht
+      · exact ⟨k,le_rfl,by omega,ih _ ht⟩
+      · exact ⟨k+1,by omega,le_rfl,ih' _ ht⟩
+    have bound (j) (hj : j ∈ insert (k+2) t) : 2 ≤ j ∧ j ≤ k+2 := by
+      rcases mem_insert.mp hj with rfl|hj
       · omega
-      · have := h1 j hj; omega
+      · have := hmax j hj;omega
+    refine ⟨bound,fun _ => mem_insert_self ..,fun i hi => (bound _ hi).1,?_⟩
+    intro i hi e e' j hj
+    have := bound _ hj
+    simp only [mem_insert,not_or] at e e'
+    by_contra hji
+    have := hL.2 i hi e.2 e'.2 b (hmem (by omega))
+    omega
 
-theorem Gs_lazy : ∀ k, ∀ s ∈ Gs k, IsLazy s
-  | 0, s, h => by simp [Gs] at h
-  | 1, s, h => by
-      simp [Gs] at h; subst h; exact ⟨by simp, by simp⟩
-  | (k+2), s, h => by
-      simp only [Gs, List.mem_map, List.mem_append] at h
-      obtain ⟨t, ht, rfl⟩ := h
-      have hinv : ∀ j ∈ t, 2 ≤ j ∧ j ≤ k + 1 := by
-        rcases ht with ht | ht
-        · intro j hj; have := (Gs_inv k t ht).1 j hj; omega
-        · exact (Gs_inv (k+1) t ht).1
-      have hlz : IsLazy t := by
-        rcases ht with ht | ht
-        · exact Gs_lazy k t ht
-        · exact Gs_lazy (k+1) t ht
-      refine ⟨?_, ?_⟩
-      · intro i hi
-        rcases mem_insert.1 hi with rfl | hi
-        · omega
-        · exact (hinv i hi).1
-      · intro i hi2 hi hi1 j hj
-        have hne : i ≠ k + 2 := fun e => hi (e ▸ mem_insert_self _ _)
-        have hne1 : i + 1 ≠ k + 2 := fun e => hi1 (e ▸ mem_insert_self _ _)
-        have hit : i ∉ t := fun e => hi (mem_insert_of_mem e)
-        have hit1 : i + 1 ∉ t := fun e => hi1 (mem_insert_of_mem e)
-        by_cases hik : k + 2 < i
-        · rcases mem_insert.1 hj with rfl | hj
-          · exact hik
-          · have := hinv j hj; omega
-        · exfalso
-          have hik' : i ≤ k := by omega
-          rcases ht with ht | ht
-          · have := hlz.2 i hi2 hit hit1 k ((Gs_inv k t ht).2 (by omega)); omega
-          · have := hlz.2 i hi2 hit hit1 (k+1) ((Gs_inv (k+1) t ht).2 (by omega)); omega
+theorem Gs_inv (k : ℕ) (s : Finset ℕ) (h : s ∈ Gs k) :
+    (∀ j ∈ s, 2 ≤ j ∧ j ≤ k) ∧ (2 ≤ k → k ∈ s) :=
+  ⟨(blockFacts k s h).1,(blockFacts k s h).2.1⟩
+
+lemma fresh {k : ℕ} {s : Finset ℕ} (hs : s ∈ Gs k ++ Gs (k+1)) : k+2 ∉ s := by
+  intro h
+  rcases List.mem_append.mp hs with h'|h'
+  · have := (Gs_inv _ _ h').1 _ h;omega
+  · have := (Gs_inv _ _ h').1 _ h;omega
 
 theorem range_arith (A B : ℕ) (hB : 0 < B) :
     List.map (fun x => A + B + x) (List.range' (B - 1) A ++ List.range' (A + B - 1) B)
@@ -96,11 +84,7 @@ theorem Gs_sums : ∀ k, (Gs k).map fsum = List.range' (Nat.fib (k+1) - 1) (Nat.
           = (Gs k ++ Gs (k+1)).map (fun s => Nat.fib (k+2) + fsum s) := by
         apply List.map_congr_left
         intro t ht
-        apply sum_insert
-        intro hmem
-        rcases List.mem_append.1 ht with ht | ht
-        · have := (Gs_inv k t ht).1 _ hmem; omega
-        · have := (Gs_inv (k+1) t ht).1 _ hmem; omega
+        exact sum_insert (fresh ht)
       have key2 : (Gs k ++ Gs (k+1)).map (fun s => Nat.fib (k+2) + fsum s)
           = ((Gs k ++ Gs (k+1)).map fsum).map (fun x => Nat.fib (k+2) + x) := by
         rw [List.map_map]; rfl
@@ -123,31 +107,18 @@ theorem lazy_mem (s : Finset ℕ) : IsLazy s → ∃ k, s ∈ Gs k := by
       intro i hi2 hi hi1 j hj
       by_contra hji
       have hja := hlt j hj
-      have hia : i ∉ insert a s := by
-        simp only [mem_insert, hi, or_false]; omega
-      have hi1a : i + 1 ∉ insert a s := by
-        simp only [mem_insert, hi1, or_false]; intro e
-        have : j = i := by omega
-        exact hi (this ▸ hj)
+      have hia : i ∉ insert a s := by grind
+      have hi1a : i + 1 ∉ insert a s := by grind
       have := hl.2 i hi2 hia hi1a a (mem_insert_self _ _); omega
     obtain ⟨k, hk⟩ := ih hs
     have hinv := Gs_inv k s hk
     have hk0 : k ≠ 0 := by rintro rfl; simp [Gs] at hk
     have ha2 := hl.1 a (mem_insert_self _ _)
-    have hak : k < a := by
-      by_cases h2 : 2 ≤ k
-      · exact hlt k (hinv.2 h2)
-      · omega
+    have hak : k < a := by grind
     have hak2 : a ≤ k + 2 := by
       by_contra hc
-      have h1 : k + 1 ∉ insert a s := by
-        simp only [mem_insert, not_or]
-        refine ⟨by omega, fun h => ?_⟩
-        have := (hinv.1 _ h).2; omega
-      have h2 : k + 1 + 1 ∉ insert a s := by
-        simp only [mem_insert, not_or]
-        refine ⟨by omega, fun h => ?_⟩
-        have := (hinv.1 _ h).2; omega
+      have h1 : k + 1 ∉ insert a s := by grind
+      have h2 : k + 1 + 1 ∉ insert a s := by grind
       have := hl.2 (k+1) (by omega) h1 h2 a (mem_insert_self _ _); omega
     rcases (by omega : a = k + 1 ∨ a = k + 2) with rfl | rfl
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
@@ -185,7 +156,7 @@ theorem Gs_uniq {k k' : ℕ} {s t : Finset ℕ} (hs : s ∈ Gs k) (ht : t ∈ Gs
   exact List.inj_on_of_nodup_map hnd hs ht h
 
 theorem a_eq {k : ℕ} {s : Finset ℕ} (hs : s ∈ Gs k) : a (fsum s) = s.card := by
-  have hl := Gs_lazy k s hs
+  have hl := (blockFacts k s hs).2.2
   have key : lazyReps (fsum s) = {s} := by
     ext t
     simp only [lazyReps, mem_filter, mem_powerset, mem_singleton]
@@ -235,22 +206,15 @@ theorem group_sum (k : ℕ) :
   intro s hs
   exact a_eq hs
 
-theorem Gs_length : ∀ k, (Gs k).length = Nat.fib k
-  | 0 => rfl
-  | 1 => rfl
-  | (k+2) => by
-      rw [Gs, List.length_map, List.length_append, Gs_length k, Gs_length (k+1), Nat.fib_add_two]
+theorem Gs_length (k : ℕ) : (Gs k).length = Nat.fib k := by
+  simpa using congrArg List.length (Gs_sums k)
 
 theorem T_rec (k : ℕ) : T (k+2) = T k + T (k+1) + Nat.fib (k+2) := by
   have key : (Gs k ++ Gs (k+1)).map (fun s => card (insert (k+2) s))
       = (Gs k ++ Gs (k+1)).map (fun s => card s + 1) := by
     apply List.map_congr_left
     intro t ht
-    apply card_insert_of_notMem
-    intro hmem
-    rcases List.mem_append.1 ht with ht | ht
-    · have := (Gs_inv k t ht).1 _ hmem; omega
-    · have := (Gs_inv (k+1) t ht).1 _ hmem; omega
+    exact card_insert_of_notMem (fresh ht)
   unfold T
   rw [Gs, List.map_map]
   show (List.map (fun s => card (insert (k+2) s)) _).sum = _

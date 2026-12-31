@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a265723
 
 -- The state of rule 1 repeats after two steps. Count its cells in each phase
--- and use the resulting L6 to verify the power-series identity.
+-- and use the resulting recurrence to verify the power-series identity.
 -- Proof by @anmolspace. The statement is due to @snoozingnewt.
 
 namespace L0
@@ -9,29 +9,20 @@ namespace L0
 open OMA.S_oeis_a265723
 open PowerSeries
 
-private theorem L1 (l c r : Bool) : ruleOut 1 l c r = true ↔
-    l ≠ true ∧ c ≠ true ∧ r ≠ true := by
-  cases l <;> cases c <;> cases r <;> decide
+-- A single parity invariant describes the infinite row, including its tails.
+private theorem row (m : ℕ) (i : ℤ) : cell 1 m i = true ↔
+    if m % 2 = 0 then i = 0 else i < -1 ∨ 1 < i := by
+  have rule : ∀ l c r, ruleOut 1 l c r = true ↔ l ≠ true ∧ c ≠ true ∧ r ≠ true := by decide
+  induction m generalizing i with
+  | zero => simp [cell]
+  | succ m ih =>
+    rw [cell, rule]
+    simp only [ne_eq, ih]
+    split_ifs <;> omega
 
 private theorem L2 (k : ℕ) : (∀ i, cell 1 (2 * k) i = true ↔ i = 0) ∧
     (∀ i, cell 1 (2 * k + 1) i = true ↔ i < -1 ∨ 1 < i) := by
-  have odd_phase (m : ℕ) (h : ∀ i, cell 1 (2 * m) i = true ↔ i = 0) :
-      ∀ i, cell 1 (2 * m + 1) i = true ↔ i < -1 ∨ 1 < i := by
-    intro i
-    rw [cell, L1]
-    simp only [ne_eq, h]
-    omega
-  induction k with
-  | zero =>
-    have h : ∀ i, cell 1 (2 * 0) i = true ↔ i = 0 := by simp [cell]
-    exact ⟨h, odd_phase 0 h⟩
-  | succ k ih =>
-    have h : ∀ i, cell 1 (2 * (k + 1)) i = true ↔ i = 0 := by
-      intro i
-      rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, cell, L1]
-      simp only [ne_eq, ih.2]
-      omega
-    exact ⟨h, odd_phase _ h⟩
+  simp [row, Nat.add_mod]
 
 private theorem L3 (k : ℕ) : a (2 * k) = 4 * (k : ℤ) := by
   let n := 2 * k
@@ -71,23 +62,12 @@ private theorem L6 (n : ℕ) (hn : 3 < n) : a n = 2 * a (n - 2) - a (n - 4) := b
 
 
 private theorem L7 : mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) = X * (3 + 4 * X - 3 * X ^ 2) := by
-  let f := mk (fun n => (a n : ℚ))
-  change f * _ = _
-  rw [show f * ((1 - X) ^ 2 * (1 + X) ^ 2) = f - (f * X ^ 2 + f * X ^ 2) + f * X ^ 4 by ring]
-  have num : (X * (3 + 4 * X - 3 * X ^ 2) : ℚ⟦X⟧) = C 3 * X ^ 1 + C 4 * X ^ 2 - C 3 * X ^ 3 := by
-    simp only [map_ofNat]
-    ring
-  rw [num]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul_X_pow]
-  simp only [coeff_mul_X_pow', f, coeff_mk]
-  by_cases hn : n < 4
-  · obtain ⟨h₀, h₁, h₂, h₃⟩ : a 0 = 0 ∧ a 1 = 3 ∧ a 2 = 4 ∧ a 3 = 3 := by decide
-    interval_cases n <;> norm_num [h₀, h₁, h₂, h₃]
-  · have hr : (a n : ℚ) = 2 * (a (n - 2) : ℚ) - (a (n - 4) : ℚ) := by
-      exact_mod_cast L6 n (by omega)
-    simp [show 2 ≤ n by omega, show 4 ≤ n by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega]
-    linarith
+  ext (_ | _ | _ | _ | n) <;>
+    simp [pow_succ, mul_sub, mul_add, add_mul, sub_mul, ← mul_assoc,
+      coeff_succ_mul_X, coeff_X, coeff_mul_C, ← map_ofNat (C : ℚ →+* _), -eq_intCast] <;>
+    first | linarith [show (a (n+4) : ℚ) = 2*a (n+2)-a n by exact_mod_cast L5 n]
+          | norm_num [show a 0 = 0 by decide, show a 1 = 3 by decide,
+              show a 2 = 4 by decide, show a 3 = 3 by decide]
 
 end L0
 

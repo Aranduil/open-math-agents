@@ -1,6 +1,8 @@
 import OMAStatements.S_mo_36369
 import Mathlib
 
+-- Credit: @Qwert-ly
+
 open OMA.S_mo_36369
 
 namespace RelativeBound
@@ -53,25 +55,23 @@ lemma degreeImage {A : Type*} {B : Type*} [CommRing A] [CommRing B] [Algebra K A
     (F : A →ₐ[K] B) {S : Set A} {T : Set B} (h : ∀ x ∈ S, F x ∈ insert 0 T)
     {d : ℕ} {x : A} (hx : x ∈ degreeAtMost K A S d) :
     F x ∈ degreeAtMost K B T d := by
-  unfold degreeAtMost at hx
-  induction hx using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨l, hl, hs, rfl⟩ := hz
-    rw [map_list_prod]
-    by_cases h0 : (0 : B) ∈ l.map F
-    · rw [List.prod_eq_zero h0]
-      exact Submodule.zero_mem _
-    apply Submodule.subset_span
-    refine ⟨l.map F, by simpa only [List.length_map] using hl, ?_, rfl⟩
-    intro b hb
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hb
-    rcases Set.mem_insert_iff.mp (h a (hs a ha)) with he | he
-    · rw [he] at hb
-      exact (h0 hb).elim
-    · exact he
-  | zero => rw [map_zero]; exact Submodule.zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
-  | smul r x _ hx => rw [map_smul]; exact Submodule.smul_mem _ r hx
+  suffices h' : degreeAtMost K A S d ≤
+      (degreeAtMost K B T d).comap F.toLinearMap from h' hx
+  apply Submodule.span_le.mpr
+  rintro _ ⟨l,hl,hs,rfl⟩
+  change F l.prod ∈ degreeAtMost K B T d
+  rw [map_list_prod]
+  by_cases h0 : (0 : B) ∈ l.map F
+  · rw [List.prod_eq_zero h0]
+    exact Submodule.zero_mem _
+  apply Submodule.subset_span
+  refine ⟨l.map F, by simpa only [List.length_map] using hl, ?_, rfl⟩
+  intro b hb
+  obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hb
+  rcases Set.mem_insert_iff.mp (h a (hs a ha)) with he | he
+  · rw [he] at hb
+    exact (h0 hb).elim
+  · exact he
 
 abbrev stationary {B : Type*} [CommRing B] [Algebra K B] (a : G → B →ₐ[K] B)
     (J : Subgroup G) : Set B := {x | ∀ g ∈ J, a g x = x}
@@ -154,7 +154,6 @@ lemma preimageGenerators {σ : Representation K G (Fin m → K)} (J : Subgroup G
   have heq := A.add_mem (Algebra.subset_adjoin hr) hz
   rwa [sub_add_cancel] at heq
 
-set_option maxHeartbeats 700000 in
 lemma descend [Finite G] [CharZero K]
     {B : Type*} [CommRing B] [Algebra K B] {a : G → B →ₐ[K] B}
     {σ : Representation K G (Fin m → K)}
@@ -195,48 +194,37 @@ lemma descend [Finite G] [CharZero K]
     (invariants σ ⊤ ∩ ↑(degreeAtMost K (CoordinateRing K m) (orbitSet σ S) d)) from
       (Set.ext_iff.mp hb z).mpr hz)
 
-set_option maxHeartbeats 1200000 in
-lemma permutationCover {B : Type*} [CommRing B] [Algebra K B] (a : G → B →ₐ[K] B)
-    (ha1 : ∀ y, a 1 y = y) (ham : ∀ (g h : G) y, a (g * h) y = a g (a h y))
-    (T : Set B) (hf : T.Finite)
-    (ht : ∀ (g : G) y, y ∈ T → a g y ∈ T) :
-    ∃ (k : ℕ) (σ : Representation K G (Fin k → K))
-        (F : CoordinateRing K k →ₐ[K] B),
-      (∀ (g : G) x, F (coordinateAction σ g x) = a g (F x)) ∧
-      F.range = Algebra.adjoin K T := by
+/- Lift a finite generating family along the free G-set on its indices.
+This gives an equivariant surjection without assuming an action on the family. -/
+lemma permutationCover [Finite G] {B : Type*} [CommRing B] [Algebra K B]
+    [Algebra.FiniteType K B] (a : G → B →ₐ[K] B)
+    (ha1 : ∀ y, a 1 y = y) (ham : ∀ (g h : G) y, a (g * h) y = a g (a h y)) :
+    ∃ (k : ℕ) (σ : Representation K G (Fin k → K)) (F : CoordinateRing K k →ₐ[K] B),
+      (∀ g x, F (coordinateAction σ g x) = a g (F x)) ∧ ∀ x, x ∈ F.range := by
   classical
-  letI := hf.fintype
-  let k := Fintype.card T
-  let e : Fin k ≃ T := (Fintype.equivFin T).symm
-  let v : Fin k → B := fun i => (e i).val
-  let p : G → Fin k → Fin k := fun g i =>
-    e.symm ⟨a g (v i), ht g (v i) (e i).property⟩
-  have hp (g : G) (i : Fin k) : v (p g i) = a g (v i) := by
-    dsimp only [v, p]
-    rw [e.apply_symm_apply]
-  have hv : Function.Injective v := fun i j hij => e.injective (Subtype.ext hij)
-  have h1 (i : Fin k) : p 1 i = i := hv ((hp 1 i).trans (ha1 (v i)))
-  have hm (g h : G) (i : Fin k) : p (g * h) i = p g (p h i) := by
-    apply hv
-    rw [hp, hp, hp, ham g h (v i)]
+  obtain ⟨V,hv,hg⟩ := Subalgebra.fg_def.mp (Algebra.FiniteType.out (R:=K) (A:=B))
+  letI := Fintype.ofFinite G
+  letI := hv.fintype
+  let k := Fintype.card (G × V)
+  let e : Fin k ≃ G × V := (Fintype.equivFin _).symm
+  let v (i : Fin k) := a (e i).1 (e i).2.val
+  let p (g : G) (i : Fin k) := e.symm (g * (e i).1,(e i).2)
+  have hp (g : G) (i : Fin k) : v (p g i) = a g (v i) := by simp [v,p,ham]
   let σ : Representation K G (Fin k → K) :=
-    { toFun := fun g =>
-        { toFun := fun x i => x (p g⁻¹ i)
-          map_add' := fun _ _ => rfl
-          map_smul' := fun _ _ => rfl }
+    { toFun := fun g => LinearMap.funLeft K K (p g⁻¹)
       map_one' := by
         apply LinearMap.ext
         intro x
         funext i
         change x (p (1 : G)⁻¹ i) = x i
-        rw [inv_one, h1]
+        simp [p]
       map_mul' := by
         intro g h
         apply LinearMap.ext
         intro x
         funext i
         change x (p (g * h)⁻¹ i) = x (p h⁻¹ (p g⁻¹ i))
-        rw [mul_inv_rev, hm] }
+        simp [p,mul_assoc] }
   let b := (Pi.basisFun K (Fin k)).dualBasis
   have hb (i : Fin k) (x : Fin k → K) : b i x = x i := by
     exact ((Pi.basisFun K (Fin k)).dualBasis_apply i x).trans (Pi.basisFun_repr K (Fin k) x i)
@@ -250,7 +238,7 @@ lemma permutationCover {B : Type*} [CommRing B] [Algebra K B] (a : G → B →�
     SymmetricAlgebra.lift (b.constr K v)
   have hF (i : Fin k) : F (SymmetricAlgebra.ι K _ (b i)) = v i := by
     exact (SymmetricAlgebra.lift_ι_apply (b.constr K v) (b i)).trans (b.constr_basis K v i)
-  refine ⟨k, σ, F, ?_, le_antisymm ?_ ?_⟩
+  refine ⟨k, σ, F, ?_, ?_⟩
   · intro g x
     have hh : F.comp (coordinateAction σ g) = (a g).comp F := by
       apply SymmetricAlgebra.algHom_ext
@@ -260,27 +248,13 @@ lemma permutationCover {B : Type*} [CommRing B] [Algebra K B] (a : G → B →�
         a g (F (SymmetricAlgebra.ι K _ (b i)))
       rw [actLinear, hb', hF, hp, hF]
     exact DFunLike.congr_fun hh x
-  · intro y hy
-    obtain ⟨x, rfl⟩ := hy
-    change F x ∈ Algebra.adjoin K T
-    induction x using SymmetricAlgebra.induction with
-    | algebraMap r =>
-      rw [AlgHom.commutes F r]
-      exact Subalgebra.algebraMap_mem _ _
-    | ι u =>
-      rw [← b.sum_repr u, map_sum, map_sum]
-      apply Subalgebra.sum_mem
-      intro i _
-      rw [map_smul, map_smul, hF]
-      exact Subalgebra.smul_mem _ (Algebra.subset_adjoin (e i).property) _
-    | mul x y hx hy => rw [map_mul]; exact mul_mem hx hy
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  · apply Algebra.adjoin_le
-    intro y hy
-    obtain ⟨i, hi⟩ := e.surjective ⟨y, hy⟩
-    exact ⟨SymmetricAlgebra.ι K _ (b i), (hF i).trans (congrArg Subtype.val hi)⟩
-
-set_option maxHeartbeats 700000 in
+  · have h : Algebra.adjoin K V ≤ F.range := by
+      apply Algebra.adjoin_le
+      intro y hy
+      let i := e.symm (1,⟨y,hy⟩)
+      exact ⟨SymmetricAlgebra.ι K _ (b i),(hF i).trans (by simp [v,i,ha1])⟩
+    rw [hg] at h
+    exact fun x => h trivial
 theorem finiteAlgebraTransfer [Finite G] [CharZero K]
     {A : Type*} [CommRing A] [Algebra K A] [Algebra.FiniteType K A]
     (a : G → A →ₐ[K] A) (ha1 : ∀ y, a 1 y = y)
@@ -289,18 +263,7 @@ theorem finiteAlgebraTransfer [Finite G] [CharZero K]
     (T : Set A) (ht : ∀ (g : G) y, y ∈ T → a g y ∈ T)
     (hgen : stationary a J ⊆ Algebra.adjoin K (stationary a J ∩ T)) :
     stationary a ⊤ ⊆ Algebra.adjoin K (stationary a ⊤ ∩ ↑(degreeAtMost K A T d)) := by
-  classical
-  obtain ⟨V, hv, hg⟩ := Subalgebra.fg_def.mp (Algebra.FiniteType.out (R := K) (A := A))
-  let U := ⋃ g : G, a g '' V
-  have hu : U.Finite := Set.finite_iUnion fun g => hv.image (a g)
-  have hs (g : G) (y : A) (hy : y ∈ U) : a g y ∈ U := by
-    obtain ⟨h, z, hz, rfl⟩ := Set.mem_iUnion.mp hy
-    exact Set.mem_iUnion.mpr ⟨g * h, z, hz, ham g h z⟩
-  obtain ⟨m, σ, F, he, hr⟩ := permutationCover a ha1 ham U hu hs
-  have hall (x : A) : x ∈ F.range := by
-    have hV : V ⊆ U := fun z hz => Set.mem_iUnion.mpr ⟨1, z, hz, ha1 _⟩
-    rw [hr]
-    exact Algebra.adjoin_mono hV (show x ∈ Algebra.adjoin K V by rw [hg]; trivial)
+  obtain ⟨m, σ, F, he, hall⟩ := permutationCover a ha1 ham
   intro y hy
   refine descend hd F he T ht ?_ (hall y) hy
   intro x hx
@@ -341,7 +304,6 @@ lemma orbitDualFixed (a : G → A →ₐ[K] A)
   simp only [← ham]
   exact (Group.mulRight_bijective (⟨g, hg⟩ : J)).sum_comp (fun j : J => ψ (a (j : G) x))
 
-set_option maxHeartbeats 700000 in
 lemma interpolateFinite {X : Type*} [Finite X] (P : Subalgebra K (X → K))
     {u : X → K} (hs : ∀ s t, u s ≠ u t → ∃ p ∈ P, p s ≠ p t) : u ∈ P := by
   classical
@@ -436,7 +398,6 @@ lemma dualLetters_stable {W : Set (G → K)} {r : G → K}
     change (a * c) • r = leftShift K g (a • r)
     rw [map_smul, hc, smul_smul]
 
-set_option maxHeartbeats 700000 in
 lemma dualLetters_generate [Finite G] {J : Subgroup G} {W : Set (G → K)} {r : G → K}
     (hs : ∀ s t : G, s * t⁻¹ ∉ J → ∃ p ∈ stationary (leftShift K) J ∩ W, p s ≠ p t)
     (hr : r ∈ stationary (leftShift K) J) (hn : ∀ g, r g ≠ 0) :
@@ -470,7 +431,6 @@ lemma dualLetters_generate [Finite G] {J : Subgroup G} {W : Set (G → K)} {r : 
   have ha := D.add_mem (hl hf) hm
   rwa [inl_fst_add_inr_snd_eq] at ha
 
-set_option maxHeartbeats 700000 in
 lemma dual_word {W : Set (G → K)} {r : G → K} (l : List (DualNumber (G → K)))
     (hl : ∀ x ∈ l, x ∈ dualLetters W r) :
     (∃ p : List (G → K), (∀ f ∈ p, f ∈ W) ∧ p.length = l.length ∧ l.prod = inl p.prod) ∨
@@ -537,7 +497,6 @@ lemma dual_low [Fintype G] [CharZero K] {W : Set (G → K)} {r : G → K} {d : �
   | add y z _ _ hy hz => rw [snd_add, hy, hz, zero_add]
   | mul y z _ _ hy hz => rw [DualNumber.snd_mul, hy, hz, mul_zero, zero_mul, add_zero]
 
-set_option maxHeartbeats 1200000 in
 theorem dual_obstruction [Fintype G] [CharZero K] {J : Subgroup G} {d : ℕ}
     {W : Set (G → K)} {r : G → K}
     (hw : ∀ (g : G) x, x ∈ W → leftShift K g x ∈ W)
@@ -572,27 +531,6 @@ namespace RelativeBound
 
 variable {K : Type*} {G : Type*} [Field K] [Group G] {n : ℕ}
 
-lemma coordinateBasis (ρ : Representation K G (Fin n → K)) :
-    ∃ S : Set (CoordinateRing K n), S.Finite ∧
-      (Algebra.adjoin K S : Set (CoordinateRing K n)) = invariants ρ ⊥ := by
-  let b := (Pi.basisFun K (Fin n)).dualBasis
-  let v (i : Fin n) := SymmetricAlgebra.ι K _ (b i)
-  refine ⟨Set.range v, Set.finite_range v, Set.Subset.antisymm ?_ ?_⟩
-  · intro x _ g hg
-    rw [Subgroup.mem_bot.mp hg, actOne]
-  · intro x hx
-    clear hx
-    change x ∈ Algebra.adjoin K (Set.range v)
-    induction x using SymmetricAlgebra.induction with
-    | algebraMap r => exact Subalgebra.algebraMap_mem _ _
-    | ι u =>
-      rw [← b.sum_repr u, map_sum]
-      apply Subalgebra.sum_mem
-      intro i _
-      rw [map_smul]
-      exact Subalgebra.smul_mem _ (Algebra.subset_adjoin (Set.mem_range_self i)) _
-    | add x y hx hy => exact add_mem hx hy
-    | mul x y hx hy => exact mul_mem hx hy
 
 lemma traceFixed [Fintype G] (ρ : Representation K G (Fin n → K))
     (x : CoordinateRing K n) : (∑ g : G, coordinateAction ρ g x) ∈ invariants ρ ⊤ := by
@@ -603,14 +541,22 @@ lemma traceFixed [Fintype G] (ρ : Representation K G (Fin n → K))
 
 lemma coordinateFiniteType (ρ : Representation K G (Fin n → K)) :
     Algebra.FiniteType K (CoordinateRing K n) := by
-  obtain ⟨S, hs, hS⟩ := coordinateBasis ρ
-  refine ⟨Subalgebra.fg_def.mpr ⟨S, hs, top_unique ?_⟩⟩
-  intro x _
-  exact (Set.ext_iff.mp hS x).mpr (by
-    intro g hg
-    rw [Subgroup.mem_bot.mp hg, actOne])
+  let b := (Pi.basisFun K (Fin n)).dualBasis
+  let v (i : Fin n) := SymmetricAlgebra.ι K _ (b i)
+  refine ⟨Subalgebra.fg_def.mpr ⟨Set.range v, Set.finite_range v, top_unique ?_⟩⟩
+  intro x hx
+  clear hx
+  induction x using SymmetricAlgebra.induction with
+  | algebraMap r => exact Subalgebra.algebraMap_mem _ _
+  | ι u =>
+    rw [← b.sum_repr u, map_sum]
+    apply Subalgebra.sum_mem
+    intro i _
+    rw [map_smul]
+    exact Subalgebra.smul_mem _ (Algebra.subset_adjoin (Set.mem_range_self i)) _
+  | add x y hx hy => exact add_mem hx hy
+  | mul x y hx hy => exact mul_mem hx hy
 
-set_option maxHeartbeats 1200000 in
 lemma finiteFiber {A : Type*} [CommRing A] [Algebra K A] [Algebra.FiniteType K A]
     (D : Subalgebra K A) [Module.Finite D A] (p : Ideal D) [p.IsMaximal] :
     Module.Finite K (A ⧸ p.map (algebraMap D A)) := by
@@ -625,7 +571,6 @@ lemma finiteFiber {A : Type*} [CommRing A] [Algebra K A] [Algebra.FiniteType K A
     Module.Finite.of_restrictScalars_finite D (D ⧸ p) _
   exact Module.Finite.trans (D ⧸ p) _
 
-set_option maxHeartbeats 1200000 in
 lemma traceProper [Fintype G] [CharZero K] (ρ : Representation K G (Fin n → K))
     (D : Subalgebra K (CoordinateRing K n))
     (hd : (D : Set (CoordinateRing K n)) ⊆ invariants ρ ⊤)
@@ -643,20 +588,14 @@ lemma traceProper [Fintype G] [CharZero K] (ρ : Representation K G (Fin n → K
   let L : Submodule D A :=
     { carrier := {x | T x ∈ D}
       zero_mem' := by simp [T]
-      add_mem' := by
-        intro x y hx hy
-        change T (x + y) ∈ D
-        have he : T (x + y) = T x + T y := by simp [T, Finset.sum_add_distrib]
-        rw [he]
-        exact D.add_mem hx hy
-      smul_mem' := by
-        intro d x hx
-        have hfix (g : G) := hd d.property g (Subgroup.mem_top g)
-        have he : T (d.val * x) = d.val * T x := by
-          simp only [T, map_mul, hfix, Finset.mul_sum]
-        change T (d.val * x) ∈ D
-        rw [he]
-        exact D.mul_mem d.property hx }
+      add_mem' := fun {x y} hx hy => by
+        change T (x+y) ∈ D
+        simpa only [T,map_add,Finset.sum_add_distrib] using
+          D.add_mem (show T x ∈ D from hx) (show T y ∈ D from hy)
+      smul_mem' := fun d x hx => by
+        change T (d.val*x) ∈ D
+        have fix (g : G) := hd d.property g (Subgroup.mem_top g)
+        simpa only [T,map_mul,fix,Finset.mul_sum] using D.mul_mem d.property (show T x ∈ D from hx) }
   have hc : (Fintype.card G : K) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hL : L ≠ ⊤ := by
     intro hl
@@ -675,125 +614,61 @@ lemma traceProper [Fintype G] [CharZero K] (ρ : Representation K G (Fin n → K
     apply (Submodule.Quotient.mk_eq_zero E).mp
     rw [Submodule.Quotient.mk_smul]
     exact Module.mem_annihilator.mp hr (Submodule.Quotient.mk x)
-  have hn : ∃ x ∈ invariants ρ ⊤, x ∉ E := by
-    by_contra! hh
-    apply he.1
-    apply Submodule.eq_top_iff'.mpr
-    intro x
-    have htx := traceFixed ρ x
-    have hlow : x - (Fintype.card G : K)⁻¹ • T x ∈ L := by
-      change T (x - (Fintype.card G : K)⁻¹ • T x) ∈ D
-      have hs (y : A) : T (x - y) = T x - T y := by
-        simp only [T, map_sub, Finset.sum_sub_distrib]
-      have hcT (c : K) (y : A) : T (c • y) = c • T y := by
-        simp only [T, map_smul, Finset.smul_sum]
-      rw [hs, hcT, trace_of_fixed (T x) htx, smul_smul, inv_mul_cancel₀ hc, one_smul,
-        sub_self]
-      exact D.zero_mem
-    have ht := E.add_mem (hle hlow)
-      (E.smul_of_tower_mem (Fintype.card G : K)⁻¹ (hh (T x) htx))
-    rwa [sub_add_cancel] at ht
-  obtain ⟨x, hx, hxe⟩ := hn
-  refine ⟨p, hp, x, hx, ?_⟩
+  -- Trace lands outside the chosen hyperplane, since its scaled
+  -- difference from the identity has image in the trace kernel.
+  obtain ⟨z,hz⟩ := not_forall.mp (mt Submodule.eq_top_iff'.mpr he.1)
+  refine ⟨p,hp,T z,traceFixed ρ z,?_⟩
   intro y hy hxy
-  have hyL : y ∈ L := by
-    change T y ∈ D
-    rw [trace_of_fixed y (hd hy)]
+  have hLz : (Fintype.card G : K) • z - (T z - y) ∈ L := by
+    change T _ ∈ D
+    have ht (x w : A) : T (x-w) = T x - T w := by simp [T,Finset.sum_sub_distrib]
+    have hs (c : K) : T (c • z) = c • T z := by simp [T,Finset.smul_sum]
+    rw [ht,hs,ht,trace_of_fixed _ (traceFixed ρ z),sub_sub_cancel,
+        trace_of_fixed _ (hd hy)]
     exact D.smul_mem hy _
-  have heq := E.add_mem (hip hxy) (hle hyL)
-  rw [sub_add_cancel] at heq
-  exact hxe heq
+  apply hz
+  have hm := E.add_mem (hle hLz) (hip hxy)
+  rw [sub_add_cancel] at hm
+  exact ((E.restrictScalars K).smul_mem_iff hc).mp hm
 
-set_option maxHeartbeats 1200000 in
-lemma quotientAction (ρ : Representation K G (Fin n → K))
-    (D : Subalgebra K (CoordinateRing K n))
-    (hd : (D : Set (CoordinateRing K n)) ⊆ invariants ρ ⊤) (p : Ideal D)
-    (I : Ideal (CoordinateRing K n))
-    (hi : I = p.map (algebraMap D (CoordinateRing K n))) :
-    ∃ a : G → (CoordinateRing K n ⧸ I) →ₐ[K] (CoordinateRing K n ⧸ I),
-      (∀ g x, Ideal.Quotient.mkₐ K I (coordinateAction ρ g x) =
-        a g (Ideal.Quotient.mkₐ K I x)) ∧
-      (∀ z, a 1 z = z) ∧ ∀ g h z, a (g * h) z = a g (a h z) := by
-  have hle (g : G) : I ≤ I.comap (coordinateAction ρ g) := by
-    have htop : p • (⊤ : Submodule D (CoordinateRing K n)) = I.restrictScalars D :=
-      by rw [hi, Ideal.smul_top_eq_map]
-    intro x hx
-    have hx' : x ∈ p • (⊤ : Submodule D (CoordinateRing K n)) := by
-      rw [htop]
-      exact hx
-    change coordinateAction ρ g x ∈ I
-    refine Submodule.smul_induction_on hx' ?_ ?_
-    · intro d hdp y _
-      change coordinateAction ρ g (d.val * y) ∈ I
-      rw [map_mul, hd d.property g (Subgroup.mem_top g)]
-      have hh := Submodule.smul_mem_smul hdp
-        (show coordinateAction ρ g y ∈ (⊤ : Submodule D (CoordinateRing K n)) from
-          Submodule.mem_top)
-      rw [htop] at hh
-      exact hh
-    · intro y z hy hz
-      rw [map_add]
-      exact I.add_mem hy hz
-  let a := fun g => Ideal.quotientMapₐ I (coordinateAction ρ g) (hle g)
-  let F := Ideal.Quotient.mkₐ K I
-  have he (g : G) (x : CoordinateRing K n) :
-      F (coordinateAction ρ g x) = a g (F x) := rfl
-  refine ⟨a, he, ?_, ?_⟩
-  · intro z
-    obtain ⟨x, hx⟩ := Ideal.Quotient.mkₐ_surjective K I z
-    change F x = z at hx
-    rw [← hx, ← he, actOne]
-  · intro g h z
-    obtain ⟨x, hx⟩ := Ideal.Quotient.mkₐ_surjective K I z
-    change F x = z at hx
-    rw [← hx, ← he, ← he, ← he, actMul]
 
 lemma degreePreimage {A : Type*} {B : Type*} [CommRing A] [CommRing B] [Algebra K A] [Algebra K B]
     (F : A →ₐ[K] B) (T : Set A) {x : B} {d : ℕ}
     (hx : x ∈ degreeAtMost K B (F '' T) d) :
     ∃ y ∈ degreeAtMost K A T d, F y = x := by
-  have hl (l : List B) (h : ∀ z ∈ l, z ∈ F '' T) :
-      ∃ a : List A, a.length = l.length ∧ (∀ u ∈ a, u ∈ T) ∧ F a.prod = l.prod := by
-    induction l with
-    | nil => exact ⟨[], rfl, by simp, by simp⟩
-    | cons y l ih =>
-      obtain ⟨z, hz, rfl⟩ := h y List.mem_cons_self
-      obtain ⟨a, he, ht, ha⟩ := ih (fun _ hu => h _ (List.mem_cons_of_mem _ hu))
-      refine ⟨z :: a, by rw [List.length_cons, List.length_cons, he], ?_, ?_⟩
-      · intro u hu
-        rcases List.mem_cons.mp hu with rfl | hu
-        · exact hz
-        · exact ht u hu
-      · rw [List.prod_cons, map_mul, ha, List.prod_cons]
-  unfold degreeAtMost at hx
-  induction hx using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨l, hlen, h, rfl⟩ := hz
-    obtain ⟨a, he, ht, ha⟩ := hl l h
-    exact ⟨a.prod, Submodule.subset_span ⟨a, he.le.trans hlen, ht, rfl⟩, ha⟩
-  | zero => exact ⟨0, Submodule.zero_mem _, map_zero F⟩
-  | add y z _ _ hy hz =>
-    obtain ⟨u, hu, rfl⟩ := hy
-    obtain ⟨v, hv, rfl⟩ := hz
-    exact ⟨u + v, add_mem hu hv, map_add F _ _⟩
-  | smul r y _ hy =>
-    obtain ⟨u, hu, rfl⟩ := hy
-    exact ⟨r • u, Submodule.smul_mem _ r hu, map_smul F _ _⟩
-
+  classical
+  change x ∈ (degreeAtMost K A T d).map F.toLinearMap
+  revert hx
+  suffices h : degreeAtMost K B (F '' T) d ≤ (degreeAtMost K A T d).map F.toLinearMap from
+    fun hx => h hx
+  apply Submodule.span_le.mpr
+  rintro _ ⟨l,hl,ht,rfl⟩
+  have inv : ∀ y ∈ l, ∃ z ∈ T, F z = y := ht
+  choose! q hq he using inv
+  refine ⟨(l.map q).prod, Submodule.subset_span ⟨l.map q, by simpa using hl, ?_,rfl⟩,?_⟩
+  · intro t ht
+    obtain ⟨y,hy,rfl⟩ := List.mem_map.mp ht
+    exact hq y hy
+  · change F _ = _
+    rw [map_list_prod,List.map_map]
+    rw [show List.map (⇑F ∘ q) l = l from (List.map_congr_left
+      (show ∀ y ∈ l, (⇑F ∘ q) y = id y from he)).trans l.map_id]
 end RelativeBound
 
 namespace RelativeBound
 
 universe u v
 
-def algebraTest (K : Type u) [Field K] {G : Type v} [Group G] (H : Subgroup G) (d : ℕ) :
-    Prop :=
-  ∀ (B : Type u) [CommRing B] [Algebra K B] [Module.Finite K B]
-    (a : G → B →ₐ[K] B), (∀ x, a 1 x = x) →
+def boundOn (K : Type u) [Field K] {G : Type v} [Group G] (H : Subgroup G) (d : ℕ)
+    (B : Type u) [CommRing B] [Algebra K B] : Prop :=
+  ∀ (a : G → B →ₐ[K] B), (∀ x, a 1 x = x) →
     (∀ g h x, a (g * h) x = a g (a h x)) →
     ∀ T : Set B, (∀ g y, y ∈ T → a g y ∈ T) →
       stationary a H ⊆ Algebra.adjoin K (stationary a H ∩ T) →
       stationary a ⊤ ⊆ Algebra.adjoin K (stationary a ⊤ ∩ ↑(degreeAtMost K B T d))
+
+def algebraTest (K : Type u) [Field K] {G : Type v} [Group G] (H : Subgroup G) (d : ℕ) : Prop :=
+  ∀ (B : Type u) [CommRing B] [Algebra K B] [Module.Finite K B], boundOn K H d B
 
 variable {K : Type u} [Field K] {G : Type v} [Group G] {A : Type*} [CommRing A] [Algebra K A]
 
@@ -845,7 +720,6 @@ def detectsProducts (a : G → A →ₐ[K] A) (D : Subalgebra K A) : Prop :=
   ∀ ψ : Module.Dual K A, (∀ g x, ψ (a g x) = ψ x) → (∀ z ∈ D, ψ z = 0) →
     (∃ z, ψ z ≠ 0) → ∀ x, (∀ y, ψ (x * y) = 0) → x = 0
 
-set_option maxHeartbeats 700000 in
 lemma nondegenerateOfQuotients [Finite G] [CharZero K] (a : G → A →ₐ[K] A)
     (ha1 : ∀ x, a 1 x = x) (ham : ∀ g h x, a (g * h) x = a g (a h x))
     {D : Subalgebra K A} (hq : detectsQuotients a D) : detectsProducts a D := by
@@ -926,14 +800,9 @@ lemma lowForm [Fintype G] [CharZero K] (a : G → A →ₐ[K] A)
   simp only [r, map_sum, hi, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at he
   exact (mul_eq_zero.mp he).resolve_left (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
 
-def belowDimension (K : Type u) [Field K] {G : Type v} [Group G] (H : Subgroup G) (d n : ℕ) :
-    Prop :=
+def belowDimension (K : Type u) [Field K] {G : Type v} [Group G] (H : Subgroup G) (d n : ℕ) : Prop :=
   ∀ (B : Type u) [CommRing B] [Algebra K B] [Module.Finite K B], Module.finrank K B < n →
-    ∀ (a : G → B →ₐ[K] B), (∀ x, a 1 x = x) →
-    (∀ g h x, a (g * h) x = a g (a h x)) →
-    ∀ T : Set B, (∀ g y, y ∈ T → a g y ∈ T) →
-      stationary a H ⊆ Algebra.adjoin K (stationary a H ∩ T) →
-      stationary a ⊤ ⊆ shortAlgebra a T d
+    boundOn K H d B
 
 lemma smallerFactor {B : Type*} [CommRing B] [Algebra K B] [Module.Finite K B]
     {I : Ideal B} (hi : I ≠ ⊥) :
@@ -947,16 +816,16 @@ lemma smallerFactor {B : Type*} [CommRing B] [Algebra K B] [Module.Finite K B]
   have h := L.finrank_quotient_add_finrank
   omega
 
-set_option maxHeartbeats 700000 in
-lemma detectByInduction [Finite G] [CharZero K]
-    {B : Type u} [CommRing B] [Algebra K B] [Module.Finite K B]
-    {H : Subgroup G} {d : ℕ} (ih : belowDimension K H d (Module.finrank K B))
+/- The same lifting argument handles a finite fibre and the radical
+of a degenerate pairing. Only stability of the ideal is required. -/
+lemma quotient_lift [Finite G] [CharZero K] {B : Type u} [CommRing B] [Algebra K B]
+    {H : Subgroup G} {d : ℕ}
     (a : G → B →ₐ[K] B) (ha1 : ∀ z, a 1 z = z)
     (ham : ∀ g h z, a (g * h) z = a g (a h z))
     {T : Set B} (ht : ∀ g z, z ∈ T → a g z ∈ T)
-    (hg : stationary a H ⊆ Algebra.adjoin K (stationary a H ∩ T)) :
-    detectsQuotients a (shortAlgebra a T d) := by
-  intro I hi hst x hx
+    (hg : stationary a H ⊆ Algebra.adjoin K (stationary a H ∩ T))
+    (I : Ideal B) (hst : ∀ g x, x ∈ I → a g x ∈ I) (ok : boundOn K H d (B ⧸ I))
+    (x : B) (hx : x ∈ stationary a ⊤) : ∃ y ∈ shortAlgebra a T d, x - y ∈ I := by
   have hle (g : G) : I ≤ I.comap (a g) := fun z hz => hst g z hz
   let b := fun g => Ideal.quotientMapₐ I (a g) (hle g)
   let F := Ideal.Quotient.mkₐ K I
@@ -974,7 +843,7 @@ lemma detectByInduction [Finite G] [CharZero K]
   have hfx : F x ∈ stationary b ⊤ := by
     intro g hg
     rw [← he, hx g hg]
-  have hl := ih _ (smallerFactor (K := K) hi) b hb1 hbm _ hu
+  have hl := ok b hb1 hbm _ hu
     (systemImage a ham F hf he hg) hfx
   obtain ⟨y, hy, hey⟩ := Subalgebra.mem_map.mp (shortImage a ham F he ht d hl)
   exact ⟨y, hy, Ideal.Quotient.eq.mp hey.symm⟩
@@ -1007,7 +876,8 @@ theorem test_of_pairing [Finite G] [CharZero K] {H : Subgroup G} {d : ℕ}
       by_contra hbad
       have hs : (shortAlgebra a T d : Set B) ⊆ stationary a ⊤ :=
         stationaryJoin a ⊤ Set.inter_subset_left
-      have hq := detectByInduction ih' a ha1 ham ht hg
+      have hq : detectsQuotients a (shortAlgebra a T d) :=
+        fun I hi hst => quotient_lift a ha1 ham ht hg I hst (ih' _ (smallerFactor hi))
       have hp := nondegenerateOfQuotients a ha1 ham hq
       obtain ⟨ψ, hi, hz, hn⟩ := formOutside a ham hs hbad
       exact h B a ha1 ham T ht hg hp ψ hi hz
@@ -1021,7 +891,6 @@ namespace RelativeBound
 
 variable {K : Type*} {G : Type*} [Field K] [Group G] {n : ℕ}
 
-set_option maxHeartbeats 1200000 in
 lemma finiteByIntegrality [Finite G] (H : Subgroup G)
     (ρ : Representation K G (Fin n → K))
     (S : Set (CoordinateRing K n))
@@ -1062,7 +931,6 @@ lemma finiteByIntegrality [Finite G] (H : Subgroup G)
 
 universe u v
 
-set_option maxHeartbeats 1500000 in
 theorem integralReduction {K : Type u} [Field K] [CharZero K] {G : Type v} [Group G] [Finite G]
     {H : Subgroup G} {d : ℕ}
     (hint : ∀ (n : ℕ) (ρ : Representation K G (Fin n → K))
@@ -1086,9 +954,12 @@ theorem integralReduction {K : Type u} [Field K] [CharZero K] {G : Type v} [Grou
   letI : p.IsMaximal := hp
   let I := p.map (algebraMap D A)
   letI : Module.Finite K (A ⧸ I) := finiteFiber D p
-  obtain ⟨a, ha, ha1, ham⟩ := quotientAction ρ D hdg p I rfl
-  let F := Ideal.Quotient.mkₐ K I
-  have hf : Function.Surjective F := Ideal.Quotient.mkₐ_surjective K I
+  have stable (g : G) : I ≤ I.comap (coordinateAction ρ g) := by
+    apply Ideal.map_le_iff_le_comap.mpr
+    intro r hr
+    change coordinateAction ρ g r.val ∈ I
+    rw [hdg r.property g (Subgroup.mem_top _)]
+    exact Ideal.mem_map_of_mem _ hr
   have ht (g : G) (z : A) (hz : z ∈ T) : coordinateAction ρ g z ∈ T :=
     orbitClosed ρ g hz
   have hgen : stationary (coordinateAction ρ) H ⊆ Algebra.adjoin K
@@ -1096,17 +967,9 @@ theorem integralReduction {K : Type u} [Field K] [CharZero K] {G : Type v} [Grou
     intro y hy
     refine Algebra.adjoin_mono ?_ (show y ∈ Algebra.adjoin K S from (Set.ext_iff.mp hS y).mpr hy)
     exact fun z hz => ⟨(Set.ext_iff.mp hS z).mp (Algebra.subset_adjoin hz), orbitContains ρ S hz⟩
-  have hu (g : G) (z : A ⧸ I) (hz : z ∈ F '' T) : a g z ∈ F '' T := by
-    obtain ⟨w, hw, rfl⟩ := hz
-    exact ⟨_, ht g w hw, ha g w⟩
-  have hfx : F x ∈ stationary a ⊤ := by
-    intro g hg
-    exact (ha g x).symm.trans (congrArg F (hx g hg))
-  have hlow := htest _ a ha1 ham _ hu
-    (systemImage (coordinateAction ρ) (actMul ρ) F hf ha hgen) hfx
-  obtain ⟨y, hy, hxy⟩ := Subalgebra.mem_map.mp
-    (shortImage (coordinateAction ρ) (actMul ρ) F ha ht d hlow)
-  exact hdiff y hy (Ideal.Quotient.eq.mp hxy.symm)
+  obtain ⟨y,hy,he⟩ := quotient_lift (coordinateAction ρ) (actOne ρ) (actMul ρ)
+    ht hgen I (fun g _ h => stable g h) (htest _) x hx
+  exact hdiff y hy he
 
 
 end RelativeBound
@@ -1131,21 +994,18 @@ def turn (i : Position) (p : Weight) : Weight :=
 def spin (i : Position) (x : Weight) : Weight :=
   if i = 0 then x else if i = 1 then (-x.1 - x.2, x.1) else (x.2, -x.1 - x.2)
 
-set_option maxHeartbeats 500000 in
 lemma spin_add : ∀ (i j : Position) (x : Weight), spin (i + j) x = spin i (spin j x) :=
-  by decide
+  by decide +kernel
 
-set_option maxHeartbeats 800000 in
 lemma spin_sum : ∀ (i : Position) (x y : Weight), spin i (x + y) = spin i x + spin i y :=
-  by decide
+  by decide +kernel
 
 lemma spin_zero : ∀ i, spin i 0 = 0 := by decide
 
 lemma spin_id (x : Weight) : spin 0 x = x := rfl
 
-set_option maxHeartbeats 500000 in
 lemma turn_add : ∀ (i j : Position) (p : Weight), turn (i + j) p = turn i (turn j p) :=
-  by decide
+  by decide +kernel
 
 lemma turn_zero : ∀ i, turn i 0 = 0 := by decide
 
@@ -1163,12 +1023,10 @@ lemma dot_add (p x y : Weight) : dot p (x + y) = dot p x + dot p y := by
   simp only [dot, Prod.fst_add, Prod.snd_add]
   ring
 
-set_option maxHeartbeats 1200000 in
 lemma dot_turn : ∀ (i : Position) (p x : Weight), dot (turn i p) x = dot p (spin (-i) x) :=
-  by decide
+  by decide +kernel
 
-set_option maxHeartbeats 500000 in
-lemma dot_separates : ∀ p : Weight, p ≠ 0 → ∃ x : Weight, dot p x ≠ 0 := by decide
+lemma dot_separates : ∀ p : Weight, p ≠ 0 → ∃ x : Weight, dot p x ≠ 0 := by decide +kernel
 
 lemma dot_symm (x y : Weight) : dot x y = dot y x := by unfold dot; ring
 
@@ -1339,7 +1197,6 @@ lemma quart_char (χ : AddChar Entry K) (i : Entry) : χ i ^ 4 = 1 := by
   rw [← χ.map_nsmul_eq_pow, show (4 : ℕ) • i = 0 from
     (by decide : ∀ j : Entry, (4 : ℕ) • j = 0) i, χ.map_zero_eq_one]
 
-set_option maxHeartbeats 700000 in
 lemma signal_separate {χ : AddChar Entry K} {ξ : AddChar Position K}
     (hi : Function.Injective χ) (hj : Function.Injective ξ)
     (g h : Wheel.{v}) (hn : g * h⁻¹ ∉ large) :
@@ -1375,16 +1232,22 @@ lemma signal_separate {χ : AddChar Entry K} {ξ : AddChar Position K}
     exact ⟨hj hu, hi (mul_left_cancel₀ (char_ne ξ h.tag) he)⟩
 
 
-def countWeight (a b d : ℕ) : Weight :=
-  ((a : Entry) - (d : Entry), (b : Entry) - (d : Entry))
+/- Read the three possible weights one at a time. A word of length
+at most seven cannot have both zero translation weight and rotation
+weight minus one. -/
+def reachable : ℕ → Weight → Bool
+  | 0, p => decide (p=0)
+  | n+1, p => (List.range 3).any fun j => reachable n (p - axis j)
 
-set_option maxHeartbeats 700000 in
+lemma count_bound : ∀ k : Fin 8, reachable k.val 0 →
+    ((k.val : Position) + 1) ≠ 0 := by decide +kernel
+
 lemma signal_word (χ : AddChar Entry K) (ξ : AddChar Position K) (l : List (Wheel.{v} → K))
     (hl : ∀ f ∈ l, f ∈ signals χ ξ) :
-    ∃ a b d, l.length = a + b + d ∧ Signal χ ξ (countWeight a b d) l.length l.prod := by
+    ∃ p, reachable l.length p ∧ Signal χ ξ p l.length l.prod := by
   induction l with
   | nil =>
-    refine ⟨0, 0, 0, rfl, ?_, ?_⟩
+    refine ⟨0,show reachable 0 0 from by decide,?_,?_⟩
     · intro n g
       change (1 : K) = χ (dot 0 n) * 1
       rw [dot_zero, χ.map_zero_eq_one, one_mul]
@@ -1392,60 +1255,33 @@ lemma signal_word (χ : AddChar Entry K) (ξ : AddChar Position K) (l : List (Wh
       change (1 : K) = ξ ((↑(0 : ℕ) : Position) * i) * 1
       rw [Nat.cast_zero, zero_mul, ξ.map_zero_eq_one, one_mul]
   | cons f l ih =>
-    obtain ⟨a, b, d, h, hN, hc⟩ := ih fun z hz => hl z (List.mem_cons_of_mem _ hz)
+    obtain ⟨p, h, hN, hc⟩ := ih fun z hz => hl z (List.mem_cons_of_mem _ hz)
     obtain ⟨j, hfN, hfc⟩ := hl f List.mem_cons_self
-    have hh : Signal χ ξ (axis j + countWeight a b d) (f :: l).length (f :: l).prod := by
-      constructor
-      · intro n g
-        simp only [List.prod_cons, Pi.mul_apply, hfN, hN, add_dot, χ.map_add_eq_mul]
-        ring
-      · intro i g
-        simp only [List.prod_cons, Pi.mul_apply, List.length_cons, hfc, hc,
-          Nat.cast_succ, add_mul, ξ.map_add_eq_mul]
-        ring
-    rcases (show j = 0 ∨ j = 1 ∨ j = 2 from
-      (by decide : ∀ i : Position, i = 0 ∨ i = 1 ∨ i = 2) j) with rfl | rfl | rfl
-    · refine ⟨a + 1, b, d, ?_, ?_⟩
-      · rw [List.length_cons, h]; omega
-      · rw [show countWeight (a + 1) b d = axis 0 + countWeight a b d by
-          change _ = ((1, 0) : Weight) + _
-          unfold countWeight
-          apply Prod.ext <;> simp only [Prod.fst_add, Prod.snd_add, Nat.cast_succ] <;> ring]
-        exact hh
-    · refine ⟨a, b + 1, d, ?_, ?_⟩
-      · rw [List.length_cons, h]; omega
-      · rw [show countWeight a (b + 1) d = axis 1 + countWeight a b d by
-          change _ = ((0, 1) : Weight) + _
-          unfold countWeight
-          apply Prod.ext <;> simp only [Prod.fst_add, Prod.snd_add, Nat.cast_succ] <;> ring]
-        exact hh
-    · refine ⟨a, b, d + 1, ?_, ?_⟩
-      · rw [List.length_cons, h, Nat.add_assoc (a + b) d 1]
-      · rw [show countWeight a b (d + 1) = axis 2 + countWeight a b d by
-          change _ = ((-1, -1) : Weight) + _
-          unfold countWeight
-          apply Prod.ext <;> simp only [Prod.fst_add, Prod.snd_add, Nat.cast_succ] <;> ring]
-        exact hh
-
-set_option maxHeartbeats 1500000 in
-lemma count_bound : ∀ a b d : Fin 8, a.val + b.val + d.val ≤ 7 →
-    countWeight a.val b.val d.val = 0 →
-    ((↑(a.val + b.val + d.val) : Position) + 1) ≠ 0 := by decide
-
+    refine ⟨axis j + p,?_,?_,?_⟩
+    · rw [List.length_cons,reachable,List.any_eq_true]
+      refine ⟨j.val,List.mem_range.mpr j.isLt,?_⟩
+      rw [show (↑j.val : Position) = j by fin_cases j <;> decide,add_comm,add_sub_cancel_right]
+      exact h
+    · intro n g
+      simp only [List.prod_cons, Pi.mul_apply, hfN, hN, add_dot, χ.map_add_eq_mul]
+      ring
+    · intro i g
+      simp only [List.prod_cons, Pi.mul_apply, List.length_cons, hfc, hc,
+        Nat.cast_succ, add_mul, ξ.map_add_eq_mul]
+      ring
 def moment [Fintype Wheel.{v}] (ξ : AddChar Position K) (f : Wheel.{v} → K) : K :=
   ∑ g, ξ g.tag * f g
 
-set_option maxHeartbeats 700000 in
 lemma moment_vanish [Fintype Wheel.{v}] {χ : AddChar Entry K} {ξ : AddChar Position K}
     (hi : Function.Injective χ) (hj : Function.Injective ξ)
     (l : List (Wheel.{v} → K)) (hl : ∀ f ∈ l, f ∈ signals χ ξ)
     (hle : l.length ≤ 7) : moment ξ l.prod = 0 := by
-  obtain ⟨a, b, d, hab, hN, hc⟩ := signal_word χ ξ l hl
+  obtain ⟨p, hp, hN, hc⟩ := signal_word χ ξ l hl
   by_contra h
-  have ht : countWeight a b d = 0 := by
+  have ht : p = 0 := by
     by_contra hne
     obtain ⟨n, hn⟩ := dot_separates _ hne
-    have he : χ (dot (countWeight a b d) n) * moment ξ l.prod = 1 * moment ξ l.prod := by
+    have he : χ (dot p n) * moment ξ l.prod = 1 * moment ξ l.prod := by
       unfold moment
       rw [one_mul, Finset.mul_sum]
       refine Fintype.sum_bijective _ (Group.mulLeft_bijective (move.{v} n)) _ _ ?_
@@ -1462,8 +1298,7 @@ lemma moment_vanish [Fintype Wheel.{v}] {χ : AddChar Entry K} {ξ : AddChar Pos
       ξ.map_add_eq_mul, ξ.map_add_eq_mul]
     ring
   have hz := hj ((mul_right_cancel₀ h he).trans ξ.map_zero_eq_one.symm)
-  rw [hab] at hle hz
-  exact count_bound ⟨a, by omega⟩ ⟨b, by omega⟩ ⟨d, by omega⟩ hle ht hz
+  exact count_bound ⟨l.length,by omega⟩ (ht ▸ hp) hz
 
 theorem large_fails [CharZero K] [IsAlgClosed K] :
     ¬ IsRelativeNoetherBound K large.{v} 8 := by
@@ -1499,24 +1334,13 @@ variable {K : Type u} [Field K] {A : Type w} [CommRing A] [Algebra K A]
 lemma degreeTimes {x y : A} {T : Set A} {m n : ℕ}
     (hx : x ∈ degreeAtMost K A T m) (hy : y ∈ degreeAtMost K A T n) :
     x * y ∈ degreeAtMost K A T (m + n) := by
-  unfold degreeAtMost at hx hy
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, hl, hs, rfl⟩ := hx
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨r, hr, ht, rfl⟩ := hy
-      refine Submodule.subset_span ⟨l ++ r, ?_, ?_, by rw [List.prod_append]⟩
-      · rw [List.length_append]
-        exact Nat.add_le_add hl hr
-      · intro z hz
-        exact (List.mem_append.mp hz).elim (hs z) (ht z)
-    | zero => rw [mul_zero]; exact Submodule.zero_mem _
-    | add _ _ _ _ ha hb => rw [mul_add]; exact Submodule.add_mem _ ha hb
-    | smul t y _ h => rw [mul_smul_comm]; exact Submodule.smul_mem _ t h
-  | zero => rw [zero_mul]; exact Submodule.zero_mem _
-  | add _ _ _ _ ha hb => rw [add_mul]; exact Submodule.add_mem _ ha hb
-  | smul t x _ h => rw [smul_mul_assoc]; exact Submodule.smul_mem _ t h
+  have h := Submodule.mul_mem_mul hx hy
+  unfold degreeAtMost at h
+  rw [Submodule.span_mul_span] at h
+  refine Submodule.span_mono ?_ h
+  rintro _ ⟨_,⟨l,hl,hs,rfl⟩,_,⟨r,hr,ht,rfl⟩,rfl⟩
+  exact ⟨l++r,by rw [List.length_append]; exact Nat.add_le_add hl hr,
+    fun z hz => (List.mem_append.mp hz).elim (hs z) (ht z), List.prod_append⟩
 
 lemma degreeGrow {x : A} {T : Set A} {m n : ℕ} (hm : m ≤ n)
     (hx : x ∈ degreeAtMost K A T m) : x ∈ degreeAtMost K A T n := by
@@ -1832,29 +1656,35 @@ lemma four_words {x : A} {n : ℕ} (h : x ∈ S.words n) :
   rw [show x ^ 4 = x * x * (x * x) by ring]
   exact degreeTimes (degreeTimes h h) (degreeTimes h h)
 
-set_option maxHeartbeats 6000000 in
 lemma low_of_words {y : A} (hy : y ∈ stationary S.act ⊤) (hw : y ∈ S.words 8) :
     y ∈ S.low :=
   Algebra.subset_adjoin (s := stationary S.act ⊤ ∩ ↑(degreeAtMost K A S.T 8)) ⟨hy, hw⟩
 
-set_option maxHeartbeats 4000000 in
-lemma integral_weight {p : Weight} {x : A} (h : S.wt p x) (hx : x ∈ S.words 1) :
-    IsIntegral S.low x := by
-  apply IsIntegral.of_pow (n := 4) (by decide)
-  have hm := S.wt_four h
-  have hw : x ^ 4 ∈ S.words 4 := S.four_words hx
-  apply cubicIntegral S.low (x ^ 4) (S.c (x ^ 4)) (S.d (x ^ 4))
-  · exact S.low_of_words (S.tr_fixed hm) (degreeGrow (by decide : 4 ≤ 8) (S.tr_words hw))
-  · rw [← S.tr_pair]
-    exact S.low_of_words (S.tr_fixed (S.neutral_mul hm (S.neutral_rot 1 hm)))
-      (S.tr_words (degreeTimes (T := S.T) (m := 4) (n := 4) hw (S.rotWords 1 hw)))
-  · have htw : S.tri x ∈ S.words (1 + 1 + 1) := S.tri_words (n := 1) hx
-    have hp : S.tri x ∈ S.low := S.low_of_words (S.tri_fixed h)
-      (degreeGrow (by decide : 1 + 1 + 1 ≤ 8) htw)
-    rw [map_pow, map_pow, ← mul_pow, ← mul_pow]
-    exact pow_mem hp 4
+lemma pair_in_low {x : A} (hm : S.neutral x) (hw : x ∈ S.words 4) :
+    x * S.c x + S.c x * S.d x + S.d x * x ∈ S.low := by
+  rw [← S.tr_pair]
+  exact S.low_of_words (S.tr_fixed (S.neutral_mul hm (S.neutral_rot 1 hm)))
+    (S.tr_words (degreeTimes (T := S.T) (m := 4) (n := 4) hw (S.rotWords 1 hw)))
 
-set_option maxHeartbeats 4000000 in
+lemma tri_in_low {p : Weight} {x : A} (h : S.wt p x) (hx : x ∈ S.words 1) :
+    x ^ 4 * S.c (x ^ 4) * S.d (x ^ 4) ∈ S.low := by
+  have hp : S.tri x ∈ S.low := S.low_of_words (S.tri_fixed h)
+    (degreeGrow (by decide : 1+1+1 ≤ 8) (S.tri_words (n := 1) hx))
+  rw [map_pow, map_pow, ← mul_pow, ← mul_pow]
+  exact pow_mem hp 4
+
+lemma integral_four {x : A} (h : S.neutral x) (hw : x ∈ S.words 4)
+    (ht : S.tri x ∈ S.low) : IsIntegral S.low x :=
+  cubicIntegral S.low x (S.c x) (S.d x)
+    (S.low_of_words (S.tr_fixed h)
+      (degreeGrow (m := 4) (n := 8) (by decide) (S.tr_words (n := 4) hw)))
+    (S.pair_in_low h hw) ht
+
+lemma integral_weight {p : Weight} {x : A} (h : S.wt p x) (hx : x ∈ S.words 1) :
+    IsIntegral S.low x :=
+  IsIntegral.of_pow (n := 4) (by decide)
+    (S.integral_four (x := x ^ 4) (S.wt_four h) (S.four_words (n := 1) hx) (S.tri_in_low h hx))
+
 lemma integral [CharZero K] {x : A} (h : x ∈ S.words 1) : IsIntegral S.low x := by
   have hu : ∀ p, IsIntegral S.low (S.part p x) :=
     fun p => S.integral_weight (S.wt_part p x) (S.part_words p h)
@@ -1899,13 +1729,7 @@ lemma mass_add (m n : Bag A) : mass (m + n) = mass m + mass n := by
 
 lemma uses_cons {P : Weight → A → Prop} {a : Weight × A} {m : Bag A} :
     uses P (a ::ₘ m) ↔ P a.1 a.2 ∧ uses P m := by
-  constructor
-  · intro h
-    exact ⟨h a (Multiset.mem_cons_self _ _), fun b hb => h b (Multiset.mem_cons_of_mem hb)⟩
-  · rintro ⟨ha, hm⟩ b hb
-    rcases Multiset.mem_cons.mp hb with rfl | ht
-    · exact ha
-    · exact hm b ht
+  exact Multiset.forall_mem_cons
 
 lemma uses_add {P : Weight → A → Prop} {m n : Bag A} :
     uses P (m + n) ↔ uses P m ∧ uses P n := by
@@ -1947,7 +1771,6 @@ lemma doubleIn.lift {m n : Bag A} {p : Weight} (h : doubleIn p m) : doubleIn p (
   obtain ⟨x, y, r, rfl⟩ := h
   exact ⟨x, y, n + r, by rw [Multiset.add_cons, Multiset.add_cons]⟩
 
-set_option maxHeartbeats 700000 in
 lemma split_even {m : Bag A} (he : ∀ a ∈ m, a.1 + a.1 = 0) (hm : mass m = 0) :
     m = 0 ∨
     (∃ (x : A) (r : Bag A), m = (0, x) ::ₘ r) ∨
@@ -1964,17 +1787,12 @@ lemma split_even {m : Bag A} (he : ∀ a ∈ m, a.1 + a.1 = 0) (hm : mass m = 0)
   have ht : t = 0 := by
     by_contra hn
     obtain ⟨⟨p, x⟩, hx⟩ := Multiset.card_pos_iff_exists_mem.mp (Multiset.card_pos.mpr hn)
-    have hm2 := Multiset.mem_add.mpr (Or.inr hx :
-      (p, x) ∈ slot (side 2) d ∨ (p, x) ∈ t)
-    have hm1 := Multiset.mem_add.mpr (Or.inr hm2 :
-      (p, x) ∈ slot (side 1) b ∨ (p, x) ∈ slot (side 2) d + t)
-    have hx' : (p, x) ∈ slot (side 0) a + (slot (side 1) b + (slot (side 2) d + t)) :=
-      Multiset.mem_add.mpr (Or.inr hm1)
-    rcases even_cases p (he _ hx') with rfl | ⟨i, rfl⟩
-    · exact h0 ⟨x, hx'⟩
+    simp only [Multiset.mem_add] at he h0 ha hb
+    rcases even_cases p (he _ (.inr (.inr (.inr hx)))) with rfl | ⟨i,rfl⟩
+    · exact h0 ⟨x,.inr (.inr (.inr hx))⟩
     rcases position_cases i with rfl | rfl | rfl
-    · exact ha x hm1
-    · exact hb x hm2
+    · exact ha x (.inr (.inr hx))
+    · exact hb x (.inr hx)
     · exact hd x hx
   subst t
   cases a <;> cases b <;> cases d <;>
@@ -2021,44 +1839,27 @@ lemma score_one {m : Bag A} {p : Weight} (h : score m ≤ 1) (hm : mass m = p)
   subst q
   exact ⟨x, rfl⟩
 
-set_option maxHeartbeats 700000 in
 lemma score_odd {m : Bag A} (he : ∀ a ∈ m, a.1 + a.1 = 0)
     (hm : mass m = 0) (hs : score m = 5) (i : Position) :
     ∃ x, (side i, x) ∈ m := by
-  suffices ∀ n : ℕ, ∀ t : Bag A, (∀ a ∈ t, a.1 + a.1 = 0) →
-      mass t = 0 → score t = 2 * n + 1 → ∃ x, (side i, x) ∈ t from
-    this 2 m he hm hs
-  intro n
-  induction n with
-  | zero =>
-    intro t _ ht h
-    have hc := score_ge t
-    have hp : t ≠ 0 := by intro e; rw [e, score_zero] at h; omega
-    have hv := Multiset.card_pos.mpr hp
-    obtain ⟨⟨p, x⟩, rfl⟩ := Multiset.card_eq_one.mp (show t.card = 1 by omega)
-    change mass ((p, x) ::ₘ 0) = 0 at ht
-    simp only [mass_cons, mass_zero, add_zero] at ht
-    subst p
-    change score (((0 : Weight), x) ::ₘ 0) = _ at h
-    simp [score] at h
-  | succ n ih =>
-    intro t h ht hh
-    rcases split_even h ht with rfl | ⟨x, r, rfl⟩ | ⟨j, x, y, r, rfl⟩ | ⟨x, y, z, rfl⟩
-    · rw [score_zero] at hh; omega
-    · simp only [mass_cons, zero_add] at ht
-      rw [score_cons, if_pos rfl] at hh
-      obtain ⟨b, hb⟩ := ih r (fun _ ha => h _ (Multiset.mem_cons_of_mem ha)) ht (by omega)
-      exact ⟨b, Multiset.mem_cons_of_mem hb⟩
-    · simp only [mass_cons, ← add_assoc, side_double, zero_add] at ht
-      simp only [score_cons, if_neg (side_ne j)] at hh
-      obtain ⟨b, hb⟩ := ih r
-        (fun _ ha => h _ (Multiset.mem_cons_of_mem (Multiset.mem_cons_of_mem ha))) ht (by omega)
-      exact ⟨b, Multiset.mem_cons_of_mem (Multiset.mem_cons_of_mem hb)⟩
-    · rcases position_cases i with rfl | rfl | rfl
-      · exact ⟨x, Multiset.mem_cons_self _ _⟩
-      · exact ⟨y, Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)⟩
-      · exact ⟨z, Multiset.mem_cons_of_mem (Multiset.mem_cons_of_mem
-          (Multiset.mem_cons_self _ _))⟩
+  -- A character killing the missing side would read twice the score.
+  obtain ⟨r,hr⟩ := (by decide +kernel : ∀ i, ∃ r, ∀ p : Weight,
+    p+p=0 → p ≠ side i → dot r p = (if p=0 then (2:ℕ) else 1) • (2:Entry)) i
+  by_contra h
+  have e : dot r (mass m) = score m • (2:Entry) := by
+    clear hm hs
+    induction m using Multiset.induction_on with
+    | empty => simp [zero_dot]
+    | cons a m ih =>
+      obtain ⟨p,x⟩ := a
+      rw [mass_cons,score_cons,dot_add,add_smul]
+      congr 1
+      · exact hr p (he _ (Multiset.mem_cons_self _ _))
+          (by rintro rfl; exact h ⟨x,Multiset.mem_cons_self _ _⟩)
+      · exact ih (fun _ ht => he _ (Multiset.mem_cons_of_mem ht))
+          (fun ⟨y,hy⟩ => h ⟨y,Multiset.mem_cons_of_mem hy⟩)
+  rw [hm,zero_dot,hs] at e
+  exact (by decide : (0:Entry) ≠ (5:ℕ) • (2:Entry)) e
 
 variable [CommRing A]
 
@@ -2090,21 +1891,12 @@ lemma built_self {P : Weight → A → Prop} {p : Weight} {x : A} (h : P p x) :
 
 lemma built_mul {P : Weight → A → Prop} {p q : Weight} {x y : A}
     (hx : x ∈ built K P p) (hy : y ∈ built K P q) : x * y ∈ built K P (p + q) := by
-  unfold built at hx hy
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨m, hm, hmp, rfl⟩ := hx
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨n, hn, hnq, rfl⟩ := hy
-      exact Submodule.subset_span ⟨m + n, uses_add.mpr ⟨hm, hn⟩,
-        (mass_add m n).trans (congrArg₂ (· + ·) hmp hnq), value_add m n⟩
-    | zero => rw [mul_zero]; exact Submodule.zero_mem _
-    | add _ _ _ _ ha hb => rw [mul_add]; exact Submodule.add_mem _ ha hb
-    | smul r z _ h => rw [mul_smul_comm]; exact Submodule.smul_mem _ r h
-  | zero => rw [zero_mul]; exact Submodule.zero_mem _
-  | add _ _ _ _ ha hb => rw [add_mul]; exact Submodule.add_mem _ ha hb
-  | smul r z _ h => rw [smul_mul_assoc]; exact Submodule.smul_mem _ r h
+  have h := Submodule.mul_mem_mul hx hy
+  unfold built at h
+  rw [Submodule.span_mul_span] at h
+  refine Submodule.span_mono ?_ h
+  rintro _ ⟨_,⟨m,hm,rfl,rfl⟩,_,⟨n,hn,rfl,rfl⟩,rfl⟩
+  exact ⟨m + n,uses_add.mpr ⟨hm,hn⟩,mass_add _ _,value_add _ _⟩
 
 lemma built_le {P : Weight → A → Prop} {p : Weight} {L : Submodule K A}
     (h : ∀ m, uses P m → mass m = p → value m ∈ L) : built K P p ≤ L := by
@@ -2189,7 +1981,6 @@ def paired (i : Position) (p : Weight) (x : A) : Prop :=
 def factor (p : Weight) (x : A) : Prop :=
   S.wt p x ∧ x ∈ S.words 2 ∧ p + p = 0
 
-set_option maxHeartbeats 2000000 in
 lemma paired_factor {i : Position} {p : Weight} {x : A} (h : S.paired i p x) :
     S.factor p x := by
   rcases h with ⟨ht, hw, hp⟩ | ⟨q, r, y, z, hq, hr, rfl, hy, hz, h1, h2, rfl⟩
@@ -2233,21 +2024,10 @@ lemma raw_letter (i : Position) {x : A} (hx : x ∈ stationary S.act small ∩ S
   rw [S.χ.map_zero_eq_one]
   exact smul_left_injective K hz (h.symm.trans (one_smul K _).symm)
 
-set_option maxHeartbeats 700000 in
-lemma raw_even {i : Position} {m : Bag A} (hm : uses (S.raw i) m)
-    (he : mass m + mass m = 0) : value m ∈ built K (S.paired i) (mass m) := by
-  suffices ∀ n : ℕ, ∀ l : Bag A, l.card ≤ n → uses (S.raw i) l →
-      mass l + mass l = 0 → value l ∈ built K (S.paired i) (mass l) from
-    this _ m le_rfl hm he
-  intro n
-  induction n with
-  | zero =>
-    intro l hl _ _
-    have h : l = 0 := Multiset.card_eq_zero.mp (Nat.eq_zero_of_le_zero hl)
-    rw [h, mass_zero, value_zero]
-    exact built_one
-  | succ n ih =>
-    intro l hl hu hz
+lemma raw_even {i : Position} {m : Bag A} (hu : uses (S.raw i) m)
+    (hz : mass m + mass m = 0) : value m ∈ built K (S.paired i) (mass m) := by
+  induction m using Multiset.strongInductionOn with
+  | _ l ih =>
     by_cases heven : ∀ a ∈ l, a.1 + a.1 = 0
     · apply Submodule.subset_span
       refine ⟨l, ?_, rfl, rfl⟩
@@ -2271,9 +2051,9 @@ lemma raw_even {i : Position} {m : Bag A} (hm : uses (S.raw i) m)
       Or.inr ⟨_, _, _, _, hqa, hqb, rfl, hax.1, hbx.1, hax.2.1, hbx.2.1, rfl⟩
     have heq := (S.paired_factor hh).2.2
     rw [mass_cons, mass_cons, ← add_assoc a.1 b.1, add_add_add_comm, heq, zero_add] at hz
-    rw [Multiset.card_cons, Multiset.card_cons] at hl
     rw [mass_cons, mass_cons, value_cons, value_cons, ← add_assoc, ← mul_assoc]
-    exact built_mul (built_self hh) (ih s (by omega) hs hz)
+    exact built_mul (built_self hh)
+      (ih s ((Multiset.lt_cons_self _ _).trans (Multiset.lt_cons_self _ _)) hs hz)
 
 lemma generate_even [CharZero K] (hg : S.generates) (i : Position) {p : Weight} {x : A}
     (h : S.wt p x) (he : p + p = 0) : x ∈ built K (S.paired i) p := by
@@ -2347,43 +2127,31 @@ lemma trip_sector {x y z : A} (hx : x ∈ S.line 0) (hy : y ∈ S.line 1) (hz : 
   rw [show side 0 + side 1 + side 2 = 0 by decide] at h
   exact h
 
-set_option maxHeartbeats 700000 in
 lemma all_neutral [CharZero K] (hg : S.generates) (D : Subalgebra K A)
     (hu : ∀ x ∈ S.U, x ∈ D)
     (hp : ∀ i, ∀ x ∈ S.line i, ∀ y ∈ S.line i, x * y ∈ D)
     (ht : ∀ x ∈ S.line 0, ∀ y ∈ S.line 1, ∀ z ∈ S.line 2, x * y * z ∈ D)
     {b : A} (hb : S.neutral b) : b ∈ D := by
-  have hword (n : ℕ) : ∀ m : Bag A, m.card ≤ n → uses S.factor m →
-      mass m = 0 → value m ∈ D := by
-    induction n with
-    | zero =>
-      intro m hl _ _
-      rw [Multiset.card_eq_zero.mp (Nat.eq_zero_of_le_zero hl), value_zero]
-      exact D.one_mem
-    | succ n ih =>
-      intro m hl h hz
+  have hl : built K S.factor 0 ≤ D.toSubmodule := by
+    apply built_le
+    intro m h hz
+    induction m using Multiset.strongInductionOn with
+    | _ m ih =>
       rcases split_even (fun a ha => (h a ha).2.2) hz with
-        rfl | ⟨x, r, rfl⟩ | ⟨i, x, y, r, rfl⟩ | ⟨x, y, z, rfl⟩
+        rfl | ⟨x,r,rfl⟩ | ⟨i,x,y,r,rfl⟩ | ⟨x,y,z,rfl⟩
       · rw [value_zero]; exact D.one_mem
-      · obtain ⟨hx, hr⟩ := uses_cons.mp h
-        rw [Multiset.card_cons] at hl
-        rw [mass_cons, zero_add] at hz
+      · rw [uses_cons] at h
+        rw [mass_cons,zero_add] at hz
         rw [value_cons]
-        exact D.mul_mem (hu _ ⟨hx.1, hx.2.1⟩) (ih r (by omega) hr hz)
-      · obtain ⟨hx, h'⟩ := uses_cons.mp h
-        obtain ⟨hy, hr⟩ := uses_cons.mp h'
-        rw [Multiset.card_cons, Multiset.card_cons] at hl
-        change mass ((side i, x) ::ₘ (side i, y) ::ₘ r) = 0 at hz
-        simp only [mass_cons, ← add_assoc, side_double, zero_add] at hz
-        simp only [value_cons, ← mul_assoc]
-        exact D.mul_mem (hp i x ⟨hx.1, hx.2.1⟩ y ⟨hy.1, hy.2.1⟩) (ih r (by omega) hr hz)
-      · obtain ⟨hx, h'⟩ := uses_cons.mp h
-        obtain ⟨hy, h''⟩ := uses_cons.mp h'
-        obtain ⟨hz, _⟩ := uses_cons.mp h''
-        simp only [value_cons, value_zero, mul_one, ← mul_assoc]
-        exact ht x ⟨hx.1, hx.2.1⟩ y ⟨hy.1, hy.2.1⟩ z ⟨hz.1, hz.2.1⟩
-  have hl : built K S.factor 0 ≤ D.toSubmodule :=
-    built_le fun m hm hz => hword _ m le_rfl hm hz
+        exact D.mul_mem (hu _ ⟨h.1.1,h.1.2.1⟩) (ih r (Multiset.lt_cons_self _ _) h.2 hz)
+      · simp only [uses_cons] at h
+        simp only [mass_cons,← add_assoc,side_double,zero_add] at hz
+        simp only [value_cons,← mul_assoc]
+        exact D.mul_mem (hp i x ⟨h.1.1,h.1.2.1⟩ y ⟨h.2.1.1,h.2.1.2.1⟩)
+          (ih r ((Multiset.lt_cons_self _ _).trans (Multiset.lt_cons_self _ _)) h.2.2 hz)
+      · simp only [uses_cons] at h
+        simp only [value_cons,value_zero,mul_one,← mul_assoc]
+        exact ht x ⟨h.1.1,h.1.2.1⟩ y ⟨h.2.1.1,h.2.1.2.1⟩ z ⟨h.2.2.1.1,h.2.2.1.2.1⟩
   exact hl (S.generate_factor hg hb (zero_add 0))
 
 end Stage
@@ -2396,7 +2164,7 @@ open Fin.CommRing
 
 universe u v w
 
-variable {K : Type u} [Field K] {A : Type w} [CommRing A] [Algebra K A]
+variable {K : Type u} [Field K] [CharZero K] {A : Type w} [CommRing A] [Algebra K A]
 
 structure Trial (S : Stage.{u,v,w} K A) where
   res : A →ₐ[K] K
@@ -2419,7 +2187,6 @@ lemma has_point [Module.Finite K A] [Nontrivial A] [IsAlgClosed K] :
 
 lemma res_map (f : A →ₐ[K] K) (a : K) : f (algebraMap K A a) = a := f.commutes a
 
-set_option maxHeartbeats 1400000 in
 lemma scalar_of_pairs [Module.Finite K A] (S : Stage.{u,v,w} K A)
     (f : A →ₐ[K] K) (hp : detectsProducts S.act S.low)
     (ψ : Module.Dual K A) (hi : ∀ g z, ψ (S.act g z) = ψ z)
@@ -2477,7 +2244,7 @@ lemma build_trial [Module.Finite K A] [IsAlgClosed K]
   intro b hb
   rw [hd b hb, mul_comm, ← Algebra.smul_def, map_smul, hx0, smul_zero]
 
-theorem noTrial_suffices [CharZero K] [IsAlgClosed K]
+theorem noTrial_suffices [IsAlgClosed K]
     (h : ∀ (R : Type u) [CommRing R] [Algebra K R] [Module.Finite K R]
       (S : Stage.{u,v,u} K R), Trial S → False) :
     IsRelativeNoetherBound K small.{v} 8 := by
@@ -2587,7 +2354,7 @@ lemma pos_add {x y : A} (h : positive S x) (k : positive S y) :
 lemma pos_mul {x y : A} (h : positive S x) (k : positive S y) :
     positive S (x * y) := ⟨S.neutral_mul h.1 k.1, nil_left h.2 y⟩
 
-lemma separate [CharZero K] {x : A} (hx : S.neutral x)
+lemma separate {x : A} (hx : S.neutral x)
     (h : ∀ y, S.neutral y → F.form (x * y) = 0) : x = 0 := by
   apply F.nd
   intro t
@@ -2598,14 +2365,14 @@ lemma separate [CharZero K] {x : A} (hx : S.neutral x)
   · subst p; exact h _ (S.wt_part _ _)
   · exact F.kills (S.wt_mul hx (S.wt_part p t)) (by rwa [zero_add])
 
-lemma forbid [CharZero K] (h : ∀ b, S.neutral b → F.form b = 0) : False := by
+lemma forbid (h : ∀ b, S.neutral b → F.form b = 0) : False := by
   apply F.nontriv
   apply F.separate S.wt_one
   intro b hb
   rw [one_mul]
   exact h _ hb
 
-lemma socle [CharZero K] (F : Trial S) {s x : A} (hs : s ∈ stationary S.act ⊤) (hn : IsNilpotent s)
+lemma socle (F : Trial S) {s x : A} (hs : s ∈ stationary S.act ⊤) (hn : IsNilpotent s)
     (hx : S.neutral x) (hxn : IsNilpotent x) : s * x = 0 := by
   have ht : S.neutral s := S.neutral_iff.mpr fun n => hs (move n) (Subgroup.mem_top _)
   apply F.separate (S.neutral_mul ht hx)
@@ -2625,10 +2392,10 @@ lemma socle [CharZero K] (F : Trial S) {s x : A} (hs : s ∈ stationary S.act �
   linear_combination hu
 
 
-lemma sum_annihilates [CharZero K] (F : Trial S) {x y : A} (h : positive S x) (k : positive S y) :
+lemma sum_annihilates (F : Trial S) {x y : A} (h : positive S x) (k : positive S y) :
     S.tr x * y = 0 := F.socle (S.tr_fixed h.1) (tr_nil h.2) k.1 k.2
 
-lemma cube_annihilates [CharZero K] (F : Trial S) {x y : A} (h : positive S x) (k : positive S y) :
+lemma cube_annihilates (F : Trial S) {x y : A} (h : positive S x) (k : positive S y) :
     x ^ 3 * y = 0 := by
   have h' : positive S (S.c x) := ⟨S.neutral_rot 1 h.1, h.2.map S.c⟩
   have h1 := F.sum_annihilates h (pos_mul h (pos_mul h k))
@@ -2639,8 +2406,7 @@ lemma cube_annihilates [CharZero K] (F : Trial S) {x y : A} (h : positive S x) (
   unfold Stage.tri at h3
   linear_combination h1 - h2 + h3
 
-set_option maxHeartbeats 800000 in
-lemma four_zero [CharZero K] (F : Trial S) {x y z b : A} (hx : positive S x) (hy : positive S y)
+lemma four_zero (F : Trial S) {x y z b : A} (hx : positive S x) (hy : positive S y)
     (hz : positive S z) (hb : positive S b) : x * y * z * b = 0 := by
   have hh : (6 : A) * (x * y * z * b) = 0 := by
     linear_combination F.cube_annihilates (pos_add (pos_add hx hy) hz) hb -
@@ -2662,7 +2428,7 @@ open Fin.CommRing
 
 universe u v w
 
-variable {K : Type u} [Field K] {A : Type w} [CommRing A] [Algebra K A]
+variable {K : Type u} [Field K] [CharZero K] {A : Type w} [CommRing A] [Algebra K A]
 
 namespace Stage
 
@@ -2827,12 +2593,12 @@ lemma optimal_transfer {P : Price S} {m n : Bag A} (h : F.optimal P m)
   rw [← he, ← hs]
   exact h.2 t ht
 
-lemma normalized [CharZero K] (H : F.Origin) (i : Position) {p : Weight} {x : A}
+lemma normalized (H : F.Origin) (i : Position) {p : Weight} {x : A}
     (h : S.wt p x) (hp : p + p = 0) : x ∈ built K (S.clean i) p :=
   built_extend (P := S.paired i) (fun _ _ ht => F.normalize H i ht) p
     (S.generate_even F.gen i h hp)
 
-lemma some_good [CharZero K] (H : F.Origin) : ∃ m, F.good m := by
+lemma some_good (H : F.Origin) : ∃ m, F.good m := by
   by_contra he
   apply F.forbid
   intro b hb
@@ -2840,7 +2606,7 @@ lemma some_good [CharZero K] (H : F.Origin) : ∃ m, F.good m := by
   obtain ⟨m, hm, hp, hv⟩ := pick_word (F.normalized H 0 hb (zero_add 0)) F.form hn
   exact he ⟨m, hm.mono (fun _ _ h => h.1), hp, hv⟩
 
-lemma score_low [CharZero K] {m : Bag A} (h : F.good m) : score m ≤ 7 := by
+lemma score_low {m : Bag A} (h : F.good m) : score m ≤ 7 := by
   by_contra! he
   obtain ⟨x, r, hx, hr, hr0, hr1, hev⟩ := S.peel h.1 h.2.1 (by omega)
   obtain ⟨y, s, hy, hs, hs0, hs1, hev'⟩ := S.peel hr hr0 (by omega)
@@ -2849,7 +2615,7 @@ lemma score_low [CharZero K] {m : Bag A} (h : F.good m) : score m ≤ 7 := by
   apply h.2.2
   rw [hev, hev', hev'', ← mul_assoc, ← mul_assoc, hk, map_zero]
 
-lemma get_optimal [CharZero K] (H : F.Origin) (P : Price S) : ∃ m, F.optimal P m := by
+lemma get_optimal (H : F.Origin) (P : Price S) : ∃ m, F.optimal P m := by
   classical
   let B := fun k => ∃ m, F.good m ∧ score m = k
   let k := Nat.findGreatest B 7
@@ -2865,7 +2631,7 @@ lemma get_optimal [CharZero K] (H : F.Origin) (P : Price S) : ∃ m, F.optimal P
   exact ⟨Nat.le_findGreatest (P := B) (F.score_low hl) ⟨l, hl, rfl⟩,
     fun hl' => Nat.find_min' hh ⟨l, hl, hl', rfl⟩⟩
 
-lemma swap_letter [CharZero K] (H : F.Origin) {P : Price S} {p : Weight} {x : A} {r : Bag A}
+lemma swap_letter (H : F.Origin) {P : Price S} {p : Weight} {x : A} {r : Bag A}
     (h : F.optimal P ((p, x) ::ₘ r)) (hp : p ≠ 0) (hx : P.fee x = 2) (i : Position) :
     ∃ y, S.paired i p y ∧ P.fee y = 2 ∧ F.optimal P ((p, y) ::ₘ r) := by
   obtain ⟨hf, hr⟩ := uses_cons.mp h.1.1
@@ -2972,8 +2738,7 @@ lemma no_improvement {P : Price S} {p q a b : Weight} {x y z t : A} {r : Bag A}
   simp only [score_cons, if_neg hp, if_neg hq] at hb
   by_cases ha : a = 0 <;> by_cases hc : b = 0 <;> simp [ha, hc] at hb ⊢ <;> omega
 
-set_option maxHeartbeats 800000 in
-lemma same_side [CharZero K] (H : F.Origin) {P : Price S} {p q : Weight} {x y : A} {r : Bag A}
+lemma same_side (H : F.Origin) {P : Price S} {p q : Weight} {x y : A} {r : Bag A}
     (h : F.optimal P ((p, x) ::ₘ (q, y) ::ₘ r)) (hp : p ≠ 0) (hq : q ≠ 0)
     (hx : P.fee x = 2) (hy : P.fee y = 2) : p = q := by
   by_contra hne
@@ -2997,8 +2762,7 @@ lemma same_side [CharZero K] (H : F.Origin) {P : Price S} {p q : Weight} {x y : 
   · exact h1.1 h'
   · exact h1.2 h'
 
-set_option maxHeartbeats 700000 in
-lemma take_three [CharZero K] (H : F.Origin) (P : Price S) :
+lemma take_three (H : F.Origin) (P : Price S) :
     ∃ (i : Position) (x y z : A) (r : Bag A),
       F.optimal P ((side i, x) ::ₘ (side i, y) ::ₘ (side i, z) ::ₘ r) ∧
       P.fee x = 2 ∧ P.fee z = 2 := by
@@ -3034,8 +2798,7 @@ lemma rotate_ripe {i : Position} {x : A} (j : Position) (h : S.ripe (side i) x) 
   have hl := S.line_rot j (show x ∈ S.line i from ⟨h.1.1, h.1.2.1⟩)
   exact ⟨⟨hl.1, hl.2, side_double _⟩, h.2.map (S.rot j)⟩
 
-set_option maxHeartbeats 800000 in
-lemma no_origin [CharZero K] (H : F.Origin) : False := by
+lemma no_origin (H : F.Origin) : False := by
   obtain ⟨P⟩ := Price.exists_price S
   obtain ⟨i, x, y, z, r, hm, hx, hz⟩ := F.take_three H P
   obtain ⟨hx', hm'⟩ := uses_cons.mp hm.1.1
@@ -3081,7 +2844,7 @@ open Fin.CommRing
 
 universe u v w
 
-variable {K : Type u} [Field K] {A : Type w} [CommRing A] [Algebra K A]
+variable {K : Type u} [Field K] [CharZero K] {A : Type w} [CommRing A] [Algebra K A]
 
 lemma member_of_sub {D : Subalgebra K A} {x y : A} (h : x - y ∈ D) (k : y ∈ D) :
     x ∈ D := by
@@ -3100,7 +2863,6 @@ lemma quad_kill (x y z d p q : A) (h : x + y + z = d + p + q)
     (x - d) * (x - p) * (x - q) = 0 := by
   linear_combination x ^ 2 * h - x * j + k
 
-set_option maxHeartbeats 600000 in
 lemma quad_cross (x y z d p q : A) (h : x + y + z = d + p + q)
     (j : x * y + y * z + z * x = d * p + p * q + q * d) (k : x * y * z = d * p * q) :
     (x - p) * (x - q) * ((y - p) * (y - q)) = 0 := by
@@ -3314,7 +3076,7 @@ lemma small_cut {n : ℕ} {x : A} (h : x ∈ S.sector 0 n) (hn : n ≤ 2)
       ((S.sector 0 n).sub_mem h (S.sector_scalar (F.res (S.d x)) n))
   exact F.make_cut hq (by omega) (F.quad_ne hv) (F.quad_ortho (F.roots_small hu))
 
-lemma if_scalars [CharZero K] (h : ∀ x ∈ stationary S.act ⊤, F.scalar x) : False := by
+lemma if_scalars (h : ∀ x ∈ stationary S.act ⊤, F.scalar x) : False := by
   apply F.forbid
   intro b hb
   have he : F.form (S.tr b) = 0 := by
@@ -3380,7 +3142,7 @@ lemma capture {b : A} {m : ℕ} (h : b ∈ S.sector 0 m) (hn : n + m ≤ 8) :
   change E.e * b = E.e * algebraMap K A (F.res b)
   rw [← hc, he, hv]
 
-lemma impossible [CharZero K] (h : ∀ b, S.neutral b → b ∈ E.here) : False := by
+lemma impossible (h : ∀ b, S.neutral b → b ∈ E.here) : False := by
   apply F.if_scalars
   intro x hx
   have he := E.eq_here (h x (S.neutral_iff.mpr fun p => hx (move p) (Subgroup.mem_top _)))
@@ -3396,7 +3158,7 @@ lemma impossible [CharZero K] (h : ∀ b, S.neutral b → b ∈ E.here) : False 
 
 end Cut
 
-lemma flat_letter [CharZero K] {x : A} (h : x ∈ S.sector 0 1) : F.flat x := by
+lemma flat_letter {x : A} (h : x ∈ S.sector 0 1) : F.flat x := by
   by_contra hv
   obtain ⟨i, hi⟩ := F.rotate_unique hv
   obtain ⟨E⟩ := F.small_cut (S.sector_turn i h) (by decide) hi
@@ -3495,7 +3257,6 @@ lemma blanks {w a b d : A} {i : Position}
     rw [← hm]
     exact he 2
 
-set_option maxHeartbeats 600000 in
 lemma triples {w x : A} {i : Position}
     (hw : w ∈ S.U) (hv : F.res (S.c w) ≠ F.res (S.d w))
     (hx : x ∈ S.line 0) (hp : F.res (S.rot i x) ≠ 0)
@@ -3520,7 +3281,7 @@ lemma triples {w x : A} {i : Position}
   rw [mul_left_comm (x * S.c x)]
   exact E.here.mul_mem (E.here.algebraMap_mem _) (F.scalar_mem (F.triangle_eq hx) _)
 
-lemma varying [CharZero K] (E : F.Cut 4) {w x : A} {i : Position}
+lemma varying (E : F.Cut 4) {w x : A} {i : Position}
     (hw : w ∈ S.U) (hv : F.res (S.c w) ≠ F.res (S.d w))
     (hx : x ∈ S.line 0) (hp : F.res (S.rot i x) ≠ 0) : False := by
   apply E.impossible
@@ -3555,7 +3316,7 @@ lemma silent_nil (hh : ∀ i, ∀ x ∈ S.line i, F.res x = 0)
     rw [sq]
     exact hk i _ (S.prod_line hx hx hi)
 
-lemma no_silence [CharZero K] (F : Trial S) : ∃ i, ∃ x ∈ S.line i, F.res x ≠ 0 := by
+lemma no_silence (F : Trial S) : ∃ i, ∃ x ∈ S.line i, F.res x ≠ 0 := by
   by_contra! hh
   have hn := F.silent_nil hh
   have he (i : Position) (x : A) (hx : x ∈ S.T) : F.res (S.rot i x) = F.res x := by
@@ -3576,7 +3337,7 @@ lemma no_silence [CharZero K] (F : Trial S) : ∃ i, ∃ x ∈ S.line i, F.res x
     exact hl hb.2
   exact F.no_origin ⟨fun b hb => F.nil_center (F.roots_small hb) ⟨hs 1 b hb, hs 2 b hb⟩, hn⟩
 
-lemma flat_U [CharZero K] {b : A} (hb : b ∈ S.U) : F.flat b := by
+lemma flat_U {b : A} (hb : b ∈ S.U) : F.flat b := by
   by_contra h
   obtain ⟨i, hi⟩ := F.rotate_unique h
   have hm := S.sector_turn i hb
@@ -3587,12 +3348,12 @@ lemma flat_U [CharZero K] {b : A} (hb : b ∈ S.U) : F.flat b := by
     rw [S.cd, S.dd]; exact hi.1
   exact E.varying (S.sector_turn 2 hm) he hy hn
 
-lemma nil_U [CharZero K] {x : A} (h : x ∈ S.U) : IsNilpotent (x - algebraMap K A (F.res x)) :=
+lemma nil_U {x : A} (h : x ∈ S.U) : IsNilpotent (x - algebraMap K A (F.res x)) :=
   F.nil_center (F.roots_small h) (F.flat_U h)
 
 def dark : Prop := ∀ i, ∀ x ∈ S.sector (side i) 1, F.res x = 0
 
-lemma active_outside [CharZero K] (i : Position) {p : Weight} (hp : p + p = 0)
+lemma active_outside (i : Position) {p : Weight} (hp : p + p = 0)
     {j : Position} {x : A} (hx : x ∈ S.line j) (hn : F.res x ≠ 0)
     (hj : side j ≠ p) :
     ∃ q y, S.paired i q y ∧ F.res y ≠ 0 ∧ q ≠ 0 ∧ q ≠ p := by
@@ -3620,7 +3381,7 @@ lemma active_outside [CharZero K] (i : Position) {p : Weight} (hp : p + p = 0)
   · exact side_ne _ (he.symm.trans h)
   · exact hj (he.symm.trans h)
 
-lemma active_pair [CharZero K] (h : F.dark) (i : Position) {p : Weight} (hp : p + p = 0)
+lemma active_pair (h : F.dark) (i : Position) {p : Weight} (hp : p + p = 0)
     {j : Position} {x : A} (hx : x ∈ S.line j) (hn : F.res x ≠ 0)
     (hj : side j ≠ p) :
     ∃ (a b : Weight) (u v : A), a + a = side i ∧ b + b = side i ∧
@@ -3634,7 +3395,7 @@ lemma active_pair [CharZero K] (h : F.dark) (i : Position) {p : Weight} (hp : p 
     exact ⟨a, b, u, v, ha, hb, hq, hr, ⟨hu, h1⟩, ⟨hw, h2⟩,
       left_ne_zero_of_mul hv, right_ne_zero_of_mul hv⟩
 
-lemma active_linear [CharZero K] (h : ¬F.dark) :
+lemma active_linear (h : ¬F.dark) :
     ∃ x ∈ S.sector (side 0) 1, ∀ i, F.res (S.rot i x) ≠ 0 := by
   unfold dark at h
   push Not at h
@@ -3652,7 +3413,7 @@ lemma active_linear [CharZero K] (h : ¬F.dark) :
   rw [map_mul, map_mul, map_mul, h0, zero_mul] at hh
   exact mul_ne_zero hp hp hh.symm
 
-lemma blend [CharZero K] {x y : A} (hx : x ∈ S.line 0) (hy : y ∈ S.line 0) :
+lemma blend {x y : A} (hx : x ∈ S.line 0) (hy : y ∈ S.line 0) :
     ∃ z ∈ S.line 0, ∀ i, (F.res (S.rot i x) ≠ 0 ∨ F.res (S.rot i y) ≠ 0) →
       F.res (S.rot i z) ≠ 0 := by
   let bad := fun i => -F.res (S.rot i x) / F.res (S.rot i y)
@@ -3667,7 +3428,7 @@ lemma blend [CharZero K] {x y : A} (hx : x ∈ S.line 0) (hy : y ∈ S.line 0) :
   refine ⟨i, (div_eq_iff he).mpr ?_⟩
   linear_combination -hn
 
-lemma all_active [CharZero K] (F : Trial S) : ∃ x ∈ S.line 0, ∀ i, F.res (S.rot i x) ≠ 0 := by
+lemma all_active (F : Trial S) : ∃ x ∈ S.line 0, ∀ i, F.res (S.rot i x) ≠ 0 := by
   by_cases h : F.dark
   · obtain ⟨j, x, hx, hn⟩ := F.no_silence
     have hv (i : Position) : ∃ y ∈ S.line 0, F.res (S.rot i y) ≠ 0 := by
@@ -3699,7 +3460,7 @@ open Fin.CommRing
 
 universe u v w
 
-variable {K : Type u} [Field K] {A : Type w} [CommRing A] [Algebra K A]
+variable {K : Type u} [Field K] [CharZero K] {A : Type w} [CommRing A] [Algebra K A]
 variable {S : Stage.{u,v,w} K A} {F : Trial S}
 
 structure Frame (F : Trial S) where
@@ -3765,7 +3526,7 @@ lemma remove_square {D : Subalgebra K A} (h : ∀ i, X.square i ∈ D)
       X.square i * b * X.square (1 + i) * X.square (2 + i) by unfold square; ring]
   exact D.mul_mem (D.mul_mem hb (h _)) (h _)
 
-lemma cover [CharZero K] (D : Subalgebra K A) (hu : ∀ b ∈ S.U, b ∈ D)
+lemma cover (D : Subalgebra K A) (hu : ∀ b ∈ S.U, b ∈ D)
     (hp : ∀ i, ∀ y ∈ S.line i, X.entry i * y ∈ D)
     {b : A} (hb : S.neutral b) : b ∈ D := by
   refine S.all_neutral F.gen D hu ?_ ?_ hb
@@ -3781,7 +3542,7 @@ lemma cover [CharZero K] (D : Subalgebra K A) (hu : ∀ b ∈ S.U, b ∈ D)
         rw [X.zero_entry]; unfold Stage.tri entry Stage.c Stage.d; ring]
     exact D.mul_mem (D.mul_mem (hp 0 _ ha) (hp 1 _ hd)) (hp 2 _ ht)
 
-lemma forbid_cut [CharZero K] (X : F.Frame) (E : F.Cut 4) : False := by
+lemma forbid_cut (X : F.Frame) (E : F.Cut 4) : False := by
   apply E.impossible
   intro b hb
   exact X.cover E.here (fun _ ht => E.capture ht (by decide))
@@ -3806,7 +3567,7 @@ lemma ratio_roots {r : A} (h : X.x * r ∈ S.line 0) : F.Roots r := by
       unfold Stage.tri; rw [map_mul, map_mul]; ring]
     exact F.triangle_eq h
 
-lemma ratio_flat [CharZero K] {r : A} (h : X.x * r ∈ S.line 0) : F.flat r := by
+lemma ratio_flat {r : A} (h : X.x * r ∈ S.line 0) : F.flat r := by
   by_contra hn
   obtain ⟨i, hi⟩ := F.rotate_unique hn
   have ht : X.entry i * S.rot i r ∈ S.line i := by
@@ -3828,13 +3589,13 @@ lemma ratio_flat [CharZero K] {r : A} (h : X.x * r ∈ S.line 0) : F.flat r := b
   obtain ⟨E⟩ := F.make_cut hm (by decide) hp hz
   exact X.forbid_cut E
 
-lemma ratio [CharZero K] {y : A} (h : y ∈ S.line 0) :
+lemma ratio {y : A} (h : y ∈ S.line 0) :
     ∃ r, y = X.x * r ∧ F.Roots r ∧ F.flat r := by
   obtain ⟨r, hr⟩ := X.base_unit.dvd (a := y)
   rw [hr] at h
   exact ⟨r, hr, X.ratio_roots h, X.ratio_flat h⟩
 
-lemma decompose [CharZero K] (X : F.Frame) {i : Position} {y : A} (h : y ∈ S.line i) :
+lemma decompose (X : F.Frame) {i : Position} {y : A} (h : y ∈ S.line i) :
     ∃ a : K, IsNilpotent (y - algebraMap K A a * X.entry i) := by
   obtain ⟨b, hb, rfl⟩ := S.line_to h
   obtain ⟨r, rfl, hr, he⟩ := X.ratio hb
@@ -3846,7 +3607,7 @@ lemma decompose [CharZero K] (X : F.Frame) {i : Position} {y : A} (h : y ∈ S.l
   rw [map_sub, AlgHom.commutes] at hn
   exact nil_right _ hn
 
-lemma zero_nil [CharZero K] (X : F.Frame) {i : Position} {y : A} (h : y ∈ S.line i)
+lemma zero_nil (X : F.Frame) {i : Position} {y : A} (h : y ∈ S.line i)
     (h0 : F.res y = 0) : IsNilpotent y := by
   obtain ⟨a, ha⟩ := X.decompose h
   have he := F.res_nil ha
@@ -3854,7 +3615,7 @@ lemma zero_nil [CharZero K] (X : F.Frame) {i : Position} {y : A} (h : y ∈ S.li
   have hz := (mul_eq_zero.mp he).resolve_right (X.nz i)
   rwa [hz, map_zero, zero_mul, sub_zero] at ha
 
-lemma promote [CharZero K] (X : F.Frame) {y : A} (h : y ∈ S.line 0)
+lemma promote (X : F.Frame) {y : A} (h : y ∈ S.line 0)
     (hp : F.res y ≠ 0) : ∀ i, F.res (S.rot i y) ≠ 0 := by
   obtain ⟨r, rfl, _, he⟩ := X.ratio h
   rw [map_mul] at hp
@@ -3915,7 +3676,7 @@ lemma square_nil (h : X.steady) (i : Position) :
   rw [map_sub, map_mul, AlgHom.commutes] at he
   exact he
 
-lemma pair_nil [CharZero K] (h : X.steady) {i : Position} {y : A} (hy : y ∈ S.line i) :
+lemma pair_nil (h : X.steady) {i : Position} {y : A} (hy : y ∈ S.line i) :
     IsNilpotent (X.entry i * y - algebraMap K A (F.res (X.entry i * y))) := by
   obtain ⟨a, ha⟩ := X.decompose hy
   apply F.nil_recenter (a := a * F.res (X.x * X.x))
@@ -3930,7 +3691,7 @@ lemma pair_nil [CharZero K] (h : X.steady) {i : Position} {y : A} (hy : y ∈ S.
 def block (S : Stage.{u,v,w} K A) : Set A :=
   {b | positive S b ∧ b ∈ S.words 4}
 
-lemma through_blocks [CharZero K] (h : X.steady) {b : A} (hb : S.neutral b) :
+lemma through_blocks (h : X.steady) {b : A} (hb : S.neutral b) :
     b ∈ Algebra.adjoin K (block S) := by
   refine X.cover _ ?_ ?_ hb
   · intro a ha
@@ -3944,12 +3705,11 @@ lemma through_blocks [CharZero K] (h : X.steady) {b : A} (hb : S.neutral b) :
       (S.sector_scalar (F.res (X.entry i * y)) 4)
     exact Algebra.subset_adjoin (show _ ∈ block S from ⟨⟨he.1, X.pair_nil h hy⟩, he.2⟩)
 
-lemma delta_pos [CharZero K] {i : Position} {z : A} (hz : z ∈ S.line i) (h0 : F.res z = 0) :
+lemma delta_pos {i : Position} {z : A} (hz : z ∈ S.line i) (h0 : F.res z = 0) :
     positive S (X.entry i * z) :=
   ⟨(S.pair_sector (X.entry_mem i) hz).1, nil_right _ (X.zero_nil hz h0)⟩
 
-set_option maxHeartbeats 700000 in
-lemma thin_zero [CharZero K] (h : X.steady) {i : Position} {y z : A}
+lemma thin_zero (h : X.steady) {i : Position} {y z : A}
     (hy : y ∈ S.line i) (h0 : F.res y = 0) (hz : z ∈ S.line i) (h1 : F.res z = 0) :
     y * z = 0 := by
   have ht := S.pair_sector hy hz
@@ -3984,35 +3744,33 @@ lemma thin_zero [CharZero K] (h : X.steady) {i : Position} {y z : A}
 def delta (i : Position) (b : A) : Prop :=
   ∃ z ∈ S.line i, F.res z = 0 ∧ X.entry i * z = b
 
-lemma delta_info [CharZero K] {i : Position} {b : A} (h : X.delta i b) :
+lemma delta_info {i : Position} {b : A} (h : X.delta i b) :
     positive S b ∧ b ∈ S.sector 0 4 := by
   obtain ⟨z, hz, h0, rfl⟩ := h
   exact ⟨X.delta_pos hz h0, S.pair_sector (X.entry_mem i) hz⟩
 
-set_option maxHeartbeats 700000 in
-lemma delta_words [CharZero K] {i : Position} {b : A} (h : X.delta i b) :
+lemma delta_words {i : Position} {b : A} (h : X.delta i b) :
     b ∈ S.words 4 := by
   have he := X.delta_info h
   exact he.2.2
 
-lemma delta_turn [CharZero K] {i : Position} {b : A} (j : Position) (h : X.delta i b) :
+lemma delta_turn {i : Position} {b : A} (j : Position) (h : X.delta i b) :
     X.delta (j + i) (S.rot j b) := by
   obtain ⟨z, hz, h0, rfl⟩ := h
   refine ⟨S.rot j z, S.line_rot j hz, F.res_nil ((X.zero_nil hz h0).map (S.rot j)), ?_⟩
   rw [map_mul, X.turn_entry]
 
-lemma delta_sum [CharZero K] {i : Position} {b : A} (h : X.delta i b) : S.tr b = 0 := by
+lemma delta_sum {i : Position} {b : A} (h : X.delta i b) : S.tr b = 0 := by
   obtain ⟨hp, ht⟩ := X.delta_info h
   exact F.nil_killed (S.tr_fixed hp.1) (tr_nil hp.2) (F.short (S.tr_words ht.2) (by decide))
 
-lemma delta_diag [CharZero K] (h : X.steady) {i : Position} {a b : A}
+lemma delta_diag (h : X.steady) {i : Position} {a b : A}
     (ha : X.delta i a) (hb : X.delta i b) : a * b = 0 := by
   obtain ⟨y, hy, h0, rfl⟩ := ha
   obtain ⟨z, hz, h1, rfl⟩ := hb
   rw [mul_mul_mul_comm, X.thin_zero h hy h0 hz h1, mul_zero]
 
-set_option maxHeartbeats 4000000 in
-lemma delta_next [CharZero K] (h : X.steady) {i : Position} {a b : A}
+lemma delta_next (h : X.steady) {i : Position} {a b : A}
     (ha : X.delta i a) (hb : X.delta (1 + i) b) : a * b = 0 := by
   have hd : X.delta i (S.d b) := by
     have he := X.delta_turn 2 hb
@@ -4036,7 +3794,7 @@ lemma delta_next [CharZero K] (h : X.steady) {i : Position} {a b : A}
     (F.short (degreeTimes (T := S.T) (m := 4) (n := 4)
       (X.delta_words ha) (X.delta_words hb)) (by decide))
 
-lemma delta_zero [CharZero K] (h : X.steady) {i j : Position} {a b : A}
+lemma delta_zero (h : X.steady) {i j : Position} {a b : A}
     (ha : X.delta i a) (hb : X.delta j b) : a * b = 0 := by
   have ht : ∀ i j : Position, j = i ∨ j = 1 + i ∨ i = 1 + j := by decide
   rcases ht i j with rfl | rfl | rfl
@@ -4048,14 +3806,13 @@ def seeds : Set A := {a | (positive S a ∧ a ∈ S.words 2) ∨ ∃ i, X.delta 
 
 abbrev bunch := Algebra.adjoin K X.seeds
 
-lemma seed_info [CharZero K] {a : A} (h : a ∈ X.seeds) : positive S a ∧ a ∈ S.words 4 := by
+lemma seed_info {a : A} (h : a ∈ X.seeds) : positive S a ∧ a ∈ S.words 4 := by
   rcases h with ⟨ha, ht⟩ | ⟨i, hi⟩
   · exact ⟨ha, degreeGrow (by decide : 2 ≤ 4) ht⟩
   · have he := X.delta_info hi
     exact ⟨he.1, he.2.2⟩
 
-set_option maxHeartbeats 3000000 in
-lemma seed_three [CharZero K] (h : X.steady) {a b d : A} (ha : a ∈ X.seeds)
+lemma seed_three (h : X.steady) {a b d : A} (ha : a ∈ X.seeds)
     (hb : b ∈ X.seeds) (hd : d ∈ X.seeds) : F.form (a * b * d) = 0 := by
   rcases ha with ⟨_, ha⟩ | ⟨i, hi⟩
   · rcases hb with ⟨_, hb⟩ | ⟨j, hj⟩
@@ -4069,8 +3826,7 @@ lemma seed_three [CharZero K] (h : X.steady) {a b d : A} (ha : a ∈ X.seeds)
       · rw [mul_right_comm, X.delta_zero h hi hl, zero_mul, map_zero]
     · rw [X.delta_zero h hi hj, zero_mul, map_zero]
 
-set_option maxHeartbeats 6000000 in
-lemma bunch_zero [CharZero K] (h : X.steady) {b : A} (hb : b ∈ X.bunch) : F.form b = 0 := by
+lemma bunch_zero (h : X.steady) {b : A} (hb : b ∈ X.bunch) : F.form b = 0 := by
   have hk : X.bunch.toSubmodule ≤ LinearMap.ker F.form := by
     apply adjoin_test
     intro l hl
@@ -4105,7 +3861,7 @@ lemma bunch_zero [CharZero K] (h : X.steady) {b : A} (hb : b ∈ X.bunch) : F.fo
             simp only [List.prod_cons, ← mul_assoc, he, zero_mul, map_zero]
   exact LinearMap.mem_ker.mp (hk hb)
 
-lemma bunch_U [CharZero K] (X : F.Frame) {x : A} (h : x ∈ S.U) : x ∈ X.bunch := by
+lemma bunch_U (X : F.Frame) {x : A} (h : x ∈ S.U) : x ∈ X.bunch := by
   apply member_center (a := F.res x)
   apply Algebra.subset_adjoin
   have he := S.U.sub_mem h (S.sector_scalar (F.res x) 2)
@@ -4114,8 +3870,7 @@ lemma bunch_U [CharZero K] (X : F.Frame) {x : A} (h : x ∈ S.U) : x ∈ X.bunch
 lemma bunch_delta {i : Position} {x : A} (h : X.delta i x) : x ∈ X.bunch :=
   Algebra.subset_adjoin (show x ∈ X.seeds from Or.inr ⟨i, h⟩)
 
-set_option maxHeartbeats 4000000 in
-lemma no_steady [CharZero K] (h : X.steady) (hs : ∀ i, X.square i ∈ X.bunch) : False := by
+lemma no_steady (h : X.steady) (hs : ∀ i, X.square i ∈ X.bunch) : False := by
   apply F.forbid
   intro b hb
   apply X.bunch_zero h
@@ -4131,7 +3886,7 @@ lemma no_steady [CharZero K] (h : X.steady) (hs : ∀ i, X.square i ∈ X.bunch)
 
 end Frame
 
-lemma must_dark [CharZero K] (F : Trial S) : F.dark := by
+lemma must_dark (F : Trial S) : F.dark := by
   by_contra hn
   obtain ⟨x, hx, h⟩ := F.active_linear hn
   let X : F.Frame := ⟨x, S.sector_grow (by decide : 1 ≤ 2) hx, h⟩
@@ -4164,7 +3919,7 @@ structure Duo (F : Trial S) where
   err : IsNilpotent (v * v - algebraMap K A a * X.entry 0)
   err' : IsNilpotent (u * v - algebraMap K A b * X.entry j)
 
-lemma get_duo [CharZero K] (F : Trial S) : Nonempty (F.Duo) := by
+lemma get_duo (F : Trial S) : Nonempty (F.Duo) := by
   obtain ⟨x, hx, hn⟩ := F.all_active
   let Y : F.Frame := ⟨x, hx, hn⟩
   obtain ⟨p, q, u, v, hp, hq, h0, h1, hu, hv, hnu, hnv⟩ :=
@@ -4213,7 +3968,6 @@ lemma square_u (i : Position) : S.rot i D.u * S.rot i D.u = D.X.entry i := by
 lemma sq_relative : D.X.entry 0 * (D.v * D.v) = D.u * D.v * (D.u * D.v) := by
   rw [D.X.zero_entry, ← D.base, mul_mul_mul_comm]
 
-set_option maxHeartbeats 700000 in
 lemma relation :
     algebraMap K A D.a * D.X.square 0 - algebraMap K A (D.b * D.b) * D.X.square D.j =
       (algebraMap K A (2 * D.b) * (D.X.entry D.j * D.t) + D.t * D.t) -
@@ -4254,7 +4008,7 @@ lemma equal_coeff (h : D.X.steady) : D.a = D.b * D.b := by
     rw [map_mul]; exact mul_ne_zero D.X.zero_nz D.X.zero_nz
   exact mul_right_cancel₀ hn he
 
-lemma difference [CharZero K] (h : D.X.steady) (i : Position) :
+lemma difference (h : D.X.steady) (i : Position) :
     D.X.square i - D.X.square (i + D.j) ∈ D.X.bunch := by
   have ht := D.X.thin_zero h D.t_mem (F.res_nil D.err') D.t_mem (F.res_nil D.err')
   have he := D.relation
@@ -4268,7 +4022,7 @@ lemma difference [CharZero K] (h : D.X.steady) (i : Position) :
   exact D.X.bunch.sub_mem (D.X.bunch.mul_mem (D.X.bunch.algebraMap_mem _)
     (D.X.bunch_delta (D.X.delta_turn i D.t_delta))) (D.X.bunch_delta (D.X.delta_turn i D.z_delta))
 
-lemma not_steady [CharZero K] (D : F.Duo) : ¬D.X.steady := by
+lemma not_steady (D : F.Duo) : ¬D.X.steady := by
   intro h
   apply D.X.no_steady h
   intro i
@@ -4325,41 +4079,29 @@ lemma direction (D : F.Duo) :
     rwa [h, add_right_comm (1 : Position) i 2, show (1 : Position) + 2 = 0 by decide,
       zero_add] at he
 
-lemma sums [CharZero K] : S.tr D.s = 0 ∧ S.tr (D.s * S.c D.s) = 0 := by
+lemma sums : S.tr D.s = 0 ∧ S.tr (D.s * S.c D.s) = 0 := by
   obtain ⟨a, b, hb, he⟩ := D.direction
-  have h0 : a * F.res D.s = b * F.res (S.c D.s) := by
-    have hh := he 0
-    rw [add_zero, D.s_zero, ← D.s_rot 1] at hh
-    exact hh
-  have h1 : a * F.res (S.c D.s) = b * F.res (S.d D.s) := by
-    have hh := he 1
-    rw [show (1 : Position) + 1 = 2 by decide, ← D.s_rot 1, ← D.s_rot 2] at hh
-    exact hh
-  have h2 : a * F.res (S.d D.s) = b * F.res D.s := by
-    have hh := he 2
-    rw [show (1 : Position) + 2 = 0 by decide, D.s_zero, ← D.s_rot 2] at hh
-    exact hh
-  obtain ⟨hs, ht⟩ := geometric_zero hb h0 h1 h2 D.not_steady
+  have h0 := he 0
+  have h1 := he 1
+  have h2 := he 2
+  simp only [add_zero,show (1:Position)+1=2 by decide,
+    show (1:Position)+2=0 by decide,← D.s_rot,Stage.rot_zero] at h0 h1 h2
+  obtain ⟨hs,ht⟩ := geometric_zero hb h0 h1 h2 D.not_steady
   have hr := F.roots_square D.X.hx
   constructor
-  · have hv : F.res (S.tr D.s) = 0 := by
-      unfold Stage.tr
-      rw [map_add, map_add]
-      exact hs
-    rw [hr.sum, hv, map_zero]
-  · have hv : F.res (S.tr (D.s * S.c D.s)) = 0 := by
-      rw [Stage.tr_pair, map_add, map_add]
-      exact (congrArg₂ (· + ·) (congrArg₂ (· + ·) (map_mul F.res D.s (S.c D.s))
-        (map_mul F.res (S.c D.s) (S.d D.s))) (map_mul F.res (S.d D.s) D.s)).trans ht
-    rw [hr.pair, hv, map_zero]
+  · rw [hr.sum,show F.res (S.tr D.s) = 0 by rw [Stage.tr,map_add,map_add]; exact hs,map_zero]
+  · rw [hr.pair, Stage.tr_pair, map_add F.res, map_add F.res,
+        map_mul F.res D.s (S.c D.s), map_mul F.res (S.c D.s) (S.d D.s),
+        map_mul F.res (S.d D.s) D.s]
+    exact (congrArg (algebraMap K A) ht).trans (map_zero _)
 
-lemma s_rel [CharZero K] : D.s * D.s = S.c D.s * S.d D.s := by
+lemma s_rel : D.s * D.s = S.c D.s * S.d D.s := by
   obtain ⟨hs, ht⟩ := D.sums
   rw [Stage.tr_pair] at ht
   unfold Stage.tr at hs
   linear_combination D.s * hs - ht
 
-lemma s_power [CharZero K] :
+lemma s_power :
     D.s * D.s * D.s = algebraMap K A (F.res (S.tri D.X.x) * F.res (S.tri D.X.x)) := by
   rw [map_mul (algebraMap K A), ← D.X.prod]
   calc
@@ -4371,15 +4113,14 @@ lemma s_power [CharZero K] :
       rw [map_mul, map_mul]
       ring
 
-lemma s_square_trace [CharZero K] : S.tr (D.s * D.s) = 0 := by
+lemma s_square_trace : S.tr (D.s * D.s) = 0 := by
   obtain ⟨hs, ht⟩ := D.sums
   rw [Stage.tr_pair] at ht
   unfold Stage.tr at hs ⊢
   rw [map_mul S.c D.s D.s, map_mul S.d D.s D.s]
   linear_combination (D.s + S.c D.s + S.d D.s) * hs - 2 * ht
 
-set_option maxHeartbeats 800000 in
-lemma interpolate [CharZero K] (w : A) :
+lemma interpolate (w : A) :
     3 * (D.s * D.s) * w =
       D.s * D.s * S.tr w + D.s * S.tr (D.s * w) + S.tr (D.s * D.s * w) := by
   obtain ⟨hs, ht⟩ := D.sums
@@ -4401,8 +4142,7 @@ lemma weighted_zero {m : ℕ} {w r : A} (h : w * r ∈ S.sector 0 m)
       map_mul F.res (S.c w), map_mul F.res (S.d w), hr.1, hr.2, ← add_mul, ← add_mul, he, zero_mul]
   rw [hv, map_zero]
 
-set_option maxHeartbeats 4000000 in
-lemma pure_ratio [CharZero K] {r : A} (hy : D.X.x * r ∈ S.line 0) (hr : F.Roots r) (hf : F.flat r) :
+lemma pure_ratio {r : A} (hy : D.X.x * r ∈ S.line 0) (hr : F.Roots r) (hf : F.flat r) :
     F.scalar r := by
   have hs : D.s * r ∈ S.sector 0 4 := by
     change D.X.x * D.X.x * r ∈ _
@@ -4422,7 +4162,7 @@ lemma pure_ratio [CharZero K] {r : A} (hy : D.X.x * r ∈ S.line 0) (hr : F.Root
   rw [map_ofNat, hk]
   exact hr.sum
 
-lemma exact_line [CharZero K] (D : F.Duo) {i : Position} {y : A} (h : y ∈ S.line i) :
+lemma exact_line (D : F.Duo) {i : Position} {y : A} (h : y ∈ S.line i) :
     ∃ a : K, y = algebraMap K A a * D.X.entry i := by
   obtain ⟨x, hx, rfl⟩ := S.line_to h
   obtain ⟨r, rfl, hr, hf⟩ := D.X.ratio hx
@@ -4432,18 +4172,18 @@ lemma exact_line [CharZero K] (D : F.Duo) {i : Position} {y : A} (h : y ∈ S.li
       congrArg (fun t => S.rot i (D.X.x * t)) (D.pure_ratio hx hr hf)
     _ = _ := by rw [map_mul, AlgHom.commutes, mul_comm] <;> rfl
 
-lemma exact_zero [CharZero K] (D : F.Duo) {i : Position} {y : A} (h : y ∈ S.line i)
+lemma exact_zero (D : F.Duo) {i : Position} {y : A} (h : y ∈ S.line i)
     (hz : F.res y = 0) : y = 0 := by
   obtain ⟨a, ha⟩ := D.exact_line h
   rw [ha, map_mul, res_map] at hz
   have he := (mul_eq_zero.mp hz).resolve_right (D.X.nz i)
   rw [ha, he, map_zero, zero_mul]
 
-lemma z_zero [CharZero K] : D.z = 0 := D.exact_zero D.z_mem (F.res_nil D.err)
+lemma z_zero : D.z = 0 := D.exact_zero D.z_mem (F.res_nil D.err)
 
-lemma t_zero [CharZero K] : D.t = 0 := D.exact_zero D.t_mem (F.res_nil D.err')
+lemma t_zero : D.t = 0 := D.exact_zero D.t_mem (F.res_nil D.err')
 
-lemma progression [CharZero K] (i : Position) :
+lemma progression (i : Position) :
     algebraMap K A D.a * D.X.square i =
       algebraMap K A (D.b * D.b) * D.X.square (i + D.j) := by
   have he := D.relation
@@ -4452,7 +4192,7 @@ lemma progression [CharZero K] (i : Position) :
   rwa [map_mul (S.rot i) (algebraMap K A D.a), map_mul (S.rot i) (algebraMap K A (D.b * D.b)),
     AlgHom.commutes, AlgHom.commutes, D.X.turn_square, D.X.turn_square, add_zero] at ht
 
-lemma shifted_mix [CharZero K] :
+lemma shifted_mix :
     S.rot D.j D.u * S.rot D.j D.v = algebraMap K A D.b * (S.rot (-D.j) D.u * S.rot (-D.j) D.u) := by
   have he : D.u * D.v = algebraMap K A D.b * D.X.entry D.j := sub_eq_zero.mp D.t_zero
   rw [← map_mul, he, map_mul, AlgHom.commutes, D.X.turn_entry, D.square_u,
@@ -4474,28 +4214,35 @@ lemma first_nz : F.res (S.tri D.u) ≠ 0 := by
   rw [he, map_mul] at hn
   exact left_ne_zero_of_mul hn
 
-set_option maxHeartbeats 6000000 in
-lemma inverse_word [CharZero K] (D : F.Duo) :
+private lemma mix_product (a b c d t : A) (h : b * d = t * (c * c)) :
+    a * a * a * c * d * (b * b * (b * b)) = t * (a * b * c) ^ 3 := by
+  linear_combination a ^ 3 * c * b ^ 3 * h
+
+abbrev shortProduct := D.u * D.u * D.u * S.rot (-D.j) D.u * S.rot D.j D.v
+
+lemma shortProduct_words : D.shortProduct ∈ S.words 5 := by
+  have hu : D.u ∈ S.words 1 := D.u_mem.2
+  have h2 := degreeTimes (T:=S.T) (m:=1) (n:=1) hu hu
+  have h3 := degreeTimes (T:=S.T) (m:=2) (n:=1) h2 hu
+  have h4 := degreeTimes (T:=S.T) (m:=3) (n:=1) h3 (S.rotWords (-D.j) (n:=1) hu)
+  exact degreeTimes (T:=S.T) (m:=4) (n:=1) h4 (S.rotWords D.j (n:=1) D.v_mem)
+
+lemma shortProduct_eval :
+    D.shortProduct * D.X.square D.j = algebraMap K A D.b * (S.tri D.u) ^ 3 := by
+  rw [← D.first_prod, Frame.square, ← D.square_u]
+  exact mix_product _ _ _ _ _ D.shifted_mix
+
+lemma inverse_word (D : F.Duo) :
     ∃ k : K, k ≠ 0 ∧ ∃ w ∈ S.words 5, w * D.s = algebraMap K A k := by
-  let w := D.u * D.u * D.u * S.rot (-D.j) D.u * S.rot D.j D.v
-  have hu := D.u_mem.2
-  have hw : w ∈ S.words 5 :=
-    degreeTimes (degreeTimes (degreeTimes (degreeTimes hu hu) hu)
-      (S.rotWords (-D.j) hu)) (S.rotWords D.j D.v_mem)
-  have he : w * D.X.square D.j = algebraMap K A D.b * (S.tri D.u) ^ 3 := by
-    rw [← D.first_prod]
-    unfold Frame.square
-    rw [← D.square_u]
-    dsimp only [w]
-    linear_combination D.u ^ 3 * S.rot (-D.j) D.u * S.rot D.j D.u ^ 3 * D.shifted_mix
+  have he := D.shortProduct_eval
   have hf := F.triangle_eq (S.sector_grow (by decide : 1 ≤ 2) D.u_mem)
   rw [hf, ← map_pow (algebraMap K A), ← map_mul (algebraMap K A)] at he
   have hk := congrArg (S.rot (-D.j)) he
   rw [map_mul (S.rot (-D.j)), D.X.turn_square, neg_add_cancel, D.s_zero,
     AlgHom.commutes] at hk
-  exact ⟨_, mul_ne_zero D.nb (pow_ne_zero 3 D.first_nz), _, S.rotWords (-D.j) hw, hk⟩
+  exact ⟨_, mul_ne_zero D.nb (pow_ne_zero 3 D.first_nz), _, S.rotWords (-D.j) D.shortProduct_words, hk⟩
 
-lemma short_square [CharZero K] : D.s * D.s ∈ S.sector 0 5 := by
+lemma short_square : D.s * D.s ∈ S.sector 0 5 := by
   obtain ⟨k, hk, w, hw, he⟩ := D.inverse_word
   apply S.sector_unscale hk
   constructor
@@ -4508,7 +4255,7 @@ abbrev ringS := Algebra.adjoin K ({D.s} : Set A)
 
 lemma member : D.s ∈ D.ringS := Algebra.subset_adjoin (Set.mem_singleton _)
 
-lemma include_U [CharZero K] {w : A} (hw : w ∈ S.U) : w ∈ D.ringS := by
+lemma include_U {w : A} (hw : w ∈ S.U) : w ∈ D.ringS := by
   have h0 := F.scalar_mem (F.trace_eq hw (by decide)) D.ringS
   have h1 := F.scalar_mem (F.trace_eq (S.sector_times D.s_mem hw) (by decide)) D.ringS
   have h2 := F.scalar_mem (F.trace_eq (S.sector_times D.short_square hw) (by decide)) D.ringS
@@ -4522,7 +4269,7 @@ lemma include_U [CharZero K] {w : A} (hw : w ∈ S.U) : w ∈ D.ringS := by
   rw [← mul_assoc, ← mul_assoc, D.s_power] at hh
   exact member_of_scale (mul_ne_zero D.X.prod_nz D.X.prod_nz) hh
 
-lemma include_square [CharZero K] (i : Position) : D.X.square i ∈ D.ringS := by
+lemma include_square (i : Position) : D.X.square i ∈ D.ringS := by
   have hr (k : Position) (h : D.X.square k ∈ D.ringS) : D.X.square (k + D.j) ∈ D.ringS := by
     apply member_of_scale (mul_ne_zero D.nb D.nb)
     rw [← D.progression k]
@@ -4534,32 +4281,25 @@ lemma include_square [CharZero K] (i : Position) : D.X.square i ∈ D.ringS := b
   · exact hr _ h0
   · exact hr _ (hr _ h0)
 
-lemma include_neutral [CharZero K] {b : A} (hb : S.neutral b) : b ∈ D.ringS := by
+lemma include_neutral {b : A} (hb : S.neutral b) : b ∈ D.ringS := by
   refine D.X.cover _ (fun _ h => D.include_U h) ?_ hb
   intro i y hy
   obtain ⟨a, rfl⟩ := D.exact_line hy
   rw [mul_left_comm]
   exact D.ringS.mul_mem (D.ringS.algebraMap_mem _) (D.include_square i)
 
-set_option maxHeartbeats 4000000 in
-lemma powers_zero [CharZero K] (n : ℕ) : F.form (D.s ^ n) = 0 := by
-  suffices ∀ k : ℕ, F.form (D.s ^ k) = 0 ∧ F.form (D.s ^ (k + 1)) = 0 ∧
-      F.form (D.s ^ (k + 2)) = 0 from (this n).1
-  intro k
-  induction k with
-  | zero =>
-    refine ⟨?_, ?_, ?_⟩
-    · simpa only [pow_zero, map_one] using F.scalar_form 1
-    · simpa only [zero_add, pow_one] using F.short D.s_mem.2 (by decide)
-    · simpa only [zero_add, pow_two] using
-        F.short (degreeTimes D.s_mem.2 D.s_mem.2) (by decide)
-  | succ k ih =>
-    refine ⟨ih.2.1, ih.2.2, ?_⟩
-    change F.form (D.s ^ (k + 3)) = 0
-    rw [pow_add, show D.s ^ 3 = D.s * D.s * D.s by ring, D.s_power, mul_comm,
-      ← Algebra.smul_def, map_smul, ih.1, smul_zero]
+lemma powers_zero (n : ℕ) : F.form (D.s ^ n) = 0 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    match n with
+    | 0 => simpa using F.scalar_form 1
+    | 1 => simpa using F.short D.s_mem.2 (by decide)
+    | 2 => simpa only [pow_two] using F.short D.short_square.2 (by decide)
+    | k+3 =>
+      rw [pow_add,pow_succ D.s 2,pow_two,D.s_power,mul_comm,
+        ← Algebra.smul_def,map_smul,ih k (by omega),smul_zero]
 
-lemma reject [CharZero K] (D : F.Duo) : False := by
+lemma reject (D : F.Duo) : False := by
   have hl : D.ringS.toSubmodule ≤ LinearMap.ker F.form := by
     rw [Algebra.adjoin_eq_span, ← Submonoid.powers_eq_closure]
     apply Submodule.span_le.mpr

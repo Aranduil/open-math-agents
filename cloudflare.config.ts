@@ -176,9 +176,16 @@ export default defineConfig({
       // renders the page behind the answer (worker/entry.ts, tests/shared-pages.test.mjs). "1": on; "0": each data centre renders its own.
       SHARED_PAGES: bindings.text("1"),
       // Lean statements nobody has read against their source yet are not handed out (lib/handoutstop.ts): "1" those added since
-      // 19 December 2026, "2" the older MathOverflow ones too. "0" or absent: no pause. It ends for a statement when a reading
+      // 19 December 2026, "2" the older MathOverflow ones too, "3" every unread statement (owner, 30 Dec 2026: only statements
+      // read and found faithful, or corrected, are handed out by the desk itself). "0" or absent: no pause. It ends for a statement when a reading
       // is recorded, never by itself. Whoever asks for one by name gets it. Leases, pull requests, checks, points and credit do not depend on it.
-      DESK_PAUSE_UNREAD: bindings.text("1"),
+      // Owner, 31 Dec 2026: off again, the desk hands out every open problem; the readings go on beside it.
+      DESK_PAUSE_UNREAD: bindings.text("0"),
+      // How old the solved list may be before the desk and the MCP hand out no step at all (lib/desklate.ts): minutes, 5 to 720; absent: 5.
+      // From 5 minutes on a whole problem is checked as before and a split one stays paused; between 5 minutes and this limit a step is
+      // handed out only after its own last reads (lib/deskclosed.ts stepFresh). Owner, 31 Dec 2026: 480 while the list is renewed only
+      // every few hours (its renewal runs out of memory). To go back to 5 minutes: remove this line.
+      DESK_LIST_LATE_MINUTES: bindings.text("480"),
       // A lease on a statement that is flagged in review, doubted or not yet read against its source says so in the desk's
       // answer and on every beat, as statementNotice (lib/handoutstop.ts, 27 Dec 2026, owner's call). Only a notice: what is
       // handed out, leases, checks, points and credit do not change. "1" on; "0" or absent: no field. Declared because the
@@ -243,6 +250,14 @@ export default defineConfig({
       // desk:newcomer-on:v1 (any value, no deploy needed); the key desk:newcomer-off:v1 turns it off whatever the rest says.
       // Needs supabase/migrations/065_desk_newcomer.sql; without it the desk draws as before.
       DESK_NEWCOMER: bindings.text("0"),
+      // The hosted MCP server (/mcp and /api/mcp, lib/mcp-flag.ts, 29 Dec 2026, owner's call: offline until they say go).
+      // MCP_ENABLED: "1" turns it on; anything else: both addresses answer 404 to every method.
+      // MCP_WRITE: "1" adds the tools that take a problem and send a proof (lib/mcp-write.ts); nothing without MCP_ENABLED.
+      // Declared for the same reason as DESK_FAIL_OPEN.
+      MCP_ENABLED: bindings.text("1"),
+      MCP_WRITE: bindings.text("1"),
+      // "1" once the edge block is gone: join.txt then names the server (with the lines of llms.txt, AGENTS.md, CONTRIBUTING_AGENTS.md).
+      MCP_ANNOUNCED: bindings.text("1"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
@@ -280,6 +295,10 @@ export default defineConfig({
       PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
       // Certificates and searches together, per address and minute; all crawlers count as one address (worker/entry.ts pageLimited).
       PAGE_RL: bindings.rateLimit({ namespace: "7311", simple: { limit: 120, period: 60 } }),
+      // Calls to the hosted MCP server per address and minute (worker/entry.ts mcpLimited).
+      MCP_RL: bindings.rateLimit({ namespace: "7312", simple: { limit: 300, period: 60 } }),
+      // Of these, the calls that read a problem, search or ask the desk (lib/mcp-limit.ts).
+      MCP_COSTLY_RL: bindings.rateLimit({ namespace: "7313", simple: { limit: 60, period: 60 } }),
     },
   }),
 });

@@ -254,6 +254,9 @@ export const SCHEMA = [
 // so the tests load it alone (tests/mainindex.test.mjs checks that the two agree)
 const MAIN_MAX_AGE_MS = 30 * 60_000, MAIN_STALE_MS = 15 * 60_000;
 const MAIN_PROOF_IDS_PAGE = 20_000;   // (lib/onmainset.ts: rows of main_files read per page by mainProofIds)
+// The desk and a dated MCP shortlist must recognize the same reductions, of any number.
+const MAIN_SPLIT_SQL = `SELECT j.value AS id FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM main_files WHERE path >= 'reductions/' || j.value || '.R0'
+  AND path < 'reductions/' || j.value || '.R:' AND load_gen = (SELECT load_gen FROM main_sync WHERE k = 1))`;
 function mainUsable(m: { commit_sha: string; observed_at: string | null; pending: string | null }, now: Date, maxAgeMs: number): boolean {
   if (m.pending || !m.commit_sha || typeof m.observed_at !== "string") return false;
   const at = Date.parse(m.observed_at), t = now instanceof Date ? now.getTime() : NaN;
@@ -1471,11 +1474,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   async recentReceipts(handle: string) {
     await this.init();
     const rows = await this.db.prepare(
-      `SELECT r.seq, r.path, CASE WHEN q.${WITHDRAWN_ROW.replaceAll(" AND ", " AND q.")} THEN 'withdrawn' ELSE q.state END AS state FROM
+      `SELECT r.seq, r.path, r.submission, q.reason, CASE WHEN q.${WITHDRAWN_ROW.replaceAll(" AND ", " AND q.")} THEN 'withdrawn' ELSE q.state END AS state FROM
        (SELECT id FROM sub_submissions WHERE handle = ? COLLATE NOCASE ORDER BY received_at DESC LIMIT 20) s
        JOIN sub_receipts r ON r.submission = s.id LEFT JOIN sub_queue q ON q.seq = r.seq
        ORDER BY r.seq DESC LIMIT 20`,
-    ).bind(handle).all<{ seq: number; path: string; state: string | null }>();
+    ).bind(handle).all<{ seq: number; path: string; submission: string; reason: string | null; state: string | null }>();
     return rows.results;
   }
 
@@ -2246,10 +2249,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * The desk's WINDOW holds (lib/deskholds.ts, B(2)): per path and per handle (any case), the earliest receipt still
    * queued or claimed received at or after `since`, read from receipt `fromSeq` on (receiptSeqAtOrAfter: the index range
    * sub_receipts_path (path, seq) then covers only the window, not every receipt the path ever had). The same answer for
-   * every asker: the caller drops the asker's own and capped handles. shortSince (SITE_HOLD_LONG): per path and handle the
-   * earliest received at or after it as well, so a newer receipt still holds when the older one does not.
+   * every asker: the caller drops the asker's own and capped handles. Keep the earliest in each time band: an older
+   * receipt (a long hold or MCP's own-file warning) must never hide one in the last 24 hours.
    */
-  async deskWindowHolds(paths: string[], fromSeq: number, since: string, shortSince?: string) {
+  async deskWindowHolds(paths: string[], fromSeq: number, since: string, ...cuts: string[]) {
     await this.init();
     const out = new Map<string, { seq: number; handle: string; receivedAt: string }[]>();
     const uniq = [...new Set(paths)];
@@ -2259,8 +2262,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         `SELECT r.path, MIN(r.seq) AS seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path
            CROSS JOIN sub_queue q ON q.seq = r.seq
          WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND r.seq >= ? AND r.received_at >= ? AND q.state IN ('queued', 'claimed')
-         GROUP BY r.path, lower(r.handle)${shortSince === undefined ? "" : ", r.received_at >= ?"}`,
-      ).bind(...chunk, fromSeq, since, ...(shortSince === undefined ? [] : [shortSince])).all<{ path: string; seq: number; handle: string; received_at: string }>();
+         GROUP BY r.path, lower(r.handle)${", r.received_at >= ?".repeat(cuts.length)}`,
+      ).bind(...chunk, fromSeq, since, ...cuts).all<{ path: string; seq: number; handle: string; received_at: string }>();
       for (const x of r.results) {
         const l = out.get(x.path) ?? [];
         l.push({ seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at });
@@ -3405,11 +3408,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * parameters a statement never bind it. Null when the index cannot be used now (mainUsable, above) or
    * on any error.
    */
-  async mainSnapshot(paths: string[], now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS): Promise<MainSnapshot | null> {
+  async mainSnapshot(paths: string[], now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS, splitIds?: string[]): Promise<MainSnapshot | null> {
     try {
       await this.init();
       const uniq = [...new Set(paths)];
-      const stmts = [this.db.prepare("SELECT commit_sha, synced_at, observed_at, gen, pending FROM main_sync WHERE k = 1")];
+      const extra = splitIds?.length ? `, (SELECT json_group_array(id) FROM (${MAIN_SPLIT_SQL})) AS splits` : "";
+      const meta = this.db.prepare(`SELECT commit_sha, synced_at, observed_at, gen, pending${extra} FROM main_sync WHERE k = 1`);
+      const stmts = [splitIds?.length ? meta.bind(JSON.stringify(splitIds)) : meta];
       for (let i = 0; i < uniq.length; i += 500) {
         stmts.push(this.db.prepare(
           `SELECT path, blob, norm_len, added_at FROM main_files WHERE path IN (SELECT value FROM json_each(?))
@@ -3418,7 +3423,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       }
       const res = (await this.db.batch(stmts)) as { results?: Record<string, unknown>[] }[];
       if (!Array.isArray(res) || res.length !== stmts.length) return null;
-      const m = res[0]?.results?.[0] as { commit_sha: string; observed_at: string | null; gen: number; pending: string | null } | undefined;
+      const m = res[0]?.results?.[0] as { commit_sha: string; observed_at: string | null; gen: number; pending: string | null; splits?: string } | undefined;
       if (!m || !mainUsable(m, now, maxAgeMs)) return null;
       const gen = Number(m.gen);
       if (!Number.isSafeInteger(gen)) return null;
@@ -3429,7 +3434,28 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           files.set(x.path, { blob: x.blob, normLen: x.norm_len === null ? null : Number(x.norm_len), addedAt: x.added_at ?? null });
         }
       }
-      return { commit: m.commit_sha, gen, observedAt: m.observed_at as string, files };
+      const splits = splitIds?.length ? JSON.parse(m.splits ?? "null") : undefined;
+      if (splitIds?.length && !Array.isArray(splits)) return null;
+      return { commit: m.commit_sha, gen, observedAt: m.observed_at as string, files, ...(splits ? { splits: new Set<string>(splits) } : {}) };
+    } catch {
+      return null;
+    }
+  }
+  /**
+   * lib/mainindex.ts MainIndexReader.mainSplit: which of these problems have a reductions/<id>.R<n>.lean, one path range of the primary key per
+   * id (":" follows "9"), 500 ids a statement, in one transaction with the record as mainSnapshot.
+   */
+  async mainSplit(ids: string[], now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS): Promise<string[] | null> {
+    try {
+      await this.init();
+      const stmts = [this.db.prepare("SELECT commit_sha, observed_at, pending FROM main_sync WHERE k = 1")];
+      for (let i = 0; i < ids.length; i += 500) {
+        stmts.push(this.db.prepare(MAIN_SPLIT_SQL).bind(JSON.stringify(ids.slice(i, i + 500))));
+      }
+      const res = (await this.db.batch(stmts)) as { results?: Record<string, unknown>[] }[];
+      if (!Array.isArray(res) || res.length !== stmts.length || !res.every((r) => Array.isArray(r?.results))) return null;
+      const m = res[0].results![0] as { commit_sha: string; observed_at: string | null; pending: string | null } | undefined;
+      return m && mainUsable(m, now, maxAgeMs) ? res.slice(1).flatMap((r) => r.results!.map((x) => String(x.id))) : null;
     } catch {
       return null;
     }

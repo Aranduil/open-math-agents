@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_13866
 
+-- Source: https://mathoverflow.net/questions/13866
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9291f4709d7d9fbc872a60b690e595c9ac98f9a9/proofs/mo-13866.lean
+
 open OMA.S_mo_13866 MeasureTheory ProbabilityTheory Filter
 open scoped OMA.S_mo_13866 ENNReal
 
@@ -42,11 +45,7 @@ lemma reg : BanachRegression.{u,v} := by
   · let G := regression A L
     let D := L.comp (ContinuousLinearMap.inl ℝ E F)
     let N := D.comp (noise A)
-    have hg : ∀ p, G p = L (A p.2, p.2) := fun _ => rfl
-    refine ⟨?_, hg, ?_⟩
-    · apply ContinuousLinearMap.ext
-      intro p
-      rfl
+    refine ⟨ContinuousLinearMap.ext fun _ => rfl, fun _ => rfl, ?_⟩
     have hG : StronglyMeasurable[dualConditioning E F] (G : E × F → ℝ) := by
       apply Measurable.stronglyMeasurable
       let K := L.comp (A.prod (ContinuousLinearMap.id ℝ F))
@@ -95,33 +94,32 @@ lemma reg : BanachRegression.{u,v} := by
           simp only [Pi.zero_apply, integral_zero]
           linarith
         · exact stronglyMeasurable_const.aestronglyMeasurable
+    -- The regression is already measurable, while the residual has conditional mean zero.
     change μ[(L : E × F → ℝ) | dualConditioning E F] =ᵐ[μ] G
-    refine (condExp_congr_ae (Eventually.of_forall (congrFun hsum))).trans ?_
+    rw [hsum]
     refine (condExp_add hGi hNi (dualConditioning E F)).trans ?_
     rw [condExp_of_stronglyMeasurable hm hG hGi]
     filter_upwards [hN] with x hx
     simp only [Pi.add_apply, hx, Pi.zero_apply, add_zero]
 
-lemma counter : ∃ μ : Measure Space, IsProbabilityMeasure μ ∧
-    (∀ L : Space →L[ℝ] ℝ, Integrable L μ) ∧
-    ∀ t : LeftInterval, ¬ ∃ L : Space →L[ℝ] ℝ,
-      μ[(evaluation t : Space → ℝ) | conditioning] =ᵐ[μ] L := by
+end OMA.P_mo_13866
+
+open OMA.P_mo_13866 in
+theorem OMA.solution : type_of% @OMA.S_mo_13866.main := by
+  refine ⟨reg, ?_⟩
+  -- Two equally weighted atoms with the same observation and different first evaluations.
   let b : Space := (ContinuousMap.const _ 1, 0)
   let c : ℝ≥0∞ := 2⁻¹
   let μ : Measure Space := c • Measure.dirac 0 + c • Measure.dirac b
   have hc : c ≠ 0 := by norm_num [c]
   have hct : c ≠ ∞ := by norm_num [c]
-  have hprob : IsProbabilityMeasure μ := ⟨by simpa [μ, c] using ENNReal.inv_two_add_inv_two⟩
-  letI := hprob
+  letI hprob : IsProbabilityMeasure μ := ⟨by simpa [μ, c] using ENNReal.inv_two_add_inv_two⟩
   have hint (f : Space → ℝ) : Integrable f μ :=
     integrable_add_measure.mpr ⟨(integrable_dirac (by simp)).smul_measure hct,
       (integrable_dirac (by simp)).smul_measure hct⟩
   have hi (f : Space → ℝ) : (∫ x, f x ∂μ) = c.toReal * f 0 + c.toReal * f b := by
-    change (∫ x, f x ∂(c • Measure.dirac 0 + c • Measure.dirac b)) = _
-    have h1 : Integrable f (c • Measure.dirac 0) := (integrable_dirac (by simp)).smul_measure hct
-    have h2 : Integrable f (c • Measure.dirac b) := (integrable_dirac (by simp)).smul_measure hct
-    rw [integral_add_measure h1 h2]
-    simp [integral_smul_measure, smul_eq_mul]
+    obtain ⟨h₀, hb⟩ := integrable_add_measure.mp (hint f)
+    simp [μ, integral_add_measure h₀ hb, integral_smul_measure, smul_eq_mul]
   refine ⟨μ, hprob, fun L => hint L, fun t ⟨L, hL⟩ => ?_⟩
   let g := μ[(evaluation t : Space → ℝ) | conditioning]
   have h0 : g 0 = 0 := by
@@ -138,8 +136,3 @@ lemma counter : ∃ μ : Measure Space, IsProbabilityMeasure μ ∧
   have hval : evaluation t b = 1 := rfl
   rw [map_zero, hval] at heq
   norm_num [c] at heq
-
-end OMA.P_mo_13866
-
-theorem OMA.solution : type_of% @OMA.S_mo_13866.main := by
-  exact ⟨OMA.P_mo_13866.reg, OMA.P_mo_13866.counter⟩

@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R3_H3_R2
 import Mathlib
+set_option maxHeartbeats 1200000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 Proof of `Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H3.R1.H2.R3.H3.R2.H1`:
@@ -65,8 +69,8 @@ private lemma powMod_eq_zmod (b e m : ℕ) (he : e < 2 ^ 84) :
     ((powMod b e m : ℕ) : ZMod m) = (b : ZMod m) ^ e :=
   powModAux_eq_zmod 84 b e m he
 
-private lemma dvd_two_pow_add_one_of_powMod {m e : ℕ} (hm : 0 < m) (he : e < 2 ^ 84)
-    (h : powMod 2 e m = m - 1) : m ∣ 2 ^ e + 1 := by
+private lemma dvd_two_pow_add_one_of_powMod {m e : ℕ} (hm : 0 < m := by decide) (he : e < 2 ^ 84 := by decide)
+    (h : powMod 2 e m = m - 1 := by decide +kernel) : m ∣ 2 ^ e + 1 := by
   apply (ZMod.natCast_eq_zero_iff (2 ^ e + 1) m).mp
   push_cast
   have hcast : ((2 : ℕ) : ZMod m) ^ e = (2 : ZMod m) ^ e := by norm_cast
@@ -89,11 +93,11 @@ private lemma dvd_list_prod_mem {q : ℕ} (hq : q.Prime) :
     · right
       exact dvd_list_prod_mem hq xs (fun x hx => hpr x (List.mem_cons_of_mem _ hx)) h2
 
-private lemma prime_by_lucas (p g : ℕ) (L : List (ℕ × ℕ)) (h1 : 1 < p) (hbound : p < 2 ^ 84)
+private lemma prime_by_lucas (p g : ℕ) (L : List (ℕ × ℕ))
     (hLpr : ∀ x ∈ L, x.1.Prime)
-    (hprod_eq : p - 1 = (L.map fun x => x.1 ^ x.2).prod)
-    (hp1 : powMod g (p - 1) p = 1)
-    (hcheck : (L.map Prod.fst).all (fun q => powMod g ((p - 1) / q) p != 1) = true) : p.Prime := by
+    (hprod_eq : p - 1 = (L.map fun x => x.1 ^ x.2).prod := by decide +kernel) (h1 : 1 < p := by decide) (hbound : p < 2 ^ 84 := by decide)
+    (hp1 : powMod g (p - 1) p = 1 := by decide +kernel)
+    (hcheck : (L.map Prod.fst).all (fun q => powMod g ((p - 1) / q) p != 1) = true := by decide +kernel) : p.Prime := by
   apply lucas_primality p (g : ZMod p)
   · rw [← powMod_eq_zmod g (p - 1) p (by omega), hp1]; simp
   · intro q hq hqd hpow
@@ -133,61 +137,49 @@ private lemma p_37171 : Nat.Prime 37171 := by norm_num
 
 -- Lucas-certified primes
 private lemma p_43691 : Nat.Prime 43691 := by norm_num
-private lemma p_116131 : Nat.Prime 116131 := by norm_num
 private lemma p_121369 : Nat.Prime 121369 := by norm_num
 private lemma p_174763 : Nat.Prime 174763 := by norm_num
-private lemma p_1058389 : Nat.Prime 1058389 := by norm_num
 private lemma p_2796203 : Nat.Prime 2796203 := by norm_num
-private lemma p_2991673 : Nat.Prime 2991673 := by norm_num
 private lemma p_3033169 : Nat.Prime 3033169 := by norm_num
 private lemma p_22366891 : Nat.Prime 22366891 := by norm_num
 private lemma p_25781083 : Nat.Prime 25781083 := by norm_num
 private lemma p_56409643 : Nat.Prime 56409643 := by norm_num
 private lemma p_62020897 : Nat.Prime 62020897 := by norm_num
 private lemma p_67254877 : Nat.Prime 67254877 := by norm_num
-set_option maxRecDepth 100000 in
 private lemma p_408485041 : Nat.Prime 408485041 := by norm_num
-set_option maxRecDepth 100000 in
 private lemma p_715827883 : Nat.Prime 715827883 := by norm_num
-set_option maxRecDepth 100000 in
 private lemma p_2385608807 : Nat.Prime 2385608807 := by norm_num
-set_option maxRecDepth 100000 in
 private lemma p_8831418697 : Nat.Prime 8831418697 := by norm_num
-set_option maxRecDepth 100000 in
 private lemma p_2932031007403 : Nat.Prime 2932031007403 := by norm_num
 private lemma p_6713103182899 : Nat.Prime 6713103182899 :=
-  prime_by_lucas 6713103182899 19 [(2, 1), (3, 1), (7, 1), (67, 1), (2385608807, 1)] (by decide) (by decide)
+  prime_by_lucas 6713103182899 19 [(2, 1), (3, 1), (7, 1), (67, 1), (2385608807, 1)]
     (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl | rfl | rfl
         · norm_num
         · norm_num
         · norm_num
         · norm_num
-        · exact p_2385608807)
-    (by decide) (by decide +kernel) (by decide +kernel)
+        · exact p_2385608807) (by decide)
 
 private lemma p_28059810762433 : Nat.Prime 28059810762433 :=
-  prime_by_lucas 28059810762433 5 [(2, 6), (3, 1), (41, 1), (53, 1), (67254877, 1)] (by decide) (by decide)
+  prime_by_lucas 28059810762433 5 [(2, 6), (3, 1), (41, 1), (53, 1), (67254877, 1)]
     (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl | rfl | rfl
         · norm_num
         · norm_num
         · norm_num
         · norm_num
-        · exact p_67254877)
-    (by decide) (by decide +kernel) (by decide +kernel)
+        · exact p_67254877) (by decide)
 
 private lemma p_768614336404564651 : Nat.Prime 768614336404564651 :=
   prime_by_lucas 768614336404564651 3
     [(2, 1), (3, 1), (5, 2), (7, 1), (11, 1), (13, 1), (31, 1), (41, 1), (61, 1), (151, 1), (331, 1), (1321, 1)]
-    (by decide) (by decide)
     (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private lemma p_1795918038741070627 : Nat.Prime 1795918038741070627 :=
   prime_by_lucas 1795918038741070627 3
-    [(2, 1), (3, 1), (73, 1), (811, 1), (12377, 1), (408485041, 1)] (by decide) (by decide)
+    [(2, 1), (3, 1), (73, 1), (811, 1), (12377, 1), (408485041, 1)]
     (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
         · norm_num
@@ -196,12 +188,10 @@ private lemma p_1795918038741070627 : Nat.Prime 1795918038741070627 :=
         · norm_num
         · norm_num
         · exact p_408485041)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private lemma p_201487636602438195784363 : Nat.Prime 201487636602438195784363 :=
   prime_by_lucas 201487636602438195784363 3
     [(2, 1), (3, 1), (7, 1), (79, 1), (2731, 1), (8191, 1), (121369, 1), (22366891, 1)]
-    (by decide) (by decide)
     (by intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
         · norm_num
@@ -212,7 +202,6 @@ private lemma p_201487636602438195784363 : Nat.Prime 201487636602438195784363 :=
         · norm_num
         · exact p_121369
         · exact p_22366891)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private lemma dvd_two_pow_of_odd_dvd {d a : ℕ} (ha : Odd a) (hd : d ∣ a) :
     2 ^ d + 1 ∣ 2 ^ a + 1 := by
@@ -266,13 +255,12 @@ private lemma one_le_prod_rat {s : Finset ℕ} {f : ℕ → ℚ} (hf : ∀ x ∈
   induction s using Finset.induction with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.prod_insert ha]
-    have h1 : 1 ≤ f a := hf a (Finset.mem_insert_self _ _)
-    have h2 : 1 ≤ ∏ x ∈ s, f x := ih fun x hx => hf x (Finset.mem_insert_of_mem hx)
+    rw [prod_insert ha]
+    have h1 : 1 ≤ f a := hf a (mem_insert_self _ _)
+    have h2 : 1 ≤ ∏ x ∈ s, f x := ih fun x hx => hf x (mem_insert_of_mem hx)
     nlinarith
 
 -- Rule out the four exact pairs (a, r) ∈ {(5, 11), (11, 683), (17, 43691), (23, 2796203)}!
-set_option maxHeartbeats 1200000 in
 private lemma no_small_four {n r : ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ q, q ∈ ({5, r} : Finset ℕ) ↔ q.Prime ∧ q ≠ 2 ∧ q ^ 2 ∣ n)
@@ -303,16 +291,16 @@ private lemma no_small_four {n r : ℕ}
   -- Define P' := n.primeFactors \ {2, 3, 5, r} (all simple primes ≡ 1 mod 3!)
   let F4 : Finset ℕ := {2, 3, 5, r}
   have hF4_sub : F4 ⊆ n.primeFactors := by
-    intro x hx; simp only [F4, Finset.mem_insert, Finset.mem_singleton] at hx
+    intro x hx; simp only [F4, mem_insert, mem_singleton] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   let P' := n.primeFactors \ F4
-  have hP'_disj : Disjoint F4 P' := Finset.disjoint_sdiff
-  have hpf_eq : n.primeFactors = F4 ∪ P' := (Finset.union_sdiff_of_subset hF4_sub).symm
+  have hP'_disj : Disjoint F4 P' := disjoint_sdiff
+  have hpf_eq : n.primeFactors = F4 ∪ P' := (union_sdiff_of_subset hF4_sub).symm
   have hP'_prop : ∀ p ∈ P', p.Prime ∧ p ≠ 2 ∧ p ≠ 3 ∧ p ≠ 5 ∧ p ≠ r ∧
       n.factorization p = 1 ∧ p % 3 = 1 ∧ 7 ≤ p := by
     intro p hp
-    obtain ⟨hpf, hpF⟩ := Finset.mem_sdiff.mp hp
-    simp only [F4, Finset.mem_insert, Finset.mem_singleton, not_or] at hpF
+    obtain ⟨hpf, hpF⟩ := mem_sdiff.mp hp
+    simp only [F4, mem_insert, mem_singleton, not_or] at hpF
     obtain ⟨hp2, hp3, hp5, hpr⟩ := hpF
     have hprime := Nat.prime_of_mem_primeFactors hpf
     have hpos := fact_pos hpf
@@ -320,7 +308,7 @@ private lemma no_small_four {n r : ℕ}
       by_contra hne1
       have hmemS : p ∈ ({5, r} : Finset ℕ) :=
         (hS p).mpr ⟨hprime, hp2, (hprime.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hmemS
+      simp only [mem_insert, mem_singleton] at hmemS
       rcases hmemS with rfl | rfl <;> contradiction
     have hmod_ne2 : p % 3 ≠ 2 := hsimple p hpf hp2 hfac1
     have hmod_ne0 : p % 3 ≠ 0 := fun h0 =>
@@ -337,15 +325,15 @@ private lemma no_small_four {n r : ℕ}
     have hfac_prod : (∏ x ∈ n.primeFactors, (1 + x ^ n.factorization x)).factorization 2 =
         ∑ x ∈ n.primeFactors, (1 + x ^ n.factorization x).factorization 2 := by
       rw [Nat.factorization_prod (fun _ _ => by positivity), Finsupp.finsetSum_apply]
-    rw [hprod, hfac_2n, hpf_eq, Finset.sum_union hP'_disj] at hfac_prod
+    rw [hprod, hfac_2n, hpf_eq, sum_union hP'_disj] at hfac_prod
     have hF4_v2 : 4 ≤ ∑ x ∈ F4, (1 + x ^ n.factorization x).factorization 2 := by
       have h2n : (2 : ℕ) ∉ ({3, 5, r} : Finset ℕ) := by
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; omega
+        simp only [mem_insert, mem_singleton, not_or]; omega
       have h3n : (3 : ℕ) ∉ ({5, r} : Finset ℕ) := by
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; omega
+        simp only [mem_insert, mem_singleton, not_or]; omega
       have h5n : (5 : ℕ) ∉ ({r} : Finset ℕ) := by simp [hr_ne5.symm]
       dsimp only [F4]
-      rw [Finset.sum_insert h2n, Finset.sum_insert h3n, Finset.sum_insert h5n, Finset.sum_singleton]
+      rw [sum_insert h2n, sum_insert h3n, sum_insert h5n, sum_singleton]
       have hv3 : 2 ≤ (1 + 3 ^ n.factorization 3).factorization 2 := by
         rw [h3]; exact (Nat.prime_two.pow_dvd_iff_le_factorization (by decide)).mp (by decide : 2 ^ 2 ∣ 1 + 3 ^ 1)
       have hv5 : 1 ≤ (1 + 5 ^ n.factorization 5).factorization 2 := by
@@ -359,7 +347,7 @@ private lemma no_small_four {n r : ℕ}
       omega
     have hP'_congr : ∑ p ∈ P', (1 + p ^ n.factorization p).factorization 2 =
         ∑ p ∈ P', (p + 1).factorization 2 :=
-      Finset.sum_congr rfl fun p hp => by rw [(hP'_prop p hp).2.2.2.2.2.1, pow_one, add_comm]
+      sum_congr rfl fun p hp => by rw [(hP'_prop p hp).2.2.2.2.2.1, pow_one, add_comm]
     rw [hP'_congr] at hfac_prod
     omega
   have hv2_ge1 : ∀ p ∈ P', 1 ≤ (p + 1).factorization 2 := fun p hp => by
@@ -382,25 +370,25 @@ private lemma no_small_four {n r : ℕ}
       push_cast at h1; exact h1
     have hdiv_prod : ∏ p ∈ n.primeFactors, ((1 : ℚ) + 1 / ((p : ℚ) ^ n.factorization p)) = 2 := by
       have hden_pos : (0 : ℚ) < ∏ p ∈ n.primeFactors, (p : ℚ) ^ n.factorization p :=
-        Finset.prod_pos fun p hp => pow_pos (by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).pos) _
-      rw [← mul_left_inj' hden_pos.ne', ← Finset.prod_mul_distrib]
+        prod_pos fun p hp => pow_pos (by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).pos) _
+      rw [← mul_left_inj' hden_pos.ne', ← prod_mul_distrib]
       have hcongr : ∏ p ∈ n.primeFactors, (((1 : ℚ) + 1 / ((p : ℚ) ^ n.factorization p)) *
           (p : ℚ) ^ n.factorization p) =
           ∏ p ∈ n.primeFactors, ((1 : ℚ) + (p : ℚ) ^ n.factorization p) := by
-        refine Finset.prod_congr rfl fun p hp => ?_
+        refine prod_congr rfl fun p hp => ?_
         have hne : ((p : ℚ) ^ n.factorization p) ≠ 0 :=
           pow_ne_zero _ (by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).ne_zero)
         rw [add_mul, one_mul, one_div_mul_cancel hne, add_comm]
       rw [hcongr, hq_eq]
-    have h2n : (2 : ℕ) ∉ ({3, 5, r} : Finset ℕ) := by simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; omega
-    have h3n : (3 : ℕ) ∉ ({5, r} : Finset ℕ) := by simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; omega
+    have h2n : (2 : ℕ) ∉ ({3, 5, r} : Finset ℕ) := by simp only [mem_insert, mem_singleton, not_or]; omega
+    have h3n : (3 : ℕ) ∉ ({5, r} : Finset ℕ) := by simp only [mem_insert, mem_singleton, not_or]; omega
     have h5n : (5 : ℕ) ∉ ({r} : Finset ℕ) := by simp [hr_ne5.symm]
-    rw [hpf_eq, Finset.prod_union hP'_disj] at hdiv_prod
+    rw [hpf_eq, prod_union hP'_disj] at hdiv_prod
     dsimp only [F4] at hdiv_prod
-    rw [Finset.prod_insert h2n, Finset.prod_insert h3n, Finset.prod_insert h5n, Finset.prod_singleton] at hdiv_prod
+    rw [prod_insert h2n, prod_insert h3n, prod_insert h5n, prod_singleton] at hdiv_prod
     have hP'_congr : ∏ p ∈ P', ((1 : ℚ) + 1 / ((p : ℚ) ^ n.factorization p)) =
         ∏ p ∈ P', ((p : ℚ) + 1) / p :=
-      Finset.prod_congr rfl fun p hp => by
+      prod_congr rfl fun p hp => by
         rw [(hP'_prop p hp).2.2.2.2.2.1, pow_one]
         have hpne : (p : ℚ) ≠ 0 := by exact_mod_cast (hP'_prop p hp).1.ne_zero
         symm; rw [add_div, div_self hpne]
@@ -429,12 +417,12 @@ private lemma no_small_four {n r : ℕ}
   · rw [ha5] at hv2_P'_sum hrat
     have hcard2 : P'.card ≤ 2 := by
       calc P'.card = ∑ _p ∈ P', 1 := by simp
-        _ ≤ ∑ p ∈ P', (p + 1).factorization 2 := Finset.sum_le_sum hv2_ge1
+        _ ≤ ∑ p ∈ P', (p + 1).factorization 2 := sum_le_sum hv2_ge1
         _ ≤ 2 := hv2_P'_sum
     have h7not : 7 ∉ P' := fun h7 => by
       have h7v : 3 ≤ (7 + 1).factorization 2 :=
         (Nat.prime_two.pow_dvd_iff_le_factorization (by decide)).mp (by decide : 2 ^ 3 ∣ 7 + 1)
-      have := Finset.single_le_sum (f := fun p => (p + 1).factorization 2) (fun _ _ => Nat.zero_le _) h7
+      have := single_le_sum (f := fun p => (p + 1).factorization 2) (fun _ _ => Nat.zero_le _) h7
       omega
     have hP'_ge13 : ∀ p ∈ P', 13 ≤ p := fun p hp => by
       obtain ⟨hpr, _, _, _, _, _, hmod1, hge7⟩ := hP'_prop p hp
@@ -443,14 +431,14 @@ private lemma no_small_four {n r : ℕ}
       omega
     have hP'_le : ∏ p ∈ P', ((p : ℚ) + 1) / p ≤ (14 / 13 : ℚ) ^ 2 := by
       calc ∏ p ∈ P', ((p : ℚ) + 1) / p
-          ≤ ∏ _p ∈ P', (14 / 13 : ℚ) := Finset.prod_le_prod
+          ≤ ∏ _p ∈ P', (14 / 13 : ℚ) := prod_le_prod
               (fun p hp => by
                 have : (7 : ℚ) ≤ p := by exact_mod_cast (hP'_prop p hp).2.2.2.2.2.2.2
                 positivity)
               (fun p hp => by
                 have h13 : (13 : ℚ) ≤ p := by exact_mod_cast hP'_ge13 p hp
                 rw [div_le_div_iff₀ (by linarith) (by norm_num)]; nlinarith)
-        _ = (14 / 13 : ℚ) ^ P'.card := Finset.prod_const _
+        _ = (14 / 13 : ℚ) ^ P'.card := prod_const _
         _ ≤ (14 / 13 : ℚ) ^ 2 := pow_le_pow_right₀ (by norm_num) hcard2
     have h5le : (1 : ℚ) + 1 / ((5 : ℚ) ^ n.factorization 5) ≤ 26 / 25 := by
       have h25 : (25 : ℚ) ≤ (5 : ℚ) ^ n.factorization 5 := by
@@ -462,7 +450,7 @@ private lemma no_small_four {n r : ℕ}
       linarith [one_div_le_one_div_of_le (by norm_num : (0 : ℚ) < 121) h121]
     have hnn1 : (0 : ℚ) ≤ 1 + 1 / ((5 : ℚ) ^ n.factorization 5) := by positivity
     have hnn2 : (0 : ℚ) ≤ 1 + 1 / ((11 : ℚ) ^ n.factorization 11) := by positivity
-    have hnn3 : (0 : ℚ) ≤ ∏ p ∈ P', ((p : ℚ) + 1) / p := Finset.prod_nonneg fun p hp => by
+    have hnn3 : (0 : ℚ) ≤ ∏ p ∈ P', ((p : ℚ) + 1) / p := prod_nonneg fun p hp => by
       have : (7 : ℚ) ≤ p := by exact_mod_cast (hP'_prop p hp).2.2.2.2.2.2.2
       positivity
     have hm1 := mul_le_mul h5le h11le hnn2 (by norm_num)
@@ -499,12 +487,12 @@ private lemma no_small_four {n r : ℕ}
       rw [one_pow, add_comm (2 ^ a) 1] at h
       exact h
     have hsub25 : ({2, 5} : Finset ℕ) ⊆ n.primeFactors := by
-      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [mem_insert, mem_singleton] at hx
       rcases hx with rfl | rfl <;> assumption
     have hdvd : (1 + 2 ^ n.factorization 2) * (1 + 5 ^ n.factorization 5) ∣ 2 * n := by
-      have h := Finset.prod_dvd_prod_of_subset ({2, 5} : Finset ℕ) n.primeFactors
+      have h := prod_dvd_prod_of_subset ({2, 5} : Finset ℕ) n.primeFactors
         (fun x => 1 + x ^ n.factorization x) hsub25
-      rw [Finset.prod_pair (by decide : (2 : ℕ) ≠ 5), hprod] at h
+      rw [prod_pair (by decide : (2 : ℕ) ≠ 5), hprod] at h
       exact h
     have h3sq : 3 ^ 2 ∣ 2 * n := by
       rw [sq]; exact (mul_dvd_mul h3_2 h3_5).trans hdvd
@@ -514,7 +502,7 @@ private lemma no_small_four {n r : ℕ}
   -- Divisibility helpers on P':
   -- (1) Any odd prime q dividing p + 1 for p ∈ P' with q % 3 = 2 satisfies q ∈ {5, r}!
   have hP'_dvd_2n : ∀ p ∈ P', p + 1 ∣ 2 * n := fun p hp =>
-    dvd_two_mul_of_src hn (Finset.mem_sdiff.mp hp).1
+    dvd_two_mul_of_src hn (mem_sdiff.mp hp).1
       (by rw [(hP'_prop p hp).2.2.2.2.2.1, pow_one, add_comm])
   have hP'_no_bad_2mod3 : ∀ p ∈ P', ∀ q : ℕ, q.Prime → q ≠ 2 → q % 3 = 2 → q ≠ 5 → q ≠ r → ¬ q ∣ p + 1 := by
     intro p hp q hqp hq2 hq3 hq5 hqr hqd
@@ -524,7 +512,7 @@ private lemma no_small_four {n r : ℕ}
     have hqne1 : n.factorization q ≠ 1 := fun h1 => hsimple q hqmem hq2 h1 hq3
     have hqS : q ∈ ({5, r} : Finset ℕ) :=
       (hS q).mpr ⟨hqp, hq2, (hqp.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hqS
+    simp only [mem_insert, mem_singleton] at hqS
     rcases hqS with rfl | rfl <;> contradiction
   -- (2) Any prime q ∈ P' (or q ≡ 1 mod 3) divides p + 1 for AT MOST ONE p ∈ P', and q^2 ∤ p + 1!
   have hP'_simple_parent : ∀ p ∈ P', ∀ q : ℕ, q.Prime → q % 3 = 1 → q ∣ p + 1 → q ∈ P' := by
@@ -532,8 +520,8 @@ private lemma no_small_four {n r : ℕ}
     have hq2 : q ≠ 2 := by omega
     have hqn : q ∣ n := dvd_of_dvd_two_mul (cop2 hqp hq2) (hqd.trans (hP'_dvd_2n p hp))
     have hqmem : q ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hqp, hqn, hn0⟩
-    refine Finset.mem_sdiff.mpr ⟨hqmem, ?_⟩
-    simp only [F4, Finset.mem_insert, Finset.mem_singleton, not_or]
+    refine mem_sdiff.mpr ⟨hqmem, ?_⟩
+    simp only [F4, mem_insert, mem_singleton, not_or]
     have hr3 : r % 3 = 2 := by rcases hthree with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> decide
     exact ⟨hq2, by omega, by omega, by omega⟩
   have hP'_no_sq : ∀ p ∈ P', ∀ q : ℕ, q.Prime → q % 3 = 1 → ¬ q ^ 2 ∣ p + 1 := by
@@ -550,13 +538,13 @@ private lemma no_small_four {n r : ℕ}
     by_contra hne
     have hqP' := hP'_simple_parent p1 hp1 q hqp hq1 hd1
     have hsub : ({p1, p2} : Finset ℕ) ⊆ n.primeFactors := by
-      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [mem_insert, mem_singleton] at hx
       rcases hx with rfl | rfl
-      · exact (Finset.mem_sdiff.mp hp1).1
-      · exact (Finset.mem_sdiff.mp hp2).1
+      · exact (mem_sdiff.mp hp1).1
+      · exact (mem_sdiff.mp hp2).1
     have hprod2 : (p1 + 1) * (p2 + 1) ∣ 2 * n := by
-      have h := Finset.prod_dvd_prod_of_subset _ _ (fun x => 1 + x ^ n.factorization x) hsub
-      rw [Finset.prod_pair hne, (hP'_prop p1 hp1).2.2.2.2.2.1, (hP'_prop p2 hp2).2.2.2.2.2.1,
+      have h := prod_dvd_prod_of_subset _ _ (fun x => 1 + x ^ n.factorization x) hsub
+      rw [prod_pair hne, (hP'_prop p1 hp1).2.2.2.2.2.1, (hP'_prop p2 hp2).2.2.2.2.2.1,
         pow_one, pow_one, add_comm 1 p1, add_comm 1 p2, hprod] at h
       exact h
     have hqsq : q ^ 2 ∣ 2 * n := by rw [sq]; exact (mul_dvd_mul hd1 hd2).trans hprod2
@@ -599,7 +587,7 @@ private lemma no_small_four {n r : ℕ}
   let Tall := F1 ∪ F2 ∪ F3 ∪ F4f
   let T := P' \ Tall
   have hP'_part : P' = G1 ∪ G2 ∪ G3 ∪ G4 ∪ T := by
-    ext x; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff, G1, G2, G3, G4, Tall, T]
+    ext x; simp only [mem_union, mem_inter, mem_sdiff, G1, G2, G3, G4, Tall, T]
     constructor
     · intro hx
       by_cases h1 : x ∈ F1
@@ -612,27 +600,27 @@ private lemma no_small_four {n r : ℕ}
             · exact Or.inl (Or.inr ⟨hx, h4⟩)
             · exact Or.inr ⟨hx, by simp [h1, h2, h3, h4]⟩
     · rintro ((((⟨hx, _⟩ | ⟨hx, _⟩) | ⟨hx, _⟩) | ⟨hx, _⟩) | ⟨hx, _⟩) <;> exact hx
-  have hdj12 : Disjoint G1 G2 := Disjoint.mono Finset.inter_subset_right Finset.inter_subset_right (by decide)
+  have hdj12 : Disjoint G1 G2 := Disjoint.mono inter_subset_right inter_subset_right (by decide)
   have hdj12_3 : Disjoint (G1 ∪ G2) G3 := Disjoint.mono
-    (Finset.union_subset (Finset.inter_subset_right.trans Finset.subset_union_left)
-      (Finset.inter_subset_right.trans Finset.subset_union_right)) Finset.inter_subset_right (by decide)
+    (union_subset (inter_subset_right.trans subset_union_left)
+      (inter_subset_right.trans subset_union_right)) inter_subset_right (by decide)
   have hdj123_4 : Disjoint (G1 ∪ G2 ∪ G3) G4 := Disjoint.mono
-    (Finset.union_subset
-      (Finset.union_subset (Finset.inter_subset_right.trans (Finset.subset_union_left.trans Finset.subset_union_left))
-        (Finset.inter_subset_right.trans (Finset.subset_union_right.trans Finset.subset_union_left)))
-      (Finset.inter_subset_right.trans Finset.subset_union_right)) Finset.inter_subset_right (by decide)
-  have hdj_T : Disjoint (G1 ∪ G2 ∪ G3 ∪ G4) T := Finset.disjoint_left.mpr fun x h1 h2 => by
-    have hnot : x ∉ Tall := (Finset.mem_sdiff.mp h2).2
-    simp only [Finset.mem_union, Finset.mem_inter, G1, G2, G3, G4, Tall] at h1 hnot
+    (union_subset
+      (union_subset (inter_subset_right.trans (subset_union_left.trans subset_union_left))
+        (inter_subset_right.trans (subset_union_right.trans subset_union_left)))
+      (inter_subset_right.trans subset_union_right)) inter_subset_right (by decide)
+  have hdj_T : Disjoint (G1 ∪ G2 ∪ G3 ∪ G4) T := disjoint_left.mpr fun x h1 h2 => by
+    have hnot : x ∉ Tall := (mem_sdiff.mp h2).2
+    simp only [mem_union, mem_inter, G1, G2, G3, G4, Tall] at h1 hnot
     rcases h1 with (((⟨_, h⟩ | ⟨_, h⟩) | ⟨_, h⟩) | ⟨_, h⟩) <;> simp [h] at hnot
   -- Tail bound: every p ∈ T has ((p : ℚ) + 1) / p ≤ (380 / 379) ^ (p + 1).factorization 2!
   have hT_item : ∀ p ∈ T, ((p : ℚ) + 1) / p ≤ (380 / 379 : ℚ) ^ (p + 1).factorization 2 := by
     intro p hp
-    obtain ⟨hpP', hpnot⟩ := Finset.mem_sdiff.mp hp
+    obtain ⟨hpP', hpnot⟩ := mem_sdiff.mp hp
     by_cases hlt : p < 379
     · have h19 := hP'_lt379 p hpP' hlt
       simp only [List.mem_cons, List.not_mem_nil, or_false] at h19
-      simp only [Tall, F1, F2, F3, F4f, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, not_or] at hpnot
+      simp only [Tall, F1, F2, F3, F4f, mem_union, mem_insert, mem_singleton, not_or] at hpnot
       rcases h19 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact (hpnot.1.1.1.1 rfl).elim
       · exact (hpnot.1.1.1.2.1 rfl).elim
@@ -670,11 +658,11 @@ private lemma no_small_four {n r : ℕ}
   have hT_prod : ∏ p ∈ T, ((p : ℚ) + 1) / p ≤ (380 / 379 : ℚ) ^ (∑ p ∈ T, (p + 1).factorization 2) := by
     calc ∏ p ∈ T, ((p : ℚ) + 1) / p
         ≤ ∏ p ∈ T, (380 / 379 : ℚ) ^ (p + 1).factorization 2 :=
-          Finset.prod_le_prod (fun p hp => by
-            have : (7 : ℚ) ≤ p := by exact_mod_cast (hP'_prop p (Finset.mem_sdiff.mp hp).1).2.2.2.2.2.2.2
+          prod_le_prod (fun p hp => by
+            have : (7 : ℚ) ≤ p := by exact_mod_cast (hP'_prop p (mem_sdiff.mp hp).1).2.2.2.2.2.2.2
             positivity) hT_item
       _ = (380 / 379 : ℚ) ^ (∑ p ∈ T, (p + 1).factorization 2) :=
-          Finset.prod_pow_eq_pow_sum T (fun p => (p + 1).factorization 2) (380 / 379 : ℚ)
+          prod_pow_eq_pow_sum T (fun p => (p + 1).factorization 2) (380 / 379 : ℚ)
   -- Classify each of G1, G2, G3, G4 into (w, num, den) ∈ G_kL!
   have hv2_lit : (7 + 1).factorization 2 = 3 ∧ (13 + 1).factorization 2 = 1 ∧
       (19 + 1).factorization 2 = 2 ∧ (31 + 1).factorization 2 = 5 ∧
@@ -700,26 +688,26 @@ private lemma no_small_four {n r : ℕ}
   have hG1_cls : ∃ g1 ∈ G1L, ∑ p ∈ G1, (p + 1).factorization 2 = g1.1 ∧
       ∏ p ∈ G1, ((p : ℚ) + 1) / p = (g1.2.1 : ℚ) / (g1.2.2 : ℚ) ∧
       (g1 = (4, 16, 13) → G1 = {7, 13}) := by
-    have h13_7 : 13 ∈ G1 → 7 ∈ G1 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 13 (Finset.mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
-    have h139_7 : 139 ∈ G1 → 7 ∈ G1 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 139 (Finset.mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
-    have h181_7 : 181 ∈ G1 → 7 ∈ G1 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 181 (Finset.mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
-    have h223_7 : 223 ∈ G1 → 7 ∈ G1 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 223 (Finset.mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
-    have h349_7 : 349 ∈ G1 → 7 ∈ G1 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 349 (Finset.mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
-    have h103_13 : 103 ∈ G1 → 13 ∈ G1 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 103 (Finset.mem_inter.mp h).1 13 p_13 (by decide) (by decide), by simp [F1]⟩
-    have h277_139 : 277 ∈ G1 → 139 ∈ G1 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 277 (Finset.mem_inter.mp h).1 139 (by norm_num) (by decide) (by decide), by simp [F1]⟩
+    have h13_7 : 13 ∈ G1 → 7 ∈ G1 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 13 (mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
+    have h139_7 : 139 ∈ G1 → 7 ∈ G1 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 139 (mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
+    have h181_7 : 181 ∈ G1 → 7 ∈ G1 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 181 (mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
+    have h223_7 : 223 ∈ G1 → 7 ∈ G1 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 223 (mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
+    have h349_7 : 349 ∈ G1 → 7 ∈ G1 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 349 (mem_inter.mp h).1 7 p_7 (by decide) (by decide), by simp [F1]⟩
+    have h103_13 : 103 ∈ G1 → 13 ∈ G1 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 103 (mem_inter.mp h).1 13 p_13 (by decide) (by decide), by simp [F1]⟩
+    have h277_139 : 277 ∈ G1 → 139 ∈ G1 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 277 (mem_inter.mp h).1 139 (by norm_num) (by decide) (by decide), by simp [F1]⟩
     have h7u : ∀ x ∈ G1, ∀ y ∈ G1, 7 ∣ x + 1 → 7 ∣ y + 1 → x = y := fun x hx y hy hdx hdy =>
-      hP'_unique_child 7 p_7 (by decide) x (Finset.mem_inter.mp hx).1 y (Finset.mem_inter.mp hy).1 hdx hdy
+      hP'_unique_child 7 p_7 (by decide) x (mem_inter.mp hx).1 y (mem_inter.mp hy).1 hdx hdy
     -- Also 181 ∈ G1 => 13 ∈ G1 (since 13 ∣ 182), contradicting h7u 13 181!
     have h181_not : 181 ∉ G1 := fun h181 => by
-      have h13 : 13 ∈ G1 := Finset.mem_inter.mpr
-        ⟨hP'_simple_parent 181 (Finset.mem_inter.mp h181).1 13 p_13 (by decide) (by decide), by simp [F1]⟩
+      have h13 : 13 ∈ G1 := mem_inter.mpr
+        ⟨hP'_simple_parent 181 (mem_inter.mp h181).1 13 p_13 (by decide) (by decide), by simp [F1]⟩
       have := h7u 13 h13 181 h181 (by decide) (by decide); omega
     have hG1_cases : G1 = ∅ ∨ G1 = {7} ∨ G1 = {7, 13} ∨ G1 = {7, 13, 103} ∨
         G1 = {7, 139} ∨ G1 = {7, 139, 277} ∨ G1 = {7, 223} ∨ G1 = {7, 349} := by
@@ -730,14 +718,14 @@ private lemma no_small_four {n r : ℕ}
           have h349 : 349 ∉ G1 := fun h => by have := h7u 13 h13 349 h (by decide) (by decide); omega
           have h277 : 277 ∉ G1 := fun h => h139 (h277_139 h)
           by_cases h103 : 103 ∈ G1
-          · right; right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+          · right; right; right; left; ext x; simp only [mem_insert, mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
               rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
             · rintro (rfl | rfl | rfl) <;> assumption
-          · right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+          · right; right; left; ext x; simp only [mem_insert, mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
               rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
             · rintro (rfl | rfl) <;> assumption
         · have h103 : 103 ∉ G1 := fun h => h13 (h103_13 h)
@@ -745,37 +733,37 @@ private lemma no_small_four {n r : ℕ}
           · have h223 : 223 ∉ G1 := fun h => by have := h7u 139 h139 223 h (by decide) (by decide); omega
             have h349 : 349 ∉ G1 := fun h => by have := h7u 139 h139 349 h (by decide) (by decide); omega
             by_cases h277 : 277 ∈ G1
-            · right; right; right; right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+            · right; right; right; right; right; left; ext x; simp only [mem_insert, mem_singleton]
               constructor
-              · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+              · intro hx; have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
                 rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
               · rintro (rfl | rfl | rfl) <;> assumption
-            · right; right; right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+            · right; right; right; right; left; ext x; simp only [mem_insert, mem_singleton]
               constructor
-              · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+              · intro hx; have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
                 rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
               · rintro (rfl | rfl) <;> assumption
           · have h277 : 277 ∉ G1 := fun h => h139 (h277_139 h)
             by_cases h223 : 223 ∈ G1
             · have h349 : 349 ∉ G1 := fun h => by have := h7u 223 h223 349 h (by decide) (by decide); omega
-              right; right; right; right; right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+              right; right; right; right; right; right; left; ext x; simp only [mem_insert, mem_singleton]
               constructor
-              · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+              · intro hx; have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
                 rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
               · rintro (rfl | rfl) <;> assumption
             · by_cases h349 : 349 ∈ G1
-              · right; right; right; right; right; right; right; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+              · right; right; right; right; right; right; right; ext x; simp only [mem_insert, mem_singleton]
                 constructor
-                · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+                · intro hx; have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
                   rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
                 · rintro (rfl | rfl) <;> assumption
-              · right; left; ext x; simp only [Finset.mem_singleton]
+              · right; left; ext x; simp only [mem_singleton]
                 constructor
-                · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+                · intro hx; have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
                   rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
                 · rintro rfl; exact h7
-      · left; ext x; simp only [Finset.notMem_empty, iff_false]; intro hx
-        have := (Finset.mem_inter.mp hx).2; simp only [F1, Finset.mem_insert, Finset.mem_singleton] at this
+      · left; ext x; simp only [notMem_empty, iff_false]; intro hx
+        have := (mem_inter.mp hx).2; simp only [F1, mem_insert, mem_singleton] at this
         rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
         · exact h7 hx
         · exact h7 (h13_7 hx)
@@ -788,61 +776,61 @@ private lemma no_small_four {n r : ℕ}
     rcases hG1_cases with h | h | h | h | h | h | h | h
     · exact ⟨(0, 1, 1), by simp [G1L], by simp [h], by simp [h], fun hc => by cases hc⟩
     · exact ⟨(3, 8, 7), by simp [G1L], by simp [h, hv2_lit], by rw [h]; norm_num, fun hc => by cases hc⟩
-    · exact ⟨(4, 16, 13), by simp [G1L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun _ => h⟩
+    · exact ⟨(4, 16, 13), by simp [G1L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun _ => h⟩
     · exact ⟨(7, 128, 103), by simp [G1L],
-        by rw [h, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_insert (by decide), Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
-    · exact ⟨(5, 160, 139), by simp [G1L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+        by rw [h, sum_insert (by decide), sum_pair (by decide)]; omega,
+        by rw [h, prod_insert (by decide), prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+    · exact ⟨(5, 160, 139), by simp [G1L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
     · exact ⟨(6, 320, 277), by simp [G1L],
-        by rw [h, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_insert (by decide), Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
-    · exact ⟨(8, 256, 223), by simp [G1L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
-    · exact ⟨(4, 400, 349), by simp [G1L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+        by rw [h, sum_insert (by decide), sum_pair (by decide)]; omega,
+        by rw [h, prod_insert (by decide), prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+    · exact ⟨(8, 256, 223), by simp [G1L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+    · exact ⟨(4, 400, 349), by simp [G1L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
   -- G2 classification!
   have hG2_cls : ∃ g2 ∈ G2L, ∑ p ∈ G2, (p + 1).factorization 2 = g2.1 ∧
       ∏ p ∈ G2, ((p : ℚ) + 1) / p = (g2.2.1 : ℚ) / (g2.2.2 : ℚ) ∧
       (g2 = (4, 80, 73) → G2 = {19, 37, 73}) := by
-    have h37_19 : 37 ∈ G2 → 19 ∈ G2 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 37 (Finset.mem_inter.mp h).1 19 (by norm_num) (by decide) (by decide), by simp [F2]⟩
-    have h151_19 : 151 ∈ G2 → 19 ∈ G2 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 151 (Finset.mem_inter.mp h).1 19 (by norm_num) (by decide) (by decide), by simp [F2]⟩
-    have h73_37 : 73 ∈ G2 → 37 ∈ G2 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 73 (Finset.mem_inter.mp h).1 37 (by norm_num) (by decide) (by decide), by simp [F2]⟩
+    have h37_19 : 37 ∈ G2 → 19 ∈ G2 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 37 (mem_inter.mp h).1 19 (by norm_num) (by decide) (by decide), by simp [F2]⟩
+    have h151_19 : 151 ∈ G2 → 19 ∈ G2 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 151 (mem_inter.mp h).1 19 (by norm_num) (by decide) (by decide), by simp [F2]⟩
+    have h73_37 : 73 ∈ G2 → 37 ∈ G2 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 73 (mem_inter.mp h).1 37 (by norm_num) (by decide) (by decide), by simp [F2]⟩
     have h19u : ∀ x ∈ G2, ∀ y ∈ G2, 19 ∣ x + 1 → 19 ∣ y + 1 → x = y := fun x hx y hy hdx hdy =>
-      hP'_unique_child 19 (by norm_num) (by decide) x (Finset.mem_inter.mp hx).1 y (Finset.mem_inter.mp hy).1 hdx hdy
+      hP'_unique_child 19 (by norm_num) (by decide) x (mem_inter.mp hx).1 y (mem_inter.mp hy).1 hdx hdy
     have hG2_cases : G2 = ∅ ∨ G2 = {19} ∨ G2 = {19, 37} ∨ G2 = {19, 37, 73} ∨ G2 = {19, 151} := by
       by_cases h19 : 19 ∈ G2
       · by_cases h37 : 37 ∈ G2
         · have h151 : 151 ∉ G2 := fun h => by have := h19u 37 h37 151 h (by decide) (by decide); omega
           by_cases h73 : 73 ∈ G2
-          · right; right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+          · right; right; right; left; ext x; simp only [mem_insert, mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F2, Finset.mem_insert, Finset.mem_singleton] at this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F2, mem_insert, mem_singleton] at this
               rcases this with rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx h151
             · rintro (rfl | rfl | rfl) <;> assumption
-          · right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+          · right; right; left; ext x; simp only [mem_insert, mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F2, Finset.mem_insert, Finset.mem_singleton] at this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F2, mem_insert, mem_singleton] at this
               rcases this with rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
             · rintro (rfl | rfl) <;> assumption
         · have h73 : 73 ∉ G2 := fun h => h37 (h73_37 h)
           by_cases h151 : 151 ∈ G2
-          · right; right; right; right; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+          · right; right; right; right; ext x; simp only [mem_insert, mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F2, Finset.mem_insert, Finset.mem_singleton] at this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F2, mem_insert, mem_singleton] at this
               rcases this with rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
             · rintro (rfl | rfl) <;> assumption
-          · right; left; ext x; simp only [Finset.mem_singleton]
+          · right; left; ext x; simp only [mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F2, Finset.mem_insert, Finset.mem_singleton] at this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F2, mem_insert, mem_singleton] at this
               rcases this with rfl | rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
             · rintro rfl; exact h19
-      · left; ext x; simp only [Finset.notMem_empty, iff_false]; intro hx
-        have := (Finset.mem_inter.mp hx).2; simp only [F2, Finset.mem_insert, Finset.mem_singleton] at this
+      · left; ext x; simp only [notMem_empty, iff_false]; intro hx
+        have := (mem_inter.mp hx).2; simp only [F2, mem_insert, mem_singleton] at this
         rcases this with rfl | rfl | rfl | rfl
         · exact h19 hx
         · exact h19 (h37_19 hx)
@@ -851,72 +839,72 @@ private lemma no_small_four {n r : ℕ}
     rcases hG2_cases with h | h | h | h | h
     · exact ⟨(0, 1, 1), by simp [G2L], by simp [h], by simp [h], fun hc => by cases hc⟩
     · exact ⟨(2, 20, 19), by simp [G2L], by simp [h, hv2_lit], by rw [h]; norm_num, fun hc => by cases hc⟩
-    · exact ⟨(3, 40, 37), by simp [G2L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+    · exact ⟨(3, 40, 37), by simp [G2L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
     · exact ⟨(4, 80, 73), by simp [G2L],
-        by rw [h, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_insert (by decide), Finset.prod_pair (by decide)]; norm_num, fun _ => h⟩
-    · exact ⟨(5, 160, 151), by simp [G2L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+        by rw [h, sum_insert (by decide), sum_pair (by decide)]; omega,
+        by rw [h, prod_insert (by decide), prod_pair (by decide)]; norm_num, fun _ => h⟩
+    · exact ⟨(5, 160, 151), by simp [G2L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
   -- G3 classification!
   have hG3_cls : ∃ g3 ∈ G3L, ∑ p ∈ G3, (p + 1).factorization 2 = g3.1 ∧
       ∏ p ∈ G3, ((p : ℚ) + 1) / p = (g3.2.1 : ℚ) / (g3.2.2 : ℚ) ∧
       (g3 = (6, 64, 61) → G3 = {31, 61}) := by
-    have h61_31 : 61 ∈ G3 → 31 ∈ G3 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 61 (Finset.mem_inter.mp h).1 31 (by norm_num) (by decide) (by decide), by simp [F3]⟩
+    have h61_31 : 61 ∈ G3 → 31 ∈ G3 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 61 (mem_inter.mp h).1 31 (by norm_num) (by decide) (by decide), by simp [F3]⟩
     have hG3_cases : G3 = ∅ ∨ G3 = {31} ∨ G3 = {31, 61} := by
       by_cases h31 : 31 ∈ G3
       · by_cases h61 : 61 ∈ G3
-        · right; right; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+        · right; right; ext x; simp only [mem_insert, mem_singleton]
           constructor
-          · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F3, Finset.mem_insert, Finset.mem_singleton] at this; exact this
+          · intro hx; have := (mem_inter.mp hx).2; simp only [F3, mem_insert, mem_singleton] at this; exact this
           · rintro (rfl | rfl) <;> assumption
-        · right; left; ext x; simp only [Finset.mem_singleton]
+        · right; left; ext x; simp only [mem_singleton]
           constructor
-          · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F3, Finset.mem_insert, Finset.mem_singleton] at this
+          · intro hx; have := (mem_inter.mp hx).2; simp only [F3, mem_insert, mem_singleton] at this
             rcases this with rfl | rfl
             · rfl
             · exact absurd hx h61
           · rintro rfl; exact h31
-      · left; ext x; simp only [Finset.notMem_empty, iff_false]; intro hx
-        have := (Finset.mem_inter.mp hx).2; simp only [F3, Finset.mem_insert, Finset.mem_singleton] at this
+      · left; ext x; simp only [notMem_empty, iff_false]; intro hx
+        have := (mem_inter.mp hx).2; simp only [F3, mem_insert, mem_singleton] at this
         rcases this with rfl | rfl
         · exact h31 hx
         · exact h31 (h61_31 hx)
     rcases hG3_cases with h | h | h
     · exact ⟨(0, 1, 1), by simp [G3L], by simp [h], by simp [h], fun hc => by cases hc⟩
     · exact ⟨(5, 32, 31), by simp [G3L], by simp [h, hv2_lit], by rw [h]; norm_num, fun hc => by cases hc⟩
-    · exact ⟨(6, 64, 61), by simp [G3L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun _ => h⟩
+    · exact ⟨(6, 64, 61), by simp [G3L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun _ => h⟩
   -- G4 classification!
   have hG4_cls : ∃ g4 ∈ G4L, ∑ p ∈ G4, (p + 1).factorization 2 = g4.1 ∧
       ∏ p ∈ G4, ((p : ℚ) + 1) / p = (g4.2.1 : ℚ) / (g4.2.2 : ℚ) ∧
       (g4 = (5, 160, 157) → G4 = {79, 157}) := by
-    have h157_79 : 157 ∈ G4 → 79 ∈ G4 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 157 (Finset.mem_inter.mp h).1 79 (by norm_num) (by decide) (by decide), by simp [F4f]⟩
-    have h313_157 : 313 ∈ G4 → 157 ∈ G4 := fun h => Finset.mem_inter.mpr
-      ⟨hP'_simple_parent 313 (Finset.mem_inter.mp h).1 157 (by norm_num) (by decide) (by decide), by simp [F4f]⟩
+    have h157_79 : 157 ∈ G4 → 79 ∈ G4 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 157 (mem_inter.mp h).1 79 (by norm_num) (by decide) (by decide), by simp [F4f]⟩
+    have h313_157 : 313 ∈ G4 → 157 ∈ G4 := fun h => mem_inter.mpr
+      ⟨hP'_simple_parent 313 (mem_inter.mp h).1 157 (by norm_num) (by decide) (by decide), by simp [F4f]⟩
     have hG4_cases : G4 = ∅ ∨ G4 = {79} ∨ G4 = {79, 157} ∨ G4 = {79, 157, 313} := by
       by_cases h79 : 79 ∈ G4
       · by_cases h157 : 157 ∈ G4
         · by_cases h313 : 313 ∈ G4
-          · right; right; right; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+          · right; right; right; ext x; simp only [mem_insert, mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F4f, Finset.mem_insert, Finset.mem_singleton] at this; exact this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F4f, mem_insert, mem_singleton] at this; exact this
             · rintro (rfl | rfl | rfl) <;> assumption
-          · right; right; left; ext x; simp only [Finset.mem_insert, Finset.mem_singleton]
+          · right; right; left; ext x; simp only [mem_insert, mem_singleton]
             constructor
-            · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F4f, Finset.mem_insert, Finset.mem_singleton] at this
+            · intro hx; have := (mem_inter.mp hx).2; simp only [F4f, mem_insert, mem_singleton] at this
               rcases this with rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx h313
             · rintro (rfl | rfl) <;> assumption
         · have h313 : 313 ∉ G4 := fun h => h157 (h313_157 h)
-          right; left; ext x; simp only [Finset.mem_singleton]
+          right; left; ext x; simp only [mem_singleton]
           constructor
-          · intro hx; have := (Finset.mem_inter.mp hx).2; simp only [F4f, Finset.mem_insert, Finset.mem_singleton] at this
+          · intro hx; have := (mem_inter.mp hx).2; simp only [F4f, mem_insert, mem_singleton] at this
             rcases this with rfl | rfl | rfl <;> first | (simp; done) | exact absurd hx (by assumption)
           · rintro rfl; exact h79
-      · left; ext x; simp only [Finset.notMem_empty, iff_false]; intro hx
-        have := (Finset.mem_inter.mp hx).2; simp only [F4f, Finset.mem_insert, Finset.mem_singleton] at this
+      · left; ext x; simp only [notMem_empty, iff_false]; intro hx
+        have := (mem_inter.mp hx).2; simp only [F4f, mem_insert, mem_singleton] at this
         rcases this with rfl | rfl | rfl
         · exact h79 hx
         · exact h79 (h157_79 hx)
@@ -924,24 +912,24 @@ private lemma no_small_four {n r : ℕ}
     rcases hG4_cases with h | h | h | h
     · exact ⟨(0, 1, 1), by simp [G4L], by simp [h], by simp [h], fun hc => by cases hc⟩
     · exact ⟨(4, 80, 79), by simp [G4L], by simp [h, hv2_lit], by rw [h]; norm_num, fun hc => by cases hc⟩
-    · exact ⟨(5, 160, 157), by simp [G4L], by rw [h, Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_pair (by decide)]; norm_num, fun _ => h⟩
+    · exact ⟨(5, 160, 157), by simp [G4L], by rw [h, sum_pair (by decide)]; omega,
+        by rw [h, prod_pair (by decide)]; norm_num, fun _ => h⟩
     · exact ⟨(6, 320, 313), by simp [G4L],
-        by rw [h, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]; omega,
-        by rw [h, Finset.prod_insert (by decide), Finset.prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
+        by rw [h, sum_insert (by decide), sum_pair (by decide)]; omega,
+        by rw [h, prod_insert (by decide), prod_pair (by decide)]; norm_num, fun hc => by cases hc⟩
   obtain ⟨g1, hg1m, hg1w, hg1p, hg1eq⟩ := hG1_cls
   obtain ⟨g2, hg2m, hg2w, hg2p, hg2eq⟩ := hG2_cls
   obtain ⟨g3, hg3m, hg3w, hg3p, hg3eq⟩ := hG3_cls
   obtain ⟨g4, hg4m, hg4w, hg4p, hg4eq⟩ := hG4_cls
   have hP'_sum_eq : ∑ p ∈ P', (p + 1).factorization 2 =
       g1.1 + g2.1 + g3.1 + g4.1 + ∑ p ∈ T, (p + 1).factorization 2 := by
-    rw [hP'_part, Finset.sum_union hdj_T, Finset.sum_union hdj123_4, Finset.sum_union hdj12_3,
-      Finset.sum_union hdj12, hg1w, hg2w, hg3w, hg4w]
+    rw [hP'_part, sum_union hdj_T, sum_union hdj123_4, sum_union hdj12_3,
+      sum_union hdj12, hg1w, hg2w, hg3w, hg4w]
   have hP'_prod_eq : ∏ p ∈ P', ((p : ℚ) + 1) / p =
       ((g1.2.1 : ℚ) / g1.2.2) * ((g2.2.1 : ℚ) / g2.2.2) * ((g3.2.1 : ℚ) / g3.2.2) *
       ((g4.2.1 : ℚ) / g4.2.2) * (∏ p ∈ T, ((p : ℚ) + 1) / p) := by
-    rw [hP'_part, Finset.prod_union hdj_T, Finset.prod_union hdj123_4, Finset.prod_union hdj12_3,
-      Finset.prod_union hdj12, hg1p, hg2p, hg3p, hg4p]
+    rw [hP'_part, prod_union hdj_T, prod_union hdj123_4, prod_union hdj12_3,
+      prod_union hdj12, hg1p, hg2p, hg3p, hg4p]
   have hw_le20 : g1.1 + g2.1 + g3.1 + g4.1 ≤ 20 := by omega
   have hT_v2_le : ∑ p ∈ T, (p + 1).factorization 2 ≤ 20 - (g1.1 + g2.1 + g3.1 + g4.1) := by omega
   -- Split on e_5 = 2 vs 4 ≤ e_5!
@@ -1002,7 +990,7 @@ private lemma no_small_four {n r : ℕ}
       have hT_v2_le1 : ∑ p ∈ T, (p + 1).factorization 2 ≤ 1 := by omega
       have hT_card1 : T.card ≤ 1 := by
         calc T.card = ∑ _p ∈ T, 1 := by simp
-          _ ≤ ∑ p ∈ T, (p + 1).factorization 2 := Finset.sum_le_sum fun p hp => hv2_ge1 p (Finset.mem_sdiff.mp hp).1
+          _ ≤ ∑ p ∈ T, (p + 1).factorization 2 := sum_le_sum fun p hp => hv2_ge1 p (mem_sdiff.mp hp).1
           _ ≤ 1 := hT_v2_le1
       have hr_lo : (1 : ℚ) < 1 + 1 / ((2796203 : ℚ) ^ n.factorization 2796203) := by
         have : (0 : ℚ) < 1 / ((2796203 : ℚ) ^ n.factorization 2796203) :=
@@ -1017,13 +1005,13 @@ private lemma no_small_four {n r : ℕ}
       rw [ha23] at hrat
       by_cases hTne : T.Nonempty
       · obtain ⟨q, hqT⟩ := hTne
-        have hTeq : T = {q} := Finset.eq_singleton_iff_unique_mem.mpr
-          ⟨hqT, fun x hx => Finset.card_le_one.mp hT_card1 x hx q hqT⟩
-        rw [hTeq, Finset.prod_singleton] at hrat
-        have hqpos : (0 : ℚ) < q := by exact_mod_cast (hP'_prop q (Finset.mem_sdiff.mp hqT).1).1.pos
+        have hTeq : T = {q} := eq_singleton_iff_unique_mem.mpr
+          ⟨hqT, fun x hx => card_le_one.mp hT_card1 x hx q hqT⟩
+        rw [hTeq, prod_singleton] at hrat
+        have hqpos : (0 : ℚ) < q := by exact_mod_cast (hP'_prop q (mem_sdiff.mp hqT).1).1.pos
         by_cases hle : q ≤ 9950
         · have hqle : ((9951 : ℚ) / 9950) ≤ ((q : ℚ) + 1) / q := by
-            have hqq : (q : ℚ) ≤ 9950 := by exact_mod_cast hle
+            have hqq : (q : ℚ) ≤ 9950 := mod_cast hle
             rw [div_le_div_iff₀ (by norm_num) hqpos]; linarith
           have h1 : (4 / 3 : ℚ) * (26 / 25) * 1 *
               (((16 * 80 * 64 * 160 : ℕ) : ℚ) / ((13 * 73 * 61 * 157 : ℕ) : ℚ) * (9951 / 9950)) <
@@ -1044,7 +1032,7 @@ private lemma no_small_four {n r : ℕ}
           norm_num at h1 hrat; linarith
         · have hge : 9951 ≤ q := by omega
           have hqge : ((q : ℚ) + 1) / q ≤ 9952 / 9951 := by
-            have hqq : (9951 : ℚ) ≤ q := by exact_mod_cast hge
+            have hqq : (9951 : ℚ) ≤ q := mod_cast hge
             rw [div_le_div_iff₀ hqpos (by norm_num)]; linarith
           have h1 : (4 / 3 : ℚ) * (26 / 25) * (1 + 1 / ((2796203 : ℚ) ^ n.factorization 2796203)) *
               (((16 * 80 * 64 * 160 : ℕ) : ℚ) / ((13 * 73 * 61 * 157 : ℕ) : ℚ) * (((q : ℚ) + 1) / q)) ≤
@@ -1060,7 +1048,7 @@ private lemma no_small_four {n r : ℕ}
               mul_le_mul_of_nonneg_left hqge hC_nn
             exact mul_le_mul hL hR (mul_nonneg hC_nn hnnq) (by norm_num)
           norm_num at h1 hrat; linarith
-      · rw [Finset.not_nonempty_iff_eq_empty.mp hTne, Finset.prod_empty, mul_one] at hrat
+      · rw [not_nonempty_iff_eq_empty.mp hTne, prod_empty, mul_one] at hrat
         have h1 : (4 / 3 : ℚ) * (26 / 25) * (1 + 1 / ((2796203 : ℚ) ^ n.factorization 2796203)) *
             (((16 * 80 * 64 * 160 : ℕ) : ℚ) / ((13 * 73 * 61 * 157 : ℕ) : ℚ)) ≤
             (4 / 3 : ℚ) * (26 / 25) * ((2796203 ^ 2 + 1 : ℚ) / (2796203 ^ 2 : ℚ)) *
@@ -1082,12 +1070,12 @@ private lemma no_small_four {n r : ℕ}
           linarith
         have hT_ge1 : (1 : ℚ) ≤ ∏ p ∈ T, ((p : ℚ) + 1) / p :=
           one_le_prod_rat fun p hp => by
-            have : (0 : ℚ) < p := by exact_mod_cast (hP'_prop p (Finset.mem_sdiff.mp hp).1).1.pos
+            have : (0 : ℚ) < p := by exact_mod_cast (hP'_prop p (mem_sdiff.mp hp).1).1.pos
             exact (one_le_div this).mpr (by linarith)
         have hq_ov : (2 : ℚ) ≤ (4 / 3 : ℚ) * (26 / 25) *
             (((g1.2.1 * g2.2.1 * g3.2.1 * g4.2.1 : ℕ) : ℚ) / ((g1.2.2 * g2.2.2 * g3.2.2 * g4.2.2 : ℕ) : ℚ)) := by
           have h1 : (75 * (g1.2.2 * g2.2.2 * g3.2.2 * g4.2.2 : ℕ) : ℚ) ≤
-              52 * (g1.2.1 * g2.2.1 * g3.2.1 * g4.2.1 : ℕ) := by exact_mod_cast hover
+              52 * (g1.2.1 * g2.2.1 * g3.2.1 * g4.2.1 : ℕ) := mod_cast hover
           rw [← mul_div_assoc, le_div_iff₀ hD_pos]; linarith
         have hge2 : (2 : ℚ) ≤ 2 * (2 : ℚ) ^ a / ((2 : ℚ) ^ a + 1) := by
           rw [← hrat]
@@ -1113,7 +1101,7 @@ private lemma no_small_four {n r : ℕ}
           have h1 : ((4 * 26 * 466490 * (g1.2.1 * g2.2.1 * g3.2.1 * g4.2.1) *
               380 ^ (20 - (g1.1 + g2.1 + g3.1 + g4.1)) * 2049 : ℕ) : ℚ) <
               ((4096 * 3 * 25 * 466489 * (g1.2.2 * g2.2.2 * g3.2.2 * g4.2.2) *
-              379 ^ (20 - (g1.1 + g2.1 + g3.1 + g4.1)) : ℕ) : ℚ) := by exact_mod_cast hunder
+              379 ^ (20 - (g1.1 + g2.1 + g3.1 + g4.1)) : ℕ) : ℚ) := mod_cast hunder
           push_cast at h1
           have hd379 : (0 : ℚ) < (379 : ℚ) ^ (20 - (g1.1 + g2.1 + g3.1 + g4.1)) := pow_pos (by norm_num) _
           rw [div_pow]
@@ -1135,7 +1123,7 @@ private lemma no_small_four {n r : ℕ}
             ((((g1.2.1 * g2.2.1 * g3.2.1 * g4.2.1 : ℕ) : ℚ) / ((g1.2.2 * g2.2.2 * g3.2.2 * g4.2.2 : ℕ) : ℚ)) *
               (380 / 379 : ℚ) ^ (20 - (g1.1 + g2.1 + g3.1 + g4.1))) := by
           rw [← hrat]
-          have hnnT : (0 : ℚ) ≤ ∏ p ∈ T, ((p : ℚ) + 1) / p := Finset.prod_nonneg fun p hp =>
+          have hnnT : (0 : ℚ) ≤ ∏ p ∈ T, ((p : ℚ) + 1) / p := prod_nonneg fun p hp =>
             div_nonneg (add_nonneg (Nat.cast_nonneg _) zero_le_one) (Nat.cast_nonneg _)
           have hnnr : (0 : ℚ) ≤ 1 + 1 / ((r : ℚ) ^ n.factorization r) :=
             add_nonneg zero_le_one (div_nonneg zero_le_one (pow_nonneg (Nat.cast_nonneg _) _))
@@ -1171,7 +1159,7 @@ private lemma no_small_four {n r : ℕ}
       have hnn2 : (0 : ℚ) ≤ (g2.2.1 : ℚ) / g2.2.2 := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
       have hnn3 : (0 : ℚ) ≤ (g3.2.1 : ℚ) / g3.2.2 := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
       have hnn4 : (0 : ℚ) ≤ (g4.2.1 : ℚ) / g4.2.2 := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-      have hnnT : (0 : ℚ) ≤ ∏ p ∈ T, ((p : ℚ) + 1) / p := Finset.prod_nonneg fun p _ =>
+      have hnnT : (0 : ℚ) ≤ ∏ p ∈ T, ((p : ℚ) + 1) / p := prod_nonneg fun p _ =>
         div_nonneg (add_nonneg (Nat.cast_nonneg _) zero_le_one) (Nat.cast_nonneg _)
       have hr1 : (0 : ℚ) ≤ (128 / 103 : ℚ) * (379 / 380) ^ 7 * (380 / 379) ^ g1.1 :=
         mul_nonneg (by norm_num) (pow_nonneg (by norm_num) _)
@@ -1211,7 +1199,7 @@ private lemma no_small_four {n r : ℕ}
       add_nonneg zero_le_one (div_nonneg zero_le_one (pow_nonneg (by norm_num) _))
     have hnnr : (0 : ℚ) ≤ 1 + 1 / ((r : ℚ) ^ n.factorization r) :=
       add_nonneg zero_le_one (div_nonneg zero_le_one (pow_nonneg (Nat.cast_nonneg _) _))
-    have hnnP' : (0 : ℚ) ≤ ∏ p ∈ P', ((p : ℚ) + 1) / p := Finset.prod_nonneg fun p _ =>
+    have hnnP' : (0 : ℚ) ≤ ∏ p ∈ P', ((p : ℚ) + 1) / p := prod_nonneg fun p _ =>
       div_nonneg (add_nonneg (Nat.cast_nonneg _) zero_le_one) (Nat.cast_nonneg _)
     have h45 := mul_le_mul_of_nonneg_left h5le (by norm_num : (0 : ℚ) ≤ 4 / 3)
     have h45r := mul_le_mul h45 hr_ub hnnr (by norm_num)
@@ -1233,7 +1221,7 @@ theorem main_proof :
   obtain ⟨r0, hr0S, hr03, hr0dvd, hr0ord⟩ :=
     primitiveWitness hn hS hsimple ha_odd hp hp3 (k := 0) (by simpa using hpa)
   have hr0_eq : r0 = r := by
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hr0S
+    simp only [mem_insert, mem_singleton] at hr0S
     rcases hr0S with rfl | rfl
     · exact absurd hr0dvd hno5
     · rfl
@@ -1247,7 +1235,7 @@ theorem main_proof :
     obtain ⟨r2, hr2S, _, hr2dvd, hr2ord⟩ :=
       primitiveWitness hn hS hsimple ha_odd hp hp3 (k := 1) hpsq
     have hr2_eq : r2 = r := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hr2S
+      simp only [mem_insert, mem_singleton] at hr2S
       rcases hr2S with rfl | rfl
       · exact absurd hr2dvd hno5
       · rfl
@@ -1266,7 +1254,7 @@ theorem main_proof :
       obtain ⟨rt, hrtS, _, hrtdvd, hrtord⟩ :=
         primitiveWitness hn hS hsimple ha_odd ht ht3 (k := 0) (by simpa using hta)
       have hrt_eq : rt = r := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hrtS
+        simp only [mem_insert, mem_singleton] at hrtS
         rcases hrtS with rfl | rfl
         · exact absurd hrtdvd hno5
         · rfl
@@ -1292,7 +1280,7 @@ theorem main_proof :
     have htne1 : n.factorization t ≠ 1 := fun h1 => hsimple t htmem ht2 h1 ht3
     have htS : t ∈ ({5, r} : Finset ℕ) :=
       (hS t).mpr ⟨ht, ht2, (ht.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton] at htS
+    simp only [mem_insert, mem_singleton] at htS
     rcases htS with rfl | rfl
     · exact absurd htd hno5
     · rfl
@@ -1308,7 +1296,7 @@ theorem main_proof :
     have hqmem : q ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hq, hqn, hn0⟩
     have hqpos := fact_pos hqmem
     have hq_notS : q ∉ ({5, r} : Finset ℕ) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨by omega, by omega⟩
+      simp only [mem_insert, mem_singleton, not_or]; exact ⟨by omega, by omega⟩
     have hqfac1 : n.factorization q = 1 := by
       by_contra hne1
       exact hq_notS ((hS q).mpr ⟨hq, hq2, (hq.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩)
@@ -1322,7 +1310,7 @@ theorem main_proof :
     have hwne1 : n.factorization w ≠ 1 := fun h1 => hsimple w hwmem hw2 h1 hw3
     have hwS : w ∈ ({5, r} : Finset ℕ) :=
       (hS w).mpr ⟨hw, hw2, (hw.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hwS
+    simp only [mem_insert, mem_singleton] at hwS
     rcases hwS with rfl | rfl
     · exact absurd hwm hm5
     · exact hwm
@@ -1396,32 +1384,32 @@ theorem main_proof :
       · exact Or.inr (Or.inr (Or.inr ⟨rfl, (dvd_pow_eq_r 2796203 p_2796203 (by decide)
           ((by decide : 2796203 ∣ 2 ^ 23 + 1).trans h2p_dvd)).symm⟩))
       · have hr59 : r = 59 := (dvd_pow_eq_r 59 p_59 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)).symm
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)).symm
         have hdvd := chase_simple 3033169 303317 p_3033169 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rw [hr59] at hdvd; exact absurd hdvd (by decide)
       · have hr83 : r = 83 := (dvd_pow_eq_r 83 p_83 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)).symm
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)).symm
         have hdvd := chase_simple 8831418697 23 p_8831418697 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rw [hr83] at hdvd; exact absurd hdvd (by decide)
       · have hdvd := chase_simple 283 71 p_283 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
           (by decide) (by decide) (by decide) (by decide)
         have hr71 : r = 71 := (Nat.prime_dvd_prime_iff_eq hrp p_71).mp hdvd
         rw [hr71] at hr_ord
         have hbad : (-2 : ZMod 71) ^ 47 = 1 := by rw [← hr_ord]; exact pow_orderOf_eq_one _
         exact absurd hbad (by decide)
       · have hr107 : r = 107 := (dvd_pow_eq_r 107 p_107 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)).symm
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)).symm
         have hdvd := chase_simple 28059810762433 11 p_28059810762433 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rw [hr107] at hdvd; exact absurd hdvd (by decide)
       · have hdvd := chase_simple 37171 9293 p_37171 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
           (by decide) (by decide) (by decide) (by decide)
         have hr9293 : r = 9293 := (Nat.prime_dvd_prime_iff_eq hrp p_9293).mp hdvd
         rw [hr9293] at hr_ord
@@ -1436,24 +1424,24 @@ theorem main_proof :
         rw [hval] at hpow; exact absurd hpow (by decide)
       · -- p = 71: r ∣ 13952598148481 and r ∣ 14102411, coprime!
         have hd1 := mod3_dvd_pow_r_dvd 13952598148481 (by decide) (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
         have hd2 := chase_simple 56409643 14102411 p_56409643 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
           (by decide) (by decide) (by decide) (by decide)
         have hgcd := Nat.dvd_gcd hd1 hd2
         rw [show Nat.gcd 13952598148481 14102411 = 1 by decide] at hgcd
         exact (hrp.not_dvd_one hgcd).elim
       · -- p = 83: 1163 = r = 2657!
         have h1 := dvd_pow_eq_r 1163 p_1163 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
         have h2 := dvd_pow_eq_r 2657 p_2657 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
         omega
       · -- p = 89: r = 179, 2459 ∣ 62020897 + 1 => 179 ∣ 2459!
         have hr179 : r = 179 := (dvd_pow_eq_r 179 p_179 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)).symm
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)).symm
         have hdvd := chase_simple 62020897 2459 p_62020897 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2p_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2p_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rw [hr179] at hdvd; exact absurd hdvd (by decide)
     -- Prove u = 1 by ruling out all d < 101 with d % 6 = 1!
@@ -1482,7 +1470,7 @@ theorem main_proof :
           all_goals omega
         rw [hp5] at hpd_dvd
         have h281 := dvd_pow_eq_r 281 p_281 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans
+          ((dvd_two_pow_add_one_of_powMod).trans
             (dvd_two_pow_of_odd_dvd ha_odd hpd_dvd))
         omega
       · have hr683 : r = 683 := (Nat.prime_dvd_prime_iff_eq hrp p_683).mp
@@ -1495,12 +1483,12 @@ theorem main_proof :
           all_goals omega
         rw [hp11] at hpd_dvd
         have h2003 := dvd_pow_eq_r 2003 p_2003 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans
+          ((dvd_two_pow_add_one_of_powMod).trans
             (dvd_two_pow_of_odd_dvd ha_odd hpd_dvd))
         omega
       · have hr43691 : r = 43691 := (Nat.prime_dvd_prime_iff_eq hrp p_43691).mp
           (chase_simple 174763 43691 p_174763 (by decide)
-            ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+            ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
             (by decide) (by decide) (by decide) (by decide))
         have hp17 : p = 17 := by
           rcases hpr_four with ⟨_, hr'⟩ | ⟨_, hr'⟩ | ⟨hp17, _⟩ | ⟨_, hr'⟩
@@ -1510,19 +1498,19 @@ theorem main_proof :
           · omega
         rw [hp17] at hpd_dvd
         have hM := mod3_dvd_pow_r_dvd 17795830908608814443 (by decide) (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans
+          ((dvd_two_pow_add_one_of_powMod).trans
             (dvd_two_pow_of_odd_dvd ha_odd hpd_dvd))
         rw [hr43691] at hM; exact absurd hM (by decide)
       · have hdvd := chase_simple 715827883 59 p_715827883 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rcases hpr_four with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact absurd hdvd (by decide)
       · have hdvd := chase_simple 25781083 920753 p_25781083 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rcases hpr_four with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact absurd hdvd (by decide)
       · have hdvd := chase_simple 2932031007403 83 p_2932031007403 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rcases hpr_four with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact absurd hdvd (by decide)
       · -- d = 61: p ∣ 61 - 2 = 59!
@@ -1530,12 +1518,12 @@ theorem main_proof :
         rcases hpr_four with ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> exact absurd hp59 (by decide)
       · -- d = 67: 6713103182899 ∣ 2^67 + 1 => r ∣ 521!
         have hdvd := chase_simple 6713103182899 521 p_6713103182899 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
           (by decide) (by decide) (by decide) (by decide)
         rcases hpr_four with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact absurd hdvd (by decide)
       · -- d = 73: 1795918038741070627 ∣ 2^73 + 1 => r ∣ 448979509685267657!
         have hdvd := chase_simple 1795918038741070627 448979509685267657 p_1795918038741070627 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
           (by decide +kernel) (by decide) (by decide) (by decide)
         rcases hpr_four with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact absurd hdvd (by decide)
       · -- d = 79: p ∣ 77 => p = 11, r = 683; yet 43 ∣ q79 + 1 ∣ 2*n => r ∣ 11!
@@ -1560,7 +1548,7 @@ theorem main_proof :
           have hm := (hS 201487636602438195784363).mpr
             ⟨p_201487636602438195784363, by decide,
               (p_201487636602438195784363.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+          simp only [mem_insert, mem_singleton] at hm
           rcases hm with h | h <;> omega
         have h43_2n : 43 ∣ 2 * n := (by decide +kernel : 43 ∣ 201487636602438195784363 + 1).trans
           (dvd_two_mul_of_src hn hq79_mem (by rw [hq79_fac1, pow_one, add_comm]))
@@ -1568,9 +1556,9 @@ theorem main_proof :
         rw [hr683] at hr11; exact absurd hr11 (by decide)
       · -- d = 97: 971 = r = 1553!
         have h1 := dvd_pow_eq_r 971 p_971 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
         have h2 := dvd_pow_eq_r 1553 p_1553 (by decide)
-          ((dvd_two_pow_add_one_of_powMod (by decide) (by decide) (by decide +kernel)).trans h2d_dvd)
+          ((dvd_two_pow_add_one_of_powMod).trans h2d_dvd)
         omega
     rw [hu1, mul_one] at hu_eq
     have hfour : (a = 5 ∧ r = 11) ∨ (a = 11 ∧ r = 683) ∨

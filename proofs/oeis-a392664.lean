@@ -35,8 +35,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a392664.main := by
     have f := edges (n+1) (by omega)
     simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] at f
     rcases (by omega : k = 2 ∨ k = n+1 ∨ (2 < k ∧ k ≤ n)) with rfl | rfl | ⟨a,b⟩
-    · linarith [e.1, f.1, pos 2 (by omega) (by omega)]
-    · linarith [e.2, f.2, pos (n-1) (by omega) (by omega)]
+    · grind
+    · grind
     · -- All interior entries of the intervening odd row are nonpositive.
       have neg (j : ℕ) (h : 1 < j) (hj : j ≤ n) : T (n+1) j ≤ 0 := by
         rw [inside n j h (by omega)]

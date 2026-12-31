@@ -10,20 +10,22 @@ lemma hd {X Q : ℕ} (c d : ℕ) (h : c * d = 120) : c * X / Q = 120 * X / Q / d
 
 lemma floor_even (m q : ℕ) :
     12 * m / q + 8 * m / q + 5 * m / q ≤ 24 * m / q + m / q := by
-  have h1 := hd (X := m) (Q := q) 1 120 rfl
-  rw [one_mul] at h1
-  rw [h1, hd 5 24 rfl, hd 8 15 rfl, hd 12 10 rfl, hd 24 5 rfl]
-  obtain ⟨t, r, hr, h⟩ : ∃ t r, r < 120 ∧ 120 * m / q = 120 * t + r := ⟨_, _, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod _ 120).symm⟩
-  rw [h]
+  have h := hd (X:=m) (Q:=q) 1 120 rfl
+  rw [one_mul] at h
+  rw [h,hd 5 24 rfl,hd 8 15 rfl,hd 12 10 rfl,hd 24 5 rfl]
+  generalize 120*m/q = v
+  obtain ⟨j,r,hv,rfl⟩ : ∃ j r, r<120 ∧ v=120*j+r :=
+    ⟨_,_,Nat.mod_lt v (by decide : 0<120),(Nat.div_add_mod v 120).symm⟩
   interval_cases r <;> omega
 
 lemma floor_gen (N Q : ℕ) :
     N / Q + 12 * N / Q + 8 * N / Q + 10 * N / Q ≤ 24 * N / Q + 2 * N / Q + 5 * N / Q := by
-  have h1 := hd (X := N) (Q := Q) 1 120 rfl
-  rw [one_mul] at h1
-  rw [h1, hd 2 60 rfl, hd 5 24 rfl, hd 8 15 rfl, hd 10 12 rfl, hd 12 10 rfl, hd 24 5 rfl]
-  obtain ⟨t, r, hr, h⟩ : ∃ t r, r < 120 ∧ 120 * N / Q = 120 * t + r := ⟨_, _, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod _ 120).symm⟩
-  rw [h]
+  have h := hd (X:=N) (Q:=Q) 1 120 rfl
+  rw [one_mul] at h
+  rw [h,hd 2 60 rfl,hd 5 24 rfl,hd 8 15 rfl,hd 10 12 rfl,hd 12 10 rfl,hd 24 5 rfl]
+  generalize 120*N/Q = v
+  obtain ⟨j,r,hv,rfl⟩ : ∃ j r, r<120 ∧ v=120*j+r :=
+    ⟨_,_,Nat.mod_lt v (by decide : 0<120),(Nat.div_add_mod v 120).symm⟩
   interval_cases r <;> omega
 
 lemma floor_odd (k q : ℕ) :
@@ -47,26 +49,19 @@ lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
 
 lemma dvd_even (m : ℕ) :
     (12 * m)! * (8 * m)! * (5 * m)! ∣ (24 * m)! * (m)! := by
-  rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
-  intro p
-  by_cases hp : p.Prime
-  · simp (disch := positivity) only [fmul]
-    simp (disch := omega) only [fact_val p _ (24 * m + 1) hp, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i))
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
+  apply (Nat.factorization_prime_le_iff_dvd (by positivity) (by positivity)).mp
+  intro p hp
+  simp (disch := positivity) only [fmul]
+  simp (disch := omega) only [fact_val p _ (24 * m + 1) hp, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i))
 
 lemma dvd_odd (k : ℕ) :
     (k)! * (12 * k + 6)! * (8 * k + 4)! * (10 * k + 5)! ∣ (24 * k + 12)! * (2 * k + 1)! * (5 * k + 2)! := by
-  rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
-  intro p
-  by_cases hp : p.Prime
-  · simp (disch := positivity) only [fmul]
-    simp (disch := omega) only [fact_val p _ (24 * k + 13) hp, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i))
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
-
-lemma odd_fact (j : ℕ) : (2 * j + 1)! = (2 * j + 1)‼ * (2 ^ j * j !) := by
-  rw [Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul]
+  apply (Nat.factorization_prime_le_iff_dvd (by positivity) (by positivity)).mp
+  intro p hp
+  simp (disch := positivity) only [fmul]
+  simp (disch := omega) only [fact_val p _ (24 * k + 13) hp, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i))
 
 lemma a_even (m : ℕ) : ∃ z : ℤ, OMA.S_oeis_a364182.a (2 * m) = (z : ℝ) := by
   obtain ⟨c, hc⟩ := dvd_even m
@@ -79,11 +74,9 @@ lemma a_even (m : ℕ) : ∃ z : ℤ, OMA.S_oeis_a364182.a (2 * m) = (z : ℝ) :
   have e4 : (5 * ((2 * m : ℕ) : ℝ) / 2 + 1) = ((5 * m : ℕ) : ℝ) + 1 := by push_cast; ring
   rw [e0, e1, e2, e3, e4]
   simp only [Real.Gamma_nat_eq_factorial]
-  have hc' : ((((24 * m)! * (m)! : ℕ) : ℝ)) =
-      ((((12 * m)! * (8 * m)! * (5 * m)! * c : ℕ) : ℝ)) := by rw [hc]
   rw [div_eq_iff (by positivity)]
-  push_cast at hc' ⊢
-  rw [hc']; ring
+  push_cast; rify at hc
+  linear_combination hc
 
 lemma a_odd (k : ℕ) : ∃ z : ℤ, OMA.S_oeis_a364182.a (2 * k + 1) = (z : ℝ) := by
   obtain ⟨c, hc⟩ := dvd_odd k
@@ -101,19 +94,12 @@ lemma a_odd (k : ℕ) : ∃ z : ℤ, OMA.S_oeis_a364182.a (2 * k + 1) = (z : ℝ
     push_cast; ring
   rw [e0, e1, e2, e3, e4, Real.Gamma_nat_add_one_add_half, Real.Gamma_nat_add_one_add_half]
   simp only [Real.Gamma_nat_eq_factorial]
-  have d1 : ((2 * (k) + 1 : ℕ)‼ : ℝ) =
-      (((2 * k + 1)! : ℕ) : ℝ) / (2 ^ (k) * (((k)! : ℕ) : ℝ)) := by
-    have h := odd_fact (k)
-    have h2 : 2 * (k) + 1 = 2 * k + 1 := by ring
-    rw [h2] at h ⊢
-    rw [h]; push_cast; field_simp
-  have d5 : ((2 * (5 * k + 2) + 1 : ℕ)‼ : ℝ) =
-      (((10 * k + 5)! : ℕ) : ℝ) / (2 ^ (5 * k + 2) * (((5 * k + 2)! : ℕ) : ℝ)) := by
-    have h := odd_fact (5 * k + 2)
-    have h2 : 2 * (5 * k + 2) + 1 = 10 * k + 5 := by ring
-    rw [h2] at h ⊢
-    rw [h]; push_cast; field_simp
-  rw [d1, d5]
+  have d (j t : ℕ) (h : 2*j+1=t) :
+      ((2*j+1)‼ : ℝ) = (t ! : ℝ)/(2^j * (j ! : ℝ)) := by
+    subst t
+    rw [Nat.factorial_eq_mul_doubleFactorial,Nat.doubleFactorial_two_mul]
+    push_cast; field_simp
+  rw [d (k) (2 * k + 1) (by ring), d (5 * k + 2) (10 * k + 5) (by ring)]
   have hcr : (c : ℝ) = ((((24 * k + 12)! * (2 * k + 1)! * (5 * k + 2)! : ℕ) : ℝ)) /
       ((((k)! * (12 * k + 6)! * (8 * k + 4)! * (10 * k + 5)! : ℕ) : ℝ)) := by
     rw [eq_div_iff (by positivity), hc]; push_cast; ring

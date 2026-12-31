@@ -2308,20 +2308,21 @@ theorem base {m : ℕ} {P : Finset ℕ} (B : Bal m P) :
   have g7 := T1 7 83 (by norm_num) g83 (by norm_num)
   exact ⟨T1, T2, T3, T4, T6, T8, g67, g661, g17, g331, g83, g7⟩
 
-theorem bT1 {m : ℕ} {P : Finset ℕ} (B : Bal m P) :
-    ∀ c p : ℕ, c.Prime → p ∈ P → (c ≠ 2 ∧ c ≠ 3 ∧ c ∣ p + 1) → c ∈ P := (base B).1
-theorem bT2 {m : ℕ} {P : Finset ℕ} (B : Bal m P) :
-    ∀ c D : ℕ, c.Prime → (c ≠ 2 ∧ c ≠ 3) → c ∣ 2 ^ D + 1 → 2 ^ D + 1 ∣ 2 ^ m + 1 → c ∈ P := (base B).2.1
-theorem bT3 {m : ℕ} {P : Finset ℕ} (B : Bal m P) :
-    ∀ c p p' : ℕ, c.Prime → p ∈ P → p' ∈ P →
-      (c ≠ 2 ∧ c ≠ 3 ∧ c ∣ p + 1 ∧ c ∣ p' + 1 ∧ p ≠ p') → False := (base B).2.2.1
+theorem bT1 {m : ℕ} {P : Finset ℕ} (B : Bal m P) {c p : ℕ} (hc : c.Prime) (hp : p ∈ P)
+    (h : c ≠ 2 ∧ c ≠ 3 ∧ c ∣ p + 1 := by decide +kernel) : c ∈ P := (base B).1 c p hc hp h
+theorem bT2 {m : ℕ} {P : Finset ℕ} (B : Bal m P) {c D : ℕ} (hc : c.Prime) (hd : 2 ^ D + 1 ∣ 2 ^ m + 1)
+    (h : c ≠ 2 ∧ c ≠ 3 := by decide +kernel) (hq : c ∣ 2 ^ D + 1 := by decide +kernel) : c ∈ P :=
+  (base B).2.1 c D hc h hq hd
+theorem bT3 {m : ℕ} {P : Finset ℕ} (B : Bal m P) {c p p' : ℕ} (hc : c.Prime) (hp : p ∈ P) (hp' : p' ∈ P)
+    (h : c ≠ 2 ∧ c ≠ 3 ∧ c ∣ p + 1 ∧ c ∣ p' + 1 ∧ p ≠ p' := by decide +kernel) : False :=
+  (base B).2.2.1 c p p' hc hp hp' h
 theorem bT4 {m : ℕ} {P : Finset ℕ} (B : Bal m P) :
     ∀ c D p : ℕ, c.Prime → p ∈ P → (c ≠ 2 ∧ c ≠ 3 ∧ c ∣ p + 1) → c ∣ 2 ^ D + 1 →
       2 ^ D + 1 ∣ 2 ^ m + 1 → False := (base B).2.2.2.1
-theorem bT6 {m : ℕ} {P : Finset ℕ} (B : Bal m P) :
-    ∀ c p : ℕ, c.Prime → p ∈ P → (c ≠ 2 ∧ c ≠ 3 ∧ c * c ∣ p + 1) → False := (base B).2.2.2.2.1
-theorem bT8 {m : ℕ} {P : Finset ℕ} (B : Bal m P) :
-    ∀ c p : ℕ, c.Prime → p ∈ P → (c ≠ 2 ∧ c ≠ 3 ∧ c ∣ 1 + 3 ^ 11 ∧ c ∣ p + 1) → False := (base B).2.2.2.2.2.1
+theorem bT6 {m : ℕ} {P : Finset ℕ} (B : Bal m P) {c p : ℕ} (hc : c.Prime) (hp : p ∈ P)
+    (h : c ≠ 2 ∧ c ≠ 3 ∧ c * c ∣ p + 1 := by decide +kernel) : False := (base B).2.2.2.2.1 c p hc hp h
+theorem bT8 {m : ℕ} {P : Finset ℕ} (B : Bal m P) {c p : ℕ} (hc : c.Prime) (hp : p ∈ P)
+    (h : c ≠ 2 ∧ c ≠ 3 ∧ c ∣ 1 + 3 ^ 11 ∧ c ∣ p + 1 := by decide +kernel) : False := (base B).2.2.2.2.2.1 c p hc hp h
 theorem bg67 {m : ℕ} {P : Finset ℕ} (B : Bal m P) : 67 ∈ P := (base B).2.2.2.2.2.2.1
 theorem bg661 {m : ℕ} {P : Finset ℕ} (B : Bal m P) : 661 ∈ P := (base B).2.2.2.2.2.2.2.1
 theorem bg17 {m : ℕ} {P : Finset ℕ} (B : Bal m P) : 17 ∈ P := (base B).2.2.2.2.2.2.2.2.1
@@ -2331,1347 +2332,1347 @@ theorem bg7 {m : ℕ} {P : Finset ℕ} (B : Bal m P) : 7 ∈ P := (base B).2.2.2
 
 theorem k409 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 409)) = 3 * 409) : False := by  -- q = 409: 5^2 divides 2422099+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g2422099 := bT2 B 2422099 (3 * 409) pr_2422099 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 2422099 s5 g2422099 (by decide +kernel)
+  have g2422099 := bT2 B pr_2422099 hd
+  exact bT6 B s5 g2422099
 
 theorem k503 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 503)) = 3 * 503) : False := by  -- q = 503: 5 divides 3019+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g3019 := bT2 B 3019 (3 * 503) s3019 (by decide +kernel) (by decide +kernel) hd
-  have g151 := bT1 B 151 3019 s151 g3019 (by decide +kernel)
-  have g19 := bT1 B 19 151 s19 g151 (by decide +kernel)
-  exact bT3 B 5 3019 19 s5 g3019 g19 (by decide +kernel)
+  have g3019 := bT2 B s3019 hd
+  have g151 := bT1 B s151 g3019
+  have g19 := bT1 B s19 g151
+  exact bT3 B s5 g3019 g19
 
 theorem k613 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 613)) = 3 * 613) : False := by  -- q = 613: 7 divides 14713+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g14713 := bT2 B 14713 (3 * 613) s14713 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 14713 83 s7 g14713 (bg83 B) (by decide +kernel)
+  have g14713 := bT2 B s14713 hd
+  exact bT3 B s7 g14713 (bg83 B)
 
 theorem k619 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 619)) = 3 * 619) : False := by  -- q = 619: 5^2 divides 14449+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g2109553 := bT2 B 2109553 (3 * 619) pr_2109553 (by decide +kernel) (by decide +kernel) hd
-  have g14449 := bT1 B 14449 2109553 s14449 g2109553 (by decide +kernel)
-  exact bT6 B 5 14449 s5 g14449 (by decide +kernel)
+  have g2109553 := bT2 B pr_2109553 hd
+  have g14449 := bT1 B s14449 g2109553
+  exact bT6 B s5 g14449
 
 theorem k701 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 701)) = 3 * 701) : False := by  -- q = 701: 7 divides 214507+1 and 41+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g214507 := bT2 B 214507 (3 * 701) pr_214507 (by decide +kernel) (by decide +kernel) hd
-  have g163 := bT1 B 163 214507 s163 g214507 (by decide +kernel)
-  have g41 := bT1 B 41 163 s41 g163 (by decide +kernel)
-  exact bT3 B 7 214507 41 s7 g214507 g41 (by decide +kernel)
+  have g214507 := bT2 B pr_214507 hd
+  have g163 := bT1 B s163 g214507
+  have g41 := bT1 B s41 g163
+  exact bT3 B s7 g214507 g41
 
 theorem k739 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 739)) = 3 * 739) : False := by  -- q = 739: 5^2 divides 2699+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g124153 := bT2 B 124153 (3 * 739) pr_124153 (by decide +kernel) (by decide +kernel) hd
-  have g2699 := bT1 B 2699 124153 s2699 g124153 (by decide +kernel)
-  exact bT6 B 5 2699 s5 g2699 (by decide +kernel)
+  have g124153 := bT2 B pr_124153 hd
+  have g2699 := bT1 B s2699 g124153
+  exact bT6 B s5 g2699
 
 theorem k811 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 811)) = 3 * 811) : False := by  -- q = 811: 7 divides 503+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1145597046576907 (3 * 811) pr_1145597046576907 (by decide +kernel) (by decide +kernel) hd
-  have g503 := bT1 B 503 1145597046576907 s503 gB0 (by decide +kernel)
-  exact bT3 B 7 503 83 s7 g503 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_1145597046576907 hd
+  have g503 := bT1 B s503 gB0
+  exact bT3 B s7 g503 (bg83 B)
 
 theorem k827 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 827)) = 3 * 827) : False := by  -- q = 827: 5 divides P56+1 and 56988439+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 69787377067722881486602094502761253930262932578924438539 (3 * 827) pr_69787377067722881486602094502761253930262932578924438539 (by decide +kernel) (by decide +kernel) hd
-  have g56988439 := bT1 B 56988439 69787377067722881486602094502761253930262932578924438539 pr_56988439 gB0 (by decide +kernel)
-  exact bT3 B 5 69787377067722881486602094502761253930262932578924438539 56988439 s5 gB0 g56988439 (by decide +kernel)
+  have gB0 := bT2 B pr_69787377067722881486602094502761253930262932578924438539 hd
+  have g56988439 := bT1 B pr_56988439 gB0
+  exact bT3 B s5 gB0 g56988439
 
 theorem k863 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 863)) = 3 * 863) : False := by  -- q = 863: 5 divides 5179+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g5179 := bT2 B 5179 (3 * 863) s5179 (by decide +kernel) (by decide +kernel) hd
-  have g37 := bT1 B 37 5179 s37 g5179 (by decide +kernel)
-  have g19 := bT1 B 19 37 s19 g37 (by decide +kernel)
-  exact bT3 B 5 5179 19 s5 g5179 g19 (by decide +kernel)
+  have g5179 := bT2 B s5179 hd
+  have g37 := bT1 B s37 g5179
+  have g19 := bT1 B s19 g37
+  exact bT3 B s5 g5179 g19
 
 theorem k953 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 953)) = 3 * 953) : False := by  -- q = 953: 17 divides 67+1 and 790250473+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g790250473 := bT2 B 790250473 (3 * 953) pr_790250473 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 790250473 s17 (bg67 B) g790250473 (by decide +kernel)
+  have g790250473 := bT2 B pr_790250473 hd
+  exact bT3 B s17 (bg67 B) g790250473
 
 theorem k1019 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1019)) = 3 * 1019) : False := by  -- q = 1019: 11^2 divides P13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 3085211952481 (3 * 1019) pr_3085211952481 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 11 3085211952481 s11 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_3085211952481 hd
+  exact bT6 B s11 gB0
 
 theorem k1031 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1031)) = 3 * 1031) : False := by  -- q = 1031: 17 divides 67+1 and 2447+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g773251 := bT2 B 773251 (3 * 1031) pr_773251 (by decide +kernel) (by decide +kernel) hd
-  have g2447 := bT1 B 2447 773251 s2447 g773251 (by decide +kernel)
-  exact bT3 B 17 67 2447 s17 (bg67 B) g2447 (by decide +kernel)
+  have g773251 := bT2 B pr_773251 hd
+  have g2447 := bT1 B s2447 g773251
+  exact bT3 B s17 (bg67 B) g2447
 
 theorem k1033 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1033)) = 3 * 1033) : False := by  -- q = 1033: 89^2 divides 586153+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 24651922299337 (3 * 1033) pr_24651922299337 (by decide +kernel) (by decide +kernel) hd
-  have g586153 := bT1 B 586153 24651922299337 pr_586153 gB0 (by decide +kernel)
-  exact bT6 B 89 586153 s89 g586153 (by decide +kernel)
+  have gB0 := bT2 B pr_24651922299337 hd
+  have g586153 := bT1 B pr_586153 gB0
+  exact bT6 B s89 g586153
 
 theorem k1051 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1051)) = 3 * 1051) : False := by  -- q = 1051: 7 divides 83+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 26015176530521 (3 * 1051) pr_26015176530521 (by decide +kernel) (by decide +kernel) hd
-  have g2131 := bT1 B 2131 26015176530521 s2131 gB0 (by decide +kernel)
-  have g13 := bT1 B 13 2131 s13 g2131 (by decide +kernel)
-  exact bT3 B 7 83 13 s7 (bg83 B) g13 (by decide +kernel)
+  have gB0 := bT2 B pr_26015176530521 hd
+  have g2131 := bT1 B s2131 gB0
+  have g13 := bT1 B s13 g2131
+  exact bT3 B s7 (bg83 B) g13
 
 theorem k1061 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1061)) = 3 * 1061) : False := by  -- q = 1061: 7^2 divides 97+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2067568579 (3 * 1061) pr_2067568579 (by decide +kernel) (by decide +kernel) hd
-  have g97 := bT1 B 97 2067568579 s97 gB0 (by decide +kernel)
-  exact bT6 B 7 97 s7 g97 (by decide +kernel)
+  have gB0 := bT2 B pr_2067568579 hd
+  have g97 := bT1 B s97 gB0
+  exact bT6 B s7 g97
 
 theorem k1063 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1063)) = 3 * 1063) : False := by  -- q = 1063: 5 divides 6379+1 and 29+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g6379 := bT2 B 6379 (3 * 1063) s6379 (by decide +kernel) (by decide +kernel) hd
-  have g29 := bT1 B 29 6379 s29 g6379 (by decide +kernel)
-  exact bT3 B 5 6379 29 s5 g6379 g29 (by decide +kernel)
+  have g6379 := bT2 B s6379 hd
+  have g29 := bT1 B s29 g6379
+  exact bT3 B s5 g6379 g29
 
 theorem k1069 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1069)) = 3 * 1069) : False := by  -- q = 1069: 5^2 divides 64826299+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g64826299 := bT2 B 64826299 (3 * 1069) pr_64826299 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 64826299 s5 g64826299 (by decide +kernel)
+  have g64826299 := bT2 B pr_64826299 hd
+  exact bT6 B s5 g64826299
 
 theorem k1087 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1087)) = 3 * 1087) : False := by  -- q = 1087: 17 divides 67+1 and 1801+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 11984592409 (3 * 1087) pr_11984592409 (by decide +kernel) (by decide +kernel) hd
-  have g1801 := bT1 B 1801 11984592409 s1801 gB0 (by decide +kernel)
-  exact bT3 B 17 67 1801 s17 (bg67 B) g1801 (by decide +kernel)
+  have gB0 := bT2 B pr_11984592409 hd
+  have g1801 := bT1 B s1801 gB0
+  exact bT3 B s17 (bg67 B) g1801
 
 theorem k1091 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1091)) = 3 * 1091) : False := by  -- q = 1091: 7 divides 1637+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g6547 := bT2 B 6547 (3 * 1091) s6547 (by decide +kernel) (by decide +kernel) hd
-  have g1637 := bT1 B 1637 6547 s1637 g6547 (by decide +kernel)
-  have g13 := bT1 B 13 1637 s13 g1637 (by decide +kernel)
-  exact bT3 B 7 1637 13 s7 g1637 g13 (by decide +kernel)
+  have g6547 := bT2 B s6547 hd
+  have g1637 := bT1 B s1637 g6547
+  have g13 := bT1 B s13 g1637
+  exact bT3 B s7 g1637 g13
 
 theorem k1117 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1117)) = 3 * 1117) : False := by  -- q = 1117: 17 divides 67+1 and 191918473+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g191918473 := bT2 B 191918473 (3 * 1117) pr_191918473 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 191918473 s17 (bg67 B) g191918473 (by decide +kernel)
+  have g191918473 := bT2 B pr_191918473 hd
+  exact bT3 B s17 (bg67 B) g191918473
 
 theorem k1123 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1123)) = 3 * 1123) : False := by  -- q = 1123: 7^2 divides 293+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g26953 := bT2 B 26953 (3 * 1123) s26953 (by decide +kernel) (by decide +kernel) hd
-  have g13477 := bT1 B 13477 26953 s13477 g26953 (by decide +kernel)
-  have g293 := bT1 B 293 13477 s293 g13477 (by decide +kernel)
-  exact bT6 B 7 293 s7 g293 (by decide +kernel)
+  have g26953 := bT2 B s26953 hd
+  have g13477 := bT1 B s13477 g26953
+  have g293 := bT1 B s293 g13477
+  exact bT6 B s7 g293
 
 theorem k1129 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1129)) = 3 * 1129) : False := by  -- q = 1129: 7 divides 83+1 and 3863+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 5297035427 (3 * 1129) pr_5297035427 (by decide +kernel) (by decide +kernel) hd
-  have g15451 := bT1 B 15451 5297035427 s15451 gB0 (by decide +kernel)
-  have g3863 := bT1 B 3863 15451 s3863 g15451 (by decide +kernel)
-  exact bT3 B 7 83 3863 s7 (bg83 B) g3863 (by decide +kernel)
+  have gB0 := bT2 B pr_5297035427 hd
+  have g15451 := bT1 B s15451 gB0
+  have g3863 := bT1 B s3863 g15451
+  exact bT3 B s7 (bg83 B) g3863
 
 theorem k1187 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1187)) = 3 * 1187) : False := by  -- q = 1187: 5^2 divides 115262449+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g115262449 := bT2 B 115262449 (3 * 1187) pr_115262449 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 115262449 s5 g115262449 (by decide +kernel)
+  have g115262449 := bT2 B pr_115262449 hd
+  exact bT6 B s5 g115262449
 
 theorem k1201 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1201)) = 3 * 1201) : False := by  -- q = 1201: 67 divides 3^11+1 and 2983620281+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2983620281 (3 * 1201) pr_2983620281 (by decide +kernel) (by decide +kernel) hd
-  exact bT8 B 67 2983620281 s67 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_2983620281 hd
+  exact bT8 B s67 gB0
 
 theorem k1213 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1213)) = 3 * 1213) : False := by  -- q = 1213: 5 divides 719+1 and 52709+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 3777892251034479160417 (3 * 1213) pr_3777892251034479160417 (by decide +kernel) (by decide +kernel) hd
-  have g719 := bT1 B 719 3777892251034479160417 s719 gB0 (by decide +kernel)
-  have g52709 := bT1 B 52709 3777892251034479160417 s52709 gB0 (by decide +kernel)
-  exact bT3 B 5 719 52709 s5 g719 g52709 (by decide +kernel)
+  have gB0 := bT2 B pr_3777892251034479160417 hd
+  have g719 := bT1 B s719 gB0
+  have g52709 := bT1 B s52709 gB0
+  exact bT3 B s5 g719 g52709
 
 theorem k1217 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1217)) = 3 * 1217) : False := by  -- q = 1217: 7 divides 503+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g407042689 := bT2 B 407042689 (3 * 1217) pr_407042689 (by decide +kernel) (by decide +kernel) hd
-  have g503 := bT1 B 503 407042689 s503 g407042689 (by decide +kernel)
-  exact bT3 B 7 503 83 s7 g503 (bg83 B) (by decide +kernel)
+  have g407042689 := bT2 B pr_407042689 hd
+  have g503 := bT1 B s503 g407042689
+  exact bT3 B s7 g503 (bg83 B)
 
 theorem k1231 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1231)) = 3 * 1231) : False := by  -- q = 1231: 7 divides 19649950753+1 and 8939923+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 19649950753 (3 * 1231) pr_19649950753 (by decide +kernel) (by decide +kernel) hd
-  have g8939923 := bT1 B 8939923 19649950753 pr_8939923 gB0 (by decide +kernel)
-  exact bT3 B 7 19649950753 8939923 s7 gB0 g8939923 (by decide +kernel)
+  have gB0 := bT2 B pr_19649950753 hd
+  have g8939923 := bT1 B pr_8939923 gB0
+  exact bT3 B s7 gB0 g8939923
 
 theorem k1259 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1259)) = 3 * 1259) : False := by  -- q = 1259: 5 divides 3389+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1928747713 (3 * 1259) pr_1928747713 (by decide +kernel) (by decide +kernel) hd
-  have g20333 := bT1 B 20333 1928747713 s20333 gB0 (by decide +kernel)
-  have g3389 := bT1 B 3389 20333 s3389 g20333 (by decide +kernel)
-  have g113 := bT1 B 113 3389 s113 g3389 (by decide +kernel)
-  have g19 := bT1 B 19 113 s19 g113 (by decide +kernel)
-  exact bT3 B 5 3389 19 s5 g3389 g19 (by decide +kernel)
+  have gB0 := bT2 B pr_1928747713 hd
+  have g20333 := bT1 B s20333 gB0
+  have g3389 := bT1 B s3389 g20333
+  have g113 := bT1 B s113 g3389
+  have g19 := bT1 B s19 g113
+  exact bT3 B s5 g3389 g19
 
 theorem k1291 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1291)) = 3 * 1291) : False := by  -- q = 1291: 5 divides P17+1 and 57829+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 16981242584548819 (3 * 1291) pr_16981242584548819 (by decide +kernel) (by decide +kernel) hd
-  have g24982127 := bT1 B 24982127 16981242584548819 pr_24982127 gB0 (by decide +kernel)
-  have g57829 := bT1 B 57829 24982127 s57829 g24982127 (by decide +kernel)
-  exact bT3 B 5 16981242584548819 57829 s5 gB0 g57829 (by decide +kernel)
+  have gB0 := bT2 B pr_16981242584548819 hd
+  have g24982127 := bT1 B pr_24982127 gB0
+  have g57829 := bT1 B s57829 g24982127
+  exact bT3 B s5 gB0 g57829
 
 theorem k1297 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1297)) = 3 * 1297) : False := by  -- q = 1297: 17 divides 67+1 and 101+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2047008409 (3 * 1297) pr_2047008409 (by decide +kernel) (by decide +kernel) hd
-  have g101 := bT1 B 101 2047008409 s101 gB0 (by decide +kernel)
-  exact bT3 B 17 67 101 s17 (bg67 B) g101 (by decide +kernel)
+  have gB0 := bT2 B pr_2047008409 hd
+  have g101 := bT1 B s101 gB0
+  exact bT3 B s17 (bg67 B) g101
 
 theorem k1301 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1301)) = 3 * 1301) : False := by  -- q = 1301: 5^2 divides 35970049+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g35970049 := bT2 B 35970049 (3 * 1301) pr_35970049 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 35970049 s5 g35970049 (by decide +kernel)
+  have g35970049 := bT2 B pr_35970049 hd
+  exact bT6 B s5 g35970049
 
 theorem k1303 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1303)) = 3 * 1303) : False := by  -- q = 1303: 5 divides 29+1 and 79+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g111304867 := bT2 B 111304867 (3 * 1303) pr_111304867 (by decide +kernel) (by decide +kernel) hd
-  have g145687 := bT1 B 145687 111304867 pr_145687 g111304867 (by decide +kernel)
-  have g18211 := bT1 B 18211 145687 s18211 g145687 (by decide +kernel)
-  have g29 := bT1 B 29 18211 s29 g18211 (by decide +kernel)
-  have g157 := bT1 B 157 18211 s157 g18211 (by decide +kernel)
-  have g79 := bT1 B 79 157 s79 g157 (by decide +kernel)
-  exact bT3 B 5 29 79 s5 g29 g79 (by decide +kernel)
+  have g111304867 := bT2 B pr_111304867 hd
+  have g145687 := bT1 B pr_145687 g111304867
+  have g18211 := bT1 B s18211 g145687
+  have g29 := bT1 B s29 g18211
+  have g157 := bT1 B s157 g18211
+  have g79 := bT1 B s79 g157
+  exact bT3 B s5 g29 g79
 
 theorem k1321 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1321)) = 3 * 1321) : False := by  -- q = 1321: 7 divides 307+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g87187 := bT2 B 87187 (3 * 1321) s87187 (by decide +kernel) (by decide +kernel) hd
-  have g307 := bT1 B 307 87187 s307 g87187 (by decide +kernel)
-  exact bT3 B 7 307 83 s7 g307 (bg83 B) (by decide +kernel)
+  have g87187 := bT2 B s87187 hd
+  have g307 := bT1 B s307 g87187
+  exact bT3 B s7 g307 (bg83 B)
 
 theorem k1373 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1373)) = 3 * 1373) : False := by  -- q = 1373: 13^2 divides 18118151+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 810098767097 (3 * 1373) pr_810098767097 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 1956760307 810098767097 pr_1956760307 gB0 (by decide +kernel)
-  have g18118151 := bT1 B 18118151 1956760307 pr_18118151 gB1 (by decide +kernel)
-  exact bT6 B 13 18118151 s13 g18118151 (by decide +kernel)
+  have gB0 := bT2 B pr_810098767097 hd
+  have gB1 := bT1 B pr_1956760307 gB0
+  have g18118151 := bT1 B pr_18118151 gB1
+  exact bT6 B s13 g18118151
 
 theorem k1381 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1381)) = 3 * 1381) : False := by  -- q = 1381: 5^2 divides 563449+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g1126897 := bT2 B 1126897 (3 * 1381) pr_1126897 (by decide +kernel) (by decide +kernel) hd
-  have g563449 := bT1 B 563449 1126897 pr_563449 g1126897 (by decide +kernel)
-  exact bT6 B 5 563449 s5 g563449 (by decide +kernel)
+  have g1126897 := bT2 B pr_1126897 hd
+  have g563449 := bT1 B pr_563449 g1126897
+  exact bT6 B s5 g563449
 
 theorem k1409 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1409)) = 3 * 1409) : False := by  -- q = 1409: 7 divides 83+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 86936317917961 (3 * 1409) pr_86936317917961 (by decide +kernel) (by decide +kernel) hd
-  have g617 := bT1 B 617 86936317917961 s617 gB0 (by decide +kernel)
-  have g103 := bT1 B 103 617 s103 g617 (by decide +kernel)
-  have g13 := bT1 B 13 103 s13 g103 (by decide +kernel)
-  exact bT3 B 7 83 13 s7 (bg83 B) g13 (by decide +kernel)
+  have gB0 := bT2 B pr_86936317917961 hd
+  have g617 := bT1 B s617 gB0
+  have g103 := bT1 B s103 g617
+  have g13 := bT1 B s13 g103
+  exact bT3 B s7 (bg83 B) g13
 
 theorem k1429 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1429)) = 3 * 1429) : False := by  -- q = 1429: 5 divides 179+1 and 479+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g171481 := bT2 B 171481 (3 * 1429) pr_171481 (by decide +kernel) (by decide +kernel) hd
-  have g179 := bT1 B 179 171481 s179 g171481 (by decide +kernel)
-  have g479 := bT1 B 479 171481 s479 g171481 (by decide +kernel)
-  exact bT3 B 5 179 479 s5 g179 g479 (by decide +kernel)
+  have g171481 := bT2 B pr_171481 hd
+  have g179 := bT1 B s179 g171481
+  have g479 := bT1 B s479 g171481
+  exact bT3 B s5 g179 g479
 
 theorem k1433 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1433)) = 3 * 1433) : False := by  -- q = 1433: 43 divides 53986843+1 and 1117+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g53986843 := bT2 B 53986843 (3 * 1433) pr_53986843 (by decide +kernel) (by decide +kernel) hd
-  have g1117 := bT1 B 1117 53986843 s1117 g53986843 (by decide +kernel)
-  exact bT3 B 43 53986843 1117 s43 g53986843 g1117 (by decide +kernel)
+  have g53986843 := bT2 B pr_53986843 hd
+  have g1117 := bT1 B s1117 g53986843
+  exact bT3 B s43 g53986843 g1117
 
 theorem k1447 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1447)) = 3 * 1447) : False := by  -- q = 1447: 67 divides 3^11+1 and 10853+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g43411 := bT2 B 43411 (3 * 1447) s43411 (by decide +kernel) (by decide +kernel) hd
-  have g10853 := bT1 B 10853 43411 s10853 g43411 (by decide +kernel)
-  exact bT8 B 67 10853 s67 g10853 (by decide +kernel)
+  have g43411 := bT2 B s43411 hd
+  have g10853 := bT1 B s10853 g43411
+  exact bT8 B s67 g10853
 
 theorem k1453 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1453)) = 3 * 1453) : False := by  -- q = 1453: 7^2 divides 1567+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g52447489 := bT2 B 52447489 (3 * 1453) pr_52447489 (by decide +kernel) (by decide +kernel) hd
-  have g1567 := bT1 B 1567 52447489 s1567 g52447489 (by decide +kernel)
-  exact bT6 B 7 1567 s7 g1567 (by decide +kernel)
+  have g52447489 := bT2 B pr_52447489 hd
+  have g1567 := bT1 B s1567 g52447489
+  exact bT6 B s7 g1567
 
 theorem k1459 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1459)) = 3 * 1459) : False := by  -- q = 1459: 5^2 divides P14+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 53103486016849 (3 * 1459) pr_53103486016849 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 53103486016849 s5 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_53103486016849 hd
+  exact bT6 B s5 gB0
 
 theorem k1471 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1471)) = 3 * 1471) : False := by  -- q = 1471: 5 divides 12603529+1 and 11779+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g12603529 := bT2 B 12603529 (3 * 1471) pr_12603529 (by decide +kernel) (by decide +kernel) hd
-  have g11779 := bT1 B 11779 12603529 s11779 g12603529 (by decide +kernel)
-  exact bT3 B 5 12603529 11779 s5 g12603529 g11779 (by decide +kernel)
+  have g12603529 := bT2 B pr_12603529 hd
+  have g11779 := bT1 B s11779 g12603529
+  exact bT3 B s5 g12603529 g11779
 
 theorem k1489 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1489)) = 3 * 1489) : False := by  -- q = 1489: 7 divides 178681+1 and 3191+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g178681 := bT2 B 178681 (3 * 1489) pr_178681 (by decide +kernel) (by decide +kernel) hd
-  have g12763 := bT1 B 12763 178681 s12763 g178681 (by decide +kernel)
-  have g3191 := bT1 B 3191 12763 s3191 g12763 (by decide +kernel)
-  exact bT3 B 7 178681 3191 s7 g178681 g3191 (by decide +kernel)
+  have g178681 := bT2 B pr_178681 hd
+  have g12763 := bT1 B s12763 g178681
+  have g3191 := bT1 B s3191 g12763
+  exact bT3 B s7 g178681 g3191
 
 theorem k1531 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1531)) = 3 * 1531) : False := by  -- q = 1531: 31 divides 24260227+1 and 557+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g24260227 := bT2 B 24260227 (3 * 1531) pr_24260227 (by decide +kernel) (by decide +kernel) hd
-  have gB0 := bT2 B 48540167454263713 (3 * 1531) pr_48540167454263713 (by decide +kernel) (by decide +kernel) hd
-  have g13367 := bT1 B 13367 48540167454263713 s13367 gB0 (by decide +kernel)
-  have g557 := bT1 B 557 13367 s557 g13367 (by decide +kernel)
-  exact bT3 B 31 24260227 557 s31 g24260227 g557 (by decide +kernel)
+  have g24260227 := bT2 B pr_24260227 hd
+  have gB0 := bT2 B pr_48540167454263713 hd
+  have g13367 := bT1 B s13367 gB0
+  have g557 := bT1 B s557 g13367
+  exact bT3 B s31 g24260227 g557
 
 theorem k1543 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1543)) = 3 * 1543) : False := by  -- q = 1543: 5 divides 45512329+1 and 24469+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g45512329 := bT2 B 45512329 (3 * 1543) pr_45512329 (by decide +kernel) (by decide +kernel) hd
-  have g4551233 := bT1 B 4551233 45512329 pr_4551233 g45512329 (by decide +kernel)
-  have g24469 := bT1 B 24469 4551233 s24469 g4551233 (by decide +kernel)
-  exact bT3 B 5 45512329 24469 s5 g45512329 g24469 (by decide +kernel)
+  have g45512329 := bT2 B pr_45512329 hd
+  have g4551233 := bT1 B pr_4551233 g45512329
+  have g24469 := bT1 B s24469 g4551233
+  exact bT3 B s5 g45512329 g24469
 
 theorem k1549 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1549)) = 3 * 1549) : False := by  -- q = 1549: 83 divides 331+1 and 6971+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g27883 := bT2 B 27883 (3 * 1549) s27883 (by decide +kernel) (by decide +kernel) hd
-  have g6971 := bT1 B 6971 27883 s6971 g27883 (by decide +kernel)
-  exact bT3 B 83 331 6971 s83 (bg331 B) g6971 (by decide +kernel)
+  have g27883 := bT2 B s27883 hd
+  have g6971 := bT1 B s6971 g27883
+  exact bT3 B s83 (bg331 B) g6971
 
 theorem k1553 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1553)) = 3 * 1553) : False := by  -- q = 1553: 7 divides 83+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g37273 := bT2 B 37273 (3 * 1553) s37273 (by decide +kernel) (by decide +kernel) hd
-  have g18637 := bT1 B 18637 37273 s18637 g37273 (by decide +kernel)
-  have g9319 := bT1 B 9319 18637 s9319 g18637 (by decide +kernel)
-  have g233 := bT1 B 233 9319 s233 g9319 (by decide +kernel)
-  have g13 := bT1 B 13 233 s13 g233 (by decide +kernel)
-  exact bT3 B 7 83 13 s7 (bg83 B) g13 (by decide +kernel)
+  have g37273 := bT2 B s37273 hd
+  have g18637 := bT1 B s18637 g37273
+  have g9319 := bT1 B s9319 g18637
+  have g233 := bT1 B s233 g9319
+  have g13 := bT1 B s13 g233
+  exact bT3 B s7 (bg83 B) g13
 
 theorem k1583 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1583)) = 3 * 1583) : False := by  -- q = 1583: 11^2 divides 37993+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g37993 := bT2 B 37993 (3 * 1583) s37993 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 11 37993 s11 g37993 (by decide +kernel)
+  have g37993 := bT2 B s37993 hd
+  exact bT6 B s11 g37993
 
 theorem k1597 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1597)) = 3 * 1597) : False := by  -- q = 1597: 7 divides 83+1 and 41+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g268297 := bT2 B 268297 (3 * 1597) pr_268297 (by decide +kernel) (by decide +kernel) hd
-  have g163 := bT1 B 163 268297 s163 g268297 (by decide +kernel)
-  have g41 := bT1 B 41 163 s41 g163 (by decide +kernel)
-  exact bT3 B 7 83 41 s7 (bg83 B) g41 (by decide +kernel)
+  have g268297 := bT2 B pr_268297 hd
+  have g163 := bT1 B s163 g268297
+  have g41 := bT1 B s41 g163
+  exact bT3 B s7 (bg83 B) g41
 
 theorem k1601 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1601)) = 3 * 1601) : False := by  -- q = 1601: 7 divides 3957673+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g3957673 := bT2 B 3957673 (3 * 1601) pr_3957673 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 3957673 83 s7 g3957673 (bg83 B) (by decide +kernel)
+  have g3957673 := bT2 B pr_3957673 hd
+  exact bT3 B s7 g3957673 (bg83 B)
 
 theorem k1607 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1607)) = 3 * 1607) : False := by  -- q = 1607: 67 divides 3^11+1 and 2411+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g9643 := bT2 B 9643 (3 * 1607) s9643 (by decide +kernel) (by decide +kernel) hd
-  have g2411 := bT1 B 2411 9643 s2411 g9643 (by decide +kernel)
-  exact bT8 B 67 2411 s67 g2411 (by decide +kernel)
+  have g9643 := bT2 B s9643 hd
+  have g2411 := bT1 B s2411 g9643
+  exact bT8 B s67 g2411
 
 theorem k1619 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1619)) = 3 * 1619) : False := by  -- q = 1619: 7 divides 1721+1 and 41+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1409134715929 (3 * 1619) pr_1409134715929 (by decide +kernel) (by decide +kernel) hd
-  have g1721 := bT1 B 1721 1409134715929 s1721 gB0 (by decide +kernel)
-  have g41 := bT1 B 41 1721 s41 g1721 (by decide +kernel)
-  exact bT3 B 7 1721 41 s7 g1721 g41 (by decide +kernel)
+  have gB0 := bT2 B pr_1409134715929 hd
+  have g1721 := bT1 B s1721 gB0
+  have g41 := bT1 B s41 g1721
+  exact bT3 B s7 g1721 g41
 
 theorem k1637 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1637)) = 3 * 1637) : False := by  -- q = 1637: 5 divides 4705669+1 and 229+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 49666564149465937 (3 * 1637) pr_49666564149465937 (by decide +kernel) (by decide +kernel) hd
-  have g4705669 := bT1 B 4705669 49666564149465937 pr_4705669 gB0 (by decide +kernel)
-  have g1831 := bT1 B 1831 4705669 s1831 g4705669 (by decide +kernel)
-  have g229 := bT1 B 229 1831 s229 g1831 (by decide +kernel)
-  exact bT3 B 5 4705669 229 s5 g4705669 g229 (by decide +kernel)
+  have gB0 := bT2 B pr_49666564149465937 hd
+  have g4705669 := bT1 B pr_4705669 gB0
+  have g1831 := bT1 B s1831 g4705669
+  have g229 := bT1 B s229 g1831
+  exact bT3 B s5 g4705669 g229
 
 theorem k1657 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1657)) = 3 * 1657) : False := by  -- q = 1657: 7^2 divides 97+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g39769 := bT2 B 39769 (3 * 1657) s39769 (by decide +kernel) (by decide +kernel) hd
-  have g97 := bT1 B 97 39769 s97 g39769 (by decide +kernel)
-  exact bT6 B 7 97 s7 g97 (by decide +kernel)
+  have g39769 := bT2 B s39769 hd
+  have g97 := bT1 B s97 g39769
+  exact bT6 B s7 g97
 
 theorem k1663 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1663)) = 3 * 1663) : False := by  -- q = 1663: 17 divides 67+1 and 101+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g43863289 := bT2 B 43863289 (3 * 1663) pr_43863289 (by decide +kernel) (by decide +kernel) hd
-  have g101 := bT1 B 101 43863289 s101 g43863289 (by decide +kernel)
-  exact bT3 B 17 67 101 s17 (bg67 B) g101 (by decide +kernel)
+  have g43863289 := bT2 B pr_43863289 hd
+  have g101 := bT1 B s101 g43863289
+  exact bT3 B s17 (bg67 B) g101
 
 theorem k1693 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1693)) = 3 * 1693) : False := by  -- q = 1693: 19 divides 151+1 and 61673+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 10728138067 (3 * 1693) pr_10728138067 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 2682034517 10728138067 pr_2682034517 gB0 (by decide +kernel)
-  have g151 := bT1 B 151 2682034517 s151 gB1 (by decide +kernel)
-  have g2960303 := bT1 B 2960303 2682034517 pr_2960303 gB1 (by decide +kernel)
-  have g61673 := bT1 B 61673 2960303 s61673 g2960303 (by decide +kernel)
-  exact bT3 B 19 151 61673 s19 g151 g61673 (by decide +kernel)
+  have gB0 := bT2 B pr_10728138067 hd
+  have gB1 := bT1 B pr_2682034517 gB0
+  have g151 := bT1 B s151 gB1
+  have g2960303 := bT1 B pr_2960303 gB1
+  have g61673 := bT1 B s61673 g2960303
+  exact bT3 B s19 g151 g61673
 
 theorem k1697 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1697)) = 3 * 1697) : False := by  -- q = 1697: 11 divides 1249841+1 and 109+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g4999363 := bT2 B 4999363 (3 * 1697) pr_4999363 (by decide +kernel) (by decide +kernel) hd
-  have g1249841 := bT1 B 1249841 4999363 pr_1249841 g4999363 (by decide +kernel)
-  have g653 := bT1 B 653 1249841 s653 g1249841 (by decide +kernel)
-  have g109 := bT1 B 109 653 s109 g653 (by decide +kernel)
-  exact bT3 B 11 1249841 109 s11 g1249841 g109 (by decide +kernel)
+  have g4999363 := bT2 B pr_4999363 hd
+  have g1249841 := bT1 B pr_1249841 g4999363
+  have g653 := bT1 B s653 g1249841
+  have g109 := bT1 B s109 g653
+  exact bT3 B s11 g1249841 g109
 
 theorem k1709 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1709)) = 3 * 1709) : False := by  -- q = 1709: 17 divides 67+1 and P34+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 7206943846302214762793855636059411 (3 * 1709) pr_7206943846302214762793855636059411 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 7206943846302214762793855636059411 s17 (bg67 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_7206943846302214762793855636059411 hd
+  exact bT3 B s17 (bg67 B) gB0
 
 theorem k1723 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1723)) = 3 * 1723) : False := by  -- q = 1723: 7 divides 6533617+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g6533617 := bT2 B 6533617 (3 * 1723) pr_6533617 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 6533617 s13 g6533617 (by decide +kernel)
-  exact bT3 B 7 6533617 13 s7 g6533617 g13 (by decide +kernel)
+  have g6533617 := bT2 B pr_6533617 hd
+  have g13 := bT1 B s13 g6533617
+  exact bT3 B s7 g6533617 g13
 
 theorem k1741 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1741)) = 3 * 1741) : False := by  -- q = 1741: 17 divides 67+1 and 271+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 46166864178937015825651 (3 * 1741) pr_46166864178937015825651 (by decide +kernel) (by decide +kernel) hd
-  have g271 := bT1 B 271 46166864178937015825651 s271 gB0 (by decide +kernel)
-  exact bT3 B 17 67 271 s17 (bg67 B) g271 (by decide +kernel)
+  have gB0 := bT2 B pr_46166864178937015825651 hd
+  have g271 := bT1 B s271 gB0
+  exact bT3 B s17 (bg67 B) g271
 
 theorem k1747 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1747)) = 3 * 1747) : False := by  -- q = 1747: 67 divides 3^11+1 and 68071+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1016572313 (3 * 1747) pr_1016572313 (by decide +kernel) (by decide +kernel) hd
-  have g68071 := bT1 B 68071 1016572313 s68071 gB0 (by decide +kernel)
-  exact bT8 B 67 68071 s67 g68071 (by decide +kernel)
+  have gB0 := bT2 B pr_1016572313 hd
+  have g68071 := bT1 B s68071 gB0
+  exact bT8 B s67 g68071
 
 theorem k1753 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1753)) = 3 * 1753) : False := by  -- q = 1753: 7^2 divides 35279+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 238221319860577 (3 * 1753) pr_238221319860577 (by decide +kernel) (by decide +kernel) hd
-  have g35279 := bT1 B 35279 238221319860577 s35279 gB0 (by decide +kernel)
-  exact bT6 B 7 35279 s7 g35279 (by decide +kernel)
+  have gB0 := bT2 B pr_238221319860577 hd
+  have g35279 := bT1 B s35279 gB0
+  exact bT6 B s7 g35279
 
 theorem k1777 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1777)) = 3 * 1777) : False := by  -- q = 1777: 7 divides 83+1 and 41+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g5160409 := bT2 B 5160409 (3 * 1777) pr_5160409 (by decide +kernel) (by decide +kernel) hd
-  have g491 := bT1 B 491 5160409 s491 g5160409 (by decide +kernel)
-  have g41 := bT1 B 41 491 s41 g491 (by decide +kernel)
-  exact bT3 B 7 83 41 s7 (bg83 B) g41 (by decide +kernel)
+  have g5160409 := bT2 B pr_5160409 hd
+  have g491 := bT1 B s491 g5160409
+  have g41 := bT1 B s41 g491
+  exact bT3 B s7 (bg83 B) g41
 
 theorem k1783 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1783)) = 3 * 1783) : False := by  -- q = 1783: 13 divides 21397+1 and 103+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g42793 := bT2 B 42793 (3 * 1783) s42793 (by decide +kernel) (by decide +kernel) hd
-  have g21397 := bT1 B 21397 42793 s21397 g42793 (by decide +kernel)
-  have g823 := bT1 B 823 21397 s823 g21397 (by decide +kernel)
-  have g103 := bT1 B 103 823 s103 g823 (by decide +kernel)
-  exact bT3 B 13 21397 103 s13 g21397 g103 (by decide +kernel)
+  have g42793 := bT2 B s42793 hd
+  have g21397 := bT1 B s21397 g42793
+  have g823 := bT1 B s823 g21397
+  have g103 := bT1 B s103 g823
+  exact bT3 B s13 g21397 g103
 
 theorem k1787 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1787)) = 3 * 1787) : False := by  -- q = 1787: 7 divides 10723+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g10723 := bT2 B 10723 (3 * 1787) s10723 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 10723 83 s7 g10723 (bg83 B) (by decide +kernel)
+  have g10723 := bT2 B s10723 hd
+  exact bT3 B s7 g10723 (bg83 B)
 
 theorem k1801 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1801)) = 3 * 1801) : False := by  -- q = 1801: 67 divides 3^11+1 and 937+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1766043252769 (3 * 1801) pr_1766043252769 (by decide +kernel) (by decide +kernel) hd
-  have g1873 := bT1 B 1873 1766043252769 s1873 gB0 (by decide +kernel)
-  have g937 := bT1 B 937 1873 s937 g1873 (by decide +kernel)
-  exact bT8 B 67 937 s67 g937 (by decide +kernel)
+  have gB0 := bT2 B pr_1766043252769 hd
+  have g1873 := bT1 B s1873 gB0
+  have g937 := bT1 B s937 g1873
+  exact bT8 B s67 g937
 
 theorem k1811 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1811)) = 3 * 1811) : False := by  -- q = 1811: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g10867 := bT2 B 10867 (3 * 1811) s10867 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 10867 s13 g10867 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g10867 := bT2 B s10867 hd
+  have g13 := bT1 B s13 g10867
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k1831 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1831)) = 3 * 1831) : False := by  -- q = 1831: 67 divides 3^11+1 and 10987+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g10987 := bT2 B 10987 (3 * 1831) s10987 (by decide +kernel) (by decide +kernel) hd
-  exact bT8 B 67 10987 s67 g10987 (by decide +kernel)
+  have g10987 := bT2 B s10987 hd
+  exact bT8 B s67 g10987
 
 theorem k1847 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1847)) = 3 * 1847) : False := by  -- q = 1847: 17 divides 67+1 and 11083+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g11083 := bT2 B 11083 (3 * 1847) s11083 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 11083 s17 (bg67 B) g11083 (by decide +kernel)
+  have g11083 := bT2 B s11083 hd
+  exact bT3 B s17 (bg67 B) g11083
 
 theorem k1861 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1861)) = 3 * 1861) : False := by  -- q = 1861: 7 divides 83+1 and 181+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g78163 := bT2 B 78163 (3 * 1861) s78163 (by decide +kernel) (by decide +kernel) hd
-  have g19541 := bT1 B 19541 78163 s19541 g78163 (by decide +kernel)
-  have g3257 := bT1 B 3257 19541 s3257 g19541 (by decide +kernel)
-  have g181 := bT1 B 181 3257 s181 g3257 (by decide +kernel)
-  exact bT3 B 7 83 181 s7 (bg83 B) g181 (by decide +kernel)
+  have g78163 := bT2 B s78163 hd
+  have g19541 := bT1 B s19541 g78163
+  have g3257 := bT1 B s3257 g19541
+  have g181 := bT1 B s181 g3257
+  exact bT3 B s7 (bg83 B) g181
 
 theorem k1867 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1867)) = 3 * 1867) : False := by  -- q = 1867: 5 divides 239827826219+1 and 619+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 239827826219 (3 * 1867) pr_239827826219 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 3997130437 239827826219 pr_3997130437 gB0 (by decide +kernel)
-  have g4951 := bT1 B 4951 3997130437 s4951 gB1 (by decide +kernel)
-  have g619 := bT1 B 619 4951 s619 g4951 (by decide +kernel)
-  exact bT3 B 5 239827826219 619 s5 gB0 g619 (by decide +kernel)
+  have gB0 := bT2 B pr_239827826219 hd
+  have gB1 := bT1 B pr_3997130437 gB0
+  have g4951 := bT1 B s4951 gB1
+  have g619 := bT1 B s619 g4951
+  exact bT3 B s5 gB0 g619
 
 theorem k1873 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1873)) = 3 * 1873) : False := by  -- q = 1873: 17 divides 67+1 and 883+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g123619 := bT2 B 123619 (3 * 1873) pr_123619 (by decide +kernel) (by decide +kernel) hd
-  have g883 := bT1 B 883 123619 s883 g123619 (by decide +kernel)
-  exact bT3 B 17 67 883 s17 (bg67 B) g883 (by decide +kernel)
+  have g123619 := bT2 B pr_123619 hd
+  have g883 := bT1 B s883 g123619
+  exact bT3 B s17 (bg67 B) g883
 
 theorem k1877 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1877)) = 3 * 1877) : False := by  -- q = 1877: 7 divides 29991576929+1 and 1347331+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 29991576929 (3 * 1877) pr_29991576929 (by decide +kernel) (by decide +kernel) hd
-  have g2694661 := bT1 B 2694661 29991576929 pr_2694661 gB0 (by decide +kernel)
-  have g1347331 := bT1 B 1347331 2694661 pr_1347331 g2694661 (by decide +kernel)
-  exact bT3 B 7 29991576929 1347331 s7 gB0 g1347331 (by decide +kernel)
+  have gB0 := bT2 B pr_29991576929 hd
+  have g2694661 := bT1 B pr_2694661 gB0
+  have g1347331 := bT1 B pr_1347331 g2694661
+  exact bT3 B s7 gB0 g1347331
 
 theorem k1879 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1879)) = 3 * 1879) : False := by  -- q = 1879: 5^2 divides 4371516049+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 4371516049 (3 * 1879) pr_4371516049 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 4371516049 s5 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_4371516049 hd
+  exact bT6 B s5 gB0
 
 theorem k1901 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1901)) = 3 * 1901) : False := by  -- q = 1901: 13 divides 44563+1 and 857+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g3832417 := bT2 B 3832417 (3 * 1901) pr_3832417 (by decide +kernel) (by decide +kernel) hd
-  have g44563 := bT1 B 44563 3832417 s44563 g3832417 (by decide +kernel)
-  have g857 := bT1 B 857 44563 s857 g44563 (by decide +kernel)
-  exact bT3 B 13 44563 857 s13 g44563 g857 (by decide +kernel)
+  have g3832417 := bT2 B pr_3832417 hd
+  have g44563 := bT1 B s44563 g3832417
+  have g857 := bT1 B s857 g44563
+  exact bT3 B s13 g44563 g857
 
 theorem k1907 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1907)) = 3 * 1907) : False := by  -- q = 1907: 7 divides 977101033+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g977101033 := bT2 B 977101033 (3 * 1907) pr_977101033 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 977101033 s13 g977101033 (by decide +kernel)
-  exact bT3 B 7 977101033 13 s7 g977101033 g13 (by decide +kernel)
+  have g977101033 := bT2 B pr_977101033 hd
+  have g13 := bT1 B s13 g977101033
+  exact bT3 B s7 g977101033 g13
 
 theorem k1913 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1913)) = 3 * 1913) : False := by  -- q = 1913: 5 divides 29+1 and 1979+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g229561 := bT2 B 229561 (3 * 1913) pr_229561 (by decide +kernel) (by decide +kernel) hd
-  have g114781 := bT1 B 114781 229561 pr_114781 g229561 (by decide +kernel)
-  have g29 := bT1 B 29 114781 s29 g114781 (by decide +kernel)
-  have g1979 := bT1 B 1979 114781 s1979 g114781 (by decide +kernel)
-  exact bT3 B 5 29 1979 s5 g29 g1979 (by decide +kernel)
+  have g229561 := bT2 B pr_229561 hd
+  have g114781 := bT1 B pr_114781 g229561
+  have g29 := bT1 B s29 g114781
+  have g1979 := bT1 B s1979 g114781
+  exact bT3 B s5 g29 g1979
 
 theorem k1931 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1931)) = 3 * 1931) : False := by  -- q = 1931: 7 divides 2897+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g11587 := bT2 B 11587 (3 * 1931) s11587 (by decide +kernel) (by decide +kernel) hd
-  have g2897 := bT1 B 2897 11587 s2897 g11587 (by decide +kernel)
-  exact bT3 B 7 2897 83 s7 g2897 (bg83 B) (by decide +kernel)
+  have g11587 := bT2 B s11587 hd
+  have g2897 := bT1 B s2897 g11587
+  exact bT3 B s7 g2897 (bg83 B)
 
 theorem k1951 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1951)) = 3 * 1951) : False := by  -- q = 1951: 7^2 divides 234121+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g234121 := bT2 B 234121 (3 * 1951) pr_234121 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 7 234121 s7 g234121 (by decide +kernel)
+  have g234121 := bT2 B pr_234121 hd
+  exact bT6 B s7 g234121
 
 theorem k1993 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1993)) = 3 * 1993) : False := by  -- q = 1993: 5^2 divides P14+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 36222812839099 (3 * 1993) pr_36222812839099 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 36222812839099 s5 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_36222812839099 hd
+  exact bT6 B s5 gB0
 
 theorem k1997 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1997)) = 3 * 1997) : False := by  -- q = 1997: 5^2 divides 3163249+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g6326497 := bT2 B 6326497 (3 * 1997) pr_6326497 (by decide +kernel) (by decide +kernel) hd
-  have g3163249 := bT1 B 3163249 6326497 pr_3163249 g6326497 (by decide +kernel)
-  exact bT6 B 5 3163249 s5 g3163249 (by decide +kernel)
+  have g6326497 := bT2 B pr_6326497 hd
+  have g3163249 := bT1 B pr_3163249 g6326497
+  exact bT6 B s5 g3163249
 
 theorem k1999 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 1999)) = 3 * 1999) : False := by  -- q = 1999: 17 divides 67+1 and P24+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 149239540543549140033403 (3 * 1999) pr_149239540543549140033403 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 149239540543549140033403 s17 (bg67 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_149239540543549140033403 hd
+  exact bT3 B s17 (bg67 B) gB0
 
 theorem k2003 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2003)) = 3 * 2003) : False := by  -- q = 2003: 17 divides 67+1 and 222717577+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g222717577 := bT2 B 222717577 (3 * 2003) pr_222717577 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 222717577 s17 (bg67 B) g222717577 (by decide +kernel)
+  have g222717577 := bT2 B pr_222717577 hd
+  exact bT3 B s17 (bg67 B) g222717577
 
 theorem k2011 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2011)) = 3 * 2011) : False := by  -- q = 2011: 7 divides 83+1 and 419+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g60331 := bT2 B 60331 (3 * 2011) s60331 (by decide +kernel) (by decide +kernel) hd
-  have g15083 := bT1 B 15083 60331 s15083 g60331 (by decide +kernel)
-  have g419 := bT1 B 419 15083 s419 g15083 (by decide +kernel)
-  exact bT3 B 7 83 419 s7 (bg83 B) g419 (by decide +kernel)
+  have g60331 := bT2 B s60331 hd
+  have g15083 := bT1 B s15083 g60331
+  have g419 := bT1 B s419 g15083
+  exact bT3 B s7 (bg83 B) g419
 
 theorem k2039 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2039)) = 3 * 2039) : False := by  -- q = 2039: 5^2 divides 5752390099+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 5752390099 (3 * 2039) pr_5752390099 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 5752390099 s5 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_5752390099 hd
+  exact bT6 B s5 gB0
 
 theorem k2053 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2053)) = 3 * 2053) : False := by  -- q = 2053: 389 divides 13466353763+1 and 2884823+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 13466353763 (3 * 2053) pr_13466353763 (by decide +kernel) (by decide +kernel) hd
-  have g2884823 := bT1 B 2884823 13466353763 pr_2884823 gB0 (by decide +kernel)
-  exact bT3 B 389 13466353763 2884823 s389 gB0 g2884823 (by decide +kernel)
+  have gB0 := bT2 B pr_13466353763 hd
+  have g2884823 := bT1 B pr_2884823 gB0
+  exact bT3 B s389 gB0 g2884823
 
 theorem k2063 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2063)) = 3 * 2063) : False := by  -- q = 2063: 5 divides 12379+1 and 619+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g12379 := bT2 B 12379 (3 * 2063) s12379 (by decide +kernel) (by decide +kernel) hd
-  have g619 := bT1 B 619 12379 s619 g12379 (by decide +kernel)
-  exact bT3 B 5 12379 619 s5 g12379 g619 (by decide +kernel)
+  have g12379 := bT2 B s12379 hd
+  have g619 := bT1 B s619 g12379
+  exact bT3 B s5 g12379 g619
 
 theorem k2083 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2083)) = 3 * 2083) : False := by  -- q = 2083: 7^2 divides 109661+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g104616593 := bT2 B 104616593 (3 * 2083) pr_104616593 (by decide +kernel) (by decide +kernel) hd
-  have g109661 := bT1 B 109661 104616593 pr_109661 g104616593 (by decide +kernel)
-  exact bT6 B 7 109661 s7 g109661 (by decide +kernel)
+  have g104616593 := bT2 B pr_104616593 hd
+  have g109661 := bT1 B pr_109661 g104616593
+  exact bT6 B s7 g109661
 
 theorem k2087 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2087)) = 3 * 2087) : False := by  -- q = 2087: 17 divides 67+1 and P20+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 21788441291815605721 (3 * 2087) pr_21788441291815605721 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 21788441291815605721 s17 (bg67 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_21788441291815605721 hd
+  exact bT3 B s17 (bg67 B) gB0
 
 theorem k2089 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2089)) = 3 * 2089) : False := by  -- q = 2089: 5^2 divides 76106449+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g76106449 := bT2 B 76106449 (3 * 2089) pr_76106449 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 76106449 s5 g76106449 (by decide +kernel)
+  have g76106449 := bT2 B pr_76106449 hd
+  exact bT6 B s5 g76106449
 
 theorem k2111 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2111)) = 3 * 2111) : False := by  -- q = 2111: 7 divides 788929421881+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 788929421881 (3 * 2111) pr_788929421881 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 788929421881 83 s7 gB0 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_788929421881 hd
+  exact bT3 B s7 gB0 (bg83 B)
 
 theorem k2113 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2113)) = 3 * 2113) : False := by  -- q = 2113: 31^2 divides 40361+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1782713794732903616473 (3 * 2113) pr_1782713794732903616473 (by decide +kernel) (by decide +kernel) hd
-  have g18888941 := bT1 B 18888941 1782713794732903616473 pr_18888941 gB0 (by decide +kernel)
-  have g3148157 := bT1 B 3148157 18888941 pr_3148157 g18888941 (by decide +kernel)
-  have g40361 := bT1 B 40361 3148157 s40361 g3148157 (by decide +kernel)
-  exact bT6 B 31 40361 s31 g40361 (by decide +kernel)
+  have gB0 := bT2 B pr_1782713794732903616473 hd
+  have g18888941 := bT1 B pr_18888941 gB0
+  have g3148157 := bT1 B pr_3148157 g18888941
+  have g40361 := bT1 B s40361 g3148157
+  exact bT6 B s31 g40361
 
 theorem k2131 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2131)) = 3 * 2131) : False := by  -- q = 2131: 17 divides 67+1 and 10485973+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g461382811 := bT2 B 461382811 (3 * 2131) pr_461382811 (by decide +kernel) (by decide +kernel) hd
-  have g10485973 := bT1 B 10485973 461382811 pr_10485973 g461382811 (by decide +kernel)
-  exact bT3 B 17 67 10485973 s17 (bg67 B) g10485973 (by decide +kernel)
+  have g461382811 := bT2 B pr_461382811 hd
+  have g10485973 := bT1 B pr_10485973 g461382811
+  exact bT3 B s17 (bg67 B) g10485973
 
 theorem k2137 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2137)) = 3 * 2137) : False := by  -- q = 2137: 7 divides 83+1 and 307+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 701196897854659 (3 * 2137) pr_701196897854659 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 35059844892733 701196897854659 pr_35059844892733 gB0 (by decide +kernel)
-  have g307 := bT1 B 307 35059844892733 s307 gB1 (by decide +kernel)
-  exact bT3 B 7 83 307 s7 (bg83 B) g307 (by decide +kernel)
+  have gB0 := bT2 B pr_701196897854659 hd
+  have gB1 := bT1 B pr_35059844892733 gB0
+  have g307 := bT1 B s307 gB1
+  exact bT3 B s7 (bg83 B) g307
 
 theorem k2143 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2143)) = 3 * 2143) : False := by  -- q = 2143: 5 divides 115734859+1 and 42239+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g115734859 := bT2 B 115734859 (3 * 2143) pr_115734859 (by decide +kernel) (by decide +kernel) hd
-  have g42239 := bT1 B 42239 115734859 s42239 g115734859 (by decide +kernel)
-  exact bT3 B 5 115734859 42239 s5 g115734859 g42239 (by decide +kernel)
+  have g115734859 := bT2 B pr_115734859 hd
+  have g42239 := bT1 B s42239 g115734859
+  exact bT3 B s5 g115734859 g42239
 
 theorem k2161 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2161)) = 3 * 2161) : False := by  -- q = 2161: 7 divides P13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1240799816297 (3 * 2161) pr_1240799816297 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 1240799816297 83 s7 gB0 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_1240799816297 hd
+  exact bT3 B s7 gB0 (bg83 B)
 
 theorem k2179 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2179)) = 3 * 2179) : False := by  -- q = 2179: 11^2 divides 241+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g104593 := bT2 B 104593 (3 * 2179) pr_104593 (by decide +kernel) (by decide +kernel) hd
-  have g241 := bT1 B 241 104593 s241 g104593 (by decide +kernel)
-  exact bT6 B 11 241 s11 g241 (by decide +kernel)
+  have g104593 := bT2 B pr_104593 hd
+  have g241 := bT1 B s241 g104593
+  exact bT6 B s11 g241
 
 theorem k2207 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2207)) = 3 * 2207) : False := by  -- q = 2207: 5 divides 119179+1 and 59+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g119179 := bT2 B 119179 (3 * 2207) pr_119179 (by decide +kernel) (by decide +kernel) hd
-  have g59 := bT1 B 59 119179 s59 g119179 (by decide +kernel)
-  exact bT3 B 5 119179 59 s5 g119179 g59 (by decide +kernel)
+  have g119179 := bT2 B pr_119179 hd
+  have g59 := bT1 B s59 g119179
+  exact bT3 B s5 g119179 g59
 
 theorem k2213 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2213)) = 3 * 2213) : False := by  -- q = 2213: 13 divides 18719089+1 and 311+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2687770147049092830230886939357703599881 (3 * 2213) pr_2687770147049092830230886939357703599881 (by decide +kernel) (by decide +kernel) hd
-  have g18719089 := bT1 B 18719089 2687770147049092830230886939357703599881 pr_18719089 gB0 (by decide +kernel)
-  have g311 := bT1 B 311 18719089 s311 g18719089 (by decide +kernel)
-  exact bT3 B 13 18719089 311 s13 g18719089 g311 (by decide +kernel)
+  have gB0 := bT2 B pr_2687770147049092830230886939357703599881 hd
+  have g18719089 := bT1 B pr_18719089 gB0
+  have g311 := bT1 B s311 g18719089
+  exact bT3 B s13 g18719089 g311
 
 theorem k2251 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2251)) = 3 * 2251) : False := by  -- q = 2251: 5 divides 1188529+1 and 16979+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g1188529 := bT2 B 1188529 (3 * 2251) pr_1188529 (by decide +kernel) (by decide +kernel) hd
-  have g16979 := bT1 B 16979 1188529 s16979 g1188529 (by decide +kernel)
-  exact bT3 B 5 1188529 16979 s5 g1188529 g16979 (by decide +kernel)
+  have g1188529 := bT2 B pr_1188529 hd
+  have g16979 := bT1 B s16979 g1188529
+  exact bT3 B s5 g1188529 g16979
 
 theorem k2267 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2267)) = 3 * 2267) : False := by  -- q = 2267: 5 divides 54409+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g54409 := bT2 B 54409 (3 * 2267) s54409 (by decide +kernel) (by decide +kernel) hd
-  have g5441 := bT1 B 5441 54409 s5441 g54409 (by decide +kernel)
-  have g907 := bT1 B 907 5441 s907 g5441 (by decide +kernel)
-  have g227 := bT1 B 227 907 s227 g907 (by decide +kernel)
-  have g19 := bT1 B 19 227 s19 g227 (by decide +kernel)
-  exact bT3 B 5 54409 19 s5 g54409 g19 (by decide +kernel)
+  have g54409 := bT2 B s54409 hd
+  have g5441 := bT1 B s5441 g54409
+  have g907 := bT1 B s907 g5441
+  have g227 := bT1 B s227 g907
+  have g19 := bT1 B s19 g227
+  exact bT3 B s5 g54409 g19
 
 theorem k2281 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2281)) = 3 * 2281) : False := by  -- q = 2281: 5 divides 862219+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g862219 := bT2 B 862219 (3 * 2281) pr_862219 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 862219 s19 g862219 (by decide +kernel)
-  exact bT3 B 5 862219 19 s5 g862219 g19 (by decide +kernel)
+  have g862219 := bT2 B pr_862219 hd
+  have g19 := bT1 B s19 g862219
+  exact bT3 B s5 g862219 g19
 
 theorem k2287 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2287)) = 3 * 2287) : False := by  -- q = 2287: 5 divides 19+1 and 419+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g140623057 := bT2 B 140623057 (3 * 2287) pr_140623057 (by decide +kernel) (by decide +kernel) hd
-  have g3057023 := bT1 B 3057023 140623057 pr_3057023 g140623057 (by decide +kernel)
-  have g19 := bT1 B 19 3057023 s19 g3057023 (by decide +kernel)
-  have g419 := bT1 B 419 3057023 s419 g3057023 (by decide +kernel)
-  exact bT3 B 5 19 419 s5 g19 g419 (by decide +kernel)
+  have g140623057 := bT2 B pr_140623057 hd
+  have g3057023 := bT1 B pr_3057023 g140623057
+  have g19 := bT1 B s19 g3057023
+  have g419 := bT1 B s419 g3057023
+  exact bT3 B s5 g19 g419
 
 theorem k2297 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2297)) = 3 * 2297) : False := by  -- q = 2297: 5 divides 19+1 and 29+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 123738783396358829105652920689392586364083 (3 * 2297) pr_123738783396358829105652920689392586364083 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 123738783396358829105652920689392586364083 s19 gB0 (by decide +kernel)
-  have g29 := bT1 B 29 123738783396358829105652920689392586364083 s29 gB0 (by decide +kernel)
-  exact bT3 B 5 19 29 s5 g19 g29 (by decide +kernel)
+  have gB0 := bT2 B pr_123738783396358829105652920689392586364083 hd
+  have g19 := bT1 B s19 gB0
+  have g29 := bT1 B s29 gB0
+  exact bT3 B s5 g19 g29
 
 theorem k2309 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2309)) = 3 * 2309) : False := by  -- q = 2309: 7 divides 83+1 and 2897+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g80408617 := bT2 B 80408617 (3 * 2309) pr_80408617 (by decide +kernel) (by decide +kernel) hd
-  have g156437 := bT1 B 156437 80408617 pr_156437 g80408617 (by decide +kernel)
-  have g2897 := bT1 B 2897 156437 s2897 g156437 (by decide +kernel)
-  exact bT3 B 7 83 2897 s7 (bg83 B) g2897 (by decide +kernel)
+  have g80408617 := bT2 B pr_80408617 hd
+  have g156437 := bT1 B pr_156437 g80408617
+  have g2897 := bT1 B s2897 g156437
+  exact bT3 B s7 (bg83 B) g2897
 
 theorem k2311 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2311)) = 3 * 2311) : False := by  -- q = 2311: 19 divides 37+1 and 379+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 10445424193 (3 * 2311) pr_10445424193 (by decide +kernel) (by decide +kernel) hd
-  have g37 := bT1 B 37 10445424193 s37 gB0 (by decide +kernel)
-  have g379 := bT1 B 379 10445424193 s379 gB0 (by decide +kernel)
-  exact bT3 B 19 37 379 s19 g37 g379 (by decide +kernel)
+  have gB0 := bT2 B pr_10445424193 hd
+  have g37 := bT1 B s37 gB0
+  have g379 := bT1 B s379 gB0
+  exact bT3 B s19 g37 g379
 
 theorem k2351 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2351)) = 3 * 2351) : False := by  -- q = 2351: 7^2 divides 3527+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g14107 := bT2 B 14107 (3 * 2351) s14107 (by decide +kernel) (by decide +kernel) hd
-  have g3527 := bT1 B 3527 14107 s3527 g14107 (by decide +kernel)
-  exact bT6 B 7 3527 s7 g3527 (by decide +kernel)
+  have g14107 := bT2 B s14107 hd
+  have g3527 := bT1 B s3527 g14107
+  exact bT6 B s7 g3527
 
 theorem k2371 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2371)) = 3 * 2371) : False := by  -- q = 2371: 5 divides 113809+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g113809 := bT2 B 113809 (3 * 2371) pr_113809 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 113809 s19 g113809 (by decide +kernel)
-  exact bT3 B 5 113809 19 s5 g113809 g19 (by decide +kernel)
+  have g113809 := bT2 B pr_113809 hd
+  have g19 := bT1 B s19 g113809
+  exact bT3 B s5 g113809 g19
 
 theorem k2377 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2377)) = 3 * 2377) : False := by  -- q = 2377: 5 divides 19+1 and 11489+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g42787 := bT2 B 42787 (3 * 2377) s42787 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 42787 s19 g42787 (by decide +kernel)
-  have g137867 := bT2 B 137867 (3 * 2377) pr_137867 (by decide +kernel) (by decide +kernel) hd
-  have g11489 := bT1 B 11489 137867 s11489 g137867 (by decide +kernel)
-  exact bT3 B 5 19 11489 s5 g19 g11489 (by decide +kernel)
+  have g42787 := bT2 B s42787 hd
+  have g19 := bT1 B s19 g42787
+  have g137867 := bT2 B pr_137867 hd
+  have g11489 := bT1 B s11489 g137867
+  exact bT3 B s5 g19 g11489
 
 theorem k2389 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2389)) = 3 * 2389) : False := by  -- q = 2389: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g43003 := bT2 B 43003 (3 * 2389) s43003 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 43003 s13 g43003 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g43003 := bT2 B s43003 hd
+  have g13 := bT1 B s13 g43003
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k2411 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2411)) = 3 * 2411) : False := by  -- q = 2411: 13 divides 35239177+1 and 1355353+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g35239177 := bT2 B 35239177 (3 * 2411) pr_35239177 (by decide +kernel) (by decide +kernel) hd
-  have g1355353 := bT1 B 1355353 35239177 pr_1355353 g35239177 (by decide +kernel)
-  exact bT3 B 13 35239177 1355353 s13 g35239177 g1355353 (by decide +kernel)
+  have g35239177 := bT2 B pr_35239177 hd
+  have g1355353 := bT1 B pr_1355353 g35239177
+  exact bT3 B s13 g35239177 g1355353
 
 theorem k2417 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2417)) = 3 * 2417) : False := by  -- q = 2417: 7 divides 20599336897+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 20599336897 (3 * 2417) pr_20599336897 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 20599336897 83 s7 gB0 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_20599336897 hd
+  exact bT3 B s7 gB0 (bg83 B)
 
 theorem k2423 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2423)) = 3 * 2423) : False := by  -- q = 2423: 5 divides 4736839+1 and 79+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g909473051 := bT2 B 909473051 (3 * 2423) pr_909473051 (by decide +kernel) (by decide +kernel) hd
-  have g75789421 := bT1 B 75789421 909473051 pr_75789421 g909473051 (by decide +kernel)
-  have g37894711 := bT1 B 37894711 75789421 pr_37894711 g75789421 (by decide +kernel)
-  have g4736839 := bT1 B 4736839 37894711 pr_4736839 g37894711 (by decide +kernel)
-  have g79 := bT1 B 79 4736839 s79 g4736839 (by decide +kernel)
-  exact bT3 B 5 4736839 79 s5 g4736839 g79 (by decide +kernel)
+  have g909473051 := bT2 B pr_909473051 hd
+  have g75789421 := bT1 B pr_75789421 g909473051
+  have g37894711 := bT1 B pr_37894711 g75789421
+  have g4736839 := bT1 B pr_4736839 g37894711
+  have g79 := bT1 B s79 g4736839
+  exact bT3 B s5 g4736839 g79
 
 theorem k2437 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2437)) = 3 * 2437) : False := by  -- q = 2437: 5^2 divides 499+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g43867 := bT2 B 43867 (3 * 2437) s43867 (by decide +kernel) (by decide +kernel) hd
-  have g997 := bT1 B 997 43867 s997 g43867 (by decide +kernel)
-  have g499 := bT1 B 499 997 s499 g997 (by decide +kernel)
-  exact bT6 B 5 499 s5 g499 (by decide +kernel)
+  have g43867 := bT2 B s43867 hd
+  have g997 := bT1 B s997 g43867
+  have g499 := bT1 B s499 g997
+  exact bT6 B s5 g499
 
 theorem k2459 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2459)) = 3 * 2459) : False := by  -- q = 2459: 11 divides 8970433+1 and 407747+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g8970433 := bT2 B 8970433 (3 * 2459) pr_8970433 (by decide +kernel) (by decide +kernel) hd
-  have g407747 := bT1 B 407747 8970433 pr_407747 g8970433 (by decide +kernel)
-  exact bT3 B 11 8970433 407747 s11 g8970433 g407747 (by decide +kernel)
+  have g8970433 := bT2 B pr_8970433 hd
+  have g407747 := bT1 B pr_407747 g8970433
+  exact bT3 B s11 g8970433 g407747
 
 theorem k2467 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2467)) = 3 * 2467) : False := by  -- q = 2467: 5 divides 139+1 and 44879+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 3511350269818735774862681 (3 * 2467) pr_3511350269818735774862681 (by decide +kernel) (by decide +kernel) hd
-  have g139 := bT1 B 139 3511350269818735774862681 s139 gB0 (by decide +kernel)
-  have g44879 := bT1 B 44879 3511350269818735774862681 s44879 gB0 (by decide +kernel)
-  exact bT3 B 5 139 44879 s5 g139 g44879 (by decide +kernel)
+  have gB0 := bT2 B pr_3511350269818735774862681 hd
+  have g139 := bT1 B s139 gB0
+  have g44879 := bT1 B s44879 gB0
+  exact bT3 B s5 g139 g44879
 
 theorem k2473 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2473)) = 3 * 2473) : False := by  -- q = 2473: 5 divides 732769+1 and 59+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g19051993 := bT2 B 19051993 (3 * 2473) pr_19051993 (by decide +kernel) (by decide +kernel) hd
-  have g732769 := bT1 B 732769 19051993 pr_732769 g19051993 (by decide +kernel)
-  have g73277 := bT1 B 73277 732769 s73277 g732769 (by decide +kernel)
-  have g59 := bT1 B 59 73277 s59 g73277 (by decide +kernel)
-  exact bT3 B 5 732769 59 s5 g732769 g59 (by decide +kernel)
+  have g19051993 := bT2 B pr_19051993 hd
+  have g732769 := bT1 B pr_732769 g19051993
+  have g73277 := bT1 B s73277 g732769
+  have g59 := bT1 B s59 g73277
+  exact bT3 B s5 g732769 g59
 
 theorem k2521 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2521)) = 3 * 2521) : False := by  -- q = 2521: 5^2 divides 11314249+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g11314249 := bT2 B 11314249 (3 * 2521) pr_11314249 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 11314249 s5 g11314249 (by decide +kernel)
+  have g11314249 := bT2 B pr_11314249 hd
+  exact bT6 B s5 g11314249
 
 theorem k2531 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2531)) = 3 * 2531) : False := by  -- q = 2531: 7 divides 41+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g75931 := bT2 B 75931 (3 * 2531) s75931 (by decide +kernel) (by decide +kernel) hd
-  have g41 := bT1 B 41 75931 s41 g75931 (by decide +kernel)
-  exact bT3 B 7 41 83 s7 g41 (bg83 B) (by decide +kernel)
+  have g75931 := bT2 B s75931 hd
+  have g41 := bT1 B s41 g75931
+  exact bT3 B s7 g41 (bg83 B)
 
 theorem k2539 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2539)) = 3 * 2539) : False := by  -- q = 2539: 5^2 divides 599+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g1401529 := bT2 B 1401529 (3 * 2539) pr_1401529 (by decide +kernel) (by decide +kernel) hd
-  have g10781 := bT1 B 10781 1401529 s10781 g1401529 (by decide +kernel)
-  have g599 := bT1 B 599 10781 s599 g10781 (by decide +kernel)
-  exact bT6 B 5 599 s5 g599 (by decide +kernel)
+  have g1401529 := bT2 B pr_1401529 hd
+  have g10781 := bT1 B s10781 g1401529
+  have g599 := bT1 B s599 g10781
+  exact bT6 B s5 g599
 
 theorem k2551 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2551)) = 3 * 2551) : False := by  -- q = 2551: 5 divides 89+1 and 109+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g15307 := bT2 B 15307 (3 * 2551) s15307 (by decide +kernel) (by decide +kernel) hd
-  have g89 := bT1 B 89 15307 s89 g15307 (by decide +kernel)
-  have g3321403 := bT2 B 3321403 (3 * 2551) pr_3321403 (by decide +kernel) (by decide +kernel) hd
-  have g15667 := bT1 B 15667 3321403 s15667 g3321403 (by decide +kernel)
-  have g3917 := bT1 B 3917 15667 s3917 g15667 (by decide +kernel)
-  have g653 := bT1 B 653 3917 s653 g3917 (by decide +kernel)
-  have g109 := bT1 B 109 653 s109 g653 (by decide +kernel)
-  exact bT3 B 5 89 109 s5 g89 g109 (by decide +kernel)
+  have g15307 := bT2 B s15307 hd
+  have g89 := bT1 B s89 g15307
+  have g3321403 := bT2 B pr_3321403 hd
+  have g15667 := bT1 B s15667 g3321403
+  have g3917 := bT1 B s3917 g15667
+  have g653 := bT1 B s653 g3917
+  have g109 := bT1 B s109 g653
+  exact bT3 B s5 g89 g109
 
 theorem k2557 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2557)) = 3 * 2557) : False := by  -- q = 2557: 17 divides 67+1 and 101+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2910853003 (3 * 2557) pr_2910853003 (by decide +kernel) (by decide +kernel) hd
-  have g23474621 := bT1 B 23474621 2910853003 pr_23474621 gB0 (by decide +kernel)
-  have g101 := bT1 B 101 23474621 s101 g23474621 (by decide +kernel)
-  exact bT3 B 17 67 101 s17 (bg67 B) g101 (by decide +kernel)
+  have gB0 := bT2 B pr_2910853003 hd
+  have g23474621 := bT1 B pr_23474621 gB0
+  have g101 := bT1 B s101 g23474621
+  exact bT3 B s17 (bg67 B) g101
 
 theorem k2591 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2591)) = 3 * 2591) : False := by  -- q = 2591: 5^2 divides 149+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 20946695947 (3 * 2591) pr_20946695947 (by decide +kernel) (by decide +kernel) hd
-  have g149 := bT1 B 149 20946695947 s149 gB0 (by decide +kernel)
-  exact bT6 B 5 149 s5 g149 (by decide +kernel)
+  have gB0 := bT2 B pr_20946695947 hd
+  have g149 := bT1 B s149 gB0
+  exact bT6 B s5 g149
 
 theorem k2593 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2593)) = 3 * 2593) : False := by  -- q = 2593: 43^2 divides 1889677+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 65390382907 (3 * 2593) pr_65390382907 (by decide +kernel) (by decide +kernel) hd
-  have g1889677 := bT1 B 1889677 65390382907 pr_1889677 gB0 (by decide +kernel)
-  exact bT6 B 43 1889677 s43 g1889677 (by decide +kernel)
+  have gB0 := bT2 B pr_65390382907 hd
+  have g1889677 := bT1 B pr_1889677 gB0
+  exact bT6 B s43 g1889677
 
 theorem k2617 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2617)) = 3 * 2617) : False := by  -- q = 2617: 5^2 divides 6599+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 22665334537 (3 * 2617) pr_22665334537 (by decide +kernel) (by decide +kernel) hd
-  have g6599 := bT1 B 6599 22665334537 s6599 gB0 (by decide +kernel)
-  exact bT6 B 5 6599 s5 g6599 (by decide +kernel)
+  have gB0 := bT2 B pr_22665334537 hd
+  have g6599 := bT1 B s6599 gB0
+  exact bT6 B s5 g6599
 
 theorem k2621 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2621)) = 3 * 2621) : False := by  -- q = 2621: 5 divides P14+1 and 389+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 43604081609419 (3 * 2621) pr_43604081609419 (by decide +kernel) (by decide +kernel) hd
-  have g389 := bT1 B 389 43604081609419 s389 gB0 (by decide +kernel)
-  exact bT3 B 5 43604081609419 389 s5 gB0 g389 (by decide +kernel)
+  have gB0 := bT2 B pr_43604081609419 hd
+  have g389 := bT1 B s389 gB0
+  exact bT3 B s5 gB0 g389
 
 theorem k2633 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2633)) = 3 * 2633) : False := by  -- q = 2633: 7^2 divides 293+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g2701459 := bT2 B 2701459 (3 * 2633) pr_2701459 (by decide +kernel) (by decide +kernel) hd
-  have g293 := bT1 B 293 2701459 s293 g2701459 (by decide +kernel)
-  exact bT6 B 7 293 s7 g293 (by decide +kernel)
+  have g2701459 := bT2 B pr_2701459 hd
+  have g293 := bT1 B s293 g2701459
+  exact bT6 B s7 g293
 
 theorem k2657 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2657)) = 3 * 2657) : False := by  -- q = 2657: 5 divides 26339+1 and 439+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g1211593 := bT2 B 1211593 (3 * 2657) pr_1211593 (by decide +kernel) (by decide +kernel) hd
-  have g26339 := bT1 B 26339 1211593 s26339 g1211593 (by decide +kernel)
-  have g439 := bT1 B 439 26339 s439 g26339 (by decide +kernel)
-  exact bT3 B 5 26339 439 s5 g26339 g439 (by decide +kernel)
+  have g1211593 := bT2 B pr_1211593 hd
+  have g26339 := bT1 B s26339 g1211593
+  have g439 := bT1 B s439 g26339
+  exact bT3 B s5 g26339 g439
 
 theorem k2659 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2659)) = 3 * 2659) : False := by  -- q = 2659: 7^2 divides 56912491481+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 56912491481 (3 * 2659) pr_56912491481 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 7 56912491481 s7 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_56912491481 hd
+  exact bT6 B s7 gB0
 
 theorem k2663 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2663)) = 3 * 2663) : False := by  -- q = 2663: 5 divides 19+1 and 29+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 18110827228633 (3 * 2663) pr_18110827228633 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 18110827228633 s19 gB0 (by decide +kernel)
-  have g29 := bT1 B 29 18110827228633 s29 gB0 (by decide +kernel)
-  exact bT3 B 5 19 29 s5 g19 g29 (by decide +kernel)
+  have gB0 := bT2 B pr_18110827228633 hd
+  have g19 := bT1 B s19 gB0
+  have g29 := bT1 B s29 gB0
+  exact bT3 B s5 g19 g29
 
 theorem k2671 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2671)) = 3 * 2671) : False := by  -- q = 2671: 5 divides 19+1 and 33739+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g1282081 := bT2 B 1282081 (3 * 2671) pr_1282081 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 1282081 s19 g1282081 (by decide +kernel)
-  have g33739 := bT1 B 33739 1282081 s33739 g1282081 (by decide +kernel)
-  exact bT3 B 5 19 33739 s5 g19 g33739 (by decide +kernel)
+  have g1282081 := bT2 B pr_1282081 hd
+  have g19 := bT1 B s19 g1282081
+  have g33739 := bT1 B s33739 g1282081
+  exact bT3 B s5 g19 g33739
 
 theorem k2677 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2677)) = 3 * 2677) : False := by  -- q = 2677: 11 divides 109+1 and 4157+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 98771333443337 (3 * 2677) pr_98771333443337 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 16461888907223 98771333443337 pr_16461888907223 gB0 (by decide +kernel)
-  have g109 := bT1 B 109 16461888907223 s109 gB1 (by decide +kernel)
-  have g4157 := bT1 B 4157 16461888907223 s4157 gB1 (by decide +kernel)
-  exact bT3 B 11 109 4157 s11 g109 g4157 (by decide +kernel)
+  have gB0 := bT2 B pr_98771333443337 hd
+  have gB1 := bT1 B pr_16461888907223 gB0
+  have g109 := bT1 B s109 gB1
+  have g4157 := bT1 B s4157 gB1
+  exact bT3 B s11 g109 g4157
 
 theorem k2683 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2683)) = 3 * 2683) : False := by  -- q = 2683: 17 divides 67+1 and 291160801+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 250398288859 (3 * 2683) pr_250398288859 (by decide +kernel) (by decide +kernel) hd
-  have g291160801 := bT1 B 291160801 250398288859 pr_291160801 gB0 (by decide +kernel)
-  exact bT3 B 17 67 291160801 s17 (bg67 B) g291160801 (by decide +kernel)
+  have gB0 := bT2 B pr_250398288859 hd
+  have g291160801 := bT1 B pr_291160801 gB0
+  exact bT3 B s17 (bg67 B) g291160801
 
 theorem k2687 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2687)) = 3 * 2687) : False := by  -- q = 2687: 5^2 divides 6449+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g64489 := bT2 B 64489 (3 * 2687) s64489 (by decide +kernel) (by decide +kernel) hd
-  have g6449 := bT1 B 6449 64489 s6449 g64489 (by decide +kernel)
-  exact bT6 B 5 6449 s5 g6449 (by decide +kernel)
+  have g64489 := bT2 B s64489 hd
+  have g6449 := bT1 B s6449 g64489
+  exact bT6 B s5 g6449
 
 theorem k2713 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2713)) = 3 * 2713) : False := by  -- q = 2713: 13 divides 181+1 and 6739771+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 24397971019 (3 * 2713) pr_24397971019 (by decide +kernel) (by decide +kernel) hd
-  have g181 := bT1 B 181 24397971019 s181 gB0 (by decide +kernel)
-  have g6739771 := bT1 B 6739771 24397971019 pr_6739771 gB0 (by decide +kernel)
-  exact bT3 B 13 181 6739771 s13 g181 g6739771 (by decide +kernel)
+  have gB0 := bT2 B pr_24397971019 hd
+  have g181 := bT1 B s181 gB0
+  have g6739771 := bT1 B pr_6739771 gB0
+  exact bT3 B s13 g181 g6739771
 
 theorem k2729 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2729)) = 3 * 2729) : False := by  -- q = 2729: 5 divides 179+1 and 3659+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g1309921 := bT2 B 1309921 (3 * 2729) pr_1309921 (by decide +kernel) (by decide +kernel) hd
-  have g179 := bT1 B 179 1309921 s179 g1309921 (by decide +kernel)
-  have g3659 := bT1 B 3659 1309921 s3659 g1309921 (by decide +kernel)
-  exact bT3 B 5 179 3659 s5 g179 g3659 (by decide +kernel)
+  have g1309921 := bT2 B pr_1309921 hd
+  have g179 := bT1 B s179 g1309921
+  have g3659 := bT1 B s3659 g1309921
+  exact bT3 B s5 g179 g3659
 
 theorem k2731 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2731)) = 3 * 2731) : False := by  -- q = 2731: 7 divides 551919675313+1 and 41+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 551919675313 (3 * 2731) pr_551919675313 (by decide +kernel) (by decide +kernel) hd
-  have g163 := bT1 B 163 551919675313 s163 gB0 (by decide +kernel)
-  have g41 := bT1 B 41 163 s41 g163 (by decide +kernel)
-  exact bT3 B 7 551919675313 41 s7 gB0 g41 (by decide +kernel)
+  have gB0 := bT2 B pr_551919675313 hd
+  have g163 := bT1 B s163 gB0
+  have g41 := bT1 B s41 g163
+  exact bT3 B s7 gB0 g41
 
 theorem k2749 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2749)) = 3 * 2749) : False := by  -- q = 2749: 17 divides 67+1 and P22+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 3566955543654474898601 (3 * 2749) pr_3566955543654474898601 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 3566955543654474898601 s17 (bg67 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_3566955543654474898601 hd
+  exact bT3 B s17 (bg67 B) gB0
 
 theorem k2767 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2767)) = 3 * 2767) : False := by  -- q = 2767: 7 divides 16603+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g16603 := bT2 B 16603 (3 * 2767) s16603 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 16603 83 s7 g16603 (bg83 B) (by decide +kernel)
+  have g16603 := bT2 B s16603 hd
+  exact bT3 B s7 g16603 (bg83 B)
 
 theorem k2777 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2777)) = 3 * 2777) : False := by  -- q = 2777: 5 divides 419+1 and 2309+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g59983201 := bT2 B 59983201 (3 * 2777) pr_59983201 (by decide +kernel) (by decide +kernel) hd
-  have g419 := bT1 B 419 59983201 s419 g59983201 (by decide +kernel)
-  have g2309 := bT1 B 2309 59983201 s2309 g59983201 (by decide +kernel)
-  exact bT3 B 5 419 2309 s5 g419 g2309 (by decide +kernel)
+  have g59983201 := bT2 B pr_59983201 hd
+  have g419 := bT1 B s419 g59983201
+  have g2309 := bT1 B s2309 g59983201
+  exact bT3 B s5 g419 g2309
 
 theorem k2789 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2789)) = 3 * 2789) : False := by  -- q = 2789: 7^2 divides 23813+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 31403068261945627123 (3 * 2789) pr_31403068261945627123 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 4421295986411 31403068261945627123 pr_4421295986411 gB0 (by decide +kernel)
-  have g23813 := bT1 B 23813 4421295986411 s23813 gB1 (by decide +kernel)
-  exact bT6 B 7 23813 s7 g23813 (by decide +kernel)
+  have gB0 := bT2 B pr_31403068261945627123 hd
+  have gB1 := bT1 B pr_4421295986411 gB0
+  have g23813 := bT1 B s23813 gB1
+  exact bT6 B s7 g23813
 
 theorem k2797 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2797)) = 3 * 2797) : False := by  -- q = 2797: 5 divides 59+1 and 244619+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g28865041 := bT2 B 28865041 (3 * 2797) pr_28865041 (by decide +kernel) (by decide +kernel) hd
-  have g59 := bT1 B 59 28865041 s59 g28865041 (by decide +kernel)
-  have g244619 := bT1 B 244619 28865041 pr_244619 g28865041 (by decide +kernel)
-  exact bT3 B 5 59 244619 s5 g59 g244619 (by decide +kernel)
+  have g28865041 := bT2 B pr_28865041 hd
+  have g59 := bT1 B s59 g28865041
+  have g244619 := bT1 B pr_244619 g28865041
+  exact bT3 B s5 g59 g244619
 
 theorem k2801 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2801)) = 3 * 2801) : False := by  -- q = 2801: 331 divides 661+1 and 911833932313+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 911833932313 (3 * 2801) pr_911833932313 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 331 661 911833932313 s331 (bg661 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_911833932313 hd
+  exact bT3 B s331 (bg661 B) gB0
 
 theorem k2803 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2803)) = 3 * 2803) : False := by  -- q = 2803: 5 divides 353179+1 and 17659+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g353179 := bT2 B 353179 (3 * 2803) pr_353179 (by decide +kernel) (by decide +kernel) hd
-  have g17659 := bT1 B 17659 353179 s17659 g353179 (by decide +kernel)
-  exact bT3 B 5 353179 17659 s5 g353179 g17659 (by decide +kernel)
+  have g353179 := bT2 B pr_353179 hd
+  have g17659 := bT1 B s17659 g353179
+  exact bT3 B s5 g353179 g17659
 
 theorem k2833 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2833)) = 3 * 2833) : False := by  -- q = 2833: 7 divides 11455360153+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 11455360153 (3 * 2833) pr_11455360153 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 11455360153 83 s7 gB0 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_11455360153 hd
+  exact bT3 B s7 gB0 (bg83 B)
 
 theorem k2843 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2843)) = 3 * 2843) : False := by  -- q = 2843: 13^2 divides 337+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 69681892131211571 (3 * 2843) pr_69681892131211571 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 3019669445797 69681892131211571 pr_3019669445797 gB0 (by decide +kernel)
-  have g14153 := bT1 B 14153 3019669445797 s14153 gB1 (by decide +kernel)
-  have g337 := bT1 B 337 14153 s337 g14153 (by decide +kernel)
-  exact bT6 B 13 337 s13 g337 (by decide +kernel)
+  have gB0 := bT2 B pr_69681892131211571 hd
+  have gB1 := bT1 B pr_3019669445797 gB0
+  have g14153 := bT1 B s14153 gB1
+  have g337 := bT1 B s337 g14153
+  exact bT6 B s13 g337
 
 theorem k2857 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2857)) = 3 * 2857) : False := by  -- q = 2857: 19 divides 37+1 and 113+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g342841 := bT2 B 342841 (3 * 2857) pr_342841 (by decide +kernel) (by decide +kernel) hd
-  have g37 := bT1 B 37 342841 s37 g342841 (by decide +kernel)
-  have g113 := bT1 B 113 342841 s113 g342841 (by decide +kernel)
-  exact bT3 B 19 37 113 s19 g37 g113 (by decide +kernel)
+  have g342841 := bT2 B pr_342841 hd
+  have g37 := bT1 B s37 g342841
+  have g113 := bT1 B s113 g342841
+  exact bT3 B s19 g37 g113
 
 theorem k2861 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2861)) = 3 * 2861) : False := by  -- q = 2861: 83 divides 8171017+1 and 331+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g8171017 := bT2 B 8171017 (3 * 2861) pr_8171017 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 83 8171017 331 s83 g8171017 (bg331 B) (by decide +kernel)
+  have g8171017 := bT2 B pr_8171017 hd
+  exact bT3 B s83 g8171017 (bg331 B)
 
 theorem k2879 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2879)) = 3 * 2879) : False := by  -- q = 2879: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g86371 := bT2 B 86371 (3 * 2879) s86371 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 86371 s13 g86371 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g86371 := bT2 B s86371 hd
+  have g13 := bT1 B s13 g86371
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k2887 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2887)) = 3 * 2887) : False := by  -- q = 2887: 7^2 divides P23+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 25414205653981199156107 (3 * 2887) pr_25414205653981199156107 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 7 25414205653981199156107 s7 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_25414205653981199156107 hd
+  exact bT6 B s7 gB0
 
 theorem k2897 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2897)) = 3 * 2897) : False := by  -- q = 2897: 7 divides 83+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g486697 := bT2 B 486697 (3 * 2897) pr_486697 (by decide +kernel) (by decide +kernel) hd
-  have g6577 := bT1 B 6577 486697 s6577 g486697 (by decide +kernel)
-  have g13 := bT1 B 13 6577 s13 g6577 (by decide +kernel)
-  exact bT3 B 7 83 13 s7 (bg83 B) g13 (by decide +kernel)
+  have g486697 := bT2 B pr_486697 hd
+  have g6577 := bT1 B s6577 g486697
+  have g13 := bT1 B s13 g6577
+  exact bT3 B s7 (bg83 B) g13
 
 theorem k2909 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2909)) = 3 * 2909) : False := by  -- q = 2909: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g52363 := bT2 B 52363 (3 * 2909) s52363 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 52363 s13 g52363 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g52363 := bT2 B s52363 hd
+  have g13 := bT1 B s13 g52363
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k2917 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2917)) = 3 * 2917) : False := by  -- q = 2917: 17^2 divides 2311+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 165875529973286227718803 (3 * 2917) pr_165875529973286227718803 (by decide +kernel) (by decide +kernel) hd
-  have g2311 := bT1 B 2311 165875529973286227718803 s2311 gB0 (by decide +kernel)
-  exact bT6 B 17 2311 s17 g2311 (by decide +kernel)
+  have gB0 := bT2 B pr_165875529973286227718803 hd
+  have g2311 := bT1 B s2311 gB0
+  exact bT6 B s17 g2311
 
 theorem k2963 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2963)) = 3 * 2963) : False := by  -- q = 2963: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 23074658801 (3 * 2963) pr_23074658801 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 23074658801 s13 gB0 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_23074658801 hd
+  have g13 := bT1 B s13 gB0
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k2969 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2969)) = 3 * 2969) : False := by  -- q = 2969: 67 divides 3^11+1 and 50651+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 628865200190011 (3 * 2969) pr_628865200190011 (by decide +kernel) (by decide +kernel) hd
-  have g50651 := bT1 B 50651 628865200190011 s50651 gB0 (by decide +kernel)
-  exact bT8 B 67 50651 s67 g50651 (by decide +kernel)
+  have gB0 := bT2 B pr_628865200190011 hd
+  have g50651 := bT1 B s50651 gB0
+  exact bT8 B s67 g50651
 
 theorem k2971 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2971)) = 3 * 2971) : False := by  -- q = 2971: 11^2 divides 658158203+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2632632811 (3 * 2971) pr_2632632811 (by decide +kernel) (by decide +kernel) hd
-  have g658158203 := bT1 B 658158203 2632632811 pr_658158203 gB0 (by decide +kernel)
-  exact bT6 B 11 658158203 s11 g658158203 (by decide +kernel)
+  have gB0 := bT2 B pr_2632632811 hd
+  have g658158203 := bT1 B pr_658158203 gB0
+  exact bT6 B s11 g658158203
 
 theorem k2999 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 2999)) = 3 * 2999) : False := by  -- q = 2999: 67 divides 3^11+1 and 4464857219+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 4464857219 (3 * 2999) pr_4464857219 (by decide +kernel) (by decide +kernel) hd
-  exact bT8 B 67 4464857219 s67 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_4464857219 hd
+  exact bT8 B s67 gB0
 
 theorem k3001 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3001)) = 3 * 3001) : False := by  -- q = 3001: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g46935641 := bT2 B 46935641 (3 * 3001) pr_46935641 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 46935641 s13 g46935641 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g46935641 := bT2 B pr_46935641 hd
+  have g13 := bT1 B s13 g46935641
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k3011 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3011)) = 3 * 3011) : False := by  -- q = 3011: 5 divides 596179+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g596179 := bT2 B 596179 (3 * 3011) pr_596179 (by decide +kernel) (by decide +kernel) hd
-  have g2293 := bT1 B 2293 596179 s2293 g596179 (by decide +kernel)
-  have g37 := bT1 B 37 2293 s37 g2293 (by decide +kernel)
-  have g19 := bT1 B 19 37 s19 g37 (by decide +kernel)
-  exact bT3 B 5 596179 19 s5 g596179 g19 (by decide +kernel)
+  have g596179 := bT2 B pr_596179 hd
+  have g2293 := bT1 B s2293 g596179
+  have g37 := bT1 B s37 g2293
+  have g19 := bT1 B s19 g37
+  exact bT3 B s5 g596179 g19
 
 theorem k3019 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3019)) = 3 * 3019) : False := by  -- q = 3019: 67 divides 3^11+1 and 21841+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g9872131 := bT2 B 9872131 (3 * 3019) pr_9872131 (by decide +kernel) (by decide +kernel) hd
-  have g21841 := bT1 B 21841 9872131 s21841 g9872131 (by decide +kernel)
-  exact bT8 B 67 21841 s67 g21841 (by decide +kernel)
+  have g9872131 := bT2 B pr_9872131 hd
+  have g21841 := bT1 B s21841 g9872131
+  exact bT8 B s67 g21841
 
 theorem k3023 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3023)) = 3 * 3023) : False := by  -- q = 3023: 5 divides 1200300289+1 and 1428929+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2400600577 (3 * 3023) pr_2400600577 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 1200300289 2400600577 pr_1200300289 gB0 (by decide +kernel)
-  have g17147147 := bT1 B 17147147 1200300289 pr_17147147 gB1 (by decide +kernel)
-  have g1428929 := bT1 B 1428929 17147147 pr_1428929 g17147147 (by decide +kernel)
-  exact bT3 B 5 1200300289 1428929 s5 gB1 g1428929 (by decide +kernel)
+  have gB0 := bT2 B pr_2400600577 hd
+  have gB1 := bT1 B pr_1200300289 gB0
+  have g17147147 := bT1 B pr_17147147 gB1
+  have g1428929 := bT1 B pr_1428929 g17147147
+  exact bT3 B s5 gB1 g1428929
 
 theorem k3041 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3041)) = 3 * 3041) : False := by  -- q = 3041: 17^2 divides 506327+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g2025307 := bT2 B 2025307 (3 * 3041) pr_2025307 (by decide +kernel) (by decide +kernel) hd
-  have g506327 := bT1 B 506327 2025307 pr_506327 g2025307 (by decide +kernel)
-  exact bT6 B 17 506327 s17 g506327 (by decide +kernel)
+  have g2025307 := bT2 B pr_2025307 hd
+  have g506327 := bT1 B pr_506327 g2025307
+  exact bT6 B s17 g506327
 
 theorem k3049 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3049)) = 3 * 3049) : False := by  -- q = 3049: 5 divides 769+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g347587 := bT2 B 347587 (3 * 3049) pr_347587 (by decide +kernel) (by decide +kernel) hd
-  have g769 := bT1 B 769 347587 s769 g347587 (by decide +kernel)
-  have g113 := bT1 B 113 347587 s113 g347587 (by decide +kernel)
-  have g19 := bT1 B 19 113 s19 g113 (by decide +kernel)
-  exact bT3 B 5 769 19 s5 g769 g19 (by decide +kernel)
+  have g347587 := bT2 B pr_347587 hd
+  have g769 := bT1 B s769 g347587
+  have g113 := bT1 B s113 g347587
+  have g19 := bT1 B s19 g113
+  exact bT3 B s5 g769 g19
 
 theorem k3079 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3079)) = 3 * 3079) : False := by  -- q = 3079: 13^2 divides 1013+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 62068529225246443 (3 * 3079) pr_62068529225246443 (by decide +kernel) (by decide +kernel) hd
-  have g1013 := bT1 B 1013 62068529225246443 s1013 gB0 (by decide +kernel)
-  exact bT6 B 13 1013 s13 g1013 (by decide +kernel)
+  have gB0 := bT2 B pr_62068529225246443 hd
+  have g1013 := bT1 B s1013 gB0
+  exact bT6 B s13 g1013
 
 theorem k3083 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3083)) = 3 * 3083) : False := by  -- q = 3083: 13^2 divides 337+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g882003139 := bT2 B 882003139 (3 * 3083) pr_882003139 (by decide +kernel) (by decide +kernel) hd
-  have g337 := bT1 B 337 882003139 s337 g882003139 (by decide +kernel)
-  exact bT6 B 13 337 s13 g337 (by decide +kernel)
+  have g882003139 := bT2 B pr_882003139 hd
+  have g337 := bT1 B s337 g882003139
+  exact bT6 B s13 g337
 
 theorem k3109 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3109)) = 3 * 3109) : False := by  -- q = 3109: 7 divides 167+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 127647692666371 (3 * 3109) pr_127647692666371 (by decide +kernel) (by decide +kernel) hd
-  have g167 := bT1 B 167 127647692666371 s167 gB0 (by decide +kernel)
-  exact bT3 B 7 167 83 s7 g167 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_127647692666371 hd
+  have g167 := bT1 B s167 gB0
+  exact bT3 B s7 g167 (bg83 B)
 
 theorem k3119 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3119)) = 3 * 3119) : False := by  -- q = 3119: 17 divides 67+1 and P29+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 19137899930059302031474558033 (3 * 3119) pr_19137899930059302031474558033 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 19137899930059302031474558033 s17 (bg67 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_19137899930059302031474558033 hd
+  exact bT3 B s17 (bg67 B) gB0
 
 theorem k3163 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3163)) = 3 * 3163) : False := by  -- q = 3163: 5 divides 18979+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g18979 := bT2 B 18979 (3 * 3163) s18979 (by decide +kernel) (by decide +kernel) hd
-  have g73 := bT1 B 73 18979 s73 g18979 (by decide +kernel)
-  have g37 := bT1 B 37 73 s37 g73 (by decide +kernel)
-  have g19 := bT1 B 19 37 s19 g37 (by decide +kernel)
-  exact bT3 B 5 18979 19 s5 g18979 g19 (by decide +kernel)
+  have g18979 := bT2 B s18979 hd
+  have g73 := bT1 B s73 g18979
+  have g37 := bT1 B s37 g73
+  have g19 := bT1 B s19 g37
+  exact bT3 B s5 g18979 g19
 
 theorem k3181 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3181)) = 3 * 3181) : False := by  -- q = 3181: 13^2 divides 337+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g11661547 := bT2 B 11661547 (3 * 3181) pr_11661547 (by decide +kernel) (by decide +kernel) hd
-  have g337 := bT1 B 337 11661547 s337 g11661547 (by decide +kernel)
-  exact bT6 B 13 337 s13 g337 (by decide +kernel)
+  have g11661547 := bT2 B pr_11661547 hd
+  have g337 := bT1 B s337 g11661547
+  exact bT6 B s13 g337
 
 theorem k3187 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3187)) = 3 * 3187) : False := by  -- q = 3187: 5 divides 139+1 and 84509+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g140961011 := bT2 B 140961011 (3 * 3187) pr_140961011 (by decide +kernel) (by decide +kernel) hd
-  have g139 := bT1 B 139 140961011 s139 g140961011 (by decide +kernel)
-  have g84509 := bT1 B 84509 140961011 s84509 g140961011 (by decide +kernel)
-  exact bT3 B 5 139 84509 s5 g139 g84509 (by decide +kernel)
+  have g140961011 := bT2 B pr_140961011 hd
+  have g139 := bT1 B s139 g140961011
+  have g84509 := bT1 B s84509 g140961011
+  exact bT3 B s5 g139 g84509
 
 theorem k3229 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3229)) = 3 * 3229) : False := by  -- q = 3229: 7^2 divides 587+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g3777931 := bT2 B 3777931 (3 * 3229) pr_3777931 (by decide +kernel) (by decide +kernel) hd
-  have g587 := bT1 B 587 3777931 s587 g3777931 (by decide +kernel)
-  exact bT6 B 7 587 s7 g587 (by decide +kernel)
+  have g3777931 := bT2 B pr_3777931 hd
+  have g587 := bT1 B s587 g3777931
+  exact bT6 B s7 g587
 
 theorem k3251 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3251)) = 3 * 3251) : False := by  -- q = 3251: 17 divides 67+1 and 271+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g19507 := bT2 B 19507 (3 * 3251) s19507 (by decide +kernel) (by decide +kernel) hd
-  have g4877 := bT1 B 4877 19507 s4877 g19507 (by decide +kernel)
-  have g271 := bT1 B 271 4877 s271 g4877 (by decide +kernel)
-  exact bT3 B 17 67 271 s17 (bg67 B) g271 (by decide +kernel)
+  have g19507 := bT2 B s19507 hd
+  have g4877 := bT1 B s4877 g19507
+  have g271 := bT1 B s271 g4877
+  exact bT3 B s17 (bg67 B) g271
 
 theorem k3257 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3257)) = 3 * 3257) : False := by  -- q = 3257: 5 divides 20809+1 and 29+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 5967000268841 (3 * 3257) pr_5967000268841 (by decide +kernel) (by decide +kernel) hd
-  have g20809 := bT1 B 20809 5967000268841 s20809 gB0 (by decide +kernel)
-  have g2081 := bT1 B 2081 20809 s2081 g20809 (by decide +kernel)
-  have g347 := bT1 B 347 2081 s347 g2081 (by decide +kernel)
-  have g29 := bT1 B 29 347 s29 g347 (by decide +kernel)
-  exact bT3 B 5 20809 29 s5 g20809 g29 (by decide +kernel)
+  have gB0 := bT2 B pr_5967000268841 hd
+  have g20809 := bT1 B s20809 gB0
+  have g2081 := bT1 B s2081 g20809
+  have g347 := bT1 B s347 g2081
+  have g29 := bT1 B s29 g347
+  exact bT3 B s5 g20809 g29
 
 theorem k3259 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3259)) = 3 * 3259) : False := by  -- q = 3259: 5 divides 274577269+1 and 3709+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g549154537 := bT2 B 549154537 (3 * 3259) pr_549154537 (by decide +kernel) (by decide +kernel) hd
-  have g274577269 := bT1 B 274577269 549154537 pr_274577269 g549154537 (by decide +kernel)
-  have g3709 := bT1 B 3709 274577269 s3709 g274577269 (by decide +kernel)
-  exact bT3 B 5 274577269 3709 s5 g274577269 g3709 (by decide +kernel)
+  have g549154537 := bT2 B pr_549154537 hd
+  have g274577269 := bT1 B pr_274577269 g549154537
+  have g3709 := bT1 B s3709 g274577269
+  exact bT3 B s5 g274577269 g3709
 
 theorem k3271 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3271)) = 3 * 3271) : False := by  -- q = 3271: 19 divides 37+1 and 379+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 91177999777 (3 * 3271) pr_91177999777 (by decide +kernel) (by decide +kernel) hd
-  have g47507 := bT1 B 47507 91177999777 s47507 gB0 (by decide +kernel)
-  have g37 := bT1 B 37 47507 s37 g47507 (by decide +kernel)
-  have g959627 := bT1 B 959627 91177999777 pr_959627 gB0 (by decide +kernel)
-  have g379 := bT1 B 379 959627 s379 g959627 (by decide +kernel)
-  exact bT3 B 19 37 379 s19 g37 g379 (by decide +kernel)
+  have gB0 := bT2 B pr_91177999777 hd
+  have g47507 := bT1 B s47507 gB0
+  have g37 := bT1 B s37 g47507
+  have g959627 := bT1 B pr_959627 gB0
+  have g379 := bT1 B s379 g959627
+  exact bT3 B s19 g37 g379
 
 theorem k3299 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3299)) = 3 * 3299) : False := by  -- q = 3299: 5^2 divides 8599+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1627296971552536067311799707 (3 * 3299) pr_1627296971552536067311799707 (by decide +kernel) (by decide +kernel) hd
-  have g8599 := bT1 B 8599 1627296971552536067311799707 s8599 gB0 (by decide +kernel)
-  exact bT6 B 5 8599 s5 g8599 (by decide +kernel)
+  have gB0 := bT2 B pr_1627296971552536067311799707 hd
+  have g8599 := bT1 B s8599 gB0
+  exact bT6 B s5 g8599
 
 theorem k3301 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3301)) = 3 * 3301) : False := by  -- q = 3301: 17 divides 67+1 and 2719+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g620561593 := bT2 B 620561593 (3 * 3301) pr_620561593 (by decide +kernel) (by decide +kernel) hd
-  have g511171 := bT1 B 511171 620561593 pr_511171 g620561593 (by decide +kernel)
-  have g2719 := bT1 B 2719 511171 s2719 g511171 (by decide +kernel)
-  exact bT3 B 17 67 2719 s17 (bg67 B) g2719 (by decide +kernel)
+  have g620561593 := bT2 B pr_620561593 hd
+  have g511171 := bT1 B pr_511171 g620561593
+  have g2719 := bT1 B s2719 g511171
+  exact bT3 B s17 (bg67 B) g2719
 
 theorem k3313 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3313)) = 3 * 3313) : False := by  -- q = 3313: 5^2 divides 199+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 2351069684886647866572594278831447569 (3 * 3313) pr_2351069684886647866572594278831447569 (by decide +kernel) (by decide +kernel) hd
-  have gB1 := bT1 B 235106968488664786657259427883144757 2351069684886647866572594278831447569 pr_235106968488664786657259427883144757 gB0 (by decide +kernel)
-  have g199 := bT1 B 199 235106968488664786657259427883144757 s199 gB1 (by decide +kernel)
-  exact bT6 B 5 199 s5 g199 (by decide +kernel)
+  have gB0 := bT2 B pr_2351069684886647866572594278831447569 hd
+  have gB1 := bT1 B pr_235106968488664786657259427883144757 gB0
+  have g199 := bT1 B s199 gB1
+  exact bT6 B s5 g199
 
 theorem k3319 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3319)) = 3 * 3319) : False := by  -- q = 3319: 11 divides 1979+1 and 36277+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g430753097 := bT2 B 430753097 (3 * 3319) pr_430753097 (by decide +kernel) (by decide +kernel) hd
-  have g1979 := bT1 B 1979 430753097 s1979 g430753097 (by decide +kernel)
-  have g36277 := bT1 B 36277 430753097 s36277 g430753097 (by decide +kernel)
-  exact bT3 B 11 1979 36277 s11 g1979 g36277 (by decide +kernel)
+  have g430753097 := bT2 B pr_430753097 hd
+  have g1979 := bT1 B s1979 g430753097
+  have g36277 := bT1 B s36277 g430753097
+  exact bT3 B s11 g1979 g36277
 
 theorem k3343 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3343)) = 3 * 3343) : False := by  -- q = 3343: 5^2 divides 199+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g100291 := bT2 B 100291 (3 * 3343) pr_100291 (by decide +kernel) (by decide +kernel) hd
-  have g25073 := bT1 B 25073 100291 s25073 g100291 (by decide +kernel)
-  have g199 := bT1 B 199 25073 s199 g25073 (by decide +kernel)
-  exact bT6 B 5 199 s5 g199 (by decide +kernel)
+  have g100291 := bT2 B pr_100291 hd
+  have g25073 := bT1 B s25073 g100291
+  have g199 := bT1 B s199 g25073
+  exact bT6 B s5 g199
 
 theorem k3359 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3359)) = 3 * 3359) : False := by  -- q = 3359: 31^2 divides P21+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 302647582643914523473 (3 * 3359) pr_302647582643914523473 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 31 302647582643914523473 s31 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_302647582643914523473 hd
+  exact bT6 B s31 gB0
 
 theorem k3391 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3391)) = 3 * 3391) : False := by  -- q = 3391: 13^2 divides 2014141+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g120848459 := bT2 B 120848459 (3 * 3391) pr_120848459 (by decide +kernel) (by decide +kernel) hd
-  have g2014141 := bT1 B 2014141 120848459 pr_2014141 g120848459 (by decide +kernel)
-  exact bT6 B 13 2014141 s13 g2014141 (by decide +kernel)
+  have g120848459 := bT2 B pr_120848459 hd
+  have g2014141 := bT1 B pr_2014141 g120848459
+  exact bT6 B s13 g2014141
 
 theorem k3407 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3407)) = 3 * 3407) : False := by  -- q = 3407: 5 divides 19+1 and 269+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g20443 := bT2 B 20443 (3 * 3407) s20443 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 20443 s19 g20443 (by decide +kernel)
-  have g269 := bT1 B 269 20443 s269 g20443 (by decide +kernel)
-  exact bT3 B 5 19 269 s5 g19 g269 (by decide +kernel)
+  have g20443 := bT2 B s20443 hd
+  have g19 := bT1 B s19 g20443
+  have g269 := bT1 B s269 g20443
+  exact bT3 B s5 g19 g269
 
 theorem k3433 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3433)) = 3 * 3433) : False := by  -- q = 3433: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g82393 := bT2 B 82393 (3 * 3433) s82393 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 82393 s13 g82393 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g82393 := bT2 B s82393 hd
+  have g13 := bT1 B s13 g82393
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k3461 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3461)) = 3 * 3461) : False := by  -- q = 3461: 5 divides 1191615379+1 and 59580769+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1191615379 (3 * 3461) pr_1191615379 (by decide +kernel) (by decide +kernel) hd
-  have g59580769 := bT1 B 59580769 1191615379 pr_59580769 gB0 (by decide +kernel)
-  exact bT3 B 5 1191615379 59580769 s5 gB0 g59580769 (by decide +kernel)
+  have gB0 := bT2 B pr_1191615379 hd
+  have g59580769 := bT1 B pr_59580769 gB0
+  exact bT3 B s5 gB0 g59580769
 
 theorem k3463 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3463)) = 3 * 3463) : False := by  -- q = 3463: 5 divides 29+1 and 269+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 25639297067 (3 * 3463) pr_25639297067 (by decide +kernel) (by decide +kernel) hd
-  have g29 := bT1 B 29 25639297067 s29 gB0 (by decide +kernel)
-  have g269 := bT1 B 269 25639297067 s269 gB0 (by decide +kernel)
-  exact bT3 B 5 29 269 s5 g29 g269 (by decide +kernel)
+  have gB0 := bT2 B pr_25639297067 hd
+  have g29 := bT1 B s29 gB0
+  have g269 := bT1 B s269 gB0
+  exact bT3 B s5 g29 g269
 
 theorem k3467 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3467)) = 3 * 3467) : False := by  -- q = 3467: 17 divides 67+1 and 5429323+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g5429323 := bT2 B 5429323 (3 * 3467) pr_5429323 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 5429323 s17 (bg67 B) g5429323 (by decide +kernel)
+  have g5429323 := bT2 B pr_5429323 hd
+  exact bT3 B s17 (bg67 B) g5429323
 
 theorem k3469 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3469)) = 3 * 3469) : False := by  -- q = 3469: 17 divides 67+1 and 271+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g4662337 := bT2 B 4662337 (3 * 3469) pr_4662337 (by decide +kernel) (by decide +kernel) hd
-  have g541 := bT1 B 541 4662337 s541 g4662337 (by decide +kernel)
-  have g271 := bT1 B 271 541 s271 g541 (by decide +kernel)
-  exact bT3 B 17 67 271 s17 (bg67 B) g271 (by decide +kernel)
+  have g4662337 := bT2 B pr_4662337 hd
+  have g541 := bT1 B s541 g4662337
+  have g271 := bT1 B s271 g541
+  exact bT3 B s17 (bg67 B) g271
 
 theorem k3499 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3499)) = 3 * 3499) : False := by  -- q = 3499: 5 divides 79+1 and 19+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g167953 := bT2 B 167953 (3 * 3499) pr_167953 (by decide +kernel) (by decide +kernel) hd
-  have g79 := bT1 B 79 167953 s79 g167953 (by decide +kernel)
-  have g1063 := bT1 B 1063 167953 s1063 g167953 (by decide +kernel)
-  have g19 := bT1 B 19 1063 s19 g1063 (by decide +kernel)
-  exact bT3 B 5 79 19 s5 g79 g19 (by decide +kernel)
+  have g167953 := bT2 B pr_167953 hd
+  have g79 := bT1 B s79 g167953
+  have g1063 := bT1 B s1063 g167953
+  have g19 := bT1 B s19 g1063
+  exact bT3 B s5 g79 g19
 
 theorem k3517 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3517)) = 3 * 3517) : False := by  -- q = 3517: 7 divides 16981+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 61820597325836315556096161 (3 * 3517) pr_61820597325836315556096161 (by decide +kernel) (by decide +kernel) hd
-  have g16981 := bT1 B 16981 61820597325836315556096161 s16981 gB0 (by decide +kernel)
-  exact bT3 B 7 16981 83 s7 g16981 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_61820597325836315556096161 hd
+  have g16981 := bT1 B s16981 gB0
+  exact bT3 B s7 g16981 (bg83 B)
 
 theorem k3527 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3527)) = 3 * 3527) : False := by  -- q = 3527: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g21163 := bT2 B 21163 (3 * 3527) s21163 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 21163 s13 g21163 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g21163 := bT2 B s21163 hd
+  have g13 := bT1 B s13 g21163
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k3529 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3529)) = 3 * 3529) : False := by  -- q = 3529: 13^2 divides P13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 6734406876937 (3 * 3529) pr_6734406876937 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 13 6734406876937 s13 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_6734406876937 hd
+  exact bT6 B s13 gB0
 
 theorem k3539 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3539)) = 3 * 3539) : False := by  -- q = 3539: 17 divides 67+1 and P33+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 400452613505337677439783420844969 (3 * 3539) pr_400452613505337677439783420844969 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 400452613505337677439783420844969 s17 (bg67 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_400452613505337677439783420844969 hd
+  exact bT3 B s17 (bg67 B) gB0
 
 theorem k3541 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3541)) = 3 * 3541) : False := by  -- q = 3541: 5 divides 19+1 and 1009+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 167174915857 (3 * 3541) pr_167174915857 (by decide +kernel) (by decide +kernel) hd
-  have g19 := bT1 B 19 167174915857 s19 gB0 (by decide +kernel)
-  have g1009 := bT1 B 1009 167174915857 s1009 gB0 (by decide +kernel)
-  exact bT3 B 5 19 1009 s5 g19 g1009 (by decide +kernel)
+  have gB0 := bT2 B pr_167174915857 hd
+  have g19 := bT1 B s19 gB0
+  have g1009 := bT1 B s1009 gB0
+  exact bT3 B s5 g19 g1009
 
 theorem k3557 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3557)) = 3 * 3557) : False := by  -- q = 3557: 83 divides 331+1 and 81671+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g468954881 := bT2 B 468954881 (3 * 3557) pr_468954881 (by decide +kernel) (by decide +kernel) hd
-  have g81671 := bT1 B 81671 468954881 s81671 g468954881 (by decide +kernel)
-  exact bT3 B 83 331 81671 s83 (bg331 B) g81671 (by decide +kernel)
+  have g468954881 := bT2 B pr_468954881 hd
+  have g81671 := bT1 B s81671 g468954881
+  exact bT3 B s83 (bg331 B) g81671
 
 theorem k3559 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3559)) = 3 * 3559) : False := by  -- q = 3559: 5^2 divides P17+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 13923556536966049 (3 * 3559) pr_13923556536966049 (by decide +kernel) (by decide +kernel) hd
-  exact bT6 B 5 13923556536966049 s5 gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_13923556536966049 hd
+  exact bT6 B s5 gB0
 
 theorem k3571 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3571)) = 3 * 3571) : False := by  -- q = 3571: 5 divides 419+1 and 3739+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 1074345998723 (3 * 3571) pr_1074345998723 (by decide +kernel) (by decide +kernel) hd
-  have g419 := bT1 B 419 1074345998723 s419 gB0 (by decide +kernel)
-  have g3739 := bT1 B 3739 1074345998723 s3739 gB0 (by decide +kernel)
-  exact bT3 B 5 419 3739 s5 g419 g3739 (by decide +kernel)
+  have gB0 := bT2 B pr_1074345998723 hd
+  have g419 := bT1 B s419 gB0
+  have g3739 := bT1 B s3739 gB0
+  exact bT3 B s5 g419 g3739
 
 theorem k3607 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3607)) = 3 * 3607) : False := by  -- q = 3607: 7 divides 173137+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g173137 := bT2 B 173137 (3 * 3607) pr_173137 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 173137 83 s7 g173137 (bg83 B) (by decide +kernel)
+  have g173137 := bT2 B pr_173137 hd
+  exact bT3 B s7 g173137 (bg83 B)
 
 theorem k3613 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3613)) = 3 * 3613) : False := by  -- q = 3613: 7 divides 13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g758731 := bT2 B 758731 (3 * 3613) pr_758731 (by decide +kernel) (by decide +kernel) hd
-  have g13 := bT1 B 13 758731 s13 g758731 (by decide +kernel)
-  exact bT3 B 7 13 83 s7 g13 (bg83 B) (by decide +kernel)
+  have g758731 := bT2 B pr_758731 hd
+  have g13 := bT1 B s13 g758731
+  exact bT3 B s7 g13 (bg83 B)
 
 theorem k3617 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3617)) = 3 * 3617) : False := by  -- q = 3617: 7 divides 1847+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g173617 := bT2 B 173617 (3 * 3617) pr_173617 (by decide +kernel) (by decide +kernel) hd
-  have g1847 := bT1 B 1847 173617 s1847 g173617 (by decide +kernel)
-  exact bT3 B 7 1847 83 s7 g1847 (bg83 B) (by decide +kernel)
+  have g173617 := bT2 B pr_173617 hd
+  have g1847 := bT1 B s1847 g173617
+  exact bT3 B s7 g1847 (bg83 B)
 
 theorem k3623 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3623)) = 3 * 3623) : False := by  -- q = 3623: 17 divides 67+1 and 1087+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g21739 := bT2 B 21739 (3 * 3623) s21739 (by decide +kernel) (by decide +kernel) hd
-  have g1087 := bT1 B 1087 21739 s1087 g21739 (by decide +kernel)
-  exact bT3 B 17 67 1087 s17 (bg67 B) g1087 (by decide +kernel)
+  have g21739 := bT2 B s21739 hd
+  have g1087 := bT1 B s1087 g21739
+  exact bT3 B s17 (bg67 B) g1087
 
 theorem k3637 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3637)) = 3 * 3637) : False := by  -- q = 3637: 7 divides 240043+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g240043 := bT2 B 240043 (3 * 3637) pr_240043 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 240043 83 s7 g240043 (bg83 B) (by decide +kernel)
+  have g240043 := bT2 B pr_240043 hd
+  exact bT3 B s7 g240043 (bg83 B)
 
 theorem k3677 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3677)) = 3 * 3677) : False := by  -- q = 3677: 31 divides 95603+1 and 274804273+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g95603 := bT2 B 95603 (3 * 3677) s95603 (by decide +kernel) (by decide +kernel) hd
-  have g274804273 := bT2 B 274804273 (3 * 3677) pr_274804273 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 31 95603 274804273 s31 g95603 g274804273 (by decide +kernel)
+  have g95603 := bT2 B s95603 hd
+  have g274804273 := bT2 B pr_274804273 hd
+  exact bT3 B s31 g95603 g274804273
 
 theorem k3697 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3697)) = 3 * 3697) : False := by  -- q = 3697: 7 divides P15+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 195511012969243 (3 * 3697) pr_195511012969243 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 195511012969243 83 s7 gB0 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_195511012969243 hd
+  exact bT3 B s7 gB0 (bg83 B)
 
 theorem k3701 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3701)) = 3 * 3701) : False := by  -- q = 3701: 17 divides 67+1 and P17+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 30073060607559451 (3 * 3701) pr_30073060607559451 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 17 67 30073060607559451 s17 (bg67 B) gB0 (by decide +kernel)
+  have gB0 := bT2 B pr_30073060607559451 hd
+  exact bT3 B s17 (bg67 B) gB0
 
 theorem k3719 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3719)) = 3 * 3719) : False := by  -- q = 3719: 7 divides 83+1 and 3605881+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g86541131 := bT2 B 86541131 (3 * 3719) pr_86541131 (by decide +kernel) (by decide +kernel) hd
-  have g7211761 := bT1 B 7211761 86541131 pr_7211761 g86541131 (by decide +kernel)
-  have g3605881 := bT1 B 3605881 7211761 pr_3605881 g7211761 (by decide +kernel)
-  exact bT3 B 7 83 3605881 s7 (bg83 B) g3605881 (by decide +kernel)
+  have g86541131 := bT2 B pr_86541131 hd
+  have g7211761 := bT1 B pr_7211761 g86541131
+  have g3605881 := bT1 B pr_3605881 g7211761
+  exact bT3 B s7 (bg83 B) g3605881
 
 theorem k3733 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3733)) = 3 * 3733) : False := by  -- q = 3733: 7 divides 83+1 and 13+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g425563 := bT2 B 425563 (3 * 3733) pr_425563 (by decide +kernel) (by decide +kernel) hd
-  have g106391 := bT1 B 106391 425563 pr_106391 g425563 (by decide +kernel)
-  have g13 := bT1 B 13 106391 s13 g106391 (by decide +kernel)
-  exact bT3 B 7 83 13 s7 (bg83 B) g13 (by decide +kernel)
+  have g425563 := bT2 B pr_425563 hd
+  have g106391 := bT1 B pr_106391 g425563
+  have g13 := bT1 B s13 g106391
+  exact bT3 B s7 (bg83 B) g13
 
 theorem k3739 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3739)) = 3 * 3739) : False := by  -- q = 3739: 7 divides 87751+1 and 217517+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 5423360634619777 (3 * 3739) pr_5423360634619777 (by decide +kernel) (by decide +kernel) hd
-  have g87751 := bT1 B 87751 5423360634619777 s87751 gB0 (by decide +kernel)
-  have g217517 := bT1 B 217517 5423360634619777 pr_217517 gB0 (by decide +kernel)
-  exact bT3 B 7 87751 217517 s7 g87751 g217517 (by decide +kernel)
+  have gB0 := bT2 B pr_5423360634619777 hd
+  have g87751 := bT1 B s87751 gB0
+  have g217517 := bT1 B pr_217517 gB0
+  exact bT3 B s7 g87751 g217517
 
 theorem k3767 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3767)) = 3 * 3767) : False := by  -- q = 3767: 5^2 divides 199+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g2463619 := bT2 B 2463619 (3 * 3767) pr_2463619 (by decide +kernel) (by decide +kernel) hd
-  have g199 := bT1 B 199 2463619 s199 g2463619 (by decide +kernel)
-  exact bT6 B 5 199 s5 g199 (by decide +kernel)
+  have g2463619 := bT2 B pr_2463619 hd
+  have g199 := bT1 B s199 g2463619
+  exact bT6 B s5 g199
 
 theorem k3779 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3779)) = 3 * 3779) : False := by  -- q = 3779: 67 divides 3^11+1 and 1607+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have g68588851 := bT2 B 68588851 (3 * 3779) pr_68588851 (by decide +kernel) (by decide +kernel) hd
-  have g745531 := bT1 B 745531 68588851 pr_745531 g68588851 (by decide +kernel)
-  have g6427 := bT1 B 6427 745531 s6427 g745531 (by decide +kernel)
-  have g1607 := bT1 B 1607 6427 s1607 g6427 (by decide +kernel)
-  exact bT8 B 67 1607 s67 g1607 (by decide +kernel)
+  have g68588851 := bT2 B pr_68588851 hd
+  have g745531 := bT1 B pr_745531 g68588851
+  have g6427 := bT1 B s6427 g745531
+  have g1607 := bT1 B s1607 g6427
+  exact bT8 B s67 g1607
 
 theorem k3793 {m : ℕ} {P : Finset ℕ} (B : Bal m P) (h : m % (2 * (3 * 3793)) = 3 * 3793) : False := by  -- q = 3793: 7 divides P13+1 and 83+1
   have hd := two_pow_add_one_dvd_of_odd_mul h
-  have gB0 := bT2 B 4038525418843 (3 * 3793) pr_4038525418843 (by decide +kernel) (by decide +kernel) hd
-  exact bT3 B 7 4038525418843 83 s7 gB0 (bg83 B) (by decide +kernel)
+  have gB0 := bT2 B pr_4038525418843 hd
+  exact bT3 B s7 gB0 (bg83 B)
 
 theorem fc {Q : ℕ → Prop} {a : ℕ} {l : List ℕ} (h : Q a) (t : ∀ x ∈ l, Q x) : ∀ x ∈ a :: l, Q x := by
   intro x hx

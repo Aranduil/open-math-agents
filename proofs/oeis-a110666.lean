@@ -48,11 +48,9 @@ private theorem rowSeries :
   have vanish (n : ℕ) : coeff n (F*S^n) = 0 := by
     rcases n with _|_|n
     · simp [F, D, atZero]
-    · have h := diagonal 1
-      simp [S, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-        sum_range_succ, atZero] at h
-      simp [F, D, S, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-        sum_range_succ, atZero, h, coeff_X]
+    · have h : row0 1=1 := by rw [row0]; simp [atZero]
+      simp [F,D,S,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+        sum_range_succ,atZero,h,coeff_X]
     -- Multiplication by D² gives the second difference of the prescribed diagonal.
     have key : F*S^(n+2) = mk row0*S^(n+2) - 2*(X*(mk row0*S^(n+1))) +
         X*(X*(mk row0*S^n)) - (X*S^(n+2) - 2*(X*(X*S^(n+2)))) := by
@@ -93,21 +91,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a110666.main := by
     | succ n =>
       simp only [U, sub_mul, one_mul, map_sub, coeff_succ_X_mul, coeff_mk, a]
       abel
-  have hT : D ^ 2 * (U * PowerSeries.mk a) = X * (1 - 2 * X) := by
-    rw [hrow1]; exact rowSeries
+  dsimp [D,U] at hrow1 hB hC
+  have hT := rowSeries
   constructor
-  · calc (X - 1) * (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk a
-        = -(D ^ 2 * (U * PowerSeries.mk a)) := by dsimp [D, U]; ring
-      _ = X * (-1 + 2 * X) := by rw [hT]; ring
+  · linear_combination -(1-X+X^2)^2*hrow1 - hT
   · have hA : PowerSeries.mk a = -(X * B) + Cseq - S := by
-      apply mul_left_cancel₀ (show D ^ 2 * U ≠ 0 from fun h => by
-        simpa [D, U] using congrArg (coeff 0) h)
-      rw [mul_assoc, hT]
-      rw [show D ^ 2 * U * (-(X * B) + Cseq - S) =
-        -X * D * U * (D * B) + U * (D ^ 2 * Cseq) - D ^ 2 * (U * S) by ring,
-        hB, hC, show U * S = 1 from by rw [mul_comm]; exact mk_one_mul_one_sub_eq_one ℤ]
-      dsimp [D, U]
-      ring
+      apply mul_left_cancel₀ (show D^2*U ≠ 0 from fun h => by
+        simpa [D,U] using congrArg (coeff 0) h)
+      have e : S*(1-X) = 1 := mk_one_mul_one_sub_eq_one ℤ
+      dsimp [D,U]
+      linear_combination (1-X+X^2)^2*hrow1 + hT + X*(1-X+X^2)*(1-X)*hB -
+        (1-X)*hC + (1-X+X^2)^2*e
     intro n hn
     have hc := congrArg (coeff n) hA
     rw [map_sub, map_add, map_neg, coeff_mk, ← pow_one X, coeff_X_pow_mul', if_pos hn] at hc

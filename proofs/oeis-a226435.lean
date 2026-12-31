@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a226435
 
-/-! Proof of OMA.S_oeis_a226435.main (Bala e.g.f. for A226435), via the Entringer recursion obtained by deleting the last entry. -/
+/-! Proof of OMA.S_oeis_a226435.main (Bala e.g.f. for A226435), via a shift of the Entringer triangle. -/
 
 namespace OMA.S_oeis_a226435
 
@@ -153,425 +153,189 @@ theorem Ent_prefix (n v : ℕ) (hv : v ≤ n + 1) :
   | zero => simp [Ent_zero]
   | succ v ih => rw [Ent_rec n v (by omega), ih (by omega), sum_range_succ]
 
-/-- suffix sums -/
 theorem Ent_suffix (n v : ℕ) (hv : v ≤ n + 1) :
     Ent (n + 1) (n + 1 - v) = ∑ u ∈ Ico v (n + 1), Ent n u := by
-  obtain ⟨d, hd, rfl⟩ : ∃ d, d ≤ n + 1 ∧ v = n + 1 - d := ⟨n + 1 - v, by omega, by omega⟩
-  clear hv
-  induction d with
-  | zero => simp [Ent_zero]
-  | succ d ih =>
-    have e1 : n + 1 - (n + 1 - (d + 1)) = d + 1 := by omega
-    have e2 : n + 1 - (n + 1 - d) = d := by omega
-    rw [e1, Ent_rec n d (by omega)]
-    have ih' := ih (by omega)
-    rw [e2] at ih'
-    rw [ih', show n + 1 - (d + 1) = n - d by omega, show n + 1 - d = n - d + 1 by omega,
-      Finset.sum_eq_sum_Ico_succ_bot (show n - d < n + 1 by omega)]
-    ring
+  rw [Ent_prefix _ _ (by omega),range_eq_Ico,
+    sum_Ico_reflect (Ent n) 0 (by omega : n+1-v ≤ n+1),Nat.sub_sub_self hv,Nat.sub_zero]
 
-/-! ### Combinatorics: removing the last entry -/
+-- b is the expected direction (true for a descent), t is the number
+-- of values below the previous entry. Count mismatches and alternate.
+def err {m : ℕ} : (n : ℕ) → Bool → ℕ → (Fin n → Fin m) → ℕ
+  | 0,_,_,_ => 0
+  | n+1,b,t,x =>
+    let u := (x 0).val
+    let d := decide (u<t)
+    (if d = b then 0 else 1) + err n (!d) u (Fin.tail x)
 
-/-- The word of a permutation, as a function on `ℕ`. -/
-def w {n : ℕ} (σ : Equiv.Perm (Fin n)) (i : ℕ) : ℕ := if h : i < n then (σ ⟨i, h⟩ : ℕ) else 0
+theorem errMap {m k : ℕ} (f : Fin m → Fin k) (hf : StrictMono f)
+    (n : ℕ) (x : Fin n → Fin m) (b : Bool) (t r : ℕ)
+    (h : ∀ i, (f i).val < r ↔ i.val < t) :
+    err n b r (f ∘ x) = err n b t x := by
+  induction n generalizing b t r with
+  | zero => rfl
+  | succ n ih =>
+    simp only [err,Function.comp_apply,h]
+    congr 1
+    exact ih (Fin.tail x) _ _ _ (fun i => hf.lt_iff_lt)
 
-/-- Number of interior between-positions of a word of length `n`. -/
-def cnt (f : ℕ → ℕ) (n : ℕ) : ℕ :=
-  ((range n).filter (fun i => 1 ≤ i ∧ i + 1 < n ∧
-    ((f (i - 1) < f i ∧ f i < f (i + 1)) ∨ (f (i + 1) < f i ∧ f i < f (i - 1))))).card
+abbrev W (n : ℕ) := Equiv.Perm (Fin n)
 
-theorem w_fin {n : ℕ} (σ : Equiv.Perm (Fin n)) (x : Fin n) : w σ x.val = (σ x : ℕ) := by
-  simp [w, x.isLt]
+noncomputable def put {n : ℕ} (v : Fin (n+1)) (σ : W n) : W (n+1) :=
+  Equiv.ofBijective (Fin.cons v (v.succAbove ∘ σ)) (Finite.injective_iff_bijective.mp
+    (Fin.cons_injective_of_injective (by rintro ⟨i,h⟩;exact Fin.succAbove_ne v _ h)
+      (Fin.succAbove_right_injective.comp σ.injective)))
 
-theorem card_betweenSet {n : ℕ} (σ : Equiv.Perm (Fin n)) : (betweenSet σ).card = cnt (w σ) n := by
-  unfold betweenSet cnt
-  refine Finset.card_bij (fun i _ => i.val) ?_ ?_ ?_
-  · intro i hi
-    simp only [mem_filter, mem_univ, true_and] at hi
-    obtain ⟨j, k, hj, hk, h⟩ := hi
-    simp only [mem_filter, mem_range]
-    have ej : i.val - 1 = j.val := by omega
-    refine ⟨i.isLt, by omega, by omega, ?_⟩
-    rw [ej, hk, w_fin, w_fin, w_fin]
-    simp only [Fin.lt_def] at h; exact h
-  · intro a _ b _ h; exact Fin.ext h
-  · intro i hi
-    simp only [mem_filter, mem_range] at hi
-    obtain ⟨hn, h1, h2, h⟩ := hi
-    refine ⟨⟨i, hn⟩, ?_, rfl⟩
-    simp only [mem_filter, mem_univ, true_and]
-    refine ⟨⟨i - 1, by omega⟩, ⟨i + 1, h2⟩, by simp; omega, rfl, ?_⟩
-    have e1 : ((σ ⟨i - 1, by omega⟩ : Fin n) : ℕ) = w σ (i - 1) := (w_fin σ ⟨i - 1, by omega⟩).symm
-    have e2 : ((σ ⟨i, hn⟩ : Fin n) : ℕ) = w σ i := (w_fin σ ⟨i, hn⟩).symm
-    have e3 : ((σ ⟨i + 1, h2⟩ : Fin n) : ℕ) = w σ (i + 1) := (w_fin σ ⟨i + 1, h2⟩).symm
-    simp only [Fin.lt_def]
-    rw [e1, e2, e3]; exact h
-
-/-- Append the value `v` and shift the old values `≥ v` up by one. -/
-def extF {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) : Fin (m + 1) → Fin (m + 1) :=
-  Fin.lastCases v (fun i => v.succAbove (τ i))
-
-theorem extF_inj {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) :
-    Function.Injective (extF v τ) := by
-  intro x y h
-  induction x using Fin.lastCases with
-  | last =>
-    induction y using Fin.lastCases with
-    | last => rfl
-    | cast j =>
-      simp only [extF, Fin.lastCases_last, Fin.lastCases_castSucc] at h
-      exact absurd h.symm (Fin.succAbove_ne v _)
-  | cast i =>
-    induction y using Fin.lastCases with
-    | last =>
-      simp only [extF, Fin.lastCases_last, Fin.lastCases_castSucc] at h
-      exact absurd h (Fin.succAbove_ne v _)
-    | cast j =>
-      simp only [extF, Fin.lastCases_castSucc] at h
-      rw [τ.injective (Fin.succAbove_right_injective h)]
-
-noncomputable def ext {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) :
-    Equiv.Perm (Fin (m + 1)) :=
-  Equiv.ofBijective _ (Finite.injective_iff_bijective.mp (extF_inj v τ))
-
-theorem ext_last {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) :
-    ext v τ (Fin.last m) = v := by
-  simp [ext, extF]
-
-theorem ext_castSucc {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) (i : Fin m) :
-    ext v τ i.castSucc = v.succAbove (τ i) := by
-  simp [ext, extF]
-
-theorem ext_pair_inj (m : ℕ) :
-    Function.Injective (fun p : Fin (m + 1) × Equiv.Perm (Fin m) => ext p.1 p.2) := by
-  rintro ⟨v, τ⟩ ⟨v', τ'⟩ h
-  simp only at h
-  have hv : v = v' := by
-    have := congrArg (fun σ : Equiv.Perm (Fin (m + 1)) => σ (Fin.last m)) h
-    simpa [ext_last] using this
-  subst hv
-  have : τ = τ' := by
-    ext i
-    have := congrArg (fun σ : Equiv.Perm (Fin (m + 1)) => σ i.castSucc) h
-    simp only [ext_castSucc] at this
-    rw [Fin.succAbove_right_injective this]
-  rw [this]
-
-theorem ext_pair_bij (m : ℕ) :
-    Function.Bijective (fun p : Fin (m + 1) × Equiv.Perm (Fin m) => ext p.1 p.2) := by
-  rw [Fintype.bijective_iff_injective_and_card]
-  refine ⟨ext_pair_inj m, ?_⟩
-  simp [Fintype.card_perm, Nat.factorial_succ]
-
-theorem sum_perm_succ (m : ℕ) (F : Equiv.Perm (Fin (m + 1)) → ℚ) :
-    ∑ σ, F σ = ∑ v : Fin (m + 1), ∑ τ : Equiv.Perm (Fin m), F (ext v τ) := by
+theorem sumPut {n : ℕ} (f : W (n+1) → ℚ) :
+    ∑ σ,f σ = ∑ v : Fin (n+1), ∑ τ : W n, f (put v τ) := by
+  have h : Function.Bijective (fun p : Fin (n+1) × W n => put p.1 p.2) := by
+    rw [Fintype.bijective_iff_injective_and_card]
+    refine ⟨?_, by simp [W,Fintype.card_perm,Nat.factorial_succ]⟩
+    rintro ⟨v,s⟩ ⟨w,t⟩ e
+    have he : v=w := by simpa [put] using DFunLike.congr_fun e 0
+    subst w
+    have : s=t := by
+      apply Equiv.ext
+      intro i
+      simpa [put] using DFunLike.congr_fun e i.succ
+    rw [this]
   rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Equiv.ofBijective _ (ext_pair_bij m)) _ _ (fun _ => rfl)).symm
+  exact (Fintype.sum_equiv (Equiv.ofBijective _ h) _ _ (fun _ => rfl)).symm
 
-theorem w_ext_lt {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) (i : ℕ) (h : i < m) :
-    w (ext v τ) i = (v.succAbove (τ ⟨i, h⟩) : ℕ) := by
-  have : (⟨i, by omega⟩ : Fin (m + 1)) = (⟨i, h⟩ : Fin m).castSucc := rfl
-  simp only [w, dif_pos (show i < m + 1 by omega), this, ext_castSucc]
+theorem errPut {n : ℕ} (v : Fin (n+1)) (σ : W n) (b : Bool) (t : ℕ) :
+    err (n+1) b t (put v σ) =
+      (if decide (v.val<t) = b then 0 else 1) + err n (!(decide (v.val<t))) v.val σ := by
+  simp [err,put]
+  exact errMap v.succAbove (Fin.strictMono_succAbove v) _ _ _ _ _
+    (fun i => Fin.succAbove_lt_iff_castSucc_lt v i)
 
-theorem w_ext_m {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) : w (ext v τ) m = v := by
-  have : (⟨m, by omega⟩ : Fin (m + 1)) = Fin.last m := rfl
-  simp only [w, dif_pos (show m < m + 1 by omega), this, ext_last]
+def T (n : ℕ) (b : Bool) (t d : ℕ) : ℚ :=
+  ∑ σ : W n, if err n b t σ ≤ d then 1 else 0
 
-theorem w_lt {m : ℕ} (τ : Equiv.Perm (Fin m)) (i : ℕ) (h : i < m) : w τ i = (τ ⟨i, h⟩ : ℕ) := by
-  simp [w, h]
+def nextT (n d : ℕ) (b c : Bool) (u : ℕ) : ℚ :=
+  if c = b then T n (!c) u d else if d=0 then 0 else T n (!c) u (d-1)
 
-theorem ext_lt_iff {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) (i j : ℕ) (hi : i < m)
-    (hj : j < m) : w (ext v τ) i < w (ext v τ) j ↔ w τ i < w τ j := by
-  rw [w_ext_lt v τ i hi, w_ext_lt v τ j hj, w_lt τ i hi, w_lt τ j hj, ← Fin.lt_def,
-    ← Fin.lt_def, Fin.succAbove_lt_succAbove_iff]
+theorem T_succ (n : ℕ) (b : Bool) (t d : ℕ) (ht : t ≤ n+1) :
+    T (n+1) b t d = (∑ u ∈ range t, nextT n d b true u) +
+      ∑ u ∈ Ico t (n+1), nextT n d b false u := by
+  let f (u : ℕ) := nextT n d b (decide (u<t)) u
+  have h (v : Fin (n+1)) :
+      (∑ σ : W n, if err (n+1) b t (put v σ) ≤ d then (1:ℚ) else 0) = f v.val := by
+    simp only [errPut,f,nextT]
+    split
+    · simp [T]
+    cases d <;> simp [T,add_comm 1]
+  rw [T,sumPut]
+  simp_rw [h]
+  rw [Fin.sum_univ_eq_sum_range f,← sum_range_add_sum_Ico f ht]
+  congr 1
+  · refine sum_congr rfl fun i hi => ?_
+    simp only [f,decide_eq_true (mem_range.mp hi)]
+  refine sum_congr rfl fun i hi => ?_
+  simp only [f,decide_eq_false (not_lt.mpr (mem_Ico.mp hi).1)]
 
-theorem ext_lt_v {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) (i : ℕ) (hi : i < m) :
-    w (ext v τ) i < v ↔ w τ i < v := by
-  rw [w_ext_lt v τ i hi, w_lt τ i hi, ← Fin.lt_def, Fin.succAbove_lt_iff_castSucc_lt,
-    Fin.lt_def, Fin.val_castSucc]
+-- Allowing one error just shifts the Entringer table by one row.
+theorem table (n t : ℕ) (ht : t ≤ n) :
+    T n true t 0 = Ent n t ∧ T n false t 0 = Ent n (n-t) ∧
+    T n true t 1 = Ent (n+1) (t+1) ∧ T n false t 1 = Ent (n+1) (n-t+1) := by
+  induction n generalizing t with
+  | zero =>
+    obtain rfl : t=0 := by omega
+    have h : Ent 0 0=1 := by simp [Ent_diag,e,S,coeff_zero_eq_constantCoeff_apply,cc_sin,cc_cos,constantCoeff_inv]
+    simp [Ent_rec 0 0,Ent_zero,h,T,err,W]
+  | succ n ih =>
+    have l : ∑ i ∈ range t,T n false i 0 = Ent (n+1) t := by
+      rw [Ent_prefix _ _ ht]
+      exact sum_congr rfl (fun i hi => (ih i (by have := mem_range.mp hi;omega)).2.1)
+    have r : ∑ i ∈ Ico t (n+1),T n true i 0 = Ent (n+1) (n+1-t) := by
+      rw [Ent_suffix _ _ ht]
+      exact sum_congr rfl (fun i hi => (ih i (Nat.le_of_lt_succ (mem_Ico.mp hi).2)).1)
+    have l' : ∑ i ∈ range t,T n false i 1 = Ent (n+2) t := by
+      rw [Ent_prefix _ _ (by omega)]
+      apply sum_congr rfl
+      intro i hi
+      have h : i ≤ n := by have := mem_range.mp hi;omega
+      rw [(ih i h).2.2.2,show n-i+1=n+1-i by omega]
+    have r' : ∑ i ∈ Ico t (n+1),T n true i 1 =
+        ∑ i ∈ Ico (t+1) (n+2), Ent (n+1) i := by
+      rw [← sum_Ico_add' (Ent (n+1)) t (n+1) 1]
+      exact sum_congr rfl (fun i hi => (ih i (Nat.le_of_lt_succ (mem_Ico.mp hi).2)).2.2.1)
+    simp only [T_succ n _ _ _ ht,nextT,Bool.not_true,Bool.not_false,Bool.false_eq_true,
+      Bool.true_eq_false,if_true,if_false,one_ne_zero,Nat.sub_self,l,r,l',r',sum_const_zero,zero_add,add_zero]
+    rw [Ent_rec (n+1) t ht,show n+1-t+1=n+2-t by omega,Ent_suffix (n+1) t (by omega),
+      sum_eq_sum_Ico_succ_bot (show t<n+2 by omega)]
+    simp
 
-theorem v_lt_ext {m : ℕ} (v : Fin (m + 1)) (τ : Equiv.Perm (Fin m)) (i : ℕ) (hi : i < m) :
-    (v : ℕ) < w (ext v τ) i ↔ (v : ℕ) ≤ w τ i := by
-  rw [w_ext_lt v τ i hi, w_lt τ i hi, ← Fin.lt_def, Fin.lt_succAbove_iff_le_castSucc,
-    Fin.le_iff_val_le_val, Fin.val_castSucc]
+def dropAt {m n : ℕ} (x : Fin (n+1) → Fin m) (i : Fin n) :=
+  decide ((x i.succ).val < (x i.castSucc).val)
 
-theorem w_ne {m : ℕ} (τ : Equiv.Perm (Fin m)) (i j : ℕ) (hi : i < m) (hj : j < m) (hij : i ≠ j) :
-    w τ i ≠ w τ j := by
-  rw [w_lt τ i hi, w_lt τ j hj]
-  intro h
-  have := τ.injective (Fin.ext h)
-  simp at this; exact hij this
+def repeats {m n : ℕ} (x : Fin (n+2) → Fin m) : ℕ :=
+  ∑ i : Fin n, if dropAt x i.castSucc = dropAt x i.succ then 1 else 0
 
-theorem cnt_ext (k : ℕ) (v : Fin (k + 3)) (τ : Equiv.Perm (Fin (k + 2))) :
-    cnt (w (ext v τ)) (k + 3) = cnt (w τ) (k + 2) +
-      (if (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) then 1 else 0) := by
-  unfold cnt
-  rw [Finset.range_add_one, filter_insert, if_neg (by omega), Finset.range_add_one]
-  conv_rhs => rw [filter_insert, if_neg (by omega)]
-  rw [filter_insert]
-  have hcongr : (range (k + 1)).filter (fun i => 1 ≤ i ∧ i + 1 < k + 3 ∧
-      ((w (ext v τ) (i - 1) < w (ext v τ) i ∧ w (ext v τ) i < w (ext v τ) (i + 1)) ∨
-        (w (ext v τ) (i + 1) < w (ext v τ) i ∧ w (ext v τ) i < w (ext v τ) (i - 1)))) =
-      (range (k + 1)).filter (fun i => 1 ≤ i ∧ i + 1 < k + 2 ∧
-      ((w τ (i - 1) < w τ i ∧ w τ i < w τ (i + 1)) ∨
-        (w τ (i + 1) < w τ i ∧ w τ i < w τ (i - 1)))) := by
-    apply filter_congr
-    intro i hi
-    rw [mem_range] at hi
-    rw [ext_lt_iff v τ (i - 1) i (by omega) (by omega), ext_lt_iff v τ i (i + 1) (by omega) (by omega),
-      ext_lt_iff v τ (i + 1) i (by omega) (by omega), ext_lt_iff v τ i (i - 1) (by omega) (by omega)]
-    constructor <;> rintro ⟨h1, _, h3⟩ <;> exact ⟨h1, by omega, h3⟩
-  rw [hcongr]
-  have hab := w_ne τ k (k + 1) (by omega) (by omega) (by omega)
-  have e1 := ext_lt_iff v τ k (k + 1) (by omega) (by omega)
-  have e2 := ext_lt_iff v τ (k + 1) k (by omega) (by omega)
-  have e3 := ext_lt_v v τ (k + 1) (by omega)
-  have e4 := v_lt_ext v τ (k + 1) (by omega)
-  have hm := w_ext_m v τ
-  have key : (1 ≤ k + 1 ∧ k + 1 + 1 < k + 3 ∧
-      ((w (ext v τ) (k + 1 - 1) < w (ext v τ) (k + 1) ∧ w (ext v τ) (k + 1) < w (ext v τ) (k + 1 + 1)) ∨
-        (w (ext v τ) (k + 1 + 1) < w (ext v τ) (k + 1) ∧ w (ext v τ) (k + 1) < w (ext v τ) (k + 1 - 1))))
-      ↔ (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) := by
-    have hm' : w (ext v τ) (k + 1 + 1) = v := hm
-    rw [show k + 1 - 1 = k by omega, hm', e1, e2, e3, e4]
+theorem errTail {m n : ℕ} (x : Fin (n+2) → Fin m) (b : Bool) :
+    err (n+1) b (x 0).val (Fin.tail x) =
+      (if dropAt x 0 = b then 0 else 1) + repeats x := by
+  induction n generalizing b with
+  | zero => simp [err,dropAt,repeats,Fin.tail]
+  | succ n ih =>
+    rw [err]
+    rw [ih (Fin.tail x)]
+    conv_rhs => rw [repeats,Fin.sum_univ_succ]
+    congr 1
+    simp only [repeats,dropAt,Fin.tail,Fin.succ_castSucc,Fin.castSucc_zero]
+    split_ifs <;> simp_all
+
+theorem counts (n : ℕ) (σ : W (n+2)) : repeats σ = #(betweenSet σ) := by
+  have hit (i : Fin n) :
+      dropAt σ i.castSucc = dropAt σ i.succ ↔ i.castSucc.succ ∈ betweenSet σ := by
+    let l := i.castSucc.castSucc
+    let c := i.castSucc.succ
+    let r := i.succ.succ
+    have h₁ : σ l ≠ σ c := σ.injective.ne (by simp [l,c,Fin.ext_iff])
+    have h₂ : σ c ≠ σ r := σ.injective.ne (by simp [c,r,Fin.ext_iff])
+    simp only [dropAt,Fin.succ_castSucc,decide_eq_decide,betweenSet,mem_filter,mem_univ,true_and]
+    change ((σ c).val < (σ l).val ↔ (σ r).val < (σ c).val) ↔ _
+    constructor
+    · intro h
+      exact ⟨l,r,rfl,rfl,by change (σ l < σ c ∧ σ c < σ r) ∨ (σ r < σ c ∧ σ c < σ l);omega⟩
+    rintro ⟨a,b,ha,hb,h⟩
+    have ea : a=l := Fin.ext (by simpa [l] using Nat.succ.inj ha)
+    have eb : b=r := Fin.ext (by simpa [r] using hb.symm)
+    subst a;subst b
+    change (σ l < σ c ∧ σ c < σ r) ∨ (σ r < σ c ∧ σ c < σ l) at h
     omega
-  by_cases hc : (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v)
-  · rw [if_pos (key.mpr hc), if_pos hc, card_insert_of_notMem (by simp)]
-  · rw [if_neg (fun h => hc (key.mp h)), if_neg hc, add_zero]
+  rw [repeats,← card_filter]
+  apply card_bij (fun i _ => i.castSucc.succ)
+  · intro i hi; exact (hit i).mp (mem_filter.mp hi).2
+  · intro i _ j _ h;simpa using h
+  intro i hi
+  obtain ⟨a,b,ha,hb,_⟩ := (mem_filter.mp hi).2
+  let j : Fin n := ⟨a.val,by omega⟩
+  have e : j.castSucc.succ=i := Fin.ext ha
+  exact ⟨j,mem_filter.mpr ⟨mem_univ _,(hit j).mpr (e.symm ▸ hi)⟩,e⟩
 
-/-! ### Counting by the state of the last two entries -/
-
-/-- Number of permutations of length `k + 2` ending at value `u`, with last step up iff `up`,
-and with exactly `j` between-positions. -/
-noncomputable def C (k u : ℕ) (up : Bool) (j : ℕ) : ℚ :=
-  ∑ τ : Equiv.Perm (Fin (k + 2)),
-    if (w τ (k + 1) = u ∧ decide (w τ k < w τ (k + 1)) = up ∧ cnt (w τ) (k + 2) = j) then 1 else 0
-
-theorem w_lt_bound {m : ℕ} (τ : Equiv.Perm (Fin m)) (i : ℕ) (h : i < m) : w τ i < m := by
-  rw [w_lt τ i h]; exact (τ ⟨i, h⟩).isLt
-
-theorem partition (k j : ℕ) (A : ℕ → Bool → Prop) [∀ u b, Decidable (A u b)] :
-    ∑ τ : Equiv.Perm (Fin (k + 2)),
-      (if (A (w τ (k + 1)) (decide (w τ k < w τ (k + 1))) ∧ cnt (w τ) (k + 2) = j) then 1 else 0 : ℚ)
-      = ∑ u ∈ range (k + 2), ∑ up : Bool, if A u up then C k u up j else 0 := by
-  have h1 : ∀ u up, (if A u up then C k u up j else 0) = ∑ τ : Equiv.Perm (Fin (k + 2)),
-      (if (A u up ∧ (w τ (k + 1) = u ∧ decide (w τ k < w τ (k + 1)) = up ∧
-        cnt (w τ) (k + 2) = j)) then 1 else 0 : ℚ) := by
-    intro u up
-    by_cases hA : A u up
-    · simp only [hA, if_true, true_and, C]
-    · simp only [hA, if_false, false_and, sum_const_zero]
-  simp only [h1]
-  rw [Finset.sum_comm]
-  conv_rhs => arg 2; ext u; rw [Finset.sum_comm]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun τ _ => ?_
-  rw [Finset.sum_eq_single (decide (w τ k < w τ (k + 1)))]
-  · rw [Finset.sum_eq_single (w τ (k + 1))]
-    · by_cases h : A (w τ (k + 1)) (decide (w τ k < w τ (k + 1))) ∧ cnt (w τ) (k + 2) = j
-      · rw [if_pos h, if_pos ⟨h.1, rfl, rfl, h.2⟩]
-      · rw [if_neg h, if_neg (fun h' => h ⟨h'.1, h'.2.2.2⟩)]
-    · intro u _ hu
-      rw [if_neg (fun h' => hu h'.2.1.symm)]
-    · intro h; exact absurd (mem_range.mpr (w_lt_bound τ (k + 1) (by omega))) h
-  · intro b _ hb
-    refine Finset.sum_eq_zero fun u _ => ?_
-    rw [if_neg (fun h' => hb h'.2.2.1.symm)]
-  · intro h; exact absurd (mem_univ _) h
-
-theorem C_succ (k v : ℕ) (hv : v < k + 3) (up' : Bool) (j' : ℕ) :
-    C (k + 1) v up' j' = ∑ τ : Equiv.Perm (Fin (k + 2)),
-      (if (decide (w τ (k + 1) < v) = up' ∧ cnt (w τ) (k + 2) +
-        (if (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) then 1 else 0) = j') then 1 else 0 : ℚ) := by
-  unfold C
-  refine (sum_perm_succ (k + 2) _).trans ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun τ _ => ?_
-  rw [Finset.sum_eq_single (⟨v, hv⟩ : Fin (k + 3))]
-  · have hm : w (ext (⟨v, hv⟩ : Fin (k + 3)) τ) (k + 1 + 1) = v := w_ext_m _ τ
-    have hc := cnt_ext k ⟨v, hv⟩ τ
-    have e3 := ext_lt_v (⟨v, hv⟩ : Fin (k + 3)) τ (k + 1) (by omega)
-    have hc' : cnt (w (ext (⟨v, hv⟩ : Fin (k + 3)) τ)) (k + 1 + 2) = cnt (w τ) (k + 2) +
-        (if (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) then 1 else 0) := hc
-    have e3' : w (ext (⟨v, hv⟩ : Fin (k + 3)) τ) (k + 1) < v ↔ w τ (k + 1) < v := e3
-    rw [hm, hc']
-    simp only [true_and, e3']
-  · intro b _ hb
-    have hm : w (ext b τ) (k + 1 + 1) = b := w_ext_m b τ
-    rw [hm, if_neg]
-    intro h; exact hb (Fin.ext h.1)
-  · intro h; exact absurd (mem_univ _) h
-
-theorem base_card (u : ℕ) (b : Bool) (j : ℕ) : C 0 u b j =
-    (((univ : Finset (Equiv.Perm (Fin 2))).filter (fun τ =>
-      w τ 1 = u ∧ decide (w τ 0 < w τ 1) = b ∧ cnt (w τ) 2 = j)).card : ℚ) := by
-  unfold C; rw [Finset.sum_boole]
-
-theorem eS0 : e S 0 = 1 := by
-  simp [e, S, coeff_zero_eq_constantCoeff_apply, constantCoeff_inv, cc_cos, cc_sin]
-
-theorem Ent11 : Ent 1 1 = 1 := by
-  rw [Ent_rec 0 0 le_rfl, Ent_zero, Nat.sub_self, Ent_diag, eS0, zero_add]
-
-theorem Ent21 : Ent 2 1 = 1 := by
-  rw [Ent_rec 1 0 (by norm_num), Ent_zero, Nat.sub_zero, Ent11, zero_add]
-
-theorem sum_lt_ite (f : ℕ → ℚ) (n v : ℕ) (hv : v ≤ n) :
-    ∑ u ∈ range n, (if u < v then f u else 0) = ∑ u ∈ range v, f u := by
-  rw [← Finset.sum_filter]; congr 1; ext u; simp; omega
-
-theorem sum_ge_ite (f : ℕ → ℚ) (n v : ℕ) :
-    ∑ u ∈ range n, (if ¬ u < v then f u else 0) = ∑ u ∈ Ico v n, f u := by
-  rw [← Finset.sum_filter]; congr 1; ext u; simp; omega
-
-def IH (k : ℕ) : Prop := ∀ u < k + 2, C k u true 0 = Ent (k + 1) u ∧
-  C k u false 0 = Ent (k + 1) (k + 1 - u) ∧ C k u true 1 = Ent (k + 2) u - Ent (k + 1) u ∧
-  C k u false 1 = Ent (k + 2) (k + 1 - u) - Ent (k + 1) (k + 1 - u)
-
-theorem IH_zero : IH 0 := by
-  intro u hu
-  interval_cases u <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    norm_num [base_card, Ent_zero, Ent11, Ent21] <;> decide
-
-theorem step_T0 (k : ℕ) (ih : IH k) (v : ℕ) (hv : v < k + 3) :
-    C (k + 1) v true 0 = Ent (k + 2) v := by
-  rw [C_succ k v hv]
-  have hp : ∀ τ : Equiv.Perm (Fin (k + 2)), (if (decide (w τ (k + 1) < v) = true ∧
-      cnt (w τ) (k + 2) + (if (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) then 1 else 0) = 0)
-      then (1 : ℚ) else 0) = if ((w τ (k + 1) < v ∧ decide (w τ k < w τ (k + 1)) = false) ∧
-        cnt (w τ) (k + 2) = 0) then 1 else 0 := by
-    intro τ; apply if_congr _ rfl rfl
-    by_cases hb : w τ (k + 1) < v <;> by_cases ha : w τ k < w τ (k + 1) <;> simp [ha, hb]
-  have hpart := partition k 0 (fun u up => u < v ∧ up = false)
-  rw [Finset.sum_congr rfl (fun τ _ => hp τ), hpart]
-  have hs : ∀ u, (∑ up : Bool, if (u < v ∧ up = false) then C k u up 0 else 0) =
-      if u < v then C k u false 0 else 0 := by
-    intro u; rw [Fintype.sum_bool]; by_cases h : u < v <;> simp [h]
-  simp only [hs]
-  rw [sum_lt_ite _ _ _ (by omega), Ent_prefix (k + 1) v (by omega)]
-  refine Finset.sum_congr rfl fun u hu => ?_
-  rw [(ih u (by simp at hu; omega)).2.1]
-
-theorem step_F0 (k : ℕ) (ih : IH k) (v : ℕ) (hv : v < k + 3) :
-    C (k + 1) v false 0 = Ent (k + 2) (k + 1 + 1 - v) := by
-  rw [C_succ k v hv]
-  have hp : ∀ τ : Equiv.Perm (Fin (k + 2)), (if (decide (w τ (k + 1) < v) = false ∧
-      cnt (w τ) (k + 2) + (if (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) then 1 else 0) = 0)
-      then (1 : ℚ) else 0) = if ((¬ w τ (k + 1) < v ∧ decide (w τ k < w τ (k + 1)) = true) ∧
-        cnt (w τ) (k + 2) = 0) then 1 else 0 := by
-    intro τ; apply if_congr _ rfl rfl
-    by_cases hb : w τ (k + 1) < v <;> by_cases ha : w τ k < w τ (k + 1) <;> simp [ha, hb]
-  have hpart := partition k 0 (fun u up => ¬ u < v ∧ up = true)
-  rw [Finset.sum_congr rfl (fun τ _ => hp τ), hpart]
-  have hs : ∀ u, (∑ up : Bool, if (¬ u < v ∧ up = true) then C k u up 0 else 0) =
-      if ¬ u < v then C k u true 0 else 0 := by
-    intro u; rw [Fintype.sum_bool]; by_cases h : u < v <;> simp [h]
-  simp only [hs]
-  rw [sum_ge_ite, Ent_suffix (k + 1) v (by omega)]
-  refine Finset.sum_congr rfl fun u hu => ?_
-  rw [(ih u (by simp at hu; omega)).1]
-
-theorem step_T1 (k : ℕ) (ih : IH k) (v : ℕ) (hv : v < k + 3) :
-    C (k + 1) v true 1 = Ent (k + 3) v - Ent (k + 2) v := by
-  rw [C_succ k v hv]
-  have hp : ∀ τ : Equiv.Perm (Fin (k + 2)), (if (decide (w τ (k + 1) < v) = true ∧
-      cnt (w τ) (k + 2) + (if (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) then 1 else 0) = 1)
-      then (1 : ℚ) else 0) = (if ((w τ (k + 1) < v ∧ decide (w τ k < w τ (k + 1)) = true) ∧
-        cnt (w τ) (k + 2) = 0) then 1 else 0) +
-        (if ((w τ (k + 1) < v ∧ decide (w τ k < w τ (k + 1)) = false) ∧
-        cnt (w τ) (k + 2) = 1) then 1 else 0) := by
-    intro τ
-    generalize cnt (w τ) (k + 2) = c
-    by_cases hb : w τ (k + 1) < v <;> by_cases ha : w τ k < w τ (k + 1) <;>
-      rcases c with _ | _ | c <;> simp [ha, hb]
-  have hp1 := partition k 0 (fun u up => u < v ∧ up = true)
-  have hp2 := partition k 1 (fun u up => u < v ∧ up = false)
-  rw [Finset.sum_congr rfl (fun τ _ => hp τ), Finset.sum_add_distrib, hp1, hp2]
-  have hs1 : ∀ u, (∑ up : Bool, if (u < v ∧ up = true) then C k u up 0 else 0) =
-      if u < v then C k u true 0 else 0 := by
-    intro u; rw [Fintype.sum_bool]; by_cases h : u < v <;> simp [h]
-  have hs2 : ∀ u, (∑ up : Bool, if (u < v ∧ up = false) then C k u up 1 else 0) =
-      if u < v then C k u false 1 else 0 := by
-    intro u; rw [Fintype.sum_bool]; by_cases h : u < v <;> simp [h]
-  simp only [hs1, hs2]
-  rw [sum_lt_ite _ _ _ (by omega), sum_lt_ite _ _ _ (by omega),
-    Ent_prefix (k + 2) v (by omega), Ent_prefix (k + 1) v (by omega), ← Finset.sum_add_distrib,
-    ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun u hu => ?_
-  have hu' : u < k + 2 := by simp at hu; omega
-  rw [(ih u hu').1, (ih u hu').2.2.2]
-  have hr := Ent_rec (k + 1) (k + 1 - u) (by omega)
-  rw [show k + 1 - u + 1 = k + 2 - u by omega, show k + 1 - (k + 1 - u) = u by omega] at hr
-  rw [hr]; ring
-
-theorem step_F1 (k : ℕ) (ih : IH k) (v : ℕ) (hv : v < k + 3) :
-    C (k + 1) v false 1 = Ent (k + 3) (k + 1 + 1 - v) - Ent (k + 2) (k + 1 + 1 - v) := by
-  rw [C_succ k v hv]
-  have hp : ∀ τ : Equiv.Perm (Fin (k + 2)), (if (decide (w τ (k + 1) < v) = false ∧
-      cnt (w τ) (k + 2) + (if (w τ k < w τ (k + 1) ↔ w τ (k + 1) < v) then 1 else 0) = 1)
-      then (1 : ℚ) else 0) = (if ((¬ w τ (k + 1) < v ∧ decide (w τ k < w τ (k + 1)) = false) ∧
-        cnt (w τ) (k + 2) = 0) then 1 else 0) +
-        (if ((¬ w τ (k + 1) < v ∧ decide (w τ k < w τ (k + 1)) = true) ∧
-        cnt (w τ) (k + 2) = 1) then 1 else 0) := by
-    intro τ
-    generalize cnt (w τ) (k + 2) = c
-    by_cases hb : w τ (k + 1) < v <;> by_cases ha : w τ k < w τ (k + 1) <;>
-      rcases c with _ | _ | c <;> simp [ha, hb]
-  have hp1 := partition k 0 (fun u up => ¬ u < v ∧ up = false)
-  have hp2 := partition k 1 (fun u up => ¬ u < v ∧ up = true)
-  rw [Finset.sum_congr rfl (fun τ _ => hp τ), Finset.sum_add_distrib, hp1, hp2]
-  have hs1 : ∀ u, (∑ up : Bool, if (¬ u < v ∧ up = false) then C k u up 0 else 0) =
-      if ¬ u < v then C k u false 0 else 0 := by
-    intro u; rw [Fintype.sum_bool]; by_cases h : u < v <;> simp [h]
-  have hs2 : ∀ u, (∑ up : Bool, if (¬ u < v ∧ up = true) then C k u up 1 else 0) =
-      if ¬ u < v then C k u true 1 else 0 := by
-    intro u; rw [Fintype.sum_bool]; by_cases h : u < v <;> simp [h]
-  simp only [hs1, hs2]
-  have hA := Ent_suffix (k + 2) (v + 1) (by omega)
-  rw [show k + 2 + 1 - (v + 1) = k + 1 + 1 - v by omega, ← Finset.sum_Ico_add' _ v (k + 2) 1] at hA
-  rw [sum_ge_ite, sum_ge_ite, show k + 3 = k + 2 + 1 by rfl, hA, Ent_suffix (k + 1) v (by omega),
-    ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun u hu => ?_
-  have hu' : u < k + 2 := by simp at hu; omega
-  rw [(ih u hu').2.1, (ih u hu').2.2.1]
-  have hr := Ent_rec (k + 1) u (by omega)
-  rw [hr]; ring
-
-theorem IH_all (k : ℕ) : IH k := by
-  induction k with
-  | zero => exact IH_zero
-  | succ k ih =>
-    intro v hv
-    refine ⟨step_T0 k ih v hv, ?_, step_T1 k ih v hv, ?_⟩
-    · exact step_F0 k ih v hv
-    · exact step_F1 k ih v hv
-
-theorem a_formula (k : ℕ) : (a (k + 2) : ℚ) = 2 * (e S (k + 3) - e S (k + 2)) := by
-  unfold a
-  rw [Finset.natCast_card_filter]
-  have hp : ∀ σ : Equiv.Perm (Fin (k + 2)), (if (betweenSet σ).card < 2 then (1 : ℚ) else 0) =
-      (if (True ∧ cnt (w σ) (k + 2) = 0) then 1 else 0) +
-      (if (True ∧ cnt (w σ) (k + 2) = 1) then 1 else 0) := by
-    intro σ
-    rw [card_betweenSet]
-    generalize cnt (w σ) (k + 2) = c
-    rcases c with _ | _ | c <;> simp
-  rw [Finset.sum_congr rfl (fun σ _ => hp σ), Finset.sum_add_distrib, partition k 0 (fun _ _ => True),
-    partition k 1 (fun _ _ => True), ← Finset.sum_add_distrib]
-  have hs : ∀ u ∈ range (k + 2), (∑ up : Bool, if True then C k u up 0 else 0) +
-      (∑ up : Bool, if True then C k u up 1 else 0) = Ent (k + 2) u + Ent (k + 2) (k + 1 - u) := by
-    intro u hu
-    have h := IH_all k u (mem_range.mp hu)
-    simp only [if_true, Fintype.sum_bool, h.1, h.2.1, h.2.2.1, h.2.2.2]
-    ring
-  rw [Finset.sum_congr rfl hs, Finset.sum_add_distrib]
-  have hr := Finset.sum_range_reflect (fun u => Ent (k + 2) u) (k + 2)
-  simp only [show k + 2 - 1 = k + 1 by omega] at hr
-  rw [hr]
-  have h3 := Ent_suffix (k + 2) 0 (by omega)
-  rw [Nat.sub_zero, ← Finset.range_eq_Ico, Finset.sum_range_succ] at h3
-  rw [← Ent_diag, ← Ent_diag]
-  rw [show k + 3 = k + 2 + 1 by rfl, h3]
+-- Choose the virtual first comparison. Exactly one of the two choices
+-- yields one error if and only if there is at most one real repetition.
+theorem a_formula (k : ℕ) : (a (k+2) : ℚ) = 2 * (e S (k+3) - e S (k+2)) := by
+  let n := k+2
+  have eq : (a (k+2) : ℚ) =
+      (T n true n 1 - T n true n 0) + (T n false 0 1 - T n false 0 0) := by
+    rw [a,Finset.natCast_card_filter]
+    unfold T n
+    rw [← sum_sub_distrib,← sum_sub_distrib,← sum_add_distrib]
+    apply sum_congr rfl
+    intro σ _
+    have l : err (k+2) true (k+2) σ = err (k+1) false (σ 0).val (Fin.tail σ) := by
+      rw [err]
+      simp only [decide_eq_true (σ 0).isLt,↓reduceIte,zero_add,Bool.not_true]
+    have r : err (k+2) false 0 σ = err (k+1) true (σ 0).val (Fin.tail σ) := by
+      rw [err]
+      simp only [not_lt_zero,decide_false,↓reduceIte,zero_add,Bool.not_false]
+    rw [l,r,errTail,errTail,counts]
+    cases dropAt σ 0 <;> rcases #(betweenSet σ) with _|_|k <;> norm_num
+  obtain ⟨x,_,y,_⟩ := table n n le_rfl
+  obtain ⟨_,u,_,v⟩ := table n 0 (Nat.zero_le _)
+  rw [eq,x,y,u,v,Nat.sub_zero,Ent_diag,Ent_diag]
+  unfold n
   ring
 
 theorem eX (n : ℕ) (hn : 2 ≤ n) : e (1 + X) n = 0 := by
@@ -611,5 +375,4 @@ theorem solution_main : ∀ n : ℕ, (a n : ℚ) =
     ring
 
 end OMA.S_oeis_a226435
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a226435.main := OMA.S_oeis_a226435.solution_main

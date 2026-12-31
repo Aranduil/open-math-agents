@@ -1,1999 +1,3979 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1_H2_R1
-import Mathlib.Algebra.Field.GeomSum
-import Mathlib.Algebra.Order.Ring.Pow
-import Mathlib.Data.Finset.Sort
-import Mathlib.Data.List.Forall2
-import Mathlib.Data.Nat.Factorization.Induction
-import Mathlib.Data.Nat.GCD.BigOperators
-import Mathlib.Data.Nat.Log
-import Mathlib.Data.Set.Card
-import Mathlib.NumberTheory.ArithmeticFunction.Misc
-import Mathlib.NumberTheory.FactorisationProperties
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import Mathlib
 
-/-!
-The high-three-exponent, repeated-largest-prime branch is empty.
+/-! A checked search for the repeated final prime in odd weird numbers below 10^21. -/
 
-Write n = 3^a m with 3 not dividing m.  If n is odd primitive abundant,
-a >= 20 and n < 10^21, then m < 286797199080 and 4*m < 3*sigma(m), while
-3486784400*sigma(m) < 4649045868*m.  The final certificate excludes
-all cofactors in this window with at least five distinct prime factors
-and a repeated largest prime.  Each certificate chunk is checked in
-Lean's kernel and connected to the original H4 assumptions below.
+namespace OMA.C2Lift
+open Finset ArithmeticFunction
 
-The basic prime-coordinate, divisor-sum and geometric-bound helpers are
-adapted from AndrewRegnier's accepted odd_weird_prime_div proof (PR #15985,
-commit 7c8768a85c7ce49bcc48a7187455b9b0f8c516a7).  The parent reduction
-and H4 statement were contributed by artnoage (PR #97491).
-The repeated-tail bounds, cofactor window, certificate checker, generated
-certificate and final high-exponent bridge are new formalization here.
--/
+def Rep (n : ℕ) (x : ℤ) : Prop := ∃ s ⊆ n.properDivisors, (∑ d ∈ s, (d : ℤ)) = x
+def PS (n : ℕ) : ℤ := ∑ d ∈ n.properDivisors, (d : ℤ)
 
-namespace HighThreeCertificate
+/-- The interval certificate in exactly the shape of the leaf hypothesis. -/
+structure Cert (n : ℕ) (L g : ℤ) : Prop where
+  hL : 1 ≤ L
+  hg : 1 ≤ g
+  size : (2*g+1)*(2*L+8*g+8) ≤ PS n
+  central : ∀ y : ℤ, L ≤ y → y ≤ PS n - L → Rep n y
+  gap : ∀ k : ℤ, 0 ≤ k → k < PS n → ∃ i : ℤ, Rep n i ∧ k-g < i ∧ i ≤ k
 
-open Finset
+theorem index_for_translate {A : Set ℤ} {T L H g r x : ℤ}
+    (hr : 0<r) (wide : r*g≤H-L+1) (last : T∈A)
+    (gap : ∀ k : ℤ,0≤k → k<T → ∃ i ∈ A, k - g < i ∧ i ≤ k)
+    (lo : L≤x) (hi : x≤H+r*T) :
+    ∃ i ∈ A,  L≤x-r*i ∧ x-r*i≤H := by
+  by_cases finished : L+r*T≤x
+  · exact ⟨T,last,by omega,by omega⟩
+  let k := (x-L)/r
+  have kp : k<T := Int.ediv_lt_of_lt_mul hr (by rw [mul_comm T r]; omega)
+  obtain ⟨i,mem,lower,upper⟩ := gap k (Int.ediv_nonneg (by omega) (by omega)) kp
+  have decomp := Int.emod_add_mul_ediv (x-L) r
+  change (x-L)%r + r*k = x-L at decomp
+  have remLo := Int.emod_nonneg (x-L) (by omega : r≠0)
+  have remHi := Int.emod_lt_of_pos (x-L) hr
+  have left := mul_le_mul_of_nonneg_left upper (le_of_lt hr)
+  have right := mul_le_mul_of_nonneg_left (show k-g+1 ≤ i by omega) (le_of_lt hr)
+  rw [mul_add,mul_sub,mul_one] at right
+  exact ⟨i,mem,by omega,by omega⟩
 
-abbrev Coordinates := List (ℕ × ℕ)
+theorem middle_next {A B C : Set ℤ} {T P b L g r : ℤ}
+    (hr : 0<r) (wide : r*g≤P-2*L+1) (overlap : b+2*L≤P+r*T+1)
+    (endA : T∈A) (gap : ∀ k : ℤ,0≤k → k<T → ∃ i ∈ A, k - g < i ∧ i ≤ k)
+    (central : ∀ y : ℤ,L≤y → y≤P-L → y∈B)
+    (layers : ∀ i ∈ A, ∀ y∈B,y+r*i∈C ∧ b+y+r*i∈C) :
+    ∀ x : ℤ,L≤x → x≤b+P+r*T-L → x∈C := by
+  intro x low high
+  by_cases first : x≤P-L+r*T
+  · obtain ⟨i,hi,h,k⟩ := index_for_translate hr (show r*g≤(P-L)-L+1 by omega) endA gap low first
+    have represented := (layers i hi _ (central _ h k)).1
+    convert represented using 1
+    ring
+  · obtain ⟨i,hi,h,k⟩ := index_for_translate (x:=x-b) hr (show r*g≤(P-L)-L+1 by omega) endA gap
+      (show L≤x-b by omega) (show x-b≤(P-L)+r*T by omega)
+    have represented := (layers i hi _ (central _ h k)).2
+    convert represented using 1
+    ring
 
-def powerSum (p : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | e + 1 => powerSum p e + p ^ (e + 1)
-
-theorem powerSum_eq_sum (p e : ℕ) : powerSum p e = ∑ i ∈ range (e + 1), p ^ i := by
-  induction e with
-  | zero => simp [powerSum]
-  | succ e ih => rw [powerSum, sum_range_succ, ih]
-
-def number (fs : Coordinates) : ℕ := (fs.map fun (p, e) => p ^ e).prod
-
-def divisorSum (fs : Coordinates) : ℕ := (fs.map fun (p, e) => powerSum p e).prod
-
-def index (p e : ℕ) : ℚ := (powerSum p e : ℚ) / (p : ℚ) ^ e
-
-def limitingIndex (p : ℕ) : ℚ := (p : ℚ) / ((p : ℚ) - 1)
-
-structure Slot where
-  prime : ℕ
-  exponent : ℕ
-  fixed : Bool
-
-def Slot.Fits (s : Slot) (x : ℕ × ℕ) : Prop :=
-  x.1.Prime ∧ s.prime = x.1 ∧ s.exponent ≤ x.2 ∧ (s.fixed = true → s.exponent = x.2)
-
-def Slot.upper (s : Slot) : ℚ :=
-  if s.fixed then index s.prime s.exponent else limitingIndex s.prime
-
-def Slot.minimum (s : Slot) : ℕ × ℕ := (s.prime, s.exponent)
-
-def TailFits : ℕ → Coordinates → Prop
-  | _, [] => True
-  | p, (q, e) :: qs => p ≤ q ∧ 2 < q ∧ q.Prime ∧ Odd q ∧ 0 < e ∧ TailFits (q + 2) qs
-
-def tailUpper : ℕ → ℕ → ℚ
-  | _, 0 => 1
-  | p, r + 1 => limitingIndex p * tailUpper (p + 2) r
-
-theorem index_le_limitingIndex {p e : ℕ} (hp : 1 < p) :
-    index p e ≤ limitingIndex p := by
-  have hpq : (1 : ℚ) < p := by exact_mod_cast hp
-  have hpow : (0 : ℚ) < (p : ℚ) ^ e := pow_pos (by linarith) _
-  unfold index limitingIndex
-  rw [powerSum_eq_sum]
-  push_cast
-  rw [div_le_div_iff₀ hpow (sub_pos.mpr hpq), geom_sum_mul, pow_succ]
+theorem rep_compl {n : ℕ} {x : ℤ} (h : Rep n x) : Rep n (PS n - x) := by
+  obtain ⟨s, hs, rfl⟩ := h
+  refine ⟨n.properDivisors \ s, sdiff_subset, ?_⟩
+  have := sum_sdiff hs (f := fun d : ℕ => (d : ℤ))
+  unfold PS
   linarith
 
-theorem limitingIndex_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) :
-    limitingIndex q ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  have hpq' : (p : ℚ) ≤ q := by exact_mod_cast hpq
-  unfold limitingIndex
-  rw [div_le_div_iff₀ (sub_pos.mpr (hp'.trans_le hpq')) (sub_pos.mpr hp')]
-  nlinarith
+theorem ps_eq (n : ℕ) : PS n = (sigma 1 n : ℤ) - n := by
+  unfold PS
+  rw [sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  push_cast
+  ring
 
-theorem slot_index_le {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) :
-    index x.1 x.2 ≤ s.upper := by
-  obtain ⟨hp, hs, _, he⟩ := h
-  cases hf : s.fixed
-  · simpa [Slot.upper, hf, hs] using (index_le_limitingIndex (e := x.2) hp.one_lt)
-  · simp [Slot.upper, hf, hs, he hf]
+theorem sigma_pow_succ {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    sigma 1 (p^(k+1)) = 1 + p * sigma 1 (p^k) := by
+  have h1 : ∑ i ∈ range (k+1+1), p^i = ∑ i ∈ range (k+1), p^(i+1) + p^0 :=
+    Finset.sum_range_succ' _ _
+  rw [sigma_one_apply_prime_pow hp, sigma_one_apply_prime_pow hp, h1, Finset.mul_sum, pow_zero,
+    add_comm]
+  congr 1
+  exact Finset.sum_congr rfl (fun i _ => by ring)
 
-theorem index_nonneg (p e : ℕ) : 0 ≤ index p e := by unfold index; positivity
+theorem ps_succ {a p : ℕ} (hp : p.Prime) (cop : a.Coprime p) (j : ℕ) :
+    PS (a * p^(j+1)) = a + PS a + p * PS (a * p^j) := by
+  rw [ps_eq, ps_eq, ps_eq,
+    isMultiplicative_sigma.map_mul_of_coprime (cop.pow_right _),
+    isMultiplicative_sigma.map_mul_of_coprime (cop.pow_right _), sigma_pow_succ hp]
+  push_cast
+  ring
 
-theorem limitingIndex_nonneg {p : ℕ} (hp : 1 < p) : 0 ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  exact div_nonneg (by positivity) (sub_nonneg.mpr hp'.le)
+theorem rep_layers {a p : ℕ} (ha : 0 < a) (hp : p.Prime) (cop : a.Coprime p) (j : ℕ)
+    {i y : ℤ} (hi : Rep (a * p^j) i) (hy : Rep a y) :
+    Rep (a * p^(j+1)) (y + p * i) ∧ Rep (a * p^(j+1)) (a + y + p * i) := by
+  classical
+  obtain ⟨sA, hA, rfl⟩ := hi
+  obtain ⟨sB, hB, rfl⟩ := hy
+  have hpp := hp.pos
+  have ndvd : ¬ p ∣ a := fun h => hp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes cop.symm (dvd_refl p) h |>.symm ▸ rfl)
+  have eqn : a * p^(j+1) = p * (a * p^j) := by ring
+  have one_lt : 1 < p^(j+1) := Nat.one_lt_pow (Nat.succ_ne_zero j) hp.one_lt
+  set t := sB ∪ sA.image (fun d => p * d) with ht
+  have disj : Disjoint sB (sA.image (fun d => p * d)) := by
+    rw [Finset.disjoint_left]
+    intro d hd hd'
+    obtain ⟨d', _, rfl⟩ := Finset.mem_image.mp hd'
+    exact ndvd ((dvd_mul_right p d').trans (Nat.mem_properDivisors.mp (hB hd)).1)
+  have tsub : t ⊆ (a * p^(j+1)).properDivisors := by
+    intro d hd
+    rcases Finset.mem_union.mp hd with h | h
+    · obtain ⟨h1, h2⟩ := Nat.mem_properDivisors.mp (hB h)
+      exact Nat.mem_properDivisors.mpr ⟨h1.mul_right _, lt_of_lt_of_le h2 (Nat.le_mul_of_pos_right _ (by omega))⟩
+    · obtain ⟨d', hd', rfl⟩ := Finset.mem_image.mp h
+      obtain ⟨h1, h2⟩ := Nat.mem_properDivisors.mp (hA hd')
+      rw [eqn]
+      exact Nat.mem_properDivisors.mpr ⟨Nat.mul_dvd_mul_left _ h1, Nat.mul_lt_mul_of_pos_left h2 hpp⟩
+  have tsum : (∑ d ∈ t, (d : ℤ)) = (∑ d ∈ sB, (d : ℤ)) + p * ∑ d ∈ sA, (d : ℤ) := by
+    rw [ht, Finset.sum_union disj, Finset.sum_image (fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hpp h),
+      Finset.mul_sum]
+    congr 1
+  refine ⟨⟨t, tsub, tsum⟩, ⟨insert a t, ?_, ?_⟩⟩
+  · intro d hd
+    rcases Finset.mem_insert.mp hd with rfl | h
+    · exact Nat.mem_properDivisors.mpr ⟨dvd_mul_right _ _, by nlinarith⟩
+    · exact tsub h
+  · have anot : a ∉ t := by
+      intro h
+      rcases Finset.mem_union.mp h with h | h
+      · exact (lt_irrefl _) (Nat.mem_properDivisors.mp (hB h)).2
+      · obtain ⟨d', _, hd⟩ := Finset.mem_image.mp h
+        exact ndvd ⟨d', hd.symm⟩
+    rw [Finset.sum_insert anot, tsum]
+    ring
 
-theorem coordinate_index_eq (xs : Coordinates) :
-    (xs.map fun x => index x.1 x.2).prod = (divisorSum xs : ℚ) / (number xs : ℚ) := by
-  induction xs with
-  | nil => simp [divisorSum, number]
-  | cons x xs ih =>
-    rcases x with ⟨p, e⟩
-    simp only [List.map_cons, List.prod_cons, ih]
-    simp only [index, divisorSum, number, List.map_cons, List.prod_cons, Nat.cast_mul,
-      Nat.cast_pow, div_mul_div_comm]
+theorem rep_mono {a p : ℕ} (ha : 0 < a) (hp : p.Prime) (cop : a.Coprime p) (j : ℕ)
+    {y : ℤ} (hy : Rep a y) : Rep (a * p^(j+1)) y := by
+  have h0 : Rep (a * p^j) 0 := ⟨∅, Finset.empty_subset _, by simp⟩
+  simpa using (rep_layers ha hp cop j h0 hy).1
 
-theorem coordinate_prod_nonneg (xs : Coordinates) :
-    0 ≤ (xs.map fun x => index x.1 x.2).prod := by
-  induction xs with
-  | nil => norm_num
-  | cons x xs ih => exact mul_nonneg (index_nonneg _ _) ih
-
-theorem slot_prod_upper {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) :
-    (xs.map fun x => index x.1 x.2).prod ≤ (ss.map Slot.upper).prod := by
-  induction h with
-  | nil => simp
-  | cons h₁ _ ih =>
-    simp only [List.map_cons, List.prod_cons]
-    refine mul_le_mul (slot_index_le h₁) ih ?_ ((index_nonneg _ _).trans (slot_index_le h₁))
-    exact coordinate_prod_nonneg _
-
-theorem tailUpper_nonneg {p : ℕ} (hp : 1 < p) (r : ℕ) : 0 ≤ tailUpper p r := by
-  induction r generalizing p with
-  | zero => simp [tailUpper]
-  | succ r ih => exact mul_nonneg (limitingIndex_nonneg hp) (ih (by omega))
-
-theorem tailUpper_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) (r : ℕ) :
-    tailUpper q r ≤ tailUpper p r := by
-  induction r generalizing p q with
-  | zero => simp [tailUpper]
-  | succ r ih =>
-    exact mul_le_mul (limitingIndex_antitone hp hpq) (ih (by omega) (by omega))
-      (tailUpper_nonneg (show 1 < q + 2 by omega) r) (limitingIndex_nonneg hp)
-
-theorem tail_prod_upper {p : ℕ} {xs : Coordinates} (hp : 1 < p) (h : TailFits p xs) :
-    (xs.map fun x => index x.1 x.2).prod ≤ tailUpper p xs.length := by
-  induction xs generalizing p with
-  | nil => simp [tailUpper]
-  | cons x xs ih =>
-    rcases x with ⟨q, e⟩
-    obtain ⟨hpq, _, hq, _, _, ht⟩ := h
-    simp only [List.map_cons, List.prod_cons, List.length_cons, tailUpper]
-    exact mul_le_mul ((index_le_limitingIndex hq.one_lt).trans (limitingIndex_antitone hp hpq))
-      ((ih (show 1 < q + 2 by omega) ht).trans
-        (tailUpper_antitone (show 1 < p + 2 by omega) (by omega) xs.length))
-      (coordinate_prod_nonneg xs) (limitingIndex_nonneg hp)
-
-theorem tailFits_of_sorted {xs : Coordinates} {p : ℕ}
-    (hp : 2 < p)
-    (hlo : ∀ x ∈ xs, p ≤ x.1)
-    (hlocal : ∀ x ∈ xs, x.1.Prime ∧ Odd x.1 ∧ 0 < x.2)
-    (horder : xs.Pairwise (fun x y => x.1 < y.1)) : TailFits p xs := by
-  induction xs generalizing p with
-  | nil => trivial
-  | cons x xs ih =>
-    obtain ⟨q, e⟩ := x
-    have hq := hlo (q, e) (by simp)
-    obtain ⟨hprime, hodd, he⟩ := hlocal (q, e) (by simp)
-    change p ≤ q at hq
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp horder
-    refine ⟨hq, by omega, hprime, hodd, he, ih (by omega) ?_ ?_ htail⟩
-    · intro z hz
-      have hlt := horder z hz
-      have hzodd := (hlocal z (List.mem_cons_of_mem _ hz)).2.1
-      obtain ⟨a, ha⟩ := hodd
-      obtain ⟨b, hb⟩ := hzodd
-      change q < z.1 at hlt
-      omega
-    · intro z hz
-      exact hlocal z (List.mem_cons_of_mem _ hz)
-
-def PrimeCoordinates (xs : Coordinates) : Prop :=
-  (∀ x ∈ xs, x.1.Prime) ∧ xs.Pairwise (fun x y => x.1 < y.1)
-
-theorem number_cons (x : ℕ × ℕ) (xs : Coordinates) :
-    number (x :: xs) = x.1 ^ x.2 * number xs := rfl
-
-theorem number_append (xs ys : Coordinates) : number (xs ++ ys) = number xs * number ys := by
-  simp [number, List.prod_append]
-
-theorem divisorSum_append (xs ys : Coordinates) :
-    divisorSum (xs ++ ys) = divisorSum xs * divisorSum ys := by
-  simp [divisorSum, List.prod_append]
-
-theorem number_pos {xs : Coordinates} (h : ∀ x ∈ xs, Nat.Prime x.1) : 0 < number xs := by
-  induction xs with
-  | nil => decide
-  | cons x xs ih =>
-    rw [number_cons]
-    exact Nat.mul_pos (pow_pos (h x (by simp)).pos _)
-      (ih (fun y hy => h y (List.mem_cons_of_mem _ hy)))
-
-theorem divisorSum_eq {xs : Coordinates} (hs : PrimeCoordinates xs) :
-    divisorSum xs = ∑ d ∈ (number xs).divisors, d := by
-  induction xs with
-  | nil => decide
-  | cons x xs ih =>
-    obtain ⟨hp, hlt⟩ := hs
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp hlt
-    have hp' : ∀ y ∈ xs, Nat.Prime y.1 := fun y hy => hp y (List.mem_cons_of_mem _ hy)
-    have hcop : (x.1 ^ x.2).Coprime (number xs) := by
-      apply Nat.coprime_list_prod_right_iff.mpr
-      intro m hm
-      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hm
-      exact Nat.coprime_pow_primes _ _ (hp x (by simp)) (hp' y hy) (horder y hy).ne
-    rw [number_cons, hcop.sum_divisors_mul, ← ih ⟨hp', htail⟩,
-      ← ArithmeticFunction.sigma_one_apply, ArithmeticFunction.sigma_one_apply_prime_pow (hp x (by simp))]
-    change powerSum x.1 x.2 * divisorSum xs = _
-    rw [powerSum_eq_sum]
-
-theorem deficient_iff_divisorSum_lt {xs : Coordinates} (hs : PrimeCoordinates xs) :
-    (number xs).Deficient ↔ divisorSum xs < 2 * number xs := by
-  rw [divisorSum_eq hs, Nat.sum_divisors_eq_sum_properDivisors_add_self]
-  unfold Nat.Deficient
-  omega
-
-theorem slot_fits_split {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) (hf : s.fixed = false) :
-    ({s with fixed := true} : Slot).Fits x ∨ ({s with exponent := s.exponent + 1} : Slot).Fits x := by
-  obtain ⟨hp, hq, he, _⟩ := h
-  by_cases eq : s.exponent = x.2
-  · exact Or.inl ⟨hp, hq, he, fun _ => eq⟩
-  · exact Or.inr ⟨hp, hq, by dsimp; omega, by simp [hf]⟩
-
-theorem minimum_dvd {ss : List Slot} {xs : Coordinates} (h : List.Forall₂ Slot.Fits ss xs) :
-    number (ss.map Slot.minimum) ∣ number xs := by
-  induction h with
-  | nil => exact dvd_rfl
-  | @cons s x ss xs hfit _ ih =>
-    simp only [List.map_cons, number_cons, Slot.minimum, hfit.2.1]
-    exact Nat.mul_dvd_mul (pow_dvd_pow _ hfit.2.2.1) ih
-
-theorem exists_fit_of_mem {s : Slot} {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hm : s ∈ ss) : ∃ x ∈ xs, s.Fits x := by
-  induction h with
-  | nil => simp at hm
-  | @cons t x ts xs hfit ht ih =>
-    rcases List.mem_cons.mp hm with rfl | hm
-    · exact ⟨x, by simp, hfit⟩
-    · obtain ⟨y, hy, hsy⟩ := ih hm
-      exact ⟨y, List.mem_cons_of_mem _ hy, hsy⟩
-
-theorem minimum_valid {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hxs : PrimeCoordinates xs) :
-    PrimeCoordinates (ss.map Slot.minimum) := by
-  induction h with
-  | nil => simp [PrimeCoordinates]
-  | @cons s x ss xs hfit ht ih =>
-    obtain ⟨hp, hpw⟩ := hxs
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp hpw
-    obtain ⟨htp, htw⟩ := ih ⟨fun y hy => hp y (List.mem_cons_of_mem _ hy), htail⟩
-    constructor
-    · simp only [List.map_cons, List.mem_cons, forall_eq_or_imp]
-      exact ⟨by simpa only [Slot.minimum, hfit.2.1] using hfit.1, htp⟩
-    · simp only [List.map_cons, List.pairwise_cons]
-      refine ⟨?_, htw⟩
-      intro y hy
-      obtain ⟨t, htmem, rfl⟩ := List.mem_map.mp hy
-      obtain ⟨z, hzmem, hzfit⟩ := exists_fit_of_mem ht htmem
-      simpa only [Slot.minimum, hfit.2.1, hzfit.2.1] using horder z hzmem
-
-
-end HighThreeCertificate
-
-namespace HighThreeCertificate
-
-open Finset
-
-def LastRepeated : Coordinates → Prop
-  | [] => True
-  | [x] => 2 ≤ x.2
-  | _ :: y :: ys => LastRepeated (y :: ys)
-
-def tailMinimum : ℕ → ℕ → ℕ
-  | _, 0 => 1
-  | p, 1 => p * p
-  | p, r + 2 => p * tailMinimum (p + 2) (r + 1)
-
-theorem tailMinimum_mono {p q : ℕ} (h : p ≤ q) (r : ℕ) :
-    tailMinimum p r ≤ tailMinimum q r := by
-  induction r using Nat.twoStepInduction generalizing p q with
-  | zero => simp [tailMinimum]
-  | one => exact Nat.mul_le_mul h h
-  | more r ih₁ ih₂ =>
-    exact Nat.mul_le_mul h (ih₂ (by omega))
-
-theorem tailMinimum_le_number {p : ℕ} {xs : Coordinates}
-    (h : TailFits p xs) (rep : LastRepeated xs) : tailMinimum p xs.length ≤ number xs := by
-  induction xs generalizing p with
-  | nil => simp [tailMinimum,number]
-  | cons x xs ih =>
-    rcases x with ⟨q,e⟩
-    obtain ⟨hpq,hq,hprime,hodd,he,ht⟩ := h
-    cases xs with
-    | nil =>
-      have hx : p^2 ≤ q^e :=
-        (Nat.pow_le_pow_left hpq 2).trans (Nat.pow_le_pow_right (by omega) rep)
-      simpa [tailMinimum, number, pow_two] using hx
-    | cons y ys =>
-      have first : p ≤ q^e := hpq.trans (Nat.le_self_pow he.ne' q)
-      have rest := (tailMinimum_mono (p:=p+2) (q:=q+2) (by omega) (y::ys).length).trans (ih ht rep)
-      exact Nat.mul_le_mul first rest
-
-theorem powerSum_ge_pow (p e : ℕ) : p^e ≤ powerSum p e := by
-  cases e with
-  | zero => simp [powerSum]
-  | succ e => rw [powerSum]; omega
-
-theorem index_one_le {p : ℕ} (hp : 0<p) (e : ℕ) : (1:ℚ) ≤ index p e := by
-  have pos : (0:ℚ)<(p:ℚ)^e := pow_pos (by exact_mod_cast hp) _
-  rw [index,le_div_iff₀ pos,one_mul]
-  exact_mod_cast powerSum_ge_pow p e
-
-theorem coordinate_one_le {xs : Coordinates} (h : ∀ x ∈ xs, 0<x.1) :
-    (1:ℚ) ≤ (xs.map fun x => index x.1 x.2).prod := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-    simpa only [List.map_cons,List.prod_cons,one_mul] using
-      mul_le_mul (index_one_le (h x (by simp)) x.2)
-        (ih (fun y hy => h y (by simp [hy]))) (by norm_num : (0:ℚ)≤1)
-        (index_nonneg x.1 x.2)
-
-theorem tail_primes {p : ℕ} {xs : Coordinates} (h : TailFits p xs) :
-    ∀ x ∈ xs, x.1.Prime := by
-  induction xs generalizing p with
-  | nil => simp
-  | cons x xs ih =>
-    rcases x with ⟨q,e⟩
-    obtain ⟨_,_,hq,_,_,ht⟩ := h
-    simpa using And.intro hq (ih ht)
-
-theorem powerSum_succ_mul (p e : ℕ) : powerSum p (e+1)=p*powerSum p e+1 := by
+/-- The certificate with the same `(L, g)` passes to every power of a coprime prime. -/
+theorem cert_mul_prime_pow {a p : ℕ} (ha : 0 < a) (hp : p.Prime) (cop : a.Coprime p)
+    {L g : ℤ} (c : Cert a L g) (wide : (p : ℤ) * g ≤ PS a - 2*L + 1)
+    (overlap : (a : ℤ) + 2*L ≤ PS a + p * PS a + 1) (e : ℕ) :
+    Cert (a * p^e) L g ∧ PS a ≤ PS (a * p^e) := by
+  have hL := c.hL
+  have hg := c.hg
+  have hsz := c.size
+  have hpos : (0 : ℤ) < (2*g+1)*(2*L+8*g+8) := mul_pos (by linarith) (by linarith)
+  have hp0 : (0 : ℤ) < p := by exact_mod_cast hp.pos
+  have hPbig : L + g ≤ PS a := by nlinarith
   induction e with
-  | zero => simp [powerSum,Nat.add_comm]
-  | succ e ih =>
+  | zero => simpa using c
+  | succ j ih =>
+    obtain ⟨cj, hmono⟩ := ih
+    have hps := ps_succ hp cop j
+    have ha0 : (0 : ℤ) ≤ a := Int.natCast_nonneg a
+    have hT : PS a ≤ PS (a * p^(j+1)) := by nlinarith
+    have endA : Rep (a * p^j) (PS (a * p^j)) := ⟨_, Finset.Subset.refl _, rfl⟩
+    have ov : (a : ℤ) + 2*L ≤ PS a + p * PS (a * p^j) + 1 := by nlinarith
+    have cen := middle_next (A := {x | Rep (a * p^j) x}) (B := {x | Rep a x})
+      (C := {x | Rep (a * p^(j+1)) x}) hp0 wide ov endA
+      (fun k h0 h1 => cj.gap k h0 h1) (fun y h1 h2 => c.central y h1 h2)
+      (fun i hi y hy => rep_layers ha hp cop j hi hy)
+    refine ⟨⟨hL, hg, le_trans hsz hT, ?_, ?_⟩, hT⟩
+    · intro y h1 h2
+      exact cen y h1 (by rw [hps] at h2; linarith)
+    · intro k h0 h1
+      by_cases hk : k < L
+      · obtain ⟨i, hi, h⟩ := c.gap k h0 (by linarith)
+        exact ⟨i, rep_mono ha hp cop j hi, h⟩
+      by_cases hk2 : k ≤ PS (a * p^(j+1)) - L
+      · exact ⟨k, cen k (by linarith) (by rw [hps] at hk2; linarith), by linarith, le_refl _⟩
+      · obtain ⟨i, hi, h3, h4⟩ := c.gap (PS (a * p^(j+1)) - k + g - 1) (by linarith) (by linarith)
+        exact ⟨PS (a * p^(j+1)) - i, rep_compl (rep_mono ha hp cop j hi), by linarith, by linarith⟩
+
+
+theorem half_mul_prime_pow {a p : ℕ} (hp : p.Prime) (cop : a.Coprime p)
+    (half : (a : ℤ) ≤ 2 * PS a) (e : ℕ) : ((a * p^e : ℕ) : ℤ) ≤ 2 * PS (a * p^e) := by
+  have hp0 : (0 : ℤ) < p := by exact_mod_cast hp.pos
+  have ha0 : (0 : ℤ) ≤ a := Int.natCast_nonneg a
+  induction e with
+  | zero => simpa using half
+  | succ j ih =>
+    rw [ps_succ hp cop j]
+    have e1 : ((a * p^(j+1) : ℕ) : ℤ) = p * ((a * p^j : ℕ) : ℤ) := by push_cast; ring
+    rw [e1]
+    nlinarith
+
+/-- Iterated lift: the certificate on `a` passes to `a * u` for every coprime `u` whose primes
+are odd and small against the certified width. -/
+theorem cert_mul_coprime {L g : ℤ} (u : ℕ) :
+    ∀ a : ℕ, 0 < a → Cert a L g → (a : ℤ) ≤ 2 * PS a → a.Coprime u → u ≠ 0 →
+      (∀ p ∈ u.primeFactors, 3 ≤ p ∧ (p : ℤ) * g ≤ PS a - 2*L + 1) →
+      Cert (a * u) L g ∧ PS a ≤ PS (a * u) ∧ ((a * u : ℕ) : ℤ) ≤ 2 * PS (a * u) := by
+  induction u using Nat.recOnPrimeCoprime with
+  | zero => intro a _ _ _ _ h; exact absurd rfl h
+  | prime_pow p n hp =>
+    intro a ha c half cop _ hu
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simpa using ⟨c, half⟩
+    have cop' : a.Coprime p := (Nat.coprime_pow_right_iff hn a p).mp cop
+    have hmem : p ∈ (p^n).primeFactors := by
+      rw [Nat.primeFactors_prime_pow hn.ne' hp]; exact Finset.mem_singleton_self p
+    obtain ⟨h3, hw⟩ := hu p hmem
+    have h3' : (3 : ℤ) ≤ p := by exact_mod_cast h3
+    have hL := c.hL
+    have hg := c.hg
+    have hsz := c.size
+    have hPbig : L + g ≤ PS a := by nlinarith
+    have ov : (a : ℤ) + 2*L ≤ PS a + p * PS a + 1 := by nlinarith
+    obtain ⟨c', hm⟩ := cert_mul_prime_pow ha hp cop' c hw ov n
+    exact ⟨c', hm, half_mul_prime_pow hp cop' half n⟩
+  | coprime m n hm hn hmn ihm ihn =>
+    intro a ha c half cop _ hu
+    have copm : a.Coprime m := Nat.Coprime.coprime_mul_right_right (by simpa [mul_comm] using cop)
+    have copn : a.Coprime n := Nat.Coprime.coprime_mul_left_right cop
+    have m0 : m ≠ 0 := by omega
+    have n0 : n ≠ 0 := by omega
+    have pf : (m * n).primeFactors = m.primeFactors ∪ n.primeFactors := Nat.primeFactors_mul m0 n0
+    obtain ⟨c1, hP1, half1⟩ := ihm a ha c half copm m0
+      (fun p hp => hu p (by rw [pf]; exact Finset.mem_union_left _ hp))
+    obtain ⟨c2, hP2, half2⟩ := ihn (a * m) (Nat.mul_pos ha (by omega)) c1 half1
+      (Nat.Coprime.mul_left copn hmn) n0
+      (fun p hp => by
+        obtain ⟨h3, hw⟩ := hu p (by rw [pf]; exact Finset.mem_union_right _ hp)
+        exact ⟨h3, by linarith⟩)
+    rw [← mul_assoc]
+    exact ⟨c2, le_trans hP1 hP2, half2⟩
+
+/-- What the leaf hypotheses on `b = a * u` say at the prefix `a`: the excess is a bad value
+of `a`. `noInterval`, `missing`, `divides` are the leaf hypotheses with `b = a * u`. -/
+theorem bad_at_prefix {a u : ℕ} {L g E : ℤ} (ha : 0 < a) (c : Cert a L g)
+    (half : (a : ℤ) ≤ 2 * PS a) (cop : a.Coprime u) (hu0 : u ≠ 0)
+    (hu : ∀ p ∈ u.primeFactors, 3 ≤ p ∧ (p : ℤ) * g ≤ PS a - 2*L + 1)
+    (noInterval : Cert (a * u) L g →
+      E < L ∧ ((Nat.gcd (sigma 1 (a * u)) (2 * (a * u)) : ℕ) : ℤ) < L)
+    (missing : ¬ ∃ s ⊆ (a * u).divisors, (∑ d ∈ s, (d : ℤ)) = E)
+    (divides : ((Nat.gcd (sigma 1 (a * u)) (2 * (a * u)) : ℕ) : ℤ) ∣ E) :
+    E < L ∧ ((Nat.gcd (sigma 1 a) (2 * a) : ℕ) : ℤ) ∣ E ∧
+      ((Nat.gcd (sigma 1 a) (2 * a) : ℕ) : ℤ) < L ∧
+      ¬ ∃ s ⊆ a.divisors, (∑ d ∈ s, (d : ℤ)) = E := by
+  obtain ⟨hE, hG⟩ := noInterval (cert_mul_coprime u a ha c half cop hu0 hu).1
+  have hdvd : Nat.gcd (sigma 1 a) (2 * a) ∣ Nat.gcd (sigma 1 (a * u)) (2 * (a * u)) := by
+    rw [isMultiplicative_sigma.map_mul_of_coprime cop]
+    exact Nat.dvd_gcd ((Nat.gcd_dvd_left _ _).trans (dvd_mul_right _ _))
+      ((Nat.gcd_dvd_right _ _).trans ⟨u, by ring⟩)
+  have hpos : 0 < Nat.gcd (sigma 1 (a * u)) (2 * (a * u)) :=
+    Nat.gcd_pos_of_pos_right _ (by positivity)
+  refine ⟨hE, (Int.natCast_dvd_natCast.mpr hdvd).trans divides, ?_, ?_⟩
+  · have : ((Nat.gcd (sigma 1 a) (2 * a) : ℕ) : ℤ) ≤ (Nat.gcd (sigma 1 (a * u)) (2 * (a * u)) : ℕ) := by
+      exact_mod_cast Nat.le_of_dvd hpos hdvd
+    linarith
+  · rintro ⟨s, hs, hsum⟩
+    exact missing ⟨s, hs.trans (Nat.divisors_subset_of_dvd (by positivity) (dvd_mul_right a u)), hsum⟩
+
+
+theorem bridge_core {a u m B p : ℕ} {L g : ℤ} (i : ℕ) (hg : 0 ≤ g)
+    (hp : p ∈ u.primeFactors) (hodd : Odd (a * u * m))
+    (hlt : a * p^(i+1) < a * (B+1)^(i+1))
+    (hB : (B : ℤ) * g ≤ PS a - 2*L + 1) :
+    3 ≤ p ∧ (p : ℤ) * g ≤ PS a - 2*L + 1 := by
+  have hpr := Nat.prime_of_mem_primeFactors hp
+  have hdu := Nat.dvd_of_mem_primeFactors hp
+  constructor
+  · have h2 := hpr.two_le
+    rcases Nat.lt_or_ge 2 p with h | h
+    · omega
+    · have : p = 2 := by omega
+      subst this
+      obtain ⟨c, hc⟩ : 2 ∣ a * u * m := (hdu.mul_left a).mul_right m
+      have := Nat.odd_iff.mp hodd
+      omega
+  · have h1 : p^(i+1) < (B+1)^(i+1) := Nat.lt_of_mul_lt_mul_left hlt
+    have h2 : p < B + 1 := lt_of_pow_lt_pow_left₀ _ (Nat.zero_le _) h1
+    have h3 : (p : ℤ) ≤ B := by exact_mod_cast Nat.lt_succ_iff.mp h2
+    nlinarith
+
+/-- Repeated leaf: `n = a * u * q^k`, `k ≥ 2`, primes of `u` below `q`. One cube cutoff on the
+frozen prefix `a` gives the width condition for every prime of `u`. -/
+theorem repeated_bridge {a u q k B : ℕ} {L g : ℤ} (hg : 0 ≤ g) (hk : 2 ≤ k)
+    (hq : ∀ p ∈ u.primeFactors, p < q) (hn : a * u * q^k < 10^21)
+    (hodd : Odd (a * u * q^k)) (cut : 10^21 ≤ a * (B+1)^3)
+    (hB : (B : ℤ) * g ≤ PS a - 2*L + 1) :
+    ∀ p ∈ u.primeFactors, 3 ≤ p ∧ (p : ℤ) * g ≤ PS a - 2*L + 1 := by
+  intro p hp
+  refine bridge_core 2 hg hp hodd ?_ hB
+  have hpq := hq p hp
+  have hpu : p ≤ u := Nat.le_of_dvd (Nat.pos_of_ne_zero (fun h => by subst h; simp at hp))
+    (Nat.dvd_of_mem_primeFactors hp)
+  have hpow : q^2 ≤ q^k := Nat.pow_le_pow_right (by omega) hk
+  have h1 : a * p * q^2 ≤ a * u * q^k := Nat.mul_le_mul (Nat.mul_le_mul_left a hpu) hpow
+  have h2 : p^3 ≤ p * q^2 := by
+    rw [pow_succ, mul_comm]; exact Nat.mul_le_mul_left p (Nat.pow_le_pow_left hpq.le 2)
+  have h3 : a * p^3 ≤ a * p * q^2 := by rw [mul_assoc]; exact Nat.mul_le_mul_left a h2
+  exact lt_of_le_of_lt (h3.trans h1) (lt_of_lt_of_le hn cut)
+
+/-- Simple leaf: `n = a * u * q`, primes of `u` below `q`, square cutoff. -/
+theorem simple_bridge {a u q B : ℕ} {L g : ℤ} (hg : 0 ≤ g)
+    (hq : ∀ p ∈ u.primeFactors, p < q) (hn : a * u * q < 10^21)
+    (hodd : Odd (a * u * q)) (cut : 10^21 ≤ a * (B+1)^2)
+    (hB : (B : ℤ) * g ≤ PS a - 2*L + 1) :
+    ∀ p ∈ u.primeFactors, 3 ≤ p ∧ (p : ℤ) * g ≤ PS a - 2*L + 1 := by
+  intro p hp
+  refine bridge_core 1 hg hp hodd ?_ hB
+  have hpq := hq p hp
+  have hpu : p ≤ u := Nat.le_of_dvd (Nat.pos_of_ne_zero (fun h => by subst h; simp at hp))
+    (Nat.dvd_of_mem_primeFactors hp)
+  have h1 : a * p * q ≤ a * u * q := Nat.mul_le_mul (Nat.mul_le_mul_left a hpu) le_rfl
+  have h2 : p^2 ≤ p * q := by
+    rw [pow_two]; exact Nat.mul_le_mul_left p hpq.le
+  have h3 : a * p^2 ≤ a * p * q := by rw [mul_assoc]; exact Nat.mul_le_mul_left a h2
+  exact lt_of_le_of_lt (h3.trans h1) (lt_of_lt_of_le hn cut)
+
+end OMA.C2Lift
+
+
+namespace OMA.Codex470Interval
+
+structure Interval where
+  lo : ℕ
+  hi : ℕ
+  deriving Repr
+
+def Reach (weights : List ℕ) (n : ℕ) : Prop :=
+  ∃ selected : List ℕ, selected.Sublist weights ∧ selected.sum = n
+
+def Covered (weights : List ℕ) (r : Interval) : Prop :=
+  ∀ n, r.lo ≤ n → n ≤ r.hi → Reach weights n
+
+def shift (d : ℕ) (r : Interval) : Interval := ⟨r.lo + d, r.hi + d⟩
+
+def mergeRanges : ℕ → List Interval → List Interval → List Interval
+  | 0, a, b => a ++ b
+  | _ + 1, [], b => b
+  | _ + 1, a, [] => a
+  | fuel + 1, r :: rs, s :: ss =>
+      if r.lo ≤ s.lo then r :: mergeRanges fuel rs (s :: ss)
+      else s :: mergeRanges fuel (r :: rs) ss
+
+theorem mem_mergeRanges {fuel : ℕ} {a b : List Interval} {r : Interval}
+    (h : r ∈ mergeRanges fuel a b) : r ∈ a ∨ r ∈ b := by
+  induction fuel generalizing a b with
+  | zero => exact List.mem_append.mp h
+  | succ fuel ih =>
+      cases a with
+      | nil => exact Or.inr h
+      | cons x xs =>
+          cases b with
+          | nil => exact Or.inl h
+          | cons y ys =>
+              by_cases order : x.lo ≤ y.lo
+              · simp only [mergeRanges, if_pos order, List.mem_cons] at h
+                rcases h with rfl | h
+                · simp
+                · exact (ih h).imp (fun h ↦ by simp [h]) id
+              · simp only [mergeRanges, if_neg order, List.mem_cons] at h
+                rcases h with rfl | h
+                · simp
+                · exact (ih h).imp id (fun h ↦ by simp [h])
+
+def coalesce (r : Interval) : List Interval → List Interval
+  | [] => [r]
+  | s :: rest =>
+      if r.lo ≤ s.hi + 1 ∧ s.lo ≤ r.hi + 1 then
+        coalesce ⟨min r.lo s.lo, max r.hi s.hi⟩ rest
+      else r :: coalesce s rest
+
+theorem covered_coalesce {weights : List ℕ} {r : Interval} {ranges : List Interval}
+    (hr : Covered weights r) (hs : ∀ s ∈ ranges, Covered weights s) :
+    ∀ s ∈ coalesce r ranges, Covered weights s := by
+  induction ranges generalizing r with
+  | nil =>
+      intro s h
+      simp [coalesce] at h
+      exact h ▸ hr
+  | cons s rest ih =>
+      have hhead : Covered weights s := hs s (by simp)
+      have htail : ∀ t ∈ rest, Covered weights t := fun t ht ↦ hs t (by simp [ht])
+      intro t ht
+      by_cases overlap : r.lo ≤ s.hi + 1 ∧ s.lo ≤ r.hi + 1
+      · simp only [coalesce, if_pos overlap] at ht
+        apply ih _ htail t ht
+        intro n hlo hhi
+        change min r.lo s.lo ≤ n at hlo
+        change n ≤ max r.hi s.hi at hhi
+        by_cases inside : r.lo ≤ n ∧ n ≤ r.hi
+        · exact hr n inside.1 inside.2
+        · exact hhead n (by omega) (by omega)
+      · simp only [coalesce, if_neg overlap, List.mem_cons] at ht
+        rcases ht with rfl | ht
+        · exact hr
+        · exact ih hhead htail t ht
+
+theorem covered_cons {weights : List ℕ} {r : Interval} (d : ℕ)
+    (hr : Covered weights r) : Covered (d :: weights) r := by
+  intro n lo hi
+  obtain ⟨s, hsub, hsum⟩ := hr n lo hi
+  exact ⟨s, hsub.cons d, hsum⟩
+
+theorem covered_shift_cons {weights : List ℕ} {r : Interval} (d : ℕ)
+    (hr : Covered weights r) : Covered (d :: weights) (shift d r) := by
+  intro n lo hi
+  change r.lo + d ≤ n at lo
+  change n ≤ r.hi + d at hi
+  obtain ⟨s, hsub, hsum⟩ := hr (n - d) (by omega) (by omega)
+  exact ⟨d :: s, hsub.cons_cons d, by simp only [List.sum_cons, hsum]; omega⟩
+
+def addShifts (d : ℕ) (source : List Interval) : List Interval :=
+  match mergeRanges (2 * source.length) source (source.map (shift d)) with
+  | [] => []
+  | r :: rest => coalesce r rest
+
+theorem covered_addShifts {weights : List ℕ} {source : List Interval} (d : ℕ)
+    (hs : ∀ r ∈ source, Covered weights r) :
+    ∀ r ∈ addShifts d source, Covered (d :: weights) r := by
+  have covered : ∀ r ∈ mergeRanges (2 * source.length) source (source.map (shift d)),
+      Covered (d :: weights) r := by
+    intro r hr
+    rcases mem_mergeRanges hr with h | h
+    · exact covered_cons d (hs r h)
+    · obtain ⟨s, hm, rfl⟩ := List.mem_map.mp h
+      exact covered_shift_cons d (hs s hm)
+  unfold addShifts
+  cases h : mergeRanges (2 * source.length) source (source.map (shift d)) with
+  | nil => simp
+  | cons r rest =>
+      rw [h] at covered
+      exact covered_coalesce (covered _ (by simp)) (fun s hs' ↦ covered s (by simp [hs']))
+
+/-- Merge intervals for sums of distinct entries. Supply the largest weights first. -/
+def attainable : List ℕ → List Interval
+  | [] => [⟨0, 0⟩]
+  | d :: rest => addShifts d (attainable rest)
+
+theorem attainable_covered (weights : List ℕ) :
+    ∀ r ∈ attainable weights, Covered weights r := by
+  induction weights with
+  | nil =>
+      intro r hr n hlo hhi
+      have h : r = ⟨0, 0⟩ := by simpa [attainable] using hr
+      subst r
+      change n ≤ 0 at hhi
+      exact ⟨[], .slnil, by simp; omega⟩
+  | cons d rest ih =>
+      exact covered_addShifts d ih
+
+/-- Check that the covered intervals bridge the gaps from the current endpoint to total. -/
+def gapOK (g total : ℕ) : ℕ → List Interval → Bool
+  | previous, [] => decide (total ≤ previous)
+  | previous, r :: rest =>
+      decide (r.lo ≤ r.hi ∧ r.lo ≤ previous + g) &&
+        gapOK g total (max previous r.hi) rest
+
+theorem gapOK_sound {weights : List ℕ} {g total : ℕ} {ranges : List Interval}
+    (hg : 1 ≤ g) (hr : ∀ r ∈ ranges, Covered weights r) {previous k : ℕ}
+    (hP : previous ≤ k) (hK : k < total) (prev : Reach weights previous)
+    (checked : gapOK g total previous ranges = true) :
+    ∃ j, Reach weights j ∧ j ≤ k ∧ k < j + g := by
+  induction ranges generalizing previous with
+  | nil =>
+      simp only [gapOK, decide_eq_true_eq] at checked
+      omega
+  | cons r rest ih =>
+      simp only [gapOK, Bool.and_eq_true, decide_eq_true_eq] at checked
+      by_cases hlo : k < r.lo
+      · exact ⟨previous, prev, hP, by have := checked.1.2; omega⟩
+      have hc : Covered weights r := hr r (by simp)
+      by_cases hhi : k ≤ r.hi
+      · exact ⟨k, hc k (by omega) hhi, le_rfl, by omega⟩
+      have hm : Reach weights (max previous r.hi) := by
+        rcases le_total previous r.hi with h | h
+        · rw [max_eq_right h]
+          exact hc _ checked.1.1 le_rfl
+        · rwa [max_eq_left h]
+      exact ih (fun s hs ↦ hr s (by simp [hs])) (by omega) hm checked.2
+
+def contains (ranges : List Interval) (lo hi : ℕ) : Bool :=
+  ranges.any fun r ↦ decide (r.lo ≤ lo ∧ hi ≤ r.hi)
+
+theorem contains_sound {weights : List ℕ} {ranges : List Interval} {lo hi : ℕ}
+    (hr : ∀ r ∈ ranges, Covered weights r) (h : contains ranges lo hi = true) :
+    ∀ n, lo ≤ n → n ≤ hi → Reach weights n := by
+  obtain ⟨r, hm, hb⟩ := List.any_eq_true.mp h
+  have hbound : r.lo ≤ lo ∧ hi ≤ r.hi := of_decide_eq_true hb
+  exact fun n hn hn' ↦ hr r hm n (hbound.1.trans hn) (hn'.trans hbound.2)
+
+def boundedMask (keep : ℕ) : List ℕ → ℕ
+  | [] => 1
+  | d :: rest =>
+      let bits := boundedMask keep rest
+      (bits ||| (bits <<< d)) &&& ((1 <<< keep) - 1)
+
+theorem boundedMask_sound {keep n : ℕ} {weights : List ℕ}
+    (h : (boundedMask keep weights).testBit n = true) : Reach weights n := by
+  induction weights generalizing n with
+  | nil =>
+      have hn : n = 0 := by simpa [boundedMask, Nat.testBit_one_eq_true_iff_self_eq_zero] using h
+      exact ⟨[], .slnil, by simp [hn]⟩
+  | cons d rest ih =>
+      simp only [boundedMask, Nat.testBit_and, Nat.testBit_or, Bool.and_eq_true,
+        Bool.or_eq_true, Nat.testBit_shiftLeft, decide_eq_true_eq] at h
+      rcases h.1 with h | ⟨hd, h⟩
+      · obtain ⟨xs, hs, hx⟩ := ih h
+        exact ⟨xs, hs.cons d, hx⟩
+      · obtain ⟨xs, hs, hx⟩ := ih h
+        exact ⟨d :: xs, hs.cons_cons d, by simp only [List.sum_cons, hx]; omega⟩
+
+def checkCert (weights : List ℕ) (L g : ℕ) : Bool :=
+  let total := weights.sum
+  let ranges := attainable weights
+  decide (1 ≤ L ∧ 1 ≤ g ∧ (2 * g + 1) * (2 * L + 8 * g + 8) ≤ total) &&
+    contains ranges L (total - L) && gapOK g total 0 ranges
+
+structure Checked (weights : List ℕ) (L g : ℕ) : Prop where
+  hL : 1 ≤ L
+  hg : 1 ≤ g
+  size : (2 * g + 1) * (2 * L + 8 * g + 8) ≤ weights.sum
+  central : ∀ n, L ≤ n → n ≤ weights.sum - L → Reach weights n
+  gap : ∀ k, k < weights.sum → ∃ j, Reach weights j ∧ j ≤ k ∧ k < j + g
+
+theorem checkCert_sound {weights : List ℕ} {L g : ℕ}
+    (h : checkCert weights L g = true) : Checked weights L g := by
+  simp only [checkCert, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨hL, hg, hsize⟩, hcentral⟩, hgap⟩
+  exact ⟨hL, hg, hsize, contains_sound (attainable_covered weights) hcentral,
+    fun k hk ↦ gapOK_sound hg (attainable_covered weights) (Nat.zero_le k) hk
+      ⟨[], List.nil_sublist _, rfl⟩ hgap⟩
+
+def certificateMargins (weights : List ℕ) : Option (ℕ × ℕ) := do
+  let ranges := attainable weights
+  let total := weights.sum
+  let middle ← ranges.find? (fun r ↦ decide (r.lo ≤ total / 2 ∧ (total + 1) / 2 ≤ r.hi))
+  let L := max 1 (max middle.lo (total - middle.hi))
+  let g := (ranges.foldl (fun (previous, gap) r ↦
+    (max previous r.hi, max gap (r.lo - previous))) (0, 1)).2
+  if (2 * g + 1) * (2 * L + 8 * g + 8) ≤ total then some (L, g) else none
+
+open scoped Pointwise in
+def factorDivisors : List (ℕ × ℕ) → Finset ℕ
+  | [] => {1}
+  | (p, e) :: rest => ((Finset.range (e + 1)).image (p ^ ·)) * factorDivisors rest
+
+def factorValue : List (ℕ × ℕ) → ℕ
+  | [] => 1
+  | (p, e) :: rest => p ^ e * factorValue rest
+
+theorem factorValue_ne_zero {factors : List (ℕ × ℕ)}
+    (prime : ∀ f ∈ factors, f.1.Prime) : factorValue factors ≠ 0 := by
+  induction factors with
+  | nil => decide
+  | cons f rest ih =>
+      rcases f with ⟨p, e⟩
+      exact mul_ne_zero (pow_ne_zero _ (prime (p, e) (by simp)).ne_zero)
+        (ih fun f hf ↦ prime f (by simp [hf]))
+
+open scoped Pointwise in
+theorem factorDivisors_correct {factors : List (ℕ × ℕ)}
+    (prime : ∀ f ∈ factors, f.1.Prime) :
+    factorDivisors factors = (factorValue factors).divisors := by
+  induction factors with
+  | nil => simp [factorDivisors, factorValue]
+  | cons f rest ih =>
+      rcases f with ⟨p, e⟩
+      have hp : p.Prime := prime (p, e) (by simp)
+      simp only [factorValue, factorDivisors, Nat.divisors_mul,
+        ih (fun f hf ↦ prime f (by simp [hf])), Nat.divisors_prime_pow hp]
+      rw [Finset.map_eq_image]
+      rfl
+
+def divisorList : List (ℕ × ℕ) → List ℕ
+  | [] => [1]
+  | (p, e) :: rest =>
+      let tail := divisorList rest
+      (List.range (e + 1)).flatMap fun i ↦ tail.map (p ^ i * ·)
+
+def divisorsUpTo : List (ℕ × ℕ) → ℕ → List ℕ
+  | [], limit => if limit = 0 then [] else [1]
+  | (p, e) :: rest, limit =>
+      (List.range (e + 1)).flatMap fun i ↦
+        let value := p ^ i
+        if value = 0 ∨ limit < value then []
+        else (divisorsUpTo rest (limit / value)).map (value * ·)
+
+theorem divisorList_pos {factors : List (ℕ × ℕ)} {d : ℕ}
+    (positive : ∀ f ∈ factors, 0 < f.1) (hd : d ∈ divisorList factors) : 0 < d := by
+  induction factors generalizing d with
+  | nil =>
+      simp [divisorList] at hd
+      omega
+  | cons f rest ih =>
+      rcases f with ⟨p, e⟩
+      simp only [divisorList, List.mem_flatMap, List.mem_range, List.mem_map] at hd
+      obtain ⟨i, _, z, hz, rfl⟩ := hd
+      exact Nat.mul_pos (pow_pos (positive (p, e) (by simp)) i)
+        (ih (fun f hf ↦ positive f (by simp [hf])) hz)
+
+theorem mem_divisorsUpTo {factors : List (ℕ × ℕ)} {limit d : ℕ}
+    (positive : ∀ f ∈ factors, 0 < f.1) :
+    d ∈ divisorsUpTo factors limit ↔ d ∈ divisorList factors ∧ d ≤ limit := by
+  induction factors generalizing limit d with
+  | nil =>
+      by_cases h : limit = 0 <;> simp [divisorsUpTo, divisorList, h] <;> omega
+  | cons f rest ih =>
+      rcases f with ⟨p, e⟩
+      have hp : 0 < p := positive (p, e) (by simp)
+      have tail : ∀ f ∈ rest, 0 < f.1 := fun f hf ↦ positive f (by simp [hf])
+      simp only [divisorsUpTo, divisorList, List.mem_flatMap, List.mem_range, List.mem_map]
+      constructor
+      · rintro ⟨i, hi, hd⟩
+        have hpow : 0 < p ^ i := pow_pos hp _
+        have hle : p ^ i ≤ limit := by
+          by_contra hn
+          simp [show limit < p ^ i by omega] at hd
+        simp only [hpow.ne', not_lt_of_ge hle, or_false, if_false, List.mem_map] at hd
+        obtain ⟨z, hz, rfl⟩ := hd
+        obtain ⟨hz, hz'⟩ := (ih tail).mp hz
+        exact ⟨⟨i, hi, z, hz, rfl⟩, by rw [Nat.mul_comm]; exact (Nat.le_div_iff_mul_le hpow).mp hz'⟩
+      · rintro ⟨⟨i, hi, z, hz, rfl⟩, hfit⟩
+        have hpow : 0 < p ^ i := pow_pos hp _
+        have hle : p ^ i ≤ limit := by
+          have := Nat.mul_le_mul_left (p ^ i) (divisorList_pos tail hz)
+          simpa using this.trans hfit
+        refine ⟨i, hi, ?_⟩
+        simp only [hpow.ne', not_lt_of_ge hle, or_false, if_false, List.mem_map]
+        exact ⟨z, (ih tail).mpr ⟨hz, (Nat.le_div_iff_mul_le hpow).mpr (by rwa [Nat.mul_comm])⟩, rfl⟩
+
+open scoped Pointwise in
+theorem mem_divisorList {factors : List (ℕ × ℕ)} {d : ℕ} :
+    d ∈ divisorList factors ↔ d ∈ factorDivisors factors := by
+  induction factors generalizing d with
+  | nil => simp [divisorList, factorDivisors]
+  | cons f rest ih =>
+      rcases f with ⟨p, e⟩
+      simp only [divisorList, factorDivisors, List.mem_flatMap, List.mem_range,
+        List.mem_map, Finset.mem_mul, Finset.mem_image, Finset.mem_range]
+      constructor
+      · rintro ⟨i, hi, z, hz, rfl⟩
+        exact ⟨p ^ i, ⟨i, hi, rfl⟩, z, ih.mp hz, rfl⟩
+      · rintro ⟨_, ⟨i, hi, rfl⟩, z, hz, rfl⟩
+        exact ⟨i, hi, z, ih.mpr hz, rfl⟩
+
+def mergeDescending : ℕ → List ℕ → List ℕ → List ℕ
+  | 0, xs, ys => xs ++ ys
+  | _ + 1, [], ys => ys
+  | _ + 1, xs, [] => xs
+  | fuel + 1, x :: xs, y :: ys =>
+    if y ≤ x then x :: mergeDescending fuel xs (y :: ys)
+    else y :: mergeDescending fuel (x :: xs) ys
+
+theorem mem_mergeDescending {d : ℕ} (fuel : ℕ) (xs ys : List ℕ) :
+    d ∈ mergeDescending fuel xs ys ↔ d ∈ xs ∨ d ∈ ys := by
+  induction fuel generalizing xs ys with
+  | zero => simp [mergeDescending]
+  | succ fuel ih =>
+    cases xs with
+    | nil => simp [mergeDescending]
+    | cons x xs =>
+      cases ys with
+      | nil => simp [mergeDescending]
+      | cons y ys =>
+        by_cases h : y ≤ x <;>
+          simp [mergeDescending, h, ih, or_assoc, or_left_comm]
+
+theorem pairwise_mergeDescending {fuel : ℕ} {xs ys : List ℕ}
+    (h : xs.length + ys.length ≤ fuel) (hx : xs.Pairwise (· ≥ ·))
+    (hy : ys.Pairwise (· ≥ ·)) : (mergeDescending fuel xs ys).Pairwise (· ≥ ·) := by
+  induction fuel generalizing xs ys with
+  | zero =>
+    have hxs : xs = [] := List.length_eq_zero_iff.mp (by omega)
+    have hys : ys = [] := List.length_eq_zero_iff.mp (by omega)
+    simp [hxs, hys, mergeDescending]
+  | succ fuel ih =>
+    cases xs with
+    | nil => simpa [mergeDescending] using hy
+    | cons x xs =>
+      cases ys with
+      | nil => simpa [mergeDescending] using hx
+      | cons y ys =>
+        obtain ⟨hxl, hxt⟩ := List.pairwise_cons.mp hx
+        obtain ⟨hyl, hyt⟩ := List.pairwise_cons.mp hy
+        simp only [List.length_cons] at h
+        by_cases hxy : y ≤ x
+        · rw [mergeDescending, if_pos hxy, List.pairwise_cons]
+          refine ⟨?_, ih (by simp only [List.length_cons]; omega) hxt hy⟩
+          intro d hd
+          rcases (mem_mergeDescending _ _ _).mp hd with hdx | hdy
+          · exact hxl d hdx
+          · rcases List.mem_cons.mp hdy with rfl | hm
+            · exact hxy
+            · exact (hyl d hm).trans hxy
+        · rw [mergeDescending, if_neg hxy, List.pairwise_cons]
+          refine ⟨?_, ih (by simp only [List.length_cons]; omega) hx hyt⟩
+          intro d hd
+          rcases (mem_mergeDescending _ _ _).mp hd with hdx | hdy
+          · rcases List.mem_cons.mp hdx with rfl | hm
+            · omega
+            · exact (hxl d hm).trans (by omega)
+          · exact hyl d hdy
+
+def sortDescending : ℕ → List ℕ → List ℕ
+  | 0, xs => xs
+  | fuel + 1, xs =>
+    if xs.length ≤ 1 then xs
+    else
+      let mid := xs.length / 2
+      let left := sortDescending fuel (xs.take mid)
+      let right := sortDescending fuel (xs.drop mid)
+      mergeDescending (left.length + right.length) left right
+
+theorem mem_sortDescending {d : ℕ} (fuel : ℕ) (xs : List ℕ) :
+    d ∈ sortDescending fuel xs ↔ d ∈ xs := by
+  induction fuel generalizing xs with
+  | zero => rfl
+  | succ fuel ih =>
+    by_cases h : xs.length ≤ 1
+    · simp [sortDescending, h]
+    · simp only [sortDescending, if_neg h, mem_mergeDescending, ih, ← List.mem_append,
+        List.take_append_drop]
+
+theorem pairwise_sortDescending {fuel : ℕ} {xs : List ℕ} (h : xs.length ≤ fuel) :
+    (sortDescending fuel xs).Pairwise (· ≥ ·) := by
+  induction fuel generalizing xs with
+  | zero =>
+    have hxs : xs = [] := List.length_eq_zero_iff.mp (by omega)
+    simp [sortDescending, hxs]
+  | succ fuel ih =>
+    by_cases hh : xs.length ≤ 1
+    · rw [sortDescending, if_pos hh]
+      cases xs with
+      | nil => simp
+      | cons x xs =>
+        cases xs with
+        | nil => simp
+        | cons y ys => simp at hh
+    · rw [sortDescending, if_neg hh]
+      apply pairwise_mergeDescending le_rfl
+      · apply ih
+        rw [List.length_take]
+        omega
+      · apply ih
+        rw [List.length_drop]
+        omega
+
+def adjacentUnique : List ℕ → List ℕ
+  | x :: y :: xs =>
+    if x = y then adjacentUnique (y :: xs) else x :: adjacentUnique (y :: xs)
+  | xs => xs
+
+@[simp] theorem mem_adjacentUnique {x : ℕ} (xs : List ℕ) :
+    x ∈ adjacentUnique xs ↔ x ∈ xs := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    cases xs with
+    | nil => rfl
+    | cons b bs =>
+      by_cases h : a = b
+      · simp [adjacentUnique, h, ih]
+      · simp [adjacentUnique, h, ih]
+
+theorem nodup_adjacentUnique (xs : List ℕ) (h : xs.Pairwise (· ≥ ·)) :
+    (adjacentUnique xs).Nodup := by
+  induction xs with
+  | nil => simp [adjacentUnique]
+  | cons x xs ih =>
+    cases xs with
+    | nil => simp [adjacentUnique]
+    | cons y ys =>
+      by_cases he : x = y
+      · rw [adjacentUnique, if_pos he]
+        exact ih (List.pairwise_cons.mp h).2
+      · rw [adjacentUnique, if_neg he, List.nodup_cons]
+        refine ⟨?_, ih (List.pairwise_cons.mp h).2⟩
+        intro hx
+        have hm := (mem_adjacentUnique _).mp hx
+        have hy := (List.pairwise_cons.mp h).1 y (by simp)
+        rcases List.mem_cons.mp hm with hxy | hxs
+        · exact he hxy
+        · have hle := (List.pairwise_cons.mp (List.pairwise_cons.mp h).2).1 x hxs
+          exact he (Nat.le_antisymm hle hy)
+
+/-- Descending sort with duplicates removed in one linear pass after merging. -/
+def sortedUnique (xs : List ℕ) : List ℕ :=
+  adjacentUnique (sortDescending xs.length xs)
+
+@[simp] theorem mem_sortedUnique {d : ℕ} (xs : List ℕ) :
+    d ∈ sortedUnique xs ↔ d ∈ xs := by simp [sortedUnique, mem_sortDescending]
+
+theorem nodup_sortedUnique (xs : List ℕ) : (sortedUnique xs).Nodup :=
+  nodup_adjacentUnique _ (pairwise_sortDescending le_rfl)
+
+/-- Generate proper divisors from the given exponents using kernel-reducible list operations. -/
+def weightsOf (factors : List (ℕ × ℕ)) : List ℕ :=
+  sortedUnique ((divisorList factors).filter (· != factorValue factors))
+
+theorem weightsOf_nodup (factors : List (ℕ × ℕ)) : (weightsOf factors).Nodup :=
+  nodup_sortedUnique _
+
+theorem weightsOf_correct {factors : List (ℕ × ℕ)}
+    (prime : ∀ f ∈ factors, f.1.Prime) :
+    (weightsOf factors).toFinset = (factorValue factors).properDivisors := by
+  have he : (factorDivisors factors).erase (factorValue factors) =
+      (factorValue factors).properDivisors := by
+    rw [factorDivisors_correct prime, ← Nat.insert_self_properDivisors (factorValue_ne_zero prime),
+      Finset.erase_insert Nat.self_notMem_properDivisors]
+  rw [← he]
+  ext d
+  simp only [weightsOf, List.mem_toFinset, mem_sortedUnique,
+    List.mem_filter, bne_iff_ne, mem_divisorList, Finset.mem_erase, and_comm]
+
+theorem reach_toFinset {weights : List ℕ} {value : ℕ} (hw : weights.Nodup)
+    (h : Reach weights value) :
+    ∃ s ⊆ weights.toFinset, ∑ d ∈ s, d = value := by
+  obtain ⟨selected, hsub, hsum⟩ := h
+  refine ⟨selected.toFinset, ?_, ?_⟩
+  · intro d hd
+    exact List.mem_toFinset.mpr (hsub.subset (List.mem_toFinset.mp hd))
+  · change ∑ d ∈ selected.toFinset, id d = value
+    rw [List.sum_toFinset _ (hsub.nodup hw), List.map_id]
+    exact hsum
+
+theorem weightsOf_sum {factors : List (ℕ × ℕ)}
+    (prime : ∀ f ∈ factors, f.1.Prime) :
+    (weightsOf factors).sum = ∑ d ∈ (factorValue factors).properDivisors, d := by
+  rw [← weightsOf_correct prime]
+  change _ = ∑ d ∈ (weightsOf factors).toFinset, id d
+  rw [List.sum_toFinset _ (weightsOf_nodup factors), List.map_id]
+
+theorem reach_weightsOf {factors : List (ℕ × ℕ)} {n : ℕ}
+    (prime : ∀ f ∈ factors, f.1.Prime) (h : Reach (weightsOf factors) n) :
+    ∃ s ⊆ (factorValue factors).properDivisors, (∑ d ∈ s, (d : ℤ)) = n := by
+  obtain ⟨s, hs, hn⟩ := reach_toFinset (weightsOf_nodup factors) h
+  exact ⟨s, by simpa only [weightsOf_correct prime] using hs, by
+    rw [← Nat.cast_sum, hn]⟩
+
+def weightsUpTo (factors : List (ℕ × ℕ)) (limit : ℕ) : List ℕ :=
+  sortedUnique (divisorsUpTo factors limit)
+
+theorem reach_weightsUpTo {factors : List (ℕ × ℕ)} {limit n : ℕ}
+    (prime : ∀ f ∈ factors, f.1.Prime) (h : Reach (weightsUpTo factors limit) n) :
+    ∃ s ⊆ (factorValue factors).divisors, ∑ d ∈ s, d = n := by
+  have hnd : (weightsUpTo factors limit).Nodup :=
+    nodup_sortedUnique _
+  obtain ⟨s, hs, hn⟩ := reach_toFinset hnd h
+  refine ⟨s, ?_, hn⟩
+  intro d hd
+  have hw := List.mem_toFinset.mp (hs hd)
+  simp only [weightsUpTo, mem_sortedUnique] at hw
+  have hm := ((mem_divisorsUpTo (fun f hf ↦ (prime f hf).pos)).mp hw).1
+  rwa [← factorDivisors_correct prime, ← mem_divisorList]
+
+theorem contains_properDivisors_sound {factors : List (ℕ × ℕ)} {e : ℕ}
+    (prime : ∀ f ∈ factors, f.1.Prime)
+    (h : contains (attainable ((weightsOf factors).filter (· ≤ e))) e e = true) :
+    ∃ s ⊆ (factorValue factors).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e := by
+  have sub : ((weightsOf factors).filter (· ≤ e)).Sublist (weightsOf factors) :=
+    List.filter_sublist
+  obtain ⟨s, hs, hsum⟩ := reach_toFinset (sub.nodup (weightsOf_nodup factors))
+    (contains_sound (attainable_covered _) h e le_rfl le_rfl)
+  refine ⟨s, ?_, hsum⟩
+  intro d hd
+  obtain ⟨hm, hle⟩ := List.mem_filter.mp (List.mem_toFinset.mp (hs hd))
+  exact Finset.mem_filter.mpr ⟨by rwa [← weightsOf_correct prime, List.mem_toFinset],
+    of_decide_eq_true hle⟩
+
+def seed (factors : List (ℕ × ℕ)) : Option (ℕ × ℕ) := do
+  let weights := weightsOf factors
+  let (L, g) ← certificateMargins weights
+  if checkCert weights L g then some (L, g) else none
+
+theorem seed_sound {factors : List (ℕ × ℕ)} {L g : ℕ} (h : seed factors = some (L, g)) :
+    Checked (weightsOf factors) L g := by
+  unfold seed at h
+  cases hmargin : certificateMargins (weightsOf factors) with
+  | none => simp [hmargin] at h
+  | some pair =>
+      rcases pair with ⟨a, b⟩
+      by_cases hc : checkCert (weightsOf factors) a b
+      · simp [hmargin, hc] at h
+        exact h.1 ▸ h.2 ▸ checkCert_sound hc
+      · simp [hmargin, hc] at h
+
+end OMA.Codex470Interval
+
+
+namespace OMA.Codex470Interval
+
+theorem checked_lift {factors : List (ℕ × ℕ)} {L g : ℕ}
+    (prime : ∀ f ∈ factors, f.1.Prime) (h : Checked (weightsOf factors) L g) :
+    C2Lift.Cert (factorValue factors) L g := by
+  have total : (↑(weightsOf factors).sum : ℤ) = C2Lift.PS (factorValue factors) := by
+    rw [weightsOf_sum prime, Nat.cast_sum]
+    rfl
+  have hm : L ≤ (weightsOf factors).sum := by
     calc
-      powerSum p (e+1+1)=powerSum p (e+1)+p^(e+1+1) := rfl
-      _=p*powerSum p e+1+p^(e+1)*p := by rw [ih,pow_succ]
-      _=p*(powerSum p e+p^(e+1))+1 := by ring
-      _=p*powerSum p (e+1)+1 := rfl
+      L ≤ 2 * L + 8 * g + 8 := by omega
+      _ ≤ (2 * g + 1) * (2 * L + 8 * g + 8) := by
+        simp
+      _ ≤ _ := h.size
+  refine ⟨by exact_mod_cast h.hL, by exact_mod_cast h.hg, ?_, ?_, ?_⟩
+  · rw [← total]
+    exact_mod_cast h.size
+  · intro y hlo hhi
+    have hnonneg : 0 ≤ y := by have := h.hL; omega
+    have hy : (↑y.toNat : ℤ) = y := Int.toNat_of_nonneg hnonneg
+    have hnlo : L ≤ y.toNat := by omega
+    have hnhi : y.toNat ≤ (weightsOf factors).sum - L := by omega
+    rw [← hy]
+    exact reach_weightsOf prime (h.central _ hnlo hnhi)
+  · intro k hlo hhi
+    have hk : (↑k.toNat : ℤ) = k := Int.toNat_of_nonneg hlo
+    have hb : k.toNat < (weightsOf factors).sum := by omega
+    obtain ⟨i, hi, hi_le, hi_lt⟩ := h.gap _ hb
+    exact ⟨i, reach_weightsOf prime hi, by omega, by omega⟩
 
-theorem index_mono_exponent {p : ℕ} (hp : 0<p) : Monotone (index p) := by
-  apply monotone_nat_of_le_succ
-  intro e
-  have hpow : (0:ℚ)<(p:ℚ)^e := pow_pos (by exact_mod_cast hp) _
-  have hpq : (0:ℚ)<p := by exact_mod_cast hp
-  rw [index,index,powerSum_succ_mul]
-  push_cast
-  rw [pow_succ,div_le_div_iff₀ hpow (mul_pos hpow hpq)]
-  nlinarith
+theorem seed_lift {factors : List (ℕ × ℕ)} {L g : ℕ}
+    (prime : ∀ f ∈ factors, f.1.Prime) (h : seed factors = some (L, g)) :
+    C2Lift.Cert (factorValue factors) L g :=
+  checked_lift prime (seed_sound h)
 
-theorem index_antitone_base {p q e : ℕ} (hp : 0<p) (hpq : p≤q) :
-    index q e ≤ index p e := by
-  have hpq' : (p:ℚ)≤q := by exact_mod_cast hpq
-  have pp : (0:ℚ)<p := by exact_mod_cast hp
-  have qq : (0:ℚ)<q := lt_of_lt_of_le pp hpq'
-  have asSum (p e : ℕ) (hp : (0:ℚ)<p) :
-      index p e = ∑ j ∈ range (e+1), (1/(p:ℚ))^j := by
-    induction e with
-    | zero => simp [index,powerSum]
-    | succ e ih =>
-      rw [sum_range_succ,←ih]
-      dsimp [index]
-      rw [powerSum_succ_mul]
-      push_cast
-      have hp0 : (p:ℚ)≠0 := ne_of_gt hp
-      rw [one_div_pow,pow_succ]
-      field_simp
-  rw [asSum p e pp,asSum q e qq]
-  apply sum_le_sum
-  intro j hj
-  exact pow_le_pow_left₀ (by positivity) (one_div_le_one_div_of_le pp hpq') _
+end OMA.Codex470Interval
 
-def tailNum : ℕ → ℕ → ℕ
-  | _,0 => 1
-  | p,r+1 => p*tailNum (p+2) r
 
-def tailDen : ℕ → ℕ → ℕ
-  | _,0 => 1
-  | p,r+1 => (p-1)*tailDen (p+2) r
+namespace OMA.Codex470Interval
 
-theorem tailDen_pos {p : ℕ} (hp : 1<p) (r : ℕ) : 0<tailDen p r := by
-  induction r generalizing p with
-  | zero => simp [tailDen]
-  | succ r ih => exact Nat.mul_pos (by omega) (ih (by omega))
+def subsetMask : List ℕ → ℕ
+  | [] => 1
+  | d :: rest =>
+      let mask := subsetMask rest
+      mask ||| (mask <<< d)
 
-theorem tailUpper_eq {p : ℕ} (hp : 1<p) (r : ℕ) :
-    tailUpper p r = (tailNum p r:ℚ)/(tailDen p r:ℚ) := by
-  induction r generalizing p with
-  | zero => simp [tailUpper,tailNum,tailDen]
-  | succ r ih =>
-    rw [tailUpper,ih (by omega)]
-    simp only [limitingIndex,tailNum,tailDen,Nat.cast_mul,Nat.cast_sub (by omega : 1≤p),Nat.cast_one,
-      div_mul_div_comm]
+theorem reach_of_testBit {weights : List ℕ} {n : ℕ}
+    (h : (subsetMask weights).testBit n = true) : Reach weights n := by
+  induction weights generalizing n with
+  | nil =>
+      have hn : n = 0 := by simpa [subsetMask, Nat.testBit_one_eq_true_iff_self_eq_zero] using h
+      exact ⟨[], .slnil, by simp [hn]⟩
+  | cons d rest ih =>
+      simp only [subsetMask, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft,
+        Bool.and_eq_true, decide_eq_true_eq] at h
+      rcases h with h | ⟨hd, hn⟩
+      · obtain ⟨xs, hs, hx⟩ := ih h
+        exact ⟨xs, hs.cons d, hx⟩
+      · obtain ⟨xs, hs, hx⟩ := ih hn
+        exact ⟨d :: xs, hs.cons_cons d, by simp only [List.sum_cons, hx]; omega⟩
 
-def Admissible (n s : ℕ) : Prop :=
-  0<n ∧ n<286797199080 ∧ 4*n<3*s ∧ 3486784400*s<4649045868*n
+-- The bit range check follows the interval checker in codex-terra's Eleven-v3.lean.
+def checkBitsRange (bits lo hi : ℕ) : Bool :=
+  let width := hi - lo + 1
+  let mask := (1 <<< width) - 1
+  ((bits >>> lo) &&& mask) == mask
 
-theorem admissible_bounds {n s : ℕ} (h : Admissible n s) :
-    (4:ℚ)/3 < (s:ℚ)/n ∧ (s:ℚ)/n < (4649045868:ℚ)/3486784400 := by
-  have np : (0:ℚ)<n := by exact_mod_cast h.1
+theorem testBit_of_checkBitsRange {bits lo hi n : ℕ}
+    (h : checkBitsRange bits lo hi = true) (hlo : lo ≤ n) (hhi : n ≤ hi) :
+    bits.testBit n = true := by
+  simp only [checkBitsRange, beq_iff_eq] at h
+  have hb := congrArg (fun k ↦ k.testBit (n - lo)) h
+  simp only [Nat.testBit_and, Nat.testBit_shiftRight, Nat.shiftLeft_eq, one_mul,
+    Nat.testBit_two_pow_sub_one] at hb
+  have hlt : n - lo < hi - lo + 1 := by omega
+  simp only [hlt, decide_true, Bool.and_true] at hb
+  rwa [show lo + (n - lo) = n by omega] at hb
+
+def smear (bits : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | g + 1 => smear bits g ||| (bits <<< g)
+
+theorem testBit_of_smear {bits n g : ℕ} (h : (smear bits g).testBit n = true) :
+    ∃ i, i ≤ n ∧ i < g ∧ bits.testBit (n - i) = true := by
+  induction g with
+  | zero => simp [smear] at h
+  | succ g ih =>
+      simp only [smear, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft,
+        Bool.and_eq_true, decide_eq_true_eq] at h
+      rcases h with h | ⟨hle, hbit⟩
+      · obtain ⟨i, hle, hlt, hbit⟩ := ih h
+        exact ⟨i, hle, hlt.trans (Nat.lt_succ_self _), hbit⟩
+      · exact ⟨g, hle, Nat.lt_succ_self _, hbit⟩
+
+structure Coverage (weights : List ℕ) (L g : ℕ) : Prop where
+  central : ∀ n, L ≤ n → n ≤ weights.sum - L → Reach weights n
+  gap : ∀ k, k < weights.sum → ∃ j, Reach weights j ∧ j ≤ k ∧ k < j + g
+
+theorem coverage_cons {weights : List ℕ} {d L g : ℕ} (hL : 1 ≤ L)
+    (width : 2 * L + d ≤ weights.sum + 1) (cov : Coverage weights L g) :
+    Coverage (d :: weights) L g := by
+  have shiftReach {n : ℕ} (h : Reach weights n) : Reach (d :: weights) (d + n) := by
+    obtain ⟨xs, hs, hx⟩ := h
+    exact ⟨d :: xs, hs.cons_cons d, by simp [hx]⟩
+  have oldReach {n : ℕ} (h : Reach weights n) : Reach (d :: weights) n := by
+    obtain ⟨xs, hs, hx⟩ := h
+    exact ⟨xs, hs.cons d, hx⟩
   constructor
-  · rw [div_lt_div_iff₀ (by norm_num) np]
-    exact_mod_cast (by simpa [Nat.mul_comm] using h.2.2.1 : 4*n < s*3)
-  · rw [div_lt_div_iff₀ np (by norm_num)]
-    exact_mod_cast (by simpa [Nat.mul_comm] using h.2.2.2 : s*3486784400 < 4649045868*n)
-
-inductive State where
-  | search (n s p r : ℕ)
-  | power (n s p e r : ℕ)
-  deriving DecidableEq
-
-def State.Closed : State → Prop
-  | .search n s p r => ∀ xs, 1<p → TailFits p xs → xs.length=r → LastRepeated xs →
-      ¬Admissible (n*number xs) (s*divisorSum xs)
-  | .power n s p e r => ∀ a xs, 1<p → e≤a → TailFits (p+2) xs → xs.length=r →
-      LastRepeated ((p,a)::xs) → ¬Admissible (n*p^a*number xs) (s*powerSum p a*divisorSum xs)
-
-theorem prefix_ratio (n s : ℕ) (xs : Coordinates) :
-    (s*divisorSum xs:ℕ)/((n*number xs:ℕ):ℚ) =
-      (s:ℚ)/n * (xs.map fun x => index x.1 x.2).prod := by
-  rw [coordinate_index_eq]
-  push_cast
-  rw [div_mul_div_comm]
-
-theorem power_ratio (n s p a : ℕ) (xs : Coordinates) :
-    (s*powerSum p a*divisorSum xs:ℕ)/((n*p^a*number xs:ℕ):ℚ) =
-      (s:ℚ)/n * index p a * (xs.map fun x => index x.1 x.2).prod := by
-  rw [coordinate_index_eq]
-  simp only [index,Nat.cast_mul,Nat.cast_pow,div_mul_div_comm]
-
-theorem ratio_high {n s : ℕ} (hn : 0<n) (h : 4649045868*n ≤ 3486784400*s) :
-    (4649045868:ℚ)/3486784400 ≤ (s:ℚ)/n := by
-  rw [div_le_div_iff₀ (by norm_num) (by exact_mod_cast hn)]
-  exact_mod_cast (by simpa [Nat.mul_comm] using h : 4649045868*n ≤ s*3486784400)
-
-theorem ratio_low {n s : ℕ} (hn : 0<n) (h : 3*s≤4*n) :
-    (s:ℚ)/n ≤ (4:ℚ)/3 := by
-  rw [div_le_div_iff₀ (by exact_mod_cast hn) (by norm_num)]
-  exact_mod_cast (by simpa [Nat.mul_comm] using h : s*3 ≤ 4*n)
-
-theorem close_search_size {n s p r : ℕ} (h : 286797199080≤n*tailMinimum p r) :
-    (State.search n s p r).Closed := by
-  intro xs hp ht hr hl ha
-  have bound := Nat.mul_le_mul_left n (tailMinimum_le_number ht hl)
-  rw [hr] at bound
-  exact ha.2.1.not_ge (h.trans bound)
-
-theorem close_power_size {n s p e r : ℕ} (h : 286797199080≤n*p^e*tailMinimum (p+2) r) :
-    (State.power n s p e r).Closed := by
-  intro a xs hp he ht hr hl ha
-  have hl' : LastRepeated xs := by cases xs <;> simp_all [LastRepeated]
-  have bound := Nat.mul_le_mul
-    (Nat.mul_le_mul_left n (Nat.pow_le_pow_right (show 0<p by omega) he)) (tailMinimum_le_number ht hl')
-  rw [hr] at bound
-  exact ha.2.1.not_ge (h.trans bound)
-
-theorem close_search_high {n s p r : ℕ} (h : 4649045868*n≤3486784400*s) :
-    (State.search n s p r).Closed := by
-  intro xs hp ht hr hl ha
-  have np : 0<n := Nat.pos_of_mul_pos_right ha.1
-  have one := coordinate_one_le (fun x hx => (tail_primes ht x hx).pos)
-  have bound : (s:ℚ)/n ≤ (s*divisorSum xs:ℕ)/((n*number xs:ℕ):ℚ) := by
-    rw [prefix_ratio]
-    simpa using mul_le_mul_of_nonneg_left one (show 0≤(s:ℚ)/n by positivity)
-  exact (admissible_bounds ha).2.not_ge ((ratio_high np h).trans bound)
-
-theorem close_power_high {n s p e r : ℕ}
-    (h : 4649045868*(n*p^e)≤3486784400*(s*powerSum p e)) :
-    (State.power n s p e r).Closed := by
-  intro a xs hp he ht hr hl ha
-  have np : 0<n := Nat.pos_of_mul_pos_right (Nat.pos_of_mul_pos_right ha.1)
-  have one := coordinate_one_le (fun x hx => (tail_primes ht x hx).pos)
-  have npp : 0<n*p^e := Nat.mul_pos np (pow_pos (by omega) _)
-  have hhigh := ratio_high npp h
-  have bound : (s*powerSum p e:ℕ)/((n*p^e:ℕ):ℚ) ≤
-      (s*powerSum p a*divisorSum xs:ℕ)/((n*p^a*number xs:ℕ):ℚ) := by
-    rw [power_ratio]
-    push_cast
-    change (s:ℚ)*powerSum p e / ((n:ℚ)*(p:ℚ)^e) ≤ _
-    rw [←div_mul_div_comm]
-    change (s:ℚ)/n*index p e ≤ _
-    have m := mul_le_mul_of_nonneg_left (index_mono_exponent (by omega : 0<p) he)
-      (show 0≤(s:ℚ)/n by positivity)
-    have htail : (s:ℚ)/n*index p a ≤ (s:ℚ)/n*index p a*(xs.map fun x => index x.1 x.2).prod := by
-      simpa using (mul_le_mul_of_nonneg_left one (mul_nonneg (show 0≤(s:ℚ)/n by positivity) (index_nonneg p a)))
-    exact m.trans htail
-  exact (admissible_bounds ha).2.not_ge (hhigh.trans bound)
-
-theorem close_search_low {n s p r : ℕ} (h : 3*(s*tailNum p r)≤4*(n*tailDen p r)) :
-    (State.search n s p r).Closed := by
-  intro xs hp ht hr hl ha
-  have np : 0<n := Nat.pos_of_mul_pos_right ha.1
-  have dp : 0<n*tailDen p r := Nat.mul_pos np (tailDen_pos hp r)
-  have low := ratio_low dp h
-  have bound : (s*divisorSum xs:ℕ)/((n*number xs:ℕ):ℚ) ≤
-      (s*tailNum p r:ℕ)/((n*tailDen p r:ℕ):ℚ) := by
-    rw [prefix_ratio]
-    have tail := tail_prod_upper hp ht
-    rw [hr,tailUpper_eq hp] at tail
-    simpa only [div_mul_div_comm,Nat.cast_mul] using
-      mul_le_mul_of_nonneg_left tail (show 0≤(s:ℚ)/n by positivity)
-  exact (admissible_bounds ha).1.not_ge (bound.trans low)
-
-theorem close_power_low {n s p e r : ℕ}
-    (h : 3*(s*p*tailNum (p+2) r)≤4*(n*(p-1)*tailDen (p+2) r)) :
-    (State.power n s p e r).Closed := by
-  intro a xs hp he ht hr hl ha
-  have np : 0<n := Nat.pos_of_mul_pos_right (Nat.pos_of_mul_pos_right ha.1)
-  have dp : 0<n*(p-1)*tailDen (p+2) r :=
-    Nat.mul_pos (Nat.mul_pos np (by omega)) (tailDen_pos (by omega) r)
-  have low := ratio_low dp h
-  have bound : (s*powerSum p a*divisorSum xs:ℕ)/((n*p^a*number xs:ℕ):ℚ) ≤
-      (s*p*tailNum (p+2) r:ℕ)/((n*(p-1)*tailDen (p+2) r:ℕ):ℚ) := by
-    rw [power_ratio]
-    have tail := tail_prod_upper (show 1<p+2 by omega) ht
-    rw [hr] at tail
-    have m := mul_le_mul (index_le_limitingIndex (e:=a) hp) tail
-      (coordinate_prod_nonneg xs) (limitingIndex_nonneg hp)
-    have full := mul_le_mul_of_nonneg_left m (show 0≤(s:ℚ)/n by positivity)
-    rw [tailUpper_eq (by omega)] at full
-    simpa only [limitingIndex,mul_assoc,div_mul_div_comm,Nat.cast_mul,
-      Nat.cast_sub (by omega : 1≤p),Nat.cast_one] using full
-  exact (admissible_bounds ha).1.not_ge (bound.trans low)
-
-theorem close_power_split {n s p e r : ℕ}
-    (fix : (State.search (n*p^e) (s*powerSum p e) (p+2) r).Closed)
-    (more : (State.power n s p (e+1) r).Closed) :
-    (State.power n s p e r).Closed := by
-  intro a xs hp he ht hr hl ha
-  by_cases eq : e=a
-  · subst a
-    have hl' : LastRepeated xs := by cases xs <;> simp_all [LastRepeated]
-    exact fix xs (by omega) ht hr hl' ha
-  · exact more a xs hp (by omega) ht hr hl ha
-
-theorem close_search_split {n s p r : ℕ} (po : Odd p)
-    (skip : (State.search n s (p+2) (r+1)).Closed)
-    (take : p.Prime → (State.power n s p (if r=0 then 2 else 1) r).Closed) :
-    (State.search n s p (r+1)).Closed := by
-  intro xs hp ht hr hl ha
-  cases xs with
-  | nil => simp at hr
-  | cons x xs =>
-    rcases x with ⟨q,a⟩
-    obtain ⟨hpq,hq,hprime,ho,he,hrest⟩ := ht
-    have hr' : xs.length=r := by simpa using hr
-    by_cases eq : q=p
-    · subst q
-      have emin : (if r=0 then 2 else 1)≤a := by
-        split
-        next h => have : xs=[] := List.eq_nil_iff_length_eq_zero.mpr (hr'.trans h); simpa [this,LastRepeated] using hl
-        next _ => omega
-      have closed := take hprime a xs hp emin hrest hr' hl
-      apply closed
-      simpa only [number_cons,divisorSum,List.map_cons,List.prod_cons,mul_assoc] using ha
-    · have next : p+2≤q := by
-        obtain ⟨u,hu⟩ := po
-        obtain ⟨v,hv⟩ := ho
-        omega
-      exact skip ((q,a)::xs) (by omega) ⟨next,hq,hprime,ho,he,hrest⟩ hr hl ha
-
-theorem close_search_jump {n s p r B : ℕ} (po : Odd B) (_pb : p≤B)
-    (bound : 4649045868*(n*B^(if r=0 then 2 else 1)) ≤
-      3486784400*(s*powerSum B (if r=0 then 2 else 1)))
-    (after : (State.search n s (B+2) (r+1)).Closed) :
-    (State.search n s p (r+1)).Closed := by
-  intro xs hp ht hr hl ha
-  cases xs with
-  | nil => simp at hr
-  | cons x xs =>
-    rcases x with ⟨q,a⟩
-    obtain ⟨hpq,hq,hprime,ho,he,hrest⟩ := ht
-    have hr' : xs.length=r := by simpa using hr
-    by_cases small : q≤B
-    · have emin : (if r=0 then 2 else 1)≤a := by
-        split
-        next h => have : xs=[] := List.eq_nil_iff_length_eq_zero.mpr (hr'.trans h); simpa [this,LastRepeated] using hl
-        next _ => omega
-      have ha' : Admissible (n*q^a*number xs) (s*powerSum q a*divisorSum xs) := by
-        simpa only [number_cons,divisorSum,List.map_cons,List.prod_cons,mul_assoc] using ha
-      have np : 0<n := Nat.pos_of_mul_pos_right (Nat.pos_of_mul_pos_right ha'.1)
-      have bp : 0<B := by omega
-      have high := ratio_high (Nat.mul_pos np (pow_pos bp _)) bound
-      have mono := (index_antitone_base hprime.pos small (e:=if r=0 then 2 else 1)).trans
-        (index_mono_exponent hprime.pos emin)
-      have one := coordinate_one_le (fun x hx => (tail_primes hrest x hx).pos)
-      have lower : (s*powerSum B (if r=0 then 2 else 1):ℕ)/((n*B^(if r=0 then 2 else 1):ℕ):ℚ) ≤
-          (s*powerSum q a*divisorSum xs:ℕ)/((n*q^a*number xs:ℕ):ℚ) := by
-        rw [power_ratio]
-        push_cast
-        rw [←div_mul_div_comm]
-        change (s:ℚ)/n*index B (if r=0 then 2 else 1) ≤ _
-        have m := mul_le_mul_of_nonneg_left mono (show 0≤(s:ℚ)/n by positivity)
-        have t : (s:ℚ)/n*index q a ≤ (s:ℚ)/n*index q a*(xs.map fun x => index x.1 x.2).prod := by
-          simpa using (mul_le_mul_of_nonneg_left one (mul_nonneg (show 0≤(s:ℚ)/n by positivity) (index_nonneg q a)))
-        exact m.trans t
-      exact (admissible_bounds ha').2.not_ge (high.trans lower)
-    · have next : B+2≤q := by
-        obtain ⟨u,hu⟩ := po
-        obtain ⟨v,hv⟩ := ho
-        omega
-      exact after ((q,a)::xs) (by omega) ⟨next,hq,hprime,ho,he,hrest⟩ hr hl ha
-
-inductive Certificate where
-  | done
-  | exponent (fixed higher : Certificate)
-  | prime (skip take : Certificate)
-  | jump (bound : ℕ) (rest : Certificate)
-  | solved (state : State) (proof : state.Closed)
-
-def checkBounds : State → Bool
-  | .search n s p r =>
-      decide (286797199080≤n*tailMinimum p r) ||
-      decide (4649045868*n≤3486784400*s) ||
-      decide (3*(s*tailNum p r)≤4*(n*tailDen p r))
-  | .power n s p e r =>
-      decide (286797199080≤n*p^e*tailMinimum (p+2) r) ||
-      decide (4649045868*(n*p^e)≤3486784400*(s*powerSum p e)) ||
-      decide (3*(s*p*tailNum (p+2) r)≤4*(n*(p-1)*tailDen (p+2) r))
-
-def checkCertificate : State → Certificate → Bool
-  | st, .done => checkBounds st
-  | st, .solved other _ => decide (st=other)
-  | .power n s p e r, .exponent fixed higher =>
-      checkCertificate (.search (n*p^e) (s*powerSum p e) (p+2) r) fixed &&
-      checkCertificate (.power n s p (e+1) r) higher
-  | .search n s p (r+1), .prime skip take =>
-      decide (Odd p) && checkCertificate (.search n s (p+2) (r+1)) skip &&
-      (if p.Prime then checkCertificate (.power n s p (if r=0 then 2 else 1) r) take else true)
-  | .search n s p (r+1), .jump B rest =>
-      decide (Odd B) && decide (p≤B) &&
-      decide (4649045868*(n*B^(if r=0 then 2 else 1)) ≤
-        3486784400*(s*powerSum B (if r=0 then 2 else 1))) &&
-      checkCertificate (.search n s (B+2) (r+1)) rest
-  | _, _ => false
-
-theorem checkBounds_sound {st : State} (h : checkBounds st = true) : st.Closed := by
-  cases st with
-  | search n s p r =>
-    simp only [checkBounds,Bool.or_eq_true,decide_eq_true_eq] at h
-    rcases h with (h|h)|h
-    · exact close_search_size h
-    · exact close_search_high h
-    · exact close_search_low h
-  | power n s p e r =>
-    simp only [checkBounds,Bool.or_eq_true,decide_eq_true_eq] at h
-    rcases h with (h|h)|h
-    · exact close_power_size h
-    · exact close_power_high h
-    · exact close_power_low h
-
-theorem checkCertificate_sound (cert : Certificate) (st : State)
-    (h : checkCertificate st cert = true) : st.Closed := by
-  induction cert generalizing st with
-  | done => exact checkBounds_sound h
-  | solved other proof =>
-    simp only [checkCertificate,decide_eq_true_eq] at h
-    exact h ▸ proof
-  | exponent fixed higher ih₁ ih₂ =>
-    cases st with
-    | search n s p r => simp [checkCertificate] at h
-    | power n s p e r =>
-      simp only [checkCertificate,Bool.and_eq_true] at h
-      exact close_power_split (ih₁ _ h.1) (ih₂ _ h.2)
-  | prime skip take ih₁ ih₂ =>
-    cases st with
-    | power n s p e r => simp [checkCertificate] at h
-    | search n s p r =>
-      cases r with
-      | zero => simp [checkCertificate] at h
-      | succ r =>
-        simp only [checkCertificate,Bool.and_eq_true,decide_eq_true_eq] at h
-        apply close_search_split h.1.1 (ih₁ _ h.1.2)
-        intro pp
-        exact ih₂ _ (by simpa only [if_pos pp] using h.2)
-  | jump B rest ih =>
-    cases st with
-    | power n s p e r => simp [checkCertificate] at h
-    | search n s p r =>
-      cases r with
-      | zero => simp [checkCertificate] at h
-      | succ r =>
-        simp only [checkCertificate,Bool.and_eq_true,decide_eq_true_eq] at h
-        exact close_search_jump h.1.1.1 h.1.1.2 h.1.2 (ih _ h.2)
-
-end HighThreeCertificate
-
-namespace HighThreeCertificate
-private abbrev D := Certificate.done
-private abbrev E := Certificate.exponent
-private abbrev P := Certificate.prime
-private abbrev J := Certificate.jump
-private abbrev S := Certificate.solved
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk0 : Certificate := (P (P (P D (E (P D (E (P (P D (E D (E (J 25 D) D))) D) (E (P (P D (E (J 25 D) (E (J 27 D) D))) D) (E (P (P D (E (J 25 D) D)) D) D)))) (E (P (P D D) (E (P (P D (E (J 25 D) (E (J 27 D) D))) D) (E (P (P D (E (J 27 D) D)) D) D))) (E (P (P D D) (E (P (P D (E (J 25 D) D)) D) D)) D)))) D) (E (P (P (P (P (P D (E (P D D) (E (P D D) D))) D) (E (P (P (P (P (P D (E D (E (J 31 D) D))) D) D) (E (J 39 D) (E (J 43 D) (E (J 43 D) D)))) D) (E (P (P (P (P (P D (E (J 31 D) D)) D) D) (E (J 43 D) (E (J 47 D) D))) D) (E (P (P (P (P D D) D) (E (J 45 D) D)) D) D)))) (E (P (P (P (P (P (P (P D (E (J 33 D) (E (J 33 D) D))) (E (J 35 D) (E (J 37 D) D))) D) D) (E (J 51 D) (E (J 57 D) (E (J 57 D) D)))) D) (E (J 95 D) (E (J 125 D) (E (J 127 D) D)))) (E (P (P (P (P (P (P (P (P D D) (E (J 37 D) D)) (E (J 39 D) D)) D) D) (E (J 61 D) (E (J 69 D) D))) D) (E (J 137 D) (E (J 213 D) D))) (E (P (P (P (P (P (P (P D (E (J 37 D) D)) (E (J 41 D) D)) D) D) (E (J 63 D) D)) D) (E (J 141 D) D)) D)))) D) (E (P (P (P (P (P (P D D) (E (P (P D D) D) (E (P (P D D) D) D))) D) (E (P (P (P (P (P (P D (E (J 33 D) D)) (E (J 35 D) D)) D) D) (E (J 51 D) (E (J 55 D) D))) D) (E (P (P (P (P (P (P D (E (J 35 D) D)) (E (J 39 D) D)) D) D) (E (J 59 D) D)) D) D))) (E (P (P (P (P (P (P (P (P (P D D) D) (E (J 41 D) D)) (E (J 43 D) (E (J 47 D) D))) D) D) (E (J 71 D) (E (J 83 D) D))) D) (E (J 197 D) (E (J 407 D) D))) (E (P (P (P (P (P (P (P (P (P D D) D) (E (J 47 D) D)) (E (J 51 D) D)) D) D) (E (J 95 D) D)) D) (E (J 549 D) D)) D))) D) (E (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) (E (P (P (P (P (P (P D (E (J 33 D) D)) (E (J 35 D) D)) D) D) (E (J 51 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P D D) D) (E (J 41 D) D)) (E (J 45 D) D)) D) D) (E (J 75 D) D)) D) (E (J 213 D) D)) D)) D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk0 : (State.search 121 133 13 4).Closed :=
-  checkCertificate_sound cert_chunk0 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk1 : Certificate := (P (P (P D (E (P D (E (P D D) (E (P D D) (E (P D D) (E (P D D) D))))) (E (P D (E (P D D) (E (P D D) (E (P D D) D)))) (E (P D (E (P D D) (E (P D D) D))) (E (P D (E (P D D) D)) D))))) D) (E (P (P (P (P D D) (E (P (P (P D D) (E (J 31 D) (E (J 31 D) (E (J 31 D) D)))) D) (E (P (P (P (P D D) D) (E (J 33 D) (E (J 35 D) D))) D) (E (P (P (P (P D D) D) (E (J 33 D) D)) D) (E (P (P D (E (J 33 D) D)) D) D))))) (E (P (P (P (P (P D D) D) (E (J 37 D) (E (J 39 D) (E (J 39 D) D)))) D) (E (J 55 D) (E (J 65 D) (E (J 65 D) (E (J 65 D) D))))) (E (P (P (P (P (P (P D (E (J 31 D) (E (J 31 D) D))) D) D) (E (J 41 D) (E (J 45 D) D))) D) (E (J 67 D) (E (J 81 D) (E (J 83 D) D)))) (E (P (P (P (P (P (P D (E (J 31 D) D)) D) D) (E (J 43 D) (E (J 45 D) D))) D) (E (J 67 D) (E (J 83 D) D))) (E (P (P (P (P (P D D) D) (E (J 43 D) D)) D) (E (J 67 D) D)) D))))) D) (E (P (P (P (P (P D (E (P D D) (E (P D D) D))) D) (E (P (P (P (P D D) D) (E (J 37 D) (E (J 39 D) (E (J 39 D) D)))) D) (E (P (P (P (P (P D (E D D)) D) D) (E (J 41 D) (E (J 43 D) D))) D) (E (P (P (P D D) (E (J 41 D) D)) D) D)))) (E (P (P (P (P (P (P D (E (J 33 D) (E (J 35 D) D))) D) D) (E (J 47 D) (E (J 51 D) (E (J 51 D) D)))) D) (E (J 79 D) (E (J 99 D) (E (J 101 D) D)))) (E (P (P (P (P (P (P (P D (E (J 35 D) D)) (E (J 37 D) D)) D) D) (E (J 55 D) (E (J 61 D) D))) D) (E (J 107 D) (E (J 147 D) D))) (E (P (P (P (P (P (P D (E (J 37 D) D)) D) D) (E (J 55 D) D)) D) (E (J 109 D) D)) D)))) D) (E (P (P (P (P (P D (E (P D D) (E (P D D) D))) D) (E (P (P (P (P D D) D) (E (J 37 D) (E (J 39 D) D))) D) (E (P (P (P (P (P D (E D D)) D) D) (E (J 41 D) D)) D) D))) (E (P (P (P (P (P (P (P D (E D D)) (E (J 33 D) D)) D) D) (E (J 47 D) (E (J 51 D) D))) D) (E (J 81 D) (E (J 103 D) D))) (E (P (P (P (P (P (P (P D (E (J 35 D) D)) (E (J 37 D) D)) D) D) (E (J 57 D) D)) D) (E (J 111 D) D)) D))) D) (E (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 37 D) D)) D) D)) (E (P (P (P (P (P (P (P D (E D D)) (E (J 33 D) D)) D) D) (E (J 47 D) D)) D) (E (J 81 D) D)) D)) D) D)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk1 : (State.search 11 12 13 4).Closed :=
-  checkCertificate_sound cert_chunk1 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk2 : Certificate := (P (P (P (P (P (P D (E (P D (E D (E (J 33 D) (E (J 33 D) D)))) (E (P D (E (J 33 D) (E (J 33 D) D))) (E (P D (E (J 33 D) D)) D)))) D) D) (E (P (P (P (P (P (P D D) D) (E (J 43 D) (E (J 45 D) (E (J 45 D) D)))) (E (J 49 D) (E (J 51 D) (E (J 51 D) D)))) D) D) (E (P (P (P (P (P (P (P D (E (J 39 D) (E (J 39 D) D))) D) D) (E (J 47 D) (E (J 49 D) D))) (E (J 53 D) (E (J 57 D) D))) D) D) (E (P (P (P (P (P (P (P D (E (J 39 D) D)) D) D) (E (J 47 D) D)) (E (J 53 D) D)) D) D) D)))) D) (E (J 21 (P (P (P (P (P (P (P (P (P (P (P D (E D (E (J 45 D) D))) (E (J 45 D) (E (J 47 D) D))) D) (E (J 53 D) (E (J 55 D) (E (J 55 D) D)))) D) D) (E (J 71 D) (E (J 77 D) (E (J 77 D) D)))) (E (J 85 D) (E (J 93 D) (E (J 93 D) D)))) D) D) (E (J 319 D) (E (J 751 D) (E (J 799 D) D))))) (E (J 21 (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 49 D) (E (J 51 D) D))) (E (J 53 D) (E (J 53 D) D))) D) (E (J 61 D) (E (J 63 D) D))) D) D) (E (J 87 D) (E (J 97 D) D))) (E (J 109 D) (E (J 125 D) D))) D) D) (E (J 1955 D) D))) (E (J 21 (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 49 D) D)) (E (J 53 D) D)) D) (E (J 61 D) D)) D) D) (E (J 89 D) D)) (E (J 111 D) D)) D) D) (E (J 2679 D) D))) (E (J 21 (P (P D D) (E (J 2733 D) D))) D)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk2 : (State.search 119 144 19 3).Closed :=
-  checkCertificate_sound cert_chunk2 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk3 : Certificate := (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 45 D) (E (J 47 D) (E (J 47 D) D)))) D) D) (E (P (P (P (P (P D (E (J 43 D) (E (J 43 D) D))) D) (E (J 47 (P D D)) (E (J 49 D) D))) D) D) (E (P (P (P (P (P D (E (J 43 D) D)) D) (E (J 49 D) D)) D) D) D)))) (E (P (P (P (P (P (P D (E (J 45 D) (E (J 47 D) D))) D) (E (J 51 D) (E (J 53 D) (E (J 53 D) D)))) D) D) (E (J 69 D) (E (J 75 D) (E (J 75 D) D)))) (E (P (P (P (P (P (P (P D (E (J 45 D) (E (J 47 D) D))) (E (J 47 D) (E (J 49 D) D))) D) (E (J 55 D) (E (J 57 D) D))) D) D) (E (J 75 D) (E (J 81 D) D))) (E (P (P (P (P (P (P (P D (E (J 45 D) D)) (E (J 47 D) D)) D) (E (J 55 D) D)) D) D) (E (J 75 D) D)) D)))) D) D) (E (J 25 (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 61 D) (E (J 63 D) D))) D) (E (J 69 D) (E (J 71 D) D))) (E (J 75 D) (E (J 77 D) (E (J 77 D) D)))) D) (E (J 91 D) (E (J 99 D) (E (J 99 D) D)))) D) D) (E (J 173 D) (E (J 211 D) (E (J 213 D) D)))) (E (J 279 D) (E (J 411 D) (E (J 417 D) D)))) D)) (E (J 27 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 67 D) (E (J 71 D) D))) D) (E (J 79 D) (E (J 81 D) D))) (E (J 85 D) (E (J 91 D) D))) D) (E (J 111 D) (E (J 121 D) D))) D) D) (E (J 255 D) (E (J 343 D) D))) (E (J 563 D) (E (J 1605 D) D)))) (E (J 27 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 69 D) D)) D) (E (J 79 D) D)) (E (J 87 D) D)) D) (E (J 111 D) D)) D) D) (E (J 259 D) D)) (E (J 591 D) D))) D)))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk3 : (State.search 91 112 21 3).Closed :=
-  checkCertificate_sound cert_chunk3 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk4 : Certificate := (P (P (P (P (P (P (P (P (P (P D (E (P (P D (E D (E (J 43 D) D))) D) (E (P (P D (E (J 43 D) D)) D) D))) D) D) (E (P (P (P (P (P (P (P D D) (E (J 49 D) (E (J 51 D) D))) (E (J 53 D) (E (J 55 D) D))) D) (E (J 61 D) (E (J 65 D) D))) D) D) (E (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 53 D) D)) (E (J 55 D) D)) D) (E (J 65 D) D)) D) D) D))) (E (P (P (P (P (P (P (P (P (P D (E (J 51 D) (E (J 51 D) D))) D) (E (J 57 D) (E (J 57 D) D))) (E (J 59 D) (E (J 63 D) D))) D) (E (J 71 D) (E (J 75 D) D))) D) D) (E (J 111 D) (E (J 125 D) D))) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 53 D) D)) D) (E (J 61 D) D)) (E (J 65 D) D)) D) (E (J 77 D) D)) D) D) (E (J 129 D) D)) D))) D) D) (E (J 29 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 63 D) D)) (E (J 65 D) D)) D) D) (E (J 75 D) (E (J 77 D) D))) D) D) (E (J 91 D) (E (J 95 D) D))) D) (E (J 111 D) (E (J 117 D) D))) (E (J 125 D) (E (J 137 D) D))) D) (E (J 187 D) (E (J 215 D) D))) D) D) (E (J 3923 D) D))) (E (J 31 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 71 D) D)) (E (J 75 D) D)) D) D) (E (J 87 D) D)) D) D) (E (J 109 D) D)) D) (E (J 139 D) D)) (E (J 163 D) D)) D) (E (J 283 D) D)) D) D)) (E (J 31 D) D)))) D) (E (J 41 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 89 D) D)) D) (E (J 93 D) D)) D) D) (E (J 103 D) D)) (E (J 107 D) D)) D) (E (J 117 D) D)) D) D) (E (J 143 D) D)) (E (J 155 D) D)) D) D) (E (J 217 D) (E (J 235 D) D))) D) D) (E (J 451 D) (E (J 563 D) D))) D) (E (J 3565 D) D))) (E (J 47 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 115 D) D)) D) (E (J 123 D) D)) D) D) (E (J 141 D) D)) (E (J 149 D) D)) D) (E (J 171 D) D)) D) D) (E (J 227 D) D)) (E (J 261 D) D)) D) D) (E (J 513 D) D)) D) D)) (E (J 47 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk4 : (State.search 1183 1464 19 3).Closed :=
-  checkCertificate_sound cert_chunk4 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk5 : Certificate := (E (P (P (S (State.search 1183 1464 19 3) chunk4) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 115 D) D)) D) (E (J 121 D) D)) (E (J 123 D) D)) D) (E (J 129 D) D)) (E (J 131 D) D)) D) (E (J 139 D) D)) D) D) D) (E (J 159 D) D)) D) D) (E (J 183 D) D)) D) (E (J 207 D) D)) D) D) (E (J 263 D) D)) (E (J 293 D) D)) D) (E (J 385 D) D)) D) D) (E (J 873 D) D)) (E (J 1673 D) (E (J 3171 D) D))) D)) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 337 D) D)) D) D) (E (J 461 D) D)) D) (E (J 639 D) D)) D) D) (E (J 1863 D) D)) (E (J 6413 D) D))) (E (J 71 D) D)))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D (E (J 43 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P D D) (E (J 51 D) D)) (E (J 55 D) D)) D) (E (J 63 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 51 D) D)) D) (E (J 57 D) D)) (E (J 61 D) D)) D) (E (J 73 D) D)) D) D) (E (J 117 D) D)) D)) D) D) (E (J 31 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 65 D) D)) (E (J 67 D) D)) D) D) (E (J 77 D) D)) D) D) (E (J 95 D) D)) D) (E (J 115 D) D)) (E (J 133 D) D)) D) (E (J 203 D) D)) D) D)) (E (J 33 D) D))) D) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 91 D) D)) D) (E (J 97 D) D)) D) D) (E (J 107 D) D)) (E (J 113 D) D)) D) (E (J 123 D) D)) D) D) (E (J 151 D) D)) (E (J 165 D) D)) D) D) (E (J 241 D) D)) D) D) (E (J 557 D) D)) D)) (E (J 47 D) D))) (E (J 57 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 139 D) D)) D) (E (J 149 D) D)) D) D) D) (E (J 171 D) D)) D) D) (E (J 199 D) D)) D) (E (J 227 D) D)) D) D) (E (J 295 D) D)) (E (J 333 D) D)) D) (E (J 461 D) D)) D) D) (E (J 1381 D) D)) (E (J 5635 D) D))) (E (J 71 D) D))) D) (E (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 117 D) D)) D)) D) D) (E (J 31 (P (P (P D (E (J 205 D) D)) D) D)) D)) D) (E (J 43 D) D)) (E (J 57 D) D)) D) (E (P D D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk5 : (State.power 7 8 13 2 3).Closed :=
-  checkCertificate_sound cert_chunk5 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk6 : Certificate := (E (P (P (P (S (State.search 91 112 21 3) chunk3) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 71 D) (E (J 73 D) D))) D) D) (E (J 79 D) (E (J 81 D) D))) (E (J 83 D) (E (J 85 D) D))) D) D) (E (J 99 D) (E (J 103 D) D))) D) D) (E (J 129 D) (E (J 137 D) D))) D) (E (J 173 D) (E (J 191 D) (E (J 191 D) D)))) (E (J 215 D) (E (J 245 D) (E (J 245 D) D)))) D) (E (J 479 D) (E (J 729 D) (E (J 739 D) D)))) D)) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 79 D) D)) (E (J 81 D) D)) D) (E (J 87 D) D)) D) D) (E (J 101 D) D)) (E (J 107 D) D)) D) D) (E (J 135 D) (E (J 141 D) D))) D) D) (E (J 197 D) (E (J 215 D) D))) D) (E (J 319 D) (E (J 383 D) D))) (E (J 493 D) (E (J 693 D) D))) D)) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 81 D) D)) (E (J 83 D) D)) D) (E (J 89 D) D)) D) D) (E (J 103 D) D)) (E (J 109 D) D)) D) D) (E (J 137 D) D)) D) D) (E (J 203 D) D)) D) (E (J 333 D) D)) (E (J 529 D) D)) D)) (E (J 37 D) D))))) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 91 D) (E (J 93 D) D))) D) (E (J 97 D) (E (J 99 D) D))) D) D) (E (J 107 D) (E (J 109 D) D))) (E (J 111 D) (E (J 115 D) D))) D) (E (J 123 D) (E (J 127 D) D))) D) D) (E (J 151 D) (E (J 157 D) D))) (E (J 165 D) (E (J 173 D) D))) D) D) (E (J 239 D) (E (J 259 D) D))) D) D) (E (J 545 D) (E (J 721 D) D))) D)) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 107 D) D)) D) D) D) (E (J 117 D) D)) D) D) (E (J 131 D) D)) D) (E (J 141 D) D)) D) D) (E (J 165 D) D)) (E (J 177 D) D)) D) (E (J 207 D) D)) D) D) (E (J 297 D) D)) (E (J 355 D) D)) D) D) (E (J 1075 D) (E (J 1723 D) D))) D)) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 133 D) D)) D) (E (J 145 D) D)) D) D) (E (J 171 D) D)) (E (J 183 D) D)) D) (E (J 217 D) D)) D) D) (E (J 315 D) D)) (E (J 381 D) D)) D) D) (E (J 1355 D) D)) D)) (E (J 49 D) D))))) D) (S (State.power 7 8 13 2 3) chunk5))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk6 : (State.power 7 8 13 1 3).Closed :=
-  checkCertificate_sound cert_chunk6 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk7 : Certificate := (P (P (P (P (P (P (P (P (P (P D (E D (E (P D D) D))) (E (P (P D D) (E (J 49 D) (E (J 51 D) D))) (E (P (P D D) (E (J 51 D) D)) D))) D) (E (P (P (P (P (P D (E (J 51 D) (E (J 53 D) D))) D) (E (J 57 D) (E (J 59 D) D))) (E (J 61 D) (E (J 63 D) D))) D) (E (P (P (P (P (P (P D D) (E (J 53 D) D)) D) (E (J 59 D) D)) (E (J 63 D) D)) D) (E (P D D) D)))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 59 D) (E (J 61 D) D))) D) D) (E (J 69 D) (E (J 71 D) D))) D) (E (J 81 D) (E (J 83 D) D))) (E (J 89 D) (E (J 93 D) D))) D) (E (J 115 D) (E (J 125 D) (E (J 125 D) D)))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 63 D) D)) D) D) (E (J 75 D) D)) D) (E (J 87 D) (E (J 91 D) D))) (E (J 97 D) (E (J 103 D) D))) D) (E (J 129 D) (E (J 143 D) D))) D) D) (E (P (P (P (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 87 D) D)) (E (J 97 D) D)) D) (E (J 129 D) D)) D) D) D)))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 61 D) (E (J 61 D) D))) D) D) (E (J 69 D) (E (J 69 D) D))) D) D) (E (J 81 D) (E (J 85 D) D))) D) (E (J 97 D) (E (J 103 D) D))) (E (J 109 D) (E (J 117 D) (E (J 117 D) D)))) D) (E (J 151 D) (E (J 171 D) (E (J 171 D) D)))) D) D) (E (J 671 D) (E (J 2077 D) (E (J 2227 D) D)))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 63 D) D)) (E (J 65 D) D)) D) D) (E (J 75 D) D)) D) D) (E (J 91 D) D)) D) (E (J 109 D) (E (J 117 D) D))) (E (J 125 D) (E (J 135 D) D))) D) (E (J 183 D) (E (J 211 D) D))) D) D) (E (J 2939 D) D)) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 91 D) D)) D) (E (J 109 D) D)) (E (J 125 D) D)) D) (E (J 185 D) D)) D) D) (E (J 3325 D) D)) D)))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk7 : (State.search 77 96 25 3).Closed :=
-  checkCertificate_sound cert_chunk7 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk8 : Certificate := (P (P (P (S (State.search 77 96 25 3) chunk7) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 83 D) (E (J 83 D) D))) D) D) (E (J 91 D) (E (J 93 D) D))) (E (J 93 D) (E (J 95 D) D))) D) (E (J 101 D) (E (J 105 D) D))) D) D) (E (J 119 D) (E (J 123 D) D))) (E (J 129 D) (E (J 133 D) D))) D) D) (E (J 169 D) (E (J 181 D) D))) D) D) (E (J 283 D) (E (J 323 D) D))) D) (E (J 629 D) (E (J 941 D) (E (J 953 D) D)))) (E (J 2073 D) D))) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 93 D) D)) D) (E (J 97 D) D)) D) D) (E (J 109 D) D)) (E (J 113 D) D)) D) (E (J 125 D) D)) D) D) (E (J 153 D) D)) (E (J 167 D) D)) D) D) (E (J 245 D) D)) D) D) (E (J 583 D) (E (J 785 D) D))) D)) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 155 D) D)) (E (J 169 D) D)) D) D) (E (J 249 D) D)) D) D) (E (J 611 D) D)) D)) D)))) D) (E (J 61 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) D) (E (J 141 D) (E (J 143 D) D))) D) (E (J 149 D) (E (J 151 D) D))) (E (J 153 D) (E (J 155 D) D))) D) (E (J 161 D) (E (J 163 D) D))) (E (J 167 D) (E (J 169 D) D))) D) (E (J 179 D) (E (J 181 D) D))) D) D) D) (E (J 213 D) (E (J 219 D) D))) D) D) (E (J 257 D) (E (J 267 D) D))) D) (E (J 305 D) (E (J 321 D) D))) D) D) (E (J 445 D) (E (J 487 D) D))) (E (J 537 D) (E (J 601 D) D))) D) (E (J 969 D) (E (J 1231 D) D))) D) D)) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 153 D) D)) D) D) D) D) (E (J 165 D) D)) (E (J 167 D) D)) D) D) (E (J 177 D) D)) D) (E (J 185 D) D)) D) D) D) D) D) D) (E (J 227 D) D)) D) (E (J 245 D) D)) (E (J 255 D) D)) D) (E (J 281 D) D)) (E (J 297 D) D)) D) (E (J 337 D) D)) D) D) D) (E (J 489 D) D)) D) D) (E (J 805 D) D)) D) (E (J 1565 D) D)) D)) (E (J 75 (P (P D (E (J 1995 D) D)) D)) (E (J 75 D) D)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk8 : (State.search 77 96 19 3).Closed :=
-  checkCertificate_sound cert_chunk8 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk9 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) D) (E (P (P D D) D) D))) D) (E (P (P (P (P (P D (E (J 55 D) D)) D) D) (E (J 63 D) (E (J 65 D) D))) D) (E (P (P (P (P (P D (E (J 57 D) D)) D) D) (E (J 67 D) D)) D) D))) (E (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 69 D) (E (J 71 D) D))) D) (E (J 79 D) (E (J 83 D) D))) (E (P (P (P (P (P (P (P D D) (E (J 61 D) D)) D) D) (E (J 71 D) D)) D) (E (J 83 D) D)) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (J 61 D) D)) D) D) (E (J 69 D) (E (J 71 D) D))) D) D) (E (J 83 D) (E (J 87 D) D))) D) (E (J 101 D) (E (J 105 D) D))) (E (J 113 D) (E (J 121 D) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 63 D) D)) (E (J 65 D) D)) D) D) (E (J 73 D) D)) D) D) (E (J 89 D) D)) D) (E (J 107 D) D)) (E (J 123 D) D)) D) D))) D) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 77 D) D)) D) D) (E (J 85 D) D)) (E (J 91 D) D)) D) D) (E (J 109 D) (E (J 113 D) D))) D) D) (E (J 147 D) (E (J 157 D) D))) D) (E (J 205 D) (E (J 231 D) D))) (E (J 267 D) (E (J 315 D) D))) D) (E (J 851 D) (E (J 2153 D) D)))) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 83 D) D)) D) D) (E (J 95 D) D)) (E (J 99 D) D)) D) D) (E (J 123 D) D)) D) D) (E (J 173 D) D)) D) (E (J 259 D) D)) (E (J 365 D) D)) D) (E (J 5967 D) D))) D))) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 85 D) D)) D) (E (J 91 D) D)) D) D) (E (J 105 D) D)) (E (J 113 D) D)) D) D) (E (J 143 D) (E (J 149 D) D))) D) D) (E (J 215 D) (E (J 237 D) D))) D) (E (J 369 D) (E (J 459 D) D))) (E (J 627 D) (E (J 987 D) D))) D)) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 95 D) D)) D) (E (J 103 D) D)) D) D) (E (J 121 D) D)) (E (J 129 D) D)) D) D) (E (J 171 D) D)) D) D) (E (J 287 D) D)) D) (E (J 643 D) D)) (E (J 2251 D) D))) D))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk9 : (State.search 847 1064 25 3).Closed :=
-  checkCertificate_sound cert_chunk9 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk10 : Certificate := (E (J 15 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 57 D) D)) D) D) (E (J 67 D) D)) D) D)) (E (P (P (P (P (P (P (P D D) (E (J 61 D) D)) D) D) (E (J 73 D) D)) D) (E (J 85 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 63 D) D)) (E (J 65 D) D)) D) D) (E (J 73 D) D)) D) D) (E (J 89 D) D)) D) (E (J 107 D) D)) (E (J 123 D) D)) D) D)) D) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 75 D) D)) D) (E (J 81 D) D)) D) D) (E (J 91 D) D)) (E (J 97 D) D)) D) D) (E (J 117 D) D)) D) D) (E (J 163 D) D)) D) (E (J 239 D) D)) (E (J 327 D) D)) D) (E (J 2033 D) D))) D)) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 87 D) D)) (E (J 91 D) D)) D) (E (J 97 D) D)) D) D) (E (J 113 D) D)) (E (J 121 D) D)) D) D) (E (J 157 D) D)) D) D) (E (J 253 D) D)) D) (E (J 495 D) D)) (E (J 1099 D) D))) (E (J 41 D) D))) D) D) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 141 D) D)) D) (E (J 149 D) D)) (E (J 153 D) D)) D) (E (J 163 D) D)) D) D) D) (E (J 193 D) D)) D) D) (E (J 229 D) D)) D) (E (J 265 D) D)) D) D) (E (J 363 D) D)) (E (J 423 D) D)) D) (E (J 651 D) D)) D) D) (E (J 11277 D) D))) (E (J 67 D) D))) D) (E (J 129 D) (E (J 199 D) D))) (E (J 569 D) D))) (E (J 15 (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (J 35 (P (P (P (P D (E (J 243 D) D)) (E (J 333 D) D)) D) (E (J 2327 D) D))) D)) (E (J 39 (P (P D (E (J 511 D) D)) (E (J 1179 D) D))) D)) D) D) (E (J 59 D) D)) D) (E (J 131 D) D)) (E (J 591 D) D))) (E (J 15 (P (P D (E (J 131 D) D)) (E (J 593 D) D))) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk10 : (State.power 7 8 11 3 3).Closed :=
-  checkCertificate_sound cert_chunk10 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk11 : Certificate := (E (J 15 (P (P (P (P (S (State.search 847 1064 25 3) chunk9) (E (J 57 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 121 D) D)) D) (E (J 127 D) D)) (E (J 129 D) D)) D) (E (J 135 D) D)) (E (J 139 D) D)) D) (E (J 147 D) D)) D) D) D) (E (J 171 D) D)) D) D) (E (J 197 D) D)) D) (E (J 225 D) D)) D) D) (E (J 291 D) D)) (E (J 327 D) D)) D) (E (J 451 D) D)) D) D) (E (J 1295 D) D)) (E (J 4437 D) D))) (E (J 65 (P (P (P (P (P (P (P (P (P D (E (J 307 D) D)) D) (E (J 377 D) D)) D) D) (E (J 617 D) D)) (E (J 809 D) D)) D) (E (J 2453 D) D))) (E (J 65 D) D)))) D) (E (J 119 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 243 D) D)) D) D) (E (J 249 D) D)) D) (E (J 253 D) D)) (E (J 255 D) D)) D) (E (J 261 D) D)) D) D) D) D) D) (E (J 279 D) D)) D) D) D) D) D) (E (J 303 D) D)) (E (J 309 D) D)) D) (E (J 319 D) D)) (E (J 325 D) D)) D) D) D) D) (E (J 359 D) D)) (E (J 367 D) D)) D) D) (E (J 393 D) D)) D) D) (E (J 429 D) D)) D) (E (J 457 D) D)) D) D) (E (J 513 D) D)) D) D) (E (J 589 D) D)) (E (J 621 D) D)) D) D) D) D) (E (J 885 D) D)) (E (J 975 D) D)) D) D) (E (J 1439 D) D)) D) (E (J 2195 D) D)) D) D) D)) (E (J 175 D) (E (J 179 D) D)))) (E (J 409 D) D))) (S (State.power 7 8 11 3 3) chunk10))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk11 : (State.power 7 8 11 2 3).Closed :=
-  checkCertificate_sound cert_chunk11 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk12 : Certificate := (P (P (P (P (P (P D (E (P D D) (E (P D D) (E (P D D) D)))) D) (E (P (P (P (P D D) D) (E (P (P (P (P D (E (J 35 D) (E (J 35 D) (E (J 35 D) D)))) (E (J 37 D) (E (J 39 D) (E (J 39 D) D)))) D) D) (E (P (P (P (P (P D D) (E (J 37 D) (E (J 39 D) D))) (E (J 41 D) (E (J 43 D) D))) D) D) (E (P (P (P (P (P D D) (E (J 37 D) D)) (E (J 41 D) D)) D) D) D)))) D) (E (P (P (P (P D D) D) (E (P (P (P (P (P D D) (E (J 39 D) (E (J 39 D) D))) (E (J 41 D) (E (J 43 D) D))) D) D) (E (P (P (P (P (P (P D D) D) (E (J 41 D) D)) (E (J 45 D) D)) D) D) D))) D) (E (P (P (P (P D D) D) (E (P (P (P (P (P D D) (E (J 39 D) D)) (E (J 41 D) D)) D) D) D)) D) (E (P D D) D))))) (E (S (State.search 119 144 19 3) chunk2) (E (P (P (P (P (P (P D (E (P D (E (J 35 D) (E (J 37 D) D))) (E (P (P D D) (E (J 37 D) D)) D))) D) D) (E (P (P (P (P (P (P (P D (E (J 41 D) (E (J 41 D) D))) D) D) (E (J 51 D) (E (J 53 D) D))) (E (J 57 D) (E (J 61 D) D))) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 43 D) D)) D) D) (E (J 57 D) D)) (E (J 65 D) D)) D) D) D))) D) (E (J 23 (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 51 D) (E (J 53 D) D))) (E (J 55 D) (E (J 55 D) D))) D) (E (J 63 D) (E (J 65 D) D))) D) D) (E (J 93 D) (E (J 103 D) D))) (E (J 117 D) (E (J 135 D) D))) D) D)) (E (J 23 (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 53 D) D)) D) (E (J 59 D) D)) (E (J 63 D) D)) D) (E (J 75 D) D)) D) D) (E (J 123 D) D)) (E (J 169 D) D)) D) D)) (E (J 23 (P D D)) D)))) (E (P (P (P (P (P (P D (E (P (P D D) (E (J 35 D) D)) D)) D) D) (E (P (P (P (P (P (P (P D (E (J 41 D) D)) D) D) (E (J 51 D) D)) (E (J 59 D) D)) D) D) D)) D) (E (J 23 (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 51 D) D)) (E (J 55 D) D)) D) (E (J 63 D) D)) D) D) (E (J 95 D) D)) (E (J 119 D) D)) D) D)) (E (J 23 (P (P D D) D)) D))) (E (P (P (P D (E (P D D) D)) D) (E (J 23 (P (P D D) D)) D)) D))))) D) (S (State.power 7 8 13 1 3) chunk6))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk12 : (State.search 7 8 13 4).Closed :=
-  checkCertificate_sound cert_chunk12 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk13 : Certificate := (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P (P D (E (J 43 D) (E (J 43 D) D))) D) (E (J 47 D) (E (J 49 D) D))) D) D) (E (P (P (P (P (P D (E (J 45 D) D)) D) (E (J 49 D) D)) D) D) D))) (E (P (P (P (P (P (P (P D (E (J 45 D) (E (J 45 D) D))) (E (J 47 D) (E (J 47 D) D))) D) (E (J 53 D) (E (J 55 D) D))) D) D) (E (J 73 D) (E (J 79 D) D))) (E (P (P (P (P (P (P (P D (E (J 47 D) D)) (E (J 49 D) D)) D) (E (J 57 D) D)) D) D) (E (J 79 D) D)) D))) D) D) (E (J 25 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 55 D) (E (J 57 D) D))) D) D) (E (J 63 D) (E (J 65 D) D))) D) (E (J 73 D) (E (J 75 D) D))) (E (J 79 D) (E (J 83 D) D))) D) (E (J 99 D) (E (J 107 D) D))) D) D) (E (J 201 D) (E (J 251 D) D))) (E (J 353 D) (E (J 593 D) D))) D)) (E (J 27 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 61 D) D)) D) D) (E (J 71 D) D)) D) (E (J 83 D) D)) (E (J 91 D) D)) D) (E (J 121 D) D)) D) D) (E (J 315 D) D)) (E (J 979 D) D))) (E (J 27 (P D (E (J 1061 D) D))) D)))) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 75 D) D)) D) D) (E (J 85 D) (E (J 87 D) D))) (E (J 89 D) (E (J 91 D) D))) D) D) (E (J 107 D) (E (J 111 D) D))) D) D) (E (J 143 D) (E (J 153 D) D))) D) (E (J 199 D) (E (J 223 D) D))) (E (J 255 D) (E (J 301 D) D))) D) (E (J 751 D) (E (J 1611 D) D)))) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 85 D) D)) (E (J 87 D) D)) D) (E (J 95 D) D)) D) D) (E (J 109 D) D)) (E (J 117 D) D)) D) D) (E (J 149 D) D)) D) D) (E (J 231 D) D)) D) (E (J 419 D) D)) (E (J 785 D) D)) D)) (E (J 39 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk13 : (State.search 833 1026 19 3).Closed :=
-  checkCertificate_sound cert_chunk13 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk14 : Certificate := (P (P (P (P D D) (E (P (P (P D (E (P D (E (J 35 D) (E (J 37 D) D))) (E (P (P D D) (E (J 37 D) D)) D))) D) D) (E (P (P (P (P D (E D D)) (E (P (P D D) (E (J 37 D) D)) D)) D) D) D))) D) (E (P (P (P (P (P (P (P D D) (E (P (P D D) D) (E (P (P (P D (E (J 39 D) D)) D) D) D))) (E (P (P (P (P D (E (J 41 D) (E (J 41 D) D))) D) D) (E (J 51 D) (E (J 53 D) D))) (E (P (P (P (P (P D D) (E (J 43 D) D)) D) D) (E (J 53 D) D)) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 51 D) (E (J 51 D) D))) (E (J 53 D) (E (J 55 D) D))) D) (E (J 63 D) (E (J 65 D) D))) D) D) (E (J 91 D) (E (J 101 D) D))) (E (J 115 D) (E (J 131 D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 51 D) D)) D) (E (J 55 D) D)) (E (J 59 D) D)) D) (E (J 71 D) D)) D) D) (E (J 111 D) D)) (E (J 145 D) D)) D) D) (E (P (P D D) D) D)))) D) (E (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 41 D) D)) D) D) D)) (E (P (P (P (P (P D D) (E (J 45 D) D)) D) D) (E (J 59 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 53 D) D)) D) (E (J 59 D) D)) (E (J 63 D) D)) D) (E (J 75 D) D)) D) D) (E (J 121 D) D)) (E (J 165 D) D)) D) D) (E (J 25 (P (P D (E (J 235 D) D)) D)) D))) D) (E (P (P (P (P D D) D) (E (P (P (P (P D (E (J 123 D) D)) (E (J 169 D) D)) D) D) D)) D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk14 : (State.search 49 57 19 4).Closed :=
-  checkCertificate_sound cert_chunk14 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk15 : Certificate := (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D D) (E (J 55 D) (E (J 55 D) D))) D) (E (P (P (P (P D D) D) (E (J 55 D) D)) D) D))) (E (P (P (P (P (P D D) D) (E (J 57 D) (E (J 59 D) D))) D) (E (J 65 D) (E (J 67 D) D))) (E (P (P (P (P (P D D) D) (E (J 59 D) D)) D) (E (J 67 D) D)) D))) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 59 D) (E (J 59 D) D))) D) D) (E (J 67 D) (E (J 71 D) D))) D) (E (J 79 D) (E (J 81 D) D))) (E (J 85 D) (E (J 91 D) D))) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 61 D) D)) D) D) (E (J 71 D) D)) D) (E (J 83 D) D)) (E (J 91 D) D)) D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 69 D) D)) (E (J 73 D) (E (J 73 D) D))) D) D) (E (J 83 D) (E (J 87 D) D))) D) D) (E (J 105 D) (E (J 109 D) D))) D) (E (J 131 D) (E (J 141 D) D))) (E (J 153 D) (E (J 169 D) D))) D) (E (J 255 D) (E (J 311 D) D))) D) D) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 75 D) D)) (E (J 77 D) D)) D) D) (E (J 91 D) D)) D) D) (E (J 117 D) D)) D) (E (J 151 D) D)) (E (J 181 D) D)) D) (E (J 343 D) D)) D)) D))) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 81 D) (E (J 83 D) D))) (E (J 85 D) (E (J 87 D) D))) D) D) (E (J 103 D) (E (J 105 D) D))) D) D) (E (J 135 D) (E (J 143 D) D))) D) (E (J 183 D) (E (J 203 D) D))) (E (J 229 D) (E (J 265 D) D))) D) (E (J 563 D) (E (J 941 D) D))) D)) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 79 D) D)) D) D) (E (J 91 D) D)) (E (J 95 D) D)) D) D) (E (J 115 D) D)) D) D) (E (J 159 D) D)) D) (E (J 231 D) D)) (E (J 313 D) D)) D) (E (J 1601 D) D))) D))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk15 : (State.search 637 798 25 3).Closed :=
-  checkCertificate_sound cert_chunk15 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk16 : Certificate := (J 15 (P (P (P (P (S (State.search 637 798 25 3) chunk15) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 105 D) D)) D) D) D) (E (J 115 D) D)) D) D) (E (J 127 D) D)) D) (E (J 139 D) D)) D) D) (E (J 161 D) D)) (E (J 171 D) D)) D) (E (J 201 D) D)) D) D) (E (J 283 D) (E (J 307 D) D))) (E (J 335 D) (E (J 371 D) D))) D) D) (E (J 915 D) (E (J 1347 D) D))) D)) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 147 D) D)) D) D) (E (J 167 D) D)) D) (E (J 185 D) D)) D) D) (E (J 229 D) D)) (E (J 251 D) D)) D) (E (J 317 D) D)) D) D) (E (J 583 D) D)) (E (J 857 D) D)) D)) (E (J 55 D) D)))) D) (E (J 89 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 183 D) D)) D) D) (E (J 189 D) D)) D) D) (E (J 197 D) D)) D) (E (J 203 D) D)) D) D) (E (J 213 D) D)) D) D) (E (J 225 D) D)) (E (J 229 D) D)) D) D) D) D) (E (J 257 D) D)) (E (J 265 D) D)) D) D) (E (J 289 D) D)) D) (E (J 311 D) D)) D) D) D) D) D) D) (E (J 447 D) D)) D) (E (J 521 D) D)) (E (J 571 D) D)) D) (E (J 719 D) D)) (E (J 835 D) D)) D) (E (J 1259 D) D)) D) D) D)) (E (J 117 D) (E (J 119 D) D)))) (E (J 191 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 563 D) D)) D) D) D) D) (E (J 603 D) D)) (E (J 613 D) D)) D) (E (J 631 D) D)) D) D) (E (J 665 D) D)) (E (J 677 D) D)) D) D) (E (J 719 D) D)) D) D) (E (J 769 D) D)) D) D) (E (J 827 D) D)) D) D) D) D) (E (J 957 D) D)) (E (J 991 D) D)) D) D) (E (J 1109 D) D)) D) (E (J 1209 D) D)) (E (J 1267 D) D)) D) (E (J 1407 D) D)) D) D) D) D) D) (E (J 2189 D) D)) D) D) D) D) D) (E (J 5807 D) D)) (E (J 8235 D) D)) D) (E (J 59713 D) D))) (E (J 519 D) (E (J 577 D) D)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk16 : (State.search 637 798 15 3).Closed :=
-  checkCertificate_sound cert_chunk16 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk17 : Certificate := (E (S (State.search 637 798 15 3) chunk16) (E (J 17 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 57 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) D) (E (J 65 D) D)) D) D) (E (J 77 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P D (E (J 63 D) D)) D) D) (E (J 71 D) D)) D) D) (E (J 85 D) D)) D) (E (J 101 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 71 D) D)) (E (J 75 D) D)) D) D) (E (J 87 D) D)) D) D) (E (J 109 D) D)) D) (E (J 139 D) D)) (E (J 163 D) D)) D) D)) D) D) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 87 D) D)) (E (J 89 D) D)) D) (E (J 97 D) D)) D) D) (E (J 113 D) D)) (E (J 119 D) D)) D) D) (E (J 155 D) D)) D) D) (E (J 245 D) D)) D) (E (J 469 D) D)) (E (J 983 D) D))) D)) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 91 D) D)) D) (E (J 95 D) D)) D) D) (E (J 107 D) D)) (E (J 111 D) D)) D) (E (J 123 D) D)) D) D) (E (J 149 D) D)) (E (J 161 D) D)) D) D) (E (J 233 D) D)) D) D) (E (J 523 D) D)) D)) (E (J 45 D) D))) D) D) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 181 D) D)) D) (E (J 193 D) D)) (E (J 199 D) D)) D) (E (J 215 D) D)) (E (J 225 D) D)) D) (E (J 247 D) D)) D) D) D) (E (J 319 D) D)) D) D) (E (J 429 D) D)) D) (E (J 579 D) D)) D) D) (E (J 1431 D) D)) (E (J 3147 D) D))) (E (J 79 D) D))) D) (E (J 179 D) (E (J 339 D) D)))) (E (J 17 (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (J 39 (P D (E (J 1675 D) D))) D)) (E (J 43 D) D)) D) D) (E (J 71 D) D)) D) (E (J 193 D) D))) (E (J 17 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk17 : (State.power 49 57 13 1 3).Closed :=
-  checkCertificate_sound cert_chunk17 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk18 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (P (P (P (P (P D D) (E (J 69 D) D)) (E (J 71 D) D)) D) D) (E (P D D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 81 D) D)) (E (J 85 D) D)) D) D) (E (J 103 D) (E (J 107 D) D))) D) D) (E (P (P (P (P (P (P D (E (J 89 D) D)) D) D) (E (J 107 D) D)) D) D) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 77 D) D)) (E (J 79 D) D)) D) (E (J 85 D) D)) D) D) (E (J 97 D) D)) (E (J 103 D) D)) D) D) (E (J 129 D) (E (J 135 D) D))) D) D) (E (J 185 D) (E (J 201 D) D))) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 103 D) D)) (E (J 109 D) D)) D) D) (E (J 137 D) D)) D) D) (E (J 205 D) D)) D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 85 D) D)) (E (J 87 D) D)) D) (E (J 95 D) D)) D) D) (E (J 109 D) D)) (E (J 117 D) (E (J 121 D) D))) D) D) (E (J 149 D) (E (J 159 D) D))) D) D) (E (J 233 D) (E (J 259 D) D))) D) (E (J 425 D) (E (J 547 D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 117 D) D)) (E (J 125 D) D)) D) D) (E (J 165 D) D)) D) D) (E (J 269 D) D)) D) (E (J 563 D) D)) D))) D) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 93 D) D)) D) (E (J 97 D) D)) D) D) (E (J 109 D) D)) (E (J 113 D) D)) D) (E (J 125 D) D)) D) D) (E (J 153 D) D)) (E (J 167 D) (E (J 175 D) D))) D) D) (E (J 245 D) (E (J 267 D) D))) D) D) (E (J 581 D) (E (J 783 D) D))) D)) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 123 D) D)) D) (E (J 137 D) D)) D) D) (E (J 171 D) D)) (E (J 189 D) D)) D) D) (E (J 297 D) D)) D) D) (E (J 993 D) D)) D)) D))) D) D) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 117 D) D)) (E (J 119 D) D)) D) (E (J 125 D) D)) (E (J 127 D) D)) D) (E (J 135 D) D)) D) D) D) (E (J 153 D) D)) D) D) (E (J 175 D) D)) D) (E (J 195 D) D)) D) D) (E (J 245 D) D)) (E (J 269 D) D)) D) (E (J 347 D) D)) D) D) (E (J 699 D) (E (J 857 D) D))) (E (J 1131 D) (E (J 1663 D) D))) D)) (E (J 59 (P (P (P (P (P (P (P (P (P (P D (E (J 243 D) D)) D) D) (E (J 325 D) D)) (E (J 371 D) D)) D) (E (J 535 D) D)) D) D) (E (J 2363 D) D))) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk18 : (State.search 539 684 31 3).Closed :=
-  checkCertificate_sound cert_chunk18 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk19 : Certificate := (E (J 23 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E D D)) (E (J 75 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 85 D) D)) D) (E (J 91 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 87 D) D)) (E (J 89 D) D)) D) (E (J 97 D) D)) D) D) (E (J 113 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 89 D) D)) D) (E (J 93 D) D)) D) D) (E (J 103 D) D)) (E (J 109 D) D)) D) (E (J 119 D) D)) D) D) (E (J 143 D) D)) (E (J 155 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 103 D) D)) D) D) (E (J 113 D) D)) D) (E (J 121 D) D)) D) D) (E (J 137 D) D)) (E (J 145 D) D)) D) (E (J 165 D) D)) D) D) (E (J 217 D) D)) (E (J 247 D) D)) D) D) (E (J 465 D) D)) D) D) D)) D) (E (J 51 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 109 D) D)) D) (E (J 115 D) D)) D) D) D) (E (J 129 D) D)) D) D) (E (J 143 D) D)) D) (E (J 157 D) D)) D) D) (E (J 189 D) D)) (E (J 203 D) D)) D) (E (J 245 D) D)) D) D) (E (J 377 D) D)) (E (J 477 D) D)) D) D) (E (J 4741 D) D))) D)) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 123 D) D)) (E (J 125 D) D)) D) (E (J 133 D) D)) D) D) D) (E (J 151 D) D)) D) D) (E (J 171 D) D)) D) (E (J 191 D) D)) D) D) (E (J 239 D) D)) (E (J 263 D) D)) D) (E (J 335 D) D)) D) D) (E (J 651 D) D)) (E (J 1011 D) D)) D)) D)) D) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 169 D) D)) D) (E (J 179 D) D)) (E (J 185 D) D)) D) (E (J 201 D) D)) D) D) D) (E (J 247 D) D)) D) D) (E (J 307 D) D)) D) (E (J 377 D) D)) D) D) (E (J 617 D) D)) (E (J 807 D) D)) D) (E (J 2443 D) D))) D)) D) D) (E (J 97 (P (P (P (P (P (P (P (P D (E (J 749 D) D)) D) (E (J 989 D) D)) (E (J 1187 D) D)) D) (E (J 2075 D) D)) (E (J 3429 D) D)) D)) (E (J 107 D) D))) (E (J 123 D) (E (J 145 D) D))) D) D)) (E (J 23 (P (P (P (P (P (P (P (P (P (P D (E (J 53 D) D)) (E (J 57 D) D)) D) (E (J 67 D) D)) D) D) (E (J 105 D) D)) (E (J 135 D) D)) D) D)) (E (J 23 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk19 : (State.power 49 57 11 2 3).Closed :=
-  checkCertificate_sound cert_chunk19 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk20 : Certificate := (E (J 19 (P (P (P (P (P (S (State.search 539 684 31 3) chunk18) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 129 D) D)) D) D) D) D) D) D) (E (J 149 D) D)) D) (E (J 155 D) D)) (E (J 159 D) D)) D) (E (J 169 D) D)) (E (J 175 D) D)) D) (E (J 189 D) D)) D) D) D) (E (J 229 D) D)) D) D) (E (J 281 D) D)) D) (E (J 337 D) D)) D) D) (E (J 517 D) D)) (E (J 643 D) D)) D) (E (J 1383 D) D)) D)) (E (J 67 (P (P (P (P (P (P (P (P D (E (J 413 D) D)) D) (E (J 551 D) D)) D) D) (E (J 1275 D) D)) (E (J 2479 D) D)) D)) D))) D) D) (E (J 143 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 297 D) D)) (E (J 301 D) D)) D) (E (J 305 D) D)) D) D) (E (J 313 D) D)) (E (J 315 D) D)) D) D) (E (J 323 D) D)) D) D) (E (J 333 D) D)) D) D) (E (J 343 D) D)) D) D) D) D) (E (J 365 D) D)) (E (J 369 D) D)) D) D) (E (J 385 D) D)) D) (E (J 395 D) D)) (E (J 401 D) D)) D) (E (J 415 D) D)) D) D) D) D) D) (E (J 465 D) D)) D) D) D) D) D) (E (J 535 D) D)) (E (J 549 D) D)) D) (E (J 583 D) D)) (E (J 603 D) D)) D) D) D) D) (E (J 729 D) D)) (E (J 763 D) D)) D) D) (E (J 895 D) D)) D) D) (E (J 1099 D) D)) D) (E (J 1309 D) D)) D) D) (E (J 1883 D) D)) D) D) (E (J 3579 D) D)) (E (J 5231 D) D)) D) D)) (E (J 195 D) (E (J 199 D) D)))) D)) (S (State.power 49 57 11 2 3) chunk19))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk20 : (State.power 49 57 11 1 3).Closed :=
-  checkCertificate_sound cert_chunk20 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk21 : Certificate := (E (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E (J 45 D) D)) (E (J 47 D) D)) D) (E (J 53 D) D)) D) D) (E (P (P D D) D) D))) (E (P (P (P (P (P (P (P (P D D) (E (J 49 D) D)) (E (J 53 D) D)) D) (E (J 61 D) D)) D) D) (E (J 89 D) (E (J 99 D) D))) (E (P (P (P (P D (E (J 65 D) D)) D) D) (E (J 99 D) D)) D))) D) D) (E (J 27 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 63 D) D)) D) D) (E (J 75 D) D)) D) (E (J 89 D) D)) (E (J 99 D) D)) D) (E (J 131 D) (E (J 145 D) D))) D) D) (E (J 403 D) (E (J 679 D) D))) (E (J 3045 D) D))) (E (J 29 (P (P (P (P (P (P (P D (E (J 105 D) D)) (E (J 119 D) D)) D) (E (J 173 D) D)) D) D) (E (J 1489 D) D))) D))) D) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 87 D) D)) D) (E (J 93 D) D)) D) D) (E (J 107 D) D)) (E (J 115 D) D)) D) D) (E (J 147 D) D)) D) D) (E (J 225 D) D)) D) (E (J 399 D) D)) (E (J 715 D) D)) D)) (E (J 43 (P (P (P D D) (E (J 551 D) D)) D)) D))) (E (P (P (P (P (P (P (P (P (P (P D (E (P (P D (E (J 43 D) D)) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 53 D) D)) (E (J 57 D) D)) D) (E (J 65 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P D D) (E (J 59 D) D)) (E (J 63 D) D)) D) (E (J 77 D) D)) D) D) (E (J 127 D) D)) D)) D) D) (E (J 31 (P (P (P (P (P (P (P (P D (E (J 101 D) D)) D) (E (J 125 D) D)) (E (J 145 D) D)) D) (E (J 233 D) D)) D) D)) D)) D) (E (J 43 (P (P (P (P D D) D) (E (J 847 D) D)) D)) D)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk21 : (State.power 343 400 17 1 3).Closed :=
-  checkCertificate_sound cert_chunk21 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk22 : Certificate := (E (J 15 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) D) D)) D) (E (P (P (P (P (P D (E (J 55 D) D)) D) D) (E (J 63 D) D)) D) D)) (E (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 67 D) D)) D) (E (J 77 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (J 61 D) D)) D) D) (E (J 69 D) D)) D) D) (E (J 83 D) D)) D) (E (J 97 D) D)) (E (J 109 D) D)) D) D)) D) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 75 D) D)) D) D) (E (J 85 D) D)) (E (J 89 D) D)) D) D) (E (J 105 D) D)) D) D) (E (J 141 D) D)) D) (E (J 195 D) D)) (E (J 249 D) D)) D) (E (J 703 D) D))) (E (J 35 (P (P D D) (E (J 2407 D) D))) D))) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 81 D) D)) (E (J 83 D) D)) D) (E (J 89 D) D)) D) D) (E (J 103 D) D)) (E (J 109 D) D)) D) D) (E (J 137 D) D)) D) D) (E (J 205 D) D)) D) (E (J 339 D) D)) (E (J 543 D) D)) D)) (E (J 39 (P D (E (J 1445 D) D))) D))) D) D) (E (J 57 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 117 D) D)) D) (E (J 123 D) D)) (E (J 125 D) D)) D) (E (J 131 D) D)) (E (J 135 D) D)) D) (E (J 141 D) D)) D) D) D) (E (J 163 D) D)) D) D) (E (J 189 D) D)) D) (E (J 213 D) D)) D) D) (E (J 271 D) D)) (E (J 303 D) D)) D) (E (J 405 D) D)) D) D) (E (J 981 D) D)) (E (J 2113 D) D))) (E (J 63 D) D))) D) (E (J 115 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 725 D) D)) (E (J 785 D) D)) D) D) (E (J 1061 D) D)) D) (E (J 1421 D) D)) D) D) D) D) D)) (E (J 167 D) D))) (E (J 371 D) D))) (E (J 17 (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D (E (J 97 D) D)) D) D)) (E (P (P (P D (E (J 109 D) D)) D) (E (J 137 D) D)) D)) D) (E (P (P (P (P (P (P D D) (E (J 151 D) D)) D) (E (J 213 D) D)) (E (J 277 D) D)) D) D)) D) D) (E (J 43 (P (P (P (P D D) D) (E (J 641 D) D)) D)) D)) (E (J 47 (P (P (P D (E (J 565 D) D)) D) D)) D)) D) D) (E (J 83 D) D)) D) (E (J 325 D) (E (J 2275 D) D)))) (E (J 17 (P (P D D) (E (J 377 D) D))) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk22 : (State.power 343 400 13 1 3).Closed :=
-  checkCertificate_sound cert_chunk22 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk23 : Certificate := (J 19 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 71 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 83 D) D)) (E (J 87 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 81 D) D)) (E (J 83 D) D)) D) (E (J 89 D) D)) D) D) (E (J 103 D) D)) (E (J 109 D) D)) D) D) (E (J 139 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 87 D) D)) D) D) (E (J 97 D) D)) (E (J 99 D) D)) D) (E (J 109 D) D)) D) D) (E (J 129 D) D)) (E (J 139 D) D)) D) D) (E (J 189 D) D)) D) D) (E (J 345 D) D)) D) D)) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 91 D) D)) D) (E (J 97 D) D)) D) D) (E (J 107 D) D)) (E (J 113 D) D)) D) (E (J 125 D) D)) D) D) (E (J 151 D) D)) (E (J 165 D) D)) D) D) (E (J 241 D) D)) D) D) (E (J 559 D) D)) D)) D)) D) (E (J 47 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 99 D) D)) D) D) D) (E (J 109 D) D)) D) D) (E (J 121 D) D)) D) (E (J 129 D) D)) D) D) (E (J 149 D) D)) (E (J 159 D) D)) D) (E (J 183 D) D)) D) D) (E (J 249 D) D)) (E (J 289 D) D)) D) D) (E (J 633 D) D)) D) D)) D)) D) D) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 135 D) D)) D) D) D) D) D) D) (E (J 157 D) D)) D) (E (J 165 D) D)) (E (J 169 D) D)) D) (E (J 181 D) D)) (E (J 187 D) D)) D) (E (J 203 D) D)) D) D) D) (E (J 249 D) D)) D) D) (E (J 311 D) D)) D) (E (J 383 D) D)) D) D) (E (J 631 D) D)) (E (J 831 D) D)) D) (E (J 2681 D) D))) (E (J 69 D) D))) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 183 D) D)) D) (E (J 193 D) D)) D) D) D) D) D) D) (E (J 237 D) D)) D) (E (J 255 D) D)) (E (J 267 D) D)) D) (E (J 295 D) D)) (E (J 313 D) D)) D) (E (J 359 D) D)) D) D) D) (E (J 537 D) D)) D) D) (E (J 943 D) D)) D) (E (J 2191 D) D)) D)) (E (J 83 D) D))) D) D) (E (J 227 D) (E (J 389 D) D))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk23 : (State.search 3773 4800 13 3).Closed :=
-  checkCertificate_sound cert_chunk23 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk24 : Certificate := (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 39 D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 41 D) D)) D) D) D)) (E (P (P (P (P (P D D) (E (J 45 D) D)) D) D) (E (J 59 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 53 D) D)) D) (E (J 59 D) D)) (E (J 63 D) D)) D) (E (J 77 D) D)) D) D) (E (J 125 D) D)) (E (J 171 D) D)) D) D) D)) D) (E (P D D) D))) (E (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E (J 45 D) D)) (E (J 49 D) D)) D) (E (J 55 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P D D) (E (J 51 D) D)) (E (J 53 D) D)) D) (E (J 63 D) D)) D) D) (E (J 93 D) D)) D)) D) D) (E (J 29 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 65 D) D)) D) D) (E (J 77 D) D)) D) (E (J 91 D) D)) (E (J 101 D) D)) D) (E (J 139 D) D)) D) D) (E (J 471 D) D))) D)) D) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 97 D) D)) D) D) (E (J 113 D) D)) (E (J 119 D) D)) D) D) (E (J 155 D) D)) D) D) (E (J 245 D) D)) D) (E (J 465 D) D)) (E (J 959 D) D))) (E (J 43 D) D))) (E (P (P D D) (E (J 45 D) D)) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk24 : (State.search 2401 2801 15 4).Closed :=
-  checkCertificate_sound cert_chunk24 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk25 : Certificate := (P (P (P (S (State.search 2401 2801 15 4) chunk24) (E (J 15 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) D) D)) D) (E (P (P (P (P (P D (E (J 55 D) D)) D) D) (E (J 65 D) D)) D) D)) (E (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 69 D) D)) D) (E (J 81 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (J 61 D) D)) D) D) (E (J 71 D) D)) D) D) (E (J 85 D) D)) D) (E (J 101 D) D)) (E (J 115 D) D)) D) D)) D) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 87 D) D)) (E (J 91 D) D)) D) D) (E (J 111 D) D)) D) D) (E (J 149 D) D)) D) (E (J 211 D) D)) (E (J 275 D) D)) D) (E (J 937 D) D))) D)) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 107 D) D)) (E (J 113 D) D)) D) D) (E (J 145 D) D)) D) D) (E (J 221 D) D)) D) (E (J 385 D) D)) (E (J 673 D) D)) D)) D)) D) D) (E (J 57 (P (P (P (P (P (P (P D (E (J 339 D) D)) D) (E (J 473 D) D)) D) D) (E (J 1509 D) D)) (E (J 8607 D) D))) D)) D) (E (J 121 D) (E (J 179 D) D))) (E (J 429 D) D))) (E (J 17 (P (P (P (P D D) (E (J 85 D) D)) D) (E (J 367 D) D))) D))) (E (J 19 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 115 D) D)) D) D) (E (J 145 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P D (E (J 135 D) D)) (E (J 147 D) D)) D) D) (E (J 203 D) D)) D) D) (E (J 393 D) D)) D) D)) (E (J 43 (P (P (P (P (P (P (P (P (P D (E (J 161 D) D)) (E (J 175 D) D)) D) D) (E (J 263 D) D)) D) D) (E (J 699 D) D)) D)) D)) D) (E (J 49 (P (P (P (P (P (P (P (P D D) D) (E (J 273 D) D)) (E (J 321 D) D)) D) D) (E (J 819 D) D)) D)) D)) D) D) (E (J 65 (P (P D D) (E (J 63561 D) D))) D)) (E (J 77 D) D)) D) D) (E (J 247 D) (E (J 451 D) D))) D)) (E (J 25 (P (P D (E (J 193 D) D)) D)) (E (J 25 D) D)))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk25 : (State.search 2401 2801 9 4).Closed :=
-  checkCertificate_sound cert_chunk25 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk26 : Certificate := (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 39 D) (E (J 39 D) D))) (E (P (P D D) (E (J 41 D) D)) D))) D) D) (E (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 41 D) D)) D)) D) D) D))) D) (E (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 41 D) D)) D) D) (E (P D D) D))) (E (P (P (P (P (P D D) (E (J 45 D) D)) D) D) (E (J 59 D) (E (J 61 D) D))) (E (P (P (P D D) D) (E (J 63 D) D)) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 51 (P D (E D D))) D)) D) (E (J 57 D) D)) (E (J 61 (P D D)) D)) D) (E (J 73 D) D)) D) D) (E (J 119 D) (E (J 135 D) D))) (E (J 161 D) (E (J 197 D) D))) D) D) (E (J 25 (P (P (P (P (P (P (P (P D (E (J 69 D) D)) D) (E (J 85 D) D)) D) D) (E (J 153 D) D)) (E (J 227 D) D)) D)) D))) D) (E (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 45 D) D)) D) D) D)) (E (P (P (P (P (P (P D (E (J 45 D) D)) D) (E (J 51 D) D)) D) D) (E (J 69 D) D)) D)) D) D) (E (J 25 (P (P (P (P (P (P (P (P (P (P D D) (E (J 69 D) D)) (E (J 75 D) D)) D) (E (J 93 D) D)) D) D) (E (J 175 D) D)) (E (J 279 D) D)) D)) D)) D) D))) (S (State.power 343 400 17 1 3) chunk21)) D) (S (State.power 343 400 13 1 3) chunk22)) (E (S (State.search 3773 4800 13 3) chunk23) (E (J 23 (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 53 D) D)) D) (E (J 59 D) D)) (E (J 63 D) D)) D) (E (J 77 D) D)) D) D) (E (J 129 D) D)) (E (J 181 D) D)) D) D)) (E (J 25 D) (E (J 25 D) D))))) D) (E (S (State.search 2401 2801 9 4) chunk25) (E (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (P (P (P (P D (E (J 125 D) D)) (E (J 173 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P D (E (P D (E (J 93 D) D)) D)) D) D) (E (J 29 (P (P D D) (E (J 481 D) D))) D)) D) (E (J 39 D) D)) D)) D) (E (J 15 (P (P (P (P (P (P (P (P D (E (J 35 D) D)) (E (J 37 D) D)) D) D) (E (J 57 D) D)) D) (E (J 121 D) D)) (E (J 439 D) D))) (E (J 17 D) D))) (E (J 19 (P (P (P (P (P (P D (E (J 67 D) D)) (E (J 77 D) D)) D) D) (E (J 251 D) D)) D)) (E (J 25 D) D))) D) (E (P (P (P (P D D) (E (J 15 (P D (E (J 439 D) D))) D)) (E (J 19 D) D)) D) (E (P D D) D)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk26 : (State.power 1 1 7 3 4).Closed :=
-  checkCertificate_sound cert_chunk26 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk27 : Certificate := (P (P (S (State.search 7 8 13 4) chunk12) (E (J 13 (P (P (S (State.search 77 96 19 3) chunk8) (E (J 99 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 201 D) D)) (E (J 203 D) D)) D) (E (J 207 D) D)) (E (J 209 D) D)) D) D) D) D) (E (J 223 D) D)) (E (J 227 D) D)) D) D) (E (J 237 D) D)) D) D) (E (J 249 D) D)) D) (E (J 259 D) D)) D) D) (E (J 275 D) D)) D) D) (E (J 295 D) D)) (E (J 303 D) D)) D) D) D) D) (E (J 355 D) D)) (E (J 369 D) D)) D) D) (E (J 421 D) D)) D) (E (J 467 D) D)) D) D) D) D) D) D) (E (J 855 D) (E (J 915 D) D))) D) (E (J 1179 D) (E (J 1307 D) D))) (E (J 1473 D) (E (J 1689 D) D))) D) (E (J 3135 D) (E (J 4431 D) D))) (E (J 7775 D) (E (J 31717 D) D)))) (E (J 147 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 411 D) D)) D) (E (J 423 D) D)) (E (J 431 D) D)) D) (E (J 445 D) D)) D) D) D) D) D) (E (J 501 D) D)) D) D) D) D) D) (E (J 585 D) D)) (E (J 603 D) D)) D) (E (J 645 D) D)) (E (J 667 D) D)) D) D) D) D) (E (J 827 D) D)) (E (J 871 D) D)) D) D) (E (J 1047 D) D)) D) D) (E (J 1337 D) D)) D) (E (J 1661 D) D)) D) D) (E (J 2709 D) D)) D) D) (E (J 8505 D) D)) (E (J 34181 D) D))) (E (J 151 D) (E (J 151 D) D))))) D)) (S (State.power 7 8 11 2 3) chunk11))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk27 : (State.search 7 8 9 4).Closed :=
-  checkCertificate_sound cert_chunk27 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk28 : Certificate := (P (P (P D (E (P D D) (E (P D D) (E (P (P D (E D (E (P D (E D D)) D))) D) (E (P (P D (E D D)) D) D))))) (E (S (State.search 11 12 13 4) chunk1) (E (S (State.search 121 133 13 4) chunk0) (E (P (P (P D (E (P D (E (P (P D (E D (E (J 25 D) D))) D) (E (P (P D (E (J 25 D) D)) D) D))) (E (P (P D D) (E (P (P D (E (J 25 D) D)) D) D)) D))) D) (E (P (P (P (P (P D (E (P D D) (E (P D D) D))) D) (E (P (P (P (P (P D (E D (E (J 31 D) D))) D) D) (E (J 41 D) (E (J 43 D) D))) D) (E (P (P (P (P (P D (E (J 33 D) D)) D) D) (E (J 45 D) D)) D) D))) (E (P (P (P (P (P (P (P D (E (J 33 D) D)) (E (J 37 D) (E (J 37 D) D))) D) D) (E (J 53 D) (E (J 59 D) D))) D) (E (J 101 D) (E (J 137 D) D))) (E (P (P (P (P (P (P (P (P D D) (E (J 37 D) D)) (E (J 41 D) D)) D) D) (E (J 65 D) D)) D) (E (J 151 D) D)) D))) D) (E (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) (E (P (P (P (P (P (P D (E (J 33 D) D)) (E (J 35 D) D)) D) D) (E (J 53 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P D D) D) (E (J 41 D) D)) (E (J 45 D) D)) D) D) (E (J 75 D) D)) D) (E (J 227 D) D)) D)) D) (E (P D D) D)))) (E (P (P (P D (E (P D (E (P (P D (E D D)) D) D)) D)) D) (E (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P (P D (E D D)) D) D) (E (J 41 D) D)) D) D)) (E (P (P (P (P (P (P (P D (E (J 33 D) D)) (E (J 37 D) D)) D) D) (E (J 53 D) D)) D) (E (J 101 D) D)) D)) D) (E (P D D) D))) (E (P D (E (P D D) D)) D)))))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk28 : (State.search 1 1 9 5).Closed :=
-  checkCertificate_sound cert_chunk28 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk29 : Certificate := (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D D) (E (J 53 D) (E (J 55 D) D))) D) (E (P (P (P D D) (E (J 55 D) D)) D) D))) (E (P (P (P (P (P D D) D) (E (J 57 D) (E (J 57 D) D))) D) (E (J 63 D) (E (J 65 D) D))) (E (P (P (P (P (P D D) D) (E (J 59 D) D)) D) (E (J 65 D) D)) D))) D) (E (P (P (P (P (P (P (P (P D (E (J 57 D) (E (J 57 (P D (E D D))) D))) D) D) (E (J 65 D) (E (J 67 D) D))) D) (E (J 75 D) (E (J 79 D) D))) (E (J 83 D) (E (J 87 D) D))) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 69 D) D)) D) (E (J 79 D) D)) (E (J 87 D) D)) D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 67 D) (E (J 69 D) D))) (E (J 69 D) (E (J 71 D) D))) D) D) (E (J 81 D) (E (J 83 D) D))) D) D) (E (J 99 D) (E (J 105 D) D))) D) (E (J 123 D) (E (J 133 D) D))) (E (J 143 D) (E (J 157 D) D))) D) (E (J 227 D) (E (J 271 D) (E (J 273 D) D)))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 73 D) D)) (E (J 75 D) D)) D) D) (E (J 87 D) D)) D) D) (E (J 111 D) D)) D) (E (J 141 D) D)) (E (J 167 D) D)) D) (E (J 295 D) (E (J 375 D) D))) D) D) (E (P (P (P (P (P D (E (J 169 D) D)) D) (E (J 299 D) D)) D) D) D)))) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 71 D) (E (J 71 D) D))) D) D) (E (J 79 D) (E (J 81 D) D))) (E (J 83 D) (E (J 85 D) D))) D) D) (E (J 97 D) (E (J 101 D) D))) D) D) (E (J 127 D) (E (J 135 D) D))) D) (E (J 169 D) (E (J 185 D) D))) (E (J 207 D) (E (J 237 D) D))) D) (E (J 447 D) (E (J 657 D) (E (J 665 D) D)))) D)) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) (E (J 77 D) D)) D) D) (E (J 87 D) D)) (E (J 91 D) D)) D) D) (E (J 109 D) D)) D) D) (E (J 149 D) D)) D) (E (J 209 D) D)) (E (J 273 D) D)) D) (E (J 923 D) (E (J 2693 D) D)))) (E (J 35 (P (P (P (P (P D D) (E (J 211 D) D)) (E (J 277 D) D)) D) (E (J 959 D) D))) D)))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk29 : (State.search 115 144 25 3).Closed :=
-  checkCertificate_sound cert_chunk29 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk30 : Certificate := (E (S (State.search 115 144 25 3) chunk29) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 59 D) D)) D) D)) (E (P (P (P (P (P (P D (E (J 55 D) D)) D) D) (E (J 63 D) D)) D) (E (J 71 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 63 D) D)) D) D) (E (J 75 D) D)) D) (E (J 87 D) D)) (E (J 97 D) D)) D) (E (P (P D (E (J 105 D) D)) D) D))) D) D) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 77 D) D)) (E (J 79 D) D)) D) D) (E (J 95 D) D)) D) D) (E (J 121 D) D)) D) (E (J 159 D) D)) (E (J 193 D) (E (J 219 D) D))) D) (E (J 387 D) (E (J 537 D) D))) D)) (E (J 33 (P (P (P (P (P (P D D) (E (J 191 D) D)) (E (J 241 D) D)) D) (E (J 637 D) D)) D)) D))) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 75 D) D)) D) (E (J 81 D) D)) D) D) (E (J 91 D) D)) (E (J 97 D) D)) D) D) (E (J 119 D) D)) D) D) (E (J 165 D) D)) D) (E (J 243 D) D)) (E (J 333 D) (E (J 415 D) D))) D) (E (J 2373 D) D))) (E (J 37 (P (P (P (P (P (P D D) (E (J 205 D) D)) D) (E (J 339 D) D)) (E (J 543 D) D)) D)) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D (E (J 63 D) D)) D) (E (J 71 D) D)) D)) D) (E (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 89 D) D)) (E (J 99 D) D)) D) D)) D) D) (E (J 33 (P (P (P (P (P (P (P (P (P D D) D) (E (J 123 D) D)) D) (E (J 161 D) D)) (E (J 197 D) D)) D) (E (J 401 D) D)) D)) D)) (E (J 35 (P (P (P (P (P (P (P (P (P D (E (J 119 D) D)) D) D) (E (J 167 D) D)) D) (E (J 249 D) D)) (E (J 343 D) D)) D) (E (J 2919 D) D))) D)) D) D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk30 : (State.power 5 6 23 1 3).Closed :=
-  checkCertificate_sound cert_chunk30 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk31 : Certificate := (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) (E (P D D) D))) D) D) (E (P (P (P (P (P (P D (E (J 61 D) (E (J 63 D) D))) D) D) (E (J 69 D) (E (J 71 D) D))) D) D) (E (P (P (P (P (P (P D (E (J 63 D) D)) D) D) (E (J 71 D) D)) D) D) D))) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 67 D) (E (J 69 D) D))) (E (J 69 D) (E (J 71 D) D))) D) D) (E (J 81 D) (E (J 83 D) D))) D) D) (E (J 99 D) (E (J 103 D) D))) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 69 D) D)) (E (J 73 D) D)) D) D) (E (J 83 D) D)) D) D) (E (J 105 D) D)) D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 73 D) (E (J 73 D) D))) (E (J 75 D) (E (J 77 D) D))) D) D) (E (J 89 D) (E (J 91 D) D))) D) D) (E (J 111 D) (E (J 117 D) D))) D) (E (J 143 D) (E (J 155 D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 75 D) D)) (E (J 79 D) D)) D) D) (E (J 93 D) D)) D) D) (E (J 119 D) D)) D) (E (J 155 D) D)) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) (E (J 75 D) D))) D) (E (J 79 D) (E (J 81 D) D))) D) D) (E (J 89 D) (E (J 91 D) D))) (E (J 93 D) (E (J 97 D) D))) D) D) (E (J 115 D) (E (J 119 D) D))) D) D) (E (J 157 D) (E (J 169 D) D))) D) (E (J 227 D) (E (J 257 D) D))) (E (J 303 D) (E (J 367 D) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) (E (J 79 D) D)) D) (E (J 83 D) D)) D) D) (E (J 95 D) D)) (E (J 101 D) D)) D) D) (E (J 125 D) D)) D) D) (E (J 177 D) D)) D) (E (J 269 D) D)) (E (J 385 D) D)) D) D))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk31 : (State.search 95 120 33 3).Closed :=
-  checkCertificate_sound cert_chunk31 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk32 : Certificate := (P (P (P (P (S (State.search 95 120 33 3) chunk31) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D (E (J 91 D) D))) D) D) (E (J 97 D) (E (J 97 D) D))) D) (E (J 103 D) (E (J 103 D) D))) D) D) (E (J 115 D) (E (J 117 D) D))) (E (J 119 D) (E (J 123 D) D))) D) (E (J 133 D) (E (J 137 D) D))) D) D) (E (J 165 D) (E (J 173 D) D))) (E (J 181 D) (E (J 191 D) D))) D) D) (E (J 275 D) (E (J 305 D) D))) D) D) (E (J 789 D) (E (J 1217 D) D))) D)) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 99 D) D)) D) D) (E (J 107 D) D)) D) (E (J 115 D) D)) D) D) (E (J 129 D) D)) (E (J 137 D) D)) D) (E (J 153 D) D)) D) D) (E (J 197 D) D)) (E (J 221 D) D)) D) D) (E (J 381 D) D)) D) D) (E (J 3883 D) D))) (E (J 45 D) D)))) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 101 D) (E (J 101 D) D))) D) D) D) (E (J 111 D) (E (J 113 D) D))) D) D) (E (J 121 D) (E (J 123 D) D))) D) (E (J 131 D) (E (J 135 D) D))) D) D) (E (J 151 D) (E (J 157 D) D))) (E (J 161 D) (E (J 167 D) D))) D) (E (J 187 D) (E (J 195 D) D))) D) D) (E (J 255 D) (E (J 275 D) D))) (E (J 297 D) (E (J 325 D) D))) D) D) (E (J 679 D) (E (J 889 D) D))) D)) (E (J 51 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 107 D) D)) (E (J 109 D) D)) D) (E (J 113 D) D)) D) D) D) (E (J 127 D) D)) D) D) (E (J 141 D) D)) D) (E (J 155 D) D)) D) D) (E (J 185 D) D)) (E (J 199 D) D)) D) (E (J 237 D) D)) D) D) (E (J 363 D) D)) (E (J 453 D) D)) D) D) (E (J 3079 D) D))) (E (J 51 D) D)))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk32 : (State.search 95 120 25 3).Closed :=
-  checkCertificate_sound cert_chunk32 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk33 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 63 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P D D) D) (E (J 71 D) D)) (E (J 73 D) D)) D) D) (E (J 85 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 81 D) D)) (E (J 85 D) D)) D) D) (E (J 101 D) D)) D) D) (E (J 135 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 79 D) D)) D) D) (E (J 89 D) D)) (E (J 95 D) D)) D) D) (E (J 115 D) D)) D) D) (E (J 159 D) D)) D) (E (J 229 D) (E (J 261 D) D))) (E (P D (E (J 265 D) D)) D))) D) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 81 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) (E (J 99 D) D)) D) D) (E (J 117 D) D)) (E (J 125 D) D)) D) D) (E (J 165 D) D)) D) D) (E (J 269 D) D)) D) (E (J 561 D) (E (J 797 D) D))) (E (J 1485 D) (E (J 10781 D) D)))) (E (J 41 (P (P (P D (E (J 333 D) D)) D) (E (J 933 D) D))) D))) D) D) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 105 D) D)) D) D) D) (E (J 117 D) D)) D) D) (E (J 129 D) D)) D) (E (J 141 D) D)) D) D) (E (J 163 D) D)) (E (J 175 D) D)) D) (E (J 205 D) D)) D) D) (E (J 291 D) D)) (E (J 347 D) D)) D) D) (E (J 1001 D) D)) D)) (E (J 53 D) D))) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 115 D) D)) D) (E (J 119 D) D)) (E (J 121 D) D)) D) (E (J 127 D) D)) (E (J 129 D) D)) D) (E (J 137 D) D)) D) D) D) (E (J 157 D) D)) D) D) (E (J 179 D) D)) D) (E (J 201 D) D)) D) D) (E (J 253 D) D)) (E (J 281 D) D)) D) (E (J 367 D) D)) D) D) (E (J 783 D) D)) (E (J 1369 D) D)) D)) (E (J 59 D) D))) D) D) (E (J 111 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 297 D) D)) (E (J 301 D) D)) D) D) (E (J 321 D) D)) D) D) (E (J 343 D) D)) D) (E (J 361 D) D)) D) D) (E (J 395 D) D)) D) D) (E (J 439 D) D)) (E (J 457 D) D)) D) D) D) D) (E (J 583 D) D)) (E (J 621 D) D)) D) D) (E (J 783 D) D)) D) (E (J 965 D) D)) D) D) D) D) D) D) (E (J 14523 D) D))) (E (J 139 D) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk33 : (State.search 1805 2286 21 3).Closed :=
-  checkCertificate_sound cert_chunk33 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk34 : Certificate := (E (P (P (S (State.search 95 120 25 3) chunk32) (E (J 85 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 181 D) D)) D) (E (J 185 D) D)) D) D) (E (J 193 D) D)) D) D) (E (J 203 D) D)) (E (J 207 D) D)) D) D) D) D) (E (J 229 D) D)) (E (J 235 D) D)) D) D) (E (J 255 D) D)) D) (E (J 273 D) D)) D) D) D) D) D) D) (E (J 371 D) D)) D) (E (J 421 D) D)) (E (J 453 D) D)) D) (E (J 541 D) (E (J 571 D) D))) (E (J 603 D) (E (J 641 D) D))) D) (E (J 799 D) (E (J 873 D) D))) D) D) D) (E (J 2991 D) (E (J 4773 D) D))) D)) (E (J 101 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 253 D) D)) D) D) (E (J 267 D) D)) D) (E (J 279 D) D)) D) D) (E (J 299 D) D)) D) D) (E (J 323 D) D)) (E (J 331 D) D)) D) D) D) D) (E (J 395 D) D)) (E (J 411 D) D)) D) D) (E (J 477 D) D)) D) (E (J 539 D) D)) D) D) D) D) D) D) (E (J 1127 D) D)) D) (E (J 1769 D) D)) (E (J 2529 D) D)) D) (E (J 27979 D) D))) (E (J 103 D) D)))) D) (E (S (State.search 1805 2286 21 3) chunk33) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P D (E (J 87 D) D)) D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 103 D) D)) D) D) (E (J 137 D) D)) D) D)) (E (P (P (P (P (P (P (P (P D D) D) (E (J 117 D) D)) D) D) (E (J 163 D) D)) D) (E (J 237 D) D)) D)) D) (E (J 39 (P (P (P (P (P (P (P (P (P (P D (E (J 127 D) D)) D) D) (E (J 167 D) D)) D) D) (E (J 279 D) D)) D) (E (J 609 D) D)) (E (J 1869 D) D))) D)) D) D) (E (J 49 (P (P (P (P (P (P (P D D) (E (J 303 D) D)) (E (J 363 D) D)) D) D) (E (J 1163 D) D)) D)) D)) (E (J 55 (P (P (P (P D D) (E (J 877 D) D)) (E (J 1687 D) D)) D)) D)) D) D) (E (J 113 D) D)) D) (E (P (P D (E (J 113 D) D)) D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk34 : (State.power 5 6 19 1 3).Closed :=
-  checkCertificate_sound cert_chunk34 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk35 : Certificate := (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) (E (J 65 D) (E (J 67 D) D))) (E (P (P D D) (E (J 67 D) D)) D))) D) D) (E (P (P (P (P (P (P (P D (E D (E (J 69 D) D))) D) D) (E (J 75 D) (E (J 77 D) D))) (E (J 79 D) (E (J 81 D) D))) D) D) (E (P (P (P (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 77 D) D)) (E (J 81 D) D)) D) D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D (E (J 75 D) D))) (E (J 75 D) (E (J 77 D) D))) D) (E (J 81 D) (E (J 83 D) D))) D) D) (E (J 91 D) (E (J 93 D) D))) (E (J 97 D) (E (J 99 D) D))) D) D) (E (J 117 D) (E (J 123 D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) (E (J 79 D) D)) D) (E (J 83 D) D)) D) D) (E (J 95 D) D)) (E (J 101 D) D)) D) D) (E (J 125 D) D)) D) D) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 85 D) (E (J 87 D) D))) (E (J 89 D) (E (J 91 D) D))) D) (E (J 95 D) (E (J 97 D) D))) D) D) (E (J 111 D) (E (J 115 D) D))) (E (J 119 D) (E (J 123 D) D))) D) D) (E (J 153 D) (E (J 161 D) D))) D) D) (E (J 239 D) (E (J 269 D) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 83 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) (E (J 101 D) D)) D) D) (E (J 119 D) D)) (E (J 127 D) D)) D) D) (E (J 167 D) D)) D) D) (E (J 275 D) D)) D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 87 D) (E (J 87 D) D))) D) D) (E (J 95 D) (E (J 97 D) D))) (E (J 99 D) (E (J 101 D) D))) D) (E (J 107 D) (E (J 109 D) D))) D) D) (E (J 127 D) (E (J 131 D) D))) (E (J 137 D) (E (J 143 D) D))) D) D) (E (J 185 D) (E (J 197 D) D))) D) D) (E (J 327 D) (E (J 383 D) D))) D) (E (J 897 D) (E (J 1705 D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 87 D) D)) D) (E (J 91 D) D)) D) D) (E (J 101 D) D)) (E (J 105 D) D)) D) (E (J 115 D) D)) D) D) (E (J 137 D) D)) (E (J 149 D) D)) D) D) (E (J 207 D) D)) D) D) (E (J 405 D) D)) D) (E (J 1871 D) D)) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk35 : (State.search 85 108 39 3).Closed :=
-  checkCertificate_sound cert_chunk35 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk36 : Certificate := (P (P (P (P (S (State.search 85 108 39 3) chunk35) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 97 D) (E (J 97 D) D))) D) D) (E (J 105 D) (E (J 105 D) D))) D) (E (J 111 D) (E (J 113 D) D))) D) D) (E (J 125 D) (E (J 129 D) D))) (E (J 131 D) (E (J 135 D) D))) D) (E (J 149 D) (E (J 153 D) D))) D) D) (E (J 189 D) (E (J 199 D) D))) (E (J 211 D) (E (J 225 D) D))) D) D) (E (J 351 D) (E (J 401 D) D))) D) D) (E (J 2081 D) (E (J 26823 D) D)))) (E (J 47 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 103 D) D)) D) D) (E (J 113 D) D)) D) (E (J 121 D) D)) D) D) (E (J 139 D) D)) (E (J 145 D) D)) D) (E (J 165 D) D)) D) D) (E (J 219 D) D)) (E (J 249 D) D)) D) D) (E (J 469 D) D)) D) D)) (E (J 47 D) D)))) D) D) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 131 D) D)) D) (E (J 137 D) D)) (E (J 139 D) D)) D) (E (J 147 D) D)) (E (J 151 D) (E (J 153 D) D))) D) (E (J 161 D) (E (J 163 D) D))) D) D) D) (E (J 189 D) (E (J 193 D) D))) D) D) (E (J 223 D) (E (J 231 D) D))) D) (E (J 257 D) (E (J 269 D) D))) D) D) (E (J 351 D) (E (J 375 D) D))) (E (J 405 D) (E (J 439 D) D))) D) (E (J 609 D) (E (J 705 D) D))) D) D) (E (J 5183 D) D))) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 131 D) D)) D) D) D) D) D) D) (E (J 151 D) D)) D) (E (J 157 D) D)) (E (J 163 D) D)) D) (E (J 173 D) D)) (E (J 179 D) D)) D) (E (J 193 D) D)) D) D) D) (E (J 233 D) D)) D) D) (E (J 287 D) D)) D) (E (J 349 D) D)) D) D) (E (J 543 D) D)) (E (J 685 D) D)) D) (E (J 1585 D) D)) D)) (E (J 63 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk36 : (State.search 85 108 31 3).Closed :=
-  checkCertificate_sound cert_chunk36 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk37 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 71 D) D)) D) D) D)) (E (P (P (P (P (P D D) (E (J 75 D) D)) D) D) (E (J 83 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 79 D) D)) (E (J 81 D) D)) D) (E (J 87 D) D)) D) D) (E (J 99 D) D)) (E (J 105 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 87 D) D)) D) D) (E (J 97 D) D)) (E (J 101 D) D)) D) (E (J 109 D) D)) D) D) (E (J 131 D) D)) (E (J 141 D) D)) D) D) (E (J 193 D) D)) D) D) D)) D) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 93 D) D)) D) D) (E (J 99 D) D)) D) (E (J 107 D) D)) D) D) (E (J 119 D) D)) (E (J 125 D) D)) D) (E (J 139 D) D)) D) D) (E (J 175 D) D)) (E (J 193 D) D)) D) D) (E (J 307 D) D)) D) D) (E (J 1115 D) D))) (E (J 45 D) D))) (E (J 47 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 103 D) D)) D) D) (E (J 113 D) D)) D) (E (J 121 D) D)) D) D) (E (J 137 D) D)) (E (J 145 D) D)) D) (E (J 165 D) D)) D) D) (E (J 217 D) D)) (E (J 247 D) D)) D) D) (E (J 465 D) D)) D) D)) (E (J 47 D) D))) D) (E (J 53 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 111 D) D)) D) (E (J 115 D) D)) (E (J 119 D) D)) D) (E (J 125 D) D)) D) D) D) (E (J 141 D) D)) D) D) (E (J 159 D) D)) D) (E (J 175 D) D)) D) D) (E (J 213 D) D)) (E (J 233 D) D)) D) (E (J 289 D) D)) D) D) (E (J 497 D) D)) (E (J 683 D) D)) D) D)) (E (J 55 D) D))) D) D) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 153 D) D)) D) D) D) D) (E (J 165 D) D)) (E (J 169 D) D)) D) D) (E (J 179 D) D)) D) (E (J 187 D) D)) D) D) D) D) D) D) (E (J 227 D) D)) D) (E (J 245 D) D)) (E (J 257 D) D)) D) (E (J 283 D) D)) (E (J 299 D) D)) D) (E (J 341 D) D)) D) D) D) (E (J 495 D) D)) D) D) (E (J 823 D) D)) D) (E (J 1633 D) D)) D)) (E (J 81 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk37 : (State.search 1445 1842 31 3).Closed :=
-  checkCertificate_sound cert_chunk37 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk38 : Certificate := (J 19 (P (P (P (P (P (S (State.search 85 108 31 3) chunk36) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 141 D) D)) D) D) (E (J 149 D) D)) D) (E (J 155 D) D)) D) D) D) D) D) D) (E (J 181 D) D)) D) (E (J 193 D) D)) (E (J 199 D) D)) D) (E (J 215 D) D)) (E (J 225 D) (E (J 229 D) D))) D) (E (J 247 D) (E (J 253 D) D))) D) D) D) (E (J 319 D) (E (J 333 D) D))) D) D) (E (J 429 D) (E (J 459 D) D))) D) (E (J 581 D) (E (J 639 D) D))) D) D) (E (J 1439 D) (E (J 1961 D) D))) (E (J 3181 D) (E (J 8423 D) D)))) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 153 D) D)) (E (J 155 D) D)) D) D) D) D) (E (J 167 D) D)) (E (J 169 D) D)) D) D) (E (J 179 D) D)) D) (E (J 187 D) D)) D) D) D) D) D) D) (E (J 229 D) D)) D) (E (J 249 D) D)) (E (J 259 D) D)) D) (E (J 287 D) D)) (E (J 303 D) D)) D) (E (J 345 D) D)) D) D) D) (E (J 505 D) D)) D) D) (E (J 851 D) D)) D) (E (J 1745 D) D)) D)) (E (J 75 D) D)))) D) D) (E (J 175 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 355 D) D)) D) (E (J 359 D) D)) (E (J 361 D) D)) D) D) D) D) (E (J 373 D) D)) D) D) (E (J 381 D) D)) D) D) D) D) D) D) (E (J 401 D) D)) D) (E (J 407 D) D)) (E (J 411 D) D)) D) (E (J 417 D) D)) D) D) D) D) D) D) (E (J 447 D) D)) D) D) D) D) (E (J 473 D) D)) (E (J 477 D) D)) D) (E (J 489 D) D)) D) D) (E (J 509 D) D)) (E (J 517 D) D)) D) D) (E (J 541 D) D)) D) D) (E (J 569 D) D)) D) D) (E (J 599 D) D)) D) D) D) D) (E (J 665 D) D)) (E (J 681 D) D)) D) D) (E (J 735 D) D)) D) (E (J 777 D) D)) (E (J 801 D) D)) D) (E (J 855 D) D)) D) D) D) D) D) (E (J 1093 D) D)) D) D) D) D) D) (E (J 1587 D) D)) (E (J 1727 D) D)) D) (E (J 2107 D) D)) (E (J 2377 D) D)) D) D) D) D) (E (J 7527 D) D)) (E (J 13997 D) D)) D)) (E (J 259 D) (E (J 265 D) D)))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk38 : (State.search 85 108 19 3).Closed :=
-  checkCertificate_sound cert_chunk38 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk39 : Certificate := (E (S (State.search 85 108 19 3) chunk38) (E (J 21 (P (P (P (P (S (State.search 1445 1842 31 3) chunk37) (E (J 89 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 183 D) D)) D) D) (E (J 189 D) D)) D) D) (E (J 197 D) D)) D) (E (J 203 D) D)) D) D) (E (J 213 D) D)) D) D) (E (J 225 D) D)) (E (J 229 D) D)) D) D) D) D) (E (J 257 D) D)) (E (J 265 D) D)) D) D) (E (J 291 D) D)) D) (E (J 313 D) D)) D) D) D) D) D) D) (E (J 449 D) D)) D) (E (J 525 D) D)) (E (J 575 D) D)) D) (E (J 727 D) D)) (E (J 843 D) D)) D) (E (J 1279 D) D)) D) D) D)) (E (J 99 D) D))) D) D) (E (J 419 D) (E (J 1753 D) D)))) (E (J 21 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 107 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P D (E (J 135 D) D)) (E (J 145 D) D)) D) D) (E (J 199 D) D)) D) D) D)) D) (E (J 45 (P (P (P (P (P (P (P (P (P D D) (E (J 181 D) D)) (E (J 201 D) D)) D) D) (E (J 325 D) D)) D) D) (E (J 1419 D) D))) D)) (E (J 47 (P (P (P (P (P (P (P (P D D) (E (J 227 D) D)) (E (J 259 D) D)) D) D) (E (J 511 D) D)) D) D)) D)) D) (E (J 53 (P (P (P (P (P (P D D) D) (E (J 549 D) D)) (E (J 785 D) D)) D) D)) D)) D) D) (E (J 75 D) D)) (E (J 91 D) D)) D) D) (E (J 455 D) (E (J 2641 D) D)))) (E (J 21 (P (P D D) (E (J 457 D) D))) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk39 : (State.power 5 6 17 1 3).Closed :=
-  checkCertificate_sound cert_chunk39 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk40 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P (P D D) (E (J 101 D) D)) D) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 105 D) D)) D) (E (J 111 D) D)) D) D) D) (E (J 123 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 111 D) D)) (E (J 113 D) D)) D) (E (J 119 D) D)) D) D) D) (E (J 133 D) D)) D) D) (E (J 149 D) (E (J 153 D) D))) D) (E (P (P (P (P D D) D) (E (J 153 D) D)) D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 117 D) D)) (E (J 119 D) D)) D) (E (J 125 D) D)) (E (J 127 D) D)) D) (E (J 135 D) D)) D) D) D) (E (J 153 D) D)) D) D) (E (J 175 D) (E (J 181 D) D))) D) (E (J 197 D) (E (J 203 D) D))) D) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 159 D) D)) D) D) (E (J 181 D) D)) D) (E (J 205 D) D)) D) D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 117 D) D)) D) (E (J 123 D) D)) (E (J 125 D) D)) D) (E (J 131 D) D)) (E (J 135 D) D)) D) (E (J 143 D) D)) D) D) D) (E (J 163 D) D)) D) D) (E (J 189 D) (E (J 193 D) D))) D) (E (J 213 D) (E (J 221 D) D))) D) D) (E (J 273 D) (E (J 287 D) D))) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 169 D) D)) D) D) (E (J 195 D) D)) D) (E (J 223 D) D)) D) D) (E (J 289 D) D)) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 131 D) D)) D) (E (J 137 D) D)) (E (J 139 D) D)) D) (E (J 147 D) D)) (E (J 151 D) D)) D) (E (J 161 D) D)) D) D) D) (E (J 189 D) (E (J 195 D) D))) D) D) (E (J 223 D) (E (J 231 D) D))) D) (E (J 259 D) (E (J 269 D) D))) D) D) (E (J 353 D) (E (J 377 D) D))) (E (J 407 D) (E (J 443 D) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 167 D) D)) D) D) D) (E (J 197 D) D)) D) D) (E (J 235 D) D)) D) (E (J 275 D) D)) D) D) (E (J 383 D) D)) (E (J 447 D) D)) D) D))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk40 : (State.search 65 84 63 3).Closed :=
-  checkCertificate_sound cert_chunk40 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk41 : Certificate := (P (P (P (P (P (P (P (S (State.search 65 84 63 3) chunk40) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 135 D) D)) D) (E (J 139 D) D)) D) D) D) D) D) D) (E (J 161 D) D)) D) (E (J 171 D) D)) (E (J 175 D) D)) D) (E (J 187 D) D)) (E (J 195 D) D)) D) (E (J 211 D) D)) D) D) D) (E (J 261 D) (E (J 271 D) D))) D) D) (E (J 331 D) (E (J 347 D) D))) D) (E (J 413 D) (E (J 443 D) D))) D) D) (E (J 721 D) (E (J 831 D) D))) (E (J 993 D) (E (J 1233 D) D))) D) (E (J 5651 D) D))) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 197 D) D)) (E (J 205 D) D)) D) (E (J 223 D) D)) D) D) D) (E (J 281 D) D)) D) D) (E (J 363 D) D)) D) (E (J 465 D) D)) D) D) (E (J 891 D) D)) (E (J 1349 D) D)) D)) D))) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 139 D) D)) D) D) (E (J 145 D) D)) D) (E (J 151 D) D)) D) D) D) D) D) D) (E (J 177 D) D)) D) (E (J 187 D) D)) (E (J 193 D) D)) D) (E (J 209 D) D)) (E (J 217 D) D)) D) (E (J 239 D) D)) D) D) D) (E (J 305 D) (E (J 317 D) D))) D) D) (E (J 405 D) (E (J 429 D) D))) D) (E (J 535 D) (E (J 585 D) D))) D) D) (E (J 1191 D) (E (J 1527 D) D))) (E (J 2177 D) (E (J 3793 D) D))) D)) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 221 D) D)) (E (J 231 D) D)) D) (E (J 255 D) D)) D) D) D) (E (J 333 D) D)) D) D) (E (J 457 D) D)) D) (E (J 631 D) D)) D) D) (E (J 1793 D) D)) (E (J 5657 D) D))) D))) D) D) (E (J 79 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 161 D) D)) D) D) (E (J 167 D) D)) (E (J 169 D) D)) D) D) D) D) (E (J 185 D) D)) (E (J 189 D) D)) D) D) (E (J 201 D) D)) D) (E (J 211 D) D)) D) D) D) D) D) D) (E (J 267 D) D)) D) (E (J 291 D) D)) (E (J 307 D) D)) D) (E (J 345 D) D)) (E (J 369 D) D)) D) (E (J 433 D) D)) D) D) D) (E (J 721 D) (E (J 791 D) D))) D) D) (E (J 1711 D) (E (J 2269 D) D))) D)) (E (J 81 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 293 D) D)) D) (E (J 325 D) D)) (E (J 343 D) D)) D) (E (J 391 D) D)) (E (J 423 D) D)) D) (E (J 511 D) D)) D) D) D) (E (J 963 D) D)) D) D) (E (J 4257 D) D))) D))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk41 : (State.search 65 84 49 3).Closed :=
-  checkCertificate_sound cert_chunk41 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk42 : Certificate := (P (P (P (S (State.search 65 84 49 3) chunk41) (E (J 97 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 199 D) D)) (E (J 201 D) D)) D) D) D) D) (E (J 213 D) D)) (E (J 215 D) D)) D) D) (E (J 225 D) D)) D) D) (E (J 235 D) D)) D) (E (J 245 D) D)) D) D) (E (J 259 D) D)) D) D) (E (J 277 D) D)) (E (J 285 D) D)) D) D) D) D) (E (J 329 D) D)) (E (J 341 D) D)) D) D) (E (J 385 D) D)) D) (E (J 423 D) D)) D) D) D) D) D) D) (E (J 719 D) D)) D) (E (J 937 D) D)) (E (J 1115 D) D)) D) (E (J 1861 D) D)) (E (J 2883 D) D)) D)) (E (J 101 (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) (E (J 1057 D) D)) D) (E (J 1603 D) D)) (E (J 2205 D) D)) D) (E (J 10631 D) D))) D))) D) (E (J 119 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 243 D) D)) (E (J 245 D) D)) D) D) (E (J 251 D) D)) D) (E (J 255 D) D)) (E (J 259 D) D)) D) (E (J 263 D) D)) D) D) D) D) D) (E (J 283 D) D)) D) D) D) D) D) (E (J 307 D) D)) (E (J 313 D) D)) D) (E (J 323 D) D)) (E (J 329 D) D)) D) D) D) D) (E (J 363 D) D)) (E (J 371 D) D)) D) D) (E (J 399 D) D)) D) D) (E (J 435 D) D)) D) (E (J 465 D) D)) D) D) (E (J 523 D) D)) D) D) (E (J 601 D) D)) (E (J 635 D) D)) D) D) D) D) (E (J 913 D) D)) (E (J 1009 D) D)) D) D) (E (J 1519 D) D)) D) (E (J 2381 D) D)) D) D) D)) (E (J 127 (P (P D (E (J 7691 D) D)) D)) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk42 : (State.search 65 84 43 3).Closed :=
-  checkCertificate_sound cert_chunk42 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk43 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) D) D)) D) (E (P (P (P (P (P D D) D) D) (E (J 127 D) D)) D) D)) (E (P (P (P (P (P (P D D) D) D) (E (J 131 D) D)) D) (E (J 135 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) (E (J 137 D) D)) D) (E (J 143 D) D)) (E (J 147 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) D) (E (J 141 D) D)) D) (E (J 147 D) D)) (E (J 151 D) D)) D) (E (J 159 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 129 D) D)) D) D) D) D) D) D) (E (J 149 D) D)) D) (E (J 157 D) D)) (E (J 161 D) D)) D) (E (J 171 D) D)) (E (J 177 D) D)) D) D)) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 143 D) D)) D) (E (J 147 D) D)) D) D) D) D) D) D) (E (J 173 D) D)) D) (E (J 183 D) D)) (E (J 189 D) D)) D) (E (J 203 D) D)) (E (J 211 D) D)) D) (E (J 229 D) D)) D) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 151 D) D)) (E (J 153 D) D)) D) D) (E (J 161 D) D)) D) (E (J 167 D) D)) D) D) D) D) D) D) (E (J 201 D) D)) D) (E (J 213 D) D)) (E (J 221 D) D)) D) (E (J 241 D) D)) (E (J 253 D) D)) D) (E (J 281 D) D)) D) D) D) (E (J 381 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 153 D) D)) D) D) D) D) (E (J 165 D) D)) (E (J 169 D) D)) D) D) (E (J 179 D) D)) D) (E (J 187 D) D)) D) D) D) D) D) D) (E (J 227 D) D)) D) (E (J 245 D) D)) (E (J 257 D) D)) D) (E (J 283 D) D)) (E (J 299 D) D)) D) (E (J 339 D) D)) D) D) D) (E (J 495 D) D)) D) D) (E (J 821 D) D)) D) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk43 : (State.search 845 1098 75 3).Closed :=
-  checkCertificate_sound cert_chunk43 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk44 : Certificate := (P (P (P (P (P (P (P (S (State.search 845 1098 75 3) chunk43) (E (J 81 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 165 D) D)) D) D) (E (J 171 D) D)) D) D) (E (J 179 D) D)) (E (J 183 D) D)) D) D) D) D) (E (J 199 D) D)) (E (J 203 D) D)) D) D) (E (J 219 D) D)) D) (E (J 231 D) D)) D) D) D) D) D) D) (E (J 297 D) D)) D) (E (J 329 D) D)) (E (J 349 D) D)) D) (E (J 399 D) D)) (E (J 431 D) D)) D) (E (J 523 D) D)) D) D) D) (E (J 1005 D) D)) D) D) (E (J 5229 D) D))) D)) (E (J 83 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 171 D) D)) D) (E (J 175 D) D)) D) D) (E (J 183 D) D)) D) D) (E (J 193 D) D)) (E (J 195 D) D)) D) D) D) D) (E (J 217 D) D)) (E (J 221 D) D)) D) D) (E (J 239 D) D)) D) (E (J 253 D) D)) D) D) D) D) D) D) (E (J 335 D) D)) D) (E (J 377 D) D)) (E (J 403 D) D)) D) (E (J 471 D) D)) (E (J 517 D) D)) D) (E (J 653 D) D)) D) D) D) (E (J 1629 D) D)) D) D)) D)) D) (E (J 89 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 199 D) D)) D) (E (J 207 D) D)) D) D) (E (J 217 D) D)) D) D) (E (J 229 D) D)) (E (J 233 D) D)) D) D) D) D) (E (J 263 D) D)) (E (J 271 D) D)) D) D) (E (J 297 D) D)) D) (E (J 321 D) D)) D) D) D) D) D) D) (E (J 465 D) D)) D) (E (J 547 D) D)) (E (J 603 D) D)) D) (E (J 771 D) D)) (E (J 903 D) D)) D) (E (J 1425 D) D)) D) D) D)) D)) D) D) (E (J 103 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 267 D) D)) D) D) (E (J 281 D) D)) D) (E (J 293 D) D)) D) D) (E (J 315 D) D)) D) D) (E (J 343 D) D)) (E (J 353 D) D)) D) D) D) D) (E (J 427 D) D)) (E (J 445 D) D)) D) D) (E (J 523 D) D)) D) (E (J 599 D) D)) D) D) D) D) D) D) (E (J 1425 D) D)) D) (E (J 2631 D) D)) (E (J 4757 D) D)) D)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk44 : (State.search 845 1098 61 3).Closed :=
-  checkCertificate_sound cert_chunk44 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk45 : Certificate := (J 31 (P (P (P (P (P (S (State.search 65 84 43 3) chunk42) (E (J 139 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 281 D) D)) D) D) (E (J 287 D) D)) (E (J 289 D) D)) D) D) (E (J 297 D) D)) D) D) (E (J 305 D) D)) D) D) (E (J 315 D) D)) D) D) D) D) (E (J 331 D) D)) (E (J 335 D) D)) D) D) (E (J 347 D) D)) D) (E (J 357 D) D)) (E (J 361 D) D)) D) (E (J 373 D) D)) D) D) D) D) D) (E (J 411 D) D)) D) D) D) D) D) (E (J 467 D) D)) (E (J 477 D) D)) D) (E (J 503 D) D)) (E (J 517 D) D)) D) D) D) D) (E (J 607 D) D)) (E (J 631 D) D)) D) D) (E (J 719 D) D)) D) D) (E (J 843 D) D)) D) (E (J 963 D) D)) D) D) (E (J 1241 D) D)) D) D) (E (J 1803 D) D)) (E (J 2145 D) D)) D) D) D) D)) (E (J 151 D) D))) D) (E (J 217 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 439 D) D)) (E (J 441 D) D)) D) D) D) D) (E (J 451 D) D)) (E (J 453 D) D)) D) D) D) D) (E (J 467 D) D)) D) D) D) (E (J 477 D) D)) D) (E (J 483 D) D)) D) D) D) (E (J 495 D) D)) D) D) (E (J 505 D) D)) D) (E (J 513 D) D)) D) D) (E (J 523 D) D)) D) D) (E (J 537 D) D)) D) D) D) (E (J 555 D) D)) D) D) (E (J 569 D) D)) D) (E (J 579 D) D)) (E (J 585 D) D)) D) D) D) D) (E (J 617 D) D)) D) D) (E (J 637 D) D)) D) D) D) D) D) D) (E (J 697 D) D)) D) (E (J 717 D) D)) (E (J 727 D) D)) D) (E (J 751 D) D)) D) D) D) D) D) D) (E (J 849 D) D)) D) D) D) D) (E (J 945 D) D)) (E (J 969 D) D)) D) (E (J 1019 D) D)) D) D) (E (J 1109 D) D)) (E (J 1145 D) D)) D) D) (E (J 1267 D) D)) D) D) (E (J 1427 D) D)) D) D) (E (J 1643 D) D)) D) D) D) D) (E (J 2255 D) D)) (E (J 2445 D) D)) D) D) (E (J 3315 D) D)) D) (E (J 4405 D) D)) (E (J 5299 D) D)) D) (E (J 9089 D) D)) D) D)) (E (J 257 D) (E (J 257 D) D)))) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk45 : (State.search 65 84 15 3).Closed :=
-  checkCertificate_sound cert_chunk45 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk46 : Certificate := (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (P (P D (E (J 43 D) (E (J 45 D) D))) D) (E (P (P D (E (J 45 D) D)) D) D))) D) D) (E (P (P (P (P D D) (E (P (P (P D (E D D)) (E (J 45 D) D)) D) D)) D) D) (E (P D D) D)))) (E (P (P (P (P (P D D) (E (P (P (P D (E (J 45 D) (E (J 47 D) D))) (E (J 47 D) (E (J 49 D) D))) D) (E (P (P (P D (E (J 47 D) D)) (E (J 49 D) D)) D) D))) D) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 53 D) (E (J 55 D) D))) D) (E (J 59 D) (E (J 61 D) D))) (E (J 63 D) (E (J 67 D) D))) D) (E (J 77 D) (E (J 81 D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 57 D) D)) D) (E (J 63 D) D)) (E (J 67 D) D)) D) (E (J 83 D) D)) D) D) (E (P (P (P (P D D) (E (J 83 D) D)) D) D) D)))) (E (P (P (P (P (P (P D (E D D)) D) (E (P (P (P (P D D) (E (J 47 D) D)) (E (J 51 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 57 D) D)) D) (E (J 63 D) D)) (E (J 69 D) D)) D) (E (J 83 D) (E (J 89 D) D))) D) D) (E (P (P (P (P D D) (E (J 91 D) D)) D) D) D))) (E (P (P (P D D) D) (E (P (P (P (P (P D (E (J 69 D) D)) D) (E (J 83 D) D)) D) D) D)) D)))) D) D) (S (State.power 5 6 23 1 3) chunk30)) D) (S (State.power 5 6 19 1 3) chunk34)) (S (State.power 5 6 17 1 3) chunk39)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk46 : (State.search 5 6 15 4).Closed :=
-  checkCertificate_sound cert_chunk46 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk47 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 169 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 173 D) D)) D) (E (J 177 D) D)) D) D) (E (J 185 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 175 D) D)) D) (E (J 179 D) D)) D) D) (E (J 187 D) D)) D) D) (E (J 197 D) D)) D)) D) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 185 D) D)) D) D) (E (J 191 D) D)) D) (E (J 197 D) D)) D) D) (E (J 207 D) D)) D) D) (E (J 217 D) D)) (E (J 223 D) D)) D) D) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 181 D) D)) D) D) (E (J 187 D) D)) D) D) (E (J 195 D) D)) D) (E (J 201 D) D)) D) D) (E (J 211 D) D)) D) D) (E (J 223 D) D)) (E (J 227 D) D)) D) D) D) D) (E (J 255 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 191 D) D)) (E (J 193 D) D)) D) D) (E (J 201 D) D)) D) D) (E (J 209 D) D)) D) (E (J 215 D) D)) D) D) (E (J 227 D) D)) D) D) (E (J 241 D) D)) (E (J 247 D) D)) D) D) D) D) (E (J 279 D) D)) (E (J 287 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 199 D) D)) (E (J 203 D) D)) D) D) (E (J 211 D) D)) D) D) (E (J 219 D) D)) D) (E (J 227 D) D)) D) D) (E (J 241 D) D)) D) D) (E (J 255 D) D)) (E (J 261 D) D)) D) D) D) D) (E (J 299 D) D)) (E (J 309 D) D)) D) D) (E (J 345 D) D)) D) D)) D) D) D) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) (E (J 221 D) D)) (E (J 223 D) D)) D) (E (J 229 D) D)) (E (J 231 D) D)) D) D) D) D) (E (J 247 D) D)) (E (J 251 D) D)) D) D) (E (J 265 D) D)) D) D) (E (J 279 D) D)) D) (E (J 291 D) D)) D) D) (E (J 313 D) D)) D) D) (E (J 339 D) D)) (E (J 351 D) D)) D) D) D) D) (E (J 421 D) D)) (E (J 441 D) D)) D) D) (E (J 517 D) D)) D) (E (J 589 D) D)) D) D) D) D) D) D) D)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk47 : (State.search 55 72 111 3).Closed :=
-  checkCertificate_sound cert_chunk47 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk48 : Certificate := (P (P (P (P (S (State.search 55 72 111 3) chunk47) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 223 D) D)) D) D) D) D) D) (E (J 237 D) D)) (E (J 241 D) D)) D) (E (J 247 D) D)) (E (J 249 D) D)) D) D) D) D) (E (J 269 D) D)) (E (J 273 D) D)) D) D) (E (J 289 D) D)) D) D) (E (J 307 D) D)) D) (E (J 323 D) D)) D) D) (E (J 349 D) D)) D) D) (E (J 381 D) D)) (E (J 395 D) D)) D) D) D) D) (E (J 487 D) D)) (E (J 513 D) D)) D) D) (E (J 619 D) D)) D) (E (J 727 D) D)) D) D) D) D) D) D) (E (J 2463 D) D)) D) D)) (E (J 109 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 231 D) D)) D) D) D) D) D) (E (J 247 D) D)) (E (J 251 D) D)) D) (E (J 257 D) D)) (E (J 261 D) D)) D) D) D) D) (E (J 283 D) D)) (E (J 287 D) D)) D) D) (E (J 305 D) D)) D) D) (E (J 325 D) D)) D) (E (J 341 D) D)) D) D) (E (J 371 D) D)) D) D) (E (J 409 D) D)) (E (J 423 D) D)) D) D) D) D) (E (J 531 D) D)) (E (J 563 D) D)) D) D) (E (J 693 D) D)) D) (E (J 831 D) D)) D) D) D) D) D) D) (E (J 4235 D) D)) D)) D)) D) (E (J 113 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 231 D) D)) (E (J 233 D) D)) D) (E (J 237 D) D)) D) D) D) D) D) (E (J 253 D) D)) D) D) D) D) D) (E (J 271 D) D)) (E (J 275 D) D)) D) (E (J 283 D) D)) (E (J 289 D) D)) D) D) D) D) (E (J 315 D) D)) (E (J 321 D) D)) D) D) (E (J 341 D) D)) D) D) (E (J 367 D) D)) D) (E (J 389 D) D)) D) D) (E (J 427 D) D)) D) D) (E (J 479 D) D)) (E (J 499 D) D)) D) D) D) D) (E (J 657 D) D)) (E (J 707 D) D)) D) D) (E (J 923 D) D)) D) (E (J 1185 D) D)) D) D) D) D) D) D)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk48 : (State.search 55 72 103 3).Closed :=
-  checkCertificate_sound cert_chunk48 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk49 : Certificate := (P (P (P (P (P (P (S (State.search 55 72 103 3) chunk48) (E (J 117 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 237 D) D)) D) (E (J 241 D) D)) (E (J 243 D) D)) D) (E (J 249 D) D)) D) D) D) D) D) (E (J 265 D) D)) D) D) D) D) D) (E (J 287 D) D)) (E (J 291 D) D)) D) (E (J 299 D) D)) (E (J 305 D) D)) D) D) D) D) (E (J 335 D) D)) (E (J 341 D) D)) D) D) (E (J 365 D) D)) D) D) (E (J 395 D) D)) D) (E (J 419 D) D)) D) D) (E (J 465 D) D)) D) D) (E (J 527 D) D)) (E (J 553 D) D)) D) D) D) D) (E (J 753 D) D)) (E (J 817 D) D)) D) D) (E (J 1121 D) D)) D) (E (J 1529 D) D)) D) D) D) D)) D)) D) (E (J 123 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 253 D) D)) (E (J 255 D) D)) D) D) (E (J 261 D) D)) D) (E (J 267 D) D)) (E (J 269 D) D)) D) (E (J 275 D) D)) D) D) D) D) D) (E (J 297 D) D)) D) D) D) D) D) (E (J 325 D) D)) (E (J 329 D) D)) D) (E (J 341 D) D)) (E (J 347 D) D)) D) D) D) D) (E (J 387 D) D)) (E (J 397 D) D)) D) D) (E (J 429 D) D)) D) D) (E (J 471 D) D)) D) (E (J 505 D) D)) D) D) (E (J 573 D) D)) D) D) (E (J 669 D) D)) (E (J 711 D) D)) D) D) D) D) (E (J 1081 D) D)) (E (J 1219 D) D)) D) D) (E (J 2049 D) D)) D) (E (J 4009 D) D)) D)) D)) D) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk49 : (State.search 55 72 91 3).Closed :=
-  checkCertificate_sound cert_chunk49 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk50 : Certificate := (P (P (P (P (P (S (State.search 55 72 91 3) chunk49) (E (J 137 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 279 D) D)) D) D) (E (J 285 D) D)) (E (J 289 D) D)) D) D) (E (J 295 D) D)) D) D) (E (J 303 D) D)) D) D) (E (J 313 D) D)) D) D) D) D) (E (J 329 D) D)) (E (J 333 D) D)) D) D) (E (J 345 D) D)) D) (E (J 355 D) D)) (E (J 359 D) D)) D) (E (J 369 D) D)) D) D) D) D) D) (E (J 409 D) D)) D) D) D) D) D) (E (J 461 D) D)) (E (J 473 D) D)) D) (E (J 497 D) D)) (E (J 511 D) D)) D) D) D) D) (E (J 599 D) D)) (E (J 623 D) D)) D) D) (E (J 707 D) D)) D) D) (E (J 829 D) D)) D) (E (J 943 D) D)) D) D) (E (J 1209 D) D)) D) D) (E (J 1739 D) D)) (E (J 2053 D) D)) D) D) D) D) (E (J 136075 D) D))) D)) D) D) (E (J 155 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 315 D) D)) D) (E (J 319 D) D)) D) D) D) D) D) D) (E (J 337 D) D)) D) D) D) D) (E (J 351 D) D)) (E (J 355 D) D)) D) (E (J 361 D) D)) D) D) (E (J 371 D) D)) (E (J 375 D) D)) D) D) (E (J 387 D) D)) D) D) (E (J 401 D) D)) D) D) (E (J 417 D) D)) D) D) D) D) (E (J 447 D) D)) (E (J 455 D) D)) D) D) (E (J 477 D) D)) D) (E (J 495 D) D)) (E (J 505 D) D)) D) (E (J 527 D) D)) D) D) D) D) D) (E (J 607 D) D)) D) D) D) D) D) (E (J 735 D) D)) (E (J 763 D) D)) D) (E (J 829 D) D)) (E (J 869 D) D)) D) D) D) D) (E (J 1157 D) D)) (E (J 1247 D) D)) D) D) (E (J 1641 D) D)) D) D) (E (J 2483 D) D)) D) (E (J 3895 D) D)) D) D) (E (J 42157 D) D))) (E (J 159 D) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk50 : (State.search 55 72 81 3).Closed :=
-  checkCertificate_sound cert_chunk50 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk51 : Certificate := (P (P (P (P (S (State.search 55 72 81 3) chunk50) (E (J 171 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 355 D) D)) D) D) (E (J 363 D) D)) D) D) D) D) D) D) (E (J 381 D) D)) D) (E (J 387 D) D)) (E (J 391 D) D)) D) (E (J 397 D) D)) D) D) D) D) D) D) (E (J 423 D) D)) D) D) D) D) (E (J 445 D) D)) (E (J 451 D) D)) D) (E (J 461 D) D)) D) D) (E (J 479 D) D)) (E (J 485 D) D)) D) D) (E (J 505 D) D)) D) D) (E (J 529 D) D)) D) D) (E (J 557 D) D)) D) D) D) D) (E (J 613 D) D)) (E (J 627 D) D)) D) D) (E (J 671 D) D)) D) (E (J 707 D) D)) (E (J 727 D) D)) D) (E (J 771 D) D)) D) D) D) D) D) (E (J 959 D) D)) D) D) D) D) D) (E (J 1319 D) D)) (E (J 1413 D) D)) D) (E (J 1659 D) D)) (E (J 1823 D) D)) D) D) D) D) (E (J 3835 D) D)) (E (J 5017 D) D)) D) D) (E (J 150329 D) D))) (E (J 177 D) D))) D) D) (E (J 209 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 435 D) D)) D) D) D) (E (J 443 D) D)) D) (E (J 449 D) D)) D) D) D) (E (J 459 D) D)) D) D) (E (J 467 D) D)) D) (E (J 473 D) D)) D) D) (E (J 483 D) D)) D) D) (E (J 493 D) D)) D) D) D) (E (J 509 D) D)) D) D) (E (J 521 D) D)) D) (E (J 531 D) D)) (E (J 535 D) D)) D) D) D) D) (E (J 561 D) D)) D) D) (E (J 579 D) D)) D) D) D) D) D) D) (E (J 627 D) D)) D) (E (J 643 D) D)) (E (J 651 D) D)) D) (E (J 669 D) D)) D) D) D) D) D) D) (E (J 747 D) D)) D) D) D) D) (E (J 821 D) D)) (E (J 839 D) D)) D) (E (J 877 D) D)) D) D) (E (J 943 D) D)) (E (J 967 D) D)) D) D) (E (J 1053 D) D)) D) D) (E (J 1163 D) D)) D) D) (E (J 1303 D) D)) D) D) D) D) (E (J 1659 D) D)) (E (J 1759 D) D)) D) D) (E (J 2169 D) D)) D) (E (J 2589 D) D)) (E (J 2875 D) D)) D) (E (J 3715 D) D)) D) D) D) D) D) (E (J 65165 D) D))) (E (J 217 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk51 : (State.search 55 72 73 3).Closed :=
-  checkCertificate_sound cert_chunk51 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk52 : Certificate := (J 53 (P (P (P (P (P (P (P (P (P (S (State.search 55 72 73 3) chunk51) (E (J 227 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 521 D) D)) D) D) D) (E (J 533 D) D)) D) (E (J 541 D) D)) D) D) D) (E (J 557 D) D)) D) D) (E (J 569 D) D)) D) (E (J 579 D) D)) D) D) (E (J 593 D) D)) D) D) (E (J 609 D) D)) D) D) D) (E (J 631 D) D)) D) D) (E (J 651 D) D)) D) (E (J 665 D) D)) (E (J 673 D) D)) D) D) D) D) (E (J 713 D) D)) D) D) (E (J 743 D) D)) D) D) D) D) D) D) (E (J 823 D) D)) D) (E (J 851 D) D)) (E (J 867 D) D)) D) (E (J 899 D) D)) D) D) D) D) D) D) (E (J 1045 D) D)) D) D) D) D) (E (J 1197 D) D)) (E (J 1233 D) D)) D) (E (J 1317 D) D)) D) D) (E (J 1471 D) D)) (E (J 1533 D) D)) D) D) (E (J 1761 D) D)) D) D) (E (J 2085 D) D)) D) D) (E (J 2585 D) D)) D) D) D) D) (E (J 4501 D) D)) (E (J 5333 D) D)) D) D) (E (J 12463 D) D)) D) (E (J 178839 D) D))) (E (J 239 D) D))) D) (E (J 281 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 861 D) D)) (E (J 869 D) D)) D) D) D) D) (E (J 915 D) D)) D) D) D) (E (J 957 D) D)) D) (E (J 981 D) D)) D) D) D) (E (J 1033 D) D)) D) D) (E (J 1079 D) D)) D) (E (J 1111 D) D)) D) D) (E (J 1167 D) D)) D) D) (E (J 1229 D) D)) D) D) D) (E (J 1329 D) D)) D) D) (E (J 1417 D) D)) D) (E (J 1485 D) D)) (E (J 1523 D) D)) D) D) D) D) (E (J 1751 D) D)) D) D) (E (J 1933 D) D)) D) D) D) D) D) D) (E (J 2601 D) D)) D) (E (J 2905 D) D)) (E (J 3089 D) D)) D) (E (J 3545 D) D)) D) D) D) D) D) D) (E (J 7881 D) D)) D) D) D) D) (E (J 148971 D) D))) (E (J 301 D) D))) D) D) (E (J 477 D) (E (J 547 D) D))) (E (J 647 D) (E (J 793 D) D))) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk52 : (State.search 55 72 13 3).Closed :=
-  checkCertificate_sound cert_chunk52 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk53 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) (E (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 77 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 75 D) D)) D) (E (J 81 D) D)) D) D) (E (J 91 D) D)) (E (J 95 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 81 D) D)) D) D) (E (J 89 D) D)) (E (J 91 D) D)) D) (E (J 99 D) D)) D) D) (E (J 115 D) D)) (E (J 123 D) D)) D) D) (E (J 161 D) D)) D) D) (E (P D D) D))) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 91 D) D)) D) (E (J 97 D) D)) D) D) (E (J 107 D) D)) (E (J 111 D) D)) D) (E (J 123 D) D)) D) D) (E (J 149 D) D)) (E (J 163 D) D)) D) D) (E (J 237 D) D)) D) D) (E (J 537 D) (E (J 705 D) D))) D) (E (P (P (P (P (P D (E (J 271 D) D)) D) D) (E (J 751 D) D)) D) D))) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) (E (J 107 D) D)) D) D) (E (J 121 D) D)) (E (J 127 D) D)) D) (E (J 143 D) D)) D) D) (E (J 179 D) D)) (E (J 199 D) D)) D) D) (E (J 321 D) D)) D) D) (E (J 1331 D) (E (J 3243 D) D)))) (E (J 45 (P (P (P (P (P D D) (E (J 395 D) D)) D) D) (E (J 5849 D) D))) D))) D) (E (P (P (P (P (P (P (P D D) D) (E (P (P (P D (E (J 183 D) D)) D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 285 D) D)) D) D) (E (J 871 D) D)) D) D)) (E (J 45 (P (P (P (P (P (P D D) D) (E (J 415 D) D)) D) D) (E (J 24691 D) D))) D)) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk53 : (State.power 25 31 37 1 3).Closed :=
-  checkCertificate_sound cert_chunk53 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk54 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D (E (J 75 D) D)) D)) D) (E (P (P (P (P D D) (E (J 81 D) D)) (E (J 83 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P D (E (J 83 D) D)) D) D) (E (J 91 D) D)) (E (J 95 D) D)) D) (E (J 103 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 87 D) D)) D) D) (E (J 95 D) D)) (E (J 99 D) D)) D) (E (J 109 D) D)) D) D) (E (J 129 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 91 D) D)) D) D) (E (J 97 D) D)) D) (E (J 105 D) D)) D) D) (E (J 117 D) D)) (E (J 123 D) D)) D) (E (J 137 D) D)) D) D) (E (J 169 D) D)) (E (J 187 D) D)) D) D) D)) D) D) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 105 D) D)) D) D) D) (E (J 115 D) D)) D) D) (E (J 127 D) D)) D) (E (J 139 D) D)) D) D) (E (J 161 D) D)) (E (J 173 D) D)) D) (E (J 201 D) D)) D) D) (E (J 285 D) D)) (E (J 337 D) D)) D) D) (E (J 929 D) D)) D)) (E (J 51 (P D (E (J 1579 D) D))) D))) D) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 115 D) D)) (E (J 117 D) D)) D) (E (J 121 D) D)) (E (J 125 D) D)) D) (E (J 131 D) D)) D) D) D) (E (J 149 D) D)) D) D) (E (J 171 D) D)) D) (E (J 189 D) D)) D) D) (E (J 237 D) D)) (E (J 259 D) D)) D) (E (J 331 D) D)) D) D) (E (J 635 D) D)) (E (J 975 D) D)) D)) (E (J 57 D) D))) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 125 D) D)) D) (E (J 131 D) D)) (E (J 135 D) D)) D) (E (J 141 D) D)) (E (J 145 D) D)) D) (E (J 155 D) D)) D) D) D) (E (J 179 D) D)) D) D) (E (J 211 D) D)) D) (E (J 241 D) D)) D) D) (E (J 321 D) D)) (E (J 365 D) D)) D) (E (J 523 D) D)) D) D) (E (J 2155 D) D))) (E (J 61 D) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk54 : (State.search 775 992 39 3).Closed :=
-  checkCertificate_sound cert_chunk54 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk55 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E D D)) D) D) D)) (E (P (P (P (P D (E (J 83 D) D)) D) D) (E (J 89 D) D)) D)) D) (E (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 89 D) D)) D) D) (E (J 97 D) D)) (E (J 101 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 95 D) D)) D) (E (J 101 D) D)) D) D) (E (J 113 D) D)) (E (J 119 D) D)) D) (E (J 131 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) (E (J 107 D) D)) D) D) (E (J 121 D) D)) (E (J 127 D) D)) D) (E (J 141 D) D)) D) D) (E (J 179 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 103 D) D)) D) D) D) (E (J 113 D) D)) D) D) (E (J 125 D) D)) D) (E (J 135 D) D)) D) D) (E (J 157 D) D)) (E (J 167 D) D)) D) (E (J 193 D) D)) D) D) (E (J 269 D) D)) (E (J 315 D) D)) D) D) D)) D) D) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 117 D) D)) (E (J 119 D) D)) D) (E (J 125 D) D)) (E (J 129 D) D)) D) (E (J 135 D) D)) D) D) D) (E (J 155 D) D)) D) D) (E (J 177 D) D)) D) (E (J 199 D) D)) D) D) (E (J 249 D) D)) (E (J 275 D) D)) D) (E (J 357 D) D)) D) D) (E (J 737 D) D)) (E (J 1237 D) D)) D)) (E (J 57 D) D))) D) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) D) D) D) D) (E (J 145 D) D)) D) (E (J 153 D) D)) (E (J 157 D) D)) D) (E (J 165 D) D)) (E (J 171 D) D)) D) (E (J 183 D) D)) D) D) D) (E (J 221 D) D)) D) D) (E (J 269 D) D)) D) (E (J 321 D) D)) D) D) (E (J 481 D) D)) (E (J 591 D) D)) D) (E (J 1157 D) D)) D)) (E (J 65 D) D))) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 143 D) D)) D) (E (J 149 D) D)) D) D) D) D) D) D) (E (J 173 D) D)) D) (E (J 183 D) D)) (E (J 189 D) D)) D) (E (J 203 D) D)) (E (J 211 D) D)) D) (E (J 231 D) D)) D) D) D) (E (J 293 D) D)) D) D) (E (J 385 D) D)) D) (E (J 501 D) D)) D) D) (E (J 1035 D) D)) (E (J 1707 D) D)) D)) (E (J 69 D) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk55 : (State.search 725 930 39 3).Closed :=
-  checkCertificate_sound cert_chunk55 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk56 : Certificate := (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (P (P (P D (E (J 61 D) D)) D) D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (P (P (P (P (P D D) (E (J 67 D) D)) (E (J 71 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 81 D) D)) (E (J 85 D) D)) D) D) (E (J 101 D) D)) D) D) D)) D) (E (P (P D (E (P D D) D)) D) D))) (E (P (P (P (P (P (P (P (P (P D (E (P D (E (J 65 D) D)) D)) D) D) (E (P (P (P (P (P (P D D) D) (E (J 73 D) D)) (E (J 77 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) (E (J 79 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) D) (E (J 115 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 87 D) D)) D) (E (J 93 D) D)) D) D) (E (J 107 D) D)) (E (J 115 D) D)) D) D) (E (J 147 D) D)) D) D) (E (J 225 D) (E (J 251 D) D))) D) (E (P (P (P (P D D) D) (E (J 255 D) D)) D) D))) (E (P (P (P D (E (P (P D D) D) D)) D) (E (P (P (P (P D D) D) (E (J 259 D) D)) D) D)) D))) D) (S (State.power 25 31 37 1 3) chunk53)) D) D) (E (P (P (P (S (State.search 775 992 39 3) chunk54) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 143 D) D)) (E (J 145 D) D)) D) D) (E (J 153 D) D)) D) (E (J 157 D) D)) D) D) D) D) D) D) (E (J 187 D) D)) D) (E (J 199 D) D)) (E (J 205 D) D)) D) (E (J 223 D) D)) (E (J 231 D) D)) D) (E (J 257 D) D)) D) D) D) (E (J 335 D) D)) D) D) (E (J 459 D) D)) D) (E (J 635 D) D)) D) D) (E (J 1823 D) D)) (E (J 5969 D) D))) (E (J 73 D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 231 D) D)) D) D) D)) D) D) (E (J 51 (P (P (P (P (P D (E (J 399 D) D)) (E (J 511 D) D)) D) D) (E (J 14515 D) D))) D)) D) (E (J 57 (P (P (P D D) (E (J 1771 D) D)) (E (J 56175 D) D))) D)) (E (J 63 D) D)) D) (E (J 75 D) D)) D) D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk56 : (State.search 25 31 31 4).Closed :=
-  checkCertificate_sound cert_chunk56 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk57 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 109 D) D)) (E (J 111 D) D)) D) (E (J 117 D) D)) D) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 111 D) D)) (E (J 115 D) D)) D) (E (J 119 D) D)) (E (J 121 D) D)) D) (E (J 129 D) D)) D) D) D) (E (J 145 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 115 D) D)) D) (E (J 119 D) D)) (E (J 123 D) D)) D) (E (J 129 D) D)) (E (J 131 D) D)) D) (E (J 139 D) D)) D) D) D) (E (J 159 D) D)) D) D) (E (J 183 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 131 D) D)) D) (E (J 137 D) D)) (E (J 141 D) D)) D) (E (J 147 D) D)) (E (J 153 D) D)) D) (E (J 163 D) D)) D) D) D) (E (J 191 D) D)) D) D) (E (J 225 D) D)) D) (E (J 261 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) (E (J 139 D) D)) D) (E (J 145 D) D)) (E (J 149 D) D)) D) (E (J 157 D) D)) (E (J 161 D) D)) D) (E (J 173 D) D)) D) D) D) (E (J 205 D) D)) D) D) (E (J 247 D) D)) D) (E (J 289 D) D)) D) D) (E (J 413 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 135 D) D)) D) D) D) D) D) D) (E (J 157 D) D)) D) (E (J 165 D) D)) (E (J 169 D) D)) D) (E (J 181 D) D)) (E (J 187 D) D)) D) (E (J 201 D) D)) D) D) D) (E (J 249 D) D)) D) D) (E (J 311 D) D)) D) (E (J 381 D) D)) D) D) (E (J 629 D) D)) (E (J 827 D) D)) D) D)) D) D) (E (J 71 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 151 D) D)) (E (J 153 D) D)) D) D) (E (J 163 D) D)) D) (E (J 169 D) D)) D) D) D) D) D) D) (E (J 201 D) D)) D) (E (J 217 D) D)) (E (J 225 D) D)) D) (E (J 245 D) D)) (E (J 257 D) D)) D) (E (J 285 D) D)) D) D) D) (E (J 387 D) D)) D) D) (E (J 563 D) D)) D) (E (J 853 D) D)) D) D) (E (J 6901 D) D))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk57 : (State.search 575 744 61 3).Closed :=
-  checkCertificate_sound cert_chunk57 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk58 : Certificate := (P (P (P (P (P (P (P (P (P (S (State.search 575 744 61 3) chunk57) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 153 D) D)) D) D) D) D) (E (J 165 D) D)) (E (J 169 D) D)) D) D) (E (J 179 D) D)) D) (E (J 187 D) D)) D) D) D) D) D) D) (E (J 227 D) D)) D) (E (J 245 D) D)) (E (J 255 D) D)) D) (E (J 281 D) D)) (E (J 297 D) D)) D) (E (J 339 D) D)) D) D) D) (E (J 491 D) D)) D) D) (E (J 813 D) D)) D) (E (J 1599 D) D)) D)) D)) D) D) (E (J 87 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 179 D) D)) D) D) (E (J 187 D) D)) D) (E (J 191 D) D)) D) D) (E (J 201 D) D)) D) D) (E (J 211 D) D)) (E (J 215 D) D)) D) D) D) D) (E (J 241 D) D)) (E (J 247 D) D)) D) D) (E (J 269 D) D)) D) (E (J 287 D) D)) D) D) D) D) D) D) (E (J 399 D) D)) D) (E (J 457 D) D)) (E (J 495 D) D)) D) (E (J 603 D) D)) (E (J 681 D) D)) D) (E (J 941 D) D)) D) D) D) (E (J 6865 D) D))) D)) D) D) (E (J 111 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 235 D) D)) D) D) D) D) D) (E (J 253 D) D)) (E (J 257 D) D)) D) (E (J 263 D) D)) (E (J 267 D) D)) D) D) D) D) (E (J 289 D) D)) (E (J 295 D) D)) D) D) (E (J 313 D) D)) D) D) (E (J 335 D) D)) D) (E (J 351 D) D)) D) D) (E (J 383 D) D)) D) D) (E (J 423 D) D)) (E (J 441 D) D)) D) D) D) D) (E (J 559 D) D)) (E (J 593 D) D)) D) D) (E (J 739 D) D)) D) (E (J 897 D) D)) D) D) D) D) D) D) (E (J 6801 D) D))) (E (J 115 D) D))) D) (E (J 141 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 393 D) D)) D) D) D) D) D) (E (J 435 D) D)) D) D) D) D) D) (E (J 497 D) D)) (E (J 511 D) D)) D) (E (J 539 D) D)) (E (J 555 D) D)) D) D) D) D) (E (J 661 D) D)) (E (J 689 D) D)) D) D) (E (J 795 D) D)) D) D) (E (J 951 D) D)) D) (E (J 1105 D) D)) D) D) (E (J 1487 D) D)) D) D) (E (J 2375 D) D)) (E (J 3007 D) D)) D) D) D)) (E (J 153 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk58 : (State.search 575 744 43 3).Closed :=
-  checkCertificate_sound cert_chunk58 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk59 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 145 D) D)) D)) D) D) (E (P (P (P (P (P (P (P D D) D) D) (E (J 153 D) D)) (E (J 155 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 159 D) D)) (E (J 161 D) D)) D) D) (E (J 171 D) D)) D) D)) D) D) D) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 163 D) D)) D) D) (E (J 169 D) D)) (E (J 173 D) D)) D) D) D) D) (E (J 189 D) D)) (E (J 193 D) D)) D) D) (E (J 205 D) D)) D) (E (J 215 D) D)) D) D) D) D) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 165 D) D)) D) D) (E (J 173 D) D)) D) D) (E (J 179 D) D)) (E (J 183 D) D)) D) D) D) D) (E (J 201 D) D)) (E (J 205 D) D)) D) D) (E (J 219 D) D)) D) (E (J 231 D) D)) D) D) D) D) D) D) (E (J 299 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 171 D) D)) D) D) (E (J 177 D) D)) D) D) (E (J 185 D) D)) (E (J 189 D) D)) D) D) D) D) (E (J 207 D) D)) (E (J 213 D) D)) D) D) (E (J 229 D) D)) D) (E (J 241 D) D)) D) D) D) D) D) D) (E (J 315 D) D)) D) (E (J 351 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 177 D) D)) D) (E (J 181 D) D)) D) D) (E (J 189 D) D)) D) D) (E (J 199 D) D)) (E (J 203 D) D)) D) D) D) D) (E (J 225 D) D)) (E (J 229 D) D)) D) D) (E (J 249 D) D)) D) (E (J 265 D) D)) D) D) D) D) D) D) (E (J 357 D) D)) D) (E (J 403 D) D)) (E (J 431 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 177 D) D)) D) D) (E (J 183 D) D)) D) (E (J 187 D) D)) D) D) (E (J 197 D) D)) D) D) (E (J 207 D) D)) (E (J 211 D) D)) D) D) D) D) (E (J 235 D) D)) (E (J 241 D) D)) D) D) (E (J 261 D) D)) D) (E (J 279 D) D)) D) D) D) D) D) D) (E (J 381 D) D)) D) (E (J 435 D) D)) (E (J 471 D) D)) D) (E (J 567 D) D)) D)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk59 : (State.search 475 620 99 3).Closed :=
-  checkCertificate_sound cert_chunk59 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk60 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (S (State.search 475 620 99 3) chunk59) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 183 D) D)) D) D) (E (J 189 D) D)) D) D) (E (J 197 D) D)) D) (E (J 203 D) D)) D) D) (E (J 213 D) D)) D) D) (E (J 225 D) D)) (E (J 231 D) D)) D) D) D) D) (E (J 259 D) D)) (E (J 267 D) D)) D) D) (E (J 293 D) D)) D) (E (J 315 D) D)) D) D) D) D) D) D) (E (J 451 D) D)) D) (E (J 529 D) D)) (E (J 581 D) D)) D) (E (J 735 D) D)) (E (J 855 D) D)) D) D)) D) D) D) (E (J 97 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 217 D) D)) (E (J 221 D) D)) D) D) (E (J 229 D) D)) D) D) (E (J 241 D) D)) D) (E (J 251 D) D)) D) D) (E (J 265 D) D)) D) D) (E (J 285 D) D)) (E (J 293 D) D)) D) D) D) D) (E (J 341 D) D)) (E (J 353 D) D)) D) D) (E (J 399 D) D)) D) (E (J 441 D) D)) D) D) D) D) D) D) (E (J 773 D) D)) D) (E (J 1029 D) D)) (E (J 1247 D) D)) D) (E (J 2261 D) D)) (E (J 3971 D) D)) D)) D)) D) D) (E (J 107 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 245 D) D)) D) D) D) D) (E (J 263 D) D)) (E (J 267 D) D)) D) D) (E (J 283 D) D)) D) D) (E (J 299 D) D)) D) (E (J 313 D) D)) D) D) (E (J 339 D) D)) D) D) (E (J 369 D) D)) (E (J 383 D) D)) D) D) D) D) (E (J 469 D) D)) (E (J 493 D) D)) D) D) (E (J 589 D) D)) D) (E (J 685 D) D)) D) D) D) D) D) D) (E (J 2037 D) D)) D) (E (J 5927 D) D))) D)) D) (E (J 113 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 283 D) D)) (E (J 287 D) D)) D) D) D) D) (E (J 313 D) D)) (E (J 319 D) D)) D) D) (E (J 341 D) D)) D) D) (E (J 367 D) D)) D) (E (J 387 D) D)) D) D) (E (J 425 D) D)) D) D) (E (J 477 D) D)) (E (J 497 D) D)) D) D) D) D) (E (J 653 D) D)) (E (J 701 D) D)) D) D) (E (J 913 D) D)) D) (E (J 1169 D) D)) D) D) D) D) D) D)) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk60 : (State.search 475 620 75 3).Closed :=
-  checkCertificate_sound cert_chunk60 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk61 : Certificate := (P (P (P (P (P (S (State.search 25 31 31 4) chunk56) (E (P (P (P (P (S (State.search 725 930 39 3) chunk55) (E (J 81 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 169 D) D)) D) D) (E (J 177 D) D)) D) D) (E (J 185 D) D)) (E (J 187 D) D)) D) D) D) D) (E (J 207 D) D)) (E (J 211 D) D)) D) D) (E (J 227 D) D)) D) (E (J 241 D) D)) D) D) D) D) D) D) (E (J 313 D) D)) D) (E (J 349 D) D)) (E (J 371 D) D)) D) (E (J 427 D) D)) (E (J 465 D) D)) D) (E (J 573 D) D)) D) D) D) (E (J 1207 D) D)) D) D) (E (J 40479 D) D))) (E (J 87 D) D))) D) D) (E (J 143 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 389 D) D)) (E (J 395 D) D)) D) (E (J 409 D) D)) D) D) D) D) D) (E (J 455 D) D)) D) D) D) D) D) (E (J 523 D) D)) (E (J 537 D) D)) D) (E (J 571 D) D)) (E (J 589 D) D)) D) D) D) D) (E (J 709 D) D)) (E (J 741 D) D)) D) D) (E (J 863 D) D)) D) D) (E (J 1051 D) D)) D) (E (J 1243 D) D)) D) D) (E (J 1751 D) D)) D) D) (E (J 3127 D) D)) (E (J 4319 D) D)) D) D)) (E (J 167 D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (J 389 D) D)) (E (J 495 D) D)) D) D) D)) D) D) (E (J 59 (P (P D D) (E (J 4843 D) D))) D)) D) (E (J 67 D) D)) (E (J 73 D) D)) D) (E (J 91 D) D)) D) D) (E (J 171 D) D)) D))) D) D) (E (J 31 (P (P (P (P (P (S (State.search 575 744 43 3) chunk58) (E (J 167 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 659 D) D)) D) (E (J 695 D) D)) D) D) D) D) D) (E (J 843 D) D)) D) D) D) D) D) (E (J 1109 D) D)) (E (J 1175 D) D)) D) (E (J 1341 D) D)) (E (J 1445 D) D)) D) D) D) D) (E (J 2475 D) D)) (E (J 2919 D) D)) D) D) (E (J 6675 D) D)) D) D)) (E (J 187 D) D))) D) (E (J 297 D) (E (J 379 D) D))) D) D)) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 87 D) D)) D) D) (E (J 103 D) D)) D) D) (E (J 139 D) D)) D) (E (J 191 D) D)) (E (J 243 D) D)) D) (E (J 651 D) D)) D)) (E (J 35 D) D)))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk61 : (State.search 25 31 21 4).Closed :=
-  checkCertificate_sound cert_chunk61 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk62 : Certificate := (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 371 D) D)) D) D) (E (J 405 D) D)) D) D) D)) (E (P (P (P (P (P (P (P D (E (J 383 D) D)) D) D) (E (J 421 D) D)) D) D) (E (J 471 D) D)) D)) D) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 439 D) D)) D) (E (J 469 D) D)) D) D) (E (J 527 D) D)) D) D) (E (J 609 D) D)) (E (J 643 D) D)) D) D) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 461 D) D)) D) (E (J 493 D) D)) D) D) (E (J 559 D) D)) D) D) (E (J 649 D) D)) (E (J 689 D) D)) D) D) D) D) (E (J 1029 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 543 D) D)) D) (E (J 591 D) D)) D) D) (E (J 685 D) D)) D) D) (E (J 829 D) D)) (E (J 893 D) D)) D) D) D) D) (E (J 1563 D) D)) (E (J 1869 D) D)) D) D) D)) D) (E (J 131 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 553 D) D)) D) D) (E (J 625 D) D)) D) (E (J 687 D) D)) D) D) (E (J 819 D) D)) D) D) (E (J 1033 D) D)) (E (J 1135 D) D)) D) D) D) D) (E (J 2495 D) D)) (E (J 3373 D) D)) D) D)) D)) D) D) D) D) D) D) (E (J 149 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 969 D) D)) D) D) (E (J 1193 D) D)) D) D) (E (J 1583 D) D)) D) (E (J 2059 D) D)) D) D) (E (J 3961 D) D)) D) D) (E (J 1035659 D) D))) D)) D) (E (J 157 (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 1297 D) D)) (E (J 1411 D) D)) D) D) (E (J 1937 D) D)) D) D) (E (J 3229 D) D)) D) (E (J 6113 D) D)) D) D)) D)) (E (J 163 (P (P (P (P (P (P (P (P (P (P D D) (E (J 1665 D) D)) (E (J 1855 D) D)) D) D) (E (J 2889 D) D)) D) D) (E (J 7157 D) D)) D)) D)) D) (E (J 173 (P (P (P (P (P (P D D) D) (E (J 4153 D) D)) (E (J 5577 D) D)) D) D)) D)) (E (J 179 (P (P (P (P D D) D) D) (E (J 19869 D) D))) D)) D) (E (J 193 D) D)) D) D) D) (E (J 235 D) D)) D) D) (E (J 289 D) D)) D) (E (J 351 D) D)) D) D) (E (J 553 D) D)) (E (J 699 D) D)) D) (E (J 1673 D) D)) D)) (E (J 81 D) (E (J 83 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk62 : (State.power 25 31 17 1 3).Closed :=
-  checkCertificate_sound cert_chunk62 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk63 : Certificate := (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 69 D) D)) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P D (E (J 71 D) D)) D) D) D)) (E (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 83 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 77 D) D)) (E (J 81 D) D)) D) (E (J 85 D) D)) D) D) (E (J 99 D) D)) (E (J 103 D) D)) D) D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E (J 75 D) D)) (E (J 77 D) D)) D) (E (J 83 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P D D) (E (J 77 (P D (E D D))) D)) (E (J 81 D) D)) D) (E (J 87 D) D)) D) D) (E (J 99 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 83 D) D)) D) D) (E (J 91 D) D)) (E (J 95 D) D)) D) (E (J 103 D) D)) D) D) (E (J 121 D) D)) (E (J 131 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 91 D) D)) D) D) (E (J 99 D) D)) D) (E (J 105 D) D)) D) D) (E (J 117 D) D)) (E (J 123 D) D)) D) (E (J 137 D) D)) D) D) (E (J 171 D) D)) (E (J 189 D) D)) D) D) (E (J 293 D) D)) D) D) D)) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk63 : (State.search 125 156 43 4).Closed :=
-  checkCertificate_sound cert_chunk63 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk64 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 83 D) D)) D)) D) (E (P (P (P (P (P (P D (E (J 83 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 89 D) D)) D) (E (J 93 D) D)) D) D) (E (J 103 D) D)) (E (J 107 D) D)) D) (E (J 119 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 93 D) D)) D) (E (J 99 D) D)) D) D) (E (J 109 D) D)) (E (J 115 D) D)) D) (E (J 127 D) D)) D) D) (E (J 155 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 103 D) D)) D) D) (E (J 113 D) D)) D) (E (J 121 D) D)) D) D) (E (J 139 D) D)) (E (J 147 D) D)) D) (E (J 167 D) D)) D) D) (E (J 221 D) D)) (E (J 251 D) D)) D) D) D)) D) D) (E (J 53 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 109 D) D)) D) (E (J 113 D) D)) (E (J 117 D) D)) D) (E (J 123 D) D)) D) D) D) (E (J 137 D) D)) D) D) (E (J 155 D) D)) D) (E (J 171 D) D)) D) D) (E (J 207 D) D)) (E (J 225 D) D)) D) (E (J 277 D) D)) D) D) (E (J 463 D) D)) (E (J 621 D) D)) D) D)) D)) D) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 135 D) D)) (E (J 139 D) D)) D) (E (J 147 D) D)) (E (J 151 D) D)) D) (E (J 161 D) D)) D) D) D) (E (J 187 D) D)) D) D) (E (J 221 D) D)) D) (E (J 255 D) D)) D) D) (E (J 347 D) D)) (E (J 401 D) D)) D) (E (J 599 D) D)) D) D) (E (J 4513 D) D))) D)) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 151 D) D)) D) (E (J 159 D) D)) (E (J 165 D) D)) D) (E (J 175 D) D)) (E (J 181 D) D)) D) (E (J 195 D) D)) D) D) D) (E (J 237 D) D)) D) D) (E (J 293 D) D)) D) (E (J 357 D) D)) D) D) (E (J 565 D) D)) (E (J 721 D) D)) D) (E (J 1789 D) D)) D)) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk64 : (State.power 125 156 37 1 3).Closed :=
-  checkCertificate_sound cert_chunk64 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk65 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 103 D) D)) D) D) (E (J 113 D) D)) D) (E (J 121 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 99 D) D)) D) D) D) (E (J 107 D) D)) D) D) (E (J 119 D) D)) D) (E (J 127 D) D)) D) D) (E (J 147 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 103 D) D)) D) (E (J 107 D) D)) D) D) D) (E (J 119 D) D)) D) D) (E (J 131 D) D)) D) (E (J 143 D) D)) D) D) (E (J 167 D) D)) (E (J 179 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 117 D) D)) (E (J 121 D) D)) D) (E (J 127 D) D)) D) D) D) (E (J 143 D) D)) D) D) (E (J 161 D) D)) D) (E (J 179 D) D)) D) D) (E (J 221 D) D)) (E (J 241 D) D)) D) (E (J 301 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 125 D) D)) (E (J 129 D) D)) D) (E (J 135 D) D)) D) D) D) (E (J 155 D) D)) D) D) (E (J 177 D) D)) D) (E (J 199 D) D)) D) D) (E (J 251 D) D)) (E (J 277 D) D)) D) (E (J 361 D) D)) D) D) (E (J 755 D) D)) D)) D) D) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 151 D) D)) (E (J 155 D) D)) D) (E (J 165 D) D)) (E (J 171 D) D)) D) (E (J 183 D) D)) D) D) D) (E (J 221 D) D)) D) D) (E (J 269 D) D)) D) (E (J 319 D) D)) D) D) (E (J 477 D) D)) (E (J 583 D) D)) D) (E (J 1131 D) D)) D)) D)) D) D) (E (J 73 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 221 D) D)) D) (E (J 237 D) D)) (E (J 247 D) D)) D) (E (J 271 D) D)) (E (J 287 D) D)) D) (E (J 325 D) D)) D) D) D) (E (J 461 D) D)) D) D) (E (J 733 D) D)) D) (E (J 1317 D) D)) D) D)) D)) D) (E (J 87 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 385 D) D)) D) (E (J 441 D) D)) (E (J 475 D) D)) D) (E (J 575 D) D)) (E (J 645 D) D)) D) (E (J 873 D) D)) D) D) D) (E (J 4379 D) D))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk65 : (State.search 3875 4992 43 3).Closed :=
-  checkCertificate_sound cert_chunk65 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk66 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P (P D (E (J 99 D) D)) D) D) D) (E (J 109 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P D (E (J 105 D) D)) D) D) D) (E (J 117 D) D)) D) D) (E (J 129 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 113 D) D)) D) (E (J 119 D) D)) D) D) D) (E (J 133 D) D)) D) D) (E (J 149 D) D)) D) (E (J 165 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 119 D) D)) D) (E (J 125 D) D)) D) D) D) (E (J 141 D) D)) D) D) (E (J 159 D) D)) D) (E (J 175 D) D)) D) D) (E (J 215 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 129 D) D)) (E (J 131 D) D)) D) (E (J 139 D) D)) D) D) D) (E (J 159 D) D)) D) D) (E (J 183 D) D)) D) (E (J 205 D) D)) D) D) (E (J 261 D) D)) (E (J 291 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 149 D) D)) D) (E (J 157 D) D)) (E (J 163 D) D)) D) (E (J 175 D) D)) D) D) D) (E (J 207 D) D)) D) D) (E (J 249 D) D)) D) (E (J 293 D) D)) D) D) (E (J 421 D) D)) (E (J 501 D) D)) D) (E (J 859 D) D)) D) D) D)) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 163 D) D)) D) (E (J 173 D) D)) (E (J 179 D) D)) D) (E (J 193 D) D)) D) D) D) (E (J 235 D) D)) D) D) (E (J 289 D) D)) D) (E (J 351 D) D)) D) D) (E (J 547 D) D)) (E (J 691 D) D)) D) (E (J 1623 D) D)) D)) D)) D) D) (E (J 73 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 227 D) D)) (E (J 235 D) D)) D) (E (J 257 D) D)) (E (J 271 D) D)) D) (E (J 303 D) D)) D) D) D) (E (J 421 D) D)) D) D) (E (J 637 D) D)) D) (E (J 1033 D) D)) D) D)) D)) D) D) (E (J 87 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 421 D) D)) D) (E (J 487 D) D)) (E (J 531 D) D)) D) (E (J 657 D) D)) (E (J 749 D) D)) D) (E (J 1077 D) D)) D) D) D) (E (J 86645 D) D))) D)) D) (E (J 107 (P (P (P (P (P (P (P D D) D) D) D) (E (J 2283 D) D)) D) (E (J 8601 D) D))) D)) (E (J 121 (P D D)) D)) D) (E (J 179 D) D)) D) D) (E (J 2041 D) D)) (E (J 31 (P (P (P D (E (J 225 D) D)) D) D)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk66 : (State.power 125 156 29 1 3).Closed :=
-  checkCertificate_sound cert_chunk66 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk67 : Certificate := (P (P (P (P (P (P (P (P (P (S (State.search 125 156 43 4) chunk63) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D (E (J 75 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D D) D) (E (J 81 D) D)) (E (J 85 D) D)) D) (E (J 91 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P D D) D) (E (J 85 D) D)) (E (J 89 D) D)) D) (E (J 95 D) D)) D) D) (E (J 111 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 87 D) D)) D) (E (J 93 D) D)) D) D) (E (J 103 D) D)) (E (J 107 D) D)) D) (E (J 117 D) D)) D) D) (E (J 141 D) D)) (E (J 153 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 101 D) D)) D) D) (E (J 111 D) D)) D) (E (J 119 D) D)) D) D) (E (J 135 D) D)) (E (J 143 D) D)) D) (E (J 161 D) D)) D) D) (E (J 211 D) D)) (E (J 239 D) D)) D) D) (E (J 435 D) D)) D) D) D)) D) (E (J 51 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 105 D) D)) (E (J 109 D) D)) D) (E (J 113 D) D)) D) D) D) (E (J 127 D) D)) D) D) (E (J 141 D) D)) D) (E (J 153 D) D)) D) D) (E (J 183 D) D)) (E (J 197 D) D)) D) (E (J 235 D) D)) D) D) (E (J 357 D) D)) (E (J 445 D) D)) D) D) (E (J 2773 D) D))) D)) D)) D) (S (State.power 125 156 37 1 3) chunk64)) D) D) (E (P (P (P (P (P (S (State.search 3875 4992 43 3) chunk65) (E (J 95 (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 673 D) D)) D) (E (J 861 D) D)) (E (J 1009 D) D)) D) (E (J 1583 D) D)) (E (J 2265 D) D)) D) (E (J 26989 D) D))) D)) D) (E (J 127 D) D)) D) D) (E (P (P D D) D) D))) (S (State.power 125 156 29 1 3) chunk66)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk67 : (State.search 125 156 25 4).Closed :=
-  checkCertificate_sound cert_chunk67 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk68 : Certificate := (E (J 13 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (P D D) D)) D) D) D)) D) (E (P (P (P (P (P D (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 249 D) D)) D) D) (E (J 471 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) D) (E (J 49 (P (P (P (P (P D (E (J 345 D) D)) D) D) (E (J 985 D) D)) D)) D)) D) (E (J 55 (P (P (P D (E (J 661 D) D)) (E (J 1037 D) D)) D)) D)) D)) D) (E (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 371 D) D)) D) D) D)) D) D) (E (J 57 (P (P D (E (J 1141 D) D)) (E (J 3031 D) D))) D)) D) (E (J 65 D) D)) (E (J 69 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D (E (J 23677 D) D)) D)) D) D) (E (J 67 D) D)) D) D) (E (J 81 D) D)) D) (E (J 97 D) D)) (E (J 109 D) D)) D) (E (J 153 D) D)) D) D) D)) (E (J 31 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 81 D) D)) D) D) (E (J 99 D) D)) D) (E (J 125 D) D)) (E (J 145 D) D)) D) (E (J 231 D) D)) D) D)) D)) D) D) (E (J 43 (P (P (P (P (P (P (P (P (P (P D D) (E (J 165 D) D)) (E (J 181 D) D)) D) D) (E (J 275 D) D)) D) D) (E (J 801 D) D)) D)) (E (J 47 D) D))) D) (E (J 73 D) (E (J 89 D) D))) (E (J 129 D) (E (J 223 D) D))) D)) (E (J 13 (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 161 D) D)) D) D) D)) (E (J 31 (P (P (P (P D D) (E (J 247 D) D)) D) D)) D)) D) D) (E (J 43 D) D)) D) (E (J 73 D) D)) (E (J 133 D) (E (J 237 D) D))) D)) (E (J 13 (P (P (P (P (P D (E (J 43 D) D)) D) (E (J 73 D) D)) (E (J 133 D) D)) D)) (E (J 13 (P (P D (E (J 133 D) D)) D)) (E (J 13 D) (E (J 13 D) D))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk68 : (State.power 1 1 5 4 4).Closed :=
-  checkCertificate_sound cert_chunk68 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk69 : Certificate := (J 13 (P (P (P (S (State.search 25 31 21 4) chunk61) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (S (State.search 475 620 75 3) chunk60) (E (J 129 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 375 D) D)) (E (J 383 D) D)) D) (E (J 399 D) D)) (E (J 407 D) D)) D) D) D) D) (E (J 463 D) D)) (E (J 475 D) D)) D) D) (E (J 523 D) D)) D) D) (E (J 587 D) D)) D) (E (J 643 D) D)) D) D) (E (J 755 D) D)) D) D) (E (J 933 D) D)) (E (J 1017 D) D)) D) D) D) D) (E (J 1987 D) D)) (E (J 2505 D) D)) D) D) (E (J 14893 D) D))) D)) (E (J 135 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 439 D) D)) (E (J 449 D) D)) D) (E (J 471 D) D)) (E (J 483 D) D)) D) D) D) D) (E (J 561 D) D)) (E (J 581 D) D)) D) D) (E (J 655 D) D)) D) D) (E (J 757 D) D)) D) (E (J 851 D) D)) D) D) (E (J 1061 D) D)) D) D) (E (J 1447 D) D)) (E (J 1661 D) D)) D) D) D) D) (E (J 8151 D) D)) (E (J 54355 D) D))) D)) D) (E (J 153 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 689 D) D)) (E (J 715 D) D)) D) (E (J 773 D) D)) (E (J 805 D) D)) D) D) D) D) (E (J 1049 D) D)) (E (J 1121 D) D)) D) D) (E (J 1431 D) D)) D) D) (E (J 2031 D) D)) D) (E (J 2889 D) D)) D) D) (E (J 8843 D) D)) D)) D)) D) D) (E (J 197 (P (P (P (P (P (P (P (P D D) (E (J 3463 D) D)) D) D) D) D) D) (E (J 230625 D) D))) D)) (E (J 223 D) D)) D) D) (E (J 385 D) (E (J 445 D) D))) D) D) (E (J 4463 D) D))) (E (J 53 (P (P (P (P (P (P (P (P (P D (E (J 213 D) D)) D) (E (J 259 D) D)) D) D) (E (J 417 D) D)) (E (J 541 D) D)) D) D)) (E (J 53 D) D)))) (S (State.power 25 31 17 1 3) chunk62)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk69 : (State.search 25 31 7 4).Closed :=
-  checkCertificate_sound cert_chunk69 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk70 : Certificate := (J 7 (P (P (P (S (State.search 5 6 15 4) chunk46) (E (S (State.search 65 84 15 3) chunk45) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (S (State.search 845 1098 61 3) chunk44) (E (J 111 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 311 D) D)) D) D) (E (J 333 D) D)) D) (E (J 351 D) D)) D) D) (E (J 381 D) D)) D) D) (E (J 423 D) D)) (E (J 439 D) D)) D) D) D) D) (E (J 555 D) D)) (E (J 591 D) D)) D) D) (E (J 735 D) D)) D) (E (J 891 D) D)) D) D) D) D) D) D) (E (J 6437 D) D))) D)) D) D) (E (J 139 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 635 D) D)) (E (J 661 D) D)) D) D) (E (J 759 D) D)) D) D) (E (J 899 D) D)) D) (E (J 1037 D) D)) D) D) (E (J 1367 D) D)) D) D) (E (J 2081 D) D)) (E (J 2551 D) D)) D) D) D) D)) D)) D) D) (E (J 211 D) (E (J 233 D) D))) D) (E (J 357 D) (E (J 441 D) D))) (E (J 595 D) (E (J 911 D) D))) D)) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 93 D) D)) D) D) (E (J 109 D) D)) (E (J 115 D) D)) D) D) (E (J 149 D) D)) D) D) (E (J 231 D) D)) D) (E (J 421 D) D)) (E (J 795 D) D)) D)) (E (J 37 D) (E (J 37 D) D)))))) (E (S (State.search 55 72 13 3) chunk52) (E (J 91 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 273 D) D)) (E (J 281 D) D)) D) D) (E (J 311 D) D)) D) (E (J 337 D) D)) D) D) D) D) D) D) (E (J 501 D) D)) D) (E (J 597 D) D)) (E (J 665 D) D)) D) (E (J 875 D) D)) (E (J 1051 D) D)) D) (E (J 1831 D) D)) D) D)) (E (J 97 D) (E (J 97 D) (E (J 97 D) D)))))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk70 : (State.search 5 6 7 4).Closed :=
-  checkCertificate_sound cert_chunk70 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_no_admissible5 : Certificate := (P (P (S (State.search 1 1 9 5) chunk28) (E (S (State.search 7 8 9 4) chunk27) (E (P (P (P (P (P (S (State.search 49 57 19 4) chunk14) (E (S (State.search 833 1026 19 3) chunk13) (E (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E (J 47 D) D)) (E (J 49 D) D)) D) (E (J 57 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P D D) (E (J 51 D) D)) (E (J 55 D) D)) D) (E (J 65 D) D)) D) D) (E (J 95 D) D)) D)) D) D) (E (J 29 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 67 D) D)) D) D) (E (J 81 D) D)) D) (E (J 95 D) D)) (E (J 107 D) D)) D) (E (J 147 D) D)) D) D) (E (J 581 D) D))) (E (J 31 D) D))) D) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 81 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) (E (J 101 D) D)) D) D) (E (J 117 D) D)) (E (J 125 D) D)) D) D) (E (J 165 D) D)) D) D) (E (J 271 D) D)) D) (E (J 571 D) D)) (E (J 1563 D) D))) (E (J 43 D) D))) (E (P (P (P (P (P (P D (E (P (P D D) (E (J 97 D) D)) D)) D) D) (E (J 29 (P (P (P D D) D) (E (J 653 D) D))) D)) D) (E (J 39 D) D)) D)))) D) (S (State.power 49 57 13 1 3) chunk17)) (S (State.power 49 57 11 1 3) chunk20)) D) (S (State.power 1 1 7 3 4) chunk26)))) (E (S (State.search 5 6 7 4) chunk70) (E (S (State.search 25 31 7 4) chunk69) (E (J 13 (P (P (P (P (P (S (State.search 125 156 25 4) chunk67) (E (J 41 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) D) (E (P (P (P (P (P (P D (E (J 391 D) D)) D) (E (J 465 D) D)) D) D) D) D)) D) D) (E (J 85 (P (P (P (P (P (P (P (P (P D (E (J 515 D) D)) (E (J 571 D) D)) D) (E (J 741 D) D)) D) D) D) (E (J 2321 D) D)) D)) D)) D) (E (J 89 (P (P (P (P (P (P (P (P D D) (E (J 747 D) D)) (E (J 869 D) D)) D) (E (J 1341 D) D)) D) D) D)) D)) D) D) (E (J 99 (P (P (P (P (P D (E (J 1187 D) D)) (E (J 1487 D) D)) D) (E (J 3199 D) D)) (E (J 8181 D) D))) D)) (E (J 103 (P (P (P D (E (J 2167 D) D)) (E (J 3429 D) D)) D)) D)) D) (E (J 113 D) D)) D) D) (E (J 135 D) D)) (E (J 147 D) D)) D) D) (E (J 203 D) D)) D) D) (E (J 395 D) D)) D) (E (J 1691 D) D))) (E (J 45 D) D))) D) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 199 D) D)) D) (E (J 217 D) D)) D) D) D) (E (J 271 D) D)) D) D) (E (J 347 D) D)) D) (E (J 439 D) D)) D) D) (E (J 805 D) D)) (E (J 1161 D) D)) D) (E (J 31823 D) D))) (E (J 81 D) (E (J 81 D) D)))) (E (J 109 D) (E (J 173 D) (E (J 179 D) D)))) D)) (S (State.power 1 1 5 4 4) chunk68)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem no_admissible5 : (State.search 1 1 5 5).Closed :=
-  checkCertificate_sound cert_no_admissible5 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk72 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D (E (J 45 D) D)) D)) D) (E (P (P (P (P D D) (E (J 51 D) D)) (E (J 53 D) (E (J 55 D) D))) D) (E (P (P D (E (J 55 D) D)) D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 59 D) D)) D) (E (J 67 D) (E (J 71 D) D))) (E (J 73 D) (E (J 77 D) D))) D) (E (J 91 D) (E (J 97 D) D))) D) D) (E (P (P (P (P (P (P (P (P D (E (J 63 D) D)) D) (E (J 73 D) D)) (E (J 79 D) D)) D) (E (J 99 D) D)) D) D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 69 D) D)) D) (E (J 79 D) (E (J 83 D) D))) (E (J 87 D) (E (J 91 D) D))) D) (E (J 113 D) (E (J 123 D) D))) D) D) (E (J 265 D) (E (J 363 D) D))) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 75 D) D)) D) (E (J 87 D) D)) (E (J 97 D) D)) D) (E (J 129 D) D)) D) D) (E (J 383 D) D)) D))) D) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) (E (J 77 D) D)) D) (E (J 83 D) D)) D) D) (E (J 93 D) D)) (E (J 99 D) D)) D) D) (E (J 123 D) D)) D) D) (E (J 173 D) D)) D) (E (J 259 D) (E (J 301 D) D))) (E (J 363 D) (E (J 461 D) D))) D) (E (J 5667 D) D))) (E (J 39 (P (P (P (P (P (P (P (P (P (P D (E (J 121 D) D)) D) D) (E (J 157 D) D)) D) D) (E (J 251 D) D)) D) (E (J 489 D) D)) (E (J 1067 D) D))) D))) D) (E (J 53 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 111 D) D)) (E (J 113 D) D)) D) (E (J 117 D) D)) (E (J 121 D) D)) D) (E (J 127 D) D)) D) D) D) (E (J 143 D) D)) D) D) (E (J 163 D) D)) D) (E (J 181 D) D)) D) D) (E (J 221 D) D)) (E (J 241 D) D)) D) (E (J 303 D) D)) D) D) (E (J 539 D) D)) (E (J 767 D) D)) D) D)) (E (J 63 (P (P D (E (J 1497 D) D)) D)) (E (J 63 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk72 : (State.search 2431 3024 19 3).Closed :=
-  checkCertificate_sound cert_chunk72 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk73 : Certificate := (P (P (P (P (P (P D (E D (E (P D (E D D)) D))) D) D) (E (P (P (P (P (P D D) (E (P (P (P D (E (J 39 D) (E (J 39 D) D))) D) D) (E (P (P (P D (E (J 41 D) D)) D) D) D))) (E (P (P (P (P (P D D) (E (J 43 D) (E (J 43 D) D))) D) D) (E (J 53 D) (E (J 57 D) D))) (E (P (P (P (P (P D D) (E (J 45 D) D)) D) D) (E (J 57 D) D)) D))) D) D) (E (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 41 D) D)) D) D) D)) (E (P (P (P (P (P D D) (E (J 45 D) D)) D) D) (E (J 59 D) D)) D)) D) D) D))) D) (E (P (P (P (P (P (P (P (P (P D (E (P D D) (E (P (P D (E D D)) D) D))) D) D) (E (P (P (P (P (P (P (P D D) (E (J 49 D) D)) (E (J 51 D) (E (J 53 D) D))) D) (E (J 59 D) (E (J 61 D) D))) D) D) (E (P (P (P (P (P (P (P D D) (E (J 51 D) D)) (E (J 53 D) D)) D) (E (J 63 D) D)) D) D) D))) (E (P (P (P (P (P (P (P (P (P D (E (J 49 D) D)) D) (E (J 53 D) D)) (E (J 57 D) (E (J 59 D) D))) D) (E (J 67 D) (E (J 71 D) D))) D) D) (E (J 103 D) (E (J 115 D) D))) (E (P (P (P (P (P (P (P (P (P D (E (J 51 D) D)) D) (E (J 57 D) D)) (E (J 61 D) D)) D) (E (J 73 D) D)) D) D) (E (J 117 D) D)) D))) D) D) (E (J 29 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 63 D) D)) D) D) (E (J 71 D) D)) D) D) (E (J 85 D) D)) D) (E (J 103 D) (E (J 109 D) D))) (E (J 115 D) (E (J 123 D) D))) D) (E (J 165 D) (E (J 187 D) D))) D) D) (E (J 1039 D) D))) (E (J 31 (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 81 D) D)) D) D) (E (J 101 D) D)) D) (E (J 125 D) D)) (E (J 147 D) D)) D) (E (J 235 D) D)) D) D)) D))) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E D D)) (E (J 45 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D (E (J 49 D) D)) D) (E (J 55 D) D)) (E (J 59 D) D)) D) (E (J 69 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 57 D) D)) D) (E (J 63 D) D)) (E (J 67 D) D)) D) (E (J 83 D) D)) D) D) (E (J 143 D) D)) D)) D) D) (E (J 31 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) D) D) (E (J 87 D) D)) D) D) (E (J 111 D) D)) D) (E (J 141 D) D)) (E (J 167 D) D)) D) (E (J 293 D) D)) D) D)) D)) D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk73 : (State.search 143 168 19 4).Closed :=
-  checkCertificate_sound cert_chunk73 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk74 : Certificate := (E (P (P (P (P (P (P (P (P D (E (P D (E (P (P D D) D) D)) D)) D) D) (E (P (P (P (P (P (P D D) D) (E (P (P (P (P (P D (E (J 43 D) D)) D) (E (J 49 D) D)) D) D) D)) (E (P (P (P (P (P (P (P D (E (J 45 D) D)) (E (J 49 D) D)) D) (E (J 55 D) D)) D) D) (E (J 77 D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (P D (E D D)) D)) D) (E (P (P (P (P D D) (E (J 49 D) D)) (E (J 53 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 59 D) D)) D) (E (J 65 D) D)) (E (J 71 D) D)) D) (E (J 87 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 57 D) D)) D) D) (E (J 67 D) D)) D) (E (J 77 D) D)) (E (J 85 D) D)) D) (E (J 107 D) D)) D) D) (E (J 241 D) D)) D)) D) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 81 D) D)) D) D) (E (J 91 D) D)) (E (J 95 D) D)) D) D) (E (J 117 D) D)) D) D) (E (J 161 D) D)) D) (E (J 235 D) D)) (E (J 319 D) D)) D) (E (J 1779 D) D))) D)) D) (E (P (P D (E (J 39 D) D)) D) D))) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D (E (J 49 D) D)) D) D)) (E (P (P (P (P D D) (E (J 53 D) D)) D) (E (J 59 D) D)) D)) D) (E (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 61 D) D)) D) (E (J 69 D) D)) (E (J 75 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 63 D) D)) (E (J 65 D) D)) D) D) (E (J 73 D) D)) D) D) (E (J 89 D) D)) D) (E (J 109 D) D)) (E (J 123 D) D)) D) (E (J 181 D) D)) D) D) D)) (E (J 31 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 73 D) D)) (E (J 75 D) D)) D) D) (E (J 87 D) D)) D) D) (E (J 111 D) D)) D) (E (J 141 D) D)) (E (J 169 D) D)) D) (E (J 297 D) D)) D) D)) D)) D) D) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 135 D) D)) D) (E (J 153 D) D)) D) D) (E (J 195 D) D)) (E (J 219 D) D)) D) D) (E (J 373 D) D)) D) D) (E (J 3207 D) D))) D)) D) (E (J 77 D) (E (J 99 D) D))) (E (P (P (P D (E (J 53 D) D)) D) (E (J 105 D) D)) D))) D) (E (P (P (P (P D D) (E (P (P (P D D) (E (J 35 D) D)) D) D)) (E (P (P (P (P D D) (E (J 47 D) D)) D) (E (J 81 D) D)) D)) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk74 : (State.power 11 12 13 2 4).Closed :=
-  checkCertificate_sound cert_chunk74 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk75 : Certificate := (P (P (P (P (P (P (P D (E D D)) (E (P (P D D) (E (P (P (P D (E D D)) D) D) D)) D)) D) D) (E (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E (J 45 D) D)) (E (J 49 D) D)) D) (E (J 55 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P D D) (E (J 51 D) D)) (E (J 53 D) D)) D) (E (J 63 D) D)) D) D) (E (J 93 D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) (E (J 47 D) D)) D)) D) (E (P (P (P (P (P D (E (J 49 D) D)) D) (E (J 55 D) D)) (E (J 59 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 57 D) D)) D) D) (E (J 67 D) D)) D) (E (J 77 D) D)) (E (J 83 D) D)) D) (E (J 107 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 65 D) D)) D) D) (E (J 77 D) D)) D) (E (J 91 D) D)) (E (J 103 D) D)) D) (E (J 139 D) D)) D) D) (E (J 483 D) D)) D)) D) D) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 87 D) D)) (E (J 89 D) D)) D) (E (J 97 D) D)) D) D) (E (J 111 D) D)) (E (J 119 D) D)) D) D) (E (J 155 D) D)) D) D) (E (J 243 D) D)) D) (E (J 459 D) D)) (E (J 939 D) D))) D)) D) (E (P (P D (E (J 43 D) D)) D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk75 : (State.search 1573 1862 19 4).Closed :=
-  checkCertificate_sound cert_chunk75 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk76 : Certificate := (E (P (P (P (P (P D D) (E (P (P (P D D) (E (P (P D D) D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (P (P (P D (E (P (P D D) (E (J 35 D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) (E (P (P (P D (E D D)) D) D) D)) (E (P (P (P (P D (E (J 41 D) D)) D) D) (E (J 53 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 51 D) D)) (E (J 55 D) D)) D) (E (J 65 D) D)) D) D) (E (J 95 D) D)) (E (J 121 D) D)) D) D) D)) D) (E (P D D) D))) (E (P D (E (P (P D (E (J 25 D) D)) D) D)) D))) D) (E (P (P (S (State.search 1573 1862 19 4) chunk75) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (P (P (P D D) (E (J 55 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 59 D) D)) D) (E (J 67 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 61 D) D)) D) D) (E (J 71 D) D)) D) (E (J 81 D) D)) (E (J 89 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 71 D) D)) (E (J 75 D) D)) D) D) (E (J 87 D) D)) D) D) (E (J 109 D) D)) D) (E (J 139 D) D)) (E (J 165 D) D)) D) (E (J 291 D) D)) D) D) D)) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 75 D) D)) D) D) (E (J 85 D) D)) (E (J 89 D) D)) D) D) (E (J 107 D) D)) D) D) (E (J 145 D) D)) D) (E (J 201 D) D)) (E (J 259 D) D)) D) (E (J 777 D) D))) D)) D) D) (E (J 51 (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 175 D) D)) (E (J 187 D) D)) D) (E (J 223 D) D)) D) D) (E (J 329 D) D)) (E (J 401 D) D)) D) D) (E (J 1651 D) D))) (E (J 55 D) D))) D) (E (J 93 D) (E (J 125 D) D))) (E (P (P (P (P D D) (E (J 61 D) D)) D) (E (J 135 D) D)) D))) D) (E (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P D D) (E (J 49 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 71 D) D)) D) (E (J 195 D) D)) D)) D) D))) (E (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P (P D D) (E (P (P (P D (E (J 133 D) D)) D) D) D)) D) D)) D)) D) (E (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 39 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 53 D) D)) D) (E (J 99 D) D)) D)) D) D)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk76 : (State.power 1 1 11 2 5).Closed :=
-  checkCertificate_sound cert_chunk76 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk77 : Certificate := (E (P (P (P (P (P D D) (E (P (P D (E (P D D) (E (P (P D D) D) D))) D) (E (P (P D (E (P (P D D) D) D)) D) D))) (E (P (P (P (P D D) (E (P (P D D) D) (E (P (P D D) D) D))) D) (E (P (P (P (P (P (P D (E D (E (P D D) D))) (E (P (P D D) (E (J 37 D) (E (J 39 D) D))) (E (P (P D D) (E (J 39 D) D)) D))) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 43 D) (E (J 45 D) D))) D) D) (E (J 55 D) (E (J 59 D) D))) (E (J 63 D) (E (J 67 D) D))) D) D) (E (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 47 D) D)) D) D) (E (J 61 D) D)) (E (J 71 D) D)) D) D) D))) D) (E (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 41 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P D (E (J 43 D) D)) D) (E (J 49 D) D)) D) D) (E (J 65 D) D)) (E (J 75 D) D)) D) D) D)) D) D))) (E (P (P (P (P D D) (E (P (P (P D (E D D)) D) D) D)) D) (E (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 43 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P D (E (J 45 D) D)) D) (E (J 51 D) D)) D) D) (E (J 67 D) D)) (E (J 79 D) D)) D) D) D)) D) D)) D))) D) (E (P (P (S (State.search 143 168 19 4) chunk73) (E (S (State.search 2431 3024 19 3) chunk72) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D (E D D)) D) (E (J 51 D) D)) D)) D) (E (P (P (P (P (P (P D D) (E (J 53 D) D)) D) (E (J 61 D) D)) (E (J 65 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 63 D) D)) D) D) (E (J 75 D) D)) D) (E (J 87 D) D)) (E (J 97 D) D)) D) (E (J 129 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 65 D) D)) D) D) (E (J 73 D) D)) D) D) (E (J 89 D) D)) D) (E (J 107 D) D)) (E (J 123 D) D)) D) (E (J 179 D) D)) D) D) (E (J 2035 D) D)) D)) D) D) (E (J 41 (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 137 D) D)) (E (J 147 D) D)) D) D) (E (J 203 D) D)) D) D) (E (J 395 D) D)) D) (E (J 1687 D) D))) D)) D) (E (J 65 (P (P D D) (E (J 30045 D) D))) (E (J 81 D) D))) (E (P (P D D) (E (J 67 D) D)) D)))) D) (S (State.power 11 12 13 2 4) chunk74))) (S (State.power 1 1 11 2 5) chunk76))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk77 : (State.power 1 1 11 1 5).Closed :=
-  checkCertificate_sound cert_chunk77 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk78 : Certificate := (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (P (P (P D (E (J 47 D) D)) (E (J 49 D) D)) D) D)) D) D) (E (P (P D D) D) D))) (E (P (P (P (P (P (P D (E (P D (E (J 45 D) D)) D)) D) (E (P (P (P (P D D) (E (J 51 D) D)) (E (J 55 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 61 D) D)) D) (E (J 69 D) D)) (E (J 75 D) D)) D) (E (J 95 D) (E (J 101 D) D))) D) D) (E (P (P (P (P (P D (E (J 83 D) D)) D) (E (J 105 D) D)) D) D) D))) (E (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D (E (J 83 D) D)) D) (E (J 105 D) D)) D) D) D)) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P (P D (E D D)) D) D) (E (J 61 D) D)) D) D)) (E (P (P (P (P (P (P D (E (J 57 D) D)) D) D) (E (J 65 D) D)) D) (E (J 75 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 67 D) D)) D) D) (E (J 79 D) D)) D) (E (J 93 D) D)) (E (J 105 D) D)) D) (E (P D D) D))) D) D) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 81 D) D)) (E (J 85 D) D)) D) D) (E (J 101 D) D)) D) D) (E (J 133 D) D)) D) (E (J 179 D) D)) (E (J 225 D) D)) D) (E (J 531 D) (E (J 855 D) D))) D)) (E (J 35 (P (P (P (P D (E (J 219 D) D)) (E (J 289 D) D)) D) (E (J 1145 D) D))) D))) (E (J 37 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 77 D) D)) (E (J 81 D) D)) D) (E (J 85 D) D)) D) D) (E (J 99 D) D)) (E (J 103 D) D)) D) D) (E (J 129 D) D)) D) D) (E (J 187 D) D)) D) (E (J 293 D) D)) (E (J 435 D) (E (J 581 D) D))) D)) (E (J 39 (P (P (P D D) (E (J 443 D) D)) (E (J 869 D) D))) D))) D) D) (E (P (P (P (P (P (P (P (P (P D (E (P (P D D) (E (J 87 D) D)) D)) D) (E (P (P (P (P D D) (E (J 113 D) D)) (E (J 129 D) D)) D) D)) D) D) (E (J 35 (P (P (P (P (P (P (P D D) (E (J 175 D) D)) D) (E (J 267 D) D)) (E (J 379 D) D)) D) (E (J 14109 D) D))) D)) (E (J 39 (P (P (P (P (P D D) (E (J 283 D) D)) D) (E (J 625 D) D)) (E (J 2045 D) D))) D)) D) D) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk78 : (State.search 133 160 21 4).Closed :=
-  checkCertificate_sound cert_chunk78 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk79 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E D D)) D) D) (E (J 67 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 65 D) D)) (E (J 67 D) D)) D) D) (E (J 77 D) D)) D) D) (E (J 95 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 71 D) D)) (E (J 73 D) D)) D) D) (E (J 85 D) D)) D) D) (E (J 107 D) D)) D) (E (J 135 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) (E (J 77 D) D)) D) D) (E (J 87 D) D)) (E (J 91 D) D)) D) D) (E (J 109 D) D)) D) D) (E (J 149 D) D)) D) (E (J 209 D) D)) (E (J 273 D) D)) D) (E (P (P D (E (J 337 D) D)) D) D))) D) D) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 93 D) D)) D) (E (J 99 D) D)) D) D) (E (J 109 D) D)) (E (J 115 D) D)) D) (E (J 127 D) D)) D) D) (E (J 155 D) D)) (E (J 169 D) D)) D) D) (E (J 251 D) D)) D) D) (E (J 613 D) D)) D)) (E (J 45 D) D))) (E (J 47 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 107 D) D)) D) D) (E (J 117 D) D)) D) (E (J 125 D) D)) D) D) (E (J 143 D) D)) (E (J 153 D) D)) D) (E (J 175 D) D)) D) D) (E (J 233 D) D)) (E (J 269 D) D)) D) D) (E (J 543 D) D)) D) D)) (E (J 51 D) D))) D) D) (E (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 181 D) D)) D)) D) (E (P (P (P (P (P D (E (J 203 D) D)) D) (E (J 337 D) D)) (E (J 539 D) D)) D) D)) D) D) (E (J 47 (P (P D D) D)) D)) (E (J 51 D) D)) D) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk79 : (State.power 119 144 23 1 3).Closed :=
-  checkCertificate_sound cert_chunk79 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk80 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E D D)) D) D) D)) (E (P (P (P (P D (E (J 71 D) D)) D) D) (E (J 79 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) (E (J 77 D) D)) D) (E (J 81 D) D)) D) D) (E (J 93 D) D)) (E (J 97 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 83 D) D)) D) D) (E (J 91 D) D)) (E (J 93 D) D)) D) (E (J 101 D) D)) D) D) (E (J 119 D) D)) (E (J 127 D) D)) D) D) (E (J 167 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 93 D) D)) D) (E (J 99 D) D)) D) D) (E (J 109 D) D)) (E (J 115 D) D)) D) (E (J 127 D) D)) D) D) (E (J 155 D) D)) (E (J 169 D) D)) D) D) (E (J 249 D) D)) D) D) (E (J 603 D) D)) D) D)) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 95 D) D)) D) D) (E (J 103 D) D)) D) (E (J 111 D) D)) D) D) (E (J 125 D) D)) (E (J 131 D) D)) D) (E (J 147 D) D)) D) D) (E (J 187 D) D)) (E (J 209 D) D)) D) D) (E (J 343 D) D)) D) D) (E (J 1825 D) D))) D)) D) (E (J 51 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 107 D) D)) (E (J 109 D) D)) D) (E (J 113 D) D)) D) D) D) (E (J 127 D) D)) D) D) (E (J 141 D) D)) D) (E (J 155 D) D)) D) D) (E (J 183 D) D)) (E (J 197 D) D)) D) (E (J 237 D) D)) D) D) (E (J 361 D) D)) (E (J 449 D) D)) D) D) (E (J 2953 D) D))) (E (J 53 D) D))) D) D) (E (J 71 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 147 D) D)) (E (J 149 D) D)) D) D) (E (J 157 D) D)) D) (E (J 163 D) D)) D) D) D) D) D) D) (E (J 195 D) D)) D) (E (J 207 D) D)) (E (J 215 D) D)) D) (E (J 233 D) D)) (E (J 243 D) D)) D) (E (J 271 D) D)) D) D) D) (E (J 359 D) D)) D) D) (E (J 507 D) D)) D) (E (J 729 D) D)) D) D) (E (J 2901 D) D))) (E (J 75 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk80 : (State.search 2261 2880 31 3).Closed :=
-  checkCertificate_sound cert_chunk80 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk81 : Certificate := (P (P (P (P (P (P (P (P (P (P D (E (P (P D (E D D)) D) D)) D) D) (E (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D (E (J 49 D) D)) D) (E (J 55 D) D)) D)) D) (E (P (P (P (P (P (P (P D D) D) (E (J 57 D) D)) D) (E (J 63 D) D)) (E (J 69 D) D)) D) D)) D) D) (E (P (P (P D (E (P D D) D)) D) D) D))) (E (P (P (P (P (P (P (P (P D D) (E (P (P (P D D) (E (J 51 (P D (E D D))) D)) D) D)) (E (P (P (P (P D D) (E (J 55 D) D)) D) (E (J 61 D) D)) D)) D) (E (P (P (P (P (P (P (P (P D (E (J 55 D) D)) D) D) (E (J 65 D) D)) D) (E (J 73 D) D)) (E (J 81 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 65 D) D)) (E (J 69 D) D)) D) D) (E (J 79 D) D)) D) D) (E (J 97 D) D)) D) (E (J 119 D) D)) (E (J 137 D) D)) D) (E (J 213 D) (E (J 251 D) D))) D) D) (E (P (P (P (P (P D (E (J 159 D) D)) D) (E (J 273 D) D)) D) D) D))) (E (P (P (P (P D (E (P (P D (E (J 89 D) D)) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 139 D) D)) (E (J 163 D) D)) D) (E (J 283 D) D)) D) D) D)) D))) D) D) (S (State.power 119 144 23 1 3) chunk79)) D) (E (J 21 (P (P (P (P (S (State.search 2261 2880 31 3) chunk80) (E (J 83 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 183 D) D)) D) D) (E (J 191 D) D)) (E (J 195 D) D)) D) D) D) D) (E (J 215 D) D)) (E (J 221 D) D)) D) D) (E (J 237 D) D)) D) (E (J 253 D) D)) D) D) D) D) D) D) (E (J 335 D) D)) D) (E (J 375 D) D)) (E (J 401 D) D)) D) (E (J 467 D) D)) (E (J 513 D) D)) D) (E (J 649 D) D)) D) D) D) (E (J 1601 D) D)) D) D)) (E (J 93 D) D))) D) D) (E (J 317 D) (E (J 751 D) D)))) (E (J 21 (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (J 49 (P D D)) D)) (E (J 51 (P D (E (J 3557 D) D))) D)) D) (E (J 59 D) D)) D) D) (E (J 87 D) D)) (E (J 107 D) D)) D) D) (E (J 1955 D) D))) (E (J 21 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk81 : (State.search 119 144 19 4).Closed :=
-  checkCertificate_sound cert_chunk81 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk82 : Certificate := (P (P (P (P (P (P D (E D D)) D) D) (E (P (P (P (P (P D D) (E (P (P D D) D) (E (P D D) D))) (E (P (P (P (P D (E D D)) D) D) (E (P (P (P (P (P (P D (E D D)) (E (J 45 D) D)) D) (E (J 51 D) D)) D) D) (E (P (P (P D (E (J 55 D) D)) D) D) D))) (E (P (P (P D D) D) (E (P (P (P (P D D) (E (J 55 D) D)) D) D) D)) D))) D) D) (E (P (P (P (P (P D D) (E (P (P (P D (E D D)) D) D) D)) (E (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D (E (J 49 D) D)) D) (E (J 57 D) D)) D) D) D)) D)) D) D) D))) D) (E (S (State.search 133 160 21 4) chunk78) (E (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D (E (P D (E (J 47 D) D)) D)) D) (E (P (P (P D (E (J 53 D) D)) (E (J 55 D) D)) D) D)) D) D) D)) (E (P (P (P (P (P (P D (E (P D (E (J 51 D) D)) D)) D) (E (P (P (P (P D D) (E (J 59 D) D)) (E (J 63 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) (E (J 85 D) D)) (E (J 95 D) D)) D) (E (J 125 D) D)) D) D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D (E (P (P D (E (J 73 D) D)) D) D)) (E (P (P (P D (E (J 79 D) D)) D) (E (J 93 D) D)) D)) D) (E (P (P (P (P (P (P D D) (E (J 101 D) D)) D) (E (J 125 D) D)) (E (J 145 D) D)) D) D)) D) D) (E (J 37 (P (P (P (P (P (P (P D D) D) (E (J 205 D) D)) D) (E (J 341 D) D)) (E (J 547 D) D)) D)) D)) (E (J 41 (P (P (P (P (P (P D (E (J 197 D) D)) D) D) (E (J 367 D) D)) D) (E (J 1283 D) D))) D)) D) D) D)) D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk82 : (State.search 7 8 19 5).Closed :=
-  checkCertificate_sound cert_chunk82 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk83 : Certificate := (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 57 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 61 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D (E (J 61 D) D)) D) D) (E (J 69 D) D)) D) D) (E (J 83 D) D)) D) D)) D)) D) (E (P (P (P (P (P (P (P (P D (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P (P D (E D D)) (E (J 63 D) D)) D) D) (E (J 73 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 71 D) D)) (E (J 73 D) D)) D) D) (E (J 85 D) D)) D) D) (E (J 107 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 77 D) D)) (E (J 79 D) D)) D) D) (E (J 93 D) D)) D) D) (E (J 121 D) D)) D) (E (J 159 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) (E (J 65 D) D)) D)) D) D) (E (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 75 D) D)) (E (J 77 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 79 D) D)) D) D) (E (J 91 D) D)) (E (J 95 D) D)) D) D) (E (J 117 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 85 D) D)) (E (J 87 D) D)) D) (E (J 95 D) D)) D) D) (E (J 111 D) D)) (E (J 117 D) D)) D) D) (E (J 151 D) D)) D) D) (E (J 235 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 85 D) D)) D) D) (E (J 93 D) D)) (E (J 97 D) D)) D) (E (J 107 D) D)) D) D) (E (J 125 D) D)) (E (J 135 D) D)) D) D) (E (J 181 D) D)) D) D) (E (J 317 D) D)) D) (E (J 829 D) D)) D)) D) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 95 D) D)) D) D) (E (J 103 D) D)) D) (E (J 111 D) D)) D) D) (E (J 125 D) D)) (E (J 131 D) D)) D) (E (J 147 D) D)) D) D) (E (J 185 D) D)) (E (J 207 D) D)) D) D) (E (J 341 D) D)) D) D) (E (J 1747 D) D))) (E (J 47 D) D))) D) D) (E (P (P (P (P D D) (E (J 47 D) D)) D) D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk83 : (State.search 91 112 31 4).Closed :=
-  checkCertificate_sound cert_chunk83 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk84 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P (P D (E D D)) D) (E (J 87 (P D (E D D))) D)) D) D) D)) (E (P (P (P (P (P (P D (E (J 87 D) D)) D) (E (J 91 D) D)) D) D) (E (J 101 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 93 D) D)) D) (E (J 99 D) D)) D) D) (E (J 109 D) D)) (E (J 115 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 99 D) D)) D) D) (E (J 107 D) D)) D) (E (J 115 D) D)) D) D) (E (J 131 D) D)) (E (J 137 D) D)) D) (E (J 155 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 105 D) D)) D) D) (E (J 115 D) D)) D) (E (J 123 D) D)) D) D) (E (J 141 D) D)) (E (J 149 D) D)) D) (E (J 171 D) D)) D) D) (E (J 225 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 109 D) D)) (E (J 111 D) D)) D) (E (J 117 D) D)) D) D) D) (E (J 131 D) D)) D) D) (E (J 147 D) D)) D) (E (J 161 D) D)) D) D) (E (J 193 D) D)) (E (J 207 D) D)) D) (E (J 251 D) D)) D) D) (E (J 395 D) D)) (E (J 503 D) D)) D) D) D)) D) D) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 131 D) D)) D) (E (J 137 D) D)) (E (J 139 D) D)) D) (E (J 147 D) D)) (E (J 151 D) D)) D) (E (J 161 D) D)) D) D) D) (E (J 189 D) D)) D) D) (E (J 225 D) D)) D) (E (J 259 D) D)) D) D) (E (J 353 D) D)) (E (J 409 D) D)) D) (E (J 619 D) D)) D) D) (E (J 5911 D) D))) D)) D) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 145 D) D)) D) (E (J 149 D) D)) D) D) D) D) D) D) (E (J 175 D) D)) D) (E (J 187 D) D)) (E (J 193 D) D)) D) (E (J 207 D) D)) (E (J 215 D) D)) D) (E (J 235 D) D)) D) D) D) (E (J 301 D) D)) D) D) (E (J 397 D) D)) D) (E (J 521 D) D)) D) D) (E (J 1125 D) D)) (E (J 1971 D) D)) D)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk84 : (State.search 2093 2688 43 3).Closed :=
-  checkCertificate_sound cert_chunk84 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk85 : Certificate := (P (P (P (S (State.search 91 112 31 4) chunk83) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) (E (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 75 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) (E (J 79 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 87 D) D)) (E (J 89 D) D)) D) (E (J 97 D) D)) D) D) (E (J 113 D) D)) (E (J 121 D) D)) D) D) (E (J 155 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 89 D) D)) D) (E (J 95 D) D)) D) D) (E (J 105 D) D)) (E (J 109 D) D)) D) (E (J 119 D) D)) D) D) (E (J 145 D) D)) (E (J 157 D) D)) D) D) (E (J 223 D) D)) D) D) (E (J 477 D) D)) D) D)) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 91 D) D)) D) D) (E (J 99 D) D)) D) (E (J 105 D) D)) D) D) (E (J 119 D) D)) (E (J 123 D) D)) D) (E (J 137 D) D)) D) D) (E (J 173 D) D)) (E (J 191 D) D)) D) D) (E (J 297 D) D)) D) D) (E (J 1009 D) D)) D)) D)) D) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 103 D) D)) D) (E (J 107 (P D (E D D))) D)) D) D) D) (E (J 119 D) D)) D) D) (E (J 133 D) D)) D) (E (J 145 D) D)) D) D) (E (J 169 D) D)) (E (J 181 D) D)) D) (E (J 215 D) D)) D) D) (E (J 311 D) D)) (E (J 375 D) D)) D) D) (E (J 1281 D) D)) D)) (E (J 51 D) D))) D) D) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 139 D) D)) D) D) (E (J 147 D) D)) D) (E (J 153 D) D)) D) D) D) D) D) D) (E (J 179 D) D)) D) (E (J 189 D) D)) (E (J 195 D) D)) D) (E (J 211 D) D)) (E (J 219 D) D)) D) (E (J 241 D) D)) D) D) D) (E (J 311 D) D)) D) D) (E (J 413 D) D)) D) (E (J 551 D) D)) D) D) (E (J 1271 D) D)) (E (J 2461 D) D)) D)) (E (J 73 D) D))) (E (P (P (P (P (P (P D (E (J 47 D) D)) D) (E (J 53 D) D)) D) D) (E (J 75 D) D)) D))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk85 : (State.search 91 112 25 4).Closed :=
-  checkCertificate_sound cert_chunk85 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk86 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) (E (J 107 D) D)) D)) D) (E (P (P (P (P (P D (E (J 109 D) D)) D) (E (J 113 D) D)) (E (J 115 D) D)) D) D)) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 117 D) D)) (E (J 121 D) D)) D) (E (J 125 D) D)) (E (J 129 D) D)) D) (E (J 137 D) D)) D) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 125 D) D)) D) (E (J 131 D) D)) (E (J 133 D) D)) D) (E (J 141 D) D)) (E (J 143 D) D)) D) (E (J 153 D) D)) D) D) D) (E (J 179 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) (E (J 135 D) D)) D) (E (J 141 D) D)) (E (J 145 D) D)) D) (E (J 153 D) D)) (E (J 157 D) D)) D) (E (J 169 D) D)) D) D) D) (E (J 199 D) D)) D) D) (E (J 237 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 137 D) D)) D) D) D) D) D) D) (E (J 157 D) D)) D) (E (J 165 D) D)) (E (J 171 D) D)) D) (E (J 181 D) D)) (E (J 189 D) D)) D) (E (J 205 D) D)) D) D) D) (E (J 251 D) D)) D) D) (E (J 315 D) D)) D) (E (J 389 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 139 D) D)) D) (E (J 145 D) D)) D) D) D) D) D) D) (E (J 167 D) D)) D) (E (J 177 D) D)) (E (J 183 D) D)) D) (E (J 195 D) D)) (E (J 203 D) D)) D) (E (J 221 D) D)) D) D) D) (E (J 279 D) D)) D) D) (E (J 359 D) D)) D) (E (J 457 D) D)) D) D) (E (J 863 D) D)) D)) D) (E (J 71 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 157 D) D)) D) (E (J 163 D) D)) D) D) D) D) D) D) (E (J 195 D) D)) D) (E (J 207 D) D)) (E (J 215 D) D)) D) (E (J 233 D) D)) (E (J 245 D) D)) D) (E (J 271 D) D)) D) D) D) (E (J 361 D) D)) D) D) (E (J 511 D) D)) D) (E (J 737 D) D)) D) D) (E (J 3043 D) D))) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk86 : (State.search 1729 2240 63 3).Closed :=
-  checkCertificate_sound cert_chunk86 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk87 : Certificate := (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (S (State.search 1729 2240 63 3) chunk86) (E (J 79 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 191 D) D)) D) D) (E (J 205 D) D)) D) (E (J 215 D) D)) D) D) D) D) D) D) (E (J 271 D) D)) D) (E (J 297 D) D)) (E (J 313 D) D)) D) (E (J 353 D) D)) (E (J 379 D) D)) D) (E (J 447 D) D)) D) D) D) (E (J 759 D) D)) D) D) (E (J 1949 D) D)) D)) D)) (E (J 83 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 209 D) D)) (E (J 213 D) D)) D) D) (E (J 231 D) D)) D) (E (J 243 D) D)) D) D) D) D) D) D) (E (J 319 D) D)) D) (E (J 355 D) D)) (E (J 379 D) D)) D) (E (J 439 D) D)) (E (J 477 D) D)) D) (E (J 593 D) D)) D) D) D) (E (J 1299 D) D)) D) D)) D)) D) D) (E (J 97 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 345 D) D)) (E (J 359 D) D)) D) D) (E (J 407 D) D)) D) (E (J 451 D) D)) D) D) D) D) D) D) (E (J 801 D) D)) D) (E (J 1081 D) D)) (E (J 1325 D) D)) D) (E (J 2529 D) D)) (E (J 4877 D) D)) D)) D)) D) D) (E (J 129 (P (P (P (P (P (P (P (P (P (P D (E (J 993 D) D)) D) D) D) D) (E (J 1895 D) D)) (E (J 2363 D) D)) D) D) (E (J 10939 D) D))) D)) D) (E (J 173 D) D)) (E (J 213 D) (E (J 245 D) D))) D) (E (J 479 D) (E (J 729 D) D))) D)) (E (J 37 (P (P (P (P (P (P (P D D) D) (E (J 195 D) D)) D) (E (J 317 D) D)) (E (J 493 D) D)) D)) (E (J 37 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk87 : (State.power 91 112 19 1 3).Closed :=
-  checkCertificate_sound cert_chunk87 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk88 : Certificate := (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 201 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 209 D) D)) D) (E (J 225 D) D)) D)) D) (E (P (P (P (P (P (P (P (P D D) D) D) (E (J 227 D) D)) D) (E (J 245 D) D)) (E (J 255 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 237 D) D)) D) (E (J 255 D) D)) (E (J 267 D) D)) D) (E (J 297 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 261 D) D)) D) (E (J 285 D) D)) (E (J 301 D) D)) D) (E (J 337 D) D)) (E (J 359 D) D)) D) D)) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) D) (E (J 345 D) D)) D) (E (J 387 D) D)) (E (J 415 D) D)) D) (E (J 487 D) D)) (E (J 537 D) D)) D) (E (J 687 D) D)) D) D) D) D)) D) D) (E (J 91 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 325 D) D)) D) D) D) D) D) D) (E (J 477 D) D)) D) (E (J 563 D) D)) (E (J 623 D) D)) D) (E (J 801 D) D)) (E (J 947 D) D)) D) (E (J 1535 D) D)) D) D)) D)) D) (E (J 95 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 369 D) D)) D) (E (J 405 D) D)) D) D) D) D) D) D) (E (J 669 D) D)) D) (E (J 851 D) D)) (E (J 997 D) D)) D) (E (J 1553 D) D)) (E (J 2205 D) D)) D) (E (J 20403 D) D))) D)) D) D) (E (J 107 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 597 D) D)) D) (E (J 697 D) D)) D) D) D) D) D) D) (E (J 2137 D) D)) D) (E (J 6841 D) D))) D)) (E (J 111 (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 773 D) D)) D) (E (J 947 D) D)) D) D) D) D) D) D) (E (J 11439 D) D))) D)) D) (E (J 123 (P (P (P (P (P (P (P (P D (E (J 1109 D) D)) (E (J 1255 D) D)) D) D) (E (J 2151 D) D)) D) (E (J 4423 D) D)) D)) D)) D) D) (E (J 149 D) D)) (E (J 163 D) D)) D) D) (E (J 237 D) D)) D) D) (E (J 545 D) D)) D)) (E (J 49 (P (P D (E (J 1075 D) D)) D)) (E (J 49 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk88 : (State.power 91 112 17 1 3).Closed :=
-  checkCertificate_sound cert_chunk88 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk89 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P (P D D) (E (J 155 D) D)) D) D)) D)) D) (E (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 259 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 363 D) D)) D) (E (J 1237 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 325 D) D)) D) D) D)) D) (E (J 49 (P (P (P D D) (E (J 883 D) D)) D)) D)) (E (J 51 (P (P D D) (E (J 40225 D) D))) D)) D) (E (J 61 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 49 (P (P D (E (J 1091 D) D)) D)) D)) D) (E (J 55 D) D)) (E (J 59 D) D)) D) (E (J 69 D) D)) D) D) (E (J 111 D) D)) D)) D) D) (E (J 29 (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) D) (E (J 89 D) D)) D) (E (J 109 D) D)) (E (J 125 D) D)) D) (E (J 185 D) D)) D) D) (E (J 3921 D) D))) D)) D) (E (J 41 (P (P (P (P (P (P (P (P D D) D) (E (J 217 D) D)) D) D) (E (J 449 D) D)) D) (E (J 3565 D) D))) (E (J 47 D) D))) (E (J 55 (P D D)) (E (J 69 D) D))) D) (E (P (P (P (P (P D (E (J 31 D) D)) D) (E (J 43 D) D)) (E (J 57 D) D)) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk89 : (State.power 7 8 13 2 4).Closed :=
-  checkCertificate_sound cert_chunk89 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk90 : Certificate := (P (P (S (State.search 7 8 19 5) chunk82) (E (S (State.search 119 144 19 4) chunk81) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D (E (P D (E (J 49 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 67 D) D)) D)) D) (E (P (P (P (P (P D (E (J 69 D) D)) D) (E (J 81 D) D)) (E (J 89 D) D)) D) D)) D) D) D)) (E (P (P (P (P (P (P (P D (E (P (P D (E (J 63 D) D)) D) D)) (E (P (P (P D (E (J 67 D) D)) D) (E (J 77 D) D)) D)) D) (E (P (P (P (P (P (P D D) (E (J 83 D) D)) D) (E (J 97 D) D)) (E (J 109 D) D)) D) D)) D) D) (E (J 35 (P (P (P (P (P (P (P (P D D) D) (E (J 141 D) D)) D) (E (J 195 D) D)) (E (J 251 D) D)) D) (E (J 709 D) D))) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 139 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 165 D) D)) D) (E (J 245 D) D)) D)) D) (E (J 39 (P (P (P (P (P (P (P D (E (J 171 D) D)) D) D) (E (J 289 D) D)) D) (E (J 661 D) D)) (E (J 2473 D) D))) D)) D) D) (E (J 49 (P (P (P (P D D) D) (E (J 1371 D) D)) D)) D)) (E (J 57 D) D)) D) D) D)) D) (E (J 23 (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) (E (J 49 (P (P D (E (J 1325 D) D)) D)) D)) (E (J 53 (P D D)) D)) D) (E (J 61 D) D)) D) D) (E (J 93 D) D)) (E (J 115 D) D)) D) D)) (E (J 23 D) D))) (E (P D (E (J 23 D) D)) D)))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk90 : (State.search 7 8 15 5).Closed :=
-  checkCertificate_sound cert_chunk90 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk91 : Certificate := (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P D (E (P D (E (J 65 D) D)) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) (E (P (P (P (P D (E (J 69 D) D)) D) D) (E (J 77 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 79 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P (P D (E D D)) D) (E (J 75 D) D)) D) D) D)) (E (P (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 79 D) D)) D) D) (E (J 89 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 87 D) D)) D) (E (J 93 D) D)) D) D) (E (J 109 D) D)) (E (J 115 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 89 D) D)) D) (E (J 95 D) D)) D) D) (E (J 105 D) D)) (E (J 109 D) D)) D) (E (J 121 D) D)) D) D) (E (J 145 D) D)) (E (J 159 D) D)) D) D) (E (J 227 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E (J 75 D) D)) (E (J 77 D) D)) D) (E (J 83 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P D D) (E (J 79 D) D)) (E (J 81 D) D)) D) (E (J 87 D) D)) D) D) (E (J 99 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 85 D) D)) D) D) (E (J 93 D) D)) (E (J 95 D) D)) D) (E (J 105 D) D)) D) D) (E (J 123 D) D)) (E (J 133 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 91 D) D)) D) D) (E (J 99 D) D)) D) (E (J 105 D) D)) D) D) (E (J 119 D) D)) (E (J 125 D) D)) D) (E (J 139 D) D)) D) D) (E (J 175 D) D)) (E (J 193 D) D)) D) D) (E (J 303 D) D)) D) D) D)) D) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 101 D) D)) D) D) D) (E (J 113 D) D)) D) D) (E (J 123 D) D)) D) (E (J 133 D) D)) D) D) (E (J 155 D) D)) (E (J 165 D) D)) D) (E (J 191 D) D)) D) D) (E (J 263 D) D)) (E (J 307 D) D)) D) D) (E (J 735 D) D)) D)) D)) D)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk91 : (State.search 77 96 39 4).Closed :=
-  checkCertificate_sound cert_chunk91 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk92 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (P (P (P (P D D) D) (E (J 91 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) (E (J 109 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 97 D) D)) D) D) (E (J 105 D) D)) D) (E (J 113 D) D)) D) D) (E (J 127 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 105 D) D)) D) D) (E (J 115 D) D)) D) (E (J 125 D) D)) D) D) (E (J 143 D) D)) (E (J 151 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 105 D) D)) (E (J 107 D) D)) D) (E (J 113 D) D)) D) D) D) (E (J 125 D) D)) D) D) (E (J 139 D) D)) D) (E (J 153 D) D)) D) D) (E (J 181 D) D)) (E (J 193 D) D)) D) (E (J 231 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 111 D) D)) (E (J 115 D) D)) D) (E (J 119 D) D)) D) D) D) (E (J 135 D) D)) D) D) (E (J 151 D) D)) D) (E (J 167 D) D)) D) D) (E (J 201 D) D)) (E (J 217 D) D)) D) (E (J 265 D) D)) D) D) (E (J 429 D) D)) D)) D) D) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 127 D) D)) D) (E (J 131 D) D)) (E (J 135 D) D)) D) (E (J 141 D) D)) (E (J 145 D) D)) D) (E (J 155 D) D)) D) D) D) (E (J 181 D) D)) D) D) (E (J 211 D) D)) D) (E (J 243 D) D)) D) D) (E (J 323 D) D)) (E (J 369 D) D)) D) (E (J 531 D) D)) D) D) (E (J 2283 D) D))) D)) D) D) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 149 D) D)) D) (E (J 153 D) D)) D) D) D) D) D) D) (E (J 181 D) D)) D) (E (J 191 D) D)) (E (J 199 D) D)) D) (E (J 213 D) D)) (E (J 223 D) D)) D) (E (J 245 D) D)) D) D) D) (E (J 315 D) D)) D) D) (E (J 423 D) D)) D) (E (J 569 D) D)) D) D) (E (J 1367 D) D)) (E (J 2849 D) D))) D)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk92 : (State.search 2387 3072 45 3).Closed :=
-  checkCertificate_sound cert_chunk92 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk93 : Certificate := (P (P (P (S (State.search 77 96 39 4) chunk91) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) (E (J 77 D) D)) D)) D) (E (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 85 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 85 D) D)) D) D) (E (J 93 D) D)) (E (J 97 D) D)) D) (E (J 105 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 85 D) D)) D) (E (J 89 D) D)) D) D) (E (J 99 D) D)) (E (J 103 D) D)) D) (E (J 113 D) D)) D) D) (E (J 135 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) (E (J 109 D) D)) D) D) (E (J 121 D) D)) (E (J 127 D) D)) D) (E (J 143 D) D)) D) D) (E (J 181 D) D)) (E (J 201 D) D)) D) D) D)) D) D) (E (J 51 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 105 D) D)) D) (E (J 109 D) D)) D) D) D) (E (J 121 D) D)) D) D) (E (J 133 D) D)) D) (E (J 145 D) D)) D) D) (E (J 171 D) D)) (E (J 183 D) D)) D) (E (J 217 D) D)) D) D) (E (J 317 D) D)) (E (J 383 D) D)) D) D) (E (J 1377 D) D))) D)) D) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 115 D) D)) D) (E (J 119 D) D)) (E (J 121 D) D)) D) (E (J 127 D) D)) (E (J 131 D) D)) D) (E (J 137 D) D)) D) D) D) (E (J 159 D) D)) D) D) (E (J 181 D) D)) D) (E (J 203 D) D)) D) D) (E (J 257 D) D)) (E (J 285 D) D)) D) (E (J 375 D) D)) D) D) (E (J 819 D) D)) (E (J 1483 D) D)) D)) D)) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 131 D) D)) D) (E (J 137 D) D)) (E (J 141 D) D)) D) (E (J 149 D) D)) (E (J 153 D) D)) D) (E (J 163 D) D)) D) D) D) (E (J 191 D) D)) D) D) (E (J 227 D) D)) D) (E (J 263 D) D)) D) D) (E (J 361 D) D)) (E (J 419 D) D)) D) (E (J 641 D) D)) D) D) (E (J 8851 D) D))) D)) D) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk93 : (State.search 77 96 33 4).Closed :=
-  checkCertificate_sound cert_chunk93 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk94 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P (P D D) D) (E (J 99 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D D) D) D) (E (J 105 D) D)) D) D) (E (J 115 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 107 D) D)) D) D) D) (E (J 117 D) D)) D) D) (E (J 131 D) D)) D) (E (J 141 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 105 D) D)) D) (E (J 111 D) D)) D) D) D) (E (J 123 D) D)) D) D) (E (J 137 D) D)) D) (E (J 149 D) D)) D) D) (E (J 177 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 109 D) D)) D) (E (J 113 D) D)) (E (J 117 D) D)) D) (E (J 121 D) D)) D) D) D) (E (J 137 D) D)) D) D) (E (J 155 D) D)) D) (E (J 171 D) D)) D) D) (E (J 207 D) D)) (E (J 225 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 121 D) D)) D) (E (J 127 D) D)) (E (J 129 D) D)) D) (E (J 137 D) D)) (E (J 139 D) D)) D) (E (J 149 D) D)) D) D) D) (E (J 171 D) D)) D) D) (E (J 199 D) D)) D) (E (J 227 D) D)) D) D) (E (J 297 D) D)) (E (J 333 D) D)) D) (E (J 463 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 131 D) D)) D) (E (J 137 D) D)) (E (J 139 D) D)) D) (E (J 147 D) D)) (E (J 151 D) D)) D) (E (J 161 D) D)) D) D) D) (E (J 189 D) D)) D) D) (E (J 223 D) D)) D) (E (J 259 D) D)) D) D) (E (J 353 D) D)) (E (J 409 D) D)) D) (E (J 619 D) D)) D) D) (E (J 5877 D) D)) D)) D) D) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 143 D) D)) D) (E (J 149 D) D)) D) D) D) D) D) D) (E (J 173 D) D)) D) (E (J 185 D) D)) (E (J 191 D) D)) D) (E (J 205 D) D)) (E (J 213 D) D)) D) (E (J 233 D) D)) D) D) D) (E (J 297 D) D)) D) D) (E (J 389 D) D)) D) (E (J 507 D) D)) D) D) (E (J 1063 D) D)) (E (J 1787 D) D)) D)) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk94 : (State.search 2233 2880 49 3).Closed :=
-  checkCertificate_sound cert_chunk94 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk95 : Certificate := (J 39 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D (E (J 155 D) D)) D) (E (J 163 D) D)) D)) D) (E (P (P (P (P (P D (E (J 163 D) D)) D) (E (J 173 D) D)) (E (J 177 D) D)) D) D)) (E (P (P (P (P (P (P (P D D) (E (J 169 D) D)) D) (E (J 179 D) D)) (E (J 183 D) D)) D) (E (J 197 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 181 D) D)) D) (E (J 193 D) D)) (E (J 199 D) D)) D) (E (J 215 D) D)) (E (J 223 D) D)) D) D)) D) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 217 D) D)) D) (E (J 233 D) D)) (E (J 243 D) D)) D) (E (J 267 D) D)) (E (J 281 D) D)) D) (E (J 317 D) D)) D) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) (E (J 263 D) D)) D) (E (J 287 D) D)) (E (J 303 D) D)) D) (E (J 339 D) D)) (E (J 363 D) D)) D) (E (J 425 D) D)) D) D) D) (E (J 699 D) D)) D) D) D)) D) (E (J 81 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) D) D) (E (J 313 D) D)) D) (E (J 349 D) D)) (E (J 371 D) D)) D) (E (J 427 D) D)) (E (J 465 D) D)) D) (E (J 573 D) D)) D) D) D) (E (J 1207 D) D)) D) D) (E (J 40461 D) D))) D)) D) D) (E (J 89 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 319 D) D)) D) D) D) D) D) D) (E (J 461 D) D)) D) (E (J 543 D) D)) (E (J 597 D) D)) D) (E (J 761 D) D)) (E (J 891 D) D)) D) (E (J 1393 D) D)) D) D) D)) D)) (E (J 93 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 363 D) D)) D) D) D) D) D) D) (E (J 561 D) D)) D) (E (J 683 D) D)) (E (J 775 D) D)) D) (E (J 1073 D) D)) (E (J 1349 D) D)) D) (E (J 2967 D) D)) D)) D)) D) (E (J 101 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 463 D) D)) D) (E (J 519 D) D)) D) D) D) D) D) D) (E (J 1047 D) D)) D) (E (J 1581 D) D)) (E (J 2163 D) D)) D) (E (J 9737 D) D))) D)) D) D) (E (J 119 (P (P (P (P (P (P (P (P (P D (E (J 955 D) D)) D) D) (E (J 1399 D) D)) D) (E (J 2101 D) D)) D) D) D)) D)) (E (J 127 (P (P (P (P (P D (E (J 2001 D) D)) D) D) (E (J 5953 D) D)) D)) D)) D) D) (E (J 169 D) D)) D) D) (E (J 283 D) D)) D) (E (J 627 D) D)) (E (J 2073 D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk95 : (State.search 1771 2304 25 3).Closed :=
-  checkCertificate_sound cert_chunk95 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk96 : Certificate := (P (P (P (P (P (P (S (State.search 77 96 33 4) chunk93) (E (P (P (P (P (P (P (S (State.search 2387 3072 45 3) chunk92) (E (J 79 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 191 D) D)) (E (J 195 D) D)) D) D) (E (J 207 D) D)) D) (E (J 219 D) D)) D) D) D) D) D) D) (E (J 279 D) D)) D) (E (J 305 D) D)) (E (J 323 D) D)) D) (E (J 365 D) D)) (E (J 391 D) D)) D) (E (J 465 D) D)) D) D) D) (E (J 813 D) D)) D) D) (E (J 2353 D) D)) D)) D)) (E (J 87 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 241 D) D)) (E (J 249 D) D)) D) D) (E (J 271 D) D)) D) (E (J 289 D) D)) D) D) D) D) D) D) (E (J 403 D) D)) D) (E (J 463 D) D)) (E (J 501 D) D)) D) (E (J 613 D) D)) (E (J 693 D) D)) D) (E (J 965 D) D)) D) D) D) (E (J 8351 D) D))) D)) D) (E (J 113 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 643 D) D)) (E (J 689 D) D)) D) D) (E (J 895 D) D)) D) (E (J 1137 D) D)) D) D) D) D) D) D)) (E (J 123 D) D))) D) D) (E (P (P (P (P (P D (E (J 95 D) D)) D) (E (J 129 D) D)) D) D) D))) (E (P (P (P (P (P (P (P (P (P (S (State.search 2233 2880 49 3) chunk94) (E (J 81 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 203 D) D)) D) D) (E (J 217 D) D)) D) (E (J 229 D) D)) D) D) D) D) D) D) (E (J 295 D) D)) D) (E (J 327 D) D)) (E (J 347 D) D)) D) (E (J 395 D) D)) (E (J 429 D) D)) D) (E (J 519 D) D)) D) D) D) (E (J 989 D) D)) D) D) (E (J 4803 D) D))) D)) D) (E (J 97 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 325 D) D)) (E (J 335 D) D)) D) D) (E (J 377 D) D)) D) (E (J 415 D) D)) D) D) D) D) D) D) (E (J 695 D) D)) D) (E (J 895 D) D)) (E (J 1057 D) D)) D) (E (J 1705 D) D)) (E (J 2525 D) D)) D)) D)) (E (J 107 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 507 D) D)) (E (J 535 D) D)) D) D) (E (J 651 D) D)) D) (E (J 771 D) D)) D) D) D) D) D) D) (E (J 3033 D) D)) D) (E (J 129595 D) D))) D)) D) (E (J 151 D) (E (J 169 D) D))) D) D) (E (J 671 D) (E (J 2075 D) D))) (E (P (P (P (P (P (P (P D (E (J 109 D) D)) (E (J 123 D) D)) D) (E (J 183 D) D)) D) D) (E (J 2937 D) D)) D))) D) D) (E (S (State.search 1771 2304 25 3) chunk95) (E (J 43 (P (P (P D D) (E (J 581 D) D)) D)) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk96 : (State.search 77 96 21 4).Closed :=
-  checkCertificate_sound cert_chunk96 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk97 : Certificate := (E (J 13 (P (P (P (S (State.search 77 96 21 4) chunk96) (E (J 61 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 141 D) D)) D) (E (J 147 D) D)) (E (J 151 D) D)) D) (E (J 161 D) D)) (E (J 165 D) D)) D) (E (J 177 D) D)) D) D) D) (E (J 213 D) D)) D) D) (E (J 257 D) D)) D) (E (J 305 D) D)) D) D) (E (J 445 D) D)) (E (J 537 D) D)) D) (E (J 969 D) D)) D) D)) (E (J 75 D) (E (J 75 D) D)))) (E (J 99 (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 853 D) D)) D) (E (J 1177 D) D)) (E (J 1473 D) D)) D) (E (J 3133 D) D)) (E (J 7775 D) D))) (E (J 147 D) (E (J 151 D) D)))) D)) (E (J 15 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P D D) (E (J 63 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 67 D) D)) D) (E (J 79 D) D)) D)) D) (E (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) D) (E (J 99 D) D)) (E (J 111 D) D)) D) D)) D) D) (E (J 35 (P (P (P (P (P (P (P (P (P (P D D) (E (J 107 D) D)) D) D) (E (J 145 D) D)) D) (E (J 205 D) D)) (E (J 265 D) D)) D) (E (J 849 D) D))) D)) (E (J 37 (P (P (P (P (P (P (P (P (P D D) (E (J 141 D) D)) D) D) (E (J 215 D) D)) D) (E (J 369 D) D)) (E (J 627 D) D)) D)) D)) D) D) (E (J 57 (P D (E (J 4435 D) D))) (E (J 65 D) D))) D) (E (J 119 D) (E (J 175 D) D))) (E (J 409 D) D))) (E (J 15 (P (P (P (P (P (P D D) D) (E (J 59 D) D)) D) (E (J 129 D) D)) (E (J 569 D) D))) (E (J 15 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk97 : (State.power 7 8 11 1 4).Closed :=
-  checkCertificate_sound cert_chunk97 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk98 : Certificate := (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 59 D) D)) D) D)) D)) D) (E (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 69 D) D)) D) D)) (E (P (P (P (P (P (P (P (P D D) D) (E (J 63 D) D)) D) D) (E (J 75 D) D)) D) (E (J 87 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D D) D) (E (J 73 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) D) (E (J 85 D) D)) D) D) (E (J 107 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P D (E (J 77 D) D)) (E (J 79 D) D)) D) D) (E (J 93 D) D)) D) D) (E (J 121 D) D)) D) (E (J 157 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 95 D) D)) (E (J 101 D) D)) D) D) (E (J 123 D) D)) D) D) (E (J 175 D) D)) D) (E (J 267 D) D)) (E (J 377 D) D)) D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 75 D) D)) D) D) (E (J 87 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P D (E (J 83 D) D)) (E (J 87 D) D)) D) D) (E (J 103 D) D)) D) D) (E (J 139 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P D (E (J 91 D) D)) (E (J 97 D) D)) D) D) (E (J 117 D) D)) D) D) (E (J 163 D) D)) D) (E (J 239 D) D)) D)) D) (E (J 39 (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 119 D) D)) (E (J 129 D) D)) D) D) (E (J 169 D) D)) D) D) (E (J 283 D) D)) D) (E (J 625 D) D)) (E (J 2039 D) D))) D)) D) D) (E (J 49 (P (P (P (P (P (P (P (P (P D (E (J 213 D) D)) D) D) (E (J 307 D) D)) (E (J 369 D) D)) D) D) (E (J 1225 D) D)) D)) D)) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk98 : (State.search 931 1140 25 4).Closed :=
-  checkCertificate_sound cert_chunk98 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk99 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P D D) (E (P (P (P D (E (J 59 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (P (P (P D (E (J 65 D) D)) D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 89 D) D)) D) D)) D)) D) (E (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 77 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) D) (E (J 91 D) D)) D) D) (E (J 117 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P D (E (J 85 D) D)) D) D) (E (J 101 D) D)) D) D) (E (J 133 D) D)) D) (E (J 181 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 103 D) D)) D) D) (E (J 127 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P D (E (J 121 D) D)) (E (J 129 D) D)) D) D) (E (J 171 D) D)) D) D) (E (J 285 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 139 D) D)) (E (J 151 D) D)) D) D) (E (J 209 D) D)) D) D) (E (J 417 D) D)) D) (E (J 2189 D) D)) D)) D) (E (J 47 (P (P (P (P (P (P (P (P (P D D) D) (E (J 217 D) D)) (E (J 245 D) D)) D) D) (E (J 457 D) D)) D) D)) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 101 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P D (E (J 123 D) D)) (E (J 133 D) D)) D) D) (E (J 177 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 163 D) D)) (E (J 179 D) D)) D) D) (E (J 269 D) D)) D) D) (E (J 741 D) D)) D) D)) (E (J 45 (P (P (P (P (P (P (P (P (P D D) (E (J 199 D) D)) (E (J 223 D) D)) D) D) (E (J 383 D) D)) D) D) (E (J 4163 D) D))) D)) D) (E (J 51 (P (P (P (P (P (P (P (P D (E (J 255 D) D)) D) D) (E (J 405 D) D)) (E (J 521 D) D)) D) D) (E (J 32511 D) D))) D)) D) D) (E (J 71 D) D)) D)) D) D) (E (J 25 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D (E (J 273 D) D)) D)) D) D) (E (P (P (P (P (P D D) (E (J 561 D) D)) (E (J 809 D) D)) D) D) D)) D) D) (E (J 63 (P D D)) D)) D) (E (J 71 D) D)) (E (J 77 D) D)) D) (E (J 97 D) D)) D) D) (E (J 199 D) D)) (E (J 351 D) D)) D)) (E (J 27 D) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk99 : (State.search 833 1026 21 4).Closed :=
-  checkCertificate_sound cert_chunk99 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk100 : Certificate := (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) (E (P (P (P D D) D) (E (P (P (P (P D D) (E (P (P (P D (E (J 47 D) D)) (E (J 49 D) D)) D) D)) D) D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E D D)) (E (P (P D D) (E (J 49 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P (P D D) (E (P (P (P D D) (E (J 55 D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (J 59 D) D)) D) (E (J 65 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 59 D) D)) D) D) (E (J 69 D) D)) D) (E (J 79 D) D)) (E (J 87 D) D)) D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P (P D (E (J 55 D) D)) D) D) (E (J 63 D) D)) D) D)) (E (P (P (P (P (P (P (P D D) (E (J 57 D) D)) D) D) (E (J 67 D) D)) D) (E (J 77 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (J 61 D) D)) D) D) (E (J 67 D) D)) D) D) (E (J 81 D) D)) D) (E (J 97 D) D)) (E (J 107 D) D)) D) D)) D) D) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 83 D) D)) (E (J 87 D) D)) D) D) (E (J 105 D) D)) D) D) (E (J 139 D) D)) D) (E (J 189 D) D)) (E (J 241 D) D)) D) (E (J 635 D) D)) D)) D)) D)) D) D) D)) D) (E (P (P (S (State.search 931 1140 25 4) chunk98) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (J 131 D) D)) (E (J 141 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 189 D) D)) (E (J 211 D) D)) D) D) (E (J 351 D) D)) D) D) D)) D) (E (J 49 (P (P (P (P (P (P (P (P D D) D) (E (J 299 D) D)) (E (J 357 D) D)) D) D) (E (J 1091 D) D)) D)) D)) (E (J 53 (P (P (P (P (P (P (P D (E (J 271 D) D)) D) D) (E (J 445 D) D)) (E (J 589 D) D)) D) D)) D)) D) (E (J 61 (P (P (P (P D D) (E (J 897 D) D)) D) D)) D)) D) D) (E (J 91 D) D)) (E (J 113 D) D)) D) D) (E (P D D) D))) D) (E (P (P D (E (P D D) D)) D) D))) (E (P (S (State.search 833 1026 21 4) chunk99) (E (J 35 (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 83 D) D)) (E (J 87 D) D)) D) D) (E (J 105 D) D)) D) D) (E (J 143 D) D)) D) (E (J 199 D) D)) (E (J 255 D) D)) D) (E (J 749 D) D))) (E (J 37 D) D))) (E (P (P (P (P D D) (E (J 29 D) D)) D) (E (J 39 D) D)) D))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk100 : (State.search 49 57 15 5).Closed :=
-  checkCertificate_sound cert_chunk100 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk101 : Certificate := (P (P (P (S (State.search 49 57 15 5) chunk100) (E (J 15 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (P D D) D)) D) D) D)) D) (E (P (P (P (P (P D (E (P D D) D)) D) D) (E (J 53 (P (P (P D (E (J 669 D) D)) D) D)) D)) D) D)) (E (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) D) (E (J 57 (P D (E (J 2597 D) D))) D)) D) (E (J 65 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 57 (P D (E (J 5693 D) D))) D)) D) D) (E (J 67 D) D)) D) (E (J 77 D) D)) (E (J 85 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 71 D) D)) D) D) (E (J 83 D) D)) D) D) (E (J 103 D) D)) D) (E (J 129 D) D)) (E (J 153 D) D)) D) (E (J 253 D) D)) D) D) D)) (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 85 D) D)) D) D) (E (J 101 D) D)) D) D) (E (J 133 D) D)) D) (E (J 181 D) D)) (E (J 229 D) D)) D) (E (J 563 D) D)) D)) D)) D) D) (E (J 49 (P (P (P (P (P (P (P D D) (E (J 283 D) D)) (E (J 335 D) D)) D) D) (E (J 915 D) D)) D)) (E (J 55 D) D))) D) (E (J 89 D) (E (J 117 D) D))) (E (J 191 D) (E (J 519 D) D)))) (E (J 17 (P (P (P (P (P D D) D) (E (J 69 D) D)) D) (E (J 179 D) D))) (E (J 17 D) D)))) (E (J 19 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 101 D) D)) D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 127 D) D)) D) D) (E (J 183 D) D)) D) D)) (E (P (P (P (P (P (P (P (P D D) D) (E (J 149 D) D)) D) D) (E (J 231 D) D)) D) (E (J 423 D) D)) D)) D) (E (J 43 (P (P (P (P (P (P (P (P D (E (J 167 D) D)) D) D) (E (J 243 D) D)) D) D) (E (J 581 D) D)) D)) D)) D) D) (E (J 55 (P (P (P D (E (J 697 D) D)) (E (J 1129 D) D)) D)) D)) (E (J 63 D) D)) D) D) (E (J 143 D) (E (J 195 D) D))) D)) (E (J 23 (P (P (P D (E (J 123 D) D)) D) D)) (E (J 23 D) D)))) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk101 : (State.search 49 57 9 5).Closed :=
-  checkCertificate_sound cert_chunk101 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk102 : Certificate := (E (P (P (P (S (State.search 7 8 15 5) chunk90) (E (P (P (P (P (P (S (State.search 91 112 25 4) chunk85) (E (J 25 (P (P (P (P (P (P (P (P (S (State.search 2093 2688 43 3) chunk84) (E (J 73 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) D) (E (J 161 D) D)) (E (J 163 D) D)) D) D) (E (J 173 D) D)) D) (E (J 179 D) D)) D) D) D) D) D) D) (E (J 219 D) D)) D) (E (J 235 D) D)) (E (J 245 D) D)) D) (E (J 269 D) D)) (E (J 283 D) D)) D) (E (J 319 D) D)) D) D) D) (E (J 451 D) D)) D) D) (E (J 709 D) D)) D) (E (J 1239 D) D)) D) D)) D)) D) (E (J 91 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 237 D) D)) (E (J 241 D) D)) D) D) D) D) (E (J 273 D) D)) (E (J 281 D) D)) D) D) (E (J 311 D) D)) D) (E (J 337 D) D)) D) D) D) D) D) D) (E (J 499 D) D)) D) (E (J 593 D) D)) (E (J 661 D) D)) D) (E (J 867 D) D)) (E (J 1039 D) D)) D) (E (J 1791 D) D)) D) D)) (E (J 97 D) D))) D) D) (E (J 173 D) (E (J 211 D) D))) (E (J 277 D) (E (J 409 D) D))) D)) (E (J 27 (P (P (P (P (P (P (P (P (P D D) (E (J 77 D) D)) (E (J 85 D) D)) D) (E (J 109 D) D)) D) D) (E (J 253 D) D)) (E (J 563 D) D))) D))) D) (S (State.power 91 112 19 1 3) chunk87)) (S (State.power 91 112 17 1 3) chunk88)) D) (S (State.power 7 8 13 2 4) chunk89))) (S (State.power 7 8 11 1 4) chunk97)) D) (E (S (State.search 49 57 9 5) chunk101) (E (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (P D (E (J 37 D) D)) D)) D) D) D)) D) (E (P (P (P (P (P D (E (P D (E (J 57 D) D)) D)) D) D) (E (P (P (P (P (P D D) (E (J 119 D) D)) (E (J 159 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 89 D) D)) D)) D) D) (E (J 27 (P (P (P (P D D) D) (E (J 401 D) D)) (E (J 3043 D) D))) D)) D) (E (J 37 D) D)) D)) D) (E (J 15 (P (P (P (P (P (P (P (P D (E (J 35 D) D)) (E (J 37 D) D)) D) D) (E (J 57 D) D)) D) (E (J 115 D) D)) (E (J 371 D) D))) (E (J 17 D) D))) (E (J 19 (P (P (P (P (P (P (P D D) (E (J 65 D) D)) (E (J 75 D) D)) D) D) (E (J 227 D) D)) D)) (E (J 23 D) D))) D) (E (P (P (P (P (P D (E (P D (E (J 39 D) D)) D)) D) (E (J 15 (P (P (P D D) (E (J 121 D) D)) (E (J 429 D) D))) D)) (E (J 19 (P D D)) D)) D) (E (P (P D (E (J 19 D) D)) D) D)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk102 : (State.power 1 1 7 1 5).Closed :=
-  checkCertificate_sound cert_chunk102 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk103 : Certificate := (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (P (P D D) D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (J 63 D) D)) (E (J 65 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (J 75 D) D)) (E (J 77 D) D)) D) D) (E (J 91 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (P (P (P (P (P D D) (E (J 69 D) D)) (E (J 71 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 81 D) D)) (E (J 85 D) D)) D) D) (E (J 101 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 77 D) D)) (E (J 79 D) D)) D) (E (J 85 D) D)) D) D) (E (J 97 D) D)) (E (J 103 D) D)) D) D) (E (J 127 D) D)) D) D) (E (J 183 D) D)) D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 71 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 73 D) D)) D) D) (E (J 83 D) D)) (E (J 87 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 81 D) D)) (E (J 83 D) D)) D) (E (J 89 D) D)) D) D) (E (J 103 D) D)) (E (J 109 D) D)) D) D) (E (J 139 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 87 D) D)) D) D) (E (J 97 D) D)) (E (J 99 D) D)) D) (E (J 109 D) D)) D) D) (E (J 129 D) D)) (E (J 139 D) D)) D) D) (E (J 189 D) D)) D) D) (E (J 345 D) D)) D) D)) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 91 D) D)) D) (E (J 97 D) D)) D) D) (E (J 107 D) D)) (E (J 113 D) D)) D) (E (J 125 D) D)) D) D) (E (J 151 D) D)) (E (J 165 D) D)) D) D) (E (J 241 D) D)) D) D) (E (J 557 D) D)) D)) D)) D) D)) D) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk103 : (State.power 5 6 31 1 4).Closed :=
-  checkCertificate_sound cert_chunk103 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk104 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 73 D) D)) D) D) D)) (E (P (P (P (P (P D D) (E (J 75 D) D)) D) D) (E (J 85 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 79 D) D)) (E (J 83 D) D)) D) (E (J 89 D) D)) D) D) (E (J 101 D) D)) (E (J 107 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 85 D) D)) D) (E (J 89 D) D)) D) D) (E (J 99 D) D)) (E (J 103 D) D)) D) (E (J 111 D) D)) D) D) (E (J 133 D) D)) (E (J 143 D) D)) D) D) (E (J 197 D) D)) D) D) D)) D) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) (E (J 107 D) D)) D) D) (E (J 121 D) D)) (E (J 127 D) D)) D) (E (J 143 D) D)) D) D) (E (J 179 D) D)) (E (J 199 D) D)) D) D) (E (J 321 D) D)) D) D) (E (J 1337 D) D))) D)) (E (J 47 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 105 D) D)) D) D) (E (J 115 D) D)) D) (E (J 123 D) D)) D) D) (E (J 141 D) D)) (E (J 149 D) D)) D) (E (J 169 D) D)) D) D) (E (J 225 D) D)) (E (J 257 D) D)) D) D) (E (J 499 D) D)) D) D)) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk104 : (State.power 145 180 37 1 3).Closed :=
-  checkCertificate_sound cert_chunk104 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk105 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (J 83 D) D)) D)) D) (E (P (P (P (P (P (P D (E (J 81 D) D)) D) D) (E (J 89 D) D)) (E (J 91 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (J 87 D) D)) D) (E (J 91 D) D)) D) D) (E (J 101 D) D)) (E (J 105 D) D)) D) (E (J 115 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 91 D) D)) D) (E (J 97 D) D)) D) D) (E (J 107 D) D)) (E (J 111 D) D)) D) (E (J 123 D) D)) D) D) (E (J 151 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 101 D) D)) D) D) (E (J 111 D) D)) D) (E (J 117 D) D)) D) D) (E (J 135 D) D)) (E (J 141 D) D)) D) (E (J 161 D) D)) D) D) (E (J 209 D) D)) (E (J 237 D) D)) D) D) D)) D) D) (E (J 53 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 111 D) D)) (E (J 113 D) D)) D) (E (J 119 D) D)) D) D) D) (E (J 133 D) D)) D) D) (E (J 149 D) D)) D) (E (J 165 D) D)) D) D) (E (J 197 D) D)) (E (J 213 D) D)) D) (E (J 259 D) D)) D) D) (E (J 417 D) D)) (E (J 541 D) D)) D) D)) D)) D) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 131 D) D)) (E (J 135 D) D)) D) (E (J 141 D) D)) (E (J 145 D) D)) D) (E (J 155 D) D)) D) D) D) (E (J 179 D) D)) D) D) (E (J 211 D) D)) D) (E (J 241 D) D)) D) D) (E (J 321 D) D)) (E (J 365 D) D)) D) (E (J 525 D) D)) D) D) (E (J 2173 D) D))) D)) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 147 D) D)) D) (E (J 153 D) D)) (E (J 157 D) D)) D) (E (J 167 D) D)) (E (J 173 D) D)) D) (E (J 187 D) D)) D) D) D) (E (J 225 D) D)) D) D) (E (J 275 D) D)) D) (E (J 329 D) D)) D) D) (E (J 497 D) D)) (E (J 615 D) D)) D) (E (J 1253 D) D)) D)) D)) D) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 235 D) D)) D) (E (J 255 D) D)) (E (J 267 D) D)) D) (E (J 295 D) D)) (E (J 313 D) D)) D) (E (J 359 D) D)) D) D) D) (E (J 535 D) D)) D) D) (E (J 937 D) D)) D) (E (J 2159 D) D)) D)) D)) D) D) (E (P (P D D) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk105 : (State.power 145 180 31 1 3).Closed :=
-  checkCertificate_sound cert_chunk105 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk106 : Certificate := (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P D D) D) D)) D)) D) D) (E (P (P (P (P (P (P D D) D) (E (P (P (P (P (P D (E D D)) D) (E (J 77 D) D)) D) D) D)) (E (P (P (P (P (P (P D (E (J 75 D) D)) D) (E (J 79 D) D)) D) D) (E (J 91 D) D)) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 75 D) D)) (E (J 77 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D D) D) (E (J 83 D) D)) (E (J 87 D) D)) D) (E (J 93 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P D (E (J 81 D) D)) D) D) (E (J 87 D) D)) (E (J 91 D) D)) D) (E (J 99 D) D)) D) D) (E (J 115 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 89 D) D)) D) (E (J 95 D) D)) D) D) (E (J 105 D) D)) (E (J 109 D) D)) D) (E (J 121 D) D)) D) D) (E (J 147 D) D)) (E (J 159 D) D)) D) D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 81 D) D)) D)) D) (E (P (P (P (P (P (P D (E (J 81 D) D)) D) D) (E (J 87 D) D)) (E (J 91 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (J 85 D) D)) D) (E (J 91 D) D)) D) D) (E (J 101 D) D)) (E (J 105 D) D)) D) (E (J 113 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 91 D) D)) D) (E (J 95 D) D)) D) D) (E (J 105 D) D)) (E (J 111 D) D)) D) (E (J 121 D) D)) D) D) (E (J 147 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 101 D) D)) D) D) (E (J 109 D) D)) D) (E (J 117 D) D)) D) D) (E (J 133 D) D)) (E (J 139 D) D)) D) (E (J 159 D) D)) D) D) (E (J 205 D) D)) (E (J 231 D) D)) D) D) D)) D) D) (E (J 51 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 109 D) D)) (E (J 111 D) D)) D) (E (J 117 D) D)) D) D) D) (E (J 131 D) D)) D) D) (E (J 147 D) D)) D) (E (J 161 D) D)) D) D) (E (J 193 D) D)) (E (J 209 D) D)) D) (E (J 253 D) D)) D) D) (E (J 399 D) D)) (E (J 513 D) D)) D) D) (E (J 15187 D) D))) D)) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk106 : (State.search 115 144 43 4).Closed :=
-  checkCertificate_sound cert_chunk106 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk107 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D (E (J 85 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P D D) D) (E (J 95 D) D)) D) (E (J 101 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P D (E (J 91 D) D)) D) D) (E (J 97 D) D)) D) (E (J 105 D) D)) D) D) (E (J 117 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 99 D) D)) D) D) (E (J 107 D) D)) D) (E (J 113 D) D)) D) D) (E (J 129 D) D)) (E (J 135 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 103 D) D)) D) D) D) (E (J 115 D) D)) D) D) (E (J 127 D) D)) D) (E (J 137 D) D)) D) D) (E (J 159 D) D)) (E (J 169 D) D)) D) (E (J 197 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) (E (J 105 D) D)) D) (E (J 109 D) D)) D) D) D) (E (J 123 D) D)) D) D) (E (J 135 D) D)) D) (E (J 147 D) D)) D) D) (E (J 175 D) D)) (E (J 187 D) D)) D) (E (J 221 D) D)) D) D) (E (J 325 D) D)) D)) D) D) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 123 D) D)) D) (E (J 129 D) D)) (E (J 131 D) D)) D) (E (J 139 D) D)) D) D) D) (E (J 159 D) D)) D) D) (E (J 183 D) D)) D) (E (J 205 D) D)) D) D) (E (J 261 D) D)) (E (J 289 D) D)) D) (E (J 381 D) D)) D) D) (E (J 847 D) D)) (E (J 1579 D) D)) D)) D)) D) D) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 167 D) D)) (E (J 173 D) D)) D) (E (J 185 D) D)) (E (J 191 D) D)) D) (E (J 207 D) D)) D) D) D) (E (J 255 D) D)) D) D) (E (J 321 D) D)) D) (E (J 399 D) D)) D) D) (E (J 679 D) D)) (E (J 915 D) D)) D) (E (J 3785 D) D))) D)) D) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 231 D) D)) D) (E (J 249 D) D)) (E (J 259 D) D)) D) (E (J 287 D) D)) (E (J 303 D) D)) D) (E (J 345 D) D)) D) D) D) (E (J 507 D) D)) D) D) (E (J 857 D) D)) D) (E (J 1771 D) D)) D)) D)) (E (J 81 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 309 D) D)) D) (E (J 345 D) D)) (E (J 365 D) D)) D) (E (J 421 D) D)) (E (J 457 D) D)) D) (E (J 561 D) D)) D) D) D) (E (J 1159 D) D)) D) D) (E (J 16975 D) D))) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk107 : (State.power 115 144 37 1 3).Closed :=
-  checkCertificate_sound cert_chunk107 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk108 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D D) D) D) D)) D) D) (E (P (P (P (P (P (P (P D (E (J 113 D) D)) D) D) D) (E (J 127 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 121 D) D)) D) D) D) (E (J 137 D) D)) D) D) (E (J 153 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 131 D) D)) D) (E (J 139 D) D)) D) D) D) (E (J 159 D) D)) D) D) (E (J 183 D) D)) D) (E (J 205 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 139 D) D)) D) (E (J 147 D) D)) D) D) D) (E (J 169 D) D)) D) D) (E (J 195 D) D)) D) (E (J 223 D) D)) D) D) (E (J 289 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 151 D) D)) (E (J 157 D) D)) D) (E (J 167 D) D)) D) D) D) (E (J 197 D) D)) D) D) (E (J 235 D) D)) D) (E (J 273 D) D)) D) D) (E (J 379 D) D)) (E (J 443 D) D)) D) D)) D) D) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 181 D) D)) D) (E (J 195 D) D)) (E (J 201 D) D)) D) (E (J 219 D) D)) D) D) D) (E (J 275 D) D)) D) D) (E (J 355 D) D)) D) (E (J 451 D) D)) D) D) (E (J 843 D) D)) (E (J 1241 D) D)) D)) D)) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 195 D) D)) (E (J 201 D) D)) D) (E (J 217 D) D)) (E (J 227 D) D)) D) (E (J 251 D) D)) D) D) D) (E (J 325 D) D)) D) D) (E (J 441 D) D)) D) (E (J 599 D) D)) D) D) (E (J 1563 D) D)) (E (J 3863 D) D))) D)) D) D) (E (J 79 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 281 D) D)) D) (E (J 309 D) D)) (E (J 327 D) D)) D) (E (J 371 D) D)) (E (J 399 D) D)) D) (E (J 475 D) D)) D) D) D) (E (J 843 D) D)) D) D) (E (J 2605 D) D)) D)) D)) D) D) (E (J 99 (P (P (P (P (P (P (P (P (P D D) D) (E (J 841 D) D)) D) (E (J 1153 D) D)) (E (J 1435 D) D)) D) (E (J 2967 D) D)) (E (J 6825 D) D))) D)) D) (E (J 123 D) D)) (E (J 143 D) D)) D) (E (J 227 D) D)) D) D) (E (P (P (P D (E (J 295 D) D)) D) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk108 : (State.power 115 144 31 1 3).Closed :=
-  checkCertificate_sound cert_chunk108 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk109 : Certificate := (E (J 33 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (J 133 D) D)) D) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 149 D) D)) D) D) D) (E (J 173 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (J 155 D) D)) D) (E (J 165 D) D)) D) D) D) (E (J 193 D) D)) D) D) (E (J 229 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 177 D) D)) (E (J 183 D) D)) D) (E (J 199 D) D)) D) D) D) (E (J 243 D) D)) D) D) (E (J 301 D) D)) D) (E (J 367 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 189 D) D)) (E (J 197 D) D)) D) (E (J 215 D) D)) D) D) D) (E (J 267 D) D)) D) D) (E (J 339 D) D)) D) (E (J 427 D) D)) D) D) (E (J 765 D) D)) D)) D) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 209 D) D)) D) (E (J 225 D) D)) (E (J 235 D) D)) D) (E (J 261 D) D)) D) D) D) (E (J 343 D) D)) D) D) (E (J 473 D) D)) D) (E (J 663 D) D)) D) D) (E (J 2089 D) D)) (E (J 10201 D) D))) D)) D) D) (E (J 77 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 285 D) D)) (E (J 299 D) D)) D) (E (J 335 D) D)) (E (J 359 D) D)) D) (E (J 419 D) D)) D) D) D) (E (J 681 D) D)) D) D) (E (J 1509 D) D)) D) (E (J 16653 D) D))) D)) (E (J 81 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 337 D) D)) (E (J 357 D) D)) D) (E (J 411 D) D)) (E (J 445 D) D)) D) (E (J 545 D) D)) D) D) D) (E (J 1087 D) D)) D) D) (E (J 8617 D) D))) D)) D) D) (E (J 97 (P (P (P (P (P (P (P (P (P D D) (E (J 715 D) D)) D) (E (J 929 D) D)) (E (J 1105 D) D)) D) (E (J 1833 D) D)) (E (J 2817 D) D)) D)) D)) D) D) (E (J 125 D) D)) D) (E (J 167 D) D)) (E (J 207 D) D)) D) (E (J 447 D) D)) D)) (E (J 35 (P (P D D) (E (J 923 D) D))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk109 : (State.power 115 144 29 1 3).Closed :=
-  checkCertificate_sound cert_chunk109 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk110 : Certificate := (E (P (P (P (P (P (P (P (P (P (S (State.search 115 144 43 4) chunk106) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E D D)) D) D) D)) (E (P (P (P (P D (E (J 81 D) D)) D) D) (E (J 89 D) D)) D)) D) (E (P (P (P (P (P (P (P (P D (E D D)) D) (E (J 87 D) D)) D) D) (E (J 97 D) D)) (E (J 101 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 95 D) D)) D) (E (J 101 D) D)) D) D) (E (J 113 D) D)) (E (J 117 D) D)) D) (E (J 131 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) (E (J 107 D) D)) D) D) (E (J 121 D) D)) (E (J 125 D) D)) D) (E (J 141 D) D)) D) D) (E (J 177 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 103 D) D)) D) D) D) (E (J 113 D) D)) D) D) (E (J 123 D) D)) D) (E (J 135 D) D)) D) D) (E (J 155 D) D)) (E (J 165 D) D)) D) (E (J 191 D) D)) D) D) (E (J 267 D) D)) (E (J 311 D) D)) D) D) D)) D) D) (E (J 55 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 119 D) D)) D) (E (J 125 D) D)) (E (J 127 D) D)) D) (E (J 135 D) D)) D) D) D) (E (J 153 D) D)) D) D) (E (J 175 D) D)) D) (E (J 197 D) D)) D) D) (E (J 247 D) D)) (E (J 273 D) D)) D) (E (J 353 D) D)) D) D) (E (J 719 D) D)) (E (J 1185 D) D)) D)) D)) D) (E (J 63 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 151 D) D)) (E (J 155 D) D)) D) (E (J 165 D) D)) (E (J 171 D) D)) D) (E (J 183 D) D)) D) D) D) (E (J 219 D) D)) D) D) (E (J 267 D) D)) D) (E (J 319 D) D)) D) D) (E (J 473 D) D)) (E (J 579 D) D)) D) (E (J 1113 D) D)) D)) D)) D)) D) (S (State.power 115 144 37 1 3) chunk107)) D) D) (S (State.power 115 144 31 1 3) chunk108)) (S (State.power 115 144 29 1 3) chunk109)) D) D) (E (P (P (P (P (P (P D D) D) (E (J 33 (P (P (P D D) (E (J 387 D) D)) D)) D)) (E (J 35 (P (P (P D (E (J 333 D) D)) D) (E (J 2373 D) D))) D)) D) D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk110 : (State.power 5 6 23 1 4).Closed :=
-  checkCertificate_sound cert_chunk110 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk111 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D (E (P D D) D)) D)) D) (E (P (P (P D (E (P (P D D) D) D)) (E (P (P (P D D) D) (E (J 85 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 85 D) D)) D) D) D)) (E (P (P (P (P (P (P D (E D D)) D) (E (J 89 D) D)) D) D) (E (J 97 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P D D) (E (J 91 D) D)) D) (E (J 95 D) D)) D) D) (E (J 107 D) D)) (E (J 111 D) D)) D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P D (E D D)) D) D) (E (P (P (P (P (P D (E (J 85 D) D)) D) (E (J 89 D) D)) D) D) D)) (E (P (P (P (P (P (P (P D D) (E (J 89 D) D)) D) (E (J 93 D) D)) D) D) (E (J 103 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 95 D) D)) D) (E (J 101 D) D)) D) D) (E (J 113 D) D)) (E (J 117 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 101 D) D)) D) D) (E (J 111 D) D)) D) (E (J 119 D) D)) D) D) (E (J 135 D) D)) (E (J 143 D) D)) D) (E (J 161 D) D)) D) D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E D D)) D) (E (P (P (P (P D D) D) (E (J 91 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D (E (J 93 D) D)) D) D) (E (J 101 D) D)) D) (E (J 109 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 97 D) D)) D) D) (E (J 105 D) D)) D) (E (J 113 D) D)) D) D) (E (J 127 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 107 D) D)) D) D) (E (J 115 D) D)) D) (E (J 125 D) D)) D) D) (E (J 143 D) D)) (E (J 151 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 125 D) D)) D) D) (E (J 139 D) D)) D) (E (J 153 D) D)) D) D) (E (J 181 D) D)) (E (J 195 D) D)) D) (E (J 233 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 119 D) D)) D) D) D) (E (J 135 D) D)) D) D) (E (J 151 D) D)) D) (E (J 167 D) D)) D) D) (E (J 201 D) D)) (E (J 217 D) D)) D) (E (J 265 D) D)) D) D) (E (J 433 D) D)) D)) D) D) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk111 : (State.search 95 120 49 4).Closed :=
-  checkCertificate_sound cert_chunk111 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk112 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D D) D) (E (J 125 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) D) (E (J 137 D) D)) D) D) (E (J 153 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 139 D) D)) D) D) D) (E (J 159 D) D)) D) D) (E (J 181 D) D)) D) (E (J 203 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 145 D) D)) D) D) D) (E (J 169 D) D)) D) D) (E (J 195 D) D)) D) (E (J 221 D) D)) D) D) (E (J 287 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 165 D) D)) D) D) D) (E (J 195 D) D)) D) D) (E (J 233 D) D)) D) (E (J 271 D) D)) D) D) (E (J 375 D) D)) (E (J 439 D) D)) D) D)) D) D) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 193 D) D)) (E (J 201 D) D)) D) (E (J 219 D) D)) D) D) D) (E (J 273 D) D)) D) D) (E (J 351 D) D)) D) (E (J 447 D) D)) D) D) (E (J 825 D) D)) (E (J 1203 D) D)) D) (E (J 476945 D) D))) D)) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 217 D) D)) (E (J 225 D) D)) D) (E (J 249 D) D)) D) D) D) (E (J 323 D) D)) D) D) (E (J 435 D) D)) D) (E (J 591 D) D)) D) D) (E (J 1503 D) D)) (E (J 3517 D) D))) D)) D) D) (E (J 79 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 323 D) D)) D) (E (J 367 D) D)) (E (J 395 D) D)) D) (E (J 469 D) D)) D) D) D) (E (J 825 D) D)) D) D) (E (J 2443 D) D)) D)) D)) D) D) (E (J 99 (P (P (P (P (P (P D D) (E (J 1121 D) D)) (E (J 1385 D) D)) D) (E (J 2759 D) D)) (E (J 5813 D) D))) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk112 : (State.power 95 120 43 1 3).Closed :=
-  checkCertificate_sound cert_chunk112 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk113 : Certificate := (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D D) D) (E (J 147 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D D) D) D) (E (J 161 D) D)) D) D) (E (J 185 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 163 D) D)) D) D) D) (E (J 193 D) D)) D) D) (E (J 227 D) D)) D) (E (J 263 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 175 D) D)) D) D) D) (E (J 207 D) D)) D) D) (E (J 249 D) D)) D) (E (J 293 D) D)) D) D) (E (J 421 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 189 D) D)) D) (E (J 203 D) D)) D) D) D) (E (J 251 D) D)) D) D) (E (J 315 D) D)) D) (E (J 387 D) D)) D) D) (E (J 645 D) D)) (E (J 855 D) D)) D) D)) D) D) (E (J 71 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 247 D) D)) (E (J 259 D) D)) D) (E (J 289 D) D)) D) D) D) (E (J 393 D) D)) D) D) (E (J 577 D) D)) D) (E (J 885 D) D)) D) D) (E (J 9661 D) D))) D)) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 285 D) D)) (E (J 301 D) D)) D) (E (J 343 D) D)) D) D) D) (E (J 503 D) D)) D) D) (E (J 843 D) D)) D) (E (J 1713 D) D)) D)) D)) D) D) (E (J 87 (P (P (P (P (P (P (P (P (P (P (P D (E (J 465 D) D)) (E (J 505 D) D)) D) (E (J 619 D) D)) (E (J 701 D) D)) D) (E (J 979 D) D)) D) D) D) (E (J 9593 D) D))) D)) D) D) (E (J 111 (P D (E (J 9467 D) D))) D)) D) (E (J 141 D) D)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk113 : (State.power 95 120 41 1 3).Closed :=
-  checkCertificate_sound cert_chunk113 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk114 : Certificate := (P (P (P (P (P (S (State.search 95 120 49 4) chunk111) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P D (E (J 101 D) D)) D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 107 D) D)) D) D) (E (J 117 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 121 D) D)) D) D) (E (J 135 D) D)) D) (E (J 145 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 127 D) D)) D) D) (E (J 141 D) D)) D) (E (J 155 D) D)) D) D) (E (J 183 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 125 D) D)) D) D) D) (E (J 141 D) D)) D) D) (E (J 161 D) D)) D) (E (J 177 D) D)) D) D) (E (J 217 D) D)) (E (J 237 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 153 D) D)) D) D) D) (E (J 179 D) D)) D) D) (E (J 209 D) D)) D) (E (J 239 D) D)) D) D) (E (J 317 D) D)) (E (J 361 D) D)) D) (E (J 515 D) D)) D) D) D)) (E (J 61 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 157 D) D)) D) (E (J 167 D) D)) D) D) D) (E (J 199 D) D)) D) D) (E (J 235 D) D)) D) (E (J 275 D) D)) D) D) (E (J 383 D) D)) (E (J 449 D) D)) D) (E (J 719 D) D)) D) D)) D)) D) D) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 215 D) D)) (E (J 223 D) D)) D) (E (J 245 D) D)) D) D) D) (E (J 317 D) D)) D) D) (E (J 425 D) D)) D) (E (J 573 D) D)) D) D) (E (J 1397 D) D)) (E (J 2981 D) D))) D)) D) D) D)) D) (S (State.power 95 120 43 1 3) chunk112)) (S (State.power 95 120 41 1 3) chunk113)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk114 : (State.search 95 120 39 4).Closed :=
-  checkCertificate_sound cert_chunk114 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk115 : Certificate := (P (P (P (P (P (P (P (S (State.search 95 120 39 4) chunk114) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D D) D) D) D)) D) D) (E (P (P (P (P (P (P (P D (E (J 193 D) D)) D) D) D) (E (J 235 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 219 D) D)) D) D) D) (E (J 273 D) D)) D) D) (E (J 351 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 253 D) D)) D) (E (J 283 D) D)) D) D) D) (E (J 381 D) D)) D) D) (E (J 549 D) D)) D) (E (J 823 D) D)) D) D) D)) (E (J 73 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 267 D) D)) (E (J 281 D) D)) D) (E (J 317 D) D)) D) D) D) (E (J 447 D) D)) D) D) (E (J 695 D) D)) D) (E (J 1199 D) D)) D) D)) D)) D) (E (J 77 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 341 D) D)) (E (J 365 D) D)) D) (E (J 429 D) D)) D) D) D) (E (J 709 D) D)) D) D) (E (J 1645 D) D)) D) (E (J 195829 D) D))) D)) D) D) (E (J 89 (P (P (P (P (P (P (P (P (P D (E (J 545 D) D)) D) (E (J 677 D) D)) (E (J 777 D) D)) D) (E (J 1133 D) D)) D) D) D)) D)) (E (J 93 (P (P (P (P (P (P (P (P D (E (J 685 D) D)) (E (J 775 D) D)) D) (E (J 1075 D) D)) (E (J 1351 D) D)) D) (E (J 2981 D) D)) D)) D)) D) D) (E (J 113 D) D)) D) D) (E (J 157 D) D)) D) (E (J 225 D) D)) (E (J 301 D) D)) D) D)) D) D) (E (J 43 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (P (P (P (P (P (P D (E (J 773 D) D)) D) (E (J 1125 D) D)) D) D) D) D)) D) D) (E (J 95 (P (P (P (P D (E (J 1469 D) D)) (E (J 2041 D) D)) D) (E (J 11651 D) D))) D)) D) (E (J 101 (P (P D D) (E (J 12847 D) D))) D)) D) D) (E (J 113 D) D)) (E (J 119 D) D)) D) (E (J 131 D) D)) D) D) (E (J 163 D) D)) (E (J 179 D) D)) D) D) (E (J 275 D) D)) D) D) (E (J 789 D) D)) D)) (E (J 45 D) D))) (E (J 49 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 99 (P D (E (J 17583 D) D))) D)) D) D) D) (E (J 109 D) D)) D) D) (E (J 121 D) D)) D) (E (J 131 D) D)) D) D) (E (J 151 D) D)) (E (J 161 D) D)) D) (E (J 185 D) D)) D) D) (E (J 255 D) D)) (E (J 297 D) D)) D) D) (E (J 677 D) D)) D)) (E (J 51 D) D))) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk115 : (State.search 95 120 25 4).Closed :=
-  checkCertificate_sound cert_chunk115 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk116 : Certificate := (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (P D D) D)) D) D) D)) (E (P (P (P (P D (E (P (P D (E (J 103 D) D)) D) D)) D) D) (E (P (P (P (P (P (P D D) (E (J 115 D) D)) D) (E (J 125 D) D)) D) D) D)) D)) D) (E (P (P (P (P (P (P (P D D) (E (P (P D (E (J 113 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P D D) D) (E (J 127 D) D)) D) (E (J 139 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P D D) D) (E (J 135 D) D)) D) (E (J 147 D) D)) D) D) (E (J 173 D) D)) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 135 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D (E (J 139 D) D)) D) D) (E (J 157 D) D)) D) (E (J 173 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P D (E (J 147 D) D)) D) D) (E (J 167 D) D)) D) (E (J 185 D) D)) D) D) (E (J 229 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 167 D) D)) D) D) (E (J 193 D) D)) D) (E (J 219 D) D)) D) D) (E (J 283 D) D)) (E (J 317 D) D)) D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (J 145 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D (E (J 151 D) D)) D) D) (E (J 171 D) D)) D) (E (J 191 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 159 D) D)) D) D) (E (J 183 D) D)) D) (E (J 207 D) D)) D) D) (E (J 263 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 185 D) D)) D) D) (E (J 217 D) D)) D) (E (J 249 D) D)) D) D) (E (J 335 D) D)) (E (J 385 D) D)) D) D)) D) D) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 251 D) D)) D) D) (E (J 317 D) D)) D) (E (J 391 D) D)) D) D) (E (J 653 D) D)) (E (J 871 D) D)) D) (E (J 3131 D) D))) D)) D)) D) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk116 : (State.search 85 108 55 4).Closed :=
-  checkCertificate_sound cert_chunk116 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk117 : Certificate := (P (P (P (P (P (S (State.search 85 108 55 4) chunk116) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 157 D) D)) D) D) D)) D) (E (P (P (P (P (P (P D D) (E (J 173 D) D)) D) D) (E (J 201 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 211 D) D)) D) D) (E (J 255 D) D)) D) (E (J 301 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 229 D) D)) D) D) (E (J 281 D) D)) D) (E (J 339 D) D)) D) D) (E (J 521 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 283 D) D)) D) D) (E (J 367 D) D)) D) (E (J 473 D) D)) D) D) (E (J 917 D) D)) (E (J 1411 D) D)) D) D)) D) D) (E (J 73 (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 333 D) D)) D) D) D) (E (J 481 D) D)) D) D) (E (J 785 D) D)) D) (E (J 1491 D) D)) D) D)) D)) (E (J 77 (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 351 D) D)) D) (E (J 409 D) D)) D) D) D) (E (J 653 D) D)) D) D) (E (J 1375 D) D)) D) (E (J 8059 D) D))) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D D) D) (E (J 249 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D D) D) D) (E (J 293 D) D)) D) D) (E (J 385 D) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 303 D) D)) D) D) D) (E (J 421 D) D)) D) D) (E (J 637 D) D)) D) (E (J 1037 D) D)) D) D) D)) (E (J 75 (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 343 D) D)) D) D) D) (E (J 503 D) D)) D) D) (E (J 843 D) D)) D) (E (J 1713 D) D)) D)) D)) D) (E (J 79 (P (P (P (P (P (P (P (P (P (P D D) (E (J 481 D) D)) D) D) D) (E (J 861 D) D)) D) D) (E (J 2797 D) D)) D)) D)) D) D) (E (J 91 (P (P (P (P (P (P D (E (J 815 D) D)) (E (J 965 D) D)) D) (E (J 1583 D) D)) D) D)) D)) (E (J 95 (P (P (P (P (P D D) (E (J 1471 D) D)) (E (J 2043 D) D)) D) (E (J 11753 D) D))) D)) D) D) (E (J 117 D) D)) D) D) D)) D)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk117 : (State.search 85 108 45 4).Closed :=
-  checkCertificate_sound cert_chunk117 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk118 : Certificate := (J 19 (P (P (P (P (P (P (P (P (P (P (P (P (S (State.search 85 108 45 4) chunk117) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) D) (E (P (P (P (P (P (P D D) D) D) (E (J 485 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P D (E (J 421 D) D)) D) D) D) (E (J 685 D) D)) D) D) (E (J 1521 D) D)) D) D)) D) D) (E (J 85 (P (P (P (P (P (P (P (P D (E (J 569 D) D)) D) (E (J 741 D) D)) D) D) D) (E (J 2305 D) D)) D)) D)) (E (J 87 (P (P (P (P (P (P (P D (E (J 727 D) D)) D) (E (J 1031 D) D)) D) D) D) (E (J 18853 D) D))) D)) D) (E (J 95 (P (P (P (P D (E (J 1359 D) D)) (E (J 1833 D) D)) D) (E (J 7091 D) D))) D)) D) D) (E (J 111 D) D)) (E (J 117 D) D)) D) D) (E (J 151 D) D)) D) D) (E (J 239 D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D D) D) D) D)) D) D) (E (P (P (P (P (P (P (P D (E (J 533 D) D)) D) D) D) (E (J 1047 D) D)) D) D) D)) D) (E (J 85 (P (P (P (P (P (P (P D D) (E (J 787 D) D)) D) D) D) (E (J 2837 D) D)) D)) D)) D) D) (E (J 93 (P (P (P (P D (E (J 1547 D) D)) D) (E (J 4125 D) D)) D)) D)) (E (J 97 (P (P (P D (E (J 2191 D) D)) (E (J 3759 D) D)) D)) D)) D) (E (J 107 D) D)) D) D) (E (J 125 D) D)) (E (J 135 D) D)) D) D) (E (J 183 D) D)) D) D) (E (J 327 D) D)) D) (E (J 895 D) D)) D)) D) (E (J 45 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) D) D) (E (J 95 (P (P D D) (E (J 9609 D) D))) D)) D) D) (E (J 103 D) D)) D) (E (J 111 D) D)) D) D) (E (J 125 D) D)) (E (J 131 D) D)) D) (E (J 147 D) D)) D) D) (E (J 189 D) D)) (E (J 211 D) D)) D) D) (E (J 351 D) D)) D) D) (E (J 2079 D) D))) D)) D) D) (E (J 59 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 159 D) D)) D) D) D) (E (J 187 D) D)) D) D) (E (J 221 D) D)) D) (E (J 257 D) D)) D) D) (E (J 349 D) D)) (E (J 403 D) D)) D) (E (J 609 D) D)) D) D) (E (J 5183 D) D))) (E (J 63 D) D))) (E (J 69 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 223 D) D)) D) (E (J 245 D) D)) D) D) D) (E (J 319 D) D)) D) D) (E (J 429 D) D)) D) (E (J 579 D) D)) D) D) (E (J 1437 D) D)) (E (J 3181 D) D))) (E (J 75 D) D))) D) D) (E (J 175 D) (E (J 259 D) D))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk118 : (State.search 85 108 19 4).Closed :=
-  checkCertificate_sound cert_chunk118 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk119 : Certificate := (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P (P D D) (E (P (P (P D (E D D)) D) D) D)) D) D)) D)) D) (E (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (P (P (P (P (P D D) D) (E (J 63 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P (P D (E D D)) D) D) (E (J 67 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P D (E (J 65 D) D)) (E (J 67 D) D)) D) D) (E (J 77 D) D)) D) D) (E (J 95 D) D)) D) D)) D)) D) D)) D) D) (S (State.power 5 6 31 1 4) chunk103)) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D D) D) (E (P (P (P (P D (E (J 65 D) D)) (E (J 67 D) D)) D) D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D (E (P D (E (J 65 D) D)) D)) D) D) (E (P (P (P (P (P (P D D) D) (E (J 73 D) D)) (E (J 77 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 73 D) D)) D) (E (J 79 D) D)) D) D) (E (J 89 D) D)) (E (J 93 D) D)) D) D) (E (J 115 D) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 69 D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 71 D) D)) D) D) (E (J 81 D) D)) (E (J 83 D) D)) D) D) D)) D) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 79 D) D)) (E (J 81 D) D)) D) (E (J 87 D) D)) D) D) (E (J 99 D) D)) (E (J 105 D) D)) D) D) (E (J 131 D) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (J 85 D) D)) D) D) (E (J 93 D) D)) (E (J 95 D) D)) D) (E (J 105 D) D)) D) D) (E (J 123 D) D)) (E (J 131 D) D)) D) D) (E (J 175 D) D)) D) D) (E (J 301 D) D)) D) D)) D)) D) (S (State.power 145 180 37 1 3) chunk104)) D) D) (S (State.power 145 180 31 1 3) chunk105)) (E (P (P D D) (E (P (P D D) D) D)) D))) D) D) (S (State.power 5 6 23 1 4) chunk110)) D) (E (P (P (S (State.search 95 120 25 4) chunk115) (E (J 85 (P (P (P (P (P (P (P (P (P D (E (J 541 D) D)) (E (J 603 D) D)) D) (E (J 797 D) D)) D) D) D) (E (J 2989 D) D)) D)) (E (J 101 D) D))) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (J 39 (P (P D (E (J 559 D) D)) (E (J 1483 D) D))) D)) D) D) (E (J 49 D) D)) (E (J 55 D) D)) D) D) (E (J 111 D) D)) D) D)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk119 : (State.search 5 6 19 5).Closed :=
-  checkCertificate_sound cert_chunk119 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk120 : Certificate := (J 7 (P (P (P (P (P (S (State.search 5 6 19 5) chunk119) (E (S (State.search 85 108 19 4) chunk118) (E (J 21 (P (P (P (P (P (P (P (P (P (P D (E (J 47 D) D)) D) (E (J 53 D) D)) D) D) (E (J 75 D) D)) (E (J 89 D) D)) D) D) (E (J 419 D) D))) (E (J 21 D) D)))) D) (E (J 31 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D (E (J 147 D) D)) D) D)) D) D) (E (P (P (P (P (P (P D D) (E (J 175 D) D)) D) (E (J 195 D) D)) D) D) D)) (E (P (P (P (P (P (P (P D D) (E (J 187 D) D)) D) (E (J 211 D) D)) D) D) (E (J 271 D) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 223 D) D)) D) (E (J 257 D) D)) D) D) (E (J 351 D) D)) (E (J 407 D) D)) D) D)) D) D) (E (J 65 (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 261 D) D)) D) D) (E (J 331 D) D)) D) (E (J 413 D) D)) D) D) (E (J 719 D) D)) (E (J 993 D) D)) D) (E (J 5651 D) D))) D)) (E (J 67 (P (P (P (P (P (P (P (P (P (P (P D (E (J 305 D) D)) D) D) (E (J 403 D) D)) D) (E (J 535 D) D)) D) D) (E (J 1189 D) D)) (E (J 2177 D) D)) D)) D)) D) D) (E (J 79 (P (P (P (P (P (P (P D D) D) (E (J 719 D) D)) D) D) (E (J 1711 D) D)) D)) D)) D) D) (E (J 97 D) D)) D) (E (J 119 D) D)) (E (J 139 D) D)) D) (E (J 217 D) (E (J 257 D) D))) D) D)) (E (J 37 (P (P (P (P (P D (E (J 211 D) D)) D) (E (J 357 D) D)) (E (J 595 D) D)) D)) (E (J 37 D) D)))) (E (J 53 (P (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (J 155 D) D)) D) (E (J 171 D) D)) D) D) (E (J 209 D) D)) (E (J 227 D) D)) D) (E (J 281 D) D)) D) D) (E (J 477 D) D)) (E (J 647 D) D)) D) D)) (E (J 91 D) (E (J 97 D) (E (J 97 D) D))))) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk120 : (State.search 5 6 7 5).Closed :=
-  checkCertificate_sound cert_chunk120 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_no_admissible6 : Certificate := (P (P (P (P (P (P D D) (E (P (P (P D (E (P D D) (E (P D D) D))) (E (P (P (P D (E D (E (P D D) D))) D) (E (P (P (P (P D D) D) (E (P (P (P (P D (E D (E (J 33 D) D))) (E (J 35 D) (E (J 35 D) D))) D) D) (E (P (P (P (P D (E (J 33 D) D)) (E (J 37 D) D)) D) D) D))) D) (E (P (P (P (P D D) D) (E (P (P (P (P D (E (J 35 D) D)) (E (J 37 D) D)) D) D) D)) D) D))) (E (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (P (P (P (P (P D D) (E (J 35 D) D)) (E (J 39 D) D)) D) D) D)) D) D)) D))) D) (E (P (P (P D (E (P (P D (E D D)) D) D)) (E (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (P (P (P (P (P D D) (E (J 39 D) D)) (E (J 43 D) D)) D) D) D)) D) D)) (E (P D (E (P D D) D)) D))) D) (E (P (P D (E (P D (E (P D D) D)) D)) D) D)))) (S (State.power 1 1 11 1 5) chunk77)) D) (S (State.power 1 1 7 1 5) chunk102)) (E (S (State.search 5 6 7 5) chunk120) (E (J 13 (P (P (P (P (P (P (P (P (P (P (P (P (P (P D (E (P (P D D) (E (P (P D (E (J 225 D) D)) D) D)) D)) D) (E (P (P (P (P D D) (E (P (P (P D D) (E (J 537 D) D)) D) D)) (E (J 45 (P (P D D) (E (J 1329 D) D))) D)) D) D)) D) D) (E (P (P (P (P (P (P (P (P D (E (J 49 D) D)) D) (E (J 55 D) D)) (E (J 59 D) D)) D) (E (J 69 D) D)) D) D) D)) (E (P (P (P (P (P (P (P (P (P D (E (J 55 D) D)) D) (E (J 63 D) D)) (E (J 67 D) D)) D) (E (J 81 D) D)) D) D) (E (J 143 D) D)) D)) D) D) (E (J 31 (P (P (P (P (P (P (P (P (P (P D D) D) (E (J 111 D) D)) D) (E (J 141 D) D)) (E (J 167 D) D)) D) (E (J 297 D) D)) D) D)) (E (J 33 D) D))) D) (E (J 45 (P (P (P (P D (E (J 385 D) D)) D) D) (E (J 4463 D) D))) (E (J 53 D) D))) (E (J 63 D) (E (J 81 D) D))) D)) (E (J 13 (P (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 2041 D) D)) D)) D) D) (E (J 41 D) D)) D) (E (J 65 D) D)) (E (J 109 D) (E (J 173 D) D))) D)) (E (J 13 (P (P (P (P (P D (E (J 43 D) D)) D) (E (J 73 D) D)) (E (J 129 D) D)) D)) (E (J 13 (P D D)) (E (J 13 D) (E (J 13 D) D))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem no_admissible6 : (State.search 1 1 5 6).Closed :=
-  checkCertificate_sound cert_no_admissible6 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk122 : Certificate := (E (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) D) (E (P (P (P (P D D) D) (E (P (P (P (P D (E (P D D) D)) (E (P (P (P D D) D) (E (P (P (P (P D D) (E (J 69 D) D)) D) D) D)) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P D (E (P D (E (P D D) D)) D)) D) D) (E (P (P (P (P (P D D) (E (P (P D D) D) D)) (E (P (P (P D D) D) (E (P (P (P (P D D) (E (J 115 D) D)) D) D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) (E (P (P (P D (E (P D D) D)) D) D) D)) (E (P (P (P (P D (E (P D D) D)) D) D) (E (J 37 (P (P (P D (E (J 279 D) D)) (E (J 405 D) D)) D)) D)) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (J 41 (P D (E (J 621969 D) D))) D)) D) D) (E (J 55 D) D)) (E (J 61 D) D)) D) D) D)) D) D)) D)) D) (E (P (P (P (P (P (P (P (P D (E (P (P D D) (E (P (P D D) D) D)) D)) D) D) (E (P (P (P (P (P (P D D) D) (E (P (P (P D (E (P (P D (E (J 671 D) D)) D) D)) D) D) D)) (E (P (P (P (P (P D D) (E (J 41 D) D)) D) D) (E (J 53 D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D D) (E (J 57 D) D)) D) D) D)) (E (P (P (P (P (P (P D (E (J 57 D) D)) D) (E (J 67 D) D)) D) D) (E (J 103 D) D)) D)) D) D) (E (J 29 (P (P (P (P (P (P (P D (E (J 101 D) D)) (E (J 115 D) D)) D) (E (J 165 D) D)) D) D) (E (J 1039 D) D))) D)) D) D)) (E (P (P (P (P (P (P (P (P (P (P D (E (P D D) D)) D) D) (E (P (P (P (P (P D (E (J 73 D) D)) D) (E (J 89 D) D)) D) D) D)) (E (P (P (P (P (P (P D (E (J 87 D) D)) D) (E (J 111 D) D)) D) D) (E (J 265 D) D)) D)) D) D) (E (J 35 (P (P (P (P (P D D) (E (J 257 D) D)) (E (J 363 D) D)) D) (E (J 5665 D) D))) D)) D) (E (J 53 D) (E (J 63 D) D))) (E (P D (E (J 65 D) D)) D))) D) (E (P (P D (E (P (P D D) (E (J 77 D) D)) D)) D) D))) (E (P (P D D) (E (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 93 D) D)) D)) D) D)) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk122 : (State.power 1 1 11 1 6).Closed :=
-  checkCertificate_sound cert_chunk122 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_chunk123 : Certificate := (E (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P D (E (P D (E (P (P D D) D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P D D) D) D)) D)) D) D) (E (P (P (P (P (P (P D D) D) (E (J 33 (P (P (P D D) (E (J 531 D) D)) D)) D)) (E (J 37 (P D D)) D)) D) D) D)) D) D)) (E (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P (P D (E (J 213 D) D)) D) D) D)) D)) D) D) (E (P (P (P (P (P (P D D) D) (E (J 43 D) D)) (E (J 47 D) D)) D) D) D)) D) (E (J 21 (P (P (P (P (P (P (P (P D (E (J 51 D) D)) D) D) (E (J 71 D) D)) (E (J 83 D) D)) D) D) (E (J 317 D) D))) D)) D)) D) (E (P (P (P (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) (E (P (P (P D D) D) (E (J 67 D) D)) D)) D) D) (E (J 25 (P (P (P (P (P (P D (E (J 91 D) D)) D) D) (E (J 173 D) D)) (E (J 277 D) D)) D)) D)) D) (E (J 33 (P (P (P D D) (E (J 479 D) D)) D)) D)) (E (J 43 D) (E (J 49 D) D))) D) (E (P (P (P D (E (J 41 D) D)) (E (J 55 D) D)) D) D))) (E (J 13 (P (P (P (P (P (P (P (P (P (P D D) (E (P (P (P D (E (J 113 D) D)) D) D) D)) (E (P (P (P (P D (E (J 151 D) D)) D) D) (E (J 671 D) D)) D)) D) D) (E (J 39 D) D)) D) (E (J 61 D) (E (J 75 D) D))) (E (J 99 D) (E (J 147 D) D))) D)) (E (J 15 (P (P (P D D) (E (J 119 D) D)) (E (J 409 D) D))) (E (J 15 D) D)))) D) (E (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (J 35 D) D)) D)) D) (E (J 15 (P (P (P (P D (E (J 49 D) D)) D) (E (J 89 D) D)) (E (J 191 D) D))) D)) (E (J 19 (P (P D (E (J 143 D) D)) D)) (E (J 23 D) D))) D) (E (P (P (P D (E (J 15 D) D)) (E (J 19 D) D)) D) (E (P D D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem chunk123 : (State.power 1 1 7 1 6).Closed :=
-  checkCertificate_sound cert_chunk123 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_no_admissible7 : Certificate := (P (P (P (P (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P D (E (P D D) D)) D) D)) D)) D) (E (P (P (P (P (P D (E (P D D) D)) D) (E (P (P (P (P D D) D) (E (P (P (P (P D (E D D)) (E (P (P D D) (E (P (P D D) D) D)) D)) D) D) D)) D) D)) (E (P (P (P (P (P D D) D) (E (P (P (P (P D (E (P D D) D)) (E (P (P D D) (E (P (P (P D (E (J 45 D) D)) D) D) D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) (E (P (P D D) D) D)) (E (P (P (P D D) D) (E (P (P (P (P (P D (E (J 65 D) D)) D) (E (J 77 D) D)) D) D) D)) D)) D) D) (E (P (P (P (P (P (P (P (P D D) (E (P (P D (E (J 85 D) D)) D) D)) D) D) (E (P (P (P (P (P (P D (E (J 127 D) D)) (E (J 149 D) D)) D) (E (J 241 D) D)) D) D) D)) (E (J 33 (P (P (P (P (P (P D D) (E (J 175 D) D)) (E (J 219 D) D)) D) (E (J 501 D) D)) D)) D)) D) D) D)) D) D)) D)) D) (E (P D D) D))) (S (State.power 1 1 11 1 6) chunk122)) D) (S (State.power 1 1 7 1 6) chunk123)) (E (J 7 (P (P (P (P (P (P (P (P (P (P D D) D) (E (P (P (P (P D (E (P D D) D)) (E (J 33 (P D D)) D)) D) D) D)) D) (E (P (P (P (P (P (P (P D D) (E (J 43 D) D)) (E (J 49 D) D)) D) D) (E (J 85 D) D)) D) D)) (E (J 19 (P (P (P (P (P (P (P D D) (E (J 59 D) D)) (E (J 69 D) D)) D) D) (E (J 175 D) D)) D)) (E (J 21 D) D))) D) (E (J 31 (P (P D D) D)) (E (J 37 D) D))) (E (J 53 D) (E (J 91 D) (E (J 97 D) D)))) D)) (E (J 13 (P (P (P (P D D) (E (J 45 D) D)) (E (J 63 D) D)) D)) (E (J 13 (P D D)) (E (J 13 D) (E (J 13 D) D))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem no_admissible7 : (State.search 1 1 5 7).Closed :=
-  checkCertificate_sound cert_no_admissible7 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_no_admissible8 : Certificate := (P (P (P (P D (E (P D (E (P D D) D)) D)) D) (E (P (P (P D (E (P (P D (E (J 43 D) D)) D) D)) (E (J 13 (P (P D (E (J 99 D) D)) D)) D)) D) (E (P D D) D))) (E (J 7 (P (P (P (P D D) (E (J 31 D) D)) (E (J 53 D) D)) D)) (E (J 13 D) (E (J 13 D) D))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem no_admissible8 : (State.search 1 1 5 8).Closed :=
-  checkCertificate_sound cert_no_admissible8 _ (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def cert_no_admissible9 : Certificate := (P D (E (J 7 D) D))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem no_admissible9 : (State.search 1 1 5 9).Closed :=
-  checkCertificate_sound cert_no_admissible9 _ (by decide +kernel)
-
-end HighThreeCertificate
-
-
-namespace HighThreeCertificate
-
-theorem tailMinimum_mono_length {p : ℕ} (hp : 1≤p) : Monotone (tailMinimum p) := by
-  apply monotone_nat_of_le_succ
-  intro r
-  induction r using Nat.twoStepInduction generalizing p with
-  | zero => simp only [tailMinimum]; nlinarith
-  | one => simp only [tailMinimum]; nlinarith
-  | more r ih₁ ih₂ => exact Nat.mul_le_mul_left p (ih₂ (by omega))
-
-/-- There is no small cofactor in the abundance window forced by v₃≥20,
-with at least five distinct odd prime factors and a repeated largest prime. -/
-theorem cofactor_impossible (xs : Coordinates) (ht : TailFits 5 xs)
-    (hl : LastRepeated xs) (hlen : 5≤xs.length) :
-    ¬Admissible (number xs) (divisorSum xs) := by
-  let r := xs.length
-  have hr : xs.length=r := rfl
-  have low : 5≤r := hlen
-  by_cases high : 10≤r
-  · have m := (tailMinimum_mono_length (p:=5) (by decide) high).trans
-      (by simpa only [←hr] using tailMinimum_le_number ht hl)
-    have cap : 286797199080 ≤ number xs := by
-      have val : 286797199080≤tailMinimum 5 10 := by decide +kernel
-      exact val.trans m
-    intro h
-    exact h.2.1.not_ge cap
-  · have upper : r≤9 := by omega
-    have cases : r=5 ∨ r=6 ∨ r=7 ∨ r=8 ∨ r=9 := by omega
-    rcases cases with h|h|h|h|h
-    · simpa only [one_mul] using no_admissible5 xs (by decide) ht (hr.trans h) hl
-    · simpa only [one_mul] using no_admissible6 xs (by decide) ht (hr.trans h) hl
-    · simpa only [one_mul] using no_admissible7 xs (by decide) ht (hr.trans h) hl
-    · simpa only [one_mul] using no_admissible8 xs (by decide) ht (hr.trans h) hl
-    · simpa only [one_mul] using no_admissible9 xs (by decide) ht (hr.trans h) hl
-
-end HighThreeCertificate
-
-
-namespace HighThreeCertificate
-open Finset
-def primeCoordinates (n : ℕ) : List (ℕ × ℕ) :=
-  n.primeFactors.sort.map (fun p => (p, n.factorization p))
-
-theorem mem_primeCoordinates {n p a : ℕ} :
-    (p, a) ∈ primeCoordinates n ↔ p ∈ n.primeFactors ∧ a = n.factorization p := by
-  simp only [primeCoordinates, List.mem_map, Finset.mem_sort, Prod.mk.injEq]
-  constructor
-  · rintro ⟨q, hq, rfl, rfl⟩
-    exact ⟨hq, rfl⟩
-  · rintro ⟨hp, rfl⟩
-    exact ⟨p, hp, rfl, rfl⟩
-
-theorem primeCoordinates_pairwise (n : ℕ) :
-    (primeCoordinates n).Pairwise (fun x y => x.1 < y.1) := by
-  simpa only [primeCoordinates, List.pairwise_map] using n.primeFactors.sortedLT_sort.pairwise
-
-theorem primeCoordinates_length (n : ℕ) :
-    (primeCoordinates n).length = n.primeFactors.card := by
-  simp [primeCoordinates, Finset.length_sort]
-
-theorem primeCoordinates_prime_pos {n : ℕ} {x : ℕ × ℕ}
-    (hx : x ∈ primeCoordinates n) : x.1.Prime ∧ 0 < x.2 := by
-  obtain ⟨p, a⟩ := x
-  obtain ⟨hp, rfl⟩ := mem_primeCoordinates.mp hx
-  exact ⟨Nat.prime_of_mem_primeFactors hp, by
-    rw [Nat.pos_iff_ne_zero, ← Finsupp.mem_support_iff, Nat.support_factorization]
-    exact hp⟩
-
-theorem primeCoordinates_odd {n : ℕ} (hn : Odd n) {x : ℕ × ℕ}
-    (hx : x ∈ primeCoordinates n) : Odd x.1 := by
-  obtain ⟨p, a⟩ := x
-  exact hn.of_dvd_nat (Nat.dvd_of_mem_primeFactors (mem_primeCoordinates.mp hx).1)
-
-theorem primeCoordinates_prod_map (n : ℕ) (f : ℕ × ℕ → ℕ) :
-    ((primeCoordinates n).map f).prod =
-      ∏ p ∈ n.primeFactors, f (p, n.factorization p) := by
-  rw [primeCoordinates, List.map_map, ← List.prod_toFinset _ (Finset.sort_nodup _ _),
-    Finset.sort_toFinset]
+  · intro n hnlo hnhi
+    simp only [List.sum_cons] at hnhi
+    by_cases old : n ≤ weights.sum - L
+    · exact oldReach (cov.central n hnlo old)
+    · have hx := shiftReach (cov.central (n - d) (by omega) (by omega))
+      rwa [show d + (n - d) = n by omega] at hx
+  · intro k hk
+    simp only [List.sum_cons] at hk
+    by_cases old : k < weights.sum
+    · obtain ⟨j, hj, hlo, hhi⟩ := cov.gap k old
+      exact ⟨j, oldReach hj, hlo, hhi⟩
+    · obtain ⟨j, hj, hlo, hhi⟩ := cov.gap (k - d) (by omega)
+      exact ⟨d + j, shiftReach hj, by omega, by omega⟩
+
+def greedy (L S : ℕ) : List ℕ → Bool
+  | [] => true
+  | d :: rest => decide (2 * L + d ≤ S + 1) && greedy L (d + S) rest
+
+theorem greedy_sound {weights rest : List ℕ} {L g : ℕ} (hL : 1 ≤ L)
+    (cov : Coverage weights L g) (h : greedy L weights.sum rest = true) :
+    Coverage (rest.reverse ++ weights) L g := by
+  induction rest generalizing weights with
+  | nil => exact cov
+  | cons d rest ih =>
+      simp only [greedy, Bool.and_eq_true, decide_eq_true_eq] at h
+      have hg := ih (coverage_cons hL h.1 cov) h.2
+      simpa only [List.reverse_cons, List.append_assoc, List.singleton_append] using hg
+
+def checkFast (weights : List ℕ) (L g seedLength : ℕ) : Bool :=
+  let ascending := weights.reverse
+  let seed := (ascending.take seedLength).reverse
+  let rest := ascending.drop seedLength
+  let bits := subsetMask seed
+  decide (1 ≤ L ∧ 1 ≤ g ∧ 2 * L ≤ seed.sum ∧ seed.sum ≤ 65536 ∧
+    (2 * g + 1) * (2 * L + 8 * g + 8) ≤ weights.sum) &&
+    checkBitsRange bits L (seed.sum - L) &&
+    checkBitsRange (smear bits g) 0 (seed.sum - 1) && greedy L seed.sum rest
+
+theorem checkFast_sound {weights : List ℕ} {L g seedLength : ℕ}
+    (h : checkFast weights L g seedLength = true) : Checked weights L g := by
+  simp only [checkFast, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨hL, hg, _, _, hsize⟩, hmiddle⟩, hgap⟩, hgreedy⟩
+  set seed := (weights.reverse.take seedLength).reverse with hseed
+  set rest := weights.reverse.drop seedLength with hrest
+  have base : Coverage seed L g := by
+    constructor
+    · intro n hn hn'
+      exact reach_of_testBit (testBit_of_checkBitsRange hmiddle hn hn')
+    · intro k hk
+      have hb := testBit_of_checkBitsRange hgap (Nat.zero_le k) (show k ≤ seed.sum - 1 by omega)
+      obtain ⟨i, hi, hi', hbit⟩ := testBit_of_smear hb
+      exact ⟨k - i, reach_of_testBit hbit, by omega, by omega⟩
+  have cover := greedy_sound hL base hgreedy
+  have hsum : rest.reverse ++ seed = weights := by
+    rw [hseed, hrest, ← List.reverse_append, List.take_append_drop, List.reverse_reverse]
+  rw [hsum] at cover
+  exact ⟨hL, hg, hsize, cover.central, cover.gap⟩
+
+end OMA.Codex470Interval
+
+
+namespace OMA.Codex470Repeated
+
+open Codex470Interval (attainable boundedMask contains factorValue weightsOf weightsUpTo)
+
+structure Power where
+  prime : ℕ
+  exponent : ℕ
+  value : ℕ
+  sigma : ℕ
+  deriving Repr, Inhabited, DecidableEq
+
+def Power.first (p : ℕ) : Power := ⟨p, 1, p, p + 1⟩
+
+def Power.raise (f : Power) : Power :=
+  let value := f.value * f.prime
+  ⟨f.prime, f.exponent + 1, value, f.sigma + value⟩
+
+def geometric (p : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | e + 1 => geometric p e + p ^ (e + 1)
+
+def Power.ofExponent (p e : ℕ) : Power := ⟨p, e, p ^ e, geometric p e⟩
+
+theorem Power.first_eq (p : ℕ) : Power.first p = Power.ofExponent p 1 := by
+  simp [Power.first, Power.ofExponent, geometric, Nat.add_comm]
+
+theorem Power.raise_eq (p e : ℕ) : (Power.ofExponent p e).raise = Power.ofExponent p (e + 1) := by
   rfl
 
-theorem primeCoordinates_prod {n : ℕ} (hn : n ≠ 0) :
-    ((primeCoordinates n).map (fun x => x.1 ^ x.2)).prod = n := by
-  rw [primeCoordinates_prod_map]
-  exact (Nat.prod_primeFactors_pow_factorization hn).symm
+structure Core where
+  value : ℕ
+  sigma : ℕ
+  powers : List Power
+  deriving Repr, DecidableEq
 
-theorem primeCoordinates_three {n : ℕ} (hodd : Odd n) (hthree : 3 ∣ n) :
-    ∃ xs : List (ℕ × ℕ), primeCoordinates n = (3, n.factorization 3) :: xs ∧
-      ∀ x ∈ xs, 5 ≤ x.1 := by
-  have hp : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide, hthree, hodd.pos.ne'⟩
-  let tail := n.primeFactors.erase 3
-  have htail (p : ℕ) (hp' : p ∈ tail) : 5 ≤ p := by
-    obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp hp'
-    have hmin := (Nat.prime_of_mem_primeFactors hmem).one_lt
-    obtain ⟨k, hk⟩ := hodd.of_dvd_nat (Nat.dvd_of_mem_primeFactors hmem)
-    omega
-  have hlo : ∀ p ∈ tail, 3 ≤ p := fun p hp' => (show 3 ≤ 5 by decide).trans (htail p hp')
-  have hn3 : 3 ∉ tail := Finset.notMem_erase _ _
-  refine ⟨tail.sort.map (fun p => (p, n.factorization p)), ?_, ?_⟩
-  · rw [primeCoordinates, ← Finset.insert_erase hp, Finset.sort_insert (· ≤ ·) hlo hn3]
-    rfl
-  · intro x hx
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
-    exact htail p ((Finset.mem_sort (· ≤ ·)).mp hp)
+def Core.start : Core := ⟨3, 4, [Power.first 3]⟩
+def Core.largest (a : Core) : ℕ := a.powers.head!.prime
+def Core.factors (a : Core) : List (ℕ × ℕ) := a.powers.map fun f ↦ (f.prime, f.exponent)
+def Core.properSum (a : Core) : ℕ := a.sigma - a.value
+def Core.deficit (a : Core) : ℕ := 2 * a.value - a.sigma
 
-end HighThreeCertificate
+def Core.extend (a : Core) (p : ℕ) : Core :=
+  ⟨a.value * p, a.sigma * (p + 1), Power.first p :: a.powers⟩
 
-namespace HighThreeCertificate
-open Finset
+def Core.raise (a : Core) : Core :=
+  match a.powers with
+  | [] => a
+  | f :: rest => ⟨a.value * f.prime, a.sigma / f.sigma * f.raise.sigma, f.raise :: rest⟩
 
-theorem lastRepeated_of_max {xs : Coordinates} {q e : ℕ}
-    (ho : xs.Pairwise (fun x y => x.1<y.1)) (mem : (q,e)∈xs)
-    (max : ∀ x∈xs, x.1≤q) (rep : 2≤e) : LastRepeated xs := by
-  induction xs with
-  | nil => simp at mem
-  | cons x xs ih =>
-    cases xs with
-    | nil =>
-      have h : (q,e)=x := by simpa using mem
-      simpa [LastRepeated,←h] using rep
-    | cons y ys =>
-      obtain ⟨head,tail⟩ := List.pairwise_cons.mp ho
-      have rest : (q,e)∈y::ys := by
-        rcases List.mem_cons.mp mem with eq|h
-        · have a := head y (by simp)
-          have b := max y (by simp)
-          rw [←eq] at a
+structure Power.Valid (f : Power) : Prop where
+  prime : f.prime.Prime
+  odd : Odd f.prime
+  positiveExponent : 0 < f.exponent
+  value_eq : f.value = f.prime ^ f.exponent
+  sigma_eq : f.sigma = geometric f.prime f.exponent
+
+theorem Power.valid_first {p : ℕ} (hp : p.Prime) (hood : Odd p) : (Power.first p).Valid := by
+  exact ⟨hp, hood, Nat.one_pos, by simp [Power.first], by simp [Power.first, geometric, Nat.add_comm]⟩
+
+theorem Power.Valid.raise {f : Power} (h : f.Valid) : f.raise.Valid := by
+  exact ⟨h.prime, h.odd, Nat.succ_pos _, by simp [Power.raise, h.value_eq, pow_succ],
+    by simp [Power.raise, geometric, h.sigma_eq, h.value_eq, pow_succ]⟩
+
+theorem geometric_pos (p e : ℕ) : 0 < geometric p e := by
+  induction e with
+  | zero => exact Nat.one_pos
+  | succ e ih => simp only [geometric]; omega
+
+theorem Power.Valid.sigma_pos {f : Power} (h : f.Valid) : 0 < f.sigma :=
+  h.sigma_eq ▸ geometric_pos f.prime f.exponent
+
+structure Core.Valid (a : Core) : Prop where
+  nonempty : a.powers ≠ []
+  ordered : (a.powers.map Power.prime).Pairwise (· > ·)
+  validPowers : ∀ f ∈ a.powers, f.Valid
+  value_eq : a.value = (a.powers.map Power.value).prod
+  sigma_eq : a.sigma = (a.powers.map Power.sigma).prod
+
+theorem Core.start_valid : Core.start.Valid := by
+  refine ⟨by decide, by simp [Core.start], ?_, by decide, by decide⟩
+  intro f hf
+  simp [Core.start] at hf
+  subst f
+  exact Power.valid_first (by decide) (by decide)
+
+theorem Core.Valid.extend {a : Core} (h : a.Valid) {p : ℕ}
+    (hp : p.Prime) (hood : Odd p) (hgt : ∀ f ∈ a.powers, f.prime < p) : (a.extend p).Valid := by
+  refine ⟨by simp [Core.extend], ?_, ?_, ?_, ?_⟩
+  · simp only [Core.extend, List.map_cons, List.pairwise_cons]
+    exact ⟨fun q hq ↦ by
+      obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hq
+      exact hgt f hf, h.ordered⟩
+  · intro f hf
+    simp only [Core.extend, List.mem_cons] at hf
+    rcases hf with rfl | hf
+    · exact Power.valid_first hp hood
+    · exact h.validPowers f hf
+  · simp [Core.extend, Power.first, h.value_eq, Nat.mul_comm]
+  · simp [Core.extend, Power.first, h.sigma_eq, Nat.mul_comm]
+
+theorem Core.Valid.raise {a : Core} (h : a.Valid) : a.raise.Valid := by
+  rcases h with ⟨hn, ho, hvalid, hv, hs⟩
+  cases hf : a.powers with
+  | nil => exact (hn hf).elim
+  | cons f rest =>
+      have hF : f.Valid := hvalid f (by simp [hf])
+      rw [hf] at ho hv hs
+      simp only [Core.raise, hf]
+      refine ⟨by simp, ho, ?_, ?_, ?_⟩
+      · intro t ht
+        rcases List.mem_cons.mp ht with rfl | ht
+        · exact hF.raise
+        · exact hvalid t (by simp [hf, ht])
+      · simp only [hv, List.map_cons, List.prod_cons, Power.raise]
+        ring
+      · simp only [hs, List.map_cons, List.prod_cons, Nat.mul_div_cancel_left _ hF.sigma_pos]
+        ring
+
+theorem Core.Valid.factorValue_eq {a : Core} (h : a.Valid) : a.value = factorValue a.factors := by
+  rw [h.value_eq, Core.factors]
+  have aux : ∀ fs : List Power, (∀ f ∈ fs, f.Valid) →
+      (fs.map Power.value).prod = factorValue (fs.map fun f ↦ (f.prime, f.exponent)) := by
+    intro fs hp
+    induction fs with
+    | nil => rfl
+    | cons f rest ih =>
+        simp only [List.map_cons, List.prod_cons, factorValue]
+        rw [(hp f (by simp)).value_eq, ih (fun t ht ↦ hp t (by simp [ht]))]
+  exact aux _ h.validPowers
+
+theorem Core.Valid.factorPrimes {a : Core} (h : a.Valid) : ∀ f ∈ a.factors, f.1.Prime := by
+  intro f hf
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hf
+  exact (h.validPowers p hp).prime
+
+open ArithmeticFunction in
+theorem geometric_eq_sigma {p : ℕ} (hp : p.Prime) (e : ℕ) : geometric p e = sigma 1 (p ^ e) := by
+  simp only [sigma_one_apply_prime_pow hp]
+  induction e with
+  | zero => simp [geometric]
+  | succ e ih =>
+      rw [geometric, ih]
+      exact (Finset.sum_range_succ (fun k : ℕ ↦ p ^ k) (e + 1)).symm
+
+open ArithmeticFunction in
+theorem powerProducts {fs : List Power} (ordered : (fs.map Power.prime).Pairwise (· > ·))
+    (valid : ∀ f ∈ fs, f.Valid) :
+    let n := (fs.map Power.value).prod
+    0 < n ∧ n.primeFactors = (fs.map Power.prime).toFinset ∧ sigma 1 n = (fs.map Power.sigma).prod := by
+  induction fs with
+  | nil => simp
+  | cons f rest ih =>
+      have hf := valid f (by simp)
+      have hrest := ih (List.pairwise_cons.mp ordered).2 (fun t ht ↦ valid t (by simp [ht]))
+      let n := (rest.map Power.value).prod
+      have htail : f.prime ∉ n.primeFactors := by
+        rw [hrest.2.1]
+        intro hm
+        have hfgt := (List.pairwise_cons.mp ordered).1 _ (List.mem_toFinset.mp hm)
+        omega
+      have hcop : f.value.Coprime n := by
+        rw [hf.value_eq]
+        apply Nat.Coprime.pow_left
+        apply hf.prime.coprime_iff_not_dvd.mpr
+        intro hd
+        exact htail (Nat.mem_primeFactors.mpr ⟨hf.prime, hd, hrest.1.ne'⟩)
+      have hpos : 0 < f.value := by rw [hf.value_eq]; exact pow_pos hf.prime.pos _
+      simp only [List.map_cons, List.prod_cons, List.toFinset_cons]
+      change 0 < f.value * n ∧ (f.value * n).primeFactors = _ ∧ _
+      refine ⟨Nat.mul_pos hpos hrest.1, ?_, ?_⟩
+      · rw [Nat.primeFactors_mul hpos.ne' hrest.1.ne', hrest.2.1, hf.value_eq,
+          Nat.primeFactors_prime_pow hf.positiveExponent.ne' hf.prime, Finset.singleton_union]
+      · rw [isMultiplicative_sigma.map_mul_of_coprime hcop, hrest.2.2, hf.sigma_eq,
+          hf.value_eq, geometric_eq_sigma hf.prime]
+
+theorem Core.Valid.value_pos {a : Core} (h : a.Valid) : 0 < a.value := by
+  rw [h.value_eq]
+  exact (powerProducts h.ordered h.validPowers).1
+
+open ArithmeticFunction in
+theorem Core.Valid.sigma_actual {a : Core} (h : a.Valid) : a.sigma = ArithmeticFunction.sigma 1 a.value := by
+  rw [h.value_eq, h.sigma_eq]
+  exact (powerProducts h.ordered h.validPowers).2.2.symm
+
+theorem Core.Valid.support {a : Core} (h : a.Valid) : a.value.primeFactors.card = a.powers.length := by
+  rw [h.value_eq, (powerProducts h.ordered h.validPowers).2.1, List.toFinset_card_of_nodup]
+  · exact List.length_map _
+  · exact h.ordered.imp fun hlt ↦ ne_of_gt hlt
+
+theorem Core.Valid.primeFactors {a : Core} (h : a.Valid) :
+    a.value.primeFactors = (a.powers.map Power.prime).toFinset := by
+  rw [h.value_eq]
+  exact (powerProducts h.ordered h.validPowers).2.1
+
+theorem Core.Valid.le_largest {a : Core} (h : a.Valid) {f : Power} (hf : f ∈ a.powers) :
+    f.prime ≤ a.largest := by
+  cases he : a.powers with
+  | nil => exact (h.nonempty he).elim
+  | cons t rest =>
+      rw [he] at hf
+      have ho := h.ordered
+      simp only [he, List.map_cons, List.pairwise_cons] at ho
+      simp only [Core.largest, he, List.head!_cons]
+      rcases List.mem_cons.mp hf with rfl | hf
+      · exact le_rfl
+      · exact (ho.1 _ (List.mem_map.mpr ⟨f, hf, rfl⟩)).le
+
+theorem Core.Valid.coprime_larger {a : Core} (h : a.Valid) {p : ℕ}
+    (hp : p.Prime) (hlt : a.largest < p) : a.value.Coprime p := by
+  apply (hp.coprime_iff_not_dvd.mpr ?_).symm
+  intro hdvd
+  have hm : p ∈ a.value.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hdvd, h.value_pos.ne'⟩
+  rw [h.primeFactors] at hm
+  obtain ⟨f, hf, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hm)
+  exact (not_lt_of_ge (h.le_largest hf)) hlt
+
+theorem Core.Valid.properSum_eq {a : Core} (h : a.Valid) : (a.properSum : ℤ) = C2Lift.PS a.value := by
+  have hσ : a.value ≤ a.sigma := by
+    rw [h.sigma_actual, ArithmeticFunction.sigma_one_apply]
+    exact Finset.single_le_sum (f := fun d : ℕ ↦ d) (fun _ _ ↦ Nat.zero_le _)
+      (Nat.mem_divisors_self a.value h.value_pos.ne')
+  unfold Core.properSum
+  rw [Nat.cast_sub hσ, h.sigma_actual, C2Lift.ps_eq]
+
+structure Margins where
+  margin : ℕ
+  gap : ℕ
+  deriving Repr, DecidableEq
+
+abbrev SeedData := Core → Option Margins
+
+def Margins.Stable (c : Margins) (a : Core) : Prop :=
+  ∀ e : ℕ, C2Lift.Cert (a.value * a.largest ^ e) c.margin c.gap
+
+theorem Margins.Stable.cert {a : Core} {c : Margins} (h : c.Stable a) :
+    C2Lift.Cert a.value c.margin c.gap := by simpa using h 0
+
+theorem Margins.Stable.raise {a : Core} {c : Margins} (valid : a.Valid) (h : c.Stable a) :
+    c.Stable a.raise := by
+  intro e
+  cases he : a.powers with
+  | nil => exact (valid.nonempty he).elim
+  | cons f rest =>
+      have hc := h (e + 1)
+      simp only [Core.raise, Core.largest, he, List.head!_cons, Power.raise, pow_succ] at hc ⊢
+      rwa [mul_assoc, mul_comm f.prime] 
+
+def trial (n d : ℕ) : ℕ → Bool
+  | 0 => n.minFac == n
+  | fuel + 1 =>
+      if n < d * d then true
+      else if n % d = 0 then false
+      else trial n (d + 2) fuel
+
+theorem minFac_odd {n : ℕ} (hn : 3 ≤ n) (hood : n % 2 = 1) : n.minFac % 2 = 1 := by
+  have hm := Nat.minFac_prime (show n ≠ 1 by omega)
+  have hn2 : ¬2 ∣ n := by rw [Nat.dvd_iff_mod_eq_zero]; omega
+  exact Nat.odd_iff.mp (hm.odd_of_ne_two (fun h ↦ hn2 (h ▸ Nat.minFac_dvd n)))
+
+theorem trial_eq_prime {n d : ℕ} (hn : 3 ≤ n) (hood : n % 2 = 1) (hd : 3 ≤ d)
+    (hodd : d % 2 = 1) (hle : d ≤ n.minFac) (fuel : ℕ) : trial n d fuel = true ↔ n.Prime := by
+  induction fuel generalizing d with
+  | zero => simp [trial, Nat.prime_def_minFac, show 2 ≤ n by omega]
+  | succ fuel ih =>
+      by_cases ht : n < d * d
+      · have hp : n.Prime := by
+          by_contra hp
+          have hsq := Nat.minFac_sq_le_self (show 0 < n by omega) hp
+          have h := Nat.pow_le_pow_left hle 2
+          rw [pow_two, pow_two] at h
+          rw [pow_two] at hsq
           omega
-        · exact h
-      exact ih tail rest (fun z hz => max z (by simp [hz]))
+        simp [trial, ht, hp]
+      · by_cases hm : n % d = 0
+        · have hp : ¬n.Prime := by
+            intro hp
+            rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero hm) with he | he
+            · omega
+            · have hn' : n * 1 < n * n := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
+              rw [Nat.mul_one] at hn'
+              exact ht (he ▸ hn')
+          simp [trial, ht, hm, hp]
+        · have hne : d ≠ n.minFac := by
+            intro he
+            exact hm (Nat.mod_eq_zero_of_dvd (he ▸ Nat.minFac_dvd n))
+          have hodd' := minFac_odd hn hood
+          simpa only [trial, if_neg ht, if_neg hm] using
+            ih (by omega) (by omega) (by omega : d + 2 ≤ n.minFac)
 
-theorem powerSum_three (a : ℕ) : 2*powerSum 3 a+1=3^(a+1) := by
-  induction a with
-  | zero => decide
-  | succ a ih =>
-    rw [powerSum_succ_mul,pow_succ]
-    omega
+def prime (p : ℕ) : Bool :=
+  if p = 2 then true else if p < 3 ∨ p % 2 = 0 then false else trial p 3 8192
 
-/-- The cofactor of the full power of three lies in a short rational interval. -/
-theorem admissible_of_high_three {n : ℕ} (hn : n<10^21) (_ho : Odd n)
-    (ha : n.Abundant) (hprim : ∀ d∈n.properDivisors,d.Deficient)
-    (hexp : 20≤n.factorization 3) {xs : Coordinates}
-    (coords : primeCoordinates n=(3,n.factorization 3)::xs) :
-    Admissible (number xs) (divisorSum xs) := by
-  let a := n.factorization 3
-  have a20 : 20≤a := hexp
-  have valid : PrimeCoordinates (primeCoordinates n) :=
-    ⟨fun x hx => (primeCoordinates_prime_pos hx).1,primeCoordinates_pairwise n⟩
-  rw [coords] at valid
-  have validTail : PrimeCoordinates xs := by
-    exact ⟨fun x hx => valid.1 x (List.mem_cons_of_mem _ hx),(List.pairwise_cons.mp valid.2).2⟩
-  have validPrev : PrimeCoordinates ((3,a-1)::xs) := by
-    simpa only [PrimeCoordinates,List.mem_cons,forall_eq_or_imp,List.pairwise_cons] using valid
-  have mp : 0<number xs := number_pos validTail.1
-  have nEq : n=3^a*number xs := by
-    have h := primeCoordinates_prod (n:=n) ha.pos.ne'
-    change number (primeCoordinates n)=n at h
-    rw [coords,number_cons] at h
-    exact h.symm
-  have sigmaEq : (∑ d∈n.divisors,d)=powerSum 3 a*divisorSum xs := by
-    have h := divisorSum_eq valid
-    change powerSum 3 a*divisorSum xs=(∑ d∈(3^a*number xs).divisors,d) at h
-    rw [←nEq] at h
-    exact h.symm
-  have abundant : 2*(3^a*number xs)<powerSum 3 a*divisorSum xs := by
-    have h := (Nat.abundant_iff_sum_divisors).mp ha
-    rwa [sigmaEq,nEq] at h
-  have powRel : 3^a=3*3^(a-1) := by
-    rw [←pow_succ']
-    congr 1
-    omega
-  let d := number ((3,a-1)::xs)
-  have dp : 0<d := number_pos validPrev.1
-  have nPrev : n=3*d := by
-    rw [nEq,powRel]
-    dsimp [d,number_cons]
-    ring
-  have proper : d∈n.properDivisors := by
-    rw [Nat.mem_properDivisors,nPrev]
-    exact ⟨dvd_mul_left d 3,by omega⟩
-  have deficient := (deficient_iff_divisorSum_lt validPrev).mp (hprim d proper)
-  change powerSum 3 (a-1)*divisorSum xs<2*(3^(a-1)*number xs) at deficient
-  have g := powerSum_three a
-  have gp := powerSum_three (a-1)
-  rw [show a-1+1=a by omega] at gp
-  rw [pow_succ] at g
-  rw [powRel] at gp
-  have low : 4*number xs<3*divisorSum xs := by
-    by_contra! bad
-    have v := Nat.mul_le_mul_left (3^a) bad
-    have eq := congrArg (fun z => z*divisorSum xs) g
-    nlinarith
-  have bp : 1162261467≤3^(a-1) := by
-    exact Nat.pow_le_pow_right (by decide : 0<3) (by omega : 19≤a-1)
-  obtain ⟨c,hc⟩ : ∃ c,3^(a-1)=1162261467+c := ⟨3^(a-1)-1162261467,by omega⟩
-  have upper : 3486784400*divisorSum xs<4649045868*number xs := by
-    have eq := congrArg (fun z => z*divisorSum xs) gp
-    rw [hc] at eq deficient
-    have m := Nat.mul_le_mul_left c low.le
-    nlinarith
-  have powCap : 3486784401≤3^a := Nat.pow_le_pow_right (by decide : 0<3) a20
-  have mBound := Nat.mul_le_mul_right (number xs) powCap
-  rw [←nEq] at mBound
-  exact ⟨mp,by norm_num at hn; omega,low,upper⟩
-
-theorem high_three_repeated_largest_impossible
-    (certificate : ∀ xs : Coordinates, TailFits 5 xs → LastRepeated xs → 5≤xs.length →
-      ¬Admissible (number xs) (divisorSum xs))
-    (b q j : ℕ) (hb : 1<b) (hq : q.Prime)
-    (largest : ∀ p∈b.primeFactors,p<q) (exp3 : 20≤b.factorization 3)
-    (bound : b*q^(j+2)<10^21) (odd : Odd (b*q^(j+2)))
-    (abundant : (b*q^(j+2)).Abundant)
-    (primitive : ∀ d∈(b*q^(j+2)).properDivisors,d.Deficient)
-    (many : 5<(b*q^(j+2)).primeFactors.card) : False := by
-  let n := b*q^(j+2)
-  change 5<n.primeFactors.card at many
-  have np : 0<n := abundant.pos
-  have bp : b≠0 := by omega
-  have ep : 20≤n.factorization 3 := exp3.trans
-    (Nat.factorization_le_factorization_mul_left (pow_ne_zero _ hq.ne_zero) 3)
-  have threeb : 3∣b := (Nat.prime_three.dvd_iff_one_le_factorization bp).mpr (by omega)
-  have three : 3∣n := dvd_mul_of_dvd_left threeb _
-  have q3 : 3<q := largest 3 (Nat.mem_primeFactors.mpr ⟨Nat.prime_three,threeb,bp⟩)
-  obtain ⟨xs,coords,hfive⟩ := primeCoordinates_three odd three
-  have factorQ : 2≤n.factorization q := by
-    apply (hq.pow_dvd_iff_le_factorization np.ne').mp
-    exact dvd_mul_of_dvd_right (pow_dvd_pow q (show 2≤j+2 by omega)) b
-  have qmem : (q,n.factorization q)∈xs := by
-    have h : (q,n.factorization q)∈primeCoordinates n :=
-      mem_primeCoordinates.mpr ⟨Nat.mem_primeFactors.mpr ⟨hq,
-        (hq.dvd_iff_one_le_factorization np.ne').mpr (by omega),np.ne'⟩,rfl⟩
-    rw [coords] at h
-    rcases List.mem_cons.mp h with h|h
-    · have := congrArg Prod.fst h
-      change q=3 at this
+theorem prime_eq_true {p : ℕ} : prime p = true ↔ p.Prime := by
+  by_cases h2 : p = 2
+  · subst p
+    simp [prime, Nat.prime_two]
+  by_cases hd : p < 3 ∨ p % 2 = 0
+  · have hn : ¬p.Prime := by
+      intro hp
+      have hodd := Nat.odd_iff.mp (hp.odd_of_ne_two h2)
+      have := hp.two_le
       omega
-    · exact h
-  have xmax : ∀ x∈xs,x.1≤q := by
-    intro x hx
-    have mem : x∈primeCoordinates n := by rw [coords]; exact List.mem_cons_of_mem _ hx
-    have prime := (primeCoordinates_prime_pos mem).1
-    have div := Nat.dvd_of_mem_primeFactors ((mem_primeCoordinates.mp mem).1)
-    rcases prime.dvd_mul.mp div with h|h
-    · exact (largest x.1 (Nat.mem_primeFactors.mpr ⟨prime,h,bp⟩)).le
-    · exact ((Nat.prime_dvd_prime_iff_eq prime hq).mp (prime.dvd_of_dvd_pow h)).le
-  have sorted : xs.Pairwise (fun x y => x.1<y.1) := by
-    have h := primeCoordinates_pairwise n
-    rw [coords] at h
-    exact (List.pairwise_cons.mp h).2
-  have repeated :=  lastRepeated_of_max sorted qmem xmax factorQ
-  have tail : TailFits 5 xs := tailFits_of_sorted (by decide) hfive (by
-    intro x hx
-    have mem : x∈primeCoordinates n := by rw [coords]; exact List.mem_cons_of_mem _ hx
-    exact ⟨(primeCoordinates_prime_pos mem).1,primeCoordinates_odd odd mem,
-      (primeCoordinates_prime_pos mem).2⟩) sorted
-  have len : 5≤xs.length := by
-    have h := primeCoordinates_length n
-    rw [coords,List.length_cons] at h
+    simp [prime, h2, hd, hn]
+  · have hp3 : 3 ≤ p := by omega
+    have hodd : p % 2 = 1 := by omega
+    have hpmin := (Nat.minFac_prime (show p ≠ 1 by omega)).two_le
+    have hm := minFac_odd hp3 hodd
+    simpa only [prime, if_neg h2, if_neg hd] using
+      trial_eq_prime hp3 hodd (by decide : 3 ≤ 3) (by decide : 3 % 2 = 1) (by omega : 3 ≤ p.minFac) 8192
+
+private def smallPrimeBits : ℕ :=
+  0x28008200020a00000828208a00200000800008800a08a08800020220008028800200a00008220008028200000820808020220800228008000820808220800200a00800a00828228020800808000028a20200020000208000a00028028008800a08820828000000800a28000020220208008820028800000200028020000208800820020220008808028000000a08220008008020208200808000220808220008000a20a00200800220200a00828808228820808a00800200220200028008000020a08808020000800000220808008220008208008220a20800208828200000a00220820228000808a00020208800000800020200a20a00028008028a00208020008028020808a20808200000a00028000208200200a28820008000808008020028820000820820200a00200a20000028820000200828228220008808808220800808008008228a00800828808228800200800020208200000000828008a20a08a00008020020a08220020208200808028000020820208228800020a00a00828028220020808208800208220200808800008a20008a20008028a00a00200800220220808820808020200808220028208a00800a20828208020a08200820000a00208808808008a20208828028020220208820808228020800228800200a20a08208028228800800a28028208820a00a08800228a20208828828208a20a08a28ac
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private def smallPrimeBits_checked :
+    PLift ((List.range 4097).all (fun p ↦ smallPrimeBits.testBit p == prime p) = true) :=
+  ⟨by decide +kernel⟩
+
+def fastPrime (p : ℕ) : Bool :=
+  if p ≤ 4096 then smallPrimeBits.testBit p else prime p
+
+theorem fastPrime_eq_prime (p : ℕ) : fastPrime p = prime p := by
+  by_cases hp : p ≤ 4096
+  · have hm : p ∈ List.range 4097 := List.mem_range.mpr (by omega)
+    have ht := List.all_eq_true.mp smallPrimeBits_checked.down p hm
+    simpa only [fastPrime, if_pos hp] using beq_iff_eq.mp ht
+  · simp [fastPrime, hp]
+
+theorem fastPrime_eq_true {p : ℕ} : fastPrime p = true ↔ p.Prime := by
+  rw [fastPrime_eq_prime, prime_eq_true]
+
+def nextOddPrime (candidate : ℕ) : ℕ → Option ℕ
+  | 0 => none
+  | fuel + 1 => if fastPrime candidate then some candidate else nextOddPrime (candidate + 2) fuel
+
+def nextPrime (p : ℕ) : Option ℕ := nextOddPrime (p + 2) 4096
+
+theorem nextOddPrime_bounds {lo fuel p : ℕ} (h : nextOddPrime lo fuel = some p) :
+    p.Prime ∧ lo ≤ p ∧ p % 2 = lo % 2 ∧
+      ∀ q, q.Prime → lo ≤ q → q % 2 = lo % 2 → p ≤ q := by
+  induction fuel generalizing lo with
+  | zero => simp [nextOddPrime] at h
+  | succ fuel ih =>
+      by_cases hl : fastPrime lo = true
+      · simp [nextOddPrime, hl] at h
+        subst p
+        exact ⟨fastPrime_eq_true.mp hl, le_rfl, rfl, fun _ _ hq _ ↦ hq⟩
+      · simp [nextOddPrime, hl] at h
+        obtain ⟨hp, hle, hmod, hmin⟩ := ih h
+        refine ⟨hp, by omega, by omega, ?_⟩
+        intro q hq hlo hqmod
+        have hne : q ≠ lo := by
+          intro he
+          subst q
+          exact hl (fastPrime_eq_true.mpr hq)
+        exact hmin q hq (by omega) (by omega)
+
+theorem nextPrime_bounds {p q : ℕ} (h : nextPrime p = some q) :
+    q.Prime ∧ p + 2 ≤ q ∧ q % 2 = p % 2 ∧
+      ∀ r, r.Prime → p + 2 ≤ r → r % 2 = p % 2 → q ≤ r := by
+  obtain ⟨hq, hlo, hmod, hmin⟩ := nextOddPrime_bounds h
+  refine ⟨hq, hlo, by omega, ?_⟩
+  exact fun r hr hrl hm ↦ hmin r hr hrl (by omega)
+
+/-- The longest feasible initial sequence of consecutive odd primes, reserving the last twice. -/
+def floorPrimes (budget p : ℕ) : ℕ → Option (List ℕ)
+  | 0 => none
+  | fuel + 1 =>
+      if p ^ 2 > budget then some []
+      else match nextPrime p with
+        | none => none
+        | some q => (floorPrimes (budget / p) q fuel).map (p :: ·)
+
+def sizeFloor (xs : List ℕ) : ℕ := xs.prod * xs.getLastD 1
+
+theorem sizeFloor_cons {x y : ℕ} {xs : List ℕ} :
+    sizeFloor (x :: y :: xs) = x * sizeFloor (y :: xs) := by
+  simp [sizeFloor, Nat.mul_assoc]
+
+theorem first_sq_le_sizeFloor {x : ℕ} {xs : List ℕ}
+    (hpair : (x :: xs).Pairwise (· < ·)) (hx : 0 < x) : x ^ 2 ≤ sizeFloor (x :: xs) := by
+  cases xs with
+  | nil => simp [sizeFloor, pow_two]
+  | cons y ys =>
+      have hxprod : 1 ≤ (y :: ys).prod := by
+        apply Nat.one_le_of_lt (List.prod_pos _)
+        intro r hr
+        have := (List.pairwise_cons.mp hpair).1 r hr
+        omega
+      have hlast : x ≤ (y :: ys).getLastD 1 := by
+        have hm : (y :: ys).getLastD 1 ∈ y :: ys := by
+          rw [List.getLastD_eq_getLast?, List.getLast?_eq_some_getLast (by simp)]
+          simp
+        exact ((List.pairwise_cons.mp hpair).1 _ hm).le
+      rw [pow_two, sizeFloor_cons]
+      apply Nat.mul_le_mul_left _
+      exact hlast.trans (Nat.le_mul_of_pos_left _ (by omega))
+
+/-- Inclusion of the lower prime sequence for an actual sorted support. -/
+theorem floorPrimes_align {fuel budget p : ℕ} {actual lows : List ℕ}
+    (hp : 2 ≤ p) (hpair : actual.Pairwise (· < ·))
+    (hactual : ∀ q ∈ actual, q.Prime ∧ p ≤ q ∧ q % 2 = p % 2)
+    (hsize : sizeFloor actual ≤ budget) (h : floorPrimes budget p fuel = some lows) :
+    ∃ front rest, lows = front ++ rest ∧ List.Forall₂ (· ≤ ·) front actual := by
+  induction fuel generalizing budget p actual lows with
+  | zero => simp [floorPrimes] at h
+  | succ fuel ih =>
+      cases actual with
+      | nil => exact ⟨[], lows, rfl, .nil⟩
+      | cons x xs =>
+          have hpx := (hactual x (by simp)).2.1
+          have hpfit : p ^ 2 ≤ budget :=
+            (Nat.pow_le_pow_left hpx 2).trans ((first_sq_le_sizeFloor hpair (by omega)).trans hsize)
+          rw [floorPrimes, if_neg (not_lt_of_ge hpfit)] at h
+          cases hnext : nextPrime p with
+          | none => simp [hnext] at h
+          | some q =>
+              have hq := nextPrime_bounds hnext
+              simp only [hnext] at h
+              cases hrec : floorPrimes (budget / p) q fuel with
+              | none => simp [hrec] at h
+              | some more =>
+                  simp only [hrec, Option.map_some, Option.some.injEq] at h
+                  subst lows
+                  cases xs with
+                  | nil => exact ⟨[p], more, rfl, .cons hpx .nil⟩
+                  | cons y ys =>
+                      have hordered := List.pairwise_cons.mp hpair
+                      have htail : ∀ r ∈ y :: ys, r.Prime ∧ q ≤ r ∧ r % 2 = q % 2 := by
+                        intro r hr
+                        have h := hactual r (by simp [hr])
+                        have hlt := hordered.1 r hr
+                        have hx := (hactual x (by simp)).2.2
+                        exact ⟨h.1, hq.2.2.2 r h.1 (by omega) h.2.2, h.2.2.trans hq.2.2.1.symm⟩
+                      have hfit : sizeFloor (y :: ys) ≤ budget / p := by
+                        apply (Nat.le_div_iff_mul_le (by omega : 0 < p)).mpr
+                        rw [sizeFloor_cons] at hsize
+                        rw [mul_comm]
+                        exact (Nat.mul_le_mul_right _ hpx).trans hsize
+                      obtain ⟨front, rest, he, hall⟩ :=
+                        ih hq.1.two_le hordered.2 htail hfit hrec
+                      exact ⟨p :: front, rest, by simp only [he, List.cons_append], .cons hpx hall⟩
+
+def mayBeAbundant (budget sigma value p support : ℕ) : Option Bool := do
+  let lows ← floorPrimes budget p 46
+  return decide (6 ≤ support + lows.length ∧ 2 * value * (lows.map (· - 1)).prod < sigma * lows.prod)
+
+theorem floorPrimes_two_le {budget p fuel : ℕ} {lows : List ℕ}
+    (hp : 2 ≤ p) (h : floorPrimes budget p fuel = some lows) : ∀ q ∈ lows, 2 ≤ q := by
+  induction fuel generalizing budget p lows with
+  | zero => simp [floorPrimes] at h
+  | succ fuel ih =>
+      rw [floorPrimes] at h
+      split at h
+      · simp only [Option.some.injEq] at h
+        subst lows
+        intro q hq
+        cases hq
+      · cases hn : nextPrime p with
+        | none => simp [hn] at h
+        | some q =>
+            simp only [hn] at h
+            cases hr : floorPrimes (budget / p) q fuel with
+            | none => simp [hr] at h
+            | some rest =>
+                simp only [hr, Option.map_some, Option.some.injEq] at h
+                subst lows
+                intro x hx
+                rcases List.mem_cons.mp hx with rfl | hx
+                · exact hp
+                · exact ih (nextPrime_bounds hn).1.two_le hr x hx
+
+private theorem pred_prod_pos {xs : List ℕ} (h : ∀ x ∈ xs, 2 ≤ x) :
+    0 < (xs.map (· - 1)).prod := by
+  apply List.prod_pos
+  intro d hd
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
+  have := h x hx
+  omega
+
+private theorem pred_prod_le (xs : List ℕ) : (xs.map (· - 1)).prod ≤ xs.prod := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+      simp only [List.map_cons, List.prod_cons]
+      exact Nat.mul_le_mul (Nat.sub_le _ _) ih
+
+-- This product comparison is from codex-terra's Eleven-v3.lean.
+private theorem cross_le_of_forall2 {bs qs : List ℕ} (h : List.Forall₂ (· ≤ ·) bs qs)
+    (hb : ∀ b ∈ bs, 2 ≤ b) :
+    qs.prod * (bs.map (· - 1)).prod ≤ bs.prod * (qs.map (· - 1)).prod := by
+  induction h with
+  | nil => simp
+  | @cons b q bs qs hbq _ ih =>
+      simp only [List.prod_cons, List.map_cons]
+      have hb2 : 2 ≤ b := hb b (by simp)
+      have hstep : q * (b - 1) ≤ b * (q - 1) := by
+        zify [show 1 ≤ b by omega, show 1 ≤ q by omega]
+        nlinarith
+      have hih := ih (fun x hx => hb x (by simp [hx]))
+      calc
+        _ = (q * (b - 1)) * (qs.prod * (bs.map (· - 1)).prod) := by ring
+        _ ≤ (b * (q - 1)) * (bs.prod * (qs.map (· - 1)).prod) := Nat.mul_le_mul hstep hih
+        _ = _ := by ring
+
+theorem mayBeAbundant_sound {budget sigma value p support : ℕ} {actual : List ℕ} {answer : Bool}
+    (hp : 2 ≤ p) (hpair : actual.Pairwise (· < ·))
+    (hactual : ∀ q ∈ actual, q.Prime ∧ p ≤ q ∧ q % 2 = p % 2)
+    (hsize : sizeFloor actual ≤ budget) (hsup : 6 ≤ support + actual.length)
+    (hratio : 2 * value * (actual.map (· - 1)).prod < sigma * actual.prod)
+    (h : mayBeAbundant budget sigma value p support = some answer) : answer = true := by
+  cases hl : floorPrimes budget p 46 with
+  | none => simp [mayBeAbundant, hl] at h
+  | some lows =>
+      obtain ⟨front, rest, rfl, hfront⟩ := floorPrimes_align hp hpair hactual hsize hl
+      have h2 := floorPrimes_two_le hp hl
+      have h2front : ∀ x ∈ front, 2 ≤ x := fun x hx ↦ h2 x (List.mem_append_left _ hx)
+      have h2rest : ∀ x ∈ rest, 2 ≤ x := fun x hx ↦ h2 x (List.mem_append_right _ hx)
+      have hden := pred_prod_pos (fun q hq ↦ (hactual q hq).1.two_le)
+      have hfden := pred_prod_pos h2front
+      have hrden := pred_prod_pos h2rest
+      have hcross := cross_le_of_forall2 hfront h2front
+      have hf : 2 * value * (front.map (· - 1)).prod < sigma * front.prod := by
+        apply (Nat.mul_lt_mul_right hden).mp
+        calc
+          _ = (2 * value * (actual.map (· - 1)).prod) * (front.map (· - 1)).prod := by ring
+          _ < (sigma * actual.prod) * (front.map (· - 1)).prod :=
+            Nat.mul_lt_mul_of_pos_right hratio hfden
+          _ ≤ (sigma * front.prod) * (actual.map (· - 1)).prod := by
+            rw [mul_assoc, mul_assoc]
+            exact Nat.mul_le_mul_left sigma hcross
+      have hr := pred_prod_le rest
+      have hRatio : 2 * value * ((front ++ rest).map (· - 1)).prod < sigma * (front ++ rest).prod := by
+        simp only [List.map_append, List.prod_append]
+        calc
+          _ = (2 * value * (front.map (· - 1)).prod) * (rest.map (· - 1)).prod := by ring
+          _ < (sigma * front.prod) * (rest.map (· - 1)).prod := Nat.mul_lt_mul_of_pos_right hf hrden
+          _ ≤ _ := by rw [← mul_assoc]; exact Nat.mul_le_mul_left _ hr
+      have hLen : 6 ≤ support + (front ++ rest).length := by
+        have := hfront.length_eq
+        simp only [List.length_append]
+        omega
+      rw [mayBeAbundant, hl] at h
+      have hb := decide_eq_true (⟨hLen, hRatio⟩ : 6 ≤ support + (front ++ rest).length ∧
+        2 * value * ((front ++ rest).map (· - 1)).prod < sigma * (front ++ rest).prod)
+      change some (decide _) = some answer at h
+      exact (Option.some.inj h).symm.trans hb
+
+def liftAt (a : Core) (c : Margins) (p : ℕ) : Bool :=
+  let total := a.properSum
+  decide (p * c.gap + 2 * c.margin ≤ total + 1 ∧
+    a.deficit + 2 * c.margin ≤ p * total + 1)
+
+theorem liftAt_sound {a : Core} {c : Margins} {p : ℕ} (valid : a.Valid)
+    (hdef : a.sigma < 2 * a.value) (hp : p.Prime) (hlt : a.largest < p)
+    (hc : C2Lift.Cert a.value c.margin c.gap) (h : liftAt a c p = true) : c.Stable (a.extend p) := by
+  intro e
+  obtain ⟨hw, ho⟩ := of_decide_eq_true h
+  have hPS := valid.properSum_eq
+  have hD : (a.deficit : ℤ) = (a.value : ℤ) - C2Lift.PS a.value := by
+    unfold Core.deficit
+    rw [Nat.cast_sub hdef.le, Nat.cast_mul, Nat.cast_ofNat, C2Lift.ps_eq, valid.sigma_actual]
+    ring
+  have hw' : (p : ℤ) * c.gap ≤ C2Lift.PS a.value - 2 * c.margin + 1 := by
+    have h := (show (↑(p * c.gap + 2 * c.margin) : ℤ) ≤ ↑(a.properSum + 1) by exact_mod_cast hw)
+    push_cast at h
     omega
-  exact certificate xs tail repeated len (admissible_of_high_three bound odd abundant primitive ep coords)
+  have ho' : (a.value : ℤ) + 2 * c.margin ≤ C2Lift.PS a.value + p * C2Lift.PS a.value + 1 := by
+    have h := (show (↑(a.deficit + 2 * c.margin) : ℤ) ≤ ↑(p * a.properSum + 1) by exact_mod_cast ho)
+    push_cast at h
+    rw [hD, hPS] at h
+    omega
+  have hlift := (C2Lift.cert_mul_prime_pow valid.value_pos hp (valid.coprime_larger hp hlt)
+    hc hw' ho' (e + 1)).1
+  have heq : (a.extend p).value * (a.extend p).largest ^ e = a.value * p ^ (e + 1) := by
+    simp only [Core.extend, Core.largest, List.head!_cons, Power.first, pow_succ]
+    ring
+  rwa [heq]
 
-end HighThreeCertificate
+def firstNonlifting (total : ℕ) (c : Margins) : ℕ :=
+  (total + 1 - 2 * c.margin) / c.gap + 1
 
-/-- This existing branch closes before the additional subset-sum assumptions. -/
-theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1_H2_R1.H4 := by
-  intro b q j high hb hq _hq3 _coprime largest _n bound odd abundant primitive _three many
-  exact False.elim
-    (HighThreeCertificate.high_three_repeated_largest_impossible
-      HighThreeCertificate.cofactor_impossible
-      b q j hb hq largest high bound odd abundant primitive many)
+def liftsAll (a : Core) (c : Margins) (budget : ℕ) : Bool :=
+  decide (a.value ≤ 2 * a.properSum ∧
+    a.deficit + 2 * c.margin ≤ 3 * a.properSum + 1 ∧
+    budget < (firstNonlifting a.properSum c) ^ 3)
+
+theorem liftAll_bound {a : Core} {c : Margins} {cap : ℕ} (ha : 0 < a.value)
+    (hcap : 0 < cap) (hw : 2 * c.margin ≤ a.properSum + 1)
+    (h : liftsAll a c ((cap - 1) / a.value) = true) :
+    let B := firstNonlifting a.properSum c - 1
+    a.value ≤ 2 * a.properSum ∧ cap ≤ a.value * (B + 1) ^ 3 ∧
+      B * c.gap + 2 * c.margin ≤ a.properSum + 1 := by
+  have ⟨hbase, _, hbudget⟩ := of_decide_eq_true h
+  refine ⟨hbase, ?_, ?_⟩
+  · have hb := (Nat.div_lt_iff_lt_mul ha).mp hbudget
+    simp only [firstNonlifting, Nat.add_sub_cancel] at hb ⊢
+    rw [Nat.mul_comm]
+    omega
+  · have hb := Nat.div_mul_le_self (a.properSum + 1 - 2 * c.margin) c.gap
+    simp only [firstNonlifting, Nat.add_sub_cancel]
+    omega
+
+def smallTargets (a : Core) (c : Margins) : Option (List ℕ) :=
+  let common := a.sigma.gcd (2 * a.value)
+  if common ≥ c.margin then some []
+  else if c.margin > 65536 then none
+  else
+    let weights := weightsUpTo a.factors (c.margin - 1)
+    let bits := boundedMask c.margin weights
+    let indices := List.range ((c.margin - 1) / common)
+    some (indices.filterMap fun k ↦
+      let e := (k + 1) * common
+      if (a.sigma % 4 != 0 || e % 4 == 2) && !bits.testBit e then some e else none)
+
+theorem smallTargets_cover {a : Core} {c : Margins} {es : List ℕ} {e : ℕ}
+    (hValue : a.value = factorValue a.factors) (prime : ∀ f ∈ a.factors, f.1.Prime)
+    (he : 0 < e) (hmargin : e < c.margin) (hdvd : a.sigma.gcd (2 * a.value) ∣ e)
+    (hparity : a.sigma % 4 = 0 → e % 4 = 2)
+    (hMissing : ¬∃ s ⊆ a.value.divisors, ∑ d ∈ s, d = e)
+    (h : smallTargets a c = some es) : e ∈ es := by
+  set common := a.sigma.gcd (2 * a.value) with hcommon
+  have hc : 0 < common := by
+    by_contra! hzero
+    have hh : common = 0 := by omega
+    rw [hh, zero_dvd_iff] at hdvd
+    omega
+  have hlt : common < c.margin := (Nat.le_of_dvd he hdvd).trans_lt hmargin
+  have hlarge : ¬65536 < c.margin := by
+    intro hl
+    simp [smallTargets, ← hcommon, not_le.mpr hlt, hl] at h
+  have htest : (boundedMask c.margin (weightsUpTo a.factors (c.margin - 1))).testBit e = false := by
+    apply Bool.eq_false_iff.mpr
+    intro hr
+    have := Codex470Interval.reach_weightsUpTo prime (Codex470Interval.boundedMask_sound hr)
+    exact hMissing (hValue ▸ this)
+  have hpar : (a.sigma % 4 != 0 || e % 4 == 2) = true := by
+    by_cases h4 : a.sigma % 4 = 0
+    · simp [h4, hparity h4]
+    · simp [h4]
+  obtain ⟨k, hk⟩ := hdvd
+  have hkPos : 0 < k := by
+    by_contra! hh
+    have : k = 0 := by omega
+    simp [this] at hk
+    omega
+  have hkProd : (k - 1 + 1) * common = e := by
+    rw [Nat.sub_add_cancel hkPos, Nat.mul_comm, ← hk]
+  have hkBound : k - 1 < (c.margin - 1) / common := by
+    have hle : (k - 1 + 1) ≤ (c.margin - 1) / common := by
+      apply (Nat.le_div_iff_mul_le hc).mpr
+      rw [hkProd]
+      omega
+    omega
+  have hd : a.sigma.gcd (2 * a.value) = common := rfl
+  simp only [smallTargets, hd, not_le.mpr hlt, if_false, hlarge, Option.some.injEq] at h
+  rw [← h]
+  exact List.mem_filterMap.mpr ⟨k - 1, List.mem_range.mpr hkBound, by simp [hkProd, hpar, htest]⟩
+
+def minSuffix (least : ℕ) : ℕ → Bool → ℕ
+  | 0, _ => 1
+  | 1, _ => least ^ 2
+  | k + 2, square => (if square then least ^ 2 else least) * minSuffix (least + 2) (k + 1) square
+
+theorem minSuffix_le {rs : List ℕ} {powers : ℕ → ℕ} {least count : ℕ} {square : Bool}
+    (hleast : 2 ≤ least) (hcount : count ≤ rs.length) (ordered : rs.Pairwise (· < ·))
+    (hprimes : ∀ p ∈ rs, least ≤ p ∧ p % 2 = least % 2 ∧ 1 ≤ powers p)
+    (hfinal : ∀ h : rs ≠ [], 2 ≤ powers (rs.getLast h))
+    (hSquare : square = true → ∀ p ∈ rs, 2 ≤ powers p) :
+    minSuffix least count square ≤ (rs.map fun p ↦ p ^ powers p).prod := by
+  have hpositive : ∀ p ∈ rs, 0 < p := fun p hp ↦ by have := (hprimes p hp).1; omega
+  match count with
+  | 0 =>
+      simp only [minSuffix]
+      apply Nat.one_le_of_lt (List.prod_pos _)
+      intro x hx
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+      exact pow_pos (hpositive p hp) _
+  | 1 =>
+      have hr : rs ≠ [] := by intro h; simp [h] at hcount
+      let q := rs.getLast hr
+      have hqm := List.getLast_mem hr
+      have hq := hprimes q hqm
+      simp only [minSuffix]
+      apply (Nat.pow_le_pow_left hq.1 2).trans ((Nat.pow_le_pow_right (hpositive q hqm) (hfinal hr)).trans ?_)
+      apply Nat.le_of_dvd
+      · apply List.prod_pos
+        intro x hx
+        obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+        exact pow_pos (hpositive p hp) _
+      · exact List.dvd_prod (List.mem_map.mpr ⟨q, hqm, rfl⟩)
+  | k + 2 =>
+      cases rs with
+      | nil => simp at hcount
+      | cons r tail =>
+          have hr := hprimes r (by simp)
+          have horder := List.pairwise_cons.mp ordered
+          have htail : ∀ p ∈ tail, least + 2 ≤ p ∧ p % 2 = (least + 2) % 2 ∧ 1 ≤ powers p := by
+            intro p hp
+            have hps := hprimes p (by simp [hp])
+            have hlt := horder.1 p hp
+            exact ⟨by omega, by omega, hps.2.2⟩
+          have hnext : minSuffix (least + 2) (k + 1) square ≤
+              (tail.map fun p ↦ p ^ powers p).prod := by
+            apply minSuffix_le (by omega) (by simp only [List.length_cons] at hcount; omega)
+              horder.2 htail
+            · intro ht
+              have hb := hfinal (List.cons_ne_nil _ _)
+              rwa [List.getLast_cons ht] at hb
+            · exact fun ht p hp ↦ hSquare ht p (by simp [hp])
+          have hfirst : (if square then least ^ 2 else least) ≤ r ^ powers r := by
+            cases square with
+            | false => exact hr.1.trans (Nat.le_self_pow (by omega : powers r ≠ 0) r)
+            | true =>
+                change least ^ 2 ≤ r ^ powers r
+                exact (Nat.pow_le_pow_left hr.1 2).trans
+                  (Nat.pow_le_pow_right (hpositive r (by simp)) (hSquare rfl r (by simp)))
+          simpa only [minSuffix, List.map_cons, List.prod_cons] using Nat.mul_le_mul hfirst hnext
+termination_by count
+
+/-- An odd suffix is `2*y+1`. If sigma of the suffix has parity epsilon,
+the fixed excess gives `4*a*y ≡ epsilon*sigma(a) - 2*a - e` modulo `2*sigma(a)`. -/
+def oddCongruenceWith (a : Core) (g step : ℕ) (bez : ℤ) (e epsilon lo hi : ℕ) : Bool :=
+  let rhs : ℤ := (epsilon : ℤ) * a.sigma - 2 * a.value - e
+  if g == 0 then true
+  else if rhs % g != 0 then false
+  else
+    let yLo := lo / 2
+    let yHi := (hi - 1) / 2
+    let delta := (bez * (rhs / g) - yLo) % step
+    decide ((yLo : ℤ) + delta ≤ yHi)
+
+def fastBezout (a b : ℕ) : ℕ → ℤ × ℤ
+  | 0 => (a.gcdA b, a.gcdB b)
+  | fuel + 1 =>
+      if b = 0 then (1, 0) else
+      let (u, v) := fastBezout b (a % b) fuel
+      (v, u - (↑(a / b) : ℤ) * v)
+
+theorem fastBezout_spec (a b fuel : ℕ) :
+    (a : ℤ) * (fastBezout a b fuel).1 + (b : ℤ) * (fastBezout a b fuel).2 = ↑(a.gcd b) := by
+  induction fuel generalizing a b with
+  | zero => exact (Nat.gcd_eq_gcd_ab (x := a) (y := b)).symm
+  | succ fuel ih =>
+      by_cases hb : b = 0
+      · subst b
+        simp [fastBezout]
+      · rw [fastBezout, if_neg hb]
+        cases hf : fastBezout b (a % b) fuel with
+        | mk u v =>
+            have h := ih b (a % b)
+            rw [hf] at h
+            have hdiv : (↑(a % b) : ℤ) + ↑b * ↑(a / b) = ↑a := by
+              exact_mod_cast Nat.mod_add_div a b
+            have hgcd : b.gcd (a % b) = a.gcd b := by
+              calc
+                _ = (a % b).gcd b := Nat.gcd_comm _ _
+                _ = b.gcd a := (Nat.gcd_rec b a).symm
+                _ = _ := Nat.gcd_comm _ _
+            rw [hgcd] at h
+            change (a : ℤ) * v + b * (u - ↑(a / b) * v) = ↑(a.gcd b)
+            linear_combination h - v * hdiv
+
+def oddCongruencePossible (a : Core) (e epsilon lo hi : ℕ) : Bool :=
+  let modulus := 2 * a.sigma
+  let coefficient := 4 * a.value
+  let g := coefficient.gcd modulus
+  oddCongruenceWith a g (modulus / g) (fastBezout coefficient modulus 128).1 e epsilon lo hi
+
+theorem modEq_of_linear {a m : ℕ} {y rhs : ℤ} (hg : a.gcd m ≠ 0)
+    (h : (m : ℤ) ∣ a * y - rhs) :
+    (a.gcd m : ℤ) ∣ rhs ∧
+      (y ≡ (fastBezout a m 128).1 * (rhs / (a.gcd m : ℤ)) [ZMOD ((m / a.gcd m : ℕ) : ℤ)]) := by
+  let g := a.gcd m
+  have ha : (g : ℤ) ∣ a := by exact_mod_cast Nat.gcd_dvd_left a m
+  have hm : (g : ℤ) ∣ m := by exact_mod_cast Nat.gcd_dvd_right a m
+  have hr : (g : ℤ) ∣ rhs := by
+    have := dvd_sub (dvd_mul_of_dvd_left ha y) (hm.trans h)
+    rw [show rhs = (a : ℤ) * y - (a * y - rhs) by ring]
+    exact this
+  refine ⟨hr, Int.modEq_of_dvd ?_⟩
+  obtain ⟨t, ht⟩ := h
+  let u := (fastBezout a m 128).1
+  let v := (fastBezout a m 128).2
+  have hbez : (g : ℤ) = a * u + m * v := (fastBezout_spec a m 128).symm
+  have hd : (g : ℤ) * (rhs / (g : ℤ)) = rhs := Int.mul_ediv_cancel' hr
+  have hdm : (g : ℤ) * ((m / g : ℕ) : ℤ) = m := by
+    exact_mod_cast Nat.mul_div_cancel' (Nat.gcd_dvd_right a m)
+  refine ⟨-(u * t + v * y), ?_⟩
+  apply mul_left_cancel₀ (show (g : ℤ) ≠ 0 by exact_mod_cast hg)
+  calc
+    (g : ℤ) * (u * (rhs / (g : ℤ)) - y) =
+        u * rhs - g * y := by rw [mul_sub, ← mul_left_comm, hd]
+    _ = m * -(u * t + v * y) := by
+        rw [hbez]
+        linear_combination -u * ht
+    _ = _ := by rw [← mul_assoc, hdm]
+
+theorem oddCongruencePossible_sound {a : Core} {e epsilon lo hi x : ℕ}
+    (odd : Odd x) (lower : lo ≤ x) (upper : x ≤ hi)
+    (h : (2 * (a.sigma : ℤ)) ∣ 2 * (a.value : ℤ) * x + e - epsilon * a.sigma) :
+    oddCongruencePossible a e epsilon lo hi = true := by
+  obtain ⟨y, hy⟩ := odd
+  set m := 2 * a.sigma
+  set c := 4 * a.value
+  set rhs : ℤ := (epsilon : ℤ) * a.sigma - 2 * a.value - e
+  have hc : (m : ℤ) ∣ c * (y : ℤ) - rhs := by
+    convert h using 1
+    · simp [m]
+    · rw [hy]
+      dsimp [c, rhs]
+      ring
+  unfold oddCongruencePossible oddCongruenceWith
+  change (if c.gcd m == 0 then true else if rhs % c.gcd m != 0 then false else
+    decide ((↑(lo / 2) : ℤ) + ((fastBezout c m 128).1 * (rhs / c.gcd m) - (lo / 2 : ℕ)) %
+      (m / c.gcd m : ℕ) ≤ ((hi - 1) / 2 : ℕ))) = true
+  by_cases hg : c.gcd m = 0
+  · simp [hg]
+  obtain ⟨hdiv, hmod⟩ := modEq_of_linear hg hc
+  have hr := Int.emod_eq_zero_of_dvd hdiv
+  simp only [beq_iff_eq, hg, if_false, hr, bne_self_eq_false, Bool.false_eq_true,
+    decide_eq_true_eq]
+  have hlo : lo / 2 ≤ y := by omega
+  have hhi : y ≤ (hi - 1) / 2 := by omega
+  rw [← hmod.sub_right (↑(lo / 2) : ℤ)]
+  have hnonneg : 0 ≤ (y : ℤ) - (lo / 2 : ℕ) := by omega
+  let step : ℤ := ↑(m / c.gcd m)
+  have hs : 0 ≤ step := Int.natCast_nonneg _
+  have hD := Int.ediv_nonneg hnonneg hs
+  have hM := mul_nonneg hs hD
+  have hrem := Int.emod_add_mul_ediv ((y : ℤ) - (lo / 2 : ℕ)) step
+  have hc : ((y : ℤ) - (lo / 2 : ℕ)) % step ≤ (y : ℤ) - (lo / 2 : ℕ) := by
+    linarith only [hM, hrem]
+  calc
+    _ ≤ (↑(lo / 2) : ℤ) + ((y : ℤ) - (lo / 2 : ℕ)) := add_le_add_right hc _
+    _ = y := by ring
+    _ ≤ _ := by exact_mod_cast hhi
+
+def suffixClosed (a : Core) (least budget : ℕ) (targets : Option (List ℕ)) : Bool :=
+  match targets with
+  | none => false
+  | some [] => true
+  | some es =>
+      let count := max 2 (6 - a.powers.length)
+      let nonsquare := minSuffix least count false
+      let square := minSuffix least count true
+      let modulus := 2 * a.sigma
+      let coefficient := 4 * a.value
+      let g := coefficient.gcd modulus
+      let possible := oddCongruenceWith a g (modulus / g) (fastBezout coefficient modulus 128).1
+      es.all fun e ↦
+        (budget < nonsquare || !possible e 0 nonsquare budget) &&
+        (budget < square || !possible e 1 square budget)
+
+open ArithmeticFunction in
+theorem cofactor_congruence {a : Core} {x e : ℕ} (hsig : a.sigma = sigma 1 a.value)
+    (coprime : a.value.Coprime x) (he : (sigma 1 (a.value * x) : ℤ) = 2 * (a.value : ℤ) * x + e) :
+    (2 * (a.sigma : ℤ)) ∣ 2 * (a.value : ℤ) * x + e - ((sigma 1 x % 2 : ℕ) : ℤ) * a.sigma := by
+  refine ⟨(sigma 1 x / 2 : ℕ), ?_⟩
+  rw [← he, isMultiplicative_sigma.map_mul_of_coprime coprime, ← hsig, Nat.cast_mul]
+  have hn := Nat.mod_add_div (sigma 1 x) 2
+  have hi : ((sigma 1 x % 2 : ℕ) : ℤ) + 2 * ((sigma 1 x / 2 : ℕ) : ℤ) = sigma 1 x := by
+    exact_mod_cast hn
+  linear_combination -(a.sigma : ℤ) * hi
+
+theorem suffixClosed_sound {a : Core} {least budget e epsilon x : ℕ} {es : List ℕ}
+    (hem : e ∈ es) (hε : epsilon ≤ 1) (odd : Odd x) (upper : x ≤ budget)
+    (lower : minSuffix least (max 2 (6 - a.powers.length)) (epsilon == 1) ≤ x)
+    (hdiv : (2 * (a.sigma : ℤ)) ∣ 2 * (a.value : ℤ) * x + e - epsilon * a.sigma) :
+    suffixClosed a least budget (some es) = false := by
+  cases es with
+  | nil => cases hem
+  | cons first rest =>
+      apply Bool.eq_false_iff.mpr
+      intro hc
+      simp only [suffixClosed] at hc
+      have hj := List.all_eq_true.mp hc e hem
+      have hcand := oddCongruencePossible_sound odd lower upper hdiv
+      have hfit := lower.trans upper
+      have he : epsilon = 0 ∨ epsilon = 1 := by omega
+      rw [Bool.and_eq_true] at hj
+      rcases he with rfl | rfl
+      · have hj := hj.1
+        let lo := minSuffix least (max 2 (6 - a.powers.length)) false
+        change (decide (budget < lo) || !oddCongruencePossible a e 0 lo budget) = true at hj
+        change lo ≤ budget at hfit
+        change oddCongruencePossible a e 0 lo budget = true at hcand
+        simp [Nat.not_lt.mpr hfit, hcand] at hj
+      · have hj := hj.2
+        let lo := minSuffix least (max 2 (6 - a.powers.length)) true
+        change (decide (budget < lo) || !oddCongruencePossible a e 1 lo budget) = true at hj
+        change lo ≤ budget at hfit
+        change oddCongruencePossible a e 1 lo budget = true at hcand
+        simp [Nat.not_lt.mpr hfit, hcand] at hj
+
+def firstPowerAbove (r target budget : ℕ) : ℕ → Power → Option Power
+  | 0, _ => none
+  | fuel + 1, power =>
+    if budget < power.value then none
+    else if target < r * power.value then some power
+    else if target == r * power.value then none
+    else firstPowerAbove r target budget fuel power.raise
+
+theorem firstPowerAbove_eq {q r target budget k base fuel : ℕ}
+    (hq : 0 < q) (hbase : base ≤ k) (hfuel : k < base + fuel)
+    (hbudget : q ^ k ≤ budget) (hlo : r * q ^ (k - 1) < target) (hhi : target < r * q ^ k) :
+    firstPowerAbove r target budget fuel (Power.ofExponent q base) =
+      some (Power.ofExponent q k) := by
+  induction fuel generalizing base with
+  | zero => omega
+  | succ fuel ih =>
+      by_cases hb : base = k
+      · subst base
+        simp [firstPowerAbove, Power.ofExponent, not_lt_of_ge hbudget, hhi]
+      · have hp : q ^ base ≤ budget := (Nat.pow_le_pow_right hq hbase).trans hbudget
+        have ht : r * q ^ base < target := by
+          apply lt_of_le_of_lt _ hlo
+          exact Nat.mul_le_mul_left r (Nat.pow_le_pow_right hq (by omega))
+        rw [firstPowerAbove]
+        have hvalue : (Power.ofExponent q base).value = q ^ base := rfl
+        simp only [hvalue, not_lt_of_ge hp, not_lt_of_ge ht.le, beq_iff_eq, ht.ne', if_false]
+        rw [Power.raise_eq]
+        exact ih (by omega) (by omega)
+
+def repeatedPrime (a : Core) : ℕ := 2 * a.properSum / a.deficit + 2
+def repeatedRemainder (a : Core) : ℕ := 2 * a.properSum % a.deficit
+def primitiveAtCore (a : Core) (f : Power) : Bool :=
+  a.powers.all fun t ↦
+    a.sigma / t.sigma * (t.sigma - t.value) * f.sigma < 2 * (a.value / t.prime) * f.value
+
+def checkCore (a : Core) (cert : Option Margins) (budget : ℕ) : Bool := Id.run do
+  if a.powers.length < 5 then return true
+  let r := repeatedRemainder a
+  let q := repeatedPrime a
+  if r == 0 || q ≤ a.largest || budget < q * q then return true
+  let some f := firstPowerAbove r a.sigma budget 46 (Power.first q) | return true
+  if f.exponent < 2 || !fastPrime q then return true
+  if !primitiveAtCore a f then return true
+  let e := (r * f.value - a.sigma) / (q - 1)
+  let common := a.sigma.gcd (2 * a.value)
+  if e == 0 || e % common != 0 then return true
+  if cert.any (fun c ↦ e ≥ c.margin || common ≥ c.margin) then return true
+  let base := weightsUpTo a.factors e
+  if contains (attainable base) e e then return true
+  let weights := (weightsOf ((q, f.exponent) :: a.factors)).filter (· ≤ e)
+  return contains (attainable weights) e e
+
+structure TerminalFacts (a : Core) (q k e budget : ℕ) : Prop where
+  support : 5 ≤ a.powers.length
+  remainder : 0 < repeatedRemainder a
+  prime_eq : repeatedPrime a = q
+  largest : a.largest < q
+  prime : q.Prime
+  fits : q * q ≤ budget
+  power : firstPowerAbove (repeatedRemainder a) a.sigma budget 46 (Power.first q) =
+    some (Power.ofExponent q k)
+  exponent : 2 ≤ k
+  primitive : primitiveAtCore a (Power.ofExponent q k) = true
+  excess_eq : (repeatedRemainder a * q ^ k - a.sigma) / (q - 1) = e
+  excess_pos : 0 < e
+  excess_dvd : a.sigma.gcd (2 * a.value) ∣ e
+  missing : ¬∃ s ⊆ a.value.divisors, ∑ d ∈ s, d = e
+
+theorem checkCore_sound {a : Core} {q k e budget : ℕ} {cert : Option Margins}
+    (valid : a.Valid) (facts : TerminalFacts a q k e budget)
+    (checked : ∀ c ∈ cert, C2Lift.Cert a.value c.margin c.gap)
+    (noInterval : ∀ c : Margins, C2Lift.Cert a.value c.margin c.gap →
+      e < c.margin ∧ a.sigma.gcd (2 * a.value) < c.margin)
+    (h : checkCore a cert budget = true) :
+    ∃ s ⊆ (a.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e := by
+  have hPrime : fastPrime q = true := fastPrime_eq_true.mpr facts.prime
+  have hmod : e % a.sigma.gcd (2 * a.value) = 0 := Nat.mod_eq_zero_of_dvd facts.excess_dvd
+  have hcert : cert.any (fun c ↦ e ≥ c.margin || a.sigma.gcd (2 * a.value) ≥ c.margin) = false := by
+    cases cert with
+    | none => rfl
+    | some c =>
+        have hh := noInterval c (checked c (by simp))
+        simp [hh.1.not_ge, hh.2.not_ge]
+  have hbase : contains (attainable (weightsUpTo a.factors e)) e e = false := by
+    apply Bool.eq_false_iff.mpr
+    intro hf
+    have hreach := Codex470Interval.contains_sound (Codex470Interval.attainable_covered _) hf e
+      le_rfl le_rfl
+    apply facts.missing
+    rw [valid.factorValue_eq]
+    exact Codex470Interval.reach_weightsUpTo valid.factorPrimes hreach
+  have hp : ∀ f ∈ (q, k) :: a.factors, f.1.Prime := by
+    intro f hf
+    rcases List.mem_cons.mp hf with rfl | hf
+    · exact facts.prime
+    · exact valid.factorPrimes f hf
+  have hEval : contains (attainable ((weightsOf ((q, k) :: a.factors)).filter (· ≤ e))) e e = true := by
+    have hPrim : primitiveAtCore a ⟨q, k, q ^ k, geometric q k⟩ = true := facts.primitive
+    simpa [checkCore, facts.support.not_gt, facts.remainder.ne', facts.prime_eq,
+      facts.largest.not_ge, facts.fits.not_gt, facts.power, Power.ofExponent, facts.exponent.not_gt,
+      hPrime, hPrim, facts.excess_eq, facts.excess_pos.ne', hmod, hcert, hbase] using h
+  have result := Codex470Interval.contains_properDivisors_sound hp hEval
+  rwa [factorValue, ← valid.factorValue_eq, mul_comm] at result
+
+def scan (visitChild : Core → Option Margins → Bool) (a : Core) (budget : ℕ)
+    (cert : Option Margins) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | steps + 1, p =>
+    if p ^ 3 > budget then true else
+    match mayBeAbundant budget a.sigma a.value p a.powers.length with
+    | none => false
+    | some false => true
+    | some true =>
+        visitChild (a.extend p) (cert.filter (fun c ↦ liftAt a c p)) &&
+        match nextPrime p with
+        | none => false
+        | some q => scan visitChild a budget cert steps q
+
+theorem scan_capture {visitChild : Core → Option Margins → Bool} {a : Core} {budget : ℕ}
+    {cert : Option Margins} {steps p target : ℕ}
+    (htarget : target.Prime) (hodd : target % 2 = 1) (hpodd : p % 2 = 1) (hp3 : 3 ≤ p)
+    (hle : p ≤ target) (hfit : target ^ 3 ≤ budget)
+    (hab : ∀ r, 3 ≤ r → r % 2 = 1 → r ≤ target →
+      mayBeAbundant budget a.sigma a.value r a.powers.length ≠ some false)
+    (hscan : scan visitChild a budget cert steps p = true) :
+    visitChild (a.extend target) (cert.filter (fun c ↦ liftAt a c target)) = true := by
+  induction steps generalizing p with
+  | zero => simp [scan] at hscan
+  | succ steps ih =>
+      have hpfit := (Nat.pow_le_pow_left hle 3).trans hfit
+      rw [scan, if_neg (not_lt_of_ge hpfit)] at hscan
+      cases hpossible : mayBeAbundant budget a.sigma a.value p a.powers.length with
+      | none => simp [hpossible] at hscan
+      | some possible =>
+          cases possible with
+          | false => exact (hab p hp3 hpodd hle hpossible).elim
+          | true =>
+              simp only [hpossible, Bool.and_eq_true] at hscan
+              rcases eq_or_lt_of_le hle with rfl | hlt
+              · exact hscan.1
+              · have hcont := hscan.2
+                cases hnext : nextPrime p with
+                | none => simp [hnext] at hcont
+                | some q =>
+                    have hb := nextPrime_bounds hnext
+                    have hqt := hb.2.2.2 target htarget (by omega) (by omega)
+                    exact ih (by omega) (by omega) hqt (by simpa [hnext] using hcont)
+
+def nextMargin (seeds : SeedData) (a : Core) (inherited : Option Margins) : Option Margins :=
+  inherited.orElse fun _ ↦ seeds a
+
+def canRaise (a : Core) (budget next : ℕ) : Option Bool :=
+  let p := a.largest
+  let f := a.powers.head!
+  mayBeAbundant (budget / p) (a.sigma / f.sigma * p)
+    (a.value / f.value * (p - 1)) next a.powers.length
+
+def testRaise (visitChild : Core → Option Margins → Bool) (a : Core) (budget next : ℕ)
+    (inherited : Option Margins) : Bool :=
+  if a.largest ^ 3 ≤ budget then
+    match canRaise a budget next with
+    | none => false
+    | some false => true
+    | some true => visitChild a.raise inherited
+  else true
+
+def newTargets (a : Core) (cert : Option Margins) : Option (List ℕ) :=
+  cert.bind (smallTargets a)
+
+def closesAllNew (a : Core) (budget next : ℕ) (cert : Option Margins)
+    (targets : Option (List ℕ)) : Bool :=
+  cert.any (fun c ↦ liftsAll a c budget && suffixClosed a next budget targets)
+
+abbrev ReplayCut := Core → Option Margins → Bool
+
+/-- Replay each child unless its exact input was checked in a separate shard. -/
+def visitUsing (cap : ℕ) (seeds : SeedData) (cut : ReplayCut) : ℕ → Core → Option Margins → Bool
+  | 0, _, _ => false
+  | fuel + 1, a, inherited =>
+    if cut a inherited then true else
+    if a.sigma ≥ 2 * a.value then true else
+    let budget := (cap - 1) / a.value
+    let cert := nextMargin seeds a inherited
+    let visitChild := visitUsing cap seeds cut fuel
+    checkCore a cert budget &&
+      match nextPrime a.largest with
+      | none => false
+      | some next =>
+          testRaise visitChild a budget next inherited &&
+            let targets := newTargets a cert
+            (closesAllNew a budget next cert targets || scan visitChild a budget cert 4096 next)
+
+def visit (cap : ℕ) (seeds : SeedData) : ℕ → Core → Option Margins → Bool :=
+  visitUsing cap seeds (fun _ _ ↦ false)
+
+theorem visitUsing_checks {cap steps : ℕ} {seeds : SeedData} {cut : ReplayCut} {a : Core}
+    {inherited : Option Margins} (hcut : cut a inherited = false)
+    (hd : a.sigma < 2 * a.value) (h : visitUsing cap seeds cut (steps + 1) a inherited = true) :
+    let budget := (cap - 1) / a.value
+    let cert := nextMargin seeds a inherited
+    let targets := newTargets a cert
+    checkCore a cert budget = true ∧ ∃ next,
+      nextPrime a.largest = some next ∧
+      testRaise (visitUsing cap seeds cut steps) a budget next inherited = true ∧
+      (closesAllNew a budget next cert targets = true ∨
+        scan (visitUsing cap seeds cut steps) a budget cert 4096 next = true) := by
+  rw [visitUsing, hcut, if_neg (by decide : ¬false = true), if_neg (not_le.mpr hd), Bool.and_eq_true] at h
+  refine ⟨h.1, ?_⟩
+  have hc := h.2
+  cases hn : nextPrime a.largest with
+  | none => simp [hn] at hc
+  | some next =>
+      simp only [hn, Bool.and_eq_true, Bool.or_eq_true] at hc
+      exact ⟨next, rfl, hc.1, hc.2⟩
+
+theorem testRaise_capture {visitChild : Core → Option Margins → Bool} {a : Core} {budget next : ℕ}
+    {inherited : Option Margins} (hfit : a.largest ^ 3 ≤ budget)
+    (hpossible : canRaise a budget next ≠ some false)
+    (h : testRaise visitChild a budget next inherited = true) : visitChild a.raise inherited = true := by
+  rw [testRaise, if_pos hfit] at h
+  cases hb : canRaise a budget next with
+  | none => simp [hb] at h
+  | some answer =>
+      cases answer with
+      | false => exact (hpossible hb).elim
+      | true => simpa [hb] using h
+
+def checkRepeated (cap : ℕ) (seeds : SeedData) : Bool :=
+  visit cap seeds 46 Core.start none
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+def checkSeedHint (a : Core) (c : Margins) (length : ℕ) : Bool :=
+  let weights := Codex470Interval.weightsOf a.factors
+  if length = 0 then Codex470Interval.checkCert weights c.margin c.gap
+  else Codex470Interval.checkFast weights c.margin c.gap length
+
+theorem checkSeedHint_sound {a : Core} {c : Margins} {length : ℕ}
+    (h : checkSeedHint a c length = true) :
+    Codex470Interval.Checked (Codex470Interval.weightsOf a.factors) c.margin c.gap := by
+  unfold checkSeedHint at h
+  split at h
+  · exact Codex470Interval.checkCert_sound h
+  · exact Codex470Interval.checkFast_sound h
+
+def verifiedSeedsWith (hints : SeedData) (length : Core → ℕ) : SeedData := fun a ↦ do
+  let c ← hints a
+  if checkSeedHint a c (length a) then some c else none
+
+def verifiedSeeds (hints : SeedData) : SeedData := verifiedSeedsWith hints fun _ ↦ 0
+
+theorem verifiedSeedsWith_sound {hints : SeedData} {length : Core → ℕ} {a : Core} {c : Margins}
+    (valid : a.Valid) (h : verifiedSeedsWith hints length a = some c) : C2Lift.Cert a.value c.margin c.gap := by
+  cases hint : hints a with
+  | none => simp [verifiedSeedsWith, hint] at h
+  | some guess =>
+      by_cases checked : checkSeedHint a guess (length a) = true
+      · have hc : guess = c := by simpa [verifiedSeedsWith, hint, checked] using h
+        rw [← hc, valid.factorValue_eq]
+        exact Codex470Interval.checked_lift valid.factorPrimes (checkSeedHint_sound checked)
+      · simp [verifiedSeedsWith, hint, checked] at h
+
+theorem verifiedSeeds_sound {hints : SeedData} {a : Core} {c : Margins}
+    (valid : a.Valid) (h : verifiedSeeds hints a = some c) : C2Lift.Cert a.value c.margin c.gap :=
+  verifiedSeedsWith_sound valid h
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+theorem Power.Valid.ext {f g : Power} (hf : f.Valid) (hg : g.Valid)
+    (hp : f.prime = g.prime) (he : f.exponent = g.exponent) : f = g := by
+  cases f with
+  | mk p e value sig =>
+      cases g with
+      | mk p' e' value' sig' =>
+          change p = p' at hp
+          change e = e' at he
+          subst p'
+          subst e'
+          exact congrArg₂ (Power.mk p e) (hf.value_eq.trans hg.value_eq.symm)
+            (hf.sigma_eq.trans hg.sigma_eq.symm)
+
+theorem Core.Valid.ext {a b : Core} (ha : a.Valid) (hb : b.Valid) (h : a.powers = b.powers) :
+    a = b := by
+  cases a with
+  | mk av asig af =>
+      cases b with
+      | mk bv bsig bf =>
+          change af = bf at h
+          subst bf
+          exact congrArg₂ (fun v s ↦ Core.mk v s af) (ha.value_eq.trans hb.value_eq.symm)
+            (ha.sigma_eq.trans hb.sigma_eq.symm)
+
+/-- Exponents below the current largest prime are frozen. Its own exponent can still rise. -/
+def Placed (a b : Core) : Prop :=
+  ∃ (above below : List Power) (current full : Power),
+    a.powers = current :: below ∧ b.powers = above ++ full :: below ∧
+    current.prime = full.prime ∧ current.exponent ≤ full.exponent
+
+def Core.weight (a : Core) : ℕ := (a.powers.map Power.exponent).sum
+
+theorem Placed.weight_le {a b : Core} (h : Placed a b) : a.weight ≤ b.weight := by
+  obtain ⟨above, below, current, full, ha, hb, _, hexp⟩ := h
+  simp only [Core.weight, ha, hb, List.map_cons, List.map_append, List.sum_append, List.sum_cons]
+  omega
+
+theorem Placed.dvd {a b : Core} (ha : a.Valid) (hb : b.Valid) (h : Placed a b) : a.value ∣ b.value := by
+  obtain ⟨above, below, current, full, haList, hbList, hp, he⟩ := h
+  have hc := ha.validPowers current (by simp [haList])
+  have hf := hb.validPowers full (by simp [hbList])
+  have hd : current.value ∣ full.value := by
+    rw [hc.value_eq, hf.value_eq, hp]
+    exact pow_dvd_pow _ he
+  obtain ⟨u, hu⟩ := hd
+  refine ⟨(above.map Power.value).prod * u, ?_⟩
+  simp only [ha.value_eq, hb.value_eq, haList, hbList, List.map_cons, List.prod_cons, List.map_append,
+    List.prod_append, hu]
+  ring
+
+theorem Placed.largest_le {a b : Core} (hb : b.Valid) (h : Placed a b) : a.largest ≤ b.largest := by
+  obtain ⟨above, below, current, full, haList, hbList, hp, _⟩ := h
+  rw [Core.largest, haList, List.head!_cons, hp]
+  exact hb.le_largest (by simp [hbList])
+
+theorem Placed.frozen {a b : Core} {p : ℕ} (h : Placed (a.extend p) b) :
+    ∃ large f, b.powers = large ++ f :: a.powers ∧ f.prime = p := by
+  obtain ⟨above, below, current, full, haList, hbList, hp, _⟩ := h
+  simp only [Core.extend, List.cons.injEq] at haList
+  obtain ⟨rfl, rfl⟩ := haList
+  exact ⟨above, full, hbList, hp.symm⟩
+
+theorem Core.Valid.three_le_largest {a : Core} (ha : a.Valid) : 3 ≤ a.largest := by
+  cases h : a.powers with
+  | nil => exact (ha.nonempty h).elim
+  | cons f rest =>
+      have hf := ha.validPowers f (by simp [h])
+      have ht := hf.prime.two_le
+      have ho := Nat.odd_iff.mp hf.odd
+      simpa [Core.largest, h] using (show 3 ≤ f.prime by omega)
+
+theorem Core.weight_extend {a : Core} {p : ℕ} : (a.extend p).weight = a.weight + 1 := by
+  simp [Core.weight, Core.extend, Power.first, Nat.add_comm]
+
+theorem Core.weight_raise {a : Core} (h : a.Valid) : a.raise.weight = a.weight + 1 := by
+  cases hlist : a.powers with
+  | nil => exact (h.nonempty hlist).elim
+  | cons p rest => simp [Core.weight, Core.raise, hlist, Power.raise, Nat.add_right_comm]
+
+theorem Placed.step {a b : Core} (ha : a.Valid) (hb : b.Valid) (h : Placed a b) :
+    a = b ∨ Placed a.raise b ∨ ∃ p, p.Prime ∧ Odd p ∧ a.largest < p ∧ Placed (a.extend p) b := by
+  obtain ⟨above, below, current, full, haList, hbList, hp, hle⟩ := h
+  rcases lt_or_eq_of_le hle with hlt | heq
+  · right
+    left
+    refine ⟨above, below, current.raise, full, ?_, hbList, hp, ?_⟩
+    · simp [Core.raise, haList]
+    · change current.exponent + 1 ≤ full.exponent
+      omega
+  · have hf : full.Valid := hb.validPowers full (by simp [hbList])
+    have hc : current.Valid := ha.validPowers current (by simp [haList])
+    have same := hc.ext hf hp heq
+    by_cases habove : above = []
+    · left
+      exact ha.ext hb (by simp [haList, hbList, habove, same])
+    · obtain ⟨p, before, hlast⟩ : ∃ p before, above = before ++ [p] := by
+        exact ⟨above.getLast habove, above.dropLast, (List.dropLast_append_getLast habove).symm⟩
+      have hpabove : p ∈ above := by simp [hlast]
+      have hpfull : p.Valid := hb.validPowers p (by simp [hbList, hpabove])
+      have hgt : full.prime < p.prime := by
+        have hordered := hb.ordered
+        simp only [hbList, List.map_append, List.map_cons, List.pairwise_append] at hordered
+        exact hordered.2.2 _ (List.mem_map.mpr ⟨p, hpabove, rfl⟩) _ (by simp)
+      right
+      right
+      refine ⟨p.prime, hpfull.prime, hpfull.odd, ?_, before, current :: below,
+        Power.first p.prime, p, ?_, ?_, rfl, hpfull.positiveExponent⟩
+      · simpa [Core.largest, haList, same] using hgt
+      · simp [Core.extend, haList]
+      · simp [hbList, hlast, same, List.append_assoc]
+
+theorem Core.Valid.weight_bound {a : Core} (h : a.Valid) : 3 ^ a.weight ≤ a.value := by
+  rw [Core.weight, h.value_eq]
+  have aux : ∀ powers : List Power, (∀ p ∈ powers, p.Valid) →
+      3 ^ (powers.map Power.exponent).sum ≤ (powers.map Power.value).prod := by
+    intro fs hp
+    induction fs with
+    | nil => decide
+    | cons f rest ih =>
+        have hf := hp f (by simp)
+        have hodd : f.prime % 2 = 1 := Nat.odd_iff.mp hf.odd
+        have htwo := hf.prime.two_le
+        simp only [List.map_cons, List.sum_cons, List.prod_cons, pow_add, hf.value_eq]
+        exact Nat.mul_le_mul (Nat.pow_le_pow_left (by omega) _)
+          (ih (fun p hm ↦ hp p (by simp [hm])))
+  exact aux _ h.validPowers
+
+def Core.ofNumber (n : ℕ) : Core :=
+  ⟨n, ArithmeticFunction.sigma 1 n,
+    (n.primeFactors.sort (· ≥ ·)).map fun p ↦ Power.ofExponent p (n.factorization p)⟩
+
+theorem Core.valid_ofNumber {n : ℕ} (hn : 1 < n) (hodd : Odd n) : (Core.ofNumber n).Valid := by
+  let support := n.primeFactors.sort (· ≥ ·)
+  let powers := support.map fun p ↦ Power.ofExponent p (n.factorization p)
+  have hn0 : n ≠ 0 := by omega
+  have hordered : (powers.map Power.prime).Pairwise (· > ·) := by
+    change ((support.map _).map Power.prime).Pairwise _
+    rw [List.map_map]
+    change (support.map id).Pairwise _
+    rw [List.map_id]
+    exact (Finset.sortedGT_sort n.primeFactors).pairwise
+  have hp : ∀ f ∈ powers, f.Valid := by
+    intro f hf
+    obtain ⟨p, hm, rfl⟩ := List.mem_map.mp hf
+    have hmem : p ∈ n.primeFactors := (Finset.mem_sort _).mp hm
+    obtain ⟨hprime, hdvd, _⟩ := Nat.mem_primeFactors.mp hmem
+    exact ⟨hprime, hodd.of_dvd_nat hdvd, hprime.factorization_pos_of_dvd hn0 hdvd, rfl, rfl⟩
+  have hv : (powers.map Power.value).prod = n := by
+    simp only [powers, List.map_map, Function.comp_def, Power.ofExponent]
+    rw [← List.prod_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
+    exact (Nat.prod_primeFactors_pow_factorization hn0).symm
+  have hs := (powerProducts hordered hp).2.2
+  rw [hv] at hs
+  have hnonempty : powers ≠ [] := by
+    intro he
+    simp [he] at hv
+    omega
+  exact ⟨hnonempty, hordered, hp, hv.symm, hs⟩
+
+theorem Placed.start {b : Core} (hb : b.Valid) (three : 3 ∣ b.value) : Placed Core.start b := by
+  have hm : 3 ∈ b.value.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide, three, hb.value_pos.ne'⟩
+  rw [hb.primeFactors, List.mem_toFinset] at hm
+  obtain ⟨p, hm, hp⟩ := List.mem_map.mp hm
+  obtain ⟨higher, lower, hsplit⟩ := List.append_of_mem hm
+  have hpv := hb.validPowers p hm
+  have hlo : lower = [] := by
+    cases lower with
+    | nil => rfl
+    | cons q qs =>
+        exfalso
+        have ho := hb.ordered
+        rw [hsplit, List.map_append, List.pairwise_append] at ho
+        have hlt := (List.pairwise_cons.mp ho.2.1).1 q.prime (by simp)
+        have hv := hb.validPowers q (by simp [hsplit])
+        have hq := hv.prime.two_le
+        have hqo := Nat.odd_iff.mp hv.odd
+        omega
+  refine ⟨higher, [], Power.first 3, p, rfl, ?_, hp.symm, hpv.positiveExponent⟩
+  rwa [hlo] at hsplit
+
+/-- Local implications needed to replay one admissible repeated-prime candidate through the tree. -/
+structure TraversalRules (cap : ℕ) (b : Core) (Closed : Prop) : Prop where
+  deficient : ∀ a, a.Valid → Placed a b → a.sigma < 2 * a.value
+  terminal : ∀ cert, (∀ c ∈ cert, C2Lift.Cert b.value c.margin c.gap) →
+    checkCore b cert ((cap - 1) / b.value) = true → Closed
+  raise : ∀ a next, a.Valid → Placed a b → Placed a.raise b → nextPrime a.largest = some next →
+    let budget := (cap - 1) / a.value
+    a.largest ^ 3 ≤ budget ∧ canRaise a budget next ≠ some false
+  extend : ∀ a p next cert, a.Valid → Placed a b → Placed (a.extend p) b →
+    p.Prime → Odd p → a.largest < p → nextPrime a.largest = some next →
+    (∀ c ∈ cert, C2Lift.Cert a.value c.margin c.gap) →
+    let budget := (cap - 1) / a.value
+    let targets := newTargets a cert
+    p ^ 3 ≤ budget ∧ closesAllNew a budget next cert targets = false ∧
+    (∀ r, 3 ≤ r → r % 2 = 1 → r ≤ p →
+      mayBeAbundant budget a.sigma a.value r a.powers.length ≠ some false)
+
+def SeedData.Sound (seeds : SeedData) : Prop :=
+  ∀ a c, a.Valid → seeds a = some c → C2Lift.Cert a.value c.margin c.gap
+
+theorem nextMargin_sound {seeds : SeedData} {a : Core} {inherited : Option Margins}
+    (valid : a.Valid) (hseed : SeedData.Sound seeds) (hin : ∀ c ∈ inherited, c.Stable a) :
+    ∀ c ∈ nextMargin seeds a inherited, C2Lift.Cert a.value c.margin c.gap := by
+  intro c hc
+  cases inherited with
+  | none => exact hseed a c valid (by simpa [nextMargin] using hc)
+  | some margin =>
+      have he : margin = c := by simpa [nextMargin, eq_comm] using hc
+      subst margin
+      exact (hin c (by simp)).cert
+
+theorem visitUsing_follows {cap fuel : ℕ} {seeds : SeedData} {cut : ReplayCut} {a b : Core}
+    {inherited : Option Margins}
+    {Closed : Prop} (rules : TraversalRules cap b Closed) (hb : b.Valid) (hseed : SeedData.Sound seeds)
+    (hcut : ∀ a inherited, a.Valid → Placed a b → (∀ c ∈ inherited, c.Stable a) → cut a inherited = true → Closed)
+    (ha : a.Valid) (placed : Placed a b) (range : b.weight < a.weight + fuel)
+    (hin : ∀ c ∈ inherited, c.Stable a) (h : visitUsing cap seeds cut fuel a inherited = true) : Closed := by
+  induction fuel generalizing a inherited with
+  | zero => simp [visitUsing] at h
+  | succ fuel ih =>
+      by_cases hstop : cut a inherited = true
+      · exact hcut a inherited ha placed hin hstop
+      have hstop' : cut a inherited = false := Bool.eq_false_iff.mpr hstop
+      let budget := (cap - 1) / a.value
+      let cert := nextMargin seeds a inherited
+      have hdef := rules.deficient a ha placed
+      have hcert : ∀ c ∈ cert, C2Lift.Cert a.value c.margin c.gap := nextMargin_sound ha hseed hin
+      obtain ⟨hcore, next, hnext, hraise, hscan⟩ := visitUsing_checks hstop' hdef h
+      rcases placed.step ha hb with rfl | hstep | ⟨p, hp, ho, hgt, hstep⟩
+      · exact rules.terminal cert hcert hcore
+      · obtain ⟨fit, can⟩ := rules.raise a next ha placed hstep hnext
+        apply ih ha.raise hstep _ (fun c hc ↦ (hin c hc).raise ha)
+          (testRaise_capture fit can hraise)
+        have := Core.weight_raise ha
+        omega
+      · have hpmod := Nat.odd_iff.mp ho
+        have hmod : a.largest % 2 = 1 := by
+          cases hpowers : a.powers with
+          | nil => exact (ha.nonempty hpowers).elim
+          | cons f rest =>
+              have hfo := (ha.validPowers f (by simp [hpowers])).odd
+              simpa [Core.largest, hpowers] using Nat.odd_iff.mp hfo
+        have hn := nextPrime_bounds hnext
+        have hle : next ≤ p := hn.2.2.2 p hp (by omega) (by omega)
+        obtain ⟨fit, cut, hab⟩ := rules.extend a p next cert ha placed hstep hp ho hgt hnext hcert
+        have hscan' := hscan.resolve_left (fun htrue ↦ Bool.noConfusion (cut.symm.trans htrue))
+        have hnmod : next % 2 = 1 := by omega
+        have hn3 : 3 ≤ next := by have := hn.1.two_le; omega
+        have hchild := scan_capture hp hpmod hnmod hn3 hle fit hab hscan'
+        have hkeep : ∀ c ∈ cert.filter (fun c ↦ liftAt a c p), c.Stable (a.extend p) := by
+          intro c hc
+          cases hcOpt : cert with
+          | none => simp [hcOpt] at hc
+          | some m =>
+              by_cases hl : liftAt a m p = true
+              · have he : c = m := by simpa [hcOpt, Option.filter, hl, eq_comm] using hc
+                subst c
+                exact liftAt_sound ha hdef hp hgt (hcert m (by simp [hcOpt])) hl
+              · simp [hcOpt, Option.filter, hl] at hc
+        have hval := ha.extend hp ho (fun f hf ↦ (ha.le_largest hf).trans_lt hgt)
+        apply ih hval hstep _ hkeep hchild
+        have := Core.weight_extend (a := a) (p := p)
+        omega
+
+theorem visit_follows {cap fuel : ℕ} {seeds : SeedData} {a b : Core} {inherited : Option Margins}
+    {Closed : Prop} (rules : TraversalRules cap b Closed) (hb : b.Valid) (hseed : SeedData.Sound seeds)
+    (ha : a.Valid) (placed : Placed a b) (range : b.weight < a.weight + fuel)
+    (hin : ∀ c ∈ inherited, c.Stable a) (h : visit cap seeds fuel a inherited = true) : Closed :=
+  visitUsing_follows rules hb hseed (fun _ _ _ _ _ contradiction ↦ Bool.noConfusion contradiction)
+    ha placed range hin h
+
+theorem checkRepeated_of_rules {seeds : SeedData} {b : Core} {Closed : Prop}
+    (rules : TraversalRules (10 ^ 21) b Closed) (hb : b.Valid) (hseed : SeedData.Sound seeds)
+    (hval : b.value < 10 ^ 21) (placed : Placed Core.start b)
+    (h : checkRepeated (10 ^ 21) seeds = true) : Closed := by
+  have hr : b.weight < 46 := by
+    by_contra! hbig
+    have hbase : 10 ^ 21 ≤ (3 : ℕ) ^ 46 := by decide
+    have hpow := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) hbig
+    exact (not_lt_of_ge (hbase.trans (hpow.trans hb.weight_bound))) hval
+  exact visit_follows rules hb hseed Core.start_valid placed (by omega) (by simp) h
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+theorem geometric_mul_pred {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
+    geometric p e * (p - 1) + 1 = p ^ (e + 1) := by
+  induction e with
+  | zero => simpa [geometric] using Nat.sub_add_cancel hp
+  | succ e ih =>
+      calc
+        geometric p (e + 1) * (p - 1) + 1 =
+            (geometric p e * (p - 1) + 1) + p ^ (e + 1) * (p - 1) := by rw [geometric]; ring
+        _ = p ^ (e + 1) * ((p - 1) + 1) := by rw [ih]; ring
+        _ = p ^ (e + 1 + 1) := by rw [Nat.sub_add_cancel hp, ← pow_succ]
+
+theorem Power.Valid.ratioLimit {f : Power} (hf : f.Valid) :
+    f.sigma * (f.prime - 1) ≤ f.value * f.prime := by
+  have hh := geometric_mul_pred hf.prime.one_lt.le f.exponent
+  rw [pow_succ, ← hf.sigma_eq, ← hf.value_eq] at hh
+  omega
+
+theorem ratioLimit_list {fs : List Power} (valid : ∀ f ∈ fs, f.Valid) :
+    (fs.map Power.sigma).prod * (fs.map (fun f ↦ f.prime - 1)).prod ≤
+      (fs.map Power.value).prod * (fs.map Power.prime).prod := by
+  induction fs with
+  | nil => simp
+  | cons f rest ih =>
+      have hf := (valid f (by simp)).ratioLimit
+      have hrest := ih (fun x hx ↦ valid x (by simp [hx]))
+      simp only [List.map_cons, List.prod_cons]
+      calc
+        _ = (f.sigma * (f.prime - 1)) *
+            ((rest.map Power.sigma).prod * (rest.map (fun f ↦ f.prime - 1)).prod) := by ring
+        _ ≤ (f.value * f.prime) * ((rest.map Power.value).prod * (rest.map Power.prime).prod) :=
+          Nat.mul_le_mul hf hrest
+        _ = _ := by ring
+
+theorem powerValues_pos {fs : List Power} (h : ∀ f ∈ fs, f.Valid) :
+    0 < (fs.map Power.value).prod := by
+  apply List.prod_pos
+  intro d hd
+  obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hd
+  have hv := h f hf
+  rw [hv.value_eq]
+  exact pow_pos hv.prime.pos _
+
+theorem powerValues_ge_support {fs : List Power} (h : ∀ f ∈ fs, f.Valid) :
+    (fs.map Power.prime).prod ≤ (fs.map Power.value).prod := by
+  induction fs with
+  | nil => simp
+  | cons f rest ih =>
+      have hf := h f (by simp)
+      simp only [List.map_cons, List.prod_cons]
+      rw [hf.value_eq]
+      exact Nat.mul_le_mul (Nat.le_self_pow hf.positiveExponent.ne' _) (ih fun p hp ↦ h p (by simp [hp]))
+
+theorem ratioLimit_abundant {fs : List Power} {m s : ℕ} (hvalid : ∀ f ∈ fs, f.Valid)
+    (h : 2 * m * (fs.map Power.value).prod < s * (fs.map Power.sigma).prod) :
+    2 * m * (fs.map (fun f ↦ f.prime - 1)).prod < s * (fs.map Power.prime).prod := by
+  have hden : 0 < (fs.map fun f ↦ f.prime - 1).prod := by
+    apply List.prod_pos
+    intro d hd
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hd
+    have htwo := (hvalid f hf).prime.two_le
+    omega
+  apply (Nat.mul_lt_mul_right (powerValues_pos hvalid)).mp
+  calc
+    _ = (2 * m * (fs.map Power.value).prod) * (fs.map (fun f ↦ f.prime - 1)).prod := by ring
+    _ < (s * (fs.map Power.sigma).prod) * (fs.map (fun f ↦ f.prime - 1)).prod :=
+      Nat.mul_lt_mul_of_pos_right h hden
+    _ ≤ s * (fs.map Power.prime).prod * (fs.map Power.value).prod := by
+      rw [mul_assoc, mul_assoc, mul_comm (fs.map Power.prime).prod]
+      exact Nat.mul_le_mul_left s (ratioLimit_list hvalid)
+
+theorem powerSizeFloor {f : Power} {fs : List Power} (h : ∀ t ∈ f :: fs, t.Valid)
+    (exponent : 2 ≤ f.exponent) :
+    sizeFloor ((f :: fs).reverse.map Power.prime) ≤ ((f :: fs).map Power.value).prod := by
+  have hf := h f (by simp)
+  have hpow := Nat.pow_le_pow_right hf.prime.pos exponent
+  have htail := powerValues_ge_support (fs := fs) (fun t ht ↦ h t (by simp [ht]))
+  simp only [List.reverse_cons, List.map_append, List.map_cons, List.map_nil, sizeFloor,
+    List.getLastD_concat, List.prod_append, List.prod_cons, List.prod_nil, mul_one,
+    List.map_reverse, List.prod_reverse, hf.value_eq]
+  rw [mul_assoc, ← pow_two, mul_comm (fs.map Power.prime).prod]
+  exact Nat.mul_le_mul hpow htail
+
+theorem geometric_mod_two {p : ℕ} (hodd : p % 2 = 1) (e : ℕ) :
+    geometric p e % 2 = (e + 1) % 2 := by
+  induction e with
+  | zero => rfl
+  | succ e ih =>
+      have hh : (p ^ (e + 1)) % 2 = 1 := by simp [Nat.pow_mod, hodd]
+      rw [geometric, Nat.add_mod, ih, hh]
+      omega
+
+theorem exponents_even_of_odd_prod {fs : List Power} (h : ∀ f ∈ fs, f.Valid)
+    (hodd : (fs.map Power.sigma).prod % 2 = 1) : ∀ f ∈ fs, 2 ≤ f.exponent := by
+  intro f hf
+  have hv := h f hf
+  by_contra! hsmall
+  have he : f.exponent = 1 := by have := hv.positiveExponent; omega
+  have htwo : 2 ∣ f.sigma := by
+    rw [Nat.dvd_iff_mod_eq_zero, hv.sigma_eq, geometric_mod_two (Nat.odd_iff.mp hv.odd), he]
+  have hd : f.sigma ∣ (fs.map Power.sigma).prod := List.dvd_prod (List.mem_map.mpr ⟨f, hf, rfl⟩)
+  have hf := Nat.mod_eq_zero_of_dvd (htwo.trans hd)
+  omega
+
+theorem minSuffix_power_le {rs : List Power} {least count : ℕ} {square : Bool}
+    (hleast : 2 ≤ least) (hcount : count ≤ rs.length)
+    (ordered : (rs.map Power.prime).Pairwise (· < ·)) (valid : ∀ f ∈ rs, f.Valid)
+    (hprimes : ∀ f ∈ rs, least ≤ f.prime ∧ f.prime % 2 = least % 2)
+    (hfinal : ∀ h : rs ≠ [], 2 ≤ (rs.getLast h).exponent)
+    (hSquare : square = true → ∀ f ∈ rs, 2 ≤ f.exponent) :
+    minSuffix least count square ≤ (rs.map Power.value).prod := by
+  match count with
+  | 0 => exact Nat.one_le_of_lt (powerValues_pos valid)
+  | 1 =>
+      have hr : rs ≠ [] := by intro h; simp [h] at hcount
+      let q := rs.getLast hr
+      have hm := List.getLast_mem hr
+      have hq := valid q hm
+      have hq2 : least ^ 2 ≤ q.value := by
+        rw [hq.value_eq]
+        exact (Nat.pow_le_pow_left (hprimes q hm).1 2).trans (Nat.pow_le_pow_right hq.prime.pos (hfinal hr))
+      exact hq2.trans (Nat.le_of_dvd (powerValues_pos valid) (List.dvd_prod (List.mem_map.mpr ⟨q, hm, rfl⟩)))
+  | k + 2 =>
+      cases rs with
+      | nil => simp at hcount
+      | cons f tail =>
+          have hf := valid f (by simp)
+          have hlo := hprimes f (by simp)
+          have horder := List.pairwise_cons.mp ordered
+          have htail : ∀ t ∈ tail, least + 2 ≤ t.prime ∧ t.prime % 2 = (least + 2) % 2 := by
+            intro t ht
+            have hts := hprimes t (by simp [ht])
+            have hlt := horder.1 _ (List.mem_map.mpr ⟨t, ht, rfl⟩)
+            exact ⟨by omega, by omega⟩
+          have hnext : minSuffix (least + 2) (k + 1) square ≤ (tail.map Power.value).prod := by
+            apply minSuffix_power_le (by omega) (by simp only [List.length_cons] at hcount; omega)
+              horder.2 (fun t ht ↦ valid t (by simp [ht])) htail
+            · intro ht
+              have hb := hfinal (List.cons_ne_nil _ _)
+              rwa [List.getLast_cons ht] at hb
+            · exact fun ht t hm ↦ hSquare ht t (by simp [hm])
+          have hfirst : (if square then least ^ 2 else least) ≤ f.value := by
+            rw [hf.value_eq]
+            cases square with
+            | false => exact hlo.1.trans (Nat.le_self_pow hf.positiveExponent.ne' _)
+            | true =>
+                change least ^ 2 ≤ f.prime ^ f.exponent
+                exact (Nat.pow_le_pow_left hlo.1 2).trans
+                  (Nat.pow_le_pow_right hf.prime.pos (hSquare rfl f (by simp)))
+          simpa only [minSuffix, List.map_cons, List.prod_cons] using Nat.mul_le_mul hfirst hnext
+termination_by count
+
+theorem Core.ofNumber_exp {n : ℕ} {f : Power} (h : f ∈ (Core.ofNumber n).powers) :
+    f.exponent = n.factorization f.prime := by
+  obtain ⟨p, _, rfl⟩ := List.mem_map.mp h
+  rfl
+
+theorem Core.Valid.largest_mem {a : Core} (valid : a.Valid) : a.largest ∈ a.value.primeFactors := by
+  rw [valid.primeFactors, List.mem_toFinset]
+  cases he : a.powers with
+  | nil => exact (valid.nonempty he).elim
+  | cons f rest => simp [Core.largest, he]
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+open ArithmeticFunction
+
+structure RepeatedTarget (b : Core) (q k e : ℕ) : Prop where
+  valid : b.Valid
+  three : 3 ∣ b.value
+  odd : Odd (b.value * q ^ k)
+  small : b.value * q ^ k < 10 ^ 21
+  abundant : (b.value * q ^ k).Abundant
+  primitive : ∀ d ∈ (b.value * q ^ k).properDivisors, d.Deficient
+  excess : (sigma 1 (b.value * q ^ k) : ℤ) = 2 * (b.value : ℤ) * (q : ℤ) ^ k + e
+  terminal : TerminalFacts b q k e ((10 ^ 21 - 1) / b.value)
+  noInterval : ∀ c : Margins, C2Lift.Cert b.value c.margin c.gap →
+    e < c.margin ∧ b.sigma.gcd (2 * b.value) < c.margin
+
+theorem RepeatedTarget.b_lt {b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e) :
+    b.value < b.value * q ^ k := by
+  have hq := h.terminal.prime.two_le
+  have he := h.terminal.exponent
+  have hpow : 1 < q ^ k := (by omega : 1 < q).trans_le (Nat.le_self_pow (by omega) q)
+  have hmul := Nat.mul_lt_mul_of_pos_left hpow h.valid.value_pos
+  rwa [Nat.mul_one] at hmul
+
+theorem RepeatedTarget.deficient {b a : Core} {q k e : ℕ} (h : RepeatedTarget b q k e)
+    (ha : a.Valid) (hplaced : Placed a b) : a.sigma < 2 * a.value := by
+  have hd := hplaced.dvd ha h.valid
+  have hle := Nat.le_of_dvd h.valid.value_pos hd
+  have hm : a.value ∈ (b.value * q ^ k).properDivisors :=
+    Nat.mem_properDivisors.mpr ⟨hd.trans (dvd_mul_right _ _), hle.trans_lt h.b_lt⟩
+  have hdef : (∑ d ∈ a.value.properDivisors, d) < a.value := h.primitive a.value hm
+  rw [ha.sigma_actual, sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  omega
+
+theorem RepeatedTarget.abundant_nat {b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e) :
+    2 * (b.value * q ^ k) < sigma 1 (b.value * q ^ k) := by
+  simpa [sigma_one_apply] using Nat.abundant_iff_sum_divisors.mp h.abundant
+
+theorem RepeatedTarget.terminal_sound {b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e)
+    {cert : Option Margins} (hcert : ∀ c ∈ cert, C2Lift.Cert b.value c.margin c.gap)
+    (hcheck : checkCore b cert ((10 ^ 21 - 1) / b.value) = true) :
+    ∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e :=
+  checkCore_sound h.valid h.terminal hcert h.noInterval hcheck
+
+theorem Placed.raised {a b : Core} (ha : a.Valid) (h : Placed a.raise b) :
+    ∃ (above below : List Power) (current full : Power),
+      a.powers = current :: below ∧ b.powers = above ++ full :: below ∧
+      current.prime = full.prime ∧ current.exponent < full.exponent := by
+  cases he : a.powers with
+  | nil => exact (ha.nonempty he).elim
+  | cons f rest =>
+      obtain ⟨above, below, current, full, hf, hb, hp, hexp⟩ := h
+      simp only [Core.raise, he, List.cons.injEq] at hf
+      obtain ⟨rfl, rfl⟩ := hf
+      exact ⟨above, rest, f, full, rfl, hb, hp, by change f.exponent + 1 ≤ full.exponent at hexp; omega⟩
+
+theorem Core.raise_value {a : Core} (ha : a.Valid) : a.raise.value = a.value * a.largest := by
+  cases he : a.powers with
+  | nil => exact (ha.nonempty he).elim
+  | cons f rest => simp [Core.raise, Core.largest, he]
+
+theorem RepeatedTarget.raise_fit {a b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e)
+    (ha : a.Valid) (hplaced : Placed a b) (hraise : Placed a.raise b) :
+    a.largest ^ 3 ≤ (10 ^ 21 - 1) / a.value := by
+  have hpq : a.largest < q := (hplaced.largest_le h.valid).trans_lt h.terminal.largest
+  have hp2 : a.largest ^ 2 ≤ q ^ k := (Nat.pow_le_pow_left hpq.le 2).trans
+    (Nat.pow_le_pow_right h.terminal.prime.pos h.terminal.exponent)
+  have hb : a.value * a.largest ≤ b.value := by
+    rw [← Core.raise_value ha]
+    exact Nat.le_of_dvd h.valid.value_pos (hraise.dvd ha.raise h.valid)
+  have hsmall := (Nat.mul_le_mul hb hp2).trans_lt h.small
+  apply (Nat.le_div_iff_mul_le ha.value_pos).mpr
+  have heq : a.largest ^ 3 * a.value = (a.value * a.largest) * a.largest ^ 2 := by ring
+  rw [heq]
+  omega
+
+theorem RepeatedTarget.no_coprime_cut {a b : Core} {q k e u least : ℕ}
+    (h : RepeatedTarget b q k e) (ha : a.Valid) (hp : Placed a b) (split : b.value = a.value * u)
+    (cop : a.value.Coprime u) (hu : u ≠ 0) (hq : ∀ p ∈ u.primeFactors, p < q)
+    (minimum : minSuffix least (max 2 (6 - a.powers.length))
+      (sigma 1 (u * q ^ k) % 2 == 1) ≤ u * q ^ k)
+    {cert : Option Margins} (checked : ∀ c ∈ cert, C2Lift.Cert a.value c.margin c.gap) :
+    closesAllNew a ((10 ^ 21 - 1) / a.value) least cert (newTargets a cert) = false := by
+  cases cert with
+  | none => rfl
+  | some c =>
+      let budget := (10 ^ 21 - 1) / a.value
+      apply Bool.eq_false_iff.mpr
+      intro hc
+      have hcert := checked c (by simp)
+      have hdec : liftsAll a c budget = true ∧ suffixClosed a least budget (smallTargets a c) = true := by
+        simpa [closesAllNew, budget, newTargets] using hc
+      have hPS := ha.properSum_eq
+      have width : 2 * c.margin ≤ a.properSum + 1 := by
+        have h1 := mul_le_mul_of_nonneg_right (show (1 : ℤ) ≤ 2 * c.gap + 1 by have := hcert.hg; omega)
+          (show (0 : ℤ) ≤ 2 * c.margin + 8 * c.gap + 8 by have := hcert.hg; omega)
+        have hs := hcert.size
+        omega
+      obtain ⟨hhalf, hsizeCut, hwidth⟩ := liftAll_bound ha.value_pos (by decide) width hdec.1
+      let B := firstNonlifting a.properSum c - 1
+      have hw : (B : ℤ) * c.gap ≤ C2Lift.PS a.value - 2 * c.margin + 1 := by
+        have hc := (show (↑(B * c.gap + 2 * c.margin) : ℤ) ≤ ↑(a.properSum + 1) by exact_mod_cast hwidth)
+        push_cast at hc
+        omega
+      have hprimeWidths : ∀ p ∈ u.primeFactors, 3 ≤ p ∧ (p : ℤ) * c.gap ≤ C2Lift.PS a.value - 2 * c.margin + 1 :=
+        C2Lift.repeated_bridge (by have := hcert.hg; omega) h.terminal.exponent hq
+          (by simpa only [← split] using h.small) (by simpa only [← split] using h.odd) hsizeCut hw
+      have bad := C2Lift.bad_at_prefix (E := (e : ℤ)) ha.value_pos hcert
+        (by rw [← hPS]; exact_mod_cast hhalf) cop hu hprimeWidths
+        (by
+          rw [← split, ← h.valid.sigma_actual]
+          intro certB
+          obtain ⟨he, hg⟩ := h.noInterval c certB
+          exact ⟨by exact_mod_cast he, by exact_mod_cast hg⟩)
+        (by
+          rw [← split]
+          rintro ⟨s, hs, hsum⟩
+          exact h.terminal.missing ⟨s, hs, Int.ofNat.inj (by simpa [Nat.cast_sum] using hsum)⟩)
+        (by rw [← split, ← h.valid.sigma_actual]; exact_mod_cast h.terminal.excess_dvd)
+      let x := u * q ^ k
+      have hx : a.value * x = b.value * q ^ k := by rw [split, ← mul_assoc]
+      have hxodd : Odd x := h.odd.of_dvd_nat (hx ▸ dvd_mul_left x a.value)
+      have hcp : a.value.Coprime x := cop.mul_right
+        ((ha.coprime_larger h.terminal.prime ((hp.largest_le h.valid).trans_lt h.terminal.largest)).pow_right k)
+      have hσ : sigma 1 (a.value * x) = a.sigma * sigma 1 x := by
+        rw [isMultiplicative_sigma.map_mul_of_coprime hcp, ha.sigma_actual]
+      have he_nat : sigma 1 (a.value * x) = 2 * (a.value * x) + e := by
+        rw [hx]
+        exact_mod_cast (by
+          rw [Nat.cast_mul, Nat.cast_pow]
+          simpa only [mul_assoc] using h.excess :
+          (sigma 1 (b.value * q ^ k) : ℤ) = 2 * ((b.value * q ^ k : ℕ) : ℤ) + e)
+      have hpar : a.sigma % 4 = 0 → e % 4 = 2 := by
+        intro h4
+        have hm : sigma 1 (a.value * x) % 4 = 0 := by
+          rw [hσ, Nat.mul_mod, h4]
+          simp
+        rw [he_nat] at hm
+        have hodd := Nat.odd_iff.mp h.odd
+        rw [← hx] at hodd
+        omega
+      have hmissing : ¬∃ s ⊆ a.value.divisors, ∑ d ∈ s, d = e := by
+        rintro ⟨s, hs, hsum⟩
+        apply bad.2.2.2
+        exact ⟨s, hs, by rw [← Nat.cast_sum, hsum]⟩
+      have he : e < c.margin := by exact_mod_cast bad.1
+      have hd : a.sigma.gcd (2 * a.value) ∣ e := by
+        rw [ha.sigma_actual]
+        exact_mod_cast bad.2.1
+      have hupper : x ≤ budget := by
+        apply (Nat.le_div_iff_mul_le ha.value_pos).mpr
+        rw [mul_comm, hx]
+        have := h.small
+        omega
+      have he_int : (sigma 1 (a.value * x) : ℤ) = 2 * (a.value : ℤ) * x + e := by
+        exact_mod_cast (by simpa only [mul_assoc] using he_nat)
+      have hCong := cofactor_congruence ha.sigma_actual hcp he_int
+      cases htargets : smallTargets a c with
+      | none => simp [htargets, suffixClosed] at hdec
+      | some es =>
+          have hm := smallTargets_cover ha.factorValue_eq ha.factorPrimes h.terminal.excess_pos he hd hpar hmissing htargets
+          have hzero := suffixClosed_sound hm (by omega : sigma 1 x % 2 ≤ 1) hxodd hupper minimum hCong
+          rw [htargets, hzero] at hdec
+          exact Bool.noConfusion hdec.2
+
+theorem Placed.split_frozen {a b : Core} {p : ℕ} (ha : a.Valid) (hb : b.Valid)
+    (hgt : a.largest < p) (h : Placed (a.extend p) b) :
+    ∃ u, 0 < u ∧ b.value = a.value * u ∧ a.value.Coprime u ∧
+      p ∈ u.primeFactors ∧ (∀ r ∈ u.primeFactors, p ≤ r ∧ r ≤ b.largest) := by
+  obtain ⟨above, full, hList, hprime⟩ := h.frozen
+  let powers := above ++ [full]
+  have hList' : b.powers = powers ++ a.powers := by simp [powers, hList, List.append_assoc]
+  have hordered := hb.ordered
+  rw [hList', List.map_append, List.pairwise_append] at hordered
+  have hvalid : ∀ f ∈ powers, f.Valid := by
+    intro f hf
+    exact hb.validPowers f (hList' ▸ List.mem_append_left _ hf)
+  let u := (powers.map Power.value).prod
+  have hu := powerProducts hordered.1 hvalid
+  have hp : p ∈ u.primeFactors := by
+    rw [hu.2.1, List.mem_toFinset]
+    exact List.mem_map.mpr ⟨full, by simp [powers], hprime⟩
+  have hbound : ∀ r ∈ u.primeFactors, p ≤ r ∧ r ≤ b.largest := by
+    intro r hr
+    rw [hu.2.1, List.mem_toFinset] at hr
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hr
+    have hfB : f ∈ b.powers := hList' ▸ List.mem_append_left _ hf
+    refine ⟨?_, hb.le_largest hfB⟩
+    simp only [powers, List.mem_append, List.mem_singleton] at hf
+    rcases hf with hf | rfl
+    · have hbOrdered := hb.ordered
+      rw [hList, List.map_append, List.pairwise_append] at hbOrdered
+      exact hprime ▸ (hbOrdered.2.2 _ (List.mem_map.mpr ⟨f, hf, rfl⟩) _ (by simp)).le
+    · rw [hprime]
+  refine ⟨u, hu.1, ?_, ?_, hp, hbound⟩
+  · rw [hb.value_eq, ha.value_eq, hList', List.map_append, List.prod_append]
+    exact Nat.mul_comm u _
+  · apply Nat.coprime_of_dvd
+    intro r hr hra hru
+    have hm : r ∈ a.value.primeFactors := Nat.mem_primeFactors.mpr ⟨hr, hra, ha.value_pos.ne'⟩
+    rw [ha.primeFactors, List.mem_toFinset] at hm
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hm
+    have hle := ha.le_largest hf
+    have hrp := (hbound _ (Nat.mem_primeFactors.mpr ⟨hr, hru, hu.1.ne'⟩)).1
+    omega
+
+theorem RepeatedTarget.extend_fit {a b : Core} {q k e u p : ℕ} (h : RepeatedTarget b q k e)
+    (ha : a.Valid) (split : b.value = a.value * u) (hu : 0 < u)
+    (hp : p ∈ u.primeFactors) (hpq : p < q) : p ^ 3 ≤ (10 ^ 21 - 1) / a.value := by
+  have hpu := Nat.le_of_dvd hu (Nat.dvd_of_mem_primeFactors hp)
+  have hp2 : p ^ 2 ≤ q ^ k := (Nat.pow_le_pow_left hpq.le 2).trans
+    (Nat.pow_le_pow_right h.terminal.prime.pos h.terminal.exponent)
+  apply (Nat.le_div_iff_mul_le ha.value_pos).mpr
+  have hcalc : p ^ 3 * a.value ≤ b.value * q ^ k := by
+    calc
+      _ = a.value * p * p ^ 2 := by ring
+      _ ≤ a.value * u * q ^ k := Nat.mul_le_mul (Nat.mul_le_mul_left _ hpu) hp2
+      _ = _ := by rw [split]
+  have := h.small
+  omega
+
+theorem RepeatedTarget.q_odd {b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e) : Odd q :=
+  h.odd.of_dvd_nat ((dvd_pow_self _ (by have := h.terminal.exponent; omega)).trans (dvd_mul_left _ _))
+
+theorem RepeatedTarget.card_ge {b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e) :
+    6 ≤ (b.value * q ^ k).primeFactors.card := by
+  have hk : k ≠ 0 := by have := h.terminal.exponent; omega
+  have hq := h.terminal.prime
+  have hcop := (h.valid.coprime_larger hq h.terminal.largest).pow_right k
+  rw [Nat.primeFactors_mul h.valid.value_pos.ne' (pow_ne_zero _ hq.ne_zero),
+    Finset.card_union_of_disjoint hcop.disjoint_primeFactors, Nat.primeFactors_prime_pow hk hq,
+    Finset.card_singleton, h.valid.support]
+  have := h.terminal.support
+  omega
+
+theorem RepeatedTarget.extend_rules {a b : Core} {q k e p next : ℕ} {cert : Option Margins}
+    (h : RepeatedTarget b q k e) (ha : a.Valid) (placed : Placed a b) (new : Placed (a.extend p) b)
+    (hp : p.Prime) (hOddP : Odd p) (hgt : a.largest < p) (hnext : nextPrime a.largest = some next)
+    (hcert : ∀ c ∈ cert, C2Lift.Cert a.value c.margin c.gap) :
+    let budget := (10 ^ 21 - 1) / a.value
+    p ^ 3 ≤ budget ∧ closesAllNew a budget next cert (newTargets a cert) = false ∧
+    (∀ r, 3 ≤ r → r % 2 = 1 → r ≤ p →
+      mayBeAbundant budget a.sigma a.value r a.powers.length ≠ some false) := by
+  obtain ⟨u, hu, split, hcopU, hpu, hbounds⟩ := new.split_frozen ha h.valid hgt
+  let x := u * q ^ k
+  let budget := (10 ^ 21 - 1) / a.value
+  have hx : a.value * x = b.value * q ^ k := by rw [split, ← mul_assoc]
+  have hpq : p < q := (hbounds p hpu).2.trans_lt h.terminal.largest
+  have hq := h.terminal.prime
+  have hk := h.terminal.exponent
+  have hk0 : k ≠ 0 := by omega
+  have hqpow : 1 < q ^ k := hq.one_lt.trans_le (Nat.le_self_pow hk0 _)
+  have hxgt : 1 < x := hqpow.trans_le (Nat.le_mul_of_pos_left _ hu)
+  have hxodd : Odd x := h.odd.of_dvd_nat (hx ▸ dvd_mul_left x a.value)
+  let cx := Core.ofNumber x
+  have hv : cx.Valid := Core.valid_ofNumber hxgt hxodd
+  have xvalue : cx.value = x := rfl
+  have hPF : x.primeFactors = u.primeFactors ∪ {q} := by
+    unfold x
+    rw [Nat.primeFactors_mul hu.ne' (pow_ne_zero _ hq.ne_zero), Nat.primeFactors_prime_pow hk0 hq]
+  have hpX : p ∈ x.primeFactors := by rw [hPF]; exact Finset.mem_union_left _ hpu
+  have hqX : q ∈ x.primeFactors := by simp [hPF]
+  have hxBounds : ∀ t ∈ x.primeFactors, p ≤ t ∧ t ≤ q := by
+    intro t ht
+    rw [hPF] at ht
+    rcases Finset.mem_union.mp ht with ht | ht
+    · exact ⟨(hbounds t ht).1, (hbounds t ht).2.trans h.terminal.largest.le⟩
+    · obtain rfl := Finset.mem_singleton.mp ht
+      exact ⟨hpq.le, le_rfl⟩
+  have hcop : a.value.Coprime x := hcopU.mul_right
+    ((ha.coprime_larger hq ((placed.largest_le h.valid).trans_lt h.terminal.largest)).pow_right k)
+  have hcTotal : 6 ≤ a.powers.length + cx.powers.length := by
+    rw [← ha.support, ← hv.support, xvalue, ← Finset.card_union_of_disjoint hcop.disjoint_primeFactors,
+      ← Nat.primeFactors_mul ha.value_pos.ne' (by omega : x ≠ 0), hx]
+    exact h.card_ge
+  have hcTwo : 2 ≤ cx.powers.length := by
+    rw [← hv.support, xvalue]
+    exact Finset.one_lt_card.mpr ⟨p, hpX, q, hqX, hpq.ne⟩
+  have hxLargest : cx.largest = q := by
+    have hQV : q ∈ cx.value.primeFactors := by rwa [xvalue]
+    rw [hv.primeFactors, List.mem_toFinset] at hQV
+    obtain ⟨f, hf, hfq⟩ := List.mem_map.mp hQV
+    have hl := hv.le_largest hf
+    have hr := hv.largest_mem
+    rw [xvalue] at hr
+    exact le_antisymm (hxBounds _ hr).2 (hfq ▸ hl)
+  have headPower : ∃ f fs, cx.powers = f :: fs ∧ 2 ≤ f.exponent := by
+    cases hf : cx.powers with
+    | nil => exact (hv.nonempty hf).elim
+    | cons f fs =>
+        refine ⟨f, fs, rfl, ?_⟩
+        have hmem : f ∈ (Core.ofNumber x).powers := by change f ∈ cx.powers; simp [hf]
+        have hh : f.prime = q := by simpa [Core.largest, hf] using hxLargest
+        have hfac : k ≤ x.factorization q := (hq.pow_dvd_iff_le_factorization (by omega : x ≠ 0)).mp
+          (dvd_mul_left _ _)
+        rw [Core.ofNumber_exp hmem, hh]
+        omega
+  have hupper : x ≤ budget := by
+    apply (Nat.le_div_iff_mul_le ha.value_pos).mpr
+    rw [mul_comm, hx]
+    have := h.small
+    omega
+  have hmNext := nextPrime_bounds hnext
+  have hAmod : a.largest % 2 = 1 := by
+    have hm := ha.largest_mem
+    rw [ha.primeFactors, List.mem_toFinset] at hm
+    obtain ⟨f, hf, he⟩ := List.mem_map.mp hm
+    exact he ▸ Nat.odd_iff.mp (ha.validPowers f hf).odd
+  have hnextmod : next % 2 = 1 := hmNext.2.2.1.trans hAmod
+  have hnextle : next ≤ p := hmNext.2.2.2 p hp (by have := Nat.odd_iff.mp hOddP; omega)
+    (by rw [hAmod]; exact Nat.odd_iff.mp hOddP)
+  have hkmin : minSuffix next (max 2 (6 - a.powers.length)) (sigma 1 x % 2 == 1) ≤ x := by
+    rw [← xvalue, hv.value_eq, ← List.prod_reverse, ← List.map_reverse]
+    apply minSuffix_power_le hmNext.1.two_le (by rw [List.length_reverse]; omega)
+    · simpa only [List.map_reverse, List.pairwise_reverse] using hv.ordered
+    · exact fun f hf ↦ hv.validPowers f (List.mem_reverse.mp hf)
+    · intro f hf
+      have hm := List.mem_reverse.mp hf
+      have hpf : f.prime ∈ x.primeFactors := by
+        rw [← xvalue, hv.primeFactors, List.mem_toFinset]
+        exact List.mem_map.mpr ⟨f, hm, rfl⟩
+      exact ⟨hnextle.trans (hxBounds _ hpf).1, (Nat.odd_iff.mp (hv.validPowers f hm).odd).trans hnextmod.symm⟩
+    · intro hn
+      obtain ⟨f, fs, hfs, hfe⟩ := headPower
+      simpa [hfs, List.reverse_cons] using hfe
+    · intro hs f hf
+      have hxprod : (cx.powers.reverse.map Power.value).prod = x := by
+        rw [List.map_reverse, List.prod_reverse, ← hv.value_eq, xvalue]
+      rw [hxprod] at hs
+      have hall : (cx.powers.map Power.sigma).prod % 2 = 1 := by
+        rw [← hv.sigma_eq, hv.sigma_actual, xvalue]
+        exact beq_iff_eq.mp hs
+      exact exponents_even_of_odd_prod hv.validPowers hall f (List.mem_reverse.mp hf)
+  refine ⟨h.extend_fit ha split hu hpu hpq, h.no_coprime_cut ha placed split hcopU hu.ne'
+    (fun t ht ↦ (hbounds t ht).2.trans_lt h.terminal.largest) hkmin hcert, ?_⟩
+  let rs := cx.powers.reverse.map Power.prime
+  have hOrdering : rs.Pairwise (· < ·) := by
+    simpa only [rs, List.map_reverse, List.pairwise_reverse] using hv.ordered
+  have hSize : sizeFloor rs ≤ budget := by
+    obtain ⟨f, fs, hfs, hfe⟩ := headPower
+    have hsize := powerSizeFloor (f := f) (fs := fs)
+      (fun t ht ↦ hv.validPowers t (by rwa [hfs])) hfe
+    have hval : ((f :: fs).map Power.value).prod = x := by rw [← hfs, ← hv.value_eq, xvalue]
+    dsimp [rs]
+    rw [hfs]
+    exact hsize.trans (hval ▸ hupper)
+  have hab : 2 * a.value * x < a.sigma * sigma 1 x := by
+    have hh := h.abundant_nat
+    rw [← hx, isMultiplicative_sigma.map_mul_of_coprime hcop, ← ha.sigma_actual] at hh
+    simpa only [mul_assoc] using hh
+  have hr := ratioLimit_abundant (m := a.value) (s := a.sigma) hv.validPowers
+    (by rwa [← hv.value_eq, ← hv.sigma_eq, hv.sigma_actual, xvalue])
+  have hRat : 2 * a.value * (rs.map (· - 1)).prod < a.sigma * rs.prod := by
+    simpa [rs, List.map_reverse, List.map_map, Function.comp_def] using hr
+  have hsupport : 6 ≤ a.powers.length + rs.length := by simpa [rs] using hcTotal
+  intro r hr3 hro hrl hb
+  have hin : ∀ t ∈ rs, t.Prime ∧ r ≤ t ∧ t % 2 = r % 2 := by
+    intro t ht
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp ht
+    have hm := List.mem_reverse.mp hf
+    have hfv := hv.validPowers f hm
+    have hpf : f.prime ∈ x.primeFactors := by
+      rw [← xvalue, hv.primeFactors, List.mem_toFinset]
+      exact List.mem_map.mpr ⟨f, hm, rfl⟩
+    exact ⟨hfv.prime, hrl.trans (hxBounds _ hpf).1, (Nat.odd_iff.mp hfv.odd).trans hro.symm⟩
+  exact Bool.noConfusion (mayBeAbundant_sound (by omega) hOrdering hin hSize hsupport hRat hb)
+
+theorem raise_ratio {f : Power} {base baseSum x xSum : ℕ} (hf : f.Valid)
+    (h : 2 * (base * f.value) * x < (baseSum * f.sigma) * xSum) :
+    2 * (base * (f.prime - 1)) * x < (baseSum * f.prime) * xSum := by
+  have hval : 0 < f.value := by rw [hf.value_eq]; exact pow_pos hf.prime.pos _
+  have hpred : 0 < f.prime - 1 := by have := hf.prime.two_le; omega
+  apply (Nat.mul_lt_mul_right hval).mp
+  calc
+    _ = (2 * (base * f.value) * x) * (f.prime - 1) := by ring
+    _ < ((baseSum * f.sigma) * xSum) * (f.prime - 1) := Nat.mul_lt_mul_of_pos_right h hpred
+    _ = (baseSum * xSum) * (f.sigma * (f.prime - 1)) := by ring
+    _ ≤ (baseSum * xSum) * (f.value * f.prime) := Nat.mul_le_mul_left _ hf.ratioLimit
+    _ = _ := by ring
+
+theorem RepeatedTarget.raise_rules {a b : Core} {q k e next : ℕ} (h : RepeatedTarget b q k e)
+    (ha : a.Valid) (placed : Placed a b) (raised : Placed a.raise b)
+    (hnext : nextPrime a.largest = some next) :
+    let budget := (10 ^ 21 - 1) / a.value
+    a.largest ^ 3 ≤ budget ∧ canRaise a budget next ≠ some false := by
+  refine ⟨h.raise_fit ha placed raised, ?_⟩
+  intro hcan
+  obtain ⟨above, below, current, full, haList, hbList, hprime, hexp⟩ := raised.raised ha
+  let p := current.prime
+  let budget := (10 ^ 21 - 1) / a.value
+  let base := (below.map Power.value).prod
+  let baseSum := (below.map Power.sigma).prod
+  let last := Power.ofExponent q k
+  let tail := last :: above
+  let x := (tail.map Power.value).prod
+  let xsum := (tail.map Power.sigma).prod
+  let rs := tail.reverse.map Power.prime
+  have hc := ha.validPowers current (by simp [haList])
+  have hf := h.valid.validPowers full (by simp [hbList])
+  have hlast : last.Valid := ⟨h.terminal.prime, h.q_odd,
+    by change 0 < k; have := h.terminal.exponent; omega, rfl, rfl⟩
+  have hp : a.largest = p := by simp [Core.largest, haList, p]
+  have hval : a.value = current.value * base := by
+    rw [ha.value_eq, haList]
+    rfl
+  have hsig : a.sigma = current.sigma * baseSum := by
+    rw [ha.sigma_eq, haList]
+    rfl
+  have hvPos : 0 < current.value := by rw [hc.value_eq]; exact pow_pos hc.prime.pos _
+  have htail : ∀ f ∈ tail, f.Valid := by
+    intro f hf'
+    change f ∈ last :: above at hf'
+    rcases List.mem_cons.mp hf' with rfl | hm
+    · exact hlast
+    · exact h.valid.validPowers f (by simp [hbList, hm])
+  have hAboveLt : ∀ f ∈ above, p < f.prime ∧ f.prime < q := by
+    intro f hf
+    have hb := h.valid.ordered
+    rw [hbList, List.map_append, List.pairwise_append] at hb
+    have hl := hb.2.2 _ (List.mem_map.mpr ⟨f, hf, rfl⟩) full.prime (by simp)
+    refine ⟨?_, (h.valid.le_largest (by simp [hbList, hf])).trans_lt h.terminal.largest⟩
+    change current.prime < f.prime
+    rwa [hprime]
+  have hOrdered : (tail.map Power.prime).Pairwise (· > ·) := by
+    have hb := h.valid.ordered
+    rw [hbList, List.map_append, List.pairwise_append] at hb
+    simp only [tail, List.map_cons, List.pairwise_cons]
+    refine ⟨?_, hb.1⟩
+    intro t ht
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp ht
+    exact (hAboveLt f hf).2
+  have hrOrdered : rs.Pairwise (· < ·) := by
+    simpa only [rs, List.map_reverse, List.pairwise_reverse] using hOrdered
+  have hpf : b.value * q ^ k = base * full.value * x := by
+    rw [h.valid.value_eq, hbList]
+    simp only [tail, x, base, last, Power.ofExponent, List.map_cons, List.map_append,
+      List.prod_cons, List.prod_append]
+    ring
+  have hσf : sigma 1 (b.value * q ^ k) = baseSum * full.sigma * xsum := by
+    have hcop := (h.valid.coprime_larger h.terminal.prime h.terminal.largest).pow_right k
+    rw [isMultiplicative_sigma.map_mul_of_coprime hcop, ← h.valid.sigma_actual, ← geometric_eq_sigma h.terminal.prime,
+      h.valid.sigma_eq, hbList]
+    simp only [tail, xsum, baseSum, last, Power.ofExponent, List.map_cons, List.map_append,
+      List.prod_cons, List.prod_append]
+    ring
+  have hbaseRatio : 2 * (base * (p - 1)) * x < (baseSum * p) * xsum := by
+    change 2 * (base * (current.prime - 1)) * x < (baseSum * current.prime) * xsum
+    rw [hprime]
+    apply raise_ratio hf
+    have ha := h.abundant_nat
+    rw [hσf, hpf] at ha
+    simpa only [mul_assoc] using ha
+  have hr := ratioLimit_abundant (m := base * (p - 1)) (s := baseSum * p) htail hbaseRatio
+  have hrRatio : 2 * (base * (p - 1)) * (rs.map (· - 1)).prod < (baseSum * p) * rs.prod := by
+    simpa [rs, List.map_reverse, List.map_map, Function.comp_def] using hr
+  have hSupports : 6 ≤ a.powers.length + rs.length := by
+    have hs := h.terminal.support
+    simp only [hbList, List.length_append, List.length_cons] at hs
+    simp only [haList, rs, tail, List.length_map, List.length_reverse, List.length_cons]
+    omega
+  have hsize : sizeFloor rs ≤ budget / p := by
+    have hpow : current.value * p ≤ full.value := by
+      rw [hc.value_eq, hf.value_eq, ← hprime, ← pow_succ]
+      exact Nat.pow_le_pow_right hc.prime.pos (by omega)
+    have hmul : a.value * p * x ≤ b.value * q ^ k := by
+      rw [hpf, hval]
+      calc
+        _ = base * (current.value * p) * x := by ring
+        _ ≤ _ := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hpow)
+    have hbound : x ≤ budget / p := by
+      apply (Nat.le_div_iff_mul_le hc.prime.pos).mpr
+      apply (Nat.le_div_iff_mul_le ha.value_pos).mpr
+      have hin : x * p * a.value = a.value * p * x := by ring
+      rw [hin]
+      have := h.small
+      omega
+    exact (powerSizeFloor htail h.terminal.exponent).trans hbound
+  have hNext := nextPrime_bounds hnext
+  have hMod := Nat.odd_iff.mp hc.odd
+  have hpNextMod : next % 2 = 1 := by rw [hNext.2.2.1, hp]; exact hMod
+  have hall : ∀ t ∈ rs, t.Prime ∧ next ≤ t ∧ t % 2 = next % 2 := by
+    intro t ht
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp ht
+    have hm := List.mem_reverse.mp hf
+    have hv := htail f hm
+    have hmod := Nat.odd_iff.mp hv.odd
+    have hgt : p < f.prime := by
+      change f ∈ last :: above at hm
+      rcases List.mem_cons.mp hm with rfl | hma
+      · exact hp ▸ (placed.largest_le h.valid).trans_lt h.terminal.largest
+      · exact (hAboveLt f hma).1
+    exact ⟨hv.prime, hNext.2.2.2 _ hv.prime (by omega) (by omega), hmod.trans hpNextMod.symm⟩
+  have hb : mayBeAbundant (budget / p) (baseSum * p) (base * (p - 1)) next a.powers.length = some false := by
+    simpa only [canRaise, budget, hp, haList, List.head!_cons, hval, hsig,
+      Nat.mul_div_cancel_left _ hvPos, Nat.mul_div_cancel_left _ hc.sigma_pos] using hcan
+  exact Bool.noConfusion (mayBeAbundant_sound hNext.1.two_le hrOrdered hall hsize hSupports hrRatio hb)
+
+theorem RepeatedTarget.rules {b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e) :
+    TraversalRules (10 ^ 21) b
+      (∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e) :=
+  ⟨fun _ ↦ h.deficient, fun _ ↦ h.terminal_sound,
+    fun _ _ ↦ h.raise_rules, fun _ _ _ _ ↦ h.extend_rules⟩
+
+theorem checkRepeated_target {seeds : SeedData} {b : Core} {q k e : ℕ}
+    (h : RepeatedTarget b q k e) (hseed : SeedData.Sound seeds)
+    (hcheck : checkRepeated (10 ^ 21) seeds = true) :
+    ∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e :=
+  checkRepeated_of_rules h.rules h.valid hseed (h.b_lt.trans h.small)
+    (Placed.start h.valid h.three) hcheck
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+structure PackedSeeds where
+  rows : ℕ
+  keyBits : ℕ
+  marginBits : ℕ
+  gapBits : ℕ
+  lengthBits : ℕ
+  data : ℕ
+
+def PackedSeeds.row (block : PackedSeeds) (index : ℕ) : ℕ × Margins × ℕ :=
+  let width := block.keyBits + block.marginBits + block.gapBits + block.lengthBits
+  let word := (block.data >>> (index * width)) &&& ((1 <<< width) - 1)
+  let key := word &&& ((1 <<< block.keyBits) - 1)
+  let rest := word >>> block.keyBits
+  let margin := rest &&& ((1 <<< block.marginBits) - 1)
+  let rest := rest >>> block.marginBits
+  let gap := rest &&& ((1 <<< block.gapBits) - 1)
+  (key, ⟨margin, gap⟩, rest >>> block.gapBits)
+
+def PackedSeeds.search (block : PackedSeeds) (key : ℕ) : ℕ → ℕ → ℕ → Option (Margins × ℕ)
+  | 0, _, _ => none
+  | fuel + 1, lo, hi =>
+      if lo < hi then
+        let middle := (lo + hi) / 2
+        let (k, margins, length) := block.row middle
+        if key = k then some (margins, length)
+        else if key < k then block.search key fuel lo middle
+        else block.search key fuel (middle + 1) hi
+      else none
+
+def packedHint (directory : ℕ → ℕ → Option PackedSeeds) (a : Core) : Option (Margins × ℕ) := do
+  let first :: second :: _ := a.powers.reverse | none
+  let block ← directory first.exponent second.prime
+  let base := first.value * second.prime
+  block.search (a.value / base) 24 0 block.rows
+
+def checkedPackedHints (directory : ℕ → ℕ → Option PackedSeeds) : SeedData := fun a ↦ do
+  let (margins, length) ← packedHint directory a
+  if checkSeedHint a margins length then some margins else none
+
+theorem checkedPackedHints_sound (directory : ℕ → ℕ → Option PackedSeeds) :
+    SeedData.Sound (checkedPackedHints directory) := by
+  intro a c ha h
+  cases hrow : packedHint directory a with
+  | none => simp [checkedPackedHints, hrow] at h
+  | some entry =>
+      rcases entry with ⟨m, k⟩
+      by_cases hm : checkSeedHint a m k = true
+      · have he : m = c := by simpa [checkedPackedHints, hrow, hm] using h
+        rw [← he, ha.factorValue_eq]
+        exact Codex470Interval.checked_lift ha.factorPrimes (checkSeedHint_sound hm)
+      · simp [checkedPackedHints, hrow, hm] at h
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+def threeCore (e : ℕ) : Core := ⟨3 ^ e, geometric 3 e, [Power.ofExponent 3 e]⟩
+
+theorem threeCore_valid {e : ℕ} (he : 0 < e) : (threeCore e).Valid := by
+  refine ⟨by simp [threeCore], by simp [threeCore], ?_, ?_, ?_⟩
+  · intro f hf
+    simp only [threeCore, List.mem_singleton] at hf
+    subst f
+    exact ⟨by change Nat.Prime 3; decide, by change Odd (3 : ℕ); decide, he, rfl, rfl⟩
+  · simp [threeCore, Power.ofExponent]
+  · simp [threeCore, Power.ofExponent]
+
+theorem threeCore_start : Core.start = threeCore 1 := by rfl
+
+theorem threeCore_raise (e : ℕ) : (threeCore e).raise = threeCore (e + 1) := by
+  change Core.mk (3 ^ e * 3) (geometric 3 e / geometric 3 e * (Power.ofExponent 3 e).raise.sigma)
+    [(Power.ofExponent 3 e).raise] = threeCore (e + 1)
+  rw [Power.raise_eq, Nat.div_self (geometric_pos 3 e), one_mul, ← pow_succ]
+  rfl
+
+theorem place_threeCore {b e : ℕ} (h : (Core.ofNumber b).Valid) (h3 : 3 ∣ b)
+    (hle : e ≤ b.factorization 3) : Placed (threeCore e) (Core.ofNumber b) := by
+  have hm : 3 ∣ (Core.ofNumber b).value := h3
+  obtain ⟨above, below, first, full, hfirst, hfull, hprime, _⟩ := Placed.start h hm
+  change [Power.first 3] = first :: below at hfirst
+  simp only [List.cons.injEq] at hfirst
+  obtain ⟨rfl, rfl⟩ := hfirst
+  have hLast : full ∈ (Core.ofNumber b).powers := by simp [hfull]
+  have hfac : full.exponent = b.factorization full.prime := by
+    obtain ⟨p, _, rfl⟩ := List.mem_map.mp hLast
+    rfl
+  have hp : full.prime = 3 := hprime.symm
+  refine ⟨above, [], Power.ofExponent 3 e, full, rfl, hfull, hp.symm, ?_⟩
+  rw [hfac, hp]
+  exact hle
+
+/-- Search the single-prime prefixes only and check that each possible new prime has a replay key. -/
+def frontCover (keys : ℕ → ℕ → Bool) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | fuel + 1, e =>
+      let a := threeCore e
+      let budget := (10 ^ 21 - 1) / a.value
+      if a.sigma ≥ 2 * a.value then true else
+      match nextPrime a.largest with
+      | none => false
+      | some p =>
+          testRaise (fun _ _ ↦ frontCover keys fuel (e + 1)) a budget p none &&
+          scan (fun child _ ↦ keys e child.largest) a budget none 4096 p
+
+theorem frontCover_follows {keys : ℕ → ℕ → Bool} {seeds : SeedData} {b : Core}
+    {q k e count fuel : ℕ} (target : RepeatedTarget b q k e) (hseed : seeds.Sound)
+    (shards : ∀ e p, keys e p = true →
+      visit (10 ^ 21) seeds 46 ((threeCore e).extend p) none = true)
+    (hcount : 0 < count) (placed : Placed (threeCore count) b)
+    (hrange : b.weight < (threeCore count).weight + fuel)
+    (hfront : frontCover keys fuel count = true) :
+    ∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e := by
+  induction fuel generalizing count with
+  | zero => simp [frontCover] at hfront
+  | succ fuel ih =>
+      let a := threeCore count
+      let budget := (10 ^ 21 - 1) / a.value
+      have ha : a.Valid := threeCore_valid hcount
+      have hdef := target.deficient ha placed
+      rw [frontCover, if_neg (not_le.mpr hdef)] at hfront
+      change (match nextPrime a.largest with
+        | none => false
+        | some p => testRaise (fun _ _ ↦ frontCover keys fuel (count + 1)) a budget p none &&
+            scan (fun child _ ↦ keys count child.largest) a budget none 4096 p) = true at hfront
+      cases hnext : nextPrime a.largest with
+      | none => simp [hnext] at hfront
+      | some next =>
+          simp only [hnext, Bool.and_eq_true] at hfront
+          rcases placed.step ha target.valid with heq | raised | ⟨p, hp, ho, hgt, new⟩
+          · have hlen : a.powers.length = 1 := rfl
+            rw [heq] at hlen
+            have := target.terminal.support
+            omega
+          · obtain ⟨hfit, hpossible⟩ := target.raise_rules ha placed raised hnext
+            have hc := testRaise_capture hfit hpossible hfront.1
+            have hr : (threeCore (count + 1)).weight = a.weight + 1 := by
+              rw [← threeCore_raise]
+              exact Core.weight_raise ha
+            change b.weight < a.weight + (fuel + 1) at hrange
+            apply ih (by omega) _ (by omega) hc
+            simpa only [a, threeCore_raise] using raised
+          · obtain ⟨hfit, _, hab⟩ := target.extend_rules (cert := none) ha placed new hp ho hgt hnext (by simp)
+            have hpmod := Nat.odd_iff.mp ho
+            have hmod : a.largest % 2 = 1 := by change (3 : ℕ) % 2 = 1; decide
+            have hn := nextPrime_bounds hnext
+            have hle := hn.2.2.2 p hp (by omega) (by omega)
+            have hn2 := hn.1.two_le
+            have hkey := scan_capture hp hpmod (by omega) (by omega) hle hfit hab hfront.2
+            have hkey' : keys count p = true := hkey
+            have hsmall : b.weight < 46 := by
+              by_contra! hbig
+              have hbase : 10 ^ 21 ≤ (3 : ℕ) ^ 46 := by decide
+              have hh := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) hbig
+              exact (not_lt_of_ge (hbase.trans (hh.trans target.valid.weight_bound)))
+                (target.b_lt.trans target.small)
+            have hchild : (a.extend p).Valid := ha.extend hp ho (fun f hf ↦ (ha.le_largest hf).trans_lt hgt)
+            exact visit_follows target.rules target.valid hseed hchild new (by omega) (by simp)
+              (shards count p hkey')
+
+theorem repeatedTarget_from_shards {keys : ℕ → ℕ → Bool} {seeds : SeedData} {b : Core}
+    {q k e : ℕ} (target : RepeatedTarget b q k e) (hseed : seeds.Sound)
+    (front : frontCover keys 46 1 = true)
+    (shards : ∀ e p, keys e p = true →
+      visit (10 ^ 21) seeds 46 ((threeCore e).extend p) none = true) :
+    ∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e := by
+  have placed := Placed.start target.valid target.three
+  rw [threeCore_start] at placed
+  have hsmall : b.weight < 46 := by
+    by_contra! hbig
+    have hbase : 10 ^ 21 ≤ (3 : ℕ) ^ 46 := by decide
+    have hh := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) hbig
+    exact (not_lt_of_ge (hbase.trans (hh.trans target.valid.weight_bound))) (target.b_lt.trans target.small)
+  exact frontCover_follows target hseed shards (by decide) placed (by omega) front
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+def ReplaySound (a : Core) (inherited : Option Margins) : Prop :=
+  ∀ {b : Core} {q k e : ℕ}, RepeatedTarget b q k e → a.Valid → Placed a b →
+    (∀ c ∈ inherited, c.Stable a) →
+    ∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e
+
+structure CertifiedShard where
+  core : Core
+  inherited : Option Margins
+  sound : ReplaySound core inherited
+
+def cutAtShard (find : ℕ → Option CertifiedShard) : ReplayCut := fun a c ↦
+  (find a.value).any (fun entry ↦ decide (entry.core = a ∧ entry.inherited = c))
+
+theorem cutAtShard_sound {find : ℕ → Option CertifiedShard} {a : Core} {inherited : Option Margins}
+    (h : cutAtShard find a inherited = true) : ReplaySound a inherited := by
+  cases lookup : find a.value with
+  | none => simp [cutAtShard, lookup] at h
+  | some entry =>
+      have hKey : entry.core = a ∧ entry.inherited = inherited := by
+        simpa [cutAtShard, lookup] using h
+      rw [← hKey.1, ← hKey.2]
+      intro b q k e target valid placed kept
+      exact entry.sound target valid placed kept
+
+theorem RepeatedTarget.weight_lt {b : Core} {q k e : ℕ} (h : RepeatedTarget b q k e) :
+    b.weight < 46 := by
+  by_contra! hbig
+  have hbase : 10 ^ 21 ≤ (3 : ℕ) ^ 46 := by decide
+  have hh := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) hbig
+  exact (not_lt_of_ge (hbase.trans (hh.trans h.valid.weight_bound))) (h.b_lt.trans h.small)
+
+theorem replaySound_of_check {seeds : SeedData} {find : ℕ → Option CertifiedShard}
+    {a : Core} {inherited : Option Margins} (hseed : seeds.Sound)
+    (h : visitUsing (10 ^ 21) seeds (cutAtShard find) 46 a inherited = true) :
+    ReplaySound a inherited := by
+  intro b q k e target valid placed hInherited
+  exact visitUsing_follows target.rules target.valid hseed
+    (fun _ _ hv hp hi hc ↦ cutAtShard_sound hc target hv hp hi) valid placed
+    (by have := target.weight_lt; omega) hInherited h
+
+theorem repeatedTarget_from_nested_shards {seeds : SeedData} {find : ℕ → Option CertifiedShard}
+    {b : Core} {q k e : ℕ} (hseed : seeds.Sound)
+    (check : visitUsing (10 ^ 21) seeds (cutAtShard find) 46 Core.start none = true)
+    (target : RepeatedTarget b q k e) :
+    ∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e :=
+  replaySound_of_check hseed check target Core.start_valid
+    (Placed.start target.valid target.three) (by simp)
+
+end OMA.Codex470Repeated
+
+
+namespace OMA.Codex470Repeated
+
+open ArithmeticFunction
+
+/-- The reduced divisor-sum proof is from codex-terra's simple-prime terminal checker. -/
+theorem valid_primitive_data_repeated {a : Core} (h : a.Valid) (f : Power) (hf : f ∈ a.powers) :
+    f.prime.Prime ∧ f.prime ∣ a.value ∧
+      sigma 1 (a.value / f.prime) = a.sigma / f.sigma * (f.sigma - f.value) := by
+  classical
+  let rest := a.powers.erase f
+  have hsub : rest.Sublist a.powers := List.erase_sublist
+  have hperm : a.powers.Perm (f :: rest) := List.perm_cons_erase hf
+  have hF := h.validPowers f hf
+  have horder := h.ordered.sublist (hsub.map Power.prime)
+  have hr := Codex470Repeated.powerProducts horder (fun t ht ↦ h.validPowers t (hsub.subset ht))
+  let z := (rest.map Power.value).prod
+  let Sz := (rest.map Power.sigma).prod
+  change 0 < z ∧ z.primeFactors = (rest.map Power.prime).toFinset ∧ sigma 1 z = Sz at hr
+  have hv : a.value = f.value * z := h.value_eq.trans (List.Perm.prod_eq (hperm.map Power.value))
+  have hs : a.sigma = f.sigma * Sz := h.sigma_eq.trans (List.Perm.prod_eq (hperm.map Power.sigma))
+  obtain ⟨k, hk⟩ : ∃ k, f.exponent = k + 1 :=
+    ⟨f.exponent - 1, (Nat.sub_add_cancel hF.positiveExponent).symm⟩
+  have hf_pow : f.value = f.prime * f.prime ^ k := by rw [hF.value_eq, hk, pow_succ']
+  have hd : f.prime ∣ a.value := by
+    rw [hv, hf_pow]
+    exact (dvd_mul_right f.prime _).trans (dvd_mul_right _ _)
+  have hf_sigma : f.sigma - f.value = geometric f.prime k := by
+    rw [hF.sigma_eq, hk, geometric, hF.value_eq, hk]
+    omega
+  have hN : (a.powers.map Power.prime).Nodup := h.ordered.imp (fun hlt ↦ ne_of_gt hlt)
+  have hnew := (hperm.map Power.prime).nodup_iff.mp hN
+  have hnmem : f.prime ∉ z.primeFactors := by
+    rw [hr.2.1, List.mem_toFinset]
+    exact (List.nodup_cons.mp hnew).1
+  have hc : (f.prime ^ k).Coprime z := by
+    apply Nat.Coprime.pow_left
+    apply hF.prime.coprime_iff_not_dvd.mpr
+    intro hdiv
+    exact hnmem (Nat.mem_primeFactors.mpr ⟨hF.prime, hdiv, hr.1.ne'⟩)
+  refine ⟨hF.prime, hd, ?_⟩
+  have hquot : a.value / f.prime = f.prime ^ k * z := by
+    rw [hv, hf_pow, mul_assoc, Nat.mul_div_cancel_left _ hF.prime.pos]
+  rw [hquot, isMultiplicative_sigma.map_mul_of_coprime hc, hr.2.2,
+    ← Codex470Repeated.geometric_eq_sigma hF.prime]
+  rw [hs, Nat.mul_div_cancel_left _ hF.sigma_pos, hf_sigma, mul_comm]
+
+end OMA.Codex470Repeated
+
+namespace OMA.Codex470Repeated
+open Finset ArithmeticFunction
+
+set_option maxHeartbeats 1000000 in
+/-- The hypotheses of the repeated-final-prime leaf give a `RepeatedTarget`.
+`hprim` is the per-prime quotient formula (Terra's `valid_primitive_data`). -/
+theorem repeatedTarget_of_leaf
+    (hprim : ∀ {a : Core}, a.Valid → ∀ f ∈ a.powers, f.prime.Prime ∧ f.prime ∣ a.value ∧
+      sigma 1 (a.value / f.prime) = a.sigma / f.sigma * (f.sigma - f.value))
+    (b q j : ℕ) (bp : 1 < b) (hq : q.Prime) (q3 : 3 ≤ q) (cop : b.Coprime q)
+    (largest : ∀ p ∈ b.primeFactors, p < q)
+    (size : b*q^(j+2) < 10^21) (odd : Odd (b*q^(j+2))) (abundant : (b*q^(j+2)).Abundant)
+    (primitive : ∀ d ∈ (b*q^(j+2)).properDivisors, d.Deficient) (three : 3 ∣ b*q^(j+2))
+    (count : 5 < (b*q^(j+2)).primeFactors.card)
+    (dPos : 0 < (b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ)))
+    (rPos : 0 < (2 * (∑ d ∈ b.properDivisors, (d : ℤ))) % ((b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ))))
+    (quot : (q : ℤ) = (2 * (∑ d ∈ b.properDivisors, (d : ℤ))) / ((b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ))) + 2)
+    (low : (2 * (∑ d ∈ b.properDivisors, (d : ℤ))) % ((b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ))) * (q:ℤ)^(j+1)
+      < 2 * (∑ d ∈ b.properDivisors, (d : ℤ)) + ((b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ))))
+    (high : 2 * (∑ d ∈ b.properDivisors, (d : ℤ)) + ((b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ)))
+      < (2 * (∑ d ∈ b.properDivisors, (d : ℤ))) % ((b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ))) * (q:ℤ)^(j+2))
+    (missing : ¬ ∃ s ⊆ b.divisors,
+      (∑ d ∈ s, (d : ℤ)) = (sigma 1 (b*q^(j+2)) : ℤ) - 2*((b*q^(j+2) : ℕ) : ℤ))
+    (divides : ((Nat.gcd (sigma 1 b) (2*b) : ℕ) : ℤ) ∣ (sigma 1 (b*q^(j+2)) : ℤ) - 2*((b*q^(j+2) : ℕ) : ℤ))
+    (positive : 0 < (sigma 1 (b*q^(j+2)) : ℤ) - 2*((b*q^(j+2) : ℕ) : ℤ))
+    (noInterval : ∀ L g : ℤ, 1 ≤ L → 1 ≤ g →
+      (2*g+1)*(2*L+8*g+8) ≤ (∑ d ∈ b.properDivisors, (d : ℤ)) →
+      (∀ y : ℤ, L ≤ y → y ≤ (∑ d ∈ b.properDivisors, (d : ℤ)) - L →
+        ∃ s ⊆ b.properDivisors, (∑ d ∈ s, (d : ℤ)) = y) →
+      (∀ k : ℤ, 0 ≤ k → k < (∑ d ∈ b.properDivisors, (d : ℤ)) →
+        ∃ i : ℤ, (∃ s ⊆ b.properDivisors, (∑ d ∈ s, (d : ℤ)) = i) ∧ k-g < i ∧ i ≤ k) →
+      (sigma 1 (b*q^(j+2)) : ℤ) - 2*((b*q^(j+2) : ℕ) : ℤ) < L ∧
+        ((Nat.gcd (sigma 1 b) (2*b) : ℕ) : ℤ) < L) :
+    ∃ e : ℕ, (e : ℤ) = (sigma 1 (b*q^(j+2)) : ℤ) - 2*((b*q^(j+2) : ℕ) : ℤ) ∧
+      RepeatedTarget (Core.ofNumber b) q (j+2) e := by
+  set E : ℤ := (sigma 1 (b*q^(j+2)) : ℤ) - 2*((b*q^(j+2) : ℕ) : ℤ) with hE
+  obtain ⟨e, he⟩ : ∃ e : ℕ, (e : ℤ) = E := ⟨E.toNat, Int.toNat_of_nonneg positive.le⟩
+  have b0 : b ≠ 0 := by omega
+  have bpos : 0 < b := by omega
+  have oddb : Odd b := Nat.Odd.of_mul_left odd
+  have valid : (Core.ofNumber b).Valid := Core.valid_ofNumber bp oddb
+  -- natural-number forms of P, D, r, q
+  have hPS : (∑ d ∈ b.properDivisors, (d : ℤ)) = (sigma 1 b : ℤ) - b := C2Lift.ps_eq b
+  have hbS : b ≤ sigma 1 b := by
+    rw [sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]; omega
+  have hS2 : sigma 1 b < 2 * b := by
+    have := dPos; rw [hPS] at this; omega
+  obtain ⟨Pn, hPn⟩ : ∃ Pn, sigma 1 b = b + Pn := ⟨sigma 1 b - b, by omega⟩
+  obtain ⟨Dn, hDn⟩ : ∃ Dn, 2 * b = sigma 1 b + Dn := ⟨2 * b - sigma 1 b, by omega⟩
+  have hDpos : 0 < Dn := by omega
+  have cP : 2 * (∑ d ∈ b.properDivisors, (d : ℤ)) = ((2 * Pn : ℕ) : ℤ) := by
+    rw [hPS, hPn]; push_cast; ring
+  have cD : (b : ℤ) - (∑ d ∈ b.properDivisors, (d : ℤ)) = ((Dn : ℕ) : ℤ) := by
+    rw [hPS]; have : (2 * b : ℤ) = sigma 1 b + Dn := by exact_mod_cast hDn
+    linarith
+  rw [cP, cD] at rPos quot low high
+  have rPos' : 0 < 2 * Pn % Dn := by exact_mod_cast rPos
+  have quot' : q = 2 * Pn / Dn + 2 := by exact_mod_cast quot
+  have low' : 2 * Pn % Dn * q^(j+1) < sigma 1 b := by
+    have : 2 * Pn % Dn * q^(j+1) < 2 * Pn + Dn := by exact_mod_cast low
+    omega
+  have high' : sigma 1 b < 2 * Pn % Dn * q^(j+2) := by
+    have : 2 * Pn + Dn < 2 * Pn % Dn * q^(j+2) := by exact_mod_cast high
+    omega
+  have eqP : (Core.ofNumber b).properSum = Pn := by
+    show sigma 1 b - b = Pn; omega
+  have eqD : (Core.ofNumber b).deficit = Dn := by
+    show 2 * b - sigma 1 b = Dn; omega
+  have eqR : repeatedRemainder (Core.ofNumber b) = 2 * Pn % Dn := by
+    unfold repeatedRemainder; rw [eqP, eqD]
+  have eqQ : repeatedPrime (Core.ofNumber b) = q := by
+    unfold repeatedPrime; rw [eqP, eqD]; exact quot'.symm
+  -- 3 ∣ b
+  have three_b : 3 ∣ b := by
+    rcases (Nat.prime_three.dvd_mul).mp three with h | h
+    · exact h
+    · have q_eq : q = 3 :=
+        ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hq).mp (Nat.prime_three.dvd_of_dvd_pow h)).symm
+      obtain ⟨p, pp, pd⟩ := Nat.exists_prime_and_dvd (show b ≠ 1 by omega)
+      have plt := largest p (Nat.mem_primeFactors.mpr ⟨pp, pd, b0⟩)
+      have p2 : p = 2 := by have := pp.two_le; omega
+      subst p2
+      obtain ⟨c, hc⟩ := pd
+      have := Nat.odd_iff.mp oddb
+      omega
+  -- sigma of n
+  have copk : b.Coprime (q^(j+2)) := cop.pow_right _
+  have hsig : sigma 1 (b*q^(j+2)) = sigma 1 b * geometric q (j+2) := by
+    rw [isMultiplicative_sigma.map_mul_of_coprime copk, geometric_eq_sigma hq]
+  have hexc : sigma 1 b * geometric q (j+2) = 2 * (b * q^(j+2)) + e := by
+    have : (sigma 1 (b*q^(j+2)) : ℤ) = 2 * ((b*q^(j+2) : ℕ) : ℤ) + e := by rw [he, hE]; ring
+    rw [← hsig]; exact_mod_cast this
+  have epos : 0 < e := by
+    have : (0 : ℤ) < e := by rw [he]; exact positive
+    exact_mod_cast this
+  obtain ⟨q', rfl⟩ : ∃ q', q = q' + 2 := ⟨q - 2, by omega⟩
+  have hgeo : geometric (q'+2) (j+2) * (q'+1) + 1 = (q'+2) * (q'+2)^(j+2) := by
+    have := geometric_mul_pred (p := q'+2) (by omega) (j+2)
+    rw [pow_succ, mul_comm ((q'+2)^(j+2))] at this
+    exact this
+  have hdm : Dn * q' + 2 * Pn % Dn = 2 * Pn := by
+    have h1 := Nat.div_add_mod (2 * Pn) Dn
+    have h2 : 2 * Pn / Dn = q' := by omega
+    rw [h2] at h1; exact h1
+  have key : 2 * Pn % Dn * (q'+2)^(j+2) = sigma 1 b + (q'+1) * e := by
+    zify at hgeo hdm hexc hPn hDn ⊢
+    linear_combination ((q'+2 : ℤ))^(j+2) * hdm - 2 * ((q'+2 : ℤ))^(j+2) * hPn
+      + (q' : ℤ) * ((q'+2 : ℤ))^(j+2) * hDn + ((q' : ℤ) + 1) * hexc - (sigma 1 b : ℤ) * hgeo
+  have kfuel : j + 2 < 1 + 46 := by
+    by_contra hcon
+    have h1 : 3^47 ≤ 3^(j+2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have h2 : 3^(j+2) ≤ (q'+2)^(j+2) := Nat.pow_le_pow_left q3 _
+    have h3 : (q'+2)^(j+2) ≤ b * (q'+2)^(j+2) := Nat.le_mul_of_pos_left _ bpos
+    have h4 : (3:ℕ)^47 > 10^21 := by norm_num
+    omega
+  have hbud : (q'+2)^(j+2) ≤ (10^21 - 1) / b := by
+    rw [Nat.le_div_iff_mul_le bpos]
+    have : (q'+2)^(j+2) * b = b * (q'+2)^(j+2) := mul_comm _ _
+    omega
+  have hcard : b.primeFactors.card + 1 = (b*(q'+2)^(j+2)).primeFactors.card := by
+    rw [Nat.Coprime.primeFactors_mul copk, Finset.card_union_of_disjoint copk.disjoint_primeFactors,
+      Nat.primeFactors_prime_pow (by omega) hq, Finset.card_singleton]
+  have hlen : (Core.ofNumber b).powers.length = b.primeFactors.card := by
+    simp [Core.ofNumber]
+  have hsg : (Core.ofNumber b).sigma = sigma 1 b := rfl
+  have hvl : (Core.ofNumber b).value = b := rfl
+  refine ⟨e, he, ⟨valid, by rw [hvl]; exact three_b, by rw [hvl]; exact odd, by rw [hvl]; exact size,
+    by rw [hvl]; exact abundant, by rw [hvl]; exact primitive, ?_, ?_, ?_⟩⟩
+  · rw [hvl]
+    have : (sigma 1 (b*(q'+2)^(j+2)) : ℤ) = 2 * ((b*(q'+2)^(j+2) : ℕ) : ℤ) + e := by rw [he, hE]; ring
+    rw [this]; push_cast; ring
+  · refine ⟨by rw [hlen]; omega, by rw [eqR]; exact rPos', eqQ, ?_, hq, ?_, ?_, by omega, ?_, ?_,
+      epos, ?_, ?_⟩
+    · have := valid.largest_mem
+      rw [hvl] at this
+      exact largest _ this
+    · have h1 : (q'+2) * (q'+2) ≤ (q'+2)^(j+2) := by
+        rw [← pow_two]; exact Nat.pow_le_pow_right (by omega) (by omega)
+      rw [hvl]; exact h1.trans hbud
+    · rw [eqR, Power.first_eq, hsg, hvl]
+      exact firstPowerAbove_eq (by omega) (by omega) kfuel hbud low' high'
+    · unfold primitiveAtCore
+      rw [List.all_eq_true]
+      intro t ht
+      obtain ⟨tp, tdvd, hred⟩ := hprim valid t ht
+      rw [hvl] at tdvd hred
+      rw [hsg] at hred
+      have tdvd' : t.prime ∣ b := tdvd
+      have hred' : sigma 1 (b / t.prime) = sigma 1 b / t.sigma * (t.sigma - t.value) := hred
+      have ddvd : b / t.prime ∣ b := Nat.div_dvd_of_dvd tdvd'
+      have dlt : b / t.prime < b := Nat.div_lt_self bpos tp.one_lt
+      have dmem : b / t.prime * (q'+2)^(j+2) ∈ (b * (q'+2)^(j+2)).properDivisors :=
+        Nat.mem_properDivisors.mpr ⟨Nat.mul_dvd_mul_right ddvd _,
+          Nat.mul_lt_mul_of_pos_right dlt (by positivity)⟩
+      have hdef := primitive _ dmem
+      unfold Nat.Deficient at hdef
+      have hs : sigma 1 (b / t.prime * (q'+2)^(j+2)) =
+          sigma 1 (b / t.prime) * geometric (q'+2) (j+2) := by
+        rw [isMultiplicative_sigma.map_mul_of_coprime (Nat.Coprime.coprime_dvd_left ddvd copk),
+          geometric_eq_sigma hq]
+      have hsum : sigma 1 (b / t.prime * (q'+2)^(j+2)) =
+          ∑ d ∈ (b / t.prime * (q'+2)^(j+2)).properDivisors, d + b / t.prime * (q'+2)^(j+2) := by
+        rw [sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+      simp only [decide_eq_true_eq, hsg, hvl, Power.ofExponent]
+      rw [← hred', ← hs, hsum, mul_assoc]
+      omega
+    · rw [eqR, hsg, key, Nat.add_sub_cancel_left, show q' + 2 - 1 = q' + 1 by omega,
+        Nat.mul_div_cancel_left _ (by omega)]
+    · rw [hsg, hvl]; exact Int.natCast_dvd_natCast.mp (by rw [he]; exact divides)
+    · rw [hvl]; rintro ⟨s, hs, hsum⟩
+      refine missing ⟨s, hs, ?_⟩
+      rw [← he, ← hsum]; push_cast; rfl
+  · intro c cert
+    rw [hvl] at cert
+    rw [hsg, hvl]
+    have := noInterval c.margin c.gap cert.hL cert.hg cert.size cert.central cert.gap
+    rw [← he] at this
+    exact ⟨by exact_mod_cast this.1, by exact_mod_cast this.2⟩
+
+end OMA.Codex470Repeated
+
+namespace OMA.Codex470Repeated
+
+open ArithmeticFunction Finset
+
+theorem repeatedLeaf_of_targets
+    (close : ∀ {b : Core} {q k e : ℕ}, RepeatedTarget b q k e →
+      ∃ s ⊆ (b.value * q ^ k).properDivisors.filter (· ≤ e), ∑ d ∈ s, d = e) :
+    OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1.H2 := by
+  intro b q j bp hq q3 cop largest
+  dsimp only
+  intro size odd abundant primitive three count dPos rPos quot low high missing divides positive noInterval
+  obtain ⟨e, he, target⟩ := repeatedTarget_of_leaf valid_primitive_data_repeated b q j bp
+    hq q3 cop largest size odd abundant primitive three count dPos rPos quot low high missing divides
+    positive noInterval
+  obtain ⟨s, hs, hsum⟩ := close target
+  refine ⟨s, ?_, ?_⟩
+  · intro d hd
+    have hm := Finset.mem_filter.mp (hs hd)
+    refine Finset.mem_filter.mpr ⟨hm.1, ?_⟩
+    rw [← he]
+    exact_mod_cast hm.2
+  · rw [← he, ← Nat.cast_sum, hsum]
+
+theorem repeatedLeaf_of_sound_check {seeds : SeedData} (sound : seeds.Sound)
+    (hcheck : checkRepeated (10 ^ 21) seeds = true) :
+    OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1.H2 :=
+  repeatedLeaf_of_targets (fun target ↦ checkRepeated_target target sound hcheck)
+
+theorem repeatedLeaf_of_check {hints : SeedData} {length : Core → ℕ}
+    (hcheck : checkRepeated (10 ^ 21) (verifiedSeedsWith hints length) = true) :
+    OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1.H2 :=
+  repeatedLeaf_of_sound_check (fun _ _ valid checked ↦ verifiedSeedsWith_sound valid checked) hcheck
+
+theorem repeatedLeaf_from_shards {keys : ℕ → ℕ → Bool} {seeds : SeedData}
+    (sound : seeds.Sound) (front : frontCover keys 46 1 = true)
+    (shards : ∀ e p, keys e p = true → visit (10 ^ 21) seeds 46 ((threeCore e).extend p) none = true) :
+    OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1.H2 :=
+  repeatedLeaf_of_targets (fun target ↦ repeatedTarget_from_shards target sound front shards)
+
+def WithExponentAtLeast (minimum : ℕ) : Prop :=
+  ∀ b q j : ℕ, minimum ≤ b.factorization 3 → 1 < b → q.Prime → 3 ≤ q → b.Coprime q →
+    (∀ p ∈ b.primeFactors, p < q) →
+    let n := b*q^(j+2)
+    n < 10^21 → Odd n → n.Abundant → (∀ d ∈ n.properDivisors, d.Deficient) → 3 ∣ n →
+    5 < n.primeFactors.card →
+    let E : ℤ := (sigma 1 n : ℤ) - 2*(n : ℤ)
+    let P := ∑ d ∈ b.properDivisors, (d : ℤ)
+    let D := (b : ℤ)-P
+    let r := (2*P)%D
+    let R := fun x : ℤ => ∃ s ⊆ b.properDivisors, (∑ d ∈ s, (d : ℤ)) = x
+    let G : ℤ := Nat.gcd (sigma 1 b) (2*b)
+    0 < D → 0 < r → (q : ℤ) = (2*P)/D+2 →
+    r*(q:ℤ)^(j+1) < 2*P+D → 2*P+D < r*(q:ℤ)^(j+2) →
+    (¬ ∃ s ⊆ b.divisors, (∑ d ∈ s, (d : ℤ)) = E) →
+    G ∣ E → 0 < E →
+    (∀ L g : ℤ, 1 ≤ L → 1 ≤ g → (2*g+1)*(2*L+8*g+8) ≤ P →
+      (∀ y : ℤ, L ≤ y → y ≤ P-L → R y) →
+      (∀ k : ℤ, 0 ≤ k → k < P → ∃ i : ℤ, R i ∧ k-g < i ∧ i ≤ k) →
+      E < L ∧ G < L) →
+    ∃ s ⊆ n.properDivisors.filter (fun d : ℕ => (d : ℤ) ≤ E), (∑ d ∈ s, (d : ℤ)) = E
+
+theorem repeatedLeaf_from_v3 {keys : ℕ → ℕ → Bool} {seeds : SeedData} {minimum : ℕ}
+    (positive : 0 < minimum) (sound : seeds.Sound) (front : frontCover keys 46 minimum = true)
+    (shards : ∀ e p, keys e p = true → visit (10 ^ 21) seeds 46 ((threeCore e).extend p) none = true) :
+    WithExponentAtLeast minimum := by
+  intro b q j big bp hq q3 cop largest
+  dsimp only
+  intro size odd abundant primitive three count dPos rPos quot low high missing divides epos noInterval
+  obtain ⟨e, he, target⟩ := repeatedTarget_of_leaf valid_primitive_data_repeated b q j bp
+    hq q3 cop largest size odd abundant primitive three count dPos rPos quot low high missing divides
+    epos noInterval
+  have hplace := place_threeCore target.valid target.three big
+  obtain ⟨s, hs, hsum⟩ := frontCover_follows target sound shards positive hplace
+    (by have := target.weight_lt; omega) front
+  refine ⟨s, ?_, ?_⟩
+  · intro d hd
+    have hm := Finset.mem_filter.mp (hs hd)
+    refine Finset.mem_filter.mpr ⟨hm.1, ?_⟩
+    rw [← he]
+    exact_mod_cast hm.2
+  · rw [← he, ← Nat.cast_sum, hsum]
+
+end OMA.Codex470Repeated
+namespace OMA.Codex470Repeated
+
+def replayBlocks : ℕ → ℕ → Option PackedSeeds
+  | 20, 5 => some ⟨33, 18, 7, 2, 4, 0x445e751b68628c831174c4b5e1837c8d5105f4588b87a131170e4c664617c3c46c1acb68602663117030d5e18044ac45c05339938078354400d2622e0138cc8c021188d802d2d0c00485e180054c45c007d88b800f3550000a6a900012cc9c001faa20003b11700066646000bc46c001368600022f0c0003622e0005c45c0005⟩
+  | 20, 7 => some ⟨23, 18, 8, 2, 4, 0x9c6e751b8c6146417c4c6f91be2041a79c6c39319cb81acb8c601331be2009617c4c08959c6c05339c4c02119cb80169be2001578c6001217c4c00a99c6c0079be2000319c4c00179cb800138c6000117c4c000d9c6c000bbe200007⟩
+  | 20, 11 => some ⟨20, 16, 7, 3, 4, 0xab374c6eacd8899ab15be46ac55e67ab35618eac54fe1ab150e5eacd0c6bab142256acd0809ab141d0eac50625ab3404862a400d1ab3402eeac500a9ab14023e2a40013ab340046ac5000d⟩
+  | 20, 13 => some ⟨3, 9, 6, 3, 4, 0x26df219b7b766de11⟩
+  | 21, 5 => some ⟨30, 18, 7, 2, 4, 0x222f3a8dbc306f9188b87a131170e4c664617c3c46c1acb68602663117030d5e18044ac45c05339938078354400d2622e0138cc8c021188d802d2d0c00485e180054c45c007d88b800f3550000a6a900012cc9c001faa20003b11700066646000bc46c001368600022f0c0003622e0005c45c0005⟩
+  | 21, 7 => some ⟨20, 18, 8, 2, 4, 0x9c6e751b7c4c6f919c6c39319cb81acb8c601331be2009617c4c08959c6c05339cb80169be2001578c6001217c4c00a99c6c0079be2000319c4c00179cb800138c6000117c4c000d9c6c000bbe200007⟩
+  | 21, 11 => some ⟨17, 15, 7, 3, 4, 0x1562ef91ab16f33d59b618eac59fc3562c397ab34635d58a2256acd10135628743ab14312d59a04862a401a356680bbab14054d58a023eacd0023562800d⟩
+  | 21, 13 => some ⟨3, 9, 6, 3, 4, 0x26df219b7b766de11⟩
+  | 22, 5 => some ⟨26, 15, 7, 2, 4, 0x7866f9188bbd0988bb93188d9acb686133188b8c35786089588b853399383c1aa2034988b8271991821188d8169686012178600a988b807d88b8079993801faa2001d88b8019991801788d80136860011786000d88b800b88b8005⟩
+  | 22, 7 => some ⟨18, 14, 8, 2, 4, 0x9c6f9319cb9acb8c61331be209617c4c8959c6c5339cb8169be201578c601217c4c0a99c6c079be200319c4c0179cb80138c600117c4c00d9c6c00bbe20007⟩
+  | 22, 11 => some ⟨10, 12, 7, 3, 4, 0xab371aeac5895ab36026ac5743ab15896acd0bbab142a6ac508fab34046ac500d⟩
+  | 22, 13 => some ⟨1, 5, 6, 3, 4, 0x26df1⟩
+  | 23, 5 => some ⟨22, 14, 7, 2, 4, 0x222fc98b43133188b986af0c225622e299d51034988b84e332308462360b4b430121786015311701f622e03ccc9c01faa2003b117006664600bc46c0136860022f0c003622e005c45c005⟩
+  | 23, 7 => some ⟨15, 14, 8, 2, 4, 0x9c6f9317c4c8959c6c5339cb8169be201578c601217c4c0a99c6c079be200319c4c0179cb80138c600117c4c00d9c6c00bbe20007⟩
+  | 23, 11 => some ⟨9, 12, 7, 3, 4, 0x2ac5895ab36026ac5743ab15896acd0bbab142a6ac508fab34046ac500d⟩
+  | 23, 13 => some ⟨1, 5, 6, 3, 4, 0x26df1⟩
+  | 24, 5 => some ⟨18, 12, 7, 2, 4, 0x1e1912b11753388b938cc8c8462362d2d0c121786054c45c1f622e0f332701faa200ec45c06664602f11b013686008bc3003622e017117005⟩
+  | 24, 7 => some ⟨13, 12, 8, 2, 4, 0x1f138959c6d4ce72e169be2055e3181217c4c2a671b079be200c672e0138c60045f1300d9c6c02ef88007⟩
+  | 24, 11 => some ⟨7, 11, 7, 3, 4, 0x558bd0eac5c4b5668bbab1454d58a23eacd02356280d⟩
+  | 24, 13 => some ⟨1, 5, 6, 3, 4, 0x26df1⟩
+  | 25, 5 => some ⟨16, 11, 7, 2, 4, 0x88bd3388ba7188d9696861217860a988b87d88b87999381faa201d88b81999181788d81368601178600d88b80b88b805⟩
+  | 25, 7 => some ⟨10, 11, 8, 2, 4, 0x271ba6718c1217c4c54ce361e6f880633970138c6008be2603671b0177c4007⟩
+  | 25, 11 => some ⟨4, 8, 7, 3, 4, 0xab36eeac5a9ab163eac50d⟩
+  | 26, 5 => some ⟨11, 8, 7, 2, 4, 0x3c32a622efb11779aa20ec45c666462f11b1368608bc303622e1711705⟩
+  | 26, 7 => some ⟨8, 8, 8, 2, 4, 0x7c4ea671b79be20c672e138c6045f130d9c6c2ef8807⟩
+  | 26, 11 => some ⟨3, 8, 7, 3, 4, 0x2ac5a9ab163eac50d⟩
+  | 27, 5 => some ⟨7, 7, 5, 2, 4, 0x22bf98ae662d9369845e60d8ae2e2b85⟩
+  | 27, 7 => some ⟨6, 7, 8, 2, 4, 0x271bf3397138c608be263671b177c407⟩
+  | 27, 11 => some ⟨1, 4, 7, 3, 4, 0x2ac5d⟩
+  | 28, 5 => some ⟨5, 5, 5, 2, 4, 0x8af96991798d8aeb8ae5⟩
+  | 28, 7 => some ⟨3, 4, 8, 2, 4, 0x1f13d9c6eef887⟩
+  | 28, 11 => some ⟨1, 4, 7, 3, 4, 0x2ac5d⟩
+  | 29, 5 => some ⟨3, 4, 5, 2, 4, 0xf3362bdc575⟩
+  | 29, 7 => some ⟨1, 4, 5, 2, 4, 0x4fbb⟩
+  | 30, 5 => some ⟨1, 4, 5, 2, 4, 0x457b⟩
+  | _, _ => none
+
+end OMA.Codex470Repeated
+namespace OMA.Codex470Repeated
+
+private def replaySeeds := checkedPackedHints replayBlocks
+
+private abbrev rootResult (e p : ℕ) : Prop :=
+  visit (10 ^ 21) replaySeeds 46 ((threeCore e).extend p) none = true
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_20_5 : PLift (rootResult 20 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_20_7 : PLift (rootResult 20 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_20_11 : PLift (rootResult 20 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_20_13 : PLift (rootResult 20 13) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_21_5 : PLift (rootResult 21 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_21_7 : PLift (rootResult 21 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_21_11 : PLift (rootResult 21 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_21_13 : PLift (rootResult 21 13) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_22_5 : PLift (rootResult 22 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_22_7 : PLift (rootResult 22 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_22_11 : PLift (rootResult 22 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_22_13 : PLift (rootResult 22 13) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_23_5 : PLift (rootResult 23 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_23_7 : PLift (rootResult 23 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_23_11 : PLift (rootResult 23 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_23_13 : PLift (rootResult 23 13) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_24_5 : PLift (rootResult 24 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_24_7 : PLift (rootResult 24 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_24_11 : PLift (rootResult 24 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_24_13 : PLift (rootResult 24 13) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_25_5 : PLift (rootResult 25 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_25_7 : PLift (rootResult 25 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_25_11 : PLift (rootResult 25 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_26_5 : PLift (rootResult 26 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_26_7 : PLift (rootResult 26 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_26_11 : PLift (rootResult 26 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_27_5 : PLift (rootResult 27 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_27_7 : PLift (rootResult 27 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_27_11 : PLift (rootResult 27 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_28_5 : PLift (rootResult 28 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_28_7 : PLift (rootResult 28 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_28_11 : PLift (rootResult 28 11) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_29_5 : PLift (rootResult 29 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_29_7 : PLift (rootResult 29 7) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_30_5 : PLift (rootResult 30 5) := ⟨by decide +kernel⟩
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def root_31_5 : PLift (rootResult 31 5) := ⟨by decide +kernel⟩
+
+private def verifiedRoots : List { key : ℕ × ℕ // rootResult key.1 key.2 } := [
+  ⟨(20, 5), root_20_5.down⟩,
+  ⟨(20, 7), root_20_7.down⟩,
+  ⟨(20, 11), root_20_11.down⟩,
+  ⟨(20, 13), root_20_13.down⟩,
+  ⟨(21, 5), root_21_5.down⟩,
+  ⟨(21, 7), root_21_7.down⟩,
+  ⟨(21, 11), root_21_11.down⟩,
+  ⟨(21, 13), root_21_13.down⟩,
+  ⟨(22, 5), root_22_5.down⟩,
+  ⟨(22, 7), root_22_7.down⟩,
+  ⟨(22, 11), root_22_11.down⟩,
+  ⟨(22, 13), root_22_13.down⟩,
+  ⟨(23, 5), root_23_5.down⟩,
+  ⟨(23, 7), root_23_7.down⟩,
+  ⟨(23, 11), root_23_11.down⟩,
+  ⟨(23, 13), root_23_13.down⟩,
+  ⟨(24, 5), root_24_5.down⟩,
+  ⟨(24, 7), root_24_7.down⟩,
+  ⟨(24, 11), root_24_11.down⟩,
+  ⟨(24, 13), root_24_13.down⟩,
+  ⟨(25, 5), root_25_5.down⟩,
+  ⟨(25, 7), root_25_7.down⟩,
+  ⟨(25, 11), root_25_11.down⟩,
+  ⟨(26, 5), root_26_5.down⟩,
+  ⟨(26, 7), root_26_7.down⟩,
+  ⟨(26, 11), root_26_11.down⟩,
+  ⟨(27, 5), root_27_5.down⟩,
+  ⟨(27, 7), root_27_7.down⟩,
+  ⟨(27, 11), root_27_11.down⟩,
+  ⟨(28, 5), root_28_5.down⟩,
+  ⟨(28, 7), root_28_7.down⟩,
+  ⟨(28, 11), root_28_11.down⟩,
+  ⟨(29, 5), root_29_5.down⟩,
+  ⟨(29, 7), root_29_7.down⟩,
+  ⟨(30, 5), root_30_5.down⟩,
+  ⟨(31, 5), root_31_5.down⟩
+]
+
+private def replayCovers (e p : ℕ) : Bool :=
+  verifiedRoots.any (fun entry ↦ entry.val == (e, p))
+
+private theorem replayShard (e p : ℕ) (h : replayCovers e p = true) : rootResult e p := by
+  obtain ⟨entry, _, hentry⟩ := List.any_eq_true.mp h
+  have he : entry.val = (e, p) := beq_iff_eq.mp hentry
+  simpa only [he] using entry.property
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private def frontResult : PLift (frontCover replayCovers 46 20 = true) := ⟨by decide +kernel⟩
+
+theorem highExponent : WithExponentAtLeast 20 :=
+  repeatedLeaf_from_v3 (by decide) (checkedPackedHints_sound replayBlocks) frontResult.down replayShard
+
+end OMA.Codex470Repeated
+
+theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1_H2_R1.H4 :=
+  OMA.Codex470Repeated.highExponent

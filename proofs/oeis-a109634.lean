@@ -108,44 +108,23 @@ theorem count_no_ones (n : ℕ) : count n 0 = 2^n := by
 
 theorem count_above {n k : ℕ} (hn : n < k) : count n k = 0 := by
   classical
-  unfold count
-  apply Finset.card_eq_zero.mpr
-  ext f
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-  rintro ⟨_, hk⟩
+  simp only [count, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rintro f _ ⟨_, hk⟩
   have h : ones f ≤ n := by
     simpa [ones] using (Finset.card_filter_le Finset.univ (fun i : Fin n => f i = 1))
   omega
 
-theorem count_empty (k : ℕ) : count 0 k = if k = 0 then 1 else 0 := by
-  cases k with
-  | zero => decide
-  | succ k => simp [count_above]
-
-theorem count_one (k : ℕ) : count 1 k = if k = 0 then 2 else if k = 1 then 1 else 0 := by
-  rcases k with _ | _ | k
-  · decide
-  · decide
-  · simp [count_above (by omega : 1 < k + 2)]
-
-end OMA.A109634
-
-namespace OMA.A109634
-
 theorem count_closed (n k : ℕ) : count n k = (n + 1 - k).choose k * 2 ^ (n - k) := by
   induction n using Nat.twoStepInduction generalizing k with
   | zero =>
-    cases k with
-    | zero => simp [count_empty]
-    | succ k =>
-      rw [count_empty, if_neg (Nat.succ_ne_zero _), Nat.choose_eq_zero_of_lt (by omega)]
-      simp
+    cases k
+    · decide
+    · rw [count_above (by omega), Nat.choose_eq_zero_of_lt (by omega), zero_mul]
   | one =>
     rcases k with _ | _ | k
-    · simp [count_one]
-    · simp [count_one]
-    · rw [count_one, if_neg (by omega), if_neg (by omega), Nat.choose_eq_zero_of_lt (by omega)]
-      simp
+    · decide
+    · decide
+    · rw [count_above (by omega), Nat.choose_eq_zero_of_lt (by omega), zero_mul]
   | more n ih ih' =>
     cases k with
     | zero => simp [count_no_ones]
@@ -204,7 +183,7 @@ open OMA.A109634 OMA.S_oeis_a109634
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a109634.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [a_eq_sum_count, Finset.sum_range_succ', Nat.mul_zero, Nat.add_zero]
   simp only [Nat.add_sub_cancel, b]
   calc

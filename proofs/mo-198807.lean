@@ -34,14 +34,9 @@ lemma key_list {V : Set (ℕ → Bool)} (hVo : IsOpen V) (hVd : Dense V) (N : �
       rw [mem_cylinder_iff]
       intro i hi
       by_cases hiN : i < N
-      · rw [h1 i hiN, hwC i (lt_of_lt_of_le hiN (le_max_right _ _))]
-        simp [hz, hiN]
-      · exact h2 i (not_lt.1 hiN) (lt_of_lt_of_le hi (le_max_left _ _))
-    · apply ht p' hp' y h1
-      intro i hNi hiM
-      rw [h2 i hNi (lt_of_lt_of_le hiM (le_trans (le_max_left _ _) (le_max_right _ _))),
-        hwC i (lt_of_lt_of_le hiM (le_max_left _ _))]
-      simp [hz, not_lt.2 hNi]
+      · grind
+      · grind
+    · grind
 
 lemma key {V : Set (ℕ → Bool)} (hVo : IsOpen V) (hVd : Dense V) (N : ℕ) :
     ∃ (M : ℕ) (t : ℕ → Bool), N < M ∧
@@ -54,8 +49,7 @@ lemma key {V : Set (ℕ → Bool)} (hVo : IsOpen V) (hVd : Dense V) (N : ℕ) :
   · simp
   · intro i hi
     simp [ext, hi]
-  · intro i h1 h2
-    exact hy i h1 (lt_of_lt_of_le h2 (le_max_left _ _))
+  · grind
 
 end ZetaAux
 
@@ -65,10 +59,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_198807.main := by
   rw [compl_compl, mem_residual_iff] at hG
   obtain ⟨S, hSo, hSd, hSc, hSG⟩ := hG
   obtain ⟨U, hU⟩ := (hSc.insert Set.univ).exists_eq_range (Set.insert_nonempty _ _)
-  have hUmem : ∀ k, U k = Set.univ ∨ U k ∈ S := by
-    intro k
-    have : U k ∈ insert Set.univ S := by rw [hU]; exact ⟨k, rfl⟩
-    exact this
+  have hUmem : ∀ k, U k = Set.univ ∨ U k ∈ S := by grind
   have hUo : ∀ k, IsOpen (U k) := fun k => by
     rcases hUmem k with h | h
     · rw [h]; exact isOpen_univ
@@ -77,14 +68,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_198807.main := by
     rcases hUmem k with h | h
     · rw [h]; exact dense_univ
     · exact hSd _ h
-  have hUG : ∀ y, (∀ k, y ∈ U k) → y ∈ G := by
-    intro y hy
-    apply hSG
-    intro s hs
-    have : s ∈ insert Set.univ S := Set.mem_insert_of_mem _ hs
-    rw [hU] at this
-    obtain ⟨k, rfl⟩ := this
-    exact hy k
+  have hUG : ∀ y, (∀ k, y ∈ U k) → y ∈ G := by grind
   choose Mf tf hMf using fun (k N : ℕ) => ZetaAux.key (hUo (k / 2)) (hUd (k / 2)) N
   let n : ℕ → ℕ := fun k => Nat.rec 0 (fun k nk => Mf k nk) k
   have hn0 : n 0 = 0 := rfl

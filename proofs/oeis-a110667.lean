@@ -48,11 +48,9 @@ private theorem rowSeries :
   have vanish (n : ℕ) : coeff n (F*S^n) = 0 := by
     rcases n with _|_|n
     · simp [F, D, atZero]
-    · have h := diagonal 1
-      simp [S, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-        sum_range_succ, atZero] at h
-      simp [F, D, S, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-        sum_range_succ, atZero, h, coeff_X]
+    · have h : row0 1=1 := by rw [row0]; simp [atZero]
+      simp [F,D,S,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+        sum_range_succ,atZero,h,coeff_X]
     -- Multiplication by D² gives the second difference of the prescribed diagonal.
     have key : F*S^(n+2) = mk row0*S^(n+2) - 2*(X*(mk row0*S^(n+1))) +
         X*(X*(mk row0*S^n)) - (X*S^(n+2) - 2*(X*(X*S^(n+2)))) := by
@@ -92,8 +90,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a110667.main := by
       abel
   have hrow1 := row_diff row1 row0 (by simp [row1, atZero]) fun _ => rfl
   have hrow2 := row_diff a row1 rfl fun _ => rfl
-  calc (X - 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk a
-      = (X ^ 2 - X + 1) ^ 2 * ((1 - X) * ((1 - X) * PowerSeries.mk a)) := by ring
-    _ = (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk row0 := by rw [hrow2, hrow1]
-    _ = X * (1 - 2 * X) := by rw [show (X^2-X+1 : ℤ⟦X⟧) = 1-X+X^2 by ring, rowSeries]
-    _ = -X * (-1 + 2 * X) := by ring
+  linear_combination (1-X+X^2)^2*((1-X)*hrow2+hrow1)+rowSeries

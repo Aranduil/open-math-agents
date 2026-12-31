@@ -40,37 +40,18 @@ lemma hD (m : ℕ) : (1 - X ^ 2 : ℤ⟦X⟧) * d⁄dX ℤ (G ^ m) = (m : ℤ⟦
     push_cast
     linear_combination ((m + 1 : ℤ⟦X⟧) * G ^ m) * hG'
 
-lemma cX (H : ℤ⟦X⟧) (j e : ℕ) : coeff (e + j) (X ^ j * H) = coeff e H := by simp
-
 lemma cQ (m k : ℕ) : Cg (m+1) (k+2) - 2 * Cg (m+1) (k+1) + Cg (m+1) k = Cg m (k+2) + Cg m (k+1) := by
   have h := congrArg (coeff (k+2)) (hQ m)
-  have e1 : (1 - X : ℤ⟦X⟧) ^ 2 * G ^ (m+1) = G ^ (m+1) - X ^ 1 * G ^ (m+1) - X ^ 1 * G ^ (m+1) + X ^ 2 * G ^ (m+1) := by ring
-  have e2 : (1 + X : ℤ⟦X⟧) * G ^ m = G ^ m + X ^ 1 * G ^ m := by ring
-  rw [e1, e2] at h
-  simp only [map_add, map_sub] at h
-  have a1 : coeff (k+2) (X^1 * G^(m+1)) = coeff (k+1) (G^(m+1)) := cX _ 1 (k+1)
-  have a2 : coeff (k+2) (X^2 * G^(m+1)) = coeff k (G^(m+1)) := cX _ 2 k
-  have a3 : coeff (k+2) (X^1 * G^m) = coeff (k+1) (G^m) := cX _ 1 (k+1)
-  rw [a1, a2, a3] at h
+  simp only [pow_two,sub_mul,add_mul,one_mul,mul_assoc,map_sub,map_add,coeff_succ_X_mul] at h
   unfold Cg
   linear_combination h
 
 lemma cD (m k : ℕ) : ((k:ℤ)+3) * Cg m (k+3) - ((k:ℤ)+1) * Cg m (k+1) =
     (m:ℤ) * (3 * Cg m (k+2) + Cg m (k+1)) := by
   have h := congrArg (coeff (k+2)) (hD m)
-  set H := G ^ m
-  set D := d⁄dX ℤ H
-  have e1 : (1 - X ^ 2 : ℤ⟦X⟧) * D = X ^ 0 * D - X ^ 2 * D := by ring
-  have e2 : (m : ℤ⟦X⟧) * ((3 + X) * H) = C (3 * m : ℤ) * (X ^ 0 * H) + C (m : ℤ) * (X ^ 1 * H) := by
-    simp only [map_mul, map_natCast, map_ofNat]; ring
-  rw [e1, e2] at h
-  simp only [map_add, map_sub, coeff_C_mul] at h
-  have b0 : coeff (k+2) (X^0 * D) = coeff (k+2) D := cX _ 0 (k+2)
-  have b2 : coeff (k+2) (X^2 * D) = coeff k D := cX _ 2 k
-  have d0 : coeff (k+2) (X^0 * H) = coeff (k+2) H := cX _ 0 (k+2)
-  have d1 : coeff (k+2) (X^1 * H) = coeff (k+1) H := cX _ 1 (k+1)
-  rw [b0, b2, d0, d1] at h
-  simp only [D, coeff_derivative] at h
+  rw [show (m : ℤ⟦X⟧) = C (m : ℤ) by simp] at h
+  simp only [pow_two (X : ℤ⟦X⟧),sub_mul,add_mul,one_mul,mul_assoc,map_add,map_sub,
+    coeff_succ_X_mul,coeff_C_mul,←map_ofNat C,coeff_derivative] at h
   unfold Cg
   push_cast at h
   linear_combination h
@@ -114,57 +95,46 @@ lemma R2 (N : ℕ) : 4 * ((N:ℤ)+2) * (2 * ((N:ℤ)+2) - 1) * (17 * ((N:ℤ)+2)
   have h9 := cQ (N+2) (N+2)
   push_cast at *
   ring_nf at *
-  linear_combination (-68*(N:ℤ)^4 - 574*(N:ℤ)^3 - 1792*(N:ℤ)^2 - 2450*(N:ℤ) - 1236) * h0 + (-136*(N:ℤ)^4 - 1080*(N:ℤ)^3 - 3146*(N:ℤ)^2 - 3984*(N:ℤ) - 1854) * h1 + (238*(N:ℤ)^4 + 1890*(N:ℤ)^3 + 5480*(N:ℤ)^2 + 6846*(N:ℤ) + 3090) * h2 + (255*(N:ℤ)^4 + 2076*(N:ℤ)^3 + 6165*(N:ℤ)^2 + 7902*(N:ℤ) + 3690) * h3 + (51*(N:ℤ)^4 + 456*(N:ℤ)^3 + 1467*(N:ℤ)^2 + 1998*(N:ℤ) + 972) * h4 + (-119*(N:ℤ)^4 - 996*(N:ℤ)^3 - 3019*(N:ℤ)^2 - 3918*(N:ℤ) - 1836) * h5 + (476*(N:ℤ)^5 + 4494*(N:ℤ)^4 + 16630*(N:ℤ)^3 + 30132*(N:ℤ)^2 + 26718*(N:ℤ) + 9270) * h6 + (-136*(N:ℤ)^5 - 1624*(N:ℤ)^4 - 7466*(N:ℤ)^3 - 16568*(N:ℤ)^2 - 17790*(N:ℤ) - 7416) * h7 + (102*(N:ℤ)^5 + 1116*(N:ℤ)^4 + 4758*(N:ℤ)^3 + 9864*(N:ℤ)^2 + 9936*(N:ℤ) + 3888) * h8 + (119*(N:ℤ)^5 + 1472*(N:ℤ)^4 + 7003*(N:ℤ)^3 + 15994*(N:ℤ)^2 + 17508*(N:ℤ) + 7344) * h9
+  let z : ℤ := N
+  linear_combination (-2*(z + 2)*(2*z + 3)*(17*z^2 + 84*z + 103))*h0 +
+    (-2*(2*z + 3)^2*(17*z^2 + 84*z + 103))*h1 +
+    (2*(7*z^2 + 21*z + 15)*(17*z^2 + 84*z + 103))*h2 +
+    (3*(85*z^4 + 692*z^3 + 2055*z^2 + 2634*z + 1230))*h3 +
+    (3*(z + 3)^2*(17*z^2 + 50*z + 36))*h4 +
+    (-(z + 3)*(7*z + 17)*(17*z^2 + 50*z + 36))*h5 +
+    (2*(2*z + 3)*(7*z^2 + 21*z + 15)*(17*z^2 + 84*z + 103))*h6 +
+    (-2*(z + 4)*(2*z + 3)^2*(17*z^2 + 84*z + 103))*h7 +
+    (6*(z + 2)*(z + 3)^2*(17*z^2 + 50*z + 36))*h8 +
+    ((z + 3)*(z + 4)*(7*z + 17)*(17*z^2 + 50*z + 36))*h9
 
 end OMA.S_oeis_a156894
 
 open OMA.S_oeis_a156894 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a156894.main := by
-  have q1 : ∀ x : ℤ, 17 * x ^ 2 - 52 * x + 39 ≠ 0 := by
-    intro x; have : 0 < 17 * x ^ 2 - 52 * x + 39 := by
-      rcases le_or_gt x 1 with h | h <;> nlinarith
-    exact this.ne'
-  have q2 : ∀ x : ℤ, 17 * x ^ 2 - 86 * x + 108 ≠ 0 := by
-    intro x; have : 0 < 17 * x ^ 2 - 86 * x + 108 := by
-      rcases le_or_gt x 2 with h | h <;> nlinarith
-    exact this.ne'
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    obtain ⟨N, rfl⟩ : ∃ N, n = N + 4 := ⟨n - 4, by omega⟩
-    simp only [show N + 4 - 1 = N + 3 by omega, show N + 4 - 2 = N + 2 by omega,
-      show N + 4 - 3 = N + 1 by omega, show N + 4 - 4 = N by omega]
+    obtain ⟨N,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp only [Nat.reduceSubDiff]
+    push_cast
+    let z : ℤ := N
+    refine (mul_eq_zero.mp (?_ : (17*z^2+84*z+103)*_ = 0)).resolve_left (by unfold z; positivity)
+    refine (mul_eq_zero.mp (?_ : (17*z^2+50*z+36)*_ = 0)).resolve_left (by unfold z; positivity)
     have r0 := R2 (N+2)
     have r1 := R2 (N+1)
-    have r2 := R2 N
-    simp only [show N + 2 + 2 = N + 4 by ring, show N + 2 + 1 = N + 3 by ring,
-      show N + 1 + 1 = N + 2 by ring] at r0 r1 r2
-    have key : (17 * ((N:ℤ)+4) ^ 2 - 52 * ((N:ℤ)+4) + 39) * ((17 * ((N:ℤ)+4) ^ 2 - 86 * ((N:ℤ)+4) + 108) *
-      (64 * ((N + 4 : ℕ) : ℤ) * (2 * ((N + 4 : ℕ) : ℤ) - 1) * a (N + 4) - 16 * (89 * ((N + 4 : ℕ) : ℤ) ^ 2 - 134 * ((N + 4 : ℕ) : ℤ) + 63) * a (N + 3) +
-        4 * (661 * ((N + 4 : ℕ) : ℤ) ^ 2 - 2619 * ((N + 4 : ℕ) : ℤ) + 2576) * a (N + 2) -
-        3 * (119 * ((N + 4 : ℕ) : ℤ) ^ 2 - 713 * ((N + 4 : ℕ) : ℤ) + 1092) * a (N + 1) +
-        6 * (2 * ((N + 4 : ℕ) : ℤ) - 7) * (((N + 4 : ℕ) : ℤ) - 4) * a N)) = 0 := by
-      push_cast at r0 r1 r2 ⊢
-      linear_combination 16 * (17 * ((N:ℤ)+4) ^ 2 - 86 * ((N:ℤ)+4) + 108) * r0
-        - 12 * (51 * ((N:ℤ)+4) ^ 2 - 207 * ((N:ℤ)+4) + 209) * r1 + 3 * (17 * ((N:ℤ)+4) ^ 2 - 52 * ((N:ℤ)+4) + 39) * r2
-    exact (mul_eq_zero.mp ((mul_eq_zero.mp key).resolve_left (q1 _))).resolve_left (q2 _)
+    push_cast at r0 r1
+    linear_combination 16*(17*z^2+50*z+36)*r0 - 12*(51*(z+4)^2-207*(z+4)+209)*r1 +
+      3*(17*z^2+84*z+103)*(R2 N)
   · intro n hn
-    obtain ⟨N, rfl⟩ : ∃ N, n = N + 3 := ⟨n - 3, by omega⟩
-    simp only [show N + 3 - 1 = N + 2 by omega, show N + 3 - 2 = N + 1 by omega,
-      show N + 3 - 3 = N by omega]
-    have r0 := R2 (N+1)
-    have r1 := R2 N
-    simp only [show N + 1 + 2 = N + 3 by ring, show N + 1 + 1 = N + 2 by ring] at r0 r1
-    have key : (17 * ((N:ℤ)+3) ^ 2 - 52 * ((N:ℤ)+3) + 39) *
-      (16 * ((N + 3 : ℕ) : ℤ) * (782 * ((N + 3 : ℕ) : ℤ) + 5365) * (2 * ((N + 3 : ℕ) : ℤ) - 1) * a (N + 3) +
-        8 * (3128 * ((N + 3 : ℕ) : ℤ) ^ 3 - 362053 * ((N + 3 : ℕ) : ℤ) ^ 2 + 593930 * ((N + 3 : ℕ) : ℤ) - 290328) * a (N + 2) -
-        3 * (726869 * ((N + 3 : ℕ) : ℤ) ^ 3 - 5105981 * ((N + 3 : ℕ) : ℤ) ^ 2 + 11667946 * ((N + 3 : ℕ) : ℤ) - 8715544) * a (N + 1) +
-        158 * (2 * ((N + 3 : ℕ) : ℤ) - 5) * (((N + 3 : ℕ) : ℤ) - 3) * (391 * ((N + 3 : ℕ) : ℤ) - 764) * a N) = 0 := by
-      push_cast at r0 r1 ⊢
-      linear_combination 4 * (782 * ((N:ℤ)+3) + 5365) * r0 + 79 * (391 * ((N:ℤ)+3) - 764) * r1
-    exact (mul_eq_zero.mp key).resolve_left (q1 _)
-  · intro n hn
-    obtain ⟨N, rfl⟩ : ∃ N, n = N + 2 := ⟨n - 2, by omega⟩
-    simp only [show N + 2 - 1 = N + 1 by omega, show N + 2 - 2 = N by omega]
-    have := R2 N
+    obtain ⟨N,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp only [Nat.reduceSubDiff]
     push_cast
-    linear_combination this
+    let z : ℤ := N
+    refine (mul_eq_zero.mp (?_ : (17*z^2+50*z+36)*_ = 0)).resolve_left (by unfold z; positivity)
+    have r0 := R2 (N+1)
+    push_cast at r0
+    linear_combination 4*(782*(z+3)+5365)*r0 + 79*(391*(z+3)-764)*(R2 N)
+  · intro n hn
+    obtain ⟨N,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp only [Nat.reduceSubDiff]
+    push_cast
+    linear_combination R2 N

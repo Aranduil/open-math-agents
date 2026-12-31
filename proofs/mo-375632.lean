@@ -1,194 +1,149 @@
 import OMAStatements.S_mo_375632
 
-open Filter Set MeasureTheory Real
+open Filter Set MeasureTheory
 open scoped Topology
 
-namespace OMA.Aux
+namespace OMA.EtaCutoff
 open OMA.S_mo_375632
 
-lemma imb (n : ℕ) : imbalance n = -4 := by
-  simp [imbalance]; ring
+lemma imbalance_eq (n : ℕ) : imbalance n = -4 := by
+  unfold imbalance
+  push_cast
+  ring
 
-lemma gint : Integrable (fun t : ℝ => Real.exp (-(t^2))) := by
-  have := integrable_exp_neg_mul_sq (b := 1) one_pos
-  simpa using this
+lemma gaussian_integrable : Integrable (fun t : ℝ => Real.exp (-(t ^ 2))) := by
+  simpa using (integrable_exp_neg_mul_sq (b := 1) zero_lt_one)
 
-lemma L1 {a b : ℝ} (hab : a ≤ b) :
-    (∫ t in Ioi a, Real.exp (-(t^2))) - ∫ t in Ioi b, Real.exp (-(t^2))
-      = ∫ t in a..b, Real.exp (-(t^2)) :=
-  intervalIntegral.integral_Ioi_sub_Ioi gint.integrableOn hab
-
-lemma int_lower {x : ℝ} (hx : 0 ≤ x) :
-    x * Real.exp (-(x^2)) ≤ ∫ t in (0:ℝ)..x, Real.exp (-(t^2)) := by
-  have h := intervalIntegral.integral_mono_on (μ := volume) hx
-    (f := fun _ => Real.exp (-(x^2))) (g := fun t => Real.exp (-(t^2)))
-    intervalIntegrable_const gint.intervalIntegrable (fun t ht => by
-      apply Real.exp_le_exp.2
-      have : t^2 ≤ x^2 := pow_le_pow_left₀ ht.1 ht.2 2
-      linarith)
-  simpa using h
-
-lemma int_upper {x : ℝ} (hx : 0 ≤ x) :
-    ∫ t in (0:ℝ)..x, Real.exp (-(t^2)) ≤ x := by
-  have h := intervalIntegral.integral_mono_on (μ := volume) hx
-    (g := fun _ => (1:ℝ)) (f := fun t => Real.exp (-(t^2)))
-    gint.intervalIntegrable intervalIntegrable_const (fun t ht => by
-      rw [Real.exp_le_one_iff]; nlinarith)
-  simpa using h
-
-lemma erfc0 : erfc 0 = 1 := by
-  have := integral_gaussian_Ioi 1
-  simp only [neg_mul, one_mul, div_one] at this
-  rw [erfc, this]
-  have : 0 < √π := Real.sqrt_pos.2 Real.pi_pos
+lemma erfc_zero : erfc 0 = 1 := by
+  have h : 0 < Real.sqrt Real.pi := Real.sqrt_pos.2 Real.pi_pos
+  unfold erfc
+  rw [show (∫ t : ℝ in Ioi (0 : ℝ), Real.exp (-(t ^ 2))) = Real.sqrt Real.pi / 2 by
+    simpa using integral_gaussian_Ioi 1]
   field_simp
-
-lemma erfc_eq {x : ℝ} (hx : 0 ≤ x) :
-    erfc x = 1 - (2 / √π) * ∫ t in (0:ℝ)..x, Real.exp (-(t^2)) := by
-  have h1 := L1 hx
-  have h0 := erfc0
-  unfold erfc at *
-  rw [← h1, mul_sub, h0]; ring
 
 lemma erfc_nonneg (x : ℝ) : 0 ≤ erfc x := by
   unfold erfc
-  apply mul_nonneg (by positivity)
-  exact setIntegral_nonneg measurableSet_Ioi (fun t _ => (Real.exp_pos _).le)
+  exact mul_nonneg (by positivity) (integral_nonneg fun _ => Real.exp_nonneg _)
 
-lemma erfc_anti {x y : ℝ} (hxy : x ≤ y) : erfc y ≤ erfc x := by
-  have h1 := L1 hxy
-  have h2 : 0 ≤ ∫ t in x..y, Real.exp (-(t^2)) :=
-    intervalIntegral.integral_nonneg hxy (fun _ _ => (Real.exp_pos _).le)
+lemma erfc_hasDerivAt (x : ℝ) :
+    HasDerivAt erfc (-(2 / Real.sqrt Real.pi) * Real.exp (-(x ^ 2))) x := by
+  have hc : Continuous (fun t : ℝ => Real.exp (-(t ^ 2))) := by fun_prop
+  have h := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 x)
+    hc.aestronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
+  have heq (y : ℝ) : erfc y = (2 / Real.sqrt Real.pi) *
+      ((∫ t : ℝ in Ioi (0 : ℝ), Real.exp (-(t ^ 2))) -
+        ∫ t : ℝ in (0 : ℝ)..y, Real.exp (-(t ^ 2))) := by
+    unfold erfc
+    rw [← intervalIntegral.integral_Ioi_sub_Ioi' gaussian_integrable.integrableOn
+      gaussian_integrable.integrableOn, sub_sub_cancel]
+  rw [show erfc = _ from funext heq]
+  simpa only [neg_mul, mul_neg] using
+    (h.const_sub (∫ t : ℝ in Ioi (0 : ℝ), Real.exp (-(t ^ 2)))).const_mul (2 / Real.sqrt Real.pi)
+
+lemma erfc_le (x : ℝ) :
+    erfc x ≤ (2 / Real.sqrt Real.pi * Real.exp 1) * Real.exp (-x) := by
+  have h : (∫ t : ℝ in Ioi x, Real.exp (-(t ^ 2))) ≤
+      ∫ t : ℝ in Ioi x, Real.exp 1 * Real.exp (-t) := by
+    apply setIntegral_mono_on gaussian_integrable.integrableOn
+      ((integrableOn_exp_neg_Ioi x).const_mul _) measurableSet_Ioi
+    intro t _
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.mpr (by nlinarith [sq_nonneg (t - 1 / 2)])
   unfold erfc
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  linarith
+  calc
+    _ ≤ (2 / Real.sqrt Real.pi) * (∫ t : ℝ in Ioi x, Real.exp 1 * Real.exp (-t)) :=
+      mul_le_mul_of_nonneg_left h (div_nonneg (by norm_num) (Real.sqrt_nonneg _))
+    _ = _ := by rw [integral_const_mul, integral_exp_neg_Ioi, mul_assoc]
 
-lemma erfc_le (x : ℝ) : erfc x ≤ (2 / √π) * Real.exp 1 * Real.exp (-x) := by
-  unfold erfc
-  rw [mul_assoc]
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  rw [← integral_exp_neg_Ioi, ← integral_const_mul]
-  apply setIntegral_mono_on gint.integrableOn
-    ((integrableOn_exp_neg_Ioi x).const_mul _) measurableSet_Ioi
-  intro t _
-  rw [← Real.exp_add]
-  apply Real.exp_le_exp.2
-  nlinarith [sq_nonneg (t - 1/2)]
+lemma summable_erfc {β : ℝ} (hβ : 0 < β) :
+    Summable (fun n : ℕ => erfc ((n + 1 : ℝ) * Real.sqrt β)) := by
+  have hq : 0 < Real.sqrt β := Real.sqrt_pos.2 hβ
+  have h := (summable_geometric_of_lt_one (Real.exp_nonneg (-Real.sqrt β))
+    (Real.exp_lt_one_iff.mpr (neg_neg_of_pos hq))).mul_left
+      (2 / Real.sqrt Real.pi * Real.exp 1 * Real.exp (-Real.sqrt β))
+  refine h.of_nonneg_of_le (fun _ => erfc_nonneg _) fun n => (erfc_le _).trans_eq ?_
+  rw [← Real.exp_nat_mul, show -((n + 1 : ℝ) * Real.sqrt β) =
+    -Real.sqrt β + (n : ℝ) * -Real.sqrt β by ring, Real.exp_add]
+  ring
 
-lemma summ {c : ℝ} (hc : 0 < c) :
-    Summable (fun n : ℕ => erfc ((n+1 : ℝ) * c)) := by
-  have hg : Summable (fun n : ℕ => (2 / √π) * Real.exp 1 * Real.exp (-c) * Real.exp (-c) ^ n) :=
-    (summable_geometric_of_lt_one (Real.exp_pos _).le
-      (Real.exp_lt_one_iff.2 (by linarith))).mul_left _
-  refine Summable.of_nonneg_of_le (fun n => erfc_nonneg _) (fun n => ?_) hg
-  refine (erfc_le _).trans (le_of_eq ?_)
-  have : Real.exp (-c) * Real.exp (-c) ^ n = Real.exp (-((n+1 : ℝ) * c)) := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
-  rw [mul_assoc _ (Real.exp (-c)), this]
+lemma erfc_scaled_limit (c : ℝ) :
+    Tendsto (fun β : ℝ => erfc (c * Real.sqrt β)) (𝓝[>] 0) (𝓝 1) := by
+  have hc : Continuous (fun β : ℝ => c * Real.sqrt β) := by fun_prop
+  have hc0 : ContinuousAt (fun β : ℝ => c * Real.sqrt β) 0 := hc.continuousAt
+  have hd := (erfc_hasDerivAt (c * Real.sqrt 0)).continuousAt.tendsto.comp hc0.tendsto
+  simpa only [Function.comp_def, Real.sqrt_zero, mul_zero, erfc_zero] using
+    hd.mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
 
-lemma erfc_pos_half : 0 < erfc (1/2) := by
-  rw [erfc_eq (by norm_num)]
-  have h := int_upper (x := 1/2) (by norm_num)
-  have hp : 1 < √π := by
-    rw [show (1:ℝ) = √1 by simp]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by linarith [Real.pi_gt_three])
-  have : (2 / √π) * ∫ t in (0:ℝ)..(1/2), Real.exp (-(t^2)) ≤ (2/√π) * (1/2) :=
-    mul_le_mul_of_nonneg_left h (by positivity)
-  have : (2/√π) * (1/2) < 1 := by
-    rw [div_mul_eq_mul_div, div_lt_one (by linarith)]; linarith
-  linarith
+lemma cutoff_limit : Tendsto cutoff (𝓝[>] (0 : ℝ)) atBot := by
+  apply tendsto_atBot.2
+  intro b
+  obtain ⟨N, hN⟩ := exists_nat_gt (-b / 4)
+  have hlim : Tendsto
+      (fun β : ℝ => ∑ n ∈ Finset.range N, (-4 : ℝ) * erfc ((n + 1 : ℝ) * Real.sqrt β))
+      (𝓝[>] 0) (𝓝 ((N : ℝ) * -4)) := by
+    simpa using (tendsto_finsetSum (s := Finset.range N)
+      (fun n _ => tendsto_const_nhds.mul (erfc_scaled_limit (n + 1))) :
+      Tendsto (fun β : ℝ => ∑ n ∈ Finset.range N, (-4 : ℝ) * erfc ((n + 1 : ℝ) * Real.sqrt β))
+        (𝓝[>] 0) (𝓝 (∑ _n ∈ Finset.range N, (-4 : ℝ) * 1)))
+  have hb : (N : ℝ) * (-4) < b := by linarith
+  filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ)), (tendsto_order.1 hlim).2 _ hb] with β hβ hsum
+  have hle := (summable_erfc hβ).sum_le_tsum (Finset.range N) (fun n _ => erfc_nonneg _)
+  have hbound : cutoff β ≤ ∑ n ∈ Finset.range N, (-4 : ℝ) * erfc ((n + 1 : ℝ) * Real.sqrt β) := by
+    unfold cutoff
+    simp only [imbalance_eq, Int.cast_neg, Int.cast_ofNat, tsum_mul_left, ← Finset.mul_sum]
+    exact mul_le_mul_of_nonpos_left hle (by norm_num)
+  exact hbound.trans hsum.le
 
-end OMA.Aux
+lemma cutoff_not_analytic :
+    ¬ ∃ f : ℝ → ℝ, AnalyticAt ℝ f 0 ∧ f =ᶠ[𝓝[>] 0] cutoff := by
+  rintro ⟨f, hf, heq⟩
+  exact not_tendsto_nhds_of_tendsto_atBot cutoff_limit (f 0)
+    (hf.continuousAt.continuousWithinAt.tendsto.congr' heq)
 
-open OMA.Aux OMA.S_mo_375632 in
+lemma single_limit : Tendsto (fun β => erfc (Real.sqrt β)) (𝓝[>] (0 : ℝ)) (𝓝 1) := by
+  simpa only [one_mul] using erfc_scaled_limit 1
+
+lemma single_not_analytic :
+    ¬ ∃ f : ℝ → ℝ, AnalyticAt ℝ f 0 ∧ f =ᶠ[𝓝[>] 0] fun β => erfc (Real.sqrt β) := by
+  rintro ⟨f, hf, heq⟩
+  have hv : f 0 = 1 :=
+    tendsto_nhds_unique hf.continuousAt.continuousWithinAt.tendsto (single_limit.congr' heq.symm)
+  have hs : Tendsto (fun x : ℝ => x ^ 2) (𝓝[>] (0 : ℝ)) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have hc : Continuous (fun x : ℝ => x ^ 2) := by fun_prop
+      simpa using (hc.continuousAt (x := (0 : ℝ))).continuousWithinAt
+        (s := Ioi (0 : ℝ)) |>.tendsto
+    · filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with x hx
+      exact pow_pos (show 0 < x from hx) 2
+  have he : erfc =ᶠ[𝓝[>] (0 : ℝ)] fun x => f (x ^ 2) := by
+    filter_upwards [hs.eventually heq, self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with x h hx
+    change f (x ^ 2) = erfc (Real.sqrt (x ^ 2)) at h
+    rwa [Real.sqrt_sq (show 0 ≤ x from le_of_lt hx), eq_comm] at h
+  have hd := hf.differentiableAt.hasDerivAt.comp_of_eq (0 : ℝ) (hasDerivAt_pow 2 (0 : ℝ))
+    (by norm_num : (0 : ℝ) = 0 ^ 2)
+  have hd' : HasDerivWithinAt erfc 0 (Ioi (0 : ℝ)) 0 := by
+    have hc := hd.hasDerivWithinAt.congr_of_eventuallyEq he (by simpa [erfc_zero] using hv.symm)
+    simpa using hc
+  have h := (erfc_hasDerivAt 0).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi 0)
+  rw [hd'.derivWithin (uniqueDiffWithinAt_Ioi 0)] at h
+  have hneg : -(2 / Real.sqrt Real.pi) * Real.exp (-((0 : ℝ) ^ 2)) < 0 := by
+    exact mul_neg_of_neg_of_pos (neg_neg_of_pos (by positivity)) (Real.exp_pos _)
+  exact hneg.ne h.symm
+
+end OMA.EtaCutoff
+
+open OMA.S_mo_375632 OMA.EtaCutoff
+
 theorem OMA.solution : type_of% @OMA.S_mo_375632.main := by
-  have hcut : Tendsto cutoff (𝓝[>] (0 : ℝ)) atBot := by
-    rw [tendsto_atBot]
-    intro M
-    obtain ⟨N, hN⟩ := exists_nat_gt (-M / (4 * erfc (1/2)))
-    have hN0 : (0:ℝ) < N + 1 := by positivity
-    filter_upwards [Ioo_mem_nhdsGT (show (0:ℝ) < 1 / (4 * (N+1)^2) by positivity)] with β hβ
-    have hs : 0 < √β := Real.sqrt_pos.2 hβ.1
-    have hs2 : √β < 1 / (2 * (N+1)) := by
-      rw [show 1 / (2 * ((N:ℝ)+1)) = √(1 / (4 * (N+1)^2)) by
-        rw [show 1 / (4 * ((N:ℝ)+1)^2) = (1 / (2 * (N+1)))^2 by field_simp; ring,
-          Real.sqrt_sq (by positivity)]]
-      exact Real.sqrt_lt_sqrt hβ.1.le hβ.2
-    have hsum := summ hs
-    have hle : (N:ℝ) * erfc (1/2) ≤ ∑' n : ℕ, erfc ((n+1 : ℝ) * √β) := by
-      calc (N:ℝ) * erfc (1/2) = ∑ n ∈ Finset.range N, erfc (1/2) := by simp
-        _ ≤ ∑ n ∈ Finset.range N, erfc ((n+1 : ℝ) * √β) := by
-          apply Finset.sum_le_sum
-          intro n hn
-          apply erfc_anti
-          have : (n:ℝ) + 1 ≤ N := by
-            have := Finset.mem_range.1 hn; exact_mod_cast this
-          calc ((n:ℝ)+1) * √β ≤ (N+1) * (1 / (2 * (N+1))) := by
-                apply mul_le_mul (by linarith) hs2.le hs.le hN0.le
-            _ = 1/2 := by field_simp
-        _ ≤ _ := hsum.sum_le_tsum _ (fun n _ => erfc_nonneg _)
-    have hc : cutoff β = -4 * ∑' n : ℕ, erfc ((n+1 : ℝ) * √β) := by
-      rw [cutoff, ← tsum_mul_left]
-      congr 1; ext n; rw [imb]; push_cast; ring
-    have hpos := erfc_pos_half
-    rw [div_lt_iff₀ (by positivity)] at hN
-    rw [hc]; nlinarith
-  have hsqrt : Tendsto (fun β : ℝ => √β) (𝓝[>] (0:ℝ)) (𝓝 0) := by
-    have := (Real.continuous_sqrt.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-    simpa using this
-  have hsq : Tendsto (fun β => erfc (Real.sqrt β)) (𝓝[>] (0:ℝ)) (𝓝 1) := by
-    have hl : Tendsto (fun β : ℝ => 1 - (2 / √π) * √β) (𝓝[>] (0:ℝ)) (𝓝 1) := by
-      simpa using (hsqrt.const_mul (2 / √π)).const_sub 1
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le hl tendsto_const_nhds (fun β => ?_) (fun β => ?_)
-    · show 1 - (2 / √π) * √β ≤ erfc √β
-      rw [erfc_eq (Real.sqrt_nonneg _)]
-      have := mul_le_mul_of_nonneg_left (int_upper (Real.sqrt_nonneg β))
-        (show (0:ℝ) ≤ 2 / √π by positivity)
-      linarith
-    · show erfc √β ≤ 1
-      rw [← erfc0]; exact erfc_anti (Real.sqrt_nonneg _)
-  refine ⟨⟨?_, ?_, ?_, ?_, hcut, ?_⟩, hsq, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, cutoff_limit, cutoff_not_analytic⟩, single_limit, single_not_analytic⟩
   · intro s hs
-    rw [continuedEta, zeta_eq_tsum_one_div_nat_add_one_cpow (by linarith), ← tsum_mul_left]
-    congr 1; ext n; rw [imb]; push_cast; ring
-  · refine DifferentiableOn.analyticAt (s := {1}ᶜ) (fun z hz => ?_) ?_
-    · exact ((differentiableAt_riemannZeta hz).const_mul _).differentiableWithinAt
-    · exact isOpen_compl_singleton.mem_nhds (by simp)
-  · rw [continuedEta, riemannZeta_zero]; norm_num
+    unfold continuedEta
+    rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by linarith : 1 < s.re), ← tsum_mul_left]
+    congr 1
+    funext n
+    simp only [imbalance_eq, Int.cast_neg, Int.cast_ofNat, div_eq_mul_inv, one_mul]
+  · exact analyticAt_const.mul (analyticOn_riemannZeta 0 (by simp))
+  · norm_num [continuedEta, riemannZeta_zero]
   · intro β hβ
-    have := (summ (Real.sqrt_pos.2 hβ)).mul_left (-4)
-    refine this.congr (fun n => ?_); rw [imb]; push_cast; ring
-  · rintro ⟨f, hf, hfe⟩
-    have h1 : Tendsto f (𝓝[>] (0:ℝ)) atBot := hcut.congr' hfe.symm
-    exact not_tendsto_nhds_of_tendsto_atBot h1 _
-      (hf.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-  · rintro ⟨f, hf, hfe⟩
-    have hf0 : f 0 = 1 := tendsto_nhds_unique
-      (hf.continuousAt.tendsto.mono_left nhdsWithin_le_nhds) (hsq.congr' hfe.symm)
-    obtain ⟨C, hC⟩ := Asymptotics.isBigO_iff.1 hf.differentiableAt.hasDerivAt.isBigO_sub
-    set k : ℝ := (2 / √π) * Real.exp (-1) with hk
-    have hkpos : 0 < k := by positivity
-    have hev : ∀ᶠ β in 𝓝[>] (0:ℝ), C * √β < k := by
-      have : Tendsto (fun β : ℝ => C * √β) (𝓝[>] (0:ℝ)) (𝓝 0) := by
-        simpa using hsqrt.const_mul C
-      exact this.eventually (gt_mem_nhds hkpos)
-    obtain ⟨β, hβ, hfβ, hCβ, hlt⟩ := ((show ∀ᶠ β in 𝓝[>] (0:ℝ), β ∈ Ioo 0 1 from Ioo_mem_nhdsGT (by norm_num)).and
-      (hfe.and ((show ∀ᶠ x in 𝓝[>] (0:ℝ), ‖f x - f 0‖ ≤ C * ‖x - 0‖ from nhdsWithin_le_nhds hC).and hev))).exists
-    have hs : 0 < √β := Real.sqrt_pos.2 hβ.1
-    simp only [Real.norm_eq_abs, sub_zero, hf0, hfβ] at hCβ
-    rw [erfc_eq hs.le] at hCβ
-    have hJ := int_lower hs.le
-    rw [Real.sq_sqrt hβ.1.le] at hJ
-    have he : Real.exp (-1) ≤ Real.exp (-β) := Real.exp_le_exp.2 (by linarith [hβ.2])
-    have hJ' : √β * k ≤ (2 / √π) * ∫ t in (0:ℝ)..√β, Real.exp (-(t^2)) := by
-      have := mul_le_mul_of_nonneg_left hJ (show (0:ℝ) ≤ 2 / √π by positivity)
-      have h2 := mul_le_mul_of_nonneg_left he (show (0:ℝ) ≤ (2 / √π) * √β by positivity)
-      rw [hk]; nlinarith
-    have hpos : 0 ≤ (2 / √π) * ∫ t in (0:ℝ)..√β, Real.exp (-(t^2)) := by linarith [mul_nonneg hs.le hkpos.le]
-    rw [show 1 - (2 / √π) * (∫ t in (0:ℝ)..√β, Real.exp (-(t^2))) - 1
-        = -((2 / √π) * ∫ t in (0:ℝ)..√β, Real.exp (-(t^2))) by ring, abs_neg,
-      abs_of_nonneg hpos, abs_of_pos hβ.1] at hCβ
-    have hbb : β = √β * √β := (Real.mul_self_sqrt hβ.1.le).symm
-    have : √β * k ≤ √β * (C * √β) := by nlinarith
-    have := le_of_mul_le_mul_left this hs
-    linarith
+    simpa only [imbalance_eq, Int.cast_neg, Int.cast_ofNat] using (summable_erfc hβ).mul_left (-4 : ℝ)
+

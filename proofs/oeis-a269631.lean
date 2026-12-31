@@ -18,7 +18,7 @@ private theorem width_pos (n : ℕ) : 0 < width n := by
 
 private theorem width_le_iff (n L : ℕ) (hL : 0 < L) : width n ≤ L ↔ n < 10 ^ L := by
   by_cases hn : n = 0
-  · simp [width, digits, hn, show 1 ≤ L by omega, Nat.pow_pos (by decide : 0 < 10)]
+  · aesop
   · simpa [width, digits, hn] using (Nat.digits_length_le_iff (by decide : 1 < 10) n)
 
 private theorem width_mono {x y : ℕ} (h : x ≤ y) : width x ≤ width y :=
@@ -38,9 +38,7 @@ private theorem extend_pattern {b L : ℕ} (hb : 0 < b) (hL : width b ≤ L) :
     simpa [digits, hb.ne', hx.ne', x] using
       (Nat.digits_base_pow_mul (b := 10) (k := k) (m := b) (by decide) hb)
   refine ⟨x, ?_, ⟨List.replicate k 0, [], ?_⟩⟩
-  · change (digits x).length = L
-    rw [hd, List.length_append, List.length_replicate]
-    exact Nat.sub_add_cancel hL
+  · grind
   · simpa using hd.symm
 
 private theorem exists_eligible (seen : Finset ℕ) (prev : ℕ) : ∃ x, eligible seen prev x := by
@@ -73,13 +71,8 @@ private theorem seen_iff (n x : ℕ) : x ∈ (state n).2 ↔ ∃ j ≤ n, a j = 
     change x ∈ insert (a (n + 1)) (state n).2 ↔ ∃ j ≤ n + 1, a j = x
     rw [Finset.mem_insert, ih]
     constructor
-    · rintro (h | ⟨j, hj, heq⟩)
-      · exact ⟨n + 1, le_rfl, h.symm⟩
-      · exact ⟨j, hj.trans (Nat.le_succ _), heq⟩
-    · rintro ⟨j, hj, heq⟩
-      by_cases h : j = n + 1
-      · exact Or.inl (h ▸ heq).symm
-      · exact Or.inr ⟨j, by omega, heq⟩
+    · grind
+    · grind
 
 private theorem a_injective : Function.Injective a := by
   have distinct {i j : ℕ} (h : i < j) : a i ≠ a j := by
@@ -92,7 +85,7 @@ private theorem a_injective : Function.Injective a := by
   rcases lt_trichotomy i j with h | h | h
   · exact False.elim (distinct h heq)
   · exact h
-  · exact False.elim (distinct h heq.symm)
+  · grind
 
 private theorem width_unbounded (L : ℕ) : ∃ n, L < width (a n) := by
   by_contra! h
@@ -123,7 +116,7 @@ private theorem visits_width {L : ℕ} (hL : 0 < L) : ∃ n, width (a n) = L := 
     have fresh : x ∉ (state k).2 := by
       intro hm
       obtain ⟨j, hj, heq⟩ := (seen_iff k x).mp hm
-      exact (earlier j hj).ne (heq ▸ hx)
+      grind
     rw [a_succ]
     exact (width_mono (next_le ⟨fresh, hp⟩)).trans_eq hx
 

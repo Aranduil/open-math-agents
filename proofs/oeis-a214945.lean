@@ -1,177 +1,154 @@
 import OMAStatements.S_oeis_a214945
 
-namespace OMA.S_oeis_a214945
+-- Combine the squarefree test for A214945 with the polynomial
+-- evaluation by fresh letters used for A215229.
+open Finset PowerSeries OMA.S_oeis_a214945
 
-open Finset
+section engine
 
+variable (q : List ℕ → Bool)
 
+/-- Completions of `u` by `r` letters below `N` that pass the test `q`. -/
+def H (N : ℕ) (u : List ℕ) (r : ℕ) : ℕ :=
+  ∑ v : Fin r → Fin N, if q (u ++ List.ofFn fun i => (v i : ℕ)) then 1 else 0
 
-/-! ## Words whose property depends only on which letters are equal -/
+lemma H_zero (N : ℕ) (u : List ℕ) : H q N u 0 = if q u then 1 else 0 := by
+  simp [H]
 
-section Patterns
-
-variable (P : List ℕ → Prop) [DecidablePred P]
-
-/-- P depends only on which letters are equal: it is invariant under injective relabelings. -/
-def EqInv : Prop := ∀ f : ℕ → ℕ, Function.Injective f → ∀ l, P (l.map f) ↔ P l
-
-/-- The number of ways to extend the word u by r letters from 0..M-1 so that P holds. -/
-def Ext (M : ℕ) (u : List ℕ) (r : ℕ) : ℕ :=
-  (univ.filter (fun v : Fin r → Fin M => P (u ++ List.ofFn (fun i => (v i : ℕ))))).card
-
-lemma ext_zero (M : ℕ) (u : List ℕ) : Ext P M u 0 = if P u then 1 else 0 := by
-  unfold Ext
-  by_cases h : P u <;> simp [h]
-
-lemma ext_succ (M : ℕ) (u : List ℕ) (r : ℕ) :
-    Ext P M u (r + 1) = ∑ c : Fin M, Ext P M (u ++ [(c : ℕ)]) r := by
-  unfold Ext
-  simp only [Finset.card_filter]
-  rw [← (Fin.consEquiv (fun _ => Fin M)).sum_comp, Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro c _
-  apply Finset.sum_congr rfl
-  intro w _
+lemma H_succ (N : ℕ) (u : List ℕ) (r : ℕ) :
+    H q N u (r + 1) = ∑ x : Fin N, H q N (u ++ [(x : ℕ)]) r := by
+  unfold H
+  rw [← (Fin.consEquiv fun _ => Fin N).sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun v _ => ?_
   simp [Fin.consEquiv, List.ofFn_succ]
 
-/-- Exchanging two letters that do not occur in u maps the extensions of u a to those of u b. -/
-lemma swap_good (hP : EqInv P) (M : ℕ) (u : List ℕ) (r : ℕ) (a b : Fin M) (ha : (a : ℕ) ∉ u)
-    (hb : (b : ℕ) ∉ u) (v : Fin r → Fin M)
-    (hv : P (u ++ [(a : ℕ)] ++ List.ofFn (fun i => (v i : ℕ)))) :
-    P (u ++ [(b : ℕ)] ++ List.ofFn (fun i => (Equiv.swap a b (v i) : ℕ))) := by
-  set τ : ℕ → ℕ := fun x => if x = a then b else if x = b then a else x with hτ
-  have hinj : Function.Injective τ := by
-    intro x y h
-    simp only [hτ] at h
-    split_ifs at h <;> omega
-  have hu : u.map τ = u := by
+lemma swap_fin_val {N : ℕ} (x y : Fin N) (i : Fin N) :
+    ((Equiv.swap x y i : Fin N) : ℕ) = Equiv.swap (x : ℕ) (y : ℕ) (i : ℕ) := by
+  simp only [Equiv.swap_apply_def, Fin.ext_iff]
+  split_ifs <;> rfl
+
+lemma H_swap (hq : ∀ f : ℕ → ℕ, f.Injective → ∀ l, q (l.map f) = q l) (N : ℕ) (u : List ℕ)
+    (r : ℕ) (x y : ℕ) (hx : x < N) (hy : y < N) :
+    H q N (u.map (Equiv.swap x y)) r = H q N u r := by
+  unfold H
+  let σ : Equiv.Perm (Fin N) := Equiv.swap ⟨x, hx⟩ ⟨y, hy⟩
+  rw [← (Equiv.arrowCongr (Equiv.refl (Fin r)) σ).sum_comp]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  congr 1
+  rw [← hq (Equiv.swap x y) (Equiv.injective _) (u ++ _)]
+  simp only [List.map_append, List.map_ofFn]
+  simp [Function.comp_def,σ,swap_fin_val]
+
+lemma H_fresh (hq : ∀ f : ℕ → ℕ, f.Injective → ∀ l, q (l.map f) = q l) (N : ℕ) (u : List ℕ)
+    (r d x : ℕ) (hu : ∀ c ∈ u, c < d) (hdx : d ≤ x) (hx : x < N) :
+    H q N (u ++ [x]) r = H q N (u ++ [d]) r := by
+  have e : (u ++ [d]).map (Equiv.swap d x) = u ++ [x] := by
+    rw [List.map_append, List.map_singleton, Equiv.swap_apply_left]
+    congr 1
     conv_rhs => rw [← List.map_id u]
     apply List.map_congr_left
-    intro x hx
-    have h1 : x ≠ a := fun h => ha (h ▸ hx)
-    have h2 : x ≠ b := fun h => hb (h ▸ hx)
-    simp [hτ, h1, h2]
-  have hw : (List.ofFn (fun i => (v i : ℕ))).map τ =
-      List.ofFn (fun i => (Equiv.swap a b (v i) : ℕ)) := by
-    rw [List.map_ofFn]
-    congr 1
-    funext i
-    simp only [Function.comp, hτ, Equiv.swap_apply_def]
-    split_ifs with h1 h2 h3 h4 h5 h6 h7 <;> simp_all [Fin.ext_iff]
-  have he : (u ++ [(a : ℕ)] ++ List.ofFn (fun i => (v i : ℕ))).map τ =
-      u ++ [(b : ℕ)] ++ List.ofFn (fun i => (Equiv.swap a b (v i) : ℕ)) := by
-    rw [List.map_append, List.map_append, hu, hw]
-    simp [hτ]
-  rw [← he]
-  exact (hP τ hinj _).2 hv
+    intro c hc
+    have := hu c hc
+    exact Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)
+  rw [← e, H_swap q hq N _ r d x (by omega) hx]
 
-lemma ext_swap (hP : EqInv P) (M : ℕ) (u : List ℕ) (r : ℕ) (a b : Fin M) (ha : (a : ℕ) ∉ u)
-    (hb : (b : ℕ) ∉ u) : Ext P M (u ++ [(a : ℕ)]) r = Ext P M (u ++ [(b : ℕ)]) r := by
-  unfold Ext
-  refine Finset.card_bij' (fun v _ => fun i => Equiv.swap a b (v i))
-    (fun w _ => fun i => Equiv.swap a b (w i)) ?_ ?_ ?_ ?_
-  · intro v hv
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
-    exact swap_good P hP M u r a b ha hb v hv
-  · intro w hw
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
-    have := swap_good P hP M u r b a hb ha w hw
-    simpa [Equiv.swap_comm] using this
-  · intro v _
-    funext i
-    simp
-  · intro w _
-    funext i
-    simp
-
-/-- When the letters of u are below k, the extensions by a new letter are all alike. -/
-lemma ext_succ_new (hP : EqInv P) (M : ℕ) (u : List ℕ) (k r : ℕ) (hk : k ≤ M)
-    (hu : ∀ x ∈ u, x < k) :
-    Ext P M u (r + 1) = ∑ j ∈ range k, Ext P M (u ++ [j]) r + (M - k) * Ext P M (u ++ [k]) r := by
-  rw [ext_succ, Fin.sum_univ_eq_sum_range (fun c => Ext P M (u ++ [c]) r) M,
-    ← Finset.sum_range_add_sum_Ico _ hk]
+lemma H_split (hq : ∀ f : ℕ → ℕ, f.Injective → ∀ l, q (l.map f) = q l) (N : ℕ) (u : List ℕ)
+    (r d : ℕ) (hu : ∀ c ∈ u, c < d) (hd : d ≤ N) :
+    H q N u (r + 1) = ∑ x ∈ Finset.range d, H q N (u ++ [x]) r + (N - d) * H q N (u ++ [d]) r := by
+  rw [H_succ, Fin.sum_univ_eq_sum_range (fun x => H q N (u ++ [x]) r) N,
+    ← Finset.sum_range_add_sum_Ico _ hd]
   congr 1
-  rw [show M - k = (Ico k M).card by simp, ← smul_eq_mul, ← Finset.sum_const]
-  apply Finset.sum_congr rfl
-  intro c hc
-  rw [Finset.mem_Ico] at hc
-  have h1 : (c : ℕ) ∉ u := fun h => by have := hu c h; omega
-  have h2 : (k : ℕ) ∉ u := fun h => by have := hu k h; omega
-  exact ext_swap P hP M u r ⟨c, hc.2⟩ ⟨k, by omega⟩ h1 h2
+  rw [Finset.sum_congr rfl (g := fun _ => H q N (u ++ [d]) r) fun x hx => by
+    rw [Finset.mem_Ico] at hx
+    exact H_fresh q hq N u r d x hu hx.1 hx.2]
+  rw [Finset.sum_const, Nat.card_Ico, smul_eq_mul]
 
-/-- The completions of ρ by r letters, each an old letter j < k or the next new letter k, that
-satisfy P and use K letters in all. -/
-def S (K : ℕ) : ℕ → List ℕ → ℕ → ℕ
-  | k, ρ, 0 => if P ρ ∧ k = K then 1 else 0
-  | k, ρ, r + 1 => ∑ j ∈ range k, S K k (ρ ++ [j]) r + S K (k + 1) (ρ ++ [k]) r
+end engine
 
-lemma S_lt (K : ℕ) : ∀ (r k : ℕ) (ρ : List ℕ), K < k → S P K k ρ r = 0
-  | 0, k, ρ, h => by simp [S]; omega
-  | r + 1, k, ρ, h => by
-    rw [S, S_lt K r (k + 1) _ (by omega)]
-    simp only [add_zero]
-    exact Finset.sum_eq_zero (fun j _ => S_lt K r k _ h)
+/-! Polynomials as coefficient lists, lowest degree first. -/
 
-lemma ext_eq (hP : EqInv P) (M N : ℕ) : ∀ (r k : ℕ) (ρ : List ℕ), k ≤ M → (∀ x ∈ ρ, x < k) →
-    k + r < N → Ext P M ρ r = ∑ K ∈ range N, S P K k ρ r * (M - k).descFactorial (K - k)
-  | 0, k, ρ, _, _, hN => by
-    rw [ext_zero, Finset.sum_eq_single k]
-    · by_cases h : P ρ <;> simp [S, h]
-    · intro K _ hK
-      simp [S, Ne.symm hK]
-    · intro h
-      exact absurd (Finset.mem_range.2 (by omega)) h
-  | r + 1, k, ρ, hk, hρ, hN => by
-    rw [ext_succ_new P hP M ρ k r hk hρ]
-    have hold : ∀ j ∈ range k, Ext P M (ρ ++ [j]) r =
-        ∑ K ∈ range N, S P K k (ρ ++ [j]) r * (M - k).descFactorial (K - k) := by
-      intro j hj
-      rw [Finset.mem_range] at hj
-      refine ext_eq hP M N r k _ hk (fun x hx => ?_) (by omega)
-      rw [List.mem_append, List.mem_singleton] at hx
-      rcases hx with hx | hx
-      · exact hρ x hx
-      · omega
-    have hnew : (M - k) * Ext P M (ρ ++ [k]) r =
-        ∑ K ∈ range N, S P K (k + 1) (ρ ++ [k]) r * (M - k).descFactorial (K - k) := by
-      rcases Nat.eq_or_lt_of_le hk with hMk | hMk
-      · rw [show M - k = 0 by omega, zero_mul]
-        symm
-        apply Finset.sum_eq_zero
-        intro K _
-        rcases Nat.lt_or_ge k K with hK | hK
-        · rw [show K - k = (K - k - 1) + 1 by omega, Nat.zero_descFactorial_succ, mul_zero]
-        · rw [S_lt P K r (k + 1) _ (by omega), zero_mul]
-      · rw [ext_eq hP M N r (k + 1) _ hMk (fun x hx => ?_) (by omega), Finset.mul_sum]
-        · apply Finset.sum_congr rfl
-          intro K _
-          rcases Nat.lt_or_ge k K with hK | hK
-          · rw [show K - k = (K - (k + 1)) + 1 by omega, show M - k = (M - (k + 1)) + 1 by omega,
-              Nat.succ_descFactorial_succ]
-            ring
-          · rw [S_lt P K r (k + 1) _ (by omega)]
-            simp
-        · rw [List.mem_append, List.mem_singleton] at hx
-          rcases hx with hx | hx
-          · exact Nat.lt_succ_of_lt (hρ x hx)
-          · omega
-    rw [Finset.sum_congr rfl hold, hnew, Finset.sum_comm, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro K _
-    rw [S, add_mul, Finset.sum_mul]
+def padd : List ℤ → List ℤ → List ℤ
+  | [], p => p
+  | a :: p, [] => a :: p
+  | a :: p, b :: p' => (a + b) :: padd p p'
 
-/-- The count of the words of length L over 0..M-1 with P, by equality patterns. -/
-lemma card_eq_sum (hP : EqInv P) (M L : ℕ) :
-    (univ.filter (fun v : Fin L → Fin M => P (List.ofFn (fun i => (v i : ℕ))))).card =
-      ∑ K ∈ range (L + 1), S P K 0 [] L * M.descFactorial K := by
-  have h := ext_eq P hP M (L + 1) L 0 [] (Nat.zero_le M) (by simp) (by omega)
-  simp only [Nat.sub_zero] at h
-  rw [← h]
-  rfl
+def ev : List ℤ → ℤ → ℤ
+  | [], _ => 0
+  | a :: p, x => a + x * ev p x
 
-end Patterns
+lemma ev_padd : ∀ (p p' : List ℤ) (x : ℤ), ev (padd p p') x = ev p x + ev p' x
+  | [], p, x => by simp [padd, ev]
+  | a :: p, [], x => by simp [padd, ev]
+  | a :: p, b :: p', x => by
+    simp only [padd, ev, ev_padd p p' x]
+    ring
 
-/-! ## Squarefree words -/
+lemma ev_map_mul (c : ℤ) : ∀ (p : List ℤ) (x : ℤ), ev (p.map (c * ·)) x = c * ev p x
+  | [], x => by simp [ev]
+  | a :: p, x => by
+    simp only [List.map_cons, ev, ev_map_mul c p x]
+    ring
+
+def mulXs (d : ℤ) (p : List ℤ) : List ℤ := padd (0 :: p) (p.map (-d * ·))
+
+lemma ev_mulXs (d : ℤ) (p : List ℤ) (x : ℤ) : ev (mulXs d p) x = (x - d) * ev p x := by
+  rw [mulXs, ev_padd, ev_map_mul, ev]
+  ring
+
+def psum (l : List (List ℤ)) : List ℤ := l.foldr padd []
+
+lemma ev_psum (x : ℤ) : ∀ l : List (List ℤ), ev (psum l) x = (l.map (ev · x)).sum
+  | [] => by simp [psum, ev]
+  | p :: l => by
+    simp only [psum, List.foldr_cons, List.map_cons, List.sum_cons] at *
+    rw [ev_padd, ← ev_psum x l, psum]
+
+lemma list_range_sum (g : ℕ → ℤ) : ∀ d : ℕ, ((List.range d).map g).sum = ∑ x ∈ Finset.range d, g x
+  | 0 => by simp
+  | d + 1 => by
+    rw [List.range_succ, List.map_append, List.sum_append, list_range_sum g d,
+      Finset.sum_range_succ]
+    simp
+
+section engine2
+
+variable (q : List ℕ → Bool)
+
+/-- The count as a polynomial in the alphabet size. -/
+def Pc (u : List ℕ) (d : ℕ) : ℕ → List ℤ
+  | 0 => if q u then [1] else []
+  | r + 1 => padd (psum ((List.range d).map fun x => Pc (u ++ [x]) d r))
+      (mulXs d (Pc (u ++ [d]) (d + 1) r))
+
+theorem H_eq_ev (hq : ∀ f : ℕ → ℕ, f.Injective → ∀ l, q (l.map f) = q l) (N : ℕ) :
+    ∀ (r : ℕ) (u : List ℕ) (d : ℕ), (∀ c ∈ u, c < d) → d ≤ N →
+      (H q N u r : ℤ) = ev (Pc q u d r) N
+  | 0, u, d, _, _ => by
+    rw [H_zero, Pc]
+    split_ifs <;> simp [ev]
+  | r + 1, u, d, hu, hd => by
+    rw [H_split q hq N u r d hu hd, Pc, ev_padd, ev_psum, ev_mulXs, List.map_map,
+      list_range_sum, Nat.cast_add, Nat.cast_sum, Nat.cast_mul, Nat.cast_sub hd]
+    congr 1
+    · refine Finset.sum_congr rfl fun x hx => ?_
+      rw [Finset.mem_range] at hx
+      refine H_eq_ev hq N r (u ++ [x]) d ?_ hd
+      intro c hc
+      rw [List.mem_append, List.mem_singleton] at hc
+      rcases hc with hc | rfl
+      · exact hu c hc
+      · exact hx
+    · rcases hd.lt_or_eq with hd' | rfl
+      · rw [H_eq_ev hq N r (u ++ [d]) (d + 1) ?_ hd']
+        intro c hc
+        rw [List.mem_append, List.mem_singleton] at hc
+        rcases hc with hc | rfl
+        · have := hu c hc
+          omega
+        · omega
+      · simp
+
+end engine2
 
 lemma sq_map {α β : Type*} (f : α → β) (hf : Function.Injective f) (l : List α) :
     SquarefreeWord (l.map f) ↔ SquarefreeWord l := by
@@ -230,90 +207,35 @@ lemma sfB_iff (l : List ℕ) : sfB l = true ↔ SquarefreeWord l := by
     simp at hlen
     omega
 
-instance : DecidablePred (fun l : List ℕ => SquarefreeWord l) := fun l =>
-  decidable_of_iff (sfB l = true) (sfB_iff l)
+lemma inv (f : ℕ → ℕ) (hf : f.Injective) (l : List ℕ) : sfB (l.map f) = sfB l := by
+  apply Bool.eq_iff_iff.mpr
+  rw [sfB_iff,sfB_iff,sq_map f hf]
 
-lemma sq_eqInv : EqInv (fun l : List ℕ => SquarefreeWord l) := fun f hf l => sq_map f hf l
+set_option maxRecDepth 100000 in
+lemma value : Pc sfB [] 0 6 = [0,2,-5,0,7,-5,1] := by decide +kernel
 
-/-- Squarefree words of length L over Fin M, counted by squarefree equality patterns. -/
-lemma card_sq (M L : ℕ) :
-    Nat.card {w : Fin L → Fin M // SquarefreeWord (List.ofFn w)} =
-      ∑ K ∈ range (L + 1), S (fun l : List ℕ => SquarefreeWord l) K 0 [] L * M.descFactorial K := by
-  classical
-  rw [← card_eq_sum _ sq_eqInv M L]
-  have e : ∀ v : Fin L → Fin M, SquarefreeWord (List.ofFn v) ↔
-      SquarefreeWord (List.ofFn (fun i => (v i : ℕ))) := by
-    intro v
-    rw [show List.ofFn (fun i => (v i : ℕ)) = (List.ofFn v).map Fin.val by
-      rw [List.map_ofFn]; rfl]
-    exact (sq_map Fin.val Fin.val_injective _).symm
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  · congr 1
-    exact Finset.filter_congr (fun v _ => e v)
-
-/-- The cast of a falling factorial. -/
-lemma desc_cast (m : ℕ) : ∀ K, ((m.descFactorial K : ℕ) : ℚ) = ∏ i ∈ range K, ((m : ℚ) - i)
-  | 0 => by simp
-  | K + 1 => by
-    rw [Finset.prod_range_succ, ← desc_cast m K, Nat.descFactorial_succ]
-    rcases Nat.lt_or_ge m K with h | h
-    · rw [Nat.descFactorial_eq_zero_iff_lt.2 h]
-      simp
-    · push_cast [Nat.cast_sub h]
-      ring
-
-lemma s0 : S (fun l : List ℕ => SquarefreeWord l) 0 0 [] 6 = 0 := by
-  decide +kernel
-
-lemma s1 : S (fun l : List ℕ => SquarefreeWord l) 1 0 [] 6 = 0 := by
-  decide +kernel
-
-lemma s2 : S (fun l : List ℕ => SquarefreeWord l) 2 0 [] 6 = 0 := by
-  decide +kernel
-
-lemma s3 : S (fun l : List ℕ => SquarefreeWord l) 3 0 [] 6 = 7 := by
-  decide +kernel
-
-lemma s4 : S (fun l : List ℕ => SquarefreeWord l) 4 0 [] 6 = 22 := by
-  decide +kernel
-
-lemma s5 : S (fun l : List ℕ => SquarefreeWord l) 5 0 [] 6 = 10 := by
-  decide +kernel
-
-lemma s6 : S (fun l : List ℕ => SquarefreeWord l) 6 0 [] 6 = 1 := by
-  decide +kernel
-
-/-- a(n) as a sum of falling factorials over the squarefree patterns. -/
-theorem a_expand (n : ℕ) : a n = 7 * (n + 1).descFactorial 3 + 22 * (n + 1).descFactorial 4 + 10 * (n + 1).descFactorial 5 + 1 * (n + 1).descFactorial 6 := by
-  unfold a
-  rw [card_sq]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  rw [s0, s1, s2, s3, s4, s5, s6]
-  ring
-
-/-- Hardin's empirical formula, for every n. -/
-theorem poly (n : ℕ) : (a n : ℚ) = (n : ℚ) ^ 6 + (n : ℚ) ^ 5 - 3 * (n : ℚ) ^ 4 - 2 * (n : ℚ) ^ 3 + 2 * (n : ℚ) ^ 2 + (n : ℚ) := by
-  rw [a_expand]
-  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one, desc_cast]
-  simp only [Finset.prod_range_succ, Finset.prod_range_zero, one_mul]
+lemma poly (n : ℕ) : (a n : ℤ) =
+    (n:ℤ)^6 + (n:ℤ)^5 - 3*(n:ℤ)^4 - 2*(n:ℤ)^3 + 2*(n:ℤ)^2 + n := by
+  have e : a n = H sfB (n+1) [] 6 := by
+    classical
+    rw [a,Nat.card_eq_fintype_card,Fintype.card_subtype,Finset.card_filter,H]
+    refine sum_congr rfl fun x _ => ?_
+    simp only [List.nil_append,sfB_iff]
+    rw [← sq_map Fin.val Fin.val_injective,List.map_ofFn]
+    rfl
+  rw [e,H_eq_ev sfB inv _ 6 [] 0 (by simp) (by omega),value]
+  simp only [ev]
   push_cast
   ring
 
-end OMA.S_oeis_a214945
-
-open PowerSeries OMA.S_oeis_a214945 in
+set_option maxHeartbeats 1400000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a214945.main := by
-  have recn (n : ℕ) (hn : 7 < n) : (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
-    qify
-    simp (disch := omega) only [poly, Nat.cast_sub,Nat.cast_ofNat]
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|n) <;>
+      simp only [map_add,map_sub,map_neg,← map_ofNat C,coeff_C_mul,coeff_mul_C,
+        coeff_X_pow_mul',coeff_mul_X_pow',coeff_succ_X_mul,coeff_succ_mul_X,coeff_X_pow,coeff_mk] <;>
+      simp [poly] <;> ring
+  · intro n hn
+    simp (disch := omega) only [poly,Nat.cast_sub,Nat.cast_ofNat]
     ring
-  refine ⟨?_, recn⟩
-  ring_nf
-  ext n
-  simp only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',coeff_X_pow,coeff_mk]
-  rcases Nat.lt_or_ge n 8 with h|h
-  · interval_cases n <;> norm_num <;> qify <;> norm_num [poly]
-  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h
-    simp (disch := omega) only [coeff_succ_mul_X,coeff_mk,if_neg,if_pos]
-    rw [← show m+8-1=m+7 by rfl]
-    linear_combination recn (m+8) (by omega)

@@ -28,8 +28,10 @@ private theorem P (n : ℕ) (hn : 5 < n) : a n = a (n - 5) := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a291568.main := by
   refine ⟨P, ?_⟩
-  rw [show (X * (3 * X ^ 4 - X ^ 3 - X ^ 2 - X - 1) : ℤ⟦X⟧) = X ^ 5 * 3 - X ^ 4 - X ^ 3 - X ^ 2 - X ^ 1 by ring]
-  simp only [← map_ofNat (C (R := ℤ))]
-  ext (_ | _ | _ | _ | _ | _ | m) <;>
-    simp only [mul_sub, mul_one, map_sub, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
-  all_goals first | (rw [show m + 1 + 1 + 1 + 1 + 1 + 1 = m + 6 from rfl, P (m + 6) (by omega)]; simp) | norm_num [K, Nat.gcd]
+  ring_nf
+  ext n
+  simp [← map_ofNat (C : ℤ →+* _), -eq_intCast, coeff_mul_X_pow', coeff_X]
+  by_cases h : 5 < n
+  · rw [P n h]
+    simp (disch := omega) [if_neg, if_pos]
+  · interval_cases n <;> decide +kernel

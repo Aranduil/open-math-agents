@@ -20,48 +20,30 @@ open OMA.S_oeis_a272888
 
 /-! ### Squares modulo 8 -/
 
-lemma sq8 (a : ℕ) : ∃ t r, a ^ 2 = 8 * t + r ∧ (a % 2 = 1 → r = 1) ∧ (a % 2 = 0 → r = 0 ∨ r = 4) := by
-  obtain ⟨q, hq | hq | hq | hq⟩ : ∃ q, a = 4 * q ∨ a = 4 * q + 1 ∨ a = 4 * q + 2 ∨ a = 4 * q + 3 :=
-    ⟨a / 4, by omega⟩
-  · exact ⟨2 * q * q, 0, by subst hq; ring, by omega, by omega⟩
-  · exact ⟨2 * q * q + q, 1, by subst hq; ring, by omega, by omega⟩
-  · exact ⟨2 * q * q + 2 * q, 4, by subst hq; ring, by omega, by omega⟩
-  · exact ⟨2 * q * q + 3 * q + 1, 1, by subst hq; ring, by omega, by omega⟩
+lemma sq8 (a : ℕ) :
+    (a%2=1 ∧ a^2%8=1) ∨ (a%2=0 ∧ (a^2%8=0 ∨ a^2%8=4)) := by
+  rw [sq,Nat.mul_mod,show a%2=a%8%2 by omega]
+  generalize h : a%8=x
+  have : x < 8 := by omega
+  interval_cases x <;> decide
 
 /-- Four squares summing to a multiple of 8 are all even. -/
 lemma all_even (a b c d M : ℕ) (h : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 8 * M) :
     a % 2 = 0 ∧ b % 2 = 0 ∧ c % 2 = 0 ∧ d % 2 = 0 := by
-  obtain ⟨t1, r1, e1, o1, v1⟩ := sq8 a
-  obtain ⟨t2, r2, e2, o2, v2⟩ := sq8 b
-  obtain ⟨t3, r3, e3, o3, v3⟩ := sq8 c
-  obtain ⟨t4, r4, e4, o4, v4⟩ := sq8 d
-  rcases Nat.mod_two_eq_zero_or_one a with ha | ha <;>
-  rcases Nat.mod_two_eq_zero_or_one b with hb | hb <;>
-  rcases Nat.mod_two_eq_zero_or_one c with hc | hc <;>
-  rcases Nat.mod_two_eq_zero_or_one d with hd | hd <;>
-  first
-    | exact ⟨ha, hb, hc, hd⟩
-    | (exfalso
-       have q1 := o1; have q2 := o2; have q3 := o3; have q4 := o4
-       have p1 := v1; have p2 := v2; have p3 := v3; have p4 := v4
-       rw [ha] at q1 p1; rw [hb] at q2 p2; rw [hc] at q3 p3; rw [hd] at q4 p4
-       omega)
+  have ha := sq8 a
+  have hb := sq8 b
+  have hc := sq8 c
+  have hd := sq8 d
+  omega
 
 /-- Four squares summing to `4 mod 8` all have the same parity. -/
 lemma same_parity (a b c d M : ℕ) (h : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 8 * M + 4) :
     a % 2 = b % 2 ∧ a % 2 = c % 2 ∧ a % 2 = d % 2 := by
-  obtain ⟨t1, r1, e1, o1, v1⟩ := sq8 a
-  obtain ⟨t2, r2, e2, o2, v2⟩ := sq8 b
-  obtain ⟨t3, r3, e3, o3, v3⟩ := sq8 c
-  obtain ⟨t4, r4, e4, o4, v4⟩ := sq8 d
-  rcases Nat.mod_two_eq_zero_or_one a with ha | ha <;>
-  rcases Nat.mod_two_eq_zero_or_one b with hb | hb <;>
-  rcases Nat.mod_two_eq_zero_or_one c with hc | hc <;>
-  rcases Nat.mod_two_eq_zero_or_one d with hd | hd <;>
-  (have q1 := o1; have q2 := o2; have q3 := o3; have q4 := o4
-   have p1 := v1; have p2 := v2; have p3 := v3; have p4 := v4
-   rw [ha] at q1 p1; rw [hb] at q2 p2; rw [hc] at q3 p3; rw [hd] at q4 p4
-   refine ⟨?_, ?_, ?_⟩ <;> omega)
+  have ha := sq8 a
+  have hb := sq8 b
+  have hc := sq8 c
+  have hd := sq8 d
+  omega
 
 /-! ### The search at `n = 5116` -/
 
@@ -79,20 +61,10 @@ def bs12 (r : ℕ) : ℕ :=
 def notSqB (k m : ℕ) : Bool := Nat.blt (k * k) m && Nat.blt m ((k + 1) * (k + 1))
 
 lemma notSq_sound (k m u : ℕ) (h : notSqB k m = true) (hm : u * u = m) : False := by
-  unfold notSqB at h
-  rw [Bool.and_eq_true] at h
-  have h1 : k * k < m := Nat.le_of_ble_eq_true h.1
-  have h2 : m < (k + 1) * (k + 1) := Nat.le_of_ble_eq_true h.2
-  rw [← hm] at h1 h2
-  have a1 : k < u := by
-    by_contra hh
-    have := Nat.mul_le_mul (not_lt.1 hh) (not_lt.1 hh)
-    omega
-  have a2 : u < k + 1 := by
-    by_contra hh
-    have := Nat.mul_le_mul (not_lt.1 hh) (not_lt.1 hh)
-    omega
-  omega
+  rw [notSqB,Bool.and_eq_true] at h
+  obtain ⟨h1,h2⟩ := h
+  exact Nat.not_exists_sq (m:=k) (n:=m) (Nat.le_of_ble_eq_true h1)
+    (Nat.le_of_ble_eq_true h2) ⟨u,hm⟩
 
 def g (w x y z : ℕ) : Bool :=
   (Nat.blt (x * x + 8 * (y * y)) (z * z) && Nat.blt 0 w) ||
@@ -108,78 +80,6 @@ def chkW (p i : ℕ) : Bool :=
   (List.range 36).all fun j => (List.range 36).all fun l =>
     f (p + 2 * i) (p + 2 * j) (p + 2 * l)
       ((p + 2 * i) * (p + 2 * i) + (p + 2 * j) * (p + 2 * j) + (p + 2 * l) * (p + 2 * l))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 set_option maxHeartbeats 400000000 in
 lemma chk_all (p i : ℕ) (hp : p < 2) (hi : i < 36) : chkW p i = true := by
@@ -199,9 +99,7 @@ lemma f_true (w x y : ℕ) (hw : w < 72) (hx : x < 72) (hy : y < 72)
   exact h2
 
 lemma lt72 (a : ℕ) (h : a * a ≤ 5116) : a < 72 := by
-  by_contra hh
-  have := Nat.mul_le_mul (not_lt.1 hh) (not_lt.1 hh)
-  omega
+  exact Nat.mul_self_lt_mul_self_iff.mp (by omega)
 
 /-- The only admissible tuple for `n = 5116`. -/
 lemma only5116 (w x y z : ℕ) (hz : 0 < z)
@@ -235,43 +133,17 @@ lemma only5116 (w x y z : ℕ) (hz : 0 < z)
       rw [Bool.and_eq_true] at h1
       have a1 : x * x + 8 * (y * y) < z * z := Nat.le_of_ble_eq_true h1.1
       have a2 : 0 < w := Nat.le_of_ble_eq_true h1.2
-      have hneg : (w : ℤ) * ((x : ℤ) ^ 2 + 8 * (y : ℤ) ^ 2 - (z : ℤ) ^ 2) < 0 := by
-        have b1 : (x : ℤ) ^ 2 + 8 * (y : ℤ) ^ 2 - (z : ℤ) ^ 2 < 0 := by
-          have : ((x * x + 8 * (y * y) : ℕ) : ℤ) < ((z * z : ℕ) : ℤ) := by exact_mod_cast a1
-          push_cast at this
-          linarith
-        have b2 : (0 : ℤ) < (w : ℤ) := by exact_mod_cast a2
-        exact mul_neg_of_pos_of_neg b2 b1
-      exact absurd hsq.nonneg (not_le.2 hneg)
+      apply (not_lt_of_ge hsq.nonneg)
+      apply mul_neg_of_pos_of_neg (by exact_mod_cast a2)
+      rw [sub_neg, sq, sq, sq]
+      exact_mod_cast a1
     · exfalso
-      obtain ⟨r, hr'⟩ := hsq
-      obtain ⟨u, hu | hu⟩ := Int.eq_nat_or_neg r
-      all_goals
-        have hm : u * u = w * (x * x + 8 * (y * y) - z * z) := by
-          rcases Nat.lt_or_ge (x * x + 8 * (y * y)) (z * z) with hlt | hge
-          · have e0 : x * x + 8 * (y * y) - z * z = 0 := by omega
-            rw [e0, Nat.mul_zero]
-            have hnn : (0 : ℤ) ≤ (w : ℤ) * ((x : ℤ) ^ 2 + 8 * (y : ℤ) ^ 2 - (z : ℤ) ^ 2) := by
-              rw [hr']; exact mul_self_nonneg r
-            have b1 : (x : ℤ) ^ 2 + 8 * (y : ℤ) ^ 2 - (z : ℤ) ^ 2 < 0 := by
-              have : ((x * x + 8 * (y * y) : ℕ) : ℤ) < ((z * z : ℕ) : ℤ) := by exact_mod_cast hlt
-              push_cast at this
-              linarith
-            have hw0 : (w : ℤ) ≤ 0 := by
-              by_contra hpos
-              exact absurd hnn (not_le.2 (mul_neg_of_pos_of_neg (not_le.1 hpos) b1))
-            have hw0' : w = 0 := by omega
-            have hr0 : r * r = 0 := by rw [← hr', hw0']; simp
-            have : r = 0 := by simpa using hr0
-            have hu0 : u = 0 := by omega
-            rw [hu0]
-          · have : ((u * u : ℕ) : ℤ) = ((w * (x * x + 8 * (y * y) - z * z) : ℕ) : ℤ) := by
-              rw [Nat.cast_mul w, Nat.cast_sub hge]
-              push_cast
-              rw [hu] at hr'
-              linarith [hr']
-            exact_mod_cast this
-        exact notSq_sound _ _ u h1 hm
+      rcases Nat.le_total (z*z) (x*x+8*(y*y)) with hl | hl
+      · obtain ⟨u,hu⟩ := (Int.isSquare_natCast_iff
+          (n:=w*(x*x+8*(y*y)-z*z))).mp (by simpa [Nat.cast_sub hl, sq] using hsq)
+        exact notSq_sound _ _ u h1 hu.symm
+      · rw [Nat.sub_eq_zero_of_le hl, Nat.mul_zero] at h1
+        exact notSq_sound _ _ 0 h1 rfl
     · rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at h1
       obtain ⟨⟨⟨e1, e2⟩, e3⟩, e4⟩ := h1
       exact ⟨Nat.eq_of_beq_eq_true e1, Nat.eq_of_beq_eq_true e2, Nat.eq_of_beq_eq_true e3,
@@ -344,10 +216,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a272888.main) := by
       by_contra hge
       have h16 : 2 ^ (4 * 4 + 2) ≤ 2 ^ (4 * k + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
       have hm1 : 1 ≤ m := by
-        rcases Nat.eq_zero_or_pos m with h0 | h0
-        · subst h0; simp at hm
-        · exact h0
-      have : 2 ^ (4 * 4 + 2) * 1 ≤ 2 ^ (4 * k + 2) * m := Nat.mul_le_mul h16 hm1
+        by_contra! e
+        simp [show m=0 by omega] at hm
+      have := Nat.mul_le_mul h16 hm1
       norm_num at this
       omega
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
