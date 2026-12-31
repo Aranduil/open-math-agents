@@ -1,8 +1,5 @@
 import OMAStatements.S_mo_342194
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Data.Fintype.Option
-
+import Mathlib
 noncomputable section
 open scoped BigOperators ENNReal
 open Function Finset Real
@@ -29,7 +26,11 @@ lemma finiteFiberBound_of_finite (T : A → A) (K : ℕ)
   simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using
     (mem_filter.mp ha).2
 
-lemma sum_comp_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
+section
+variable (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
+include hT
+
+lemma sum_comp_le
     (s : Finset A) (w : A → ℝ) (hw : ∀ a, 0 ≤ w a) :
     (∑ a ∈ s, w (T a)) ≤ (K : ℝ) * ∑ b ∈ s.image T, w b := by
   have hf : ∀ a ∈ s, T a ∈ s.image T := fun a ha => mem_image_of_mem T ha
@@ -45,7 +46,7 @@ lemma sum_comp_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
       exact_mod_cast hT s b
     _ = (K : ℝ) * ∑ b ∈ s.image T, w b := by rw [mul_sum]
 
-lemma pullback_square_sum_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
+lemma pullback_square_sum_le
     (v : L2 A) (s : Finset A) :
     (∑ a ∈ s, ‖v (T a)‖ ^ 2) ≤ (K : ℝ) * ‖v‖ ^ 2 := by
   have hs : (∑ b ∈ s.image T, ‖v b‖ ^ 2) ≤ ‖v‖ ^ 2 := by
@@ -54,20 +55,20 @@ lemma pullback_square_sum_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
   exact (sum_comp_le T K hT s (fun a => ‖v a‖ ^ 2) (fun a => sq_nonneg _)).trans
     (mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg K))
 
-lemma mem_pullback (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) (v : L2 A) :
+lemma mem_pullback (v : L2 A) :
     Memℓp (fun a => v (T a)) 2 := by
   apply memℓp_gen' (C := (K : ℝ) * ‖v‖ ^ 2)
   intro s
   simpa only [ENNReal.toReal_ofNat, rpow_two] using
     pullback_square_sum_le T K hT v s
 
-def pullbackLinear (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
+def pullbackLinear :
     L2 A →ₗ[ℂ] L2 A where
   toFun v := ⟨fun a => v (T a), mem_pullback T K hT v⟩
   map_add' v w := by ext a; rfl
   map_smul' c v := by ext a; rfl
 
-lemma pullbackLinear_norm_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
+lemma pullbackLinear_norm_le
     (v : L2 A) : ‖pullbackLinear T K hT v‖ ≤ sqrt K * ‖v‖ := by
   apply lp.norm_le_of_forall_sum_le (p := 2) (by norm_num)
     (mul_nonneg (sqrt_nonneg _) (norm_nonneg _))
@@ -77,21 +78,21 @@ lemma pullbackLinear_norm_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
   simpa only [ENNReal.toReal_ofNat, rpow_two, mul_pow,
     sq_sqrt (Nat.cast_nonneg K)] using pullback_square_sum_le T K hT v s
 
-def pullback (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) : L2 A →L[ℂ] L2 A :=
+def pullback : L2 A →L[ℂ] L2 A :=
   (pullbackLinear T K hT).mkContinuous (sqrt K) (pullbackLinear_norm_le T K hT)
 
-@[simp] lemma pullback_apply (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
+@[simp] lemma pullback_apply
     (v : L2 A) (a : A) : pullback T K hT v a = v (T a) := rfl
 
-lemma norm_pullback_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
+lemma norm_pullback_le :
     ‖pullback T K hT‖ ≤ sqrt K :=
   (pullbackLinear T K hT).mkContinuous_norm_le (sqrt_nonneg _)
     (pullbackLinear_norm_le T K hT)
 
-def basisMap (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) : L2 A →L[ℂ] L2 A :=
+def basisMap : L2 A →L[ℂ] L2 A :=
   (pullback T K hT).adjoint
 
-lemma basisMap_delta (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) (a : A) :
+lemma basisMap_delta (a : A) :
     basisMap T K hT (delta a) = delta (T a) := by
   apply lp.ext
   funext b
@@ -99,14 +100,16 @@ lemma basisMap_delta (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) (a : A)
   simpa [basisMap, delta, lp.inner_single_left, lp.inner_single_right,
     RCLike.inner_apply, pullback_apply, lp.single_apply, Pi.single_apply, eq_comm] using h
 
-lemma norm_basisMap_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
+lemma norm_basisMap_le :
     ‖basisMap T K hT‖ ≤ sqrt K := by
   unfold basisMap
   rw [ContinuousLinearMap.adjoint.norm_map]
   exact norm_pullback_le T K hT
 
-/-- This useful coefficient identity only requires the actual basis action;
+/- This useful coefficient identity only requires the actual basis action;
 it does not depend on which bounded extension was used. -/
+end
+
 lemma adjoint_apply_of_delta (U : L2 A →L[ℂ] L2 A) (T : A → A)
     (hU : ∀ a, U (delta a) = delta (T a)) (v : L2 A) (a : A) :
     U.adjoint v a = v (T a) := by
@@ -148,16 +151,19 @@ lemma commute_apply (X Y : L2 A →L[ℂ] L2 A) (h : Commute X Y) (v : L2 A) :
   have hv := congrArg (fun T : L2 A →L[ℂ] L2 A => T v) h.eq
   exact hv
 
-lemma vacuum_in_joint_kernel (f : I → A → A) (e : A)
+section
+variable (f : I → A → A) (e : A)
     (U : I → L2 A →L[ℂ] L2 A) (hU : ∀ i a, U i (delta a) = delta (f i a))
+include hU
+
+lemma vacuum_in_joint_kernel
     (hno : ∀ i a, f i a ≠ e) (i : I) : (U i).adjoint (delta e) = 0 := by
   apply lp.ext
   funext a
   rw [adjoint_apply_of_delta (U i) (f i) (hU i)]
   simp [delta, lp.single_apply, hno i a]
 
-lemma joint_kernel_eq_vacuum (f : I → A → A) (e : A)
-    (U : I → L2 A →L[ℂ] L2 A) (hU : ∀ i a, U i (delta a) = delta (f i a))
+lemma joint_kernel_eq_vacuum
     (hfixed : ∀ a, a ≠ e → ∃ i, f i a = a)
     (v : L2 A) (hv : ∀ i, (U i).adjoint v = 0) : v = v e • delta e := by
   apply lp.ext
@@ -171,8 +177,7 @@ lemma joint_kernel_eq_vacuum (f : I → A → A) (e : A)
     have hva : v a = 0 := by simpa using hc.symm
     simp [delta, lp.single_apply, he, hva]
 
-lemma scalar_on_word (f : I → A → A) (e : A)
-    (U : I → L2 A →L[ℂ] L2 A) (hU : ∀ i a, U i (delta a) = delta (f i a))
+lemma scalar_on_word
     (X : L2 A →L[ℂ] L2 A) (scalar : ℂ) (hXe : X (delta e) = scalar • delta e)
     (hcomm : ∀ i, Commute X (U i)) (w : List I) :
     X (delta (w.foldr f e)) = scalar • delta (w.foldr f e) := by
@@ -190,8 +195,7 @@ lemma scalar_on_word (f : I → A → A) (e : A)
 
 /-- Scalar commutant from combinatorial vacuum data. The joint-adjoint-kernel
 and cyclicity arguments are proved here rather than assumed as Hilbert facts. -/
-theorem scalar_commutant (f : I → A → A) (e : A)
-    (U : I → L2 A →L[ℂ] L2 A) (hU : ∀ i a, U i (delta a) = delta (f i a))
+theorem scalar_commutant
     (hno : ∀ i a, f i a ≠ e)
     (hfixed : ∀ a, a ≠ e → ∃ i, f i a = a)
     (hbuild : ∀ a, ∃ w : List I, w.foldr f e = a)
@@ -213,6 +217,8 @@ theorem scalar_commutant (f : I → A → A) (e : A)
   obtain ⟨w, hw⟩ := hbuild a
   change X (delta a) = scalar • delta a
   simpa only [hw] using scalar_on_word f e U hU X scalar hXe (fun i => (hcomm i).1) w
+
+end
 
 theorem exists_operators_scalar_commutant (f : I → A → A) (e : A) (K : ℕ)
     (hfinite : ∀ i, FiniteFiberBound (f i) K)
@@ -239,7 +245,10 @@ abbrev Board := AdmissiblePosition
 def IsSubposition (small large : Position) : Prop :=
   ∀ p, small p = none ∨ small p = large p
 
-lemma neighbors_symm {p q : Point} (h : neighbors p q) : neighbors q p := by
+section
+variable {s t pos source target : Position} {c : Bool} {g p q : Point}
+
+lemma neighbors_symm (h : neighbors p q) : neighbors q p := by
   unfold neighbors at *
   rw [← neg_sub p.1 q.1, ← neg_sub p.2 q.2, Int.natAbs_neg, Int.natAbs_neg]
   exact h
@@ -256,25 +265,25 @@ lemma sameColorGraph_adj_iff (pos : Position) (p q : Point) :
     subst q
     simp [neighbors] at hnear
 
-lemma reachable_color_eq {pos : Position} {p q : Point}
+lemma reachable_color_eq
     (h : (sameColorGraph pos).Reachable p q) : pos p = pos q := by
   rcases h with ⟨walk⟩
   induction walk with
   | nil => rfl
   | cons hadj _ ih => exact ((sameColorGraph_adj_iff _ _ _).mp hadj).2.trans ih
 
-lemma hasLiberty_of_reachable {pos : Position} {p q : Point}
+lemma hasLiberty_of_reachable
     (hpq : (sameColorGraph pos).Reachable p q) (hq : hasLiberty pos q) :
     hasLiberty pos p := by
   rcases hq with ⟨s, t, hqs, hst, ht⟩
   exact ⟨s, t, hpq.trans hqs, hst, ht⟩
 
-lemma hasLiberty_iff_of_reachable {pos : Position} {p q : Point}
+lemma hasLiberty_iff_of_reachable
     (hpq : (sameColorGraph pos).Reachable p q) :
     hasLiberty pos p ↔ hasLiberty pos q :=
   ⟨hasLiberty_of_reachable hpq.symm, hasLiberty_of_reachable hpq⟩
 
-lemma reachable_of_color_retained {source target : Position} {p q : Point}
+lemma reachable_of_color_retained
     (h : (sameColorGraph source).Reachable p q)
     (hkeep : ∀ r, source r = source p → target r = source r) :
     (sameColorGraph target).Reachable p q := by
@@ -360,7 +369,7 @@ lemma admissible_of_subposition {small large : Position}
   intro hnone
   exact hp (hsub.empty hnone)
 
-lemma removeCaptured_eq_self {pos : Position}
+lemma removeCaptured_eq_self
     (hadm : ∀ p, pos p ≠ none → hasLiberty pos p) (color : Bool) :
     removeCaptured pos color = pos := by
   classical
@@ -421,11 +430,11 @@ lemma restriction_support_eq (target : Board) :
   · simp [restrictAdmissible, restrictPosition, hp]
   · simp [restrictAdmissible, restrictPosition, hp]
 
-lemma removeCaptured_eq_self_of_ne {s : Position} {c : Bool} {p : Point}
+lemma removeCaptured_eq_self_of_ne
     (h : s p ≠ some c) : removeCaptured s c p = s p := by
   simp [removeCaptured, h]
 
-lemma removeCaptured_eq_self_of_liberty {s : Position} {c : Bool} {p : Point}
+lemma removeCaptured_eq_self_of_liberty
     (h : hasLiberty s p) : removeCaptured s c p = s p := by
   simp [removeCaptured, h]
 
@@ -435,16 +444,16 @@ lemma removeCaptured_subposition (s : Position) (c : Bool) (p : Point) :
   simp only [removeCaptured]
   split_ifs <;> simp
 
-lemma removeCaptured_eq_self_of_nonempty {s : Position} {c : Bool} {p : Point}
+lemma removeCaptured_eq_self_of_nonempty
     (h : removeCaptured s c p ≠ none) : removeCaptured s c p = s p := by
   exact (removeCaptured_subposition s c p).resolve_left h
 
-lemma removeCaptured_input_of_some {s : Position} {c r : Bool} {p : Point}
+lemma removeCaptured_input_of_some {c r : Bool}
     (h : removeCaptured s c p = some r) : s p = some r := by
   have hn : removeCaptured s c p ≠ none := by rw [h]; simp
   exact (removeCaptured_eq_self_of_nonempty hn).symm.trans h
 
-lemma removeCaptured_liberty_of_same {s : Position} {c : Bool} {p : Point}
+lemma removeCaptured_liberty_of_same
     (h : removeCaptured s c p = some c) : hasLiberty s p := by
   classical
   have hs := removeCaptured_input_of_some h
@@ -453,7 +462,7 @@ lemma removeCaptured_liberty_of_same {s : Position} {c : Bool} {p : Point}
   rw [h] at this
   exact Option.some_ne_none c this
 
-lemma removeCaptured_changed {s : Position} {c : Bool} {p : Point}
+lemma removeCaptured_changed
     (h : removeCaptured s c p ≠ s p) :
     s p = some c ∧ ¬ hasLiberty s p ∧ removeCaptured s c p = none := by
   classical
@@ -461,17 +470,17 @@ lemma removeCaptured_changed {s : Position} {c : Bool} {p : Point}
   · exact ⟨hc.1, hc.2, by simp [removeCaptured, hc]⟩
   · exact False.elim (h (by simp [removeCaptured, hc]))
 
-lemma removeCaptured_other {s : Position} {c : Bool} {p : Point}
+lemma removeCaptured_other
     (h : s p = some (!c)) : removeCaptured s c p = some (!c) := by
   apply (removeCaptured_eq_self_of_ne ?_).trans h
   rw [h]
   cases c <;> simp
 
-lemma play_eq_self_of_occupied {s : Position} {c : Bool} {p : Point}
+lemma play_eq_self_of_occupied
     (h : s p ≠ none) : play c p s = s := by
   simp [play, h]
 
-lemma play_eq_removals_of_empty {s : Position} {c : Bool} {g : Point}
+lemma play_eq_removals_of_empty
     (h : s g = none) :
     play c g s =
       removeCaptured (removeCaptured (update s g (some c)) (!c)) c := by
@@ -484,7 +493,7 @@ lemma removeCaptured_eq_none_iff (s : Position) (c : Bool) (p : Point) :
   · simp [removeCaptured, h]
   · simp [removeCaptured, h]
 
-lemma removeCaptured_finite {s : Position} (hs : {p : Point | s p ≠ none}.Finite)
+lemma removeCaptured_finite (hs : {p : Point | s p ≠ none}.Finite)
     (c : Bool) : {p : Point | removeCaptured s c p ≠ none}.Finite := by
   apply hs.subset
   intro p hp
@@ -493,7 +502,7 @@ lemma removeCaptured_finite {s : Position} (hs : {p : Point | s p ≠ none}.Fini
   rw [← removeCaptured_eq_self_of_nonempty hp]
   exact hp
 
-lemma update_stone_finite {s : Position} (hs : {p : Point | s p ≠ none}.Finite)
+lemma update_stone_finite (hs : {p : Point | s p ≠ none}.Finite)
     (c : Bool) (g : Point) :
     {p : Point | update s g (some c) p ≠ none}.Finite := by
   classical
@@ -504,7 +513,7 @@ lemma update_stone_finite {s : Position} (hs : {p : Point | s p ≠ none}.Finite
   · apply Or.inr
     simpa [update_of_ne h] using hp
 
-lemma play_finite {s : Position} (hs : {p : Point | s p ≠ none}.Finite)
+lemma play_finite (hs : {p : Point | s p ≠ none}.Finite)
     (c : Bool) (g : Point) : {p : Point | play c g s p ≠ none}.Finite := by
   classical
   by_cases h : s g = none
@@ -517,7 +526,7 @@ lemma removeCaptured_isSubposition (s : Position) (c : Bool) :
     IsSubposition (removeCaptured s c) s :=
   removeCaptured_subposition s c
 
-lemma removeCaptured_preserves_liberty {s : Position} {c : Bool} {p : Point}
+lemma removeCaptured_preserves_liberty
     (hp : s p ≠ none) (hl : hasLiberty s p) :
     hasLiberty (removeCaptured s c) p := by
   apply hasLiberty_of_subposition (removeCaptured_isSubposition s c) _ hl
@@ -550,7 +559,7 @@ lemma two_removals_admissible (s : Position) (c : Bool) :
           hasLiberty_of_subposition (removeCaptured_isSubposition s (!c)) hmiddle hl
         exact hasLiberty_of_subposition (removeCaptured_isSubposition middle c) hfinal hlm
 
-lemma play_admissible {s : Position}
+lemma play_admissible
     (hs : ∀ p, s p ≠ none → hasLiberty s p) (c : Bool) (g : Point) :
     ∀ p, play c g s p ≠ none → hasLiberty (play c g s) p := by
   classical
@@ -560,7 +569,7 @@ lemma play_admissible {s : Position}
   · rw [play_eq_self_of_occupied h]
     exact hs
 
-lemma finite_nonempty_has_liberty {s : Position}
+lemma finite_nonempty_has_liberty
     (hs : {p : Point | s p ≠ none}.Finite) (hne : ∃ p, s p ≠ none) :
     ∃ p, s p ≠ none ∧ hasLiberty s p := by
   obtain ⟨p, hp, hmax⟩ := Set.exists_max_image {p : Point | s p ≠ none}
@@ -576,7 +585,7 @@ lemma finite_nonempty_has_liberty {s : Position}
     simp [neighbors, q, hsub]
   exact ⟨p, hp, p, q, .refl _, hpq, hq⟩
 
-lemma two_removals_nonempty {s : Position}
+lemma two_removals_nonempty
     (hs : {p : Point | s p ≠ none}.Finite) (hne : ∃ p, s p ≠ none) (c : Bool) :
     ∃ p, removeCaptured (removeCaptured s (!c)) c p ≠ none := by
   obtain ⟨p, hp, hl⟩ := finite_nonempty_has_liberty hs hne
@@ -662,7 +671,7 @@ theorem every_position_reachable
   rcases horbit target.property.1.toFinset with ⟨steps, hsteps⟩
   exact ⟨steps, hsteps.trans (restriction_support_eq target)⟩
 
-lemma reachable_of_component_constant {source target : Position} {p q : Point}
+lemma reachable_of_component_constant
     (h : (sameColorGraph source).Reachable p q)
     (hkeep : ∀ r, (sameColorGraph source).Reachable p r → target r = target p) :
     (sameColorGraph target).Reachable p q := by
@@ -680,7 +689,7 @@ lemma reachable_of_component_constant {source target : Position} {p q : Point}
         (sameColorGraph_adj_iff target u v).mpr ⟨hcol.1, htargeteq⟩
       exact htarget.reachable.trans (ih hkeepv)
 
-lemma removeCaptured_empty_adj_eq {s : Position} {c : Bool} {p q : Point}
+lemma removeCaptured_empty_adj_eq
     (h : (sameColorGraph (removeCaptured s c)).Adj p q)
     (hp : removeCaptured s c p = none) : s p = s q := by
   have hadj := (sameColorGraph_adj_iff _ p q).mp h
@@ -693,7 +702,7 @@ lemma removeCaptured_empty_adj_eq {s : Position} {c : Bool} {p q : Point}
     · exact False.elim (hpl ⟨p, q, .refl _, hadj.1, hq0⟩)
     · exact hpc.trans hqc.symm
 
-lemma removeCaptured_empty_reachable_eq {s : Position} {c : Bool} {p q : Point}
+lemma removeCaptured_empty_reachable_eq
     (h : (sameColorGraph (removeCaptured s c)).Reachable p q)
     (hp : removeCaptured s c p = none) : s p = s q := by
   rcases h with ⟨walk⟩
@@ -706,7 +715,7 @@ lemma removeCaptured_empty_reachable_eq {s : Position} {c : Bool} {p q : Point}
         ((sameColorGraph_adj_iff _ u v).mp hadj).2.symm.trans hu
       exact (removeCaptured_empty_adj_eq hadj hu).trans (ih hv)
 
-lemma removeCaptured_removed_reachable {s : Position} {c : Bool} {p q : Point}
+lemma removeCaptured_removed_reachable
     (h : (sameColorGraph s).Reachable p q) (hp : s p = some c)
     (hl : ¬ hasLiberty s p) :
     (sameColorGraph (removeCaptured s c)).Reachable p q := by
@@ -716,7 +725,7 @@ lemma removeCaptured_removed_reachable {s : Position} {c : Bool} {p q : Point}
   have hrl : ¬ hasLiberty s r := fun hlib => hl (hasLiberty_of_reachable hr hlib)
   simp [removeCaptured, hp, hl, hrc, hrl]
 
-lemma update_retains_occupied {s : Position} {g p : Point} {v : Option Bool}
+lemma update_retains_occupied {v : Option Bool}
     (hg : s g = none) (hp : s p ≠ none) : update s g v p = s p := by
   classical
   apply update_of_ne
@@ -724,7 +733,7 @@ lemma update_retains_occupied {s : Position} {g p : Point} {v : Option Bool}
   subst p
   exact hp hg
 
-lemma update_other_color_input {s : Position} {c : Bool} {g p : Point}
+lemma update_other_color_input
     (h : update s g (some c) p = some (!c)) : s p = some (!c) := by
   classical
   by_cases hp : p = g
@@ -732,7 +741,7 @@ lemma update_other_color_input {s : Position} {c : Bool} {g p : Point}
     cases c <;> simp at h
   · simpa [update_of_ne hp] using h
 
-lemma placed_opponent_reachable {s : Position} {c : Bool} {g p q : Point}
+lemma placed_opponent_reachable
     (hg : s g = none) (hp : s p = some (!c))
     (h : (sameColorGraph s).Reachable p q) :
     (sameColorGraph (update s g (some c))).Reachable p q := by
@@ -742,7 +751,7 @@ lemma placed_opponent_reachable {s : Position} {c : Bool} {g p q : Point}
   rw [hr, hp]
   simp
 
-lemma opponent_deleted_hits_neighbor {s : Position} {c : Bool} {g p : Point}
+lemma opponent_deleted_hits_neighbor
     (hg : s g = none) (hs : ∀ r, s r ≠ none → hasLiberty s r)
     (hp : update s g (some c) p = some (!c))
     (hl : ¬ hasLiberty (update s g (some c)) p) :
@@ -763,7 +772,7 @@ lemma opponent_deleted_hits_neighbor {s : Position} {c : Bool} {g p : Point}
   exact ⟨q, neighbors_symm hqr, hsq,
     removeCaptured_removed_reachable hpq' hp hl⟩
 
-lemma placed_then_opponent_keeps_own {s : Position} {c : Bool} {g p : Point}
+lemma placed_then_opponent_keeps_own
     (hg : s g = none) (hp : s p = some c) :
     removeCaptured (update s g (some c)) (!c) p = some c := by
   have ha : update s g (some c) p = some c :=
@@ -775,7 +784,7 @@ lemma placed_then_opponent_at (s : Position) (c : Bool) (g : Point) :
   apply (removeCaptured_eq_self_of_ne ?_).trans (by simp)
   cases c <;> simp
 
-lemma own_liberty_or_connected {s : Position} {c : Bool} {g p : Point}
+lemma own_liberty_or_connected
     (hg : s g = none) (hs : ∀ r, s r ≠ none → hasLiberty s r)
     (hp : removeCaptured (update s g (some c)) (!c) p = some c) :
     hasLiberty (removeCaptured (update s g (some c)) (!c)) p ∨
@@ -808,7 +817,7 @@ lemma own_liberty_or_connected {s : Position} {c : Bool} {g p : Point}
     apply (removeCaptured_isSubposition (update s g (some c)) (!c)).empty
     simpa [update_of_ne hrg] using hr
 
-lemma own_stage_eq_self_of_survive {s : Position} {c : Bool} {g : Point}
+lemma own_stage_eq_self_of_survive
     (hg : s g = none) (hs : ∀ p, s p ≠ none → hasLiberty s p)
     (h : removeCaptured (removeCaptured (update s g (some c)) (!c)) c g = some c) :
     removeCaptured (removeCaptured (update s g (some c)) (!c)) c =
@@ -822,7 +831,7 @@ lemma own_stage_eq_self_of_survive {s : Position} {c : Bool} {g : Point}
   · exact hpl hlib
   · exact hpl (hasLiberty_of_reachable hconn hlg)
 
-lemma opponent_stage_eq_self_of_suicide {s : Position} {c : Bool} {g : Point}
+lemma opponent_stage_eq_self_of_suicide
     (hg : s g = none) (hs : ∀ p, s p ≠ none → hasLiberty s p)
     (h : removeCaptured (removeCaptured (update s g (some c)) (!c)) c g = none) :
     removeCaptured (update s g (some c)) (!c) = update s g (some c) := by
@@ -841,14 +850,14 @@ lemma opponent_stage_eq_self_of_suicide {s : Position} {c : Bool} {g : Point}
   refine ⟨g, q, .refl _, hnear, ?_⟩
   exact (reachable_color_eq hreach).symm.trans hpnone
 
-lemma own_deleted_connected {s : Position} {c : Bool} {g p : Point}
+lemma own_deleted_connected
     (hg : s g = none) (hs : ∀ r, s r ≠ none → hasLiberty s r)
     (hp : removeCaptured (update s g (some c)) (!c) p = some c)
     (hl : ¬ hasLiberty (removeCaptured (update s g (some c)) (!c)) p) :
     (sameColorGraph (removeCaptured (update s g (some c)) (!c))).Reachable p g :=
   (own_liberty_or_connected hg hs hp).resolve_left hl
 
-lemma removeCaptured_injective_of_hits {a b : Position} {c : Bool} {Q : Point → Prop}
+lemma removeCaptured_injective_of_hits {a b : Position} {Q : Point → Prop}
     (hout : removeCaptured a c = removeCaptured b c)
     (hprobe : ∀ q, Q q → a q = b q)
     (ha : ∀ p, a p = some c → ¬ hasLiberty a p →
@@ -880,7 +889,7 @@ lemma removeCaptured_injective_of_hits {a b : Position} {c : Bool} {Q : Point �
     exact (removeCaptured_eq_self_of_nonempty hp).symm.trans
       ((congrFun hout p).trans (removeCaptured_eq_self_of_nonempty hp'))
 
-lemma removeCaptured_injective_of_connected {a b : Position} {c : Bool} {g : Point}
+lemma removeCaptured_injective_of_connected {a b : Position}
     (hout : removeCaptured a c = removeCaptured b c)
     (hag : a g = some c) (hbg : b g = some c)
     (ha : ∀ p, a p = some c → ¬ hasLiberty a p → (sameColorGraph a).Reachable p g)
@@ -895,7 +904,7 @@ lemma removeCaptured_injective_of_connected {a b : Position} {c : Bool} {g : Poi
   · intro p hpc hpl
     exact ⟨g, rfl, hbg, removeCaptured_removed_reachable (hb p hpc hpl) hpc hpl⟩
 
-lemma play_local_injective {s t : Position} {c : Bool} {g : Point}
+lemma play_local_injective
     (hs : ∀ p, s p ≠ none → hasLiberty s p)
     (ht : ∀ p, t p ≠ none → hasLiberty t p)
     (hout : play c g s = play c g t)
@@ -969,27 +978,13 @@ lemma play_local_injective {s t : Position} {c : Bool} {g : Point}
   · have htg : t g ≠ none := by rw [← hg]; exact hsg
     simpa only [play_eq_self_of_occupied hsg, play_eq_self_of_occupied htg] using hout
 
-lemma neighbors_four_cases {g q : Point} (h : neighbors g q) :
+lemma neighbors_four_cases (h : neighbors g q) :
     q = (g.1 + 1, g.2) ∨ q = (g.1 - 1, g.2) ∨
       q = (g.1, g.2 + 1) ∨ q = (g.1, g.2 - 1) := by
-  have hcases :
-      ((g.1 - q.1).natAbs = 1 ∧ (g.2 - q.2).natAbs = 0) ∨
-      ((g.1 - q.1).natAbs = 0 ∧ (g.2 - q.2).natAbs = 1) := by
-    unfold neighbors at h
-    omega
-  rcases hcases with ⟨hx, hy⟩ | ⟨hx, hy⟩
-  · have hy0 := Int.natAbs_eq_zero.mp hy
-    rcases Int.natAbs_eq_iff.mp hx with hx | hx
-    · right; left
-      apply Prod.ext <;> dsimp at * <;> omega
-    · left
-      apply Prod.ext <;> dsimp at * <;> omega
-  · have hx0 := Int.natAbs_eq_zero.mp hx
-    rcases Int.natAbs_eq_iff.mp hy with hy | hy
-    · right; right; right
-      apply Prod.ext <;> dsimp at * <;> omega
-    · right; right; left
-      apply Prod.ext <;> dsimp at * <;> omega
+  simp only [Prod.ext_iff, neighbors] at *
+  omega
+
+end
 
 def localPoint (g : Point) (i : Fin 5) : Point :=
   match i.val with
@@ -1008,15 +1003,8 @@ lemma localCode_eq_center {g : Point} {s t : Board}
 
 lemma localCode_eq_neighbors {g q : Point} {s t : Board}
     (h : localCode g s = localCode g t) (hq : neighbors g q) : s.val q = t.val q := by
-  rcases neighbors_four_cases hq with hq | hq | hq | hq
-  · subst q
-    exact congrFun h 1
-  · subst q
-    exact congrFun h 2
-  · subst q
-    exact congrFun h 3
-  · subst q
-    exact congrFun h 4
+  rcases neighbors_four_cases hq with rfl|rfl|rfl|rfl
+  exacts [congrFun h 1, congrFun h 2, congrFun h 3, congrFun h 4]
 
 /-- A local-code injection on each fiber gives a uniform finite-fragment bound.
 The codomain has3^5=243 elements, independently of the pos support size. -/
@@ -1090,18 +1078,11 @@ lemma goMove_build (pos : Board) :
   refine ⟨steps.reverse, ?_⟩
   simpa only [List.foldr_reverse] using hsteps
 
-/-- Exact original scalar-commutant statement, once the preceding concrete
-Go fiber proof and generic Hilbert package have passed their separate audits. -/
-theorem proof_main :
-    ∃ (move : Bool → Point → Board → Board)
-      (operators : Bool → Point → (PositionHilbert →L[ℂ] PositionHilbert)),
-      (∀ color p pos, (move color p pos).val = play color p pos.val) ∧
-      (∀ color p pos,
-        operators color p (basisVector pos) = basisVector (move color p pos)) ∧
-      ∀ candidate : PositionHilbert →L[ℂ] PositionHilbert,
-        (∀ color p, Commute candidate (operators color p) ∧
-          Commute candidate (operators color p).adjoint) →
-        ∃ scalar : ℂ, candidate = scalar • ContinuousLinearMap.id ℂ PositionHilbert := by
+end OMA.S_mo_342194
+
+open OMA.S_mo_342194
+
+theorem OMA.solution : type_of% @OMA.S_mo_342194.main := by
   classical
   let f : (Bool × Point) → Board → Board :=
     fun i pos => goMove i.1 i.2 pos
@@ -1110,14 +1091,5 @@ theorem proof_main :
     (fun i => goMove_finiteFiberBound i.1 i.2)
     (fun i pos => goMove_ne_empty i.1 i.2 pos)
     goMove_fixed_nonempty goMove_build
-  refine ⟨goMove, (fun color p => U (color, p)), ?_, ?_, ?_⟩
-  · exact fun _ _ _ => rfl
-  · intro color p pos
-    exact hU (color, p) pos
-  · intro candidate hcomm
-    exact hscalar candidate (fun i => hcomm i.1 i.2)
-
-end OMA.S_mo_342194
-
-theorem OMA.solution : type_of% @OMA.S_mo_342194.main :=
-  _root_.OMA.S_mo_342194.proof_main
+  exact ⟨goMove, fun color p => U (color,p), fun _ _ _ => rfl,
+    fun color p pos => hU (color,p) pos, fun X h => hscalar X fun i => h i.1 i.2⟩

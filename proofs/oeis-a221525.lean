@@ -13,38 +13,8 @@ theorem bad_comm (u v : ℕ) : bad u v ↔ bad v u := by unfold bad; omega
 
 theorem good_iff (x : Fin 5 → ℕ) : good x ↔
     ¬ (bad (x 1) (x 2) ∧ bad (x 2) (x 3)) ∧ ¬ bad (x 0) (x 1) ∧ ¬ bad (x 4) (x 3) := by
-  unfold good
-  constructor
-  · intro h
-    have e0 : ¬ bad (x 0) (x 1) := by
-      obtain ⟨j, hj, h1⟩ := h 0
-      have hv : j.val = 1 := by simp at hj; omega
-      have : j = 1 := Fin.ext hv
-      subst this; unfold bad; omega
-    have e4 : ¬ bad (x 4) (x 3) := by
-      obtain ⟨j, hj, h1⟩ := h 4
-      have hv : j.val = 3 := by simp at hj; omega
-      have : j = 3 := Fin.ext hv
-      subst this; unfold bad; omega
-    have e2 : ¬ (bad (x 1) (x 2) ∧ bad (x 2) (x 3)) := by
-      obtain ⟨j, hj, h1⟩ := h 2
-      have hv : j.val = 3 ∨ j.val = 1 := by simp at hj; omega
-      rcases hv with hv | hv
-      · have : j = 3 := Fin.ext hv
-        subst this; unfold bad; omega
-      · have : j = 1 := Fin.ext hv
-        subst this; unfold bad; omega
-    exact ⟨e2, e0, e4⟩
-  · rintro ⟨h12, h01, h43⟩ i
-    unfold bad at *
-    fin_cases i
-    · exact ⟨1, by decide, show (x 0 + 2 ≤ x 1 ∨ x 1 + 2 ≤ x 0) by omega⟩
-    · exact ⟨0, by decide, show (x 1 + 2 ≤ x 0 ∨ x 0 + 2 ≤ x 1) by omega⟩
-    · by_cases hc : x 1 ≤ x 2 + 1 ∧ x 2 ≤ x 1 + 1
-      · exact ⟨3, by decide, show (x 2 + 2 ≤ x 3 ∨ x 3 + 2 ≤ x 2) by omega⟩
-      · exact ⟨1, by decide, show (x 2 + 2 ≤ x 1 ∨ x 1 + 2 ≤ x 2) by omega⟩
-    · exact ⟨4, by decide, show (x 3 + 2 ≤ x 4 ∨ x 4 + 2 ≤ x 3) by omega⟩
-    · exact ⟨3, by decide, show (x 4 + 2 ≤ x 3 ∨ x 3 + 2 ≤ x 4) by omega⟩
+  simp [good, Fin.forall_fin_succ, Fin.exists_fin_succ, bad]
+  grind
 
 /-- The tuples of a good array with values in 0..n: the middle values and the two arms. -/
 def T (n : ℕ) : Finset ((ℕ × ℕ × ℕ) × ℕ × ℕ) :=
@@ -139,20 +109,7 @@ theorem bsum (n : ℕ) (g : ℕ → ℤ) (z : ℕ) (hz : z ≤ n) :
   have h1 : ∀ y, (if bad y z then g y else 0) = (if y = z - 1 ∧ 0 < z then g y else 0) +
       (if y = z then g y else 0) + (if y = z + 1 then g y else 0) := by
     intro y
-    by_cases ha : y = z + 1
-    · have hb : ¬ (y = z - 1 ∧ 0 < z) := by omega
-      have hb' : ¬ y = z := by omega
-      have hc : bad y z := by unfold bad; omega
-      rw [if_pos hc, if_neg hb, if_neg hb', if_pos ha, zero_add, zero_add]
-    · by_cases hb : y = z - 1 ∧ 0 < z
-      · have hb' : ¬ y = z := by omega
-        have hc : bad y z := by unfold bad; omega
-        rw [if_pos hc, if_pos hb, if_neg hb', if_neg ha, add_zero, add_zero]
-      · by_cases hb' : y = z
-        · have hc : bad y z := by unfold bad; omega
-          rw [if_pos hc, if_neg hb, if_pos hb', if_neg ha, zero_add, add_zero]
-        · have hc : ¬ bad y z := by unfold bad; omega
-          rw [if_neg hc, if_neg hb, if_neg hb', if_neg ha, add_zero, add_zero]
+    split_ifs <;> unfold bad at * <;> omega
   rw [sum_congr rfl (fun y _ => h1 y), sum_add_distrib, sum_add_distrib]
   congr 1
   congr 1
@@ -224,21 +181,15 @@ theorem a_big (m : ℕ) : (a (m + 4) : ℤ) = ((m + 4 : ℕ) : ℤ) ^ 5 - ((m + 
 
 theorem small1 : (a 1 : ℤ) = 0 := by
   rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+  decide +kernel
 
 theorem small2 : (a 2 : ℤ) = 6 := by
   rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+  decide +kernel
 
 theorem small3 : (a 3 : ℤ) = 94 := by
   rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+  decide +kernel
 
 /-- The closed form for n >= 3 (Hardin's empirical polynomial). -/
 theorem a_poly (n : ℕ) (hn : 3 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 5 - (n : ℤ) ^ 4 - 10 * (n : ℤ) ^ 3 + 38 * (n : ℤ) ^ 2 - 60 * (n : ℤ) + 40 := by
