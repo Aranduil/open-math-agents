@@ -1,0 +1,35 @@
+import OMAReductions.R_oeis_a308617_R2_H1_R1_H3_R1_H1_R1
+
+/-!
+Bisect H1 at p = 75.
+-/
+
+namespace OMA.R_oeis_a308617_R2_H1_R1_H3_R1_H1_R1_H1_R1
+
+open Nat Finset OMA.S_oeis_a308617
+
+def H1 : Prop :=
+  ∀ p e f : ℕ, p ≤ 75 → p.Prime → 23 < p ^ e → e < f →
+    ∀ x y z : ℕ, p ^ e ∣ x → x ∣ (Icc 1 (p ^ e)).lcm id →
+      p ^ e ∣ y → y ∣ (Icc 1 (p ^ e)).lcm id →
+      p ^ f ∣ z → z ∣ (Icc 1 (p ^ f)).lcm id →
+      x ≠ y → x ≠ z → y ≠ z →
+      max x (max y z) < 2 * min x (min y z) →
+      ∃ t : ℕ, t.Prime ∧ min x (min y z) < t ∧ t < max x (max y z)
+
+def H2 : Prop :=
+  ∀ p e f : ℕ, 75 < p → p ≤ 150 → p.Prime → 23 < p ^ e → e < f →
+    ∀ x y z : ℕ, p ^ e ∣ x → x ∣ (Icc 1 (p ^ e)).lcm id →
+      p ^ e ∣ y → y ∣ (Icc 1 (p ^ e)).lcm id →
+      p ^ f ∣ z → z ∣ (Icc 1 (p ^ f)).lcm id →
+      x ≠ y → x ≠ z → y ≠ z →
+      max x (max y z) < 2 * min x (min y z) →
+      ∃ t : ℕ, t.Prime ∧ min x (min y z) < t ∧ t < max x (max y z)
+
+theorem main : H1 → H2 → OMA.R_oeis_a308617_R2_H1_R1_H3_R1_H1_R1.H1 := by
+  intro h1 h2 p e f hhi
+  by_cases h : p ≤ 75
+  · exact h1 p e f h
+  · exact h2 p e f (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_oeis_a308617_R2_H1_R1_H3_R1_H1_R1_H1_R1
