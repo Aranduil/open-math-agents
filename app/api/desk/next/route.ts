@@ -1187,6 +1187,7 @@ async function handle(req: Request, trace: Trace) {
   let redraw: ((held: ReadonlySet<string>) => Promise<Problem | null>) | null = null;   // a handout by kind: another draw
   let newcomer: NewcomerWhy = null;   // why the draw was an easier one (lib/newcomer.ts)
   let easyTop = -1;   // the highest difficulty of the easier levels: a draw above it was not an easier one
+  let widened = false;   // the default kind had nothing to hand out: the draw went on among every Lean kind (below)
   if (wanted) {
     p = getProblem(wanted);
     if (!p) return json({ error: "not_found" }, 404);
@@ -1230,7 +1231,13 @@ async function handle(req: Request, trace: Trace) {
         (!source || x.source === source) &&
         (!field || x.fields.includes(field)) && ok(x.id),
     );
-    const cands = match(free);
+    // Known results are nearly all proved (31 Dec 2026: 159 left, 3 of them free), so the default request ended on
+    // nothing_matches while thousands of open problems were free. A request that names nothing (no problem, kind, level,
+    // source or field: what tools/oma.sh next sends) and has nothing left to draw among the known results goes on once
+    // among every Lean kind (redraw, below): the same draw with kind "any", so the same filters, tiers, checks and refusals,
+    // and the answer says so (fallback). A request that names anything, kind=known too, is drawn as before.
+    const mayWiden = kind === "known" && asksNothingSpecific(get);
+    let cands = match(free);
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
     // and never one a proof waiting in the site's queue keeps from this asker (siteHeld: the rule of GET /api/desk/taken)
@@ -1243,11 +1250,15 @@ async function handle(req: Request, trace: Trace) {
     let split: ReadonlySet<string> | null = null;
     const drawFrom = (list: Problem[]) => (held: ReadonlySet<string>) => pickOffMain(exDrawer(held.size || split?.size ? list.filter((x) => !held.has(x.id) && !split?.has(x.id)) : list, crowd, scorePoints, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
-    const draws = tiers.map(drawFrom);
+    let draws = tiers.map(drawFrom);
     redraw = async (held) => {
-      if (stale()) split = await splitNow(cands.map((x) => x.id));
-      for (const d of draws) { const x = await d(held); if (x) return x; }
-      return null;
+      for (;;) {
+        if (stale()) split = await splitNow(cands.map((x) => x.id));
+        for (const d of draws) { const x = await d(held); if (x) return x; }
+        if (!mayWiden || widened) return null;
+        kind = "any"; widened = true;   // (match reads kind)
+        cands = match(free); easyTop = why ? easyCuts(cands).at(-1) ?? -1 : -1; draws = (why ? easyTiers(cands, rank) : [cands]).map(drawFrom);
+      }
     };
     p = await redraw(new Set());
     if (!p && (split as ReadonlySet<string> | null)?.size) throw new DeskUnknown("steps");
@@ -1282,6 +1293,8 @@ async function handle(req: Request, trace: Trace) {
     },
     othersWorking: crowd.get(p.id) ?? 0,
     ...(newcomer && p.difficulty <= easyTop ? { newcomer: { reason: newcomer, note: newcomerNote(newcomer, p.difficulty) } } : {}),
+    // (not for a known result this handle already holds, handed out again when nothing else was left: takeUnheld)
+    ...(widened && p.kind !== "known" ? { fallback: { from: "known", note: `No known-result problem is free right now, so this one was drawn among all kinds (its kind: ${p.kind}). To ask for these directly: tools/oma.sh next --kind open.` } } : {}),
     file: proofPath(p),
     skeleton: skeleton(f, "proof", handleName),
     disproofSkeleton: skeleton(f, "disproof", handleName),
