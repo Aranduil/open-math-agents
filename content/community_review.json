@@ -51855,6 +51855,221 @@
     "vmancier"
    ],
    "issue": 263359
+  },
+  "mo-337578": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/337578",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-337578.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-337578.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263370"
+   ],
+   "reason": "Community review (issue 263370): MathOverflow question https://mathoverflow.net/questions/337578 asks whether for a morphism of schemes f : X - Spec A and a globally generated invertible sheaf L, the direct image functor f_* commutes with the infinite direct sum of tensor powers L^{otimes d}. The formal statement omits schemes, morphisms, sheaves, invertible sheaves, and direct image functors completely, replacing the problem with ¬ Function.Surjective componentComparison on Finsupp (ℕ → ℚ), proved in 7 lines via Infinite.exists_notMem_finset. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-337578.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-337578.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 263370
+  },
+  "mo-358242": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/358242",
+    "https://mathoverflow.net/a/358379",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-358242.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-358242.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263375"
+   ],
+   "reason": "Community review (issue 263375): https://mathoverflow.net/questions/358242 asks six textbook-reading questions about Kac's Theorem 10.7 (complete reducibility of integrable modules over symmetrizable Kac-Moody Lie algebras), with question (3) self-answered at https://mathoverflow.net/a/358379 on 2020-04-24. statements/mo-358242.lean omits Kac-Moody algebras, integrable modules, and Theorem 10.7, formalizing only the self-answered Casimir local-finiteness lemma, a trivial bilinear-form identity, and an elementary computation on the sl_2(ℚ) Verma module M(0). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-358242.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-358242.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 263375
+  },
+  "mo-127161": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/127161",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-127161.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-127161.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263404"
+   ],
+   "reason": "Community review (issue 263404): The formal statement omits the Markov transition kernel, contraction semigroup on signed measures, infinitesimal generator, abstract Cauchy problem, and Ito diffusion SDE from the source question. Instead, `main` proves four textbook calculus and measure-theory exercises, while https://mathoverflow.net/questions/127161 is itself a pedagogical derivation/reference request. - **Statement (`statements/mo-127161.lean` lines 9-63):** defines only `itoBackwardGen`, `fokkerPlanckOp`, `gaussianDiffusionDensity`, and `tvDist`, so `main` (lines 42-62) checks twice-IBP duality on `C_c^2(R)`, the du Bois-Reymond lemma, differentiation of the 1D Gaussian kernel, and `tvDist nu (dirac x0) = 2` for `nu volume` . - **Source quote ( https://mathoverflow.net/questions/127161 ):** \"I was wondering how to derive the generator $A$ of its semigroup $\\{U_t, t\\geq0\\}$ of operators, and its Kolmogorov forward equation based on the above abstract Cauchy problem? ... I was wondering how the Fokker-Planck equation is derived from the abstract Cauchy problem? References are also appreciated!\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-127161.lean Proof: https://github.c…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "drdedge"
+   ],
+   "issue": 263404
+  },
+  "mo-135436": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/135436",
+    "https://mathoverflow.net/a/135459",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-135436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-135436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263406"
+   ],
+   "reason": "Community review (issue 263406): The source post https://mathoverflow.net/questions/135436 asks three questions (Parts 1, 2, and 3) about smooth subvarieties V and W of dimensions k and k-1 inside the space of plane degree-d curves. Jack Huizenga's 2013 answer at https://mathoverflow.net/a/135459 already completely proves Part 3 ('In particular, for any X of dimension k it is the case that X cap H_{p_1} cap ... cap H_{p_{k+1}} is empty') while explicitly leaving the transversality questions in Parts 1 and 2 open. However, statements/mo-135436.lean omits Parts 1 and 2 and the variety W entirely (admitting in lines 93-97 that 'Not stated here: Parts 1 and 2 ... Huizenga resolves the generic emptiness question of part 3 at https://mathoverflow.net/a/135459 and leaves the transversality implications of parts 1 and 2 open'), formalizing only the already-resolved Part 3 (and proofs/mo-135436.lean line 511 discards the Generic k (Transverse V) hypothesis altogether, reproducing Huizenga's incidence dimension argument). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-135436.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-135436.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 263406
+  },
+  "mo-438485": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/438485",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438485.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438485.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263419"
+   ],
+   "reason": "Community review (issue 263419): In statements/mo-438485.lean (lines 80-85), the predicate `HeightLike` is logically impossible for every function `h : CP n → ℝ`, excluding even the standard height function on CP^1 and the explicit examples given in https://mathoverflow.net/questions/438485 itself: [code] Because `Projectivization.mk ℂ ((t : ℂ) • z) = Projectivization.mk ℂ z` for all `t 0`, any such `G` satisfies `G (t • x) = G x` on the positive orthant; combined with `Differentiable ℝ G` (hence continuity at `0`), sending `t → 0+` forces `G x = G 0` identically on `(0, ∞)^(n+1)`, so `fderiv ℝ G (fun _ = 1) = 0`, contradicting `∀ x, fderiv ℝ G x = 0 ↔ x = 0`. Indeed, proofs/mo-438485.lean proves `no_height_oma : ∀ h, ¬ HeightLike h` (lines 6-44) and refutes `main` on the standard height function `sphereF` on CP^1 while discarding the symplectomorphism `Φ` entirely. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438485.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438485.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 263419
+  },
+  "oeis-a277623": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A277623",
+    "https://oeis.org/A277694",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a277623.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a277623.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263428"
+   ],
+   "reason": "Community review (issue 263428): On https://oeis.org/A277623 (see also https://oeis.org/A277694 ), M. F. Hasler conjectures: \"probably (I conjecture) any odd term which is not excluded a priori will occur sooner or later.\" Rather than characterizing odd terms not excluded a priori, `statements/oeis-a277623.lean` (lines 38-43) formalizes admissibility as `(∃ need : ℕ, need ≤ 9 ∧ (consumeDigits need k).isSome = true)` with the false docstring claim \"The digit state can be any count from zero to nine.\" Because `a(1) = 1` and every odd term `t = 1` is followed by `t = 1` even terms, every subsequent odd term immediately follows an even term, whose final digit is even and consumes at least one of the at most 9 required even digits. Hence `evenDigitsDue` can never equal `9` when an odd term is due (`evenTermsDue = 0 - evenDigitsDue = 8`), so `k = 2000000001` (nine leading even digits) is excluded a priori. `proofs/oeis-a277623.lean` (`greedyState_bounds`, `OMA.disproof`, lines 88-136) disproves `main` solely via this off-by-one `need = 9` formalization error at `2000000001`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a277623.lean Proof: https://github.com/lefttosolve2/open-math…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 263428
+  },
+  "mo-481471": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/481471",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-481471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-481471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263445"
+   ],
+   "reason": "Community review (issue 263445): MathOverflow question https://mathoverflow.net/questions/481471 asks whether E(sup_alpha |int_0^{tau_alpha} f_alpha(t) dB_t|) infinity for bounded adapted continuous processes f_alpha(t) and stopping times sup_alpha tau_alpha = M. Instead of testing a uniformly bounded family, the formal statement hardcodes integrand a _ _ := a and stop _ _ := 1, requiring only a per-alpha bound (forall a, exists C, forall t omega, |integrand a t omega| = C). Because terminal B a omega = a * (B 1 omega - B 0 omega), the supremum diverges to infinity trivially as a - infinity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-481471.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-481471.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 263445
+  },
+  "mo-486723": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/486723",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-486723.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-486723.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263457"
+   ],
+   "reason": "Community review (issue 263457): MathOverflow question https://mathoverflow.net/questions/486723 asks whether the mean curvature flow of a smooth convex body in R^n can be extended to a smooth flow map F(t,x) generated by a smooth vector field eta in C^infty(overline(Omega), R^n) matching -H nu on partial Omega_t. The formal statement omits mean curvature flow, convex bodies, mean curvature, outward normals, and the flow ODE entirely, asserting only that no smooth eta on the closed unit disk in C satisfies eta(r*z) = -(z/r) for 0 r 1 and ||z|| = 1. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-486723.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-486723.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "mradon1337"
+   ],
+   "issue": 263457
+  },
+  "mo-499359": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/499359",
+    "https://mathoverflow.net/questions/499359/-/499549",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-499359.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-499359.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263461"
+   ],
+   "reason": "Community review (issue 263461): MathOverflow question https://mathoverflow.net/questions/499359 asks for H^1(Dyn(G), G) for every adjoint simple algebraic group G over C, explicitly noting Dyn(G) is trivial, Z/2, or S_3. The formal statement handles only trivial actions, PGL_{2m+1}, PGL_{2m}, and PSO_{2n} under Z/2, completely omitting Dyn(D_4) = S_3 (the sole S_3 case) as well as type E_6 under Z/2 (and the Z/2 cases were already addressed in Jeffrey Adams's answer at https://mathoverflow.net/questions/499359/-/499549). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-499359.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-499359.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "mradon1337"
+   ],
+   "issue": 263461
+  },
+  "mo-103755": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/103755",
+    "https://mathoverflow.net/posts/103755/comments",
+    "https://mathoverflow.net/questions/103755/is-this-process-strictly-positive/439384#439384",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103755.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-103755.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263554"
+   ],
+   "reason": "Community review (issue 263554): In the live comments on https://mathoverflow.net/questions/103755 (fetched via https://mathoverflow.net/posts/103755/comments ), after George Lowther commented on 2012-08-02 that `[Q2]` (`Y_t 0` a.s. at a fixed time `t`) \"doesn't look very strong\" and `[Q1]` depends on `K_I` by comparison with squared Bessel processes, the author `kenneth` explicitly retracted `[Q2]` on 2012-08-03: \"@George, I apologize for [Q2], which seems trivial. I meant to ask, instead [Q2'] If $\\tau = \\infty$ almost surely?\" and clarified \"we need the same hitting probability during $0 u \\le t$.\" `statements/mo-103755.lean` (lines 63-68) ignores the author's comment revision and formalizes the retracted fixed-time `[Q2]` (`∀ T : ℝ≥0, 0 T → ∀ᵐ w ∂P, 0 w T`) alongside the negation of `[Q1]` (`0 P {w | returnsAtZero w}` via `2*sqrt(x)`, matching the Bessel `dX_t = n dt + 2\\sqrt{X_t} dW_t` remark in Thomas Kojar's 2023 answer https://mathoverflow.net/questions/103755/is-this-process-strictly-positive/439384#439384 ). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103755.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-103755.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "mradon1337"
+   ],
+   "issue": 263554
+  },
+  "mo-108937": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/108937",
+    "https://mathoverflow.net/questions/108937/writing-a-basis-of-a-representation-for-mathrmgl-2-mathbb-q-p-in-terms-of/109701#109701",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-108937.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-108937.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263556"
+   ],
+   "reason": "Community review (issue 263556): The source question https://mathoverflow.net/questions/108937 asks an open-ended explicit-construction question: \"how can we write down a somewhat-explicit basis of $\\pi$ in terms of the new vector $v_0$, indexed by the principal congruence subgroups ... how can we write a basis of $\\pi^{K(\\mathfrak p^M)}$ in terms of $v_0$?\" (which was answered in 2012 citing Schur orthogonality and Blomer-Harcos Section 2.6 at https://mathoverflow.net/questions/108937/writing-a-basis-of-a-representation-for-mathrmgl-2-mathbb-q-p-in-terms-of/109701#109701 ). `statements/mo-108937.lean` (lines 139-159) invents a non-constructive existence statement `∃ (r : W → W → Prop) (_ : IsWellOrder W r) (b : Module.Basis (greedySet r candidates) ℂ W), ∀ i, b i = i.val` where `BasisCandidate` quantifies over arbitrary `g : GL₂ F` and `l : ℕ` (lines 119-130). All new-vector hypotheses (`ω`, `ψ`, `Λ`, `n`, `newLevelCondition`, Whittaker equivariance) are completely unused: `proofs/mo-108937.lean` (lines 202-223) uses only `v₀ ≠ 0` and `WellOrderingRel` via `orbit_span` and `greedy_basis`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-108937.lean Proof: https://github.com/left…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 263556
+  },
+  "mo-114483": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/114483",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-114483.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-114483.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263559"
+   ],
+   "reason": "Community review (issue 263559): The source question https://mathoverflow.net/questions/114483 asks whether a nonsingular non-complete-intersection curve `X = V(F_1, ..., F_m)` in `P^N` admits a simple genus formula purely in terms of the degrees of `F_i` (already answered \"No\" with Liaison Theory on MathOverflow). Instead of formalizing projective varieties, 1-dimensional curves, smoothness, or arithmetic/geometric genus, `statements/mo-114483.lean` imports only `Mathlib.Algebra.Ring.Defs` and states pure polynomial/integer identities: `main` Part 4 (lines 156-163) merely asserts that no `f d1 d2 d3` equals a hardcoded integer formula `hbGenus d1 d2 d3 a1 a2` across `(d1, d2, d3, a1, a2)` with `a1 + a2 = d1 + d2 + d3`, without ever establishing that a nonsingular 1-dimensional curve realizes those degrees and syzygies (indeed, the Part 3 witness `quarticMat66` on lines 92-98 has 2x2 minors whose values and first derivatives vanish at `[1:0:0:0]` and `[0:0:0:1]`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-114483.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-114483.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 263559
+  },
+  "mo-172670": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/172670",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-172670.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-172670.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263561"
+   ],
+   "reason": "Community review (issue 263561): The formal statement omits both the abstract characterization of ideal algebras of Boolean algebras and the inverse reconstruction theorem requested by the source. Live MathOverflow question 172670 at https://mathoverflow.net/questions/172670 asks \"What kind of universal algebra make up the ideals of a Boolean algebra?\" and \"If such universal algebras are defined, is there a theorem 'inverse' to Stone representation theorem, which allow for such an algebra A to build a Boolean algebra B 'of replies to questions from A'?\" In `statements/mo-172670.lean` lines 19-22, `theorem main` instead starts from a given `[BooleanAlgebra B]` and asserts only the frame law `I ⊓ sSup S = ⨆ J ∈ S, I ⊓ J` and `Nonempty (B ≃o {I : Ideal B // ∃ J : Ideal B, IsCompl I J})`, characterizing neither which frames arise as `Ideal B` nor reconstructing `B` (and `A ≃ Ideal B`) from an abstract algebra `A`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-172670.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-172670.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 263561
   }
  },
  "known": {
@@ -106752,6 +106967,128 @@
     "eltociear"
    ],
    "issue": 263364
+  },
+  "mo-151684": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/151684",
+    "https://mathoverflow.net/posts/151684/comments",
+    "https://mathoverflow.net/a/151708",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-151684.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-151684.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263407"
+   ],
+   "reason": "Community review (issue 263407): The theorem in statements/mo-151684.lean (lines 32-36) faithfully formalizes the question in https://mathoverflow.net/questions/151684 : if x in E \\ Q and sin alpha, sin beta in E with alpha, beta != 0 (where E is the field of constructible reals), does alpha + x * beta avoid E? This is an immediate corollary of Alan Baker's 1966 theorem on inhomogeneous linear forms in logarithms (Theorem 2.1 of A. Baker, Transcendental Number Theory, 1975) applied to the nonzero algebraic numbers exp(i * alpha) and exp(i * beta) (with the Q-linearly dependent case reduced to Lindemann-Weierstrass). On 2013-12-13 the question author Will Jagy already noted this resolution verbatim in the comments at https://mathoverflow.net/posts/151684/comments ('taking my e^{i alpha} and e^{i beta} which are nonzero algebraic, it is a \"standard consequence\" of Baker on linear forms in logarithms that either alpha, beta are linearly dependent over Q or linearly independent over Q-bar, the algebraics') and cited Baker's book in https://mathoverflow.net/a/151708 , and proofs/mo-151684.lean directly inlines an existing Lean formalization of Baker's theorem (Matveev.Baker.baker) and applies it to exp(i * alpha) and e…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 263407
+  },
+  "mo-162259": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/posts/162259/comments",
+    "https://mathoverflow.net/questions/162259",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-162259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-162259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263409"
+   ],
+   "reason": "Community review (issue 263409): The theorem in statements/mo-162259.lean (lines 124-129) asks for, for every integer d = 2, a finitely presented group with Dehn function equivalent to n^d all of whose asymptotic cones are simply connected. This was already established decades earlier in geometric group theory (Pansu 1983 proved every asymptotic cone of a finitely generated nilpotent group is a Carnot group and hence simply connected; Baumslag, Miller, and Short, Invent. Math. 113, 1993; Bridson and Pittet, Geom. Dedicata 49, 1994; Pittet 1995; and Gersten, Holt, and Riley, GAFA 2003 established Dehn function ~ n^(c+1) for free and model filiform nilpotent groups of class c) and was answered directly on 2014-04-02 in the comments at https://mathoverflow.net/posts/162259/comments by YCor ('Yes: the free k-step nilpotent group on d = 2 generators for k = 3, which has Dehn function ~ n^(k+1) (easy and well-known) and simply connected asymptotic cones (Pansu)') and Misha (citing Baumslag-Miller-Short 1993 and Pittet 1995). Indeed, statements/mo-162259.lean (lines 19-26) itself cites Baumslag-Miller-Short (1993), Gersten-Holt-Riley (2003), and Pansu (1983), and proofs/mo-162259.lean implements the model filiform nilpot…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 263409
+  },
+  "mo-428801": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://arxiv.org/abs/1903.12243",
+    "https://mathoverflow.net/questions/428801",
+    "https://eprint.iacr.org/2025/2046",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-428801.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-428801.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263416"
+   ],
+   "reason": "Community review (issue 263416): The conjecture formalized in statements/mo-428801.lean (L46-49, Conjecture 21 / 2.3 of DEEP-FRI at https://arxiv.org/abs/1903.12243 quoted on https://mathoverflow.net/questions/428801 ) was already refuted in prior literature before landing. In On Reed-Solomon Proximity Gaps Conjectures (Elizabeth Crites and Alistair Stewart, IACR ePrint 2025/2046, received Nov 2025 and revised Dec 2025, https://eprint.iacr.org/2025/2046 ), the abstract states verbatim: \"Concretely, we prove that the following conjectures are false: ... 3. The list-decodability up-to-capacity conjecture of DEEP-FRI, which follows from existing results in the literature.\" Moreover, statements/mo-428801.lean itself (L17-19) acknowledges this prior refutation: \"Note for reviewers: Crites and Stewart (IACR ePrint 2025/2046) observe that the conjecture contradicts the list-decoding capacity theorem of Elias, since the q-ary entropy satisfies H_q(delta) delta; a refutation is therefore expected.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-428801.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-428801.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "mradon1337"
+   ],
+   "issue": 263416
+  },
+  "mo-477241": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/477241",
+    "https://mathoverflow.net/questions/477241/-/480661",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-477241.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-477241.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263443"
+   ],
+   "reason": "Community review (issue 263443): MathOverflow question https://mathoverflow.net/questions/477241 asks to prove that E[X | Y_t] - X almost surely and in L^1 as t - infinity for dY_t = A * 1_{[0,delta]}({t - X}) dt + sigma dW_t. Mateusz Kwaśnicki already proved this exact claim on 2024-10-14 at https://mathoverflow.net/questions/477241/-/480661 by defining Z_n(t) = (1/n) sum_{k=0}^{n-1} (Y_{k+t} - Y_k), taking n - infinity to eliminate Brownian noise, and recovering X from Z(t). The accepted proof uses the exact same period-averaged increment recovery. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-477241.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-477241.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 263443
+  },
+  "oeis-a165545": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A165545",
+    "https://arxiv.org/abs/2608.09078",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a165545.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a165545.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263462"
+   ],
+   "reason": "Community review (issue 263462): OEIS entry https://oeis.org/A165545 conjectures that the ordinary generating function of permutations avoiding 2341 and 3421 is not D-finite (equinumerous by inversion with Av(4123, 4312)). Paul Zinn-Justin already proved this in https://arxiv.org/abs/2608.09078 (submitted 10 Aug 2026, revised 17 Aug 2026), whose abstract states that solving the q-difference equations shows these generating functions are not D-finite. The accepted proof explicitly cites arXiv:2608.09078v2 as its mathematical source. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a165545.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a165545.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 263462
+  },
+  "oeis-a328030": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A328030",
+    "https://oeis.org/A309985",
+    "https://math.stackexchange.com/a/5146301",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a328030.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a328030.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263543"
+   ],
+   "reason": "Community review (issue 263543): The OEIS entry https://oeis.org/A328030 conjectures that `A309985` (maximum determinant of an `n x n` Latin square) equals `A328030` (circulant Latin squares). On 6 August 2026, before `oeis-a328030` landed in December 2026, Arthur Queiroz Moura published the refutation at `n = 10` in both https://oeis.org/A309985 and https://math.stackexchange.com/a/5146301 . Verbatim from https://oeis.org/A309985 : \"The conjectured value a(10) = 36843728625 above is false. The noncirculant Latin square in the Example section has absolute determinant 36860608125. Therefore a(10) = 36860608125 A328030(10) = 36843728625, and the maximum absolute determinant at order 10 cannot be attained by a circulant Latin square. - _Arthur Queiroz M._, Aug 06 2026\". Even `statements/oeis-a328030.lean` (lines 13-18) notes `KNOWN RESULT: A. Q. Moura published the refutation on 6 August 2026`, while `catalog_kind` is `unknown`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a328030.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a328030.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 263543
+  },
+  "mo-209855": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/209855",
+    "https://mathoverflow.net/questions/209855/-/209941",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-209855.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-209855.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/263590"
+   ],
+   "reason": "Community review (issue 263590): MathOverflow question https://mathoverflow.net/questions/209855 asks whether O_{X^{Ber},x} / O_{X^{Ber},x} m^n is isomorphic to A / m^n for a strictly affinoid algebra A and maximal ideal m. This was answered affirmatively in 2015 both in Jérôme Poineau's comment ('The rings O_{X^{Ber},x} and O_{X^{Tate},x} are the same, so the answer is yes.') and in the answer at https://mathoverflow.net/questions/209855/-/209941 ('As Jérôme points out, the rings O_{X^{Ber},x} and O_{X^{Tate},x} are the same, thus the answer is yes.'). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-209855.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-209855.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 263590
   }
  },
  "checked": {
