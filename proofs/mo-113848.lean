@@ -1,31 +1,39 @@
 import OMAStatements.S_mo_113848
 
+-- Source: https://mathoverflow.net/questions/113848 (Leo), answer 113873 by Joseph Van Name.
+-- Based on @JeremyDevs's #65075 and the shorter proofs by @LK46DPA and @dreadloop.
+-- Credit: @hb6026-blip for the direct finite-member argument and the use of maximal elements.
+
 open OMA.S_mo_113848 Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_113848.main := by
   intro X
   constructor
   · intro H
-    by_contra hX
-    rw [not_finite_iff_infinite] at hX
-    obtain ⟨A, hA, hub, hleast⟩ := H {C | ∃ R, R.Finite ∧ C = {R}}
-      (by rintro _ ⟨R, _, rfl⟩; exact IsAntichain.singleton)
-    obtain ⟨a, ha, -⟩ := hub {∅} ⟨∅, by simp⟩ ∅ rfl
-    have hainf : a.Infinite := fun hfin => by
-      obtain ⟨z, hz⟩ := hfin.infinite_compl.nonempty
-      obtain ⟨a', ha', hsub⟩ := hub {insert z a} ⟨insert z a, hfin.insert z, rfl⟩ (insert z a) rfl
-      by_cases h : a = a'
-      · exact hz (h ▸ hsub (mem_insert z a))
-      · exact hA ha ha' h fun x hx => hsub (mem_insert_of_mem z hx)
-    have hV : IsAntichain (· ⊆ ·) {S : Set X | ∃ x ∈ a, S = {x}ᶜ} := by
+    obtain ⟨A, hA, U, L⟩ := H {C | ∃ r, r.Finite ∧ C = {r}}
+      (by rintro _ ⟨r, _, rfl⟩; exact IsAntichain.singleton)
+    obtain ⟨a, ha, -⟩ := U {∅} ⟨∅, by simp⟩ ∅ rfl
+    -- If a is finite, any one-point extension is covered by a member comparable with a.
+    by_cases h : a.Finite
+    · refine Finite.of_finite_univ (h.subset ?_)
+      intro x _
+      obtain ⟨b, hb, hs⟩ := U {insert x a} ⟨_, h.insert x, rfl⟩ _ rfl
+      rw [hA.eq ha hb (insert_subset_iff.mp hs).2]
+      exact hs (mem_insert x a)
+    -- Otherwise the complements of singletons from a cover every finite set but miss a.
+    obtain ⟨_, ⟨x, hx, rfl⟩, hs⟩ := L ((fun x => {x}ᶜ) '' a) (by
       rintro _ ⟨x, _, rfl⟩ _ ⟨y, _, rfl⟩ hne hle
-      exact hle (fun h => hne (h ▸ rfl)) rfl
-    obtain ⟨S, ⟨x, hxa, rfl⟩, hsub⟩ := hleast _ hV (by
-      rintro _ ⟨R, hR, rfl⟩ _ rfl
-      obtain ⟨x, hxa, hxR⟩ := (hainf.sdiff hR).nonempty
-      exact ⟨{x}ᶜ, ⟨x, hxa, rfl⟩, fun y hy hyx => hxR (hyx ▸ hy)⟩) a ha
-    exact hsub hxa rfl
-  · intro hX Q _
-    refine ⟨{b | Maximal (· ∈ ⋃₀ Q) b}, fun _ hb _ hb' hne hle => hne (le_antisymm hle (hb.2 hb'.1 hle)),
-      fun C hC c hc => let ⟨b, hcb, hb⟩ := (Set.toFinite _).exists_le_maximal (mem_sUnion.2 ⟨C, hC, hc⟩); ⟨b, hb, hcb⟩,
-      fun U _ hU a ha => let ⟨C, hC, haC⟩ := mem_sUnion.1 ha.1; hU C hC a haC⟩
+      exact hle (fun e => hne (e ▸ rfl)) rfl) (by
+      rintro _ ⟨r, hr, rfl⟩ _ rfl
+      obtain ⟨x, hx, hxr⟩ := (Set.Infinite.sdiff h hr).nonempty
+      exact ⟨_, ⟨x, hx, rfl⟩, fun y hy e => hxr (e ▸ hy)⟩) a ha
+    exact (hs hx rfl).elim
+  · intro h Q _
+    -- In the finite case every element of the union extends to a maximal one.
+    refine ⟨_, setOfPred_maximal_antichain (· ∈ ⋃₀ Q), ?_, ?_⟩
+    · intro C hC c hc
+      obtain ⟨b, hcb, hb⟩ := (toFinite _).exists_le_maximal (mem_sUnion.2 ⟨C, hC, hc⟩)
+      exact ⟨b, hb, hcb⟩
+    · intro _ _ U a ha
+      obtain ⟨C, hC, h⟩ := mem_sUnion.1 ha.1
+      exact U C hC a h
