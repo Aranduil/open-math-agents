@@ -1,28 +1,25 @@
 import OMAStatements.S_mo_358460
 import Mathlib
+
+open OMA.S_mo_358460
+
 theorem OMA.solution : type_of% @OMA.S_mo_358460.main := by
   intro G _ _ n _ _ ρ w f
   unfold OMA.S_mo_358460.fourier OMA.S_mo_358460.laplacian
-  have hB : ∑ x, (∑ g, w g * f (g⁻¹ * x)) • ((ρ x : Matrix n n ℂ)) =
-      ∑ g, ∑ y, (w g * f y) • ((ρ g : Matrix n n ℂ) * ρ y) := by
-    simp_rw [Finset.sum_smul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun g _ => ?_
-    refine Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ (fun x => ?_)
-    simp only [Equiv.coe_mulLeft]
-    rw [← Units.val_mul, ← map_mul, mul_inv_cancel_left]
-  have hA : ∑ x, (∑ g, w g * (f x - f (g⁻¹ * x))) • ((ρ x : Matrix n n ℂ)) =
-      ∑ x, (∑ g, w g * f x) • ((ρ x : Matrix n n ℂ)) - ∑ x, (∑ g, w g * f (g⁻¹ * x)) • ((ρ x : Matrix n n ℂ)) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [← sub_smul, ← Finset.sum_sub_distrib]
-    simp [mul_sub]
-  rw [hA, hB, sub_mul, Finset.sum_mul]
-  congr 1
-  · rw [smul_mul_assoc, Matrix.one_mul, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [← Finset.sum_mul, smul_smul]
-  · refine Finset.sum_congr rfl fun g _ => ?_
+  have key : ∀ g : G, ∑ x, f (g⁻¹ * x) • (ρ x : Matrix n n ℂ) =
+      (ρ g : Matrix n n ℂ) * ∑ y, f y • (ρ y : Matrix n n ℂ) := by
+    intro g
     rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    rw [smul_mul_smul_comm]
+    refine (Fintype.sum_equiv (Equiv.mulLeft g) _ _ (fun y => ?_)).symm
+    simp [Matrix.mul_smul, map_mul]
+  have e1 : ∀ x : G, (∑ g, w g * (f x - f (g⁻¹ * x))) • (ρ x : Matrix n n ℂ) =
+      (∑ g, w g) • (f x • (ρ x : Matrix n n ℂ)) - ∑ g, w g • (f (g⁻¹ * x) • (ρ x : Matrix n n ℂ)) := by
+    intro x
+    rw [Finset.sum_smul, Finset.sum_smul, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun g _ => ?_
+    rw [mul_sub, sub_smul, mul_smul, mul_smul]
+  simp_rw [e1]
+  rw [Finset.sum_sub_distrib, ← Finset.smul_sum, Finset.sum_comm]
+  simp_rw [← Finset.smul_sum, key]
+  rw [sub_mul, smul_mul_assoc, one_mul, Finset.sum_mul]
+  simp only [smul_mul_assoc]
