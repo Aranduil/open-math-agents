@@ -1,8 +1,6 @@
 import OMAStatements.S_oeis_a078671
-set_option maxHeartbeats 0 in
-section
-set_option maxRecDepth 16000 in
-section
+
+
 
 private def hits (p : List ℕ) (s : List ℕ) : ℕ :=
   ((List.range (s.length + 1)).filter (fun i => p.isPrefixOf (s.drop i))).length
@@ -71,6 +69,8 @@ private theorem hits_eq_scan (p s : List ℕ) : hits p s = scan p s := by
       rfl
     split <;> simp_all [scan, Nat.add_comm]
 
+
+
 private def littleDigits (n : ℕ) : ℕ → List ℕ
   | 0 => []
   | k + 1 => n % 10 :: littleDigits (n / 10) k
@@ -90,6 +90,7 @@ private theorem littleDigits_eq (n k : ℕ) (h : n < 10 ^ k) :
       simp [Nat.digitsAppend, List.replicate_succ]
     · have he := Nat.digits_eq_cons_digits_div (by decide : 1 < 10) hn
       simp only [Nat.digitsAppend, he, List.cons_append, List.length_cons, Nat.succ_sub_succ_eq_sub]
+
 
 private def positions (m p : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
@@ -190,6 +191,7 @@ private def fermat (n : ℕ) : ℕ := ((1 : ℕ) <<< (2 ^ n)) + 1
 private theorem fermat_eq (n : ℕ) : fermat n = 2 ^ (2 ^ n) + 1 := by
   simp [fermat, Nat.shiftLeft_eq]
 
+
 private def powerByBits (b i : ℕ) : ℕ :=
   Nat.binaryRec (motive := fun _ => ℕ) 1
     (fun bit _ v => v * v * (if bit then b else 1)) i
@@ -212,10 +214,6 @@ private def window (m i n : ℕ) : ℕ := n / chunkPower i % (radix 10 * m)
 private def total (m p n : ℕ) : ℕ → ℕ
   | 0 => 0
   | i + 1 => total m p n i + blocks m p 10 (window m i n)
-
-private def ss {m p n k a : ℕ} (b : ℕ) (h1 : PLift (total m p n k = a))
-    (h2 : blocks m p 10 (window m k n) = b := by decide +kernel) : PLift (total m p n (k + 1) = a + b) :=
-  ⟨by rw [total, h1.down, h2]⟩
 
 private theorem total_eq (m p n i : ℕ) : total m p n i = positions m p (65536 * i) n := by
   induction i with
@@ -246,695 +244,358 @@ private theorem less_decimal (a b c : ℕ) (hc : 0 < c)
     simp only [pow_zero]
     omega
 
-private def chunk25_0 : PLift (blocks 100 97 10 (window 100 0 (fermat 25)) = 646) := ⟨by decide +kernel⟩
+private theorem extend {m p k i v : ℕ}
+    (old : total m p (fermat k) i = v) (w : ℕ)
+    (h : blocks m p 10 (window m i (fermat k)) = w := by decide +kernel) :
+    total m p (fermat k) (i+1) = v+w := by rw [total,old,h]
 
-private theorem sum25_1 : total 100 97 (fermat 25) 1 = 646 := by
-  rw [total, chunk25_0.down]
-  rfl
+private theorem sum25_0 : total 100 97 (fermat 25) 0 = 0 := rfl
 
-private def sum25_2 : PLift (total 100 97 (fermat 25) 2 = 1291) := ss 645 ⟨sum25_1⟩
+set_option maxHeartbeats 0 in
+private theorem sum25_4 : total 100 97 (fermat 25) 4 = 2581 :=
+  extend (extend (extend (extend sum25_0 646) 645) 672) 618
 
-private def sum25_3 : PLift (total 100 97 (fermat 25) 3 = 1963) := ss 672 sum25_2
+set_option maxHeartbeats 0 in
+private theorem sum25_8 : total 100 97 (fermat 25) 8 = 5167 :=
+  extend (extend (extend (extend sum25_4 699) 662) 629) 596
 
-private def sum25_4 : PLift (total 100 97 (fermat 25) 4 = 2581) := ss 618 sum25_3
+set_option maxHeartbeats 0 in
+private theorem sum25_12 : total 100 97 (fermat 25) 12 = 7809 :=
+  extend (extend (extend (extend sum25_8 675) 680) 655) 632
 
-private def sum25_5 : PLift (total 100 97 (fermat 25) 5 = 3280) := ss 699 sum25_4
+set_option maxHeartbeats 0 in
+private theorem sum25_16 : total 100 97 (fermat 25) 16 = 10405 :=
+  extend (extend (extend (extend sum25_12 657) 648) 610) 681
 
-private def sum25_6 : PLift (total 100 97 (fermat 25) 6 = 3942) := ss 662 sum25_5
+set_option maxHeartbeats 0 in
+private theorem sum25_20 : total 100 97 (fermat 25) 20 = 13019 :=
+  extend (extend (extend (extend sum25_16 671) 641) 633) 669
 
-private def sum25_7 : PLift (total 100 97 (fermat 25) 7 = 4571) := ss 629 sum25_6
+set_option maxHeartbeats 0 in
+private theorem sum25_24 : total 100 97 (fermat 25) 24 = 15616 :=
+  extend (extend (extend (extend sum25_20 651) 664) 655) 627
 
-private def sum25_8 : PLift (total 100 97 (fermat 25) 8 = 5167) := ss 596 sum25_7
+set_option maxHeartbeats 0 in
+private theorem sum25_28 : total 100 97 (fermat 25) 28 = 18318 :=
+  extend (extend (extend (extend sum25_24 666) 682) 712) 642
 
-private def sum25_9 : PLift (total 100 97 (fermat 25) 9 = 5842) := ss 675 sum25_8
+set_option maxHeartbeats 0 in
+private theorem sum25_32 : total 100 97 (fermat 25) 32 = 20857 :=
+  extend (extend (extend (extend sum25_28 613) 650) 642) 634
 
-private def sum25_10 : PLift (total 100 97 (fermat 25) 10 = 6522) := ss 680 sum25_9
+private theorem sum26_0 : total 1000 101 (fermat 26) 0 = 0 := rfl
 
-private def sum25_11 : PLift (total 100 97 (fermat 25) 11 = 7177) := ss 655 sum25_10
+set_option maxHeartbeats 0 in
+private theorem sum26_4 : total 1000 101 (fermat 26) 4 = 246 :=
+  extend (extend (extend (extend sum26_0 60) 51) 66) 69
 
-private def sum25_12 : PLift (total 100 97 (fermat 25) 12 = 7809) := ss 632 sum25_11
+set_option maxHeartbeats 0 in
+private theorem sum26_8 : total 1000 101 (fermat 26) 8 = 518 :=
+  extend (extend (extend (extend sum26_4 67) 61) 62) 82
 
-private def sum25_13 : PLift (total 100 97 (fermat 25) 13 = 8466) := ss 657 sum25_12
+set_option maxHeartbeats 0 in
+private theorem sum26_12 : total 1000 101 (fermat 26) 12 = 797 :=
+  extend (extend (extend (extend sum26_8 67) 63) 72) 77
 
-private def sum25_14 : PLift (total 100 97 (fermat 25) 14 = 9114) := ss 648 sum25_13
+set_option maxHeartbeats 0 in
+private theorem sum26_16 : total 1000 101 (fermat 26) 16 = 1068 :=
+  extend (extend (extend (extend sum26_12 71) 66) 68) 66
 
-private def sum25_15 : PLift (total 100 97 (fermat 25) 15 = 9724) := ss 610 sum25_14
+set_option maxHeartbeats 0 in
+private theorem sum26_20 : total 1000 101 (fermat 26) 20 = 1335 :=
+  extend (extend (extend (extend sum26_16 73) 64) 76) 54
 
-private def sum25_16 : PLift (total 100 97 (fermat 25) 16 = 10405) := ss 681 sum25_15
+set_option maxHeartbeats 0 in
+private theorem sum26_24 : total 1000 101 (fermat 26) 24 = 1624 :=
+  extend (extend (extend (extend sum26_20 57) 80) 69) 83
 
-private def sum25_17 : PLift (total 100 97 (fermat 25) 17 = 11076) := ss 671 sum25_16
+set_option maxHeartbeats 0 in
+private theorem sum26_28 : total 1000 101 (fermat 26) 28 = 1871 :=
+  extend (extend (extend (extend sum26_24 59) 62) 55) 71
 
-private def sum25_18 : PLift (total 100 97 (fermat 25) 18 = 11717) := ss 641 sum25_17
+set_option maxHeartbeats 0 in
+private theorem sum26_32 : total 1000 101 (fermat 26) 32 = 2144 :=
+  extend (extend (extend (extend sum26_28 70) 65) 77) 61
 
-private def sum25_19 : PLift (total 100 97 (fermat 25) 19 = 12350) := ss 633 sum25_18
+set_option maxHeartbeats 0 in
+private theorem sum26_36 : total 1000 101 (fermat 26) 36 = 2426 :=
+  extend (extend (extend (extend sum26_32 76) 81) 59) 66
 
-private def sum25_20 : PLift (total 100 97 (fermat 25) 20 = 13019) := ss 669 sum25_19
+set_option maxHeartbeats 0 in
+private theorem sum26_40 : total 1000 101 (fermat 26) 40 = 2705 :=
+  extend (extend (extend (extend sum26_36 66) 65) 79) 69
 
-private def sum25_21 : PLift (total 100 97 (fermat 25) 21 = 13670) := ss 651 sum25_20
+set_option maxHeartbeats 0 in
+private theorem sum26_44 : total 1000 101 (fermat 26) 44 = 2973 :=
+  extend (extend (extend (extend sum26_40 58) 58) 76) 76
 
-private def sum25_22 : PLift (total 100 97 (fermat 25) 22 = 14334) := ss 664 sum25_21
+set_option maxHeartbeats 0 in
+private theorem sum26_48 : total 1000 101 (fermat 26) 48 = 3243 :=
+  extend (extend (extend (extend sum26_44 63) 69) 68) 70
 
-private def sum25_23 : PLift (total 100 97 (fermat 25) 23 = 14989) := ss 655 sum25_22
+set_option maxHeartbeats 0 in
+private theorem sum26_52 : total 1000 101 (fermat 26) 52 = 3508 :=
+  extend (extend (extend (extend sum26_48 49) 76) 60) 80
 
-private def sum25_24 : PLift (total 100 97 (fermat 25) 24 = 15616) := ss 627 sum25_23
+set_option maxHeartbeats 0 in
+private theorem sum26_56 : total 1000 101 (fermat 26) 56 = 3772 :=
+  extend (extend (extend (extend sum26_52 56) 68) 79) 61
 
-private def sum25_25 : PLift (total 100 97 (fermat 25) 25 = 16282) := ss 666 sum25_24
+set_option maxHeartbeats 0 in
+private theorem sum26_60 : total 1000 101 (fermat 26) 60 = 4029 :=
+  extend (extend (extend (extend sum26_56 84) 54) 55) 64
 
-private def sum25_26 : PLift (total 100 97 (fermat 25) 26 = 16964) := ss 682 sum25_25
+set_option maxHeartbeats 0 in
+private theorem sum26_64 : total 1000 101 (fermat 26) 64 = 4302 :=
+  extend (extend (extend (extend sum26_60 63) 65) 84) 61
 
-private def sum25_27 : PLift (total 100 97 (fermat 25) 27 = 17676) := ss 712 sum25_26
+set_option maxHeartbeats 0 in
+private theorem sum26_68 : total 1000 101 (fermat 26) 68 = 4564 :=
+  extend (extend (extend (extend sum26_64 61) 72) 69) 60
 
-private def sum25_28 : PLift (total 100 97 (fermat 25) 28 = 18318) := ss 642 sum25_27
+set_option maxHeartbeats 0 in
+private theorem sum26_72 : total 1000 101 (fermat 26) 72 = 4817 :=
+  extend (extend (extend (extend sum26_68 66) 61) 65) 61
 
-private def sum25_29 : PLift (total 100 97 (fermat 25) 29 = 18931) := ss 613 sum25_28
+set_option maxHeartbeats 0 in
+private theorem sum26_76 : total 1000 101 (fermat 26) 76 = 5065 :=
+  extend (extend (extend (extend sum26_72 64) 68) 57) 59
 
-private def sum25_30 : PLift (total 100 97 (fermat 25) 30 = 19581) := ss 650 sum25_29
+set_option maxHeartbeats 0 in
+private theorem sum26_80 : total 1000 101 (fermat 26) 80 = 5296 :=
+  extend (extend (extend (extend sum26_76 52) 60) 56) 63
 
-private def sum25_31 : PLift (total 100 97 (fermat 25) 31 = 20223) := ss 642 sum25_30
+set_option maxHeartbeats 0 in
+private theorem sum26_84 : total 1000 101 (fermat 26) 84 = 5557 :=
+  extend (extend (extend (extend sum26_80 68) 52) 73) 68
 
-private def sum25_32 : PLift (total 100 97 (fermat 25) 32 = 20857) := ss 634 sum25_31
+set_option maxHeartbeats 0 in
+private theorem sum26_88 : total 1000 101 (fermat 26) 88 = 5812 :=
+  extend (extend (extend (extend sum26_84 72) 57) 73) 53
 
-private def chunk26_0 : PLift (blocks 1000 101 10 (window 1000 0 (fermat 26)) = 60) := ⟨by decide +kernel⟩
+set_option maxHeartbeats 0 in
+private theorem sum26_92 : total 1000 101 (fermat 26) 92 = 6063 :=
+  extend (extend (extend (extend sum26_88 58) 63) 68) 62
 
-private theorem sum26_1 : total 1000 101 (fermat 26) 1 = 60 := by
-  rw [total, chunk26_0.down]
-  rfl
+set_option maxHeartbeats 0 in
+private theorem sum26_96 : total 1000 101 (fermat 26) 96 = 6324 :=
+  extend (extend (extend (extend sum26_92 66) 70) 61) 64
 
-private def sum26_2 : PLift (total 1000 101 (fermat 26) 2 = 111) := ss 51 ⟨sum26_1⟩
+set_option maxHeartbeats 0 in
+private theorem sum26_100 : total 1000 101 (fermat 26) 100 = 6586 :=
+  extend (extend (extend (extend sum26_96 69) 57) 59) 77
 
-private def sum26_3 : PLift (total 1000 101 (fermat 26) 3 = 177) := ss 66 sum26_2
+set_option maxHeartbeats 0 in
+private theorem sum26_104 : total 1000 101 (fermat 26) 104 = 6826 :=
+  extend (extend (extend (extend sum26_100 66) 53) 71) 50
 
-private def sum26_4 : PLift (total 1000 101 (fermat 26) 4 = 246) := ss 69 sum26_3
+set_option maxHeartbeats 0 in
+private theorem sum26_108 : total 1000 101 (fermat 26) 108 = 7101 :=
+  extend (extend (extend (extend sum26_104 69) 62) 73) 71
 
-private def sum26_5 : PLift (total 1000 101 (fermat 26) 5 = 313) := ss 67 sum26_4
+set_option maxHeartbeats 0 in
+private theorem sum26_112 : total 1000 101 (fermat 26) 112 = 7348 :=
+  extend (extend (extend (extend sum26_108 68) 58) 68) 53
 
-private def sum26_6 : PLift (total 1000 101 (fermat 26) 6 = 374) := ss 61 sum26_5
+set_option maxHeartbeats 0 in
+private theorem sum26_116 : total 1000 101 (fermat 26) 116 = 7600 :=
+  extend (extend (extend (extend sum26_112 68) 51) 71) 62
 
-private def sum26_7 : PLift (total 1000 101 (fermat 26) 7 = 436) := ss 62 sum26_6
+set_option maxHeartbeats 0 in
+private theorem sum26_120 : total 1000 101 (fermat 26) 120 = 7875 :=
+  extend (extend (extend (extend sum26_116 57) 70) 69) 79
 
-private def sum26_8 : PLift (total 1000 101 (fermat 26) 8 = 518) := ss 82 sum26_7
+set_option maxHeartbeats 0 in
+private theorem sum26_124 : total 1000 101 (fermat 26) 124 = 8165 :=
+  extend (extend (extend (extend sum26_120 67) 71) 72) 80
 
-private def sum26_9 : PLift (total 1000 101 (fermat 26) 9 = 585) := ss 67 sum26_8
+set_option maxHeartbeats 0 in
+private theorem sum26_128 : total 1000 101 (fermat 26) 128 = 8414 :=
+  extend (extend (extend (extend sum26_124 61) 53) 76) 59
 
-private def sum26_10 : PLift (total 1000 101 (fermat 26) 10 = 648) := ss 63 sum26_9
+set_option maxHeartbeats 0 in
+private theorem sum26_132 : total 1000 101 (fermat 26) 132 = 8684 :=
+  extend (extend (extend (extend sum26_128 59) 67) 71) 73
 
-private def sum26_11 : PLift (total 1000 101 (fermat 26) 11 = 720) := ss 72 sum26_10
+set_option maxHeartbeats 0 in
+private theorem sum26_136 : total 1000 101 (fermat 26) 136 = 8957 :=
+  extend (extend (extend (extend sum26_132 67) 73) 58) 75
 
-private def sum26_12 : PLift (total 1000 101 (fermat 26) 12 = 797) := ss 77 sum26_11
+set_option maxHeartbeats 0 in
+private theorem sum26_140 : total 1000 101 (fermat 26) 140 = 9204 :=
+  extend (extend (extend (extend sum26_136 60) 56) 65) 66
 
-private def sum26_13 : PLift (total 1000 101 (fermat 26) 13 = 868) := ss 71 sum26_12
+set_option maxHeartbeats 0 in
+private theorem sum26_144 : total 1000 101 (fermat 26) 144 = 9487 :=
+  extend (extend (extend (extend sum26_140 62) 79) 56) 86
 
-private def sum26_14 : PLift (total 1000 101 (fermat 26) 14 = 934) := ss 66 sum26_13
+set_option maxHeartbeats 0 in
+private theorem sum26_148 : total 1000 101 (fermat 26) 148 = 9755 :=
+  extend (extend (extend (extend sum26_144 60) 81) 75) 52
 
-private def sum26_15 : PLift (total 1000 101 (fermat 26) 15 = 1002) := ss 68 sum26_14
+set_option maxHeartbeats 0 in
+private theorem sum26_152 : total 1000 101 (fermat 26) 152 = 10009 :=
+  extend (extend (extend (extend sum26_148 62) 51) 58) 83
 
-private def sum26_16 : PLift (total 1000 101 (fermat 26) 16 = 1068) := ss 66 sum26_15
+set_option maxHeartbeats 0 in
+private theorem sum26_156 : total 1000 101 (fermat 26) 156 = 10272 :=
+  extend (extend (extend (extend sum26_152 61) 62) 66) 74
 
-private def sum26_17 : PLift (total 1000 101 (fermat 26) 17 = 1141) := ss 73 sum26_16
+set_option maxHeartbeats 0 in
+private theorem sum26_160 : total 1000 101 (fermat 26) 160 = 10541 :=
+  extend (extend (extend (extend sum26_156 66) 55) 68) 80
 
-private def sum26_18 : PLift (total 1000 101 (fermat 26) 18 = 1205) := ss 64 sum26_17
+set_option maxHeartbeats 0 in
+private theorem sum26_164 : total 1000 101 (fermat 26) 164 = 10791 :=
+  extend (extend (extend (extend sum26_160 58) 64) 68) 60
 
-private def sum26_19 : PLift (total 1000 101 (fermat 26) 19 = 1281) := ss 76 sum26_18
+set_option maxHeartbeats 0 in
+private theorem sum26_168 : total 1000 101 (fermat 26) 168 = 11035 :=
+  extend (extend (extend (extend sum26_164 48) 66) 69) 61
 
-private def sum26_20 : PLift (total 1000 101 (fermat 26) 20 = 1335) := ss 54 sum26_19
+set_option maxHeartbeats 0 in
+private theorem sum26_172 : total 1000 101 (fermat 26) 172 = 11281 :=
+  extend (extend (extend (extend sum26_168 67) 54) 62) 63
 
-private def sum26_21 : PLift (total 1000 101 (fermat 26) 21 = 1392) := ss 57 sum26_20
+set_option maxHeartbeats 0 in
+private theorem sum26_176 : total 1000 101 (fermat 26) 176 = 11561 :=
+  extend (extend (extend (extend sum26_172 73) 71) 69) 67
 
-private def sum26_22 : PLift (total 1000 101 (fermat 26) 22 = 1472) := ss 80 sum26_21
+set_option maxHeartbeats 0 in
+private theorem sum26_180 : total 1000 101 (fermat 26) 180 = 11850 :=
+  extend (extend (extend (extend sum26_176 71) 75) 75) 68
 
-private def sum26_23 : PLift (total 1000 101 (fermat 26) 23 = 1541) := ss 69 sum26_22
+set_option maxHeartbeats 0 in
+private theorem sum26_184 : total 1000 101 (fermat 26) 184 = 12122 :=
+  extend (extend (extend (extend sum26_180 73) 63) 66) 70
 
-private def sum26_24 : PLift (total 1000 101 (fermat 26) 24 = 1624) := ss 83 sum26_23
+set_option maxHeartbeats 0 in
+private theorem sum26_188 : total 1000 101 (fermat 26) 188 = 12368 :=
+  extend (extend (extend (extend sum26_184 59) 57) 57) 73
 
-private def sum26_25 : PLift (total 1000 101 (fermat 26) 25 = 1683) := ss 59 sum26_24
+set_option maxHeartbeats 0 in
+private theorem sum26_192 : total 1000 101 (fermat 26) 192 = 12642 :=
+  extend (extend (extend (extend sum26_188 62) 66) 69) 77
 
-private def sum26_26 : PLift (total 1000 101 (fermat 26) 26 = 1745) := ss 62 sum26_25
+set_option maxHeartbeats 0 in
+private theorem sum26_196 : total 1000 101 (fermat 26) 196 = 12909 :=
+  extend (extend (extend (extend sum26_192 68) 79) 67) 53
 
-private def sum26_27 : PLift (total 1000 101 (fermat 26) 27 = 1800) := ss 55 sum26_26
+set_option maxHeartbeats 0 in
+private theorem sum26_200 : total 1000 101 (fermat 26) 200 = 13195 :=
+  extend (extend (extend (extend sum26_196 77) 64) 63) 82
 
-private def sum26_28 : PLift (total 1000 101 (fermat 26) 28 = 1871) := ss 71 sum26_27
+set_option maxHeartbeats 0 in
+private theorem sum26_204 : total 1000 101 (fermat 26) 204 = 13478 :=
+  extend (extend (extend (extend sum26_200 66) 71) 76) 70
 
-private def sum26_29 : PLift (total 1000 101 (fermat 26) 29 = 1941) := ss 70 sum26_28
+set_option maxHeartbeats 0 in
+private theorem sum26_208 : total 1000 101 (fermat 26) 208 = 13762 :=
+  extend (extend (extend (extend sum26_204 73) 65) 70) 76
 
-private def sum26_30 : PLift (total 1000 101 (fermat 26) 30 = 2006) := ss 65 sum26_29
+set_option maxHeartbeats 0 in
+private theorem sum26_212 : total 1000 101 (fermat 26) 212 = 14017 :=
+  extend (extend (extend (extend sum26_208 57) 73) 56) 69
 
-private def sum26_31 : PLift (total 1000 101 (fermat 26) 31 = 2083) := ss 77 sum26_30
+set_option maxHeartbeats 0 in
+private theorem sum26_216 : total 1000 101 (fermat 26) 216 = 14276 :=
+  extend (extend (extend (extend sum26_212 60) 65) 64) 70
 
-private def sum26_32 : PLift (total 1000 101 (fermat 26) 32 = 2144) := ss 61 sum26_31
+set_option maxHeartbeats 0 in
+private theorem sum26_220 : total 1000 101 (fermat 26) 220 = 14532 :=
+  extend (extend (extend (extend sum26_216 56) 69) 68) 63
 
-private def sum26_33 : PLift (total 1000 101 (fermat 26) 33 = 2220) := ss 76 sum26_32
+set_option maxHeartbeats 0 in
+private theorem sum26_224 : total 1000 101 (fermat 26) 224 = 14790 :=
+  extend (extend (extend (extend sum26_220 58) 58) 77) 65
 
-private def sum26_34 : PLift (total 1000 101 (fermat 26) 34 = 2301) := ss 81 sum26_33
+set_option maxHeartbeats 0 in
+private theorem sum26_228 : total 1000 101 (fermat 26) 228 = 15056 :=
+  extend (extend (extend (extend sum26_224 69) 69) 59) 69
 
-private def sum26_35 : PLift (total 1000 101 (fermat 26) 35 = 2360) := ss 59 sum26_34
+set_option maxHeartbeats 0 in
+private theorem sum26_232 : total 1000 101 (fermat 26) 232 = 15335 :=
+  extend (extend (extend (extend sum26_228 57) 79) 77) 66
 
-private def sum26_36 : PLift (total 1000 101 (fermat 26) 36 = 2426) := ss 66 sum26_35
+set_option maxHeartbeats 0 in
+private theorem sum26_236 : total 1000 101 (fermat 26) 236 = 15568 :=
+  extend (extend (extend (extend sum26_232 51) 55) 67) 60
 
-private def sum26_37 : PLift (total 1000 101 (fermat 26) 37 = 2492) := ss 66 sum26_36
+set_option maxHeartbeats 0 in
+private theorem sum26_240 : total 1000 101 (fermat 26) 240 = 15823 :=
+  extend (extend (extend (extend sum26_236 70) 65) 61) 59
 
-private def sum26_38 : PLift (total 1000 101 (fermat 26) 38 = 2557) := ss 65 sum26_37
+set_option maxHeartbeats 0 in
+private theorem sum26_244 : total 1000 101 (fermat 26) 244 = 16096 :=
+  extend (extend (extend (extend sum26_240 75) 58) 70) 70
 
-private def sum26_39 : PLift (total 1000 101 (fermat 26) 39 = 2636) := ss 79 sum26_38
+set_option maxHeartbeats 0 in
+private theorem sum26_248 : total 1000 101 (fermat 26) 248 = 16389 :=
+  extend (extend (extend (extend sum26_244 76) 74) 75) 68
 
-private def sum26_40 : PLift (total 1000 101 (fermat 26) 40 = 2705) := ss 69 sum26_39
+set_option maxHeartbeats 0 in
+private theorem sum26_252 : total 1000 101 (fermat 26) 252 = 16669 :=
+  extend (extend (extend (extend sum26_248 57) 76) 78) 69
 
-private def sum26_41 : PLift (total 1000 101 (fermat 26) 41 = 2763) := ss 58 sum26_40
+set_option maxHeartbeats 0 in
+private theorem sum26_256 : total 1000 101 (fermat 26) 256 = 16925 :=
+  extend (extend (extend (extend sum26_252 68) 57) 52) 79
 
-private def sum26_42 : PLift (total 1000 101 (fermat 26) 42 = 2821) := ss 58 sum26_41
+set_option maxHeartbeats 0 in
+private theorem sum26_260 : total 1000 101 (fermat 26) 260 = 17182 :=
+  extend (extend (extend (extend sum26_256 69) 56) 76) 56
 
-private def sum26_43 : PLift (total 1000 101 (fermat 26) 43 = 2897) := ss 76 sum26_42
+set_option maxHeartbeats 0 in
+private theorem sum26_264 : total 1000 101 (fermat 26) 264 = 17469 :=
+  extend (extend (extend (extend sum26_260 75) 79) 56) 77
 
-private def sum26_44 : PLift (total 1000 101 (fermat 26) 44 = 2973) := ss 76 sum26_43
+set_option maxHeartbeats 0 in
+private theorem sum26_268 : total 1000 101 (fermat 26) 268 = 17728 :=
+  extend (extend (extend (extend sum26_264 77) 65) 61) 56
 
-private def sum26_45 : PLift (total 1000 101 (fermat 26) 45 = 3036) := ss 63 sum26_44
+set_option maxHeartbeats 0 in
+private theorem sum26_272 : total 1000 101 (fermat 26) 272 = 17967 :=
+  extend (extend (extend (extend sum26_268 59) 53) 69) 58
 
-private def sum26_46 : PLift (total 1000 101 (fermat 26) 46 = 3105) := ss 69 sum26_45
+set_option maxHeartbeats 0 in
+private theorem sum26_276 : total 1000 101 (fermat 26) 276 = 18223 :=
+  extend (extend (extend (extend sum26_272 53) 71) 62) 70
 
-private def sum26_47 : PLift (total 1000 101 (fermat 26) 47 = 3173) := ss 68 sum26_46
+set_option maxHeartbeats 0 in
+private theorem sum26_280 : total 1000 101 (fermat 26) 280 = 18482 :=
+  extend (extend (extend (extend sum26_276 62) 60) 67) 70
 
-private def sum26_48 : PLift (total 1000 101 (fermat 26) 48 = 3243) := ss 70 sum26_47
+set_option maxHeartbeats 0 in
+private theorem sum26_284 : total 1000 101 (fermat 26) 284 = 18735 :=
+  extend (extend (extend (extend sum26_280 58) 71) 64) 60
 
-private def sum26_49 : PLift (total 1000 101 (fermat 26) 49 = 3292) := ss 49 sum26_48
+set_option maxHeartbeats 0 in
+private theorem sum26_288 : total 1000 101 (fermat 26) 288 = 19021 :=
+  extend (extend (extend (extend sum26_284 68) 80) 69) 69
 
-private def sum26_50 : PLift (total 1000 101 (fermat 26) 50 = 3368) := ss 76 sum26_49
+set_option maxHeartbeats 0 in
+private theorem sum26_292 : total 1000 101 (fermat 26) 292 = 19300 :=
+  extend (extend (extend (extend sum26_288 73) 62) 72) 72
 
-private def sum26_51 : PLift (total 1000 101 (fermat 26) 51 = 3428) := ss 60 sum26_50
+set_option maxHeartbeats 0 in
+private theorem sum26_296 : total 1000 101 (fermat 26) 296 = 19565 :=
+  extend (extend (extend (extend sum26_292 74) 68) 57) 66
 
-private def sum26_52 : PLift (total 1000 101 (fermat 26) 52 = 3508) := ss 80 sum26_51
+set_option maxHeartbeats 0 in
+private theorem sum26_300 : total 1000 101 (fermat 26) 300 = 19839 :=
+  extend (extend (extend (extend sum26_296 71) 66) 67) 70
 
-private def sum26_53 : PLift (total 1000 101 (fermat 26) 53 = 3564) := ss 56 sum26_52
+set_option maxHeartbeats 0 in
+private theorem sum26_304 : total 1000 101 (fermat 26) 304 = 20101 :=
+  extend (extend (extend (extend sum26_300 56) 56) 78) 72
 
-private def sum26_54 : PLift (total 1000 101 (fermat 26) 54 = 3632) := ss 68 sum26_53
+set_option maxHeartbeats 0 in
+private theorem sum26_308 : total 1000 101 (fermat 26) 308 = 20367 :=
+  extend (extend (extend (extend sum26_304 70) 65) 67) 64
 
-private def sum26_55 : PLift (total 1000 101 (fermat 26) 55 = 3711) := ss 79 sum26_54
-
-private def sum26_56 : PLift (total 1000 101 (fermat 26) 56 = 3772) := ss 61 sum26_55
-
-private def sum26_57 : PLift (total 1000 101 (fermat 26) 57 = 3856) := ss 84 sum26_56
-
-private def sum26_58 : PLift (total 1000 101 (fermat 26) 58 = 3910) := ss 54 sum26_57
-
-private def sum26_59 : PLift (total 1000 101 (fermat 26) 59 = 3965) := ss 55 sum26_58
-
-private def sum26_60 : PLift (total 1000 101 (fermat 26) 60 = 4029) := ss 64 sum26_59
-
-private def sum26_61 : PLift (total 1000 101 (fermat 26) 61 = 4092) := ss 63 sum26_60
-
-private def sum26_62 : PLift (total 1000 101 (fermat 26) 62 = 4157) := ss 65 sum26_61
-
-private def sum26_63 : PLift (total 1000 101 (fermat 26) 63 = 4241) := ss 84 sum26_62
-
-private def sum26_64 : PLift (total 1000 101 (fermat 26) 64 = 4302) := ss 61 sum26_63
-
-private def sum26_65 : PLift (total 1000 101 (fermat 26) 65 = 4363) := ss 61 sum26_64
-
-private def sum26_66 : PLift (total 1000 101 (fermat 26) 66 = 4435) := ss 72 sum26_65
-
-private def sum26_67 : PLift (total 1000 101 (fermat 26) 67 = 4504) := ss 69 sum26_66
-
-private def sum26_68 : PLift (total 1000 101 (fermat 26) 68 = 4564) := ss 60 sum26_67
-
-private def sum26_69 : PLift (total 1000 101 (fermat 26) 69 = 4630) := ss 66 sum26_68
-
-private def sum26_70 : PLift (total 1000 101 (fermat 26) 70 = 4691) := ss 61 sum26_69
-
-private def sum26_71 : PLift (total 1000 101 (fermat 26) 71 = 4756) := ss 65 sum26_70
-
-private def sum26_72 : PLift (total 1000 101 (fermat 26) 72 = 4817) := ss 61 sum26_71
-
-private def sum26_73 : PLift (total 1000 101 (fermat 26) 73 = 4881) := ss 64 sum26_72
-
-private def sum26_74 : PLift (total 1000 101 (fermat 26) 74 = 4949) := ss 68 sum26_73
-
-private def sum26_75 : PLift (total 1000 101 (fermat 26) 75 = 5006) := ss 57 sum26_74
-
-private def sum26_76 : PLift (total 1000 101 (fermat 26) 76 = 5065) := ss 59 sum26_75
-
-private def sum26_77 : PLift (total 1000 101 (fermat 26) 77 = 5117) := ss 52 sum26_76
-
-private def sum26_78 : PLift (total 1000 101 (fermat 26) 78 = 5177) := ss 60 sum26_77
-
-private def sum26_79 : PLift (total 1000 101 (fermat 26) 79 = 5233) := ss 56 sum26_78
-
-private def sum26_80 : PLift (total 1000 101 (fermat 26) 80 = 5296) := ss 63 sum26_79
-
-private def sum26_81 : PLift (total 1000 101 (fermat 26) 81 = 5364) := ss 68 sum26_80
-
-private def sum26_82 : PLift (total 1000 101 (fermat 26) 82 = 5416) := ss 52 sum26_81
-
-private def sum26_83 : PLift (total 1000 101 (fermat 26) 83 = 5489) := ss 73 sum26_82
-
-private def sum26_84 : PLift (total 1000 101 (fermat 26) 84 = 5557) := ss 68 sum26_83
-
-private def sum26_85 : PLift (total 1000 101 (fermat 26) 85 = 5629) := ss 72 sum26_84
-
-private def sum26_86 : PLift (total 1000 101 (fermat 26) 86 = 5686) := ss 57 sum26_85
-
-private def sum26_87 : PLift (total 1000 101 (fermat 26) 87 = 5759) := ss 73 sum26_86
-
-private def sum26_88 : PLift (total 1000 101 (fermat 26) 88 = 5812) := ss 53 sum26_87
-
-private def sum26_89 : PLift (total 1000 101 (fermat 26) 89 = 5870) := ss 58 sum26_88
-
-private def sum26_90 : PLift (total 1000 101 (fermat 26) 90 = 5933) := ss 63 sum26_89
-
-private def sum26_91 : PLift (total 1000 101 (fermat 26) 91 = 6001) := ss 68 sum26_90
-
-private def sum26_92 : PLift (total 1000 101 (fermat 26) 92 = 6063) := ss 62 sum26_91
-
-private def sum26_93 : PLift (total 1000 101 (fermat 26) 93 = 6129) := ss 66 sum26_92
-
-private def sum26_94 : PLift (total 1000 101 (fermat 26) 94 = 6199) := ss 70 sum26_93
-
-private def sum26_95 : PLift (total 1000 101 (fermat 26) 95 = 6260) := ss 61 sum26_94
-
-private def sum26_96 : PLift (total 1000 101 (fermat 26) 96 = 6324) := ss 64 sum26_95
-
-private def sum26_97 : PLift (total 1000 101 (fermat 26) 97 = 6393) := ss 69 sum26_96
-
-private def sum26_98 : PLift (total 1000 101 (fermat 26) 98 = 6450) := ss 57 sum26_97
-
-private def sum26_99 : PLift (total 1000 101 (fermat 26) 99 = 6509) := ss 59 sum26_98
-
-private def sum26_100 : PLift (total 1000 101 (fermat 26) 100 = 6586) := ss 77 sum26_99
-
-private def sum26_101 : PLift (total 1000 101 (fermat 26) 101 = 6652) := ss 66 sum26_100
-
-private def sum26_102 : PLift (total 1000 101 (fermat 26) 102 = 6705) := ss 53 sum26_101
-
-private def sum26_103 : PLift (total 1000 101 (fermat 26) 103 = 6776) := ss 71 sum26_102
-
-private def sum26_104 : PLift (total 1000 101 (fermat 26) 104 = 6826) := ss 50 sum26_103
-
-private def sum26_105 : PLift (total 1000 101 (fermat 26) 105 = 6895) := ss 69 sum26_104
-
-private def sum26_106 : PLift (total 1000 101 (fermat 26) 106 = 6957) := ss 62 sum26_105
-
-private def sum26_107 : PLift (total 1000 101 (fermat 26) 107 = 7030) := ss 73 sum26_106
-
-private def sum26_108 : PLift (total 1000 101 (fermat 26) 108 = 7101) := ss 71 sum26_107
-
-private def sum26_109 : PLift (total 1000 101 (fermat 26) 109 = 7169) := ss 68 sum26_108
-
-private def sum26_110 : PLift (total 1000 101 (fermat 26) 110 = 7227) := ss 58 sum26_109
-
-private def sum26_111 : PLift (total 1000 101 (fermat 26) 111 = 7295) := ss 68 sum26_110
-
-private def sum26_112 : PLift (total 1000 101 (fermat 26) 112 = 7348) := ss 53 sum26_111
-
-private def sum26_113 : PLift (total 1000 101 (fermat 26) 113 = 7416) := ss 68 sum26_112
-
-private def sum26_114 : PLift (total 1000 101 (fermat 26) 114 = 7467) := ss 51 sum26_113
-
-private def sum26_115 : PLift (total 1000 101 (fermat 26) 115 = 7538) := ss 71 sum26_114
-
-private def sum26_116 : PLift (total 1000 101 (fermat 26) 116 = 7600) := ss 62 sum26_115
-
-private def sum26_117 : PLift (total 1000 101 (fermat 26) 117 = 7657) := ss 57 sum26_116
-
-private def sum26_118 : PLift (total 1000 101 (fermat 26) 118 = 7727) := ss 70 sum26_117
-
-private def sum26_119 : PLift (total 1000 101 (fermat 26) 119 = 7796) := ss 69 sum26_118
-
-private def sum26_120 : PLift (total 1000 101 (fermat 26) 120 = 7875) := ss 79 sum26_119
-
-private def sum26_121 : PLift (total 1000 101 (fermat 26) 121 = 7942) := ss 67 sum26_120
-
-private def sum26_122 : PLift (total 1000 101 (fermat 26) 122 = 8013) := ss 71 sum26_121
-
-private def sum26_123 : PLift (total 1000 101 (fermat 26) 123 = 8085) := ss 72 sum26_122
-
-private def sum26_124 : PLift (total 1000 101 (fermat 26) 124 = 8165) := ss 80 sum26_123
-
-private def sum26_125 : PLift (total 1000 101 (fermat 26) 125 = 8226) := ss 61 sum26_124
-
-private def sum26_126 : PLift (total 1000 101 (fermat 26) 126 = 8279) := ss 53 sum26_125
-
-private def sum26_127 : PLift (total 1000 101 (fermat 26) 127 = 8355) := ss 76 sum26_126
-
-private def sum26_128 : PLift (total 1000 101 (fermat 26) 128 = 8414) := ss 59 sum26_127
-
-private def sum26_129 : PLift (total 1000 101 (fermat 26) 129 = 8473) := ss 59 sum26_128
-
-private def sum26_130 : PLift (total 1000 101 (fermat 26) 130 = 8540) := ss 67 sum26_129
-
-private def sum26_131 : PLift (total 1000 101 (fermat 26) 131 = 8611) := ss 71 sum26_130
-
-private def sum26_132 : PLift (total 1000 101 (fermat 26) 132 = 8684) := ss 73 sum26_131
-
-private def sum26_133 : PLift (total 1000 101 (fermat 26) 133 = 8751) := ss 67 sum26_132
-
-private def sum26_134 : PLift (total 1000 101 (fermat 26) 134 = 8824) := ss 73 sum26_133
-
-private def sum26_135 : PLift (total 1000 101 (fermat 26) 135 = 8882) := ss 58 sum26_134
-
-private def sum26_136 : PLift (total 1000 101 (fermat 26) 136 = 8957) := ss 75 sum26_135
-
-private def sum26_137 : PLift (total 1000 101 (fermat 26) 137 = 9017) := ss 60 sum26_136
-
-private def sum26_138 : PLift (total 1000 101 (fermat 26) 138 = 9073) := ss 56 sum26_137
-
-private def sum26_139 : PLift (total 1000 101 (fermat 26) 139 = 9138) := ss 65 sum26_138
-
-private def sum26_140 : PLift (total 1000 101 (fermat 26) 140 = 9204) := ss 66 sum26_139
-
-private def sum26_141 : PLift (total 1000 101 (fermat 26) 141 = 9266) := ss 62 sum26_140
-
-private def sum26_142 : PLift (total 1000 101 (fermat 26) 142 = 9345) := ss 79 sum26_141
-
-private def sum26_143 : PLift (total 1000 101 (fermat 26) 143 = 9401) := ss 56 sum26_142
-
-private def sum26_144 : PLift (total 1000 101 (fermat 26) 144 = 9487) := ss 86 sum26_143
-
-private def sum26_145 : PLift (total 1000 101 (fermat 26) 145 = 9547) := ss 60 sum26_144
-
-private def sum26_146 : PLift (total 1000 101 (fermat 26) 146 = 9628) := ss 81 sum26_145
-
-private def sum26_147 : PLift (total 1000 101 (fermat 26) 147 = 9703) := ss 75 sum26_146
-
-private def sum26_148 : PLift (total 1000 101 (fermat 26) 148 = 9755) := ss 52 sum26_147
-
-private def sum26_149 : PLift (total 1000 101 (fermat 26) 149 = 9817) := ss 62 sum26_148
-
-private def sum26_150 : PLift (total 1000 101 (fermat 26) 150 = 9868) := ss 51 sum26_149
-
-private def sum26_151 : PLift (total 1000 101 (fermat 26) 151 = 9926) := ss 58 sum26_150
-
-private def sum26_152 : PLift (total 1000 101 (fermat 26) 152 = 10009) := ss 83 sum26_151
-
-private def sum26_153 : PLift (total 1000 101 (fermat 26) 153 = 10070) := ss 61 sum26_152
-
-private def sum26_154 : PLift (total 1000 101 (fermat 26) 154 = 10132) := ss 62 sum26_153
-
-private def sum26_155 : PLift (total 1000 101 (fermat 26) 155 = 10198) := ss 66 sum26_154
-
-private def sum26_156 : PLift (total 1000 101 (fermat 26) 156 = 10272) := ss 74 sum26_155
-
-private def sum26_157 : PLift (total 1000 101 (fermat 26) 157 = 10338) := ss 66 sum26_156
-
-private def sum26_158 : PLift (total 1000 101 (fermat 26) 158 = 10393) := ss 55 sum26_157
-
-private def sum26_159 : PLift (total 1000 101 (fermat 26) 159 = 10461) := ss 68 sum26_158
-
-private def sum26_160 : PLift (total 1000 101 (fermat 26) 160 = 10541) := ss 80 sum26_159
-
-private def sum26_161 : PLift (total 1000 101 (fermat 26) 161 = 10599) := ss 58 sum26_160
-
-private def sum26_162 : PLift (total 1000 101 (fermat 26) 162 = 10663) := ss 64 sum26_161
-
-private def sum26_163 : PLift (total 1000 101 (fermat 26) 163 = 10731) := ss 68 sum26_162
-
-private def sum26_164 : PLift (total 1000 101 (fermat 26) 164 = 10791) := ss 60 sum26_163
-
-private def sum26_165 : PLift (total 1000 101 (fermat 26) 165 = 10839) := ss 48 sum26_164
-
-private def sum26_166 : PLift (total 1000 101 (fermat 26) 166 = 10905) := ss 66 sum26_165
-
-private def sum26_167 : PLift (total 1000 101 (fermat 26) 167 = 10974) := ss 69 sum26_166
-
-private def sum26_168 : PLift (total 1000 101 (fermat 26) 168 = 11035) := ss 61 sum26_167
-
-private def sum26_169 : PLift (total 1000 101 (fermat 26) 169 = 11102) := ss 67 sum26_168
-
-private def sum26_170 : PLift (total 1000 101 (fermat 26) 170 = 11156) := ss 54 sum26_169
-
-private def sum26_171 : PLift (total 1000 101 (fermat 26) 171 = 11218) := ss 62 sum26_170
-
-private def sum26_172 : PLift (total 1000 101 (fermat 26) 172 = 11281) := ss 63 sum26_171
-
-private def sum26_173 : PLift (total 1000 101 (fermat 26) 173 = 11354) := ss 73 sum26_172
-
-private def sum26_174 : PLift (total 1000 101 (fermat 26) 174 = 11425) := ss 71 sum26_173
-
-private def sum26_175 : PLift (total 1000 101 (fermat 26) 175 = 11494) := ss 69 sum26_174
-
-private def sum26_176 : PLift (total 1000 101 (fermat 26) 176 = 11561) := ss 67 sum26_175
-
-private def sum26_177 : PLift (total 1000 101 (fermat 26) 177 = 11632) := ss 71 sum26_176
-
-private def sum26_178 : PLift (total 1000 101 (fermat 26) 178 = 11707) := ss 75 sum26_177
-
-private def sum26_179 : PLift (total 1000 101 (fermat 26) 179 = 11782) := ss 75 sum26_178
-
-private def sum26_180 : PLift (total 1000 101 (fermat 26) 180 = 11850) := ss 68 sum26_179
-
-private def sum26_181 : PLift (total 1000 101 (fermat 26) 181 = 11923) := ss 73 sum26_180
-
-private def sum26_182 : PLift (total 1000 101 (fermat 26) 182 = 11986) := ss 63 sum26_181
-
-private def sum26_183 : PLift (total 1000 101 (fermat 26) 183 = 12052) := ss 66 sum26_182
-
-private def sum26_184 : PLift (total 1000 101 (fermat 26) 184 = 12122) := ss 70 sum26_183
-
-private def sum26_185 : PLift (total 1000 101 (fermat 26) 185 = 12181) := ss 59 sum26_184
-
-private def sum26_186 : PLift (total 1000 101 (fermat 26) 186 = 12238) := ss 57 sum26_185
-
-private def sum26_187 : PLift (total 1000 101 (fermat 26) 187 = 12295) := ss 57 sum26_186
-
-private def sum26_188 : PLift (total 1000 101 (fermat 26) 188 = 12368) := ss 73 sum26_187
-
-private def sum26_189 : PLift (total 1000 101 (fermat 26) 189 = 12430) := ss 62 sum26_188
-
-private def sum26_190 : PLift (total 1000 101 (fermat 26) 190 = 12496) := ss 66 sum26_189
-
-private def sum26_191 : PLift (total 1000 101 (fermat 26) 191 = 12565) := ss 69 sum26_190
-
-private def sum26_192 : PLift (total 1000 101 (fermat 26) 192 = 12642) := ss 77 sum26_191
-
-private def sum26_193 : PLift (total 1000 101 (fermat 26) 193 = 12710) := ss 68 sum26_192
-
-private def sum26_194 : PLift (total 1000 101 (fermat 26) 194 = 12789) := ss 79 sum26_193
-
-private def sum26_195 : PLift (total 1000 101 (fermat 26) 195 = 12856) := ss 67 sum26_194
-
-private def sum26_196 : PLift (total 1000 101 (fermat 26) 196 = 12909) := ss 53 sum26_195
-
-private def sum26_197 : PLift (total 1000 101 (fermat 26) 197 = 12986) := ss 77 sum26_196
-
-private def sum26_198 : PLift (total 1000 101 (fermat 26) 198 = 13050) := ss 64 sum26_197
-
-private def sum26_199 : PLift (total 1000 101 (fermat 26) 199 = 13113) := ss 63 sum26_198
-
-private def sum26_200 : PLift (total 1000 101 (fermat 26) 200 = 13195) := ss 82 sum26_199
-
-private def sum26_201 : PLift (total 1000 101 (fermat 26) 201 = 13261) := ss 66 sum26_200
-
-private def sum26_202 : PLift (total 1000 101 (fermat 26) 202 = 13332) := ss 71 sum26_201
-
-private def sum26_203 : PLift (total 1000 101 (fermat 26) 203 = 13408) := ss 76 sum26_202
-
-private def sum26_204 : PLift (total 1000 101 (fermat 26) 204 = 13478) := ss 70 sum26_203
-
-private def sum26_205 : PLift (total 1000 101 (fermat 26) 205 = 13551) := ss 73 sum26_204
-
-private def sum26_206 : PLift (total 1000 101 (fermat 26) 206 = 13616) := ss 65 sum26_205
-
-private def sum26_207 : PLift (total 1000 101 (fermat 26) 207 = 13686) := ss 70 sum26_206
-
-private def sum26_208 : PLift (total 1000 101 (fermat 26) 208 = 13762) := ss 76 sum26_207
-
-private def sum26_209 : PLift (total 1000 101 (fermat 26) 209 = 13819) := ss 57 sum26_208
-
-private def sum26_210 : PLift (total 1000 101 (fermat 26) 210 = 13892) := ss 73 sum26_209
-
-private def sum26_211 : PLift (total 1000 101 (fermat 26) 211 = 13948) := ss 56 sum26_210
-
-private def sum26_212 : PLift (total 1000 101 (fermat 26) 212 = 14017) := ss 69 sum26_211
-
-private def sum26_213 : PLift (total 1000 101 (fermat 26) 213 = 14077) := ss 60 sum26_212
-
-private def sum26_214 : PLift (total 1000 101 (fermat 26) 214 = 14142) := ss 65 sum26_213
-
-private def sum26_215 : PLift (total 1000 101 (fermat 26) 215 = 14206) := ss 64 sum26_214
-
-private def sum26_216 : PLift (total 1000 101 (fermat 26) 216 = 14276) := ss 70 sum26_215
-
-private def sum26_217 : PLift (total 1000 101 (fermat 26) 217 = 14332) := ss 56 sum26_216
-
-private def sum26_218 : PLift (total 1000 101 (fermat 26) 218 = 14401) := ss 69 sum26_217
-
-private def sum26_219 : PLift (total 1000 101 (fermat 26) 219 = 14469) := ss 68 sum26_218
-
-private def sum26_220 : PLift (total 1000 101 (fermat 26) 220 = 14532) := ss 63 sum26_219
-
-private def sum26_221 : PLift (total 1000 101 (fermat 26) 221 = 14590) := ss 58 sum26_220
-
-private def sum26_222 : PLift (total 1000 101 (fermat 26) 222 = 14648) := ss 58 sum26_221
-
-private def sum26_223 : PLift (total 1000 101 (fermat 26) 223 = 14725) := ss 77 sum26_222
-
-private def sum26_224 : PLift (total 1000 101 (fermat 26) 224 = 14790) := ss 65 sum26_223
-
-private def sum26_225 : PLift (total 1000 101 (fermat 26) 225 = 14859) := ss 69 sum26_224
-
-private def sum26_226 : PLift (total 1000 101 (fermat 26) 226 = 14928) := ss 69 sum26_225
-
-private def sum26_227 : PLift (total 1000 101 (fermat 26) 227 = 14987) := ss 59 sum26_226
-
-private def sum26_228 : PLift (total 1000 101 (fermat 26) 228 = 15056) := ss 69 sum26_227
-
-private def sum26_229 : PLift (total 1000 101 (fermat 26) 229 = 15113) := ss 57 sum26_228
-
-private def sum26_230 : PLift (total 1000 101 (fermat 26) 230 = 15192) := ss 79 sum26_229
-
-private def sum26_231 : PLift (total 1000 101 (fermat 26) 231 = 15269) := ss 77 sum26_230
-
-private def sum26_232 : PLift (total 1000 101 (fermat 26) 232 = 15335) := ss 66 sum26_231
-
-private def sum26_233 : PLift (total 1000 101 (fermat 26) 233 = 15386) := ss 51 sum26_232
-
-private def sum26_234 : PLift (total 1000 101 (fermat 26) 234 = 15441) := ss 55 sum26_233
-
-private def sum26_235 : PLift (total 1000 101 (fermat 26) 235 = 15508) := ss 67 sum26_234
-
-private def sum26_236 : PLift (total 1000 101 (fermat 26) 236 = 15568) := ss 60 sum26_235
-
-private def sum26_237 : PLift (total 1000 101 (fermat 26) 237 = 15638) := ss 70 sum26_236
-
-private def sum26_238 : PLift (total 1000 101 (fermat 26) 238 = 15703) := ss 65 sum26_237
-
-private def sum26_239 : PLift (total 1000 101 (fermat 26) 239 = 15764) := ss 61 sum26_238
-
-private def sum26_240 : PLift (total 1000 101 (fermat 26) 240 = 15823) := ss 59 sum26_239
-
-private def sum26_241 : PLift (total 1000 101 (fermat 26) 241 = 15898) := ss 75 sum26_240
-
-private def sum26_242 : PLift (total 1000 101 (fermat 26) 242 = 15956) := ss 58 sum26_241
-
-private def sum26_243 : PLift (total 1000 101 (fermat 26) 243 = 16026) := ss 70 sum26_242
-
-private def sum26_244 : PLift (total 1000 101 (fermat 26) 244 = 16096) := ss 70 sum26_243
-
-private def sum26_245 : PLift (total 1000 101 (fermat 26) 245 = 16172) := ss 76 sum26_244
-
-private def sum26_246 : PLift (total 1000 101 (fermat 26) 246 = 16246) := ss 74 sum26_245
-
-private def sum26_247 : PLift (total 1000 101 (fermat 26) 247 = 16321) := ss 75 sum26_246
-
-private def sum26_248 : PLift (total 1000 101 (fermat 26) 248 = 16389) := ss 68 sum26_247
-
-private def sum26_249 : PLift (total 1000 101 (fermat 26) 249 = 16446) := ss 57 sum26_248
-
-private def sum26_250 : PLift (total 1000 101 (fermat 26) 250 = 16522) := ss 76 sum26_249
-
-private def sum26_251 : PLift (total 1000 101 (fermat 26) 251 = 16600) := ss 78 sum26_250
-
-private def sum26_252 : PLift (total 1000 101 (fermat 26) 252 = 16669) := ss 69 sum26_251
-
-private def sum26_253 : PLift (total 1000 101 (fermat 26) 253 = 16737) := ss 68 sum26_252
-
-private def sum26_254 : PLift (total 1000 101 (fermat 26) 254 = 16794) := ss 57 sum26_253
-
-private def sum26_255 : PLift (total 1000 101 (fermat 26) 255 = 16846) := ss 52 sum26_254
-
-private def sum26_256 : PLift (total 1000 101 (fermat 26) 256 = 16925) := ss 79 sum26_255
-
-private def sum26_257 : PLift (total 1000 101 (fermat 26) 257 = 16994) := ss 69 sum26_256
-
-private def sum26_258 : PLift (total 1000 101 (fermat 26) 258 = 17050) := ss 56 sum26_257
-
-private def sum26_259 : PLift (total 1000 101 (fermat 26) 259 = 17126) := ss 76 sum26_258
-
-private def sum26_260 : PLift (total 1000 101 (fermat 26) 260 = 17182) := ss 56 sum26_259
-
-private def sum26_261 : PLift (total 1000 101 (fermat 26) 261 = 17257) := ss 75 sum26_260
-
-private def sum26_262 : PLift (total 1000 101 (fermat 26) 262 = 17336) := ss 79 sum26_261
-
-private def sum26_263 : PLift (total 1000 101 (fermat 26) 263 = 17392) := ss 56 sum26_262
-
-private def sum26_264 : PLift (total 1000 101 (fermat 26) 264 = 17469) := ss 77 sum26_263
-
-private def sum26_265 : PLift (total 1000 101 (fermat 26) 265 = 17546) := ss 77 sum26_264
-
-private def sum26_266 : PLift (total 1000 101 (fermat 26) 266 = 17611) := ss 65 sum26_265
-
-private def sum26_267 : PLift (total 1000 101 (fermat 26) 267 = 17672) := ss 61 sum26_266
-
-private def sum26_268 : PLift (total 1000 101 (fermat 26) 268 = 17728) := ss 56 sum26_267
-
-private def sum26_269 : PLift (total 1000 101 (fermat 26) 269 = 17787) := ss 59 sum26_268
-
-private def sum26_270 : PLift (total 1000 101 (fermat 26) 270 = 17840) := ss 53 sum26_269
-
-private def sum26_271 : PLift (total 1000 101 (fermat 26) 271 = 17909) := ss 69 sum26_270
-
-private def sum26_272 : PLift (total 1000 101 (fermat 26) 272 = 17967) := ss 58 sum26_271
-
-private def sum26_273 : PLift (total 1000 101 (fermat 26) 273 = 18020) := ss 53 sum26_272
-
-private def sum26_274 : PLift (total 1000 101 (fermat 26) 274 = 18091) := ss 71 sum26_273
-
-private def sum26_275 : PLift (total 1000 101 (fermat 26) 275 = 18153) := ss 62 sum26_274
-
-private def sum26_276 : PLift (total 1000 101 (fermat 26) 276 = 18223) := ss 70 sum26_275
-
-private def sum26_277 : PLift (total 1000 101 (fermat 26) 277 = 18285) := ss 62 sum26_276
-
-private def sum26_278 : PLift (total 1000 101 (fermat 26) 278 = 18345) := ss 60 sum26_277
-
-private def sum26_279 : PLift (total 1000 101 (fermat 26) 279 = 18412) := ss 67 sum26_278
-
-private def sum26_280 : PLift (total 1000 101 (fermat 26) 280 = 18482) := ss 70 sum26_279
-
-private def sum26_281 : PLift (total 1000 101 (fermat 26) 281 = 18540) := ss 58 sum26_280
-
-private def sum26_282 : PLift (total 1000 101 (fermat 26) 282 = 18611) := ss 71 sum26_281
-
-private def sum26_283 : PLift (total 1000 101 (fermat 26) 283 = 18675) := ss 64 sum26_282
-
-private def sum26_284 : PLift (total 1000 101 (fermat 26) 284 = 18735) := ss 60 sum26_283
-
-private def sum26_285 : PLift (total 1000 101 (fermat 26) 285 = 18803) := ss 68 sum26_284
-
-private def sum26_286 : PLift (total 1000 101 (fermat 26) 286 = 18883) := ss 80 sum26_285
-
-private def sum26_287 : PLift (total 1000 101 (fermat 26) 287 = 18952) := ss 69 sum26_286
-
-private def sum26_288 : PLift (total 1000 101 (fermat 26) 288 = 19021) := ss 69 sum26_287
-
-private def sum26_289 : PLift (total 1000 101 (fermat 26) 289 = 19094) := ss 73 sum26_288
-
-private def sum26_290 : PLift (total 1000 101 (fermat 26) 290 = 19156) := ss 62 sum26_289
-
-private def sum26_291 : PLift (total 1000 101 (fermat 26) 291 = 19228) := ss 72 sum26_290
-
-private def sum26_292 : PLift (total 1000 101 (fermat 26) 292 = 19300) := ss 72 sum26_291
-
-private def sum26_293 : PLift (total 1000 101 (fermat 26) 293 = 19374) := ss 74 sum26_292
-
-private def sum26_294 : PLift (total 1000 101 (fermat 26) 294 = 19442) := ss 68 sum26_293
-
-private def sum26_295 : PLift (total 1000 101 (fermat 26) 295 = 19499) := ss 57 sum26_294
-
-private def sum26_296 : PLift (total 1000 101 (fermat 26) 296 = 19565) := ss 66 sum26_295
-
-private def sum26_297 : PLift (total 1000 101 (fermat 26) 297 = 19636) := ss 71 sum26_296
-
-private def sum26_298 : PLift (total 1000 101 (fermat 26) 298 = 19702) := ss 66 sum26_297
-
-private def sum26_299 : PLift (total 1000 101 (fermat 26) 299 = 19769) := ss 67 sum26_298
-
-private def sum26_300 : PLift (total 1000 101 (fermat 26) 300 = 19839) := ss 70 sum26_299
-
-private def sum26_301 : PLift (total 1000 101 (fermat 26) 301 = 19895) := ss 56 sum26_300
-
-private def sum26_302 : PLift (total 1000 101 (fermat 26) 302 = 19951) := ss 56 sum26_301
-
-private def sum26_303 : PLift (total 1000 101 (fermat 26) 303 = 20029) := ss 78 sum26_302
-
-private def sum26_304 : PLift (total 1000 101 (fermat 26) 304 = 20101) := ss 72 sum26_303
-
-private def sum26_305 : PLift (total 1000 101 (fermat 26) 305 = 20171) := ss 70 sum26_304
-
-private def sum26_306 : PLift (total 1000 101 (fermat 26) 306 = 20236) := ss 65 sum26_305
-
-private def sum26_307 : PLift (total 1000 101 (fermat 26) 307 = 20303) := ss 67 sum26_306
-
-private def sum26_308 : PLift (total 1000 101 (fermat 26) 308 = 20367) := ss 64 sum26_307
-
-private def sum26_309 : PLift (total 1000 101 (fermat 26) 309 = 20382) := ss 15 sum26_308
+set_option maxHeartbeats 0 in
+private theorem sum26_309 : total 1000 101 (fermat 26) 309 = 20382 :=
+  extend sum26_308 15
 
 private theorem positions_zero_input (m p width : ℕ) (hp : p ≠ 0) : positions m p width 0 = 0 := by
   induction width with
@@ -999,4 +660,4 @@ private theorem from_counts
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a078671.main) := by
   intro h
-  exact (not_le_of_gt (from_counts sum25_32.down sum26_309.down)) (h.1 25 (by norm_num))
+  exact (not_le_of_gt (from_counts sum25_32 sum26_309)) (h.1 25 (by norm_num))

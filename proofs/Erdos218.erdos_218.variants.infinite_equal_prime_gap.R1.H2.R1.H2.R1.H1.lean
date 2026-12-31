@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos218_erdos_218_variants_infinite_equal_prime_gap_R1_H2_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos218_erdos_218_variants_infinite_equal_prime_gap_R1_H2_R1_H2_R1.H1 :=
+  OMA.R_Erdos218_erdos_218_variants_infinite_equal_prime_gap_R1_H2_R1_H2_R1.H1_holds
