@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a319012_R1_H2_R1_H1_R1
 import Mathlib
+open Nat (count nth)
+open Finset
 
 namespace A319Aux
 
@@ -37,83 +39,83 @@ lemma isPrimeS_iff (n : ℕ) (hn : n < 2209) : isPrimeS n = true ↔ n.Prime := 
     by_cases hdn : d = n
     · exact Or.inl (Or.inr hdn)
     refine Or.inr (fun hmod => ?_)
-    rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h1 | h1
+    rcases (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero hmod) with h1 | h1
     · omega
     · exact hdn h1
 
 lemma count_eq (n : ℕ) (hn : n ≤ 2209) :
-    Nat.count Nat.Prime n = Nat.count (fun k => isPrimeS k = true) n := by
+    count Nat.Prime n = count (fun k => isPrimeS k = true) n := by
   rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
   congr 1
-  refine Finset.filter_congr (fun x hx => ?_)
-  rw [Finset.mem_range] at hx
+  refine filter_congr (fun x hx => ?_)
+  rw [mem_range] at hx
   exact (isPrimeS_iff x (by omega)).symm
 
-lemma nth_of (q c : ℕ) (hq : Nat.Prime q) (hle : q ≤ 2209)
-    (hc : Nat.count (fun k => isPrimeS k = true) q = c) : Nat.nth Nat.Prime c = q := by
+lemma nth_of (q c : ℕ) (hq : Nat.Prime q := by norm_num) (hle : q ≤ 2209 := by norm_num)
+    (hc : count (fun k => isPrimeS k = true) q = c := by decide +kernel) : nth Nat.Prime c = q := by
   rw [← hc, ← count_eq q hle]
   exact Nat.nth_count hq
 
-lemma p0 : Nat.nth Nat.Prime 0 = 2 :=
-  nth_of 2 0 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p0 : nth Nat.Prime 0 = 2 :=
+  nth_of 2 0
 
-lemma p19 : Nat.nth Nat.Prime 19 = 71 :=
-  nth_of 71 19 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p19 : nth Nat.Prime 19 = 71 :=
+  nth_of 71 19
 
-lemma p38 : Nat.nth Nat.Prime 38 = 167 :=
-  nth_of 167 38 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p38 : nth Nat.Prime 38 = 167 :=
+  nth_of 167 38
 
-lemma p57 : Nat.nth Nat.Prime 57 = 271 :=
-  nth_of 271 57 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p57 : nth Nat.Prime 57 = 271 :=
+  nth_of 271 57
 
-lemma p76 : Nat.nth Nat.Prime 76 = 389 :=
-  nth_of 389 76 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p76 : nth Nat.Prime 76 = 389 :=
+  nth_of 389 76
 
-lemma p95 : Nat.nth Nat.Prime 95 = 503 :=
-  nth_of 503 95 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p95 : nth Nat.Prime 95 = 503 :=
+  nth_of 503 95
 
-lemma p114 : Nat.nth Nat.Prime 114 = 631 :=
-  nth_of 631 114 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p114 : nth Nat.Prime 114 = 631 :=
+  nth_of 631 114
 
-lemma p133 : Nat.nth Nat.Prime 133 = 757 :=
-  nth_of 757 133 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p133 : nth Nat.Prime 133 = 757 :=
+  nth_of 757 133
 
-lemma p152 : Nat.nth Nat.Prime 152 = 883 :=
-  nth_of 883 152 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p152 : nth Nat.Prime 152 = 883 :=
+  nth_of 883 152
 
-lemma p171 : Nat.nth Nat.Prime 171 = 1021 :=
-  nth_of 1021 171 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p171 : nth Nat.Prime 171 = 1021 :=
+  nth_of 1021 171
 
-lemma p190 : Nat.nth Nat.Prime 190 = 1153 :=
-  nth_of 1153 190 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p190 : nth Nat.Prime 190 = 1153 :=
+  nth_of 1153 190
 
-lemma p209 : Nat.nth Nat.Prime 209 = 1291 :=
-  nth_of 1291 209 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p209 : nth Nat.Prime 209 = 1291 :=
+  nth_of 1291 209
 
-lemma p228 : Nat.nth Nat.Prime 228 = 1447 :=
-  nth_of 1447 228 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p228 : nth Nat.Prime 228 = 1447 :=
+  nth_of 1447 228
 
-lemma p247 : Nat.nth Nat.Prime 247 = 1571 :=
-  nth_of 1571 247 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p247 : nth Nat.Prime 247 = 1571 :=
+  nth_of 1571 247
 
-lemma p266 : Nat.nth Nat.Prime 266 = 1709 :=
-  nth_of 1709 266 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p266 : nth Nat.Prime 266 = 1709 :=
+  nth_of 1709 266
 
-lemma p285 : Nat.nth Nat.Prime 285 = 1871 :=
-  nth_of 1871 285 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p285 : nth Nat.Prime 285 = 1871 :=
+  nth_of 1871 285
 
-lemma p304 : Nat.nth Nat.Prime 304 = 2011 :=
-  nth_of 2011 304 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p304 : nth Nat.Prime 304 = 2011 :=
+  nth_of 2011 304
 
-lemma p323 : Nat.nth Nat.Prime 323 = 2143 :=
-  nth_of 2143 323 (by norm_num) (by norm_num) (by decide +kernel)
+lemma p323 : nth Nat.Prime 323 = 2143 :=
+  nth_of 2143 323
 
 /-- The eighteen summands of `a 18`. -/
 def vals : List ℕ := [2, 71, 167, 271, 389, 503, 631, 757, 883, 1021, 1153, 1291, 1447, 1571, 1709, 1871, 2011, 2143]
 
 lemma summand (i : ℕ) (hi : i ∈ Finset.Icc 1 18) :
-    Nat.nth Nat.Prime (18 * (i - 1) + i - 1) = vals.getD (i - 1) 0 := by
-  rw [Finset.mem_Icc] at hi
+    nth Nat.Prime (18 * (i - 1) + i - 1) = vals.getD (i - 1) 0 := by
+  rw [mem_Icc] at hi
   obtain ⟨h1, h2⟩ := hi
   interval_cases i
   · first
@@ -176,7 +178,7 @@ lemma sum_vals : (∑ i ∈ Finset.Icc 1 18, vals.getD (i - 1) 0) = 17891 := by
 
 lemma a18 : OMA.S_oeis_a319012.a 18 = 17891 := by
   unfold OMA.S_oeis_a319012.a
-  rw [Finset.sum_congr rfl summand, sum_vals]
+  rw [sum_congr rfl summand, sum_vals]
 
 lemma not_sq : ¬ IsSquare (17891 : ℕ) := by
   rintro ⟨r, hr⟩

@@ -1,24 +1,18 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R2
 import Mathlib
+open OMA.R_Erdos101_erdos_101_R1 (line_through)
 
 /-!
 # Proof of Erdos101.erdos_101.R1.H1.R2.H2.R2.H2.R2.H2
 
 Sum the disjoint off-diagonal pencil squares over `p ∈ W1`.
 
-Credit: @DPS0340
 -/
 
 namespace Proof45944R2H2
 
 open EuclideanGeometry
 open scoped Classical
-
-private lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
-    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
-  obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
 
 theorem h2 : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R2.H2 := by
   intro η hη
