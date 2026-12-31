@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_334112_c2
 
+-- Credit: @bigdegenenergy
+-- Source: https://mathoverflow.net/questions/334112
+-- As in #419618, the positive constant here is (1 - α) * (1 / 2)^k / 2.
 open OMA.S_mo_334112_c2
 
 private theorem pmf_zero (ps : List ℝ) (m : ℕ) (h : ps.length < m) :
@@ -16,18 +19,6 @@ private theorem pmf_zero (ps : List ℝ) (m : ℕ) (h : ps.length < m) :
       simp only [List.length_cons] at h
       rw [bernoulliPMF, ih (m + 1) (by omega), ih m (by omega)]
       ring
-
-private theorem pmf_nonneg (ps : List ℝ) (hp : ∀ p ∈ ps, 0 ≤ p ∧ p ≤ 1)
-    (m : ℕ) : 0 ≤ bernoulliPMF ps m := by
-  induction ps generalizing m with
-  | nil => cases m <;> simp [bernoulliPMF]
-  | cons p ps ih =>
-    have h := hp p (by simp)
-    have ht := ih (fun q hq => hp q (List.mem_cons_of_mem _ hq))
-    have hq : 0 ≤ 1 - p := sub_nonneg.mpr h.2
-    cases m with
-    | zero => exact mul_nonneg hq (ht 0)
-    | succ m => exact add_nonneg (mul_nonneg hq (ht (m + 1))) (mul_nonneg h.1 (ht m))
 
 private theorem expect_cons (p : ℝ) (ps : List ℝ) (f : ℕ → ℝ) :
     expect (p :: ps) f = (1 - p) * expect ps f + p * expect ps (fun m => f (m + 1)) := by
@@ -49,7 +40,14 @@ private theorem expect_cons (p : ℝ) (ps : List ℝ) (f : ℕ → ℝ) :
 
 private theorem expect_mono (ps : List ℝ) (hp : ∀ p ∈ ps, 0 ≤ p ∧ p ≤ 1)
     {f g : ℕ → ℝ} (h : ∀ m, f m ≤ g m) : expect ps f ≤ expect ps g := by
-  exact Finset.sum_le_sum fun m _ => mul_le_mul_of_nonneg_left (h m) (pmf_nonneg ps hp m)
+  induction ps generalizing f g with
+  | nil => simpa [expect, bernoulliPMF] using h 0
+  | cons p ps ih =>
+    obtain ⟨⟨a, b⟩, ht⟩ := List.forall_mem_cons.mp hp
+    rw [expect_cons, expect_cons]
+    exact add_le_add (mul_le_mul_of_nonneg_left (ih ht h) (sub_nonneg.mpr b))
+      (mul_le_mul_of_nonneg_left
+        (ih ht (f := fun m => f (m + 1)) (g := fun m => g (m + 1)) (fun m => h (m + 1))) a)
 
 private theorem expect_bounds (ps : List ℝ) (hp : ∀ p ∈ ps, 0 ≤ p ∧ p ≤ 1) :
     expect ps (fun _ => 1) = 1 ∧
@@ -59,8 +57,8 @@ private theorem expect_bounds (ps : List ℝ) (hp : ∀ p ∈ ps, 0 ≤ p ∧ p 
   induction ps with
   | nil => norm_num [expect, bernoulliPMF]
   | cons p ps ih =>
-    obtain ⟨hp0, hp1⟩ := hp p (by simp)
-    obtain ⟨hmass, hmean, hgen, hbound⟩ := ih (fun q hq => hp q (List.mem_cons_of_mem _ hq))
+    obtain ⟨⟨hp0, hp1⟩, ht⟩ := List.forall_mem_cons.mp hp
+    obtain ⟨hmass, hmean, hgen, hbound⟩ := ih ht
     have hshift : expect ps (fun m => ((m + 1 : ℕ) : ℝ)) =
         expect ps (fun m => (m : ℝ)) + 1 := by
       conv_rhs => rw [← hmass]
@@ -116,19 +114,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_334112_c2.main := by
           linarith)
     rw [hexpect, one_mul] at h
     exact h
-  let μ := expect ps (fun m => (m : ℝ))
-  let g := expect ps (fun m => (1 / 2 : ℝ) ^ m)
-  have hμ : 0 ≤ μ := hmean
-  have hcap : d * (2 + μ) ≤ 2 :=
-    (mul_le_mul_of_nonneg_right hlow (by positivity)).trans hbound
-  have hloss : μ ≤ (1 - g) * (2 + μ) := by
-    change g * (2 + μ) ≤ 2 at hbound
-    linarith
-  have hgn : 0 ≤ 1 - g := by
-    nlinarith [mul_nonneg hμ (show 0 ≤ g from hlow.trans' hd.le),
-      show g * (2 + μ) ≤ 2 from hbound]
-  have hfinal := (mul_le_mul_of_nonneg_left hloss hd.le).trans
-    (show d * ((1 - g) * (2 + μ)) ≤ 2 * (1 - g) by
-      rw [mul_left_comm d]
-      simpa [mul_comm] using mul_le_mul_of_nonneg_left hcap hgn)
-  exact (show (d / 2) * μ ≤ 1 - g by linarith).trans htrunc
+  -- With g = E[2^(-X)] the three inequalities give d E[X] ≤ g E[X] ≤ 2(1-g).
+  linarith only [hbound, htrunc, mul_le_mul_of_nonneg_right hlow hmean]
