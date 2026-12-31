@@ -1,14 +1,14 @@
 import OMAStatements.S_oeis_a203232
-import Mathlib
 
 open OMA.S_oeis_a203232 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a203232.main := by
-  have r (k : ℕ) : a (k+4) = 12 * a (k+2) - 36 * a k := by
-    obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' k <;>
-    simp [a, products, digit, show ∀ c, (2*i+c)%2 = c%2 by omega] <;> ring
-  refine ⟨fun n hn => ?_, ?_⟩
+  have h (n : ℕ) : a (n+4) = 12 * a (n+2) - 36 * a n := by
+    rcases hr : n % 2 with _|_|m <;> try omega
+    all_goals
+      simp [a, products, digit, Nat.add_mod n, hr]
+      ring
+  constructor
   · grind
-  · ext n
-    rcases n with _ | _ | _ | _ | n <;> first
-    | (simp [-eq_intCast, pow_succ, sub_mul, mul_assoc, r, coeff_X, coeff_one]; ring; done)
-    | simp [-eq_intCast, pow_succ, sub_mul, mul_assoc, a, products, digit, coeff_X, coeff_one]
+  · ext (_|_|_|_|n) <;>
+    simp [-eq_intCast, pow_succ, sub_mul, mul_assoc, coeff_X] <;>
+    first | linarith [h n] | simp [a, products, digit]
