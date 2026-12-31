@@ -8,8 +8,8 @@ Proof. An array over Fin N is the increasing enumeration of its j-element value 
 a surjection onto Fin j, and the condition only compares entries, so it holds for the array exactly
 when it holds for the surjection (`rank_decomp`): a(n) = sum_j C(n + 1, j) c_j, with c_j the number
 of valid surjections Fin 7 -> Fin j. The same identity with Fin q in place of Fin (n + 1) gives
-b_q = sum_j C(q, j) c_j for the number b_q of valid arrays over Fin q; kernel-checked transfer
-tables over the last two entries give b_1..b_7, and triangular elimination gives the c_j
+b_q = sum_j C(q, j) c_j for the number b_q of valid arrays over Fin q; the two-entry recurrence
+computed by the kernel gives b_1..b_7, and triangular elimination gives the c_j
 (`c_vals`). So a(n) is an explicit polynomial of degree 7 (`a_poly`), and the g.f. and the
 recurrence follow by comparing coefficients.
 -/
@@ -144,7 +144,7 @@ theorem rank_decomp {L : ℕ} (P : (Fin L → ℕ) → Prop) [DecidablePred P]
         exact ⟨by rw [h]; exact Nat.lt_succ_iff.mp (mem_range.mp hj), h⟩
     rw [hset, card_powersetCard, card_univ, Fintype.card_fin]
   · intro x _
-    simp only [hT, coe_filter, mem_univ, true_and, Set.mem_setOf_eq]
+    simp only [hT, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq]
     calc (univ.image x).card ≤ (univ : Finset (Fin L)).card := card_image_le
       _ = L := by simp
 
@@ -268,31 +268,7 @@ lemma b_eq (q m : ℕ) :
   simp only [Prod.mk.injEq]
   tauto
 
-lemma V_eq_table {q K : ℕ} (T : Fin (K + 1) → Fin q → Fin q → ℕ)
-    (h0 : ∀ u v, T 0 u v = 1)
-    (hs : ∀ m : Fin K, ∀ u v, T m.succ u v = ∑ w : Fin q, if R u v w then T m.castSucc v w else 0) :
-    ∀ m : Fin (K + 1), ∀ u v, V R q m u v = T m u v := by
-  intro m
-  induction m using Fin.induction with
-  | zero =>
-    intro u v
-    rw [Fin.val_zero, h0]
-    exact V_zero R q u v
-  | succ m ih =>
-    intro u v
-    rw [Fin.val_succ, V_succ, hs]
-    refine sum_congr rfl (fun w _ => ?_)
-    rw [← ih v w, Fin.coe_castSucc]
-
-lemma b_val {q K : ℕ} (T : Fin (K + 1) → Fin q → Fin q → ℕ)
-    (h0 : ∀ u v, T 0 u v = 1)
-    (hs : ∀ m : Fin K, ∀ u v, T m.succ u v = ∑ w : Fin q, if R u v w then T m.castSucc v w else 0) :
-    ((univ : Finset (Fin (K + 2) → Fin q)).filter (fun x => Win R (fun i => (x i : ℕ)))).card =
-      ∑ u : Fin q, ∑ v : Fin q, T (Fin.last K) u v := by
-  rw [b_eq]
-  refine sum_congr rfl (fun u _ => sum_congr rfl (fun v _ => ?_))
-  rw [← V_eq_table R T h0 hs (Fin.last K) u v, Fin.val_last]
-
+omit [∀ a b c, Decidable (R a b c)] in
 lemma win_inv_of (hR : ∀ f : ℕ → ℕ, StrictMono f → ∀ x y z, R (f x) (f y) (f z) ↔ R x y z)
     {L : ℕ} : ∀ f : ℕ → ℕ, StrictMono f → ∀ y : Fin L → ℕ, Win R (f ∘ y) ↔ Win R y := by
   intro f hf y
@@ -321,28 +297,18 @@ lemma win_inv : ∀ f : ℕ → ℕ, StrictMono f → ∀ y : Fin 7 → ℕ, Win
 def bc (q : ℕ) : ℕ :=
   ((univ : Finset (Fin 7 → Fin q)).filter (fun x => Win Rel (fun i => (x i : ℕ)))).card
 
-/-- The transfer table over Fin q: entry m, u, v counts the arrays of length m + 2 starting
-u, v, built level by level from the recurrence. -/
-def T (q : ℕ) : ℕ → Fin q → Fin q → ℕ
-  | 0 => fun _ _ => 1
-  | m + 1 => fun u v => ∑ w : Fin q, if Rel u v w then T q m v w else 0
+/-- Fix the first two values and extend by one legal value at a time. -/
+def walk (q : ℕ) : ℕ → Fin q → Fin q → ℕ
+  | 0, _, _ => 1
+  | m + 1, u, v => ∑ w : Fin q, if Rel u v w then walk q m v w else 0
 
-/-- The transfer table as a function of the level index. -/
-def Tq (q : ℕ) : Fin 6 → Fin q → Fin q → ℕ := fun m => T q m.val
-
-theorem check_all :
-    (∑ u : Fin 1, ∑ v : Fin 1, Tq 1 (Fin.last 5) u v = 1) ∧
-    (∑ u : Fin 2, ∑ v : Fin 2, Tq 2 (Fin.last 5) u v = 128) ∧
-    (∑ u : Fin 3, ∑ v : Fin 3, Tq 3 (Fin.last 5) u v = 1465) ∧
-    (∑ u : Fin 4, ∑ v : Fin 4, Tq 4 (Fin.last 5) u v = 8210) ∧
-    (∑ u : Fin 5, ∑ v : Fin 5, Tq 5 (Fin.last 5) u v = 31677) ∧
-    (∑ u : Fin 6, ∑ v : Fin 6, Tq 6 (Fin.last 5) u v = 96690) ∧
-    (∑ u : Fin 7, ∑ v : Fin 7, Tq 7 (Fin.last 5) u v = 250913) := by
-  decide +kernel
-
-lemma b_val_Tq (q : ℕ) :
-    bc q = ∑ u : Fin q, ∑ v : Fin q, Tq q (Fin.last 5) u v :=
-  b_val (R := Rel) (K := 5) (T := Tq q) (by intro u v; rfl) (by intro m u v; rfl)
+lemma eval_bc (q : ℕ) : bc q = ∑ u : Fin q, ∑ v : Fin q, walk q 5 u v := by
+  have h (m : ℕ) (u v : Fin q) : V Rel q m u v = walk q m u v := by
+    induction m generalizing u v with
+    | zero => exact V_zero Rel q u v
+    | succ m ih => rw [V_succ, walk]; simp_rw [ih]
+  rw [bc, b_eq Rel q 5]
+  simp_rw [h]
 
 /-- The triangular system for the c_j, over an arbitrary function (kept apart from surjCount, whose
 values the kernel would otherwise compute when it compares terms). -/
@@ -356,43 +322,14 @@ lemma solve (s : ℕ → ℕ)
     (e6 : 96690 = ∑ j ∈ range 8, (6 : ℕ).choose j * s j)
     (e7 : 250913 = ∑ j ∈ range 8, (7 : ℕ).choose j * s j) :
     s 0 = 0 ∧ s 1 = 1 ∧ s 2 = 126 ∧ s 3 = 1084 ∧ s 4 = 3114 ∧ s 5 = 4002 ∧ s 6 = 2392 ∧ s 7 = 544 := by
-  simp only [sum_range_succ, sum_range_zero, zero_add, one_mul, zero_mul, add_zero,
-    show (0 : ℕ).choose 0 = 1 by decide, show (0 : ℕ).choose 1 = 0 by decide, show (0 : ℕ).choose 2 = 0 by decide, show (0 : ℕ).choose 3 = 0 by decide, show (0 : ℕ).choose 4 = 0 by decide, show (0 : ℕ).choose 5 = 0 by decide, show (0 : ℕ).choose 6 = 0 by decide, show (0 : ℕ).choose 7 = 0 by decide,
-    show (1 : ℕ).choose 0 = 1 by decide, show (1 : ℕ).choose 1 = 1 by decide, show (1 : ℕ).choose 2 = 0 by decide, show (1 : ℕ).choose 3 = 0 by decide, show (1 : ℕ).choose 4 = 0 by decide, show (1 : ℕ).choose 5 = 0 by decide, show (1 : ℕ).choose 6 = 0 by decide, show (1 : ℕ).choose 7 = 0 by decide,
-    show (2 : ℕ).choose 0 = 1 by decide, show (2 : ℕ).choose 1 = 2 by decide, show (2 : ℕ).choose 2 = 1 by decide, show (2 : ℕ).choose 3 = 0 by decide, show (2 : ℕ).choose 4 = 0 by decide, show (2 : ℕ).choose 5 = 0 by decide, show (2 : ℕ).choose 6 = 0 by decide, show (2 : ℕ).choose 7 = 0 by decide,
-    show (3 : ℕ).choose 0 = 1 by decide, show (3 : ℕ).choose 1 = 3 by decide, show (3 : ℕ).choose 2 = 3 by decide, show (3 : ℕ).choose 3 = 1 by decide, show (3 : ℕ).choose 4 = 0 by decide, show (3 : ℕ).choose 5 = 0 by decide, show (3 : ℕ).choose 6 = 0 by decide, show (3 : ℕ).choose 7 = 0 by decide,
-    show (4 : ℕ).choose 0 = 1 by decide, show (4 : ℕ).choose 1 = 4 by decide, show (4 : ℕ).choose 2 = 6 by decide, show (4 : ℕ).choose 3 = 4 by decide, show (4 : ℕ).choose 4 = 1 by decide, show (4 : ℕ).choose 5 = 0 by decide, show (4 : ℕ).choose 6 = 0 by decide, show (4 : ℕ).choose 7 = 0 by decide,
-    show (5 : ℕ).choose 0 = 1 by decide, show (5 : ℕ).choose 1 = 5 by decide, show (5 : ℕ).choose 2 = 10 by decide, show (5 : ℕ).choose 3 = 10 by decide, show (5 : ℕ).choose 4 = 5 by decide, show (5 : ℕ).choose 5 = 1 by decide, show (5 : ℕ).choose 6 = 0 by decide, show (5 : ℕ).choose 7 = 0 by decide,
-    show (6 : ℕ).choose 0 = 1 by decide, show (6 : ℕ).choose 1 = 6 by decide, show (6 : ℕ).choose 2 = 15 by decide, show (6 : ℕ).choose 3 = 20 by decide, show (6 : ℕ).choose 4 = 15 by decide, show (6 : ℕ).choose 5 = 6 by decide, show (6 : ℕ).choose 6 = 1 by decide, show (6 : ℕ).choose 7 = 0 by decide,
-    show (7 : ℕ).choose 0 = 1 by decide, show (7 : ℕ).choose 1 = 7 by decide, show (7 : ℕ).choose 2 = 21 by decide, show (7 : ℕ).choose 3 = 35 by decide, show (7 : ℕ).choose 4 = 35 by decide, show (7 : ℕ).choose 5 = 21 by decide, show (7 : ℕ).choose 6 = 7 by decide, show (7 : ℕ).choose 7 = 1 by decide] at e0 e1 e2 e3 e4 e5 e6 e7
+  norm_num [sum_range_succ, Nat.choose] at *
   omega
 
 lemma c_vals : surjCount (Win Rel (L := 7)) 0 = 0 ∧ surjCount (Win Rel (L := 7)) 1 = 1 ∧ surjCount (Win Rel (L := 7)) 2 = 126 ∧ surjCount (Win Rel (L := 7)) 3 = 1084 ∧ surjCount (Win Rel (L := 7)) 4 = 3114 ∧ surjCount (Win Rel (L := 7)) 5 = 4002 ∧ surjCount (Win Rel (L := 7)) 6 = 2392 ∧ surjCount (Win Rel (L := 7)) 7 = 544 := by
-  have hb1 : bc 1 = 1 := (b_val_Tq 1).trans check_all.1
-  have hb2 : bc 2 = 128 := (b_val_Tq 2).trans check_all.2.1
-  have hb3 : bc 3 = 1465 := (b_val_Tq 3).trans check_all.2.2.1
-  have hb4 : bc 4 = 8210 := (b_val_Tq 4).trans check_all.2.2.2.1
-  have hb5 : bc 5 = 31677 := (b_val_Tq 5).trans check_all.2.2.2.2.1
-  have hb6 : bc 6 = 96690 := (b_val_Tq 6).trans check_all.2.2.2.2.2.1
-  have hb7 : bc 7 = 250913 := (b_val_Tq 7).trans check_all.2.2.2.2.2.2
-  have e0 : bc 0 = ∑ j ∈ range 8, (0 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 0
-  have e1 : bc 1 = ∑ j ∈ range 8, (1 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 1
-  have e2 : bc 2 = ∑ j ∈ range 8, (2 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 2
-  have e3 : bc 3 = ∑ j ∈ range 8, (3 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 3
-  have e4 : bc 4 = ∑ j ∈ range 8, (4 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 4
-  have e5 : bc 5 = ∑ j ∈ range 8, (5 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 5
-  have e6 : bc 6 = ∑ j ∈ range 8, (6 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 6
-  have e7 : bc 7 = ∑ j ∈ range 8, (7 : ℕ).choose j * surjCount (Win Rel (L := 7)) j :=
-    rank_decomp (Win Rel (L := 7)) win_inv 7
-  have hb0 : bc 0 = 0 := (b_eq Rel 0 5).trans (by simp)
-  exact solve _ (hb0.symm.trans e0) (hb1.symm.trans e1) (hb2.symm.trans e2) (hb3.symm.trans e3) (hb4.symm.trans e4) (hb5.symm.trans e5) (hb6.symm.trans e6) (hb7.symm.trans e7)
+  have e (q : ℕ) : bc q = ∑ j ∈ range 8, q.choose j * surjCount (Win Rel (L := 7)) j :=
+    rank_decomp _ win_inv q
+  refine solve _ (Eq.trans ?_ (e 0)) (Eq.trans ?_ (e 1)) (Eq.trans ?_ (e 2)) (Eq.trans ?_ (e 3)) (Eq.trans ?_ (e 4)) (Eq.trans ?_ (e 5)) (Eq.trans ?_ (e 6)) (Eq.trans ?_ (e 7))
+  all_goals rw [eval_bc]; decide +kernel
 
 lemma a_sum (n : ℕ) : (a n : ℚ) = ∑ j ∈ range 8, (((n + 1).choose j : ℕ) : ℚ) *
     (surjCount (Win Rel (L := 7)) j : ℚ) := by
@@ -417,14 +354,6 @@ lemma a_poly (n : ℕ) : (a n : ℚ) = 1 + (333 / 35) * (n : ℚ) + (1361 / 45) 
 theorem gf :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 8 =
       X * (128 + 441 * X + 74 * X ^ 2 - 151 * X ^ 3 + 74 * X ^ 4 - 29 * X ^ 5 + 8 * X ^ 6 - X ^ 7) := by
-  have v1 : (a 1 : ℚ) = 128 := by rw [a_poly]; norm_num
-  have v2 : (a 2 : ℚ) = 1465 := by rw [a_poly]; norm_num
-  have v3 : (a 3 : ℚ) = 8210 := by rw [a_poly]; norm_num
-  have v4 : (a 4 : ℚ) = 31677 := by rw [a_poly]; norm_num
-  have v5 : (a 5 : ℚ) = 96690 := by rw [a_poly]; norm_num
-  have v6 : (a 6 : ℚ) = 250913 := by rw [a_poly]; norm_num
-  have v7 : (a 7 : ℚ) = 577660 := by rw [a_poly]; norm_num
-  have v8 : (a 8 : ℚ) = 1212729 := by rw [a_poly]; norm_num
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - X) ^ 8 = A - C (8 : ℚ) * (A * X ^ 1) + C (28 : ℚ) * (A * X ^ 2) - C (56 : ℚ) * (A * X ^ 3) + C (70 : ℚ) * (A * X ^ 4) - C (56 : ℚ) * (A * X ^ 5) + C (28 : ℚ) * (A * X ^ 6) - C (8 : ℚ) * (A * X ^ 7) + A * X ^ 8 := by
     simp only [map_ofNat]
@@ -436,72 +365,22 @@ theorem gf :
   ext n
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
     coeff_C_mul]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | m
-  · simp
-  · simp [v1] <;> norm_num
-  · simp [v1, v2] <;> norm_num
-  · simp [v1, v2, v3] <;> norm_num
-  · simp [v1, v2, v3, v4] <;> norm_num
-  · simp [v1, v2, v3, v4, v5] <;> norm_num
-  · simp [v1, v2, v3, v4, v5, v6] <;> norm_num
-  · simp [v1, v2, v3, v4, v5, v6, v7] <;> norm_num
-  · simp [v1, v2, v3, v4, v5, v6, v7, v8] <;> norm_num
-  · simp only [show ¬ (m + 9 = 0) by omega,
-      show 1 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 1 = 0) by omega,
-      show m + 9 - 1 = m + 8 by omega,
-      show 2 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 2 = 0) by omega,
-      show m + 9 - 2 = m + 7 by omega,
-      show 3 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 3 = 0) by omega,
-      show m + 9 - 3 = m + 6 by omega,
-      show 4 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 4 = 0) by omega,
-      show m + 9 - 4 = m + 5 by omega,
-      show 5 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 5 = 0) by omega,
-      show m + 9 - 5 = m + 4 by omega,
-      show 6 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 6 = 0) by omega,
-      show m + 9 - 6 = m + 3 by omega,
-      show 7 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 7 = 0) by omega,
-      show m + 9 - 7 = m + 2 by omega,
-      show 8 ≤ m + 9 by omega,
-      show ¬ (m + 9 - 8 = 0) by omega,
-      show m + 9 - 8 = m + 1 by omega,
-      show ¬ (m + 9 = 1) by omega,
-      show ¬ (m + 9 = 2) by omega,
-      show ¬ (m + 9 = 3) by omega,
-      show ¬ (m + 9 = 4) by omega,
-      show ¬ (m + 9 = 5) by omega,
-      show ¬ (m + 9 = 6) by omega,
-      show ¬ (m + 9 = 7) by omega,
-      show ¬ (m + 9 = 8) by omega, if_true, if_false]
-    rw [a_poly (m + 9), a_poly (m + 8), a_poly (m + 7), a_poly (m + 6), a_poly (m + 5), a_poly (m + 4), a_poly (m + 3), a_poly (m + 2), a_poly (m + 1)]
-    push_cast
+  rcases Nat.lt_or_ge n 9 with hn|hn
+  · interval_cases n <;> simp (disch := decide) only [Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true, if_false, a_poly] <;> norm_num
+  · simp (disch := omega) only [if_pos,if_neg,a_poly]
+    simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat]
     ring
 
 /-- Barker's recurrence. -/
 theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-  rw [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega, show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega, show m + 9 - 6 = m + 3 by omega, show m + 9 - 7 = m + 2 by omega, show m + 9 - 8 = m + 1 by omega]
-  have h : (a (m + 9) : ℚ) = 8 * a (m + 8) - 28 * a (m + 7) + 56 * a (m + 6) - 70 * a (m + 5) + 56 * a (m + 4) - 28 * a (m + 3) + 8 * a (m + 2) - a (m + 1) := by
-    rw [a_poly (m + 9), a_poly (m + 8), a_poly (m + 7), a_poly (m + 6), a_poly (m + 5), a_poly (m + 4), a_poly (m + 3), a_poly (m + 2), a_poly (m + 1)]
-    push_cast
-    ring
-  exact_mod_cast h
-
-/-- Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 8 =
-      X * (128 + 441 * X + 74 * X ^ 2 - 151 * X ^ 3 + 74 * X ^ 4 - 29 * X ^ 5 + 8 * X ^ 6 - X ^ 7) ∧
-    ∀ n : ℕ, 8 < n → (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) :=
-  ⟨gf, recur⟩
+  qify
+  simp (disch := omega) only [a_poly]
+  simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat]
+  ring
 
 end OMA.S_oeis_a200842
 
+open OMA.S_oeis_a200842 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a200842.main :=
-  OMA.S_oeis_a200842.conjecture
+  ⟨gf, recur⟩
