@@ -1,218 +1,207 @@
 import OMAStatements.S_mo_92112_c2
 
-open OMA.S_mo_92112_c2
-open scoped BigOperators
+namespace OMA
+open OMA.S_mo_92112_c2 Finset
 
-private theorem small {F : Type*} [Field F] {k n : ℕ} {a : Fin n → F}
-    (ha : Function.Injective a) (s : Finset (Fin n)) (hs : s.card ≤ k) :
-    Module.finrank F (vSpan a k s) = s.card := by
+section spark
+variable {F : Type*} [Field F] {k n : ℕ}
+
+lemma v_eq (α : Fin n → F) (S : Finset (Fin n)) :
+    vSpan α k S = colSpan (Matrix.of fun (r : Fin k) j => α j ^ (r : ℕ)) S := rfl
+
+lemma indep (α : Fin n → F) (hα : Function.Injective α) (S : Finset (Fin n)) (hS : S.card ≤ k) :
+    LinearIndependent F (fun j : S => vCol k (α j)) := by
   classical
-  let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let b : Fin s.card → F := fun i => a (e i)
-  let L : (Fin k → F) →ₗ[F] (Fin s.card → F) :=
-    LinearMap.funLeft F F (Fin.castLE hs)
-  have hdet : (Matrix.vandermonde b).det ≠ 0 :=
-    Matrix.det_vandermonde_ne_zero_iff.mpr (ha.comp (Subtype.val_injective.comp e.injective))
-  have hi : LinearIndependent F (fun i : Fin s.card => vCol k (b i)) := by
-    apply LinearIndependent.of_comp L
-    exact Matrix.linearIndependent_rows_of_det_ne_zero hdet
-  have he : Set.range (fun i : Fin s.card => vCol k (b i)) =
-      (fun j => vCol k (a j)) '' (s : Set (Fin n)) := by
-    ext x
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact ⟨e i, (e i).property, rfl⟩
-    · rintro ⟨j, hj, rfl⟩
-      obtain ⟨i, he⟩ := e.surjective ⟨j, hj⟩
-      exact ⟨i, congrArg (fun q : s => vCol k (a q)) he⟩
-  rw [vSpan, ← he, finrank_span_eq_card hi, Fintype.card_fin]
+  rw [Fintype.linearIndependent_iff]
+  intro g hg i
+  have key : ∀ P : Polynomial F, P.natDegree < k → ∑ j : S, g j * P.eval (α j) = 0 := by
+    intro P hP
+    have e : ∀ j : S, g j * P.eval (α j) = ∑ r ∈ range k, P.coeff r * (g j * α j ^ r) := fun j => by
+      rw [Polynomial.eval_eq_sum_range' hP, mul_sum]
+      exact sum_congr rfl fun r _ => by ring
+    rw [sum_congr rfl fun j _ => e j, sum_comm]
+    refine sum_eq_zero fun r hr => ?_
+    have := congrFun hg ⟨r, mem_range.1 hr⟩
+    simp only [Finset.sum_apply, Pi.smul_apply, vCol, smul_eq_mul, Pi.zero_apply] at this
+    rw [← mul_sum, this, mul_zero]
+  have hinj : Set.InjOn α (S : Set (Fin n)) := hα.injOn
+  have hc : 0 < S.card := card_pos.2 ⟨i, i.2⟩
+  have h := key (Lagrange.basis S α i) (by
+    have := Lagrange.degree_basis hinj i.2
+    rw [Polynomial.natDegree_eq_of_degree_eq_some this]; omega)
+  rw [sum_eq_single i] at h
+  · rwa [Lagrange.eval_basis_self hinj i.2, mul_one] at h
+  · intro j _ hj
+    rw [Lagrange.eval_basis_of_ne (fun e => hj (Subtype.ext e.symm)) j.2, mul_zero]
+  · intro h; exact absurd (mem_univ _) h
 
-private theorem spark {F : Type*} [Field F] {k n : ℕ} {a : Fin n → F}
-    (ha : Function.Injective a) (s : Finset (Fin n)) :
-    Module.finrank F (vSpan a k s) = min k s.card := by
-  rcases le_total s.card k with h | h
-  · rw [min_eq_right h, small ha s h]
-  · obtain ⟨t, hts, ht⟩ := Finset.exists_subset_card_eq h
+lemma rank_small (α : Fin n → F) (hα : Function.Injective α) (S : Finset (Fin n)) (hS : S.card ≤ k) :
+    Module.finrank F (vSpan α k S) = S.card := by
+  have h := finrank_span_eq_card (indep α hα S hS)
+  rw [Fintype.card_coe] at h
+  rw [← h, vSpan, Set.image_eq_range]
+  rfl
+
+lemma spark (α : Fin n → F) (hα : Function.Injective α) (S : Finset (Fin n)) :
+    Module.finrank F (vSpan α k S) = min k S.card := by
+  rcases le_total S.card k with h | h
+  · rw [rank_small α hα S h, min_eq_right h]
+  · obtain ⟨T, hT, hc⟩ := exists_subset_card_eq h
     rw [min_eq_left h]
-    apply le_antisymm
-    · simpa using Submodule.finrank_le (vSpan a k s)
-    · have hle : vSpan a k t ≤ vSpan a k s :=
-        Submodule.span_mono (Set.image_mono hts)
-      calc
-        k = t.card := ht.symm
-        _ = Module.finrank F (vSpan a k t) := (small ha t ht.le).symm
-        _ ≤ Module.finrank F (vSpan a k s) := Submodule.finrank_mono hle
+    refine le_antisymm ?_ ?_
+    · have := Submodule.finrank_le (vSpan α k S)
+      rwa [Module.finrank_fin_fun] at this
+    · have hle : vSpan α k T ≤ vSpan α k S :=
+        Submodule.span_mono (Set.image_mono (coe_subset.2 hT))
+      calc k = T.card := hc.symm
+        _ = Module.finrank F (vSpan α k T) := (rank_small α hα T hc.le).symm
+        _ ≤ _ := Submodule.finrank_mono hle
 
-private theorem grass {F : Type*} [Field F] {k n : ℕ} (f : Fin n → Fin k → F)
-    (s t : Finset (Fin n)) :
-    Module.finrank F ((Submodule.span F (f '' (s : Set (Fin n))) ⊓
-      Submodule.span F (f '' (t : Set (Fin n))) : Submodule F (Fin k → F))) =
-    Module.finrank F (Submodule.span F (f '' (s : Set (Fin n)))) +
-    Module.finrank F (Submodule.span F (f '' (t : Set (Fin n)))) -
-    Module.finrank F (Submodule.span F (f '' (↑(s ∪ t) : Set (Fin n)))) := by
-  rw [Finset.coe_union, Set.image_union, Submodule.span_union]
-  have h := Submodule.finrank_sup_add_finrank_inf_eq
-    (Submodule.span F (f '' (s : Set (Fin n)))) (Submodule.span F (f '' (t : Set (Fin n))))
+lemma grass (M : Matrix (Fin k) (Fin n) F)
+    (h : ∀ S : Finset (Fin n), Module.finrank F (colSpan M S) = min k S.card) (S₁ S₂ : Finset (Fin n)) :
+    Module.finrank F ((colSpan M S₁ ⊓ colSpan M S₂ : Submodule F (Fin k → F)))
+      = min k S₁.card + min k S₂.card - min k (S₁ ∪ S₂).card := by
+  classical
+  have h1 := Submodule.finrank_sup_add_finrank_inf_eq (colSpan M S₁) (colSpan M S₂)
+  have h2 : colSpan M S₁ ⊔ colSpan M S₂ = colSpan M (S₁ ∪ S₂) := by
+    simp only [colSpan, coe_union, Set.image_union, Submodule.span_union]
+  rw [h2, h, h, h] at h1
   omega
 
-private theorem two {F : Type*} [Field F] {k n : ℕ} {a : Fin n → F}
-    (ha : Function.Injective a) (s t : Finset (Fin n)) :
-    Module.finrank F ((vSpan a k s ⊓ vSpan a k t : Submodule F (Fin k → F))) =
-      min k s.card + min k t.card - min k (s ∪ t).card := by
-  have hg := grass (fun j => vCol k (a j)) s t
-  change Module.finrank F ((vSpan a k s ⊓ vSpan a k t : Submodule F (Fin k → F))) =
-    Module.finrank F (vSpan a k s) + Module.finrank F (vSpan a k t) -
-      Module.finrank F (vSpan a k (s ∪ t)) at hg
-  rwa [spark ha, spark ha, spark ha] at hg
+lemma inter (α : Fin n → F) (hα : Function.Injective α) (S₁ S₂ : Finset (Fin n))
+    (h : (S₁ ∪ S₂).card ≤ k) : vSpan α k S₁ ⊓ vSpan α k S₂ = vSpan α k (S₁ ∩ S₂) := by
+  symm
+  refine Submodule.eq_of_le_of_finrank_eq (le_inf ?_ ?_) ?_
+  · exact Submodule.span_mono (Set.image_mono (coe_subset.2 inter_subset_left))
+  · exact Submodule.span_mono (Set.image_mono (coe_subset.2 inter_subset_right))
+  · have h1 := grass _ (fun S => spark (k := k) α hα S) S₁ S₂
+    rw [spark α hα]
+    refine Eq.trans ?_ h1.symm
+    have h2 := card_union_add_card_inter S₁ S₂
+    have h3 := card_le_card (subset_union_left (s₁ := S₁) (s₂ := S₂))
+    have h4 := card_le_card (subset_union_right (s₁ := S₁) (s₂ := S₂))
+    have h5 := card_le_card (inter_subset_left (s₁ := S₁) (s₂ := S₂))
+    omega
 
-private theorem pairMem {F : Type*} [Field F] (a : Fin 6 → F) (i j : Fin 6) (u v : F) :
-    u • vCol 3 (a i) + v • vCol 3 (a j) ∈ vSpan a 3 {i, j} :=
-  Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, by simp, rfl⟩))
-    (Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, by simp, rfl⟩))
+lemma pair (α : Fin 6 → F) (i j : Fin 6) (v : Fin 3 → F) :
+    v ∈ vSpan α 3 {i, j} ↔ ∃ a b : F, ∀ r : Fin 3, a * α i ^ (r : ℕ) + b * α j ^ (r : ℕ) = v r := by
+  rw [vSpan, coe_pair, Set.image_pair, Submodule.mem_span_pair]
+  constructor
+  · rintro ⟨a, b, rfl⟩; exact ⟨a, b, fun r => rfl⟩
+  · rintro ⟨a, b, h⟩; exact ⟨a, b, funext h⟩
 
-private def goodNodes {F : Type*} [Field F] : Fin 6 → F := ![0, 5, 10, 15, 20, 9]
-private def badNodes {F : Type*} [Field F] : Fin 6 → F := ![0, 1, 2, 3, 4, 5]
+lemma bad (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) (h5 : (5 : F) ≠ 0) (h11 : (11 : F) ≠ 0) :
+    ∃ α : Fin 6 → F, Function.Injective α ∧
+      1 ≤ Module.finrank F ((vSpan α 3 {0, 1} ⊓ vSpan α 3 {2, 3} ⊓ vSpan α 3 {4, 5} :
+        Submodule F (Fin 3 → F))) := by
+  have h4 : (4 : F) ≠ 0 := by
+    have := mul_ne_zero h2 h2; norm_num at this; exact this
+  have h6 : (6 : F) ≠ 0 := by
+    have := mul_ne_zero h2 h3; norm_num at this; exact this
+  have h9 : (9 : F) ≠ 0 := by
+    have := mul_ne_zero h3 h3; norm_num at this; exact this
+  refine ⟨![0, 1, 2, 3, 4, 9 / 5], ?_, ?_⟩
+  · have d : ∀ a b c : F, c ≠ 0 → c = a - b → a ≠ b := fun a b c hc e hab => hc (by rw [e, hab, sub_self])
+    have n1 : (1 : F) ≠ 0 := one_ne_zero
+    have m : ∀ c : F, c ≠ 0 → c / 5 ≠ 0 := fun c hc => div_ne_zero hc h5
+    have e1 : (9 / 5 : F) ≠ 0 := m 9 h9
+    have e2 : (9 / 5 : F) ≠ 1 := d _ _ (4 / 5) (m 4 h4) (by field_simp; norm_num)
+    have e3 : (2 : F) ≠ 9 / 5 := d _ _ (1 / 5) (m 1 n1) (by field_simp; norm_num)
+    have e4 : (3 : F) ≠ 9 / 5 := d _ _ (6 / 5) (m 6 h6) (by field_simp; norm_num)
+    have e5 : (4 : F) ≠ 9 / 5 := d _ _ (11 / 5) (m 11 h11) (by field_simp; norm_num)
+    have f1 : (2 : F) ≠ 1 := d _ _ 1 n1 (by norm_num)
+    have f2 : (3 : F) ≠ 1 := d _ _ 2 h2 (by norm_num)
+    have f3 : (4 : F) ≠ 1 := d _ _ 3 h3 (by norm_num)
+    have f4 : (3 : F) ≠ 2 := d _ _ 1 n1 (by norm_num)
+    have f5 : (4 : F) ≠ 2 := d _ _ 2 h2 (by norm_num)
+    have f6 : (4 : F) ≠ 3 := d _ _ 1 n1 (by norm_num)
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> first
+      | rfl
+      | (exfalso; revert hij; simp [h2, h3, h4, h2.symm, h3.symm, h4.symm, e1, e1.symm, e2, e2.symm, e3,
+          e3.symm, e4, e4.symm, e5, e5.symm, f1, f1.symm, f2, f2.symm, f3, f3.symm, f4, f4.symm, f5,
+          f5.symm, f6, f6.symm])
+  · rw [Submodule.one_le_finrank_iff, Submodule.ne_bot_iff]
+    refine ⟨![2, 3, 3], ⟨⟨?_, ?_⟩, ?_⟩, fun h => h2 (congrFun h 0)⟩
+    · refine (pair _ _ _ _).2 ⟨-1, 3, fun r => ?_⟩
+      fin_cases r <;> simp <;> norm_num
+    · refine (pair _ _ _ _).2 ⟨3, -1, fun r => ?_⟩
+      fin_cases r <;> simp <;> norm_num
+    · refine (pair _ _ _ _).2 ⟨-3 / 11, 25 / 11, fun r => ?_⟩
+      fin_cases r <;> simp <;> field_simp <;> norm_num
 
-private theorem goodRank {F : Type*} [Field F] (h : (22 : F) ≠ 0) :
-    1 ≤ Module.finrank F ((vSpan goodNodes 3 {0, 1} ⊓ vSpan goodNodes 3 {2, 3} ⊓
-      vSpan goodNodes 3 {4, 5} : Submodule F (Fin 3 → F))) := by
-  let w : Fin 3 → F := ![22, 165, 825]
-  have h₁ := pairMem (goodNodes : Fin 6 → F) 0 1 (-11) 33
-  have h₂ := pairMem (goodNodes : Fin 6 → F) 2 3 33 (-11)
-  have h₃ := pairMem (goodNodes : Fin 6 → F) 4 5 (-3) 25
-  have e₁ : (-11 : F) • vCol 3 (goodNodes 0) + (33 : F) • vCol 3 (goodNodes 1) = w := by
-    ext r
-    fin_cases r <;> norm_num [goodNodes, w, vCol, Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.cons_val_zero', Matrix.cons_val_succ', Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Fin.val_mk] <;> ring
-  have e₂ : (33 : F) • vCol 3 (goodNodes 2) + (-11 : F) • vCol 3 (goodNodes 3) = w := by
-    ext r
-    fin_cases r <;> norm_num [goodNodes, w, vCol, Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.cons_val_zero', Matrix.cons_val_succ', Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Fin.val_mk] <;> ring
-  have e₃ : (-3 : F) • vCol 3 (goodNodes 4) + (25 : F) • vCol 3 (goodNodes 5) = w := by
-    have h5 : goodNodes (F := F) 5 = 9 := rfl
-    rw [h5]
-    ext r
-    fin_cases r <;> norm_num [goodNodes, w, vCol, Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.cons_val_zero', Matrix.cons_val_succ', Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Fin.val_mk] <;> ring
-  rw [e₁] at h₁
-  rw [e₂] at h₂
-  rw [e₃] at h₃
-  have hw : w ≠ 0 := fun he => h (congrFun he 0)
-  apply Nat.succ_le_of_lt
-  exact Module.finrank_pos_iff_exists_ne_zero.mpr
-    ⟨⟨w, ⟨⟨h₁, h₂⟩, h₃⟩⟩, fun he => hw (congrArg Subtype.val he)⟩
+lemma good (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) (h5 : (5 : F) ≠ 0) :
+    ∃ β : Fin 6 → F, Function.Injective β ∧
+      vSpan β 3 {0, 1} ⊓ vSpan β 3 {2, 3} ⊓ vSpan β 3 {4, 5} = ⊥ := by
+  have h4 : (4 : F) ≠ 0 := by
+    have := mul_ne_zero h2 h2; norm_num at this; exact this
+  refine ⟨![0, 1, 2, 3, 4, 5], ?_, ?_⟩
+  · have d : ∀ a b c : F, c ≠ 0 → c = a - b → a ≠ b := fun a b c hc e hab => hc (by rw [e, hab, sub_self])
+    have n1 : (1 : F) ≠ 0 := one_ne_zero
+    have f1 : (2 : F) ≠ 1 := d _ _ 1 n1 (by norm_num)
+    have f2 : (3 : F) ≠ 1 := d _ _ 2 h2 (by norm_num)
+    have f3 : (4 : F) ≠ 1 := d _ _ 3 h3 (by norm_num)
+    have f4 : (3 : F) ≠ 2 := d _ _ 1 n1 (by norm_num)
+    have f5 : (4 : F) ≠ 2 := d _ _ 2 h2 (by norm_num)
+    have f6 : (4 : F) ≠ 3 := d _ _ 1 n1 (by norm_num)
+    have g1 : (5 : F) ≠ 1 := d _ _ 4 h4 (by norm_num)
+    have g2 : (5 : F) ≠ 2 := d _ _ 3 h3 (by norm_num)
+    have g3 : (5 : F) ≠ 3 := d _ _ 2 h2 (by norm_num)
+    have g4 : (5 : F) ≠ 4 := d _ _ 1 n1 (by norm_num)
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> first
+      | rfl
+      | (exfalso; revert hij; simp [h2, h3, h4, h5, h2.symm, h3.symm, h4.symm, h5.symm, f1, f1.symm, f2,
+          f2.symm, f3, f3.symm, f4, f4.symm, f5, f5.symm, f6, f6.symm, g1, g1.symm, g2, g2.symm, g3,
+          g3.symm, g4, g4.symm])
+  · rw [Submodule.eq_bot_iff]
+    rintro v ⟨⟨hv1, hv2⟩, hv3⟩
+    obtain ⟨a, b, e⟩ := (pair _ _ _ _).1 hv1
+    obtain ⟨a', b', e'⟩ := (pair _ _ _ _).1 hv2
+    obtain ⟨a'', b'', e''⟩ := (pair _ _ _ _).1 hv3
+    have e0 := e 0; have e1 := e 1; have e2 := e 2
+    have e0' := e' 0; have e1' := e' 1; have e2' := e' 2
+    have e0'' := e'' 0; have e1'' := e'' 1; have e2'' := e'' 2
+    simp at e0 e1 e2 e0' e1' e2' e0'' e1'' e2''
+    have h8 : (8 : F) ≠ 0 := by
+      have := mul_ne_zero h2 h4; norm_num at this; exact this
+    have q1 : v 1 = v 2 := by rw [← e1, ← e2]
+    have q2 : 6 * v 0 - 5 * v 1 + v 2 = 0 := by rw [← e0', ← e1', ← e2']; ring
+    have q3 : 20 * v 0 - 9 * v 1 + v 2 = 0 := by rw [← e0'', ← e1'', ← e2'']; ring
+    have z0 : v 0 = 0 := by
+      have : 8 * v 0 = 0 := by linear_combination q3 - 2 * q2 - q1
+      exact (mul_eq_zero.1 this).resolve_left h8
+    have z1 : v 1 = 0 := by
+      have : 4 * v 1 = 0 := by linear_combination 6 * z0 - q2 - q1
+      exact (mul_eq_zero.1 this).resolve_left h4
+    funext r
+    fin_cases r
+    exacts [z0, z1, q1.symm.trans z1]
+end spark
 
-private theorem plane {F : Type*} [Field F] (a : Fin 6 → F) (i j : Fin 6)
-    (w : Fin 3 → F) (hw : w ∈ vSpan a 3 {i, j}) :
-    a i * a j * w 0 - (a i + a j) * w 1 + w 2 = 0 := by
-  let L : (Fin 3 → F) →ₗ[F] F :=
-    (a i * a j) • LinearMap.proj 0 - (a i + a j) • LinearMap.proj 1 + LinearMap.proj 2
-  have hh : vSpan a 3 {i, j} ≤ L.ker := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨q, hq, rfl⟩
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hq
-    rcases hq with rfl | rfl <;> simp [L, vCol] <;> ring
-  exact hh hw
+lemma ne_small (p : ℕ) (hp : 13 ≤ p) (m : ℕ) (h0 : 0 < m) (h : m < 13) : (m : ZMod p) ≠ 0 := by
+  intro e
+  have := Nat.le_of_dvd h0 ((ZMod.natCast_eq_zero_iff m p).1 e)
+  omega
 
-private theorem badRank {F : Type*} [Field F] (h : (2 : F) ≠ 0) :
-    (vSpan badNodes 3 {0, 1} ⊓ vSpan badNodes 3 {2, 3} ⊓ vSpan badNodes 3 {4, 5} : Submodule F (Fin 3 → F)) = ⊥ := by
-  apply bot_unique
-  intro w hw
-  obtain ⟨⟨h₁, h₂⟩, h₃⟩ := hw
-  have a := plane (badNodes : Fin 6 → F) 0 1 w h₁
-  have b := plane (badNodes : Fin 6 → F) 2 3 w h₂
-  have c := plane (badNodes : Fin 6 → F) 4 5 w h₃
-  have h5 : badNodes (F := F) 5 = 5 := rfl
-  rw [h5] at c
-  norm_num [badNodes, Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.cons_val_zero', Matrix.cons_val_succ', Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Fin.val_mk] at a b c
-  have x : w 0 = 0 := by
-    apply (mul_eq_zero.mp (_ : (2 : F)^3 * w 0 = 0)).resolve_left (pow_ne_zero _ h)
-    linear_combination c - 2 * b + a
-  have y : w 1 = 0 := by
-    apply (mul_eq_zero.mp (_ : (2 : F)^2 * w 1 = 0)).resolve_left (pow_ne_zero _ h)
-    linear_combination a - b + 6 * x
-  have z : w 2 = 0 := by linear_combination a + y
-  have hw0 : w = 0 := funext fun r => by fin_cases r <;> assumption
-  simpa [hw0]
-
-private theorem nodesInj {F : Type*} [Field F] (a : Fin 6 → ℕ)
-    (ha : ∀ i j, i ≠ j → a j ≤ a i → 0 < a i - a j ∧
-      (a i - a j ≤ 11 ∨ a i - a j = 15 ∨ a i - a j = 20))
-    (h : ∀ d : ℕ, 0 < d → d ≤ 11 → (d : F) ≠ 0) :
-    Function.Injective (fun i => (a i : F)) := by
-  have h15 : (15 : F) ≠ 0 := by
-    convert mul_ne_zero (h 3 (by decide) (by decide)) (h 5 (by decide) (by decide)) using 1 <;> norm_num
-  have h20 : (20 : F) ≠ 0 := by
-    convert mul_ne_zero (h 4 (by decide) (by decide)) (h 5 (by decide) (by decide)) using 1 <;> norm_num
-  have step (i j : Fin 6) (hne : i ≠ j) (hle : a j ≤ a i) (he : (a i : F) = (a j : F)) : False := by
-    have hz : ((a i - a j : ℕ) : F) = 0 := by rw [Nat.cast_sub hle, he, sub_self]
-    obtain ⟨hp, hb | hb | hb⟩ := ha i j hne hle
-    · exact h _ hp hb hz
-    · rw [hb] at hz
-      exact h15 hz
-    · rw [hb] at hz
-      exact h20 hz
-  intro i j he
-  by_contra hne
-  rcases le_total (a j) (a i) with hl | hl
-  · exact step i j hne hl he
-  · exact step j i (fun hji => hne hji.symm) hl he.symm
-
-private theorem goodInj {F : Type*} [Field F]
-    (h : ∀ d : ℕ, 0 < d → d ≤ 11 → (d : F) ≠ 0) :
-    Function.Injective (goodNodes : Fin 6 → F) := by
-  let a : Fin 6 → ℕ := ![0, 5, 10, 15, 20, 9]
-  have he : goodNodes (F := F) = fun i => (a i : F) := by
-    funext i
-    fin_cases i <;> norm_num [goodNodes, badNodes, a, Matrix.cons_val_zero', Matrix.cons_val_succ', Matrix.cons_val_fin_one]
-  rw [he]
-  exact nodesInj a (by decide) h
-
-private theorem badInj {F : Type*} [Field F]
-    (h : ∀ d : ℕ, 0 < d → d ≤ 11 → (d : F) ≠ 0) :
-    Function.Injective (badNodes : Fin 6 → F) := by
-  let a : Fin 6 → ℕ := ![0, 1, 2, 3, 4, 5]
-  have he : badNodes (F := F) = fun i => (a i : F) := by
-    funext i
-    fin_cases i <;> norm_num [goodNodes, badNodes, a, Matrix.cons_val_zero', Matrix.cons_val_succ', Matrix.cons_val_fin_one]
-  rw [he]
-  exact nodesInj a (by decide) h
+end OMA
 
 theorem OMA.solution : type_of% @OMA.S_mo_92112_c2.main := by
-  refine ⟨fun F _ k n a ha s => spark ha s, fun F _ k n a ha s t => two ha s t, ?_, ?_, ?_, ?_⟩
-  · intro F _ k n a ha M hM s t
-    rw [two ha]
-    have hg := grass (fun j r => M r j) s t
-    change Module.finrank F ((colSpan M s ⊓ colSpan M t : Submodule F (Fin k → F))) =
-      Module.finrank F (colSpan M s) + Module.finrank F (colSpan M t) -
-        Module.finrank F (colSpan M (s ∪ t)) at hg
-    rw [hM, hM, hM] at hg
-    exact hg.symm
-  · intro F _ k n a ha s t h
-    have hi : vSpan a k (s ∩ t) ≤ vSpan a k s ⊓ vSpan a k t :=
-      le_inf (Submodule.span_mono (Set.image_mono Finset.inter_subset_left))
-        (Submodule.span_mono (Set.image_mono Finset.inter_subset_right))
-    symm
-    apply Submodule.eq_of_le_of_finrank_le hi
-    have hst := Finset.card_union_add_card_inter s t
-    have hs := Finset.card_le_card (Finset.subset_union_left (s₂ := t) (s₁ := s))
-    have ht := Finset.card_le_card (Finset.subset_union_right (s₁ := s) (s₂ := t))
-    have hz := Finset.card_le_card (Finset.inter_subset_left (s₁ := s) (s₂ := t))
-    rw [two ha, spark ha, min_eq_right h, min_eq_right (hs.trans h),
-      min_eq_right (ht.trans h), min_eq_right (hz.trans (hs.trans h))]
-    omega
-  · dsimp only
-    constructor
-    · exact ⟨goodNodes, goodInj (fun d hd _ => Nat.cast_ne_zero.mpr (by omega)), goodRank (by decide : (22 : ℚ) ≠ 0)⟩
-    · intro p hp hp'
-      letI : Fact (Nat.Prime p) := ⟨hp⟩
-      have hn (d : ℕ) (hd : 0 < d) (hu : d ≤ 11) : (d : ZMod p) ≠ 0 := by
-        intro hz
-        have hh := Nat.le_of_dvd hd ((ZMod.natCast_eq_zero_iff d p).mp hz)
-        omega
-      exact ⟨⟨goodNodes, goodInj hn, goodRank (by
-        convert mul_ne_zero (hn 2 (by decide) (by decide)) (hn 11 (by decide) (by decide)) using 1 <;> norm_num)⟩,
-        ⟨badNodes, badInj hn, badRank (hn 2 (by decide) (by decide))⟩⟩
-  · intro p hp x y s t hxy he hm
-    letI : Fact (Nat.Prime p) := ⟨hp⟩
-    subst t
-    have hz : s * (x - y) = 0 := by rw [mul_sub, hm, sub_self]
-    have hs := (mul_eq_zero.mp hz).resolve_right (sub_ne_zero.mpr hxy)
-    exact ⟨hs, hs⟩
+  refine ⟨fun F _ k n α hα S => OMA.spark α hα S,
+    fun F _ k n α hα S₁ S₂ => OMA.grass _ (fun S => OMA.spark (k := k) α hα S) S₁ S₂,
+    fun F _ k n α hα M hM S₁ S₂ =>
+      (OMA.grass _ (fun S => OMA.spark (k := k) α hα S) S₁ S₂).trans (OMA.grass M hM S₁ S₂).symm,
+    fun F _ k n α hα S₁ S₂ h => OMA.inter α hα S₁ S₂ h,
+    ⟨OMA.bad (by norm_num) (by norm_num) (by norm_num) (by norm_num), fun p hp h13 => ?_⟩, ?_⟩
+  · have := Fact.mk hp
+    have h2 : (2 : ZMod p) ≠ 0 := by exact_mod_cast OMA.ne_small p h13 2 (by norm_num) (by norm_num)
+    have h3 : (3 : ZMod p) ≠ 0 := by exact_mod_cast OMA.ne_small p h13 3 (by norm_num) (by norm_num)
+    have h5 : (5 : ZMod p) ≠ 0 := by exact_mod_cast OMA.ne_small p h13 5 (by norm_num) (by norm_num)
+    have h11 : (11 : ZMod p) ≠ 0 := by exact_mod_cast OMA.ne_small p h13 11 (by norm_num) (by norm_num)
+    exact ⟨OMA.bad h2 h3 h5 h11, OMA.good h2 h3 h5⟩
+  · intro p hp x y s t hxy hst h
+    have := Fact.mk hp
+    subst hst
+    have : s * (x - y) = 0 := by rw [mul_sub, h, sub_self]
+    have := (mul_eq_zero.1 this).resolve_right (sub_ne_zero.2 hxy)
+    exact ⟨this, this⟩
