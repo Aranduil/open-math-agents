@@ -10,550 +10,225 @@ import Mathlib.Data.Fintype.Pigeonhole
 /-!
 # Global dimension bounded by Frobenius dimension
 
-The coordinate equivalence, dimension formula, and relabeling lemmas below
-are from @darad124's merged proof of mo-351323.R1.H2 (PR #173501).
+The coordinate description of the homomorphism space is due to @darad124's merged
+proof of mo-351323.R1.H2 (PR #173501). Only the injection of the free coordinates
+into the space is needed here.
 
-If every projective has length at least two, the widths sum to at least
-twice the period. After that many syzygies both endpoints lie on periodic
-orbits modulo the period, where terminality pulls back. At a simple
-projective we can cut the period. Every increase of the endpoint map
-consumes a positive width within that interval.
+If every projective has length at least two, the widths sum to at least twice the
+period. After that many syzygies both endpoints lie on periodic orbits modulo the
+period, where terminality pulls back. At a simple projective we can cut the period.
+Every increase of the endpoint map consumes a positive width within that interval.
 -/
 
-/-!
-# Sharp Frobenius dimension for quasi-hereditary Nakayama algebras
-
-This proves Question 2 of https://mathoverflow.net/questions/351323.
-In each projective row the compatible matrix entries propagate along paths.
-A free coefficient is determined by an integer column in the half-open
-interval [max(f(i)-1,f(i-1)), f(f(i)-1)). We prove this by constructing a
-linear equivalence, including the inverse which fills in each allowed column.
-
-After rotating the labeling to a heredity vertex at zero, write k=f(0),
-b=f(1)=f(k). For 1 ≤ i ≤ n put v=f(i)-1. If v ≤ n, then f(v) ≤ n+k
-and v ≥ k, giving width at most n. Otherwise v-n ≤ k, so f(v) ≤ n+b.
-The left endpoint is at least b for i>1 and at least b-1 for i=1.
-The upper bound follows on summing over the n rows. On the oriented cycle
-with the single length-n relation at zero the widths attain these bounds.
--/
-
-open OMA.S_mo_351323
-open scoped BigOperators
-namespace NakayamaCount
-
-def lower (f : ℤ → ℤ) (i : ℤ) := max (f i - 1) (f (i-1))
-def upper (f : ℤ → ℤ) (i : ℤ) := f (f i-1)
-def width (f : ℤ → ℤ) (i : ℤ) := (upper f i - lower f i).toNat
-
-private lemma end_value {K : Type} [Field K] {n : ℕ} {a : Presentation n}
-    (x : homSpace K a) (r : Fin n) {j t : ℤ}
-    (h : Entry a.stop (r.val + 1) j t) :
-    x.val r j t = x.val r j (a.stop (r.val+1)-1) := by
-  obtain ⟨hit, hti, _, hjt⟩ := h
-  suffices step : ∀ k : ℕ, t + k < a.stop (r.val+1) →
-      x.val r j t = x.val r j (t+k) by
-    let k := (a.stop (r.val+1)-1-t).toNat
-    have hk : t + (k:ℤ) = a.stop (r.val+1)-1 := by dsimp [k]; omega
-    exact hk ▸ step k (by omega)
-  intro k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    intro hk
-    have hs : t + (k:ℤ) + 1 < a.stop (r.val+1) := by omega
-    rw [Nat.cast_succ, ← add_assoc]
-    apply (ih (by omega)).trans
-    by_cases hy : t + (k:ℤ) ≤ j
-    · exact x.property.2 r j _ hy (hjt.trans_le (a.mono (by omega))) (by omega) hs
-    · have hzero (v : ℤ) (hv : j < v) : x.val r j v = 0 :=
-        x.property.1 r j v (fun he => (not_lt_of_ge he.2.2.1) hv)
-      rw [hzero _ (by omega), hzero _ (by omega)]
-
-private lemma end_zero {K : Type} [Field K] {n : ℕ} {a : Presentation n}
-    (x : homSpace K a) (r : Fin n) (j : ℤ)
-    (h : ¬ (lower a.stop (r.val+1) ≤ j ∧ j < upper a.stop (r.val+1))) :
-    x.val r j (a.stop (r.val+1)-1) = 0 := by
-  let i : ℤ := r.val+1
-  change x.val r j (a.stop i-1) = 0
-  by_cases he : Entry a.stop i j (a.stop i-1)
-  · obtain ⟨_,_,hj,hup⟩ := he
-    have hc : j < a.stop (i-1) := by
-      change ¬ (max (a.stop i-1) (a.stop (i-1)) ≤ j ∧ j < a.stop (a.stop i-1)) at h
-      omega
-    have hp := a.positive i
-    have hc' := hc.trans_le (a.mono (show i-1 ≤ i by omega))
-    have heq := end_value x r (j:=j) (t:=i)
-      (show Entry a.stop i j i from ⟨le_rfl, hp, by omega, hc'⟩)
-    have hstart := x.property.2 r j (i-1) (by omega) hc (by change i ≤ i-1+1; omega)
-      (by change i-1+1 < a.stop i; omega)
-    have hz := x.property.1 r j (i-1) (show ¬ Entry a.stop i j (i-1) from fun hh => by
-      have := hh.1; omega)
-    simpa [i] using heq.symm.trans ((by simpa using hstart.symm : x.val r j i = x.val r j (i-1)).trans hz)
-  · exact x.property.1 _ _ _ he
-
-abbrev Slot {n : ℕ} (a : Presentation n) (r : Fin n) :=
-  Fin (width a.stop (r.val+1))
-
-private def col {n : ℕ} (a : Presentation n) (r : Fin n) (k : Slot a r) : ℤ :=
-  lower a.stop (r.val+1) + k.val
-
-private lemma col_ok {n : ℕ} (a : Presentation n) (r : Fin n) (k : Slot a r) :
-    lower a.stop (r.val+1) ≤ col a r k ∧ col a r k < upper a.stop (r.val+1) := by
-  have hk := k.isLt
-  unfold width at hk
-  dsimp [col]
-  omega
-
-private def slotOf {n : ℕ} (a : Presentation n) (r : Fin n) (j : ℤ)
-    (h : lower a.stop (r.val+1) ≤ j ∧ j < upper a.stop (r.val+1)) : Slot a r :=
-  ⟨(j-lower a.stop (r.val+1)).toNat, by unfold width; omega⟩
-
-private noncomputable def extend {K : Type} [Field K] {n : ℕ} (a : Presentation n)
-    (v : (r : Fin n) → Slot a r → K) (r : Fin n) (j t : ℤ) : K := by
-  classical
-  exact if h : lower a.stop (r.val+1) ≤ j ∧ j < upper a.stop (r.val+1) then
-    if Entry a.stop (r.val+1) j t then v r (slotOf a r j h) else 0 else 0
-
-private lemma extend_mem {K : Type} [Field K] {n : ℕ} (a : Presentation n)
-    (v : (r : Fin n) → Slot a r → K) : extend a v ∈ homSpace K a := by
-  classical
-  constructor
-  · intro r j t h
-    by_cases hb : lower a.stop (r.val+1) ≤ j ∧ j < upper a.stop (r.val+1) <;>
-      simp [extend, hb, h]
-  · intro r j t htj hjt hi ht
-    by_cases hb : lower a.stop (r.val+1) ≤ j ∧ j < upper a.stop (r.val+1)
-    · have hlow := hb.1
-      unfold lower at hlow
-      have hp : (r.val : ℤ)+1 ≤ t := by
-        by_contra! h
-        have hh := a.mono (show t ≤ (r.val+1:ℤ)-1 by omega)
-        omega
-      have h₁ : Entry a.stop (r.val+1) j t := ⟨hp, by omega, htj, hjt⟩
-      have h₂ : Entry a.stop (r.val+1) j (t+1) :=
-        ⟨hi, ht, by omega, hjt.trans_le (a.mono (by omega))⟩
-      simp [extend, hb, h₁, h₂]
-    · simp [extend, hb]
-
-noncomputable def coordinates (K : Type) [Field K] {n : ℕ} (a : Presentation n) :
-    homSpace K a ≃ₗ[K] ((r : Fin n) → Slot a r → K) where
-  toFun x r k := x.val r (col a r k) (a.stop (r.val+1)-1)
-  invFun v := ⟨extend a v, extend_mem a v⟩
-  left_inv x := by
-    classical
-    apply Subtype.ext
-    funext r j t
-    change extend a (fun s k => x.val s (col a s k) (a.stop (s.val+1)-1)) r j t = x.val r j t
-    by_cases he : Entry a.stop (r.val+1) j t
-    · rw [end_value x r he]
-      by_cases hb : lower a.stop (r.val+1) ≤ j ∧ j < upper a.stop (r.val+1)
-      · have hc : col a r (slotOf a r j hb) = j := by dsimp [col,slotOf]; omega
-        simp [extend, hb, he, hc]
-      · simp [extend, hb, end_zero x r j hb]
-    · rw [x.property.1 _ _ _ he]
-      by_cases hb : lower a.stop (r.val+1) ≤ j ∧ j < upper a.stop (r.val+1) <;>
-        simp [extend, hb, he]
-  right_inv v := by
-    classical
-    funext r k
-    have hb := col_ok a r k
-    have hh := hb.1
-    unfold lower at hh
-    have hp := a.positive (r.val+1)
-    have he : Entry a.stop (r.val+1) (col a r k) (a.stop (r.val+1)-1) :=
-      ⟨by omega, by omega, by omega, hb.2⟩
-    have hk : slotOf a r (col a r k) hb = k := by
-      apply Fin.ext
-      simp [slotOf, col]
-    change extend a v r _ _ = _
-    simp [extend,hb,he,hk]
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-theorem dimension (K : Type) [Field K] {n : ℕ} (a : Presentation n) :
-    Module.finrank K (homSpace K a) = ∑ r : Fin n, width a.stop (r.val+1) := by
-  rw [(coordinates K a).finrank_eq, Module.finrank_pi_fintype]
-  simp [Slot]
-end NakayamaCount
-
-open OMA.S_mo_351323
-open scoped BigOperators
-namespace NakayamaCount
-
-def relabel {n : ℕ} (a : Presentation n) (s : ℤ) : Presentation n where
-  stop t := a.stop (t+s)-s
-  mono := fun _ _ h => sub_le_sub_right (a.mono (by omega)) _
-  positive t := by have h := a.positive (t+s); omega
-  periodic t := by
-    rw [show t+(n:ℤ)+s = t+s+n by ring, a.periodic]
-    ring
-
-private lemma width_periodic {n : ℕ} (a : Presentation n) (t : ℤ) :
-    width a.stop (t+n) = width a.stop t := by
-  unfold width upper lower
-  rw [a.periodic, show t+n-1 = t-1+n by ring, a.periodic,
-    show a.stop t+n-1 = (a.stop t-1)+n by ring, a.periodic]
-  omega
-
-private lemma width_relabel {n : ℕ} (a : Presentation n) (s t : ℤ) :
-    width (relabel a s).stop t = width a.stop (t+s) := by
-  simp only [width,upper,lower,relabel]
-  rw [show a.stop (t+s)-s-1+s = a.stop (t+s)-1 by ring,
-    show t-1+s = t+s-1 by ring]
-  omega
-
-private lemma sum_translate {n : ℕ} (g : ℤ → ℕ) (h : ∀ t : ℤ, g (t+n)=g t) (s : ℤ) :
-    ∑ r : Fin n, g ((r.val:ℤ)+s) = ∑ r : Fin n, g (r.val:ℤ) := by
-  cases n with
-  | zero => simp
-  | succ k =>
-    let S (z : ℤ) := ∑ r : Fin (k+1), g ((r.val:ℤ)+z)
-    have step (z : ℤ) : S (z+1) = S z := by
-      unfold S
-      rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ (fun r : Fin (k+1) => g ((r.val:ℤ)+z))]
-      simp only [Fin.val_castSucc,Fin.val_last,Fin.val_zero,Fin.val_succ,Nat.cast_succ,Nat.cast_zero,zero_add]
-      rw [show (k:ℤ)+(z+1)=z+(k+1:ℕ) by push_cast; ring, h]
-      rw [add_comm (g z)]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro i _
-      congr 1
-      ring
-    have allz (z : ℤ) : S z = S 0 := by
-      induction z using Int.induction_on with
-      | zero => rfl
-      | succ i ih => exact (step _).trans ih
-      | pred i ih =>
-        exact ((by simpa using step (-(i:ℤ)-1) : S (-(i:ℤ)) = S (-(i:ℤ)-1))).symm.trans ih
-    simpa [S] using allz s
-
-theorem dim_relabel (K : Type) [Field K] {n : ℕ} (a : Presentation n) (s : ℤ) :
-    Module.finrank K (homSpace K (relabel a s)) = Module.finrank K (homSpace K a) := by
-  rw [dimension,dimension]
-  simp_rw [width_relabel]
-  convert sum_translate (n:=n) (fun t => width a.stop (t+1))
-    (fun t => by rw [show t+n+1=t+1+n by ring, width_periodic]) s using 1
-  apply Finset.sum_congr rfl
-  intro r _
-  congr 1
-  ring
-end NakayamaCount
-
-
+section
 open OMA.S_mo_351323 Function
-namespace NakayamaBound
+
+def cells (f : ℤ → ℤ) (i : ℤ) := Finset.Ico (max (f i - 1) (f (i-1))) (f (f i-1))
+def width (f : ℤ → ℤ) (i : ℤ) := (cells f i).card
+
+open Classical in
+noncomputable def coordMap (K : Type) [Field K] {n : ℕ} (a : Presentation n) :
+    (↥((Finset.Ico 0 (n:ℤ)).sigma fun i => cells a.stop (i+1)) → K) →ₗ[K] Fin n → ℤ → ℤ → K :=
+  LinearMap.pi fun r => LinearMap.pi fun j => LinearMap.pi fun t =>
+    if h : j ∈ cells a.stop (r.val+1) ∧ Entry a.stop (r.val+1) j t then
+      LinearMap.proj ⟨⟨r.val, j⟩, Finset.mem_sigma.2 ⟨by simp, h.1⟩⟩ else 0
+
+lemma coordMap_mem (K : Type) [Field K] {n : ℕ} (a : Presentation n) (v) :
+    coordMap K a v ∈ homSpace K a := by
+  refine ⟨fun r j t h => by simp [coordMap, h], fun r j t htj hjt hi ht => ?_⟩
+  by_cases hb : j ∈ cells a.stop (r.val+1)
+  · have hlow := (Finset.mem_Ico.1 hb).1
+    simp at hlow
+    have hp : (r.val : ℤ)+1 ≤ t := by
+      by_contra! h
+      have := a.mono (show t ≤ r.val by omega)
+      omega
+    have h₁ : Entry a.stop (r.val+1) j t := ⟨hp, by omega, htj, hjt⟩
+    have h₂ : Entry a.stop (r.val+1) j (t+1) :=
+      ⟨hi, ht, by omega, hjt.trans_le (a.mono (by omega))⟩
+    simp only [coordMap, LinearMap.pi_apply, dif_pos (And.intro hb h₁), dif_pos (And.intro hb h₂)]
+  · simp only [coordMap, LinearMap.pi_apply, hb, false_and, dif_neg, not_false_eq_true]
+
+lemma sum_le_finrank (K : Type) [Field K] {n : ℕ} (a : Presentation n) :
+    ∑ i ∈ Finset.Ico 0 (n:ℤ), width a.stop (i+1) ≤ Module.finrank K (homSpace K a) := by
+  let S := Finset.Ico 0 (a.stop (a.stop n))
+  have : Module.Finite K (homSpace K a) := Module.Finite.of_injective
+    ({ toFun := fun x r (j t : S) => x.1 r j t, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl } :
+      homSpace K a →ₗ[K] Fin n → S → S → K) fun x y h => by
+    ext r j t
+    by_cases he : Entry a.stop (r.val+1) j t
+    · obtain ⟨h1, h2, h3, h4⟩ := he
+      have := r.isLt
+      have := a.mono (show (r.val:ℤ)+1 ≤ n by omega)
+      have := a.mono (show t ≤ a.stop n by omega)
+      exact congrFun (congrFun (congrFun h r) ⟨j, Finset.mem_Ico.2 (by omega)⟩) ⟨t, Finset.mem_Ico.2 (by omega)⟩
+    · rw [x.2.1 r j t he, y.2.1 r j t he]
+  have inj : Injective ((coordMap K a).codRestrict (homSpace K a) (coordMap_mem K a)) := fun v w h => by
+    funext ⟨⟨r, j⟩, hm⟩
+    obtain ⟨hr, hj⟩ := Finset.mem_sigma.1 hm
+    simp only [Finset.mem_Ico] at hr
+    lift r to ℕ using hr.1
+    have hb := Finset.mem_Ico.1 hj
+    simp at hb
+    have := a.positive (r+1)
+    have he : Entry a.stop (r+1) j (a.stop (r+1)-1) := ⟨by omega, by omega, by omega, hb.2⟩
+    simpa [coordMap, hj, he] using
+      congrFun (congrFun (congrFun (congrArg Subtype.val h) ⟨r, by omega⟩) j) (a.stop (r+1)-1)
+  simpa [Finset.card_sigma, width] using LinearMap.finrank_le_finrank_of_injective inj
+
+lemma sum_period {M : Type*} [AddCommMonoid M] {n : ℕ} {g : ℤ → M} (h : Periodic g n) (s : ℤ) :
+    ∑ i ∈ Finset.Ico s (s+n), g i = ∑ i ∈ Finset.Ico 0 (n:ℤ), g i := by
+  have e := Int.image_Ico_emod s n (by omega)
+  rw [← e, Finset.sum_image (Finset.card_image_iff.1 (by simp [e]))]
+  exact Finset.sum_congr rfl fun i _ => by rw [Int.emod_def, mul_comm]; exact (h.sub_int_mul_eq _).symm
+
+lemma width_periodic {n : ℕ} (a : Presentation n) :
+    Periodic (fun i => width a.stop (i+1)) (n:ℤ) := fun t => by
+  simp only [width, cells, Int.card_Ico, add_sub_cancel_right]
+  rw [add_right_comm, a.periodic, a.periodic, add_sub_right_comm, a.periodic]
+  omega
+
+lemma strict {n : ℕ} (a : Presentation n) {s u v : ℤ} (hu : s ≤ u) (huv : u ≤ v)
+    (h : a.stop u < a.stop v) :
+    ∑ i ∈ Finset.Ico s u, width a.stop (i+1) < ∑ i ∈ Finset.Ico s v, width a.stop (i+1) := by
+  induction v, huv using Int.leInduction with
+  | base => omega
+  | succ v huv ih =>
+    rcases (a.mono huv).lt_or_eq with hh | hh
+    · exact (ih hh).trans_le (Finset.sum_le_sum_of_subset (Finset.Ico_subset_Ico_right (by omega)))
+    refine Finset.sum_lt_sum_of_subset (i := v) (Finset.Ico_subset_Ico_right (by omega))
+      (Finset.mem_Ico.2 (by omega)) (by simp; omega) ?_ (by simp)
+    have := a.positive (a.stop (v+1) - 1)
+    simp only [width, cells, Int.card_Ico, add_sub_cancel_right]
+    omega
 
 def terminal (f : ℤ → ℤ) (p : ℤ × ℤ) : Prop := p.1 = p.2 ∨ p.2 = f p.1
 def advance (f : ℤ → ℤ) (p : ℤ × ℤ) : ℤ × ℤ := (p.2, f p.1)
 
-lemma advance_terminal {f p} (h : terminal f p) : terminal f (advance f p) := by
-  rcases h with h | h
-  · exact Or.inr (congrArg f h)
-  · exact Or.inl h
+lemma keep (f : ℤ → ℤ) (k : ℕ) {p} (h : terminal f p) : terminal f ((advance f)^[k] p) :=
+  Set.MapsTo.iterate (s := {p | terminal f p}) (fun _ h => (h.imp (congrArg f) id).symm) k h
 
-lemma syz_terminal {f p} (h : terminal f p) : terminal f (syzygy f p) := by
-  unfold syzygy
-  split
-  · exact h
-  · exact advance_terminal h
-
-lemma terminal_iter {f p} (h : terminal f p) (k : ℕ) :
-    terminal f ((syzygy f)^[k] p) := by
-  induction k with
-  | zero => exact h
-  | succ k ih => rw [iterate_succ_apply']; exact syz_terminal ih
-
-lemma global_mono {n : ℕ} {a : Presentation n} {d e : ℕ}
-    (h : globalDimLE a d) (hle : d ≤ e) : globalDimLE a e := by
-  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hle
-  intro i
-  rw [Nat.add_comm, iterate_add_apply]
-  exact terminal_iter (h i) k
-
-lemma compare_walks (f : ℤ → ℤ) (p : ℤ × ℤ) (k : ℕ) :
-    (syzygy f)^[k] p = (advance f)^[k] p ∨
-    terminal f ((syzygy f)^[k] p) ∧ terminal f ((advance f)^[k] p) := by
-  induction k with
-  | zero => exact Or.inl rfl
-  | succ k ih =>
-    simp only [iterate_succ_apply']
-    rcases ih with he | ⟨hs,ha⟩
-    · rw [he]
-      by_cases h : ((advance f)^[k] p).1 = ((advance f)^[k] p).2
-      · exact Or.inr ⟨syz_terminal (Or.inl h), advance_terminal (Or.inl h)⟩
-      · exact Or.inl (if_neg h)
-    · exact Or.inr ⟨syz_terminal hs, advance_terminal ha⟩
-
-lemma raw_iff (f : ℤ → ℤ) (p : ℤ × ℤ) (k : ℕ) :
-    terminal f ((advance f)^[k] p) ↔ terminal f ((syzygy f)^[k] p) := by
-  rcases compare_walks f p k with h | ⟨h₁,h₂⟩
-  · rw [h]
-  · exact ⟨fun _ => h₁, fun _ => h₂⟩
-
-lemma two_steps (f : ℤ → ℤ) (p : ℤ × ℤ) (k : ℕ) :
-    (advance f)^[2*k] p = (f^[k] p.1, f^[k] p.2) := by
-  induction k with
+lemma raw_iff (f : ℤ → ℤ) (k : ℕ) (p : ℤ × ℤ) :
+    terminal f ((syzygy f)^[k] p) ↔ terminal f ((advance f)^[k] p) := by
+  induction k generalizing p with
   | zero => rfl
   | succ k ih =>
-    rw [show 2*(k+1) = 2*k+1+1 by omega, iterate_succ_apply',iterate_succ_apply', ih]
-    simp [advance, iterate_succ_apply']
+    rw [iterate_succ_apply, iterate_succ_apply, ih, syzygy]
+    split_ifs with h
+    · exact iff_of_true (keep f k (Or.inl h)) (keep f (k+1) (Or.inl h))
+    · rfl
 
-lemma stop_shift {n : ℕ} (a : Presentation n) (x q : ℤ) :
-    a.stop (x + q*n) = a.stop x + q*n := by
-  have h : Periodic (fun t => a.stop t - t) (n : ℤ) := by
-    intro t
-    simp only [a.periodic]
-    omega
-  have hh := h.int_mul q x
-  dsimp at hh
-  omega
-
-lemma same_shift {n : ℕ} (a : Presentation n) {x y : ℤ}
-    (h : (x : ZMod n) = (y : ZMod n)) : a.stop y - a.stop x = y - x := by
-  obtain ⟨q,hq⟩ := Int.modEq_iff_dvd.mp ((ZMod.intCast_eq_intCast_iff ..).mp h)
-  have hy : y = x + q*n := by rw [mul_comm] at hq; omega
-  rw [hy,stop_shift]
-  ring
-
-def onResidues {n : ℕ} (a : Presentation n) (r : ZMod n) : ZMod n :=
-  (a.stop r.val : ZMod n)
-
-lemma on_cast {n : ℕ} [NeZero n] (a : Presentation n) (x : ℤ) :
-    onResidues a (x : ZMod n) = (a.stop x : ZMod n) := by
-  have he : (((x : ZMod n).val : ℤ) : ZMod n) = (x : ZMod n) := by simp
-  have hh := same_shift a he
-  have h : a.stop x = a.stop ((x : ZMod n).val : ℤ) + (x - (x : ZMod n).val) := by omega
-  unfold onResidues
-  conv_rhs => rw [h]
-  push_cast
-  simp
-
-lemma eventual_period {α : Type*} [Fintype α] (g : α → α) (x : α) (n : ℕ)
-    (hn : Fintype.card α ≤ n) : g^[n] x ∈ periodicPts g := by
-  obtain ⟨i,j,hnj,hij⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun t : Fin (n+1) => g^[t.val] x) (by simp; omega)
-  have go (a b : Fin (n+1)) (hlt : a < b) (he : g^[a.val] x = g^[b.val] x) :
-      g^[n] x ∈ periodicPts g := by
-    have h₁ : IsPeriodicPt g (b.val-a.val) (g^[a.val] x) := by
-      change g^[b.val-a.val] (g^[a.val] x) = g^[a.val] x
-      rw [← iterate_add_apply, Nat.sub_add_cancel (show a.val ≤ b.val from hlt.le), ← he]
-    have h₂ := h₁.apply_iterate (n-a.val)
-    rw [← iterate_add_apply, Nat.sub_add_cancel (by omega : a.val ≤ n)] at h₂
-    exact mk_mem_periodicPts (by omega) h₂
-  rcases lt_or_gt_of_ne hnj with h | h
-  · exact go i j h hij
-  · exact go j i h hij.symm
-
-lemma periodic_inj {α : Type*} [Fintype α] (g : α → α) {x y : α}
-    (hx : x ∈ periodicPts g) (hy : y ∈ periodicPts g) (he : g x = g y) : x = y := by
-  have hx' := isPeriodicPt_factorial_card_of_mem_periodicPts hx
-  have hy' := isPeriodicPt_factorial_card_of_mem_periodicPts hy
-  obtain ⟨k,hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.factorial_ne_zero (Fintype.card α))
-  change g^[(Fintype.card α).factorial] x = x at hx'
-  change g^[(Fintype.card α).factorial] y = y at hy'
-  rw [hk, iterate_succ_apply, he] at hx'
-  rw [hk, iterate_succ_apply] at hy'
-  exact hx'.symm.trans hy'
-
-def stable {n : ℕ} (a : Presentation n) (x : ℤ) := (x : ZMod n) ∈ periodicPts (onResidues a)
-
-lemma stable_next {n : ℕ} [NeZero n] {a : Presentation n} {x : ℤ}
-    (hx : stable a x) : stable a (a.stop x) := by
-  obtain ⟨k,hk,h⟩ := hx
-  apply mk_mem_periodicPts hk
-  rw [← on_cast]
-  exact h.apply
-
-lemma stable_inj {n : ℕ} [NeZero n] {a : Presentation n} {x y : ℤ}
-    (hx : stable a x) (hy : stable a y) (h : a.stop x = a.stop y) : x = y := by
-  have he : onResidues a (x : ZMod n) = onResidues a (y : ZMod n) := by simp only [on_cast, h]
-  have hh := same_shift a (periodic_inj _ hx hy he)
-  omega
-
-lemma stable_after {n : ℕ} [NeZero n] (a : Presentation n) (x : ℤ) :
-    stable a (a.stop^[n] x) := by
-  have sc : Semiconj (fun t : ℤ => (t : ZMod n)) a.stop (onResidues a) := fun t => (on_cast a t).symm
-  unfold stable
-  have he : ((a.stop^[n] x : ℤ) : ZMod n) = (onResidues a)^[n] (x : ZMod n) := sc.iterate_right n x
-  rw [he]
-  exact eventual_period _ _ n (by simp)
-
-lemma pull_terminal {n : ℕ} [NeZero n] {a : Presentation n} (k : ℕ) (p : ℤ × ℤ)
-    (hu : stable a p.1) (hv : stable a p.2)
-    (h : terminal a.stop ((advance a.stop)^[k] p)) : terminal a.stop p := by
-  induction k generalizing p with
-  | zero => exact h
-  | succ k ih =>
-    rw [iterate_succ_apply] at h
-    have h' := ih (advance a.stop p) hv (stable_next hu) h
-    rcases h' with h' | h'
-    · exact Or.inr h'
-    · exact Or.inl (stable_inj hu hv h')
-
-theorem finite_bound {n : ℕ} (hn : 0 < n) (a : Presentation n)
-    (hf : ∃ d, globalDimLE a d) : globalDimLE a (2*n) := by
-  let _ : NeZero n := ⟨by omega⟩
-  obtain ⟨d,hd⟩ := hf
-  intro i
-  apply (raw_iff _ _ _).mp
-  have h := (raw_iff _ (i,i+1) (d + 2*n)).mpr
-    (global_mono hd (show d ≤ d+2*n by omega) i)
-  rw [iterate_add_apply, two_steps] at h
-  rw [two_steps]
-  exact pull_terminal d _ (stable_after a i) (stable_after a (i+1)) h
-
-end NakayamaBound
-
-
-open OMA.S_mo_351323 NakayamaCount Function
-namespace NakayamaBound
-
-def mass {n : ℕ} (a : Presentation n) (k : ℕ) :=
-  ∑ r : Fin k, width a.stop ((r.val : ℤ) + 1)
-
-lemma mass_succ {n : ℕ} (a : Presentation n) (k : ℕ) :
-    mass a (k+1) = mass a k + width a.stop ((k : ℤ)+1) := by
-  unfold mass
-  rw [Fin.sum_univ_castSucc]
-  rfl
-
-lemma mass_mono {n : ℕ} (a : Presentation n) : Monotone (mass a) :=
-  monotone_nat_of_le_succ fun k => by rw [mass_succ]; omega
-
-lemma jump_width {n : ℕ} (a : Presentation n) (k : ℕ)
-    (h : a.stop k < a.stop ((k : ℤ)+1)) : 0 < width a.stop ((k : ℤ)+1) := by
-  have hh := a.positive (a.stop ((k : ℤ)+1)-1)
-  simp only [width, upper, lower, add_sub_cancel_right]
-  omega
-
-lemma mass_strict {n : ℕ} (a : Presentation n) {u v : ℕ} (hu : u ≤ v)
-    (h : a.stop u < a.stop v) : mass a u < mass a v := by
-  induction v with
-  | zero =>
-    obtain rfl : u = 0 := by omega
-    omega
-  | succ v ih =>
-    have huv : u ≤ v := by
-      by_contra! hh
-      obtain rfl : u = v+1 := by omega
-      omega
-    by_cases hh : a.stop u < a.stop v
-    · exact (ih huv hh).trans_le (mass_mono a (by omega))
-    · have hg := jump_width a v (by push_cast at h; omega)
-      have hm := mass_mono a huv
-      rw [mass_succ]
-      omega
-
-lemma budget {n : ℕ} (a : Presentation n) (hc : a.stop 0 = 1) (k : ℕ) (u v : ℤ)
-    (hu : 0 ≤ u) (hun : u ≤ n) (huv : u ≤ v) (hv : v ≤ a.stop u)
-    (hb : mass a n < mass a u.toNat + k) :
-    terminal a.stop ((syzygy a.stop)^[k] (u,v)) := by
+lemma budget {n : ℕ} (a : Presentation n) {s : ℤ} (hs : a.stop s = s+1) (k : ℕ) (u v : ℤ)
+    (hu : s ≤ u) (hun : u ≤ s+n) (huv : u ≤ v) (hv : v ≤ a.stop u)
+    (hb : ∑ i ∈ Finset.Ico s (s+n), width a.stop (i+1) < ∑ i ∈ Finset.Ico s u, width a.stop (i+1) + k) :
+    terminal a.stop ((advance a.stop)^[k] (u,v)) := by
   induction k generalizing u v with
   | zero =>
-    have hh := mass_mono a (show u.toNat ≤ n by omega)
+    have := Finset.sum_le_sum_of_subset (f := fun i => width a.stop (i+1)) (Finset.Ico_subset_Ico_right (a := s) hun)
     omega
   | succ k ih =>
     by_cases ht : terminal a.stop (u,v)
-    · exact terminal_iter ht _
-    have hne : u ≠ v := fun h => ht (Or.inl h)
-    have hnp : v ≠ a.stop u := fun h => ht (Or.inr h)
-    rw [iterate_succ_apply]
-    simp only [syzygy, if_neg hne]
+    · exact keep _ _ ht
     have hfv := a.mono huv
+    rw [iterate_succ_apply]
     by_cases he : a.stop u = a.stop v
-    · exact terminal_iter (p := (v,a.stop u)) (Or.inr he) k
-    have hend : a.stop (n : ℤ) = 1+n := by simpa [hc] using a.periodic 0
-    have htop := a.mono hun
-    have hj := mass_strict a (u := u.toNat) (v := v.toNat) (by omega) (by
-      rw [Int.toNat_of_nonneg hu, Int.toNat_of_nonneg (by omega : 0 ≤ v)]; omega)
+    · exact keep _ _ (Or.inr he)
+    have := a.mono hun
+    have := a.periodic s
+    have := strict a hu huv (lt_of_le_of_ne hfv he)
+    have : v ≠ a.stop u := fun h => ht (Or.inr h)
     exact ih v (a.stop u) (by omega) (by omega) hv hfv (by omega)
 
-lemma choose_cut {n : ℕ} (hn : 0 < n) (a : Presentation n) {b : ℤ}
-    (hb : a.stop b = b+1) (i : ℤ) :
-    ∃ s : ℤ, a.stop s = s+1 ∧ s < i ∧ i ≤ s+n := by
-  let q := (i-b-1)/(n : ℤ)
-  refine ⟨b+q*n, ?_, ?_⟩
-  · rw [stop_shift,hb]; ring
-  · have h := Int.emod_add_mul_ediv (i-b-1) (n : ℤ)
-    have h₁ := Int.emod_nonneg (i-b-1) (show (n : ℤ) ≠ 0 by omega)
-    have h₂ := Int.emod_lt_of_pos (i-b-1) (show (0:ℤ) < n by omega)
-    dsimp [q]
-    rw [mul_comm ((i-b-1)/(n : ℤ))]
-    omega
-
-lemma cut_bound (K : Type) [Field K] {n : ℕ} (hn : 0 < n) (a : Presentation n)
-    {b : ℤ} (hb : a.stop b = b+1) : globalDimLE a (Module.finrank K (homSpace K a)) := by
-  intro i
-  obtain ⟨s,hs,hsi,hin⟩ := choose_cut hn a hb i
-  let g := relabel a s
-  have hg : g.stop 0 = 1 := by simp [g,relabel,hs]
-  have hii : g.stop 0 < g.stop (i-s).toNat := by
-    have hh := g.positive (i-s).toNat
-    omega
-  have pos := mass_strict g (Nat.zero_le _) hii
-  have hmass : mass g n = Module.finrank K (homSpace K a) :=
-    (dimension K g).symm.trans (dim_relabel K a s)
-  let d := Module.finrank K (homSpace K a)
-  have ht := budget g hg d (i-s) (i+1-s) (by omega) (by omega) (by omega)
-    (by have h := g.positive (i-s); omega) (by dsimp [d]; omega)
-  let shift (p : ℤ × ℤ) : ℤ × ℤ := (p.1-s,p.2-s)
-  have sc : Semiconj shift (syzygy a.stop) (syzygy g.stop) := by
-    rintro ⟨u,v⟩
-    by_cases h : u=v
-    · subst v; simp [shift,syzygy]
-    · simp [shift,syzygy,h,g,relabel]
-  have he := sc.iterate_right d (i,i+1)
-  change shift ((syzygy a.stop)^[d] (i,i+1)) = (syzygy g.stop)^[d] (i-s,i+1-s) at he
-  rw [← he] at ht
-  change terminal a.stop ((syzygy a.stop)^[d] (i,i+1))
-  simpa [terminal,shift,g,relabel] using ht
-
-end NakayamaBound
-
-namespace NakayamaCount
-open OMA.S_mo_351323
-
-theorem two_mul_le_sum_width {n : ℕ} (a : Presentation n)
-    (hlen : ∀ i : ℤ, i + 2 ≤ a.stop i) :
-    2 * n ≤ ∑ r : Fin n, width a.stop ((r.val : ℤ) + 1) := by
-  let P (i : ℤ) : ℤ := a.stop i + if a.stop i = a.stop (i-1) then 1 else 0
-  have row (i : ℤ) : 1 + P (i+1) - P i ≤ (width a.stop i : ℤ) := by
-    have hi := hlen i
-    have hlong := hlen (a.stop i - 1)
-    have hnext := a.mono (show i+1 ≤ a.stop i-1 by omega)
-    have hprev := a.mono (show i-1 ≤ i by omega)
-    simp only [P, add_sub_cancel_right, width, upper, lower]
+lemma two_mul_le {n : ℕ} (a : Presentation n) (hlen : ∀ i, i+2 ≤ a.stop i) :
+    2*n ≤ ∑ i ∈ Finset.Ico 0 (n:ℤ), width a.stop (i+1) := by
+  let Q (i : ℤ) : ℤ := a.stop i + (if a.stop i = a.stop (i-1) then 1 else 0) - i
+  have per : Periodic (fun i => Q (i+1)) (n:ℤ) := fun t => by
+    simp only [Q, add_sub_cancel_right]
+    rw [add_right_comm, a.periodic, a.periodic]
     split_ifs <;> omega
-  have partialSum (m : ℕ) :
-      (m : ℤ) + P ((m : ℤ)+1) - P 1 ≤
-        ((∑ r : Fin m, width a.stop ((r.val : ℤ)+1) : ℕ) : ℤ) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [Fin.sum_univ_castSucc]
-      simp only [Fin.val_castSucc, Fin.val_last, Nat.cast_add, Nat.cast_succ]
-      have h := row ((m : ℤ)+1)
-      omega
-  have hp : P ((n : ℤ)+1) = P 1 + n := by
-    simp only [P, add_sub_cancel_right, sub_self]
-    rw [add_comm (n : ℤ) 1, a.periodic, show (n : ℤ) = 0 + (n : ℤ) by simp]
-    rw [a.periodic]
+  have row (i : ℤ) : 2 + Q (i+1+1) - Q (i+1) ≤ width a.stop (i+1) := by
+    have := hlen (i+1)
+    have := hlen (a.stop (i+1) - 1)
+    have := a.mono (show i+1+1 ≤ a.stop (i+1)-1 by omega)
+    have := a.mono (show i ≤ i+1 by omega)
+    simp only [Q, width, cells, add_sub_cancel_right, Int.card_Ico]
     split_ifs <;> omega
-  have h := partialSum n
+  have h : ∑ i ∈ Finset.Ico 0 (n:ℤ), Q (i+1+1) = ∑ i ∈ Finset.Ico 0 (n:ℤ), Q (i+1) := by
+    rw [Finset.sum_Ico_add' (fun i => Q (i+1)), zero_add, add_comm (n:ℤ)]
+    exact sum_period per 1
+  have := Finset.sum_le_sum fun i (_ : i ∈ Finset.Ico 0 (n:ℤ)) => row i
+  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, h, add_sub_cancel_right, ← Nat.cast_sum] at this
+  simp [-Nat.cast_sum] at this
   omega
-end NakayamaCount
 
-open OMA.S_mo_351323 NakayamaCount NakayamaBound
+lemma stop_shift {n : ℕ} (a : Presentation n) (x q : ℤ) :
+    a.stop (x + q*n) = a.stop x + q*n := by
+  have h : Periodic (fun t => a.stop t - t) (n : ℤ) := fun t => by simp only [a.periodic]; omega
+  have := h.int_mul q x
+  dsimp at this
+  omega
+
+lemma eventual_period {α : Type*} [Fintype α] (g : α → α) (x : α) :
+    g^[Fintype.card α] x ∈ periodicPts g := by
+  obtain ⟨i, j, hne, h⟩ := Fintype.exists_ne_map_eq_of_card_lt
+    (fun t : Fin (Fintype.card α+1) => g^[t.val] x) (by simp)
+  wlog hij : i.val < j.val generalizing i j
+  · exact this j i hne.symm h.symm (by omega)
+  have h₁ : IsPeriodicPt g (j.val-i.val) (g^[i.val] x) := by
+    rw [IsPeriodicPt, IsFixedPt, ← iterate_add_apply, Nat.sub_add_cancel hij.le, ← h]
+  have := h₁.apply_iterate (Fintype.card α-i.val)
+  rw [← iterate_add_apply, Nat.sub_add_cancel (by omega)] at this
+  exact mk_mem_periodicPts (by omega) this
+
+lemma collapse {n : ℕ} [NeZero n] (a : Presentation n) (d : ℕ) {x y : ℤ}
+    (h : a.stop^[d] (a.stop^[n] x) = a.stop^[d] (a.stop^[n] y)) : a.stop^[n] x = a.stop^[n] y := by
+  let g (r : ZMod n) : ZMod n := a.stop r.val
+  have sc : Semiconj (Int.cast : ℤ → ZMod n) a.stop g := fun x => by
+    simp only [g, ZMod.val_intCast]
+    rw [Int.emod_def, sub_eq_add_neg, ← mul_neg, mul_comm, stop_shift]
+    simp
+  have mem (x : ℤ) : (a.stop^[n] x : ZMod n) ∈ periodicPts g := by
+    rw [(sc.iterate_right n).eq]
+    simpa using eventual_period g x
+  have he := ((bijOn_periodicPts g).iterate d).injOn (mem x) (mem y)
+    (by simp only [← (sc.iterate_right d).eq, h])
+  obtain ⟨q, hq⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub ..).1 he
+  have hc (z : ℤ) : a.stop^[d] (z + q*n) = a.stop^[d] z + q*n :=
+    (Commute.iterate_left (g := (· + q*n)) (fun z => stop_shift a z q) d).eq z
+  rw [show a.stop^[n] y = a.stop^[n] x + q*n by rw [mul_comm]; omega, hc] at h
+  linarith
 
 theorem OMA.solution : OMA.R_mo_351323_R1.H1 := by
-  intro K _ n hn a hf
+  intro K _ n hn a ⟨d, hd⟩ i
+  have : NeZero n := ⟨hn.ne'⟩
+  apply (raw_iff ..).2
+  have dim := sum_le_finrank K a
   by_cases h : ∃ b : ℤ, a.stop b = b + 1
-  · obtain ⟨b,hb⟩ := h
-    exact cut_bound K hn a hb
-  · have hl (i : ℤ) : i + 2 ≤ a.stop i := by
-      have hp := a.positive i
-      have he : a.stop i ≠ i + 1 := fun hh => h ⟨i,hh⟩
-      omega
-    apply global_mono (finite_bound hn a hf)
-    rw [dimension]
-    exact two_mul_le_sum_width a hl
+  · obtain ⟨b, hb⟩ := h
+    have hs : a.stop (b+(i-1-b)/n*n) = b+(i-1-b)/n*n+1 := by rw [stop_shift, hb, add_right_comm]
+    have := Int.emod_nonneg (i-1-b) (show (n:ℤ) ≠ 0 by omega)
+    have := Int.emod_lt_of_pos (i-1-b) (show (0:ℤ) < n by omega)
+    have := Int.ediv_mul_add_emod (i-1-b) n
+    have := a.positive i
+    have pos := strict a le_rfl (show b+(i-1-b)/n*n ≤ i by omega) (by omega)
+    rw [Finset.Ico_self, Finset.sum_empty] at pos
+    have := (sum_period (width_periodic a) (b+(i-1-b)/n*n)).trans_le dim
+    exact budget a hs _ i (i+1) (by omega) (by omega) (by omega) (by omega) (by omega)
+  · have h2 := (two_mul_le a fun j => by
+      have := a.positive j
+      have := not_exists.1 h j
+      omega).trans dim
+    have h0 : terminal a.stop ((advance a.stop)^[2*(d+n)] (i,i+1)) := by
+      rw [show 2*(d+n) = (d+2*n) + d by omega, iterate_add_apply]
+      exact keep _ _ ((raw_iff ..).1 (hd i))
+    rw [← Nat.sub_add_cancel h2, iterate_add_apply]
+    apply keep
+    have two (m : ℕ) (p : ℤ × ℤ) : (advance a.stop)^[2*m] p = (a.stop^[m] p.1, a.stop^[m] p.2) := by
+      rw [iterate_mul]
+      exact congrFun (Prod.map_iterate a.stop a.stop m) p
+    rw [two] at h0 ⊢
+    simp only [terminal] at h0 ⊢
+    rw [← iterate_succ_apply' a.stop, iterate_succ_apply] at h0 ⊢
+    simp only [iterate_add_apply] at h0
+    exact h0.imp (collapse a d) (collapse a d)
+end
